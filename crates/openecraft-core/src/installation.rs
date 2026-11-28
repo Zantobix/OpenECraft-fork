@@ -509,8 +509,8 @@ pub fn location_room(prj: &Project, ri: usize, it: &PanelItem) -> usize {
 
 /// The location identifier of a room as written in tags: `KIT` of `+KIT`.
 fn location_of(name: &str) -> String {
-    let dt = crate::structure::Dt::parse(name);
-    let id = dt.get(crate::structure::Aspect::Location);
+    let dt = crate::model::structure::Dt::parse(name);
+    let id = dt.get(crate::model::structure::Aspect::Location);
     if id.is_empty() { name.trim().trim_start_matches('+').to_string() } else { id.to_string() }
 }
 
@@ -522,9 +522,9 @@ pub fn moved_tag(prj: &Project, tag: &str, from: &str, to: &str) -> Option<Strin
     if from == to {
         return None;
     }
-    let parts = crate::structure::tag_segments(tag);
+    let parts = crate::model::structure::tag_segments(tag);
     let old = format!("+{from}");
-    let loc = crate::structure::Aspect::Location;
+    let loc = crate::model::structure::Aspect::Location;
     parts.iter().position(|(a, s)| *a == loc && *s == old)?;
     let new: String = parts.iter().map(|(a, s)| if *a == loc && *s == old { format!("+{to}") } else { s.to_string() }).collect();
     if !tag_used(prj, &new) {
