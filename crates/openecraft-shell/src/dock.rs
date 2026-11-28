@@ -258,7 +258,7 @@ pub fn menu_groups() -> Vec<(&'static str, Vec<Pane>)> {
     vec![
         (tr_const!("Navigators"), LeftTab::ALL.map(Pane::Navigator).to_vec()),
         (tr_const!("Page, Insert center and properties"), vec![Pane::Page, Pane::Library, Pane::Properties, Pane::Tool(T::Find)]),
-        (tr_const!("Layout and buildings"), vec![Pane::LayoutSpaces, Pane::LayoutView, Pane::LayoutProperties, Pane::Tool(T::Buildings)]),
+        (tr_const!("Panel layout"), vec![Pane::LayoutSpaces, Pane::LayoutView, Pane::LayoutProperties, Pane::Tool(T::Buildings)]),
         (tr_const!("Wiring and mounting"), vec![Pane::WiringChecklist, Pane::WiringWorkbench]),
         (tr_const!("Devices"), tools(&[T::TerminalStrips, T::Plugs, T::PlcOverview, T::PlcHardware, T::Structure, T::Preplanning, T::SingleLine])),
         (tr_const!("Connections"), tools(&[T::Cables, T::Potentials, T::Harnesses, T::FieldWiring])),
@@ -378,6 +378,16 @@ pub fn default_tree_for(workspace: Workspace) -> Tree<Pane> {
             let center = linear(&mut tiles, LinearDir::Vertical, &[(view, 4.0), (messages, 1.0)]);
             let props = tabs(&mut tiles, &[Pane::LayoutProperties]);
             linear(&mut tiles, LinearDir::Horizontal, &[(nav, 250.0), (center, 900.0), (props, 300.0)])
+        }
+        Workspace::Buildings => {
+            // The buildings with their levels, rooms and installation beside the 3D view
+            // and the installation plan pages.
+            let nav = tabs(&mut tiles, &[Pane::Tool(ToolPane::Buildings), Pane::LayoutSpaces]);
+            let view = tabs(&mut tiles, &[Pane::LayoutView, Pane::Page]);
+            let messages = tabs(&mut tiles, &[Pane::Navigator(LeftTab::Check)]);
+            let center = linear(&mut tiles, LinearDir::Vertical, &[(view, 4.0), (messages, 1.0)]);
+            let props = tabs(&mut tiles, &[Pane::LayoutProperties]);
+            linear(&mut tiles, LinearDir::Horizontal, &[(nav, 420.0), (center, 760.0), (props, 300.0)])
         }
         Workspace::Wiring | Workspace::Mounting => {
             let list = tabs(&mut tiles, &[Pane::WiringChecklist]);

@@ -32,6 +32,9 @@ pub(super) struct Elevation {
     pub ground: Option<f32>,
     /// What the page shows, for its caption.
     pub title: String,
+    /// The heights written are above the ground (±0, a façade) instead of above the floor
+    /// of the room.
+    pub from_ground: bool,
 }
 
 /// Projects points of the plant onto the plane of an elevation: `origin` at u 0, `right`
@@ -85,7 +88,7 @@ fn openings_face(face: Face) -> Face {
 pub(super) fn wall_view(prj: &Project, poses: &[panel::SitePose], level: u64, room: &str, face: &str) -> Option<Elevation> {
     let layout = &prj.layout;
     let ri = panel::buildings::rooms_on(layout, level).into_iter().find(|&ri| layout.enclosures[ri].name == room)?;
-    let e = &layout.enclosures[ri];
+    let e = layout.enclosures.get(ri).filter(|e| !e.outdoor)?;
     let face = panel::room_face_from_key(e, face).filter(|f| matches!(f, Face::Wall(_) | Face::Inner(..) | Face::Outside(_)) && panel::room_faces(e).contains(f))?;
     let w = panel::side(e, face)?;
     let pose = &poses[ri];
@@ -100,21 +103,11 @@ pub(super) fn wall_view(prj: &Project, poses: &[panel::SitePose], level: u64, ro
         let (a, b) = item_rect(prj, poses, ri, of, it, &plane);
         el.openings.push((it.opening, a, b));
     }
-    // The other side of an inner wall, the neighbour's side of a shared wall.
+    // The other side of an inner wall.
     if let Face::Inner(id, s) = face {
         for it in e.items.iter().filter(|it| it.face == Face::Inner(id, 1 - s.min(1)) && through(it.opening)) {
             let (a, b) = item_rect(prj, poses, ri, it.face, it, &plane);
             el.openings.push((it.opening, a, b));
-        }
-    }
-    if let Face::Wall(n) | Face::Outside(n) = face {
-        for sw in panel::shared_walls(prj, poses, ri).into_iter().filter(|sw| sw.wall == n) {
-            for it in layout.enclosures[sw.other].items.iter().filter(|it| it.face == Face::Wall(sw.other_wall) && through(it.opening)) {
-                let (a, b) = item_rect(prj, poses, sw.other, it.face, it, &plane);
-                if !el.openings.iter().any(|o| (o.1[0] - a[0]).abs() < 1.0 && (o.2[0] - b[0]).abs() < 1.0) {
-                    el.openings.push((it.opening, a, b));
-                }
-            }
         }
     }
     devices_on(prj, poses, ri, face, &plane, &mut el.devices);
@@ -134,14 +127,14 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
     };
     let (towards, right) = (turn(towards), turn(right));
     let plane = Plane { origin: [bp.at[0], bp.at[2]], right, base: bp.at[1] };
-    let mut el = Elevation { title: tr(side.title()).to_string(), ground: Some(0.0), ..Default::default() };
+    let mut el = Elevation { title: tr(side.title()).to_string(), ground: Some(0.0), from_ground: true, ..Default::default() };
     for lv in &b.levels {
         let rooms = panel::buildings::rooms_on(layout, lv.id);
         if rooms.is_empty() {
             continue;
         }
         el.levels.push((lv.name.clone(), lv.elevation));
-        for ri in rooms {
+        for ri in rooms.into_iter().filter(|&ri| !layout.enclosures[ri].outdoor) {
             let e = &layout.enclosures[ri];
             let t = e.wall();
             for (n, w) in panel::walls(e).iter().enumerate() {
@@ -170,8 +163,8 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
 }
 
 /// Widest gap between the walls of two rooms of a façade closed as wall: an inner wall
-/// beside (as [`panel::SHARED_WALL_MAX`]) or a ceiling slab below, mm.
-const FACADE_GAP: (f32, f32) = (panel::SHARED_WALL_MAX, 1000.0);
+/// beside or a ceiling slab below, mm.
+const FACADE_GAP: (f32, f32) = (500.0, 1000.0);
 
 /// Walls of a façade that end a little apart (an inner wall between two rooms, the
 /// slab between two levels) meet half-way, so that the building reads as one façade.
@@ -270,9 +263,11 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         let k = circuit_of(s.item);
         let c = at(s.at);
         symbol_sized(d, prj, &s.symbol, c, None, ink_of(k.filter(|k| shown.contains(k))), sym);
-        // The tag and the height above the floor (mm) beside the symbol.
+        // The tag and the height beside the symbol: above the floor (h = 1.05 m), on a
+        // façade above the ground (+2.20 m).
         let tag = if view.tags { view.tag_parts.apply(&s.tag) } else { String::new() };
-        let text = if tag.is_empty() { format!("{:.0}", s.height) } else { format!("{tag}  {:.0}", s.height) };
+        let height = if el.from_ground { tr_fmt!("+{} m", format!("{:.2}", s.at[1] / 1000.0)) } else { tr_fmt!("h = {} m", format!("{:.2}", s.height / 1000.0)) };
+        let text = if tag.is_empty() { height } else { format!("{tag}  {height}") };
         let (pos, h, moved) = tag_place(c, p(1.0, 0.0), sym + 1.2, (printed_width(&text, size), size), &taken, idx);
         if moved {
             let r = (pos.x - c.x).hypot(pos.y - c.y).max(1e-3);
@@ -290,6 +285,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     }
     let n_text = crate::graphics::scale_text(n);
     let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
-    let caption = format!("{} {}  -  {}  -  {}", building.name, lv.name, el.title, scale);
+    let heights = if el.from_ground { tr("heights above the ground (±0.00)") } else { tr("heights above the floor") };
+    let caption = format!("{} {}  -  {}  -  {}  -  {}", building.name, lv.name, el.title, heights, scale);
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
 }

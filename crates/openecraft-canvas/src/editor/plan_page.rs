@@ -74,9 +74,9 @@ impl Editor {
                 self.plan.dragging = None;
                 if let Some(w) = world.filter(|w| map.inside(*w)) {
                     out.message = Some(match installation::move_item(prj, ri, id, map.plant(w)) {
-                        Ok(to) => {
+                        Ok((to, tag)) => {
                             self.plan.selected = Some((to, id));
-                            tr_fmt!("Moved into {}", prj.layout.enclosures[to].name)
+                            if tag.is_empty() { tr_fmt!("Moved into {}", prj.layout.enclosures[to].name) } else { tr_fmt!("Moved into {} as {}", prj.layout.enclosures[to].name, tag) }
                         }
                         Err(e) => e,
                     });

@@ -1052,13 +1052,19 @@ impl App {
             // The layout view where it is seen (beside the page, in a window of its own);
             // otherwise in the panel layout workspace.
             if crate::dock::find(&self.dock, Pane::LayoutView).is_none() && self.shell.windows.find(Pane::LayoutView).is_none() {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(self.layout_workspace());
             }
             self.show_pane(Pane::LayoutView);
         }
     }
 
     /// Switches the workspace: its own arrangement of the panes comes back.
+    /// The workspace that shows the layout: the buildings one while it is chosen, the
+    /// panel layout otherwise.
+    pub(super) fn layout_workspace(&self) -> Workspace {
+        if self.workspace == Workspace::Buildings { Workspace::Buildings } else { Workspace::Panel }
+    }
+
     pub(super) fn set_workspace(&mut self, w: Workspace) {
         // While the panes are drawn the tree of the workspace is not in `dock`.
         if self.in_dock {

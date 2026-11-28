@@ -315,13 +315,10 @@ or Enter), walls are dragged to move them or get a length in the room's properti
   of the wall the opening sign (its tip at the hinges, dashed when the leaf opens away
   from the viewer) or an arrow. The check keeps the swing of an inward door and the way
   of a sliding door in front of the wall free of cabinets.
-- **Wall thickness and shared walls:** *Wall thickness* in the room's properties
-  (`set_room wall_thickness=…`, 0 for thin walls) is the thickness of its walls outside
-  the outline. Two rooms of a level whose walls face each other at most 500 mm apart
-  share that stretch of wall, as thick as the space between them (`list_rooms` lists it
-  under `shared_with`): a door, window or wall penetration in one side goes through all
-  of it, installation plan pages draw the wall between both rooms solid and the door
-  once, and the check reports a door or window entered in both sides at the same place.
+- **Outdoor areas:** a room marked *Outdoor area* in its properties (`set_room outdoor=true`)
+  is a terrace, garden or carport: it has no walls and no ceiling, installation plan pages
+  draw its boundary dashed, and a device on the facade in front of it belongs to it (its
+  location identifier goes into the device tag).
 - **Cabinets** (their line-ups) stand in it at a place of the floor plan, dragged there
   in the floor plan (R turns the selected one about its centre), and move with the
   room. A cabinet outside the room, across a wall, in an inner wall or in the swing
@@ -861,6 +858,12 @@ lengths of their cables are those of the 3D routing.
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
   level, the outer walls facing that way with their doors and windows and what is mounted on
   them (lights, sensors, cameras, outdoor sockets). Devices are moved on the floor plan.
+  Symbols that would lie on each other (a switch above a socket outlet) are drawn side by
+  side along their wall. A device moved into another room takes the location identifier of
+  that room in its tag (`+WZ-X1` → `+KU-X1`, the next free number when that one is used),
+  renamed everywhere. *Height above the floor* in the properties of a device on a wall (or
+  `move_installation height=`) sets its mounting height; wall views write it as `h = 1.05 m`,
+  facades above the ground as `+2.20 m`, and the caption says which.
 
 ![Installation plan page of a flat: rooms with doors and windows, devices with their plan symbols turned towards their walls, tags shortened to the product aspect](../images/installation-plan.png)
 

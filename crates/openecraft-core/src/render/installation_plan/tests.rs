@@ -636,41 +636,6 @@ fn the_page_maps_onto_the_plant_and_finds_its_devices() {
 }
 
 #[test]
-fn a_door_in_a_shared_wall_opens_it_on_both_sides_and_is_drawn_once() {
-    let mut prj = office_with_circuit();
-    let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).expect("room");
-    let level = prj.layout.enclosures[ri].level;
-    // A neighbouring room to the right of the room, 200 mm away.
-    prj.layout.enclosures[ri].site = Some(panel::SitePlace { x: 0.0, z: 0.0, angle: 0.0 });
-    let (lo, hi) = panel::bounds(&panel::outline(&prj.layout.enclosures[ri]));
-    let mut other = panel::new_room(&mut prj, "+NEXT", 3000.0, 3000.0, 2800.0);
-    other.level = level;
-    other.site = Some(panel::SitePlace { x: hi[0] + 200.0, z: lo[1], angle: 0.0 });
-    prj.layout.enclosures.push(other);
-    let next = prj.layout.enclosures.len() - 1;
-    let poses = panel::site_poses(&prj);
-    assert!(!panel::shared_walls(&prj, &poses, ri).is_empty(), "the walls face each other");
-    let count = |prj: &Project| {
-        let mut rec = Pts::default();
-        let an = Analysis::with_builtin(prj);
-        let idx = crate::index::Index::build(prj);
-        super::super::draw_page(&mut rec, prj, &idx, &an, prj.pages.len() - 1, &Opts::default());
-        rec.0.len()
-    };
-    let before = count(&prj);
-    let sw = panel::shared_walls(&prj, &poses, ri)[0];
-    let door = panel::add_opening(&mut prj, ri, Opening::Door, crate::model::panel::Face::Wall(sw.wall), Some((sw.from + sw.to) / 2.0 - 450.0), Some((900.0, 2100.0)), None).unwrap();
-    let one = count(&prj);
-    assert!(one > before, "the door is drawn");
-    // Entered in the neighbour too: still one door on the page, and a warning.
-    let (u0, _) = sw.mirror((sw.from + sw.to) / 2.0 - 450.0, (sw.from + sw.to) / 2.0 + 450.0);
-    panel::add_opening(&mut prj, next, Opening::Door, crate::model::panel::Face::Wall(sw.other_wall), Some(u0), Some((900.0, 2100.0)), None).unwrap();
-    assert_eq!(panel::twin_openings(&prj).len(), 1);
-    assert_eq!(count(&prj), one, "the twin is not drawn a second time");
-    let _ = door;
-}
-
-#[test]
 fn plan_projections_have_keys() {
     use crate::model::{FacadeSide, PlanProjection};
     for pr in [PlanProjection::Floor, PlanProjection::Ceiling, PlanProjection::Wall { room: "+KIT".into(), face: "wall2".into() }, PlanProjection::Facade(FacadeSide::Rear)] {
@@ -726,8 +691,11 @@ fn a_wall_view_shows_its_devices_at_their_heights() {
     prj.pages[last].plan.projection = crate::model::PlanProjection::Wall { room: room.clone(), face: face.clone() };
     let t = texts(&prj);
     let line = t.0.iter().find(|x| x.1.contains("-XD91")).expect("the socket on its wall");
-    let height: f32 = line.1.split_whitespace().last().unwrap().parse().expect("its height in mm");
-    assert!(height > 50.0 && height < 2000.0, "{line:?}");
+    let words: Vec<&str> = line.1.split_whitespace().collect();
+    assert_eq!(words[words.len() - 4..words.len() - 2], ["h", "="], "{line:?}");
+    assert_eq!(words[words.len() - 1], "m");
+    let height: f32 = words[words.len() - 2].parse().expect("its height in m");
+    assert!(height > 0.05 && height < 2.0, "{line:?}");
     assert!(!t.0.iter().any(|x| x.1.contains("-EA90")), "the ceiling light is not on the wall");
     assert!(t.0.iter().any(|x| x.1.contains(&room) && x.1.contains("Scale")), "the caption names the room");
     // An unknown wall says so on the page.
@@ -745,7 +713,7 @@ fn a_facade_shows_what_is_mounted_outside() {
         let t = texts(&prj);
         assert!(!t.0.iter().any(|x| x.1.starts_with("Nothing to show")), "{side:?}: an outer wall faces every side of a lone room");
         assert!(!t.0.iter().any(|x| x.1.contains("-XD91") || x.1.contains("-EA90")), "nothing from inside");
-        seen += usize::from(t.0.iter().any(|x| x.1.contains("-XD90")));
+        seen += usize::from(t.0.iter().any(|x| x.1.contains("-XD90") && x.1.contains(" m") && x.1.contains('+')));
     }
     assert_eq!(seen, 1, "the outdoor socket is on one side");
 }
@@ -760,4 +728,17 @@ fn the_walls_of_a_facade_meet_across_inner_walls_and_slabs() {
     assert_eq!((w[0].1[1], w[2].0[1]), (2650.0, 2650.0));
     assert_eq!(w[1].1[0], 7000.0, "2 m to the next room: no wall between");
     assert_eq!(w[3], ([9000.0, 0.0], [10000.0, 2500.0]));
+}
+
+#[test]
+fn close_symbols_are_drawn_side_by_side_along_their_wall() {
+    let sym = 2.4;
+    // A switch right above a socket outlet (same place on the page), a third one far off.
+    let mut at = vec![p(50.0, 50.0), p(50.2, 50.0), p(90.0, 90.0)];
+    let along = vec![p(1.0, 0.0), p(1.0, 0.0), p(0.0, 1.0)];
+    stack_close(&mut at, &along, sym);
+    assert!(at[0].dist(at[1]) >= 2.0 * sym, "{at:?}");
+    assert!((at[0].y - 50.0).abs() < 1e-3 && (at[1].y - 50.0).abs() < 1e-3, "along the wall");
+    assert!(((at[0].x + at[1].x) / 2.0 - 50.1).abs() < 1e-3, "about their middle");
+    assert_eq!(at[2], p(90.0, 90.0));
 }

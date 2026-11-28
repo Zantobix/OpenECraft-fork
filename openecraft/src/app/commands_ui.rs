@@ -93,6 +93,7 @@ impl App {
             Cmd::WireColours => self.session.prj.wire_colors,
             Cmd::WorkspaceSchematic => self.workspace == Workspace::Schematic,
             Cmd::WorkspacePanel => self.workspace == Workspace::Panel,
+            Cmd::WorkspaceBuildings => self.workspace == Workspace::Buildings,
             Cmd::WorkspaceWiring => self.workspace == Workspace::Wiring,
             Cmd::WorkspaceMounting => self.workspace == Workspace::Mounting,
             Cmd::WorkspaceReview => self.workspace == Workspace::Review,
@@ -192,7 +193,7 @@ impl App {
         if let Some(pane) = def.pane {
             self.backstage = None;
             if matches!(pane, Pane::LayoutSpaces | Pane::LayoutView | Pane::LayoutProperties) && self.workspace.is_workshop() {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(self.layout_workspace());
             }
             self.show_pane(pane);
             return;
@@ -201,7 +202,7 @@ impl App {
             if self.pane_shown(Pane::LayoutView) {
                 self.show_pane(Pane::LayoutView);
             } else {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(self.layout_workspace());
             }
         }
         if def.kind == Kind::Menu {
@@ -458,6 +459,7 @@ impl App {
             Cmd::WireColours => self.session.prj.wire_colors = !self.session.prj.wire_colors,
             Cmd::WorkspaceSchematic => self.set_workspace(Workspace::Schematic),
             Cmd::WorkspacePanel => self.set_workspace(Workspace::Panel),
+            Cmd::WorkspaceBuildings => self.set_workspace(Workspace::Buildings),
             Cmd::WorkspaceWiring => self.set_workspace(Workspace::Wiring),
             Cmd::WorkspaceMounting => self.set_workspace(Workspace::Mounting),
             Cmd::WorkspaceReview => self.set_workspace(Workspace::Review),
@@ -466,14 +468,14 @@ impl App {
             Cmd::ResetLayout => self.reset_layout(),
             Cmd::View3dInWindow => {
                 if self.workspace.is_workshop() {
-                    self.set_workspace(Workspace::Panel);
+                    self.set_workspace(self.layout_workspace());
                 }
                 self.panel_ui.view = crate::panel_ui::View::ThreeD;
                 self.open_in_window(Pane::LayoutView);
             }
             Cmd::PageBeside3d => {
                 if self.workspace.is_workshop() {
-                    self.set_workspace(Workspace::Panel);
+                    self.set_workspace(self.layout_workspace());
                 }
                 self.panel_ui.view = crate::panel_ui::View::ThreeD;
                 self.floating.retain(|p| !matches!(p, Pane::Page | Pane::LayoutView));
@@ -496,13 +498,13 @@ impl App {
             Cmd::CustomizeRibbon => self.settings.open_at(settings_ui::Node::Ribbon),
             // ------------------------------------------------------------ layout space
             Cmd::NewEnclosure => {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(self.layout_workspace());
                 self.panel_ui.new_enclosure_dialog(&self.session.prj, &self.parts_db);
             }
             Cmd::LayoutFloorPlan => self.panel_ui.floor_plan(),
             Cmd::LayoutDrawWalls => self.panel_ui.choose_tool(crate::panel_ui::Tool::Walls),
             Cmd::LayoutPlotBoundary | Cmd::LayoutReferencePoint | Cmd::LayoutMeasure | Cmd::LayoutMoveBuildings => {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(Workspace::Buildings);
                 let tool = match cmd {
                     Cmd::LayoutPlotBoundary => crate::panel_ui::SiteTool::Boundary,
                     Cmd::LayoutReferencePoint => crate::panel_ui::SiteTool::Reference,
@@ -517,7 +519,7 @@ impl App {
             Cmd::LayoutRoomPenetration => self.panel_ui.choose_tool(crate::panel_ui::Tool::Opening(openecraft_core::panel::Opening::Penetration)),
             Cmd::LayoutRoomEntry => self.panel_ui.choose_tool(crate::panel_ui::Tool::Opening(openecraft_core::panel::Opening::Entry)),
             Cmd::NewRoom => {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(Workspace::Buildings);
                 self.panel_ui.new_room(&mut self.session.prj);
             }
             Cmd::LayoutSelect => self.panel_ui.choose_tool(crate::panel_ui::Tool::Select),
@@ -782,7 +784,7 @@ impl App {
             Cmd::LayoutWallPart => self.panel_ui.wall_part_menu(ui, &self.session.prj, &self.parts_db),
             Cmd::LayoutInstallation => self.panel_ui.installation_menu(ui, &mut self.session.prj, &self.parts_db),
             Cmd::LayoutEarthing => {
-                self.set_workspace(Workspace::Panel);
+                self.set_workspace(Workspace::Buildings);
                 self.panel_ui.earthing_menu(ui, &mut self.session.prj);
             }
             Cmd::LayoutRackPart => self.panel_ui.rack_part_menu(ui, &mut self.session.prj, &self.parts_db),

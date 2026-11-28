@@ -244,9 +244,8 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     // What lies outside the drawing area (other rooms, a large scale) is cut off.
     let mut clip = Clip { d: &mut *d, lo: p(x0, y0), hi: p(x1, y1) };
     let d: &mut dyn Draw = &mut clip;
-    let twins: Vec<(usize, u64)> = panel::twin_openings(prj).into_iter().map(|(_, b)| b).collect();
     for &ri in &rooms {
-        draw_room(d, prj, ri, &poses, &twins, &map);
+        draw_room(d, prj, ri, &poses[ri], &map);
     }
     for &ri in &rooms {
         for ci in panel::cabinets_in(layout, ri) {
@@ -297,12 +296,17 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         }
     }
     let sym = SYMBOL * view.symbol_scale.clamp(10.0, 1000.0) / 100.0;
+    // Symbols that would lie on each other (a switch above a socket outlet) are drawn
+    // side by side along their wall.
+    let mut at: Vec<P> = items.iter().map(|i| map.at(i.at)).collect();
+    let along: Vec<P> = items.iter().map(|i| i.facing.map_or(p(1.0, 0.0), |f| p(-f[1], f[0]))).collect();
+    stack_close(&mut at, &along, sym);
     // What is drawn already: the symbols, then every tag set; a tag that would cover
     // one of them moves to a free place round its symbol (B-31).
-    let mut taken: Vec<(P, P)> = items.iter().map(|i| { let c = map.at(i.at); (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym)) }).collect();
+    let mut taken: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
     for (idx, i) in items.iter().enumerate() {
         let k = circuit_of(i.item);
-        let c = map.at(i.at);
+        let c = at[idx];
         let up = i.facing.map(|f| p(-f[0], -f[1]));
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
         symbol_sized(d, prj, &i.symbol, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
@@ -332,6 +336,46 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
     let caption = format!("{} {}  -  {}", building.name, lv.name, scale);
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
+}
+
+/// Symbols of size `sym` at `at` that would overlap are moved apart into a row: each
+/// group of overlapping ones side by side along the direction `along` of its first one
+/// (its wall), in their order along it, about the middle of the group.
+fn stack_close(at: &mut [P], along: &[P], sym: f32) {
+    let n = at.len();
+    let mut group: Vec<usize> = (0..n).collect();
+    let root = |g: &[usize], mut k: usize| {
+        while g[k] != k {
+            k = g[k];
+        }
+        k
+    };
+    for i in 0..n {
+        for j in i + 1..n {
+            if at[i].dist(at[j]) < 1.8 * sym {
+                let (a, b) = (root(&group, i), root(&group, j));
+                group[a.max(b)] = a.min(b);
+            }
+        }
+    }
+    let mut members: std::collections::BTreeMap<usize, Vec<usize>> = Default::default();
+    for k in 0..n {
+        members.entry(root(&group, k)).or_default().push(k);
+    }
+    for list in members.values().filter(|l| l.len() > 1) {
+        let d = along[list[0]];
+        let len = d.x.hypot(d.y).max(1e-6);
+        let d = p(d.x / len, d.y / len);
+        let mid = list.iter().fold(p(0.0, 0.0), |s, &k| p(s.x + at[k].x, s.y + at[k].y));
+        let mid = p(mid.x / list.len() as f32, mid.y / list.len() as f32);
+        let mut order = list.clone();
+        order.sort_by(|&a, &b| (at[a].x * d.x + at[a].y * d.y).total_cmp(&(at[b].x * d.x + at[b].y * d.y)).then(a.cmp(&b)));
+        let step = 2.2 * sym;
+        for (r, &k) in order.iter().enumerate() {
+            let off = (r as f32 - (order.len() - 1) as f32 / 2.0) * step;
+            at[k] = p(mid.x + d.x * off, mid.y + d.y * off);
+        }
+    }
 }
 
 /// The area a text `size` (width, height mm) written at `at` with anchor `h` takes
@@ -473,58 +517,44 @@ fn draw_legend(d: &mut dyn Draw, view: &PlanView, circuits: &[installation::Circ
 }
 
 /// The walls of a room with gaps for its doors and windows, the leaves of the doors
-/// and the panes of the windows, and its inner walls. A wall shared with a neighbouring
-/// room fills the space between both rooms (each draws its half) and opens for the
-/// doors and windows of both sides; a door or window is drawn once, by its room, through
-/// the whole wall.
-fn draw_room(d: &mut dyn Draw, prj: &Project, ri: usize, poses: &[panel::SitePose], twins: &[(usize, u64)], map: &Map) {
+/// and the panes of the windows, and its inner walls.
+fn draw_room(d: &mut dyn Draw, prj: &Project, ri: usize, pose: &panel::SitePose, map: &Map) {
     let e = &prj.layout.enclosures[ri];
-    let pose = &poses[ri];
+    // An outdoor area: its boundary dashed, no walls.
+    if e.outdoor {
+        let c: Vec<P> = panel::outline(e).into_iter().map(|q| map.at(plant(pose, q))).collect();
+        for k in 0..c.len() {
+            d.line(c[k], c[(k + 1) % c.len()], THIN, Ink::Line, true);
+        }
+        return;
+    }
     // Rooms carry thin walls of their own; on paper a wall is at least a line pair.
-    let least = WALL * map.n;
-    let t = e.wall().max(least);
+    let t = e.wall().max(WALL * map.n);
     let to_page = |q: [f32; 2]| map.at(plant(pose, q));
     let walls = panel::walls(e);
-    let shared = panel::shared_walls(prj, poses, ri);
     for (n, w) in walls.iter().enumerate() {
         let (s, r, nm) = (w.start(), w.right(), w.normal);
         let along = |u: f32, into: f32| to_page([s[0] + r[0] * u + nm[0] * into, s[1] + r[1] * u + nm[1] * into]);
         let len = w.length();
-        let here: Vec<&panel::SharedWall> = shared.iter().filter(|sw| sw.wall == n as u16).collect();
-        // How thick the wall is at a place along it: the whole space to the neighbour on
-        // a shared stretch, its own thickness elsewhere.
-        let full = |u: f32| here.iter().find(|sw| u >= sw.from && u <= sw.to).map_or(t, |sw| sw.gap.max(least));
-        let gaps: Vec<panel::WallOpening> = panel::wall_openings(prj, &shared, ri, n as u16).into_iter().filter(|o| o.opening != Opening::Penetration).collect();
+        let mut gaps: Vec<&PanelItem> = e.items.iter().filter(|it| it.face == Face::Wall(n as u16) && matches!(it.opening, Opening::Door | Opening::Window)).collect();
+        gaps.sort_by(|a, b| a.x.total_cmp(&b.x));
         // The pieces of wall between the openings, at the corners as far as the
-        // thickness of the walls, split where a shared stretch begins or ends.
-        let mut cuts: Vec<f32> = here.iter().flat_map(|sw| [sw.from, sw.to]).collect();
-        let mut pieces: Vec<(f32, f32)> = Vec::new();
+        // thickness of the walls.
         let mut from = -t;
         for g in &gaps {
-            pieces.push((from, g.x.max(from)));
-            from = from.max(g.x + g.w);
+            band(d, &along, from, g.x.max(from), t);
+            from = g.x + g.w;
         }
-        pieces.push((from, len + t));
-        cuts.sort_by(f32::total_cmp);
-        for (u0, u1) in pieces {
-            let mut a = u0;
-            for c in cuts.iter().copied().filter(|c| *c > u0 && *c < u1).chain([u1]) {
-                let m = (a + c) / 2.0;
-                let thick = if here.iter().any(|sw| m >= sw.from && m <= sw.to) { full(m) / 2.0 } else { t };
-                band(d, &along, a, c, thick);
-                a = c;
-            }
-        }
-        for g in gaps.iter().filter(|g| g.own && !twins.contains(&(ri, g.item))) {
-            let Some(it) = e.item(g.item) else { continue };
-            let thick = full(g.x + g.w / 2.0);
+        band(d, &along, from, len + t, t);
+        for g in &gaps {
+            let (u0, u1) = (g.x, g.x + g.w);
             match g.opening {
                 Opening::Window => {
-                    for into in [0.0, -thick / 2.0, -thick] {
-                        d.line(along(g.x, into), along(g.x + g.w, into), THIN, Ink::Line, false);
+                    for into in [0.0, -t / 2.0, -t] {
+                        d.line(along(u0, into), along(u1, into), THIN, Ink::Line, false);
                     }
                 }
-                _ => door(d, &along, it, thick),
+                _ => door(d, &along, g, t),
             }
         }
     }

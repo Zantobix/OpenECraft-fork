@@ -86,11 +86,12 @@ pub static COMMANDS: &[Spec] = &[
     },
     Spec {
         name: "move_installation",
-        help: tr_const!("Moves a socket outlet, switch, light, heating element or other device of the installation to a point of the plant: onto the nearest wall there at its height (a ceiling light on the ceiling), into the room of its level the point lies in; it stays the same device of the schematic"),
+        help: tr_const!("Moves a socket outlet, switch, light, heating element or other device of the installation to a point of the plant: onto the nearest wall there at its height (a ceiling light on the ceiling), into the room of its level the point lies in, where its tag takes the location of that room; or to another height on its wall"),
         params: &[
             param("item", Kind::Str, ITEM),
-            param("x", Kind::Num, X),
-            param("z", Kind::Num, Z),
+            optional("x", Kind::Num, X),
+            optional("z", Kind::Num, Z),
+            optional("height", Kind::Num, tr_const!("Mounting height of its middle above the floor in mm (devices on walls)")),
         ],
         run: move_installation,
     },
@@ -183,7 +184,15 @@ fn installed_item(prj: &Project, a: &Args) -> Result<(usize, u64), String> {
 
 fn move_installation(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let (ri, id) = installed_item(prj, a)?;
-    let to = inst::move_item(prj, ri, id, [a.num("x").unwrap_or(0.0), a.num("z").unwrap_or(0.0)])?;
+    let height = num_in(a, "height", 0.0, 100_000.0)?;
+    let to = match (a.num("x"), a.num("z")) {
+        (Some(x), Some(z)) => inst::move_item(prj, ri, id, [x, z])?.0,
+        (None, None) if height.is_some() => ri,
+        _ => return Err(tr("Give x and z of the point, or a height").to_string()),
+    };
+    if let Some(h) = height {
+        inst::set_height(prj, to, id, h)?;
+    }
     let e = &prj.layout.enclosures[to];
     let it = e.item(id).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
     Ok(json!({ "id": id, "device": it.tag, "part": it.part, "room": e.name, "face": panel::room_face_key(e, it.face), "x": it.x, "y": it.y }))

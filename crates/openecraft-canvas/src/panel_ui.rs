@@ -1783,7 +1783,7 @@ impl PanelUi {
             let part = prj.parts.iter().chain(parts::catalog()).find(|p| p.number == it.part).cloned();
             let (face_w, face_h) = e.face_size(it.face);
             let room_wall = e.is_room() && matches!(it.face, Face::Wall(_) | Face::Inner(..));
-            let room_height = e.height;
+            let (room_height, in_room) = (e.height, e.is_room());
             // A door or window of a room: no part, class, anchors or turning.
             let opening = room_wall && it.kind == ItemKind::Cutout;
             // Doors and windows of a room are openings, not cutouts of a plate.
@@ -1823,6 +1823,7 @@ impl PanelUi {
                         ui.add(egui::DragValue::new(&mut it.y).speed(1.0).suffix(" mm"));
                     });
                     ui.end_row();
+                    mounting_height_row(ui, in_room, &mut it, room_height);
                 }
                 if insert {
                     ui.label(tr("Plastic cover"));
@@ -5010,14 +5011,27 @@ fn face_summary(items: &[&PanelItem]) -> String {
     if parts.is_empty() { tr("empty").to_string() } else { parts.join(", ") }
 }
 
-/// The rows of a room's height and wall thickness in its properties.
-fn height_rows(ui: &mut egui::Ui, e: &mut panel::Enclosure) {
+/// The rows of a room's height and whether it is an outdoor area in its properties.
+fn height_rows(ui: &mut egui::Ui, e: &mut Enclosure) {
     ui.label(tr("Height"));
     ui.add(egui::DragValue::new(&mut e.height).speed(10.0).range(500.0..=20_000.0).suffix(" mm"));
     ui.end_row();
-    ui.label(tr("Wall thickness"));
-    ui.add(egui::DragValue::new(&mut e.wall_thickness).speed(5.0).range(0.0..=panel::MAX_WALL_THICKNESS).suffix(" mm"))
-        .on_hover_text(tr("Thickness of the walls of the room (0: thin walls); a wall shared with a neighbouring room is as thick as the space between them, its doors and windows go through all of it"));
+    ui.label(tr("Outdoor area"));
+    ui.checkbox(&mut e.outdoor, "").on_hover_text(tr("An area outside the building (terrace, garden, carport) without walls and ceiling: devices on the facade in front of it and in it belong to it"));
+    ui.end_row();
+}
+
+/// The height of a device on a wall of a room above the floor (its middle), as set in
+/// its properties; it moves the device up or down the wall.
+fn mounting_height_row(ui: &mut egui::Ui, room: bool, it: &mut PanelItem, room_height: f32) {
+    if !room || !matches!(it.face, Face::Wall(_) | Face::Inner(..) | Face::Outside(_)) || it.kind == ItemKind::Cutout {
+        return;
+    }
+    ui.label(tr("Height above the floor"));
+    let mut h = room_height - (it.y + it.h / 2.0);
+    if ui.add(egui::DragValue::new(&mut h).speed(5.0).range(0.0..=room_height).suffix(" mm")).on_hover_text(tr("Mounting height of its middle above the floor of the room")).changed() {
+        it.y = room_height - h - it.h / 2.0;
+    }
     ui.end_row();
 }
 

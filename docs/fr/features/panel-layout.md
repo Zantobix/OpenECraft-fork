@@ -364,14 +364,10 @@ glisser ou reçoivent une longueur dans les propriétés de la salle
   l'observateur) ou une flèche. Le contrôle garde libres d'armoires le débattement
   d'une porte s'ouvrant vers l'intérieur et la course d'une porte coulissante devant
   le mur.
-- **Épaisseur des murs et murs communs :** *Épaisseur des murs* dans les propriétés de
-  la pièce (`set_room wall_thickness=…`, 0 pour des murs minces) est l'épaisseur de ses
-  murs à l'extérieur du contour. Deux pièces d'un niveau dont les murs se font face à
-  500 mm au plus partagent ce tronçon de mur, aussi épais que l'espace entre elles
-  (`list_rooms` l'indique sous `shared_with`) : une porte, une fenêtre ou une traversée
-  de mur d'un côté le traverse entièrement, les pages de plan d'installation dessinent
-  le mur plein entre les deux pièces et la porte une seule fois, et le contrôle signale
-  une porte ou une fenêtre saisie des deux côtés au même endroit.
+- **Zones extérieures :** une pièce cochée *Zone extérieure* dans ses propriétés (`set_room
+  outdoor=true`) est une terrasse, un jardin ou un carport : elle n'a ni murs ni plafond, les
+  pages de plan d'installation dessinent sa limite en tirets, et un appareil sur la façade
+  devant elle lui appartient (son repère d'emplacement entre dans le repère de l'appareil).
 - **Les armoires** (leurs ensembles juxtaposés) y sont posées à un emplacement du
   plan, où on les fait glisser dans le plan (R tourne l'armoire sélectionnée autour de
   son centre), et se déplacent avec la salle. Une armoire hors de la salle, à cheval
@@ -1000,6 +996,12 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   niveaux, les murs extérieurs tournés de ce côté avec leurs portes et fenêtres et ce qui y est
   monté (luminaires, capteurs, caméras, prises extérieures). Les appareils se déplacent sur le
   plan.
+  Les symboles qui se superposeraient (un interrupteur au-dessus d'une prise) sont dessinés
+  côte à côte le long de leur mur. Un appareil déplacé dans une autre pièce prend le repère
+  d'emplacement de cette pièce dans son repère (`+WZ-X1` → `+KU-X1`, le numéro libre suivant
+  s'il est pris), renommé partout. *Hauteur au-dessus du sol* dans les propriétés d'un appareil
+  sur un mur (ou `move_installation height=`) règle sa hauteur de montage ; les vues de mur
+  l'écrivent `h = 1.05 m`, les façades au-dessus du terrain `+2.20 m`, la légende dit laquelle.
 
 ![Page de plan d'installation d'un appartement : salles avec portes et fenêtres, appareils avec leurs symboles de plan tournés vers leur mur, repères réduits à l'aspect produit](../../images/installation-plan.png)
 

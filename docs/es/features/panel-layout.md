@@ -360,15 +360,10 @@ reciben una longitud en las propiedades de la sala (comandos `set_room_outline`,
   trazos cuando la hoja se abre alejándose del observador) o una flecha. La comprobación
   mantiene libres de armarios el barrido de una puerta que abre hacia dentro y el
   recorrido de una puerta corredera por delante de la pared.
-- **Grosor de las paredes y paredes compartidas:** *Grosor de las paredes* en las
-  propiedades de la sala (`set_room wall_thickness=…`, 0 para paredes finas) es el
-  grosor de sus paredes fuera del contorno. Dos salas de un nivel cuyas paredes están
-  enfrentadas a 500 mm como máximo comparten ese tramo de pared, tan grueso como el
-  espacio entre ellas (`list_rooms` lo indica en `shared_with`): una puerta, una ventana
-  o un pasamuros en un lado la atraviesa por completo, las páginas de plano de
-  instalación dibujan la pared maciza entre ambas salas y la puerta una sola vez, y la
-  comprobación avisa de una puerta o ventana introducida en ambos lados en el mismo
-  sitio.
+- **Zonas exteriores:** una sala marcada como *Zona exterior* en sus propiedades (`set_room
+  outdoor=true`) es una terraza, un jardín o una cochera: no tiene paredes ni techo, las páginas
+  de plano de instalación dibujan su límite a trazos, y un equipo en la fachada delante de ella
+  le pertenece (su identificador de ubicación entra en el identificador del equipo).
 - **Los armarios** (sus alineaciones) se sitúan en ella en una posición del plano, a la
   que se arrastran en el plano (R gira el seleccionado alrededor de su centro), y se
   mueven con la sala. Un armario fuera de la sala, atravesando una pared, en una pared
@@ -978,6 +973,12 @@ longitudes de sus cables son las del tendido 3D.
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
   niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
   en ellas (luminarias, sensores, cámaras, tomas exteriores). Los equipos se mueven en la planta.
+  Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno al
+  lado del otro a lo largo de su pared. Un equipo movido a otra sala toma el identificador de
+  ubicación de esa sala en su identificador (`+WZ-X1` → `+KU-X1`, el siguiente número libre si
+  está ocupado), renombrado en todas partes. *Altura sobre el suelo* en las propiedades de un
+  equipo en una pared (o `move_installation height=`) fija su altura de montaje; las vistas de
+  pared la escriben `h = 1.05 m`, las fachadas sobre el terreno `+2.20 m`, y el pie lo indica.
 
 ![Página de plano de instalación de una vivienda: salas con puertas y ventanas, dispositivos con sus símbolos de plano girados hacia su muro, identificadores acortados al aspecto de producto](../../images/installation-plan.png)
 

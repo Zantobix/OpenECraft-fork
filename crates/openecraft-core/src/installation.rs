@@ -477,12 +477,73 @@ pub fn find_item(prj: &Project, item: &str) -> Option<(usize, u64)> {
     })
 }
 
+/// The room an item of room `ri` belongs to by its location: an outdoor area of the same
+/// level that its point lies in when it is outside the room (on the outside of a wall or
+/// the roof), otherwise room `ri`.
+pub fn location_room(prj: &Project, ri: usize, it: &PanelItem) -> usize {
+    let layout = &prj.layout;
+    let Some(e) = layout.enclosures.get(ri) else { return ri };
+    if e.outdoor || !panel::is_outside(it.face) {
+        return ri;
+    }
+    let poses = panel::site_poses(prj);
+    let Some((at, _)) = spot(prj, &poses, ri, it) else { return ri };
+    // In front of the wall, up to a metre away (a terrace along the façade); above the
+    // roof straight there.
+    let out = panel::side(e, it.face).map_or([0.0, 0.0], |w| {
+        let v = poses[ri].turn([w.normal[0], 0.0, w.normal[1]]);
+        [v[0], v[2]]
+    });
+    let areas: Vec<usize> = panel::rooms(layout).into_iter().filter(|&k| layout.enclosures[k].outdoor && layout.enclosures[k].level == e.level).collect();
+    (0..=20)
+        .map(|n| n as f32 * 50.0)
+        .find_map(|d| {
+            let q = [at[0] + out[0] * d, at[1] + out[1] * d];
+            areas.iter().copied().find(|&k| {
+                let l = poses[k].local([q[0], 0.0, q[1]]);
+                panel::inside_outline(&panel::outline(&layout.enclosures[k]), [l[0], l[2]])
+            })
+        })
+        .unwrap_or(ri)
+}
+
+/// The location identifier of a room as written in tags: `KIT` of `+KIT`.
+fn location_of(name: &str) -> String {
+    let dt = crate::structure::Dt::parse(name);
+    let id = dt.get(crate::structure::Aspect::Location);
+    if id.is_empty() { name.trim().trim_start_matches('+').to_string() } else { id.to_string() }
+}
+
+/// Tag `tag` of a device that moved from location `from` into location `to`: its
+/// location aspect `+from` becomes `+to`, the rest stays; when that tag is taken the
+/// device gets the next free number of its letter code there. `None` when the tag has
+/// no location aspect `+from` (it is named otherwise and keeps its tag).
+pub fn moved_tag(prj: &Project, tag: &str, from: &str, to: &str) -> Option<String> {
+    if from == to {
+        return None;
+    }
+    let parts = crate::structure::tag_segments(tag);
+    let old = format!("+{from}");
+    let loc = crate::structure::Aspect::Location;
+    parts.iter().position(|(a, s)| *a == loc && *s == old)?;
+    let new: String = parts.iter().map(|(a, s)| if *a == loc && *s == old { format!("+{to}") } else { s.to_string() }).collect();
+    if !tag_used(prj, &new) {
+        return Some(new);
+    }
+    // The letter code of the device name and the next free number with it.
+    let name_at = new.rfind('-')?;
+    let prefix = format!("{}{}", &new[..name_at + 1], new[name_at + 1..].trim_end_matches(|c: char| c.is_ascii_digit() || c == '.'));
+    Some(free_tag(prj, &prefix))
+}
+
 /// Moves installation device `item` of room `ri` to point `at` of the plant (x, z, mm)
 /// like [`place`]: on the nearest wall there (a ceiling light on the ceiling), at its
 /// height above the floor, into the room of the same level the point lies in. It keeps
-/// its id, device tag and part, so that the schematic, the reports and every view of
-/// the building follow. Gives the room it is in then.
-pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Result<usize, String> {
+/// its id and part, so that the schematic, the reports and every view of the building
+/// follow; moved into another room (or in front of another outdoor area) the location
+/// in its device tag becomes that of the room ([`moved_tag`]). Gives the room it is in
+/// then and its device tag.
+pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Result<(usize, String), String> {
     let e = prj.layout.enclosures.get(ri).filter(|e| e.is_room()).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?;
     let old = e.item(item).cloned().ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?;
     let poses = panel::site_poses(prj);
@@ -509,16 +570,42 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
         mounting_explicit: pv.mounting_explicit,
         anchor: pv.anchor,
         group: if to == ri { old.group } else { 0 },
-        ..old
+        ..old.clone()
     };
+    let before = prj.layout.enclosures[location_room(prj, ri, &old)].name.clone();
     if to == ri {
         prj.layout.enclosures[ri].items.retain(|i| i.id != item);
     } else {
         // What was mounted on it in the old room stays there, on its own.
         panel::remove_items(&mut prj.layout.enclosures[ri], &[item]);
     }
+    let tag = moved.tag.clone();
     prj.layout.enclosures[to].items.push(moved);
-    Ok(to)
+    let now = prj.layout.enclosures[to].item(item).cloned().unwrap_or_default();
+    let after = prj.layout.enclosures[location_room(prj, to, &now)].name.clone();
+    // Into another room: the device takes its location (renamed everywhere).
+    if let Some(new) = (!tag.is_empty()).then(|| moved_tag(prj, &tag, &location_of(&before), &location_of(&after))).flatten() {
+        if crate::ops::rename_problem(prj, &tag, &new).is_none() {
+            crate::ops::rename_device(prj, &tag, &new);
+            return Ok((to, new));
+        }
+    }
+    Ok((to, tag))
+}
+
+/// Sets the mounting height of device `item` on a wall of room `ri`: its middle
+/// `height` mm above the floor.
+pub fn set_height(prj: &mut Project, ri: usize, item: u64, height: f32) -> Result<(), String> {
+    let e = prj.layout.enclosures.get(ri).filter(|e| e.is_room()).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?.clone();
+    let it = prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == item).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?;
+    if !matches!(it.face, Face::Wall(_) | Face::Inner(..) | Face::Outside(_)) {
+        return Err(tr("Only a device on a wall has a mounting height").to_string());
+    }
+    if !(0.0..=e.height).contains(&height) {
+        return Err(tr_fmt!("The height is 0 to {} mm (the height of the room)", format!("{:.0}", e.height)));
+    }
+    panel::at_mounting_height(&e, it, height);
+    Ok(())
 }
 
 /// Takes installation device `item` out of room `ri`; a device of the schematic stays
@@ -1534,7 +1621,7 @@ pub fn into_schematic(prj: &mut Project, breaker: &str, item: u64, opts: &Option
     if !kind.mains() {
         return Err(tr_fmt!("{} is not connected to the mains: place it without a protective device", part));
     }
-    let room = prj.layout.enclosures[ri].name.clone();
+    let room = prj.layout.enclosures[location_room(prj, ri, &it)].name.clone();
     let finals = finals(prj, &nl);
     let (def, pins) = symbol_for(prj, kind, find_part(prj, &part)).ok_or_else(|| tr("Unknown symbol").to_string())?;
     let pages = pages_of(prj, &finals, breaker);

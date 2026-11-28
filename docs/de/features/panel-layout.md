@@ -363,14 +363,10 @@ Eigenschaften des Raums (Befehle `set_room_outline`, `set_room_wall`).
   gestrichelt, wenn der Flügel vom Betrachter weg öffnet) oder einen Pfeil. Die Prüfung
   hält den Aufschlag einer nach innen öffnenden Tür und den Weg einer Schiebetür vor
   der Wand frei von Schränken.
-- **Wanddicke und gemeinsame Wände:** *Wanddicke* in den Eigenschaften des Raums
-  (`set_room wall_thickness=…`, 0 für dünne Wände) ist die Dicke seiner Wände außerhalb
-  des Umrisses. Zwei Räume einer Ebene, deren Wände sich mit höchstens 500 mm Abstand
-  gegenüberliegen, teilen sich dieses Stück Wand, so dick wie der Abstand zwischen ihnen
-  (`list_rooms` führt es unter `shared_with`): Eine Tür, ein Fenster oder ein
-  Wanddurchbruch in einer Seite geht ganz hindurch, Installationsplan-Seiten zeichnen
-  die Wand zwischen beiden Räumen voll und die Tür einmal, und die Prüfung meldet eine
-  Tür oder ein Fenster, das in beiden Seiten an derselben Stelle angelegt ist.
+- **Außenbereiche:** Ein Raum mit *Außenbereich* in seinen Eigenschaften (`set_room
+  outdoor=true`) ist eine Terrasse, ein Garten oder ein Carport: Er hat weder Wände noch Decke,
+  Installationsplan-Seiten zeichnen seine Grenze gestrichelt, und ein Gerät an der Fassade
+  davor gehört zu ihm (sein Ortskennzeichen kommt ins Betriebsmittelkennzeichen).
 - **Schränke** (ihre Anreihungen) stehen darin an einem Platz des Grundrisses, werden
   im Grundriss dorthin gezogen (R dreht den ausgewählten um seine Mitte) und bewegen
   sich mit dem Raum. Ein Schrank außerhalb des Raums, quer über einer Wand, in einer
@@ -976,6 +972,13 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
   montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen). Verschoben werden Geräte im
   Grundriss.
+  Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden nebeneinander
+  entlang ihrer Wand gezeichnet. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt
+  das Ortskennzeichen dieses Raums in sein Kennzeichen (`+WZ-X1` → `+KU-X1`, die nächste freie
+  Nummer, wenn diese belegt ist), überall umbenannt. *Höhe über dem Boden* in den Eigenschaften
+  eines Geräts an einer Wand (oder `move_installation height=`) setzt seine Montagehöhe;
+  Wandansichten schreiben sie als `h = 1.05 m`, Fassaden über Gelände als `+2.20 m`, die
+  Bildunterschrift sagt, welche.
 
 ![Installationsplan-Seite einer Wohnung: Räume mit Türen und Fenstern, Betriebsmittel mit ihren zur Wand gedrehten Plansymbolen, Kennzeichen auf den Produktaspekt gekürzt](../../images/installation-plan.png)
 
