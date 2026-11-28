@@ -526,6 +526,7 @@ Right	右
 Right side	右側
 Role	ロール
 Roof	天板
+Room {} exists already	部屋 {} は既に存在します
 Rooms	部屋
 Rotation	回転
 Round	円形
@@ -673,6 +674,7 @@ Voltage (V)	電圧 (V)
 Voltage drop	電圧降下
 Voltage drop (%)	電圧降下 (%)
 Wall	壁
+Walls	壁面
 Warning	警告
 Warnings	警告
 Weight	重量

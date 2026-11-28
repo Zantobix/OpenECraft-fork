@@ -530,6 +530,7 @@ Right	Праворуч
 Right side	Права сторона
 Role	Роль
 Roof	Дах
+Room {} exists already	Приміщення {} вже існує
 Rooms	Приміщення
 Rotation	Поворот
 Round	Круглий
@@ -677,6 +678,7 @@ Voltage (V)	Напруга (V)
 Voltage drop	Спад напруги
 Voltage drop (%)	Спад напруги (%)
 Wall	Стіна
+Walls	Стінки
 Warning	Попередження
 Warnings	Попередження
 Weight	Маса

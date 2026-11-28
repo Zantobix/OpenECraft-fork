@@ -530,6 +530,7 @@ Right	Rechts
 Right side	Rechterzijde
 Role	Rol
 Roof	Dak
+Room {} exists already	Ruimte {} bestaat al
 Rooms	Ruimtes
 Rotation	Draaiing
 Round	Rond
@@ -677,6 +678,7 @@ Voltage (V)	Spanning (V)
 Voltage drop	Spanningsval
 Voltage drop (%)	Spanningsval (%)
 Wall	Wand
+Walls	Wanden
 Warning	Waarschuwing
 Warnings	Waarschuwingen
 Weight	Gewicht

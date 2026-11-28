@@ -785,7 +785,6 @@ Right side bayed (no side panel)	Jobb oldal sorolva (nincs oldalfal)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Kör: mélység a terepszint alatt, rúd: a felső vég mélysége, mm (alapértelmezés 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Rúdföldelő: átmérője (alapértelmezés 20), alap- és körföldelő: a körhuzalé, szalagnál 0, mm
 Roof: its name; without building and roof: a freestanding array on the plot	Tető: a neve; épület és tető nélkül: szabadföldi mező a telken
-Room {} exists already	A(z) {} helyiség már létezik
 Rotation in degrees clockwise: 0, 90, 180 or 270	Elforgatás fokban, az óramutató járásával megegyezően: 0, 90, 180 vagy 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Elforgatás fokban, az óramutató járásával ellentétesen (90: alulról felfelé olvasható)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Az áthelyezett elemek kapcsolatainak újravezetése: a legrövidebb út a legkevesebb töréssel és kereszteződéssel

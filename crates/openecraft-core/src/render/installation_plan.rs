@@ -98,6 +98,15 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
             }
         }
     }
+    // The walls of a level drawn from walls, with their thickness.
+    let bp = panel::buildings::building_pose(building);
+    for w in &lv.walls {
+        let (wlo, whi) = w.rect();
+        for q in [wlo, whi] {
+            let v = bp.apply([q[0], 0.0, q[1]]);
+            pts.push([v[0], v[2]]);
+        }
+    }
     let (lo, hi) = panel::bounds(&pts);
     let circuits: Vec<installation::Circuit> = installation::circuits(prj, &an.netlist, &an.connections, None);
     // The ceiling view: only what is mounted on the ceilings.
@@ -244,7 +253,11 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     // What lies outside the drawing area (other rooms, a large scale) is cut off.
     let mut clip = Clip { d: &mut *d, lo: p(x0, y0), hi: p(x1, y1) };
     let d: &mut dyn Draw = &mut clip;
-    for &ri in &rooms {
+    // A level drawn from walls: its walls once, its rooms without walls of their own.
+    if let Some(bp) = layout.buildings.iter().find(|b| b.levels.iter().any(|l| l.id == level)).map(panel::buildings::building_pose) {
+        draw_walls(d, &lv.walls, &bp, &map);
+    }
+    for &ri in rooms.iter().filter(|&&ri| layout.enclosures[ri].space == 0 || layout.enclosures[ri].outdoor) {
         draw_room(d, prj, ri, &poses[ri], &map);
     }
     for &ri in &rooms {
@@ -563,6 +576,96 @@ fn draw_room(d: &mut dyn Draw, prj: &Project, ri: usize, pose: &panel::SitePose,
         d.poly(&c, true, THIN, Ink::Fill, true);
         d.poly(&c, true, THIN, Ink::Line, false);
     }
+}
+
+/// The walls of a level (building floor plan, `bp` the building's place in the plant):
+/// each with its thickness, filled, open where its doors and windows are; an edge of a
+/// wall inside another one (a corner, a T-joint) is not drawn, so that joining walls read
+/// as one; the leaf and swing of every door and the panes of every window once.
+fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp: &panel::SitePose, map: &Map) {
+    let page = |q: [f32; 2]| {
+        let v = bp.apply([q[0], 0.0, q[1]]);
+        map.at([v[0], v[2]])
+    };
+    let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(|w| w.rect()).collect();
+    for (k, w) in walls.iter().enumerate() {
+        let (len, h) = (w.length(), w.thickness / 2.0);
+        // The pieces of wall between the doors and windows (penetrations go through).
+        let mut gaps: Vec<&crate::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
+        gaps.sort_by(|a, b| a.at.total_cmp(&b.at));
+        let mut pieces = Vec::new();
+        let mut from = 0.0;
+        for g in &gaps {
+            pieces.push((from, g.at.max(from)));
+            from = from.max(g.at + g.width);
+        }
+        pieces.push((from, len));
+        for (u0, u1) in pieces.into_iter().filter(|(a, b)| b - a > 0.5) {
+            let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
+            d.poly(&c.map(page), true, THIN, Ink::Fill, true);
+            // Its outline where no other wall covers it.
+            for e in 0..4 {
+                let (a, b) = (c[e], c[(e + 1) % 4]);
+                for (s0, s1) in uncovered(a, b, &rects, k) {
+                    d.line(page(s0), page(s1), THIN, Ink::Line, false);
+                }
+            }
+        }
+        for g in gaps {
+            // Seen from the side the way of opening is given for: along the wall to the
+            // right seen from there, the face of that side at 0, the other one at -t.
+            let side = if g.left { w.left() } else { [-w.left()[0], -w.left()[1]] };
+            let right = [side[1], -side[0]];
+            let d0 = w.dir();
+            let forward = right[0] * d0[0] + right[1] * d0[1] > 0.0;
+            let (start, x) = if forward { (w.at(0.0, 0.0), g.at) } else { (w.at(len, 0.0), len - g.at - g.width) };
+            let along = |u: f32, into: f32| page([start[0] + right[0] * u + side[0] * (h + into), start[1] + right[1] * u + side[1] * (h + into)]);
+            match g.opening {
+                Opening::Window => {
+                    for into in [0.0, -h, -2.0 * h] {
+                        d.line(along(x, into), along(x + g.width, into), THIN, Ink::Line, false);
+                    }
+                }
+                _ => {
+                    let it = PanelItem { x, w: g.width, swing: g.swing, opening: g.opening, ..Default::default() };
+                    door(d, &along, &it, 2.0 * h);
+                }
+            }
+        }
+    }
+}
+
+/// The parts of the segment from `a` to `b` (along x or z) not strictly inside one of
+/// `rects` but the one at `skip`.
+fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usize) -> Vec<([f32; 2], [f32; 2])> {
+    let k = if (b[0] - a[0]).abs() > (b[1] - a[1]).abs() { 0 } else { 1 };
+    let c = 1 - k;
+    let (lo, hi) = (a[k].min(b[k]), a[k].max(b[k]));
+    let mut cuts: Vec<(f32, f32)> = rects
+        .iter()
+        .enumerate()
+        .filter(|(j, (rlo, rhi))| *j != skip && a[c] > rlo[c] + 0.5 && a[c] < rhi[c] - 0.5)
+        .map(|(_, (rlo, rhi))| (rlo[k].max(lo), rhi[k].min(hi)))
+        .filter(|(x0, x1)| x1 > x0)
+        .collect();
+    cuts.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let mut out = Vec::new();
+    let mut from = lo;
+    let pt = |v: f32| {
+        let mut q = a;
+        q[k] = v;
+        q
+    };
+    for (x0, x1) in cuts {
+        if x0 > from + 0.01 {
+            out.push((pt(from), pt(x0)));
+        }
+        from = from.max(x1);
+    }
+    if hi > from + 0.01 {
+        out.push((pt(from), pt(hi)));
+    }
+    out
 }
 
 /// A cabinet or distribution board standing in a room: its footprint as the symbol of a

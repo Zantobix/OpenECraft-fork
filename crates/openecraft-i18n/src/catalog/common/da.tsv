@@ -530,6 +530,7 @@ Right	Højre
 Right side	Højre side
 Role	Rolle
 Roof	Tag
+Room {} exists already	Rummet {} findes allerede
 Rooms	Rum
 Rotation	Rotation
 Round	Rund
@@ -677,6 +678,7 @@ Voltage (V)	Spænding (V)
 Voltage drop	Spændingsfald
 Voltage drop (%)	Spændingsfald (%)
 Wall	Væg
+Walls	Vægge
 Warning	Advarsel
 Warnings	Advarsler
 Weight	Vægt

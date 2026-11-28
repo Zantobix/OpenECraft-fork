@@ -39,6 +39,7 @@ A pipe run turns at right angles	Eine Rohrtrasse knickt im rechten Winkel ab	Un 
 A plot boundary has at least three corners	Eine Grundstücksgrenze hat mindestens drei Ecken	Une limite de terrain a au moins trois sommets	Un límite de parcela tiene al menos tres esquinas
 A port cannot be connected to itself	Ein Port kann nicht mit sich selbst verbunden werden	Un port ne peut pas être relié à lui-même	Un puerto no se puede conectar consigo mismo
 A room goes before or after another room	Ein Raum kommt vor oder hinter einen anderen Raum	Une salle se place avant ou après une autre salle	Una sala va antes o después de otra sala
+A room needs a name	Ein Raum braucht einen Namen	Une pièce a besoin d'un nom	Una sala necesita un nombre
 A room needs at least four walls	Ein Raum braucht mindestens vier Wände	Une salle doit avoir au moins quatre murs	Una sala necesita al menos cuatro paredes
 A section number consists of letters and digits and does not start with 0	Eine Abschnittsnummer besteht aus Buchstaben und Ziffern und beginnt nicht mit 0	Un numéro de section se compose de lettres et de chiffres et ne commence pas par 0	Un número de sección consta de letras y dígitos y no empieza por 0
 A section number must not be empty or contain a dot	Eine Abschnittsnummer darf nicht leer sein und keinen Punkt enthalten	Un numéro de section ne doit pas être vide ni contenir de point	Un número de sección no puede estar vacío ni contener un punto
@@ -730,6 +731,7 @@ Generic digital module 8 inputs / 8 outputs	Generische Digitalbaugruppe 8 Eingä
 Generic digital output module 16 channels	Generische Digitalausgabebaugruppe 16 Kanäle	Module de sorties TOR générique 16 voies	Módulo de salidas digitales genérico 16 canales
 Generic digital output module 8 channels	Generische Digitalausgabebaugruppe 8 Kanäle	Module de sorties TOR générique 8 voies	Módulo de salidas digitales genérico 8 canales
 Generic function	Allgemeine Funktion	Fonction générique	Función genérica
+Give a point inside the walls or the corners of the area	Einen Punkt innerhalb der Wände oder die Ecken der Fläche angeben	Indiquez un point à l'intérieur des murs ou les coins de la zone	Indique un punto dentro de las paredes o las esquinas de la zona
 Graphic	Grafik	Graphique	Gráfico
 Graphic (no electrical function)	Grafik (ohne elektrische Funktion)	Graphique (sans fonction électrique)	Gráfico (sin función eléctrica)
 Graphics A4 portrait	Grafik A4 hoch	Graphique A4 portrait	Gráfico A4 vertical
@@ -1118,6 +1120,7 @@ No device box with this id on the page	Keine Gerätebox mit dieser ID auf der Se
 No device connection point with this id on the page	Kein Geräteanschlusspunkt mit dieser ID auf der Seite	Aucun point de connexion d'appareil avec cet ID sur la page	No hay ningún punto de conexión del dispositivo con este ID en la página
 No devices to add to the single-line diagram	Keine Geräte, die in den Übersichtsschaltplan aufzunehmen sind	Aucun appareil à ajouter au schéma unifilaire	No hay equipos que añadir al esquema unifilar
 No document embedded - choose a file in the page properties	Kein Dokument eingebettet - Datei in den Seiteneigenschaften wählen	Aucun document intégré - choisissez un fichier dans les propriétés de la page	Ningún documento incrustado - elija un archivo en las propiedades de la página
+No door or window {}	Keine Tür und kein Fenster {}	Aucune porte ni fenêtre {}	No hay puerta ni ventana {}
 No ferrule for {} at {} (wire to {})	Keine Aderendhülse für {} an {} (Leitung nach {})	Aucun embout pour {} en {} (fil vers {})	Ninguna puntera para {} en {} (cable hacia {})
 No free place for a cable gland on the faces the cable can leave through: make room or add a cable entry flange	Kein freier Platz für eine Kabelverschraubung auf den Flächen, durch die das Kabel austreten kann: Platz schaffen oder einen Kabeleinführungsflansch ergänzen	Pas de place libre pour un presse-étoupe sur les faces par lesquelles le câble peut sortir : faites de la place ou ajoutez une bride d'entrée de câbles	No hay sitio libre para un prensaestopas en las caras por las que puede salir el cable: haga sitio o añada una brida de entrada de cables
 No holes or cutouts in this enclosure	Keine Bohrungen oder Ausschnitte in diesem Gehäuse	Aucun perçage ni découpe dans cette enveloppe	No hay taladros ni recortes en esta envolvente
@@ -1129,8 +1132,10 @@ No page with id {}	Keine Seite mit der ID {}	Aucune page avec l'ID {}	No hay nin
 No pin view with this id on the page	Keine Anschlussansicht mit dieser ID auf der Seite	Aucune vue de connexions avec cet ID sur la page	Ninguna vista de conexiones con este ID en la página
 No plugs	Keine Stecker	Aucun connecteur	Sin conectores
 No report block {}	Kein Auswertungsblock {}	Aucun bloc de rapports {}	Ningún bloque de informes {}
+No room {}	Kein Raum {}	Aucune pièce {}	No hay sala {}
 No rooms found in the floor plan	Keine Räume im Grundriss erkannt	Aucune pièce détectée dans le plan	No se detectaron salas en el plano
 No rooms on this level	Keine Räume auf dieser Ebene	Aucune salle à ce niveau	No hay salas en este nivel
+No rooms with outlines of their own on this level	Keine Räume mit eigenem Umriss auf dieser Ebene	Aucune pièce avec un contour propre sur ce niveau	No hay salas con contorno propio en este nivel
 No routed wire, cable or tube {}	Keine verlegte Leitung, kein verlegtes Kabel und kein verlegter Schlauch {}	Aucun fil, câble ou tube posé {}	Ningún hilo, cable o tubo tendido {}
 No segment template named {}	Keine Segmentvorlage namens {}	Aucun modèle de segment nommé {}	No hay ninguna plantilla de segmento llamada {}
 No subproject {}	Kein Teilprojekt {}	Aucun sous-projet {}	No hay ningún subproyecto {}
@@ -1144,7 +1149,7 @@ No terminal {}	Keine Klemme {}	Aucune borne {}	No hay borne {}
 No twin ferrule for {} at {} (wire to {})	Keine Zwillingsaderendhülse für {} an {} (Leitung nach {})	Aucun embout double pour {} en {} (fil vers {})	Ninguna puntera doble para {} en {} (cable hacia {})
 No user defined property {}	Keine benutzerdefinierte Eigenschaft {}	Aucune propriété utilisateur {}	No hay propiedad de usuario {}
 No wall near the point	Keine Wand in der Nähe des Punkts	Aucun mur près du point	No hay ninguna pared cerca del punto
-No wall {}	Keine Wand {}	Pas de mur {}	No hay pared {}
+No walls round the point	Keine Wände um den Punkt	Aucun mur autour du point	No hay paredes alrededor del punto
 No wires at the pins of {}	Keine Verbindungen an den Pins von {}	Aucun fil aux broches de {}	No hay cables en los pines de {}
 Nominal discharge current	Nennableitstoßstrom	Courant nominal de décharge	Corriente nominal de descarga
 Non-return valve	Rückschlagventil	Clapet anti-retour	Válvula de retención
@@ -1206,6 +1211,7 @@ Open	Offen	Ouvert	Pendiente
 Open connection point {} ({})	Offener Anschlusspunkt {} ({})	Point de connexion ouvert {} ({})	Punto de conexión abierto {} ({})
 Open wire ends	Offene Verbindungsenden	Extrémités de connexion ouvertes	Extremos de conexión abiertos
 OpenDocument file	OpenDocument-Datei	Fichier OpenDocument	Archivo OpenDocument
+Opening {} would be beyond the end of the wall	Öffnung {} läge hinter dem Ende der Wand	L'ouverture {} serait au-delà de la fin du mur	La abertura {} quedaría más allá del final de la pared
 Operating hours	Betriebsstunden	Heures de fonctionnement	Horas de funcionamiento
 Operating range of the coil	Arbeitsbereich der Spule	Plage de fonctionnement de la bobine	Rango de funcionamiento de la bobina
 Operation	Bearbeitung	Opération	Operación
@@ -1586,6 +1592,7 @@ Roller switch NC	Rollenschalter Öffner	Interrupteur à galet NF	Interruptor de 
 Roller switch NO	Rollenschalter Schließer	Interrupteur à galet NO	Interruptor de rodillo NA
 Roof top	Dach	Toiture	Cubierta
 Room floor	Raumboden	Sol de la salle	Suelo de la sala
+Room {} could not be made	Raum {} konnte nicht gebildet werden	La pièce {} n'a pas pu être créée	No se pudo crear la sala {}
 Room {} stands outside the plot boundary	Raum {} steht außerhalb der Grundstücksgrenze	La pièce {} se trouve hors de la limite du terrain	La sala {} está fuera del límite de la parcela
 Room {}: the roof comes down to its floor; part of the room lies outside the building	Raum {}: das Dach reicht bis auf seinen Boden; ein Teil des Raums liegt außerhalb des Gebäudes	Salle {} : le toit descend jusqu'à son sol ; une partie de la salle est hors du bâtiment	Sala {}: la cubierta llega hasta su suelo; parte de la sala queda fuera del edificio
 Round punch	Rundstempel	Poinçon rond	Punzón redondo
@@ -1900,6 +1907,8 @@ The netlist has no component {} with connected pins	Die Netzliste hat kein Baute
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Die Netzliste hat keine Steckverbinder (Referenzen J, P, X, CN, TB): die Bauteile angeben, deren Pins die Anschlüsse der Platine sind	La liste d'équipotentielles n'a pas de connecteurs (références J, P, X, CN, TB) : indiquez les composants dont les broches sont les connexions de la carte	La lista de redes no tiene conectores (referencias J, P, X, CN, TB): indique los componentes cuyos pines son las conexiones de la placa
 The next free id is already in use	Die nächste freie ID ist bereits vergeben	Le prochain ID libre est déjà utilisé	El siguiente ID libre ya está en uso
 The office building of level 16 on installation plan pages: one page per level with the walls, doors and windows, the rooms with their identifier and description, the devices with their plan symbols from the symbol library turned towards their walls; the ground level fitted onto the page, the attic at 1:50 with larger room names, smaller symbols and the legend at the bottom.	Das Bürogebäude der Stufe 16 auf Installationsplan-Seiten: je Ebene eine Seite mit Wänden, Türen und Fenstern, den Räumen mit Kennzeichen und Bezeichnung, den Betriebsmitteln mit ihren zur Wand gedrehten Plansymbolen aus der Symbolbibliothek; das Erdgeschoss auf die Seite eingepasst, das Dachgeschoss in 1:50 mit größeren Raumnamen, kleineren Symbolen und der Legende unten.	L'immeuble de bureaux du niveau 16 sur des pages de plan d'installation : une page par niveau avec les murs, portes et fenêtres, les pièces avec leur repère et leur désignation, les appareils avec leurs symboles de plan de la bibliothèque tournés vers leur mur ; le rez-de-chaussée ajusté à la page, les combles au 1:50 avec des noms de pièces plus grands, des symboles plus petits et la légende en bas.	El edificio de oficinas del nivel 16 en páginas de plano de instalación: una página por nivel con muros, puertas y ventanas, las salas con su identificador y descripción, los equipos con sus símbolos de plano de la biblioteca girados hacia su muro; la planta baja ajustada a la página, el ático a 1:50 con nombres de sala más grandes, símbolos más pequeños y la leyenda abajo.
+The opening does not fit into the wall ({} mm long)	Die Öffnung passt nicht in die Wand ({} mm lang)	L'ouverture ne tient pas dans le mur ({} mm de long)	La abertura no cabe en la pared ({} mm de largo)
+The opening overlaps another one of the wall	Die Öffnung überschneidet eine andere der Wand	L'ouverture chevauche une autre ouverture du mur	La abertura se solapa con otra de la pared
 The option needs a name	Die Option braucht einen Namen	L'option doit avoir un nom	La opción necesita un nombre
 The page needs a number	Die Seite braucht eine Nummer	La page a besoin d'un numéro	La página necesita un número
 The page of {} is full: the next switch of its two-way circuit has to be drawn on the same page	Die Seite von {} ist voll: der nächste Schalter seiner Wechselschaltung muss auf derselben Seite gezeichnet werden	La page de {} est pleine : l'interrupteur suivant de son circuit va-et-vient doit être dessiné sur la même page	La página de {} está llena: el siguiente interruptor de su circuito conmutado debe dibujarse en la misma página
@@ -1908,6 +1917,7 @@ The plant of level 15 with an office building: the office on the ground level an
 The plot boundary crosses itself	Die Grundstücksgrenze kreuzt sich selbst	La limite du terrain se croise elle-même	El límite de la parcela se cruza consigo mismo
 The plot boundary encloses no area	Die Grundstücksgrenze umschließt keine Fläche	La limite du terrain n'entoure aucune surface	El límite de la parcela no encierra ninguna superficie
 The plot boundary is no polygon: it crosses itself or has fewer than three corners	Die Grundstücksgrenze ist kein Polygon: Sie kreuzt sich selbst oder hat weniger als drei Ecken	La limite du terrain n'est pas un polygone : elle se croise ou a moins de trois sommets	El límite de la parcela no es un polígono: se cruza consigo mismo o tiene menos de tres esquinas
+The point is in a wall: click inside a room	Der Punkt liegt in einer Wand: in einen Raum klicken	Le point est dans un mur : cliquez dans une pièce	El punto está en una pared: haga clic dentro de una sala
 The project cannot be written as files: {}	Das Projekt kann nicht als Dateien geschrieben werden: {}	Le projet ne peut pas être écrit sous forme de fichiers : {}	El proyecto no se puede escribir como archivos: {}
 The project file {} is missing	Die Projektdatei {} fehlt	Le fichier de projet {} est manquant	Falta el archivo de proyecto {}
 The project has no harnesses	Das Projekt hat keine Kabelbäume	Le projet n'a aucun faisceau	El proyecto no tiene mazos
@@ -1928,6 +1938,7 @@ The scheme needs a name	Das Schema braucht einen Namen	Le schéma a besoin d'un 
 The subproject needs a name	Das Teilprojekt braucht einen Namen	Le sous-projet doit avoir un nom	El subproyecto necesita un nombre
 The symbol has no connection points.	Das Symbol hat keine Anschlusspunkte.	Le symbole n'a aucun point de connexion.	El símbolo no tiene puntos de conexión.
 The symbol has no name.	Das Symbol hat keinen Namen.	Le symbole n'a pas de nom.	El símbolo no tiene nombre.
+The walls round the point are not closed	Die Wände um den Punkt sind nicht geschlossen	Les murs autour du point ne sont pas fermés	Las paredes alrededor del punto no están cerradas
 The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de feuille	El libro no tiene ninguna hoja
 There is no device box at this point: give the device tag	An diesem Punkt ist keine Gerätebox: Betriebsmittelkennzeichen angeben	Il n'y a pas de boîte d'appareil à ce point : indiquez le repère d'appareil	En este punto no hay ninguna caja de dispositivo: indique el identificador del equipo
 There is no free place for another connection point on the outline of this box	Auf dem Umriss dieser Box ist kein Platz für einen weiteren Anschlusspunkt	Il n'y a plus de place libre pour un autre point de connexion sur le contour de cette boîte	No queda sitio libre para otro punto de conexión en el contorno de esta caja
@@ -2086,6 +2097,9 @@ Wall penetrations go into the outer walls of a room	Wanddurchbrüche kommen in d
 Wall {}	Wand {}	Mur {}	Pared {}
 Wall {} is not at a right angle	Wand {} ist nicht rechtwinklig	Le mur {} n'est pas à angle droit	La pared {} no está en ángulo recto
 Wall {} is shorter than {} mm	Wand {} ist kürzer als {} mm	Le mur {} est plus court que {} mm	La pared {} es más corta que {} mm
+Walls are 10 to {} mm thick	Wände sind 10 bis {} mm dick	Les murs ont une épaisseur de 10 à {} mm	Las paredes tienen de 10 a {} mm de grosor
+Walls are at least {} mm long	Wände sind mindestens {} mm lang	Les murs mesurent au moins {} mm	Las paredes miden al menos {} mm
+Walls run along x or z of the floor plan	Wände verlaufen entlang x oder z des Grundrisses	Les murs suivent x ou z du plan	Las paredes van a lo largo de x o z de la planta
 Walls {} and {} cross	Die Wände {} und {} kreuzen sich	Les murs {} et {} se croisent	Las paredes {} y {} se cruzan
 Warranty until	Garantie bis	Garantie jusqu'au	Garantía hasta
 Water	Wasser	Eau	Agua
@@ -2295,6 +2309,7 @@ yellow	gelb	jaune	amarillo
 {} is not connected to the mains: place it without a protective device	{} wird nicht an das Netz angeschlossen: ohne Schutzorgan platzieren	{} n'est pas raccordé au réseau : placez-le sans appareil de protection	{} no se conecta a la red: colóquelo sin dispositivo de protección
 {} is not made for wall mounting: place a mounting rail on the wall first	{} ist nicht für Wandmontage vorgesehen: zuerst eine Tragschiene an die Wand setzen	{} n'est pas prévu pour le montage mural : placez d'abord un rail sur le mur	{} no está previsto para montaje mural: coloque primero un carril en la pared
 {} is not placed in the plant layout	{} ist nicht im Anlagenlayout platziert	{} n'est pas placé dans le plan d'installation	{} no está colocado en el plano de la instalación
+{} is not turned by a right angle: its walls cannot be drawn along x and z	{} ist nicht um einen rechten Winkel gedreht: seine Wände lassen sich nicht entlang x und z zeichnen	{} n'est pas tourné d'un angle droit : ses murs ne peuvent pas être dessinés le long de x et z	{} no está girada un ángulo recto: sus paredes no se pueden dibujar a lo largo de x y z
 {} is on page {}, which is released: renaming it would change the page	{} liegt auf Seite {}, die freigegeben ist: Umbenennen würde die Seite ändern	{} se trouve sur la page {}, qui est validée : le renommer modifierait la page	{} está en la página {}, que está liberada: renombrarlo cambiaría la página
 {} is placed at the missing node {}	{} ist am fehlenden Knoten {} platziert	{} est placé au nœud manquant {}	{} está colocado en el nodo inexistente {}
 {} is planned twice ({} and {})	{} ist doppelt geplant ({} und {})	{} est planifié deux fois ({} et {})	{} está planificado dos veces ({} y {})

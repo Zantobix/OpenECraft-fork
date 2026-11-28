@@ -1,0 +1,238 @@
+//! Wall commands: the walls of a level with their thickness, the doors, windows,
+//! penetrations and building entries in them, and the spaces – rooms and outdoor areas
+//! found from the walls round a point or drawn as polygons – whose rooms follow the
+//! walls ([`openecraft_core::panel::walls`]).
+
+use crate::params::{optional, param, Args, Kind};
+use crate::{Info, Plugin, Registry};
+use super::{add_commands, info, Spec};
+use openecraft_core::model::Project;
+use openecraft_core::panel::buildings as bld;
+use openecraft_core::panel::{self, walls, Opening, Swing};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+use serde_json::{json, Value};
+
+pub struct Walls;
+
+impl Plugin for Walls {
+    fn info(&self) -> Info {
+        info("walls", tr_const!("Walls"), tr_const!("Walls of the levels with their thickness, doors and windows in them, and the rooms and outdoor areas they close in"))
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        add_commands(reg, COMMANDS)
+    }
+}
+
+const BUILDING: &str = tr_const!("Building (location, e.g. +B1)");
+const LEVEL: &str = tr_const!("Level: its name or number (1 = the lowest)");
+const X: &str = tr_const!("x in the floor plan of the building in mm");
+const Z: &str = tr_const!("z in the floor plan of the building (towards the front) in mm");
+const WALL: &str = tr_const!("Id of the wall (as listed by list_walls)");
+
+pub static COMMANDS: &[Spec] = &[
+    Spec {
+        name: "list_walls",
+        help: tr_const!("Lists the walls of a level with their axis, thickness and the doors and windows in them, and its spaces (rooms and outdoor areas)"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
+        run: list_walls,
+    },
+    Spec {
+        name: "add_wall",
+        help: tr_const!("Adds a wall to a level: its axis from x1 / z1 to x2 / z2 (along x or z) and its thickness; the rooms of the level follow"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x1", Kind::Num, X),
+            param("z1", Kind::Num, Z),
+            param("x2", Kind::Num, X),
+            param("z2", Kind::Num, Z),
+            optional("thickness", Kind::Num, tr_const!("Thickness in mm (default: 365, an outer wall)")),
+        ],
+        run: add_wall,
+    },
+    Spec {
+        name: "set_wall",
+        help: tr_const!("Moves the ends of a wall, changes its thickness or removes it with its doors and windows; the rooms of the level follow"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("wall", Kind::Int, WALL),
+            optional("x1", Kind::Num, X),
+            optional("z1", Kind::Num, Z),
+            optional("x2", Kind::Num, X),
+            optional("z2", Kind::Num, Z),
+            optional("thickness", Kind::Num, tr_const!("Thickness in mm")),
+            optional("remove", Kind::Bool, tr_const!("Remove the wall")),
+        ],
+        run: set_wall,
+    },
+    Spec {
+        name: "add_wall_door",
+        help: tr_const!("Adds a door, window, wall penetration or building entry to a wall of a level: it is there once for the rooms on both sides"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("wall", Kind::Int, WALL),
+            param("kind", Kind::Str, tr_const!("door, window, penetration or entry")),
+            optional("at", Kind::Num, tr_const!("Left edge from the start of the wall (x1 / z1) along it in mm; centred without")),
+            optional("width", Kind::Num, tr_const!("Width in mm")),
+            optional("height", Kind::Num, tr_const!("Height in mm")),
+            optional("sill", Kind::Num, tr_const!("Windows, wall penetrations and building entries: height of the bottom edge above the floor in mm")),
+            optional("opens", Kind::Str, tr_const!("Doors: left_in (default), right_in, left_out, right_out, slide_left or slide_right, seen from the side given by side")),
+            optional("side", Kind::Str, tr_const!("The side of the wall the way of opening is seen from: left (default, to the left looking from its start to its end) or right")),
+        ],
+        run: add_wall_door,
+    },
+    Spec {
+        name: "remove_wall_door",
+        help: tr_const!("Removes a door, window, wall penetration or building entry from the walls of a level"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)"))],
+        run: remove_wall_door,
+    },
+    Spec {
+        name: "add_space",
+        help: tr_const!("Makes a room or an outdoor area of a level: the area the walls close in round a point (it follows them when they move), or a polygon of corners"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("name", Kind::Str, tr_const!("Location identifier, e.g. +KIT")),
+            optional("x", Kind::Num, X),
+            optional("z", Kind::Num, Z),
+            optional("corners", Kind::Str, tr_const!("Corners as x,z pairs in mm separated by semicolons (instead of x and z)")),
+            optional("outdoor", Kind::Bool, tr_const!("An outdoor area (terrace, garden, carport): no walls, no ceiling")),
+        ],
+        run: add_space,
+    },
+    Spec {
+        name: "remove_space",
+        help: tr_const!("Removes a room or outdoor area made from walls, with what is in it"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("name", Kind::Str, tr_const!("Location identifier, e.g. +KIT"))],
+        run: remove_space,
+    },
+    Spec {
+        name: "walls_from_rooms",
+        help: tr_const!("Turns the rooms of a level that have outlines of their own into walls and spaces: one wall between neighbouring rooms, outer walls outside, the doors and windows into the walls (a door entered in both rooms once); devices and cabinets stay"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
+        run: walls_from_rooms,
+    },
+];
+
+/// The level of the arguments `building` and `level`.
+fn level_arg(prj: &Project, a: &Args) -> Result<u64, String> {
+    let key = a.req("building");
+    let bi = bld::building_index(&prj.layout, key).ok_or_else(|| tr_fmt!("No building named {}", key))?;
+    let b = &prj.layout.buildings[bi];
+    let l = a.req("level");
+    bld::level_index(b, l).map(|li| b.levels[li].id).ok_or_else(|| tr_fmt!("No level {} in {}", l, b.name))
+}
+
+fn wall_id(a: &Args, key: &str) -> Result<u64, String> {
+    a.int(key).filter(|v| *v > 0).map(|v| v as u64).ok_or_else(|| tr_fmt!("{} must be a positive number", key))
+}
+
+fn walls_json(prj: &Project, level: u64) -> Value {
+    let Some(lv) = bld::level_by_id(&prj.layout, level) else { return Value::Null };
+    let walls: Vec<Value> = lv
+        .walls
+        .iter()
+        .map(|w| {
+            let openings: Vec<Value> = w.openings.iter().map(|o| json!({ "id": o.id, "kind": o.opening.key(), "at": o.at, "width": o.width, "height": o.height, "sill": o.sill, "opens": o.swing.key(), "side": if o.left { "left" } else { "right" } })).collect();
+            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings })
+        })
+        .collect();
+    let spaces: Vec<Value> = lv.spaces.iter().map(|s| json!({ "name": s.name, "corners": s.outline, "outdoor": s.outdoor, "follows_walls": s.seed.is_some() })).collect();
+    json!({ "walls": walls, "spaces": spaces })
+}
+
+fn list_walls(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    Ok(walls_json(prj, level))
+}
+
+fn add_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    let id = walls::add_wall(prj, level, p("x1", "z1"), p("x2", "z2"), a.num("thickness").unwrap_or(walls::OUTER_WALL))?;
+    Ok(json!({ "id": id }))
+}
+
+fn set_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let id = wall_id(a, "wall")?;
+    let lv = bld::level_by_id(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
+    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?;
+    let end = |x: &str, z: &str, old: [f32; 2]| (a.num(x).is_some() || a.num(z).is_some()).then(|| [a.num(x).unwrap_or(old[0]), a.num(z).unwrap_or(old[1])]);
+    let (na, nb) = (end("x1", "z1", w.a), end("x2", "z2", w.b));
+    walls::set_wall(prj, level, id, na, nb, a.num("thickness"), a.flag("remove"))?;
+    Ok(walls_json(prj, level))
+}
+
+fn add_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let wall = wall_id(a, "wall")?;
+    let kind = a.req("kind");
+    let opening = Opening::from_key(kind).filter(|o| !o.is_cutout()).ok_or_else(|| tr_fmt!("Unknown kind: {}", kind))?;
+    let default = opening.size();
+    let size = (a.num("width").is_some() || a.num("height").is_some()).then(|| (a.num("width").unwrap_or(default.0), a.num("height").unwrap_or(default.1)));
+    let swing = a.str("opens").map(|k| Swing::from_key(k).ok_or_else(|| tr_fmt!("Unknown way of opening: {}", k))).transpose()?.unwrap_or_default();
+    let left = match a.str("side").map(str::trim) {
+        None | Some("left") => true,
+        Some("right") => false,
+        Some(s) => return Err(tr_fmt!("Unknown side: {} (left or right)", s)),
+    };
+    let id = walls::add_opening(prj, level, wall, opening, a.num("at"), size, a.num("sill"), swing, left)?;
+    Ok(json!({ "id": id }))
+}
+
+fn remove_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::remove_opening(prj, level, wall_id(a, "id")?)?;
+    Ok(walls_json(prj, level))
+}
+
+/// `0,0; 6000,0; …` → corners.
+fn corners(text: &str) -> Result<Vec<[f32; 2]>, String> {
+    text.split(';')
+        .filter(|c| !c.trim().is_empty())
+        .map(|c| {
+            let (x, z) = c.split_once(',').ok_or_else(|| tr_fmt!("Not a corner: {}", c.trim()))?;
+            match (x.trim().parse::<f32>(), z.trim().parse::<f32>()) {
+                (Ok(x), Ok(z)) => Ok([x, z]),
+                _ => Err(tr_fmt!("Not a corner: {}", c.trim())),
+            }
+        })
+        .collect()
+}
+
+fn add_space(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let outline = a.str("corners").map(corners).transpose()?;
+    let at = match (a.num("x"), a.num("z")) {
+        (Some(x), Some(z)) => Some([x, z]),
+        _ => None,
+    };
+    let ri = walls::add_space(prj, level, a.req("name"), at, outline, a.flag("outdoor"))?;
+    let e = &prj.layout.enclosures[ri];
+    Ok(json!({ "room": e.name, "corners": panel::outline(e), "width": e.width, "depth": e.depth }))
+}
+
+fn remove_space(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let name = a.req("name").trim().to_string();
+    let lv = bld::level_by_id(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
+    let id = lv.spaces.iter().find(|s| s.name == name).map(|s| s.id).ok_or_else(|| tr_fmt!("No room named {} drawn from walls on this level", name))?;
+    walls::remove_space(prj, level, id)?;
+    Ok(walls_json(prj, level))
+}
+
+fn walls_from_rooms(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let n = walls::walls_from_rooms(prj, level)?;
+    let mut v = walls_json(prj, level);
+    v["made"] = json!(n);
+    Ok(v)
+}
+
+#[cfg(test)]
+mod tests;

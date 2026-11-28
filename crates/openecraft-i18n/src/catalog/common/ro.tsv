@@ -530,6 +530,7 @@ Right	Dreapta
 Right side	Partea dreaptă
 Role	Rol
 Roof	Plafon
+Room {} exists already	Încăperea {} există deja
 Rooms	Încăperi
 Rotation	Rotire
 Round	Rotund
@@ -677,6 +678,7 @@ Voltage (V)	Tensiune (V)
 Voltage drop	Cădere de tensiune
 Voltage drop (%)	Cădere de tensiune (%)
 Wall	Perete
+Walls	Pereți
 Warning	Avertisment
 Warnings	Avertismente
 Weight	Greutate

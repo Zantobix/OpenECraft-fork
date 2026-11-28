@@ -530,6 +530,7 @@ Right	Sağ
 Right side	Sağ taraf
 Role	Rol
 Roof	Üst
+Room {} exists already	Oda {} zaten var
 Rooms	Odalar
 Rotation	Dönüş
 Round	Yuvarlak
@@ -677,6 +678,7 @@ Voltage (V)	Gerilim (V)
 Voltage drop	Gerilim düşümü
 Voltage drop (%)	Gerilim düşümü (%)
 Wall	Duvar
+Walls	Duvarlar
 Warning	Uyarı
 Warnings	Uyarılar
 Weight	Ağırlık

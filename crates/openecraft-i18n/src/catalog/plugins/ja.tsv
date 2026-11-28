@@ -779,7 +779,6 @@ Right side bayed (no side panel)	右側を連結 (側板なし)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	環状：地表からの深さ、接地棒：上端の深さ、mm (既定 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	接地棒: その直径 (既定 20)、基礎接地極と環状接地極: 丸線の直径、帯板は 0、mm
 Roof: its name; without building and roof: a freestanding array on the plot	屋根：その名前。建物と屋根がなければ敷地上の野立てアレイ
-Room {} exists already	部屋 {} は既に存在します
 Rotation in degrees clockwise: 0, 90, 180 or 270	時計回りの回転角度 (度): 0、90、180、270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	回転角度 (度、反時計回り。90 で下から上に読む向き)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	移動した項目の接続を再配線: 曲がりと交差が最も少ない最短経路

@@ -530,6 +530,7 @@ Right	Oikea
 Right side	Oikea puoli
 Role	Rooli
 Roof	Katto
+Room {} exists already	Tila {} on jo olemassa
 Rooms	Tilat
 Rotation	Kierto
 Round	Pyöreä
@@ -677,6 +678,7 @@ Voltage (V)	Jännite (V)
 Voltage drop	Jännitteenalenema
 Voltage drop (%)	Jännitteenalenema (%)
 Wall	Seinä
+Walls	Seinät
 Warning	Varoitus
 Warnings	Varoitukset
 Weight	Paino

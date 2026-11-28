@@ -742,3 +742,51 @@ fn close_symbols_are_drawn_side_by_side_along_their_wall() {
     assert!(((at[0].x + at[1].x) / 2.0 - 50.1).abs() < 1e-3, "about their middle");
     assert_eq!(at[2], p(90.0, 90.0));
 }
+
+/// How many open polylines of 13 points (the swing of a door) a page draws, and its texts.
+#[derive(Default)]
+struct Swings(usize, Vec<String>, usize);
+
+impl Draw for Swings {
+    fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+    fn poly(&mut self, pts: &[P], closed: bool, _: f32, ink: Ink, fill: bool) {
+        self.0 += usize::from(!closed && pts.len() == 13);
+        self.2 += usize::from(fill && ink == Ink::Fill);
+    }
+    fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+    fn text(&mut self, _: P, text: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {
+        self.1.push(text.into());
+    }
+}
+
+#[test]
+fn a_level_drawn_from_walls_shows_its_walls_and_a_door_once() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let o = walls::OUTER_WALL;
+    for (a, bb) in [([-o, -o / 2.0], [7115.0 + o, -o / 2.0]), ([-o, 3000.0 + o / 2.0], [7115.0 + o, 3000.0 + o / 2.0]), ([-o / 2.0, -o], [-o / 2.0, 3000.0 + o]), ([7115.0 + o / 2.0, -o], [7115.0 + o / 2.0, 3000.0 + o])] {
+        walls::add_wall(&mut prj, level, a, bb, o).unwrap();
+    }
+    let inner = walls::add_wall(&mut prj, level, [4057.5, 0.0], [4057.5, 3000.0], 115.0).unwrap();
+    walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "", PageKind::InstallationPlan(level)));
+    let draw = |prj: &Project| {
+        let an = Analysis::with_builtin(prj);
+        let idx = crate::index::Index::build(prj);
+        let mut rec = Swings::default();
+        super::super::draw_page(&mut rec, prj, &idx, &an, prj.pages.len() - 1, &Opts::default());
+        rec
+    };
+    let before = draw(&prj);
+    assert!(before.1.iter().any(|t| t == "+WZ") && before.1.iter().any(|t| t == "+KU"));
+    assert_eq!(before.2, 5, "five walls filled");
+    assert_eq!(before.0, 0);
+    walls::add_opening(&mut prj, level, inner, Opening::Door, Some(1000.0), None, None, crate::model::panel::Swing::LeftIn, true).unwrap();
+    let after = draw(&prj);
+    assert_eq!(after.0, 1, "the door between both rooms is drawn once");
+    assert_eq!(after.2, 6, "the wall with the door in two pieces");
+}

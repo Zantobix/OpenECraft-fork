@@ -785,7 +785,6 @@ Right side bayed (no side panel)	Правая сторона пристыков�
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Кольцевой: глубина под землёй, вертикальный: глубина верхнего конца, мм (по умолчанию 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Вертикальный заземлитель: его диаметр (по умолчанию 20), фундаментный и кольцевой: круглого провода, 0 для полосы, мм
 Roof: its name; without building and roof: a freestanding array on the plot	Крыша: её имя; без здания и крыши: наземное поле на участке
-Room {} exists already	Помещение {} уже существует
 Rotation in degrees clockwise: 0, 90, 180 or 270	Поворот в градусах по часовой стрелке: 0, 90, 180 или 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Поворот в градусах против часовой стрелки (при 90 текст читается снизу вверх)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Прокладывать соединения перемещённых элементов заново: кратчайший путь с наименьшим числом изгибов и пересечений

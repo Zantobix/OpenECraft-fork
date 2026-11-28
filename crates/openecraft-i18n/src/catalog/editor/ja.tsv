@@ -2354,7 +2354,6 @@ Waiting for the server	サーバー待ち
 Wall {}, {} m: drag to move it, a double-click shows it to equip it	壁 {}、{} m: ドラッグで移動、ダブルクリックで表示して取り付け
 Wall {}, {} m: the wall shown in the wall view (highlighted); drag to move it	壁 {}、{} m: 壁ビューに表示中の壁 (強調表示)、ドラッグで移動
 Wall-mounted part	壁取付部品
-Walls	壁面
 Walls and ceiling	壁と天井
 Web at cutouts	切り欠きの残し幅
 Web between holes	穴間の残し幅

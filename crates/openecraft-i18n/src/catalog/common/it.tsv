@@ -530,6 +530,7 @@ Right	Destra
 Right side	Lato destro
 Role	Ruolo
 Roof	Tetto
+Room {} exists already	Il locale {} esiste già
 Rooms	Locali
 Rotation	Rotazione
 Round	Rotondo
@@ -677,6 +678,7 @@ Voltage (V)	Tensione (V)
 Voltage drop	Caduta di tensione
 Voltage drop (%)	Caduta di tensione (%)
 Wall	Parete
+Walls	Pareti
 Warning	Avviso
 Warnings	Avvisi
 Weight	Peso

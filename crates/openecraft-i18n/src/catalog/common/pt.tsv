@@ -530,6 +530,7 @@ Right	Direita
 Right side	Lado direito
 Role	Função
 Roof	Teto
+Room {} exists already	A sala {} já existe
 Rooms	Salas
 Rotation	Rotação
 Round	Redondo
@@ -677,6 +678,7 @@ Voltage (V)	Tensão (V)
 Voltage drop	Queda de tensão
 Voltage drop (%)	Queda de tensão (%)
 Wall	Parede
+Walls	Paredes
 Warning	Aviso
 Warnings	Avisos
 Weight	Peso

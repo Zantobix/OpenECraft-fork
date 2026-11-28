@@ -1,0 +1,52 @@
+use super::*;
+use crate::builtin::testing::*;
+
+#[test]
+fn a_house_is_drawn_from_walls_with_one_door_between_its_rooms() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    let wall = |s: &mut crate::builtin::testing::Session, x1: f32, z1: f32, x2: f32, z2: f32, t: f32| run(s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": t })).unwrap()["id"].as_u64().unwrap();
+    let o = 365.0;
+    wall(&mut s, -o, -o / 2.0, 7115.0 + o, -o / 2.0, o);
+    wall(&mut s, -o, 3000.0 + o / 2.0, 7115.0 + o, 3000.0 + o / 2.0, o);
+    wall(&mut s, -o / 2.0, -o, -o / 2.0, 3000.0 + o, o);
+    wall(&mut s, 7115.0 + o / 2.0, -o, 7115.0 + o / 2.0, 3000.0 + o, o);
+    let inner = wall(&mut s, 4057.5, 0.0, 4057.5, 3000.0, 115.0);
+    let wz = run(&mut s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+WZ", "x": 2000, "z": 1500 })).unwrap();
+    assert_eq!((wz["width"].as_f64(), wz["depth"].as_f64()), (Some(4000.0), Some(3000.0)));
+    run(&mut s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+KU", "x": 5000, "z": 1500 })).unwrap();
+    let door = run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": inner, "kind": "door", "at": 1000, "opens": "right_in" })).unwrap();
+    assert!(door["id"].as_u64().is_some());
+    // Both rooms have it, and list_rooms shows it in each.
+    for room in ["+WZ", "+KU"] {
+        let r = run(&mut s, "list_rooms", json!({ "room": room })).unwrap();
+        let doors: usize = r[0]["faces"].as_array().unwrap().iter().flat_map(|f| f["items"].as_array().unwrap().iter()).filter(|i| i["kind"] == "door").count();
+        assert_eq!(doors, 1, "{room}: {r}");
+    }
+    let l = run(&mut s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap();
+    assert_eq!(l["walls"].as_array().unwrap().len(), 5);
+    assert_eq!(l["spaces"].as_array().unwrap().len(), 2);
+    // The wall between moves: the living room grows.
+    run(&mut s, "set_wall", json!({ "building": "+H1", "level": "1", "wall": inner, "x1": 4557.5, "x2": 4557.5 })).unwrap();
+    let r = run(&mut s, "list_rooms", json!({ "room": "+WZ" })).unwrap();
+    assert_eq!(r[0]["size"]["width"].as_f64(), Some(4500.0));
+    // Wrong input is refused.
+    assert!(run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": inner, "kind": "hatch" })).is_err());
+    assert!(run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": inner, "kind": "door", "side": "up" })).is_err());
+    assert!(run(&mut s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+OUT", "x": 50000, "z": 0 })).is_err(), "not closed in");
+    run(&mut s, "remove_wall_door", json!({ "building": "+H1", "level": "1", "id": door["id"] })).unwrap();
+    run(&mut s, "remove_space", json!({ "building": "+H1", "level": "1", "name": "+KU" })).unwrap();
+    assert!(run(&mut s, "list_rooms", json!({ "room": "+KU" })).is_err());
+}
+
+#[test]
+fn rooms_of_a_level_become_walls() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    run(&mut s, "add_room", json!({ "name": "+R1", "building": "+H1", "level": "1", "x": 0, "z": 0 })).unwrap();
+    run(&mut s, "add_room", json!({ "name": "+R2", "building": "+H1", "level": "1", "x": 4240, "z": 0 })).unwrap();
+    let v = run(&mut s, "walls_from_rooms", json!({ "building": "+H1", "level": "1" })).unwrap();
+    assert!(v["made"].as_u64().unwrap() >= 7, "{v}");
+    assert_eq!(v["spaces"].as_array().unwrap().len(), 2);
+    assert!(v["walls"].as_array().unwrap().iter().any(|w| (w["thickness"].as_f64().unwrap() - 240.0).abs() < 0.5), "one wall between them: {v}");
+}

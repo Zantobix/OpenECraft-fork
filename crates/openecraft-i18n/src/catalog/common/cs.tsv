@@ -530,6 +530,7 @@ Right	Vpravo
 Right side	Pravá strana
 Role	Role
 Roof	Střecha
+Room {} exists already	Místnost {} již existuje
 Rooms	Místnosti
 Rotation	Otočení
 Round	Kruhový
@@ -677,6 +678,7 @@ Voltage (V)	Napětí (V)
 Voltage drop	Úbytek napětí
 Voltage drop (%)	Úbytek napětí (%)
 Wall	Stěna
+Walls	Stěny
 Warning	Upozornění
 Warnings	Upozornění
 Weight	Hmotnost

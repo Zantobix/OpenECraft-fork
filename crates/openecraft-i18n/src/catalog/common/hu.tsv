@@ -530,6 +530,7 @@ Right	Jobb
 Right side	Jobb oldal
 Role	Szerepkör
 Roof	Tető
+Room {} exists already	A(z) {} helyiség már létezik
 Rooms	Helyiségek
 Rotation	Elforgatás
 Round	Kerek
@@ -677,6 +678,7 @@ Voltage (V)	Feszültség (V)
 Voltage drop	Feszültségesés
 Voltage drop (%)	Feszültségesés (%)
 Wall	Fal
+Walls	Falak
 Warning	Figyelmeztetés
 Warnings	Figyelmeztetések
 Weight	Tömeg
