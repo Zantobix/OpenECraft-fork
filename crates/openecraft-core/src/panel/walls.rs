@@ -1,0 +1,583 @@
+//! Buildings drawn from walls: a level has walls (an axis along x or z of the building's
+//! floor plan with a thickness of its own) with their doors, windows, penetrations and
+//! building entries, and spaces – rooms and outdoor areas as areas of the floor plan with
+//! their location identifier, found from the walls round a point or drawn as a polygon.
+//!
+//! A door belongs to its wall: a wall between two rooms is one wall of both, its door is
+//! there once. The rooms of a level with walls are made of its spaces ([`sync`]): each
+//! space is a room ([`EnclosureKind::Room`], `space` its id) with the outline of the
+//! space, and every opening of a wall on its boundary is a cutout of the room's wall
+//! there (derived, `class` `wall_opening:<id>`), so that the 3D view, the routing, the
+//! checks and the installation keep working on rooms. [`walls_from_rooms`] turns the
+//! rooms of a level with outlines of their own into walls and spaces.
+
+use super::buildings::{find_level, room_height_on, rooms_on, set_room_level};
+use super::rooms::{DOOR_SIZE, ENTRY_SILL, ENTRY_SIZE, MIN_WALL, PENETRATION_SIZE, PENETRATION_TOP, WINDOW_SILL, WINDOW_SIZE};
+use super::{bounds, normalize_outline, outline, walls as room_walls, Enclosure, EnclosureKind, Face, ItemKind, Opening, PanelItem, SitePlace, Swing};
+use crate::model::panel::{BuildingWall, Level, Space, WallOpening};
+use crate::model::Project;
+use openecraft_i18n::{tr, tr_fmt};
+
+/// Thickness of a new outer wall and of a new inner wall, mm.
+pub const OUTER_WALL: f32 = 365.0;
+pub const INNER_WALL: f32 = 115.0;
+/// Thickest wall, mm.
+pub const MAX_THICKNESS: f32 = 1000.0;
+/// Widest space between two rooms that [`walls_from_rooms`] makes one wall of both, mm.
+pub const SHARED_MAX: f32 = 500.0;
+/// Prefix of the class of the cutouts of a room made from the openings of its walls.
+const DERIVED: &str = "wall_opening:";
+
+/// The level `id` of a building, to change.
+fn level_mut(prj: &mut Project, id: u64) -> Result<&mut Level, String> {
+    let (bi, li) = find_level(&prj.layout, id).ok_or_else(|| tr("No such level").to_string())?;
+    Ok(&mut prj.layout.buildings[bi].levels[li])
+}
+
+fn level_of(prj: &Project, id: u64) -> Result<&Level, String> {
+    let (bi, li) = find_level(&prj.layout, id).ok_or_else(|| tr("No such level").to_string())?;
+    Ok(&prj.layout.buildings[bi].levels[li])
+}
+
+impl BuildingWall {
+    pub fn length(&self) -> f32 {
+        (self.b[0] - self.a[0]).abs() + (self.b[1] - self.a[1]).abs()
+    }
+
+    /// Unit direction from `a` to `b`.
+    pub fn dir(&self) -> [f32; 2] {
+        let l = self.length().max(1e-6);
+        [(self.b[0] - self.a[0]) / l, (self.b[1] - self.a[1]) / l]
+    }
+
+    /// The direction to its side `left` (looking from `a` to `b`, with z towards the front
+    /// to the left of x).
+    pub fn left(&self) -> [f32; 2] {
+        let d = self.dir();
+        [d[1], -d[0]]
+    }
+
+    /// Its footprint in the floor plan: smallest and largest x / z.
+    pub fn rect(&self) -> ([f32; 2], [f32; 2]) {
+        let h = self.thickness / 2.0;
+        let n = self.left();
+        let pts = [[self.a[0] + n[0] * h, self.a[1] + n[1] * h], [self.a[0] - n[0] * h, self.a[1] - n[1] * h], [self.b[0] + n[0] * h, self.b[1] + n[1] * h], [self.b[0] - n[0] * h, self.b[1] - n[1] * h]];
+        bounds(&pts)
+    }
+
+    /// The point `u` mm along its axis from `a`, `off` mm to its left.
+    pub fn at(&self, u: f32, off: f32) -> [f32; 2] {
+        let (d, n) = (self.dir(), self.left());
+        [self.a[0] + d[0] * u + n[0] * off, self.a[1] + d[1] * u + n[1] * off]
+    }
+}
+
+/// Checks a wall: along x or z, at least [`MIN_WALL`] long, 10 mm to [`MAX_THICKNESS`]
+/// thick.
+fn check_wall(a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<(), String> {
+    let (dx, dz) = ((b[0] - a[0]).abs(), (b[1] - a[1]).abs());
+    if dx > 0.5 && dz > 0.5 {
+        return Err(tr("Walls run along x or z of the floor plan").to_string());
+    }
+    if dx + dz < MIN_WALL - 0.01 {
+        return Err(tr_fmt!("Walls are at least {} mm long", MIN_WALL));
+    }
+    if !(10.0..=MAX_THICKNESS).contains(&thickness) {
+        return Err(tr_fmt!("Walls are 10 to {} mm thick", MAX_THICKNESS));
+    }
+    Ok(())
+}
+
+/// Adds a wall to level `level`: its axis from `a` to `b` (building floor plan, mm),
+/// `thickness` mm thick; the rooms of the level follow. Gives its id.
+pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<u64, String> {
+    check_wall(a, b, thickness)?;
+    level_of(prj, level)?;
+    let id = prj.new_id();
+    level_mut(prj, level)?.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new() });
+    sync(prj, level)?;
+    Ok(id)
+}
+
+/// Changes a wall of level `level` (`None` keeps a value) or removes it with its doors
+/// and windows; the rooms of the level follow.
+pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: Option<[f32; 2]>, thickness: Option<f32>, remove: bool) -> Result<(), String> {
+    let lv = level_of(prj, level)?;
+    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    if remove {
+        level_mut(prj, level)?.walls.retain(|w| w.id != id);
+        return sync(prj, level);
+    }
+    let (na, nb, nt) = (a.unwrap_or(w.a), b.unwrap_or(w.b), thickness.unwrap_or(w.thickness));
+    check_wall(na, nb, nt)?;
+    let len = (nb[0] - na[0]).abs() + (nb[1] - na[1]).abs();
+    if let Some(o) = w.openings.iter().find(|o| o.at + o.width > len + 0.5) {
+        return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
+    }
+    if let Some(w) = level_mut(prj, level)?.walls.iter_mut().find(|w| w.id == id) {
+        (w.a, w.b, w.thickness) = (na, nb, nt);
+    }
+    sync(prj, level)
+}
+
+/// Adds a door, window, wall penetration or building entry to wall `wall` of level
+/// `level`: its left edge `at` mm from the wall's start along the axis (centred when
+/// `None`), the default size and sill of its kind when not given; a door's leaf opens as
+/// `swing` says, seen from the left side of the wall (`left`) or the other one. Gives
+/// its id.
+#[allow(clippy::too_many_arguments)]
+pub fn add_opening(prj: &mut Project, level: u64, wall: u64, opening: Opening, at: Option<f32>, size: Option<(f32, f32)>, sill: Option<f32>, swing: Swing, left: bool) -> Result<u64, String> {
+    let lv = level_of(prj, level)?;
+    let w = lv.walls.iter().find(|w| w.id == wall).ok_or_else(|| tr_fmt!("No wall {}", wall))?;
+    let (width, height, sill) = match opening {
+        Opening::Door => {
+            let (w, h) = size.unwrap_or(DOOR_SIZE);
+            (w, h, 0.0)
+        }
+        Opening::Window => {
+            let (w, h) = size.unwrap_or(WINDOW_SIZE);
+            (w, h, sill.unwrap_or(WINDOW_SILL))
+        }
+        Opening::Penetration => {
+            let (w, h) = size.unwrap_or(PENETRATION_SIZE);
+            let room = room_height_on(&prj.layout, level);
+            (w, h, sill.unwrap_or((room - PENETRATION_TOP - h).max(0.0)))
+        }
+        Opening::Entry => {
+            let (w, h) = size.unwrap_or(ENTRY_SIZE);
+            (w, h, sill.unwrap_or(ENTRY_SILL))
+        }
+        Opening::Cutout => return Err(tr("Doors and windows go into walls").to_string()),
+    };
+    let len = w.length();
+    let at = at.unwrap_or((len - width) / 2.0);
+    if width < 100.0 || at < -0.5 || at + width > len + 0.5 {
+        return Err(tr_fmt!("The opening does not fit into the wall ({} mm long)", format!("{len:.0}")));
+    }
+    if w.openings.iter().any(|o| o.at < at + width - 0.5 && at < o.at + o.width - 0.5) {
+        return Err(tr("The opening overlaps another one of the wall").to_string());
+    }
+    let id = prj.new_id();
+    let o = WallOpening { id, opening, at, width, height, sill, swing, left };
+    if let Some(w) = level_mut(prj, level)?.walls.iter_mut().find(|w| w.id == wall) {
+        w.openings.push(o);
+    }
+    sync(prj, level)?;
+    Ok(id)
+}
+
+/// Removes opening `id` from the walls of level `level`.
+pub fn remove_opening(prj: &mut Project, level: u64, id: u64) -> Result<(), String> {
+    let lv = level_mut(prj, level)?;
+    let before: usize = lv.walls.iter().map(|w| w.openings.len()).sum();
+    for w in &mut lv.walls {
+        w.openings.retain(|o| o.id != id);
+    }
+    if lv.walls.iter().map(|w| w.openings.len()).sum::<usize>() == before {
+        return Err(tr_fmt!("No door or window {}", id));
+    }
+    sync(prj, level)
+}
+
+/// The area round point `q` of the floor plan that the walls close in (rectilinear,
+/// walls along x or z): its corners. A door does not open the area (it is a room's
+/// boundary); an area not closed all round is refused.
+pub fn area_at(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, String> {
+    let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(BuildingWall::rect).collect();
+    if rects.iter().any(|(lo, hi)| q[0] > lo[0] && q[0] < hi[0] && q[1] > lo[1] && q[1] < hi[1]) {
+        return Err(tr("The point is in a wall: click inside a room").to_string());
+    }
+    let mut xs: Vec<f32> = rects.iter().flat_map(|(lo, hi)| [lo[0], hi[0]]).collect();
+    let mut zs: Vec<f32> = rects.iter().flat_map(|(lo, hi)| [lo[1], hi[1]]).collect();
+    if xs.is_empty() {
+        return Err(tr("No walls round the point").to_string());
+    }
+    let (blo, bhi) = (xs.iter().copied().fold(f32::MAX, f32::min), xs.iter().copied().fold(f32::MIN, f32::max));
+    let (zlo, zhi) = (zs.iter().copied().fold(f32::MAX, f32::min), zs.iter().copied().fold(f32::MIN, f32::max));
+    xs.extend([blo - 1000.0, bhi + 1000.0]);
+    zs.extend([zlo - 1000.0, zhi + 1000.0]);
+    for v in [&mut xs, &mut zs] {
+        v.sort_by(f32::total_cmp);
+        v.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+    }
+    let (nx, nz) = (xs.len() - 1, zs.len() - 1);
+    let solid = |i: usize, j: usize| {
+        let c = [(xs[i] + xs[i + 1]) / 2.0, (zs[j] + zs[j + 1]) / 2.0];
+        rects.iter().any(|(lo, hi)| c[0] > lo[0] && c[0] < hi[0] && c[1] > lo[1] && c[1] < hi[1])
+    };
+    let cell = |v: &[f32], x: f32| v.windows(2).position(|w| x >= w[0] && x <= w[1]);
+    let (Some(i0), Some(j0)) = (cell(&xs, q[0]), cell(&zs, q[1])) else { return Err(tr("No walls round the point").to_string()) };
+    let mut fill = vec![false; nx * nz];
+    let mut stack = vec![(i0, j0)];
+    while let Some((i, j)) = stack.pop() {
+        if fill[j * nx + i] || solid(i, j) {
+            continue;
+        }
+        if i == 0 || j == 0 || i + 1 == nx || j + 1 == nz {
+            return Err(tr("The walls round the point are not closed").to_string());
+        }
+        fill[j * nx + i] = true;
+        stack.extend([(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]);
+    }
+    // The boundary of the filled cells, edge by edge with the area on the left, chained.
+    let on = |i: isize, j: isize| i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < nz && fill[j as usize * nx + i as usize];
+    let mut edges: Vec<([usize; 2], [usize; 2])> = Vec::new();
+    for j in 0..nz {
+        for i in 0..nx {
+            if !fill[j * nx + i] {
+                continue;
+            }
+            let (ii, jj) = (i as isize, j as isize);
+            if !on(ii, jj - 1) {
+                edges.push(([i, j], [i + 1, j]));
+            }
+            if !on(ii + 1, jj) {
+                edges.push(([i + 1, j], [i + 1, j + 1]));
+            }
+            if !on(ii, jj + 1) {
+                edges.push(([i + 1, j + 1], [i, j + 1]));
+            }
+            if !on(ii - 1, jj) {
+                edges.push(([i, j + 1], [i, j]));
+            }
+        }
+    }
+    // The outer loop: the one through the lowest corner.
+    let start = *edges.iter().map(|(a, _)| a).min_by_key(|a| (a[1], a[0])).ok_or_else(|| tr("No walls round the point").to_string())?;
+    let mut ring = vec![start];
+    let mut at = start;
+    loop {
+        let Some(k) = edges.iter().position(|(a, _)| *a == at) else { break };
+        let (_, b) = edges.swap_remove(k);
+        if b == start {
+            break;
+        }
+        ring.push(b);
+        at = b;
+    }
+    let pts: Vec<[f32; 2]> = ring.iter().map(|c| [xs[c[0]], zs[c[1]]]).collect();
+    // Corners only: points on a straight line go.
+    let n = pts.len();
+    let corners: Vec<[f32; 2]> = (0..n)
+        .filter(|&k| {
+            let (p, c, nn) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
+            !(((p[0] - c[0]).abs() < 0.01 && (nn[0] - c[0]).abs() < 0.01) || ((p[1] - c[1]).abs() < 0.01 && (nn[1] - c[1]).abs() < 0.01))
+        })
+        .map(|k| pts[k])
+        .collect();
+    Ok(corners)
+}
+
+/// Adds a space to level `level`: the area the walls close in round point `at`, or the
+/// polygon `outline` (building floor plan, at right angles); a room or, `outdoor`, an
+/// outdoor area named `name` (its location identifier). Gives the index of its room.
+pub fn add_space(prj: &mut Project, level: u64, name: &str, at: Option<[f32; 2]>, outline: Option<Vec<[f32; 2]>>, outdoor: bool) -> Result<usize, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(tr("A room needs a name").to_string());
+    }
+    if prj.layout.enclosures.iter().any(|e| e.name == name) {
+        return Err(tr_fmt!("Room {} exists already", name));
+    }
+    let lv = level_of(prj, level)?;
+    let pts = match (at, outline) {
+        (_, Some(o)) => o,
+        (Some(q), None) => area_at(&lv.walls, q)?,
+        (None, None) => return Err(tr("Give a point inside the walls or the corners of the area").to_string()),
+    };
+    normalize_outline(&pts)?;
+    let id = prj.new_id();
+    level_mut(prj, level)?.spaces.push(Space { id, name: name.to_string(), outline: pts, seed: at, outdoor });
+    sync(prj, level)?;
+    prj.layout.enclosures.iter().position(|e| e.space == id).ok_or_else(|| tr_fmt!("Room {} could not be made", name))
+}
+
+/// Removes space `id` of level `level` with its room (and what is in the room).
+pub fn remove_space(prj: &mut Project, level: u64, id: u64) -> Result<(), String> {
+    let lv = level_mut(prj, level)?;
+    let n = lv.spaces.len();
+    lv.spaces.retain(|s| s.id != id);
+    if lv.spaces.len() == n {
+        return Err(tr_fmt!("No room {}", id));
+    }
+    sync(prj, level)
+}
+
+/// How a door's leaf opens seen from the other side of its wall: left and right, in and
+/// out change.
+fn mirrored(s: Swing) -> Swing {
+    match s {
+        Swing::LeftIn => Swing::RightOut,
+        Swing::RightIn => Swing::LeftOut,
+        Swing::LeftOut => Swing::RightIn,
+        Swing::RightOut => Swing::LeftIn,
+        Swing::SlideLeft => Swing::SlideRight,
+        Swing::SlideRight => Swing::SlideLeft,
+    }
+}
+
+/// The cutouts of room `e` (at `origin` of the floor plan) made from the openings of the
+/// walls along its walls: on each wall of the room whose face is the face of a
+/// [`BuildingWall`], at the place of the opening seen from inside the room.
+fn derived_cutouts(e: &Enclosure, origin: [f32; 2], walls: &[BuildingWall]) -> Vec<PanelItem> {
+    let mut out = Vec::new();
+    for (n, rw) in room_walls(e).iter().enumerate() {
+        let (start, right) = (rw.start(), rw.right());
+        let s = [start[0] + origin[0], start[1] + origin[1]];
+        let len = rw.length();
+        for w in walls {
+            let d = w.dir();
+            // Parallel, its face where the room's wall is.
+            if (d[0] * right[0] + d[1] * right[1]).abs() < 0.999 {
+                continue;
+            }
+            let off = (s[0] - w.a[0]) * w.left()[0] + (s[1] - w.a[1]) * w.left()[1];
+            if (off.abs() - w.thickness / 2.0).abs() > 1.0 {
+                continue;
+            }
+            // The room is on the side of the wall its face is on.
+            let room_left = off > 0.0;
+            for o in &w.openings {
+                let (p0, p1) = (w.at(o.at, off), w.at(o.at + o.width, off));
+                let along = |p: [f32; 2]| (p[0] - s[0]) * right[0] + (p[1] - s[1]) * right[1];
+                let (x0, x1) = (along(p0).min(along(p1)), along(p0).max(along(p1)));
+                if x1 <= 0.5 || x0 >= len - 0.5 {
+                    continue;
+                }
+                let swing = if room_left == o.left { o.swing } else { mirrored(o.swing) };
+                let y = e.height - o.sill - o.height;
+                out.push(PanelItem { kind: ItemKind::Cutout, opening: o.opening, face: Face::Wall(n as u16), x: x0, y, w: x1 - x0, h: o.height, z: -w.thickness, d: w.thickness, swing, class: format!("{DERIVED}{}", o.id), ..Default::default() });
+            }
+        }
+    }
+    out
+}
+
+/// Makes the rooms of level `level` from its spaces: a room for each space with its
+/// outline (an area found from the walls again from its point), its doors and windows
+/// from the walls on its boundary; rooms whose space is gone go. Rooms with outlines of
+/// their own stay as they are.
+pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
+    let lv = level_of(prj, level)?.clone();
+    let height = room_height_on(&prj.layout, level);
+    // Spaces found from their point follow the walls (an area no longer closed keeps its
+    // outline).
+    let mut spaces = lv.spaces.clone();
+    for s in &mut spaces {
+        if let Some(q) = s.seed {
+            if let Ok(o) = area_at(&lv.walls, q) {
+                s.outline = o;
+            }
+        }
+    }
+    level_mut(prj, level)?.spaces = spaces.clone();
+    let ids: Vec<u64> = spaces.iter().map(|s| s.id).collect();
+    prj.layout.enclosures.retain(|e| !(e.is_room() && e.space != 0 && e.level == level && !ids.contains(&e.space)));
+    for s in &spaces {
+        let Ok(pts) = normalize_outline(&s.outline) else { continue };
+        let (lo, _) = bounds(&s.outline);
+        let local: Vec<[f32; 2]> = pts.iter().map(|q| [q[0] - lo[0], q[1] - lo[1]]).collect();
+        let ri = match prj.layout.enclosures.iter().position(|e| e.space == s.id) {
+            Some(ri) => ri,
+            None => {
+                let mut e = super::new_room(prj, &s.name, 1000.0, 1000.0, height);
+                e.space = s.id;
+                prj.layout.enclosures.push(e);
+                prj.layout.enclosures.len() - 1
+            }
+        };
+        let e = &mut prj.layout.enclosures[ri];
+        e.kind = EnclosureKind::Room;
+        e.name = s.name.clone();
+        e.outdoor = s.outdoor;
+        e.height = height;
+        super::set_outline(e, &local)?;
+        if e.level != level || e.site != Some(SitePlace { x: lo[0], z: lo[1], angle: 0.0 }) {
+            set_room_level(prj, ri, Some(level), Some(SitePlace { x: lo[0], z: lo[1], angle: 0.0 }))?;
+        }
+        // The derived cutouts again, keeping the ids of those there were.
+        let e = &prj.layout.enclosures[ri];
+        let old: Vec<(String, u64)> = e.items.iter().filter(|i| i.class.starts_with(DERIVED)).map(|i| (i.class.clone(), i.id)).collect();
+        let mut new = if s.outdoor { Vec::new() } else { derived_cutouts(e, lo, &lv.walls) };
+        for it in &mut new {
+            it.id = old.iter().find(|(c, _)| *c == it.class).map(|(_, id)| *id).unwrap_or(0);
+        }
+        for it in new.iter_mut().filter(|i| i.id == 0) {
+            it.id = prj.new_id();
+        }
+        let e = &mut prj.layout.enclosures[ri];
+        e.items.retain(|i| !i.class.starts_with(DERIVED));
+        e.items.extend(new);
+    }
+    Ok(())
+}
+
+/// The wall and the opening a derived cutout of a room is made from (`class`).
+pub fn opening_of(it: &PanelItem) -> Option<u64> {
+    it.class.strip_prefix(DERIVED)?.parse().ok()
+}
+
+/// Turns the rooms of level `level` that have outlines of their own into walls and
+/// spaces: a wall along every wall of a room – one wall of both rooms where two rooms
+/// face each other at most [`SHARED_MAX`] apart (as thick as the space between them, at
+/// least 10 mm when they touch), an outer wall [`OUTER_WALL`] thick outside the
+/// room elsewhere – and their doors and windows into those walls (a door entered in both
+/// rooms once). The rooms keep their devices and cabinets and become the rooms of the new
+/// spaces. Gives the number of walls made.
+pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> {
+    level_of(prj, level)?;
+    let rooms: Vec<usize> = rooms_on(&prj.layout, level).into_iter().filter(|&ri| prj.layout.enclosures[ri].space == 0 && !prj.layout.enclosures[ri].outdoor).collect();
+    if rooms.is_empty() {
+        return Err(tr("No rooms with outlines of their own on this level").to_string());
+    }
+    // The walls of every room in the floor plan of the building (rooms turned only by
+    // right angles).
+    struct Side {
+        ri: usize,
+        n: u16,
+        a: [f32; 2],
+        b: [f32; 2],
+        normal: [f32; 2],
+    }
+    let mut sides: Vec<Side> = Vec::new();
+    let poses = super::site_poses(prj);
+    let bp = find_level(&prj.layout, level).map(|(bi, _)| super::buildings::building_pose(&prj.layout.buildings[bi])).unwrap_or_default();
+    // A point and a direction of room `ri` in the floor plan of the building.
+    let to = |ri: usize, q: [f32; 2]| {
+        let v = bp.local(poses[ri].apply([q[0], 0.0, q[1]]));
+        [(v[0] * 2.0).round() / 2.0, (v[2] * 2.0).round() / 2.0]
+    };
+    let turn = |ri: usize, d: [f32; 2]| {
+        let v = bp.unturn(poses[ri].turn([d[0], 0.0, d[1]]));
+        [v[0], v[2]]
+    };
+    for &ri in &rooms {
+        let e = &prj.layout.enclosures[ri];
+        let quarter = (poses[ri].angle - bp.angle).to_degrees().rem_euclid(90.0);
+        if quarter > 0.01 && quarter < 89.99 {
+            return Err(tr_fmt!("{} is not turned by a right angle: its walls cannot be drawn along x and z", e.name));
+        }
+        for (n, w) in room_walls(e).iter().enumerate() {
+            sides.push(Side { ri, n: n as u16, a: to(ri, w.a), b: to(ri, w.b), normal: turn(ri, w.normal) });
+        }
+    }
+    let along = |s: &Side| if (s.b[0] - s.a[0]).abs() > 0.5 { 0 } else { 1 };
+    let mut made: Vec<BuildingWall> = Vec::new();
+    // Per side: the stretches already made into a shared wall (from, to along its axis).
+    let mut shared: Vec<Vec<(f32, f32)>> = vec![Vec::new(); sides.len()];
+    for i in 0..sides.len() {
+        for j in i + 1..sides.len() {
+            let (s, o) = (&sides[i], &sides[j]);
+            if s.ri == o.ri || along(s) != along(o) || s.normal[0] * o.normal[0] + s.normal[1] * o.normal[1] > -0.99 {
+                continue;
+            }
+            let k = along(s);
+            let c = 1 - k;
+            // o behind s: against s's normal.
+            let gap = (s.a[c] - o.a[c]) * s.normal[c];
+            if !(-1.0..=SHARED_MAX).contains(&gap) {
+                continue;
+            }
+            let (lo, hi) = (s.a[k].min(s.b[k]).max(o.a[k].min(o.b[k])), s.a[k].max(s.b[k]).min(o.a[k].max(o.b[k])));
+            if hi - lo < MIN_WALL {
+                continue;
+            }
+            let t = gap.max(10.0);
+            let mid = (s.a[c] + o.a[c]) / 2.0;
+            let mut a = [0.0; 2];
+            let mut b = [0.0; 2];
+            (a[k], b[k], a[c], b[c]) = (lo, hi, mid, mid);
+            let id = prj.new_id();
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new() });
+            shared[i].push((lo, hi));
+            shared[j].push((lo, hi));
+        }
+    }
+    // The rest of every side: an outer wall outside the room.
+    for (i, s) in sides.iter().enumerate() {
+        let k = along(s);
+        let c = 1 - k;
+        let (s0, s1) = (s.a[k].min(s.b[k]), s.a[k].max(s.b[k]));
+        let mut cuts = shared[i].clone();
+        cuts.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut from = s0;
+        let mut free: Vec<(f32, f32)> = Vec::new();
+        for (lo, hi) in cuts {
+            if lo > from + 0.5 {
+                free.push((from, lo));
+            }
+            from = from.max(hi);
+        }
+        if s1 > from + 0.5 {
+            free.push((from, s1));
+        }
+        for (lo, hi) in free.into_iter().filter(|(lo, hi)| hi - lo >= MIN_WALL) {
+            // Reaching over the corners by the thickness, so that the walls meet.
+            let off = s.a[c] - s.normal[c] * OUTER_WALL / 2.0;
+            let mut a = [0.0; 2];
+            let mut b = [0.0; 2];
+            let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { OUTER_WALL } else { 0.0 };
+            (a[k], b[k], a[c], b[c]) = (lo - ext(lo), hi + ext(hi), off, off);
+            let id = prj.new_id();
+            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new() });
+        }
+    }
+    // The doors and windows of the rooms into the walls they are in.
+    let mut openings: Vec<(usize, WallOpening)> = Vec::new();
+    for s in &sides {
+        let e = &prj.layout.enclosures[s.ri];
+        let rw = room_walls(e)[s.n as usize];
+        let (start, right) = (rw.start(), rw.right());
+        for it in e.items.iter().filter(|i| i.face == Face::Wall(s.n) && i.kind == ItemKind::Cutout && !i.opening.is_cutout()) {
+            // Its ends in the floor plan of the building.
+            let q0 = to(s.ri, [start[0] + right[0] * it.x, start[1] + right[1] * it.x]);
+            let q1 = to(s.ri, [start[0] + right[0] * (it.x + it.w), start[1] + right[1] * (it.x + it.w)]);
+            let k = along(s);
+            let mid = (q0[k] + q1[k]) / 2.0;
+            let Some(wi) = made.iter().position(|w| {
+                let (lo, hi) = w.rect();
+                let c = 1 - k;
+                (w.b[k] - w.a[k]).abs() > 0.5 && mid >= lo[k] - 0.5 && mid <= hi[k] + 0.5 && q0[c] >= lo[c] - 1.0 && q0[c] <= hi[c] + 1.0
+            }) else {
+                continue;
+            };
+            let w = &made[wi];
+            let u0 = (q0[k] - w.a[k]) * w.dir()[k];
+            let u1 = (q1[k] - w.a[k]) * w.dir()[k];
+            let (at, width) = (u0.min(u1), (u1 - u0).abs());
+            // Seen from the room: the side of the wall the room is on.
+            let room_left = s.normal[0] * w.left()[0] + s.normal[1] * w.left()[1] > 0.0;
+            let o = WallOpening { id: 0, opening: it.opening, at, width, height: it.h, sill: e.height - it.y - it.h, swing: it.swing, left: room_left };
+            if openings.iter().any(|(k2, x)| *k2 == wi && x.opening == o.opening && x.at < at + width - 0.5 && at < x.at + x.width - 0.5) {
+                continue;
+            }
+            openings.push((wi, o));
+        }
+    }
+    for (wi, mut o) in openings {
+        o.id = prj.new_id();
+        made[wi].openings.push(o);
+    }
+    let n = made.len();
+    // The rooms become the rooms of spaces with their outlines in the floor plan.
+    let mut spaces: Vec<Space> = Vec::new();
+    for &ri in &rooms {
+        let e = &prj.layout.enclosures[ri];
+        let pts: Vec<[f32; 2]> = outline(e).into_iter().map(|q| to(ri, q)).collect();
+        let name = e.name.clone();
+        let id = prj.new_id();
+        spaces.push(Space { id, name, outline: pts, seed: None, outdoor: false });
+        let e = &mut prj.layout.enclosures[ri];
+        e.space = id;
+        // Its doors and windows are those of the walls now.
+        e.items.retain(|i| !(i.kind == ItemKind::Cutout && !i.opening.is_cutout() && matches!(i.face, Face::Wall(_))));
+    }
+    let lv = level_mut(prj, level)?;
+    lv.walls.extend(made);
+    lv.spaces.extend(spaces);
+    sync(prj, level)?;
+    Ok(n)
+}
+
+#[cfg(test)]
+mod tests;

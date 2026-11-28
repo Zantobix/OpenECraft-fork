@@ -1,0 +1,151 @@
+use super::*;
+use crate::panel::buildings::add_building;
+
+/// A building with one level: two rooms side by side, 4 × 3 m and 3 × 3 m, inside walls
+/// of 365 mm outside and 115 mm between them.
+fn house() -> (Project, u64, [u64; 7]) {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let (o, i) = (OUTER_WALL, INNER_WALL);
+    // Inside faces: x 0 … 4000 | 4115 … 7115, z 0 … 3000.
+    let (x1, x2) = (4000.0 + i / 2.0, 7115.0);
+    let w = [
+        add_wall(&mut prj, level, [-o, -o / 2.0], [x2 + o, -o / 2.0], o).unwrap(),
+        add_wall(&mut prj, level, [-o, 3000.0 + o / 2.0], [x2 + o, 3000.0 + o / 2.0], o).unwrap(),
+        add_wall(&mut prj, level, [-o / 2.0, -o], [-o / 2.0, 3000.0 + o], o).unwrap(),
+        add_wall(&mut prj, level, [x2 + o / 2.0, -o], [x2 + o / 2.0, 3000.0 + o], o).unwrap(),
+        add_wall(&mut prj, level, [x1, 0.0], [x1, 3000.0], i).unwrap(),
+        0,
+        0,
+    ];
+    (prj, level, w)
+}
+
+#[test]
+fn walls_are_checked() {
+    let (mut prj, level, _) = house();
+    assert!(add_wall(&mut prj, level, [0.0, 0.0], [1000.0, 1000.0], 100.0).is_err(), "along x or z only");
+    assert!(add_wall(&mut prj, level, [0.0, 0.0], [10.0, 0.0], 100.0).is_err(), "too short");
+    assert!(add_wall(&mut prj, level, [0.0, 0.0], [1000.0, 0.0], 5.0).is_err(), "too thin");
+    assert!(add_wall(&mut prj, 999_999, [0.0, 0.0], [1000.0, 0.0], 100.0).is_err(), "no such level");
+}
+
+#[test]
+fn a_click_inside_the_walls_finds_the_room() {
+    let (prj, level, _) = house();
+    let walls = &crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls;
+    let a = area_at(walls, [2000.0, 1500.0]).unwrap();
+    let (lo, hi) = bounds(&a);
+    assert_eq!((lo, hi), ([0.0, 0.0], [4000.0, 3000.0]), "{a:?}");
+    assert_eq!(a.len(), 4);
+    let b = area_at(walls, [5000.0, 1500.0]).unwrap();
+    assert_eq!(bounds(&b), ([4115.0, 0.0], [7115.0, 3000.0]));
+    assert!(area_at(walls, [4057.0, 1500.0]).is_err(), "in a wall");
+    assert!(area_at(walls, [20_000.0, 1500.0]).is_err(), "outside: not closed");
+}
+
+#[test]
+fn spaces_become_rooms_and_a_door_belongs_to_both() {
+    let (mut prj, level, w) = house();
+    let r1 = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let r2 = add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    assert!(add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).is_err(), "the name is taken");
+    for ri in [r1, r2] {
+        let e = &prj.layout.enclosures[ri];
+        assert!(e.is_room() && e.space != 0 && e.level == level);
+    }
+    assert_eq!((prj.layout.enclosures[r1].width, prj.layout.enclosures[r1].depth), (4000.0, 3000.0));
+    // One door in the wall between: a cutout of the wall of both rooms.
+    let door = add_opening(&mut prj, level, w[4], Opening::Door, Some(1000.0), Some((900.0, 2100.0)), None, Swing::LeftIn, true).unwrap();
+    let cut = |prj: &Project, ri: usize| prj.layout.enclosures[ri].items.iter().filter(|i| opening_of(i) == Some(door)).cloned().collect::<Vec<_>>();
+    let (a, b) = (cut(&prj, r1), cut(&prj, r2));
+    assert_eq!((a.len(), b.len()), (1, 1), "the door is in both rooms");
+    assert_eq!((a[0].w, a[0].h, a[0].d), (900.0, 2100.0, INNER_WALL));
+    // Seen from the other side it opens the other way.
+    assert_ne!(a[0].swing, b[0].swing);
+    assert!(a[0].swing == mirrored(b[0].swing));
+    // The cutouts keep their ids when the rooms are made again.
+    let ids = (a[0].id, b[0].id);
+    sync(&mut prj, level).unwrap();
+    assert_eq!((cut(&prj, r1)[0].id, cut(&prj, r2)[0].id), ids);
+    // Removed: gone from both.
+    remove_opening(&mut prj, level, door).unwrap();
+    assert!(cut(&prj, r1).is_empty() && cut(&prj, r2).is_empty());
+}
+
+#[test]
+fn rooms_follow_their_walls() {
+    let (mut prj, level, w) = house();
+    let r1 = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // The wall between moves 500 mm to the right: the room is 500 mm wider.
+    let x = 4000.0 + INNER_WALL / 2.0 + 500.0;
+    set_wall(&mut prj, level, w[4], Some([x, 0.0]), Some([x, 3000.0]), None, false).unwrap();
+    assert_eq!(prj.layout.enclosures[r1].width, 4500.0);
+    // A device in the room stays in it.
+    let id = prj.new_id();
+    prj.layout.enclosures[r1].items.push(PanelItem { id, kind: ItemKind::Device, face: Face::Wall(0), x: 100.0, w: 80.0, h: 80.0, ..Default::default() });
+    sync(&mut prj, level).unwrap();
+    assert!(prj.layout.enclosures[r1].item(id).is_some());
+    // Its space removed: the room goes.
+    let space = prj.layout.enclosures[r1].space;
+    remove_space(&mut prj, level, space).unwrap();
+    assert!(!prj.layout.enclosures.iter().any(|e| e.space == space));
+}
+
+#[test]
+fn openings_are_checked() {
+    let (mut prj, level, w) = house();
+    assert!(add_opening(&mut prj, level, w[4], Opening::Door, Some(2500.0), Some((900.0, 2100.0)), None, Swing::LeftIn, true).is_err(), "beyond the end");
+    add_opening(&mut prj, level, w[4], Opening::Door, Some(1000.0), Some((900.0, 2100.0)), None, Swing::LeftIn, true).unwrap();
+    assert!(add_opening(&mut prj, level, w[4], Opening::Window, Some(1500.0), None, None, Swing::LeftIn, true).is_err(), "overlapping");
+    assert!(add_opening(&mut prj, level, 4242, Opening::Door, None, None, None, Swing::LeftIn, true).is_err(), "no such wall");
+}
+
+#[test]
+fn rooms_with_outlines_of_their_own_become_walls_and_spaces() {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    // Two rooms 240 mm apart, a door in each into the space between at the same place
+    // (the old way: entered twice), a socket outlet in the first.
+    for (name, x) in [("+R1", 0.0), ("+R2", 4240.0)] {
+        let ri = crate::panel::buildings::add_room(&mut prj, name, Some(level)).unwrap();
+        crate::panel::buildings::set_room_level(&mut prj, ri, Some(level), Some(SitePlace { x, z: 0.0, angle: 0.0 })).unwrap();
+    }
+    let r1 = prj.layout.enclosures.iter().position(|e| e.name == "+R1").unwrap();
+    let r2 = prj.layout.enclosures.iter().position(|e| e.name == "+R2").unwrap();
+    let right = room_walls(&prj.layout.enclosures[r1]).iter().position(|w| w.normal[0] < -0.9).unwrap() as u16;
+    let left = room_walls(&prj.layout.enclosures[r2]).iter().position(|w| w.normal[0] > 0.9).unwrap() as u16;
+    crate::panel::add_opening(&mut prj, r1, Opening::Door, Face::Wall(right), Some(1000.0), Some((900.0, 2100.0)), None).unwrap();
+    crate::panel::add_opening(&mut prj, r2, Opening::Door, Face::Wall(left), Some(1100.0), Some((900.0, 2100.0)), None).unwrap();
+    let id = prj.new_id();
+    prj.layout.enclosures[r1].items.push(PanelItem { id, kind: ItemKind::Device, tag: "+R1-XD1".into(), face: Face::Wall(0), x: 100.0, w: 80.0, h: 80.0, ..Default::default() });
+    let n = walls_from_rooms(&mut prj, level).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.spaces.len(), 2);
+    assert_eq!(lv.walls.len(), n);
+    let between: Vec<&BuildingWall> = lv.walls.iter().filter(|w| (w.thickness - 240.0).abs() < 0.5).collect();
+    assert_eq!(between.len(), 1, "one wall between both rooms: {:?}", lv.walls);
+    assert_eq!(between[0].openings.len(), 1, "the door entered twice is one door");
+    assert!(lv.walls.iter().filter(|w| w.thickness == OUTER_WALL).count() >= 6);
+    // The rooms are those of the spaces now, with their device; the door in both.
+    let (e1, e2) = (&prj.layout.enclosures[r1], &prj.layout.enclosures[r2]);
+    assert!(e1.space != 0 && e2.space != 0);
+    assert!(e1.item(id).is_some(), "the device stays");
+    let doors = |e: &Enclosure| e.items.iter().filter(|i| i.opening == Opening::Door).count();
+    assert_eq!((doors(e1), doors(e2)), (1, 1));
+    assert!(walls_from_rooms(&mut prj, level).is_err(), "nothing left to turn into walls");
+}
+
+#[test]
+fn walls_and_spaces_round_trip_and_are_left_out_when_empty() {
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_opening(&mut prj, level, w[0], Opening::Window, None, None, None, Swing::LeftIn, false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().clone();
+    let back: Level = serde_json::from_str(&serde_json::to_string(&lv).unwrap()).unwrap();
+    assert_eq!(back, lv);
+    let json = serde_json::to_string(&Level::default()).unwrap();
+    assert!(!json.contains("walls") && !json.contains("spaces"));
+}

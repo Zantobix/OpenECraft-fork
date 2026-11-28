@@ -700,6 +700,61 @@ pub struct Level {
     /// (see `crate::panel::floorplan`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<FloorPlan>,
+    /// The walls of the level (see `crate::panel::walls`): when it has walls, its rooms
+    /// come from its spaces, bounded by them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub walls: Vec<BuildingWall>,
+    /// The rooms and outdoor areas of the level as areas of its floor plan with their
+    /// location identifier.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spaces: Vec<Space>,
+}
+
+/// A wall of a level: its axis from `a` to `b` in the building's floor plan (along x or
+/// z), its thickness about the axis and the doors, windows and penetrations in it. A
+/// wall between two rooms is one wall of both.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BuildingWall {
+    pub id: u64,
+    pub a: [f32; 2],
+    pub b: [f32; 2],
+    pub thickness: f32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub openings: Vec<WallOpening>,
+}
+
+/// A door, window, wall penetration or building entry in a [`BuildingWall`]: its left
+/// edge `at` mm from the wall's start `a` along the axis, its width, height and sill
+/// above the floor; a door's leaf opens as `swing` says, seen from the side `left` of
+/// the axis (the side to the left looking from `a` to `b`) or from the other one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WallOpening {
+    pub id: u64,
+    pub opening: Opening,
+    pub at: f32,
+    pub width: f32,
+    pub height: f32,
+    pub sill: f32,
+    #[serde(skip_serializing_if = "Swing::is_default")]
+    pub swing: Swing,
+    pub left: bool,
+}
+
+/// A room or an outdoor area of a level drawn from walls: its location identifier
+/// (`+KIT`), its area in the building's floor plan, found from the walls round the
+/// point `seed` (again when the walls change) or drawn as a polygon.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Space {
+    pub id: u64,
+    pub name: String,
+    pub outline: Vec<[f32; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<[f32; 2]>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub outdoor: bool,
 }
 
 /// A floor plan on paper put under a level: the rooms are drawn on it or found in it.
@@ -875,6 +930,10 @@ pub struct Enclosure {
     /// (its location identifier in their tags).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub outdoor: bool,
+    /// Rooms: the [`Space`] of a level drawn from walls the room is made of (its id), 0
+    /// for a room with an outline of its own.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub space: u64,
 }
 
 /// What an [`Enclosure`] is.
