@@ -146,8 +146,7 @@ pub fn matches(pattern: &str, text: &str) -> bool {
 }
 
 /// The rows of a report as a page shows them: the device tags of its tag columns with
-/// the aspects of `view` only, and its tree column as a tree (`|-> ` below the row a row
-/// depends on, `|   ` for each level further down).
+/// the aspects of `view` only; its tree only when the view asks for it.
 pub fn view_table(table: &Table, view: &crate::model::report_blocks::ReportView) -> Table {
     let mut out = table.clone();
     if let Some(parts) = view.tag_parts.filter(|t| !t.is_all()) {
@@ -159,12 +158,9 @@ pub fn view_table(table: &Table, view: &crate::model::report_blocks::ReportView)
             }
         }
     }
-    if let (true, Some(c)) = (view.tree, table.tree_column) {
-        for (row, d) in out.rows.iter_mut().zip(&table.depth) {
-            if let (Some(cell), 1..) = (row.get_mut(c), *d) {
-                *cell = format!("{}|-> {cell}", "|   ".repeat(*d as usize - 1));
-            }
-        }
+    if !view.tree {
+        out.tree_column = None;
+        out.depth.clear();
     }
     out
 }
@@ -265,6 +261,8 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
         totals,
         shade_rows: table_form.is_some_and(|f| f.shade_rows),
         align,
+        tree: table.tree_column.and_then(|c| cols.iter().position(|&k| k == c)).filter(|_| !graphic && !table.depth.is_empty()),
+        depth: if table.depth.is_empty() { Vec::new() } else { shown.iter().map(|&i| table.depth.get(i).copied().unwrap_or(0)).collect() },
     })
 }
 
@@ -355,47 +353,91 @@ fn take_pages(prj: &mut Project, mine: impl Fn(&Page) -> bool) -> Result<(usize,
     Ok((at, names))
 }
 
-/// Generates the pages of a report block, replacing the ones it generated before (at
-/// their place, with their page names). Returns the number of pages.
+/// Generates the pages of a report block: the pages it generated before stay where they
+/// are (also after the user moved them, e.g. into another section) with their names and
+/// views, pages no longer needed go, new ones come after the page before them in the
+/// block (of the same group first), with the view of a page of their group. Returns the
+/// number of pages.
 pub fn generate(prj: &mut Project, an: &Analysis, block: usize) -> Result<usize, String> {
     let b = prj.report_blocks.get(block).cloned().ok_or_else(|| tr_fmt!("No report block {}", block + 1))?;
     let mine = |p: &Page| p.report.as_ref().is_some_and(|r| r.frozen.is_none() && r.block == b.name);
-    let (at, mut names) = take_pages(prj, mine)?;
-    let pages = block_pages(prj, an, &b);
+    if let Some(pg) = prj.pages.iter().find(|p| mine(p) && p.locked) {
+        return Err(tr_fmt!("Page {} is locked", pg.name));
+    }
+    let want = block_pages(prj, an, &b);
     let title = forms::report_form(prj, b.kind, &b.scheme).map(|f| f.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| b.kind.title());
-    for (i, (group, first)) in pages.iter().enumerate() {
-        let name = names.pop_front().unwrap_or_else(|| crate::ops::next_page_name(prj, at + i));
-        let description = match group {
-            Some(g) if !g.is_empty() => format!("{title} {g}"),
-            _ => title.clone(),
-        };
+    let at_first = prj.pages.iter().position(mine).unwrap_or(prj.pages.len());
+    let describe = |group: &Option<String>| match group {
+        Some(g) if !g.is_empty() => format!("{title} {g}"),
+        _ => title.clone(),
+    };
+    // Pages no longer wanted take the place of the wanted ones that have none (in order,
+    // keeping their names and places); the rest go.
+    let key_of = |p: &Page| p.report.as_ref().map(|r| (r.group.clone(), r.first));
+    let have: Vec<(Option<String>, usize)> = prj.pages.iter().filter(|p| mine(p)).filter_map(key_of).collect();
+    let mut missing = want.iter().filter(|w| !have.contains(w));
+    let mut gone = Vec::new();
+    for (i, p) in prj.pages.iter_mut().enumerate() {
+        if !mine(p) || key_of(p).is_some_and(|k| want.contains(&k)) {
+            continue;
+        }
+        match (missing.next(), p.report.as_mut()) {
+            (Some((group, first)), Some(r)) => {
+                r.group = group.clone();
+                r.first = *first;
+                p.description = describe(group);
+            }
+            _ => gone.push(i),
+        }
+    }
+    for i in gone.into_iter().rev() {
+        prj.pages.remove(i);
+    }
+    let find = |prj: &Project, key: &(Option<String>, usize)| prj.pages.iter().position(|p| mine(p) && p.report.as_ref().is_some_and(|r| r.group == key.0 && r.first == key.1));
+    for (k, key) in want.iter().enumerate() {
+        if find(prj, key).is_some() {
+            continue;
+        }
+        // After the page before it in the block, else where the block's pages were.
+        let at = want[..k].iter().rev().find_map(|w| find(prj, w)).map(|i| i + 1).unwrap_or(at_first.min(prj.pages.len()));
+        let view = prj.pages.iter().filter(|p| mine(p)).filter_map(|p| p.report.as_ref()).find(|r| r.group == key.0).map(|r| r.view.clone()).unwrap_or_else(|| b.view.clone());
+        let name = crate::ops::next_page_name(prj, at);
+        let description = describe(&key.0);
         let id = prj.new_id();
         let mut page = Page::new(id, &name, &description, PageKind::Report(b.kind));
         page.function = b.function.clone();
         page.location = b.location.clone();
-        page.report = Some(ReportPart { block: b.name.clone(), scheme: b.scheme.clone(), group: group.clone(), first: *first, view: b.view.clone(), groups: if b.per_group { String::new() } else { b.groups.clone() }, ..Default::default() });
-        crate::ops::insert_page(prj, at + i, page);
+        page.report = Some(ReportPart { block: b.name.clone(), scheme: b.scheme.clone(), group: key.0.clone(), first: key.1, view, groups: if b.per_group { String::new() } else { b.groups.clone() }, ..Default::default() });
+        crate::ops::insert_page(prj, at, page);
     }
-    Ok(pages.len())
+    // The kept pages take the block's scheme and groups.
+    for r in prj.pages.iter_mut().filter_map(|p| p.report.as_mut()).filter(|r| r.frozen.is_none() && r.block == b.name) {
+        r.scheme = b.scheme.clone();
+        r.groups = if b.per_group { String::new() } else { b.groups.clone() };
+    }
+    Ok(want.len())
 }
 
-/// Called after every edit in the editor: generates again the report blocks that follow
-/// the project ([`ReportBlock::auto`]) whose pages no longer fit their rows (with the
-/// built-in reports). Returns the number of blocks generated.
-pub fn follow(prj: &mut Project, before: &Project) -> usize {
-    if !prj.report_blocks.iter().any(|b| b.auto) || prj == before {
+/// The report blocks that follow the project ([`ReportBlock::auto`]) whose pages no
+/// longer fit their rows are generated again with the analysis `an` of the project (the
+/// one the editor holds anyway, so that this costs no analysis of its own). Returns the
+/// number of blocks generated.
+pub fn follow(prj: &mut Project, an: &Analysis) -> usize {
+    if !prj.report_blocks.iter().any(|b| b.auto) {
         return 0;
     }
-    let an = Analysis::with_builtin(prj);
     let mut n = 0;
     for i in 0..prj.report_blocks.len() {
         let b = prj.report_blocks[i].clone();
         if !b.auto {
             continue;
         }
-        let want = block_pages(prj, &an, &b);
-        let have: Vec<(Option<String>, usize)> = prj.pages.iter().filter_map(|p| p.report.as_ref()).filter(|r| r.frozen.is_none() && r.block == b.name).map(|r| (r.group.clone(), r.first)).collect();
-        if want != have && generate(prj, &an, i).is_ok() {
+        let want = block_pages(prj, an, &b);
+        let mut have: Vec<(Option<String>, usize)> = prj.pages.iter().filter_map(|p| p.report.as_ref()).filter(|r| r.frozen.is_none() && r.block == b.name).map(|r| (r.group.clone(), r.first)).collect();
+        let mut sorted = want.clone();
+        sorted.sort();
+        have.sort();
+        if sorted != have && generate(prj, an, i).is_ok() {
             n += 1;
         }
     }

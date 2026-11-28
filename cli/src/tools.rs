@@ -173,6 +173,12 @@ pub fn call(session: &mut Session, entry: impl Into<Entry>, values: &Map<String,
                     map.insert("glands_missing".into(), openecraft_api::builtin::panel::unplaced_json(&glands.unplaced));
                 }
             }
+            // Report blocks that follow the project get pages for the rows added or removed.
+            let prj = session.project_mut()?;
+            if prj.report_blocks.iter().any(|b| b.auto) && *prj != before {
+                let an = openecraft_core::reports::Analysis::with_builtin(prj);
+                openecraft_core::report_blocks::follow(prj, &an);
+            }
         }
         _ => {}
     }

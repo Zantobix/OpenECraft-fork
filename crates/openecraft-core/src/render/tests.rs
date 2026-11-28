@@ -870,3 +870,31 @@ fn graphical_terminal_wiring_diagram() {
     assert!(d.lines.contains(&Ink::Color([0, 140, 60])) && d.lines.contains(&Ink::Color([230, 200, 0])), "the PE terminal in green and yellow");
     assert!(!texts.contains(&"External target"), "no table header");
 }
+
+#[test]
+fn report_cells_wrap_at_words() {
+    assert_eq!(wrap_cell("Socket outlet: -XD1, -XD2", 14, 3), ["Socket outlet:", "-XD1, -XD2"]);
+    assert_eq!(wrap_cell("short", 14, 3), ["short"]);
+    assert_eq!(wrap_cell("", 14, 3), [""]);
+    // A word longer than the line is cut, the last line ends with an ellipsis.
+    assert_eq!(wrap_cell("abcdefghij", 4, 2), ["abcd", "efg…"]);
+    assert_eq!(wrap_cell("a b c d e f", 3, 2), ["a b", "c …"]);
+}
+
+/// The tree of a report page: a line from every row to its parent, a folder symbol for
+/// the rows below which others are, a sheet for the others.
+#[test]
+fn report_trees_are_drawn_like_folders() {
+    let mut d = Rec::default();
+    // -Q1 with -F1 and -F2 below, -F2 with -K1 below; -Q2 alone.
+    let depth = [0u8, 1, 1, 2, 0];
+    let tops: Vec<(f32, f32)> = (0..5).map(|i| (10.0 + 5.0 * i as f32, 5.0)).collect();
+    draw_tree(&mut d, &depth, &tops, 0.0, 3.2, 2.6, 10.0);
+    // Folders (polygons) for -Q1 and -F2, sheets (rectangles) for -F1, -K1 and -Q2.
+    assert_eq!(d.polys.len(), 2);
+    assert_eq!(d.rects.len(), 3);
+    // No line reaches below the last row of a branch: nothing below -Q2's row is drawn
+    // at the first level, and -K1's level ends at its row.
+    let level1 = 1.04;
+    assert!(d.line_positions.iter().filter(|(a, b)| (a.x - level1).abs() < 0.01 && (b.x - level1).abs() < 0.01).all(|(a, b)| a.y.max(b.y) <= 30.0 + 2.5 + 0.01), "{:?}", d.line_positions);
+}

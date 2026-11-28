@@ -383,4 +383,10 @@ fn report_pages_show_groups_columns_tags_and_continue() {
     assert_eq!(b["pages"][0], "K9");
     let i = prj.pages.iter().position(|pg| pg.name == "K9").unwrap();
     assert_eq!(prj.pages[i].report.as_ref().unwrap().view.hidden.len(), 2, "the pages keep the view");
+    // Every strip on pages of its own, and back; per_group needs a block page.
+    let v = run(&mut prj, "set_report_page", serde_json::json!({ "page": "K9", "per_group": true, "follow": true })).unwrap();
+    assert_eq!((v["per_group"].as_bool(), v["follow"].as_bool()), (Some(true), Some(true)));
+    let v = run(&mut prj, "set_report_page", serde_json::json!({ "page": "K9", "per_group": false })).unwrap();
+    assert_eq!(v["per_group"].as_bool(), Some(false));
+    assert!(run(&mut prj, "set_report_page", serde_json::json!({ "page": "1", "per_group": true })).is_err());
 }

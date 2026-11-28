@@ -45,6 +45,8 @@ pub static COMMANDS: &[Spec] = &[
             optional("tag_parts", Kind::Str, tr_const!("Aspects of the device tags shown, comma separated (function, installation, location, product or =, ++, +, -); all: the full tags")),
             optional("tree", Kind::Bool, tr_const!("The report's tree (e.g. the devices below the residual current device they are fed from) instead of a plain table")),
             optional("graphic", Kind::Str, tr_const!("graphic, table or auto (as the report form says)")),
+            optional("per_group", Kind::Bool, tr_const!("Page of a report block: every group (board, strip …) on pages of its own, or all together")),
+            optional("follow", Kind::Bool, tr_const!("Page of a report block: pages added and removed with the rows after every change")),
         ],
         run: set_report_page,
     },
@@ -116,6 +118,8 @@ fn view_json(prj: &Project, i: usize) -> Value {
         "tag_parts": parts,
         "tree": v.tree,
         "graphic": v.graphic,
+        "per_group": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.per_group),
+        "follow": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.auto),
     })
 }
 
@@ -123,6 +127,7 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
     use openecraft_core::model::TagParts;
     use openecraft_core::structure::Aspect;
     let (i, kind) = report_page(prj, a)?;
+    let page_id = prj.pages[i].id;
     let mut part = prj.pages[i].report.clone().unwrap_or_default();
     if part.frozen.is_some() {
         return Err(tr_fmt!("Page {} is a fixed page output from another project", prj.pages[i].name));
@@ -169,14 +174,22 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
             other => return Err(tr_fmt!("Unknown form: {} (graphic, table or auto)", other)),
         };
     }
-    // A page of a report block: the block keeps the view for its pages.
-    if let Some(b) = prj.report_blocks.iter_mut().find(|b| !part.block.is_empty() && b.name == part.block) {
-        b.view = part.view.clone();
-        for r in prj.pages.iter_mut().filter_map(|p| p.report.as_mut()).filter(|r| r.frozen.is_none() && r.block == part.block) {
-            r.view = part.view.clone();
-        }
+    // A page of a report block: every group on pages of its own, following the project.
+    let block = prj.report_blocks.iter().position(|b| !part.block.is_empty() && b.name == part.block);
+    let per_group = a.value("per_group").and_then(Value::as_bool);
+    let follow = a.value("follow").and_then(Value::as_bool);
+    if block.is_none() && (per_group.is_some() || follow.is_some()) {
+        return Err(tr_fmt!("Page {} is no page of a report block (continue_report_page)", prj.pages[i].name));
     }
     prj.pages[i].report = Some(part);
+    if let Some(bi) = block.filter(|_| per_group.is_some() || follow.is_some()) {
+        let b = &mut prj.report_blocks[bi];
+        b.per_group = per_group.unwrap_or(b.per_group);
+        b.auto = follow.unwrap_or(b.auto);
+        let an = openecraft_core::reports::Analysis::with_builtin(prj);
+        report_blocks::generate(prj, &an, bi)?;
+    }
+    let i = prj.pages.iter().position(|p| p.id == page_id).unwrap_or(i.min(prj.pages.len().saturating_sub(1)));
     Ok(view_json(prj, i))
 }
 

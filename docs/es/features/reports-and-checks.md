@@ -39,7 +39,10 @@ dispositivo de protección alimentado por la red, cada diferencial y protector c
 sobretensiones, los interruptores principales e interruptores en la red del cuadro,
 como árbol: cada dispositivo bajo el que lo alimenta en el mismo cuadro (los
 automáticos bajo su interruptor diferencial), en el orden del esquema, para ver qué
-corta la apertura de un diferencial. Cada fila indica la clase (interruptor
+corta la apertura de un diferencial; en la página, dibujado como las carpetas de un
+gestor de archivos (líneas de rama en rama, una carpeta delante de los dispositivos de
+los que cuelgan otros). Un dispositivo que no está en ningún armario pertenece al cuadro
+de los dispositivos de la misma función y ubicación que sí lo están. Cada fila indica la clase (interruptor
 automático, fusible, guardamotor, interruptor diferencial combinado para un automático
 con función diferencial, detector de arco eléctrico (AFDD) por el interruptor
 *Detección de arco eléctrico (AFDD)* o `AFDD` / `arc fault` en la descripción o los
@@ -47,7 +50,7 @@ datos técnicos de su artículo, interruptor diferencial, protector contra
 sobretensiones, interruptor principal, interruptor), el tipo (`B 16 A`,
 `40 A RCD 30 mA`, el *Tipo de protección contra sobretensiones*), las fases, el
 diferencial que lo protege, el texto de función (*Reserva* cuando no hay nada
-conectado detrás; sin texto, lo que alimenta: `Toma de corriente -XD1, -XD2`), las
+conectado detrás; sin texto, lo que alimenta: `Toma de corriente: -XD1 – -XD5`), las
 salas de su circuito, los cables que salen del cuadro con su tipo y dónde está
 dibujado (un clic en el panel *Informes* lleva allí). En las propiedades del
 dispositivo (pestaña *Dispositivo*), *Resumen de los cuadros de distribución* añade
@@ -60,12 +63,17 @@ tienen allí el interruptor *Detección de arco eléctrico (AFDD)*.
 columna, marcados uno a uno o con un patrón (`+UV1`, `-X*`) –, las columnas mostradas
 (una casilla por columna), los aspectos de los identificadores (*Identificadores mostrados como*:
 identificador completo, ubicación y dispositivo …), el árbol de un informe que lo tiene
-(*Como árbol*: `|-> -F1` bajo `-Q1`) y la forma gráfica o la tabla. *Continuar en las
+(*Como árbol*) y la forma gráfica o la tabla; estos ajustes son propios de la página, también en las
+páginas de un bloque de informes. Los textos demasiado largos para su columna se parten
+(hasta tres líneas). *Continuar en las
 páginas siguientes* (`continue_report_page`) añade tras la página páginas para las
 filas que no caben y las quita cuando hay menos filas (la página se convierte en un
 bloque de informes que sigue el proyecto); *Cada grupo en sus propias páginas* da a
-cada cuadro o regleta sus propias páginas. Un bloque así se actualiza tras cada
-cambio, los demás bloques de informes con *Sigue el proyecto* también.
+cada cuadro o regleta sus propias páginas, que se activa y desactiva en las propiedades
+de cualquiera de sus páginas (`set_report_page per_group= follow=`). Un bloque así se
+actualiza tras cada cambio, los demás bloques de informes con *Sigue el proyecto*
+también. Sus páginas se quedan donde se han movido (p. ej. la página de un cuadro en la
+sección de su planta); las páginas nuevas siguen a la página anterior.
 
 ## Formularios
 

@@ -100,6 +100,12 @@ pub struct PageTable {
     /// Alignment per column; empty: all left.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub align: Vec<crate::symbols::Anchor>,
+    /// Column drawn as a tree (like the folders of a file manager), with the depth of
+    /// every row below the row it depends on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tree: Option<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub depth: Vec<u8>,
 }
 
 /// One element of the terminal line-up drawing.

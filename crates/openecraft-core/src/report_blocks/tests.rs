@@ -284,13 +284,22 @@ fn a_page_continues_on_following_pages_that_follow_the_rows() {
     let an = Analysis::checked(&prj);
     assert!(page_table(&prj, &an, pages[0]).unwrap().continued);
     // Fewer rows per page: the block follows with more pages; nothing to do when unchanged.
-    let before = prj.clone();
-    assert_eq!(follow(&mut prj, &before), 0);
+    assert_eq!(follow(&mut prj, &an), 0);
     prj.forms.schemes[0].form.rows = 2;
-    assert_eq!(follow(&mut prj, &before), 1);
+    assert_eq!(follow(&mut prj, &an), 1);
     assert_eq!(report_pages(&prj, Some("R1")).len(), rows.div_ceil(2));
-    let after = prj.clone();
-    assert_eq!(follow(&mut prj, &after), 0);
+    assert_eq!(follow(&mut prj, &an), 0);
+    // A page moved elsewhere by the user stays there, with its own view.
+    let pages = report_pages(&prj, Some("R1"));
+    let moved = prj.pages.remove(pages[0]);
+    let moved_name = moved.name.clone();
+    prj.pages.insert(0, moved);
+    prj.pages[0].report.as_mut().unwrap().view.hidden = vec!["Colour".into()];
+    prj.forms.schemes[0].form.rows = 3;
+    assert_eq!(follow(&mut prj, &an), 1);
+    assert_eq!(prj.pages[0].name, moved_name, "the moved page kept its place");
+    assert_eq!(prj.pages[0].report.as_ref().unwrap().view.hidden, ["Colour"], "and its own view");
+    assert_eq!(report_pages(&prj, Some("R1")).len(), rows.div_ceil(3));
     // Saved with the project.
     let back = Project::from_json(&prj.to_json()).unwrap();
     assert!(back.report_blocks.iter().any(|b| b.name == "R1" && b.auto));

@@ -462,13 +462,15 @@ fn board_overview_is_a_tree_with_the_texts_of_what_is_fed() {
     assert_eq!((depth("+UV1-Q1"), depth("+UV1-F1"), depth("+UV1-F2"), depth("+UV1-F4")), (0, 1, 1, 1));
     assert_eq!((depth("+UV1-Q0"), depth("+UV2-F5")), (0, 0));
     let f1 = t.rows.iter().find(|r| r[1] == "+UV1-F1").unwrap();
-    assert_eq!(f1[6], "Socket outlet +R1-XD1, +R1-XD2", "{f1:?}");
-    // As a page shows it: the tree drawn in the device column, the tags shortened.
+    assert_eq!(f1[6], "Socket outlet: +R1-XD1, +R1-XD2", "{f1:?}");
+    assert_eq!(electrical_reports::tag_ranges(&["-XD1", "-XD2", "-XD3", "-XD5", "-XD6", "-E1"]), "-XD1 – -XD3, -XD5, -XD6, -E1");
+    // As a page shows it: the tags shortened, the tree only when asked for.
     let view = crate::model::report_blocks::ReportView { tree: true, tag_parts: Some(TagParts { function: false, installation: false, location: false, product: true }), ..Default::default() };
     let shown = crate::report_blocks::view_table(&t, &view);
     let row = |tag: &str| shown.rows[t.rows.iter().position(|r| r[1] == tag).unwrap()].clone();
-    assert_eq!(row("+UV1-F1")[1], "|-> -F1");
+    assert_eq!(row("+UV1-F1")[1], "-F1");
     assert_eq!(row("+UV1-F1")[5], "-Q1", "the residual current device column is shortened too");
-    assert_eq!(row("+UV1-Q1")[1], "-Q1");
+    assert_eq!(shown.depth, t.depth);
+    assert!(crate::report_blocks::view_table(&t, &Default::default()).tree_column.is_none(), "no tree unless asked for");
     assert_eq!(row("+UV1-Q1")[0], "+UV1", "the board column is no tag column");
 }

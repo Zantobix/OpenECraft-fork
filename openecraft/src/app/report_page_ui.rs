@@ -19,12 +19,16 @@ pub(super) struct ReportInfo {
     graphic: bool,
     /// A device tag of the report as the example of the tag aspects.
     example: Option<String>,
+    /// The page's report block: every group on pages of its own, following the project.
+    block: Option<(bool, bool)>,
 }
 
 /// What the user asked for that changes more than the page.
 pub(super) enum ReportAction {
     /// Continue on following pages; every group on pages of its own.
     Continue(bool),
+    /// The page's report block: every group on pages of its own, following the project.
+    Block { per_group: bool, auto: bool },
 }
 
 /// The report of page `pi` as the page properties show it; `None` for other pages.
@@ -34,7 +38,9 @@ pub(super) fn report_info(prj: &Project, an: &Analysis, pi: usize) -> Option<Rep
     let cols = table.header_keys().into_iter().map(String::from).zip(table.header_texts().into_iter().map(String::from)).collect();
     let groups = openecraft_core::report_blocks::groups(&table, 0);
     let example = table.tag_columns.iter().find_map(|&c| table.rows.iter().map(|r| r.get(c).map(String::as_str).unwrap_or("")).find(|t| t.starts_with(['=', '+', '-'])).map(String::from));
-    Some(ReportInfo { cols, groups, tree: table.tree_column.is_some(), graphic: openecraft_core::report_blocks::has_graphic(kind), example })
+    let part = prj.pages[pi].report.as_ref();
+    let block = part.and_then(|r| prj.report_blocks.iter().find(|b| !r.block.is_empty() && b.name == r.block)).map(|b| (b.per_group, b.auto));
+    Some(ReportInfo { cols, groups, tree: table.tree_column.is_some(), graphic: openecraft_core::report_blocks::has_graphic(kind), example, block })
 }
 
 /// The comma separated entries of a groups pattern.
@@ -137,8 +143,14 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
                 action = Some(ReportAction::Continue(true));
             }
         });
-    } else {
+    } else if let Some((mut per_group, mut auto)) = info.block {
         ui.weak(tr_fmt!("Page of the report block {}", part.block));
+        let before = (per_group, auto);
+        ui.checkbox(&mut per_group, tr("Every group on pages of its own"));
+        ui.checkbox(&mut auto, tr("Follows the project: pages added and removed with the rows"));
+        if (per_group, auto) != before {
+            action = Some(ReportAction::Block { per_group, auto });
+        }
     }
     action
 }
@@ -176,22 +188,22 @@ pub(super) fn board_overview_row(ui: &mut egui::Ui, prj: &mut Project, tag: &str
     });
 }
 
-/// After the page properties of report page `pi`: a page of a report block gives its
-/// view and groups to the block and its other pages; `action` makes it continue on
-/// following pages.
+/// After the page properties of report page `pi`: `action` makes it continue on
+/// following pages, switches every group onto pages of its own or back, or stops the
+/// block following the project. The settings of the page stay its own.
 pub(super) fn follow_page(prj: &mut Project, an: &Analysis, pi: usize, action: Option<ReportAction>) {
-    let Some(part) = prj.pages.get(pi).and_then(|p| p.report.clone()) else { return };
-    if !part.block.is_empty() {
-        if let Some(b) = prj.report_blocks.iter_mut().find(|b| b.name == part.block) {
-            if b.view != part.view {
-                b.view = part.view.clone();
-                for r in prj.pages.iter_mut().filter_map(|p| p.report.as_mut()).filter(|r| r.frozen.is_none() && r.block == part.block) {
-                    r.view = part.view.clone();
-                }
+    let Some(action) = action else { return };
+    let block = prj.pages.get(pi).and_then(|p| p.report.as_ref()).map(|r| r.block.clone()).unwrap_or_default();
+    match action {
+        ReportAction::Continue(per_group) => {
+            let _ = openecraft_core::report_blocks::continue_page(prj, an, pi, per_group);
+        }
+        ReportAction::Block { per_group, auto } => {
+            if let Some(i) = prj.report_blocks.iter().position(|b| b.name == block) {
+                prj.report_blocks[i].per_group = per_group;
+                prj.report_blocks[i].auto = auto;
+                let _ = openecraft_core::report_blocks::generate(prj, an, i);
             }
         }
-    }
-    if let Some(ReportAction::Continue(per_group)) = action {
-        let _ = openecraft_core::report_blocks::continue_page(prj, an, pi, per_group);
     }
 }

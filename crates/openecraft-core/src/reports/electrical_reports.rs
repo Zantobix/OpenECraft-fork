@@ -173,16 +173,28 @@ pub(super) fn verification(prj: &Project, conns: &[Connection]) -> Table {
     t
 }
 
-/// The distribution board of protective device `tag`: the cabinet it is placed in, else
-/// the location of its tag (empty when it has none).
+/// The distribution board of device `tag`: the cabinet it is placed in; else the cabinet
+/// of another device with the same function and location aspects (a device not placed
+/// yet belongs to the board of its neighbours); else the location of its tag (empty
+/// without one).
 fn board_name(prj: &Project, tag: &str) -> String {
-    match crate::installation::board_of(prj, tag) {
-        Some(ei) => prj.layout.enclosures[ei].name.clone(),
-        None => {
-            let loc = crate::structure::Dt::parse(tag).location;
-            if loc.is_empty() { loc } else { format!("+{loc}") }
-        }
+    if let Some(ei) = crate::installation::board_of(prj, tag) {
+        return prj.layout.enclosures[ei].name.clone();
     }
+    let dt = crate::structure::Dt::parse(tag);
+    if dt.location.is_empty() {
+        return String::new();
+    }
+    let same = |t: &str| {
+        let o = crate::structure::Dt::parse(t);
+        o.location == dt.location && o.function == dt.function
+    };
+    prj.layout
+        .enclosures
+        .iter()
+        .find(|e| !e.is_room() && e.items.iter().any(|it| !it.tag.is_empty() && same(&it.tag)))
+        .map(|e| e.name.clone())
+        .unwrap_or_else(|| format!("+{}", dt.location))
 }
 
 /// The cables leaving the load side (even designations) of the symbols of device `tag`,
@@ -330,8 +342,36 @@ fn sides_of(prj: &Project, nl: &Netlist, tag: &str) -> (std::collections::BTreeS
     (line, load)
 }
 
+/// Device tags with runs of three or more numbers in a row shortened to their first and
+/// last (`-XD1 – -XD5`), the others listed (`-XD1, -XD3`).
+pub(super) fn tag_ranges(tags: &[&str]) -> String {
+    // (stem, number) of a tag ending with a number.
+    let split = |t: &str| {
+        let digits = t.chars().rev().take_while(|c| c.is_ascii_digit()).count();
+        let (stem, num) = t.split_at(t.len() - digits);
+        num.parse::<u64>().ok().map(|n| (stem.to_string(), n))
+    };
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < tags.len() {
+        let mut j = i;
+        if let Some((stem, n)) = split(tags[i]) {
+            while j + 1 < tags.len() && split(tags[j + 1]).is_some_and(|(s2, n2)| s2 == stem && n2 == n + (j + 1 - i) as u64) {
+                j += 1;
+            }
+        }
+        if j >= i + 2 {
+            out.push(format!("{} – {}", tags[i], tags[j]));
+        } else {
+            out.extend(tags[i..=j].iter().map(|t| t.to_string()));
+        }
+        i = j + 1;
+    }
+    out.join(", ")
+}
+
 /// What a device feeds, as a text for one without a function text: the devices of its
-/// circuit by kind (`Socket outlet -XD1, -XD2`), else the other devices on the nets it
+/// circuit by kind (`Socket outlet: -XD1 – -XD5`), else the other devices on the nets it
 /// feeds with their function texts (up to four).
 fn fed_text(prj: &Project, nl: &Netlist, circuit: Option<&crate::installation::Circuit>, item: &Item, boards: &[Item]) -> String {
     if let Some(c) = circuit.filter(|c| !c.devices.is_empty()) {
@@ -342,7 +382,7 @@ fn fed_text(prj: &Project, nl: &Netlist, circuit: Option<&crate::installation::C
                 None => by_kind.push((d.kind, vec![&d.tag])),
             }
         }
-        return by_kind.iter().map(|(k, tags)| format!("{} {}", k.title(), tags.join(", "))).collect::<Vec<_>>().join("; ");
+        return by_kind.iter().map(|(k, tags)| format!("{}: {}", k.title(), tag_ranges(tags))).collect::<Vec<_>>().join("; ");
     }
     let mut tags: Vec<String> = Vec::new();
     for &n in &item.load {
