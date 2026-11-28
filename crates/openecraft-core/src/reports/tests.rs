@@ -474,3 +474,21 @@ fn board_overview_is_a_tree_with_the_texts_of_what_is_fed() {
     assert!(crate::report_blocks::view_table(&t, &Default::default()).tree_column.is_none(), "no tree unless asked for");
     assert_eq!(row("+UV1-Q1")[0], "+UV1", "the board column is no tag column");
 }
+
+/// A switch on the mains with the location of a board but placed in a room (a light
+/// switch beside the board) is none of the board.
+#[test]
+fn board_overview_leaves_out_switches_of_rooms() {
+    use crate::parts::FnKind;
+    let mut k = boards();
+    let q = k.sym("disc3", 440.0, 60.0, "+UV1-Q8", "");
+    let l1 = k.prj.pages[0].symbols.iter().find(|s| s.label == "L1").unwrap().id;
+    k.wire((l1, ""), (q, "1"));
+    k.part("+UV1-Q8", FnKind::Disconnector3, "1 3 5 2 4 6", |_| {});
+    let an = Analysis::checked(&k.prj);
+    assert!(an.report(&k.prj, ReportKind::BoardOverview).unwrap().rows.iter().any(|r| r[1] == "+UV1-Q8"), "not placed: of the board of its location");
+    let room = crate::panel::buildings::add_room(&mut k.prj, "+R1", None).unwrap();
+    crate::panel::place_device_on(&mut k.prj, room, "+UV1-Q8", crate::geom::p(200.0, 200.0), crate::panel::Face::Wall(0)).unwrap();
+    let an = Analysis::checked(&k.prj);
+    assert!(!an.report(&k.prj, ReportKind::BoardOverview).unwrap().rows.iter().any(|r| r[1] == "+UV1-Q8"));
+}

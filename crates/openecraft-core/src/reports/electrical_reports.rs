@@ -528,7 +528,9 @@ pub(super) fn board_overview(prj: &Project, an: &crate::analysis::Analysis) -> T
         }
     }
     let known: Vec<String> = items.iter().map(|i| i.board.clone()).collect();
-    items.extend(switches.into_iter().filter(|i| crate::installation::board_of(prj, &i.tag).is_some() || known.contains(&i.board)));
+    // A switch placed in a room (a light switch) is none of a board.
+    let in_room = |tag: &str| prj.layout.find_device(tag).is_some_and(|(ei, _)| prj.layout.enclosures[ei].is_room());
+    items.extend(switches.into_iter().filter(|i| crate::installation::board_of(prj, &i.tag).is_some() || (known.contains(&i.board) && !in_room(&i.tag))));
     items.sort_by(|a, b| (a.page, a.pos.x, a.pos.y).partial_cmp(&(b.page, b.pos.x, b.pos.y)).unwrap_or(std::cmp::Ordering::Equal));
     let order = tree_order(&items);
     let phases_of = |tag: &str| -> String {
