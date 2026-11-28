@@ -149,3 +149,22 @@ fn walls_and_spaces_round_trip_and_are_left_out_when_empty() {
     let json = serde_json::to_string(&Level::default()).unwrap();
     assert!(!json.contains("walls") && !json.contains("spaces"));
 }
+
+#[test]
+fn a_wall_is_solid_round_its_openings() {
+    let w = BuildingWall { id: 1, a: [0.0, 0.0], b: [4000.0, 0.0], thickness: 240.0, openings: vec![
+        WallOpening { id: 2, opening: Opening::Door, at: 500.0, width: 1000.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true },
+        WallOpening { id: 3, opening: Opening::Window, at: 2500.0, width: 1000.0, height: 1200.0, sill: 900.0, swing: Swing::LeftIn, left: true },
+    ] };
+    let p = pieces(&w, 2600.0);
+    assert_eq!(p, vec![(0.0, 500.0, 0.0, 2600.0), (500.0, 1500.0, 2100.0, 2600.0), (1500.0, 2500.0, 0.0, 2600.0), (2500.0, 3500.0, 0.0, 900.0), (2500.0, 3500.0, 2100.0, 2600.0), (3500.0, 4000.0, 0.0, 2600.0)]);
+}
+
+#[test]
+fn rooms_of_spaces_have_no_walls_of_their_own_in_3d() {
+    let (mut prj, level, _) = house();
+    let ri = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let c = crate::panel::components(&prj.layout.enclosures[ri]);
+    assert!(c.iter().all(|c| !matches!(c.role, crate::panel::Role::RoomWall(Face::Wall(_)))), "the walls of the level instead");
+    assert!(c.iter().any(|c| c.role == crate::panel::Role::RoomWall(Face::Roof)), "the ceiling stays");
+}

@@ -166,10 +166,11 @@ pub fn components(e: &Enclosure) -> Vec<Component> {
         if e.outdoor {
             return Vec::new();
         }
-        // Room walls stand on the floor of the site, the ceiling covers the floor plan.
+        // Room walls stand on the floor of the site, the ceiling covers the floor plan; a
+        // room drawn from walls has the walls of its level instead of its own.
         let mut v: Vec<Component> = super::room_faces(e)
             .into_iter()
-            .filter(|f| matches!(f, Face::Wall(_) | Face::Inner(_, 0)))
+            .filter(|f| matches!(f, Face::Wall(_) | Face::Inner(_, 0)) && !(e.space != 0 && matches!(f, Face::Wall(_))))
             .map(|f| Component { role: Role::RoomWall(f), part: String::new(), count: 1, boxes: vec![wall_box(e, f)] })
             .collect();
         v.push(Component { role: Role::RoomWall(Face::Roof), part: String::new(), count: 1, boxes: super::rooms::floor_cells(e) });

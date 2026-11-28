@@ -246,8 +246,7 @@ pub fn area_at(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, Str
     let start = *edges.iter().map(|(a, _)| a).min_by_key(|a| (a[1], a[0])).ok_or_else(|| tr("No walls round the point").to_string())?;
     let mut ring = vec![start];
     let mut at = start;
-    loop {
-        let Some(k) = edges.iter().position(|(a, _)| *a == at) else { break };
+    while let Some(k) = edges.iter().position(|(a, _)| *a == at) {
         let (_, b) = edges.swap_remove(k);
         if b == start {
             break;
@@ -410,6 +409,35 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
         e.items.extend(new);
     }
     Ok(())
+}
+
+/// The solid pieces of wall `w` that is `height` mm high: along its axis from `u0` to
+/// `u1`, from `y0` to `y1` above the floor – the stretches between its openings to the
+/// full height, above every opening, and below a window, penetration or entry.
+pub fn pieces(w: &BuildingWall, height: f32) -> Vec<(f32, f32, f32, f32)> {
+    let mut ops: Vec<&WallOpening> = w.openings.iter().collect();
+    ops.sort_by(|a, b| a.at.total_cmp(&b.at));
+    let mut out = Vec::new();
+    let mut from = 0.0;
+    for o in ops {
+        let (a, b) = (o.at.max(from), (o.at + o.width).min(w.length()));
+        if a > from + 0.5 {
+            out.push((from, a, 0.0, height));
+        }
+        if b > a {
+            if o.sill > 0.5 {
+                out.push((a, b, 0.0, o.sill.min(height)));
+            }
+            if o.sill + o.height < height - 0.5 {
+                out.push((a, b, o.sill + o.height, height));
+            }
+        }
+        from = from.max(b);
+    }
+    if w.length() > from + 0.5 {
+        out.push((from, w.length(), 0.0, height));
+    }
+    out
 }
 
 /// The wall and the opening a derived cutout of a room is made from (`class`).
