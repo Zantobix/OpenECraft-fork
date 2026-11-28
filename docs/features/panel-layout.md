@@ -484,6 +484,10 @@ hips dashed) with their roof windows, and the links.
   `walls_from_rooms` turns the rooms of a level with outlines of their own into walls and
   spaces: one wall between neighbouring rooms up to 500 mm apart, outer walls outside,
   a door entered in both rooms once; devices and cabinets stay in their rooms.
+  In the *Buildings* pane the tab *Walls and rooms* draws walls with two clicks in the site
+  plan (along x or z, on a 50 mm grid, chained), puts doors, windows and wall penetrations
+  into a wall with a click and makes rooms and outdoor areas with a click inside the walls;
+  *Walls from rooms* turns the rooms of the level into walls.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from

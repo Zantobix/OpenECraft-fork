@@ -551,6 +551,10 @@ und der Verbindungen.
   Brüstungen. `walls_from_rooms` macht aus den Räumen einer Ebene mit eigenem Umriss Wände
   und Flächen: eine Wand zwischen Nachbarräumen bis 500 mm Abstand, Außenwände außen, eine
   in beiden Räumen angelegte Tür einmal; Geräte und Schränke bleiben in ihren Räumen.
+  Im Fenster *Gebäude* zeichnet der Reiter *Wände und Räume* Wände mit zwei Klicks im Lageplan
+  (entlang x oder z, im 50-mm-Raster, aneinander), setzt Türen, Fenster und Wanddurchbrüche
+  mit einem Klick in eine Wand und macht Räume und Außenbereiche mit einem Klick innerhalb der
+  Wände; *Wände aus Räumen* macht aus den Räumen der Ebene Wände.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,

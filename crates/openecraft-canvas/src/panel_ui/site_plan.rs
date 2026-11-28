@@ -309,6 +309,17 @@ pub fn level_plan(prj: &Project, bi: usize, level: u64) -> SitePlan {
     let poses = panel::site_poses(prj);
     let mut pts: Vec<[f32; 2]> = room_outlines(prj, &poses).into_iter().filter(|(ri, _)| prj.layout.enclosures[*ri].level == level).flat_map(|r| r.1).collect();
     pts.extend(floor_plan_corners(prj, bi, level).map(|c| c.1).into_iter().flatten());
+    // The walls of a level drawn from walls, also before it has rooms.
+    if let (Some(b), Some(lv)) = (prj.layout.buildings.get(bi), panel::buildings::level_by_id(&prj.layout, level)) {
+        let bp = panel::buildings::building_pose(b);
+        for w in &lv.walls {
+            let (lo, hi) = w.rect();
+            for q in [lo, hi] {
+                let v = bp.apply([q[0], 0.0, q[1]]);
+                pts.push([v[0], v[2]]);
+            }
+        }
+    }
     if !pts.is_empty() {
         let (lo, hi) = panel::bounds(&pts);
         plan.extent = Some(([lo[0] - 1000.0, lo[1] - 1000.0], [hi[0] + 1000.0, hi[1] + 1000.0]));

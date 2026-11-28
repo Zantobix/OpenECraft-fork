@@ -549,6 +549,11 @@ de tejado, y los enlaces.
   contorno propio en paredes y espacios: una pared entre salas vecinas hasta 500 mm, paredes
   exteriores por fuera, una puerta introducida en ambas salas una vez; equipos y armarios se
   quedan en sus salas.
+  En el panel *Edificios*, la pestaña *Paredes y salas* dibuja paredes con dos clics en el
+  plano de situación (a lo largo de x o z, en una cuadrícula de 50 mm, encadenadas), coloca
+  puertas, ventanas y pasamuros con un clic en una pared y crea salas y zonas exteriores con
+  un clic dentro de las paredes; *Paredes a partir de salas* convierte las salas del nivel en
+  paredes.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores

@@ -563,6 +563,11 @@ et des liaisons.
   pièces d'un niveau à contour propre en murs et espaces : un mur entre pièces voisines
   jusqu'à 500 mm, des murs extérieurs à l'extérieur, une porte saisie dans les deux pièces
   une fois ; appareils et armoires restent dans leurs pièces.
+  Dans le volet *Bâtiments*, l'onglet *Murs et pièces* dessine des murs en deux clics dans le
+  plan de situation (le long de x ou z, sur une grille de 50 mm, enchaînés), place portes,
+  fenêtres et traversées de mur d'un clic dans un mur et crée pièces et zones extérieures
+  d'un clic à l'intérieur des murs ; *Murs à partir des pièces* transforme les pièces du
+  niveau en murs.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine
