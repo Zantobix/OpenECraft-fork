@@ -536,6 +536,21 @@ und der Verbindungen.
   Räume enthält *Neuer Raum auf dieser Ebene*, das eines Raums in einem Gebäude *Aus
   dem Gebäude nehmen*. Das Entfernen einer Ebene oder eines Gebäudes lässt seine Räume
   dort, wo sie in der Anlage stehen.
+- **Ebenen aus Wänden** (Plugin `walls`): Eine Ebene kann statt aus Räumen mit eigenem Umriss
+  aus **Wänden** gezeichnet werden (`add_wall`, `set_wall`, `list_walls`): eine Achse entlang
+  x oder z des Grundrisses des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
+  115 mm Innenwand). Türen, Fenster, Wanddurchbrüche und Hauseinführungen gehören zu ihrer
+  Wand (`add_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
+  für die Räume auf beiden Seiten. Die Räume und Außenbereiche sind **Flächen** (`add_space`,
+  `remove_space`): die Fläche, die die Wände um einen Punkt umschließen – sie folgt den
+  Wänden, wenn sie verschoben werden – oder ein Polygon aus Ecken, mit ihrem
+  Ortskennzeichen. Jede Fläche ist wie bisher ein Raum der Ebene (Geräte, Schränke, Wege
+  und Prüfungen der Räume wirken darauf), mit den Türen und Fenstern der Wände ringsum;
+  Installationsplan-Seiten zeichnen die Wände mit ihrer Dicke, an Ecken und T-Stößen
+  verbunden, jede Tür einmal, die 3D-Ansicht zeichnet sie als Körper mit Stürzen und
+  Brüstungen. `walls_from_rooms` macht aus den Räumen einer Ebene mit eigenem Umriss Wände
+  und Flächen: eine Wand zwischen Nachbarräumen bis 500 mm Abstand, Außenwände außen, eine
+  in beiden Räumen angelegte Tür einmal; Geräte und Schränke bleiben in ihren Räumen.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,

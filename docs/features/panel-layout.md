@@ -469,6 +469,21 @@ hips dashed) with their roof windows, and the links.
   unselects it); the context menu of a level and of its rooms has *New room on this
   level*, that of a room in a building *Take out of the building*. Removing a level or
   a building leaves its rooms where they stand in the plant.
+- **Levels drawn from walls** (plugin `walls`): a level can be drawn from **walls** instead
+  of rooms with outlines of their own (`add_wall`, `set_wall`, `list_walls`): an axis along
+  x or z of the building's floor plan and a thickness of its own (365 mm outer wall,
+  115 mm inner wall by default). Doors, windows, wall penetrations and building entries
+  belong to their wall (`add_wall_door`, `remove_wall_door`): a door between two rooms is
+  there once, for the rooms on both sides. The rooms and outdoor areas are **spaces**
+  (`add_space`, `remove_space`): the area the walls close in round a point – it follows
+  the walls when they move – or a polygon of corners, with its location identifier.
+  Every space is a room of the level as before (the devices, cabinets, routes and checks
+  of rooms work on it), with the doors and windows of the walls round it; installation
+  plan pages draw the walls with their thickness, joined at corners and T-joints, every
+  door once, and the 3D view draws them as solids with lintels and parapets.
+  `walls_from_rooms` turns the rooms of a level with outlines of their own into walls and
+  spaces: one wall between neighbouring rooms up to 500 mm apart, outer walls outside,
+  a door entered in both rooms once; devices and cabinets stay in their rooms.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from

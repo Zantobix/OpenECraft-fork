@@ -5,6 +5,13 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
 
 ## [0.1.4] - unreleased
 
+- **Buildings drawn from walls:** a level can be drawn from walls with a thickness of
+  their own (`add_wall`, `set_wall`); doors, windows and penetrations belong to their
+  wall (`add_wall_door`) and are there once for the rooms on both sides; rooms and
+  outdoor areas are spaces found from the walls round a point or drawn as polygons
+  (`add_space`) and follow the walls. Installation plan pages and the 3D view draw the
+  walls with their thickness; `walls_from_rooms` turns rooms with outlines of their own
+  into walls ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages: views and editing on the page:** on an installation plan
   page the devices are selected, dragged onto another wall or into another room, taken
   out with Del (the device of the schematic stays) and put in by dragging a part onto

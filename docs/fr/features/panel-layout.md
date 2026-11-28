@@ -547,6 +547,22 @@ et des liaisons.
   niveau et de ses salles propose *Nouvelle pièce sur ce niveau*, celui d'une salle
   dans un bâtiment *Retirer du bâtiment*. La suppression d'un niveau ou d'un bâtiment
   laisse ses salles là où elles se trouvent dans l'installation.
+- **Niveaux dessinés par des murs** (plugin `walls`) : un niveau peut être dessiné à partir de
+  **murs** au lieu de pièces à contour propre (`add_wall`, `set_wall`, `list_walls`) : un axe
+  le long de x ou z du plan du bâtiment et une épaisseur propre (par défaut 365 mm mur
+  extérieur, 115 mm mur intérieur). Portes, fenêtres, traversées de mur et entrées de
+  bâtiment appartiennent à leur mur (`add_wall_door`, `remove_wall_door`) : une porte entre
+  deux pièces existe une seule fois, pour les pièces des deux côtés. Les pièces et zones
+  extérieures sont des **espaces** (`add_space`, `remove_space`) : la zone que les murs
+  enferment autour d'un point – elle suit les murs quand ils bougent – ou un polygone de
+  coins, avec son repère d'emplacement. Chaque espace est une pièce du niveau comme avant
+  (appareils, armoires, cheminements et contrôles des pièces s'y appliquent), avec les
+  portes et fenêtres des murs autour ; les pages de plan d'installation dessinent les murs
+  avec leur épaisseur, joints aux angles et aux raccords en T, chaque porte une fois, et la
+  vue 3D les dessine en volumes avec linteaux et allèges. `walls_from_rooms` transforme les
+  pièces d'un niveau à contour propre en murs et espaces : un mur entre pièces voisines
+  jusqu'à 500 mm, des murs extérieurs à l'extérieur, une porte saisie dans les deux pièces
+  une fois ; appareils et armoires restent dans leurs pièces.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine

@@ -533,6 +533,22 @@ de tejado, y los enlaces.
   sus salas tiene *Nueva sala en este nivel*, el de una sala de un edificio *Sacar del
   edificio*. Al quitar un nivel o un edificio, sus salas se quedan donde están en la
   planta.
+- **Niveles dibujados con paredes** (plugin `walls`): un nivel se puede dibujar con **paredes**
+  en lugar de salas con contorno propio (`add_wall`, `set_wall`, `list_walls`): un eje a lo
+  largo de x o z de la planta del edificio y un grosor propio (por defecto 365 mm pared
+  exterior, 115 mm tabique). Puertas, ventanas, pasamuros y acometidas pertenecen a su pared
+  (`add_wall_door`, `remove_wall_door`): una puerta entre dos salas existe una sola vez,
+  para las salas de ambos lados. Las salas y zonas exteriores son **espacios** (`add_space`,
+  `remove_space`): la zona que las paredes encierran alrededor de un punto – sigue a las
+  paredes cuando se mueven – o un polígono de esquinas, con su identificador de ubicación.
+  Cada espacio es una sala del nivel como antes (equipos, armarios, recorridos y
+  comprobaciones de las salas se aplican a ella), con las puertas y ventanas de las paredes
+  a su alrededor; las páginas de plano de instalación dibujan las paredes con su grosor,
+  unidas en esquinas y uniones en T, cada puerta una vez, y la vista 3D las dibuja como
+  sólidos con dinteles y antepechos. `walls_from_rooms` convierte las salas de un nivel con
+  contorno propio en paredes y espacios: una pared entre salas vecinas hasta 500 mm, paredes
+  exteriores por fuera, una puerta introducida en ambas salas una vez; equipos y armarios se
+  quedan en sus salas.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores
