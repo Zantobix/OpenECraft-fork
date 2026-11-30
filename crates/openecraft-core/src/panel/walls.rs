@@ -120,6 +120,72 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     sync(prj, level)
 }
 
+/// Moves wall `id` of level `level` across itself by `offset` mm (to its left side, see
+/// [`BuildingWall::left`]); the walls that end at it (at a corner or a T-joint) follow
+/// with that end, so that they stay joined. The rooms of the level follow.
+pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<(), String> {
+    let lv = level_of(prj, level)?;
+    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    let n = w.left();
+    let shift = |q: [f32; 2]| [q[0] + n[0] * offset, q[1] + n[1] * offset];
+    // An end of another wall on this wall's axis band (within half its thickness and the
+    // other's), along this wall's length.
+    let (d, len) = (w.dir(), w.length());
+    let on_axis = |q: [f32; 2], other: &BuildingWall| {
+        let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+        let u = rel[0] * d[0] + rel[1] * d[1];
+        let off = rel[0] * n[0] + rel[1] * n[1];
+        let reach = w.thickness / 2.0 + other.thickness / 2.0 + 1.0;
+        u >= -reach && u <= len + reach && off.abs() <= reach
+    };
+    let mut walls = lv.walls.clone();
+    for o in walls.iter_mut() {
+        if o.id == id {
+            (o.a, o.b) = (shift(o.a), shift(o.b));
+            continue;
+        }
+        // Only walls across this one follow (a wall in line with it stays).
+        if (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() > 0.5 {
+            continue;
+        }
+        if on_axis(o.a, o) {
+            o.a = shift(o.a);
+        }
+        if on_axis(o.b, o) {
+            o.b = shift(o.b);
+        }
+    }
+    for o in &walls {
+        check_wall(o.a, o.b, o.thickness)?;
+        if let Some(op) = o.openings.iter().find(|op| op.at + op.width > o.length() + 0.5) {
+            return Err(tr_fmt!("Opening {} would be beyond the end of the wall", op.id));
+        }
+    }
+    level_mut(prj, level)?.walls = walls;
+    sync(prj, level)
+}
+
+/// The room of level `level` whose wall is the side `left` (or the other one) of wall
+/// `id` at `u` mm along it, and that wall of the room: to show it in the wall view.
+pub fn room_face_of(prj: &Project, level: u64, id: u64, left: bool, u: f32) -> Option<(usize, Face)> {
+    let lv = level_of(prj, level).ok()?;
+    let w = lv.walls.iter().find(|w| w.id == id)?;
+    let side = if left { w.thickness / 2.0 } else { -w.thickness / 2.0 };
+    let q = w.at(u, side);
+    let poses = super::site_poses(prj);
+    let bp = find_level(&prj.layout, level).map(|(bi, _)| super::buildings::building_pose(&prj.layout.buildings[bi]))?;
+    rooms_on(&prj.layout, level).into_iter().filter(|&ri| prj.layout.enclosures[ri].space != 0).find_map(|ri| {
+        let e = &prj.layout.enclosures[ri];
+        let l = poses[ri].local(bp.apply([q[0], 0.0, q[1]]));
+        room_walls(e).iter().enumerate().find_map(|(n, rw)| {
+            let (s, r, nm) = (rw.start(), rw.right(), rw.normal);
+            let along = (l[0] - s[0]) * r[0] + (l[2] - s[1]) * r[1];
+            let off = (l[0] - s[0]) * nm[0] + (l[2] - s[1]) * nm[1];
+            (off.abs() < 1.0 && along >= -1.0 && along <= rw.length() + 1.0).then_some((ri, Face::Wall(n as u16)))
+        })
+    })
+}
+
 /// Adds a door, window, wall penetration or building entry to wall `wall` of level
 /// `level`: its left edge `at` mm from the wall's start along the axis (centred when
 /// `None`), the default size and sill of its kind when not given; a door's leaf opens as

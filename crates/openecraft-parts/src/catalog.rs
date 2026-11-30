@@ -88,6 +88,7 @@ fn room_installation(c: &mut C) {
         ("GEN.SOCKET-F-2X-UP", "Double socket outlet type F (Schuko) 16 A 250 V, flush-mounted, with child protection, with frame 151 x 80 mm", 151.0, 12.0, ""),
         ("GEN.SOCKET-F-LID-UP", "Socket outlet type F (Schuko) 16 A 250 V with hinged lid, IP44, flush-mounted, with frame 80 x 80 mm", 80.0, 30.0, "Protection: IP44"),
         ("GEN.SOCKET-F-USB-UP", "Socket outlet type F (Schuko) 16 A 250 V with USB charger A + C 3 A, flush-mounted, with frame 80 x 80 mm", 80.0, 12.0, "USB: A + C, 5 V, 3 A"),
+        ("GEN.SOCKET-F-OUT-AP", "Outdoor socket outlet type F (Schuko) 16 A 250 V with hinged lid, IP54, surface-mounted on a facade, 90 x 90 mm", 90.0, 60.0, "Protection: IP54\nOutdoor: yes"),
     ] {
         let p = c.add(number, desc, inst, "Socket outlet", "XD", 9.5, (w, 80.0, d, 0.08), &[(SocketOutlet, "L N PE")]);
         p.voltage = "250 V AC".into();
@@ -152,6 +153,7 @@ fn room_installation(c: &mut C) {
         ("GEN.LAMP-CEILING-LED", "Ceiling light LED 18 W, 2000 lm, 3000 K, IP20, round 300 mm, surface-mounted", (300.0, 300.0, 80.0, 1.1), "18 W", true),
         ("GEN.LAMP-DOWNLIGHT-LED", "Downlight LED 7 W, 600 lm, 3000 K, IP44, round 90 mm, for recessed mounting in ceilings", (90.0, 90.0, 60.0, 0.2), "7 W", true),
         ("GEN.LAMP-WALL-LED", "Wall light LED 10 W, 900 lm, 3000 K, IP44, 250 x 120 mm, surface-mounted", (250.0, 120.0, 90.0, 0.6), "10 W", false),
+        ("GEN.LAMP-OUTDOOR-PIR", "Outdoor wall light LED 12 W, 1100 lm, 3000 K, IP54, with motion sensor 180°, 200 x 150 mm, surface-mounted on a facade", (200.0, 150.0, 110.0, 0.7), "12 W", false),
     ] {
         let p = c.add(number, desc, inst, "Luminaire", "EA", if ceiling { 39.0 } else { 45.0 }, size, &[(Signal, "L N PE")]);
         p.voltage = "230 V AC".into();

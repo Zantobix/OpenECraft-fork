@@ -354,7 +354,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
 /// Symbols of size `sym` at `at` that would overlap are moved apart into a row: each
 /// group of overlapping ones side by side along the direction `along` of its first one
 /// (its wall), in their order along it, about the middle of the group.
-fn stack_close(at: &mut [P], along: &[P], sym: f32) {
+pub fn stack_close(at: &mut [P], along: &[P], sym: f32) {
     let n = at.len();
     let mut group: Vec<usize> = (0..n).collect();
     let root = |g: &[usize], mut k: usize| {

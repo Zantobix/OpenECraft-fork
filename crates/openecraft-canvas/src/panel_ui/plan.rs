@@ -230,6 +230,10 @@ impl PanelUi {
 
     #[allow(clippy::too_many_lines)]
     pub(super) fn plan_view(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize) {
+        // A level drawn from walls is shown and edited from its walls.
+        if let Some((level, bi)) = super::level_plan::wall_level(prj, ei) {
+            return self.level_view(ui, prj, ei, level, bi);
+        }
         let pal = Palette::new(ui.visuals().dark_mode);
         let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
         crate::editor::take_keys(ui, &resp);
@@ -851,6 +855,22 @@ impl PanelUi {
         painter.galley(at, galley, pal.text);
         if let Some(tip) = hover_tip.or(wall_tip) {
             resp.clone().on_hover_text_at_pointer(tip);
+        }
+        // A room on a level of a building: its level can be turned into walls (one wall
+        // between neighbouring rooms, a door once, walls with their thickness).
+        let level = prj.layout.enclosures[ei].level;
+        if level != 0 && prj.layout.enclosures[ei].space == 0 {
+            let at = Rect::from_min_size(rect.right_bottom() - vec2(250.0, 36.0), vec2(240.0, 26.0));
+            let tip = tr("Turns the rooms of this level into walls with their thickness and rooms of the walls: one wall between neighbouring rooms, a door once; devices and cabinets stay");
+            if ui.put(at, egui::Button::new(tr("Draw this level from walls"))).on_hover_text(tip).clicked() {
+                self.status = match panel::walls::walls_from_rooms(prj, level) {
+                    Ok(n) => {
+                        self.fit_pending = true;
+                        tr_fmt!("{} walls made", n)
+                    }
+                    Err(e) => e,
+                };
+            }
         }
         if let Some(q) = plan {
             // Where a click puts the corner or end, not the raw pointer.

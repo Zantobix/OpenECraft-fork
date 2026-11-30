@@ -168,3 +168,34 @@ fn rooms_of_spaces_have_no_walls_of_their_own_in_3d() {
     assert!(c.iter().all(|c| !matches!(c.role, crate::panel::Role::RoomWall(Face::Wall(_)))), "the walls of the level instead");
     assert!(c.iter().any(|c| c.role == crate::panel::Role::RoomWall(Face::Roof)), "the ceiling stays");
 }
+
+#[test]
+fn a_moved_wall_drags_the_walls_ending_at_it() {
+    let (mut prj, level, w) = house();
+    let r1 = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // The front wall (along x at z 3182.5) 500 mm further to the front.
+    let front = w[1];
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let f = lv.walls.iter().find(|x| x.id == front).unwrap().clone();
+    let to_front = if f.left()[1] > 0.0 { 500.0 } else { -500.0 };
+    move_wall(&mut prj, level, front, to_front).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!((lv.walls.iter().find(|x| x.id == front).unwrap().a[1] - (f.a[1] + 500.0)).abs() < 0.01);
+    // The side walls and the inner wall reach it still: the room is 500 mm deeper.
+    let inner = lv.walls.iter().find(|x| x.id == w[4]).unwrap();
+    assert!((inner.b[1] - 3500.0).abs() < 0.01, "{inner:?}");
+    assert_eq!(prj.layout.enclosures[r1].depth, 3500.0);
+}
+
+#[test]
+fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
+    let (mut prj, level, w) = house();
+    let r1 = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let r2 = add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let inner = lv.walls.iter().find(|x| x.id == w[4]).unwrap().clone();
+    // Its left side (towards -x for a wall from z 0 to z 3000 … whichever) and the other.
+    let rooms: Vec<usize> = [true, false].iter().filter_map(|&l| room_face_of(&prj, level, inner.id, l, 1500.0).map(|r| r.0)).collect();
+    assert_eq!(rooms.len(), 2);
+    assert!(rooms.contains(&r1) && rooms.contains(&r2));
+}

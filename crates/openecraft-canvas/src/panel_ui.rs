@@ -26,6 +26,7 @@ mod gpu3d;
 mod nav3d;
 mod new_enclosure;
 mod plan;
+mod level_plan;
 mod routing_ui;
 mod scene3d;
 pub mod site_plan;
@@ -643,6 +644,10 @@ pub struct PanelUi {
     confirm_remove: Option<usize>,
     /// Inner wall selected in the floor plan (its id).
     plan_inner: Option<u64>,
+    /// Wall of a level drawn from walls selected in its floor plan (its id), and the one
+    /// being dragged.
+    level_wall: Option<u64>,
+    level_drag: Option<level_plan::LevelDrag>,
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
@@ -853,6 +858,8 @@ impl Default for PanelUi {
             view_size: egui::Vec2::ZERO,
             confirm_remove: None,
             plan_inner: None,
+            level_wall: None,
+            level_drag: None,
             nav_level: None,
             manifold_circuits: 6,
             installation: InstallationPick::default(),

@@ -382,11 +382,15 @@ pub fn paint_installation(ui: &egui::Ui, size: Rect, prj: &Project, plan: &SiteP
     let pal = crate::editor::Palette::new(ui.visuals().dark_mode);
     let zoom = 3.0;
     let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-    for p in &items {
+    // Symbols that would lie on each other (a switch above a socket outlet) side by side
+    // along their wall, as on the pages.
+    let mut at: Vec<geom::P> = items.iter().map(|p| { let c = frame.at(p.at); geom::p(c.x / zoom, c.y / zoom) }).collect();
+    let along: Vec<geom::P> = items.iter().map(|p| p.facing.map_or(geom::p(1.0, 0.0), |f| geom::p(-f[1], f[0]))).collect();
+    openecraft_core::render::installation_plan::stack_close(&mut at, &along, 2.4);
+    for (k, p) in items.iter().enumerate() {
         let ink = circuits.iter().position(|c| c.has_item(p.item)).map_or(Ink::Line, |k| Ink::Color(plan_page::circuit_color(k)));
-        let c = frame.at(p.at);
         let up = p.facing.map(|f| geom::p(-f[0], -f[1]));
-        plan_page::symbol(&mut d, prj, &p.symbol, geom::p(c.x / zoom, c.y / zoom), up, ink);
+        plan_page::symbol(&mut d, prj, &p.symbol, at[k], up, ink);
     }
 }
 
