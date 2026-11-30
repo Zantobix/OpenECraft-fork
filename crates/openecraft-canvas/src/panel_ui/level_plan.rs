@@ -79,7 +79,8 @@ impl PanelUi {
         // Fit the walls into the view when it opens.
         let mut pts: Vec<[f32; 2]> = lv.walls.iter().flat_map(|w| { let (a, b) = w.rect(); [a, b] }).collect();
         pts.extend(rooms.iter().flat_map(|&k| panel::outline(&prj.layout.enclosures[k]).into_iter().map(move |q| (k, q))).map(|(k, q)| in_building(k, q)));
-        let (lo, hi) = panel::bounds(&pts);
+        // An empty level: a field of 12 × 10 m to start in.
+        let (lo, hi) = if pts.is_empty() { ([0.0, 0.0], [12000.0, 10000.0]) } else { panel::bounds(&pts) };
         if self.fit_pending && rect.width() > 100.0 && rect.height() > 100.0 {
             let margin = 800.0;
             let (w, h) = (hi[0] - lo[0] + 2.0 * margin, hi[1] - lo[1] + 2.0 * margin);
@@ -267,6 +268,7 @@ impl PanelUi {
             z += step;
         }
         // The rooms and outdoor areas: their floor, name and description.
+        let mut names: Vec<Rect> = Vec::new();
         for &k in &rooms {
             let e = &prj.layout.enclosures[k];
             let ring: Vec<Pos2> = panel::outline(e).into_iter().map(|q| to_screen(in_building(k, q))).collect();
@@ -288,7 +290,7 @@ impl PanelUi {
             }
             let (lo, hi) = panel::bounds(&ring.iter().map(|p| [p.x, p.y]).collect::<Vec<_>>());
             let centre = Pos2::new((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
-            painter.text(centre, egui::Align2::CENTER_CENTER, &e.name, egui::FontId::proportional(if chosen { 15.0 } else { 13.0 }), if chosen { pal.text } else { pal.text.gamma_multiply(0.7) });
+            names.push(painter.text(centre, egui::Align2::CENTER_CENTER, &e.name, egui::FontId::proportional(if chosen { 15.0 } else { 13.0 }), if chosen { pal.text } else { pal.text.gamma_multiply(0.7) }));
             // Its cabinets.
             for c in panel::cabinets_in(&prj.layout, k) {
                 let fp: Vec<Pos2> = panel::footprint(prj, k, c).iter().map(|q| to_screen(in_building(k, *q))).collect();
@@ -355,7 +357,8 @@ impl PanelUi {
         // The devices of the installation on the level: their plan symbols turned to their
         // wall, those that would lie on each other side by side, with their tags.
         let items: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
-        let symbol_zoom = 3.0;
+        // The symbols grow with the zoom (3 px per mm of a page at a whole level).
+        let symbol_zoom = (zoom * 60.0).clamp(2.5, 9.0);
         let mut at: Vec<P> = items.iter().map(|i| { let v = bp.local([i.at[0], 0.0, i.at[1]]); let c = to_screen([v[0], v[2]]); p(c.x / symbol_zoom, c.y / symbol_zoom) }).collect();
         let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| { let v = bp.unturn([f[0], 0.0, f[1]]); p(v[0], v[2]) })).collect();
         let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
@@ -366,7 +369,7 @@ impl PanelUi {
             let up = i.facing.map(|f| { let v = bp.unturn([-f[0], 0.0, -f[1]]); p(v[0], v[2]) });
             openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, openecraft_core::render::Ink::Line);
         }
-        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85));
+        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names);
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
             let b = straight(a, q);
@@ -400,6 +403,46 @@ impl PanelUi {
 }
 
 impl PanelUi {
+    /// Opens the floor plan of level `level` to draw it from walls (Buildings pane): with a
+    /// room of the level chosen when it has one, else the level alone until one is made.
+    pub fn open_level(&mut self, prj: &Project, level: u64) {
+        self.site = false;
+        self.view = super::View::Plan;
+        self.fit_pending = true;
+        self.level_wall = None;
+        self.level_drag = None;
+        if let Some(k) = bld::rooms_on(&prj.layout, level).into_iter().find(|&k| prj.layout.enclosures[k].space != 0) {
+            self.enclosure = k;
+        }
+        self.level_open = Some((level, self.enclosure));
+    }
+
+    /// The floor plan of the level opened while no room of it is chosen: drawn, `true`.
+    /// It closes when another enclosure is chosen or the level is gone.
+    pub(super) fn level_canvas(&mut self, ui: &mut egui::Ui, prj: &mut Project) -> bool {
+        let Some((level, from)) = self.level_open else { return false };
+        let Some((bi, _)) = bld::find_level(&prj.layout, level) else {
+            self.level_open = None;
+            return false;
+        };
+        let chosen = prj.layout.enclosures.get(self.enclosure).filter(|e| e.is_room() && e.level == level && e.space != 0).is_some();
+        if chosen || (self.enclosure != from && !prj.layout.enclosures.is_empty()) {
+            // A room of the level (shown with it from now on) or another enclosure.
+            self.level_open = None;
+            return false;
+        }
+        if self.view != super::View::Plan {
+            self.level_open = None;
+            return false;
+        }
+        self.level_view(ui, prj, usize::MAX, level, bi);
+        // A room made from the walls drawn is chosen: the plan stays (it is that of its level).
+        if self.enclosure != from && prj.layout.enclosures.get(self.enclosure).is_some_and(|e| e.level == level) {
+            self.level_open = None;
+        }
+        true
+    }
+
     /// Under the floor plan of a level: the wall selected with its length and thickness (to
     /// change, outer or inner wall, remove it), or while walls are drawn the thickness of
     /// the next ones.
@@ -455,16 +498,19 @@ impl PanelUi {
 }
 
 /// The tags of the symbols at `centres` (screen, `sym` px round) written beside them in a
-/// size following the zoom (mm to px): to the right, else left, above or below where
+/// size following the zoom (`zoom`: px per mm): to the right, else left, above or below where
 /// nothing is drawn yet; a tag finding no free place, or all of them when they would be
-/// too small to read, are left out (zoom in to see them).
-fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32, zoom: f32, color: egui::Color32) {
-    // 220 mm high on the floor, 6.5 to 12 px.
-    let size = (220.0 * zoom).min(12.0);
+/// too small to read, are left out (zoom in to see them); `names` (of the rooms) are kept
+/// free too.
+fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32, zoom: f32, color: egui::Color32, names: Vec<Rect>) {
+    // 220 mm high on the floor, 6.5 to 15 px.
+    let size = (220.0 * zoom).min(15.0);
     if size < 6.5 {
         return;
     }
     let mut taken: Vec<Rect> = centres.iter().map(|c| Rect::from_center_size(*c, vec2(2.0 * sym, 2.0 * sym))).collect();
+    // The names of the rooms too (after the symbols: index k of a tag is its symbol).
+    taken.extend(names);
     for (k, tag) in tags.iter().enumerate().filter(|(_, t)| !t.is_empty()) {
         let galley = painter.layout_no_wrap(tag.to_string(), egui::FontId::proportional(size), color);
         let s = galley.size();

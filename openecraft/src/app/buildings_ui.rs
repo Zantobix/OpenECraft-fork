@@ -81,6 +81,8 @@ pub struct BuildingsUi {
     inst: super::installation_ui::InstallationUi,
     /// The walls of the level shown.
     walls: super::walls_ui::WallsUi,
+    /// A level to open in the floor plan of the panel layout (drawn from walls).
+    open_level: Option<u64>,
 }
 
 /// A part to choose: its number, description and size (width, height, depth).
@@ -595,6 +597,9 @@ impl App {
         }
         if let Some(level) = open_plan {
             self.io.open(ui.ctx(), crate::io::Purpose::FloorPlan(level));
+        }
+        if let Some(level) = self.buildings_ui.open_level.take() {
+            self.panel_ui.open_level(&self.session.prj, level);
         }
     }
 }
@@ -1257,7 +1262,9 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
             ui.separator();
         }
         Tab::Walls if st.level != 0 => {
-            st.walls.section(ui, prj, st.level);
+            if st.walls.section(ui, prj, st.level) {
+                st.open_level = Some(st.level);
+            }
             ui.separator();
         }
         _ => {}

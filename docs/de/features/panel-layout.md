@@ -562,6 +562,14 @@ und der Verbindungen.
   zeigt diese Seite in der Wandansicht; die Geräte erscheinen mit ihren Plansymbolen, an einer
   Stelle nebeneinander. Auf einer Ebene aus Räumen mit eigenem Umriss hat der Grundriss den
   Knopf *Diese Ebene aus Wänden zeichnen*.
+  Wände in einer Flucht und gleich dick sind eine Wand, eine von Wänden umschlossene Fläche
+  wird ein Raum, sobald sie geschlossen ist (`close_areas`, Name +ROOM…: in seinen
+  Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: die Leiste
+  darunter zeigt Länge und Dicke (zum Ändern, oder *Außenwand*, *Innenwand*, *240 mm*) und
+  *Wand entfernen* (Entf); beim Zeichnen stellt sie die Dicke der neuen Wände ein. *Ebene im
+  Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
+  Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
+  neben seinem Symbol bleibt weg, bis man hineinzoomt.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,
@@ -998,8 +1006,8 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
   montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen). Verschoben werden Geräte im
   Grundriss.
-  Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden nebeneinander
-  entlang ihrer Wand gezeichnet. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt
+  Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden wie von oben
+  gesehen voreinander gezeichnet, von der Wand weg, das unterste an der Wand. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt
   das Ortskennzeichen dieses Raums in sein Kennzeichen (`+WZ-X1` → `+KU-X1`, die nächste freie
   Nummer, wenn diese belegt ist), überall umbenannt. *Höhe über dem Boden* in den Eigenschaften
   eines Geräts an einer Wand (oder `move_installation height=`) setzt seine Montagehöhe;

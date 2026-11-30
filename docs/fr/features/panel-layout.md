@@ -575,6 +575,14 @@ et des liaisons.
   faire une pièce et sur un mur pour voir ce côté dans la vue du mur ; les appareils sont
   dessinés avec leurs symboles de plan, ceux d'un même endroit côte à côte. Sur un niveau de
   pièces à contour propre, le plan a le bouton *Dessiner ce niveau avec des murs*.
+  Les murs alignés et de même épaisseur sont un seul mur, une surface entourée de murs
+  devient une pièce dès qu’elle est fermée (`close_areas`, nommée +ROOM… : la renommer dans
+  ses propriétés). Un mur cliqué dans le plan reste sélectionné : la barre en dessous montre
+  sa longueur et son épaisseur (à modifier, ou *Mur extérieur*, *Mur intérieur*, *240 mm*) et
+  *Supprimer le mur* (Suppr) ; pendant le dessin elle règle l’épaisseur des nouveaux murs.
+  *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
+  dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
+  libre à côté de son symbole est omis jusqu’à ce qu’on zoome.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine
@@ -1025,7 +1033,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   monté (luminaires, capteurs, caméras, prises extérieures). Les appareils se déplacent sur le
   plan.
   Les symboles qui se superposeraient (un interrupteur au-dessus d'une prise) sont dessinés
-  côte à côte le long de leur mur. Un appareil déplacé dans une autre pièce prend le repère
+  l'un devant l'autre en partant de leur mur, vus d'en haut, le plus bas contre le mur. Un appareil déplacé dans une autre pièce prend le repère
   d'emplacement de cette pièce dans son repère (`+WZ-X1` → `+KU-X1`, le numéro libre suivant
   s'il est pris), renommé partout. *Hauteur au-dessus du sol* dans les propriétés d'un appareil
   sur un mur (ou `move_installation height=`) règle sa hauteur de montage ; les vues de mur

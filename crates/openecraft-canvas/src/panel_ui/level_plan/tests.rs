@@ -67,3 +67,27 @@ fn a_wall_clicked_stays_selected_and_del_removes_it() {
     assert_eq!(lv.walls.len(), 3, "the wall is gone");
     assert_eq!(ui.level_wall, None);
 }
+
+#[test]
+fn an_empty_level_opens_alone_and_its_first_room_follows() {
+    let mut prj = Project::default();
+    let old = bld::add_room(&mut prj, "+OLD", None).unwrap();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { enclosure: old, ..Default::default() };
+    ui.open_level(&prj, level);
+    let mut shown = false;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |eui| shown = ui.level_canvas(eui, &mut prj));
+    out.textures_delta.clear();
+    assert!(shown, "the empty level is drawn");
+    // Four walls closing an area: a room of the level, chosen, and the plan is its.
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    ui.enclosure = walls::close_areas(&mut prj, level).unwrap()[0];
+    let mut out = ctx.run_ui(egui::RawInput::default(), |eui| shown = ui.level_canvas(eui, &mut prj));
+    out.textures_delta.clear();
+    assert!(!shown && ui.level_open.is_none(), "its room shows it from now on");
+    assert_eq!(wall_level(&prj, ui.enclosure), Some((level, b)));
+}

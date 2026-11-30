@@ -495,6 +495,14 @@ hips dashed) with their roof windows, and the links.
   in the wall view; the devices are drawn with their plan symbols, those at one place side by
   side. On a level of rooms with outlines of their own the floor plan has the button *Draw
   this level from walls*.
+  Walls in line with each other and as thick are one wall, an area the walls close in
+  becomes a room as soon as it is closed (`close_areas`, named +ROOM…: rename it in its
+  properties). A wall clicked in the floor plan stays selected: the bar below it shows its
+  length and thickness (to change, or *Outer wall*, *Inner wall*, *240 mm*) and *Remove
+  wall* (Del); while walls are drawn it sets the thickness of the new ones. *Draw the level
+  in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
+  scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
+  symbol is left out until zoomed in.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from
@@ -884,8 +892,8 @@ lengths of their cables are those of the 3D routing.
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
   level, the outer walls facing that way with their doors and windows and what is mounted on
   them (lights, sensors, cameras, outdoor sockets). Devices are moved on the floor plan.
-  Symbols that would lie on each other (a switch above a socket outlet) are drawn side by
-  side along their wall. A device moved into another room takes the location identifier of
+  Symbols that would lie on each other (a switch above a socket outlet) are drawn one in
+  front of the other out from their wall, as seen from above, the lowest at the wall. A device moved into another room takes the location identifier of
   that room in its tag (`+WZ-X1` → `+KU-X1`, the next free number when that one is used),
   renamed everywhere. *Height above the floor* in the properties of a device on a wall (or
   `move_installation height=`) sets its mounting height; wall views write it as `h = 1.05 m`,

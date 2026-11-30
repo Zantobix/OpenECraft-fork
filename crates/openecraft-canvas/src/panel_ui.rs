@@ -648,6 +648,9 @@ pub struct PanelUi {
     /// being dragged.
     level_wall: Option<u64>,
     level_drag: Option<level_plan::LevelDrag>,
+    /// Level opened in the floor plan to be drawn from walls (its id), with the enclosure
+    /// chosen then: shown while no room of it is chosen.
+    level_open: Option<(u64, usize)>,
     /// Thickness of the walls drawn in the floor plan of a level, mm (`None`: that of the
     /// tool, outer or inner wall).
     wall_thickness: Option<f32>,
@@ -863,6 +866,7 @@ impl Default for PanelUi {
             plan_inner: None,
             level_wall: None,
             level_drag: None,
+            level_open: None,
             wall_thickness: None,
             nav_level: None,
             manifold_circuits: 6,
@@ -2959,6 +2963,9 @@ impl PanelUi {
         self.track_dragged_part(ui.ctx(), prj, db);
         if self.site {
             self.site_canvas(ui, prj, an);
+            return;
+        }
+        if self.level_canvas(ui, prj) {
             return;
         }
         let Some(ei) = self.enclosure_index(prj) else {

@@ -55,9 +55,11 @@ impl WallsUi {
         self.first = None;
     }
 
-    /// The tools, the thickness of new walls and turning the rooms into walls.
-    pub fn section(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64) {
+    /// The tools, the thickness of new walls and turning the rooms into walls; `true` when
+    /// the level is to be opened in the floor plan of the panel layout to draw it there.
+    pub fn section(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64) -> bool {
         ui.label(RichText::new(tr("Walls and rooms")).strong());
+        let open = ui.button(tr("Draw the level in the floor plan")).on_hover_text(tr("Opens the floor plan of this level in the middle, large: draw outer and inner walls there (Layout space › Draw walls, Inner walls), doors and windows with a click on a wall; an area the walls close in becomes a room")).clicked();
         ui.horizontal_wrapped(|ui| {
             let mut tool = |ui: &mut egui::Ui, t: Tool, name: &str, tip: &str| {
                 if ui.selectable_label(self.tool == t, name).on_hover_text(tip).clicked() {
@@ -94,6 +96,7 @@ impl WallsUi {
         if !self.status.is_empty() {
             ui.weak(self.status.as_str());
         }
+        open
     }
 
     /// The walls of the level over the site plan drawn in `size`, and the clicks on it.

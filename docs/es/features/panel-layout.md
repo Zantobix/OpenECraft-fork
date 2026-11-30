@@ -561,6 +561,14 @@ de tejado, y los enlaces.
   una sala y en una pared para ver ese lado en la vista de pared; los equipos se dibujan con sus
   símbolos de plano, los de un mismo sitio uno al lado del otro. En un nivel de salas con
   contorno propio la planta tiene el botón *Dibujar este nivel con paredes*.
+  Las paredes alineadas y del mismo grosor son una sola pared, una superficie encerrada por
+  paredes se convierte en una sala en cuanto se cierra (`close_areas`, llamada +ROOM…:
+  cámbiale el nombre en sus propiedades). Una pared pulsada en la planta queda
+  seleccionada: la barra de abajo muestra su longitud y grosor (para cambiarlo, o *Pared
+  exterior*, *Pared interior*, *240 mm*) y *Quitar pared* (Supr); al dibujar fija el grosor de
+  las paredes nuevas. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
+  dibujarlo desde cero. Los símbolos y las referencias crecen con el zoom; una referencia sin
+  sitio libre junto a su símbolo se omite hasta acercar el zoom.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores
@@ -1001,8 +1009,8 @@ longitudes de sus cables son las del tendido 3D.
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
   niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
   en ellas (luminarias, sensores, cámaras, tomas exteriores). Los equipos se mueven en la planta.
-  Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno al
-  lado del otro a lo largo de su pared. Un equipo movido a otra sala toma el identificador de
+  Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno
+  delante del otro desde su pared, como vistos desde arriba, el más bajo junto a la pared. Un equipo movido a otra sala toma el identificador de
   ubicación de esa sala en su identificador (`+WZ-X1` → `+KU-X1`, el siguiente número libre si
   está ocupado), renombrado en todas partes. *Altura sobre el suelo* en las propiedades de un
   equipo en una pared (o `move_installation height=`) fija su altura de montaje; las vistas de
