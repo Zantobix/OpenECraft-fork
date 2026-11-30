@@ -274,7 +274,13 @@ fn editor(ui: &mut egui::Ui, prj: &Project, d: &mut DeviceFamily, texts: &mut St
                     ui.selectable_value(&mut c.variant, k.clone(), name);
                 }
             });
-            ui.horizontal_wrapped(|ui| {
+            // The options of the combination, as a summary that opens the check boxes.
+            let summary = if c.options.is_empty() {
+                tr("(none)").to_string()
+            } else {
+                option_keys.iter().filter(|(k, _)| c.options.contains(k)).map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ")
+            };
+            ui.menu_button(summary, |ui| {
                 for (k, name) in &option_keys {
                     let mut on = c.options.contains(k);
                     if ui.checkbox(&mut on, name).changed() {
