@@ -981,8 +981,8 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   oder benutzerdefiniert; `tag_parts`: nur der Produktaspekt zeigt `-X1.6` von
   `=SD1+F1-X1.6`). Die Aspekte bleiben in der Reihenfolge, in der sie geschrieben sind
   (`-X1.6+F1` behält seinen Ort hinten), und ein Kennzeichen, das ein Symbol oder ein
-  anderes Kennzeichen verdecken würde, rückt an einen freien Platz um sein Symbol, mit
-  einer dünnen Linie dorthin.
+  anderes Kennzeichen verdecken würde, nimmt einen anderen Platz direkt neben seinem
+  Symbol (an einer senkrecht verlaufenden Wand bei Bedarf entlang der Wand gedreht).
   Die Legende lässt sich ausschalten oder rechts, links, oben oder unten anordnen
   (`legend`, `legend_at`); ein Raum zeigt sein Ortskennzeichen und dessen Beschreibung
   aus der Strukturkennzeichenverwaltung, z. B. *Küche* (*Beschreibung* in den
@@ -992,8 +992,8 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   Geräte- und Schranksymbole (in %, `symbol_scale`, `cabinet_scale`) werden je Seite
   eingestellt.
   Die Geräte werden auf der Seite selbst bearbeitet (Werkzeug *Auswählen*): Ein Klick
-  wählt eines aus, Ziehen verschiebt es an eine andere Wand oder in einen anderen Raum
-  der Ebene, Entf nimmt es aus seinem Raum (ein Gerät des Schaltplans bleibt dort,
+  wählt eines aus (verschoben wird es nicht auf der Seite, die zeigt, wo es ist: das
+  geschieht im Grundriss des Gebäudes oder mit `move_installation`), Entf nimmt es aus seinem Raum (ein Gerät des Schaltplans bleibt dort,
   nicht platziert), und ein aus den Artikeln auf einen Raum gezogener Artikel wird dort
   eingesetzt – mit den Funktionen des Fensters *Gebäude* und der Befehle
   `move_installation` und `remove_installation`, so dass Schaltplan, Lageplan,
@@ -1005,7 +1005,7 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   *Fassade* (`facade:front`, `right`, `rear`, `left`): diese Seite des Gebäudes von außen, alle
   Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
   montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen). Verschoben werden Geräte im
-  Grundriss.
+  Grundriss. *Höhen* (`heights=false`) lässt die Höhen neben den Geräten dort weg.
   Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden wie von oben
   gesehen voreinander gezeichnet, von der Wand weg, das unterste an der Wand. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt
   das Ortskennzeichen dieses Raums in sein Kennzeichen (`+WZ-X1` → `+KU-X1`, die nächste freie

@@ -870,8 +870,8 @@ lengths of their cables are those of the 3D routing.
   some of their aspects (*Tags shown as*: full tag, location and device, function and
   device, device only, or custom; `tag_parts`: only the product aspect shows `-X1.6` of
   `=SD1+F1-X1.6`). The aspects stay in the order they are written in (`-X1.6+F1` keeps its
-  location behind), and a tag that would cover a symbol or another tag moves to a free
-  place round its symbol, with a thin line to it.
+  location behind), and a tag that would cover a symbol or another tag takes another
+  place right beside its symbol (turned along a wall running up the page if need be).
   The legend can be switched off or placed at the right, the left, the top or the bottom
   (`legend`, `legend_at`); a room shows its location identifier and the description of
   that identifier from the structure management, e.g. *Kitchen* (*Description* in the
@@ -879,9 +879,9 @@ lengths of their cables are those of the 3D routing.
   (`room_names`, `room_descriptions`), and the font sizes of tags, rooms and legend
   (in pt, `tag_size`, `room_size`, `legend_size`) and the sizes of the device and
   cabinet symbols (in %, `symbol_scale`, `cabinet_scale`) are set per page.
-  The devices are worked on on the page itself (tool *Select*): a click selects one,
-  dragging moves it onto another wall or into another room of the level, Del takes it
-  out of its room (a device of the schematic stays there, not placed), and a part
+  The devices are worked on on the page itself (tool *Select*): a click selects one
+  (it is not moved on the page, which draws where it is: that is done in the floor plan
+  of the building or with `move_installation`), Del takes it out of its room (a device of the schematic stays there, not placed), and a part
   dragged from the parts onto a room is put in there – the functions of the *Buildings*
   pane and of the commands `move_installation` and `remove_installation`, so the
   schematic, the site plan, the 3D view and the other pages follow.
@@ -892,6 +892,7 @@ lengths of their cables are those of the 3D routing.
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
   level, the outer walls facing that way with their doors and windows and what is mounted on
   them (lights, sensors, cameras, outdoor sockets). Devices are moved on the floor plan.
+  *Heights* (`heights=false`) leaves out the heights beside the devices there.
   Symbols that would lie on each other (a switch above a socket outlet) are drawn one in
   front of the other out from their wall, as seen from above, the lowest at the wall. A device moved into another room takes the location identifier of
   that room in its tag (`+WZ-X1` → `+KU-X1`, the next free number when that one is used),

@@ -266,15 +266,20 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         // The tag and the height beside the symbol: above the floor (h = 1.05 m), on a
         // façade above the ground (+2.20 m).
         let tag = if view.tags { view.tag_parts.apply(&s.tag) } else { String::new() };
-        let height = if el.from_ground { tr_fmt!("+{} m", format!("{:.2}", s.at[1] / 1000.0)) } else { tr_fmt!("h = {} m", format!("{:.2}", s.height / 1000.0)) };
-        let text = if tag.is_empty() { height } else { format!("{tag}  {height}") };
-        let (pos, h, moved) = tag_place(c, p(1.0, 0.0), sym + 1.2, (printed_width(&text, size), size), &taken, idx);
-        if moved {
-            let r = (pos.x - c.x).hypot(pos.y - c.y).max(1e-3);
-            d.line(p(c.x + (pos.x - c.x) / r * sym, c.y + (pos.y - c.y) / r * sym), pos, THIN / 2.0, Ink::Line, false);
+        let height = if !view.heights {
+            String::new()
+        } else if el.from_ground {
+            tr_fmt!("+{} m", format!("{:.2}", s.at[1] / 1000.0))
+        } else {
+            tr_fmt!("h = {} m", format!("{:.2}", s.height / 1000.0))
+        };
+        let text = [tag, height].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ");
+        if !text.is_empty() {
+            let wh = (printed_width(&text, size), size);
+            let (pos, h, angle) = tag_place(c, None, sym, wh, &taken, idx);
+            taken.push(tag_rect(pos, h, angle, wh));
+            d.text(pos, &text, size, h, VAnchor::Middle, Ink::Text);
         }
-        taken.push(tag_box(pos, h, (printed_width(&text, size), size)));
-        d.text(pos, &text, size, h, VAnchor::Middle, Ink::Text);
         if let Some(page) = k.and_then(|k| circuits[k].page) {
             d.link(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym), page);
         }
@@ -286,6 +291,6 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     let n_text = crate::graphics::scale_text(n);
     let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
     let heights = if el.from_ground { tr("heights above the ground (±0.00)") } else { tr("heights above the floor") };
-    let caption = format!("{} {}  -  {}  -  {}  -  {}", building.name, lv.name, el.title, heights, scale);
+    let caption = if view.heights { format!("{} {}  -  {}  -  {}  -  {}", building.name, lv.name, el.title, heights, scale) } else { format!("{} {}  -  {}  -  {}", building.name, lv.name, el.title, scale) };
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
 }

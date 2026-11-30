@@ -19,7 +19,7 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   the floor plan*), symbols and tags follow the zoom. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages: views and editing on the page:** on an installation plan
-  page the devices are selected, dragged onto another wall or into another room, taken
+  page the devices are selected (they are moved in the floor plan of the building), taken
   out with Del (the device of the schematic stays) and put in by dragging a part onto
   a room (`move_installation`, `remove_installation`). *View* in the page properties
   (`set_page projection=`) shows the floor plan, only the ceilings, one wall of a room
@@ -27,12 +27,15 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   a facade: a side of the building from outside, every level, with the lights, sensors
   and other devices mounted on it. Tags shortened in *Tags shown as* keep their aspects
   in the order they are written in (`+KIT=SD1-X1`, `-X1.6+F1`), and a tag that would
-  cover a symbol or another tag moves to a free place round its symbol; symbols that would
-  lie on each other at a wall are drawn one in front of the other out from it, as seen
-  from above. A device moved into another room takes its location identifier in its tag.
-  A room can be an *Outdoor area* (`set_room outdoor=true`, no walls or ceiling); devices
-  on the facade in front of it belong to it. *Height above the floor* in the properties of a device on a wall (and
-  `move_installation height=`) sets its mounting height. A new workspace
+  cover a symbol or another tag takes another place right beside its symbol (turned along
+  a wall running up the page if need be); symbols that would lie on each other at a wall
+  are drawn one in front of the other out from it, as seen from above, and stand at the
+  face of their wall. A device moved into another room takes its location identifier in
+  its tag. A room can be an *Outdoor area* (`set_room outdoor=true`, no walls or
+  ceiling); devices on the facade in front of it belong to it. *Height above the floor*
+  in the properties of a device on a wall (and `move_installation height=`) sets its
+  mounting height; *Heights* of the page (`heights=false`) leaves them out of wall views
+  and facades. A new workspace
   *Buildings* holds the buildings, rooms, the installation and the installation plan
   pages beside the 3D view; *Panel layout* stays for the cabinets.
   ([#277](https://github.com/nilres/OpenECraft/issues/277),

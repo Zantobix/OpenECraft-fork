@@ -1008,8 +1008,8 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   de leurs aspects (*Repères affichés* : repère complet, emplacement et appareil,
   fonction et appareil, appareil seul ou personnalisé ; `tag_parts` : le seul aspect
   produit affiche `-X1.6` de `=SD1+F1-X1.6`). Les aspects restent dans l'ordre où ils sont écrits (`-X1.6+F1` garde son
-  emplacement à la fin), et un repère qui couvrirait un symbole ou un autre repère se
-  déplace vers une place libre autour de son symbole, relié par un trait fin.
+  emplacement à la fin), et un repère qui couvrirait un symbole ou un autre repère prend
+  une autre place juste à côté de son symbole (tourné le long d'un mur vertical au besoin).
   La légende peut être masquée ou placée à droite, à gauche, en haut ou en bas
   (`legend`, `legend_at`) ; une pièce affiche son repère d'emplacement et la
   description de ce repère tirée de la gestion des structures, p. ex. *Cuisine*
@@ -1019,8 +1019,8 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   `legend_size`) ainsi que les tailles des symboles d'appareils et d'armoires (en %,
   `symbol_scale`, `cabinet_scale`) se règlent par page.
   Les appareils se modifient sur la page elle-même (outil *Sélectionner*) : un clic en
-  sélectionne un, le faire glisser le déplace sur un autre mur ou dans une autre pièce
-  du niveau, Suppr le retire de sa pièce (un appareil du schéma y reste, non placé), et
+  sélectionne un (il ne se déplace pas sur la page, qui montre où il est : cela se fait
+  dans le plan du bâtiment ou avec `move_installation`), Suppr le retire de sa pièce (un appareil du schéma y reste, non placé), et
   un article déposé des articles sur une pièce y est placé – avec les fonctions du
   volet *Bâtiments* et des commandes `move_installation` et `remove_installation`, de
   sorte que le schéma, le plan de situation, la vue 3D et les autres pages suivent.
@@ -1031,7 +1031,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   (`facade:front`, `right`, `rear`, `left`) : ce côté du bâtiment vu de l'extérieur, tous les
   niveaux, les murs extérieurs tournés de ce côté avec leurs portes et fenêtres et ce qui y est
   monté (luminaires, capteurs, caméras, prises extérieures). Les appareils se déplacent sur le
-  plan.
+  plan. *Hauteurs* (`heights=false`) y omet les hauteurs à côté des appareils.
   Les symboles qui se superposeraient (un interrupteur au-dessus d'une prise) sont dessinés
   l'un devant l'autre en partant de leur mur, vus d'en haut, le plus bas contre le mur. Un appareil déplacé dans une autre pièce prend le repère
   d'emplacement de cette pièce dans son repère (`+WZ-X1` → `+KU-X1`, le numéro libre suivant

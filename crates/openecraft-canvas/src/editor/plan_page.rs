@@ -1,7 +1,8 @@
 //! Installation plan pages in the page editor: the page itself is generated, but its
-//! installation devices are selected with a click, moved by dragging (onto another wall
-//! or into another room of the level), taken out with Delete, and parts dragged onto
-//! the page are put into the room they are dropped in. The functions are those of the
+//! installation devices are selected with a click and taken out with Delete, and parts
+//! dragged onto the page are put into the room they are dropped in. Devices are not
+//! moved on the page (it is a drawing of where they are): that is done in the floor
+//! plan of the building. The functions are those of the
 //! Buildings pane and the commands (`openecraft_core::installation`), so that the
 //! schematic, the site plan, the 3D view and every other page follow.
 
@@ -14,8 +15,6 @@ use openecraft_core::render::installation_plan::{self as plan, PageMap};
 pub struct PlanEdit {
     /// The device selected (room and item id).
     pub selected: Option<(usize, u64)>,
-    /// The device being dragged.
-    dragging: Option<(usize, u64)>,
     /// The page (its id) the selection belongs to.
     page: u64,
 }
@@ -62,27 +61,13 @@ impl Editor {
             return true;
         }
         if resp.drag_started_by(PointerButton::Primary) {
-            // Where the button went down: the drag starts a little away from it.
+            // A drag on a device selects it and moves nothing (nor the page's selection).
             let pressed = ui.input(|i| i.pointer.press_origin()).map(|s| self.s2w(rect, s)).or(world);
-            self.plan.dragging = pressed.and_then(|w| plan::device_at(prj, an, page_i, w));
-            if self.plan.dragging.is_some() {
-                self.plan.selected = self.plan.dragging;
+            if let Some(hit) = pressed.and_then(|w| plan::device_at(prj, an, page_i, w)) {
+                self.plan.selected = Some(hit);
+                out.message = Some(tr("Devices are moved in the floor plan of the building (Buildings workspace), not on the page").to_string());
+                return true;
             }
-        }
-        if let Some((ri, id)) = self.plan.dragging {
-            if resp.drag_stopped() || !ui.input(|i| i.pointer.primary_down()) {
-                self.plan.dragging = None;
-                if let Some(w) = world.filter(|w| map.inside(*w)) {
-                    out.message = Some(match installation::move_item(prj, ri, id, map.plant(w)) {
-                        Ok((to, tag)) => {
-                            self.plan.selected = Some((to, id));
-                            if tag.is_empty() { tr_fmt!("Moved into {}", prj.layout.enclosures[to].name) } else { tr_fmt!("Moved into {} as {}", prj.layout.enclosures[to].name, tag) }
-                        }
-                        Err(e) => e,
-                    });
-                }
-            }
-            return true;
         }
         if resp.clicked_by(PointerButton::Primary) {
             self.plan.selected = world.and_then(|w| plan::device_at(prj, an, page_i, w));
@@ -123,21 +108,15 @@ impl Editor {
         }
     }
 
-    /// The selected device ringed, the one dragged where it goes.
-    pub(super) fn draw_plan_edit(&self, painter: &Painter, (rect, world): (Rect, Option<P>), pal: &Palette, prj: &Project, an: &Analysis, page_i: usize) {
-        if self.plan.page != prj.pages[page_i].id || (self.plan.selected.is_none() && self.plan.dragging.is_none()) {
+    /// The selected device ringed.
+    pub(super) fn draw_plan_edit(&self, painter: &Painter, (rect, _world): (Rect, Option<P>), pal: &Palette, prj: &Project, an: &Analysis, page_i: usize) {
+        if self.plan.page != prj.pages[page_i].id || self.plan.selected.is_none() {
             return;
         }
         let Some(map) = plan::page_map(prj, an, page_i) else { return };
         let r = 3.6 * prj.pages[page_i].plan.symbol_scale.clamp(10.0, 1000.0) / 100.0 * self.zoom;
         if let Some(c) = self.plan.selected.and_then(|(_, id)| device_point(prj, &map, id)) {
             painter.circle_stroke(self.w2s(rect, c), r, Stroke::new(1.5, pal.selected));
-        }
-        if let (Some((_, id)), Some(w)) = (self.plan.dragging, world) {
-            if let Some(c) = device_point(prj, &map, id) {
-                painter.line_segment([self.w2s(rect, c), self.w2s(rect, w)], Stroke::new(1.0, pal.ghost));
-            }
-            painter.circle_stroke(self.w2s(rect, w), r, Stroke::new(1.5, pal.ghost));
         }
     }
 }

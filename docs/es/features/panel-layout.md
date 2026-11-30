@@ -986,8 +986,8 @@ longitudes de sus cables son las del tendido 3D.
   personalizado; `tag_parts`: solo el aspecto de producto muestra `-X1.6` de
   `=SD1+F1-X1.6`). Los aspectos se mantienen en el orden en que están escritos (`-X1.6+F1`
   conserva su ubicación al final), y un identificador que taparía un símbolo u otro
-  identificador se desplaza a un sitio libre alrededor de su símbolo, unido por una
-  línea fina.
+  identificador toma otro sitio justo al lado de su símbolo (girado a lo largo de
+  una pared vertical si hace falta).
   La leyenda puede ocultarse o colocarse a la derecha, a la izquierda, arriba o abajo
   (`legend`, `legend_at`); una sala muestra su identificador de ubicación y la
   descripción de ese identificador en la gestión de estructuras, p. ej. *Cocina*
@@ -997,8 +997,8 @@ longitudes de sus cables son las del tendido 3D.
   los tamaños de los símbolos de equipos y armarios (en %, `symbol_scale`,
   `cabinet_scale`) se ajustan por página.
   Los equipos se editan en la propia página (herramienta *Seleccionar*): un clic
-  selecciona uno, arrastrarlo lo mueve a otra pared o a otra sala del nivel, Supr lo
-  retira de su sala (un equipo del esquema permanece allí, sin colocar), y un artículo
+  selecciona uno (no se mueve en la página, que muestra dónde está: eso se hace en la
+  planta del edificio o con `move_installation`), Supr lo retira de su sala (un equipo del esquema permanece allí, sin colocar), y un artículo
   arrastrado desde los artículos sobre una sala se coloca allí – con las funciones del
   panel *Edificios* y de los comandos `move_installation` y `remove_installation`, de
   modo que el esquema, el plano de situación, la vista 3D y las demás páginas sigan.
@@ -1009,6 +1009,7 @@ longitudes de sus cables son las del tendido 3D.
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
   niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
   en ellas (luminarias, sensores, cámaras, tomas exteriores). Los equipos se mueven en la planta.
+  *Alturas* (`heights=false`) omite allí las alturas junto a los equipos.
   Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno
   delante del otro desde su pared, como vistos desde arriba, el más bajo junto a la pared. Un equipo movido a otra sala toma el identificador de
   ubicación de esa sala en su identificador (`+WZ-X1` → `+KU-X1`, el siguiente número libre si

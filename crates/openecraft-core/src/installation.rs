@@ -276,11 +276,22 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
     }
     let kind = panel::part_by_number(prj, &it.part).and_then(kind_of)?;
     let e = &prj.layout.enclosures[ri];
-    let (at, height) = spot(prj, poses, ri, it)?;
-    let facing = panel::side(e, it.face).and_then(|w| {
+    let (mut at, height) = spot(prj, poses, ri, it)?;
+    let side = panel::side(e, it.face);
+    let facing = side.as_ref().and_then(|w| {
         let v = poses.get(ri)?.turn([w.normal[0], 0.0, w.normal[1]]);
         Some([v[0], v[2]])
     });
+    // A device on a wall stands on the plan at the face of its wall (the middle of its
+    // box would put flush ones into the wall and others in front of it).
+    if let (Some(w), Some(pose)) = (&side, poses.get(ri)) {
+        let (lo, hi) = panel::item_box(e, it);
+        let c = [(lo[0] + hi[0]) / 2.0, (lo[2] + hi[2]) / 2.0];
+        let (s0, r) = (w.start(), w.right());
+        let u = (c[0] - s0[0]) * r[0] + (c[1] - s0[1]) * r[1];
+        let q = pose.apply([s0[0] + r[0] * u, 0.0, s0[1] + r[1] * u]);
+        at = [q[0], q[2]];
+    }
     let symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, p, kind));
     Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol })
 }
