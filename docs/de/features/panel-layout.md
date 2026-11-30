@@ -540,7 +540,7 @@ und der Verbindungen.
   aus **Wänden** gezeichnet werden (`add_wall`, `set_wall`, `list_walls`): eine Achse entlang
   x oder z des Grundrisses des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
   115 mm Innenwand). Türen, Fenster, Wanddurchbrüche und Hauseinführungen gehören zu ihrer
-  Wand (`add_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
+  Wand (`add_wall_door`, `move_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
   für die Räume auf beiden Seiten. Die Räume und Außenbereiche sind **Flächen** (`add_space`,
   `remove_space`): die Fläche, die die Wände um einen Punkt umschließen – sie folgt den
   Wänden, wenn sie verschoben werden – oder ein Polygon aus Ecken, mit ihrem

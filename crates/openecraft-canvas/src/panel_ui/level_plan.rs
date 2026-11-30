@@ -15,13 +15,36 @@ use openecraft_core::geom::{p, P};
 use openecraft_core::model::panel::BuildingWall;
 use openecraft_core::model::Project;
 use openecraft_core::panel::{self, buildings as bld, walls, Opening, Swing};
-use openecraft_i18n::{tr, tr_fmt};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
 
-/// A wall being dragged: the walls of the level before and where the drag started.
+/// What is dragged in the floor plan of a level, the walls of the level before and
+/// where the drag started.
 pub(super) struct LevelDrag {
-    wall: u64,
+    what: Dragged,
     before: Vec<BuildingWall>,
     start: P,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Dragged {
+    /// A wall, across itself.
+    Wall(u64),
+    /// A door, window or penetration along its wall, from its start `at`.
+    Opening { id: u64, wall: u64, at: f32 },
+    /// A device of the installation (its room and item): onto another wall or into
+    /// another room when let go.
+    Device { room: usize, item: u64 },
+}
+
+impl LevelDrag {
+    fn wall(&self) -> Option<u64> {
+        if let Dragged::Wall(id) = self.what { Some(id) } else { None }
+    }
+}
+
+/// The door, window or penetration of wall `id` at `u` mm along it.
+fn opening_at(walls: &[BuildingWall], id: u64, u: f32) -> Option<(u64, f32)> {
+    walls.iter().find(|w| w.id == id)?.openings.iter().find(|o| u >= o.at && u <= o.at + o.width).map(|o| (o.id, o.at))
 }
 
 /// Pick distance on screen, px.
@@ -112,6 +135,17 @@ impl PanelUi {
             panel::inside_outline(&panel::outline(&prj.layout.enclosures[k]), [l[0], l[2]])
         });
         let hit_room = plan.filter(|_| hit_wall.is_none()).and_then(room_at);
+        // The devices of the level where they are (building floor plan), to pick one, and
+        // how near (px) a press has to be.
+        let devices: Vec<(usize, u64, P)> = openecraft_core::installation::items(prj, &poses)
+            .into_iter()
+            .filter(|i| i.level == level)
+            .map(|i| {
+                let v = bp.local([i.at[0], 0.0, i.at[1]]);
+                (i.room, i.item, p(v[0], v[2]))
+            })
+            .collect();
+        let device_pick = 2.4 * symbol_scale(self.zoom);
 
         // Keyboard: Esc ends drawing, Delete removes the selected wall.
         if self.keys_active && !ui.ctx().egui_wants_keyboard_input() {
@@ -127,10 +161,7 @@ impl PanelUi {
             // (Taken only when Delete is pressed: the selection stays otherwise.)
             if let Some(id) = self.level_wall.filter(|_| delete) {
                 self.level_wall = None;
-                self.status = match walls::set_wall(prj, level, id, None, None, None, true) {
-                    Ok(()) => tr("Wall removed").to_string(),
-                    Err(e) => e,
-                };
+                self.status = remove_wall(prj, level, id);
             }
         }
 
@@ -184,31 +215,65 @@ impl PanelUi {
             Tool::Select => {
                 if resp.drag_started_by(PointerButton::Primary) {
                     let pressed = ui.input(|i| i.pointer.press_origin()).map(|s| self.s2w(rect, s));
-                    if let Some((id, _, _)) = pressed.and_then(|q| wall_at(&lv.walls, q, pick)) {
+                    // A device first (it stands at a wall), then a door or window, then the wall.
+                    let device = pressed.and_then(|q| devices.iter().filter(|d| d.2.dist(q) * self.zoom <= device_pick).min_by(|a, b| a.2.dist(q).total_cmp(&b.2.dist(q))));
+                    let what = if let Some(&(room, item, _)) = device {
+                        Some(Dragged::Device { room, item })
+                    } else if let Some((id, u, _)) = pressed.and_then(|q| wall_at(&lv.walls, q, pick)) {
                         self.level_wall = Some(id);
-                        self.level_drag = Some(LevelDrag { wall: id, before: lv.walls.clone(), start: pressed.unwrap_or_default() });
-                    }
+                        Some(opening_at(&lv.walls, id, u).map_or(Dragged::Wall(id), |(o, at)| Dragged::Opening { id: o, wall: id, at }))
+                    } else {
+                        None
+                    };
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default() });
                 }
-                if let (Some(drag), Some(q)) = (&self.level_drag, ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s))) {
-                    if let Some(w) = drag.before.iter().find(|w| w.id == drag.wall) {
-                        let n = w.left();
-                        // The axis on the grid: where it was, moved by the drag.
-                        let axis = w.a[0] * n[0] + w.a[1] * n[1];
-                        let offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
-                        // From where the walls were at the start of the drag.
-                        if let Some((b, l)) = bld::find_level(&prj.layout, level) {
-                            prj.layout.buildings[b].levels[l].walls = drag.before.clone();
-                        }
-                        match walls::move_wall(prj, level, drag.wall, offset) {
-                            Ok(()) => self.status = tr_fmt!("Wall moved by {} mm", format!("{offset:.0}")),
-                            Err(e) => {
-                                let _ = walls::sync(prj, level);
-                                self.status = e;
+                let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
+                if let (Some(drag), Some(q)) = (&self.level_drag, pointer) {
+                    match drag.what {
+                        Dragged::Wall(id) => {
+                            if let Some(w) = drag.before.iter().find(|w| w.id == id) {
+                                let n = w.left();
+                                // The axis on the grid: where it was, moved by the drag.
+                                let axis = w.a[0] * n[0] + w.a[1] * n[1];
+                                let offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
+                                // From where the walls were at the start of the drag.
+                                if let Some((b, l)) = bld::find_level(&prj.layout, level) {
+                                    prj.layout.buildings[b].levels[l].walls = drag.before.clone();
+                                }
+                                self.status = match walls::move_wall(prj, level, id, offset) {
+                                    Ok(done) if (done - offset).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
+                                    Ok(done) => tr_fmt!("Wall moved by {} mm", format!("{done:.0}")),
+                                    Err(e) => {
+                                        let _ = walls::sync(prj, level);
+                                        e
+                                    }
+                                };
                             }
                         }
+                        Dragged::Opening { id, wall, at } => {
+                            if let Some(w) = drag.before.iter().find(|w| w.id == wall) {
+                                let d = w.dir();
+                                let along = ((at + (q.x - drag.start.x) * d[0] + (q.y - drag.start.y) * d[1]) / SNAP).round() * SNAP;
+                                if let Err(e) = walls::move_opening(prj, level, id, along) {
+                                    self.status = e;
+                                }
+                            }
+                        }
+                        Dragged::Device { .. } => {}
                     }
                 }
                 if resp.drag_stopped() {
+                    if let (Some(LevelDrag { what: Dragged::Device { room, item }, .. }), Some(q)) = (&self.level_drag, pointer) {
+                        let v = bp.apply([q.x, 0.0, q.y]);
+                        self.status = match openecraft_core::installation::move_item(prj, *room, *item, [v[0], v[2]]) {
+                            Ok((to, tag)) if tag.is_empty() => tr_fmt!("Moved into {}", prj.layout.enclosures[to].name),
+                            Ok((to, tag)) => tr_fmt!("Moved into {} as {}", prj.layout.enclosures[to].name, tag),
+                            Err(e) => e,
+                        };
+                    } else if self.level_drag.as_ref().is_some_and(|d| d.wall().is_some()) {
+                        // Rooms joined by the move: their devices take the location of the room.
+                        openecraft_core::installation::retag_orphans(prj);
+                    }
                     self.level_drag = None;
                 }
                 if resp.clicked_by(PointerButton::Primary) {
@@ -238,8 +303,8 @@ impl PanelUi {
                         };
                     }
                 }
-                if hit_wall.is_some() || self.level_drag.is_some() {
-                    let id = self.level_drag.as_ref().map(|d| d.wall).or(hit_wall.map(|h| h.0));
+                if hit_wall.is_some() || self.level_drag.as_ref().is_some_and(|d| d.wall().is_some()) {
+                    let id = self.level_drag.as_ref().and_then(LevelDrag::wall).or(hit_wall.map(|h| h.0));
                     if let Some(w) = lv.walls.iter().find(|w| Some(w.id) == id) {
                         ui.ctx().set_cursor_icon(if w.dir()[0].abs() > 0.5 { CursorIcon::ResizeVertical } else { CursorIcon::ResizeHorizontal });
                     }
@@ -302,7 +367,7 @@ impl PanelUi {
         let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
         for (k, w) in lv.walls.iter().enumerate() {
             let (len, h) = (w.length(), w.thickness / 2.0);
-            let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall == w.id);
+            let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
             let fill = if active { pal.selected.gamma_multiply(0.6) } else { pal.line.gamma_multiply(0.55) };
             let mut ops: Vec<&openecraft_core::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
             ops.sort_by(|a, b| a.at.total_cmp(&b.at));
@@ -357,8 +422,7 @@ impl PanelUi {
         // The devices of the installation on the level: their plan symbols turned to their
         // wall, those that would lie on each other side by side, with their tags.
         let items: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
-        // The symbols grow with the zoom (3 px per mm of a page at a whole level).
-        let symbol_zoom = (zoom * 60.0).clamp(2.5, 9.0);
+        let symbol_zoom = symbol_scale(zoom);
         let mut at: Vec<P> = items.iter().map(|i| { let v = bp.local([i.at[0], 0.0, i.at[1]]); let c = to_screen([v[0], v[2]]); p(c.x / symbol_zoom, c.y / symbol_zoom) }).collect();
         let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| { let v = bp.unturn([f[0], 0.0, f[1]]); p(v[0], v[2]) })).collect();
         let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
@@ -370,6 +434,11 @@ impl PanelUi {
             openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, openecraft_core::render::Ink::Line);
         }
         draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names);
+        // A device being dragged: where it goes.
+        if let (Some(LevelDrag { what: Dragged::Device { .. }, start, .. }), Some(q)) = (&self.level_drag, plan) {
+            painter.line_segment([to_screen([start.x, start.y]), to_screen([q.x, q.y])], Stroke::new(1.0, pal.ghost));
+            painter.circle_stroke(to_screen([q.x, q.y]), 2.4 * symbol_zoom, Stroke::new(1.5, pal.ghost));
+        }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
             let b = straight(a, q);
@@ -459,11 +528,11 @@ impl PanelUi {
                 if drawing {
                     let default = if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL };
                     let mut t = self.wall_thickness.unwrap_or(default);
-                    ui.label(tr("Thickness of new walls"));
+                    ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
                     if ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed() {
                         self.wall_thickness = Some(t);
                     }
-                    for (name, v) in [(tr("Outer wall"), walls::OUTER_WALL), (tr("Inner wall"), walls::INNER_WALL), ("240 mm", 240.0)] {
+                    for (name, v) in THICKNESSES {
                         if ui.small_button(name).clicked() {
                             self.wall_thickness = Some(v);
                         }
@@ -472,10 +541,10 @@ impl PanelUi {
                 }
                 let Some(w) = &wall else { return };
                 ui.label(tr_fmt!("Wall {} m", format!("{:.2}", w.length() / 1000.0)));
-                ui.label(tr("Thickness"));
+                ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
                 let mut t = w.thickness;
                 let mut set = ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed();
-                for (name, v) in [(tr("Outer wall"), walls::OUTER_WALL), (tr("Inner wall"), walls::INNER_WALL), ("240 mm", 240.0)] {
+                for (name, v) in THICKNESSES {
                     if ui.small_button(name).clicked() {
                         (t, set) = (v, true);
                     }
@@ -487,13 +556,34 @@ impl PanelUi {
                 }
                 ui.label(tr_fmt!("{} doors and windows", w.openings.len()));
                 if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
-                    match walls::set_wall(prj, level, w.id, None, None, None, true) {
-                        Ok(()) => self.level_wall = None,
-                        Err(e) => self.status = e,
-                    }
+                    self.status = remove_wall(prj, level, w.id);
+                    self.level_wall = None;
                 }
             });
         });
+    }
+}
+
+/// Thicknesses offered with a click, mm: outer walls, inner walls, partitions.
+const THICKNESSES: [(&str, f32); 5] = [("365 mm", 365.0), ("300 mm", 300.0), ("240 mm", 240.0), ("175 mm", 175.0), ("115 mm", 115.0)];
+
+const THICKNESS_TIP: &str = tr_const!("Every wall has a thickness of its own. Outer and inner walls differ only in the thickness they start with (365 or 115 mm); a wall is an outer wall by where it stands.");
+
+/// Pixels per mm of a page the plan symbols are drawn with at zoom `zoom` (px per mm of
+/// the building): they grow with it, 3 at a whole level.
+fn symbol_scale(zoom: f32) -> f32 {
+    (zoom * 60.0).clamp(2.5, 9.0)
+}
+
+/// Removes wall `id` of level `level`; rooms joined by it give their devices the location
+/// of the room they are in now. The message to show.
+fn remove_wall(prj: &mut Project, level: u64, id: u64) -> String {
+    match walls::set_wall(prj, level, id, None, None, None, true) {
+        Ok(()) => match openecraft_core::installation::retag_orphans(prj).len() {
+            0 => tr("Wall removed").to_string(),
+            n => tr_fmt!("Wall removed: {} devices took the location of the room they are in now", n),
+        },
+        Err(e) => e,
     }
 }
 

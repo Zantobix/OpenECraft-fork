@@ -179,6 +179,35 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
     }
 }
 
+/// Two rooms on one area (the wall between them removed or moved away): the first keeps
+/// it, the devices, other items and cabinets of the other go into it (same outline, so
+/// the same places), and the other goes. Their device tags are renamed by
+/// `installation::retag_orphans`.
+fn join_same_areas(prj: &mut Project, spaces: &mut Vec<Space>) {
+    let same = |a: &Space, b: &Space| {
+        let ((al, ah), (bl, bh)) = (bounds(&a.outline), bounds(&b.outline));
+        (0..2).all(|k| (al[k] - bl[k]).abs() < 1.0 && (ah[k] - bh[k]).abs() < 1.0) && (polygon_area(&a.outline) - polygon_area(&b.outline)).abs() < 1.0e4
+    };
+    let mut joins: Vec<(u64, u64)> = Vec::new();
+    for j in 0..spaces.len() {
+        if let Some(i) = (0..j).find(|&i| !joins.iter().any(|x| x.1 == spaces[i].id) && same(&spaces[i], &spaces[j])) {
+            joins.push((spaces[i].id, spaces[j].id));
+        }
+    }
+    spaces.retain(|s| !joins.iter().any(|x| x.1 == s.id));
+    for (keep, gone) in joins {
+        let find = |id: u64| prj.layout.enclosures.iter().position(|e| e.is_room() && e.space == id);
+        let (Some(k), Some(g)) = (find(keep), find(gone)) else { continue };
+        let moved: Vec<PanelItem> = prj.layout.enclosures[g].items.iter().filter(|i| !i.class.starts_with(DERIVED)).cloned().collect();
+        prj.layout.enclosures[k].items.extend(moved);
+        prj.layout.enclosures[g].items.retain(|i| i.class.starts_with(DERIVED));
+        let (kid, gid) = (prj.layout.enclosures[k].id, prj.layout.enclosures[g].id);
+        for e in prj.layout.enclosures.iter_mut().filter(|e| !e.is_room() && e.room == gid) {
+            e.room = kid;
+        }
+    }
+}
+
 /// Makes a room of every area of level `level` that its walls close in and no room
 /// covers yet (named `+ROOM…`, following the walls): the rooms of the level it made.
 pub fn close_areas(prj: &mut Project, level: u64) -> Result<Vec<usize>, String> {
@@ -219,13 +248,19 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     sync(prj, level)
 }
 
+/// Narrowest room left between a moved wall and the next wall parallel to it, mm.
+pub const MIN_ROOM: f32 = 600.0;
+
 /// Moves wall `id` of level `level` across itself by `offset` mm (to its left side, see
 /// [`BuildingWall::left`]); the walls that end at it (at a corner or a T-joint) follow
-/// with that end, so that they stay joined. The rooms of the level follow.
-pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<(), String> {
+/// with that end, so that they stay joined. The rooms of the level follow. It stops
+/// [`MIN_ROOM`] before the next wall parallel to it, so that no room between them
+/// vanishes; the points of the rooms it passes go with it. Gives the offset done.
+pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<f32, String> {
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let n = w.left();
+    let offset = offset_limit(&lv.walls, &w, offset);
     let shift = |q: [f32; 2]| [q[0] + n[0] * offset, q[1] + n[1] * offset];
     // An end of another wall on this wall's axis band (within half its thickness and the
     // other's), along this wall's length.
@@ -261,8 +296,50 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
         }
     }
     tidy(&mut walls);
-    level_mut(prj, level)?.walls = walls;
-    sync(prj, level)
+    let lv = level_mut(prj, level)?;
+    lv.walls = walls;
+    // A point of a room in the band the wall swept over moves with it (else the room
+    // would be found on the other side of the wall).
+    for s in &mut lv.spaces {
+        let Some(q) = s.seed else { continue };
+        let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+        let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
+        if u >= 0.0 && u <= len && off * offset > 0.0 && off.abs() <= offset.abs() + w.thickness / 2.0 + 1.0 {
+            // Just beyond the wall where it is now: inside the room left there (at least
+            // MIN_ROOM wide).
+            let beyond = offset + offset.signum() * (w.thickness / 2.0 + MIN_ROOM / 2.0);
+            s.seed = Some([w.a[0] + d[0] * u + n[0] * beyond, w.a[1] + d[1] * u + n[1] * beyond]);
+        }
+    }
+    sync(prj, level)?;
+    Ok(offset)
+}
+
+/// `offset` for wall `w` cut so that it stays [`MIN_ROOM`] clear of the walls parallel
+/// to it that it would pass along its length.
+fn offset_limit(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
+    let (d, n, len) = (w.dir(), w.left(), w.length());
+    let mut lo = f32::MIN;
+    let mut hi = f32::MAX;
+    for o in walls.iter().filter(|o| o.id != w.id && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() > 0.99) {
+        let ua = (o.a[0] - w.a[0]) * d[0] + (o.a[1] - w.a[1]) * d[1];
+        let ub = (o.b[0] - w.a[0]) * d[0] + (o.b[1] - w.a[1]) * d[1];
+        // Only those beside it along its length.
+        if ua.max(ub) <= 1.0 || ua.min(ub) >= len - 1.0 {
+            continue;
+        }
+        let pos = (o.a[0] - w.a[0]) * n[0] + (o.a[1] - w.a[1]) * n[1];
+        let clear = (o.thickness + w.thickness) / 2.0 + MIN_ROOM;
+        if pos > 0.0 {
+            hi = hi.min(pos - clear);
+        } else {
+            lo = lo.max(pos + clear);
+        }
+    }
+    if lo > hi {
+        return 0.0;
+    }
+    offset.clamp(lo.min(0.0), hi.max(0.0))
 }
 
 /// The room of level `level` whose wall is the side `left` (or the other one) of wall
@@ -341,6 +418,24 @@ pub fn remove_opening(prj: &mut Project, level: u64, id: u64) -> Result<(), Stri
     }
     if lv.walls.iter().map(|w| w.openings.len()).sum::<usize>() == before {
         return Err(tr_fmt!("No door or window {}", id));
+    }
+    sync(prj, level)
+}
+
+/// Moves door, window or penetration `id` of level `level` along its wall: its start
+/// `at` mm from the wall's start, kept on the wall and off the other openings. The rooms
+/// on both sides follow.
+pub fn move_opening(prj: &mut Project, level: u64, id: u64, at: f32) -> Result<(), String> {
+    let lv = level_mut(prj, level)?;
+    let w = lv.walls.iter_mut().find(|w| w.openings.iter().any(|o| o.id == id)).ok_or_else(|| tr_fmt!("No door or window {}", id))?;
+    let len = w.length();
+    let o = w.openings.iter().find(|o| o.id == id).cloned().unwrap_or_default();
+    let at = at.clamp(0.0, (len - o.width).max(0.0));
+    if w.openings.iter().any(|x| x.id != id && x.at < at + o.width - 0.5 && at < x.at + x.width - 0.5) {
+        return Err(tr("The opening overlaps another one of the wall").to_string());
+    }
+    if let Some(x) = w.openings.iter_mut().find(|x| x.id == id) {
+        x.at = at;
     }
     sync(prj, level)
 }
@@ -535,6 +630,7 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
             }
         }
     }
+    join_same_areas(prj, &mut spaces);
     level_mut(prj, level)?.spaces = spaces.clone();
     let ids: Vec<u64> = spaces.iter().map(|s| s.id).collect();
     prj.layout.enclosures.retain(|e| !(e.is_room() && e.space != 0 && e.level == level && !ids.contains(&e.space)));

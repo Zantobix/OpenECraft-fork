@@ -62,3 +62,21 @@ fn areas_closed_by_walls_become_rooms_on_request() {
     assert_eq!(v["made"].as_array().unwrap().len(), 1, "{v}");
     assert_eq!(v["spaces"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn a_door_moves_and_a_wall_removed_joins_the_rooms() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    for (x1, z1, x2, z2) in [(0, 0, 8000, 0), (8000, 0, 8000, 3000), (8000, 3000, 0, 3000), (0, 3000, 0, 0)] {
+        run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": 240 })).unwrap();
+    }
+    let inner = run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": 4000, "z1": 0, "x2": 4000, "z2": 3000, "thickness": 115 })).unwrap()["id"].as_u64().unwrap();
+    run(&mut s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+A", "x": 2000, "z": 1500 })).unwrap();
+    run(&mut s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+B", "x": 6000, "z": 1500 })).unwrap();
+    let door = run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": inner, "kind": "door", "at": 300 })).unwrap()["id"].as_u64().unwrap();
+    let v = run(&mut s, "move_wall_door", json!({ "building": "+H1", "level": "1", "id": door, "at": 1200 })).unwrap();
+    assert!(v.to_string().contains("1200"), "{v}");
+    let v = run(&mut s, "set_wall", json!({ "building": "+H1", "level": "1", "wall": inner, "remove": true })).unwrap();
+    assert_eq!(v["spaces"].as_array().unwrap().len(), 1, "{v}");
+    assert!(v["renamed"].as_array().is_some());
+}

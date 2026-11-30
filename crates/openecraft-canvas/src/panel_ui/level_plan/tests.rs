@@ -91,3 +91,37 @@ fn an_empty_level_opens_alone_and_its_first_room_follows() {
     assert!(!shown && ui.level_open.is_none(), "its room shows it from now on");
     assert_eq!(wall_level(&prj, ui.enclosure), Some((level, b)));
 }
+
+#[test]
+fn a_door_is_dragged_along_its_wall() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let mut front = 0;
+    for (k, (a, z)) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])].into_iter().enumerate() {
+        let id = walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+        if k == 0 {
+            front = id;
+        }
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let door = walls::add_opening(&mut prj, level, front, Opening::Door, Some(1000.0), None, None, Swing::LeftIn, false).unwrap();
+    let width = bld::level_by_id(&prj.layout, level).unwrap().walls[0].openings[0].width;
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), ..Default::default() };
+    // The middle of the door on screen, then 400 mm (40 px) along the wall.
+    let x0 = 100.0 + (1000.0 + width / 2.0) * 0.1;
+    let at = |x: f32| Pos2::new(x, 100.0);
+    let button = |x: f32, pressed| egui::Event::PointerButton { pos: at(x), button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    let mut events = vec![vec![egui::Event::PointerMoved(at(x0))], vec![button(x0, true)]];
+    for k in 1..=8 {
+        events.push(vec![egui::Event::PointerMoved(at(x0 + 5.0 * k as f32))]);
+    }
+    events.push(vec![button(x0 + 40.0, false)]);
+    events.push(vec![]);
+    for e in events {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, e);
+    }
+    let o = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap().clone();
+    assert!((o.at - 1400.0).abs() < 11.0, "moved along the wall: {}", o.at);
+}

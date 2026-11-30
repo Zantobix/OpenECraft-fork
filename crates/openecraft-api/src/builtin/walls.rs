@@ -91,6 +91,12 @@ pub static COMMANDS: &[Spec] = &[
         run: remove_wall_door,
     },
     Spec {
+        name: "move_wall_door",
+        help: tr_const!("Moves a door, window, wall penetration or building entry along its wall: its start mm from the start of the wall"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)")), param("at", Kind::Num, tr_const!("Start of the opening along the wall, mm from its first end"))],
+        run: move_wall_door,
+    },
+    Spec {
         name: "add_space",
         help: tr_const!("Makes a room or an outdoor area of a level: the area the walls close in round a point (it follows them when they move), or a polygon of corners"),
         params: &[
@@ -171,6 +177,16 @@ fn set_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let end = |x: &str, z: &str, old: [f32; 2]| (a.num(x).is_some() || a.num(z).is_some()).then(|| [a.num(x).unwrap_or(old[0]), a.num(z).unwrap_or(old[1])]);
     let (na, nb) = (end("x1", "z1", w.a), end("x2", "z2", w.b));
     walls::set_wall(prj, level, id, na, nb, a.num("thickness"), a.flag("remove"))?;
+    // Two rooms joined: the devices of the one that went take the location of the other.
+    let renamed: Vec<Value> = openecraft_core::installation::retag_orphans(prj).into_iter().map(|(o, n)| json!({ "from": o, "to": n })).collect();
+    let mut v = walls_json(prj, level);
+    v["renamed"] = json!(renamed);
+    Ok(v)
+}
+
+fn move_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::move_opening(prj, level, wall_id(a, "id")?, a.num("at").unwrap_or_default())?;
     Ok(walls_json(prj, level))
 }
 

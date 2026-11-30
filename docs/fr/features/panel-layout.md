@@ -551,7 +551,7 @@ et des liaisons.
   **murs** au lieu de pièces à contour propre (`add_wall`, `set_wall`, `list_walls`) : un axe
   le long de x ou z du plan du bâtiment et une épaisseur propre (par défaut 365 mm mur
   extérieur, 115 mm mur intérieur). Portes, fenêtres, traversées de mur et entrées de
-  bâtiment appartiennent à leur mur (`add_wall_door`, `remove_wall_door`) : une porte entre
+  bâtiment appartiennent à leur mur (`add_wall_door`, `move_wall_door`, `remove_wall_door`) : une porte entre
   deux pièces existe une seule fois, pour les pièces des deux côtés. Les pièces et zones
   extérieures sont des **espaces** (`add_space`, `remove_space`) : la zone que les murs
   enferment autour d'un point – elle suit les murs quand ils bougent – ou un polygone de
