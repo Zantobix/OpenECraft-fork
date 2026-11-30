@@ -690,6 +690,8 @@ struct InstallationPick {
     part_height: f32,
     /// Text at the symbol of the parts placed.
     text: String,
+    /// Every part on its own instead of one row per device family.
+    all_parts: bool,
 }
 
 /// The parts of the catalogs shipped with OpenECraft, read once.
@@ -3825,6 +3827,7 @@ impl PanelUi {
     /// The tabs, filters, list and part of the installation menu; the part chosen.
     #[allow(clippy::too_many_lines)]
     fn installation_picker(&mut self, ui: &mut egui::Ui, prj: &Project, db: &PartsDb) -> Option<parts::Part> {
+        let grouped = !self.installation.all_parts;
         let all: Vec<Vec<&parts::Part>> = INSTALLATION
             .iter()
             .map(|(_, _, subgroups)| {
@@ -3835,6 +3838,9 @@ impl PanelUi {
                     }
                 }
                 list.sort_by(|a, b| a.manufacturer.cmp(&b.manufacturer).then(a.subgroup.cmp(&b.subgroup)).then(natural_cmp(&a.number, &b.number)));
+                if grouped {
+                    list = family_rows(prj, list);
+                }
                 list
             })
             .collect();
@@ -3894,9 +3900,19 @@ impl PanelUi {
             .filter(|p| pick.subgroup.is_empty() || p.subgroup == pick.subgroup)
             .filter(|p| needle.is_empty() || [&p.number, &p.description, &p.manufacturer, &p.subgroup].iter().any(|t| t.to_lowercase().contains(&needle)))
             .collect();
-        if !shown.iter().any(|p| p.number == pick.focus) {
+        // A variant of a family shown as one row stays picked.
+        let family_of = |n: &str| openecraft_core::families::of_part(prj, n).map(|c| c.family);
+        let matches = |focus: &str, p: &parts::Part| {
+            p.number == focus || (grouped && {
+                let f = family_of(focus);
+                f.is_some() && family_of(&p.number) == f
+            })
+        };
+        if !shown.iter().any(|p| matches(&pick.focus, p)) {
             pick.focus = shown.first().map(|p| p.number.clone()).unwrap_or_default();
         }
+        let focus_now = pick.focus.clone();
+        let same = |p: &parts::Part| matches(&focus_now, p);
         ui.separator();
         // The list: as tall as its parts, at least as the part picked beside it, at most
         // more than half the window.
@@ -3917,17 +3933,26 @@ impl PanelUi {
                     }
                     for p in &shown {
                         let active = self.tool == Tool::Accessory(p.number.clone());
-                        let focused = pick.focus == p.number;
-                        let text = egui::text::LayoutJob::simple_singleline(format!("{}  ", p.number), egui::FontId::proportional(13.0), ui.visuals().strong_text_color());
+                        let focused = same(p);
+                        // A device family as one row: its name and its variants.
+                        let fam = if grouped { openecraft_core::families::of_part(prj, &p.number).and_then(|c| openecraft_core::families::get(prj, &c.family)) } else { None };
+                        let (head, tail) = match fam {
+                            Some(f) => {
+                                let vs: Vec<String> = openecraft_core::families::variants(prj, &f.key).into_iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
+                                (openecraft_core::families::title(f), vs.join(" · "))
+                            }
+                            None => (p.number.clone(), p.description.clone()),
+                        };
+                        let text = egui::text::LayoutJob::simple_singleline(format!("{head}  "), egui::FontId::proportional(13.0), ui.visuals().strong_text_color());
                         let mut text = text;
-                        text.append(&p.description, 0.0, egui::TextFormat { color: ui.visuals().text_color(), font_id: egui::FontId::proportional(13.0), ..Default::default() });
+                        text.append(&tail, 0.0, egui::TextFormat { color: ui.visuals().text_color(), font_id: egui::FontId::proportional(13.0), ..Default::default() });
                         let r = ui.add_sized([ui.available_width(), 22.0], egui::Button::selectable(focused || active, text).truncate());
                         let tip = match p.tech_value("Mounting height") {
                             Some(h) => format!("{}\n{}\n{}", p.number, p.description, tr_fmt!("Mounting height: {}", h.trim())),
                             None => format!("{}\n{}", p.number, p.description),
                         };
                         let r = r.on_hover_text(tip);
-                        if r.clicked() {
+                        if r.clicked() && !focused {
                             pick.focus = p.number.clone();
                         }
                         if r.double_clicked() {
@@ -3935,13 +3960,18 @@ impl PanelUi {
                         }
                     }
                 });
-                ui.weak(tr_fmt!("{} of {} parts · double-click: place", shown.len(), list.len()));
+                ui.horizontal(|ui| {
+                    ui.weak(tr_fmt!("{} of {} parts · double-click: place", shown.len(), list.len()));
+                    ui.checkbox(&mut pick.all_parts, tr("Every part on its own")).on_hover_text(tr("Off: the parts of a device family are one row; its variant and options are chosen beside the list"));
+                });
             });
             ui.separator();
             // The part picked: its model (drag to turn it) and its data.
             let shown_part = ui.vertical(|ui| {
                 ui.set_width(INSTALLATION_PART);
-                let Some(p) = shown.iter().find(|p| p.number == pick.focus) else {
+                // A variant of a family row is a part of the catalogs, not necessarily a row.
+                let found = shown.iter().copied().find(|p| p.number == pick.focus).or_else(|| db.parts.iter().chain(prj.parts.iter()).chain(parts::catalog()).chain(bundled_parts()).find(|p| p.number == pick.focus));
+                let Some(p) = found else {
                     ui.weak(tr("Pick a part in the list."));
                     return;
                 };
@@ -4951,6 +4981,28 @@ impl PanelUi {
 }
 
 /// The project has a site to show: buildings, rooms or a plot.
+/// The parts of a list with those of a device family in one row: the part of the
+/// family's first variant (or the first of its parts in the list) stands for it.
+fn family_rows<'a>(prj: &Project, list: Vec<&'a parts::Part>) -> Vec<&'a parts::Part> {
+    use openecraft_core::families;
+    let family_of = |p: &parts::Part| families::of_part(prj, &p.number).map(|c| c.family);
+    let mut out: Vec<&parts::Part> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for p in &list {
+        let Some(f) = family_of(p) else {
+            out.push(p);
+            continue;
+        };
+        if seen.contains(&f) {
+            continue;
+        }
+        seen.push(f.clone());
+        let first = families::resolve(prj, &f, "", &[]).ok().map(|r| r.part);
+        out.push(list.iter().copied().find(|x| Some(&x.number) == first.as_ref()).unwrap_or(p));
+    }
+    out
+}
+
 pub fn has_site(layout: &panel::Layout) -> bool {
     !layout.buildings.is_empty() || !panel::rooms(layout).is_empty() || !layout.plot.is_default()
 }
