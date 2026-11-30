@@ -731,14 +731,20 @@ fn the_walls_of_a_facade_meet_across_inner_walls_and_slabs() {
 }
 
 #[test]
-fn close_symbols_are_drawn_side_by_side_along_their_wall() {
+fn close_symbols_on_a_wall_are_drawn_one_in_front_of_the_other() {
     let sym = 2.4;
-    // A switch right above a socket outlet (same place on the page), a third one far off.
-    let mut at = vec![p(50.0, 50.0), p(50.2, 50.0), p(90.0, 90.0)];
-    let along = vec![p(1.0, 0.0), p(1.0, 0.0), p(0.0, 1.0)];
-    stack_close(&mut at, &along, sym);
+    // A switch (1.05 m) right above a socket outlet (0.3 m) on a wall facing +y, a third
+    // one far off.
+    let mut at = vec![p(50.2, 50.0), p(50.0, 50.1), p(90.0, 90.0)];
+    let into = vec![Some(p(0.0, 1.0)), Some(p(0.0, 1.0)), Some(p(1.0, 0.0))];
+    stack_close(&mut at, &into, &[1050.0, 300.0, 300.0], sym);
     assert!(at[0].dist(at[1]) >= 2.0 * sym, "{at:?}");
-    assert!((at[0].y - 50.0).abs() < 1e-3 && (at[1].y - 50.0).abs() < 1e-3, "along the wall");
-    assert!(((at[0].x + at[1].x) / 2.0 - 50.1).abs() < 1e-3, "about their middle");
+    assert!((at[0].x - at[1].x).abs() < 1e-3, "at the same place along the wall: {at:?}");
+    assert!((at[1].y - 50.0).abs() < 1e-3, "the socket outlet (lower) stays at the wall: {at:?}");
+    assert!(at[0].y > at[1].y + 2.0 * sym, "the switch in front of it, into the room: {at:?}");
     assert_eq!(at[2], p(90.0, 90.0));
+    // Two ceiling lights: side by side along x about their middle.
+    let mut c = vec![p(10.0, 10.0), p(10.2, 10.0)];
+    stack_close(&mut c, &[None, None], &[2400.0, 2400.0], sym);
+    assert!((c[0].y - 10.0).abs() < 1e-3 && ((c[0].x + c[1].x) / 2.0 - 10.1).abs() < 1e-3 && c[0].dist(c[1]) >= 2.0 * sym, "{c:?}");
 }

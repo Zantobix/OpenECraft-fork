@@ -297,10 +297,11 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     }
     let sym = SYMBOL * view.symbol_scale.clamp(10.0, 1000.0) / 100.0;
     // Symbols that would lie on each other (a switch above a socket outlet) are drawn
-    // side by side along their wall.
+    // one in front of the other out from their wall, as seen from above.
     let mut at: Vec<P> = items.iter().map(|i| map.at(i.at)).collect();
-    let along: Vec<P> = items.iter().map(|i| i.facing.map_or(p(1.0, 0.0), |f| p(-f[1], f[0]))).collect();
-    stack_close(&mut at, &along, sym);
+    let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| p(f[0], f[1]))).collect();
+    let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
+    stack_close(&mut at, &into, &heights, sym);
     // What is drawn already: the symbols, then every tag set; a tag that would cover
     // one of them moves to a free place round its symbol (B-31).
     let mut taken: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
@@ -338,10 +339,11 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
 }
 
-/// Symbols of size `sym` at `at` that would overlap are moved apart into a row: each
-/// group of overlapping ones side by side along the direction `along` of its first one
-/// (its wall), in their order along it, about the middle of the group.
-fn stack_close(at: &mut [P], along: &[P], sym: f32) {
+/// Symbols of size `sym` at `at` that would overlap are moved apart: a group of
+/// overlapping ones on a wall (`into`: from the wall into the room) as a row out from the
+/// wall – the lowest (by `height`) at the wall, the next in front of it, as seen from
+/// above –, a group on the ceiling or the floor side by side along x, about its middle.
+pub fn stack_close(at: &mut [P], into: &[Option<P>], height: &[f32], sym: f32) {
     let n = at.len();
     let mut group: Vec<usize> = (0..n).collect();
     let root = |g: &[usize], mut k: usize| {
@@ -362,18 +364,31 @@ fn stack_close(at: &mut [P], along: &[P], sym: f32) {
     for k in 0..n {
         members.entry(root(&group, k)).or_default().push(k);
     }
+    let step = 2.2 * sym;
     for list in members.values().filter(|l| l.len() > 1) {
-        let d = along[list[0]];
-        let len = d.x.hypot(d.y).max(1e-6);
-        let d = p(d.x / len, d.y / len);
         let mid = list.iter().fold(p(0.0, 0.0), |s, &k| p(s.x + at[k].x, s.y + at[k].y));
         let mid = p(mid.x / list.len() as f32, mid.y / list.len() as f32);
         let mut order = list.clone();
-        order.sort_by(|&a, &b| (at[a].x * d.x + at[a].y * d.y).total_cmp(&(at[b].x * d.x + at[b].y * d.y)).then(a.cmp(&b)));
-        let step = 2.2 * sym;
-        for (r, &k) in order.iter().enumerate() {
-            let off = (r as f32 - (order.len() - 1) as f32 / 2.0) * step;
-            at[k] = p(mid.x + d.x * off, mid.y + d.y * off);
+        match into[list[0]] {
+            Some(f) => {
+                let len = f.x.hypot(f.y).max(1e-6);
+                let f = p(f.x / len, f.y / len);
+                let out = |q: P| (q.x - mid.x) * f.x + (q.y - mid.y) * f.y;
+                // At the wall: where the one nearest to it is; along it: their middle.
+                let wall = list.iter().map(|&k| out(at[k])).fold(f32::MAX, f32::min);
+                let base = p(mid.x + f.x * wall, mid.y + f.y * wall);
+                order.sort_by(|&a, &b| height.get(a).copied().unwrap_or(0.0).total_cmp(&height.get(b).copied().unwrap_or(0.0)).then(a.cmp(&b)));
+                for (r, &k) in order.iter().enumerate() {
+                    at[k] = p(base.x + f.x * r as f32 * step, base.y + f.y * r as f32 * step);
+                }
+            }
+            None => {
+                order.sort_by(|&a, &b| at[a].x.total_cmp(&at[b].x).then(a.cmp(&b)));
+                for (r, &k) in order.iter().enumerate() {
+                    let off = (r as f32 - (order.len() - 1) as f32 / 2.0) * step;
+                    at[k] = p(mid.x + off, mid.y);
+                }
+            }
         }
     }
 }
