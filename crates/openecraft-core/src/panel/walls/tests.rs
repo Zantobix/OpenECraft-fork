@@ -139,6 +139,27 @@ fn rooms_with_outlines_of_their_own_become_walls_and_spaces() {
 }
 
 #[test]
+fn rooms_turned_into_walls_follow_a_wall_moved() {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (name, x) in [("+R1", 0.0), ("+R2", 4240.0)] {
+        let ri = crate::panel::buildings::add_room(&mut prj, name, Some(level)).unwrap();
+        crate::panel::buildings::set_room_level(&mut prj, ri, Some(level), Some(SitePlace { x, z: 0.0, angle: 0.0 })).unwrap();
+    }
+    let r1 = prj.layout.enclosures.iter().position(|e| e.name == "+R1").unwrap();
+    let width = prj.layout.enclosures[r1].width;
+    walls_from_rooms(&mut prj, level).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.spaces.iter().all(|s| s.seed.is_some()), "{:?}", lv.spaces);
+    let w = lv.walls.iter().find(|w| (w.thickness - 240.0).abs() < 0.5).unwrap().clone();
+    // 500 mm towards +x: the first room gets wider, the second narrower.
+    let to_right = if w.left()[0] > 0.0 { 500.0 } else { -500.0 };
+    move_wall(&mut prj, level, w.id, to_right).unwrap();
+    assert!((prj.layout.enclosures[r1].width - (width + 500.0)).abs() < 0.5, "{}", prj.layout.enclosures[r1].width);
+}
+
+#[test]
 fn walls_and_spaces_round_trip_and_are_left_out_when_empty() {
     let (mut prj, level, w) = house();
     add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();

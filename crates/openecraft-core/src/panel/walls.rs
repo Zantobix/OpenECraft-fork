@@ -668,9 +668,37 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
     }
     let lv = level_mut(prj, level)?;
     lv.walls.extend(made);
+    // A room the walls close in as it was follows them from now on (its point inside).
+    for s in &mut spaces {
+        s.seed = point_inside(&s.outline).filter(|&q| area_at(&lv.walls, q).is_ok_and(|o| (polygon_area(&o) - polygon_area(&s.outline)).abs() <= 0.01 * polygon_area(&s.outline)));
+    }
     lv.spaces.extend(spaces);
     sync(prj, level)?;
     Ok(n)
+}
+
+/// The area of polygon `pts`, mm².
+fn polygon_area(pts: &[[f32; 2]]) -> f32 {
+    let n = pts.len();
+    (0..n).map(|i| pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1]).sum::<f32>().abs() / 2.0
+}
+
+/// A point inside polygon `pts`: the middle of its bounds, else the middle of the
+/// first horizontal run through it.
+fn point_inside(pts: &[[f32; 2]]) -> Option<[f32; 2]> {
+    let (lo, hi) = bounds(pts);
+    let inside = |q: [f32; 2]| {
+        let n = pts.len();
+        (0..n).filter(|&i| {
+            let (a, b) = (pts[i], pts[(i + 1) % n]);
+            (a[1] > q[1]) != (b[1] > q[1]) && q[0] < a[0] + (q[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
+        }).count() % 2 == 1
+    };
+    let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    if inside(mid) {
+        return Some(mid);
+    }
+    (1..20).flat_map(|i| (1..20).map(move |k| [lo[0] + (hi[0] - lo[0]) * i as f32 / 20.0, lo[1] + (hi[1] - lo[1]) * k as f32 / 20.0])).find(|&q| inside(q))
 }
 
 #[cfg(test)]
