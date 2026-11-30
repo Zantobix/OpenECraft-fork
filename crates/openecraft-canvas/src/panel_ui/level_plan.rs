@@ -313,8 +313,15 @@ impl PanelUi {
             _ => {}
         }
 
-        // Draw
+        // Draw – from the project as it is now (a room may have gone with a wall).
         let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
+        let poses = panel::site_poses(prj);
+        let in_building = |k: usize, q: [f32; 2]| {
+            let v = bp.local(poses[k].apply([q[0], 0.0, q[1]]));
+            [v[0], v[2]]
+        };
+        let rooms = bld::rooms_on(&prj.layout, level);
+        let hit_room = hit_room.filter(|&k| rooms.contains(&k));
         let (off, zoom) = (self.offset, self.zoom);
         let to_screen = |q: [f32; 2]| rect.min + off + vec2(q[0], q[1]) * zoom;
         painter.rect_filled(rect, 0.0, pal.canvas);

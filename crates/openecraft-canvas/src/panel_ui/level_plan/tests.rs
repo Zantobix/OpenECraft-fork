@@ -125,3 +125,27 @@ fn a_door_is_dragged_along_its_wall() {
     let o = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap().clone();
     assert!((o.at - 1400.0).abs() < 11.0, "moved along the wall: {}", o.at);
 }
+
+#[test]
+fn removing_the_wall_between_two_rooms_joins_them_and_the_plan_goes_on() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [8000.0, 0.0]), ([8000.0, 0.0], [8000.0, 3000.0]), ([8000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 3000.0], 115.0).unwrap();
+    walls::add_space(&mut prj, level, "+A", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ri = walls::add_space(&mut prj, level, "+B", Some([6000.0, 1500.0]), None, false).unwrap();
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), enclosure: ri, ..Default::default() };
+    // The inner wall at x 4000, z 1500 is at (500, 250) on screen.
+    let at = Pos2::new(500.0, 250.0);
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![del], vec![], vec![]] {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, events);
+    }
+    let rooms: Vec<&str> = prj.layout.enclosures.iter().filter(|e| e.is_room()).map(|e| e.name.as_str()).collect();
+    assert_eq!(rooms, ["+A"], "one room on the one area");
+}

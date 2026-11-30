@@ -653,6 +653,15 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
         e.outdoor = s.outdoor;
         e.height = height;
         super::set_outline(e, &local)?;
+        // Devices and other items on a wall that got shorter move back onto it.
+        let lens: Vec<f32> = room_walls(e).iter().map(|w| w.length()).collect();
+        for it in e.items.iter_mut().filter(|i| !i.class.starts_with(DERIVED) && matches!(i.kind, ItemKind::Device | ItemKind::Accessory)) {
+            if let Face::Wall(n) | Face::Outside(n) = it.face {
+                if let Some(&len) = lens.get(n as usize) {
+                    it.x = it.x.clamp(0.0, (len - it.w).max(0.0));
+                }
+            }
+        }
         if e.level != level || e.site != Some(SitePlace { x: lo[0], z: lo[1], angle: 0.0 }) {
             set_room_level(prj, ri, Some(level), Some(SitePlace { x: lo[0], z: lo[1], angle: 0.0 }))?;
         }

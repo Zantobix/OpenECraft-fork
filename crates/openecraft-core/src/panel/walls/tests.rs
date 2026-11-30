@@ -307,10 +307,17 @@ fn a_wall_stops_before_a_room_would_vanish_and_its_rooms_follow() {
     let inner = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[4]).unwrap().clone();
     // 5 m towards the kitchen (3 m wide): it stops 600 mm before the outer wall.
     let towards = if inner.left()[0] > 0.0 { 5000.0 } else { -5000.0 };
+    let id = prj.new_id();
+    let ku_ri = prj.layout.enclosures.iter().position(|e| e.name == "+KU").unwrap();
+    let along = (0u16..4).find(|&n| crate::panel::side(&prj.layout.enclosures[ku_ri], Face::Wall(n)).is_some_and(|w| w.normal[1].abs() > 0.9)).unwrap();
+    prj.layout.enclosures[ku_ri].items.push(PanelItem { id, kind: ItemKind::Device, tag: "+KU-X1".into(), face: Face::Wall(along), x: 2500.0, w: 80.0, h: 80.0, ..Default::default() });
     let done = move_wall(&mut prj, level, w[4], towards).unwrap();
     assert!(done.abs() < 5000.0 && done.abs() > 2000.0, "{done}");
     let ku_room = prj.layout.enclosures.iter().find(|e| e.name == "+KU").unwrap();
     assert!((ku_room.width - MIN_ROOM).abs() < 1.0, "{}", ku_room.width);
+    // A device far along a wall of the kitchen that got shorter is on it still.
+    let it = ku_room.item(id).unwrap();
+    assert!(it.x + it.w <= ku_room.width + 0.5, "{} on a wall {} long", it.x, ku_room.width);
     let _ = ku;
     let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
     assert_eq!(lv.spaces.len(), 2, "both rooms are still there");
