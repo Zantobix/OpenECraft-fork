@@ -555,6 +555,13 @@ und der Verbindungen.
   (entlang x oder z, im 50-mm-Raster, aneinander), setzt Türen, Fenster und Wanddurchbrüche
   mit einem Klick in eine Wand und macht Räume und Außenbereiche mit einem Klick innerhalb der
   Wände; *Wände aus Räumen* macht aus den Räumen der Ebene Wände.
+  Der Grundriss eines Raums auf einer solchen Ebene (*Grundriss* der Aufbauansicht) zeigt die
+  ganze Ebene aus ihren Wänden: eine Wand ziehen verschiebt sie (anschließende Wände und Räume
+  folgen), Wände zeichnen und Türen und Fenster einsetzen mit den Werkzeugen von *Layoutbereich ›
+  Zeichnen*, Doppelklick in eine von Wänden umschlossene Fläche macht sie zum Raum, auf eine Wand
+  zeigt diese Seite in der Wandansicht; die Geräte erscheinen mit ihren Plansymbolen, an einer
+  Stelle nebeneinander. Auf einer Ebene aus Räumen mit eigenem Umriss hat der Grundriss den
+  Knopf *Diese Ebene aus Wänden zeichnen*.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,

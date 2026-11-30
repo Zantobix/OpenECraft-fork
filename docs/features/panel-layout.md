@@ -488,6 +488,13 @@ hips dashed) with their roof windows, and the links.
   plan (along x or z, on a 50 mm grid, chained), puts doors, windows and wall penetrations
   into a wall with a click and makes rooms and outdoor areas with a click inside the walls;
   *Walls from rooms* turns the rooms of the level into walls.
+  The floor plan of a room on such a level (*Floor plan* of the layout view) shows the whole
+  level from its walls: drag a wall to move it (the walls ending at it and the rooms follow),
+  draw walls and put doors and windows into them with the tools of *Layout space › Draw*,
+  double-click into an area closed by walls to make it a room and on a wall to see that side
+  in the wall view; the devices are drawn with their plan symbols, those at one place side by
+  side. On a level of rooms with outlines of their own the floor plan has the button *Draw
+  this level from walls*.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from

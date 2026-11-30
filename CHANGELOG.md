@@ -10,8 +10,11 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   wall (`add_wall_door`) and are there once for the rooms on both sides; rooms and
   outdoor areas are spaces found from the walls round a point or drawn as polygons
   (`add_space`) and follow the walls. Installation plan pages and the 3D view draw the
-  walls with their thickness; `walls_from_rooms` turns rooms with outlines of their own
-  into walls ([#277](https://github.com/nilres/OpenECraft/issues/277)).
+  walls with their thickness, the floor plan of the layout view shows and edits the whole
+  level from its walls (drag a wall, draw walls, doors and windows into a wall, a
+  double-click makes a room); `walls_from_rooms` (*Draw this level from walls*) turns rooms
+  with outlines of their own into walls. Generic outdoor socket outlet (IP54) and outdoor
+  wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages: views and editing on the page:** on an installation plan
   page the devices are selected, dragged onto another wall or into another room, taken
   out with Del (the device of the schematic stays) and put in by dragging a part onto

@@ -568,6 +568,13 @@ et des liaisons.
   fenêtres et traversées de mur d'un clic dans un mur et crée pièces et zones extérieures
   d'un clic à l'intérieur des murs ; *Murs à partir des pièces* transforme les pièces du
   niveau en murs.
+  Le plan d'une pièce sur un tel niveau (*Plan* de la vue d'implantation) montre tout le niveau
+  à partir de ses murs : faites glisser un mur pour le déplacer (les murs qui y aboutissent et
+  les pièces suivent), dessinez des murs et placez portes et fenêtres avec les outils
+  d'*Espace de montage › Dessiner*, double-cliquez dans une zone fermée par des murs pour en
+  faire une pièce et sur un mur pour voir ce côté dans la vue du mur ; les appareils sont
+  dessinés avec leurs symboles de plan, ceux d'un même endroit côte à côte. Sur un niveau de
+  pièces à contour propre, le plan a le bouton *Dessiner ce niveau avec des murs*.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine

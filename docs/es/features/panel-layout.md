@@ -554,6 +554,13 @@ de tejado, y los enlaces.
   puertas, ventanas y pasamuros con un clic en una pared y crea salas y zonas exteriores con
   un clic dentro de las paredes; *Paredes a partir de salas* convierte las salas del nivel en
   paredes.
+  La planta de una sala en un nivel así (*Plano* de la vista de montaje) muestra todo el nivel
+  a partir de sus paredes: arrastre una pared para moverla (las paredes que terminan en ella y
+  las salas la siguen), dibuje paredes y coloque puertas y ventanas con las herramientas de
+  *Espacio de montaje › Dibujar*, haga doble clic en una zona cerrada por paredes para hacerla
+  una sala y en una pared para ver ese lado en la vista de pared; los equipos se dibujan con sus
+  símbolos de plano, los de un mismo sitio uno al lado del otro. En un nivel de salas con
+  contorno propio la planta tiene el botón *Dibujar este nivel con paredes*.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores
