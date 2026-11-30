@@ -116,6 +116,12 @@ pub static COMMANDS: &[Spec] = &[
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
         run: walls_from_rooms,
     },
+    Spec {
+        name: "close_areas",
+        help: tr_const!("Makes a room of every area of a level that its walls close in and no room covers yet (named +ROOM…, following the walls)"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
+        run: close_areas,
+    },
 ];
 
 /// The level of the arguments `building` and `level`.
@@ -231,6 +237,14 @@ fn walls_from_rooms(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let n = walls::walls_from_rooms(prj, level)?;
     let mut v = walls_json(prj, level);
     v["made"] = json!(n);
+    Ok(v)
+}
+
+fn close_areas(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let made: Vec<String> = walls::close_areas(prj, level)?.into_iter().map(|k| prj.layout.enclosures[k].name.clone()).collect();
+    let mut v = walls_json(prj, level);
+    v["made"] = json!(made);
     Ok(v)
 }
 

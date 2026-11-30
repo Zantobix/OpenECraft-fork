@@ -648,6 +648,9 @@ pub struct PanelUi {
     /// being dragged.
     level_wall: Option<u64>,
     level_drag: Option<level_plan::LevelDrag>,
+    /// Thickness of the walls drawn in the floor plan of a level, mm (`None`: that of the
+    /// tool, outer or inner wall).
+    wall_thickness: Option<f32>,
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
@@ -860,6 +863,7 @@ impl Default for PanelUi {
             plan_inner: None,
             level_wall: None,
             level_drag: None,
+            wall_thickness: None,
             nav_level: None,
             manifold_circuits: 6,
             installation: InstallationPick::default(),

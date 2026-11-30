@@ -123,17 +123,20 @@ impl PanelUi {
                     self.wall_points.clear();
                 }
             }
-            if let (true, Some(id)) = (delete, self.level_wall.take()) {
-                if let Err(e) = walls::set_wall(prj, level, id, None, None, None, true) {
-                    self.status = e;
-                }
+            // (Taken only when Delete is pressed: the selection stays otherwise.)
+            if let Some(id) = self.level_wall.filter(|_| delete) {
+                self.level_wall = None;
+                self.status = match walls::set_wall(prj, level, id, None, None, None, true) {
+                    Ok(()) => tr("Wall removed").to_string(),
+                    Err(e) => e,
+                };
             }
         }
 
         match self.tool.clone() {
             _ if gesture.touch => {}
             Tool::Walls | Tool::InnerWalls => {
-                let thickness = if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL };
+                let thickness = self.wall_thickness.unwrap_or(if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL });
                 if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
                     self.wall_points.clear();
                 } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
@@ -147,6 +150,15 @@ impl PanelUi {
                                 Ok(id) => {
                                     self.wall_points = vec![b];
                                     self.level_wall = Some(id);
+                                    // An area the walls close in now is a room.
+                                    match walls::close_areas(prj, level) {
+                                        Ok(made) if !made.is_empty() => {
+                                            self.enclosure = made[0];
+                                            self.status = tr_fmt!("Room {} made from the walls round it: rename it in its properties", prj.layout.enclosures[made[0]].name);
+                                        }
+                                        Ok(_) => {}
+                                        Err(e) => self.status = e,
+                                    }
                                 }
                                 Err(e) => self.status = e,
                             }
@@ -179,8 +191,9 @@ impl PanelUi {
                 if let (Some(drag), Some(q)) = (&self.level_drag, ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s))) {
                     if let Some(w) = drag.before.iter().find(|w| w.id == drag.wall) {
                         let n = w.left();
-                        let offset = ((q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP;
-                        let offset = offset.round() * SNAP;
+                        // The axis on the grid: where it was, moved by the drag.
+                        let axis = w.a[0] * n[0] + w.a[1] * n[1];
+                        let offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
                         // From where the walls were at the start of the drag.
                         if let Some((b, l)) = bld::find_level(&prj.layout, level) {
                             prj.layout.buildings[b].levels[l].walls = drag.before.clone();
@@ -348,14 +361,12 @@ impl PanelUi {
         let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
         openecraft_core::render::installation_plan::stack_close(&mut at, &into, &heights, 2.4);
         let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom: symbol_zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+        let centres: Vec<Pos2> = at.iter().map(|q| Pos2::new(q.x * symbol_zoom, q.y * symbol_zoom)).collect();
         for (k, i) in items.iter().enumerate() {
             let up = i.facing.map(|f| { let v = bp.unturn([-f[0], 0.0, -f[1]]); p(v[0], v[2]) });
             openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, openecraft_core::render::Ink::Line);
-            if !i.tag.is_empty() {
-                let c = Pos2::new(at[k].x * symbol_zoom, at[k].y * symbol_zoom);
-                painter.text(c + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, &i.tag, egui::FontId::proportional(10.0), pal.text.gamma_multiply(0.8));
-            }
         }
+        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85));
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
             let b = straight(a, q);
@@ -381,8 +392,96 @@ impl PanelUi {
         let at = rect.left_top() + vec2(8.0, 8.0);
         painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.85));
         painter.galley(at, galley, pal.text);
+        self.wall_bar(ui, prj, level, rect);
         if let Some(q) = plan {
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y)), egui::FontId::proportional(12.0), pal.text);
+        }
+    }
+}
+
+impl PanelUi {
+    /// Under the floor plan of a level: the wall selected with its length and thickness (to
+    /// change, outer or inner wall, remove it), or while walls are drawn the thickness of
+    /// the next ones.
+    fn wall_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, rect: Rect) {
+        let drawing = matches!(self.tool, Tool::Walls | Tool::InnerWalls);
+        let wall = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned());
+        if !drawing && wall.is_none() {
+            return;
+        }
+        let area = Rect::from_min_max(rect.left_bottom() + vec2(8.0, -62.0), rect.right_bottom() + vec2(-8.0, -30.0));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        egui::Frame::popup(child.style()).show(&mut child, |ui| {
+            ui.horizontal(|ui| {
+                if drawing {
+                    let default = if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL };
+                    let mut t = self.wall_thickness.unwrap_or(default);
+                    ui.label(tr("Thickness of new walls"));
+                    if ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed() {
+                        self.wall_thickness = Some(t);
+                    }
+                    for (name, v) in [(tr("Outer wall"), walls::OUTER_WALL), (tr("Inner wall"), walls::INNER_WALL), ("240 mm", 240.0)] {
+                        if ui.small_button(name).clicked() {
+                            self.wall_thickness = Some(v);
+                        }
+                    }
+                    return;
+                }
+                let Some(w) = &wall else { return };
+                ui.label(tr_fmt!("Wall {} m", format!("{:.2}", w.length() / 1000.0)));
+                ui.label(tr("Thickness"));
+                let mut t = w.thickness;
+                let mut set = ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed();
+                for (name, v) in [(tr("Outer wall"), walls::OUTER_WALL), (tr("Inner wall"), walls::INNER_WALL), ("240 mm", 240.0)] {
+                    if ui.small_button(name).clicked() {
+                        (t, set) = (v, true);
+                    }
+                }
+                if set {
+                    if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
+                        self.status = e;
+                    }
+                }
+                ui.label(tr_fmt!("{} doors and windows", w.openings.len()));
+                if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
+                    match walls::set_wall(prj, level, w.id, None, None, None, true) {
+                        Ok(()) => self.level_wall = None,
+                        Err(e) => self.status = e,
+                    }
+                }
+            });
+        });
+    }
+}
+
+/// The tags of the symbols at `centres` (screen, `sym` px round) written beside them in a
+/// size following the zoom (mm to px): to the right, else left, above or below where
+/// nothing is drawn yet; a tag finding no free place, or all of them when they would be
+/// too small to read, are left out (zoom in to see them).
+fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32, zoom: f32, color: egui::Color32) {
+    // 220 mm high on the floor, 6.5 to 12 px.
+    let size = (220.0 * zoom).min(12.0);
+    if size < 6.5 {
+        return;
+    }
+    let mut taken: Vec<Rect> = centres.iter().map(|c| Rect::from_center_size(*c, vec2(2.0 * sym, 2.0 * sym))).collect();
+    for (k, tag) in tags.iter().enumerate().filter(|(_, t)| !t.is_empty()) {
+        let galley = painter.layout_no_wrap(tag.to_string(), egui::FontId::proportional(size), color);
+        let s = galley.size();
+        let c = centres[k];
+        let gap = sym + 3.0;
+        let places = [
+            Pos2::new(c.x + gap, c.y - s.y / 2.0),
+            Pos2::new(c.x - gap - s.x, c.y - s.y / 2.0),
+            Pos2::new(c.x - s.x / 2.0, c.y - gap - s.y),
+            Pos2::new(c.x - s.x / 2.0, c.y + gap),
+            Pos2::new(c.x + gap, c.y - s.y * 1.5),
+            Pos2::new(c.x + gap, c.y + s.y * 0.5),
+        ];
+        let free = places.iter().map(|q| Rect::from_min_size(*q, s)).find(|r| !taken.iter().enumerate().any(|(j, t)| j != k && t.intersects(r.shrink(1.0))));
+        if let Some(r) = free {
+            painter.galley(r.min, galley, color);
+            taken.push(r);
         }
     }
 }

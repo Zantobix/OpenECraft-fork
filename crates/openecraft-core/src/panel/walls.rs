@@ -94,9 +94,106 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
     check_wall(a, b, thickness)?;
     level_of(prj, level)?;
     let id = prj.new_id();
-    level_mut(prj, level)?.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new() });
+    let lv = level_mut(prj, level)?;
+    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new() });
+    tidy(&mut lv.walls);
+    // A wall in line with one there is part of it now.
+    let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+    let id = lv.walls.iter().find(|w| w.id == id || on_axis(w, mid)).map_or(id, |w| w.id);
     sync(prj, level)?;
     Ok(id)
+}
+
+/// Point `q` lies on the axis of wall `w`, between its ends.
+fn on_axis(w: &BuildingWall, q: [f32; 2]) -> bool {
+    let (d, n) = (w.dir(), w.left());
+    let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+    let u = rel[0] * d[0] + rel[1] * d[1];
+    (rel[0] * n[0] + rel[1] * n[1]).abs() < 1.0 && u > -0.5 && u < w.length() + 0.5
+}
+
+/// Point `q` is inside one of `rects` but the one at `skip` (1 mm inside its edges count).
+fn covered(q: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: &[usize]) -> bool {
+    rects.iter().enumerate().any(|(k, (lo, hi))| !skip.contains(&k) && q[0] >= lo[0] - 0.5 && q[0] <= hi[0] + 0.5 && q[1] >= lo[1] - 0.5 && q[1] <= hi[1] + 0.5)
+}
+
+/// The rectangle from `lo` to `hi` is covered by `rects` but those at `skip` (tested on a
+/// grid of points in it).
+fn rect_covered(lo: [f32; 2], hi: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: &[usize]) -> bool {
+    (0..=6).all(|i| (0..=6).all(|j| {
+        let q = [lo[0] + 1.0 + (hi[0] - lo[0] - 2.0).max(0.0) * i as f32 / 6.0, lo[1] + 1.0 + (hi[1] - lo[1] - 2.0).max(0.0) * j as f32 / 6.0];
+        covered(q, rects, skip)
+    }))
+}
+
+/// Tidies the walls of a level: walls in line with each other, as thick and touching
+/// (or with only other walls between them, at a T-joint or a crossing) become one wall
+/// with the openings of both; a wall without openings lying wholly in other walls goes.
+pub fn tidy(walls: &mut Vec<BuildingWall>) {
+    'again: loop {
+        let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(BuildingWall::rect).collect();
+        for i in 0..walls.len() {
+            for j in 0..walls.len() {
+                let (wi, wj) = (&walls[i], &walls[j]);
+                if i == j || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
+                    continue;
+                }
+                let (d, n) = (wi.dir(), wi.left());
+                let u = |q: [f32; 2]| (q[0] - wi.a[0]) * d[0] + (q[1] - wi.a[1]) * d[1];
+                if ((wj.a[0] - wi.a[0]) * n[0] + (wj.a[1] - wi.a[1]) * n[1]).abs() > 1.0 {
+                    continue;
+                }
+                let (j0, j1) = (u(wj.a).min(u(wj.b)), u(wj.a).max(u(wj.b)));
+                let (i0, i1) = (0.0, wi.length());
+                // The stretch between both, if any, has to be in other walls.
+                let (g0, g1) = if j0 >= i1 { (i1, j0) } else if j1 <= i0 { (j1, i0) } else { (0.0, 0.0) };
+                if g1 - g0 > 0.5 {
+                    let h = wi.thickness / 2.0;
+                    let (lo, hi) = bounds(&[wi.at(g0, h), wi.at(g1, -h)]);
+                    if !rect_covered(lo, hi, &rects, &[i, j]) {
+                        continue;
+                    }
+                }
+                let (lo, hi) = (j0.min(i0), j1.max(i1));
+                let same = wj.left()[0] * n[0] + wj.left()[1] * n[1] > 0.0;
+                let mut ops: Vec<WallOpening> = wi.openings.iter().map(|o| WallOpening { at: o.at - lo, ..o.clone() }).collect();
+                for o in &wj.openings {
+                    let (x0, x1) = (u(wj.at(o.at, 0.0)), u(wj.at(o.at + o.width, 0.0)));
+                    ops.push(WallOpening { at: x0.min(x1) - lo, left: if same { o.left } else { !o.left }, ..o.clone() });
+                }
+                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops };
+                walls[i] = merged;
+                walls.remove(j);
+                continue 'again;
+            }
+        }
+        // A piece lying wholly in other walls.
+        for k in 0..walls.len() {
+            let (lo, hi) = rects[k];
+            if walls[k].openings.is_empty() && rect_covered(lo, hi, &rects, &[k]) {
+                walls.remove(k);
+                continue 'again;
+            }
+        }
+        break;
+    }
+}
+
+/// Makes a room of every area of level `level` that its walls close in and no room
+/// covers yet (named `+ROOM…`, following the walls): the rooms of the level it made.
+pub fn close_areas(prj: &mut Project, level: u64) -> Result<Vec<usize>, String> {
+    let mut made = Vec::new();
+    loop {
+        let lv = level_of(prj, level)?;
+        let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
+        let free = lv.walls.iter().flat_map(|w| {
+            let h = w.thickness / 2.0 + 30.0;
+            [0.25, 0.5, 0.75].into_iter().flat_map(move |f| [w.at(w.length() * f, h), w.at(w.length() * f, -h)])
+        }).find(|&q| !covered(q, &rects, &[]) && !lv.spaces.iter().any(|s| super::inside_outline(&s.outline, q)) && area_at(&lv.walls, q).is_ok());
+        let Some(q) = free else { return Ok(made) };
+        let name = super::free_name(&prj.layout, "+ROOM");
+        made.push(add_space(prj, level, &name, Some(q), None, false)?);
+    }
 }
 
 /// Changes a wall of level `level` (`None` keeps a value) or removes it with its doors
@@ -114,9 +211,11 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     if let Some(o) = w.openings.iter().find(|o| o.at + o.width > len + 0.5) {
         return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
     }
-    if let Some(w) = level_mut(prj, level)?.walls.iter_mut().find(|w| w.id == id) {
+    let lv = level_mut(prj, level)?;
+    if let Some(w) = lv.walls.iter_mut().find(|w| w.id == id) {
         (w.a, w.b, w.thickness) = (na, nb, nt);
     }
+    tidy(&mut lv.walls);
     sync(prj, level)
 }
 
@@ -161,6 +260,7 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
             return Err(tr_fmt!("Opening {} would be beyond the end of the wall", op.id));
         }
     }
+    tidy(&mut walls);
     level_mut(prj, level)?.walls = walls;
     sync(prj, level)
 }
@@ -652,7 +752,6 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
         o.id = prj.new_id();
         made[wi].openings.push(o);
     }
-    let n = made.len();
     // The rooms become the rooms of spaces with their outlines in the floor plan.
     let mut spaces: Vec<Space> = Vec::new();
     for &ri in &rooms {
@@ -667,7 +766,10 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
         e.items.retain(|i| !(i.kind == ItemKind::Cutout && !i.opening.is_cutout() && matches!(i.face, Face::Wall(_))));
     }
     let lv = level_mut(prj, level)?;
+    let before = lv.walls.len();
     lv.walls.extend(made);
+    tidy(&mut lv.walls);
+    let n = lv.walls.len().saturating_sub(before);
     // A room the walls close in as it was follows them from now on (its point inside).
     for s in &mut spaces {
         s.seed = point_inside(&s.outline).filter(|&q| area_at(&lv.walls, q).is_ok_and(|o| (polygon_area(&o) - polygon_area(&s.outline)).abs() <= 0.01 * polygon_area(&s.outline)));

@@ -46,7 +46,19 @@ fn rooms_of_a_level_become_walls() {
     run(&mut s, "add_room", json!({ "name": "+R1", "building": "+H1", "level": "1", "x": 0, "z": 0 })).unwrap();
     run(&mut s, "add_room", json!({ "name": "+R2", "building": "+H1", "level": "1", "x": 4240, "z": 0 })).unwrap();
     let v = run(&mut s, "walls_from_rooms", json!({ "building": "+H1", "level": "1" })).unwrap();
-    assert!(v["made"].as_u64().unwrap() >= 7, "{v}");
+    assert!(v["made"].as_u64().unwrap() >= 5, "{v}");
     assert_eq!(v["spaces"].as_array().unwrap().len(), 2);
     assert!(v["walls"].as_array().unwrap().iter().any(|w| (w["thickness"].as_f64().unwrap() - 240.0).abs() < 0.5), "one wall between them: {v}");
+}
+
+#[test]
+fn areas_closed_by_walls_become_rooms_on_request() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    for (x1, z1, x2, z2) in [(0, 0, 4000, 0), (4000, 0, 4000, 3000), (4000, 3000, 0, 3000), (0, 3000, 0, 0)] {
+        run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": 240 })).unwrap();
+    }
+    let v = run(&mut s, "close_areas", json!({ "building": "+H1", "level": "1" })).unwrap();
+    assert_eq!(v["made"].as_array().unwrap().len(), 1, "{v}");
+    assert_eq!(v["spaces"].as_array().unwrap().len(), 1);
 }

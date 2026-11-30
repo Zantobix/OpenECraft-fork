@@ -34,3 +34,36 @@ fn a_level_with_walls_is_shown_from_its_walls() {
     let old = bld::add_room(&mut prj, "+OLD", None).unwrap();
     assert_eq!(wall_level(&prj, old), None, "a room outside the buildings");
 }
+
+/// A frame of the floor plan of `ri` on level `level` with input `events`.
+fn frame(ctx: &egui::Context, ui_state: &mut PanelUi, prj: &mut Project, ri: usize, level: u64, b: usize, events: Vec<egui::Event>) {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
+    let mut out = ctx.run_ui(input, |ui| ui_state.level_view(ui, prj, ri, level, b));
+    out.textures_delta.clear();
+}
+
+#[test]
+fn a_wall_clicked_stays_selected_and_del_removes_it() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), ..Default::default() };
+    // The front wall (z 0) at x 2000 mm is at (300, 100) on screen.
+    let at = Pos2::new(300.0, 100.0);
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![egui::Event::PointerMoved(Pos2::new(500.0, 400.0))], vec![]] {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, events);
+    }
+    let front = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.a[1] == 0.0 && w.b[1] == 0.0).unwrap().id;
+    assert_eq!(ui.level_wall, Some(front), "still selected frames later");
+    let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    frame(&ctx, &mut ui, &mut prj, ri, level, b, vec![del]);
+    let lv = bld::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.len(), 3, "the wall is gone");
+    assert_eq!(ui.level_wall, None);
+}

@@ -128,7 +128,8 @@ fn rooms_with_outlines_of_their_own_become_walls_and_spaces() {
     let between: Vec<&BuildingWall> = lv.walls.iter().filter(|w| (w.thickness - 240.0).abs() < 0.5).collect();
     assert_eq!(between.len(), 1, "one wall between both rooms: {:?}", lv.walls);
     assert_eq!(between[0].openings.len(), 1, "the door entered twice is one door");
-    assert!(lv.walls.iter().filter(|w| w.thickness == OUTER_WALL).count() >= 6);
+    // The outer walls in line with each other are one: round both rooms four of them.
+    assert_eq!(lv.walls.iter().filter(|w| w.thickness == OUTER_WALL).count(), 4, "{:?}", lv.walls);
     // The rooms are those of the spaces now, with their device; the door in both.
     let (e1, e2) = (&prj.layout.enclosures[r1], &prj.layout.enclosures[r2]);
     assert!(e1.space != 0 && e2.space != 0);
@@ -219,4 +220,63 @@ fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
     let rooms: Vec<usize> = [true, false].iter().filter_map(|&l| room_face_of(&prj, level, inner.id, l, 1500.0).map(|r| r.0)).collect();
     assert_eq!(rooms.len(), 2);
     assert!(rooms.contains(&r1) && rooms.contains(&r2));
+}
+
+fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new() }
+}
+
+#[test]
+fn walls_in_line_become_one_with_their_openings() {
+    // Two pieces touching, the second drawn the other way round with a door, and a third
+    // in line behind a crossing wall (T-joint).
+    let mut door = wall(2, [6000.0, 0.0], [3000.0, 0.0], 240.0);
+    door.openings.push(WallOpening { id: 9, opening: Opening::Door, at: 500.0, width: 900.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true });
+    let mut w = vec![wall(1, [0.0, 0.0], [3000.0, 0.0], 240.0), door, wall(3, [6240.0, 0.0], [9000.0, 0.0], 240.0), wall(4, [6120.0, -3000.0], [6120.0, 3000.0], 240.0)];
+    tidy(&mut w);
+    assert_eq!(w.len(), 2, "{w:?}");
+    let line = w.iter().find(|x| x.id == 1).unwrap();
+    assert_eq!((line.a, line.b), ([0.0, 0.0], [9000.0, 0.0]));
+    // The door 500 … 1400 mm from the end at x 6000 of the second piece: 4600 … 5500 now,
+    // on the other side of the wall (its direction turned).
+    let o = &line.openings[0];
+    assert_eq!((o.id, o.at, o.width, o.left), (9, 4600.0, 900.0, false));
+    // Not in line, not as thick or with a gap between: they stay.
+    let mut w = vec![wall(1, [0.0, 0.0], [3000.0, 0.0], 240.0), wall(2, [3000.0, 0.0], [5000.0, 0.0], 365.0), wall(3, [5500.0, 0.0], [7000.0, 0.0], 365.0), wall(4, [0.0, 10.0], [-2000.0, 10.0], 240.0)];
+    tidy(&mut w);
+    assert_eq!(w.len(), 4, "{w:?}");
+    // A short piece lying in the walls round it goes.
+    let mut w = vec![wall(1, [0.0, 0.0], [5000.0, 0.0], 365.0), wall(2, [1000.0, 50.0], [1240.0, 50.0], 200.0)];
+    tidy(&mut w);
+    assert_eq!(w.len(), 1);
+}
+
+#[test]
+fn a_wall_drawn_on_from_another_in_line_joins_it() {
+    let (mut prj, level, w) = house();
+    let front = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[0]).unwrap().clone();
+    let id = add_wall(&mut prj, level, front.b, [front.b[0] + 2000.0, front.b[1]], OUTER_WALL).unwrap();
+    assert_eq!(id, w[0], "the front wall, longer");
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.len(), 5);
+    assert!((lv.walls.iter().find(|x| x.id == w[0]).unwrap().length() - (front.length() + 2000.0)).abs() < 0.5);
+}
+
+#[test]
+fn areas_closed_by_walls_become_rooms() {
+    let (mut prj, level, _) = house();
+    let made = close_areas(&mut prj, level).unwrap();
+    assert_eq!(made.len(), 2, "both rooms of the house");
+    assert!(made.iter().all(|&k| prj.layout.enclosures[k].name.starts_with("+ROOM")));
+    assert!(close_areas(&mut prj, level).unwrap().is_empty(), "nothing left");
+    // An area open on one side stays without a room.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    add_wall(&mut prj, level, [0.0, 0.0], [3000.0, 0.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [3000.0, 0.0], [3000.0, 3000.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [3000.0, 3000.0], [0.0, 3000.0], 240.0).unwrap();
+    assert!(close_areas(&mut prj, level).unwrap().is_empty());
+    add_wall(&mut prj, level, [0.0, 3000.0], [0.0, 0.0], 240.0).unwrap();
+    assert_eq!(close_areas(&mut prj, level).unwrap().len(), 1);
 }

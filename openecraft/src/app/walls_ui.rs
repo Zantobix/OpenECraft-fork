@@ -163,7 +163,12 @@ impl WallsUi {
                             // The next wall starts where this one ends.
                             Ok(_) => {
                                 self.first = Some(b);
-                                tr("Wall added").to_string()
+                                // An area the walls close in now is a room.
+                                match walls::close_areas(prj, level) {
+                                    Ok(made) if !made.is_empty() => tr_fmt!("Room {} made from the walls round it: rename it in its properties", prj.layout.enclosures[made[0]].name),
+                                    Ok(_) => tr("Wall added").to_string(),
+                                    Err(e) => e,
+                                }
                             }
                             Err(e) => {
                                 self.first = Some(a);
