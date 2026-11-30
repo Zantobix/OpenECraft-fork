@@ -303,7 +303,8 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
     stack_close(&mut at, &into, &heights, sym);
     // What is drawn already: the symbols, then every tag set; a tag that would cover
-    // one of them moves to a free place round its symbol (B-31).
+    // one of them takes another place right beside its symbol, turned along a wall
+    // running up the page if need be (B-31).
     let mut taken: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
     for (idx, i) in items.iter().enumerate() {
         let k = circuit_of(i.item);
@@ -312,18 +313,16 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
         symbol_sized(d, prj, &i.symbol, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
         if view.tags && !i.tag.is_empty() {
-            let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
-            let reach = if up.is_some() { 2.0 * sym + 1.8 } else { sym + 1.8 };
             let tag = view.tag_parts.apply(&i.tag);
             let size = pt_to_mm(view.tag_size);
-            let (at, h, moved) = tag_place(c, into, reach, (printed_width(&tag, size), size), &taken, idx);
-            if moved {
-                // A thin line leads from the symbol to a tag moved away from it.
-                let r = (at.x - c.x).hypot(at.y - c.y).max(1e-3);
-                d.line(p(c.x + (at.x - c.x) / r * sym, c.y + (at.y - c.y) / r * sym), at, THIN / 2.0, Ink::Line, false);
+            let wh = (printed_width(&tag, size), size);
+            let (at, h, angle) = tag_place(c, up.map(|u| p(-u.x, -u.y)), sym, wh, &taken, idx);
+            taken.push(tag_rect(at, h, angle, wh));
+            if angle == 0.0 {
+                d.text(at, &tag, size, h, VAnchor::Middle, Ink::Text);
+            } else {
+                d.styled_text(at, &tag, &TextStyle { angle, ..TextStyle::plain(size, h, VAnchor::Middle) }, Ink::Text);
             }
-            taken.push(tag_box(at, h, (printed_width(&tag, size), size)));
-            d.text(at, &tag, size, h, VAnchor::Middle, Ink::Text);
         }
         if let Some(page) = k.and_then(|k| circuits[k].page) {
             d.link(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym), page);
@@ -414,25 +413,57 @@ fn overlaps(a: (P, P), b: (P, P)) -> bool {
 /// other directions round the symbol, further out step by step; the place of `into`
 /// when none is free. Its own symbol, `taken[own]`, does not count. Gives the point,
 /// its anchor and whether it moved.
-fn tag_place(c: P, into: P, reach: f32, size: (f32, f32), taken: &[(P, P)], own: usize) -> (P, Anchor, bool) {
-    let anchor = |d: P| if d.x > 0.5 { Anchor::Left } else if d.x < -0.5 { Anchor::Right } else { Anchor::Center };
-    let place = |d: P, r: f32| (p(c.x + d.x * r, c.y + d.y * r), anchor(d));
-    let first = place(into, reach);
-    let free = |(at, h): (P, Anchor)| !taken.iter().enumerate().any(|(k, t)| k != own && overlaps(*t, tag_box(at, h, size)));
-    if free(first) {
-        return (first.0, first.1, false);
-    }
-    let turns = [into, p(-into.x, -into.y), p(into.y, -into.x), p(-into.y, into.x), p(0.0, 1.0), p(0.0, -1.0), p(1.0, 0.0), p(-1.0, 0.0)];
-    for step in 0..4 {
-        let r = reach + step as f32 * (size.1 * 1.4);
-        for d in turns {
-            let at = place(d, r);
-            if free(at) {
-                return (at.0, at.1, (at.0.x - first.0.x).abs() + (at.0.y - first.0.y).abs() > 0.01);
+fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)], own: usize) -> (P, Anchor, f32) {
+    let (w, t) = size;
+    let gap = 0.6;
+    let at = |d: P, r: f32| p(c.x + d.x * r, c.y + d.y * r);
+    // Beside the symbol, never away from it: the places in order of preference.
+    let places: Vec<(P, Anchor, f32)> = match into {
+        // On a wall: in front of it (into the room), then beside it along the wall; on a
+        // wall running up the page also turned to run along the wall.
+        Some(f) => {
+            let reach = 2.0 * sym + gap;
+            let along = p(-f.y, f.x);
+            if f.x.abs() > 0.5 {
+                let h = if f.x > 0.0 { Anchor::Left } else { Anchor::Right };
+                vec![
+                    (at(f, reach), h, 0.0),
+                    (at(f, reach + t / 2.0), Anchor::Center, 90.0),
+                    (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
+                    (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0),
+                    (at(along, sym + gap + w / 2.0), Anchor::Center, 90.0),
+                    (at(p(-along.x, -along.y), sym + gap + w / 2.0), Anchor::Center, 90.0),
+                ]
+            } else {
+                vec![
+                    (at(f, reach + t / 2.0), Anchor::Center, 0.0),
+                    (at(p(1.0, 0.0), sym + gap), Anchor::Left, 0.0),
+                    (at(p(-1.0, 0.0), sym + gap), Anchor::Right, 0.0),
+                    (p(c.x + sym + gap, c.y + f.y * (sym + t / 2.0)), Anchor::Left, 0.0),
+                    (p(c.x - sym - gap, c.y + f.y * (sym + t / 2.0)), Anchor::Right, 0.0),
+                ]
             }
         }
+        // On the ceiling or the floor, or in a wall view: right, left, below, above.
+        None => vec![
+            (at(p(1.0, 0.0), sym + gap), Anchor::Left, 0.0),
+            (at(p(-1.0, 0.0), sym + gap), Anchor::Right, 0.0),
+            (at(p(0.0, 1.0), sym + gap + t / 2.0), Anchor::Center, 0.0),
+            (at(p(0.0, -1.0), sym + gap + t / 2.0), Anchor::Center, 0.0),
+        ],
+    };
+    let free = |&(q, h, a): &(P, Anchor, f32)| !taken.iter().enumerate().any(|(k, b)| k != own && overlaps(*b, tag_rect(q, h, a, size)));
+    places.iter().copied().find(free).unwrap_or(places[0])
+}
+
+/// The area of a tag written at `at` with anchor `h`, turned by `angle` degrees (0 or
+/// 90, then about its middle).
+fn tag_rect(at: P, h: Anchor, angle: f32, (w, t): (f32, f32)) -> (P, P) {
+    if angle == 0.0 {
+        return tag_box(at, h, (w, t));
     }
-    (first.0, first.1, false)
+    let m = t * 0.15;
+    (p(at.x - t / 2.0 - m, at.y - w / 2.0 - m), p(at.x + t / 2.0 + m, at.y + w / 2.0 + m))
 }
 
 /// The text of the legend line of circuit `c`: its protective device and function text.

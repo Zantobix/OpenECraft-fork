@@ -814,6 +814,13 @@ pub struct PlanView {
     /// or a side of the building.
     #[serde(skip_serializing_if = "PlanProjection::is_floor")]
     pub projection: PlanProjection,
+    /// The heights of the devices beside them in wall views and on façades.
+    #[serde(skip_serializing_if = "is_true")]
+    pub heights: bool,
+}
+
+fn is_true(v: &bool) -> bool {
+    *v
 }
 
 /// What an installation plan page shows: the level seen from above, only what is on
@@ -934,6 +941,7 @@ impl Default for PlanView {
             tag_parts: TagParts::default(),
             rooms: Vec::new(),
             projection: PlanProjection::Floor,
+            heights: true,
         }
     }
 }

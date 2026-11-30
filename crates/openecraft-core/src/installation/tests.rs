@@ -345,6 +345,11 @@ fn items_go_on_the_nearest_wall_or_the_ceiling() {
     let ps = placed(&prj, &poses, ri, s).unwrap();
     assert_eq!(ps.kind, Kind::Socket);
     assert!((ps.height - 300.0).abs() < 5.0, "{}", ps.height);
+    // On the plan it stands at the face of its wall, not in it or in front of it.
+    let face = before_wall(&prj, ri, 0, 0.0);
+    let n = ps.facing.unwrap();
+    let off = (ps.at[0] - face[0]) * n[0] + (ps.at[1] - face[1]) * n[1];
+    assert!(off.abs() < 0.5, "{off} mm off the face");
     let pl = placed(&prj, &poses, ri, e.item(light).unwrap()).unwrap();
     assert_eq!(pl.kind, Kind::Light);
     assert!(e.height - pl.height < 100.0, "{}", pl.height);

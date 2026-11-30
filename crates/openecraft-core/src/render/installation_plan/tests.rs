@@ -568,23 +568,31 @@ fn only_circuits_of_the_legend_are_coloured() {
 }
 
 #[test]
-fn a_tag_moves_off_what_it_would_cover() {
-    let size = (10.0, 2.0);
+fn a_tag_takes_another_place_beside_its_symbol() {
+    let (size, sym) = ((10.0, 2.0), 2.0);
     let c = p(50.0, 50.0);
-    let (at, h, moved) = tag_place(c, p(0.0, 1.0), 4.0, size, &[], 0);
-    assert_eq!((at, moved), (p(50.0, 54.0), false));
-    assert_eq!(h, Anchor::Center);
-    // Its place is taken: it goes to the other side of the symbol.
-    let taken = [tag_box(at, h, size)];
-    let (at2, h2, moved) = tag_place(c, p(0.0, 1.0), 4.0, size, &taken, 9);
-    assert!(moved);
-    assert!(!overlaps(taken[0], tag_box(at2, h2, size)));
-    // Nothing free nearby: it stays where it belongs.
+    // A device on a wall at the top of the room: the tag in front of it, centred.
+    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0);
+    assert_eq!((h, angle), (Anchor::Center, 0.0));
+    assert!(at.y > c.y + 2.0 * sym && (at.x - c.x).abs() < 1e-3, "{at:?}");
+    // That place taken: right beside the symbol, never farther off.
+    let taken = [tag_rect(at, h, angle, size)];
+    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9);
+    assert!(!overlaps(taken[0], tag_rect(at2, h2, a2, size)));
+    assert!((at2.x - c.x).abs() <= sym + 1.0 && (at2.y - c.y).abs() <= 2.0 * sym + 2.0, "{at2:?}");
+    // On a wall running up the page: to the side first, then turned along the wall.
+    let (_, h3, a3) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
+    assert_eq!((h3, a3), (Anchor::Left, 0.0));
+    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
+    let taken = [tag_rect(first.0, first.1, first.2, size)];
+    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9);
+    assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && (at4.y - c.y).abs() <= sym + 2.0, "beside it along the wall: {at4:?}");
+    // Something a little farther in front: the tag turned along the wall fits before it.
+    let blocked = [(p(56.0, 49.0), p(80.0, 51.0))];
+    assert_eq!(tag_place(c, Some(p(1.0, 0.0)), sym, (10.0, 1.0), &blocked, 9).2, 90.0);
+    // Nothing free: it stays at its first place (no line to a place farther off).
     let all = [(p(0.0, 0.0), p(100.0, 100.0))];
-    assert_eq!(tag_place(c, p(0.0, 1.0), 4.0, size, &all, 9), (p(50.0, 54.0), Anchor::Center, false));
-    // Its own symbol does not push it away, even with a tall text.
-    let own = [(p(47.6, 47.6), p(52.4, 52.4))];
-    assert!(!tag_place(c, p(0.0, 1.0), 4.0, (10.0, 5.0), &own, 0).2);
+    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9), (at, h, angle));
 }
 
 #[test]
@@ -698,6 +706,12 @@ fn a_wall_view_shows_its_devices_at_their_heights() {
     assert!(height > 0.05 && height < 2.0, "{line:?}");
     assert!(!t.0.iter().any(|x| x.1.contains("-EA90")), "the ceiling light is not on the wall");
     assert!(t.0.iter().any(|x| x.1.contains(&room) && x.1.contains("Scale")), "the caption names the room");
+    // The heights switched off: the tag alone, and the caption says nothing of them.
+    prj.pages[last].plan.heights = false;
+    let t = texts(&prj);
+    assert!(t.0.iter().any(|x| x.1 == "-XD91"), "{:?}", t.0);
+    assert!(!t.0.iter().any(|x| x.1.contains("h = ") || x.1.contains("heights above")));
+    prj.pages[last].plan.heights = true;
     // An unknown wall says so on the page.
     prj.pages[last].plan.projection = crate::model::PlanProjection::Wall { room, face: "wall99".into() };
     assert!(texts(&prj).0.iter().any(|x| x.1.starts_with("Nothing to show")));
