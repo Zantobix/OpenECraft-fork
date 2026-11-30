@@ -178,6 +178,8 @@ fn terminal_wiring(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     // Clamp points; each level higher starts a step further in (as the terminal's
     // side view), the jumper shafts in the middle.
     const STEP: f32 = 3.0;
+    // Distance between the tracks of the jumpers of a strip.
+    const JUMPER_TRACK: f32 = 3.5;
     let jx = (g_l + g_r) / 2.0;
     let mut y = top + 19.0;
     for (x, h, a) in [(ft_l, tr("Function text"), Anchor::Left), (ext_r, tr("External"), Anchor::Right), (jx, tr("Terminal"), Anchor::Center), (int_l, tr("Internal"), Anchor::Left)] {
@@ -252,8 +254,18 @@ fn terminal_wiring(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         if !jumper.is_empty() {
             let number = jumper.split_whitespace().find(|w| w.chars().all(|c| c.is_ascii_digit())).unwrap_or(jumper).to_string();
             let bar = !jumper.starts_with(|c: char| c.is_ascii_digit());
-            let dot = jx + level * STEP * 0.6;
-            jumpers.push((format!("{strip}/{number}/{bar}"), mid, dot, bar));
+            // Every jumper of the strip on a track of its own, so that two jumpers never lie
+            // on one line.
+            let key = format!("{strip}/{number}/{bar}");
+            let mut tracks: Vec<&String> = Vec::new();
+            for j in jumpers.iter().filter(|j| j.0.starts_with(&format!("{strip}/"))) {
+                if !tracks.contains(&&j.0) {
+                    tracks.push(&j.0);
+                }
+            }
+            let track = tracks.iter().position(|k| **k == key).unwrap_or(tracks.len());
+            let dot = jx - 4.0 + track as f32 * JUMPER_TRACK + level * STEP * 0.6;
+            jumpers.push((key, mid, dot, bar));
             d.circle(p(dot, mid), 0.8, 0.0, Ink::Line, true);
         }
         (last_l, last_r, last_y, last_ink) = (cl, cr, mid, ink);

@@ -898,3 +898,39 @@ fn report_trees_are_drawn_like_folders() {
     let level1 = 1.04;
     assert!(d.line_positions.iter().filter(|(a, b)| (a.x - level1).abs() < 0.01 && (b.x - level1).abs() < 0.01).all(|(a, b)| a.y.max(b.y) <= 30.0 + 2.5 + 0.01), "{:?}", d.line_positions);
 }
+
+/// Two jumpers of one strip (1 – 3 and 2 – 4) lie on tracks of their own, not on one line.
+#[test]
+fn jumpers_of_a_strip_do_not_lie_on_one_another() {
+    use crate::model::ReportKind;
+    let mut prj = crate::sample::demo_project();
+    let data = prj.strips.entry("-X1".into()).or_default();
+    for (t, j) in [("1", 1), ("3", 1), ("2", 2), ("PE", 2)] {
+        data.jumpers.insert(t.into(), j);
+    }
+    data.jumper_kinds.insert(1, crate::model::JumperKind::Wire);
+    data.jumper_kinds.insert(2, crate::model::JumperKind::Wire);
+    let at = prj.pages.len();
+    crate::ops::add_page(&mut prj, PageKind::Report(ReportKind::TerminalWiring.into()), at);
+    let an = Analysis::with_builtin(&prj);
+    let mut d = Rec::default();
+    draw_page(&mut d, &prj, &an.index, &an, at, &Opts::default());
+    // The vertical lines of the bridges: one x per jumper.
+    let mut xs: Vec<i32> = d.lines.iter().zip(&d.line_positions).filter(|(ink, (a, b))| **ink == Ink::Line && (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() > 3.0).map(|(_, (a, _))| (a.x * 10.0) as i32).collect();
+    xs.sort();
+    xs.dedup();
+    assert!(xs.len() >= 2, "two jumpers on two tracks: {xs:?}");
+}
+
+/// A header too long for its column is wrapped instead of running over the next one.
+#[test]
+fn report_headers_wrap_in_narrow_columns() {
+    let t = crate::report_blocks::PageTable { headers: vec!["Conductor kind of the terminal".into(), "B".into()], widths: vec![0.6, 10.0], rows: vec![vec!["N".into(), "x".into()]], per_page: 10, ..Default::default() };
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let mut d = Rec::default();
+    draw_report(&mut d, &t, &frame);
+    let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
+    assert!(!texts.contains(&"Conductor kind of the terminal"), "{texts:?}");
+    assert!(texts.iter().any(|t| t.starts_with("Conductor")), "{texts:?}");
+}

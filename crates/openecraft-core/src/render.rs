@@ -1464,10 +1464,16 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     let row_h = (5.0f32).min((area.max.y - table_top - 17.0) / t.per_page.max(1) as f32).max(2.0);
     let size = if t.text_size > 0.0 { t.text_size.min(row_h * 0.8) } else { 2.2 * row_h / 5.0 };
     let mut y = table_top;
-    for (i, h) in t.headers.iter().enumerate() {
-        d.text(p(xs[i] + 1.2, y + 2.5), h, 2.4, Anchor::Left, VAnchor::Middle, Ink::Text);
+    // Headers wrapped at their words (two lines at most) when their column is too narrow.
+    let heads: Vec<Vec<String>> = t.headers.iter().enumerate().map(|(i, h)| wrap_cell(h, (((xs[i + 1] - xs[i] - 1.8) / (2.4 * 0.6)) as usize).max(2), 2)).collect();
+    let head_lines = heads.iter().map(Vec::len).max().unwrap_or(1).max(1);
+    let head_h = 5.0 + 2.8 * (head_lines - 1) as f32;
+    for (i, lines) in heads.iter().enumerate() {
+        for (k, line) in lines.iter().enumerate() {
+            d.text(p(xs[i] + 1.2, y + 2.5 + 2.8 * k as f32), line, 2.4, Anchor::Left, VAnchor::Middle, Ink::Text);
+        }
     }
-    y += 5.0;
+    y += head_h;
     d.line(p(x0, y), p(x1, y), 0.5, Ink::Frame, false);
     // Indent of each level of the tree column and the room of its symbol.
     const INDENT: f32 = 3.2;
@@ -1512,7 +1518,7 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
         d.line(p(x0, y), p(x1, y), 0.1, Ink::Frame, false);
     }
     if let Some(c) = t.tree {
-        draw_tree(d, &t.depth, &tops, xs[c] + 1.2, INDENT, ICON, table_top + 5.0);
+        draw_tree(d, &t.depth, &tops, xs[c] + 1.2, INDENT, ICON, table_top + head_h);
     }
     let totals: Vec<Vec<String>> = t.totals.iter().enumerate().map(|(i, c)| wrap_cell(c, chars(i, 0), 1)).collect();
     if !t.totals.is_empty() {
