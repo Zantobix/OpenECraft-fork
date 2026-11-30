@@ -344,8 +344,9 @@ impl PanelUi {
         let items: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
         let symbol_zoom = 3.0;
         let mut at: Vec<P> = items.iter().map(|i| { let v = bp.local([i.at[0], 0.0, i.at[1]]); let c = to_screen([v[0], v[2]]); p(c.x / symbol_zoom, c.y / symbol_zoom) }).collect();
-        let along: Vec<P> = items.iter().map(|i| i.facing.map_or(p(1.0, 0.0), |f| { let v = bp.unturn([-f[1], 0.0, f[0]]); p(v[0], v[2]) })).collect();
-        openecraft_core::render::installation_plan::stack_close(&mut at, &along, 2.4);
+        let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| { let v = bp.unturn([f[0], 0.0, f[1]]); p(v[0], v[2]) })).collect();
+        let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
+        openecraft_core::render::installation_plan::stack_close(&mut at, &into, &heights, 2.4);
         let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom: symbol_zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
         for (k, i) in items.iter().enumerate() {
             let up = i.facing.map(|f| { let v = bp.unturn([-f[0], 0.0, -f[1]]); p(v[0], v[2]) });
