@@ -279,8 +279,8 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
     })
 }
 
-/// The family, variant and options a part is (the project's families first; a
-/// combination before a variant), the text empty.
+/// The family, variant and options a part is (the project's families first; within a
+/// family a combination before a variant), the text empty.
 pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
     if part.is_empty() {
         return None;
@@ -288,12 +288,11 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
     let fams = all(prj);
     let mut order: Vec<&DeviceFamily> = fams.iter().copied().filter(|f| !f.builtin).collect();
     order.extend(fams.iter().copied().filter(|f| f.builtin));
+    // Family by family (the project's first): a combination of it, else a variant of it.
     for f in &order {
         if let Some(c) = f.combinations.iter().find(|c| c.part == part) {
             return Some(FamilyChoice { family: f.key.clone(), variant: c.variant.clone(), options: c.options.clone(), text: String::new() });
         }
-    }
-    for f in &order {
         if let Some(v) = f.variants.iter().find(|v| v.part == part) {
             return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: Vec::new(), text: String::new() });
         }

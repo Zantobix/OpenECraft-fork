@@ -84,6 +84,12 @@ fn a_part_knows_its_family() {
     let c = of_part(&prj, "GEN.SOCKET-F-USB-UP").unwrap();
     assert_eq!((c.variant.as_str(), c.options.clone()), ("1", vec!["usb".to_string()]));
     assert!(of_part(&prj, "GEN.JBOX-UP").is_none());
+    // A project family that has a part as a variant comes before a built-in family that
+    // has it as a combination (one row per family in the installation menu).
+    let mut prj = Project::default();
+    let own = DeviceFamily { key: "user.outdoor".into(), name: "Outdoor".into(), variants: vec![variant("1", "1", "GEN.SOCKET-F-LID-UP", "")], ..Default::default() };
+    define(&mut prj, own).unwrap();
+    assert_eq!(of_part(&prj, "GEN.SOCKET-F-LID-UP").map(|c| c.family), Some("user.outdoor".to_string()));
     assert!(of_part(&prj, "").is_none());
 }
 
