@@ -634,7 +634,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// o ldaps://
 needed for changes	necessario per le modifiche
 new part, not saved	nuovo articolo, non salvato
 read-only server	server di sola lettura
-saved	salvato
 separated by commas	separati da virgole
 the address is not a valid URL (e.g. http://server:8090)	l'indirizzo non è un URL valido (ad es. http://server:8090)
 the server does not answer in time	il server non risponde in tempo

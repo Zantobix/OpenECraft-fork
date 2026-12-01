@@ -359,6 +359,11 @@ impl App {
         if self.focus_pane == Some(pane) {
             ui.painter().rect_stroke(ui.max_rect().shrink(1.0), 2.0, ui.visuals().selection.stroke, egui::StrokeKind::Inside);
         }
+        // The project is locked while the family editor is open.
+        if self.symed.open && pane != Pane::Tool(ToolPane::SymbolEditor) {
+            ui.colored_label(crate::style::lock(), tr("Locked while the symbol editor is open"));
+            ui.disable();
+        }
         match pane {
             Pane::Page => self.page_pane(ui, idx),
             Pane::LayoutView => self.layout_view_pane(ui),

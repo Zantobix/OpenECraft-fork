@@ -634,7 +634,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// veya ldaps
 needed for changes	değişiklikler için gerekli
 new part, not saved	yeni parça, kaydedilmedi
 read-only server	salt okunur sunucu
-saved	kaydedildi
 separated by commas	virgülle ayrılmış
 the address is not a valid URL (e.g. http://server:8090)	adres geçerli bir URL değil (ör. http://server:8090)
 the server does not answer in time	sunucu zamanında yanıt vermiyor

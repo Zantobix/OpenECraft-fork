@@ -632,7 +632,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// または 
 needed for changes	変更に必要
 new part, not saved	新しい部品、未保存
 read-only server	読み取り専用サーバー
-saved	保存済み
 separated by commas	カンマ区切り
 the address is not a valid URL (e.g. http://server:8090)	アドレスが有効な URL ではありません (例: http://server:8090)
 the server does not answer in time	サーバーが時間内に応答しません

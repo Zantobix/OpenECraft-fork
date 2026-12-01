@@ -39,13 +39,14 @@ fn a_project_takes_along_what_it_uses_of_the_library() {
     adopt(&mut prj, &lib, "user.outdoor");
     assert_eq!((prj.property_db.families.len(), prj.symbols.len()), (2, 1));
     assert_eq!(crate::families::resolve(&prj, "user.outdoor", "1", &[]).unwrap().plan_symbol, "family:socket.schuko:plan");
+    assert!(uses(&prj, "user.outdoor") && !uses(&prj, "light"));
 }
 
 #[test]
 fn a_change_replaces_or_is_kept_as_a_copy() {
     let (before, mut now) = library();
     assert_eq!(changed(&before, &now), ["socket.schuko"]);
-    let copy = keep_as_copy(&before, &mut now, "socket.schuko").unwrap();
+    let copy = keep_as_copy(&before, &mut now, "socket.schuko", |n| format!("{n} (copy)")).unwrap();
     // The built-in family is as it was; the copy has the change with its own drawing.
     assert!(!now.property_db.families.iter().any(|f| f.key == "socket.schuko"));
     let c = now.property_db.families.iter().find(|f| f.key == copy).unwrap();

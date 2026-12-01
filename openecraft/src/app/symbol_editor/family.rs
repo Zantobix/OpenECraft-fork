@@ -71,7 +71,14 @@ struct Member {
 enum Action {
     Import,
     Export,
-    Place(String),
+    /// The family or symbol into the open project.
+    Adopt(Doc),
+    /// A family or symbol of the open project into the library.
+    FromProject(Doc),
+    Save,
+    Discard,
+    /// The answer to the question when saving: replace (`true`) or keep as copies.
+    Answer(bool),
 }
 
 /// A change of the family or the symbol made after the frame is drawn.
@@ -209,7 +216,9 @@ impl App {
         let ctx = &ui.ctx().clone();
         let mut action = None;
         let mut edits: Vec<Edit> = Vec::new();
-        let (prj, se) = (&mut self.session.prj, &mut self.symed);
+        let (unsaved, written) = (self.library.unsaved(), self.library.written());
+        let project = &self.session.prj;
+        let (prj, se) = (&mut self.library.prj, &mut self.symed);
         // A family or symbol that is gone: the first one there is.
         let valid = match &se.doc {
             Doc::Family(k) => families::get(prj, k).is_some(),
@@ -292,6 +301,48 @@ impl App {
             }
             if icons::text_button(ui, Icon::Properties, tr("Properties")).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
                 se.props = !se.props;
+            }
+            ui.separator();
+            ui.menu_button(tr("Project"), |ui| {
+                let doc = se.doc.clone();
+                if ui.add_enabled(doc != Doc::None, egui::Button::new(tr("Use in the project"))).on_hover_text(tr("Puts this family (with its base families and drawings) or this symbol into the open project; a version the project has is replaced")).clicked() {
+                    action = Some(Action::Adopt(doc));
+                    ui.close();
+                }
+                ui.menu_button(tr("Take from the project"), |ui| {
+                    let mut any = false;
+                    for f in &project.property_db.families {
+                        any = true;
+                        if ui.button(&f.name).clicked() {
+                            action = Some(Action::FromProject(Doc::Family(f.key.clone())));
+                            ui.close();
+                        }
+                    }
+                    for u in project.symbols.iter().filter(|u| !u.key.starts_with("family:")) {
+                        any = true;
+                        if ui.button(&u.name).clicked() {
+                            action = Some(Action::FromProject(Doc::Symbol(u.key.clone())));
+                            ui.close();
+                        }
+                    }
+                    if !any {
+                        ui.weak(tr("The project has no families or symbols of its own."));
+                    }
+                });
+            });
+            ui.separator();
+            if icons::text_button(ui, Icon::Save, tr("Save library")).on_hover_text(tr("Saves the families and symbols in the library of the user (independent of the project)")).clicked() {
+                action = Some(Action::Save);
+            }
+            if unsaved {
+                ui.colored_label(crate::style::lock(), tr("not saved"));
+                if ui.small_button(tr("Discard changes")).on_hover_text(tr("Back to the library as last saved")).clicked() {
+                    action = Some(Action::Discard);
+                }
+            } else if written {
+                ui.weak(tr("saved"));
+            } else {
+                ui.weak(tr("saving …"));
             }
         });
         ui.separator();
@@ -525,7 +576,7 @@ impl App {
             let at = ui.max_rect().right_top() + vec2(-side - 380.0, 40.0);
             egui::Window::new(tr("Properties")).open(&mut open).order(egui::Order::Foreground).default_pos(at).default_width(340.0).resizable(true).show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
-                    properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits, &mut action);
+                    properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
                 });
             });
             se.props = open;
@@ -554,18 +605,87 @@ impl App {
         if let Some(m) = message {
             self.notify(ctx, m);
         }
+        // ------------------------------------------------ question when saving
+        if let Some(keys) = &self.library.asking {
+            let names: Vec<String> = keys.iter().map(|k| families::get(&self.library.prj, k).map(families::title).unwrap_or_else(|| k.clone())).collect();
+            egui::Window::new(tr("Save changed families")).collapsible(false).resizable(false).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                ui.label(tr("These families were there before and are changed:"));
+                for n in &names {
+                    ui.label(format!("• {n}"));
+                }
+                ui.label(tr("Shall the changes replace them (also in the open project, where it uses them), or be kept as copies of the families, leaving them as they were?"));
+                ui.horizontal(|ui| {
+                    if ui.button(tr("Replace them")).clicked() {
+                        action = Some(Action::Answer(true));
+                    }
+                    if ui.button(tr("Keep as family copies")).clicked() {
+                        action = Some(Action::Answer(false));
+                    }
+                    if ui.button(tr("Cancel")).clicked() {
+                        self.library.asking = None;
+                    }
+                });
+            });
+        }
         match action {
-            Some(Action::Import) => self.io.open(ctx, Purpose::Symbols),
+            Some(Action::Import) => {
+                self.symed.into_library = true;
+                self.io.open(ctx, Purpose::Symbols);
+            }
             Some(Action::Export) => {
-                let lib = SymbolLibrary { symbols: self.session.prj.symbols.to_vec() };
+                let lib = SymbolLibrary { symbols: self.library.prj.symbols.to_vec() };
                 let json = serde_json::to_string_pretty(&lib).unwrap_or_default();
                 self.export(ctx, "symbols.json".into(), (tr("OpenECraft symbol library"), "json"), json);
             }
-            Some(Action::Place(key)) => {
-                if let Some((key, name)) = self.session.prj.symbol(&key).map(|def| (def.key, def.name)) {
-                    self.set_workspace(crate::app::Workspace::Schematic);
-                    self.editor.set_tool(Tool::Place(key));
-                    self.notify(ctx, tr_fmt!("Click into the page to place {}", tr(name)));
+            Some(Action::Adopt(doc)) => {
+                let lib = &self.library.prj;
+                match doc {
+                    Doc::Family(k) => {
+                        families::library::adopt(&mut self.session.prj, lib, &k);
+                    }
+                    Doc::Symbol(k) => {
+                        if let Some(u) = lib.symbols.iter().find(|u| u.key == k).cloned() {
+                            self.session.prj.symbols.retain(|x| x.key != k);
+                            self.session.prj.symbols.push(u);
+                        }
+                    }
+                    Doc::None => {}
+                }
+                self.notify(ctx, tr("Taken into the project"));
+            }
+            Some(Action::FromProject(doc)) => {
+                match &doc {
+                    Doc::Family(k) => {
+                        families::library::adopt(&mut self.library.prj, &self.session.prj, k);
+                    }
+                    Doc::Symbol(k) => {
+                        if let Some(u) = self.session.prj.symbols.iter().find(|u| &u.key == k).cloned() {
+                            self.library.prj.symbols.retain(|x| &x.key != k);
+                            self.library.prj.symbols.push(u);
+                        }
+                    }
+                    Doc::None => {}
+                }
+                self.symed.doc = doc;
+                self.symed.row = Row::Base;
+            }
+            Some(Action::Save) => self.library.save(),
+            Some(Action::Discard) => {
+                self.library.discard();
+                self.symed.hit = None;
+            }
+            Some(Action::Answer(replace)) => {
+                let keys = self.library.asking.clone().unwrap_or_default();
+                self.library.answer(replace);
+                // The families the open project uses get the new version.
+                if replace {
+                    let used: Vec<&String> = keys.iter().filter(|k| families::library::uses(&self.session.prj, k)).collect();
+                    for k in &used {
+                        families::library::adopt(&mut self.session.prj, &self.library.prj, k);
+                    }
+                    if !used.is_empty() {
+                        self.notify(ctx, tr_fmt!("Saved; {} families of the project replaced", used.len()));
+                    }
                 }
             }
             None => {}
@@ -576,7 +696,7 @@ impl App {
 /// The window with the properties of the family or symbol, of the edited row, of the
 /// drawing and of its selected element.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>, action: &mut Option<Action>) {
+fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // The key of a variant or option is changed when it is typed out (Enter or leaving the field).
     let key_field = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, key: &str, edits: &mut Vec<Edit>| {
         if se.key_buf.as_ref().is_none_or(|(r, _)| r != row) {
@@ -766,23 +886,16 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             for msg in symlib::problems(u) {
                 ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
             }
-            let usage = symlib::usage(prj, &u.key);
-            ui.label(tr_fmt!("Placed {}× in the project", usage));
-            ui.horizontal(|ui| {
-                let placeable = symlib::problems(u).is_empty() && prj.symbols.iter().any(|x| x.key == u.key);
-                if ui.add_enabled_ui(placeable, |ui| icons::text_button(ui, Icon::Markup, tr("Place in schematic"))).inner.clicked() {
-                    *action = Some(Action::Place(u.key.clone()));
-                }
-                if matches!(se.doc, Doc::Symbol(_)) {
+            if matches!(se.doc, Doc::Symbol(_)) {
+                ui.horizontal(|ui| {
                     if ui.button(tr("Duplicate")).clicked() {
                         edits.push(Edit::Duplicate);
                     }
-                    let del = ui.add_enabled_ui(usage == 0, |ui| icons::text_button(ui, Icon::Delete, tr("Delete"))).inner.on_disabled_hover_text(tr("The symbol is placed in the project"));
-                    if del.clicked() {
+                    if icons::text_button(ui, Icon::Delete, tr("Delete")).clicked() {
                         edits.push(Edit::Delete);
                     }
-                }
-            });
+                });
+            }
         });
         let layer = layer_of(u, &se.row, look);
         egui::CollapsingHeader::new(tr("Selected element")).default_open(true).show(ui, |ui| {

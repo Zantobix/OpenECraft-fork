@@ -732,6 +732,7 @@ pcs	db
 portrait	álló
 rejected	elutasítva
 right	jobbra
+saved	mentve
 spare	tartalék
 strip {} mm, {}	csupaszítás {} mm, {}
 the disk is full	a lemez megtelt

@@ -73,6 +73,13 @@ pub fn adopt(prj: &mut Project, lib: &Project, key: &str) -> Vec<String> {
     out
 }
 
+/// Whether project `prj` uses family `key`: has its own version of it or an item of a
+/// room belongs to it.
+pub fn uses(prj: &Project, key: &str) -> bool {
+    prj.property_db.families.iter().any(|f| f.key == key)
+        || prj.layout.enclosures.iter().any(|e| e.items.iter().any(|it| super::of_item(prj, it).family == key))
+}
+
 /// The families of `now` that differ from what `before` holds (or the built-in family of
 /// their key, when `before` has none): changed families and their drawings.
 pub fn changed(before: &Project, now: &Project) -> Vec<String> {
@@ -90,13 +97,13 @@ pub fn changed(before: &Project, now: &Project) -> Vec<String> {
     out
 }
 
-/// Keeps the changes of family `key` in `now` as a copy under a new key (its drawings
-/// copied too) and gives family `key` back what `before` had (or takes it out, when it was
-/// built in). Gives the key of the copy.
-pub fn keep_as_copy(before: &Project, now: &mut Project, key: &str) -> Option<String> {
+/// Keeps the changes of family `key` in `now` as a copy under a new key, named by `name`
+/// from the name of the family (its drawings copied too), and gives family `key` back
+/// what `before` had (or takes it out, when it was built in). Gives the key of the copy.
+pub fn keep_as_copy(before: &Project, now: &mut Project, key: &str, name: impl Fn(&str) -> String) -> Option<String> {
     let f = now.property_db.families.iter().find(|x| x.key == key)?.clone();
     let mut copy = derive(now, &f);
-    copy.name = format!("{} (copy)", copy.name);
+    copy.name = name(&copy.name);
     for which in Drawing::ALL {
         let old = match which {
             Drawing::Schematic => &f.schematic,

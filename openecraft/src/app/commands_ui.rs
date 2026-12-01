@@ -22,6 +22,10 @@ impl App {
         if commands::changes_page(cmd) && !self.page_editable() {
             return false;
         }
+        // The project is locked while the family editor is open.
+        if self.symed.open && !matches!(cmd, Cmd::SymbolEditor | Cmd::Save | Cmd::SaveAs | Cmd::Quit) {
+            return false;
+        }
         if self.closed && commands::needs_project(cmd) {
             return false;
         }

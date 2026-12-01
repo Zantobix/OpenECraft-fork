@@ -426,6 +426,8 @@ pub struct App {
     eng: engineering::EngineeringUi,
     macro_lib: openecraft_core::macros::MacroLibrary,
     symed: symbol_editor::SymbolEditor,
+    /// The user's library of device families, edited by the family editor.
+    library: symbol_editor::Library,
     forms_ui: forms_ui::FormsUi,
     report_blocks_ui: report_blocks_ui::ReportBlocksUi,
     harness_ui: harness_ui::HarnessUi,
@@ -722,6 +724,7 @@ impl App {
             eng: Default::default(),
             macro_lib: macro_lib.unwrap_or_default(),
             symed: Default::default(),
+            library: symbol_editor::Library::start(openecraft_ui::io::Store::new("OpenECraft"), &cc.egui_ctx),
             forms_ui: Default::default(),
             report_blocks_ui: Default::default(),
             harness_ui: Default::default(),
@@ -1196,8 +1199,18 @@ impl App {
                 *flag = is;
             }
         }
+        // The family editor is a window of its own, also when it was docked before.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        if self.symed.open && crate::dock::panes(&self.dock).contains(&editor) && !show.contains(&editor) {
+            show.push(editor);
+        }
         for p in show {
-            self.show_pane(p);
+            // The family editor is a window of its own.
+            if p == Pane::Tool(ToolPane::SymbolEditor) {
+                self.open_in_window(p);
+            } else {
+                self.show_pane(p);
+            }
         }
         // Settings shown as a node of the settings dialog.
         for (flag, node) in [
@@ -1387,6 +1400,7 @@ impl eframe::App for App {
         self.poll_vault(&ctx);
         self.poll_update(&ctx);
         self.autosave.poll(&mut self.session, &mut self.parts_db);
+        self.library.poll();
         let actions = self.parts_ui.poll_server(&ctx, &mut self.parts_db);
         self.parts_actions(&ctx, actions);
 

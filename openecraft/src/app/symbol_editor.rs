@@ -4,7 +4,7 @@
 use openecraft_ui::icons::{self, Icon};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use super::App;
-use crate::editor::{EguiDraw, Palette, Tool};
+use crate::editor::{EguiDraw, Palette};
 use openecraft_core::geom::{p, P, GRID};
 use openecraft_core::grips::symbol as symbol_grips;
 use crate::io::Purpose;
@@ -18,7 +18,9 @@ use crate::handles::{Handle, Handles, Turn};
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 
 mod family;
+mod library;
 pub use family::{Doc, Row, View};
+pub use library::Library;
 
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -98,11 +100,13 @@ pub struct SymbolEditor {
     guides: bool,
     /// Alignment lines shown (x, y).
     guide: (Option<f32>, Option<f32>),
+    /// The symbol library file being opened goes into the library (not the project).
+    pub into_library: bool,
 }
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None) }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None), into_library: false }
     }
 }
 
