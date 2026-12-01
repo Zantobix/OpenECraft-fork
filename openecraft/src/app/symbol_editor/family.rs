@@ -991,7 +991,8 @@ fn inherit_boxes(ui: &mut egui::Ui, layers: &[SymbolLayer], i: usize, name: &dyn
     let now = lay::bases(&layers[i]);
     let mut out = None;
     ui.vertical(|ui| {
-        for l in layers.iter().filter(|l| l.role == LayerRole::Variant && l.key != layers[i].key) {
+        // Only the variants under it (before it in the list).
+        for l in layers[..i].iter().filter(|l| l.role == LayerRole::Variant) {
             let mut on = now.contains(&l.key);
             if ui.checkbox(&mut on, name(l)).changed() {
                 let mut next: Vec<String> = now.iter().filter(|k| **k != l.key).cloned().collect();
