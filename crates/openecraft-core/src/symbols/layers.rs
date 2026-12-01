@@ -9,6 +9,7 @@
 //! `replaces` is a change: it is drawn instead of the layer of the variant.
 
 use super::Prim;
+use crate::geom::P;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
@@ -18,6 +19,17 @@ pub enum LayerRole {
     #[default]
     Variant,
     Option,
+}
+
+/// A connection point a layer adds (a variant with more poles, an option with an
+/// auxiliary contact).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LayerPin {
+    pub pos: P,
+    pub label: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub internal: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -39,6 +51,9 @@ pub struct SymbolLayer {
     /// Option layers: drawn instead of the layer of the variant (a change), not over it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub replaces: bool,
+    /// Connection points the layer adds to those of the symbol.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pins: Vec<LayerPin>,
     pub prims: Vec<Prim>,
 }
 
@@ -117,6 +132,47 @@ pub fn set_bases(layers: &mut [SymbolLayer], i: usize, keys: &[String]) {
     let l = &mut layers[i];
     l.base = ok.first().cloned().unwrap_or_default();
     l.more = ok.into_iter().skip(1).collect();
+}
+
+/// Marks the variant in the key of a symbol with layers: `key#variant+option+option`.
+pub const VARIANT_MARK: char = '#';
+
+/// Whether a layer adds connection points: then each variant is a symbol of its own.
+pub fn has_pins(layers: &[SymbolLayer]) -> bool {
+    layers.iter().any(|l| !l.pins.is_empty())
+}
+
+/// The key of symbol `base` as `variant` with `options`.
+pub fn variant_key(base: &str, variant: &str, options: &[String]) -> String {
+    let mut k = format!("{base}{VARIANT_MARK}{variant}");
+    for o in options {
+        k.push('+');
+        k.push_str(o);
+    }
+    k
+}
+
+/// The symbol, variant and options of a key made by [`variant_key`].
+pub fn parse_variant_key(key: &str) -> Option<(&str, &str, Vec<String>)> {
+    let (base, rest) = key.split_once(VARIANT_MARK)?;
+    let mut parts = rest.split('+');
+    let variant = parts.next().unwrap_or_default();
+    Some((base, variant, parts.filter(|o| !o.is_empty()).map(String::from).collect()))
+}
+
+/// The connection points the layers shown for a variant and options add, in their order.
+pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) -> Vec<&'a LayerPin> {
+    visible(layers, variant, options).into_iter().flat_map(|i| layers[i].pins.iter()).collect()
+}
+
+/// The connection point designations of a symbol changed from `old` to `new` (another
+/// variant): a connection point at the same place keeps its designation in `labels`,
+/// the others get those of `new`.
+pub fn repin(old: &super::SymbolDef, new: &super::SymbolDef, labels: &[String]) -> Vec<String> {
+    new.pins
+        .iter()
+        .map(|pin| old.pins.iter().position(|o| o.pos.same(pin.pos)).and_then(|i| labels.get(i)).cloned().unwrap_or_else(|| pin.label.to_string()))
+        .collect()
 }
 
 /// Keys of the variants and of the options a symbol draws.

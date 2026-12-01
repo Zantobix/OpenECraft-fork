@@ -597,6 +597,21 @@ fn layer_choice(def: &symbols::SymbolDef, a: &Args) -> Result<(Option<String>, O
     Ok((variant, options))
 }
 
+/// A symbol whose layers add connection points is placed as its variant
+/// (`key#variant+options`) with as many connection point designations.
+fn variant_symbol(table: &Symbols, s: &mut SymbolInst) {
+    use symbols::layers;
+    let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
+    if !table.get(&base).is_some_and(|d| layers::has_pins(&d.layers)) {
+        return;
+    }
+    let key = layers::variant_key(&base, &s.variant, &s.options);
+    if let (Some(old), Some(new)) = (table.get(&s.sym), table.get(&key)) {
+        s.pins = layers::repin(&old, &new, &s.pins);
+        s.sym = key;
+    }
+}
+
 fn define_user_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let v = a.value("symbol").cloned().unwrap_or(Value::Null);
     let u: openecraft_core::symlib::UserSymbol = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))?;
@@ -823,6 +838,7 @@ fn place_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let (variant, options) = layer_choice(&def, a)?;
     sym.variant = variant.unwrap_or_default();
     sym.options = options.unwrap_or_default();
+    variant_symbol(&prj.symbol_table(), &mut sym);
     let plc_tag = def.plc_channel.as_ref().map(|_| sym.tag.clone());
     let (id, tag) = (sym.id, sym.tag.clone());
     prj.pages[i].symbols.push(sym);
@@ -941,7 +957,9 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         ops::check_tag(tag)?;
     }
     let rot = rotation(a)?;
-    let def = symbols.get(&prj.pages[i].symbols.iter().find(|x| x.id == id).map(|x| x.sym.clone()).unwrap_or_default());
+    // A variant of a symbol with layers is checked against the symbol itself.
+    let key = prj.pages[i].symbols.iter().find(|x| x.id == id).map(|x| x.sym.clone()).unwrap_or_default();
+    let def = symbols.get(symbols::layers::parse_variant_key(&key).map_or(key.as_str(), |(b, _, _)| b));
     let (variant, options) = match &def {
         Some(def) => layer_choice(def, a)?,
         None => (None, None),
@@ -973,11 +991,15 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         sym.tag = tag.into();
     }
     apply_symbol_params(sym, a, terminal)?;
+    let layered = variant.is_some() || options.is_some();
     if let Some(v) = variant {
         sym.variant = v;
     }
     if let Some(o) = options {
         sym.options = o;
+    }
+    if layered {
+        variant_symbol(&symbols, sym);
     }
     if terminal {
         if let Err(e) = terminal_label(prj, i, id, a) {

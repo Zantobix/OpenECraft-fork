@@ -157,14 +157,27 @@ fn layer_of(u: &UserSymbol, row: &Row, look: &str) -> Option<usize> {
     }
 }
 
-/// Runs `f` with the graphics of layer `layer` in `u.prims`, so that the tools of the
-/// editor draw on it.
+/// Runs `f` with the graphics and connection points of layer `layer` in `u.prims` and
+/// `u.pins`, so that the tools of the editor draw on it.
 fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut UserSymbol) -> R) -> R {
     let Some(i) = layer.filter(|i| *i < u.layers.len()) else { return f(u) };
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
+    let own: Vec<UserPin> = u.layers[i].pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }).collect();
+    let common = std::mem::replace(&mut u.pins, own);
     let out = f(u);
+    u.layers[i].pins = std::mem::replace(&mut u.pins, common).into_iter().map(|x| lay::LayerPin { pos: x.pos, label: x.label, internal: x.internal }).collect();
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
     out
+}
+
+/// The connection points shown grey around the edited layer: the common ones (unless
+/// they are edited) and those of the other layers shown, as small circles.
+fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
+    let mut pts: Vec<P> = if edited.is_some() { u.pins.iter().map(|x| x.pos).collect() } else { Vec::new() };
+    for j in lay::visible(&u.layers, variant, options).into_iter().filter(|j| Some(*j) != edited) {
+        pts.extend(u.layers[j].pins.iter().map(|x| x.pos));
+    }
+    pts.into_iter().map(|c| Prim::Circle { c, r: 0.7, fill: false, color: None }).collect()
 }
 
 /// A small picture of `prims` that can be clicked; framed when `on`.
@@ -401,7 +414,8 @@ impl App {
                             });
                         }
                         let layer = layer_of(u, &se.row, &look);
-                        let under = lay::around(&u.prims, &u.layers, layer, &look, &shown_now);
+                        let mut under = lay::around(&u.prims, &u.layers, layer, &look, &shown_now);
+                        under.extend(pins_around(u, layer, &look, &shown_now));
                         on_layer(layer, u, |u| canvas(ui, se, u, &under));
                         ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements"));
                     }

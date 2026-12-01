@@ -1077,3 +1077,32 @@ fn a_symbol_with_layers_is_defined_placed_and_switched_by_commands() {
     run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
     assert_eq!(s.project().unwrap().symbols.iter().filter(|x| x.key == "user:socket_layers").count(), 1);
 }
+
+#[test]
+fn a_variant_with_connection_points_of_its_own_is_placed_with_them() {
+    use openecraft_core::symbols::layers::LayerPin;
+    use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let mut s = new_session();
+    let line = |x: f32| Prim::Line { a: p(x, 0.), b: p(x, 8.), dashed: false };
+    let u = UserSymbol {
+        key: "user:breaker".into(),
+        name: "Breaker".into(),
+        letter: "F".into(),
+        pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false }],
+        layers: vec![
+            SymbolLayer { key: "1p".into(), prims: vec![line(0.)], ..Default::default() },
+            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.), line(8.)], pins: vec![LayerPin { pos: p(4., 0.), label: "3".into(), internal: false }, LayerPin { pos: p(8., 0.), label: "5".into(), internal: false }], ..Default::default() },
+            SymbolLayer { key: "aux".into(), role: LayerRole::Option, pins: vec![LayerPin { pos: p(12., 0.), label: "13".into(), internal: false }], ..Default::default() },
+        ],
+        ..Default::default()
+    };
+    run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
+    let placed = run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:breaker","x":40,"y":40,"variant":"3p"})).unwrap();
+    let find = |s: &crate::builtin::testing::Session| s.project().unwrap().pages[0].symbols.iter().find(|x| x.id as i64 == placed["id"].as_i64().unwrap()).cloned().unwrap();
+    let sym = find(&s);
+    assert_eq!((sym.sym.as_str(), sym.pins.len()), ("user:breaker#3p", 3));
+    run(&mut s, "update_symbol", json!({"page":"1","id":placed["id"],"variant":"1p","options":"aux"})).unwrap();
+    let sym = find(&s);
+    assert_eq!((sym.sym.as_str(), sym.pins.clone()), ("user:breaker#1p+aux", vec!["1".to_string(), "13".into()]));
+}

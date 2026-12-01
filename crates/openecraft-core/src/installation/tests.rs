@@ -1053,3 +1053,37 @@ fn the_drawing_of_a_variant_starts_as_the_symbols_it_has() {
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
     assert!(!u.pins.is_empty() && u.layers.iter().filter(|l| !l.prims.is_empty()).count() >= 4);
 }
+
+#[test]
+fn a_variant_with_more_connection_points_is_a_symbol_of_its_own() {
+    use crate::model::{Page, PageKind, SymbolInst};
+    use crate::symbols::layers::LayerPin;
+    use crate::symbols::{Prim, SymbolLayer};
+    use crate::symlib::{UserPin, UserSymbol};
+    let mut prj = Project::default();
+    let line = |x: f32| Prim::Line { a: crate::geom::p(x, 0.0), b: crate::geom::p(x, 8.0), dashed: false };
+    let pin = |x: f32, l: &str| LayerPin { pos: crate::geom::p(x, 0.0), label: l.into(), internal: false };
+    // A circuit breaker: one pole, three poles over it.
+    prj.symbols.push(UserSymbol {
+        key: "user:mcb".into(),
+        pins: vec![UserPin { pos: crate::geom::p(0.0, 0.0), label: "1".into(), internal: false }],
+        layers: vec![
+            SymbolLayer { key: "1p".into(), prims: vec![line(0.0)], ..Default::default() },
+            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.0), line(8.0)], pins: vec![pin(4.0, "3"), pin(8.0, "5")], ..Default::default() },
+        ],
+        ..Default::default()
+    });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "user:mcb".into(), tag: "-F1".into(), pins: vec!["1".into()], ..Default::default() });
+    prj.pages.push(page);
+    assert_eq!(show_variant(&mut prj, "-F1", "3p", &[]), 1);
+    let s = prj.pages.last().unwrap().symbols[0].clone();
+    assert_eq!((s.sym.as_str(), s.pins.clone()), ("user:mcb#3p", vec!["1".to_string(), "3".into(), "5".into()]));
+    let def = prj.symbol(&s.sym).unwrap();
+    assert_eq!((def.pins.len(), def.prims.len(), def.layers.len()), (3, 3, 0));
+    // Back to one pole: one connection point again.
+    show_variant(&mut prj, "-F1", "1p", &[]);
+    let s = &prj.pages.last().unwrap().symbols[0];
+    assert_eq!((s.sym.as_str(), s.pins.len()), ("user:mcb#1p", 1));
+    assert_eq!(prj.symbol("user:mcb#1p").unwrap().pins.len(), 1);
+}

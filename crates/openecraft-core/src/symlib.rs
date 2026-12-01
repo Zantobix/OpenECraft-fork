@@ -61,9 +61,23 @@ pub fn scale_of(key: &str) -> (&str, f32) {
 /// connection points and the places of its texts scale, the texts keep their size.
 pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
     let prims = scale_prims(&def.prims, factor);
-    let layers: Vec<SymbolLayer> = def.layers.iter().map(|l| SymbolLayer { prims: scale_prims(&l.prims, factor), ..l.clone() }).collect();
+    let layers: Vec<SymbolLayer> = def
+        .layers
+        .iter()
+        .map(|l| SymbolLayer { prims: scale_prims(&l.prims, factor), pins: l.pins.iter().map(|x| symbols::layers::LayerPin { pos: x.pos * factor, ..x.clone() }).collect(), ..l.clone() })
+        .collect();
     let pins: Vec<PinDef> = def.pins.iter().map(|x| PinDef { pos: x.pos * factor, ..x.clone() }).collect();
     SymbolDef { key: intern(key), bounds: bounds_with_layers(&prims, &layers, pins.iter().map(|x| x.pos)), prims, pins, layers, ..def.clone() }
+}
+
+/// Symbol `def` as `variant` with `options` under the key `key`: the graphics and the
+/// connection points of its visible layers, with no layers of its own (see
+/// `symbols::layers::variant_key`).
+pub fn variant_def(def: &SymbolDef, key: &str, variant: &str, options: &[String]) -> SymbolDef {
+    let prims = def.visible_prims(variant, options).into_owned();
+    let mut pins = def.pins.clone();
+    pins.extend(symbols::layers::pins(&def.layers, variant, options).into_iter().map(|x| PinDef { pos: x.pos, label: intern(&x.label), internal: x.internal }));
+    SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, layers: Vec::new(), ..def.clone() }
 }
 
 fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
@@ -88,6 +102,7 @@ fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
 /// Bounding box of the common graphics, all layers and the pins of a symbol.
 fn bounds_with_layers(prims: &[Prim], layers: &[SymbolLayer], pins: impl Iterator<Item = P>) -> R {
     let all: Vec<Prim> = prims.iter().chain(layers.iter().flat_map(|l| &l.prims)).cloned().collect();
+    let pins = pins.chain(layers.iter().flat_map(|l| l.pins.iter().map(|x| x.pos)));
     symbols::bounds_of(if layers.is_empty() { prims } else { &all }, pins)
 }
 
@@ -299,6 +314,10 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
         if u.directed_junction { "directed_junction".hash(&mut h); }
         for l in &u.layers {
             ("layer", &l.key, &l.name, l.role as u8, &l.variant, &l.base, &l.more, l.replaces).hash(&mut h);
+            for pin in &l.pins {
+                hash_point(pin.pos, &mut h);
+                (&pin.label, pin.internal).hash(&mut h);
+            }
             for p in &l.prims {
                 hash_prim(p, &mut h);
             }
@@ -378,6 +397,16 @@ impl Symbols {
         }
         let user = self.user.as_ref()?;
         if let Some(d) = user.get(key) {
+            return Some(SymbolRef::User(d.clone()));
+        }
+        // A variant of a symbol whose layers add connection points.
+        if let Some((base, variant, options)) = symbols::layers::parse_variant_key(key) {
+            let def = user.get(base)?;
+            let mut made = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
+            if made.len() >= MAX_SCALED && !made.contains_key(key) {
+                made.clear();
+            }
+            let d = made.entry(key.to_string()).or_insert_with(|| Arc::new(variant_def(def, key, variant, &options)));
             return Some(SymbolRef::User(d.clone()));
         }
         let (base, factor) = scale_of(key);

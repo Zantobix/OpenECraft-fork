@@ -6,7 +6,7 @@ fn line(x: f32) -> Prim {
 }
 
 fn layer(key: &str, role: LayerRole, variant: &str, base: &str, x: f32) -> SymbolLayer {
-    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], replaces: false, more: Vec::new() }
+    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], replaces: false, more: Vec::new(), pins: Vec::new() }
 }
 
 fn socket() -> Vec<SymbolLayer> {

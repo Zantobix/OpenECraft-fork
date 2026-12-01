@@ -1387,13 +1387,25 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
 }
 
 /// The symbols of device `tag` whose symbol has layers of variants and options
-/// (`symbols::layers`) draw `variant` and `options`; gives how many changed.
+/// (`symbols::layers`) draw `variant` and `options`; when the layers add connection
+/// points, the symbol becomes that of the variant (`key#variant+options`) with as many
+/// connection points. Gives how many changed.
 pub fn show_variant(prj: &mut Project, tag: &str, variant: &str, options: &[String]) -> usize {
+    use crate::symbols::layers;
     let table = prj.symbol_table();
     let mut n = 0;
     for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
-        if table.get(&s.sym).is_none_or(|def| def.layers.is_empty()) || (s.variant == variant && s.options == options) {
+        let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
+        let Some(def) = table.get(&base).filter(|d| !d.layers.is_empty()) else { continue };
+        let sym = if layers::has_pins(&def.layers) { layers::variant_key(&base, variant, options) } else { base };
+        if s.sym == sym && s.variant == variant && s.options == options {
             continue;
+        }
+        if s.sym != sym {
+            if let (Some(old), Some(new)) = (table.get(&s.sym), table.get(&sym)) {
+                s.pins = crate::symbols::layers::repin(&old, &new, &s.pins);
+            }
+            s.sym = sym;
         }
         s.variant = variant.to_string();
         s.options = options.to_vec();
