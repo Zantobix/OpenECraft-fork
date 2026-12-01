@@ -614,7 +614,10 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
     let text_ink = if ink == Ink::Line { Ink::Text } else { ink };
     let own = |color: &Option<[u8; 3]>, base: Ink| if matches!(ink, Ink::Line | Ink::Frame) { color.map(Ink::Color).unwrap_or(base) } else { base };
     for prim in prims {
-        match prim {
+        // A curve is drawn as the polyline of its pieces.
+        let flat = prim.flat();
+        match &*flat {
+            Prim::Curve { .. } => {}
             Prim::PropertyBlock(block) => draw_property_block(d, block, s, ink, property, refs),
             Prim::Line { a, b, dashed } => d.line(tf(*a), tf(*b), SYMBOL_W, ink, *dashed),
             Prim::Poly { pts, closed, fill } => {

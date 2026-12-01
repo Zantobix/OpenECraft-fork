@@ -101,7 +101,9 @@ fn symbol(out: &mut String, def: &SymbolDef, name: &str) {
     property(out, 4, "ki_description", def.name, p(0.0, 0.0), Anchor::Center, false);
     let _ = writeln!(out, "    (symbol {}", quote(&format!("{name}_0_1")));
     for prim in &def.prims {
-        match prim {
+        // A curve as the polyline it is drawn with.
+        let flat = prim.flat();
+        match &*flat {
             Prim::Line { a, b, dashed } => polyline(out, &[*a, *b], false, false, 0.0, *dashed),
             Prim::Poly { pts, closed, fill } => polyline(out, pts, *closed, *fill, 0.0, false),
             Prim::Path { pts, closed, fill, width, dashed, .. } => polyline(out, pts, *closed, *fill, *width, *dashed),

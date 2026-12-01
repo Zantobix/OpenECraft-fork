@@ -46,7 +46,7 @@ impl SymTool {
         (SymTool::Rect, tr_const!("☐ Rect"), tr_const!("Click two corners")),
         (SymTool::Circle, tr_const!("○ Circle"), tr_const!("Click centre, then a point on the circle")),
         (SymTool::Arc, tr_const!("Arc"), tr_const!("Click start and end point, then a point the arc passes through")),
-        (SymTool::Polyline, tr_const!("Polyline"), tr_const!("Click the points; double click, Enter or a click on the first point ends it (closed)")),
+        (SymTool::Polyline, tr_const!("Curve"), tr_const!("Click for a corner, click and drag for a round point with handles; double click, Enter or right click ends it, a click on the first point closes it. With Select the points and handles are dragged")),
         (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place a text; it is written in its properties (double click on a text: change it)")),
         (SymTool::Pin, tr_const!("• Connection point"), tr_const!("Click on the 4 mm grid")),
         (SymTool::TagField, tr_const!("Tag field"), tr_const!("Position of the device tag (instead of the tag block)")),
@@ -91,8 +91,11 @@ pub struct SymbolEditor {
     band: Option<P>,
     /// Elements copied.
     clip: symlib::selection::Clip,
-    /// Points of a polyline (or the first two of an arc) being drawn.
+    /// Points of a curve (or the first two of an arc) being drawn, the handles of the
+    /// curve's points and whether the last one is being dragged out.
     points: Vec<P>,
+    handles: Vec<[P; 2]>,
+    pulling: bool,
     /// Step graphics snap to; `None`: chosen by the zoom.
     snap: Option<f32>,
     /// Points line up with those of other elements.
@@ -110,7 +113,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None }
     }
 }
 
@@ -362,6 +365,7 @@ fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u
                 Prim::Image { .. } => tr("Image"),
                 Prim::Line { .. } => tr("Line"),
                 Prim::Poly { .. } | Prim::Path {..} => tr("Polyline / rectangle"),
+                Prim::Curve { .. } => tr("Curve"),
                 Prim::Circle { .. } => tr("Circle"),
                 Prim::Text { .. } => tr("Text"),
                 Prim::Field { .. } => tr("Field"),
@@ -384,7 +388,7 @@ fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u
                     ui.checkbox(dashed, "");
                     ui.end_row();
                 }
-                Prim::Poly { pts, closed, fill } | Prim::Path { pts, closed, fill, .. } => {
+                Prim::Poly { pts, closed, fill } | Prim::Path { pts, closed, fill, .. } | Prim::Curve { pts, closed, fill, .. } => {
                     ui.label(tr("Points"));
                     ui.label(pts.len().to_string());
                     ui.end_row();
@@ -536,12 +540,46 @@ fn delete_hit(se: &mut SymbolEditor, u: &mut UserSymbol) {
     se.set_selection(Vec::new());
 }
 
-/// Ends the polyline being drawn (`closed`: back to its first point).
+/// Ends the curve being drawn (`closed`: back to its first point).
 fn finish_polyline(se: &mut SymbolEditor, u: &mut UserSymbol, closed: bool) {
     let pts = std::mem::take(&mut se.points);
+    let handles = std::mem::take(&mut se.handles);
+    se.pulling = false;
     if pts.len() >= 2 {
-        u.prims.push(Prim::Poly { pts, closed, fill: false });
+        u.prims.push(Prim::Curve { handles: handles.into_iter().chain(pts.iter().map(|q| [*q, *q])).take(pts.len()).collect(), pts, closed, fill: false });
         se.set_selection(vec![Hit::Prim(u.prims.len() - 1)]);
+    }
+}
+
+/// The curve tool: a click puts a corner, a press dragged out a round point whose
+/// handles follow the pointer; a click on the first point closes the curve.
+fn pen(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui::Response, (q, at): (P, impl Fn(Pos2) -> P)) {
+    let put = |se: &mut SymbolEditor, u: &mut UserSymbol, a: P| {
+        if se.points.len() >= 3 && se.points[0].dist(a) < 6.0 / se.zoom {
+            finish_polyline(se, u, true);
+            return false;
+        }
+        if se.points.last().is_some_and(|l| l.same(a)) {
+            return false;
+        }
+        se.points.push(a);
+        se.handles.push([a, a]);
+        true
+    };
+    if resp.drag_started_by(PointerButton::Primary) {
+        let a = ui.input(|i| i.pointer.press_origin()).map_or(q, |s| se.place(u, at(s), &[]));
+        se.pulling = put(se, u, a);
+    } else if resp.clicked_by(PointerButton::Primary) {
+        put(se, u, q);
+    }
+    if se.pulling {
+        if let (Some(a), Some(h)) = (se.points.last().copied(), se.handles.last_mut()) {
+            let d = q - a;
+            *h = [a - d, a + d];
+        }
+        if resp.drag_stopped() {
+            se.pulling = false;
+        }
     }
 }
 
@@ -813,15 +851,8 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
                 se.points.clear();
             }
         }
-        (SymTool::Polyline, Some(q)) if clicked => {
-            let close = se.points.len() >= 3 && se.points[0].dist(q) < 6.0 / se.zoom;
-            if close {
-                finish_polyline(se, u, true);
-            } else if se.points.last().is_none_or(|l| !l.same(q)) {
-                se.points.push(q);
-            }
-        }
         (SymTool::Polyline, Some(_)) if resp.double_clicked() && se.points.len() >= 2 => finish_polyline(se, u, false),
+        (SymTool::Polyline, Some(q)) => pen(ui, se, u, &resp, (q, to_mm)),
         (SymTool::Line | SymTool::Rect | SymTool::Circle, Some(q)) if clicked => match se.start.take() {
             None => se.start = Some(q),
             Some(a) if !a.same(q) => {
@@ -851,6 +882,14 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         if let Hit::Prim(i) = h {
             if let Some(prim) = u.prims.get(*i) {
                 render::draw_prims(&mut d, std::slice::from_ref(prim), &inst, Ink::Selected);
+                // The handles of a curve stand off its points.
+                if let Prim::Curve { pts, handles, .. } = prim {
+                    for (a, h) in pts.iter().zip(handles) {
+                        for k in h.iter().filter(|k| !k.same(*a)) {
+                            d.line(*a, *k, 0.1, Ink::Selected, false);
+                        }
+                    }
+                }
             }
         }
     }
@@ -902,8 +941,18 @@ fn previews(se: &SymbolEditor, painter: &egui::Painter, pal: &Palette, (origin, 
             }
             (SymTool::Polyline, [_, ..]) => {
                 let mut pts = se.points.clone();
-                pts.push(q);
-                g.poly(&pts, false, 0.25, Ink::Ghost, false);
+                let mut handles = se.handles.clone();
+                if !se.pulling {
+                    pts.push(q);
+                    handles.push([q, q]);
+                }
+                g.poly(&openecraft_core::symbols::curve_points(&pts, &handles, false, 16), false, 0.25, Ink::Ghost, false);
+                for (a, h) in pts.iter().zip(&handles) {
+                    for k in h.iter().filter(|k| !k.same(*a)) {
+                        g.line(*a, *k, 0.1, Ink::Ghost, false);
+                        g.circle(*k, 0.4, 0.1, Ink::Ghost, false);
+                    }
+                }
             }
             _ => {}
         }

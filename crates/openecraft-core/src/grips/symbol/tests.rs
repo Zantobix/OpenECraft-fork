@@ -163,3 +163,25 @@ fn a_text_turns_about_its_middle() {
     assert!((pos.x - 2.0 * pivot.x).abs() < 1e-3 && pos.y.abs() < 1e-3);
     assert_eq!(angle, Some(180.0));
 }
+
+#[test]
+fn a_curve_has_its_points_and_handles_as_grips() {
+    let c = Prim::Curve { pts: vec![p(0.0, 0.0), p(10.0, 0.0)], handles: vec![[p(0.0, 0.0), p(0.0, 5.0)], [p(10.0, 5.0), p(10.0, -5.0)]], closed: false, fill: false };
+    let g = grips(&c);
+    // Two points, the handles standing off them (not the one on its point).
+    assert_eq!(g.len(), 2 + 3);
+    // A point takes its handles along.
+    let mut moved = c.clone();
+    drag(&mut moved, &grab(&c, Grip::Point(1)).unwrap(), p(12.0, 0.0));
+    assert!(matches!(&moved, Prim::Curve { handles, .. } if handles[1] == [p(12.0, 5.0), p(12.0, -5.0)]));
+    // A handle of a smooth point: the other one stays opposite at its length.
+    let mut bent = c.clone();
+    drag(&mut bent, &grab(&c, Grip::Point(HANDLE + 2)).unwrap(), p(13.0, 0.0));
+    let Prim::Curve { handles, .. } = &bent else { panic!() };
+    assert_eq!(handles[1][0], p(13.0, 0.0));
+    assert!(handles[1][1].dist(p(5.0, 0.0)) < 1e-4);
+    // The curve is drawn through its points.
+    let pts = crate::symbols::curve_points(&[p(0.0, 0.0), p(10.0, 0.0)], &[[p(0.0, 0.0), p(0.0, 5.0)], [p(10.0, 5.0), p(10.0, 5.0)]], false, 8);
+    assert_eq!((pts.len(), pts[0], pts[8]), (9, p(0.0, 0.0), p(10.0, 0.0)));
+    assert!(pts[4].y > 2.0, "bent towards the handles");
+}

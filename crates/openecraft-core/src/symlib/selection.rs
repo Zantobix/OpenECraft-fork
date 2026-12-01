@@ -143,6 +143,7 @@ pub fn turn(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, deg: f32) {
                         *b = about(*b);
                     }
                     Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = about(*q)),
+                    Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = about(*q)),
                     Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = about(*q)),
                     Prim::Circle { c, .. } => *c = about(*c),
                     Prim::Text { pos, angle: a, .. } | Prim::Field { pos, angle: a, .. } => {
@@ -169,7 +170,7 @@ pub fn turn(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, deg: f32) {
 pub fn key_points(prim: &Prim) -> Vec<P> {
     match prim {
         Prim::Line { a, b, .. } => vec![*a, *b],
-        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.clone(),
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } | Prim::Curve { pts, .. } => pts.clone(),
         Prim::Image { corners, .. } => corners.to_vec(),
         Prim::Circle { c, .. } => vec![*c],
         Prim::Text { pos, .. } | Prim::Field { pos, .. } => vec![*pos],

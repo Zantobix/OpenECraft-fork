@@ -88,6 +88,7 @@ fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
             Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(q) },
             Prim::Line { a, b, dashed } => Prim::Line { a: q(*a), b: q(*b), dashed: *dashed },
             Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill },
+            Prim::Curve { pts, handles, closed, fill } => Prim::Curve { pts: pts.iter().copied().map(q).collect(), handles: handles.iter().map(|h| h.map(q)).collect(), closed: *closed, fill: *fill },
             Prim::Path { pts, closed, fill, color, width, dashed } => {
                 Prim::Path { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill, color: *color, width: *width, dashed: *dashed }
             }
@@ -209,6 +210,12 @@ fn hash_point(q: P, h: &mut impl Hasher) {
 fn hash_prim(prim: &Prim, h: &mut impl Hasher) {
     std::mem::discriminant(prim).hash(h);
     match prim {
+        Prim::Curve { pts, handles, closed, fill } => {
+            for q in pts.iter().chain(handles.iter().flatten()) {
+                hash_point(*q, h);
+            }
+            (closed, fill).hash(h);
+        }
         Prim::Image { name, data, corners } => {
             for q in corners { hash_point(*q, h); }
             name.hash(h);
@@ -546,7 +553,11 @@ pub enum Hit {
 
 /// Distance from `q` to a graphic primitive.
 pub fn prim_distance(prim: &Prim, q: P) -> f32 {
+    if let Prim::Curve { .. } = prim {
+        return prim_distance(&prim.flat(), q);
+    }
     match prim {
+        Prim::Curve { .. } => f32::INFINITY,
         Prim::Image { corners, .. } => {
             if inside(corners, q) { 0.0 } else {
                 (0..4).map(|i| dist_to_segment(q, corners[i], corners[(i + 1) % 4])).fold(f32::INFINITY, f32::min)
@@ -631,6 +642,11 @@ pub fn hit(u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
 /// Moves a primitive by `d`.
 pub fn translate(prim: &mut Prim, d: P) {
     match prim {
+        Prim::Curve { pts, handles, .. } => {
+            for q in pts.iter_mut().chain(handles.iter_mut().flatten()) {
+                *q = *q + d;
+            }
+        }
         Prim::Image { corners, .. } => {
             for q in corners { *q = *q + d; }
         }

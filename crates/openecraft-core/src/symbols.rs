@@ -327,6 +327,9 @@ pub enum Prim {
     Image { name: String, data: openecraft_parts::Shared<String>, corners: [P; 4] },
     Line { a: P, b: P, dashed: bool },
     Poly { pts: Vec<P>, closed: bool, fill: bool },
+    /// Curve through the points `pts` (cubic Bézier): `handles[i]` are the handles of
+    /// point `i`, the one towards the point before and the one towards the next.
+    Curve { pts: Vec<P>, handles: Vec<[P; 2]>, closed: bool, fill: bool },
     /// Vector path with an explicit stroke from a symbol library.
     Path { pts: Vec<P>, closed: bool, fill: bool, color: Option<[u8;3]>, width: f32, dashed: bool },
     Circle { c: P, r: f32, fill: bool, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]> },
@@ -431,6 +434,41 @@ pub struct SymbolDef {
     pub bounds: R,
     /// Graphics of the variants and options of a device family over `prims` ([`layers`]).
     pub layers: Vec<SymbolLayer>,
+}
+
+/// The points of a Bézier curve (see `Prim::Curve`) as a polyline, `per` points a
+/// piece.
+pub fn curve_points(pts: &[P], handles: &[[P; 2]], closed: bool, per: usize) -> Vec<P> {
+    let n = pts.len();
+    if n < 2 {
+        return pts.to_vec();
+    }
+    let h = |i: usize, k: usize| handles.get(i).map_or(pts[i], |x| x[k]);
+    let pieces = if closed { n } else { n - 1 };
+    let mut out = vec![pts[0]];
+    for i in 0..pieces {
+        let j = (i + 1) % n;
+        let (a, b, c, d) = (pts[i], h(i, 1), h(j, 0), pts[j]);
+        for s in 1..=per {
+            let t = s as f32 / per as f32;
+            let u = 1.0 - t;
+            out.push(a * (u * u * u) + b * (3.0 * u * u * t) + c * (3.0 * u * t * t) + d * (t * t * t));
+        }
+    }
+    if closed {
+        out.pop();
+    }
+    out
+}
+
+impl Prim {
+    /// A curve as the polyline it is drawn with; other elements as they are.
+    pub fn flat(&self) -> std::borrow::Cow<'_, Prim> {
+        match self {
+            Prim::Curve { pts, handles, closed, fill } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill }),
+            other => std::borrow::Cow::Borrowed(other),
+        }
+    }
 }
 
 impl SymbolDef {
@@ -699,6 +737,7 @@ pub fn bounds_of(prims: &[Prim], pins: impl Iterator<Item = P>) -> R {
     let mut bounds = R::nothing();
     for prim in prims {
         match prim {
+            Prim::Curve { pts, handles, closed, .. } => curve_points(pts, handles, *closed, 16).into_iter().for_each(|q| bounds.extend(q)),
             Prim::Line { a, b, .. } => {
                 bounds.extend(*a);
                 bounds.extend(*b);

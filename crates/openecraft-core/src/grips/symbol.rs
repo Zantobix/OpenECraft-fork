@@ -102,6 +102,10 @@ fn frame_grips(f: Frame, edges: bool) -> Vec<(Grip, P)> {
     super::turned(super::frame(f.r, edges), f.r, f.angle)
 }
 
+/// The grips of the handles of a curve: `Grip::Point(HANDLE + 2 * i + k)` is handle `k`
+/// (0 towards the point before, 1 towards the next) of point `i`.
+pub const HANDLE: usize = 1 << 20;
+
 /// The grips of `prim` with their places; none for texts, fields and attribute blocks.
 pub fn grips(prim: &Prim) -> Vec<(Grip, P)> {
     if let Some(f) = frame(prim) {
@@ -110,6 +114,18 @@ pub fn grips(prim: &Prim) -> Vec<(Grip, P)> {
     match prim {
         Prim::Line { a, b, .. } => vec![(Grip::Point(0), *a), (Grip::Point(1), *b)],
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter().enumerate().map(|(i, q)| (Grip::Point(i), *q)).collect(),
+        // The points of a curve and the handles that stand off them.
+        Prim::Curve { pts, handles, .. } => {
+            let mut out: Vec<(Grip, P)> = pts.iter().enumerate().map(|(i, q)| (Grip::Point(i), *q)).collect();
+            for (i, h) in handles.iter().enumerate().filter(|(i, _)| *i < pts.len()) {
+                for k in 0..2 {
+                    if !h[k].same(pts[i]) {
+                        out.push((Grip::Point(HANDLE + 2 * i + k), h[k]));
+                    }
+                }
+            }
+            out
+        }
         Prim::Circle { c, r, .. } => [p(*r, 0.0), p(0.0, *r), p(-*r, 0.0), p(0.0, -*r)].into_iter().enumerate().map(|(i, d)| (Grip::Radius(i as u8), *c + d)).collect(),
         _ => Vec::new(),
     }
@@ -146,6 +162,26 @@ pub fn drag(prim: &mut Prim, g: &Grab, to: P) {
         (None, Grip::Point(0), Prim::Line { a, .. }) => *a = to,
         (None, Grip::Point(_), Prim::Line { b, .. }) => *b = to,
         (None, Grip::Point(i), Prim::Poly { pts, .. } | Prim::Path { pts, .. }) if i < pts.len() => pts[i] = to,
+        // A point of a curve takes its handles along.
+        (None, Grip::Point(i), Prim::Curve { pts, handles, .. }) if i < pts.len() => {
+            let d = to - pts[i];
+            pts[i] = to;
+            if let Some(h) = handles.get_mut(i) {
+                *h = h.map(|q| q + d);
+            }
+        }
+        // A handle: the other one of a smooth point stays opposite, at its length.
+        (None, Grip::Point(g), Prim::Curve { pts, handles, .. }) if g >= HANDLE && (g - HANDLE) / 2 < pts.len().min(handles.len()) => {
+            let (i, k) = ((g - HANDLE) / 2, (g - HANDLE) % 2);
+            let (a, other) = (pts[i], handles[i][1 - k]);
+            let was = handles[i][k];
+            let smooth = !other.same(a) && !was.same(a) && ((was - a).x * (other - a).y - (was - a).y * (other - a).x).abs() < 1e-2 * (was - a).len() * (other - a).len();
+            handles[i][k] = to;
+            if smooth && !to.same(a) {
+                let dir = (to - a) * (1.0 / (to - a).len());
+                handles[i][1 - k] = a - dir * (other - a).len();
+            }
+        }
         (None, Grip::Radius(_), Prim::Circle { c, r, .. }) => *r = c.dist(to).max(MIN_SIZE / 4.0),
         _ => return,
     }
@@ -161,7 +197,7 @@ pub fn turn_handle(prim: &Prim) -> Option<(P, P)> {
     }
     match prim {
         Prim::Line { a, b, .. } => Some(((*a + *b) * 0.5, top(R::from_points(*a, *b)))),
-        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => {
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } | Prim::Curve { pts, .. } => {
             let mut r = R::nothing();
             pts.iter().for_each(|q| r.extend(*q));
             r.is_valid().then(|| (r.center(), top(r)))
@@ -217,6 +253,7 @@ pub fn turn(prim: &mut Prim, t: &Turning, deg: f32) {
             *b = turn_about(t.pivot, *b, deg);
         }
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
+        Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = turn_about(t.pivot, *q, deg)),
         Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
         // A text turns about its middle: its place turns with it.
         Prim::Text { pos, angle, .. } | Prim::Field { pos, angle, .. } => {
