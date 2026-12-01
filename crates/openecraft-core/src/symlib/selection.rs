@@ -114,6 +114,57 @@ pub fn restack(u: &mut UserSymbol, sel: &[Hit], front: bool) -> Vec<Hit> {
     out
 }
 
+/// The frame of the elements `sel` (graphics and connection points); `None` when it
+/// selects nothing.
+pub fn frame(u: &UserSymbol, sel: &[Hit]) -> Option<R> {
+    let c = copy(u, sel);
+    if c.is_empty() {
+        return None;
+    }
+    let r = bounds_of(&c.prims, c.pins.iter().map(|x| x.pos));
+    (r.width().is_finite() && r.height().is_finite() && r.is_valid()).then_some(r)
+}
+
+/// The elements `sel` as `from` (a copy of them, see [`copy`]) turned by `deg` degrees
+/// about `pivot`: points turn, texts, fields and attribute blocks take the angle too,
+/// connection points stay on the 4 mm grid.
+pub fn turn(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, deg: f32) {
+    let about = |q: P| pivot + (q - pivot).turned(deg);
+    let angle = |a: f32| (a + deg).rem_euclid(360.0);
+    let (mut prims, mut pins) = (from.prims.iter(), from.pins.iter());
+    for h in sel {
+        match *h {
+            Hit::Prim(i) => {
+                let (Some(src), Some(dst)) = (prims.next(), u.prims.get_mut(i)) else { continue };
+                let mut n = src.clone();
+                match &mut n {
+                    Prim::Line { a, b, .. } => {
+                        *a = about(*a);
+                        *b = about(*b);
+                    }
+                    Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = about(*q)),
+                    Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = about(*q)),
+                    Prim::Circle { c, .. } => *c = about(*c),
+                    Prim::Text { pos, angle: a, .. } | Prim::Field { pos, angle: a, .. } => {
+                        *pos = about(*pos);
+                        let t = angle(a.unwrap_or_default());
+                        *a = (t != 0.0).then_some(t);
+                    }
+                    Prim::PropertyBlock(b) => {
+                        b.pos = about(b.pos);
+                        b.angle = angle(b.angle);
+                    }
+                }
+                *dst = n;
+            }
+            Hit::Pin(i) => {
+                let (Some(src), Some(dst)) = (pins.next(), u.pins.get_mut(i)) else { continue };
+                dst.pos = super::snap(about(src.pos), crate::geom::GRID);
+            }
+        }
+    }
+}
+
 /// The points of a graphic element other points line up with (ends, corners, centres).
 pub fn key_points(prim: &Prim) -> Vec<P> {
     match prim {

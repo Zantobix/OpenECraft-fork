@@ -1243,34 +1243,18 @@ const PREVIEW_VIEW: (f32, f32) = (0.6, 0.35);
 /// Steepest view of [`mesh_preview`], short of straight down.
 const PREVIEW_PITCH: f32 = 1.5;
 
-/// Small shaded view of a mesh; drag to rotate, the view cube in the corner turns it to
-/// a side, an edge or a corner.
-pub fn mesh_preview(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) {
-    let (resp, painter) = ui.allocate_painter(size, Sense::drag());
-    let id = resp.id.with("angles");
-    let goal_id = resp.id.with("goal");
-    let (mut yaw, mut pitch): (f32, f32) = ui.data(|d| d.get_temp(id)).unwrap_or(PREVIEW_VIEW);
-    let mut goal: Option<(f32, f32)> = ui.data(|d| d.get_temp(goal_id));
-    let orbit = |(yaw, pitch): (f32, f32), dl: egui::Vec2| (yaw - dl.x * 0.01, (pitch + dl.y * 0.01).clamp(-PREVIEW_PITCH, PREVIEW_PITCH));
-    if resp.dragged() {
-        (yaw, pitch) = orbit((yaw, pitch), resp.drag_delta());
-        goal = None;
-    }
-    if let Some(g) = goal {
-        let dt = ui.input(|i| i.stable_dt).min(0.1);
-        (yaw, pitch, goal) = glide_angles((yaw, pitch), g, dt);
-        ui.ctx().request_repaint();
-    }
-    let dark = ui.visuals().dark_mode;
-    painter.rect_filled(resp.rect, 4.0, if dark { Color32::from_rgb(30, 32, 36) } else { Color32::from_rgb(232, 235, 240) });
+/// Paints `mesh` into `rect`, seen from `yaw` and `pitch` and `zoom` times its fitting
+/// size, its sharp edges `edge` points wide on either side.
+fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pitch, zoom): (f32, f32, f32), edge: f32, dark: bool) {
+    painter.rect_filled(rect, 4.0, if dark { Color32::from_rgb(30, 32, 36) } else { Color32::from_rgb(232, 235, 240) });
     let s = mesh.size();
     let (min, _) = mesh.bounds();
     let c = [min[0] + s[0] / 2.0, min[1] + s[1] / 2.0, min[2] + s[2] / 2.0];
     let (eye, right, up, fwd) = Orbit { yaw, pitch, dist: 1.0, target: c }.basis();
     let view = sub(eye, c); // direction towards the viewer
     let radius = (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt().max(1e-3) / 2.0;
-    let scale = size.x.min(size.y) * 0.45 / radius;
-    let center = resp.rect.center();
+    let scale = rect.width().min(rect.height()) * 0.45 / radius * zoom;
+    let center = rect.center();
     let light = norm([0.35, 0.75, 0.55]);
     // Painted back to front (depth: distance along `fwd`, larger is farther): small
     // pieces keep large faces from covering what is in front of them, nearer faces
@@ -1340,7 +1324,7 @@ pub fn mesh_preview(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) {
             }
             None if (pts[1] - pts[0]).length() > 1e-3 => {
                 let d = pts[1] - pts[0];
-                let n = vec2(-d.y, d.x).normalized() * 0.6;
+                let n = vec2(-d.y, d.x).normalized() * edge;
                 for q in [pts[0] - n, pts[0] + n, pts[1] + n, pts[1] - n] {
                     out.colored_vertex(q, ink);
                 }
@@ -1351,6 +1335,43 @@ pub fn mesh_preview(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) {
         }
     }
     painter.add(Shape::mesh(out));
+}
+
+/// A small picture of `mesh` from the usual side, that is clicked (not turned): no view
+/// cube, thin edges.
+pub fn mesh_picture(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> egui::Response {
+    let (resp, painter) = ui.allocate_painter(size, Sense::click());
+    paint_mesh(&painter.with_clip_rect(resp.rect), resp.rect, mesh, (PREVIEW_VIEW.0, PREVIEW_VIEW.1, 1.0), 0.25, ui.visuals().dark_mode);
+    resp
+}
+
+/// Small shaded view of a mesh; drag to rotate, wheel or pinch to zoom, the view cube in
+/// the corner turns it to a side, an edge or a corner.
+pub fn mesh_preview(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) {
+    let (resp, painter) = ui.allocate_painter(size, Sense::drag());
+    let id = resp.id.with("angles");
+    let goal_id = resp.id.with("goal");
+    let (mut yaw, mut pitch): (f32, f32) = ui.data(|d| d.get_temp(id)).unwrap_or(PREVIEW_VIEW);
+    let mut goal: Option<(f32, f32)> = ui.data(|d| d.get_temp(goal_id));
+    let orbit = |(yaw, pitch): (f32, f32), dl: egui::Vec2| (yaw - dl.x * 0.01, (pitch + dl.y * 0.01).clamp(-PREVIEW_PITCH, PREVIEW_PITCH));
+    if resp.dragged() {
+        (yaw, pitch) = orbit((yaw, pitch), resp.drag_delta());
+        goal = None;
+    }
+    if let Some(g) = goal {
+        let dt = ui.input(|i| i.stable_dt).min(0.1);
+        (yaw, pitch, goal) = glide_angles((yaw, pitch), g, dt);
+        ui.ctx().request_repaint();
+    }
+    let zoom_id = resp.id.with("zoom");
+    let mut zoom: f32 = ui.data(|d| d.get_temp(zoom_id)).unwrap_or(1.0);
+    // Wheel and pinch zoom over the model.
+    if resp.hovered() {
+        let (wheel, pinch) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta()));
+        zoom = (zoom * (wheel * 0.002).exp() * pinch).clamp(0.3, 8.0);
+        ui.data_mut(|d| d.insert_temp(zoom_id, zoom));
+    }
+    paint_mesh(&painter, resp.rect, mesh, (yaw, pitch, zoom), 0.6, ui.visuals().dark_mode);
     if resp.hovered() {
         painter.text(resp.rect.left_bottom() + vec2(4.0, -4.0), egui::Align2::LEFT_BOTTOM, tr("Drag to turn the model"), egui::FontId::proportional(10.0), Color32::GRAY);
     }

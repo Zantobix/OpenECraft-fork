@@ -209,18 +209,18 @@ fn thumb(ui: &mut egui::Ui, prims: &[Prim], pins: &[UserPin], on: bool, tip: &st
 fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::Response {
     let size = vec2(58.0, 42.0);
     let found = installation::find_part(prj, part);
-    let rect = match found.and_then(|p| p.model_3d.as_ref()) {
-        Some(mesh) => ui.scope(|ui| openecraft_ui::part_editor::mesh_preview(ui, mesh, size)).response.rect,
+    // A picture that is clicked, not turned.
+    let resp = match found.and_then(|p| p.model_3d.as_ref()) {
+        Some(mesh) => openecraft_ui::part_editor::mesh_picture(ui, mesh, size),
         None => {
-            let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+            let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
             ui.painter().rect_filled(rect, 3.0, ui.visuals().extreme_bg_color);
             ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, tr("3D"), egui::FontId::proportional(13.0), ui.visuals().weak_text_color());
-            rect
+            resp
         }
     };
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
-    ui.painter().rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Inside);
-    let resp = ui.interact(rect, ui.scope_id().with(("model_cell", part, rect.min.x as i32, rect.min.y as i32)), Sense::click());
+    ui.painter().rect_stroke(resp.rect, 3.0, stroke, egui::StrokeKind::Inside);
     let tip = match found {
         None if part.is_empty() => tr("No part yet").to_string(),
         None => tr_fmt!("Unknown part: {}", part),
@@ -327,6 +327,16 @@ impl App {
                     });
                 });
             });
+            // Delete the family or symbol (a changed built-in family goes back to the built-in one).
+            let (label, can) = match &se.doc {
+                Doc::Family(k) if families::overrides_builtin(prj, k) => (tr("Reset to built-in"), true),
+                Doc::Family(k) => (tr("Delete"), !families::get(prj, k).is_some_and(|f| f.builtin)),
+                Doc::Symbol(_) => (tr("Delete"), true),
+                Doc::None => (tr("Delete"), false),
+            };
+            if ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Delete, label)).inner.on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted")).clicked() {
+                edits.push(Edit::Delete);
+            }
             if icons::text_button(ui, Icon::Upload, tr("Import…")).on_hover_text(tr("Merge a symbol library file")).clicked() {
                 action = Some(Action::Import);
             }
@@ -1094,8 +1104,12 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             }
         }
         Edit::Delete => {
+            // Its drawings go with it.
+            let drawings: Vec<String> = prj.property_db.families.iter().filter(|f| f.key == k).flat_map(|f| [f.schematic.clone(), f.plan.clone()]).filter(|d| !d.is_empty()).collect();
             families::remove(prj, k)?;
-            se.doc = Doc::None;
+            prj.symbols.retain(|u| !drawings.contains(&u.key));
+            se.doc = if families::get(prj, k).is_some() { Doc::Family(k.to_string()) } else { Doc::None };
+            se.row = Row::Base;
         }
         _ => {}
     }

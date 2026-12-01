@@ -103,21 +103,25 @@ pub struct SymbolEditor {
     pub into_library: bool,
     /// The text field of the selected text takes the keys (a text just placed).
     focus_text: bool,
+    /// Several elements being turned together: as they were, the middle they turn
+    /// about and the angle of the pointer at the start (degrees).
+    group_turn: Option<(symlib::selection::Clip, P, f32)>,
 }
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None }
     }
 }
 
 impl SymbolEditor {
     /// True while a drag is running (the symbol is registered when it ends).
     pub fn busy(&self) -> bool {
-        self.drag.is_some() || self.grip.is_some() || self.turning.is_some()
+        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.group_turn.is_some()
     }
 
     fn stop_drag(&mut self) {
+        self.group_turn = None;
         self.drag = None;
         self.grip = None;
         self.turning = None;
@@ -148,10 +152,10 @@ impl SymbolEditor {
         self.more = it.collect();
     }
 
-    /// The step graphics snap to: the chosen one, or the finest of 0.1 … 2 mm that is at
-    /// least 6 pixels on the screen.
+    /// The step graphics snap to and the grid shows: the chosen one, or the finest of
+    /// 0.1 … 2.5 mm that is at least 10 pixels on the screen.
     fn step(&self) -> f32 {
-        self.snap.unwrap_or_else(|| SNAPS.iter().copied().find(|s| s * self.zoom >= 6.0).unwrap_or(2.0))
+        self.snap.unwrap_or_else(|| SNAPS.iter().copied().find(|s| s * self.zoom >= 10.0).unwrap_or(2.5))
     }
 
     /// `q` snapped to the step and, when wanted, lined up with the points of the other
@@ -716,24 +720,21 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
     let zoom = se.zoom;
     let to_mm = move |s: egui::Pos2| p((s.x - origin.x) / zoom, (s.y - origin.y) / zoom);
     let to_screen = move |q: P| pos2(origin.x + q.x * zoom, origin.y + q.y * zoom);
-    // Grid: millimetres and the 4 mm connection grid.
+    // Grid: the step graphics snap to and the 4 mm connection grid.
     let painter = painter.with_clip_rect(rect);
     let (lo, hi) = ((rect.min - origin) / se.zoom, (rect.max - origin) / se.zoom);
-    for i in lo.x.floor() as i32..=hi.x.ceil() as i32 {
-        let x = origin.x + i as f32 * se.zoom;
-        let major = i % GRID as i32 == 0;
-        if major || se.zoom >= 8.0 {
-            let c = if i == 0 { pal.frame } else if major { pal.grid } else { pal.grid.gamma_multiply(0.35) };
-            painter.line_segment([pos2(x, rect.top()), pos2(x, rect.bottom())], Stroke::new(if i == 0 { 1.0 } else { 0.5 }, c));
-        }
+    let step = se.step();
+    let lines = |from: f32, to: f32| ((from / step).floor() as i64..=(to / step).ceil() as i64).map(move |i| i as f32 * step);
+    let major = |v: f32| (v / GRID).round() * GRID - v;
+    for x in lines(lo.x, hi.x) {
+        let sx = origin.x + x * se.zoom;
+        let c = if x.abs() < 1e-4 { pal.frame } else if major(x).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
+        painter.line_segment([pos2(sx, rect.top()), pos2(sx, rect.bottom())], Stroke::new(if x.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
     }
-    for j in lo.y.floor() as i32..=hi.y.ceil() as i32 {
-        let y = origin.y + j as f32 * se.zoom;
-        let major = j % GRID as i32 == 0;
-        if major || se.zoom >= 8.0 {
-            let c = if j == 0 { pal.frame } else if major { pal.grid } else { pal.grid.gamma_multiply(0.35) };
-            painter.line_segment([pos2(rect.left(), y), pos2(rect.right(), y)], Stroke::new(if j == 0 { 1.0 } else { 0.5 }, c));
-        }
+    for y in lines(lo.y, hi.y) {
+        let sy = origin.y + y * se.zoom;
+        let c = if y.abs() < 1e-4 { pal.frame } else if major(y).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
+        painter.line_segment([pos2(rect.left(), sy), pos2(rect.right(), sy)], Stroke::new(if y.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
     }
     let ptr = resp.hover_pos().map(to_mm);
     se.guide = (None, None);
@@ -854,6 +855,17 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         }
     }
     draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
+    // A selection of several elements: its frame and its turning handle.
+    if let Some((r, handle)) = group_frame(se, u, to_screen).filter(|_| se.tool == SymTool::Select) {
+        let stroke = Stroke::new(1.0, pal.selected);
+        painter.add(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], stroke, 5.0, 3.0));
+        painter.line_segment([pos2(r.center().x, r.top()), handle], stroke);
+        let hot = resp.hover_pos().is_some_and(|h| h.distance(handle) <= 8.0) || se.group_turn.is_some();
+        painter.circle(handle, if hot { 6.0 } else { 4.5 }, if hot { pal.selected } else { pal.paper }, stroke);
+        if hot {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Alias);
+        }
+    }
     for (i, pin) in u.pins.iter().enumerate() {
         let ink = if sel.contains(&Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
         d.circle(pin.pos, 0.7, 0.2, ink, false);
@@ -922,6 +934,22 @@ fn draw_handles(ui: &egui::Ui, se: &SymbolEditor, u: &UserSymbol, painter: &egui
     h.draw(painter, (pal.selected, pal.paper), dragging.or(hover_handle), turning);
 }
 
+/// The frame of a selection of several elements and its turning handle (screen).
+fn group_frame(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2) -> Option<(egui::Rect, Pos2)> {
+    let sel = se.selection();
+    if sel.len() < 2 {
+        return None;
+    }
+    let r = symlib::selection::frame(u, &sel)?;
+    let rect = egui::Rect::from_two_pos(to_screen(r.min), to_screen(r.max));
+    Some((rect, pos2(rect.center().x, rect.top() - 18.0)))
+}
+
+/// The angle of `q` about `c` in degrees, as `P::turned` counts them.
+fn angle_about(c: P, q: P) -> f32 {
+    -(q.y - c.y).atan2(q.x - c.x).to_degrees()
+}
+
 /// The select tool: the turning handle and the grips of the selected element; else the
 /// element or connection point under the pointer, dragged with the others selected
 /// (Ctrl + click adds it to the selection or takes it out); on an empty place a frame
@@ -933,6 +961,14 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
         if let Some(s) = ui.input(|i| i.pointer.press_origin()) {
             let q = to_mm(s);
             // The turning handle and the grips of the selected element first.
+            // The turning handle of a selection of several elements first.
+            if group_frame(se, u, to_screen).is_some_and(|(_, h)| h.distance(s) <= 8.0) {
+                let sel = se.selection();
+                if let Some(r) = symlib::selection::frame(u, &sel) {
+                    se.group_turn = Some((symlib::selection::copy(u, &sel), r.center(), angle_about(r.center(), q)));
+                }
+                return;
+            }
             match (se.selected(u).filter(|_| se.more.is_empty()), handles(se, u, to_screen).hit(s)) {
                 (Some(i), Some(Handle::Turn)) => se.turning = symbol_grips::start_turn(&u.prims[i]).map(|t| (t.clone(), Turn::new(t.pivot, q))),
                 (Some(i), Some(Handle::Grip(g))) => se.grip = symbol_grips::grab(&u.prims[i], g).map(|g| (g, None)),
@@ -957,6 +993,19 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
                 },
             }
         }
+    }
+    if let (Some((from, pivot, start)), Some(q)) = (se.group_turn.clone(), resp.interact_pointer_pos().map(to_mm)) {
+        // Steps of 15°, free with Alt.
+        let mut deg = start - angle_about(pivot, q);
+        if !ui.input(|i| i.modifiers.alt) {
+            deg = (deg / 15.0).round() * 15.0;
+        }
+        let sel = se.selection();
+        symlib::selection::turn(u, &sel, &from, pivot, deg);
+        if resp.drag_stopped() {
+            se.stop_drag();
+        }
+        return;
     }
     if let (Some(i), Some(q)) = (se.selected(u), resp.interact_pointer_pos().map(to_mm)) {
         if se.grip.is_some() {

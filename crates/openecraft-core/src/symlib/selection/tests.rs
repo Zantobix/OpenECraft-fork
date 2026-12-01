@@ -76,3 +76,22 @@ fn an_arc_goes_through_its_three_points() {
     assert!(arc_through(p(-4.0, 0.0), p(0.0, -4.0), p(4.0, 0.0), 10.0).unwrap().iter().all(|q| q.y <= 1e-3));
     assert!(arc_through(p(0.0, 0.0), p(1.0, 1.0), p(2.0, 2.0), 10.0).is_none());
 }
+
+#[test]
+fn a_selection_turns_as_a_whole() {
+    let mut u = symbol();
+    let sel = [Hit::Prim(0), Hit::Prim(2), Hit::Pin(0)];
+    let r = frame(&u, &sel).unwrap();
+    assert_eq!(r.center(), p(1.0, 2.0));
+    let from = copy(&u, &sel);
+    let pivot = r.center();
+    turn(&mut u, &sel, &from, pivot, 90.0);
+    // From where it was, not adding up: a half turn brings the line onto itself reversed.
+    turn(&mut u, &sel, &from, pivot, 180.0);
+    assert!(matches!(u.prims[0], Prim::Line { a, b, .. } if a.dist(p(2.0, 4.0)) < 1e-4 && b.dist(p(0.0, 4.0)) < 1e-4));
+    assert!(matches!(u.prims[2], Prim::Circle { c, .. } if c.dist(p(1.0, 3.0)) < 1e-4));
+    // (2, 0) turned, on the 4 mm grid next to it.
+    let q = u.pins[0].pos;
+    assert!(q.x % 4.0 == 0.0 && q.y % 4.0 == 0.0 && q.dist(p(2.0, 0.0)) <= 2.0 + 1e-4, "{q:?}");
+    assert!(frame(&u, &[]).is_none());
+}
