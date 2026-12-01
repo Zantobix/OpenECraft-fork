@@ -18,7 +18,7 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   removed with Del, an empty level is opened to draw it from scratch (*Draw the level in
   the floor plan*), symbols and tags follow the zoom. The thickness of a wall is typed or
   one of the usual ones; a door or window clicked shows its width, height, sill, the way it
-  opens (double-leaf too) and its side, keeps off the walls that join its wall and takes the
+  opens (double-leaf too) and its side (`set_wall_door`), keeps off the walls that join its wall and takes the
   devices beside it along; a wall moved takes the doors and windows of its stretch along in
   proportion; devices on walls keep their place in the building when a wall goes or rooms
   join; devices on walls are dragged at their symbols. The walls of the level below are shown

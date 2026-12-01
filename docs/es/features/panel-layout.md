@@ -538,7 +538,7 @@ de tejado, y los enlaces.
   en lugar de salas con contorno propio (`add_wall`, `set_wall`, `list_walls`): un eje a lo
   largo de x o z de la planta del edificio y un grosor propio (por defecto 365 mm pared
   exterior, 115 mm tabique). Puertas, ventanas, pasamuros y acometidas pertenecen a su pared
-  (`add_wall_door`, `move_wall_door`, `remove_wall_door`): una puerta entre dos salas existe una sola vez,
+  (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): una puerta entre dos salas existe una sola vez,
   para las salas de ambos lados. Las salas y zonas exteriores son **espacios** (`add_space`,
   `remove_space`): la zona que las paredes encierran alrededor de un punto – sigue a las
   paredes cuando se mueven – o un polígono de esquinas, con su identificador de ubicación.

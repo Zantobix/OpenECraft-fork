@@ -474,7 +474,7 @@ hips dashed) with their roof windows, and the links.
   of rooms with outlines of their own (`add_wall`, `set_wall`, `list_walls`): an axis along
   x or z of the building's floor plan and a thickness of its own (365 mm outer wall,
   115 mm inner wall by default). Doors, windows, wall penetrations and building entries
-  belong to their wall (`add_wall_door`, `move_wall_door`, `remove_wall_door`): a door between two rooms is
+  belong to their wall (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): a door between two rooms is
   there once, for the rooms on both sides. The rooms and outdoor areas are **spaces**
   (`add_space`, `remove_space`): the area the walls close in round a point – it follows
   the walls when they move – or a polygon of corners, with its location identifier.

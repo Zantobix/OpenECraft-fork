@@ -76,6 +76,13 @@ fn a_door_moves_and_a_wall_removed_joins_the_rooms() {
     let door = run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": inner, "kind": "door", "at": 300 })).unwrap()["id"].as_u64().unwrap();
     let v = run(&mut s, "move_wall_door", json!({ "building": "+H1", "level": "1", "id": door, "at": 1200 })).unwrap();
     assert!(v.to_string().contains("1200"), "{v}");
+    // Its size and way of opening (double-leaf, outwards, seen from the other side).
+    run(&mut s, "set_wall_door", json!({ "building": "+H1", "level": "1", "id": door, "width": 1260, "height": 2100, "opens": "double_out", "side": "right" })).unwrap();
+    let prj = s.project().unwrap();
+    let lv = bld::level_by_id(&prj.layout, prj.layout.buildings[0].levels[0].id).unwrap();
+    let o = lv.walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap();
+    assert_eq!((o.width, o.height, o.swing, o.left, o.at), (1260.0, 2100.0, Swing::DoubleOut, false, 1200.0));
+    assert!(run(&mut s, "set_wall_door", json!({ "building": "+H1", "level": "1", "id": door, "opens": "sideways" })).is_err());
     let v = run(&mut s, "set_wall", json!({ "building": "+H1", "level": "1", "wall": inner, "remove": true })).unwrap();
     assert_eq!(v["spaces"].as_array().unwrap().len(), 1, "{v}");
     assert!(v["renamed"].as_array().is_some());

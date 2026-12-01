@@ -26,6 +26,7 @@ impl Plugin for Walls {
 
 const BUILDING: &str = tr_const!("Building (location, e.g. +B1)");
 const LEVEL: &str = tr_const!("Level: its name or number (1 = the lowest)");
+const OPENS: &str = tr_const!("Doors: left_in (default), right_in, left_out, right_out, double_in, double_out, slide_left or slide_right, seen from the side given by side");
 const X: &str = tr_const!("x in the floor plan of the building in mm");
 const Z: &str = tr_const!("z in the floor plan of the building (towards the front) in mm");
 const WALL: &str = tr_const!("Id of the wall (as listed by list_walls)");
@@ -79,7 +80,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("width", Kind::Num, tr_const!("Width in mm")),
             optional("height", Kind::Num, tr_const!("Height in mm")),
             optional("sill", Kind::Num, tr_const!("Windows, wall penetrations and building entries: height of the bottom edge above the floor in mm")),
-            optional("opens", Kind::Str, tr_const!("Doors: left_in (default), right_in, left_out, right_out, slide_left or slide_right, seen from the side given by side")),
+            optional("opens", Kind::Str, OPENS),
             optional("side", Kind::Str, tr_const!("The side of the wall the way of opening is seen from: left (default, to the left looking from its start to its end) or right")),
         ],
         run: add_wall_door,
@@ -95,6 +96,22 @@ pub static COMMANDS: &[Spec] = &[
         help: tr_const!("Moves a door, window, wall penetration or building entry along its wall: its start mm from the start of the wall"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)")), param("at", Kind::Num, tr_const!("Start of the opening along the wall, mm from its first end"))],
         run: move_wall_door,
+    },
+    Spec {
+        name: "set_wall_door",
+        help: tr_const!("Changes a door, window, wall penetration or building entry: its place along the wall, width, height, sill, way of opening and side; what is not given stays"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)")),
+            optional("at", Kind::Num, tr_const!("Start of the opening along the wall, mm from its first end")),
+            optional("width", Kind::Num, tr_const!("Width in mm")),
+            optional("height", Kind::Num, tr_const!("Height in mm")),
+            optional("sill", Kind::Num, tr_const!("Windows, wall penetrations and building entries: height of the bottom edge above the floor in mm")),
+            optional("opens", Kind::Str, OPENS),
+            optional("side", Kind::Str, tr_const!("The side of the wall the way of opening is seen from: left (default, to the left looking from its start to its end) or right")),
+        ],
+        run: set_wall_door,
     },
     Spec {
         name: "add_space",
@@ -190,6 +207,27 @@ fn move_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
     Ok(walls_json(prj, level))
 }
 
+fn set_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let id = wall_id(a, "id")?;
+    let (_, o) = walls::wall_opening(prj, level, id)?;
+    let size = (a.num("width").is_some() || a.num("height").is_some()).then(|| (a.num("width").unwrap_or(o.width), a.num("height").unwrap_or(o.height)));
+    let swing = a.str("opens").map(|k| Swing::from_key(k).ok_or_else(|| tr_fmt!("Unknown way of opening: {}", k))).transpose()?;
+    let left = side_arg(a)?;
+    walls::set_opening(prj, level, id, a.num("at"), size, a.num("sill"), swing, left)?;
+    Ok(walls_json(prj, level))
+}
+
+/// The side of a wall given by `side` (left or right), if given.
+fn side_arg(a: &Args) -> Result<Option<bool>, String> {
+    match a.str("side").map(str::trim) {
+        None => Ok(None),
+        Some("left") => Ok(Some(true)),
+        Some("right") => Ok(Some(false)),
+        Some(s) => Err(tr_fmt!("Unknown side: {} (left or right)", s)),
+    }
+}
+
 fn add_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     let wall = wall_id(a, "wall")?;
@@ -198,11 +236,7 @@ fn add_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let default = opening.size();
     let size = (a.num("width").is_some() || a.num("height").is_some()).then(|| (a.num("width").unwrap_or(default.0), a.num("height").unwrap_or(default.1)));
     let swing = a.str("opens").map(|k| Swing::from_key(k).ok_or_else(|| tr_fmt!("Unknown way of opening: {}", k))).transpose()?.unwrap_or_default();
-    let left = match a.str("side").map(str::trim) {
-        None | Some("left") => true,
-        Some("right") => false,
-        Some(s) => return Err(tr_fmt!("Unknown side: {} (left or right)", s)),
-    };
+    let left = side_arg(a)?.unwrap_or(true);
     let id = walls::add_opening(prj, level, wall, opening, a.num("at"), size, a.num("sill"), swing, left)?;
     Ok(json!({ "id": id }))
 }
