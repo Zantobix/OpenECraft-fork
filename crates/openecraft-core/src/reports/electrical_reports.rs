@@ -249,27 +249,43 @@ fn has_word(text: &str, word: &str) -> bool {
     lower.split(|c: char| !c.is_alphanumeric()).any(|w| w == word)
 }
 
-/// Device `tag` detects arc faults: the property *Arc fault detection (AFDD)*, or a part
-/// whose description or tech data names it (`AFDD`, `arc fault`).
+/// Device `tag` detects arc faults: one of its parts has the function *Arc fault
+/// detection device* (alone or beside a circuit breaker or an RCBO), or – for parts
+/// without it – its description or tech data names it (`AFDD`, `arc fault`).
 fn is_afdd(prj: &Project, tag: &str) -> bool {
-    let obj = crate::properties::Object::Device(tag.into());
-    if let Some(v) = crate::properties::stored(prj, &obj, "device.afdd") {
-        return v == "true";
-    }
-    crate::sizing::device_parts(prj, tag).iter().any(|p| {
-        let text = format!("{} {}", p.description, p.tech_data);
-        has_word(&text, "afdd") || text.to_lowercase().contains("arc fault")
-    })
+    let parts = crate::sizing::device_parts(prj, tag);
+    parts.iter().any(|p| p.functions.iter().any(|f| f.kind == crate::parts::FnKind::ArcFault))
+        || parts.iter().any(|p| {
+            let text = format!("{} {}", p.description, p.tech_data);
+            has_word(&text, "afdd") || text.to_lowercase().contains("arc fault")
+        })
 }
 
-/// Whether the property *Board overview* of device `tag` shows (`Some(true)`) or hides
-/// (`Some(false)`) it; `None`: as its kind says.
+/// Tech data of a part that shows (`Show`) or leaves out (`Hide`) its devices in the
+/// distribution board overview.
+pub const BOARD_OVERVIEW_DATA: &str = "Distribution board overview";
+
+/// Whether device `tag` is shown (`Some(true)`) or left out (`Some(false)`) of the board
+/// overview: the device property *Distribution board overview*, else the tech data
+/// `Distribution board overview: Show | Hide` of its part; `None`: as the functions of
+/// its part say (protective, residual current, surge protective and arc fault detection
+/// devices, switches on the mains of a board).
 fn listed(prj: &Project, tag: &str) -> Option<bool> {
-    match crate::properties::stored(prj, &crate::properties::Object::Device(tag.into()), "device.board_overview")? {
-        "Show" => Some(true),
-        "Hide" => Some(false),
+    let value = |v: &str| match v.trim().to_ascii_lowercase().as_str() {
+        "show" | "yes" | "true" => Some(true),
+        "hide" | "no" | "false" => Some(false),
         _ => None,
+    };
+    if let Some(v) = crate::properties::stored(prj, &crate::properties::Object::Device(tag.into()), "device.board_overview").and_then(value) {
+        return Some(v);
     }
+    crate::sizing::device_parts(prj, tag).iter().find_map(|p| p.data_value(BOARD_OVERVIEW_DATA).and_then(|v| value(&v)))
+}
+
+/// One of the parts of device `tag` has the function *Arc fault detection device*: an
+/// AFDD module of its own is listed like the protective devices.
+fn is_afdd_part(prj: &Project, tag: &str) -> bool {
+    crate::sizing::device_parts(prj, tag).iter().any(|p| p.functions.iter().any(|f| f.kind == crate::parts::FnKind::ArcFault))
 }
 
 /// What a device of the board overview is.
@@ -510,7 +526,7 @@ pub(super) fn board_overview(prj: &Project, an: &crate::analysis::Analysis) -> T
                 Role::Spd
             } else if matches!(kind, Some(F::Disconnector3 | F::SwitchNo | F::SwitchNc)) && on_mains(s) {
                 Role::Switch
-            } else if listed(prj, &s.tag) == Some(true) {
+            } else if listed(prj, &s.tag) == Some(true) || (kind.is_some() && is_afdd_part(prj, &s.tag)) {
                 Role::Other
             } else {
                 continue;

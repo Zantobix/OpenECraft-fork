@@ -902,6 +902,7 @@ Item	Element	Élément	Elemento
 Item ID	Teile-ID	ID d'article	ID de artículo
 Items	Elemente	Éléments	Elementos
 JIS (JIS C 0617)	JIS (JIS C 0617)	JIS (JIS C 0617)	JIS (JIS C 0617)
+Jumper kind	Brückenart	Type de pont	Tipo de puente
 Jumpers	Brücken	Ponts	Puentes
 Junction	Verbindungsknoten	Jonction	Nodo de conexión
 Junction box	Abzweigdose	Boîte de dérivation	Caja de derivación
@@ -948,6 +949,7 @@ Line reactor	Netzdrossel	Inductance de ligne	Reactancia de red
 Linear motor 3-phase	Linearmotor 3-phasig	Moteur linéaire triphasé	Motor lineal trifásico
 Link {} joins two building entries of the same room	Verbindung {} verbindet zwei Gebäudeeinführungen desselben Raums	La liaison {} relie deux entrées de bâtiment de la même pièce	El enlace {} une dos entradas de edificio de la misma sala
 Link {}: a building entry it joins no longer exists	Verbindung {}: eine verbundene Gebäudeeinführung existiert nicht mehr	Liaison {} : une entrée de bâtiment qu'elle relie n'existe plus	Enlace {}: una entrada de edificio que une ya no existe
+Liquid level	Füllstand	Niveau	Nivel
 Literal braces	Geschweifte Klammern (wörtlich)	Accolades littérales	Llaves literales
 Load calculation	Lastberechnung	Bilan de puissance	Cálculo de cargas
 Loads and power supplies	Verbraucher und Stromversorgungen	Charges et alimentations	Cargas y fuentes de alimentación
@@ -1617,7 +1619,7 @@ Rule {}: {} has no variant {}	Regel {}: {} hat keine Variante {}	Règle {} : {} 
 Rule {}: {} is no page macro	Regel {}: {} ist kein Seitenmakro	Règle {} : {} n'est pas une macro de page	Regla {}: {} no es una macro de página
 SELV, PELV, Electrical separation or none	SELV, PELV, Schutztrennung oder keine	TBTS, TBTP, Séparation électrique ou aucune	MBTS, MBTP, Separación eléctrica o ninguna
 SVG image (one page)	SVG-Bild (eine Seite)	Image SVG (une page)	Imagen SVG (una página)
-Saddle jumper	Steckbrücke	Pont enfichable	Puente enchufable
+Saddle jumper	Sattelbrücke	Pont à cavalier	Puente de montura
 Safe torque off (STO)	Sicher abgeschaltetes Moment (STO)	Suppression sûre du couple (STO)	Desconexión segura del par (STO)
 Safety	Sicherheit	Sécurité	Seguridad
 Safety category	Sicherheitskategorie	Catégorie de sécurité	Categoría de seguridad
@@ -1858,7 +1860,6 @@ Terminal connection diagram	Klemmenanschlussplan	Plan de raccordement des bornes
 Terminal data	Klemmendaten	Données de bornes	Datos de bornes
 Terminal description	Klemmenbeschreibung	Description de la borne	Descripción del borne
 Terminal diagrams	Klemmenpläne	Schémas de borniers	Esquemas de bornas
-Terminal level	Etage	Étage	Piso
 Terminal line-up	Klemmenaufreihung	Alignement des bornes	Disposición de bornes
 Terminal marker	Klemmenmarkierer	Repère de borne	Marcador de borna
 Terminal of the motor circuit	Klemme des Motorstromkreises	Borne du circuit moteur	Borne del circuito del motor
@@ -2155,6 +2156,7 @@ Wire number {} is used for {} different potentials	Leitungsnummer {} wird für {
 Wire processing list for cutting and crimping machines (CSV)	Leitungsfertigungsliste für Schneide- und Crimpautomaten (CSV)	Liste de fabrication des fils pour machines de coupe et de sertissage (CSV)	Lista de procesado de cables para máquinas de corte y crimpado (CSV)
 Wire {} – {} changed after it was wired	Draht {} – {} wurde nach dem Verdrahten geändert	Le fil {} – {} a été modifié après le câblage	El cable {} – {} se modificó después de cablearlo
 Wires at connection points	Leiter an Anschlüssen	Fils aux points de connexion	Cables en los puntos de conexión
+Wires at terminal clamps	Leiter an Klemmstellen	Conducteurs aux points de serrage des bornes	Conductores en los bornes
 Wires, cables and tubes	Drähte, Kabel und Schläuche	Fils, câbles et tuyaux	Cables, mangueras y tubos
 Wiring machine	Drahtkonfektionierautomat	Machine de câblage	Máquina de cableado
 Wiring machine job list (CSV)	Auftragsliste für Drahtkonfektionierautomaten (CSV)	Liste d'ordres pour machine de câblage (CSV)	Lista de trabajos para máquina de cableado (CSV)
@@ -2235,6 +2237,7 @@ leakage	Leck	fuite	fuga
 light blue	hellblau	bleu clair	azul claro
 low	niedrig	basse	baja
 measuring	Mess	mesure	medición
+mounting rail	Tragschiene	rail de montage	carril de montaje
 new	neu	nouvelle	nueva
 no free cable gland	keine freie Kabelverschraubung	aucun presse-étoupe libre	ningún prensaestopas libre
 no header	keine Kopfzeile	pas d'en-tête	sin encabezado
@@ -2565,6 +2568,7 @@ yellow	gelb	jaune	amarillo
 {}: {} stands where {} stands	{}: {} steht, wo {} steht	{} : {} se trouve à l'emplacement de {}	{}: {} está donde está {}
 {}: {} threads on the {} are cut by hand	{}: {} Gewinde auf {} werden von Hand geschnitten	{} : {} filetages sur {} sont taraudés à la main	{}: {} roscas en {} se hacen a mano
 {}: {} values of undefined properties	{}: {} Werte nicht definierter Eigenschaften	{} : {} valeurs de propriétés non définies	{}: {} valores de propiedades no definidas
+{}: {} wires at one clamp of the terminal; use a terminal with more connection points, a jumper or a twin ferrule	{}: {} Leiter an einer Klemmstelle der Klemme; Klemme mit mehr Anschlusspunkten, eine Brücke oder eine Zwillingsaderendhülse verwenden	{} : {} conducteurs sur un point de serrage de la borne ; utiliser une borne avec plus de points de raccordement, un pont ou un embout double	{}: {} conductores en un borne del terminal; usar un borne con más puntos de conexión, un puente o una puntera doble
 {}: {} wires end there, the connection point takes {}	{}: Dort enden {} Leiter, der Anschluss nimmt {} auf	{} : {} fils y aboutissent, le point de connexion en accepte {}	{}: terminan ahí {} cables, el punto de conexión admite {}
 {}: {}× {} placed, assigned parts provide {}	{}: {}× {} platziert, zugewiesene Artikel stellen {} bereit	{} : {}× {} placé, les articles affectés en fournissent {}	{}: {}× {} colocado, los artículos asignados proporcionan {}
 {}{} has to be reworked: {}	{}{} muss nachgearbeitet werden: {}	{}{} doit être repris : {}	{}{} debe retrabajarse: {}

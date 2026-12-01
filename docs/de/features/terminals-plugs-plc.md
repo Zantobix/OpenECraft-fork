@@ -86,8 +86,16 @@ Die Seite zeichnet ihn grafisch (außer ihre Seiteneigenschaften verlangen die T
 eine Seitenansicht der Leiste, jede Klemme eine Linie von ihrem externen zu ihrem
 internen Klemmpunkt in der Farbe ihres Leiters (*Leiterart*: N blau, PE grün-gelb, die
 Außenleiter schwarz), die Etagen eines Blocks gegeneinander versetzt, ein Punkt am
-Brückenschacht jeder gebrückten Klemme mit der Brücke von Punkt zu Punkt und eine
-Sammelschiene als Balken daneben; die Ziele stehen neben den Klemmpunkten.
+Brückenschacht jeder gebrückten Klemme und jede Brückenart eigen gezeichnet
+(*Brückenart*: Sammelschiene als Kupferbalken, Steckbrücke als roter Kamm, Sattelbrücke
+als Doppelbalken, Drahtbrücke gestrichelt, mit Legende); die Ziele stehen neben den
+Klemmpunkten. **PE über die Tragschiene** (Leistenfenster, `set_strip pe_rail=true`):
+die PE-Klemmen der Leiste kontaktieren die Tragschiene und sind untereinander und mit
+denen der anderen solchen Leisten desselben Verteilers verbunden (`=HV+HWR-XPE`,
+`=HV+HWR-X1`: Verteiler `=HV+HWR`); der Plan nennt sie *Tragschiene*. Die Prüfung
+*Leiter an Klemmstellen* warnt, wenn mehr als ein Leiter an einer Klemmstelle einer
+Klemme endet, deren Artikel nichts über seine Klemmstellen sagt (gebraucht wird eine
+Klemme mit mehr Anschlusspunkten, eine Brücke oder eine Zwillingsaderendhülse).
 
 ## Stecker
 

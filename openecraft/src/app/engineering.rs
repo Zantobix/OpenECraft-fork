@@ -456,6 +456,7 @@ impl App {
                 {
                     data.manual_accessories = !auto;
                 }
+                ui.checkbox(&mut data.pe_rail, tr("PE over the mounting rail")).on_hover_text(tr("The PE terminals contact the mounting rail: connected with each other and with those of the other such strips of the board"));
             });
             egui::CollapsingHeader::new(tr("Strip on the rail")).id_salt("strip_layout").default_open(true).show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {

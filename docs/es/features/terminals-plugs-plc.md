@@ -83,8 +83,16 @@ La página lo dibuja gráficamente (salvo que sus propiedades pidan la tabla): u
 lateral de la regleta, cada borne una línea de su punto de conexión externo al interno
 en el color de su conductor (*Tipo de conductor*: N azul, PE verde y amarillo, las
 fases negras), los pisos de un bloque desplazados, un punto en el pozo de puente de
-cada borne puenteado con el puente de punto a punto y una barra al lado; los destinos
-aparecen junto a los puntos de conexión.
+cada borne puenteado y cada tipo de puente dibujado a su manera (*Tipo de puente*: una
+barra como barra de cobre, un puente enchufable como peine rojo, un puente de montura
+como doble barra, un puente de cable discontinuo, con una leyenda); los destinos
+aparecen junto a los puntos de conexión. **PE por el carril de montaje** (ventana de la
+regleta, `set_strip pe_rail=true`): los bornes PE de la regleta tocan el carril de
+montaje y están unidos entre sí y con los de las demás regletas así del mismo cuadro
+(`=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `=HV+HWR`); el plano los nombra *carril de
+montaje*. La verificación *Conductores en los bornes* avisa cuando más de un conductor
+termina en un borne de una borna cuyo artículo no dice nada de sus bornes (hace falta
+un borne con más puntos de conexión, un puente o una puntera doble).
 
 ## Conectores
 

@@ -811,12 +811,7 @@ impl ElementKind {
 
 /// Name of a jumper kind.
 pub fn jumper_kind_title(k: JumperKind) -> &'static str {
-    match k {
-        JumperKind::PlugIn => tr("Plug-in jumper"),
-        JumperKind::Saddle => tr("Saddle jumper"),
-        JumperKind::Wire => tr("Wire jumper"),
-        JumperKind::Busbar => tr("Busbar bridge"),
-    }
+    k.title()
 }
 
 /// Poles of a jumper part (tech data `Poles: 3`).
@@ -947,6 +942,31 @@ pub fn level_problems(prj: &Project, strip: &str) -> Vec<String> {
         }
     }
     v
+}
+
+/// The board a strip belongs to for its mounting rail: its tag without the last
+/// product aspect (`=HV+HWR-XPE` → `=HV+HWR`).
+fn rail_board(strip: &str) -> &str {
+    strip.rfind('-').map(|i| &strip[..i]).unwrap_or("")
+}
+
+/// The PE terminals connected by the mounting rail (strips with [`StripData::pe_rail`]),
+/// board by board: (strip, terminal key) of each.
+pub fn rail_groups(prj: &Project) -> Vec<Vec<(String, String)>> {
+    let mut boards: std::collections::BTreeMap<&str, Vec<(String, String)>> = std::collections::BTreeMap::new();
+    for strip in prj.strips.iter().filter(|(_, d)| d.pe_rail).map(|(s, _)| s) {
+        for t in terminals(prj, strip) {
+            if prj.pages[t.page].symbols[t.sym].sym == PE_SYMBOL {
+                boards.entry(rail_board(strip)).or_default().push((strip.clone(), t.key));
+            }
+        }
+    }
+    boards.into_values().filter(|g| g.len() > 1).collect()
+}
+
+/// The PE terminal `key` of `strip` lies on the mounting rail of its board.
+pub fn on_rail(prj: &Project, strip: &str, key: &str) -> bool {
+    prj.strips.get(strip).is_some_and(|d| d.pe_rail) && terminals(prj, strip).iter().any(|t| t.key == key && prj.pages[t.page].symbols[t.sym].sym == PE_SYMBOL)
 }
 
 /// Jumper groups of all strips: (strip, jumper number) -> terminal designations.

@@ -36,28 +36,32 @@ residual current and surge protective device and the main switches and switches 
 the mains of the board, as a tree: every device below the one it is fed from in the
 same board (the circuit breakers below their residual current device), in the order of
 the schematic, so that it shows what switching off a residual current device cuts off;
-on a page drawn as the folders of a file manager (lines from branch to branch, a folder
-before the devices others hang on). A device not placed in a cabinet belongs to the
+on a page drawn with lines from branch to branch, the tags right after the lines. A device not placed in a cabinet belongs to the
 board of the devices of the same function and location that are.
 Each row has the kind (circuit breaker, fuse, motor protection switch, RCBO for a
-breaker with a residual current function, arc fault detection device by the switch
-*Arc fault detection (AFDD)* or `AFDD` / `arc fault` in the description or tech data
-of its part, residual current device, surge protective device, main switch, switch),
+breaker with a residual current function, arc fault detection device by the function
+*Arc fault detection device* of its part – alone or beside a circuit breaker or RCBO,
+e.g. `GEN.AFDD-MCB-1PN-B16` – or, for parts without it, `AFDD` / `arc fault` in the
+description or tech data, residual current device, surge protective device, main switch, switch),
 the type (`B 16 A`, `40 A RCD 30 mA`, the *Surge protection type*), the phases, the
 residual current device protecting it, the function text (*Spare* when nothing is
 connected behind it; without one what it feeds: `Socket outlet: -XD1 – -XD5`), the rooms
 of its circuit, the cables leaving the board with their type and where it is drawn (a
 click in the *Reports* pane jumps there). In the device properties (tab *Device*)
 *Distribution board overview* shows any other device the user operates in a board
-(e.g. a staircase timer) with *Show*, leaves one out with *Hide*, and protective
-devices have the switch *Arc fault detection (AFDD)*.
+(e.g. a staircase timer) with *Show* and leaves one out with *Hide*; with *Automatic*
+the part decides: its tech data `Distribution board overview: Show` or `Hide`, else its
+functions (protective, residual current, surge protective and arc fault detection
+devices, switches on the mains of a board).
 
 **Report pages** (*Page properties* of a report page, `set_report_page`): the groups
 shown – boards, strips, cables … of the first column, ticked one by one or as a pattern
 (`+UV1`, `-X*`) –, the columns shown (a tick per column), the aspects of the device
 tags (*Tags shown as*: full tag, location and device …), the tree of a report that has
 one (*As a tree*) and the graphical form or the table; these settings are the page's own, also on the pages
-of a report block. Texts too long for their column are wrapped (up to three lines).
+of a report block. *Form* comes first: with the graphic only the columns it can leave
+out are offered (in the terminal wiring diagram the function text, the locations, the
+cables and the potential), and hidden ones are left out of the graphic too. Texts too long for their column are wrapped (up to three lines).
 *Continue on following pages* (`continue_report_page`) adds pages after the page for
 the rows that do not fit and removes them again when the rows shrink (the page becomes
 a report block that follows the project); *Every group on pages of its own* gives

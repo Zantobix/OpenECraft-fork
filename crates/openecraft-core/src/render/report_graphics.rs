@@ -8,8 +8,8 @@
 
 use super::{Draw, Ink, VAnchor, SYMBOL_W};
 use crate::frame::PlotFrame;
-use crate::geom::p;
-use crate::model::{ReportId, ReportKind};
+use crate::geom::{p, P};
+use crate::model::{JumperKind, ReportId, ReportKind};
 use crate::report_blocks::PageTable;
 use crate::symbols::Anchor;
 use openecraft_i18n::{tr, tr_fmt};
@@ -191,8 +191,9 @@ fn terminal_wiring(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let int_chars = ((x1 - int_l - 2.0) / (SIZE * 0.6)) as usize;
     let ft_chars = ((ext_l - ft_l - 2.0) / (SIZE * 0.6)) as usize;
     let mut strip = String::new();
-    // (jumper text, y, x of the dot, busbar)
-    let mut jumpers: Vec<(String, f32, f32, bool)> = Vec::new();
+    // (jumper text, y, x of the dot, kind)
+    let mut jumpers: Vec<(String, f32, f32, JumperKind)> = Vec::new();
+    let kind_of = |title: &str| JumperKind::ALL.into_iter().find(|k| k.title() == title);
     // Clamps of the terminal before: for the further wires of a side.
     let (mut last_l, mut last_r, mut last_y, mut last_ink) = (g_l, g_r, y, Ink::Line);
     let target_text = |dev: &str, point: &str, cable: &str, loc: &str| {
@@ -253,10 +254,11 @@ fn terminal_wiring(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         let jumper = cell(row, 8);
         if !jumper.is_empty() {
             let number = jumper.split_whitespace().find(|w| w.chars().all(|c| c.is_ascii_digit())).unwrap_or(jumper).to_string();
-            let bar = !jumper.starts_with(|c: char| c.is_ascii_digit());
+            let kind = kind_of(cell(row, 15)).unwrap_or(if jumper.starts_with(|c: char| c.is_ascii_digit()) { JumperKind::PlugIn } else { JumperKind::Busbar });
+            let bar = kind;
             // Every jumper of the strip on a track of its own, so that two jumpers never lie
             // on one line.
-            let key = format!("{strip}/{number}/{bar}");
+            let key = format!("{strip}/{number}/{bar:?}");
             let mut tracks: Vec<&String> = Vec::new();
             for j in jumpers.iter().filter(|j| j.0.starts_with(&format!("{strip}/"))) {
                 if !tracks.contains(&&j.0) {
@@ -271,29 +273,65 @@ fn terminal_wiring(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         (last_l, last_r, last_y, last_ink) = (cl, cr, mid, ink);
         y += ROW;
     }
-    // Bridges from dot to dot of every jumper, busbars as a bar beside the dots.
+    // Bridges from dot to dot of every jumper, each kind drawn its own way: a busbar as a
+    // copper bar beside the dots, a plug-in jumper as a red comb, a saddle jumper as a
+    // double bar, a wire jumper as a dashed wire.
     let mut keys: Vec<&String> = jumpers.iter().map(|j| &j.0).collect();
     keys.sort();
     keys.dedup();
+    let mut used: Vec<JumperKind> = Vec::new();
     for key in keys {
-        let dots: Vec<&(String, f32, f32, bool)> = jumpers.iter().filter(|j| &j.0 == key).collect();
+        let dots: Vec<&(String, f32, f32, JumperKind)> = jumpers.iter().filter(|j| &j.0 == key).collect();
         let (Some(a), Some(b)) = (dots.first(), dots.last()) else { continue };
         let number = key.split('/').nth(1).unwrap_or("");
-        if a.3 {
+        let kind = a.3;
+        if kind == JumperKind::Busbar || dots.len() > 1 {
+            if !used.contains(&kind) {
+                used.push(kind);
+            }
             let bx = a.2 + 3.0;
-            d.line(p(bx, a.1 - 1.2), p(bx, b.1 + 1.2), SYMBOL_W * 5.0, Ink::Line, false);
+            jumper_bar(d, kind, p(bx, a.1 - 1.2), p(bx, b.1 + 1.2));
             for j in &dots {
-                d.line(p(j.2, j.1), p(bx, j.1), SYMBOL_W, Ink::Line, false);
+                d.line(p(j.2, j.1), p(bx, j.1), SYMBOL_W, jumper_ink(kind), false);
             }
-            d.text(p(bx + 1.2, a.1 - 1.6), number, 1.6, Anchor::Left, VAnchor::Middle, Ink::FrameText);
-        } else if dots.len() > 1 {
-            for pair in dots.windows(2) {
-                d.line(p(pair[0].2, pair[0].1), p(pair[1].2, pair[1].1), SYMBOL_W * 2.0, Ink::Line, false);
-            }
-            d.text(p(a.2 + 1.2, a.1 - 1.6), number, 1.6, Anchor::Left, VAnchor::Middle, Ink::FrameText);
+            d.text(p(bx + 1.6, a.1 - 1.6), number, 1.6, Anchor::Left, VAnchor::Middle, Ink::FrameText);
         }
     }
+    // Legend of the kinds of jumpers drawn.
+    let mut lx = x1;
+    for kind in used.iter().rev() {
+        let title = kind.title();
+        let w = title.chars().count() as f32 * 1.1 + 8.0;
+        lx -= w;
+        jumper_bar(d, *kind, p(lx + 1.0, top + 9.0), p(lx + 5.0, top + 9.0));
+        d.text(p(lx + 6.0, top + 9.0), title, 1.8, Anchor::Left, VAnchor::Middle, Ink::Text);
+    }
     footer(d, t, frame);
+}
+
+/// Colour of a kind of jumper in the terminal wiring diagram.
+fn jumper_ink(kind: JumperKind) -> Ink {
+    match kind {
+        JumperKind::Busbar => Ink::Color([170, 100, 40]),
+        JumperKind::PlugIn => Ink::Color([200, 40, 40]),
+        JumperKind::Saddle => Ink::Color([60, 80, 160]),
+        JumperKind::Wire => Ink::Line,
+    }
+}
+
+/// The bar of a jumper from `a` to `b` as its kind looks.
+fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P) {
+    let ink = jumper_ink(kind);
+    match kind {
+        JumperKind::Busbar => d.line(a, b, SYMBOL_W * 6.0, ink, false),
+        JumperKind::PlugIn => d.line(a, b, SYMBOL_W * 3.0, ink, false),
+        JumperKind::Saddle => {
+            let off = if (b.x - a.x).abs() > (b.y - a.y).abs() { p(0.0, 0.6) } else { p(0.6, 0.0) };
+            d.line(p(a.x - off.x, a.y - off.y), p(b.x - off.x, b.y - off.y), SYMBOL_W * 1.5, ink, false);
+            d.line(p(a.x + off.x, a.y + off.y), p(b.x + off.x, b.y + off.y), SYMBOL_W * 1.5, ink, false);
+        }
+        JumperKind::Wire => d.line(a, b, SYMBOL_W * 1.5, ink, true),
+    }
 }
 
 /// Rows of the cable diagram (columns: cable, core, from, to, potential, wire number,

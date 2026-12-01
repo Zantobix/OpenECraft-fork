@@ -1481,8 +1481,7 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     d.line(p(x0, y), p(x1, y), 0.5, Ink::Frame, false);
     // Indent of each level of the tree column and the room of its symbol.
     const INDENT: f32 = 3.2;
-    const ICON: f32 = 2.6;
-    let text_x = |i: usize, depth: u8| xs[i] + 1.2 + if t.tree == Some(i) { depth as f32 * INDENT + ICON } else { 0.0 };
+    let text_x = |i: usize, depth: u8| xs[i] + 1.2 + if t.tree == Some(i) { depth as f32 * INDENT + if depth > 0 { 0.6 } else { 0.0 } } else { 0.0 };
     let chars = |i: usize, depth: u8| (((xs[i + 1] - text_x(i, depth) - 0.6) / (size * 0.6)) as usize).max(2);
     // Every cell wrapped at its words (at most three lines); rows as high as their
     // highest cell, all of them lower if the page would overflow.
@@ -1522,7 +1521,7 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
         d.line(p(x0, y), p(x1, y), 0.1, Ink::Frame, false);
     }
     if let Some(c) = t.tree {
-        draw_tree(d, &t.depth, &tops, xs[c] + 1.2, INDENT, ICON, table_top + head_h);
+        draw_tree(d, &t.depth, &tops, xs[c] + 1.2, INDENT, table_top + head_h);
     }
     let totals: Vec<Vec<String>> = t.totals.iter().enumerate().map(|(i, c)| wrap_cell(c, chars(i, 0), 1)).collect();
     if !t.totals.is_empty() {
@@ -1592,19 +1591,16 @@ fn wrap_cell(text: &str, max: usize, lines: usize) -> Vec<String> {
     out
 }
 
-/// The tree of a report column as a file manager draws its folders: from every row a
-/// line to the row it depends on (`├` and `└` as lines), the lines of the levels above
-/// that go on further down, a folder symbol before the rows others depend on and a
-/// sheet before the others. `tops`: top and height of every row; `x`: left edge of the
-/// column's text; rows deeper than the first row of the page continue a branch from
-/// `table_top`.
-fn draw_tree(d: &mut dyn Draw, depth: &[u8], tops: &[(f32, f32)], x: f32, indent: f32, icon: f32, table_top: f32) {
+/// The lines of the tree of a report page, as in a file manager but without symbols:
+/// from the column of a row's parent down to the row and across to its text, which
+/// starts right after the line (`indent` per depth).
+fn draw_tree(d: &mut dyn Draw, depth: &[u8], tops: &[(f32, f32)], x: f32, indent: f32, table_top: f32) {
     let n = depth.len().min(tops.len());
     let mid = |i: usize| tops[i].0 + tops[i].1 / 2.0;
     // Level k's line goes on below row i while a later row of depth k comes before one
     // of a lower depth.
     let goes_on = |i: usize, k: u8| depth[i + 1..n].iter().take_while(|&&dd| dd >= k).any(|&dd| dd == k);
-    let lx = |k: u8| x + (k as f32 - 1.0) * indent + icon * 0.4;
+    let lx = |k: u8| x + (k as f32 - 1.0) * indent + indent * 0.3;
     for i in 0..n {
         let dep = depth[i];
         let (top, h) = tops[i];
@@ -1616,22 +1612,10 @@ fn draw_tree(d: &mut dyn Draw, depth: &[u8], tops: &[(f32, f32)], x: f32, indent
         if dep >= 1 {
             let from = if i == 0 { table_top } else { top };
             d.line(p(lx(dep), from), p(lx(dep), mid(i)), 0.18, Ink::Frame, false);
-            d.line(p(lx(dep), mid(i)), p(lx(dep) + indent * 0.6, mid(i)), 0.18, Ink::Frame, false);
+            d.line(p(lx(dep), mid(i)), p(x + dep as f32 * indent + 0.3, mid(i)), 0.18, Ink::Frame, false);
             if goes_on(i, dep) {
                 d.line(p(lx(dep), mid(i)), p(lx(dep), top + h), 0.18, Ink::Frame, false);
             }
-        }
-        if i + 1 < n && depth[i + 1] > dep {
-            d.line(p(lx(dep + 1), mid(i) + 0.9), p(lx(dep + 1), top + h), 0.18, Ink::Frame, false);
-        }
-        // Folder symbol for a row others depend on, a sheet for the others.
-        let ix = x + dep as f32 * indent;
-        let parent = i + 1 < n && depth[i + 1] > dep;
-        let c = mid(i);
-        if parent {
-            d.poly(&[p(ix, c - 0.9), p(ix + 0.8, c - 0.9), p(ix + 1.1, c - 0.6), p(ix + 2.0, c - 0.6), p(ix + 2.0, c + 0.9), p(ix, c + 0.9)], true, 0.18, Ink::Line, false);
-        } else {
-            d.rect(p(ix + 0.3, c - 0.9), p(ix + 1.6, c + 0.9), 0.18, Ink::Line, false);
         }
     }
 }

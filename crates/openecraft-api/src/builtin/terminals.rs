@@ -66,6 +66,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("spares", Kind::Int, tr_const!("Spare terminals at the end of the strip")),
             optional("automatic_accessories", Kind::Bool, tr_const!("End brackets and end plates from the tech data of the terminal parts")),
             optional("order", Kind::Str, tr_const!("Terminal designations in strip order, separated by commas")),
+            optional("pe_rail", Kind::Bool, tr_const!("The PE terminals contact the mounting rail: connected with each other and with those of the other such strips of the board")),
         ],
         run: set_strip,
     },
@@ -142,7 +143,8 @@ fn get_strip(prj: &mut Project, a: &Args) -> Result<Value, String> {
         })
         .collect();
     let problems = strips::level_problems(prj, strip);
-    Ok(json!({ "strip": strip, "terminals": terminals, "rail": rail, "jumpers": jumpers, "level_problems": problems }))
+    let pe_rail = prj.strips.get(strip).is_some_and(|d| d.pe_rail);
+    Ok(json!({ "strip": strip, "terminals": terminals, "rail": rail, "jumpers": jumpers, "level_problems": problems, "pe_rail": pe_rail }))
 }
 
 fn set_terminal(prj: &mut Project, a: &Args) -> Result<Value, String> {
@@ -223,6 +225,9 @@ fn set_strip(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let data = prj.strips.entry(strip.clone()).or_default();
     if let Some(auto) = a.value("automatic_accessories").and_then(Value::as_bool) {
         data.manual_accessories = !auto;
+    }
+    if let Some(rail) = a.value("pe_rail").and_then(Value::as_bool) {
+        data.pe_rail = rail;
     }
     if let Some(order) = order {
         panel::refitting(prj, &strip, |prj| prj.strips.entry(strip.clone()).or_default().order = order);

@@ -119,6 +119,26 @@ pub fn view_graphic(kind: ReportId, form: Option<&ReportForm>, view: &crate::mod
     has_graphic(kind) && view.graphic.unwrap_or_else(|| is_graphic(kind, form))
 }
 
+/// The columns (English headers) the graphical form of `kind` can leave out when the
+/// page hides them; the graphic draws the others always.
+pub fn graphic_columns(kind: impl Into<ReportId>) -> &'static [&'static str] {
+    if kind.into() == ReportId::from(ReportKind::TerminalWiring) {
+        &["Function text", "External location", "External cable", "Potential", "Internal location", "Internal cable"]
+    } else {
+        &[]
+    }
+}
+
+/// The report of page `pi` is drawn graphically when the page does not choose the form
+/// itself: as the report form says, without one the terminal wiring diagram is.
+pub fn page_default_graphic(prj: &Project, pi: usize) -> bool {
+    let Some(pg) = prj.pages.get(pi) else { return false };
+    let PageKind::Report(kind) = pg.kind else { return false };
+    let scheme = pg.report.as_ref().map(|r| r.scheme.clone()).unwrap_or_default();
+    let form = forms::report_form(prj, kind, &scheme);
+    form.is_none_or(|f| f.layout.is_none()) && is_graphic(kind, form)
+}
+
 /// Values of the group column in order of appearance.
 pub fn groups(table: &Table, col: usize) -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
@@ -220,6 +240,22 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
     };
     let width = |c: usize| form.and_then(|f| forms::header_value(&f.widths, &table.headers[c])).copied().filter(|w| *w > 0.0).unwrap_or(table.widths[c]);
     let mut out_rows: Vec<Vec<String>> = shown.iter().map(|&i| cols.iter().map(|&c| table.rows[i].get(c).cloned().unwrap_or_default()).collect()).collect();
+    // The graphic keeps every column in its place; the hidden ones it can leave out stay empty.
+    if graphic {
+        let blank: Vec<usize> = cols
+            .iter()
+            .enumerate()
+            .filter(|(_, &c)| graphic_columns(kind).iter().any(|k| *table.headers[c] == **k) && part.view.hidden.iter().any(|h| crate::table::header_matches(&table.headers[c], h)))
+            .map(|(i, _)| i)
+            .collect();
+        for row in &mut out_rows {
+            for &i in &blank {
+                if let Some(cell) = row.get_mut(i) {
+                    cell.clear();
+                }
+            }
+        }
+    }
     if form.is_some_and(|f| f.blank_repeats) && !graphic && layout.is_none() {
         for i in (1..out_rows.len()).rev() {
             if !out_rows[i].is_empty() && out_rows[i][0] == out_rows[i - 1][0] {

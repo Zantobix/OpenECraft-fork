@@ -17,6 +17,10 @@ pub(super) struct ReportInfo {
     groups: Vec<String>,
     tree: bool,
     graphic: bool,
+    /// Drawn graphically when the page does not choose the form.
+    default_graphic: bool,
+    /// Column keys the graphic can leave out.
+    graphic_cols: Vec<String>,
     /// A device tag of the report as the example of the tag aspects.
     example: Option<String>,
     /// The page's report block: every group on pages of its own, following the project.
@@ -40,7 +44,17 @@ pub(super) fn report_info(prj: &Project, an: &Analysis, pi: usize) -> Option<Rep
     let example = table.tag_columns.iter().find_map(|&c| table.rows.iter().map(|r| r.get(c).map(String::as_str).unwrap_or("")).find(|t| t.starts_with(['=', '+', '-'])).map(String::from));
     let part = prj.pages[pi].report.as_ref();
     let block = part.and_then(|r| prj.report_blocks.iter().find(|b| !r.block.is_empty() && b.name == r.block)).map(|b| (b.per_group, b.auto));
-    Some(ReportInfo { cols, groups, tree: table.tree_column.is_some(), graphic: openecraft_core::report_blocks::has_graphic(kind), example, block })
+    let graphic_cols = openecraft_core::report_blocks::graphic_columns(kind).iter().map(|c| c.to_string()).collect();
+    Some(ReportInfo {
+        cols,
+        groups,
+        tree: table.tree_column.is_some(),
+        graphic: openecraft_core::report_blocks::has_graphic(kind),
+        default_graphic: openecraft_core::report_blocks::page_default_graphic(prj, pi),
+        graphic_cols,
+        example,
+        block,
+    })
 }
 
 /// The comma separated entries of a groups pattern.
@@ -58,6 +72,22 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
     }
     ui.separator();
     ui.label(RichText::new(tr("Report page")).strong());
+    // The form first: it decides which columns can be chosen.
+    if info.graphic {
+        ui.horizontal(|ui| {
+            ui.label(tr("Form"));
+            let text = |g: Option<bool>| match g {
+                None => tr("As the report form says"),
+                Some(true) => tr("Graphic"),
+                Some(false) => tr("Table"),
+            };
+            egui::ComboBox::from_id_salt("rpgraphic").selected_text(text(part.view.graphic)).show_ui(ui, |ui| {
+                for g in [None, Some(true), Some(false)] {
+                    ui.selectable_value(&mut part.view.graphic, g, text(g));
+                }
+            });
+        });
+    }
     // Groups: the boards, strips … of the first column.
     if part.group.is_none() && !info.groups.is_empty() {
         ui.label(tr("Groups shown (none ticked: all)"));
@@ -86,10 +116,15 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
         });
     }
     let view: &mut ReportView = &mut part.view;
-    // Columns of the table.
+    // Columns: of the table, or those the graphic can leave out.
+    let graphic = info.graphic && view.graphic.unwrap_or(info.default_graphic);
+    let offered: Vec<&(String, String)> = info.cols.iter().filter(|(key, _)| !graphic || info.graphic_cols.contains(key)).collect();
     ui.collapsing(tr("Columns"), |ui| {
+        if offered.is_empty() {
+            ui.weak(tr("The graphic shows every column; choose the table to hide columns"));
+        }
         ui.horizontal_wrapped(|ui| {
-            for (key, text) in &info.cols {
+            for (key, text) in offered {
                 let mut on = !view.hidden.contains(key);
                 if ui.checkbox(&mut on, text).changed() {
                     if on {
@@ -119,21 +154,6 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
     if info.tree {
         ui.checkbox(&mut view.tree, tr("As a tree: every device below the one it is fed from"));
     }
-    if info.graphic {
-        ui.horizontal(|ui| {
-            ui.label(tr("Form"));
-            let text = |g: Option<bool>| match g {
-                None => tr("As the report form says"),
-                Some(true) => tr("Graphic"),
-                Some(false) => tr("Table"),
-            };
-            egui::ComboBox::from_id_salt("rpgraphic").selected_text(text(view.graphic)).show_ui(ui, |ui| {
-                for g in [None, Some(true), Some(false)] {
-                    ui.selectable_value(&mut view.graphic, g, text(g));
-                }
-            });
-        });
-    }
     if part.block.is_empty() {
         ui.horizontal_wrapped(|ui| {
             if ui.button(tr("Continue on following pages")).on_hover_text(tr("Pages are added after this one for the rows that do not fit, and removed again when the rows shrink")).clicked() {
@@ -155,8 +175,8 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
     action
 }
 
-/// The switches of device `tag` for the distribution board overview: shown as its kind
-/// says, always or never; for a protective device whether it detects arc faults.
+/// The switch of device `tag` for the distribution board overview: shown as its part
+/// says, always or never.
 pub(super) fn board_overview_row(ui: &mut egui::Ui, prj: &mut Project, tag: &str) {
     use openecraft_core::properties::{self, Object};
     let obj = Object::Device(tag.to_string());
@@ -175,15 +195,9 @@ pub(super) fn board_overview_row(ui: &mut egui::Ui, prj: &mut Project, tag: &str
             }
         })
         .response
-        .on_hover_text(tr("Automatic: protective, residual current and surge protective devices and switches on the mains of a board"));
+        .on_hover_text(tr("Automatic: as the part says – its tech data \"Distribution board overview: Show\" or \"Hide\", else its functions (protective, residual current, surge protective and arc fault detection devices, switches on the mains of a board)"));
         if chosen != current {
             let _ = properties::set(prj, &obj, "device.board_overview", &chosen);
-        }
-        if openecraft_core::protection::of_device(prj, tag).is_some() {
-            let mut afdd = properties::stored(prj, &obj, "device.afdd") == Some("true");
-            if ui.checkbox(&mut afdd, tr("Arc fault detection (AFDD)")).changed() {
-                let _ = properties::set(prj, &obj, "device.afdd", if afdd { "true" } else { "false" });
-            }
         }
     });
 }

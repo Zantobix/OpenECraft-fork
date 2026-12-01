@@ -42,14 +42,15 @@ Fehlerstrom-Schutzeinrichtung und jeder Überspannungsschutz, die Haupt- und Sch
 am Netz des Verteilers, als Baum: jedes Betriebsmittel unter dem, von dem es im selben
 Verteiler gespeist wird (die Sicherungsautomaten unter ihrem Fehlerstromschutzschalter),
 in der Reihenfolge des Schaltplans; so ist zu sehen, was das Abschalten eines
-Fehlerstromschutzschalters abschaltet; auf der Seite gezeichnet wie die Ordner eines
-Dateimanagers (Linien von Zweig zu Zweig, ein Ordner vor den Betriebsmitteln, an denen
-andere hängen). Ein Betriebsmittel, das in keinem Schrank sitzt, gehört zum Verteiler
+Fehlerstromschutzschalters abschaltet; auf der Seite mit Linien von Zweig zu Zweig
+gezeichnet, die BMK direkt hinter den Linien. Ein Betriebsmittel, das in keinem Schrank sitzt, gehört zum Verteiler
 der Betriebsmittel mit gleicher Funktion und gleichem Ort, die dort sitzen. Jede Zeile nennt die Art (Sicherungsautomat,
 Sicherung, Motorschutzschalter, FI/LS-Schalter für einen Leitungsschutzschalter mit
-Fehlerstromfunktion, Brandschutzschalter (AFDD) über den Schalter
-*Fehlerlichtbogen-Erkennung (AFDD)* oder `AFDD` / `arc fault` in Beschreibung oder
-technischen Daten seines Artikels, Fehlerstromschutzschalter, Überspannungsschutz,
+Fehlerstromfunktion, Brandschutzschalter (AFDD) über die Funktion
+*Brandschutzschalter (AFDD)* seines Artikels – allein oder neben einem
+Leitungsschutzschalter oder FI/LS, z. B. `GEN.AFDD-MCB-1PN-B16` – oder bei Artikeln
+ohne sie `AFDD` / `arc fault` in Beschreibung oder technischen Daten,
+Fehlerstromschutzschalter, Überspannungsschutz,
 Hauptschalter, Schalter), den Typ (`B 16 A`, `40 A RCD 30 mA`, der
 *Überspannungsschutz-Typ*), die Phasen, die vorgeschaltete
 Fehlerstrom-Schutzeinrichtung, den Funktionstext (*Reserve*, wenn dahinter nichts
@@ -58,15 +59,19 @@ Räume seines Stromkreises, die Kabel, die den Verteiler verlassen, mit ihrem Ty
 es gezeichnet ist (ein Klick im Bereich *Berichte* springt dorthin). In den
 Eigenschaften des Betriebsmittels (Reiter *Betriebsmittel*) nimmt *Verteilerübersicht*
 mit *Anzeigen* jedes andere im Verteiler bediente Betriebsmittel auf (z. B. einen
-Treppenlichtautomaten) und lässt mit *Ausblenden* eines weg; Schutzeinrichtungen haben
-dort den Schalter *Fehlerlichtbogen-Erkennung (AFDD)*.
+Treppenlichtautomaten) und lässt mit *Ausblenden* eines weg; bei *Automatisch* entscheidet
+der Artikel: seine technischen Daten `Distribution board overview: Show` oder `Hide`,
+sonst seine Funktionen (Schutz-, Fehlerstrom-, Überspannungsschutz- und
+Brandschutzschalter, Schalter an der Einspeisung eines Verteilers).
 
 **Berichtsseiten** (*Seiteneigenschaften* einer Berichtsseite, `set_report_page`): die
 angezeigten Gruppen – Verteiler, Leisten, Kabel … der ersten Spalte, einzeln angehakt
 oder als Muster (`+UV1`, `-X*`) –, die angezeigten Spalten (ein Haken je Spalte), die
 Aspekte der Betriebsmittelkennzeichen (*BMK anzeigen als*: vollständiges BMK, Ort und
 Betriebsmittel …), der Baum eines Berichts, der einen hat (*Als Baum*), und die grafische Form oder die Tabelle; diese Einstellungen gehören der Seite, auch auf den
-Seiten eines Berichtsblocks. Texte, die zu lang für ihre Spalte sind, werden umgebrochen
+Seiten eines Berichtsblocks. *Form* steht oben: bei der Grafik werden nur die Spalten
+angeboten, die sie weglassen kann (im Klemmenplan mit Anschlusszielen Funktionstext,
+Orte, Kabel und Potential), und ausgeblendete fehlen dann auch in der Grafik. Texte, die zu lang für ihre Spalte sind, werden umgebrochen
 (bis zu drei Zeilen). *Auf Folgeseiten fortsetzen*
 (`continue_report_page`) fügt nach der Seite Seiten für die Zeilen an, die nicht
 passen, und entfernt sie wieder, wenn es weniger Zeilen werden (die Seite wird ein

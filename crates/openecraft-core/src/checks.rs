@@ -52,6 +52,7 @@ pub fn builtin() -> Vec<Check> {
         entry("twin_ferrules", tr_const!("Twin ferrules"), |prj, an| check_twin_ferrules(prj, &an.ends)),
         entry("ferrule_sizes", tr_const!("Ferrule sizes"), |prj, an| check_ferrule_sizes(prj, &an.ends, &an.wiring)),
         entry("clamp_wires", tr_const!("Wires at connection points"), |prj, an| check_clamp_wires(prj, &an.connections)),
+        entry("terminal_clamps", tr_const!("Wires at terminal clamps"), |prj, an| check_terminal_clamps(prj, &an.connections)),
         entry("mounting_marks", tr_const!("Mounting marks"), |prj, _| check_mounting_marks(prj)),
         entry("preplanning", tr_const!("Pre-planning"), |prj, an| crate::preplanning::issues(prj, &an.index)),
         entry("integration", tr_const!("Enterprise integration"), |prj, _| crate::integration::problems(prj)),
@@ -756,6 +757,32 @@ fn check_clamp_wires(prj: &Project, conns: &[crate::netlist::Connection]) -> Vec
                 v.push(crate::issue!(Severity::Warning, target, "{}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)", at, mm2, point.max_cross_section));
             }
         }
+    }
+    v
+}
+
+/// Terminals whose parts tell nothing about their clamps take one wire per connection
+/// point: two wires at one side of such a terminal want a terminal with more connection
+/// points, a jumper or a twin ferrule (warning at the terminal).
+fn check_terminal_clamps(prj: &Project, conns: &[crate::netlist::Connection]) -> Vec<Issue> {
+    let mut wires: BTreeMap<(usize, usize, usize), usize> = BTreeMap::new();
+    for c in conns {
+        for end in [c.a, c.b] {
+            let s = &prj.pages[end.page].symbols[end.sym];
+            if s.tag.is_empty() || prj.symbol(&s.sym).map(|d| d.func) != Some(Func::Terminal) || clamp_at(prj, end).is_some() {
+                continue;
+            }
+            *wires.entry((end.page, end.sym, end.pin)).or_default() += 1;
+        }
+    }
+    let mut v = Vec::new();
+    for ((page, sym, pin), n) in wires {
+        if n < 2 {
+            continue;
+        }
+        let s = &prj.pages[page].symbols[sym];
+        let at = format!("{}:{} ({})", s.tag, s.terminal_key(), pin + 1);
+        v.push(crate::issue!(Severity::Warning, Some((page, s.id)), "{}: {} wires at one clamp of the terminal; use a terminal with more connection points, a jumper or a twin ferrule", at, n));
     }
     v
 }

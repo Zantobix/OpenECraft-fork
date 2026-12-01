@@ -81,8 +81,16 @@ The page draws it graphically (unless its page properties ask for the table): a 
 view of the strip with every terminal a line from its external to its internal clamp
 point in the colour of its conductor (*Conductor kind*: N blue, PE green and yellow,
 the phases black), the levels of a block stepped against each other, a dot at the
-jumper shaft of every jumpered terminal with the bridge from dot to dot and a busbar
-as a bar beside them; the targets stand beside the clamps.
+jumper shaft of every jumpered terminal and every kind of jumper drawn its own way
+(*Jumper kind*: a busbar as a copper bar, a plug-in jumper as a red comb, a saddle
+jumper as a double bar, a wire jumper dashed, with a legend); the targets stand beside
+the clamps. **PE over the mounting rail** (strip window, `set_strip pe_rail=true`): the
+PE terminals of the strip contact the mounting rail and are connected with each other
+and with those of the other such strips of the same board (`=HV+HWR-XPE`, `=HV+HWR-X1`:
+board `=HV+HWR`); the diagram names them *mounting rail*. The check *Wires at terminal
+clamps* warns when more than one wire ends at one clamp of a terminal whose part tells
+nothing about its clamps (a terminal with more connection points, a jumper or a twin
+ferrule is wanted).
 
 ## Plugs
 

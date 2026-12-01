@@ -1744,6 +1744,10 @@ pub struct StripData {
     /// Jumper number -> kind of jumper (missing = plug-in jumper).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub jumper_kinds: BTreeMap<u32, JumperKind>,
+    /// The PE terminals of the strip contact the mounting rail: they are connected with
+    /// each other and with the PE terminals of the other such strips of the same board.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pe_rail: bool,
 }
 
 /// How the terminals of a jumper are bridged.
@@ -1763,6 +1767,16 @@ pub enum JumperKind {
 
 impl JumperKind {
     pub const ALL: [JumperKind; 4] = [JumperKind::PlugIn, JumperKind::Saddle, JumperKind::Wire, JumperKind::Busbar];
+
+    /// The name of the kind in the current language.
+    pub fn title(self) -> &'static str {
+        match self {
+            JumperKind::PlugIn => tr("Plug-in jumper"),
+            JumperKind::Saddle => tr("Saddle jumper"),
+            JumperKind::Wire => tr("Wire jumper"),
+            JumperKind::Busbar => tr("Busbar bridge"),
+        }
+    }
 }
 
 /// PLC card (I/O module) data.

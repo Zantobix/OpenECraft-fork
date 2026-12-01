@@ -86,8 +86,17 @@ La page le dessine graphiquement (sauf si ses propriétés demandent le tableau)
 vue de côté du bornier, chaque borne une ligne de son point de raccordement externe à
 son point interne dans la couleur de son conducteur (*Type de conducteur* : N bleu, PE
 vert et jaune, les phases noires), les étages d'un bloc décalés, un point au puits de
-pont de chaque borne pontée avec le pont de point en point et une barre à côté ; les
-cibles figurent à côté des points de raccordement.
+pont de chaque borne pontée et chaque type de pont dessiné à sa façon (*Type de pont* :
+une barre en barre de cuivre, un pont enfichable en peigne rouge, un pont à cavalier en
+double barre, un pont filaire en tirets, avec une légende) ; les cibles figurent à côté
+des points de raccordement. **PE par le rail de montage** (fenêtre du bornier,
+`set_strip pe_rail=true`) : les bornes PE du bornier touchent le rail de montage et sont
+reliées entre elles et à celles des autres borniers de ce type du même tableau
+(`=HV+HWR-XPE`, `=HV+HWR-X1` : tableau `=HV+HWR`) ; le plan les nomme *rail de montage*.
+La vérification *Conducteurs aux points de serrage des bornes* avertit lorsque plus d'un
+conducteur aboutit à un point de serrage d'une borne dont l'article ne dit rien de ses
+points de serrage (il faut une borne avec plus de points de raccordement, un pont ou un
+embout double).
 
 ## Connecteurs
 

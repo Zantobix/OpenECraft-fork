@@ -31,7 +31,6 @@ Angle	Winkel	Angle	Ángulo
 Apply	Übernehmen	Appliquer	Aplicar
 Approve	Genehmigen	Approuver	Aprobar
 Approvers	Genehmiger	Approbateurs	Aprobadores
-Arc fault detection (AFDD)	Fehlerlichtbogen-Erkennung (AFDD)	Détection d'arc électrique (DDA)	Detección de arco eléctrico (AFDD)
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Wie bei jeder Website erhält der Server, der diese Seite ausliefert, die IP-Adresse Ihres Geräts, um antworten zu können.	Comme pour tout site web, le serveur qui délivre cette page reçoit l'adresse IP de votre appareil afin de pouvoir répondre.	Como en cualquier sitio web, el servidor que entrega esta página recibe la dirección IP de su dispositivo para poder responder.
 Automatic	Automatisch	Automatique	Automático
 Automation	Automatisierung	Automatisation	Automatización
@@ -155,8 +154,8 @@ Direction	Richtung	Direction	Dirección
 Discard	Verwerfen	Abandonner	Descartar
 Discard changes	Änderungen verwerfen	Abandonner les modifications	Descartar los cambios
 Display	Darstellung	Affichage	Presentación
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Dokumentart (&) der Seite, z. B. EFS (Codes: list_structure); leer: keine	Type de document (&) de la page, p. ex. EFS (codes : list_structure) ; vide : aucun	Tipo de documento (&) de la página, p. ej. EFS (códigos: list_structure); vacío: ninguno
 Distribution board overview	Verteilerübersicht	Vue d'ensemble des tableaux de distribution	Resumen de los cuadros de distribución
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Dokumentart (&) der Seite, z. B. EFS (Codes: list_structure); leer: keine	Type de document (&) de la page, p. ex. EFS (codes : list_structure) ; vide : aucun	Tipo de documento (&) de la página, p. ej. EFS (códigos: list_structure); vacío: ninguno
 Documentation	Dokumentation	Documentation	Documentación
 Documents	Dokumente	Documents	Documentos
 Done	Erledigt	Terminé	Hecho
@@ -294,7 +293,7 @@ Legal and privacy	Rechtliches und Datenschutz	Mentions légales et confidentiali
 Legal notice	Impressum	Mentions légales	Aviso legal
 Legal notice of the operator, disclaimer and privacy notice	Impressum des Betreibers, Haftungsausschluss und Datenschutzerklärung	Mentions légales de l'exploitant, clause de non-responsabilité et déclaration de confidentialité	Aviso legal del operador, exención de responsabilidad y aviso de privacidad
 Length	Länge	Longueur	Longitud
-Level	Füllstand	Niveau	Nivel
+Level	Etage	Niveau	Nivel
 Level {} has no floor plan	Ebene {} hat keinen Grundriss	Le niveau {} n'a pas de plan	El nivel {} no tiene plano
 Level: its name or number (1 = the lowest)	Ebene: ihr Name oder ihre Nummer (1 = die unterste)	Niveau : son nom ou son numéro (1 = le plus bas)	Nivel: su nombre o número (1 = el más bajo)
 Lifecycle	Lebenszyklus	Cycle de vie	Ciclo de vida
@@ -643,7 +642,7 @@ State	Zustand	État	Estado
 Status	Status	État	Estado
 Stop	Aus	Arrêt	Paro
 String	String	Chaîne	String
-Strip	Abisolierung	Dénudage	Pelado
+Strip	Klemmenleiste	Bornier	Regleta
 Structure	Struktur	Structure	Estructura
 Subproject name	Name des Teilprojekts	Nom du sous-projet	Nombre del subproyecto
 Subsystem	Teilsystem	Sous-système	Subsistema
@@ -676,6 +675,7 @@ Tested by	Geprüft von	Vérifié par	Verificado por
 Text	Text	Texte	Texto
 Text to find	Zu suchender Text	Texte à rechercher	Texto a buscar
 Texts	Texte	Textes	Textos
+The PE terminals contact the mounting rail: connected with each other and with those of the other such strips of the board	Die PE-Klemmen kontaktieren die Tragschiene: untereinander und mit denen der anderen solchen Leisten des Verteilers verbunden	Les bornes PE touchent le rail de montage : reliées entre elles et à celles des autres borniers de ce type du tableau	Los bornes PE tocan el carril de montaje: unidos entre sí y con los de las demás regletas así del cuadro
 The freestanding PV array {} stands outside the plot boundary	Die Freiflächenanlage {} steht außerhalb der Grundstücksgrenze	Le champ au sol {} se trouve hors de la limite du terrain	El campo sobre suelo {} está fuera del límite de la parcela
 The identifier must not be empty	Das Kennzeichen darf nicht leer sein	L'identificateur ne doit pas être vide	El identificador no debe estar vacío
 The long side of the modules along the rows	Die lange Seite der Module entlang der Reihen	Le grand côté des modules le long des rangées	El lado largo de los módulos a lo largo de las filas

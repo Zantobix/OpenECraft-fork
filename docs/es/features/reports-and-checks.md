@@ -39,14 +39,14 @@ dispositivo de protección alimentado por la red, cada diferencial y protector c
 sobretensiones, los interruptores principales e interruptores en la red del cuadro,
 como árbol: cada dispositivo bajo el que lo alimenta en el mismo cuadro (los
 automáticos bajo su interruptor diferencial), en el orden del esquema, para ver qué
-corta la apertura de un diferencial; en la página, dibujado como las carpetas de un
-gestor de archivos (líneas de rama en rama, una carpeta delante de los dispositivos de
-los que cuelgan otros). Un dispositivo que no está en ningún armario pertenece al cuadro
+corta la apertura de un diferencial; en la página, dibujado con líneas de rama en rama,
+las referencias justo después de las líneas. Un dispositivo que no está en ningún armario pertenece al cuadro
 de los dispositivos de la misma función y ubicación que sí lo están. Cada fila indica la clase (interruptor
 automático, fusible, guardamotor, interruptor diferencial combinado para un automático
-con función diferencial, detector de arco eléctrico (AFDD) por el interruptor
-*Detección de arco eléctrico (AFDD)* o `AFDD` / `arc fault` en la descripción o los
-datos técnicos de su artículo, interruptor diferencial, protector contra
+con función diferencial, detector de arco eléctrico (AFDD) por la función *Detector de
+arco (AFDD)* de su artículo – sola o junto a un interruptor automático o un diferencial
+combinado, p. ej. `GEN.AFDD-MCB-1PN-B16` – o, para artículos sin ella, `AFDD` /
+`arc fault` en la descripción o los datos técnicos, interruptor diferencial, protector contra
 sobretensiones, interruptor principal, interruptor), el tipo (`B 16 A`,
 `40 A RCD 30 mA`, el *Tipo de protección contra sobretensiones*), las fases, el
 diferencial que lo protege, el texto de función (*Reserva* cuando no hay nada
@@ -55,8 +55,10 @@ salas de su circuito, los cables que salen del cuadro con su tipo y dónde está
 dibujado (un clic en el panel *Informes* lleva allí). En las propiedades del
 dispositivo (pestaña *Dispositivo*), *Resumen de los cuadros de distribución* añade
 con *Mostrar* cualquier otro dispositivo que se maniobra en un cuadro (p. ej. un
-temporizador de escalera) y quita uno con *Ocultar*; los dispositivos de protección
-tienen allí el interruptor *Detección de arco eléctrico (AFDD)*.
+temporizador de escalera) y quita uno con *Ocultar*; con *Automático* decide el
+artículo: sus datos técnicos `Distribution board overview: Show` o `Hide`, si no sus
+funciones (aparatos de protección, diferenciales, protectores contra sobretensiones y
+detectores de arco, interruptores en la acometida de un cuadro).
 
 **Páginas de informe** (*Propiedades de la página* de una página de informe,
 `set_report_page`): los grupos mostrados – cuadros, regletas, cables … de la primera
@@ -64,7 +66,9 @@ columna, marcados uno a uno o con un patrón (`+UV1`, `-X*`) –, las columnas m
 (una casilla por columna), los aspectos de los identificadores (*Identificadores mostrados como*:
 identificador completo, ubicación y dispositivo …), el árbol de un informe que lo tiene
 (*Como árbol*) y la forma gráfica o la tabla; estos ajustes son propios de la página, también en las
-páginas de un bloque de informes. Los textos demasiado largos para su columna se parten
+páginas de un bloque de informes. *Forma* va primero: con el gráfico solo se ofrecen las
+columnas que puede omitir (en el plano de bornes con destinos, el texto de función, las
+ubicaciones, los cables y el potencial), y las ocultas faltan también en el gráfico. Los textos demasiado largos para su columna se parten
 (hasta tres líneas). *Continuar en las
 páginas siguientes* (`continue_report_page`) añade tras la página páginas para las
 filas que no caben y las quita cuando hay menos filas (la página se convierte en un

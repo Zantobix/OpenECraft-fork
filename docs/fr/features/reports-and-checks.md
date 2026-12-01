@@ -41,14 +41,14 @@ alimenté par le réseau, chaque dispositif différentiel et parafoudre, les int
 principaux et interrupteurs sur le réseau du tableau, en arbre : chaque appareil sous
 celui qui l'alimente dans le même tableau (les disjoncteurs sous leur interrupteur
 différentiel), dans l'ordre du schéma, pour voir ce que coupe l'ouverture d'un
-dispositif différentiel ; sur la page, dessiné comme les dossiers d'un gestionnaire de
-fichiers (lignes de branche en branche, un dossier devant les appareils dont d'autres
-dépendent). Un appareil placé dans aucune armoire appartient au tableau des appareils de
+dispositif différentiel ; sur la page, dessiné avec des lignes de branche en branche,
+les repères juste après les lignes. Un appareil placé dans aucune armoire appartient au tableau des appareils de
 même fonction et de même emplacement qui y sont. Chaque ligne donne le type d'appareil (disjoncteur, fusible,
 disjoncteur-moteur, disjoncteur différentiel pour un disjoncteur avec fonction
-différentielle, détecteur d'arc électrique (DDA) par l'interrupteur *Détection d'arc
-électrique (DDA)* ou `AFDD` / `arc fault` dans la description ou les données
-techniques de son article, interrupteur différentiel, parafoudre, interrupteur
+différentielle, détecteur d'arc électrique (DDA) par la fonction *Détecteur d'arc
+électrique (DDA)* de son article – seule ou à côté d'un disjoncteur ou d'un disjoncteur
+différentiel, p. ex. `GEN.AFDD-MCB-1PN-B16` – ou, pour les articles sans elle, `AFDD` /
+`arc fault` dans la description ou les données techniques, interrupteur différentiel, parafoudre, interrupteur
 principal, interrupteur), le type (`B 16 A`, `40 A RCD 30 mA`, le *Type de
 parafoudre*), les phases, le dispositif différentiel qui le protège, le texte de
 fonction (*Réserve* lorsque rien n'est raccordé en aval ; sans texte, ce qu'il
@@ -57,15 +57,20 @@ quittent le tableau avec leur type et l'endroit où il est dessiné (un clic dan
 volet *Rapports* y mène). Dans les propriétés de l'appareil (onglet *Appareil*), *Vue
 d'ensemble des tableaux de distribution* ajoute avec *Afficher* tout autre appareil
 manœuvré dans un tableau (p. ex. une minuterie d'escalier) et en retire un avec
-*Masquer* ; les appareils de protection y ont l'interrupteur *Détection d'arc
-électrique (DDA)*.
+*Masquer* ; avec *Automatique*, l'article décide : ses données techniques
+`Distribution board overview: Show` ou `Hide`, sinon ses fonctions (appareils de
+protection, différentiels, parafoudres et détecteurs d'arc, interrupteurs sur l'arrivée
+d'un tableau).
 
 **Pages de rapport** (*Propriétés de la page* d'une page de rapport,
 `set_report_page`) : les groupes affichés – tableaux, borniers, câbles … de la première
 colonne, cochés un à un ou par un motif (`+UV1`, `-X*`) –, les colonnes affichées (une
 case par colonne), les aspects des repères (*Repères affichés* : repère complet,
 emplacement et appareil …), l'arbre d'un rapport qui en a un (*En arbre*) et la forme graphique ou le tableau ; ces réglages sont propres à la page, aussi sur les
-pages d'un bloc de rapports. Les textes trop longs pour leur colonne passent à la ligne
+pages d'un bloc de rapports. *Forme* vient en premier : avec le graphique, seules les
+colonnes qu'il peut omettre sont proposées (dans le plan de bornes avec cibles, le texte
+de fonction, les emplacements, les câbles et le potentiel), et celles masquées manquent
+aussi dans le graphique. Les textes trop longs pour leur colonne passent à la ligne
 (jusqu'à trois lignes). *Continuer sur les pages suivantes*
 (`continue_report_page`) ajoute après la page des pages pour les lignes qui ne tiennent
 pas et les retire quand les lignes diminuent (la page devient un bloc de rapports qui

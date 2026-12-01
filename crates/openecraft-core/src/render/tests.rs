@@ -925,22 +925,23 @@ fn report_cells_wrap_at_words() {
     assert_eq!(wrap_cell("a b c d e f", 3, 2), ["a b", "c …"]);
 }
 
-/// The tree of a report page: a line from every row to its parent, a folder symbol for
-/// the rows below which others are, a sheet for the others.
+/// The tree of a report page: a line from every row to its parent, no symbols before the
+/// tags (they start right after the line).
 #[test]
-fn report_trees_are_drawn_like_folders() {
+fn report_trees_are_drawn_with_lines_only() {
     let mut d = Rec::default();
     // -Q1 with -F1 and -F2 below, -F2 with -K1 below; -Q2 alone.
     let depth = [0u8, 1, 1, 2, 0];
     let tops: Vec<(f32, f32)> = (0..5).map(|i| (10.0 + 5.0 * i as f32, 5.0)).collect();
-    draw_tree(&mut d, &depth, &tops, 0.0, 3.2, 2.6, 10.0);
-    // Folders (polygons) for -Q1 and -F2, sheets (rectangles) for -F1, -K1 and -Q2.
-    assert_eq!(d.polys.len(), 2);
-    assert_eq!(d.rects.len(), 3);
+    draw_tree(&mut d, &depth, &tops, 0.0, 3.2, 10.0);
+    assert!(d.polys.is_empty() && d.rects.is_empty(), "no folder or sheet symbols");
+    assert!(!d.line_positions.is_empty());
     // No line reaches below the last row of a branch: nothing below -Q2's row is drawn
     // at the first level, and -K1's level ends at its row.
-    let level1 = 1.04;
+    let level1 = 0.96;
     assert!(d.line_positions.iter().filter(|(a, b)| (a.x - level1).abs() < 0.01 && (b.x - level1).abs() < 0.01).all(|(a, b)| a.y.max(b.y) <= 30.0 + 2.5 + 0.01), "{:?}", d.line_positions);
+    // The horizontal line of -K1 (depth 2) ends where its text begins.
+    assert!(d.line_positions.iter().any(|(a, b)| (a.y - 27.5).abs() < 0.01 && (b.y - 27.5).abs() < 0.01 && (b.x - 6.7).abs() < 0.01), "{:?}", d.line_positions);
 }
 
 /// Two jumpers of one strip (1 – 3 and 2 – 4) lie on tracks of their own, not on one line.

@@ -133,6 +133,7 @@ pub(super) fn terminal_wiring(prj: &Project, nl: &Netlist, open: &Netlist, conns
         (tr_const!("Internal location"), 0.7),
         (tr_const!("Internal cable"), 0.8),
         (tr_const!("Conductor kind"), 0.5),
+        (tr_const!("Jumper kind"), 0.6),
     ]);
     t.tag_columns = vec![2, 10];
     // Device, connection point, location and cable of the other end of each wire.
@@ -153,17 +154,19 @@ pub(super) fn terminal_wiring(prj: &Project, nl: &Netlist, open: &Netlist, conns
     for strip in crate::strips::strip_tags(prj) {
         let mut rows = crate::strips::rows(prj, &strip, nl, open);
         let jumpers = crate::strips::strip_jumpers(prj, &strip);
-        let jumpered = prj.strips.get(&strip).map(|d| d.jumpers.clone()).unwrap_or_default();
         // The busbar of the terminal before on each level.
         let mut last_bar: BTreeMap<u8, Option<u32>> = BTreeMap::new();
         for e in crate::strips::strip_layout(prj, &strip) {
             if !matches!(e.kind, ElementKind::Terminal(_) | ElementKind::Spare(_)) {
                 continue;
             }
-            for label in e.designations() {
-                let Some(i) = rows.iter().position(|r| r.label == label) else { continue };
+            // The designations of the block level by level: one number on several levels
+            // (3, 3@2) or a number of its own on each.
+            let own = e.at_level(1).map(|l| (1u8, l.to_string()));
+            for (lv, label) in own.into_iter().chain(e.levels.iter().cloned()) {
+                let Some(i) = rows.iter().position(|r| r.label == label && r.level == lv).or_else(|| rows.iter().position(|r| r.label == label)) else { continue };
                 let r = rows.remove(i);
-                let jumper = jumpered.get(&r.label).copied().filter(|n| *n > 0).and_then(|n| jumpers.iter().find(|j| j.number == n));
+                let jumper = Some(r.jumper).filter(|n| *n > 0).and_then(|n| jumpers.iter().find(|j| j.number == n));
                 let bar = jumper.filter(|j| j.kind == JumperKind::Busbar).map(|j| j.number);
                 let before = last_bar.insert(r.level, bar).flatten();
                 let jumper_text = match jumper {
@@ -175,8 +178,10 @@ pub(super) fn terminal_wiring(prj: &Project, nl: &Netlist, open: &Netlist, conns
                             _ => format!("{} ({a} – {b})", j.number),
                         }
                     }
-                    None => jumpered.get(&r.label).copied().filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default(),
+                    None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, &strip, &t.key)) => tr("mounting rail").to_string(),
+                    None => Some(r.jumper).filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default(),
                 };
+                let kind = jumper.map(|j| crate::strips::jumper_kind_title(j.kind).to_string()).unwrap_or_default();
                 let (ext, int) = match &r.terminal {
                     Some(term) => (side(PinRef { page: term.page, sym: term.sym, pin: 0 }), side(PinRef { page: term.page, sym: term.sym, pin: 1 })),
                     None => (Vec::new(), Vec::new()),
@@ -190,7 +195,7 @@ pub(super) fn terminal_wiring(prj: &Project, nl: &Netlist, open: &Netlist, conns
                     let [id, ip, il, ic] = int.get(n).cloned().unwrap_or_default();
                     let first = n == 0;
                     let pick = |v: &String| if first { v.clone() } else { String::new() };
-                    t.push(vec![strip.clone(), pick(&r.function_text), ed, ep, el, ec, pick(&r.label), pick(&level), pick(&jumper_text), pick(&r.potential), id, ip, il, ic, conductor.to_string()], target);
+                    t.push(vec![strip.clone(), pick(&r.function_text), ed, ep, el, ec, pick(&r.label), pick(&level), pick(&jumper_text), pick(&r.potential), id, ip, il, ic, conductor.to_string(), pick(&kind)], target);
                 }
             }
         }

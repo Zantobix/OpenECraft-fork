@@ -366,9 +366,10 @@ fn boards() -> crate::testkit::Kit {
     for t in ["+UV1-F1", "+UV1-F2", "+UV2-F3", "+UV2-F5"] {
         k.part(t, FnKind::Breaker1, "1 2", |p| p.current = "16 A".into());
     }
+    // The AFDD: a breaker whose part has the function arc fault detection.
     k.part("+UV1-F4", FnKind::Breaker1, "1 2", |p| {
         p.current = "16 A".into();
-        p.description = "Arc fault detection device (AFDD) with circuit breaker".into();
+        p.functions.push(crate::parts::FunctionTemplate::new(FnKind::ArcFault, ""));
     });
     k.part("+UV1-K1", FnKind::Coil, "A1 A2", |_| {});
     // The RCBO: a breaker with a residual current function.
@@ -418,14 +419,25 @@ fn board_overview_lists_the_devices_of_each_board() {
     assert!(keywords(ReportKind::BoardOverview).contains(&"Panel schedule"));
 }
 
-/// The property says it: `device.afdd` false overrides the description of the part.
+/// The part says what the board overview shows: its function *Arc fault detection
+/// device* (or its description for parts without it) and its tech data
+/// `Distribution board overview: Show | Hide`, which the device property overrides.
 #[test]
-fn board_overview_follows_the_afdd_property() {
+fn board_overview_takes_afdd_and_listing_from_the_part() {
     let mut k = boards();
-    crate::properties::set(&mut k.prj, &crate::properties::Object::Device("+UV1-F4".into()), "device.afdd", "false").unwrap();
-    let an = Analysis::checked(&k.prj);
-    let t = an.report(&k.prj, ReportKind::BoardOverview).unwrap();
-    assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F4").unwrap()[2], "Circuit breaker");
+    let f1 = k.prj.parts.iter_mut().find(|p| p.number.contains("UV1-F1")).unwrap();
+    f1.description = "AFDD with circuit breaker".into();
+    let k1 = k.prj.parts.iter_mut().find(|p| p.number.contains("UV1-K1")).unwrap();
+    k1.tech_data = format!("{}: Hide", crate::reports::electrical_reports::BOARD_OVERVIEW_DATA);
+    let t = Analysis::checked(&k.prj).report(&k.prj, ReportKind::BoardOverview).unwrap();
+    assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F1").unwrap()[2], "Arc fault detection device", "named in the description");
+    assert!(!t.rows.iter().any(|r| r[1] == "+UV1-K1"), "hidden by its part");
+    // The device property wins over the part.
+    crate::properties::set(&mut k.prj, &crate::properties::Object::Device("+UV1-K1".into()), "device.board_overview", "Show").unwrap();
+    let t = Analysis::checked(&k.prj).report(&k.prj, ReportKind::BoardOverview).unwrap();
+    assert!(t.rows.iter().any(|r| r[1] == "+UV1-K1"));
+    // A device without a part with such a function is no AFDD.
+    assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F2").unwrap()[2], "Circuit breaker");
 }
 
 /// The board of a protective device is the cabinet it is placed in.
