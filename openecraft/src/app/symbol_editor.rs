@@ -894,17 +894,7 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         }
     }
     draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
-    // A selection of several elements: its frame and its turning handle.
-    if let Some((r, handle)) = group_frame(se, u, to_screen).filter(|_| se.tool == SymTool::Select) {
-        let stroke = Stroke::new(1.0, pal.selected);
-        painter.add(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], stroke, 5.0, 3.0));
-        painter.line_segment([pos2(r.center().x, r.top()), handle], stroke);
-        let hot = resp.hover_pos().is_some_and(|h| h.distance(handle) <= 8.0) || se.group_turn.is_some();
-        painter.circle(handle, if hot { 6.0 } else { 4.5 }, if hot { pal.selected } else { pal.paper }, stroke);
-        if hot {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Alias);
-        }
-    }
+    draw_group_frame(ui, se, u, &painter, &pal, (&resp, to_screen));
     for (i, pin) in u.pins.iter().enumerate() {
         let ink = if sel.contains(&Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
         d.circle(pin.pos, 0.7, 0.2, ink, false);
@@ -917,6 +907,20 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
     }
     if let Some(q) = ptr {
         painter.text(rect.left_top() + vec2(6.0, 6.0), egui::Align2::LEFT_TOP, format!("x {:.1}  y {:.1} mm", q.x, q.y), egui::FontId::monospace(11.0), pal.frame);
+    }
+}
+
+/// The frame of a selection of several elements and its turning handle.
+fn draw_group_frame(ui: &egui::Ui, se: &SymbolEditor, u: &UserSymbol, painter: &egui::Painter, pal: &Palette, (resp, to_screen): (&egui::Response, impl Fn(P) -> Pos2)) {
+    if let Some((r, handle)) = group_frame(se, u, to_screen).filter(|_| se.tool == SymTool::Select) {
+        let stroke = Stroke::new(1.0, pal.selected);
+        painter.add(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], stroke, 5.0, 3.0));
+        painter.line_segment([pos2(r.center().x, r.top()), handle], stroke);
+        let hot = resp.hover_pos().is_some_and(|h| h.distance(handle) <= 8.0) || se.group_turn.is_some();
+        painter.circle(handle, if hot { 6.0 } else { 4.5 }, if hot { pal.selected } else { pal.paper }, stroke);
+        if hot {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Alias);
+        }
     }
 }
 

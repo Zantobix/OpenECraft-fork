@@ -118,9 +118,9 @@ pub fn grips(prim: &Prim) -> Vec<(Grip, P)> {
         Prim::Curve { pts, handles, .. } => {
             let mut out: Vec<(Grip, P)> = pts.iter().enumerate().map(|(i, q)| (Grip::Point(i), *q)).collect();
             for (i, h) in handles.iter().enumerate().filter(|(i, _)| *i < pts.len()) {
-                for k in 0..2 {
-                    if !h[k].same(pts[i]) {
-                        out.push((Grip::Point(HANDLE + 2 * i + k), h[k]));
+                for (k, q) in h.iter().enumerate() {
+                    if !q.same(pts[i]) {
+                        out.push((Grip::Point(HANDLE + 2 * i + k), *q));
                     }
                 }
             }
