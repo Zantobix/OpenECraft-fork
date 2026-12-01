@@ -342,6 +342,58 @@ fn offset_limit(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
     offset.clamp(lo.min(0.0), hi.max(0.0))
 }
 
+/// A point of room `ri` (x, z of the room) and a direction in it in the floor plan of
+/// its building; `None` for a room on no level.
+fn room_to_building(prj: &Project, ri: usize) -> Option<impl Fn([f32; 2], bool) -> [f32; 2]> {
+    let e = prj.layout.enclosures.get(ri)?;
+    let (bi, _) = find_level(&prj.layout, e.level)?;
+    let bp = super::buildings::building_pose(&prj.layout.buildings[bi]);
+    let pose = *super::site_poses(prj).get(ri)?;
+    Some(move |q: [f32; 2], direction: bool| {
+        let v = if direction { bp.unturn(pose.turn([q[0], 0.0, q[1]])) } else { bp.local(pose.apply([q[0], 0.0, q[1]])) };
+        [v[0], v[2]]
+    })
+}
+
+/// Moves wall `n` of room `ri`, a room of the walls of its level, to point `to` of the
+/// room (x, z of the room): the wall of the level behind it moves across itself by as
+/// much (see [`move_wall`]). For the editing of installation plan pages.
+pub fn move_room_wall(prj: &mut Project, ri: usize, n: usize, to: [f32; 2]) -> Result<f32, String> {
+    let e = prj.layout.enclosures.get(ri).filter(|e| e.space != 0).ok_or_else(|| tr("No such room").to_string())?;
+    let level = e.level;
+    let rw = *room_walls(e).get(n).ok_or_else(|| tr_fmt!("No wall {}", n + 1))?;
+    let into = (to[0] - rw.a[0]) * rw.normal[0] + (to[1] - rw.a[1]) * rw.normal[1];
+    let map = room_to_building(prj, ri).ok_or_else(|| tr("No such level").to_string())?;
+    let mid = map([(rw.a[0] + rw.b[0]) / 2.0, (rw.a[1] + rw.b[1]) / 2.0], false);
+    let nb = map(rw.normal, true);
+    let lv = level_of(prj, level)?;
+    // The wall of the level just behind the room's wall.
+    let behind = [mid[0] - nb[0] * 5.0, mid[1] - nb[1] * 5.0];
+    let w = lv.walls.iter().find(|w| {
+        let rel = [behind[0] - w.a[0], behind[1] - w.a[1]];
+        let (d, l) = (w.dir(), w.left());
+        let u = rel[0] * d[0] + rel[1] * d[1];
+        u >= -1.0 && u <= w.length() + 1.0 && (rel[0] * l[0] + rel[1] * l[1]).abs() <= w.thickness / 2.0 + 1.0
+    }).ok_or_else(|| tr("No wall near the point").to_string())?;
+    let (id, l) = (w.id, w.left());
+    move_wall(prj, level, id, into * (nb[0] * l[0] + nb[1] * l[1]))
+}
+
+/// Moves the opening of the walls a room shows as its cutout `class`
+/// (`wall_opening:<id>`) so that its middle comes to point `to` of the room (x, z of
+/// the room), along its wall.
+pub fn move_room_opening(prj: &mut Project, ri: usize, class: &str, to: [f32; 2]) -> Result<(), String> {
+    let id: u64 = class.strip_prefix(DERIVED).and_then(|v| v.parse().ok()).ok_or_else(|| tr("No door or window there").to_string())?;
+    let level = prj.layout.enclosures.get(ri).map(|e| e.level).ok_or_else(|| tr("No such room").to_string())?;
+    let q = room_to_building(prj, ri).ok_or_else(|| tr("No such level").to_string())?(to, false);
+    let lv = level_of(prj, level)?;
+    let (w, o) = lv.walls.iter().find_map(|w| w.openings.iter().find(|o| o.id == id).map(|o| (w, o))).ok_or_else(|| tr_fmt!("No door or window {}", id))?;
+    let d = w.dir();
+    let u = (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+    let at = ((u - o.width / 2.0) / 10.0).round() * 10.0;
+    move_opening(prj, level, id, at)
+}
+
 /// The room of level `level` whose wall is the side `left` (or the other one) of wall
 /// `id` at `u` mm along it, and that wall of the room: to show it in the wall view.
 pub fn room_face_of(prj: &Project, level: u64, id: u64, left: bool, u: f32) -> Option<(usize, Face)> {

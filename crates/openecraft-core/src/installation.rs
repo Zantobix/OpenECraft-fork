@@ -2604,6 +2604,22 @@ pub fn plan_move(prj: &mut Project, hit: PlanHit, to: [f32; 2]) -> Result<(), St
     };
     let e = prj.layout.enclosures.get(room).filter(|e| e.is_room()).ok_or_else(|| tr_fmt!("No enclosure {}", room))?;
     let q = in_room(&poses, room, to).ok_or_else(|| tr_fmt!("No enclosure {}", room))?;
+    // A room of the walls of its level: its walls, doors and windows are those of the
+    // level and are moved there (the room follows them).
+    if e.space != 0 {
+        match hit {
+            PlanHit::Wall { wall, .. } => {
+                panel::walls::move_room_wall(prj, room, wall, q)?;
+                retag_orphans(prj);
+                return Ok(());
+            }
+            PlanHit::Opening { .. } => {
+                let class = e.item(item).map(|i| i.class.clone()).unwrap_or_default();
+                return panel::walls::move_room_opening(prj, room, &class, q);
+            }
+            PlanHit::Item { .. } => {}
+        }
+    }
     match hit {
         PlanHit::Item { .. } => {
             let it = e.item(item).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?;

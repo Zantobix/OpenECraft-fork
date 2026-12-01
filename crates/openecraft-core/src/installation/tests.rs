@@ -1109,3 +1109,42 @@ fn devices_of_a_room_that_went_take_the_location_of_their_room() {
     assert_eq!(wz.item(id).unwrap().tag, "=HV+WZ-X1");
     assert!(retag_orphans(&mut prj).is_empty(), "nothing left");
 }
+
+#[test]
+fn on_a_level_of_walls_the_plan_moves_the_walls_and_their_doors() {
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [8000.0, 0.0]), ([8000.0, 0.0], [8000.0, 3000.0]), ([8000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        panel::walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let inner = panel::walls::add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 3000.0], 115.0).unwrap();
+    let door = panel::walls::add_opening(&mut prj, level, inner, panel::Opening::Door, Some(500.0), None, None, panel::Swing::LeftIn, true).unwrap();
+    let a = panel::walls::add_space(&mut prj, level, "+A", Some([2000.0, 1500.0]), None, false).unwrap();
+    panel::walls::add_space(&mut prj, level, "+B", Some([6000.0, 1500.0]), None, false).unwrap();
+    let poses = || panel::site_poses(&prj);
+    let e = prj.layout.enclosures[a].clone();
+    // The wall of +A towards +B (its normal points to -x, into +A).
+    let n = panel::walls(&e).iter().position(|w| w.normal[0] < -0.9).unwrap();
+    let w = panel::walls(&e)[n];
+    let to_room = |q: [f32; 2]| { let v = poses()[a].apply([q[0], 0.0, q[1]]); [v[0], v[2]] };
+    // 500 mm into +A: the wall of the level moves, +A gets narrower.
+    let target = to_room([w.a[0] - 500.0, (w.a[1] + w.b[1]) / 2.0]);
+    plan_move(&mut prj, PlanHit::Wall { room: a, wall: n }, target).unwrap();
+    let lv = panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let x = lv.walls.iter().find(|w| w.id == inner).unwrap().a[0];
+    assert!((x - 3500.0).abs() < 1.0, "the wall of the level moved: {x}");
+    let ra = prj.layout.enclosures.iter().find(|e| e.name == "+A").unwrap();
+    assert!((ra.width - 3322.5).abs() < 1.0, "{}", ra.width);
+    // The door, grabbed in +A, goes 1 m along its wall.
+    let ra_i = prj.layout.enclosures.iter().position(|e| e.name == "+A").unwrap();
+    let cut = prj.layout.enclosures[ra_i].items.iter().find(|i| i.class == format!("wall_opening:{door}")).unwrap().clone();
+    let w = panel::side(&prj.layout.enclosures[ra_i], cut.face).unwrap();
+    let (s, r) = (w.start(), w.right());
+    let mid = cut.x + cut.w / 2.0 + 1000.0;
+    let target = { let v = panel::site_poses(&prj)[ra_i].apply([s[0] + r[0] * mid, 0.0, s[1] + r[1] * mid]); [v[0], v[2]] };
+    let before = panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap().at;
+    plan_move(&mut prj, PlanHit::Opening { room: ra_i, item: cut.id }, target).unwrap();
+    let after = panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap().at;
+    assert!(((after - before).abs() - 1000.0).abs() < 11.0, "{before} -> {after}");
+}
