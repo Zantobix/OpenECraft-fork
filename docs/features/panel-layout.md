@@ -506,7 +506,8 @@ hips dashed) with their roof windows, and the links.
   devices beside it go along. A wall moved takes the doors and windows of its stretch along
   in proportion (not beyond an inner wall); devices on walls keep their place in the
   building when a wall goes or rooms join, never in the gap of a door. A device is dragged at
-  its symbol as drawn, on a wall too. *Draw the level
+  its symbol as drawn, on a wall too. The walls of the level below are shown dashed; the ends of
+  walls being drawn catch on them and on the walls of the level. *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
   scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in.

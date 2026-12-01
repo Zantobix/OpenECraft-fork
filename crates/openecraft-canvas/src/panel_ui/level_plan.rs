@@ -77,9 +77,38 @@ fn wall_at(walls: &[BuildingWall], q: P, pick: f32) -> Option<(u64, f32, bool)> 
 }
 
 /// `b` moved so that a wall from `a` runs along x or z, on the grid.
-fn straight(a: P, b: P) -> P {
-    let s = |v: f32| (v / GRID).round() * GRID;
-    if (b.x - a.x).abs() >= (b.y - a.y).abs() { p(s(b.x), a.y) } else { p(a.x, s(b.y)) }
+fn straight(a: P, b: P, g: &Guides, tol: f32) -> P {
+    if (b.x - a.x).abs() >= (b.y - a.y).abs() { p(g.snap(0, b.x, tol), a.y) } else { p(a.x, g.snap(1, b.y, tol)) }
+}
+
+/// Where the ends of walls being drawn catch: the faces, axes and ends of the walls of the
+/// level and of the level below (x, z of the building's floor plan), else the grid.
+#[derive(Default)]
+struct Guides([Vec<f32>; 2]);
+
+impl Guides {
+    fn of<'a>(walls: impl Iterator<Item = &'a BuildingWall>) -> Self {
+        let mut g = Guides::default();
+        for w in walls {
+            let (lo, hi) = w.rect();
+            for k in 0..2 {
+                g.0[k].extend([lo[k], hi[k], (w.a[k] + w.b[k]) / 2.0]);
+            }
+        }
+        g
+    }
+
+    /// Coordinate `k` (0 x, 1 z) at `v`: the nearest guide within `tol`, else on the grid.
+    fn snap(&self, k: usize, v: f32, tol: f32) -> f32 {
+        self.0[k].iter().copied().filter(|g| (g - v).abs() <= tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())).unwrap_or((v / GRID).round() * GRID)
+    }
+}
+
+/// The level of the building right below level `level` (the highest lower floor), if any.
+fn level_below(prj: &Project, bi: usize, level: u64) -> Option<&openecraft_core::model::panel::Level> {
+    let b = prj.layout.buildings.get(bi)?;
+    let at = b.levels.iter().find(|l| l.id == level)?.elevation;
+    b.levels.iter().filter(|l| l.elevation < at - 1.0).max_by(|a, b| a.elevation.total_cmp(&b.elevation))
 }
 
 impl PanelUi {
@@ -129,6 +158,11 @@ impl PanelUi {
         let plan = ptr.map(|s| self.s2w(rect, s));
         let pick = PICK / self.zoom;
         let hit_wall = plan.and_then(|q| wall_at(&lv.walls, q, pick));
+        // The walls of the level below, shown faint: wall ends catch on them and on those of
+        // this level (8 px).
+        let below: Vec<BuildingWall> = level_below(prj, bi, level).map(|l| l.walls.clone()).unwrap_or_default();
+        let guides = Guides::of(lv.walls.iter().chain(&below));
+        let snap_tol = 8.0 / self.zoom;
         // The room under the pointer (inside its outline).
         let room_at = |q: P| rooms.iter().copied().find(|&k| {
             let l = poses[k].local(bp.apply([q.x, 0.0, q.y]));
@@ -174,11 +208,10 @@ impl PanelUi {
                 if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
                     self.wall_points.clear();
                 } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
-                    let snap = |v: f32| (v / GRID).round() * GRID;
                     match self.wall_points.last().copied() {
-                        None => self.wall_points.push(p(snap(q.x), snap(q.y))),
+                        None => self.wall_points.push(p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol))),
                         Some(a) => {
-                            let b = straight(a, q);
+                            let b = straight(a, q, &guides, snap_tol);
                             match walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness) {
                                 // The next wall starts where this one ends.
                                 Ok(id) => {
@@ -375,6 +408,14 @@ impl PanelUi {
                 painter.add(Shape::convex_polygon(fp, pal.plate, Stroke::new(1.0, pal.frame)));
             }
         }
+        // The walls of the level below, faint and dashed (to draw this one on them).
+        for w in &below {
+            let (lo, hi) = w.rect();
+            let c = [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(to_screen);
+            for i in 0..4 {
+                painter.extend(Shape::dashed_line(&[c[i], c[(i + 1) % 4]], Stroke::new(1.0, pal.ghost.gamma_multiply(0.8)), 6.0, 4.0));
+            }
+        }
         // The walls: filled, their outline where no other wall covers it, open at doors and
         // windows; the one under the pointer or selected highlighted.
         let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
@@ -453,7 +494,7 @@ impl PanelUi {
         }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
-            let b = straight(a, q);
+            let b = straight(a, q, &guides, snap_tol);
             painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
             let length = (b.x - a.x).abs() + (b.y - a.y).abs();
             painter.text(to_screen([b.x, b.y]) + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, format!("{:.2} m", length / 1000.0), egui::FontId::proportional(12.0), pal.selected);
@@ -467,7 +508,7 @@ impl PanelUi {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a click shows its properties", prj.layout.enclosures[k].name));
         }
         let hint = match self.tool {
-            Tool::Walls | Tool::InnerWalls => tr("Walls: click the ends of the axis, one wall after the other, in the thickness chosen below; a double-click or Esc ends the chain."),
+            Tool::Walls | Tool::InnerWalls => tr("Walls: click the ends of the axis, one wall after the other, in the thickness chosen below; the ends catch on the walls of this level and of the level below (dashed); a double-click or Esc ends the chain."),
             Tool::Opening(_) => tr("Click on a wall where it goes, on the side it opens to; size and way of opening in the properties of the room."),
             _ => tr("Level drawn from walls: drag a wall to move it, double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw walls with Layout space › Draw walls."),
         };

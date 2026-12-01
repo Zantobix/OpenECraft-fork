@@ -587,7 +587,8 @@ et des liaisons.
   emmène portes et fenêtres de son tronçon en proportion (pas au-delà d’un mur intérieur) ;
   les appareils sur les murs gardent leur place dans le bâtiment quand un mur disparaît ou
   que des pièces se réunissent, jamais dans l’ouverture d’une porte. Un appareil se tire à
-  son symbole tel que dessiné, sur un mur aussi.
+  son symbole tel que dessiné, sur un mur aussi. Les murs du niveau en dessous apparaissent en
+  tirets ; les extrémités des murs dessinés s’y accrochent, comme aux murs du niveau.
   *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
   dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
   libre à côté de son symbole est omis jusqu’à ce qu’on zoome.

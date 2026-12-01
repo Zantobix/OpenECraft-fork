@@ -574,7 +574,8 @@ und der Verbindungen.
   und Fenster ihres Abschnitts verhältnisgleich mit (nicht über eine Innenwand hinaus);
   Geräte an Wänden behalten ihre Stelle im Gebäude, wenn eine Wand wegfällt oder Räume
   zusammengehen, nie in einer Türöffnung. Ein Gerät wird an seinem gezeichneten Symbol
-  gezogen, auch an einer Wand. *Ebene im
+  gezogen, auch an einer Wand. Die Wände der Ebene darunter erscheinen gestrichelt; die Enden
+  neuer Wände fangen an ihnen und an den Wänden der Ebene. *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
   Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt.

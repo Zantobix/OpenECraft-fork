@@ -17,8 +17,30 @@ fn the_wall_under_the_pointer_and_its_side() {
 
 #[test]
 fn new_walls_run_along_x_or_z_on_the_grid() {
-    assert_eq!(straight(p(0.0, 0.0), p(4012.0, 130.0)), p(4000.0, 0.0));
-    assert_eq!(straight(p(0.0, 0.0), p(30.0, -2980.0)), p(0.0, -3000.0));
+    let none = Guides::default();
+    assert_eq!(straight(p(0.0, 0.0), p(4012.0, 130.0), &none, 10.0), p(4000.0, 0.0));
+    assert_eq!(straight(p(0.0, 0.0), p(30.0, -2980.0), &none, 10.0), p(0.0, -3000.0));
+}
+
+#[test]
+fn wall_ends_catch_on_the_walls_of_this_level_and_the_one_below() {
+    // A wall of the level below along z at x 5000, 365 mm thick.
+    let g = Guides::of([wall(1, [5000.0, 0.0], [5000.0, 4000.0], 365.0)].iter());
+    // Its axis and its faces catch, close enough; farther off the grid.
+    assert_eq!(straight(p(0.0, 0.0), p(4990.0, 20.0), &g, 30.0), p(5000.0, 0.0));
+    assert_eq!(straight(p(0.0, 0.0), p(4810.0, 20.0), &g, 30.0), p(4817.5, 0.0));
+    assert_eq!(straight(p(0.0, 0.0), p(4730.0, 20.0), &g, 30.0), p(4750.0, 0.0));
+    assert_eq!(g.snap(1, 3990.0, 30.0), 4000.0, "its end");
+}
+
+#[test]
+fn the_level_below_is_the_highest_lower_one() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let ground = prj.layout.buildings[b].levels[0].id;
+    let upper = bld::add_level(&mut prj, b, Some("OG"), None, None).unwrap();
+    assert_eq!(level_below(&prj, b, upper).map(|l| l.id), Some(ground));
+    assert!(level_below(&prj, b, ground).is_none());
 }
 
 #[test]
