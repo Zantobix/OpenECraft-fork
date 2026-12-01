@@ -818,6 +818,12 @@ impl App {
         }
         // On the desktop the stored values are there at once.
         app.autosave.poll(&mut app.session, &mut app.parts_db);
+        // The symbol editor locks the project: it opens when asked for, not at start-up.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        app.shell.windows.remove(editor);
+        crate::dock::close(&mut app.dock, editor);
+        app.floating.retain(|p| *p != editor);
+        app.symed.open = false;
         app
     }
 
