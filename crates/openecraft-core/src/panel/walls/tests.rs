@@ -377,3 +377,51 @@ fn doors_and_windows_move_with_the_stretch_of_wall_they_are_in() {
     assert!((mid(&prj, w1) - 9000.0).abs() < 11.0, "in the middle of the stretch 6000 … 12000 still: {}", mid(&prj, w1));
     assert!((mid(&prj, w2) - 3000.0).abs() < 1.0, "left of the inner wall it stays: {}", mid(&prj, w2));
 }
+
+/// Where a device on a wall of room `name` is in the building's floor plan.
+fn device_at(prj: &Project, name: &str, id: u64) -> [f32; 2] {
+    let e = prj.layout.enclosures.iter().find(|e| e.name == name).unwrap();
+    let it = e.item(id).unwrap();
+    let w = crate::panel::side(e, it.face).unwrap();
+    let (st, r, site) = (w.start(), w.right(), e.site.unwrap());
+    let along = it.x + it.w / 2.0;
+    [st[0] + r[0] * along + site.x, st[1] + r[1] * along + site.z]
+}
+
+#[test]
+fn devices_stay_where_they_were_when_a_wall_between_rooms_goes() {
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ku = add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let along = (0u16..4).find(|&n| crate::panel::side(&prj.layout.enclosures[ku], Face::Wall(n)).is_some_and(|w| w.normal[1].abs() > 0.9)).unwrap();
+    let id = prj.new_id();
+    prj.layout.enclosures[ku].items.push(PanelItem { id, kind: ItemKind::Device, tag: "+KU-X1".into(), face: Face::Wall(along), x: 1000.0, w: 80.0, h: 80.0, ..Default::default() });
+    let before = device_at(&prj, "+KU", id);
+    set_wall(&mut prj, level, w[4], None, None, None, true).unwrap();
+    let after = device_at(&prj, "+WZ", id);
+    assert!((before[0] - after[0]).abs() < 1.0 && (before[1] - after[1]).abs() < 1.0, "{before:?} → {after:?}");
+}
+
+#[test]
+fn devices_beside_a_door_go_along_with_it_and_never_into_its_gap() {
+    let (mut prj, level, w) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let door = add_opening(&mut prj, level, w[4], Opening::Door, Some(500.0), None, None, Swing::LeftIn, true).unwrap();
+    // A switch on the inner wall of the living room, just beside the door.
+    let face = (0u16..4).find(|&n| crate::panel::side(&prj.layout.enclosures[wz], Face::Wall(n)).is_some_and(|s| s.normal[0].abs() > 0.9 && s.start()[0] > 3000.0)).unwrap();
+    let cut = prj.layout.enclosures[wz].items.iter().find(|i| i.kind == ItemKind::Cutout && i.face == Face::Wall(face)).unwrap().clone();
+    let id = prj.new_id();
+    prj.layout.enclosures[wz].items.push(PanelItem { id, kind: ItemKind::Device, tag: "+WZ-S1".into(), face: Face::Wall(face), x: cut.x + cut.w + 100.0, w: 80.0, h: 80.0, ..Default::default() });
+    let gap = |prj: &Project| {
+        let e = prj.layout.enclosures.iter().find(|e| e.name == "+WZ").unwrap();
+        let c = e.items.iter().find(|i| i.kind == ItemKind::Cutout && i.face == Face::Wall(face)).unwrap();
+        let it = e.item(id).unwrap();
+        (it.x - (c.x + c.w), it.x + it.w > c.x && it.x < c.x + c.w)
+    };
+    let (g0, _) = gap(&prj);
+    move_opening(&mut prj, level, door, 1500.0).unwrap();
+    let (g1, inside) = gap(&prj);
+    assert!(!inside, "not in the gap of the door");
+    assert!((g0.abs() - g1.abs()).abs() < 1.0, "beside the door still: {g0} → {g1}");
+}

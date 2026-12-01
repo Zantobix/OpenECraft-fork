@@ -179,6 +179,66 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
     }
 }
 
+/// A device on a wall of a room of level `level`: its id, where it is in the building's
+/// floor plan (the middle of it on its wall) and whether it is on the outside.
+fn wall_anchors(prj: &Project, level: u64) -> Vec<(u64, [f32; 2], bool)> {
+    let mut out = Vec::new();
+    for ri in rooms_on(&prj.layout, level) {
+        let e = &prj.layout.enclosures[ri];
+        let Some(site) = e.site.filter(|_| e.space != 0) else { continue };
+        for it in e.items.iter().filter(|i| matches!(i.kind, ItemKind::Device | ItemKind::Accessory)) {
+            let outside = matches!(it.face, Face::Outside(_));
+            if !matches!(it.face, Face::Wall(_) | Face::Outside(_)) {
+                continue;
+            }
+            let Some(w) = super::side(e, it.face) else { continue };
+            let (st, r) = (w.start(), w.right());
+            let along = it.x + it.w / 2.0;
+            out.push((it.id, [st[0] + r[0] * along + site.x, st[1] + r[1] * along + site.z], outside));
+        }
+    }
+    out
+}
+
+/// The devices of `anchors` back on the wall of their room nearest to where they were in
+/// the building, off the doors of that wall.
+fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) {
+    for ri in rooms_on(&prj.layout, level) {
+        let e = &prj.layout.enclosures[ri];
+        let Some(site) = e.site.filter(|_| e.space != 0) else { continue };
+        let walls = room_walls(e);
+        let doors: Vec<(Face, f32, f32)> = e.items.iter().filter(|i| i.kind == ItemKind::Cutout && i.opening == Opening::Door).map(|i| (i.face, i.x, i.x + i.w)).collect();
+        let mut moves: Vec<(u64, Face, f32)> = Vec::new();
+        for it in e.items.iter() {
+            let Some(&(_, q, outside)) = anchors.iter().find(|a| a.0 == it.id) else { continue };
+            let l = [q[0] - site.x, q[1] - site.z];
+            let best = (0..walls.len())
+                .filter_map(|n| {
+                    let face = if outside { Face::Outside(n as u16) } else { Face::Wall(n as u16) };
+                    let w = super::side(e, face)?;
+                    let (st, r, nm) = (w.start(), w.right(), w.normal);
+                    let along = ((l[0] - st[0]) * r[0] + (l[1] - st[1]) * r[1]).clamp(0.0, w.length());
+                    let off = (l[0] - st[0]) * nm[0] + (l[1] - st[1]) * nm[1];
+                    let gap = ((l[0] - st[0]) * r[0] + (l[1] - st[1]) * r[1] - along).abs() + off.abs();
+                    Some((gap, face, along, w.length()))
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0));
+            let Some((_, face, mut along, len)) = best else { continue };
+            // Not in the gap of a door: beside it, on the nearer side.
+            if let Some(&(_, d0, d1)) = doors.iter().find(|d| d.0 == face && along > d.1 - it.w / 2.0 && along < d.2 + it.w / 2.0) {
+                along = if along - d0 < d1 - along { d0 - it.w / 2.0 - 50.0 } else { d1 + it.w / 2.0 + 50.0 };
+            }
+            moves.push((it.id, face, (along - it.w / 2.0).clamp(0.0, (len - it.w).max(0.0))));
+        }
+        let e = &mut prj.layout.enclosures[ri];
+        for (id, face, x) in moves {
+            if let Some(it) = e.items.iter_mut().find(|i| i.id == id) {
+                (it.face, it.x) = (face, x);
+            }
+        }
+    }
+}
+
 /// Two rooms on one area (the wall between them removed or moved away): the first keeps
 /// it, the devices, other items and cabinets of the other go into it (same outline, so
 /// the same places), and the other goes. Their device tags are renamed by
@@ -247,6 +307,9 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     tidy(&mut lv.walls);
     sync(prj, level)
 }
+
+/// How far beside a door or window the devices on its wall go along with it, mm.
+const BESIDE: f32 = 400.0;
 
 /// Narrowest room left between a moved wall and the next wall parallel to it, mm.
 pub const MIN_ROOM: f32 = 600.0;
@@ -548,6 +611,28 @@ pub fn set_opening(prj: &mut Project, level: u64, id: u64, at: Option<f32>, size
     let at = at.unwrap_or(o.at).clamp(0.0, (w.length() - width).max(0.0));
     opening_fits(&level_of(prj, level)?.walls, w.id, at, width, id)?;
     let sill = if o.opening == Opening::Door { 0.0 } else { sill.unwrap_or(o.sill).clamp(0.0, (room - height).max(0.0)) };
+    // The devices on the wall beside it (switches next to a door) go along with it.
+    let delta = at - o.at;
+    if delta.abs() > 0.5 {
+        let (d, n) = (w.dir(), w.left());
+        let (u0, u1) = (o.at - BESIDE, o.at + o.width + BESIDE);
+        for (id, q, _) in wall_anchors(prj, level) {
+            let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+            let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
+            if u < u0 || u > u1 || off.abs() > w.thickness / 2.0 + 50.0 {
+                continue;
+            }
+            for e in prj.layout.enclosures.iter_mut().filter(|e| e.level == level && e.space != 0) {
+                let face = e.item(id).map(|i| i.face);
+                if let Some(side) = face.and_then(|f| super::side(e, f)) {
+                    let r = side.right();
+                    if let Some(it) = e.items.iter_mut().find(|i| i.id == id) {
+                        it.x += delta * (r[0] * d[0] + r[1] * d[1]);
+                    }
+                }
+            }
+        }
+    }
     let lv = level_mut(prj, level)?;
     if let Some(x) = lv.walls.iter_mut().flat_map(|w| w.openings.iter_mut()).find(|x| x.id == id) {
         (x.at, x.width, x.height, x.sill) = (at, width, height, sill);
@@ -769,6 +854,9 @@ fn derived_cutouts(e: &Enclosure, origin: [f32; 2], walls: &[BuildingWall]) -> V
 /// from the walls on its boundary; rooms whose space is gone go. Rooms with outlines of
 /// their own stay as they are.
 pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
+    // Where the devices on the walls of the rooms are in the building: they go back onto
+    // the wall there when the rooms change (the numbers of their walls may change).
+    let anchors = wall_anchors(prj, level);
     let lv = level_of(prj, level)?.clone();
     let height = room_height_on(&prj.layout, level);
     // Spaces found from their point follow the walls (an area no longer closed keeps its
@@ -804,15 +892,6 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
         e.outdoor = s.outdoor;
         e.height = height;
         super::set_outline(e, &local)?;
-        // Devices and other items on a wall that got shorter move back onto it.
-        let lens: Vec<f32> = room_walls(e).iter().map(|w| w.length()).collect();
-        for it in e.items.iter_mut().filter(|i| !i.class.starts_with(DERIVED) && matches!(i.kind, ItemKind::Device | ItemKind::Accessory)) {
-            if let Face::Wall(n) | Face::Outside(n) = it.face {
-                if let Some(&len) = lens.get(n as usize) {
-                    it.x = it.x.clamp(0.0, (len - it.w).max(0.0));
-                }
-            }
-        }
         if e.level != level || e.site != Some(SitePlace { x: lo[0], z: lo[1], angle: 0.0 }) {
             set_room_level(prj, ri, Some(level), Some(SitePlace { x: lo[0], z: lo[1], angle: 0.0 }))?;
         }
@@ -830,6 +909,7 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
         e.items.retain(|i| !i.class.starts_with(DERIVED));
         e.items.extend(new);
     }
+    reanchor(prj, level, &anchors);
     Ok(())
 }
 
