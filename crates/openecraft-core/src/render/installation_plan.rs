@@ -115,14 +115,23 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
             }
         }
     }
-    // The walls of a level drawn from walls, with their thickness.
+    // The walls of a level drawn from walls, with their thickness: all of them for the
+    // whole level, else as thick as those round the rooms chosen (the rest is cut off).
     let bp = panel::buildings::building_pose(building);
-    for w in &lv.walls {
+    let corners = |w: &crate::model::panel::BuildingWall| {
         let (wlo, whi) = w.rect();
-        for q in [wlo, whi] {
-            let v = bp.apply([q[0], 0.0, q[1]]);
-            pts.push([v[0], v[2]]);
-        }
+        [wlo, [wlo[0], whi[1]], whi, [whi[0], wlo[1]]].map(|q| { let v = bp.apply([q[0], 0.0, q[1]]); [v[0], v[2]] })
+    };
+    let focus = about.len() < rooms.len() && !pts.is_empty();
+    if focus {
+        let (rlo, rhi) = panel::bounds(&pts);
+        // (The walls touching them.)
+        let touch = |w: &&crate::model::panel::BuildingWall| { let (a, b) = panel::bounds(&corners(w)); a[0] < rhi[0] + 1.0 && b[0] > rlo[0] - 1.0 && a[1] < rhi[1] + 1.0 && b[1] > rlo[1] - 1.0 };
+        let t = lv.walls.iter().filter(touch).map(|w| w.thickness).fold(0.0f32, f32::max).min(600.0);
+        pts.push([rlo[0] - t, rlo[1] - t]);
+        pts.push([rhi[0] + t, rhi[1] + t]);
+    } else {
+        pts.extend(lv.walls.iter().flat_map(corners));
     }
     let (lo, hi) = panel::bounds(&pts);
     let circuits: Vec<installation::Circuit> = installation::circuits(prj, &an.netlist, &an.connections, None);
@@ -137,7 +146,14 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     let n = if fixed { page.scale } else { fit_scale(real, (x1 - x0, y1 - y0)) };
     let origin = p(x0 + ((x1 - x0) - real.0 / n) / 2.0, y0 + ((y1 - y0) - real.1 / n) / 2.0);
     let map = Map { lo, origin, n };
-    Ok(Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area: (p(x0, y0), p(x1, y1)), map, fixed })
+    // Rooms chosen: what lies round them is cut off at their walls.
+    let area = if focus {
+        let (a, b) = (map.at([lo[0], lo[1]]), map.at([hi[0], hi[1]]));
+        (p(x0.max(a.x.min(b.x)), y0.max(a.y.min(b.y))), p(x1.min(a.x.max(b.x)), y1.min(a.y.max(b.y))))
+    } else {
+        (p(x0, y0), p(x1, y1))
+    };
+    Ok(Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area, map, fixed })
 }
 
 /// The legend of the circuits `shown` on a page: its box (top left, columns, column

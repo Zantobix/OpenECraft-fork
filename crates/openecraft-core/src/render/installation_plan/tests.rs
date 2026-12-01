@@ -810,3 +810,36 @@ fn a_level_drawn_from_walls_shows_its_walls_and_a_door_once() {
     assert_eq!(after.0, 1, "the door between both rooms is drawn once");
     assert_eq!(after.2, 6, "the wall with the door in two pieces");
 }
+
+#[test]
+fn a_room_chosen_on_a_level_of_walls_is_all_the_plan_shows() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    // Two rooms side by side, 4 m and 6 m wide, in walls of 300 mm.
+    for (a, z) in [([0.0, 0.0], [10000.0, 0.0]), ([10000.0, 0.0], [10000.0, 4000.0]), ([10000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0]), ([4000.0, 0.0], [4000.0, 4000.0])] {
+        walls::add_wall(&mut prj, level, a, z, 300.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+KI1", Some([2000.0, 2000.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+WZ", Some([7000.0, 2000.0]), None, false).unwrap();
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "Ground floor", PageKind::InstallationPlan(level)));
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.rooms = vec!["+KI1".into()];
+    prj.pages[last].plan.legend = false;
+    let an = Analysis::with_builtin(&prj);
+    let frame = crate::frame::of_page(&prj, last);
+    let ar = arrange(&prj, &an, &prj.pages[last], level, &frame).ok().unwrap();
+    // The page shows the room with its walls round it, not the room beside it.
+    let (lo, hi) = (ar.map.plant(ar.area.0), ar.map.plant(ar.area.1));
+    let (w, d) = ((hi[0] - lo[0]).abs(), (hi[1] - lo[1]).abs());
+    assert!(w < 4800.0 && d < 4800.0, "{w} × {d} mm shown");
+    let mut pts = Pts::default();
+    super::draw_page(&mut pts, &prj, &an, &prj.pages[last], level, &frame);
+    let (a, b) = ar.area;
+    // (The caption under it is the last.)
+    pts.0.pop();
+    let out: Vec<&P> = pts.0.iter().filter(|q| !(q.x >= a.x - 0.01 && q.x <= b.x + 0.01 && q.y >= a.y - 0.01 && q.y <= b.y + 0.01)).collect();
+    assert!(out.is_empty(), "{out:?} outside {a:?} {b:?}");
+}
