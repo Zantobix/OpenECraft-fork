@@ -763,7 +763,8 @@ fn check_clamp_wires(prj: &Project, conns: &[crate::netlist::Connection]) -> Vec
 
 /// Terminals whose parts tell nothing about their clamps take one wire per connection
 /// point: two wires at one side of such a terminal want a terminal with more connection
-/// points, a jumper or a twin ferrule (warning at the terminal).
+/// points, a jumper or a twin ferrule (hint at the terminal: drawings often show a
+/// T at the terminal where the wires are joined elsewhere).
 fn check_terminal_clamps(prj: &Project, conns: &[crate::netlist::Connection]) -> Vec<Issue> {
     let mut wires: BTreeMap<(usize, usize, usize), usize> = BTreeMap::new();
     for c in conns {
@@ -782,7 +783,7 @@ fn check_terminal_clamps(prj: &Project, conns: &[crate::netlist::Connection]) ->
         }
         let s = &prj.pages[page].symbols[sym];
         let at = format!("{}:{} ({})", s.tag, s.terminal_key(), pin + 1);
-        v.push(crate::issue!(Severity::Warning, Some((page, s.id)), "{}: {} wires at one clamp of the terminal; use a terminal with more connection points, a jumper or a twin ferrule", at, n));
+        v.push(crate::issue!(Severity::Info, Some((page, s.id)), "{}: {} wires at one clamp of the terminal; use a terminal with more connection points, a jumper or a twin ferrule", at, n));
     }
     v
 }

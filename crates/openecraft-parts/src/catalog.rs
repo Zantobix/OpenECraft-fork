@@ -521,9 +521,9 @@ Breaking capacity: 10 kA".into();
     p.tech_data = "Power loss: 9 W
 Utilisation category: gG
 Breaking capacity: 100 kA".into();
-    let p = c.add("GEN.AFDD-MCB-1PN-B16", "Arc fault detection device with circuit breaker 1P+N B16, 30 mA", sd, "Arc fault detection device", "F", 98.0, (36.0, 90.0, 70.0, 0.22), &[(Breaker2, "1 N 2 N'"), (ArcFault, "")]);
+    let p = c.add("GEN.AFDD-MCB-1PN-B16", "Arc fault detection device with circuit breaker 1P+N B16, 30 mA", sd, "Arc fault detection device", "F", 98.0, (36.0, 90.0, 70.0, 0.22), &[(Breaker2, "1 N 2 N'")]);
     p.current = "16 A".into();
-    p.tech_data = "Characteristic: B\nBreaking capacity: 6 kA".into();
+    p.tech_data = "Characteristic: B\nBreaking capacity: 6 kA\nArc fault detection: yes".into();
     let p = c.add("GEN.SPD-T2-275", "Surge protective device type 2, 1P, 275 V AC, 20 kA", sd, "Surge protection", "F", 42.0, (18.0, 90.0, 68.0, 0.12), &[(SurgeProtection, "L PE")]);
     p.voltage = "275 V AC".into();
     let p = c.add("GEN.MS-3P-40A", "Main switch 3P 40 A, red / yellow handle, lockable", sd, "Main switch", "Q", 56.0, (48.0, 64.0, 85.0, 0.3), &[(Disconnector3, main3)]);

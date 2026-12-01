@@ -107,8 +107,6 @@ pub enum FnKind {
     Fuse,
     Fuse3,
     SurgeProtection,
-    /// Arc fault detection (AFDD), alone or as a function of a circuit breaker or RCBO.
-    ArcFault,
     Motor3,
     Motor1,
     MotorDc,
@@ -141,7 +139,7 @@ pub enum FnKind {
 }
 
 impl FnKind {
-    pub const ALL: [FnKind; 59] = [
+    pub const ALL: [FnKind; 58] = [
         FnKind::Coil,
         FnKind::MainContacts3,
         FnKind::MainContacts4,
@@ -172,7 +170,6 @@ impl FnKind {
         FnKind::Fuse,
         FnKind::Fuse3,
         FnKind::SurgeProtection,
-        FnKind::ArcFault,
         FnKind::Motor3,
         FnKind::Motor1,
         FnKind::MotorDc,
@@ -235,7 +232,6 @@ impl FnKind {
             FnKind::Fuse => "Fuse",
             FnKind::Fuse3 => "Fuse 3-pole",
             FnKind::SurgeProtection => "Surge protective device",
-            FnKind::ArcFault => "Arc fault detection device",
             FnKind::Motor3 => "Motor 3-phase",
             FnKind::Motor1 => "Motor 1-phase",
             FnKind::MotorDc => "Motor DC",
@@ -299,7 +295,6 @@ impl FnKind {
             FnKind::Fuse => "Fuse",
             FnKind::Fuse3 => "Fuse3",
             FnKind::SurgeProtection => "SPD",
-            FnKind::ArcFault => "AFDD",
             FnKind::Motor3 => "M3",
             FnKind::Motor1 => "M1",
             FnKind::MotorDc => "MDC",

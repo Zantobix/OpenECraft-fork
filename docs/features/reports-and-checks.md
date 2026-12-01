@@ -39,10 +39,10 @@ the schematic, so that it shows what switching off a residual current device cut
 on a page drawn with lines from branch to branch, the tags right after the lines. A device not placed in a cabinet belongs to the
 board of the devices of the same function and location that are.
 Each row has the kind (circuit breaker, fuse, motor protection switch, RCBO for a
-breaker with a residual current function, arc fault detection device by the function
-*Arc fault detection device* of its part – alone or beside a circuit breaker or RCBO,
-e.g. `GEN.AFDD-MCB-1PN-B16` – or, for parts without it, `AFDD` / `arc fault` in the
-description or tech data, residual current device, surge protective device, main switch, switch),
+breaker with a residual current function, arc fault detection device by the tech data
+`Arc fault detection: yes` of its part (e.g. `GEN.AFDD-MCB-1PN-B16`, a circuit breaker
+with arc fault detection; `no` overrides the description) or, for parts without it,
+`AFDD` / `arc fault` in the description or tech data, residual current device, surge protective device, main switch, switch),
 the type (`B 16 A`, `40 A RCD 30 mA`, the *Surge protection type*), the phases, the
 residual current device protecting it, the function text (*Spare* when nothing is
 connected behind it; without one what it feeds: `Socket outlet: -XD1 – -XD5`), the rooms
@@ -51,8 +51,8 @@ click in the *Reports* pane jumps there). In the device properties (tab *Device*
 *Distribution board overview* shows any other device the user operates in a board
 (e.g. a staircase timer) with *Show* and leaves one out with *Hide*; with *Automatic*
 the part decides: its tech data `Distribution board overview: Show` or `Hide`, else its
-functions (protective, residual current, surge protective and arc fault detection
-devices, switches on the mains of a board).
+functions (protective, residual current and surge protective devices, switches on the
+mains of a board).
 
 **Report pages** (*Page properties* of a report page, `set_report_page`): the groups
 shown – boards, strips, cables … of the first column, ticked one by one or as a pattern

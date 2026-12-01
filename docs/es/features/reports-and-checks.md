@@ -43,10 +43,10 @@ corta la apertura de un diferencial; en la página, dibujado con líneas de rama
 las referencias justo después de las líneas. Un dispositivo que no está en ningún armario pertenece al cuadro
 de los dispositivos de la misma función y ubicación que sí lo están. Cada fila indica la clase (interruptor
 automático, fusible, guardamotor, interruptor diferencial combinado para un automático
-con función diferencial, detector de arco eléctrico (AFDD) por la función *Detector de
-arco (AFDD)* de su artículo – sola o junto a un interruptor automático o un diferencial
-combinado, p. ej. `GEN.AFDD-MCB-1PN-B16` – o, para artículos sin ella, `AFDD` /
-`arc fault` en la descripción o los datos técnicos, interruptor diferencial, protector contra
+con función diferencial, detector de arco eléctrico (AFDD) por los datos técnicos
+`Arc fault detection: yes` de su artículo (p. ej. `GEN.AFDD-MCB-1PN-B16`, un interruptor
+automático con detección de arco; `no` prevalece sobre la descripción) o, para
+artículos sin ellos, `AFDD` / `arc fault` en la descripción o los datos técnicos, interruptor diferencial, protector contra
 sobretensiones, interruptor principal, interruptor), el tipo (`B 16 A`,
 `40 A RCD 30 mA`, el *Tipo de protección contra sobretensiones*), las fases, el
 diferencial que lo protege, el texto de función (*Reserva* cuando no hay nada
@@ -57,8 +57,8 @@ dispositivo (pestaña *Dispositivo*), *Resumen de los cuadros de distribución* 
 con *Mostrar* cualquier otro dispositivo que se maniobra en un cuadro (p. ej. un
 temporizador de escalera) y quita uno con *Ocultar*; con *Automático* decide el
 artículo: sus datos técnicos `Distribution board overview: Show` o `Hide`, si no sus
-funciones (aparatos de protección, diferenciales, protectores contra sobretensiones y
-detectores de arco, interruptores en la acometida de un cuadro).
+funciones (aparatos de protección, diferenciales y protectores contra sobretensiones,
+interruptores en la acometida de un cuadro).
 
 **Páginas de informe** (*Propiedades de la página* de una página de informe,
 `set_report_page`): los grupos mostrados – cuadros, regletas, cables … de la primera

@@ -45,10 +45,10 @@ dispositif différentiel ; sur la page, dessiné avec des lignes de branche en b
 les repères juste après les lignes. Un appareil placé dans aucune armoire appartient au tableau des appareils de
 même fonction et de même emplacement qui y sont. Chaque ligne donne le type d'appareil (disjoncteur, fusible,
 disjoncteur-moteur, disjoncteur différentiel pour un disjoncteur avec fonction
-différentielle, détecteur d'arc électrique (DDA) par la fonction *Détecteur d'arc
-électrique (DDA)* de son article – seule ou à côté d'un disjoncteur ou d'un disjoncteur
-différentiel, p. ex. `GEN.AFDD-MCB-1PN-B16` – ou, pour les articles sans elle, `AFDD` /
-`arc fault` dans la description ou les données techniques, interrupteur différentiel, parafoudre, interrupteur
+différentielle, détecteur d'arc électrique (DDA) par les données techniques
+`Arc fault detection: yes` de son article (p. ex. `GEN.AFDD-MCB-1PN-B16`, un disjoncteur
+avec détection d'arc ; `no` l'emporte sur la description) ou, pour les articles sans
+elles, `AFDD` / `arc fault` dans la description ou les données techniques, interrupteur différentiel, parafoudre, interrupteur
 principal, interrupteur), le type (`B 16 A`, `40 A RCD 30 mA`, le *Type de
 parafoudre*), les phases, le dispositif différentiel qui le protège, le texte de
 fonction (*Réserve* lorsque rien n'est raccordé en aval ; sans texte, ce qu'il
@@ -59,8 +59,7 @@ d'ensemble des tableaux de distribution* ajoute avec *Afficher* tout autre appar
 manœuvré dans un tableau (p. ex. une minuterie d'escalier) et en retire un avec
 *Masquer* ; avec *Automatique*, l'article décide : ses données techniques
 `Distribution board overview: Show` ou `Hide`, sinon ses fonctions (appareils de
-protection, différentiels, parafoudres et détecteurs d'arc, interrupteurs sur l'arrivée
-d'un tableau).
+protection, différentiels et parafoudres, interrupteurs sur l'arrivée d'un tableau).
 
 **Pages de rapport** (*Propriétés de la page* d'une page de rapport,
 `set_report_page`) : les groupes affichés – tableaux, borniers, câbles … de la première

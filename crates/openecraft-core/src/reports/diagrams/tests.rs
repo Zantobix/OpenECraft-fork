@@ -131,7 +131,7 @@ fn terminal_wiring_names_the_wired_ends_of_both_sides() {
     data.jumpers.insert("3".into(), 1);
     let an = Analysis::checked(&prj);
     let t = &an.report(&prj, ReportKind::TerminalWiring).unwrap();
-    assert_eq!(t.headers.len(), 15);
+    assert_eq!(t.headers.len(), 16);
     assert!(t.rows.iter().all(|r| r.len() == t.headers.len()));
     let x1 = rows(t, "-X1");
     // One terminal after the other in the order of the strip, no accessories.

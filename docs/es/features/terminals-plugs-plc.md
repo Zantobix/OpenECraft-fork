@@ -90,7 +90,7 @@ aparecen junto a los puntos de conexión. **PE por el carril de montaje** (venta
 regleta, `set_strip pe_rail=true`): los bornes PE de la regleta tocan el carril de
 montaje y están unidos entre sí y con los de las demás regletas así del mismo cuadro
 (`=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `=HV+HWR`); el plano los nombra *carril de
-montaje*. La verificación *Conductores en los bornes* avisa cuando más de un conductor
+montaje*. La verificación *Conductores en los bornes* da una indicación cuando más de un conductor
 termina en un borne de una borna cuyo artículo no dice nada de sus bornes (hace falta
 un borne con más puntos de conexión, un puente o una puntera doble).
 

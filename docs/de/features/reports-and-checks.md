@@ -46,10 +46,10 @@ Fehlerstromschutzschalters abschaltet; auf der Seite mit Linien von Zweig zu Zwe
 gezeichnet, die BMK direkt hinter den Linien. Ein Betriebsmittel, das in keinem Schrank sitzt, gehört zum Verteiler
 der Betriebsmittel mit gleicher Funktion und gleichem Ort, die dort sitzen. Jede Zeile nennt die Art (Sicherungsautomat,
 Sicherung, Motorschutzschalter, FI/LS-Schalter für einen Leitungsschutzschalter mit
-Fehlerstromfunktion, Brandschutzschalter (AFDD) über die Funktion
-*Brandschutzschalter (AFDD)* seines Artikels – allein oder neben einem
-Leitungsschutzschalter oder FI/LS, z. B. `GEN.AFDD-MCB-1PN-B16` – oder bei Artikeln
-ohne sie `AFDD` / `arc fault` in Beschreibung oder technischen Daten,
+Fehlerstromfunktion, Brandschutzschalter (AFDD) über die technischen
+Daten `Arc fault detection: yes` seines Artikels (z. B. `GEN.AFDD-MCB-1PN-B16`, ein
+Leitungsschutzschalter mit Fehlerlichtbogen-Erkennung; `no` geht vor die Beschreibung)
+oder bei Artikeln ohne sie `AFDD` / `arc fault` in Beschreibung oder technischen Daten,
 Fehlerstromschutzschalter, Überspannungsschutz,
 Hauptschalter, Schalter), den Typ (`B 16 A`, `40 A RCD 30 mA`, der
 *Überspannungsschutz-Typ*), die Phasen, die vorgeschaltete
@@ -61,8 +61,8 @@ Eigenschaften des Betriebsmittels (Reiter *Betriebsmittel*) nimmt *Verteilerübe
 mit *Anzeigen* jedes andere im Verteiler bediente Betriebsmittel auf (z. B. einen
 Treppenlichtautomaten) und lässt mit *Ausblenden* eines weg; bei *Automatisch* entscheidet
 der Artikel: seine technischen Daten `Distribution board overview: Show` oder `Hide`,
-sonst seine Funktionen (Schutz-, Fehlerstrom-, Überspannungsschutz- und
-Brandschutzschalter, Schalter an der Einspeisung eines Verteilers).
+sonst seine Funktionen (Schutz-, Fehlerstrom- und Überspannungsschutzeinrichtungen,
+Schalter an der Einspeisung eines Verteilers).
 
 **Berichtsseiten** (*Seiteneigenschaften* einer Berichtsseite, `set_report_page`): die
 angezeigten Gruppen – Verteiler, Leisten, Kabel … der ersten Spalte, einzeln angehakt

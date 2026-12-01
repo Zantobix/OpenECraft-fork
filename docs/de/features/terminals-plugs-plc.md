@@ -93,7 +93,7 @@ Klemmpunkten. **PE über die Tragschiene** (Leistenfenster, `set_strip pe_rail=t
 die PE-Klemmen der Leiste kontaktieren die Tragschiene und sind untereinander und mit
 denen der anderen solchen Leisten desselben Verteilers verbunden (`=HV+HWR-XPE`,
 `=HV+HWR-X1`: Verteiler `=HV+HWR`); der Plan nennt sie *Tragschiene*. Die Prüfung
-*Leiter an Klemmstellen* warnt, wenn mehr als ein Leiter an einer Klemmstelle einer
+*Leiter an Klemmstellen* gibt einen Hinweis, wenn mehr als ein Leiter an einer Klemmstelle einer
 Klemme endet, deren Artikel nichts über seine Klemmstellen sagt (gebraucht wird eine
 Klemme mit mehr Anschlusspunkten, eine Brücke oder eine Zwillingsaderendhülse).
 

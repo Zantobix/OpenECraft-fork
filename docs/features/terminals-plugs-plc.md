@@ -88,7 +88,7 @@ the clamps. **PE over the mounting rail** (strip window, `set_strip pe_rail=true
 PE terminals of the strip contact the mounting rail and are connected with each other
 and with those of the other such strips of the same board (`=HV+HWR-XPE`, `=HV+HWR-X1`:
 board `=HV+HWR`); the diagram names them *mounting rail*. The check *Wires at terminal
-clamps* warns when more than one wire ends at one clamp of a terminal whose part tells
+clamps* gives a hint when more than one wire ends at one clamp of a terminal whose part tells
 nothing about its clamps (a terminal with more connection points, a jumper or a twin
 ferrule is wanted).
 

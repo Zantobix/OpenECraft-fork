@@ -249,16 +249,21 @@ fn has_word(text: &str, word: &str) -> bool {
     lower.split(|c: char| !c.is_alphanumeric()).any(|w| w == word)
 }
 
-/// Device `tag` detects arc faults: one of its parts has the function *Arc fault
-/// detection device* (alone or beside a circuit breaker or an RCBO), or – for parts
-/// without it – its description or tech data names it (`AFDD`, `arc fault`).
+/// Tech data of a part that detects arc faults (`Arc fault detection: yes`).
+pub const AFDD_DATA: &str = "Arc fault detection";
+
+/// Device `tag` detects arc faults: one of its parts says so in its tech data
+/// (`Arc fault detection: yes`, or `no` against its description), else its description
+/// or tech data names it (`AFDD`, `arc fault`).
 fn is_afdd(prj: &Project, tag: &str) -> bool {
     let parts = crate::sizing::device_parts(prj, tag);
-    parts.iter().any(|p| p.functions.iter().any(|f| f.kind == crate::parts::FnKind::ArcFault))
-        || parts.iter().any(|p| {
-            let text = format!("{} {}", p.description, p.tech_data);
-            has_word(&text, "afdd") || text.to_lowercase().contains("arc fault")
-        })
+    if let Some(v) = parts.iter().find_map(|p| p.data_value(AFDD_DATA)) {
+        return matches!(v.trim().to_ascii_lowercase().as_str(), "yes" | "true" | "1");
+    }
+    parts.iter().any(|p| {
+        let text = format!("{} {}", p.description, p.tech_data);
+        has_word(&text, "afdd") || text.to_lowercase().contains("arc fault")
+    })
 }
 
 /// Tech data of a part that shows (`Show`) or leaves out (`Hide`) its devices in the
@@ -280,12 +285,6 @@ fn listed(prj: &Project, tag: &str) -> Option<bool> {
         return Some(v);
     }
     crate::sizing::device_parts(prj, tag).iter().find_map(|p| p.data_value(BOARD_OVERVIEW_DATA).and_then(|v| value(&v)))
-}
-
-/// One of the parts of device `tag` has the function *Arc fault detection device*: an
-/// AFDD module of its own is listed like the protective devices.
-fn is_afdd_part(prj: &Project, tag: &str) -> bool {
-    crate::sizing::device_parts(prj, tag).iter().any(|p| p.functions.iter().any(|f| f.kind == crate::parts::FnKind::ArcFault))
 }
 
 /// What a device of the board overview is.
@@ -526,7 +525,7 @@ pub(super) fn board_overview(prj: &Project, an: &crate::analysis::Analysis) -> T
                 Role::Spd
             } else if matches!(kind, Some(F::Disconnector3 | F::SwitchNo | F::SwitchNc)) && on_mains(s) {
                 Role::Switch
-            } else if listed(prj, &s.tag) == Some(true) || (kind.is_some() && is_afdd_part(prj, &s.tag)) {
+            } else if listed(prj, &s.tag) == Some(true) || (kind.is_some() && is_afdd(prj, &s.tag)) {
                 Role::Other
             } else {
                 continue;
