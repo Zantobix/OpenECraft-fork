@@ -77,6 +77,8 @@ enum Action {
     FromProject(Doc),
     Save,
     Discard,
+    Undo,
+    Redo,
     /// The answer to the question when saving: replace (`true`) or keep as copies.
     Answer(bool),
 }
@@ -87,6 +89,8 @@ enum Edit {
     AddOption,
     Remove(Row),
     Move(String, bool),
+    /// A variant dragged to the place of another (its index in the list).
+    MoveTo(String, usize),
     Rename(Row, String),
     Family(Box<DeviceFamily>),
     OwnLayer(String, String),
@@ -194,6 +198,9 @@ fn thumb(ui: &mut egui::Ui, prims: &[Prim], pins: &[UserPin], on: bool, tip: &st
         let painter = painter.with_clip_rect(resp.rect);
         let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut d, prims, &SymbolInst::default(), Ink::Line);
+        for x in pins {
+            d.circle(x.pos, 0.6, 0.2, Ink::Pin, false);
+        }
     }
     resp.on_hover_text(tip)
 }
@@ -229,7 +236,19 @@ impl App {
         let ctx = &ui.ctx().clone();
         let mut action = None;
         let mut edits: Vec<Edit> = Vec::new();
+        // Undo and redo of the editor (the project's are off while it is open).
+        let (z, y) = ui.input(|i| (i.modifiers.command && i.key_pressed(egui::Key::Z) && !i.modifiers.shift, i.modifiers.command && (i.key_pressed(egui::Key::Y) || (i.modifiers.shift && i.key_pressed(egui::Key::Z)))));
+        if !ui.ctx().egui_wants_keyboard_input() && !self.symed.busy() {
+            if z {
+                self.library.undo();
+                self.symed.set_selection(Vec::new());
+            } else if y {
+                self.library.redo();
+                self.symed.set_selection(Vec::new());
+            }
+        }
         let (unsaved, written) = (self.library.unsaved(), self.library.written());
+        let (can_undo, can_redo) = (self.library.can_undo(), self.library.can_redo());
         let project = &self.session.prj;
         let (prj, se) = (&mut self.library.prj, &mut self.symed);
         // A family or symbol that is gone: the first one there is.
@@ -256,16 +275,18 @@ impl App {
             };
             let mut pick = None;
             egui::ComboBox::from_id_salt("symed_doc").selected_text(title).width(260.0).height(500.0).show_ui(ui, |ui| {
-                ui.label(RichText::new(tr("Device families")).strong());
                 for f in families::all(prj) {
                     let doc = Doc::Family(f.key.clone());
                     if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
                         pick = Some(doc);
                     }
                 }
-                ui.separator();
-                ui.label(RichText::new(tr("Symbols")).strong());
-                for u in prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)) {
+                // The user's symbols without a family, below a line.
+                let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)).collect();
+                if !own.is_empty() {
+                    ui.separator();
+                }
+                for u in own {
                     let doc = Doc::Symbol(u.key.clone());
                     let n = symlib::usage(prj, &u.key);
                     let text = if n > 0 { format!("{}  ({n}×)", u.name) } else { u.name.clone() };
@@ -311,6 +332,12 @@ impl App {
             }
             if ui.add_enabled_ui(!prj.symbols.is_empty(), |ui| icons::text_button(ui, Icon::Download, tr("Export…"))).inner.on_hover_text(tr("All user symbols as library file")).clicked() {
                 action = Some(Action::Export);
+            }
+            if ui.add_enabled_ui(can_undo, |ui| icons::button(ui, Icon::Undo, tr("Undo (Ctrl+Z)"))).inner.clicked() {
+                action = Some(Action::Undo);
+            }
+            if ui.add_enabled_ui(can_redo, |ui| icons::button(ui, Icon::Redo, tr("Redo (Ctrl+Y)"))).inner.clicked() {
+                action = Some(Action::Redo);
             }
             if icons::text_button(ui, Icon::Properties, tr("Properties")).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
                 se.props = !se.props;
@@ -407,12 +434,6 @@ impl App {
                             ui.separator();
                             grid_menu(ui, se);
                         });
-                        if se.tool == SymTool::Text {
-                            ui.horizontal(|ui| {
-                                ui.label(tr("Text"));
-                                ui.text_edit_singleline(&mut se.text);
-                            });
-                        }
                         let layer = layer_of(u, &se.row, &look);
                         let mut under = lay::around(&u.prims, &u.layers, layer, &look, &shown_now);
                         under.extend(pins_around(u, layer, &look, &shown_now));
@@ -533,43 +554,68 @@ impl App {
                 // Variants
                 ui.label(RichText::new(tr("Variants")).strong());
                 egui::ScrollArea::vertical().id_salt("symed_variants").max_height((ui.available_height() - 40.0).max(160.0)).show(ui, |ui| {
-                    for (i, v) in vs.iter().enumerate() {
+                    // The top variant first, as layers in a drawing program: each one is
+                    // drawn over those under it. Dragged by its handle onto another one, it
+                    // takes that one's place.
+                    for (i, v) in vs.iter().enumerate().rev() {
                         let row = Row::Variant(v.key.clone());
-                        ui.group(|ui| {
-                            ui.set_width(side - 16.0);
-                            ui.horizontal(|ui| {
-                                if ui.selectable_label(se.row == row, &v.name).clicked() {
-                                    se.row = row.clone();
-                                    se.look = v.key.clone();
-                                    se.hit = None;
-                                }
-                                if look == v.key {
-                                    ui.weak(tr("looked at"));
-                                }
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it is drawn over")).clicked() {
+                        let (_, dropped) = ui.dnd_drop_zone::<String, ()>(egui::Frame::NONE, |ui| {
+                            ui.group(|ui| {
+                                ui.set_width(side - 16.0);
+                                ui.horizontal(|ui| {
+                                    if !v.inherited {
+                                        ui.dnd_drag_source(ui.scope_id().with(("symed_drag", &v.key)), v.key.clone(), |ui| {
+                                            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                            icons::paint(ui.painter(), r, Icon::Move, ui.visuals().weak_text_color());
+                                        })
+                                        .response
+                                        .on_hover_text(tr("Drag to change the order"));
+                                    }
+                                    if ui.selectable_label(se.row == row, &v.name).clicked() {
                                         se.row = row.clone();
                                         se.look = v.key.clone();
-                                        se.props = true;
                                         se.hit = None;
                                     }
-                                    if ui.add_enabled(!v.inherited && i + 1 < vs.len(), egui::Button::new("⏷").small()).on_hover_text(tr("Move down")).clicked() {
-                                        edits.push(Edit::Move(v.key.clone(), true));
+                                    if look == v.key {
+                                        ui.weak(tr("looked at"));
                                     }
-                                    if ui.add_enabled(!v.inherited && i > 0, egui::Button::new("⏶").small()).on_hover_text(tr("Move up")).clicked() {
-                                        edits.push(Edit::Move(v.key.clone(), false));
-                                    }
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it inherits from")).clicked() {
+                                            se.row = row.clone();
+                                            se.look = v.key.clone();
+                                            se.props = true;
+                                            se.hit = None;
+                                        }
+                                        if ui.add_enabled(!v.inherited && i > 0, egui::Button::new("⏷").small()).on_hover_text(tr("Move down")).clicked() {
+                                            edits.push(Edit::Move(v.key.clone(), false));
+                                        }
+                                        if ui.add_enabled(!v.inherited && i + 1 < vs.len(), egui::Button::new("⏶").small()).on_hover_text(tr("Move up")).clicked() {
+                                            edits.push(Edit::Move(v.key.clone(), true));
+                                        }
+                                    });
                                 });
+                                pictures(ui, se, row.clone(), &v.part, &v.key, &se.shown.clone(), &edited);
                             });
-                            pictures(ui, se, row.clone(), &v.part, &v.key, &se.shown.clone(), &edited);
                         });
+                        if let Some(k) = dropped.filter(|k| **k != v.key) {
+                            edits.push(Edit::MoveTo(k.to_string(), i));
+                        }
                     }
                     ui.group(|ui| {
                         ui.set_width(side - 16.0);
-                        if ui.selectable_label(se.row == Row::Base, tr("Common graphics")).on_hover_text(tr("What every variant shows; the variants are drawn over it")).clicked() {
-                            se.row = Row::Base;
-                            se.hit = None;
-                        }
+                        ui.horizontal(|ui| {
+                            if ui.selectable_label(se.row == Row::Base, tr("Common graphics")).on_hover_text(tr("What every variant shows; the variants are drawn over it")).clicked() {
+                                se.row = Row::Base;
+                                se.hit = None;
+                            }
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if icons::button(ui, Icon::Settings, tr("Settings of the family and of the symbol")).clicked() {
+                                    se.row = Row::Base;
+                                    se.props = true;
+                                    se.hit = None;
+                                }
+                            });
+                        });
                         pictures(ui, se, Row::Base, "", "", &[], &edited);
                     });
                 });
@@ -588,7 +634,7 @@ impl App {
         if se.props {
             let mut open = true;
             let at = ui.max_rect().right_top() + vec2(-side - 380.0, 40.0);
-            egui::Window::new(tr("Properties")).open(&mut open).order(egui::Order::Foreground).default_pos(at).default_width(340.0).resizable(true).show(ctx, |ui| {
+            egui::Window::new(tr("Properties")).open(&mut open).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(400.0).resizable(true).show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
                     properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
                 });
@@ -684,6 +730,14 @@ impl App {
                 self.symed.row = Row::Base;
             }
             Some(Action::Save) => self.library.save(),
+            Some(Action::Undo) => {
+                self.library.undo();
+                self.symed.set_selection(Vec::new());
+            }
+            Some(Action::Redo) => {
+                self.library.redo();
+                self.symed.set_selection(Vec::new());
+            }
             Some(Action::Discard) => {
                 self.library.discard();
                 self.symed.hit = None;
@@ -704,6 +758,8 @@ impl App {
             }
             None => {}
         }
+        let busy = self.symed.busy();
+        self.library.track(busy);
     }
 }
 
@@ -768,7 +824,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             }
                             ui.end_row();
                         });
-                        ui.label(RichText::new(tr("Drawn over")).strong()).on_hover_text(tr("The variants whose drawing this one takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
+                        ui.label(RichText::new(tr("Inherits from")).strong()).on_hover_text(tr("The variants under this one whose drawing it takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
                         egui::Grid::new("symed_inherit").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             for view in [View::Plan, View::Schematic] {
                                 let Some(which) = view.drawing() else { continue };
@@ -874,7 +930,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         ui.text_edit_singleline(&mut u.layers[i].name);
                         ui.end_row();
                         if u.layers[i].role == LayerRole::Variant {
-                            ui.label(tr("Drawn over"));
+                            ui.label(tr("Inherits from"));
                             if let Some(next) = inherit_boxes(ui, &u.layers, i, &|l: &SymbolLayer| l.name.clone()) {
                                 lay::set_bases(&mut u.layers, i, &next);
                             }
@@ -1001,6 +1057,7 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             se.row = Row::Base;
         }
         Edit::Move(v, down) => drawings::move_variant(prj, k, &v, down)?,
+        Edit::MoveTo(v, to) => drawings::move_variant_to(prj, k, &v, to)?,
         Edit::Rename(Row::Variant(old), new) => {
             drawings::rename_variant(prj, k, &old, &new)?;
             if se.look == old {
@@ -1086,6 +1143,23 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
                 lay::remove(layers, i);
             }
             se.row = Row::Base;
+        }
+        Edit::MoveTo(v, to) => {
+            let list: Vec<usize> = layers.iter().enumerate().filter(|(_, l)| l.role == LayerRole::Variant).map(|(i, _)| i).collect();
+            if let (Some(n), Some(&at)) = (list.iter().position(|i| layers[*i].key == v), list.get(to)) {
+                let l = layers.remove(list[n]);
+                layers.insert(at, l);
+                // What it inherited from is under it still, or no more.
+                let i = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == v).unwrap_or(0);
+                let keep = lay::bases(&layers[i]);
+                lay::set_bases(layers, i, &keep);
+                for j in 0..layers.len() {
+                    if layers[j].role == LayerRole::Variant {
+                        let b = lay::bases(&layers[j]);
+                        lay::set_bases(layers, j, &b);
+                    }
+                }
+            }
         }
         Edit::Move(v, down) => {
             let list: Vec<usize> = layers.iter().enumerate().filter(|(_, l)| l.role == LayerRole::Variant).map(|(i, _)| i).collect();

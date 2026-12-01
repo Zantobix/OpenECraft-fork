@@ -1460,6 +1460,7 @@ impl eframe::App for App {
             }
         }
         if !self.closed {
+            self.lock_for_editor(&ctx);
             self.pane_windows(&ctx, &idx);
         }
         self.resize_edges(&ctx);

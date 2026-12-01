@@ -133,13 +133,18 @@ impl App {
             }
             placed.frame = frame;
             let [x, y, width, height] = placed.at;
-            let builder = egui::ViewportBuilder::default()
+            let editor = w.panes().contains(&Pane::Tool(crate::dock::ToolPane::SymbolEditor));
+            let mut builder = egui::ViewportBuilder::default()
                 .with_title(title)
                 .with_position([x, y])
                 .with_inner_size([width, height])
                 .with_min_inner_size([320.0, 240.0])
                 // Only the main window has the title bar of the app.
                 .with_decorations(true);
+            // The symbol editor stays in front of the project it locks.
+            if editor {
+                builder = builder.with_window_level(egui::WindowLevel::AlwaysOnTop);
+            }
             let mut tree = std::mem::replace(&mut w.tree, egui_tiles::Tree::empty(egui::Id::unique("pane_window_swap")));
             let mut request = None;
             let mut closed = false;
@@ -179,6 +184,8 @@ impl App {
                 self.shell.windows.list.retain(|w| w.id != id);
             }
             if closed {
+                // The symbol editor closes with its window; other panes go back.
+                self.shell.windows.remove(Pane::Tool(crate::dock::ToolPane::SymbolEditor));
                 self.shell.windows.close(&mut self.dock, id);
             }
             if let Some(r) = request {
@@ -190,6 +197,23 @@ impl App {
                 ctx.send_viewport_cmd_to(viewport_id(id), egui::ViewportCommand::Focus);
             }
         }
+    }
+
+    /// While the symbol editor is open in a window of its own, the main window takes no
+    /// clicks (the project is locked); a click brings the editor to the front.
+    pub(super) fn lock_for_editor(&mut self, ctx: &egui::Context) {
+        let editor = Pane::Tool(crate::dock::ToolPane::SymbolEditor);
+        if !self.symed.open {
+            return;
+        }
+        let Some(id) = self.shell.windows.find(editor) else { return };
+        let screen = ctx.content_rect();
+        egui::Area::new(egui::Id::unique("symbol_editor_lock")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
+            let r = ui.allocate_rect(screen, egui::Sense::click_and_drag());
+            if r.clicked() || r.drag_started() || r.secondary_clicked() {
+                self.raise_window = Some(id);
+            }
+        });
     }
 
     /// Gather windows: the windows of panes come onto the monitor of the main window,

@@ -21,13 +21,18 @@ pub struct Library {
     pub asking: Option<Vec<String>>,
     /// The library was given to the store in this session.
     wrote: bool,
+    /// Earlier states of the library for undo, later ones for redo; `last` the state
+    /// they follow.
+    undo: Vec<Project>,
+    redo: Vec<Project>,
+    last: Project,
 }
 
 impl Library {
     pub fn start(store: Store, ctx: &egui::Context) -> Library {
         store.load(ctx, KEY);
         let prj = FamilyLibrary::default().to_project();
-        Library { store, saved: prj.clone(), prj, loading: true, asking: None, wrote: false }
+        Library { store, saved: prj.clone(), last: prj.clone(), prj, loading: true, asking: None, wrote: false, undo: Vec::new(), redo: Vec::new() }
     }
 
     /// Takes the stored library once it is read (unless the user changed the library
@@ -46,7 +51,42 @@ impl Library {
             if let Some(lib) = read.filter(|_| !self.unsaved()) {
                 self.prj = lib.to_project();
                 self.saved = self.prj.clone();
+                self.last = self.prj.clone();
             }
+        }
+    }
+
+    /// Notes a change of the library for undo (not while a drag runs: `busy`).
+    pub fn track(&mut self, busy: bool) {
+        if busy || FamilyLibrary::of_project(&self.prj) == FamilyLibrary::of_project(&self.last) {
+            return;
+        }
+        self.undo.push(std::mem::replace(&mut self.last, self.prj.clone()));
+        if self.undo.len() > 100 {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn undo(&mut self) {
+        if let Some(p) = self.undo.pop() {
+            self.redo.push(std::mem::replace(&mut self.prj, p));
+            self.last = self.prj.clone();
+        }
+    }
+
+    pub fn redo(&mut self) {
+        if let Some(p) = self.redo.pop() {
+            self.undo.push(std::mem::replace(&mut self.prj, p));
+            self.last = self.prj.clone();
         }
     }
 
@@ -82,6 +122,7 @@ impl Library {
     pub fn discard(&mut self) {
         self.prj = self.saved.clone();
         self.asking = None;
+        self.track(false);
     }
 
     fn write(&mut self) {

@@ -258,6 +258,16 @@ pub fn move_variant(prj: &mut Project, key: &str, v: &str, up: bool) -> Result<(
     sync(prj, key)
 }
 
+/// Moves variant `v` of family `key` to place `to` of its list (dragged onto another).
+pub fn move_variant_to(prj: &mut Project, key: &str, v: &str, to: usize) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let i = f.variants.iter().position(|x| x.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
+    let x = f.variants.remove(i);
+    let to = to.min(f.variants.len());
+    f.variants.insert(to, x);
+    sync(prj, key)
+}
+
 /// Gives variant `old` of family `key` the key `new`: its layers, the layers drawn over
 /// it, its combinations and the options fitting it follow.
 pub fn rename_variant(prj: &mut Project, key: &str, old: &str, new: &str) -> Result<(), String> {

@@ -138,7 +138,7 @@ fn graphics_turn_their_points_and_texts_take_an_angle() {
     let q = pts(&l);
     assert!(close(q[0], p(0.0, 2.0)) && close(q[1], p(0.0, -2.0)), "{q:?}");
 
-    let mut text = Prim::Text { pos: p(1.0, 1.0), text: "A".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None };
+    let mut text = Prim::Text { pos: p(1.0, 1.0), text: "A".into(), size: 2.0, anchor: Anchor::Center, angle: None, color: None };
     let (pivot, base) = turn_handle(&text).unwrap();
     assert_eq!((pivot, base), (p(1.0, 1.0), p(1.0, -2.0)));
     let t = start_turn(&text).unwrap();
@@ -147,4 +147,19 @@ fn graphics_turn_their_points_and_texts_take_an_angle() {
     turn(&mut text, &t, 0.0);
     assert!(matches!(text, Prim::Text { angle: None, .. }));
     assert!(grips(&text).is_empty());
+}
+
+#[test]
+fn a_text_turns_about_its_middle() {
+    use crate::symbols::Anchor;
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None };
+    let (pivot, _) = turn_handle(&text).unwrap();
+    assert!(pivot.x > 0.0 && pivot.y.abs() < 1e-4, "the middle of the text, right of its start");
+    let t = start_turn(&text).unwrap();
+    let mut turned = text.clone();
+    turn(&mut turned, &t, 180.0);
+    let Prim::Text { pos, angle, .. } = turned else { panic!() };
+    // Half a turn: the start goes to the other side of the middle.
+    assert!((pos.x - 2.0 * pivot.x).abs() < 1e-3 && pos.y.abs() < 1e-3);
+    assert_eq!(angle, Some(180.0));
 }

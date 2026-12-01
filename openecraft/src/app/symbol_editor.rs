@@ -47,7 +47,7 @@ impl SymTool {
         (SymTool::Circle, tr_const!("○ Circle"), tr_const!("Click centre, then a point on the circle")),
         (SymTool::Arc, tr_const!("Arc"), tr_const!("Click start and end point, then a point the arc passes through")),
         (SymTool::Polyline, tr_const!("Polyline"), tr_const!("Click the points; double click, Enter or a click on the first point ends it (closed)")),
-        (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place the text from the field below")),
+        (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place a text; it is written in its properties (double click on a text: change it)")),
         (SymTool::Pin, tr_const!("• Connection point"), tr_const!("Click on the 4 mm grid")),
         (SymTool::TagField, tr_const!("Tag field"), tr_const!("Position of the device tag (instead of the tag block)")),
         (SymTool::LabelField, tr_const!("Label field"), tr_const!("Position of the label (terminal number, address …)")),
@@ -81,7 +81,6 @@ pub struct SymbolEditor {
     grip: Option<(symbol_grips::Grab, Option<P>)>,
     /// The selected element being turned.
     turning: Option<(symbol_grips::Turning, Turn)>,
-    text: String,
     /// Pixels per millimetre.
     zoom: f32,
     /// Where the symbol origin lies from the middle of the canvas, in pixels.
@@ -102,11 +101,13 @@ pub struct SymbolEditor {
     guide: (Option<f32>, Option<f32>),
     /// The symbol library file being opened goes into the library (not the project).
     pub into_library: bool,
+    /// The text field of the selected text takes the keys (a text just placed).
+    focus_text: bool,
 }
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None), into_library: false }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false }
     }
 }
 
@@ -401,7 +402,10 @@ fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u
                 }
                 Prim::Text { pos, text, size, anchor, .. } => {
                     ui.label(tr("Text"));
-                    ui.text_edit_singleline(text);
+                    let r = ui.text_edit_multiline(text);
+                    if std::mem::take(&mut se.focus_text) {
+                        r.request_focus();
+                    }
                     ui.end_row();
                     point_edit(ui, tr("Position"), pos, 0.1);
                     ui.label(tr("Size"));
@@ -487,7 +491,7 @@ fn size_rows(ui: &mut egui::Ui, prim: &mut Prim) {
 
 fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
     ui.label(tr("Shows"));
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.selectable_value(kind, FieldKind::Tag, tr("Device tag"));
         ui.selectable_value(kind, FieldKind::TagName, tr("Device name only"));
         let product = if let FieldKind::Product(n) = *kind { n } else { 2 };
@@ -514,7 +518,7 @@ fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
 
 fn anchor_edit(ui: &mut egui::Ui, anchor: &mut Anchor) {
     ui.label(tr("Alignment"));
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.selectable_value(anchor, Anchor::Left, tr("Left"));
         ui.selectable_value(anchor, Anchor::Center, tr("Centre"));
         ui.selectable_value(anchor, Anchor::Right, tr("Right"));
@@ -592,12 +596,22 @@ fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
 fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let todo: Vec<Do> = ui.input(|i| {
         let mut v = Vec::new();
+        // The system turns Ctrl + C, X, V into events (paste only with text on the
+        // clipboard: the editor keeps its own), or they come as keys.
         for e in &i.events {
-            match e {
-                egui::Event::Copy => v.push(Do::Copy),
-                egui::Event::Cut => v.push(Do::Cut),
-                egui::Event::Paste(_) => v.push(Do::Paste),
-                _ => {}
+            let what = match e {
+                egui::Event::Copy => Some(Do::Copy),
+                egui::Event::Cut => Some(Do::Cut),
+                egui::Event::Paste(_) => Some(Do::Paste),
+                _ => None,
+            };
+            if let Some(w) = what.filter(|w| !v.contains(w)) {
+                v.push(w);
+            }
+        }
+        for (key, w) in [(Key::C, Do::Copy), (Key::X, Do::Cut), (Key::V, Do::Paste)] {
+            if i.modifiers.command && i.key_pressed(key) && !v.contains(&w) {
+                v.push(w);
             }
         }
         if i.modifiers.command && i.key_pressed(Key::D) {
@@ -732,7 +746,7 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
 
     // Keyboard
     if resp.hovered() || resp.has_focus() {
-        let (esc, del, enter) = ui.input(|i| (i.key_pressed(Key::Escape), i.key_pressed(Key::Delete), i.key_pressed(Key::Enter)));
+        let (esc, enter) = ui.input(|i| (i.key_pressed(Key::Escape), i.key_pressed(Key::Enter)));
         if (esc || enter) && se.tool == SymTool::Polyline && se.points.len() >= 2 {
             finish_polyline(se, u, false);
         } else if esc {
@@ -743,12 +757,13 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
                 se.set_tool(SymTool::Select);
             }
         }
-        if !ui.ctx().egui_wants_keyboard_input() {
-            if del {
-                delete_hit(se, u);
-            }
-            shortcuts(ui, se, u);
+    }
+    // The keys of the editor work wherever its pointer is, unless a field is typed in.
+    if !ui.ctx().egui_wants_keyboard_input() {
+        if ui.input(|i| i.key_pressed(Key::Delete)) {
+            delete_hit(se, u);
         }
+        shortcuts(ui, se, u);
     }
     if se.tool != SymTool::Select && crate::gestures::get(ui.ctx()).clicked(crate::gestures::MouseAction::CancelTool, &resp, ui.input(|i| i.modifiers)) {
         if se.tool == SymTool::Polyline && se.points.len() >= 2 {
@@ -773,9 +788,12 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
             add_pin(se, u, q);
         }
         (SymTool::Text, Some(q)) if clicked => {
-            let text = if se.text.trim().is_empty() { "Text".to_string() } else { se.text.clone() };
-            u.prims.push(Prim::Text { pos: q, text, size: 2.0, anchor: Anchor::Left, angle: None, color:None });
-            se.hit = Some(Hit::Prim(u.prims.len() - 1));
+            u.prims.push(Prim::Text { pos: q, text: tr("Text").to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None });
+            se.set_selection(vec![Hit::Prim(u.prims.len() - 1)]);
+            // Written at once in its properties.
+            se.props = true;
+            se.focus_text = true;
+            se.set_tool(SymTool::Select);
         }
         (SymTool::AttributeBlock, Some(q)) if clicked => add_block(se, u, q),
         (SymTool::TagField | SymTool::LabelField, Some(q)) if clicked => {
@@ -978,6 +996,16 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
             se.set_selection(sel);
         }
         se.stop_drag();
+    }
+    // A double click on a text: written in its properties.
+    if resp.double_clicked() {
+        if let Some(Hit::Prim(i)) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
+            if matches!(u.prims.get(i), Some(Prim::Text { .. })) {
+                se.set_selection(vec![Hit::Prim(i)]);
+                se.props = true;
+                se.focus_text = true;
+            }
+        }
     }
     if clicked {
         let h = ptr.and_then(|q| symlib::hit(u, q, tol));

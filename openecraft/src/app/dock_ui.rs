@@ -359,9 +359,11 @@ impl App {
         if self.focus_pane == Some(pane) {
             ui.painter().rect_stroke(ui.max_rect().shrink(1.0), 2.0, ui.visuals().selection.stroke, egui::StrokeKind::Inside);
         }
-        // The project is locked while the family editor is open.
-        if self.symed.open && pane != Pane::Tool(ToolPane::SymbolEditor) {
-            ui.colored_label(crate::style::lock(), tr("Locked while the symbol editor is open"));
+        // The project is locked while the symbol editor is open; in a window of its own
+        // the editor stays in front and the main window takes no clicks
+        // (`lock_for_editor`), docked the other panes take none.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        if self.symed.open && pane != editor && self.shell.windows.find(editor).is_none() {
             ui.disable();
         }
         match pane {

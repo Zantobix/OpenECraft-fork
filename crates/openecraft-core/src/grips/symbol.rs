@@ -167,9 +167,30 @@ pub fn turn_handle(prim: &Prim) -> Option<(P, P)> {
             r.is_valid().then(|| (r.center(), top(r)))
         }
         Prim::Circle { .. } | Prim::Image { .. } => None,
-        Prim::Text { pos, size, angle, .. } | Prim::Field { pos, size, angle, .. } => Some((*pos, *pos + p(0.0, -1.5 * size.max(1.0)).turned(angle.unwrap_or_default()))),
+        Prim::Text { .. } | Prim::Field { .. } => {
+            let (m, size, angle) = text_middle(prim)?;
+            Some((m, m + p(0.0, -1.5 * size.max(1.0)).turned(angle)))
+        }
         Prim::PropertyBlock(b) => Some((b.pos, b.pos + p(0.0, -1.5 * b.size.max(1.0)).turned(b.angle))),
     }
+}
+
+/// The middle of a text or field (from its anchor, its length and size), its size and
+/// angle.
+fn text_middle(prim: &Prim) -> Option<(P, f32, f32)> {
+    use crate::symbols::Anchor;
+    let (pos, chars, size, anchor, angle) = match prim {
+        Prim::Text { pos, text, size, anchor, angle, .. } => (*pos, text.chars().count().max(1), *size, *anchor, angle.unwrap_or_default()),
+        Prim::Field { pos, size, anchor, angle, .. } => (*pos, 6, *size, *anchor, angle.unwrap_or_default()),
+        _ => return None,
+    };
+    let half = chars as f32 * size * 0.3;
+    let along = match anchor {
+        Anchor::Left => half,
+        Anchor::Center => 0.0,
+        Anchor::Right => -half,
+    };
+    Some((pos + p(along, 0.0).turned(angle), size, angle))
 }
 
 /// An element being turned: the middle it turns about and the element as it was.
@@ -197,7 +218,9 @@ pub fn turn(prim: &mut Prim, t: &Turning, deg: f32) {
         }
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
         Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
-        Prim::Text { angle, .. } | Prim::Field { angle, .. } => {
+        // A text turns about its middle: its place turns with it.
+        Prim::Text { pos, angle, .. } | Prim::Field { pos, angle, .. } => {
+            *pos = turn_about(t.pivot, *pos, deg);
             let a = normal_angle(angle.unwrap_or_default() + deg);
             *angle = (a != 0.0).then_some(a);
         }
