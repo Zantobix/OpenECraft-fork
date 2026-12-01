@@ -77,8 +77,9 @@ impl WallsUi {
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Thickness of new walls"));
             ui.add(egui::DragValue::new(&mut self.thickness).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm"));
-            for (name, t) in [(tr("Outer wall"), walls::OUTER_WALL), (tr("Inner wall"), walls::INNER_WALL)] {
-                if ui.small_button(name).clicked() {
+            // Outer and inner walls differ only in their thickness.
+            for t in [365.0, 300.0, 240.0, 175.0, 115.0] {
+                if ui.small_button(format!("{t:.0} mm")).clicked() {
                     self.thickness = t;
                 }
             }
