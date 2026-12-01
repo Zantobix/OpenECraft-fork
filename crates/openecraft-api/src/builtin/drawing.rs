@@ -80,6 +80,12 @@ pub static COMMANDS: &[Spec] = &[
         run: import_ema,
     },
     Spec {
+        name: "define_user_symbol",
+        help: tr_const!("Defines a user symbol of the project or replaces the one with its key: graphics, connection points and the layers of the variants and options of a device family"),
+        params: &[param("symbol", Kind::Object, tr_const!("The symbol as JSON, as in a symbol library file: key, name, library, letter, func, prims, pins, layers [{key, name, role (variant or option), base, variant, prims}]"))],
+        run: define_user_symbol,
+    },
+    Spec {
         name: "list_symbols",
         help: tr_const!("Lists the symbols that can be placed, with their connection points relative to the insertion point"),
         params: &[
@@ -102,6 +108,8 @@ pub static COMMANDS: &[Spec] = &[
             LABEL,
             FUNCTION_TEXT,
             PINS,
+            LAYER_VARIANT,
+            LAYER_OPTIONS,
         ],
         run: place_symbol,
     },
@@ -135,6 +143,8 @@ pub static COMMANDS: &[Spec] = &[
             FUNCTION_TEXT,
             PINS,
             optional("scale", Kind::Num, tr_const!("Size of a symbol of the symbol library as a factor (1 = as drawn); its texts keep their size and connected wire ends follow")),
+            LAYER_VARIANT,
+            LAYER_OPTIONS,
         ],
         run: update_symbol,
     },
@@ -570,6 +580,42 @@ fn pin_list(text: &str) -> Vec<String> {
 
 /// Applies the optional symbol parameters shared by `place_symbol` and `update_symbol`;
 /// a label that touches the level of a terminal is given by [`terminal_label`] instead.
+const LAYER_VARIANT: Param = optional("variant", Kind::Str, tr_const!("Variant of a symbol with layers (list_symbols: variants); empty = the first"));
+const LAYER_OPTIONS: Param = optional("options", Kind::Str, tr_const!("Options of a symbol with layers, separated by commas (list_symbols: options); empty = none"));
+
+/// The variant and options given for a symbol with layers.
+fn layer_choice(def: &symbols::SymbolDef, a: &Args) -> Result<(Option<String>, Option<Vec<String>>), String> {
+    use symbols::layers::{keys, LayerRole};
+    let variant = a.str("variant").map(|v| v.trim().to_string());
+    let options = a.str("options").map(|o| o.split(',').map(str::trim).filter(|k| !k.is_empty()).map(String::from).collect::<Vec<_>>());
+    if let Some(v) = variant.as_deref().filter(|v| !v.is_empty() && !keys(&def.layers, LayerRole::Variant).contains(v)) {
+        return Err(tr_fmt!("Symbol {} has no variant {}", def.key, v));
+    }
+    if let Some(o) = options.iter().flatten().find(|o| !keys(&def.layers, LayerRole::Option).contains(&o.as_str())) {
+        return Err(tr_fmt!("Symbol {} has no option {}", def.key, o));
+    }
+    Ok((variant, options))
+}
+
+fn define_user_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let v = a.value("symbol").cloned().unwrap_or(Value::Null);
+    let u: openecraft_core::symlib::UserSymbol = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))?;
+    let key = u.key.trim().to_string();
+    if key.is_empty() || symbols::library().iter().any(|d| d.key == key) {
+        return Err(tr_fmt!("Not a valid key for a user symbol: {}", key));
+    }
+    let problems = openecraft_core::symlib::problems(&u);
+    if let Some(p) = problems.first() {
+        return Err(p.to_string());
+    }
+    match prj.symbols.iter().position(|x| x.key == key) {
+        Some(k) => prj.symbols[k] = u,
+        None => prj.symbols.push(u),
+    }
+    let def = prj.symbol(&key).ok_or_else(|| tr_fmt!("Unknown symbol {}", key))?;
+    Ok(json!({ "key": key, "variants": symbols::layers::keys(&def.layers, symbols::LayerRole::Variant), "options": symbols::layers::keys(&def.layers, symbols::LayerRole::Option) }))
+}
+
 fn apply_symbol_params(s: &mut SymbolInst, a: &Args, terminal: bool) -> Result<(), String> {
     let own = s.own_level().is_some();
     let by_key = |l: &str| terminal && (openecraft_core::strips::parse_key(l).1.is_some() || own);
@@ -734,6 +780,8 @@ fn list_symbols(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 "pin_directions": d.pin_directions,
                 "directed_junction": d.directed_junction,
                 "bridges": d.bridges,
+                "variants": symbols::layers::keys(&d.layers, symbols::LayerRole::Variant),
+                "options": symbols::layers::keys(&d.layers, symbols::LayerRole::Option),
             })
         });
     Ok(Value::Array(list.collect()))
@@ -772,6 +820,9 @@ fn place_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
     }
     let terminal = def.func == Func::Terminal;
     apply_symbol_params(&mut sym, a, terminal)?;
+    let (variant, options) = layer_choice(&def, a)?;
+    sym.variant = variant.unwrap_or_default();
+    sym.options = options.unwrap_or_default();
     let plc_tag = def.plc_channel.as_ref().map(|_| sym.tag.clone());
     let (id, tag) = (sym.id, sym.tag.clone());
     prj.pages[i].symbols.push(sym);
@@ -890,6 +941,11 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         ops::check_tag(tag)?;
     }
     let rot = rotation(a)?;
+    let def = symbols.get(&prj.pages[i].symbols.iter().find(|x| x.id == id).map(|x| x.sym.clone()).unwrap_or_default());
+    let (variant, options) = match &def {
+        Some(def) => layer_choice(def, a)?,
+        None => (None, None),
+    };
     // A terminal whose key is refused is left as it was; one with a level of its own moves
     // to another strip only where its level is free there.
     let at = prj.pages[i].symbols.iter().position(|x| x.id == id).ok_or_else(|| tr_fmt!("No symbol with id {}", id))?;
@@ -917,6 +973,12 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         sym.tag = tag.into();
     }
     apply_symbol_params(sym, a, terminal)?;
+    if let Some(v) = variant {
+        sym.variant = v;
+    }
+    if let Some(o) = options {
+        sym.options = o;
+    }
     if terminal {
         if let Err(e) = terminal_label(prj, i, id, a) {
             if let Some(b) = backup {

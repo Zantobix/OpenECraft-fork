@@ -1042,3 +1042,38 @@ fn a_bare_label_keeps_the_level_of_a_terminal_and_is_checked() {
     assert_eq!(s.project().unwrap(), &before);
     let _ = two;
 }
+
+#[test]
+fn a_symbol_with_layers_is_defined_placed_and_switched_by_commands() {
+    use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let mut s = new_session();
+    let text = |t: &str| Prim::Text { pos: p(0., 0.), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None };
+    let layer = |key: &str, role, base: &str, t: &str| SymbolLayer { key: key.into(), name: key.into(), role, base: base.into(), prims: vec![text(t)], ..Default::default() };
+    let u = UserSymbol {
+        key: "user:socket_layers".into(),
+        name: "Socket".into(),
+        letter: "X".into(),
+        prims: vec![text("COMMON")],
+        pins: vec![UserPin { pos: p(0., -8.), label: "1".into(), internal: false }],
+        layers: vec![layer("1", LayerRole::Variant, "", "SINGLE"), layer("2", LayerRole::Variant, "1", "DOUBLE"), layer("usb", LayerRole::Option, "", "USBMARK")],
+        ..Default::default()
+    };
+    let defined = run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
+    assert_eq!((defined["variants"].clone(), defined["options"].clone()), (json!(["1", "2"]), json!(["usb"])));
+    let listed = run(&mut s, "list_symbols", json!({"query":"user:socket_layers"})).unwrap();
+    assert_eq!(listed[0]["variants"], json!(["1", "2"]));
+    // A built-in key or an unknown variant is refused.
+    assert!(run(&mut s, "define_user_symbol", json!({"symbol": {"key": "coil"}})).is_err());
+    assert!(run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:socket_layers","x":40,"y":40,"variant":"7"})).is_err());
+    let placed = run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:socket_layers","x":40,"y":40})).unwrap();
+    let svg = openecraft_core::svg::page_svg(s.project().unwrap(), 0);
+    assert!(svg.contains("COMMON") && svg.contains("SINGLE") && !svg.contains("DOUBLE") && !svg.contains("USBMARK"));
+    run(&mut s, "update_symbol", json!({"page":"1","id":placed["id"],"variant":"2","options":"usb"})).unwrap();
+    let svg = openecraft_core::svg::page_svg(s.project().unwrap(), 0);
+    assert!(svg.contains("SINGLE") && svg.contains("DOUBLE") && svg.contains("USBMARK"));
+    assert!(run(&mut s, "update_symbol", json!({"page":"1","id":placed["id"],"options":"lid"})).is_err());
+    // Replacing the symbol keeps one definition.
+    run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
+    assert_eq!(s.project().unwrap().symbols.iter().filter(|x| x.key == "user:socket_layers").count(), 1);
+}
