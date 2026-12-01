@@ -243,9 +243,13 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
     if part.view.direct && kind == ReportId::from(ReportKind::TerminalDiagram) {
         let at = |name: &str| cols.iter().position(|&c| *table.headers[c] == *name);
         let pairs = [(at("External (top)"), at("External wired")), (at("Internal (bottom)"), at("Internal wired"))];
+        // Rows of terminals only (they have a potential or a wire); end brackets, end
+        // plates and jumpers keep their part in these columns.
+        let potential = at("Potential");
         for row in &mut out_rows {
+            let terminal = pairs.iter().any(|(_, w)| w.is_some_and(|w| !row[w].is_empty())) || potential.is_some_and(|p| !row[p].is_empty());
             for (all, wired) in pairs {
-                if let (Some(a), Some(w)) = (all, wired) {
+                if let (Some(a), Some(w), true) = (all, wired, terminal) {
                     row[a] = row[w].clone();
                 }
             }

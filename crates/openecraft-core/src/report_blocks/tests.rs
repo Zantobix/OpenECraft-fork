@@ -271,6 +271,15 @@ fn the_terminal_diagram_page_chooses_form_targets_and_columns() {
     let one = t.rows.iter().position(|r| r[0] == "-X1" && r[1] == "1").unwrap();
     let full = all.rows.iter().find(|r| r[0] == "-X1" && r[1] == "1").unwrap();
     assert_eq!(t.rows[one][4], full[11]);
+    // End brackets and end plates keep their part.
+    let mut kept = 0;
+    for (row, all) in t.rows.iter().zip(&all.rows) {
+        if all[6].is_empty() && all[11].is_empty() && all[12].is_empty() && !all[4].is_empty() {
+            assert_eq!(row[4], all[4], "{row:?}");
+            kept += 1;
+        }
+    }
+    assert!(kept > 0, "an end bracket, end plate or jumper row was checked");
     prj.pages[pi].report.as_mut().unwrap().view.graphic = Some(false);
     let t = page_table(&prj, &an, pi).unwrap();
     assert!(!t.graphic);
