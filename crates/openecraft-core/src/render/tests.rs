@@ -987,3 +987,10 @@ fn report_headers_wrap_in_narrow_columns() {
     assert!(!texts.contains(&"Conductor kind of the terminal"), "{texts:?}");
     assert!(texts.iter().any(|t| t.starts_with("Conductor")), "{texts:?}");
 }
+
+/// A terminal on a level of its block shows its designation; the level stands beside it.
+#[test]
+fn terminals_on_levels_show_their_designation() {
+    assert_eq!(report_graphics::designation("3@2"), "3");
+    assert_eq!(report_graphics::designation("PE"), "PE");
+}

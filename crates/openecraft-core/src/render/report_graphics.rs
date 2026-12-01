@@ -71,12 +71,14 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     y += 4.0;
     d.line(p(x0, y), p(x1, y), 0.3, Ink::Frame, false);
     let mut strip = String::new();
-    // (strip/jumper, y of the terminal, kind)
-    let mut jumpers: Vec<(String, f32, JumperKind)> = Vec::new();
+    // (strip/jumper, y of the terminal, kind, the mounting rail)
+    let mut jumpers: Vec<(String, f32, JumperKind, bool)> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
-    let ext_chars = ((ext_r - pot_x - 16.0) / (SIZE * 0.6)) as usize;
-    let int_chars = ((ft_l - int_l - 2.0) / (SIZE * 0.6)) as usize;
-    let ft_chars = ((loc_r - ft_l - 16.0) / (SIZE * 0.6)) as usize;
+    // Characters that fit: a little wider than the average, so that a long list of
+    // targets does not run into the potential.
+    let ext_chars = ((ext_r - pot_x - 18.0) / (SIZE * 0.7)) as usize;
+    let int_chars = ((ft_l - int_l - 2.0) / (SIZE * 0.7)) as usize;
+    let ft_chars = ((loc_r - ft_l - 16.0) / (SIZE * 0.7)) as usize;
     let rail = tr("mounting rail");
     let kind_of = |title: &str| JumperKind::ALL.into_iter().find(|k| k.title() == title);
     for (ri, row) in t.rows.iter().enumerate() {
@@ -106,7 +108,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         }
         let spare = target.is_none();
         d.rect(p(box_l, y + 0.6), p(box_r, y + ROW - 0.6), SYMBOL_W * 1.5, if spare { Ink::Frame } else { Ink::Line }, false);
-        d.text(p(box_l + 9.0, mid), label, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
+        // A terminal on a level of its block: its designation (3 of 3@2), the level beside it.
+        let shown = designation(label);
+        d.text(p(box_l + 9.0, mid), shown, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
         if !level.is_empty() {
             d.text(p(box_r - 0.8, y + 1.6), level, 1.4, Anchor::Right, VAnchor::Middle, Ink::FrameText);
         }
@@ -135,9 +139,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             }
         }
         if kind == rail {
-            jumpers.push((format!("{strip}/{rail}"), mid, JumperKind::Busbar));
+            jumpers.push((format!("{strip}/{rail}"), mid, JumperKind::Busbar, true));
         } else if !jumper.is_empty() {
-            jumpers.push((format!("{strip}/{jumper}"), mid, kind_of(kind).unwrap_or_default()));
+            jumpers.push((format!("{strip}/{jumper}"), mid, kind_of(kind).unwrap_or_default(), false));
         }
         y += ROW;
     }
@@ -146,7 +150,8 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let mut keys: Vec<&String> = jumpers.iter().map(|j| &j.0).collect();
     keys.dedup();
     let mut seen: Vec<&String> = Vec::new();
-    let mut used: Vec<JumperKind> = Vec::new();
+    // Legend entries: (kind, title).
+    let mut used: Vec<(JumperKind, &str)> = Vec::new();
     for key in keys {
         if seen.contains(&key) {
             continue;
@@ -154,23 +159,25 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         seen.push(key);
         let (strip_of, name) = key.split_once('/').unwrap_or(("", key));
         let track = seen.iter().filter(|k| k.starts_with(&format!("{strip_of}/"))).count() - 1;
-        let dots: Vec<&(String, f32, JumperKind)> = jumpers.iter().filter(|j| &j.0 == key).collect();
+        let dots: Vec<&(String, f32, JumperKind, bool)> = jumpers.iter().filter(|j| &j.0 == key).collect();
         let (Some(a), Some(b)) = (dots.first(), dots.last()) else { continue };
         let bx = box_l + 1.8 + 1.8 * (track % 3) as f32;
-        let kind = a.2;
-        if !used.contains(&kind) {
-            used.push(kind);
+        let (kind, on_rail) = (a.2, a.3);
+        let entry = (kind, if on_rail { rail } else { kind.title() });
+        if !used.contains(&entry) {
+            used.push(entry);
         }
         jumper_bar(d, kind, p(bx, a.1), p(bx, b.1));
         for j in &dots {
             d.circle(p(bx, j.1), 0.6, 0.0, Ink::Line, true);
         }
-        d.text(p(bx - 0.9, a.1 - 1.6), name, 1.5, Anchor::Right, VAnchor::Middle, Ink::FrameText);
+        if !on_rail {
+            d.text(p(bx - 0.9, a.1 - 1.6), name, 1.5, Anchor::Right, VAnchor::Middle, Ink::FrameText);
+        }
     }
     // Legend of the kinds of jumpers drawn.
     let mut lx = x1;
-    for kind in used.iter().rev() {
-        let title = kind.title();
+    for (kind, title) in used.iter().rev() {
         lx -= title.chars().count() as f32 * 1.1 + 8.0;
         jumper_bar(d, *kind, p(lx + 1.0, top + 9.0), p(lx + 5.0, top + 9.0));
         d.text(p(lx + 6.0, top + 9.0), title, 1.8, Anchor::Left, VAnchor::Middle, Ink::Text);
@@ -181,6 +188,11 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         y += 4.5;
     }
     footer(d, t, frame);
+}
+
+/// The designation of a terminal key: `3` of `3@2` (the level is drawn beside it).
+pub(super) fn designation(key: &str) -> &str {
+    key.split_once('@').map_or(key, |(d, _)| d)
 }
 
 /// Colour of a conductor after IEC 60445: L1 brown, L2 black, L3 grey, N blue, PE green
