@@ -17,7 +17,8 @@ use openecraft_core::symlib::{self, Hit, SymbolLibrary, UserPin, UserSymbol, DRA
 use crate::handles::{Handle, Handles, Turn};
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 
-mod layers;
+mod family;
+pub use family::{Doc, Row, View};
 
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -50,8 +51,20 @@ impl SymTool {
 
 pub struct SymbolEditor {
     pub open: bool,
-    /// Key of the edited symbol.
-    sel: Option<String>,
+    /// The edited device family or symbol.
+    doc: Doc,
+    /// The drawing shown: 3D model, installation plan or schematic.
+    view: View,
+    /// The edited row: the common graphics, a variant or an option.
+    row: Row,
+    /// The variant looked at (empty: the first).
+    look: String,
+    /// The options shown in the drawing.
+    shown: Vec<String>,
+    /// The properties window is open.
+    props: bool,
+    /// Key being typed in the properties window, for the row it belongs to.
+    key_buf: Option<(Row, String)>,
     tool: SymTool,
     start: Option<P>,
     hit: Option<Hit>,
@@ -67,13 +80,11 @@ pub struct SymbolEditor {
     zoom: f32,
     /// Where the symbol origin lies from the middle of the canvas, in pixels.
     pan: egui::Vec2,
-    /// The edited layer (`UserSymbol::layers`); none = the common graphics.
-    layer: Option<usize>,
 }
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, sel: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO, layer: None }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO }
     }
 }
 
@@ -100,184 +111,6 @@ impl SymbolEditor {
     fn set_tool(&mut self, t: SymTool) {
         self.tool = t;
         self.start = None;
-    }
-}
-
-enum Action {
-    Import,
-    Export,
-    Place(String),
-    Duplicate(usize),
-    Delete(usize),
-}
-
-impl App {
-    #[allow(clippy::too_many_lines)]
-    pub(super) fn symbol_editor_pane(&mut self, ui: &mut egui::Ui) {
-        let ctx = &ui.ctx().clone();
-        let mut action = None;
-        let (prj, se) = (&mut self.session.prj, &mut self.symed);
-        if se.sel.as_ref().map(|k| !prj.symbols.iter().any(|u| &u.key == k)).unwrap_or(true) {
-            se.sel = prj.symbols.first().map(|u| u.key.clone());
-            se.hit = None;
-        }
-        ui.scope(|ui| {
-            ui.horizontal_top(|ui| {
-                // ------------------------------------------------ symbol list
-                ui.vertical(|ui| {
-                    ui.set_width(180.0);
-                    ui.horizontal_wrapped(|ui| {
-                        if icons::text_button(ui, Icon::Plus, tr("New")).clicked() {
-                            let mut u = UserSymbol::default();
-                            u.key = symlib::new_key(&prj.symbols, &u.name);
-                            u.prims.push(Prim::Poly { pts: vec![p(-4.0, -4.0), p(4.0, -4.0), p(4.0, 4.0), p(-4.0, 4.0)], closed: true, fill: false });
-                            u.pins = vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false }];
-                            u.prims.push(Prim::Line { a: p(0.0, -8.0), b: p(0.0, -4.0), dashed: false });
-                            u.prims.push(Prim::Line { a: p(0.0, 4.0), b: p(0.0, 8.0), dashed: false });
-                            se.sel = Some(u.key.clone());
-                            prj.symbols.push(u);
-                        }
-                        ui.menu_button(tr("Copy built-in…"), |ui| {
-                            egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
-                                for cat in symbols::Category::ALL {
-                                    ui.menu_button(cat.title(), |ui| {
-                                        for def in symbols::library().iter().filter(|d| d.category == cat) {
-                                            if ui.button(tr(def.name)).clicked() {
-                                                let u = symlib::from_def(def, &prj.symbols);
-                                                se.sel = Some(u.key.clone());
-                                                prj.symbols.push(u);
-                                                ui.close();
-                                            }
-                                        }
-                                    });
-                                }
-                            });
-                        });
-                    });
-                    ui.horizontal(|ui| {
-                        if icons::text_button(ui, Icon::Upload, tr("Import…")).on_hover_text(tr("Merge a symbol library file")).clicked() {
-                            action = Some(Action::Import);
-                        }
-                        if ui.add_enabled_ui(!prj.symbols.is_empty(), |ui| icons::text_button(ui, Icon::Download, tr("Export…"))).inner.on_hover_text(tr("All user symbols as library file")).clicked() {
-                            action = Some(Action::Export);
-                        }
-                    });
-                    ui.separator();
-                    egui::ScrollArea::vertical().id_salt("symlist").max_height(420.0).show(ui, |ui| {
-                        let mut libs: Vec<&str> = prj.symbols.iter().map(|u| u.library.as_str()).collect();
-                        libs.sort();
-                        libs.dedup();
-                        let mut pick = None;
-                        for lib in libs {
-                            ui.label(RichText::new(if lib.is_empty() { "(no library)" } else { lib }).strong());
-                            for u in prj.symbols.iter().filter(|u| u.library == lib) {
-                                let n = symlib::usage(prj, &u.key);
-                                let text = if n > 0 { format!("{}  ({n}×)", u.name) } else { u.name.clone() };
-                                if ui.selectable_label(se.sel.as_ref() == Some(&u.key), text).clicked() {
-                                    pick = Some(u.key.clone());
-                                }
-                            }
-                        }
-                        if let Some(k) = pick {
-                            se.sel = Some(k);
-                            se.hit = None;
-                            se.start = None;
-                            se.layer = None;
-                        }
-                        if prj.symbols.is_empty() {
-                            ui.weak(tr("No user symbols yet. Create one or copy a built-in symbol."));
-                        }
-                    });
-                });
-                ui.separator();
-                let Some(si) = se.sel.as_ref().and_then(|k| prj.symbols.iter().position(|u| &u.key == k)) else {
-                    return;
-                };
-                // The widgets take mutable values even when the user is only viewing the symbol.
-                let mut edited = prj.symbols[si].clone();
-                // ------------------------------------------------ canvas
-                ui.vertical(|ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        for (t, label, tip) in SymTool::ALL {
-                            if ui.selectable_label(se.tool == t, tr(label)).on_hover_text(tr(tip)).clicked() {
-                                se.set_tool(t);
-                            }
-                        }
-                    });
-                    if se.tool == SymTool::Text {
-                        ui.horizontal(|ui| {
-                            ui.label(tr("Text"));
-                            ui.text_edit_singleline(&mut se.text);
-                        });
-                    }
-                    let under = layers::under(se, &edited);
-                    layers::on_layer(se.layer, &mut edited, |u| canvas(ui, se, u, &under));
-                    ui.weak(tr("Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid"));
-                });
-                ui.separator();
-                // ------------------------------------------------ properties
-                ui.vertical(|ui| {
-                    ui.set_width(270.0);
-                    let usage = symlib::usage(prj, &prj.symbols[si].key);
-                    let u = &mut edited;
-                    egui::ScrollArea::vertical().id_salt("symprops").show(ui, |ui| {
-                        layers::layer_list(ui, se, u);
-                        ui.separator();
-                        symbol_properties(ui, prj, u);
-                        ui.separator();
-                        layers::on_layer(se.layer, u, |u| element_properties(ui, prj, se, u));
-                        ui.separator();
-                        for msg in symlib::problems(u) {
-                            ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
-                        }
-                        ui.label(tr_fmt!("Placed {}× in the project", usage));
-                        ui.horizontal(|ui| {
-                            if ui.add_enabled_ui(symlib::problems(u).is_empty(), |ui| icons::text_button(ui, Icon::Markup, tr("Place in schematic"))).inner.clicked() {
-                                action = Some(Action::Place(u.key.clone()));
-                            }
-                            if ui.button(tr("Duplicate")).clicked() {
-                                action = Some(Action::Duplicate(si));
-                            }
-                            let del = ui.add_enabled_ui(usage == 0, |ui| icons::text_button(ui, Icon::Delete, tr("Delete"))).inner.on_disabled_hover_text(tr("The symbol is placed in the project"));
-                            if del.clicked() {
-                                action = Some(Action::Delete(si));
-                            }
-                        });
-                    });
-                });
-                if edited != prj.symbols[si] {
-                    prj.symbols[si] = edited;
-                }
-            });
-        });
-        match action {
-            Some(Action::Import) => self.io.open(ctx, Purpose::Symbols),
-            Some(Action::Export) => {
-                let lib = SymbolLibrary { symbols: self.session.prj.symbols.to_vec() };
-                let json = serde_json::to_string_pretty(&lib).unwrap_or_default();
-                self.export(ctx, "symbols.json".into(), (tr("OpenECraft symbol library"), "json"), json);
-            }
-            Some(Action::Place(key)) => {
-                if let Some((key, name)) = self.session.prj.symbol(&key).map(|def| (def.key, def.name)) {
-                    self.set_workspace(super::Workspace::Schematic);
-                    self.editor.set_tool(Tool::Place(key));
-                    self.notify(ctx, tr_fmt!("Click into the page to place {}", tr(name)));
-                }
-            }
-            Some(Action::Duplicate(si)) => {
-                let mut copy = self.session.prj.symbols[si].clone();
-                copy.name = format!("{} (copy)", copy.name);
-                copy.key = symlib::new_key(&self.session.prj.symbols, &copy.name);
-                self.symed.sel = Some(copy.key.clone());
-                self.session.prj.symbols.push(copy);
-            }
-            Some(Action::Delete(si)) => {
-                self.session.prj.symbols.remove(si);
-                self.symed.sel = None;
-                self.symed.hit = None;
-            }
-            None => {}
-        }
     }
 }
 
@@ -681,7 +514,8 @@ fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2) -> 
 
 fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim]) {
     let pal = Palette::new(ui.visuals().dark_mode);
-    let (resp, painter) = ui.allocate_painter(vec2(400.0, 340.0), Sense::click_and_drag());
+    let size = vec2(ui.available_width().max(320.0), (ui.available_height() - 22.0).clamp(300.0, 900.0));
+    let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
     painter.rect_filled(rect, 4.0, pal.paper);
     let navigating = navigate(ui, se, &resp);

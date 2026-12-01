@@ -138,6 +138,7 @@ fn details(ui: &mut egui::Ui, prj: &mut Project, fu: &mut FamiliesUi) {
 /// The fields of a family: name, base, variants (part, plan and schematic symbol with
 /// their previews), options (mark, accessory, the variants they fit), combinations and
 /// suggested texts.
+#[allow(clippy::too_many_lines)]
 fn editor(ui: &mut egui::Ui, prj: &Project, d: &mut DeviceFamily, texts: &mut String) {
     egui::Grid::new("family_edit").num_columns(2).show(ui, |ui| {
         ui.label(tr("Name"));
