@@ -226,7 +226,7 @@ impl App {
             Doc::None => false,
         };
         if !valid {
-            se.doc = prj.symbols.iter().find(|u| !u.key.starts_with("family:")).map_or(Doc::None, |u| Doc::Symbol(u.key.clone()));
+            se.doc = prj.symbols.iter().find(|u| !drawings::is_drawing(&u.key)).map_or(Doc::None, |u| Doc::Symbol(u.key.clone()));
             se.row = Row::Base;
             se.hit = None;
         }
@@ -252,7 +252,7 @@ impl App {
                 }
                 ui.separator();
                 ui.label(RichText::new(tr("Symbols")).strong());
-                for u in prj.symbols.iter().filter(|u| !u.key.starts_with("family:")) {
+                for u in prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)) {
                     let doc = Doc::Symbol(u.key.clone());
                     let n = symlib::usage(prj, &u.key);
                     let text = if n > 0 { format!("{}  ({n}×)", u.name) } else { u.name.clone() };
@@ -318,7 +318,7 @@ impl App {
                             ui.close();
                         }
                     }
-                    for u in project.symbols.iter().filter(|u| !u.key.starts_with("family:")) {
+                    for u in project.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)) {
                         any = true;
                         if ui.button(&u.name).clicked() {
                             action = Some(Action::FromProject(Doc::Symbol(u.key.clone())));

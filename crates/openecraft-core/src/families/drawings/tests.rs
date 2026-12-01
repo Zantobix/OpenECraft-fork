@@ -30,7 +30,7 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     let mut prj = Project::default();
     family(&mut prj);
     let sym = ensure(&mut prj, "user.box", Drawing::Schematic, &|_, _| None).unwrap();
-    assert_eq!(sym, "family:user.box:schematic");
+    assert_eq!(sym, "user:family:user.box:schematic");
     assert_eq!(layers(&prj, &sym), [v("1", ""), v("2", "1"), o("usb", "")]);
     // The family draws with it; a second call keeps it.
     let r = super::super::resolve(&prj, "user.box", "2", &["usb".into()]).unwrap();
@@ -87,6 +87,11 @@ fn a_built_in_family_takes_its_symbols_into_layers() {
     assert!(prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.plan == sym));
     let r = super::super::resolve(&prj, "socket.schuko", "2", &[]).unwrap();
     assert_eq!(r.plan_symbol, sym, "the drawing holds the symbols of the variants");
+    // The drawing is a symbol the project draws with, a variant at a time.
+    assert!(is_drawing(&sym));
+    let def = prj.symbol(&sym).expect("a user symbol of the project");
+    let one = def.visible_prims("1", &[]).len();
+    assert!(one > 0 && def.visible_prims("4", &[]).len() > one);
 }
 
 #[test]
@@ -94,7 +99,7 @@ fn a_draft_changes_nothing_until_it_is_made() {
     let mut prj = Project::default();
     let before = prj.clone();
     let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
-    assert_eq!(u.key, "family:socket.schuko:schematic");
+    assert_eq!(u.key, "user:family:socket.schuko:schematic");
     assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 2);
     assert_eq!(prj, before);
     ensure(&mut prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();

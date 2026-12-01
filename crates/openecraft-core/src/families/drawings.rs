@@ -28,9 +28,17 @@ impl Drawing {
     }
 }
 
+/// The start of the keys of the drawings of families (user symbols: `user:`).
+const DRAWING: &str = "user:family:";
+
 /// Key of the user symbol of a drawing of family `family`.
 pub fn symbol_key(family: &str, which: Drawing) -> String {
-    format!("family:{family}:{}", which.suffix())
+    format!("{DRAWING}{family}:{}", which.suffix())
+}
+
+/// Whether the user symbol `key` is a drawing of a family (not a symbol of its own).
+pub fn is_drawing(key: &str) -> bool {
+    key.starts_with(DRAWING)
 }
 
 /// Key of the user symbol holding a drawing of the family or its base families; empty

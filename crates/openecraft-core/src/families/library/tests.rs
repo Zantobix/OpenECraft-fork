@@ -38,7 +38,7 @@ fn a_project_takes_along_what_it_uses_of_the_library() {
     // Adopting again replaces, nothing is doubled.
     adopt(&mut prj, &lib, "user.outdoor");
     assert_eq!((prj.property_db.families.len(), prj.symbols.len()), (2, 1));
-    assert_eq!(crate::families::resolve(&prj, "user.outdoor", "1", &[]).unwrap().plan_symbol, "family:socket.schuko:plan");
+    assert_eq!(crate::families::resolve(&prj, "user.outdoor", "1", &[]).unwrap().plan_symbol, "user:family:socket.schuko:plan");
     assert!(uses(&prj, "user.outdoor") && !uses(&prj, "light"));
 }
 
