@@ -29,6 +29,7 @@ mod nav3d;
 mod new_enclosure;
 mod plan;
 mod level_plan;
+pub use level_plan::thickness_picker;
 mod routing_ui;
 mod scene3d;
 pub mod site_plan;

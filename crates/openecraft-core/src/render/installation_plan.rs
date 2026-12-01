@@ -882,6 +882,12 @@ impl Draw for Clip<'_> {
             self.d.text(pos, text, size, h, v, ink);
         }
     }
+    // (Its angle with it: tags turned along a wall.)
+    fn styled_text(&mut self, pos: P, text: &str, style: &TextStyle, ink: Ink) {
+        if self.inside(pos) {
+            self.d.styled_text(pos, text, style, ink);
+        }
+    }
     fn link(&mut self, min: P, max: P, page: usize) {
         let (a, b) = (p(min.x.max(self.lo.x), min.y.max(self.lo.y)), p(max.x.min(self.hi.x), max.y.min(self.hi.y)));
         if a.x < b.x && a.y < b.y {

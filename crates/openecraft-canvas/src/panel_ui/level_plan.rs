@@ -659,7 +659,7 @@ impl PanelUi {
 }
 
 /// A wall thickness: typed in, or one of the usual ones from the list. Changed: `true`.
-fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
+pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
     let mut changed = ui.add(egui::DragValue::new(t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).on_hover_text(tr(THICKNESS_TIP)).changed();
     egui::ComboBox::from_id_salt(("thickness", id)).selected_text(tr("Usual thicknesses")).show_ui(ui, |ui| {
         for (name, v) in THICKNESSES {

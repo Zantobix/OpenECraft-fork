@@ -921,3 +921,39 @@ fn a_wall_view_shows_the_installation_zones_when_asked() {
     prj.pages[last].plan.zones = true;
     assert!(dashed(&prj) >= off + 4 * el.zones.len(), "four dashed sides of every zone");
 }
+
+#[test]
+fn tags_at_walls_running_up_the_page_are_drawn_turned() {
+    // (The page cuts off what lies outside its drawing area: the angle goes through.)
+    #[derive(Default)]
+    struct Angles(Vec<(String, f32)>);
+    impl Draw for Angles {
+        fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+        fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+        fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+        fn text(&mut self, _: P, text: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {
+            self.0.push((text.into(), 0.0));
+        }
+        fn styled_text(&mut self, _: P, text: &str, style: &TextStyle, _: Ink) {
+            self.0.push((text.into(), style.angle));
+        }
+    }
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 4000.0]), ([4000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+KI1", Some([2000.0, 2000.0]), None, false).unwrap();
+    let id = installation::place(&mut prj, ri, "GEN.SOCKET-F-UP", [3900.0, 2000.0]).unwrap();
+    prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).unwrap().tag = "-X2".into();
+    let pid = prj.new_id();
+    prj.pages.push(Page::new(pid, "IP1", "", PageKind::InstallationPlan(level)));
+    let last = prj.pages.len() - 1;
+    let an = Analysis::with_builtin(&prj);
+    let frame = crate::frame::of_page(&prj, last);
+    let mut d = Angles::default();
+    super::draw_page(&mut d, &prj, &an, &prj.pages[last], level, &frame);
+    assert_eq!(d.0.iter().find(|t| t.0 == "-X2").map(|t| t.1), Some(90.0), "{:?}", d.0);
+}

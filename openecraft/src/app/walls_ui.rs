@@ -76,13 +76,8 @@ impl WallsUi {
         });
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Thickness of new walls"));
-            ui.add(egui::DragValue::new(&mut self.thickness).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm"));
-            // Outer and inner walls differ only in their thickness.
-            for t in [365.0, 300.0, 240.0, 175.0, 115.0] {
-                if ui.small_button(format!("{t:.0} mm")).clicked() {
-                    self.thickness = t;
-                }
-            }
+            // Typed in or one of the usual ones (outer and inner walls differ only in it).
+            openecraft_canvas::panel_ui::thickness_picker(ui, "pane", &mut self.thickness);
             let has_rooms = bld::rooms_on(&prj.layout, level).iter().any(|&ri| prj.layout.enclosures[ri].space == 0 && !prj.layout.enclosures[ri].outdoor);
             if ui.add_enabled(has_rooms, egui::Button::new(tr("Walls from rooms"))).on_hover_text(tr("Turns the rooms of this level that have outlines of their own into walls and rooms of the walls: one wall between neighbouring rooms, outer walls outside, a door entered in both rooms once")).clicked() {
                 self.status = match walls::walls_from_rooms(prj, level) {
