@@ -574,7 +574,9 @@ de tejado, y los enlaces.
   conservan su sitio en el edificio cuando una pared desaparece o se unen salas, nunca en el
   hueco de una puerta. Un equipo se arrastra por su símbolo tal como se dibuja, también en una
   pared. Las paredes del nivel inferior se ven a trazos; los extremos de las paredes que se
-  dibujan se ajustan a ellas y a las paredes del nivel. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
+  dibujan se ajustan a ellas y a las paredes del nivel. Una pieza elegida en el menú de instalación
+  se coloca con un clic dentro de una sala cerca de su pared (en el centro para una luz de
+  techo) y pasa al esquema como en la vista 3D. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
   dibujarlo desde cero. Los símbolos y las referencias crecen con el zoom; una referencia sin
   sitio libre junto a su símbolo se omite hasta acercar el zoom.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel

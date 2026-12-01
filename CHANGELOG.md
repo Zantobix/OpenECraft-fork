@@ -22,7 +22,8 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   devices beside it along; a wall moved takes the doors and windows of its stretch along in
   proportion; devices on walls keep their place in the building when a wall goes or rooms
   join; devices on walls are dragged at their symbols. The walls of the level below are shown
-  dashed, and the ends of walls being drawn catch on them and on those of the level. Generic outdoor socket outlet (IP54) and outdoor
+  dashed, and the ends of walls being drawn catch on them and on those of the level. A part of
+  the installation menu is placed in the floor plan of a level with a click into a room. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages are reports: views, tags, heights:** nothing is changed on
   an installation plan page any more (the dragging of 0.1.4 moved to the floor plan of

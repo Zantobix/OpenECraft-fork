@@ -575,7 +575,9 @@ und der Verbindungen.
   Geräte an Wänden behalten ihre Stelle im Gebäude, wenn eine Wand wegfällt oder Räume
   zusammengehen, nie in einer Türöffnung. Ein Gerät wird an seinem gezeichneten Symbol
   gezogen, auch an einer Wand. Die Wände der Ebene darunter erscheinen gestrichelt; die Enden
-  neuer Wände fangen an ihnen und an den Wänden der Ebene. *Ebene im
+  neuer Wände fangen an ihnen und an den Wänden der Ebene. Ein im Installationsmenü gewähltes
+  Teil wird mit einem Klick in einen Raum nahe seiner Wand gesetzt (für eine Deckenleuchte in
+  die Mitte) und wie in der 3D-Ansicht in den Stromlaufplan übernommen. *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
   Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt.

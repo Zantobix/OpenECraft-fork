@@ -507,7 +507,9 @@ hips dashed) with their roof windows, and the links.
   in proportion (not beyond an inner wall); devices on walls keep their place in the
   building when a wall goes or rooms join, never in the gap of a door. A device is dragged at
   its symbol as drawn, on a wall too. The walls of the level below are shown dashed; the ends of
-  walls being drawn catch on them and on the walls of the level. *Draw the level
+  walls being drawn catch on them and on the walls of the level. A part chosen in the
+  installation menu is placed with a click into a room near its wall (into the middle for a
+  ceiling light), into the schematic as in the 3D view. *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
   scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in.

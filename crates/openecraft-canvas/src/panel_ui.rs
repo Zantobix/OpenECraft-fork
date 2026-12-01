@@ -3752,6 +3752,9 @@ impl PanelUi {
         self.set_tool(Tool::Accessory(p.number));
         self.status = if self.view == View::ThreeD {
             tr("Click on a wall or the ceiling of the room in the 3D view: the part goes there (on a wall at its mounting height) · Esc: stop").to_string()
+        } else if self.view == View::Plan && self.on_wall_level(prj) {
+            // The floor plan of a level drawn from walls places it too.
+            tr("Click into a room near the wall the part goes on (into the middle for a ceiling light); Esc stops.").to_string()
         } else {
             self.view = View::Front;
             tr("Click on the wall: the part goes there at its mounting height").to_string()

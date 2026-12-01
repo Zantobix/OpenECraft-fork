@@ -247,6 +247,18 @@ impl PanelUi {
                     }
                 }
             }
+            // A part of the installation menu: where the room is clicked, on its nearest
+            // wall (a ceiling light on the ceiling).
+            Tool::Accessory(part) => {
+                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                    let v = bp.apply([q.x, 0.0, q.y]);
+                    let at = [v[0], v[2]];
+                    match openecraft_core::installation::room_at(prj, &rooms, at) {
+                        Some(room) => self.place_in_room(prj, room, &part, at, None),
+                        None => self.status = tr("Click into a room of the level, near the wall the part goes on").to_string(),
+                    }
+                }
+            }
             Tool::Select => {
                 if resp.drag_started_by(PointerButton::Primary) {
                     let pressed = ui.input(|i| i.pointer.press_origin()).map(|s| self.s2w(rect, s));
@@ -510,6 +522,7 @@ impl PanelUi {
         let hint = match self.tool {
             Tool::Walls | Tool::InnerWalls => tr("Walls: click the ends of the axis, one wall after the other, in the thickness chosen below; the ends catch on the walls of this level and of the level below (dashed); a double-click or Esc ends the chain."),
             Tool::Opening(_) => tr("Click on a wall where it goes, on the side it opens to; size and way of opening in the properties of the room."),
+            Tool::Accessory(_) => tr("Click into a room near the wall the part goes on (into the middle for a ceiling light); Esc stops."),
             _ => tr("Level drawn from walls: drag a wall to move it, double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw walls with Layout space › Draw walls."),
         };
         let galley = painter.layout(hint.to_string(), egui::FontId::proportional(12.0), pal.text, (rect.width() - 16.0).max(80.0));

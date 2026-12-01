@@ -171,3 +171,26 @@ fn removing_the_wall_between_two_rooms_joins_them_and_the_plan_goes_on() {
     let rooms: Vec<&str> = prj.layout.enclosures.iter().filter(|e| e.is_room()).map(|e| e.name.as_str()).collect();
     assert_eq!(rooms, ["+A"], "one room on the one area");
 }
+
+#[test]
+fn a_part_of_the_installation_menu_is_placed_with_a_click_into_a_room() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), tool: Tool::Accessory("GEN.SOCKET-F-UP".into()), ..Default::default() };
+    // 200 mm in front of the wall at z 0, in the middle of it.
+    let at = Pos2::new(100.0 + 2000.0 * 0.1, 100.0 + 200.0 * 0.1);
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    for e in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![]] {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, e);
+    }
+    let e = &prj.layout.enclosures[ri];
+    let it = e.items.iter().find(|i| i.part == "GEN.SOCKET-F-UP").unwrap_or_else(|| panic!("placed: {}", ui.status));
+    let w = panel::side(e, it.face).expect("on a wall");
+    assert!(w.normal[1].abs() > 0.9, "on the wall at z 0");
+}
