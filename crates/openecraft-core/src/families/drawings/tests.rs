@@ -31,7 +31,7 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     family(&mut prj);
     let sym = ensure(&mut prj, "user.box", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(sym, "family:user.box:schematic");
-    assert_eq!(layers(&prj, &sym), [v("1", ""), v("2", ""), o("usb", "")]);
+    assert_eq!(layers(&prj, &sym), [v("1", ""), v("2", "1"), o("usb", "")]);
     // The family draws with it; a second call keeps it.
     let r = super::super::resolve(&prj, "user.box", "2", &["usb".into()]).unwrap();
     assert_eq!(r.schematic_symbol, sym);
@@ -42,18 +42,18 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     assert_eq!(k, "3");
     assert_eq!(layers(&prj, &sym)[2], v("3", "2"));
     rename_variant(&mut prj, "user.box", "2", "double").unwrap();
-    assert_eq!(layers(&prj, &sym)[1..3], [v("double", ""), v("3", "double")]);
+    assert_eq!(layers(&prj, &sym)[1..3], [v("double", "1"), v("3", "double")]);
     assert!(rename_variant(&mut prj, "user.box", "3", "1").is_err());
     move_variant(&mut prj, "user.box", "1", true).unwrap();
     assert_eq!(get(&prj, "user.box").unwrap().variants.iter().map(|v| v.key.as_str()).collect::<Vec<_>>(), ["double", "1", "3"]);
     assert_eq!(layers(&prj, &sym)[0].0, "double");
     // Removing a variant: what was drawn over it is drawn over what it was drawn over.
     remove_variant(&mut prj, "user.box", "double").unwrap();
-    assert_eq!(layers(&prj, &sym), [v("1", ""), v("3", ""), o("usb", "")]);
+    assert_eq!(layers(&prj, &sym), [v("1", ""), v("3", "1"), o("usb", "")]);
     let k = add_option(&mut prj, "user.box", "SPD").unwrap();
     rename_option(&mut prj, "user.box", &k, "spd").unwrap();
     remove_option(&mut prj, "user.box", "usb").unwrap();
-    assert_eq!(layers(&prj, &sym), [v("1", ""), v("3", ""), o("spd", "")]);
+    assert_eq!(layers(&prj, &sym), [v("1", ""), v("3", "1"), o("spd", "")]);
 }
 
 #[test]
@@ -99,4 +99,15 @@ fn a_draft_changes_nothing_until_it_is_made() {
     assert_eq!(prj, before);
     ensure(&mut prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap(), prj.symbols[0]);
+}
+
+#[test]
+fn a_new_variant_of_a_built_in_family_is_drawn_over_the_one_before_it() {
+    let mut prj = Project::default();
+    let k = add_variant(&mut prj, "socket.schuko", "Five").unwrap();
+    let u = draft(&prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
+    let l = u.layers.iter().find(|l| l.key == k).unwrap();
+    assert_eq!(l.base, "4");
+    // The variants with a symbol stay drawn on their own.
+    assert!(u.layers.iter().filter(|l| l.role == LayerRole::Variant && l.key != k).all(|l| l.base.is_empty()));
 }

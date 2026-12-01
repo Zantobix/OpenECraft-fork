@@ -357,6 +357,9 @@ impl App {
                     }
                 }
             });
+            if se.doc == Doc::None {
+                return;
+            }
             ui.separator();
             // ------------------------------------------------ options and variants
             ui.vertical(|ui| {

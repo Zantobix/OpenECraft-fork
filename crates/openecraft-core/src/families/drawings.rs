@@ -76,7 +76,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         ..Default::default()
     };
     let (vs, os) = members(prj, key);
-    for v in &vs {
+    for (n, v) in vs.iter().enumerate() {
         let from = current(prj, v).and_then(|k| prj.symbol(&k));
         if let Some(def) = &from {
             if u.pins.is_empty() {
@@ -86,8 +86,10 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
                 u.pins = def.pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
             }
         }
-        // A variant drawn on its own: the symbol it has now, as a whole.
-        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(), ..Default::default() });
+        // A variant with a symbol is drawn on its own (the symbol as a whole), one without
+        // over the variant before it.
+        let base = if from.is_none() && n > 0 { vs[n - 1].key.clone() } else { String::new() };
+        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(), ..Default::default() });
     }
     sync_layers(&mut u.layers, &vs, &os);
     Ok(u)
