@@ -113,13 +113,14 @@ pub fn bases(l: &SymbolLayer) -> Vec<String> {
     std::iter::once(&l.base).chain(&l.more).filter(|k| !k.is_empty()).cloned().collect()
 }
 
-/// Lets layer `i` be drawn over the variants `keys` (none: the common graphics only);
-/// keys of variants that would draw it again (a cycle) or that do not exist are left out.
+/// Lets layer `i` inherit from the variants `keys` (none: the common graphics only):
+/// only from variant layers under it (before it in the list); others, and keys that
+/// would draw it again (a cycle), are left out.
 pub fn set_bases(layers: &mut [SymbolLayer], i: usize, keys: &[String]) {
     let Some(me) = layers.get(i).map(|l| l.key.clone()) else { return };
     let mut ok: Vec<String> = Vec::new();
     for k in keys {
-        if ok.contains(k) || *k == me || !layers.iter().any(|l| l.role == LayerRole::Variant && &l.key == k) {
+        if ok.contains(k) || *k == me || !layers[..i].iter().any(|l| l.role == LayerRole::Variant && &l.key == k) {
             continue;
         }
         // A cycle: the variant `k` is drawn over `me` already.

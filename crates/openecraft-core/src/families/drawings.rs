@@ -84,20 +84,25 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         ..Default::default()
     };
     let (vs, os) = members(prj, key);
-    for (n, v) in vs.iter().enumerate() {
-        let from = current(prj, v).and_then(|k| prj.symbol(&k));
-        if let Some(def) = &from {
-            if u.pins.is_empty() {
-                u.letter = def.letter.into();
-                u.func = def.func;
-                u.show_tag = def.show_tag;
-                u.pins = def.pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
-            }
-        }
-        // A variant with a symbol is drawn on its own (the symbol as a whole), one without
-        // over the variant before it.
+    let defs: Vec<Option<crate::symbols::SymbolRef>> = vs.iter().map(|v| current(prj, v).and_then(|k| prj.symbol(&k))).collect();
+    // The connection points all variants with a symbol share are those of the symbol;
+    // the others go with the variants that have them.
+    let shared: Vec<crate::symbols::PinDef> = match defs.iter().flatten().next() {
+        Some(first) => first.pins.iter().filter(|p| defs.iter().flatten().all(|d| d.pins.iter().any(|q| q.pos.same(p.pos)))).cloned().collect(),
+        None => Vec::new(),
+    };
+    if let Some(def) = defs.iter().flatten().next() {
+        u.letter = def.letter.into();
+        u.func = def.func;
+        u.show_tag = def.show_tag;
+        u.pins = shared.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
+    }
+    for (n, (v, from)) in vs.iter().zip(defs).enumerate() {
+        // A variant with a symbol is drawn on its own (the symbol as a whole, with its
+        // connection points beyond the shared ones), one without over the variant before it.
         let base = if from.is_none() && n > 0 { vs[n - 1].key.clone() } else { String::new() };
-        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(), ..Default::default() });
+        let pins = from.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal }).collect();
+        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, pins, prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(), ..Default::default() });
     }
     sync_layers(&mut u.layers, &vs, &os);
     Ok(u)
@@ -151,10 +156,15 @@ pub fn sync_layers(layers: &mut Vec<SymbolLayer>, vs: &[Variant], os: &[FamilyOp
             ..Default::default()
         });
         l.name.clone_from(&v.name);
-        if !l.base.is_empty() && !vs.iter().any(|x| x.key == l.base) {
+        // A variant inherits only from the variants under it (before it in the list).
+        let under = |k: &String| vs[..n].iter().any(|x| &x.key == k);
+        if !l.base.is_empty() && !under(&l.base) {
             l.base.clear();
         }
-        l.more.retain(|k| vs.iter().any(|x| &x.key == k));
+        l.more.retain(under);
+        if l.base.is_empty() && !l.more.is_empty() {
+            l.base = l.more.remove(0);
+        }
         layers.push(l);
     }
     for o in os {

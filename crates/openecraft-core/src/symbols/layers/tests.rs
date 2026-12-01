@@ -138,9 +138,11 @@ fn a_variant_can_be_drawn_over_several_and_cycles_are_refused() {
     set_bases(&mut l, 3, &["2".into(), "3".into()]);
     assert_eq!(bases(&l[3]), ["2", "3"]);
     assert_eq!(xs(&base, &l, "4", &[]), [0.0, 1.0, 2.0, 3.0, 4.0]);
-    // 1 over 4 would draw 1 under itself: refused, the rest stays.
+    // Only variants under it: 1 (the lowest) inherits from none, 3 not from 4.
     set_bases(&mut l, 0, &["4".into(), "2".into(), "9".into()]);
-    assert_eq!(bases(&l[0]), ["2"]);
+    assert!(bases(&l[0]).is_empty());
+    set_bases(&mut l, 2, &["4".into(), "1".into()]);
+    assert_eq!(bases(&l[2]), ["1"]);
     // Renaming and removing follow the further bases.
     rename_variant(&mut l, "3", "triple");
     assert_eq!(l[3].more, ["triple"]);
