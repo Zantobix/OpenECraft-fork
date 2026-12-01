@@ -164,7 +164,7 @@ fn rooms_turned_into_walls_follow_a_wall_moved() {
 fn walls_and_spaces_round_trip_and_are_left_out_when_empty() {
     let (mut prj, level, w) = house();
     add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
-    add_opening(&mut prj, level, w[0], Opening::Window, None, None, None, Swing::LeftIn, false).unwrap();
+    add_opening(&mut prj, level, w[0], Opening::Window, Some(1000.0), None, None, Swing::LeftIn, false).unwrap();
     let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().clone();
     let back: Level = serde_json::from_str(&serde_json::to_string(&lv).unwrap()).unwrap();
     assert_eq!(back, lv);
@@ -336,4 +336,44 @@ fn a_door_moves_along_its_wall() {
     assert!(move_opening(&mut prj, level, door, 1600.0).is_err());
     move_opening(&mut prj, level, win, 99999.0).unwrap();
     assert!((at(&prj, win) - 2400.0).abs() < 0.5, "at the end of the 3 m wall");
+}
+
+#[test]
+fn doors_and_windows_keep_off_the_walls_that_join_theirs() {
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // The inner wall joins the front wall at x 4000 … 4115.
+    assert!(add_opening(&mut prj, level, w[0], Opening::Door, Some(3800.0 + 365.0), Some((900.0, 2100.0)), None, Swing::LeftIn, true).is_err(), "into the inner wall");
+    let door = add_opening(&mut prj, level, w[0], Opening::Door, Some(1500.0), Some((900.0, 2100.0)), None, Swing::LeftIn, true).unwrap();
+    assert!(move_opening(&mut prj, level, door, 3700.0 + 365.0).is_err(), "not dragged into it either");
+    // Its size, sill, way of opening and side.
+    set_opening(&mut prj, level, door, None, Some((1400.0, 2200.0)), None, Some(Swing::DoubleOut), Some(false)).unwrap();
+    let (_, o) = wall_opening(&prj, level, door).unwrap();
+    assert_eq!((o.width, o.height, o.sill, o.swing, o.left), (1400.0, 2200.0, 0.0, Swing::DoubleOut, false));
+    assert_eq!(Swing::DoubleIn.leaves(0.0, 1000.0), vec![(0.0, 500.0), (1000.0, 500.0)]);
+    // Too wide for the room left of the inner wall: refused, nothing changes.
+    assert!(set_opening(&mut prj, level, door, None, Some((3000.0, 2200.0)), None, None, None).is_err());
+    assert_eq!(wall_opening(&prj, level, door).unwrap().1.width, 1400.0);
+}
+
+#[test]
+fn doors_and_windows_move_with_the_stretch_of_wall_they_are_in() {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    // A front wall z 0 from x 0 to 10000 with an inner wall at x 6000; the right outer
+    // wall at x 10000 is moved 2 m further out.
+    let front = add_wall(&mut prj, level, [0.0, 0.0], [10000.0, 0.0], 240.0).unwrap();
+    let right = add_wall(&mut prj, level, [10000.0, 0.0], [10000.0, 4000.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [10000.0, 4000.0], [0.0, 4000.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [0.0, 4000.0], [0.0, 0.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [6000.0, 0.0], [6000.0, 4000.0], 115.0).unwrap();
+    // A window in the middle of the stretch right of the inner wall (centre 8000), one left.
+    let w1 = add_opening(&mut prj, level, front, Opening::Window, Some(7500.0), Some((1000.0, 1200.0)), None, Swing::LeftIn, true).unwrap();
+    let w2 = add_opening(&mut prj, level, front, Opening::Window, Some(2500.0), Some((1000.0, 1200.0)), None, Swing::LeftIn, true).unwrap();
+    let r = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.id == right).unwrap().clone();
+    move_wall(&mut prj, level, right, if r.left()[0] > 0.0 { 2000.0 } else { -2000.0 }).unwrap();
+    let mid = |prj: &Project, id: u64| { let (w, o) = wall_opening(prj, level, id).unwrap(); w.at(o.at + o.width / 2.0, 0.0)[0] };
+    assert!((mid(&prj, w1) - 9000.0).abs() < 11.0, "in the middle of the stretch 6000 … 12000 still: {}", mid(&prj, w1));
+    assert!((mid(&prj, w2) - 3000.0).abs() < 1.0, "left of the inner wall it stays: {}", mid(&prj, w2));
 }

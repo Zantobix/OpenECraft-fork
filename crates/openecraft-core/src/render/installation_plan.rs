@@ -717,19 +717,21 @@ fn door(d: &mut dyn Draw, along: &dyn Fn(f32, f32) -> P, g: &PanelItem, t: f32) 
         d.line(along(u0 + off, 60.0), along(u1 + off, 60.0), 0.35, Ink::Line, false);
         return;
     }
-    let (hinge, free) = if g.swing.right() { (u1, u0) } else { (u0, u1) };
     let (face, sign) = if g.swing.outward() { (-t, -1.0) } else { (0.0, 1.0) };
-    let width = g.w;
-    let leaf = along(hinge, face + sign * width);
-    d.line(along(hinge, face), leaf, 0.35, Ink::Line, false);
-    let arc: Vec<P> = (0..=12)
-        .map(|k| {
-            let a = std::f32::consts::FRAC_PI_2 * k as f32 / 12.0;
-            let u = hinge + (free - hinge) * a.sin();
-            along(u, face + sign * width * a.cos())
-        })
-        .collect();
-    d.poly(&arc, false, THIN, Ink::Line, false);
+    let _ = (u0, u1);
+    for (hinge, free) in g.swing.leaves(g.x, g.w) {
+        let width = (free - hinge).abs();
+        let leaf = along(hinge, face + sign * width);
+        d.line(along(hinge, face), leaf, 0.35, Ink::Line, false);
+        let arc: Vec<P> = (0..=12)
+            .map(|k| {
+                let a = std::f32::consts::FRAC_PI_2 * k as f32 / 12.0;
+                let u = hinge + (free - hinge) * a.sin();
+                along(u, face + sign * width * a.cos())
+            })
+            .collect();
+        d.poly(&arc, false, THIN, Ink::Line, false);
+    }
 }
 
 /// The usual drawing scales a fitted page chooses from, fine enough to fill the page.

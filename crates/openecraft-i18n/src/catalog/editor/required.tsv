@@ -56,10 +56,16 @@
 1 window	1 Fenster	1 fenêtre	1 ventana
 1 wire	1 Leitung	1 fil	1 hilo
 1. File › New creates a project (or open the demo from the start page).	1. Datei › Neu legt ein Projekt an (oder die Demo von der Startseite öffnen).	1. Fichier › Nouveau crée un projet (ou ouvrez la démo depuis la page d'accueil).	1. Archivo › Nuevo crea un proyecto (o abra la demo desde la página de inicio).
+100 mm (drywall)	100 mm (Trockenbau)	100 mm (cloison sèche)	100 mm (tabique seco)
+115 mm (inner wall)	115 mm (Innenwand)	115 mm (mur intérieur)	115 mm (pared interior)
+175 mm (inner wall)	175 mm (Innenwand)	175 mm (mur intérieur)	175 mm (pared interior)
 19-inch part	19-Zoll-Teil	Pièce 19 pouces	Pieza de 19 pulgadas
 19-inch parts (switches, patch panels, servers, blank panels, …) for the rack shown: choose one, it goes into the highest free rack units; dragged, it snaps onto whole units	19-Zoll-Teile (Switches, Patchfelder, Server, Blindplatten, …) für das gezeigte Rack: eines wählen, es kommt in die obersten freien Höheneinheiten; beim Ziehen rastet es auf ganzen Einheiten ein	Pièces 19 pouces (commutateurs, panneaux de brassage, serveurs, panneaux d'obturation, …) pour la baie affichée : en choisir une, elle va dans les unités libres les plus hautes ; déplacée, elle s'aligne sur des unités entières	Piezas de 19 pulgadas (switches, paneles de parcheo, servidores, paneles ciegos, …) para el rack mostrado: elija una y va a las unidades libres más altas; al arrastrarla se ajusta a unidades enteras
 2. Home › Page adds pages; the page properties give them a structure (=A1 +CAB1).	2. Start › Seite fügt Seiten hinzu; die Seiteneigenschaften geben ihnen eine Struktur (=A1 +CAB1).	2. Accueil › Page ajoute des pages ; les propriétés de page leur donnent une structure (=A1 +CAB1).	2. Inicio › Página añade páginas; las propiedades de página les dan una estructura (=A1 +CAB1).
+240 mm (bearing wall)	240 mm (tragende Wand)	240 mm (mur porteur)	240 mm (pared de carga)
 3. Insert › Insert center ({}): search a symbol and click into the page to place it. Select a coil, then place contacts: they are assigned to it and numbered.	3. Einfügen › Einfügezentrum ({}): Symbol suchen und in die Seite klicken, um es zu platzieren. Eine Spule auswählen, dann Kontakte platzieren: Sie werden ihr zugeordnet und nummeriert.	3. Insertion › Centre d'insertion ({}) : cherchez un symbole et cliquez dans la page pour le placer. Sélectionnez une bobine, puis placez des contacts : ils lui sont affectés et numérotés.	3. Insertar › Centro de inserción ({}): busque un símbolo y haga clic en la página para colocarlo. Seleccione una bobina y coloque contactos: se le asignan y se numeran.
+300 mm (outer wall)	300 mm (Außenwand)	300 mm (mur extérieur)	300 mm (pared exterior)
+365 mm (outer wall)	365 mm (Außenwand)	365 mm (mur extérieur)	365 mm (pared exterior)
 3D macro	3D-Makro	Macro 3D	Macro 3D
 3D macro {} inserted	3D-Makro {} eingefügt	Macro 3D {} insérée	Macro 3D {} insertada
 3D macro {} saved	3D-Makro {} gespeichert	Macro 3D {} enregistrée	Macro 3D {} guardada
@@ -69,6 +75,7 @@
 5. Assign parts in the properties (Parts tab) or with Devices › Part selection.	5. Artikel in den Eigenschaften (Registerkarte Artikel) oder mit Betriebsmittel › Artikelauswahl zuordnen.	5. Affectez des articles dans les propriétés (onglet Articles) ou avec Appareils › Sélection d'article.	5. Asigne artículos en las propiedades (pestaña Artículos) o con Dispositivos › Selección de artículo.
 6. Project data › Check: the Messages pane lists what is missing; a click shows the place.	6. Projektdaten › Prüfen: Der Bereich Meldungen listet auf, was fehlt; ein Klick zeigt die Stelle.	6. Données de projet › Vérification : le volet Messages liste ce qui manque ; un clic montre l'endroit.	6. Datos de proyecto › Comprobación: el panel Mensajes enumera lo que falta; un clic muestra el lugar.
 7. Project data › Reports: device list, bill of materials, terminals and more, inserted as report pages.	7. Projektdaten › Auswertungen: Betriebsmittelliste, Stückliste, Klemmen und mehr, als Auswertungsseiten eingefügt.	7. Données de projet › Rapports : liste des appareils, nomenclature, bornes et plus, insérés comme pages de rapport.	7. Datos de proyecto › Informes: lista de dispositivos, lista de materiales, bornes y más, insertados como páginas de informe.
+75 mm (drywall)	75 mm (Trockenbau)	75 mm (cloison sèche)	75 mm (tabique seco)
 8. File › Export and Print: PDF, DXF / DWG, SVG and the production data.	8. Datei › Exportieren und Drucken: PDF, DXF / DWG, SVG und die Fertigungsdaten.	8. Fichier › Exporter et Imprimer : PDF, DXF / DWG, SVG et les données de production.	8. Archivo › Exportar e Imprimir: PDF, DXF / DWG, SVG y los datos de producción.
 =A1+CAB1	=A1+CAB1	=A1+CAB1	=A1+CAB1
 ? = not in the schematic yet	? = noch nicht im Schaltplan	? = pas encore dans le schéma	? = aún no está en el esquema
@@ -812,6 +819,7 @@ Door hinge	Türanschlag	Charnières de la porte	Bisagras de la puerta
 Door in a wall of the room: click on the wall in the floor plan or in the view of the wall	Tür in einer Wand des Raums: im Grundriss oder in der Ansicht der Wand auf die Wand klicken	Porte dans un mur de la salle : cliquez sur le mur dans le plan ou dans la vue du mur	Puerta en una pared de la sala: haga clic en la pared en el plano o en la vista de la pared
 Door open	Tür offen	Porte ouverte	Puerta abierta
 Door opening angle	Öffnungswinkel der Tür	Angle d'ouverture de la porte	Ángulo de apertura de la puerta
+Door or window removed	Tür oder Fenster entfernt	Porte ou fenêtre supprimée	Puerta o ventana quitada
 Door: {} devices, {} cutouts	Tür: {} Betriebsmittel, {} Ausschnitte	Porte : {} appareils, {} découpes	Puerta: {} dispositivos, {} recortes
 Dot	Punkt	Point	Punto
 Double door	Zweiflügelig	Porte double	Puerta doble
@@ -1808,6 +1816,7 @@ Opens the floor plan of this level in the middle, large: draw outer and inner wa
 Opens the page of the release	Öffnet die Seite der Version	Ouvre la page de la version	Abre la página de la versión
 Opens the pages for printing in the browser with its print dialog	Öffnet die Seiten zum Drucken im Browser mit dessen Druckdialog	Ouvre les pages pour l'impression dans le navigateur avec sa boîte de dialogue d'impression	Abre las páginas para imprimir en el navegador con su diálogo de impresión
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Öffnet die Projektdatei eines anderen Programms, etwa von Elektroplanung (.epr), als neues Projekt	Ouvre le fichier de projet d'un autre programme, par exemple Elektroplanung (.epr), comme nouveau projet	Abre el archivo de proyecto de otro programa, como Elektroplanung (.epr), como proyecto nuevo
+Opens to the other side of the wall	Öffnet zur anderen Seite der Wand	S’ouvre de l’autre côté du mur	Abre hacia el otro lado de la pared
 Open…	Öffnen…	Ouvrir…	Abrir…
 Operations / year	Schaltspiele / Jahr	Manœuvres / an	Maniobras / año
 Option	Option	Option	Opción
@@ -1821,6 +1830,7 @@ Orientation	Ausrichtung	Orientation	Orientación
 Origin	Herkunft	Origine	Origen
 Origin of the building's floor plan in the plant; its rooms move with it	Ursprung des Gebäudegrundrisses in der Anlage; seine Räume bewegen sich mit	Origine du plan du bâtiment dans l'installation ; ses pièces le suivent	Origen de la planta del edificio en la instalación; sus salas se mueven con él
 Origin of the plant	Ursprung der Anlage	Origine de l'installation	Origen de la instalación
+Other side	Andere Seite	Autre côté	Otro lado
 Other values ({})	Weitere Werte ({})	Autres valeurs ({})	Otros valores ({})
 Otherwise along its way from entry to entry	Sonst entlang ihres Wegs von Einführung zu Einführung	Sinon le long de son tracé d'entrée à entrée	Si no, a lo largo de su recorrido de entrada a entrada
 Otherwise from the plant layout, or next to the other line-ups	Sonst aus dem Anlagenlayout oder neben den anderen Anreihungen	Sinon d'après le plan d'installation, ou à côté des autres juxtapositions	Si no, según el plano de la instalación o junto a las demás alineaciones
@@ -2150,6 +2160,7 @@ Remove unused project parts	Nicht verwendete Projektartikel entfernen	Supprimer 
 Remove wall	Wand entfernen	Supprimer le mur	Quitar pared
 Remove {} old marks	{} alte Markierungen entfernen	Supprimer {} anciennes marques	Eliminar {} marcas antiguas
 Removes the definitions no page or device uses	Entfernt die Definitionen, die keine Seite und kein Betriebsmittel verwendet	Supprime les définitions qu'aucune page ni aucun appareil n'utilise	Elimina las definiciones que ninguna página ni dispositivo usa
+Removes the door or window (Del)	Entfernt die Tür oder das Fenster (Entf)	Supprime la porte ou la fenêtre (Suppr)	Quita la puerta o la ventana (Supr)
 Removes the option; its content stays in the project	Entfernt die Option; ihr Inhalt bleibt im Projekt	Supprime l'option ; son contenu reste dans le projet	Quita la opción; su contenido permanece en el proyecto
 Removes the wall with its doors and windows (Del)	Entfernt die Wand mit ihren Türen und Fenstern (Entf)	Supprime le mur avec ses portes et fenêtres (Suppr)	Quita la pared con sus puertas y ventanas (Supr)
 Removing the saved sign-in…	Gespeicherte Anmeldung wird entfernt…	Suppression de la connexion enregistrée…	Eliminando la sesión guardada…
@@ -2503,6 +2514,7 @@ Signed out of Vault	Von Vault abgemeldet	Déconnecté de Vault	Sesión de Vault 
 Signed out on the project server.	Vom Projektserver abgemeldet.	Déconnecté du serveur de projets.	Sesión cerrada en el servidor de proyectos.
 Signed out on this device.	Auf diesem Gerät abgemeldet.	Déconnecté sur cet appareil.	Sesión cerrada en este dispositivo.
 Signed out on this device. The server sign-in could not be ended; check the connection.	Auf diesem Gerät abgemeldet. Die Anmeldung am Server konnte nicht beendet werden; prüfen Sie die Verbindung.	Déconnecté sur cet appareil. La session sur le serveur n'a pas pu être fermée ; vérifiez la connexion.	Sesión cerrada en este dispositivo. No se pudo cerrar la sesión en el servidor; compruebe la conexión.
+Sill	Brüstung	Allège	Antepecho
 Single-line	Einpolig	Unifilaire	Unifilar
 Single-line symbols for the power devices of the schematic that have none yet, on a new overview page	Einpolige Symbole für die Leistungsgeräte des Stromlaufplans, die noch keine haben, auf einer neuen Übersichtsseite	Symboles unifilaires pour les appareils de puissance du schéma développé qui n'en ont pas encore, sur une nouvelle page de synoptique	Símbolos unifilares para los equipos de potencia del esquema desarrollado que aún no los tienen, en una nueva página de vista general
 Site plan, building {}	Lageplan, Gebäude {}	Plan de masse, bâtiment {}	Plano de situación, edificio {}
@@ -2865,6 +2877,7 @@ Used on {} of {} pages	Auf {} von {} Seiten verwendet	Utilisé sur {} pages sur 
 User / group	Benutzer / Gruppe	Utilisateur / groupe	Usuario / grupo
 User defined property	Benutzerdefinierte Eigenschaft	Propriété utilisateur	Propiedad de usuario
 User names, separated by commas	Benutzernamen, durch Kommas getrennt	Noms d'utilisateur, séparés par des virgules	Nombres de usuario, separados por comas
+Usual thicknesses	Übliche Dicken	Épaisseurs usuelles	Grosores habituales
 Value set	Wertesatz	Jeu de valeurs	Conjunto de valores
 Value sets	Wertesätze	Jeux de valeurs	Conjuntos de valores
 Values	Werte	Valeurs	Valores
@@ -2921,6 +2934,7 @@ Walls and rooms	Wände und Räume	Murs et pièces	Paredes y salas
 Walls from rooms	Wände aus Räumen	Murs à partir des pièces	Paredes a partir de salas
 Walls inside the room: click their ends in the floor plan, every click starts the next one; both sides carry rails, ducts, devices, doors and windows	Wände innerhalb des Raums: im Grundriss ihre Enden anklicken, jeder Klick beginnt die nächste; beide Seiten tragen Tragschienen, Kabelkanäle, Geräte, Türen und Fenster	Murs à l'intérieur de la salle : cliquez sur leurs extrémités dans le plan, chaque clic commence le suivant ; les deux faces portent rails, goulottes, appareils, portes et fenêtres	Paredes dentro de la sala: haga clic en sus extremos en el plano, cada clic empieza la siguiente; ambas caras llevan carriles, canaletas, equipos, puertas y ventanas
 Walls, ceilings and doors seen from the outside in the 3D view of the panel layout	Wände, Decken und Türen, von außen gesehen, in der 3D-Ansicht des Schaltschrankaufbaus	Murs, plafonds et portes vus de l'extérieur dans la vue 3D de l'implantation d'armoire	Paredes, techos y puertas vistos desde fuera en la vista 3D del diseño del armario
+Walls: click the ends of the axis, one wall after the other, in the thickness chosen below; a double-click or Esc ends the chain.	Wände: die Enden der Achse anklicken, eine Wand nach der anderen, in der unten gewählten Dicke; Doppelklick oder Esc beendet die Kette.	Murs : cliquer les extrémités de l’axe, un mur après l’autre, dans l’épaisseur choisie en bas ; un double-clic ou Échap termine la chaîne.	Paredes: pulsar los extremos del eje, una pared tras otra, en el grosor elegido abajo; un doble clic o Esc termina la cadena.
 Web at cutouts	Steg an Ausschnitten	Âme aux découpes	Alma en los recortes
 Web between holes	Steg zwischen Bohrungen	Âme entre perçages	Alma entre taladros
 Welcome to OpenECraft	Willkommen bei OpenECraft	Bienvenue dans OpenECraft	Bienvenido a OpenECraft

@@ -1216,6 +1216,9 @@ pub enum Swing {
     /// Slides along the wall to the left, in front of it inside the room.
     SlideLeft,
     SlideRight,
+    /// Two leaves hinged at both edges, meeting in the middle, swinging into the room.
+    DoubleIn,
+    DoubleOut,
 }
 
 impl Swing {
@@ -1230,7 +1233,24 @@ impl Swing {
 
     /// Swings out of the room.
     pub fn outward(self) -> bool {
-        matches!(self, Swing::LeftOut | Swing::RightOut)
+        matches!(self, Swing::LeftOut | Swing::RightOut | Swing::DoubleOut)
+    }
+
+    /// Two leaves.
+    pub fn double(self) -> bool {
+        matches!(self, Swing::DoubleIn | Swing::DoubleOut)
+    }
+
+    /// The hinged leaves of a door from `x` along its wall, `w` wide: each its hinge and
+    /// its free edge (two halves for a double door).
+    pub fn leaves(self, x: f32, w: f32) -> Vec<(f32, f32)> {
+        if self.double() {
+            vec![(x, x + w / 2.0), (x + w, x + w / 2.0)]
+        } else if self.right() {
+            vec![(x + w, x)]
+        } else {
+            vec![(x, x + w)]
+        }
     }
 
     /// Slides instead of swinging: -1 to the left, 1 to the right, 0 for hinged leaves.

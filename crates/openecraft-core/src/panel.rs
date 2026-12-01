@@ -205,7 +205,7 @@ impl Opening {
 }
 
 impl Swing {
-    pub const ALL: [Swing; 6] = [Swing::LeftIn, Swing::RightIn, Swing::LeftOut, Swing::RightOut, Swing::SlideLeft, Swing::SlideRight];
+    pub const ALL: [Swing; 8] = [Swing::LeftIn, Swing::RightIn, Swing::LeftOut, Swing::RightOut, Swing::SlideLeft, Swing::SlideRight, Swing::DoubleIn, Swing::DoubleOut];
 
     pub fn title(self) -> &'static str {
         match self {
@@ -215,6 +215,8 @@ impl Swing {
             Swing::RightOut => tr("Hinged right, opens outwards"),
             Swing::SlideLeft => tr("Sliding to the left"),
             Swing::SlideRight => tr("Sliding to the right"),
+            Swing::DoubleIn => tr("Double leaf, opens inwards"),
+            Swing::DoubleOut => tr("Double leaf, opens outwards"),
         }
     }
 
@@ -227,6 +229,8 @@ impl Swing {
             Swing::RightOut => "right_out",
             Swing::SlideLeft => "slide_left",
             Swing::SlideRight => "slide_right",
+            Swing::DoubleIn => "double_in",
+            Swing::DoubleOut => "double_out",
         }
     }
 

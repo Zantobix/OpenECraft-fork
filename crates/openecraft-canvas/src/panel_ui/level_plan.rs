@@ -159,7 +159,13 @@ impl PanelUi {
                 }
             }
             // (Taken only when Delete is pressed: the selection stays otherwise.)
-            if let Some(id) = self.level_wall.filter(|_| delete) {
+            if let Some(id) = self.level_opening.filter(|_| delete) {
+                self.level_opening = None;
+                self.status = match walls::remove_opening(prj, level, id) {
+                    Ok(()) => tr("Door or window removed").to_string(),
+                    Err(e) => e,
+                };
+            } else if let Some(id) = self.level_wall.filter(|_| delete) {
                 self.level_wall = None;
                 self.status = remove_wall(prj, level, id);
             }
@@ -168,7 +174,7 @@ impl PanelUi {
         match self.tool.clone() {
             _ if gesture.touch => {}
             Tool::Walls | Tool::InnerWalls => {
-                let thickness = self.wall_thickness.unwrap_or(if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL });
+                let thickness = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
                 if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
                     self.wall_points.clear();
                 } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
@@ -277,7 +283,10 @@ impl PanelUi {
                     self.level_drag = None;
                 }
                 if resp.clicked_by(PointerButton::Primary) {
-                    self.level_wall = hit_wall.map(|h| h.0);
+                    // A door or window clicked is selected, else the wall.
+                    let opening = hit_wall.and_then(|(id, u, _)| opening_at(&lv.walls, id, u)).map(|o| o.0);
+                    self.level_opening = opening;
+                    self.level_wall = if opening.is_some() { None } else { hit_wall.map(|h| h.0) };
                     if let Some(k) = hit_room {
                         // The room's properties beside the plan.
                         self.enclosure = k;
@@ -408,16 +417,19 @@ impl PanelUi {
                         painter.line_segment([at(x, -h), at(x + o.width, -h)], Stroke::new(3.0, pal.highlight));
                     }
                     Opening::Door => {
-                        let (hinge, dir) = if o.swing.right() { (x + o.width, -1.0) } else { (x, 1.0) };
                         let (base, out) = if o.swing.outward() { (-2.0 * h, -1.0) } else { (0.0, 1.0) };
-                        painter.line_segment([at(hinge, base), at(hinge, base + out * o.width)], Stroke::new(1.5, ink));
-                        let arc: Vec<Pos2> = (0..=16)
-                            .map(|k| {
-                                let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
-                                at(hinge + dir * o.width * a.cos(), base + out * o.width * a.sin())
-                            })
-                            .collect();
-                        painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.7))));
+                        let stroke = if self.level_opening == Some(o.id) { Stroke::new(3.0, pal.selected) } else { Stroke::new(1.5, ink) };
+                        for (hinge, free) in o.swing.leaves(x, o.width) {
+                            let (dir, width) = ((free - hinge).signum(), (free - hinge).abs());
+                            painter.line_segment([at(hinge, base), at(hinge, base + out * width)], stroke);
+                            let arc: Vec<Pos2> = (0..=16)
+                                .map(|k| {
+                                    let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
+                                    at(hinge + dir * width * a.cos(), base + out * width * a.sin())
+                                })
+                                .collect();
+                            painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.7))));
+                        }
                     }
                     _ => {
                         let c = [at(x, 0.0), at(x + o.width, 0.0), at(x + o.width, -2.0 * h), at(x, -2.0 * h)];
@@ -462,8 +474,7 @@ impl PanelUi {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a click shows its properties", prj.layout.enclosures[k].name));
         }
         let hint = match self.tool {
-            Tool::Walls => tr("Outer walls (365 mm): click the ends of the axis, one wall after the other; a double-click or Esc ends the chain."),
-            Tool::InnerWalls => tr("Inner walls (115 mm): click the ends of the axis, one wall after the other; a double-click or Esc ends the chain."),
+            Tool::Walls | Tool::InnerWalls => tr("Walls: click the ends of the axis, one wall after the other, in the thickness chosen below; a double-click or Esc ends the chain."),
             Tool::Opening(_) => tr("Click on a wall where it goes, on the side it opens to; size and way of opening in the properties of the room."),
             _ => tr("Level drawn from walls: drag a wall to move it, double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw walls with Layout space › Draw walls."),
         };
@@ -479,6 +490,11 @@ impl PanelUi {
 }
 
 impl PanelUi {
+    /// The floor plan shown is that of a level drawn from walls.
+    pub fn on_wall_level(&self, prj: &Project) -> bool {
+        self.level_open.is_some() || wall_level(prj, self.enclosure).is_some()
+    }
+
     /// Opens the floor plan of level `level` to draw it from walls (Buildings pane): with a
     /// room of the level chosen when it has one, else the level alone until one is made.
     pub fn open_level(&mut self, prj: &Project, level: u64) {
@@ -519,13 +535,14 @@ impl PanelUi {
         true
     }
 
-    /// Under the floor plan of a level: the wall selected with its length and thickness (to
-    /// change, outer or inner wall, remove it), or while walls are drawn the thickness of
-    /// the next ones.
+    /// Under the floor plan of a level: the door or window selected (size, sill, way of
+    /// opening, side, remove), the wall selected with its length and thickness (to change,
+    /// remove it), or while walls are drawn the thickness of the next ones.
     fn wall_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, rect: Rect) {
         let drawing = matches!(self.tool, Tool::Walls | Tool::InnerWalls);
         let wall = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned());
-        if !drawing && wall.is_none() {
+        let opening = self.level_opening.and_then(|id| walls::wall_opening(prj, level, id).ok());
+        if !drawing && wall.is_none() && opening.is_none() {
             return;
         }
         let area = Rect::from_min_max(rect.left_bottom() + vec2(8.0, -62.0), rect.right_bottom() + vec2(-8.0, -30.0));
@@ -533,46 +550,91 @@ impl PanelUi {
         egui::Frame::popup(child.style()).show(&mut child, |ui| {
             ui.horizontal(|ui| {
                 if drawing {
-                    let default = if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL };
-                    let mut t = self.wall_thickness.unwrap_or(default);
+                    let mut t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
                     ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
-                    if ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed() {
+                    if thickness_picker(ui, "newwall", &mut t) {
                         self.wall_thickness = Some(t);
                     }
-                    for (name, v) in THICKNESSES {
-                        if ui.small_button(name).clicked() {
-                            self.wall_thickness = Some(v);
+                } else if let Some((w, o)) = &opening {
+                    self.opening_bar(ui, prj, level, w, o);
+                } else if let Some(w) = &wall {
+                    ui.label(tr_fmt!("Wall {} m", format!("{:.2}", w.length() / 1000.0)));
+                    ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
+                    let mut t = w.thickness;
+                    if thickness_picker(ui, "wall", &mut t) {
+                        if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
+                            self.status = e;
                         }
                     }
-                    return;
-                }
-                let Some(w) = &wall else { return };
-                ui.label(tr_fmt!("Wall {} m", format!("{:.2}", w.length() / 1000.0)));
-                ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
-                let mut t = w.thickness;
-                let mut set = ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed();
-                for (name, v) in THICKNESSES {
-                    if ui.small_button(name).clicked() {
-                        (t, set) = (v, true);
+                    ui.label(tr_fmt!("{} doors and windows", w.openings.len()));
+                    if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
+                        self.status = remove_wall(prj, level, w.id);
+                        self.level_wall = None;
                     }
-                }
-                if set {
-                    if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
-                        self.status = e;
-                    }
-                }
-                ui.label(tr_fmt!("{} doors and windows", w.openings.len()));
-                if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
-                    self.status = remove_wall(prj, level, w.id);
-                    self.level_wall = None;
                 }
             });
         });
     }
+
+    /// The door, window, penetration or entry `o` of wall `w` selected: its width,
+    /// height, sill, how a door opens and the side it opens to.
+    fn opening_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, w: &BuildingWall, o: &openecraft_core::model::panel::WallOpening) {
+        ui.label(egui::RichText::new(tr(o.opening.title())).strong());
+        let (mut width, mut height, mut sill, mut swing) = (o.width, o.height, o.sill, o.swing);
+        let mut changed = false;
+        ui.label(tr("Width"));
+        changed |= ui.add(egui::DragValue::new(&mut width).speed(10.0).range(100.0..=w.length()).suffix(" mm")).changed();
+        ui.label(tr("Height"));
+        changed |= ui.add(egui::DragValue::new(&mut height).speed(10.0).range(100.0..=4000.0).suffix(" mm")).changed();
+        if o.opening != Opening::Door {
+            ui.label(tr("Sill"));
+            changed |= ui.add(egui::DragValue::new(&mut sill).speed(10.0).range(0.0..=4000.0).suffix(" mm")).changed();
+        } else {
+            egui::ComboBox::from_id_salt("doorswing").selected_text(tr(swing.title())).show_ui(ui, |ui| {
+                for s in Swing::ALL {
+                    changed |= ui.selectable_value(&mut swing, s, tr(s.title())).changed();
+                }
+            });
+        }
+        let flip = ui.button(tr("Other side")).on_hover_text(tr("Opens to the other side of the wall")).clicked();
+        if changed || flip {
+            let side = flip.then_some(!o.left);
+            self.status = match walls::set_opening(prj, level, o.id, None, Some((width, height)), Some(sill), Some(swing), side) {
+                Ok(()) => String::new(),
+                Err(e) => e,
+            };
+        }
+        if ui.button(tr("Remove")).on_hover_text(tr("Removes the door or window (Del)")).clicked() {
+            let _ = walls::remove_opening(prj, level, o.id);
+            self.level_opening = None;
+        }
+    }
 }
 
-/// Thicknesses offered with a click, mm: outer walls, inner walls, partitions.
-const THICKNESSES: [(&str, f32); 5] = [("365 mm", 365.0), ("300 mm", 300.0), ("240 mm", 240.0), ("175 mm", 175.0), ("115 mm", 115.0)];
+/// A wall thickness: typed in, or one of the usual ones from the list. Changed: `true`.
+fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
+    let mut changed = ui.add(egui::DragValue::new(t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).on_hover_text(tr(THICKNESS_TIP)).changed();
+    egui::ComboBox::from_id_salt(("thickness", id)).selected_text(tr("Usual thicknesses")).show_ui(ui, |ui| {
+        for (name, v) in THICKNESSES {
+            if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
+                *t = v;
+                changed = true;
+            }
+        }
+    });
+    changed
+}
+
+/// The usual wall thicknesses, mm: masonry outer walls, inner walls, partitions.
+const THICKNESSES: [(&str, f32); 7] = [
+    (tr_const!("365 mm (outer wall)"), 365.0),
+    (tr_const!("300 mm (outer wall)"), 300.0),
+    (tr_const!("240 mm (bearing wall)"), 240.0),
+    (tr_const!("175 mm (inner wall)"), 175.0),
+    (tr_const!("115 mm (inner wall)"), 115.0),
+    (tr_const!("100 mm (drywall)"), 100.0),
+    (tr_const!("75 mm (drywall)"), 75.0),
+];
 
 const THICKNESS_TIP: &str = tr_const!("Every wall has a thickness of its own. Outer and inner walls differ only in the thickness they start with (365 or 115 mm); a wall is an outer wall by where it stands.");
 

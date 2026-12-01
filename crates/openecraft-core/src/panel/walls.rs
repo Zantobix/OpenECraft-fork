@@ -272,6 +272,7 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
         let reach = w.thickness / 2.0 + other.thickness / 2.0 + 1.0;
         u >= -reach && u <= len + reach && off.abs() <= reach
     };
+    let old = lv.walls.clone();
     let mut walls = lv.walls.clone();
     for o in walls.iter_mut() {
         if o.id == id {
@@ -282,12 +283,18 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
         if (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() > 0.5 {
             continue;
         }
-        if on_axis(o.a, o) {
+        let (ma, mb) = (on_axis(o.a, o), on_axis(o.b, o));
+        if !ma && !mb {
+            continue;
+        }
+        let before = o.clone();
+        if ma {
             o.a = shift(o.a);
         }
-        if on_axis(o.b, o) {
+        if mb {
             o.b = shift(o.b);
         }
+        stretch_openings(&before, o, &old, id);
     }
     for o in &walls {
         check_wall(o.a, o.b, o.thickness)?;
@@ -313,6 +320,53 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
     }
     sync(prj, level)?;
     Ok(offset)
+}
+
+/// The openings of wall `before`, whose end at the moved wall `moved` became that of
+/// `after`: those between that end and the next wall joining or crossing it keep their
+/// place relative to that stretch (it got longer or shorter), the others their place in
+/// the building.
+fn stretch_openings(before: &BuildingWall, after: &mut BuildingWall, walls: &[BuildingWall], moved: u64) {
+    let (d, len) = (before.dir(), before.length());
+    let u = |q: [f32; 2]| (q[0] - before.a[0]) * d[0] + (q[1] - before.a[1]) * d[1];
+    // Where the walls that join or cross it lie along it (old frame), but the moved one.
+    let (lo, hi) = before.rect();
+    let joints: Vec<(f32, f32)> = walls
+        .iter()
+        .filter(|o| o.id != before.id && o.id != moved && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() < 0.5)
+        .filter_map(|o| {
+            let (olo, ohi) = o.rect();
+            let touch = !(olo[0] > hi[0] + 0.5 || ohi[0] < lo[0] - 0.5 || olo[1] > hi[1] + 0.5 || ohi[1] < lo[1] - 0.5);
+            touch.then(|| (u(olo).min(u(ohi)), u(olo).max(u(ohi))))
+        })
+        .collect();
+    // The new ends in the old frame.
+    let (sa, sb) = (u(after.a), u(after.b));
+    // The stretch next to each moved end: old and new extent.
+    let mut stretches: Vec<((f32, f32), (f32, f32))> = Vec::new();
+    if sa.abs() > 0.01 {
+        let to = joints.iter().map(|j| j.0).filter(|&c| c > 1.0).fold(len, f32::min);
+        stretches.push(((0.0, to), (sa, to)));
+    }
+    if (sb - len).abs() > 0.01 {
+        let from = joints.iter().map(|j| j.1).filter(|&c| c < len - 1.0).fold(0.0, f32::max);
+        stretches.push(((from, len), (from, sb)));
+    }
+    let new_len = after.length();
+    for o in &mut after.openings {
+        let mid = o.at + o.width / 2.0;
+        let mut new_mid = mid;
+        for &((a0, a1), (b0, b1)) in &stretches {
+            if mid >= a0 && mid <= a1 && a1 - a0 > 1.0 {
+                new_mid = b0 + (mid - a0) * (b1 - b0) / (a1 - a0);
+                // Inside its stretch still.
+                new_mid = new_mid.clamp(b0.min(b1) + o.width / 2.0, b0.max(b1) - o.width / 2.0);
+            }
+        }
+        // Back to the new start of the wall.
+        o.at = ((new_mid - o.width / 2.0 - sa) / 10.0).round() * 10.0;
+        o.at = o.at.clamp(0.0, (new_len - o.width).max(0.0));
+    }
 }
 
 /// `offset` for wall `w` cut so that it stays [`MIN_ROOM`] clear of the walls parallel
@@ -444,14 +498,8 @@ pub fn add_opening(prj: &mut Project, level: u64, wall: u64, opening: Opening, a
         }
         Opening::Cutout => return Err(tr("Doors and windows go into walls").to_string()),
     };
-    let len = w.length();
-    let at = at.unwrap_or((len - width) / 2.0);
-    if width < 100.0 || at < -0.5 || at + width > len + 0.5 {
-        return Err(tr_fmt!("The opening does not fit into the wall ({} mm long)", format!("{len:.0}")));
-    }
-    if w.openings.iter().any(|o| o.at < at + width - 0.5 && at < o.at + o.width - 0.5) {
-        return Err(tr("The opening overlaps another one of the wall").to_string());
-    }
+    let at = at.unwrap_or((w.length() - width) / 2.0);
+    opening_fits(&lv.walls, wall, at, width, 0)?;
     let id = prj.new_id();
     let o = WallOpening { id, opening, at, width, height, sill, swing, left };
     if let Some(w) = level_mut(prj, level)?.walls.iter_mut().find(|w| w.id == wall) {
@@ -478,18 +526,67 @@ pub fn remove_opening(prj: &mut Project, level: u64, id: u64) -> Result<(), Stri
 /// `at` mm from the wall's start, kept on the wall and off the other openings. The rooms
 /// on both sides follow.
 pub fn move_opening(prj: &mut Project, level: u64, id: u64, at: f32) -> Result<(), String> {
+    let o = wall_opening(prj, level, id)?.1;
+    set_opening(prj, level, id, Some(at), Some((o.width, o.height)), None, None, None)
+}
+
+/// The wall of level `level` with opening `id`, and the opening.
+pub fn wall_opening(prj: &Project, level: u64, id: u64) -> Result<(BuildingWall, WallOpening), String> {
+    let lv = level_of(prj, level)?;
+    lv.walls.iter().find_map(|w| w.openings.iter().find(|o| o.id == id).map(|o| (w.clone(), o.clone()))).ok_or_else(|| tr_fmt!("No door or window {}", id))
+}
+
+/// Changes opening `id` of level `level` (`None` keeps a value): its start along the wall
+/// (kept on it), its width and height, its sill (windows, penetrations, entries), how a
+/// door opens and the side of the wall it opens to. It has to stay off the other openings
+/// of its wall and off the walls that join or cross it there.
+#[allow(clippy::too_many_arguments)]
+pub fn set_opening(prj: &mut Project, level: u64, id: u64, at: Option<f32>, size: Option<(f32, f32)>, sill: Option<f32>, swing: Option<Swing>, left: Option<bool>) -> Result<(), String> {
+    let (w, o) = wall_opening(prj, level, id)?;
+    let room = room_height_on(&prj.layout, level);
+    let (width, height) = size.map_or((o.width, o.height), |(a, b)| (a.max(100.0), b.clamp(100.0, room)));
+    let at = at.unwrap_or(o.at).clamp(0.0, (w.length() - width).max(0.0));
+    opening_fits(&level_of(prj, level)?.walls, w.id, at, width, id)?;
+    let sill = if o.opening == Opening::Door { 0.0 } else { sill.unwrap_or(o.sill).clamp(0.0, (room - height).max(0.0)) };
     let lv = level_mut(prj, level)?;
-    let w = lv.walls.iter_mut().find(|w| w.openings.iter().any(|o| o.id == id)).ok_or_else(|| tr_fmt!("No door or window {}", id))?;
-    let len = w.length();
-    let o = w.openings.iter().find(|o| o.id == id).cloned().unwrap_or_default();
-    let at = at.clamp(0.0, (len - o.width).max(0.0));
-    if w.openings.iter().any(|x| x.id != id && x.at < at + o.width - 0.5 && at < x.at + x.width - 0.5) {
-        return Err(tr("The opening overlaps another one of the wall").to_string());
-    }
-    if let Some(x) = w.openings.iter_mut().find(|x| x.id == id) {
-        x.at = at;
+    if let Some(x) = lv.walls.iter_mut().flat_map(|w| w.openings.iter_mut()).find(|x| x.id == id) {
+        (x.at, x.width, x.height, x.sill) = (at, width, height, sill);
+        if let Some(s) = swing {
+            x.swing = s;
+        }
+        if let Some(l) = left {
+            x.left = l;
+        }
     }
     sync(prj, level)
+}
+
+/// An opening from `at` mm along wall `wall`, `width` wide, fits: on the wall, off its
+/// other openings (but `own`) and off the walls that join or cross it there (a door
+/// cannot open into a wall).
+fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64) -> Result<(), String> {
+    let w = walls.iter().find(|w| w.id == wall).ok_or_else(|| tr_fmt!("No wall {}", wall))?;
+    let len = w.length();
+    if width < 100.0 || at < -0.5 || at + width > len + 0.5 {
+        return Err(tr_fmt!("The opening does not fit into the wall ({} mm long)", format!("{len:.0}")));
+    }
+    if w.openings.iter().any(|o| o.id != own && o.at < at + width - 0.5 && at < o.at + o.width - 0.5) {
+        return Err(tr("The opening overlaps another one of the wall").to_string());
+    }
+    let (d, (lo, hi)) = (w.dir(), w.rect());
+    for o in walls.iter().filter(|o| o.id != w.id && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() < 0.5) {
+        let (olo, ohi) = o.rect();
+        // Joining or crossing it: their footprints overlap or touch.
+        if olo[0] > hi[0] + 0.5 || ohi[0] < lo[0] - 0.5 || olo[1] > hi[1] + 0.5 || ohi[1] < lo[1] - 0.5 {
+            continue;
+        }
+        let u = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+        let (c0, c1) = (u(olo).min(u(ohi)), u(olo).max(u(ohi)));
+        if at < c1 - 0.5 && c0 < at + width - 0.5 {
+            return Err(tr("The opening would lie where another wall joins or crosses this one").to_string());
+        }
+    }
+    Ok(())
 }
 
 /// The area round point `q` of the floor plan that the walls close in (rectilinear,
@@ -625,6 +722,8 @@ fn mirrored(s: Swing) -> Swing {
         Swing::RightOut => Swing::LeftIn,
         Swing::SlideLeft => Swing::SlideRight,
         Swing::SlideRight => Swing::SlideLeft,
+        Swing::DoubleIn => Swing::DoubleOut,
+        Swing::DoubleOut => Swing::DoubleIn,
     }
 }
 

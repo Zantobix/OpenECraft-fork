@@ -1823,26 +1823,29 @@ pub fn draw_enclosure(
                     d.line(tf(to, y), tf(to - slide * head, y - head * 0.6), 0.2, line_ink, false);
                     d.line(tf(to, y), tf(to - slide * head, y + head * 0.6), 0.2, line_ink, false);
                 } else {
-                    let (hinge, free) = if it.swing.right() { (right, left) } else { (left, right) };
-                    let tip = tf(hinge, (top + bottom) / 2.0);
-                    // Opening away from the viewer: dashed, in dashes of the real size.
-                    let mid = (top + bottom) / 2.0;
-                    for y in [top, bottom] {
-                        if it.swing.outward() {
-                            let len = (free - hinge).hypot(mid - y);
-                            let n = (len / 140.0).floor().max(1.0) as usize;
-                            for s in 0..n {
-                                let (t0, t1) = (s as f32 / n as f32, (s as f32 + 80.0 / 140.0) / n as f32);
-                                let at = |t: f32| tf(free + (hinge - free) * t, y + (mid - y) * t);
-                                d.line(at(t0), at(t1), 0.12, line_ink, false);
+                    // Each leaf (two for a double door) from its hinges to its free edge.
+                    let leaves: Vec<(f32, f32)> = if it.swing.double() { vec![(left, (left + right) / 2.0), (right, (left + right) / 2.0)] } else if it.swing.right() { vec![(right, left)] } else { vec![(left, right)] };
+                    for (hinge, free) in leaves {
+                        let tip = tf(hinge, (top + bottom) / 2.0);
+                        // Opening away from the viewer: dashed, in dashes of the real size.
+                        let mid = (top + bottom) / 2.0;
+                        for y in [top, bottom] {
+                            if it.swing.outward() {
+                                let len = (free - hinge).hypot(mid - y);
+                                let n = (len / 140.0).floor().max(1.0) as usize;
+                                for s in 0..n {
+                                    let (t0, t1) = (s as f32 / n as f32, (s as f32 + 80.0 / 140.0) / n as f32);
+                                    let at = |t: f32| tf(free + (hinge - free) * t, y + (mid - y) * t);
+                                    d.line(at(t0), at(t1), 0.12, line_ink, false);
+                                }
+                            } else {
+                                d.line(tf(free, y), tip, 0.12, line_ink, false);
                             }
-                        } else {
-                            d.line(tf(free, y), tip, 0.12, line_ink, false);
                         }
-                    }
-                    if door {
-                        let handle = tf(free - (free - hinge).signum() * 60.0, it.y + it.h - 1050.0_f32.min(it.h / 2.0));
-                        d.circle(handle, 20.0 * k, 0.2, line_ink, false);
+                        if door {
+                            let handle = tf(free - (free - hinge).signum() * 60.0, it.y + it.h - 1050.0_f32.min(it.h / 2.0));
+                            d.circle(handle, 20.0 * k, 0.2, line_ink, false);
+                        }
                     }
                 }
             }

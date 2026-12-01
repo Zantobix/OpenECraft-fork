@@ -710,16 +710,18 @@ impl PanelUi {
                 // The leaf at its hinges, opened at a right angle, and its swing; into
                 // the room or out of it from the outer surface of the wall.
                 let leaf = Stroke::new(if selected { 2.0 } else { 1.2 }, ink);
-                let (hinge, dir) = if it.swing.right() { (it.x + it.w, -1.0) } else { (it.x, 1.0) };
                 let (base, out) = if it.swing.outward() { (-t, -1.0) } else { (0.0, 1.0) };
-                painter.line_segment([at(hinge, base), at(hinge, base + out * it.w)], leaf);
-                let arc: Vec<Pos2> = (0..=16)
-                    .map(|k| {
-                        let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
-                        at(hinge + dir * it.w * a.cos(), base + out * it.w * a.sin())
-                    })
-                    .collect();
-                painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.6))));
+                for (hinge, free) in it.swing.leaves(it.x, it.w) {
+                    let (dir, width) = ((free - hinge).signum(), (free - hinge).abs());
+                    painter.line_segment([at(hinge, base), at(hinge, base + out * width)], leaf);
+                    let arc: Vec<Pos2> = (0..=16)
+                        .map(|k| {
+                            let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
+                            at(hinge + dir * width * a.cos(), base + out * width * a.sin())
+                        })
+                        .collect();
+                    painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.6))));
+                }
             } else if slide != 0.0 {
                 // Two sashes side by side in the wall, the moving one with an arrow.
                 let frame = Stroke::new(1.2, ink);

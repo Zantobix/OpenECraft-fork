@@ -657,6 +657,8 @@ pub struct PanelUi {
     /// being dragged.
     level_wall: Option<u64>,
     level_drag: Option<level_plan::LevelDrag>,
+    /// Door, window or penetration of a level drawn from walls selected in its floor plan.
+    level_opening: Option<u64>,
     /// Level opened in the floor plan to be drawn from walls (its id), with the enclosure
     /// chosen then: shown while no room of it is chosen.
     level_open: Option<(u64, usize)>,
@@ -878,6 +880,7 @@ impl Default for PanelUi {
             plan_inner: None,
             level_wall: None,
             level_drag: None,
+            level_opening: None,
             level_open: None,
             wall_thickness: None,
             nav_level: None,
