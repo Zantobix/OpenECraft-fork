@@ -43,6 +43,33 @@ pub(super) struct Elevation {
 /// The colour the installation zones are drawn in: a light grey, dashed.
 const ZONE_INK: Ink = Ink::Color([150, 150, 150]);
 
+/// The installation zones `zones` switched on (those of DIN 18015-3 by default) on a wall
+/// `len` long of a room `height` high with `openings` (lower left, upper right; u along
+/// the wall, v up): bands along the wall above the floor and below the ceiling, up the
+/// wall beside its corners, doors and windows. Lower left and upper right corners.
+pub(super) fn cable_zones(len: f32, height: f32, openings: &[(Opening, [f32; 2], [f32; 2])], zones: &[crate::model::routing3d::InstallationZone]) -> Vec<([f32; 2], [f32; 2])> {
+    use crate::model::routing3d::ZoneKind;
+    let mut out = Vec::new();
+    let holes = |o: Opening| openings.iter().filter(move |h| h.0 == o);
+    for z in zones.iter().filter(|z| z.on && z.to > z.from) {
+        match z.kind {
+            ZoneKind::AboveFloor => out.push(([0.0, z.from], [len, z.to])),
+            ZoneKind::BelowCeiling => out.push(([0.0, height - z.to], [len, height - z.from])),
+            ZoneKind::BesideCorners => out.extend([([z.from, 0.0], [z.to, height]), ([len - z.to, 0.0], [len - z.from, height])]),
+            ZoneKind::BesideDoors | ZoneKind::BesideWindows => {
+                let o = if z.kind == ZoneKind::BesideDoors { Opening::Door } else { Opening::Window };
+                for (_, a, b) in holes(o) {
+                    out.push(([a[0] - z.to, 0.0], [a[0] - z.from, height]));
+                    out.push(([b[0] + z.from, 0.0], [b[0] + z.to, height]));
+                }
+            }
+            ZoneKind::Floor | ZoneKind::Ceiling => {}
+        }
+    }
+    // On the wall only.
+    out.into_iter().filter_map(|(a, b)| { let (a0, b0) = (a[0].max(0.0), b[0].min(len)); (b0 - a0 > 1.0 && b[1] > a[1]).then_some(([a0, a[1].max(0.0)], [b0, b[1].min(height)])) }).collect()
+}
+
 /// Projects points of the plant onto the plane of an elevation: `origin` at u 0, `right`
 /// the direction of u in the floor plan of the plant, v the height above `base`.
 struct Plane {
@@ -117,18 +144,9 @@ pub(super) fn wall_view(prj: &Project, poses: &[panel::SitePose], level: u64, ro
         }
     }
     devices_on(prj, poses, ri, face, &plane, &mut el.devices);
-    // Its installation zones: bands round the middle lines of the zones of the wall.
-    // (Inside the room: the outside of a wall has none.)
-    let zl = if face == of { crate::routing3d::flush::wall_zones(e, face, &layout.routing) } else { Default::default() };
-    let band = |x0: f32, y0: f32, x1: f32, y1: f32| {
-        let (a, b) = (plane.of(face_in_plant(prj, poses, ri, face, x0, y0)), plane.of(face_in_plant(prj, poses, ri, face, x1, y1)));
-        ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])])
-    };
-    for z in &zl.horizontal {
-        el.zones.extend(z.stretches.iter().map(|&(x0, x1)| band(x0, z.at - z.half, x1, z.at + z.half)));
-    }
-    for z in &zl.vertical {
-        el.zones.extend(z.stretches.iter().map(|&(y0, y1)| band(z.at - z.half, y0, z.at + z.half, y1)));
+    // Its installation zones (inside the room: the outside of a wall has none).
+    if face == of {
+        el.zones = cable_zones(w.length(), e.height, &el.openings, &layout.routing.zones);
     }
     Some(el)
 }

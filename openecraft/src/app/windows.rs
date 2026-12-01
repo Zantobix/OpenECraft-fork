@@ -862,7 +862,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Levels")).on_hover_text(tr("The façade shows the levels and rooms ticked, fitted onto the page. None ticked: the whole façade."));
             for l in &b.levels {
-                let mut on = pg.plan.levels.iter().any(|x| *x == l.name);
+                let mut on = pg.plan.levels.contains(&l.name);
                 if ui.checkbox(&mut on, &l.name).changed() {
                     pg.plan.levels.retain(|x| *x != l.name);
                     if on {

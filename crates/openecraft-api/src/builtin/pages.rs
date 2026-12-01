@@ -343,11 +343,16 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
     }
     if let Some(t) = a.str("rooms") {
         let names: Vec<String> = t.split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
-        // (Those of every level of the building: a façade shows them all.)
+        // Those of the level, of every level of the building on a façade (shown or asked for).
+        let facade = a.str("projection").map_or(matches!(plan.projection, PlanProjection::Facade(_)), |t| t.trim().starts_with("facade"));
         let building = openecraft_core::panel::buildings::find_level(&prj.layout, level).map(|(bi, _)| &prj.layout.buildings[bi]);
-        let in_building: Vec<usize> = building.map(|b| b.levels.iter().flat_map(|l| openecraft_core::panel::buildings::rooms_on(&prj.layout, l.id)).collect()).unwrap_or_default();
-        if let Some(n) = names.iter().find(|n| !in_building.iter().any(|&ri| prj.layout.enclosures[ri].name == **n)) {
-            return Err(tr_fmt!("No room named {} in the building of the page", n));
+        let levels: Vec<u64> = match building {
+            Some(b) if facade => b.levels.iter().map(|l| l.id).collect(),
+            _ => vec![level],
+        };
+        let rooms: Vec<usize> = levels.iter().flat_map(|&l| openecraft_core::panel::buildings::rooms_on(&prj.layout, l)).collect();
+        if let Some(n) = names.iter().find(|n| !rooms.iter().any(|&ri| prj.layout.enclosures[ri].name == **n)) {
+            return Err(if facade { tr_fmt!("No room named {} in the building of the page", n) } else { tr_fmt!("No room named {} on the level of the page", n) });
         }
         plan.rooms = names;
     }
