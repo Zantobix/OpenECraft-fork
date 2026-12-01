@@ -994,3 +994,26 @@ fn terminals_on_levels_show_their_designation() {
     assert_eq!(report_graphics::designation("3@2"), "3");
     assert_eq!(report_graphics::designation("PE"), "PE");
 }
+
+/// The levels of one terminal (3, 3@2, 3@3) are drawn as one block: one frame around
+/// them with the designation once; a terminal without levels has a frame of its own.
+#[test]
+fn levels_of_a_terminal_are_one_block() {
+    use crate::model::ReportKind;
+    let row = |label: &str, level: &str, conductor: &str| {
+        let mut r = vec!["-X1".to_string(), label.into(), level.into(), String::new(), "-F1:2".into(), String::new(), String::new(), String::new(), String::new(), String::new(), conductor.into()];
+        r.resize(13, String::new());
+        r
+    };
+    let rows = vec![row("3", "1", "L1"), row("3@2", "2", "N"), row("3@3", "3", "PE"), row("4", "", "L2")];
+    let t = crate::report_blocks::PageTable { targets: vec![Some((0, 1)); 4], rows, per_page: 30, graphic: true, ..Default::default() };
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    let boxes: Vec<&(P, P)> = d.rects.iter().filter(|(a, b)| ((b.x - a.x).abs() - 14.0).abs() < 0.1).collect();
+    assert_eq!(boxes.len(), 2, "one block of three levels and one terminal: {boxes:?}");
+    let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
+    assert_eq!(texts.iter().filter(|t| **t == "3").count(), 2, "the designation once, beside the level 3: {texts:?}");
+    assert!(texts.contains(&"PE") && texts.contains(&"N"), "{texts:?}");
+}

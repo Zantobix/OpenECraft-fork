@@ -80,6 +80,17 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let int_chars = ((ft_l - int_l - 2.0) / (SIZE * 0.7)) as usize;
     let ft_chars = ((loc_r - ft_l - 16.0) / (SIZE * 0.7)) as usize;
     let rail = tr("mounting rail");
+    // The block of levels being drawn (strip, designation, top, spare) and the bottom of
+    // the row before.
+    let mut block: Option<(String, String, f32, bool)> = None;
+    let mut last_bottom = 0.0f32;
+    // The frame and designation of a block of levels from its top to `bottom`.
+    let close_block = |d: &mut dyn Draw, b: Option<(String, String, f32, bool)>, bottom: f32| {
+        if let Some((_, name, top, spare)) = b {
+            d.rect(p(box_l, top + 0.6), p(box_r, bottom - 0.6), SYMBOL_W * 1.5, if spare { Ink::Frame } else { Ink::Line }, false);
+            d.text(p(box_l + 9.0, (top + bottom) / 2.0), &name, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
+        }
+    };
     let kind_of = |title: &str| JumperKind::ALL.into_iter().find(|k| k.title() == title);
     for (ri, row) in t.rows.iter().enumerate() {
         let target = t.targets.get(ri).copied().flatten();
@@ -92,6 +103,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             continue;
         }
         if cell(row, 0) != strip {
+            close_block(d, block.take(), last_bottom);
             strip = cell(row, 0).to_string();
             y += 2.0;
             d.text(p(box_l, y + 2.5), &strip, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
@@ -107,10 +119,23 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             continue;
         }
         let spare = target.is_none();
-        d.rect(p(box_l, y + 0.6), p(box_r, y + ROW - 0.6), SYMBOL_W * 1.5, if spare { Ink::Frame } else { Ink::Line }, false);
-        // A terminal on a level of its block: its designation (3 of 3@2), the level beside it.
+        // The levels of one terminal (3, 3@2, 3@3) are one block: one frame around them, its
+        // designation once in the middle, the level and conductor in every row.
         let shown = designation(label);
-        d.text(p(box_l + 9.0, mid), shown, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
+        let continues = !level.is_empty() && block.as_ref().is_some_and(|b: &(String, String, f32, bool)| b.0 == strip && b.1 == shown && last_bottom == y);
+        if !continues {
+            close_block(d, block.take(), last_bottom);
+            if level.is_empty() {
+                d.rect(p(box_l, y + 0.6), p(box_r, y + ROW - 0.6), SYMBOL_W * 1.5, if spare { Ink::Frame } else { Ink::Line }, false);
+                d.text(p(box_l + 9.0, mid), shown, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
+            } else {
+                block = Some((strip.clone(), shown.to_string(), y, spare));
+            }
+        } else {
+            // The border between two levels of the block.
+            d.line(p(box_l, y), p(box_r, y), SYMBOL_W * 0.5, Ink::Frame, true);
+        }
+        last_bottom = y + ROW;
         if !level.is_empty() {
             d.text(p(box_r - 0.8, y + 1.6), level, 1.4, Anchor::Right, VAnchor::Middle, Ink::FrameText);
         }
@@ -145,6 +170,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         }
         y += ROW;
     }
+    close_block(d, block.take(), last_bottom);
     // Jumpers on the boxes, side by side in the left part of the boxes (the designation
     // stands in the right part), each kind by its shape.
     let mut keys: Vec<&String> = jumpers.iter().map(|j| &j.0).collect();
