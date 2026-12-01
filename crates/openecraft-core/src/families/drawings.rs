@@ -57,30 +57,25 @@ pub fn own<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut DeviceFamily, 
     prj.property_db.families.iter_mut().find(|f| f.key == key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))
 }
 
-/// Gives family `key` its own drawing `which` (a user symbol), unless it has one: the
-/// layers of its variants start as the symbols they have now (`current` gives the one of
-/// a variant), the connection points are those of the first of them. Gives the key of
-/// the symbol.
-pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Project, &Variant) -> Option<String>) -> Result<String, String> {
-    let f = own(prj, key)?;
-    let have = match which {
-        Drawing::Schematic => f.schematic.clone(),
-        Drawing::Plan => f.plan.clone(),
-    };
-    let name = f.name.clone();
-    if !have.is_empty() && prj.symbols.iter().any(|u| u.key == have) {
-        sync(prj, key)?;
-        return Ok(have);
+/// The drawing `which` of family `key` as it is or, when it has none of its own yet, as
+/// [`ensure`] would make it: the layers of its variants start as the symbols they have now
+/// (`current` gives the one of a variant), the connection points are those of the first
+/// of them. Nothing in the project changes.
+pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project, &Variant) -> Option<String>) -> Result<UserSymbol, String> {
+    let f = get(prj, key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    let have = own_drawing(prj, key, which);
+    if let Some(u) = prj.symbols.iter().find(|u| !have.is_empty() && u.key == have) {
+        return Ok(u.clone());
     }
-    let sym = symbol_key(key, which);
+    let name = editable(f).name;
     let mut u = UserSymbol {
-        key: sym.clone(),
+        key: symbol_key(key, which),
         name: format!("{name} ({})", which.suffix()),
         library: tr_fmt!("Device family {}", name),
         func: Func::Main { mirror: false },
         ..Default::default()
     };
-    let vs: Vec<Variant> = variants(prj, key).into_iter().map(|(_, v)| v.clone()).collect();
+    let (vs, os) = members(prj, key);
     for v in &vs {
         let from = current(prj, v).and_then(|k| prj.symbol(&k));
         if let Some(def) = &from {
@@ -92,15 +87,21 @@ pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Pr
             }
         }
         // A variant drawn on its own: the symbol it has now, as a whole.
-        u.layers.push(SymbolLayer {
-            key: v.key.clone(),
-            name: v.name.clone(),
-            prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(),
-            ..Default::default()
-        });
+        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(), ..Default::default() });
     }
-    prj.symbols.retain(|x| x.key != sym);
-    prj.symbols.push(u);
+    sync_layers(&mut u.layers, &vs, &os);
+    Ok(u)
+}
+
+/// Gives family `key` its own drawing `which` (a user symbol, see [`draft`]) unless it has
+/// one; gives the key of the symbol.
+pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Project, &Variant) -> Option<String>) -> Result<String, String> {
+    let u = draft(prj, key, which, current)?;
+    let sym = u.key.clone();
+    own(prj, key)?;
+    if !prj.symbols.iter().any(|x| x.key == sym) {
+        prj.symbols.push(u);
+    }
     let f = own(prj, key)?;
     match which {
         Drawing::Schematic => f.schematic = sym.clone(),
@@ -110,41 +111,52 @@ pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Pr
     Ok(sym)
 }
 
-/// The layers of the drawings of family `key` follow its variants and options: a layer
-/// for each (a new variant over the one before it), none for one that is gone, the
-/// variants in the order of the family, the names and the kind of the options.
+/// The variants and options of family `key` with those of its base families.
+fn members(prj: &Project, key: &str) -> (Vec<Variant>, Vec<FamilyOption>) {
+    (variants(prj, key).into_iter().map(|(_, v)| v.clone()).collect(), options(prj, key).into_iter().map(|(_, o)| o.clone()).collect())
+}
+
+/// The layers of the drawings of family `key` follow its variants and options (see
+/// [`sync_layers`]).
 pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
-    let vs: Vec<Variant> = variants(prj, key).into_iter().map(|(_, v)| v.clone()).collect();
-    let os: Vec<FamilyOption> = options(prj, key).into_iter().map(|(_, o)| o.clone()).collect();
+    let (vs, os) = members(prj, key);
     let keys: Vec<String> = Drawing::ALL.iter().map(|w| own_drawing(prj, key, *w)).filter(|k| !k.is_empty()).collect();
     for sym in keys {
-        let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) else { continue };
-        let old = std::mem::take(&mut u.layers);
-        let mut layers = Vec::new();
-        for (n, v) in vs.iter().enumerate() {
-            let mut l = old.iter().find(|l| l.role == LayerRole::Variant && l.key == v.key).cloned().unwrap_or_else(|| SymbolLayer {
-                key: v.key.clone(),
-                base: if n > 0 { vs[n - 1].key.clone() } else { String::new() },
-                ..Default::default()
-            });
-            l.name.clone_from(&v.name);
-            if !l.base.is_empty() && !vs.iter().any(|x| x.key == l.base) {
-                l.base.clear();
-            }
-            layers.push(l);
+        if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+            sync_layers(&mut u.layers, &vs, &os);
         }
-        for o in &os {
-            let own: Vec<SymbolLayer> = old.iter().filter(|l| l.role == LayerRole::Option && l.key == o.key && (l.variant.is_empty() || vs.iter().any(|v| v.key == l.variant))).cloned().collect();
-            let mut own = if own.iter().any(|l| l.variant.is_empty()) { own } else { [vec![SymbolLayer { key: o.key.clone(), role: LayerRole::Option, ..Default::default() }], own].concat() };
-            for l in &mut own {
-                l.name.clone_from(&o.name);
-                l.replaces = o.change;
-            }
-            layers.extend(own);
-        }
-        u.layers = layers;
     }
     Ok(())
+}
+
+/// Layers that follow variants `vs` and options `os`: a layer for each (a new variant over
+/// the one before it), none for one that is gone, the variants in their order, the names
+/// and the kind of the options; the layers of an option for one variant stay.
+pub fn sync_layers(layers: &mut Vec<SymbolLayer>, vs: &[Variant], os: &[FamilyOption]) {
+    let old = std::mem::take(layers);
+    for (n, v) in vs.iter().enumerate() {
+        let mut l = old.iter().find(|l| l.role == LayerRole::Variant && l.key == v.key).cloned().unwrap_or_else(|| SymbolLayer {
+            key: v.key.clone(),
+            base: if n > 0 { vs[n - 1].key.clone() } else { String::new() },
+            ..Default::default()
+        });
+        l.name.clone_from(&v.name);
+        if !l.base.is_empty() && !vs.iter().any(|x| x.key == l.base) {
+            l.base.clear();
+        }
+        layers.push(l);
+    }
+    for o in os {
+        let mut own: Vec<SymbolLayer> = old.iter().filter(|l| l.role == LayerRole::Option && l.key == o.key && (l.variant.is_empty() || vs.iter().any(|v| v.key == l.variant))).cloned().collect();
+        if !own.iter().any(|l| l.variant.is_empty()) {
+            own.insert(0, SymbolLayer { key: o.key.clone(), role: LayerRole::Option, ..Default::default() });
+        }
+        for l in &mut own {
+            l.name.clone_from(&o.name);
+            l.replaces = o.change;
+        }
+        layers.extend(own);
+    }
 }
 
 /// The drawing of family `key` itself (not one of its base family).

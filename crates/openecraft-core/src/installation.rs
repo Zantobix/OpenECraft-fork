@@ -1522,6 +1522,29 @@ fn three_phase(pins: &[String]) -> bool {
 
 /// The schematic symbol a device with part `part` is drawn with on installation pages
 /// (`None` for parts that are no part of the installation).
+/// The symbol variant `v` of a device family is drawn with now in drawing `which`: its
+/// own, else the one of its part (`families::drawings::ensure` starts the layers so).
+pub fn current_drawing(prj: &Project, which: crate::families::drawings::Drawing, v: &crate::model::families::Variant) -> Option<String> {
+    use crate::families::drawings::Drawing;
+    let own = match which {
+        Drawing::Schematic => &v.schematic_symbol,
+        Drawing::Plan => &v.plan_symbol,
+    };
+    if !own.is_empty() {
+        return Some(own.clone());
+    }
+    let part = find_part(prj, &v.part)?;
+    match which {
+        Drawing::Schematic => schematic_symbol(prj, part),
+        Drawing::Plan => kind_of(part).map(|k| plan_symbol(prj, part, k)),
+    }
+}
+
+/// [`current_drawing`] for `families::drawings::ensure` and `draft`.
+pub fn current_drawing_of(which: crate::families::drawings::Drawing) -> impl Fn(&Project, &crate::model::families::Variant) -> Option<String> {
+    move |prj, v| current_drawing(prj, which, v)
+}
+
 pub fn schematic_symbol(prj: &Project, part: &Part) -> Option<String> {
     let kind = kind_of(part)?;
     symbol_for(prj, kind, Some(part)).map(|(d, _)| d.key.to_string())

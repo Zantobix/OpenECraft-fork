@@ -126,6 +126,25 @@ pub fn under(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
     all
 }
 
+/// The graphics shown grey around the edited graphics while variant `variant` with
+/// `options` is looked at: the common graphics and the visible layers, without the edited
+/// layer (`None`: the common graphics are edited).
+pub fn around(base: &[Prim], layers: &[SymbolLayer], edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
+    let mut all = if edited.is_some() { base.to_vec() } else { Vec::new() };
+    let mut shown = visible(layers, variant, options);
+    if let Some(i) = edited {
+        // The edited layer counts as shown: a change replaces the variant while it is edited.
+        if !shown.contains(&i) {
+            shown.push(i);
+            shown.sort_unstable();
+        }
+    }
+    for j in shown.into_iter().filter(|j| Some(*j) != edited) {
+        all.extend(layers[j].prims.iter().cloned());
+    }
+    all
+}
+
 /// A key for a new layer: the next free number for a variant, `option<n>` for an option.
 pub fn new_key(layers: &[SymbolLayer], role: LayerRole) -> String {
     (1..)

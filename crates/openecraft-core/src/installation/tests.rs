@@ -1041,3 +1041,15 @@ fn the_variant_of_a_device_shows_on_its_layered_symbols_only() {
     // Nothing to change the second time.
     assert_eq!(show_variant(&mut prj, "-X1", "2", &usb), 0);
 }
+
+#[test]
+fn the_drawing_of_a_variant_starts_as_the_symbols_it_has() {
+    use crate::families::drawings::{ensure, Drawing};
+    let mut prj = Project::default();
+    let v = crate::families::variants(&prj, "socket.schuko")[1].1.clone();
+    assert_eq!(current_drawing(&prj, Drawing::Plan, &v).as_deref(), Some("inst_socket2"));
+    assert!(current_drawing(&prj, Drawing::Schematic, &v).is_some());
+    let sym = ensure(&mut prj, "socket.schuko", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
+    let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
+    assert!(!u.pins.is_empty() && u.layers.iter().filter(|l| !l.prims.is_empty()).count() >= 4);
+}

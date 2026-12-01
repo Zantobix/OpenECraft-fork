@@ -113,3 +113,16 @@ fn a_change_is_drawn_instead_of_the_variant_layer() {
     assert_eq!(xs(&base, &l, "2", &["spd", "usb"]), [0.0, 1.0, 10.0, 30.0]);
     assert_eq!(xs(&base, &l, "2", &[]), [0.0, 1.0, 2.0]);
 }
+
+#[test]
+fn around_the_edited_layer_the_shown_ones_are_grey() {
+    let base = [line(0.0)];
+    let l = socket();
+    let x = |prims: Vec<Prim>| prims.iter().map(|prim| if let Prim::Line { a, .. } = prim { a.x } else { -1.0 }).collect::<Vec<_>>();
+    // Editing variant 2 with USB on: the common graphics, variant 1 and USB.
+    assert_eq!(x(around(&base, &l, Some(1), "2", &["usb".into()])), [0.0, 1.0, 10.0]);
+    // Editing the common graphics: the layers of the variant and options looked at.
+    assert_eq!(x(around(&base, &l, None, "3", &["usb".into()])), [1.0, 2.0, 3.0, 13.0]);
+    // Editing a layer not shown with the variant (USB of variant 3 while 2 is looked at).
+    assert_eq!(x(around(&base, &l, Some(4), "2", &[])), [0.0, 1.0, 2.0]);
+}

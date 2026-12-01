@@ -88,3 +88,15 @@ fn a_built_in_family_takes_its_symbols_into_layers() {
     let r = super::super::resolve(&prj, "socket.schuko", "2", &[]).unwrap();
     assert_eq!(r.plan_symbol, "inst_socket2", "a symbol of the variant comes first");
 }
+
+#[test]
+fn a_draft_changes_nothing_until_it_is_made() {
+    let mut prj = Project::default();
+    let before = prj.clone();
+    let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
+    assert_eq!(u.key, "family:socket.schuko:schematic");
+    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 2);
+    assert_eq!(prj, before);
+    ensure(&mut prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
+    assert_eq!(draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap(), prj.symbols[0]);
+}
