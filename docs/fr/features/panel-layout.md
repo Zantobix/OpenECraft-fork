@@ -1043,7 +1043,10 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   (`facade:front`, `right`, `rear`, `left`) : ce côté du bâtiment vu de l'extérieur, tous les
   niveaux, les murs extérieurs tournés de ce côté avec leurs portes et fenêtres et ce qui y est
   monté (luminaires, capteurs, caméras, prises extérieures) et les appareils d'un espace extérieur juste devant ; les niveaux et pièces cochés dans les propriétés de la page (`levels`, `rooms`) la restreignent, ajustée à la page. Avec des pièces cochées, un plan les montre avec les murs autour, le reste est coupé. Les repères le long des murs qui montent sur la page sont tournés le long du mur et se lisent depuis la droite. Les appareils se déplacent sur le
-  plan. *Hauteurs* (`heights=false`) y omet les hauteurs à côté des appareils.
+  plan. *Hauteurs* (`heights=false`) y omet les hauteurs à côté des appareils ; *Zones
+  d'installation* (`zones=true`) dessine en tirets dans les vues de mur les zones activées
+  (DIN 18015-3 par défaut, `installation_zones`) : là passent les lignes encastrées dans le
+  mur (`set_laying laying=wall`).
   Les symboles qui se superposeraient (un interrupteur au-dessus d'une prise) sont dessinés
   l'un devant l'autre en partant de leur mur, vus d'en haut, le plus bas contre le mur. Un appareil déplacé dans une autre pièce prend le repère
   d'emplacement de cette pièce dans son repère (`+WZ-X1` → `+KU-X1`, le numéro libre suivant

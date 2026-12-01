@@ -898,3 +898,26 @@ fn a_facade_shows_only_the_rooms_and_levels_chosen() {
     assert!((wide[2] - wide[0]).abs() < 1.0, "the level chosen: all of it");
     assert_eq!(wide[3], 0.0, "a level of no rooms: nothing");
 }
+
+#[test]
+fn a_wall_view_shows_the_installation_zones_when_asked() {
+    let (mut prj, ri) = office_with_views();
+    let e = &prj.layout.enclosures[ri];
+    let it = e.items.iter().find(|i| i.tag == "-XD91").unwrap();
+    let (room, face) = (e.name.clone(), panel::room_face_key(e, it.face));
+    let level = e.level;
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.projection = crate::model::PlanProjection::Wall { room: room.clone(), face: face.clone() };
+    let poses = panel::site_poses(&prj);
+    let el = elevation::wall_view(&prj, &poses, level, &room, &face).unwrap();
+    // Above the floor and below the ceiling along the whole wall, beside its corners.
+    let (len, h) = (el.walls[0].1[0], el.walls[0].1[1]);
+    assert!(el.zones.iter().any(|(a, b)| a[1] > 140.0 && b[1] < 460.0 && b[0] - a[0] > len / 2.0), "{:?}", el.zones);
+    assert!(el.zones.iter().any(|(a, b)| a[1] > h - 460.0 && b[1] < h - 140.0), "below the ceiling");
+    assert!(el.zones.iter().any(|(a, b)| (a[0] - 100.0).abs() < 1.0 && (b[0] - 300.0).abs() < 1.0), "beside the corner");
+    // Drawn only when switched on: dashed grey lines.
+    let dashed = |prj: &Project| { let mut r = Rec::default(); let an = Analysis::with_builtin(prj); let idx = crate::index::Index::build(prj); super::super::draw_page(&mut r, prj, &idx, &an, last, &Opts::default()); r.dashed };
+    let off = dashed(&prj);
+    prj.pages[last].plan.zones = true;
+    assert!(dashed(&prj) >= off + 4 * el.zones.len(), "four dashed sides of every zone");
+}

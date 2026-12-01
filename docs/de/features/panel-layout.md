@@ -1016,7 +1016,10 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   *Fassade* (`facade:front`, `right`, `rear`, `left`): diese Seite des Gebäudes von außen, alle
   Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
   montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen) und den Geräten eines Außenbereichs direkt davor; die in den Seiteneigenschaften angehakten Ebenen und Räume (`levels`, `rooms`) grenzen sie ein, auf die Seite eingepasst. Mit angehakten Räumen zeigt ein Grundriss diese und die Wände um sie, der Rest wird abgeschnitten. Kennzeichen an Wänden, die auf der Seite nach oben laufen, stehen längs der Wand und sind von rechts lesbar. Verschoben werden Geräte im
-  Grundriss. *Höhen* (`heights=false`) lässt die Höhen neben den Geräten dort weg.
+  Grundriss. *Höhen* (`heights=false`) lässt die Höhen neben den Geräten dort weg;
+  *Installationszonen* (`zones=true`) zeichnet die eingeschalteten Installationszonen (nach
+  DIN 18015-3, `installation_zones`) gestrichelt in Wandansichten: dort laufen Leitungen unter
+  Putz in der Wand (`set_laying laying=wall`).
   Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden wie von oben
   gesehen voreinander gezeichnet, von der Wand weg, das unterste an der Wand. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt
   das Ortskennzeichen dieses Raums in sein Kennzeichen (`+WZ-X1` → `+KU-X1`, die nächste freie

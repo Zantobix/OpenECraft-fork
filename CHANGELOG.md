@@ -44,7 +44,8 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   floor plan with rooms ticked only them and the walls round them. Tags at walls running
   up the page are turned along them and read from the right. *Height above the floor* in the properties of a device on a wall (and
   `move_installation height=`) sets its mounting height; *Heights* of the page
-  (`heights=false`) leaves them out of wall views and facades. A new workspace
+  (`heights=false`) leaves them out of wall views and facades, *Installation zones*
+  (`zones=true`) draws the installation zones dashed on wall views. A new workspace
   *Buildings* holds the buildings, rooms, the installation and the installation plan
   pages beside the 3D view; *Panel layout* stays for the cabinets
   ([#277](https://github.com/nilres/OpenECraft/issues/277),

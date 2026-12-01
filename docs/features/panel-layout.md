@@ -903,7 +903,10 @@ lengths of their cables are those of the 3D routing.
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
   level, the outer walls facing that way with their doors and windows and what is mounted on
   them (lights, sensors, cameras, outdoor sockets) and the devices of an outdoor area just in front of them; the levels and rooms ticked in the page properties (`levels`, `rooms`) narrow it down, fitted onto the page. With rooms ticked a floor plan shows them and the walls round them, the rest cut off. Tags at walls running up the page are turned along the wall and read from the right. Devices are moved on the floor plan.
-  *Heights* (`heights=false`) leaves out the heights beside the devices there.
+  *Heights* (`heights=false`) leaves out the heights beside the devices there; *Installation
+  zones* (`zones=true`) draws the installation zones switched on (DIN 18015-3 by default,
+  `installation_zones`) dashed on wall views: where cables laid flush in the wall
+  (`set_laying laying=wall`) run.
   Symbols that would lie on each other (a switch above a socket outlet) are drawn one in
   front of the other out from their wall, as seen from above, the lowest at the wall. A device moved into another room takes the location identifier of
   that room in its tag (`+WZ-X1` → `+KU-X1`, the next free number when that one is used),

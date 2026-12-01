@@ -1020,7 +1020,10 @@ longitudes de sus cables son las del tendido 3D.
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
   niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
   en ellas (luminarias, sensores, cámaras, tomas exteriores) y los equipos de un área exterior justo delante; los niveles y salas marcados en las propiedades de la página (`levels`, `rooms`) la limitan, ajustada a la página. Con salas marcadas, una planta las muestra con las paredes alrededor y recorta el resto. Los identificadores en paredes que suben en la página van girados a lo largo de la pared y se leen desde la derecha. Los equipos se mueven en la planta.
-  *Alturas* (`heights=false`) omite allí las alturas junto a los equipos.
+  *Alturas* (`heights=false`) omite allí las alturas junto a los equipos; *Zonas de
+  instalación* (`zones=true`) dibuja a trazos en las vistas de pared las zonas activadas
+  (DIN 18015-3 por defecto, `installation_zones`): por ahí van las líneas empotradas en la
+  pared (`set_laying laying=wall`).
   Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno
   delante del otro desde su pared, como vistos desde arriba, el más bajo junto a la pared. Un equipo movido a otra sala toma el identificador de
   ubicación de esa sala en su identificador (`+WZ-X1` → `+KU-X1`, el siguiente número libre si

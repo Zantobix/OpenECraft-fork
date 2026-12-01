@@ -831,6 +831,9 @@ pub struct PlanView {
     /// The heights of the devices beside them in wall views and on façades.
     #[serde(skip_serializing_if = "is_true")]
     pub heights: bool,
+    /// Wall views: the installation zones of DIN 18015-3 where cables run in the wall.
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub zones: bool,
 }
 
 fn is_true(v: &bool) -> bool {
@@ -957,6 +960,7 @@ impl Default for PlanView {
             levels: Vec::new(),
             projection: PlanProjection::Floor,
             heights: true,
+            zones: false,
         }
     }
 }

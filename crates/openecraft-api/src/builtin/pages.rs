@@ -62,6 +62,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("room_names", Kind::Bool, tr_const!("Installation plan: the names of the rooms")),
             optional("room_descriptions", Kind::Bool, tr_const!("Installation plan: the descriptions of the rooms (those of their location identifiers)")),
             optional("heights", Kind::Bool, tr_const!("Installation plan: the heights of the devices beside them in wall views and on façades")),
+            optional("zones", Kind::Bool, tr_const!("Installation plan: the installation zones of DIN 18015-3 in wall views (where cables run in the wall)")),
             optional("legend", Kind::Bool, tr_const!("Installation plan: the legend of the circuits")),
             optional("legend_at", Kind::Str, tr_const!("Installation plan: where the legend stands: right, left, top or bottom")),
             optional("tag_size", Kind::Num, tr_const!("Installation plan: font size of the device tags in pt")),
@@ -303,7 +304,7 @@ fn get_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
 }
 
 /// The keys of [`set_page`] for the options of an installation plan page.
-const PLAN_KEYS: [&str; 17] = ["tags", "circuit_colors", "connections", "room_names", "room_descriptions", "legend", "legend_at", "tag_size", "room_size", "legend_size", "symbol_scale", "cabinet_scale", "tag_parts", "rooms", "levels", "projection", "heights"];
+const PLAN_KEYS: [&str; 18] = ["zones", "tags", "circuit_colors", "connections", "room_names", "room_descriptions", "legend", "legend_at", "tag_size", "room_size", "legend_size", "symbol_scale", "cabinet_scale", "tag_parts", "rooms", "levels", "projection", "heights"];
 
 /// The options of an installation plan page: all checked on a copy first, so that a
 /// wrong value leaves the page as it was.
@@ -315,7 +316,7 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
         return Err(tr_fmt!("Page {} is no installation plan", prj.pages[i].name));
     };
     let mut plan = prj.pages[i].plan.clone();
-    for (key, v) in [("tags", &mut plan.tags), ("circuit_colors", &mut plan.circuit_colors), ("connections", &mut plan.connections), ("room_names", &mut plan.room_names), ("room_descriptions", &mut plan.room_descriptions), ("legend", &mut plan.legend), ("heights", &mut plan.heights)] {
+    for (key, v) in [("tags", &mut plan.tags), ("circuit_colors", &mut plan.circuit_colors), ("connections", &mut plan.connections), ("room_names", &mut plan.room_names), ("room_descriptions", &mut plan.room_descriptions), ("legend", &mut plan.legend), ("heights", &mut plan.heights), ("zones", &mut plan.zones)] {
         if let Some(b) = a.value(key).and_then(Value::as_bool) {
             *v = b;
         }

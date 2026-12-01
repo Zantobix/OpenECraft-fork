@@ -35,7 +35,13 @@ pub(super) struct Elevation {
     /// The heights written are above the ground (±0, a façade) instead of above the floor
     /// of the room.
     pub from_ground: bool,
+    /// A wall of a room: its installation zones switched on (the project's, DIN 18015-3 by
+    /// default) where cables run in the wall.
+    pub zones: Vec<([f32; 2], [f32; 2])>,
 }
+
+/// The colour the installation zones are drawn in: a light grey, dashed.
+const ZONE_INK: Ink = Ink::Color([150, 150, 150]);
 
 /// Projects points of the plant onto the plane of an elevation: `origin` at u 0, `right`
 /// the direction of u in the floor plan of the plant, v the height above `base`.
@@ -111,6 +117,19 @@ pub(super) fn wall_view(prj: &Project, poses: &[panel::SitePose], level: u64, ro
         }
     }
     devices_on(prj, poses, ri, face, &plane, &mut el.devices);
+    // Its installation zones: bands round the middle lines of the zones of the wall.
+    // (Inside the room: the outside of a wall has none.)
+    let zl = if face == of { crate::routing3d::flush::wall_zones(e, face, &layout.routing) } else { Default::default() };
+    let band = |x0: f32, y0: f32, x1: f32, y1: f32| {
+        let (a, b) = (plane.of(face_in_plant(prj, poses, ri, face, x0, y0)), plane.of(face_in_plant(prj, poses, ri, face, x1, y1)));
+        ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])])
+    };
+    for z in &zl.horizontal {
+        el.zones.extend(z.stretches.iter().map(|&(x0, x1)| band(x0, z.at - z.half, x1, z.at + z.half)));
+    }
+    for z in &zl.vertical {
+        el.zones.extend(z.stretches.iter().map(|&(y0, y1)| band(z.at - z.half, y0, z.at + z.half, y1)));
+    }
     Some(el)
 }
 
@@ -270,6 +289,16 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     }
     for (a, b) in &el.walls {
         rect(d, *a, *b, 0.35);
+    }
+    // The installation zones, dashed, under all else.
+    if view.zones {
+        for (a, b) in &el.zones {
+            let (a, b) = (*a, *b);
+            let c = [at(a), at([b[0], a[1]]), at(b), at([a[0], b[1]])];
+            for k in 0..4 {
+                d.line(c[k], c[(k + 1) % 4], THIN, ZONE_INK, true);
+            }
+        }
     }
     for (o, a, b) in &el.openings {
         rect(d, *a, *b, THIN);

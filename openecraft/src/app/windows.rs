@@ -892,6 +892,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
         ui.checkbox(&mut pg.plan.room_names, tr("Room identifiers"));
         ui.checkbox(&mut pg.plan.room_descriptions, tr("Room descriptions")).on_hover_text(tr("The descriptions of the location identifiers of the rooms (structure management or the properties of the room)"));
         ui.checkbox(&mut pg.plan.heights, tr("Heights")).on_hover_text(tr("The heights of the devices beside them in wall views (h = 1.05 m) and on façades (+2.20 m)"));
+        ui.checkbox(&mut pg.plan.zones, tr("Installation zones")).on_hover_text(tr("Wall views: the installation zones switched on (those of DIN 18015-3 unless changed with installation_zones), dashed, where cables run hidden in the wall"));
     });
     ui.horizontal(|ui| {
         ui.checkbox(&mut pg.plan.legend, tr("Legend"));
