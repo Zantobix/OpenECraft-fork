@@ -376,7 +376,7 @@ impl PageKind {
             PageKind::Overview => tr("Overview (not evaluated)").into(),
             PageKind::Graphic => tr("Graphics").into(),
             PageKind::Document => tr("Document (embedded file)").into(),
-            PageKind::InstallationPlan(_) => tr("Installation plan").into(),
+            PageKind::InstallationPlan(_) => tr_fmt!("Report: {}", tr("Installation plan")),
         }
     }
 

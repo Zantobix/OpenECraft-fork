@@ -18,7 +18,9 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   removed with Del, an empty level is opened to draw it from scratch (*Draw the level in
   the floor plan*), symbols and tags follow the zoom. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
-- **Installation plan pages: views, tags, heights:** *View* in the page properties
+- **Installation plan pages are reports: views, tags, heights:** nothing is changed on
+  an installation plan page any more (the dragging of 0.1.4 moved to the floor plan of
+  the building); the page list names it *Report: Installation plan*. *View* in the page properties
   (`set_page projection=`) shows the floor plan, only the ceilings, one wall of a room
   with the devices at their heights (inside, a side of an inner wall or the outside), or
   a facade: a side of the building from outside, every level, with the lights, sensors

@@ -995,18 +995,10 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   und Legende (in pt, `tag_size`, `room_size`, `legend_size`) sowie die Größen der
   Geräte- und Schranksymbole (in %, `symbol_scale`, `cabinet_scale`) werden je Seite
   eingestellt.
-  Mit dem Auswahlwerkzeug werden auf der Seite auch die Räume geändert: Ein Gerät wird
-  an den Wänden seines Raums entlang (auf die nächste) oder über seine Decke gezogen,
-  eine Tür oder ein Fenster an seiner Wand entlang und eine Wand eines Raums quer zu
-  sich, in Schritten von 10 mm. Was unter dem Zeiger liegt, wird markiert, was
-  angeklickt wurde, bleibt markiert, eine Tür an allem, was von ihr gezeichnet ist.
-  Eine Tür wird an ihrer Öffnung, ihrem Flügel oder der
-  Linie ihres Aufschlags gegriffen, auch wo ein Gerät im Aufschlag liegt. Räume mit
-  gemeinsamer Wand haben dort jeder eine eigene Wand: Die Wände auf einer Linie, die
-  sich berühren, sind eine Wand des Gebäudes und werden zusammen verschoben.
-  Die Änderung wird im Layout gemacht, sodass Grundriss
-  und 3D-Ansicht folgen, und sie wird wie jede andere rückgängig gemacht; eine
-  freigegebene oder gesperrte Seite wird nicht geändert.
+  Die Seite ist ein Bericht, der aus dem Gebäude gezeichnet wird: Auf ihr wird nichts
+  geändert. Geräte, Türen, Fenster und Wände werden im Grundriss des Gebäudes
+  verschoben (Arbeitsbereich *Gebäude*, Grundriss einer Ebene), die Seite folgt; die
+  Seitenliste nennt sie *Bericht: Installationsplan*.
   *Ansicht* (`set_page projection=…`) wählt, was die Seite zeigt: den *Grundriss* (`floor`), nur
   was an den *Decken* ist (`ceiling`), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
   einer Innenwand `inner1a` oder die Außenseite einer Wand `outside3`) mit ihren Türen und

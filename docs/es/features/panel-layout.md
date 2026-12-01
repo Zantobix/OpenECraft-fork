@@ -1000,18 +1000,10 @@ longitudes de sus cables son las del tendido 3D.
   identificadores, salas y leyenda (en pt, `tag_size`, `room_size`, `legend_size`) y
   los tamaños de los símbolos de equipos y armarios (en %, `symbol_scale`,
   `cabinet_scale`) se ajustan por página.
-  Con la herramienta de selección la página sirve también para cambiar las salas: un
-  dispositivo se arrastra a lo largo de las paredes de su sala (a la más cercana) o por
-  su techo, una puerta o ventana a lo largo de su pared y una pared de una sala
-  perpendicularmente a sí misma, en pasos de 10 mm. Lo que está bajo el puntero se
-  marca, lo que se ha pulsado queda marcado, una puerta en todo lo que se dibuja de
-  ella. Una puerta se agarra por su hueco,
-  su hoja o la línea de su giro, también donde hay un dispositivo dentro del giro. Las
-  salas que comparten una pared tienen allí cada una su propia pared: las paredes de
-  una misma línea que se tocan son una pared del edificio y se mueven juntas.
-  El cambio se hace en el espacio de
-  montaje, de modo que el plano y la vista 3D lo siguen, y se deshace como cualquier
-  otro; una página liberada o bloqueada no se cambia.
+  La página es un informe dibujado a partir del edificio: en ella no se cambia nada.
+  Los equipos, puertas, ventanas y paredes se mueven en la planta del edificio
+  (espacio de trabajo *Edificios*, planta de un nivel), la página lo sigue; la lista
+  de páginas la llama *Informe: Plano de instalación*.
   *Vista* (`set_page projection=…`) elige lo que muestra la página: el *Plano* (`floor`), solo
   lo que está en los *Techos* (`ceiling`), una *Pared de una sala* (`wall:+KIT:wall2`, también un
   lado de un tabique `inner1a` o el exterior de una pared `outside3`) con sus puertas y ventanas

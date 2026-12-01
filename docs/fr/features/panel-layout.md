@@ -1022,18 +1022,10 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   repères, des pièces et de la légende (en pt, `tag_size`, `room_size`,
   `legend_size`) ainsi que les tailles des symboles d'appareils et d'armoires (en %,
   `symbol_scale`, `cabinet_scale`) se règlent par page.
-  Avec l'outil de sélection, la page sert aussi à modifier les salles : un appareil se
-  fait glisser le long des murs de sa salle (sur le plus proche) ou sur son plafond,
-  une porte ou une fenêtre le long de son mur et un mur d'une salle perpendiculairement
-  à lui-même, par pas de 10 mm. Ce qui se trouve sous le pointeur est marqué, ce qui a
-  été cliqué reste marqué, une porte sur tout ce qui en est dessiné.
-  Une porte se saisit par son ouverture, son vantail ou
-  la ligne de son débattement, même là où un appareil se trouve dans le débattement.
-  Les salles qui partagent un mur y ont chacune leur propre mur : les murs d'une même
-  ligne qui se touchent forment un mur du bâtiment et se déplacent ensemble.
-  La modification est faite dans l'espace de montage, si
-  bien que le plan et la vue 3D suivent, et elle s'annule comme toute autre ; une page
-  validée ou verrouillée n'est pas modifiée.
+  La page est un rapport dessiné à partir du bâtiment : rien n'y est modifié. Les
+  appareils, portes, fenêtres et murs se déplacent dans le plan du bâtiment (espace de
+  travail *Bâtiments*, plan d'un niveau), la page suit ; la liste des pages la nomme
+  *Rapport : Plan d'installation*.
   *Vue* (`set_page projection=…`) choisit ce que montre la page : le *Plan* (`floor`), seulement ce
   qui est aux *Plafonds* (`ceiling`), un *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
   mur intérieur `inner1a` ou l'extérieur d'un mur `outside3`) avec ses portes et fenêtres et les

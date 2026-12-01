@@ -883,16 +883,10 @@ lengths of their cables are those of the 3D routing.
   (`room_names`, `room_descriptions`), and the font sizes of tags, rooms and legend
   (in pt, `tag_size`, `room_size`, `legend_size`) and the sizes of the device and
   cabinet symbols (in %, `symbol_scale`, `cabinet_scale`) are set per page.
-  With the select tool the page is also where the rooms are changed: a device is
-  dragged along the walls of its room (onto the nearest one) or across its ceiling, a
-  door or window along its wall and a wall of a room across itself, in steps of 10 mm.
-  What lies under the pointer is marked, what was clicked stays marked, a door on all
-  that is drawn of it.
-  A door is grabbed at its gap, its leaf or the line of its swing, also where a device
-  lies in the swing. Rooms that share a wall each have a wall of their own there: the
-  walls on one line that touch are one wall of the building and move together.
-  The change is made in the layout, so the floor plan and the 3D view follow, and it
-  is undone like any other; a released or locked page is not changed.
+  The page is a report drawn from the building: nothing is changed on it. Devices,
+  doors, windows and walls are moved in the floor plan of the building (*Buildings*
+  workspace, floor plan of a level), the page follows; the page list names it
+  *Report: Installation plan*.
   *View* (`set_page projection=…`) chooses what the page shows: the *Floor plan* (`floor`), only
   what is on the *Ceilings* (`ceiling`), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
   inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
