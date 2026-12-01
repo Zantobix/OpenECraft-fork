@@ -430,10 +430,12 @@ fn remove_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn set_device_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let id = match (a.int("item"), a.str("device").map(str::trim).filter(|t| !t.is_empty())) {
         (Some(id), None) => id as u64,
-        (None, Some(tag)) => panel::rooms(&prj.layout)
-            .into_iter()
-            .find_map(|ri| prj.layout.enclosures[ri].items.iter().find(|i| i.tag == tag).map(|i| i.id))
-            .ok_or_else(|| tr_fmt!("Device {} is in no room", tag))?,
+        (None, Some(tag)) => match panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].items.iter().find(|i| i.tag == tag).map(|i| i.id)) {
+            Some(id) => id,
+            // A device of a family elsewhere (a circuit breaker of a distribution board).
+            None if !families::of_device(prj, tag).family.is_empty() => return set_device_family(prj, tag, a),
+            None => return Err(tr_fmt!("Device {} is in no room", tag)),
+        },
         _ => return Err(tr("Give either the item or the device").to_string()),
     };
     let item = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(id).cloned()).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
@@ -457,6 +459,24 @@ fn set_device_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let c = inst::set_family(prj, id, choice)?;
     let item = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(c.item).cloned()).unwrap_or_default();
     Ok(json!({ "item": c.item, "device": item.tag, "old_part": c.old_part, "part": c.part, "family": item.family.family, "variant": item.family.variant, "options": item.family.options, "text": item.family.text, "schematic_pages": c.symbols }))
+}
+
+/// `set_device_variant` for device `tag` without an item in a room.
+fn set_device_family(prj: &mut Project, tag: &str, a: &Args) -> Result<Value, String> {
+    let current = families::of_device(prj, tag);
+    let mut choice = current.clone();
+    if let Some(v) = a.str("variant").map(str::trim) {
+        choice.variant = v.to_string();
+        let fitting = |k: &String| families::options(prj, &current.family).iter().any(|(_, o)| &o.key == k && families::fits(o, v));
+        choice.options.retain(fitting);
+    }
+    if let Some(o) = options_arg(a) {
+        choice.options = o;
+    }
+    let n = families::set_device(prj, tag, choice)?;
+    let c = families::of_device(prj, tag);
+    let parts: Vec<&str> = prj.devices.get(tag).map(|d| d.parts.iter().map(|p| p.number.as_str()).collect()).unwrap_or_default();
+    Ok(json!({ "device": tag, "family": c.family, "variant": c.variant, "options": c.options, "parts": parts, "symbols": n }))
 }
 
 #[cfg(test)]

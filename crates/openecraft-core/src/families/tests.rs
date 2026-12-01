@@ -13,10 +13,16 @@ fn built_in_variants_are_installation_parts_with_symbols() {
         let parts = f.variants.iter().map(|v| (&v.part, &v.plan_symbol)).chain(f.combinations.iter().map(|c| (&c.part, &c.part)));
         for (part, sym) in parts {
             let p = installation::find_part(&prj, part).unwrap_or_else(|| panic!("{part} of {} missing", f.key));
-            assert!(installation::kind_of(p).is_some(), "{part} is no installation part");
             if sym != part && !sym.is_empty() {
                 assert!(prj.symbol(sym).is_some(), "{sym} of {}", f.key);
             }
+            // A family of the installation (with plan symbols) is one of installation parts.
+            if f.variants.iter().any(|v| !v.plan_symbol.is_empty()) {
+                assert!(installation::kind_of(p).is_some(), "{part} is no installation part");
+            }
+        }
+        for v in f.variants.iter().filter(|v| !v.schematic_symbol.is_empty()) {
+            assert!(prj.symbol(&v.schematic_symbol).is_some(), "{} of {}", v.schematic_symbol, f.key);
         }
         // Every variant is reached by itself, every combination by its options.
         for v in &f.variants {
@@ -152,4 +158,31 @@ fn a_derived_or_changed_built_in_family_takes_the_names_in_the_language_shown() 
     assert_eq!(variants(&prj, "light").len(), 2);
     assert_eq!(remove(&mut prj, "light"), Ok(true));
     assert_eq!(variants(&prj, "light").len(), 3);
+}
+
+#[test]
+fn a_device_of_a_distribution_board_changes_its_variant() {
+    use crate::model::{DeviceData, Page, PageKind, SymbolInst};
+    let mut prj = Project::default();
+    prj.parts.push(crate::parts::catalog().iter().find(|p| p.number == "GEN.MCB-1P-B16").unwrap().clone());
+    prj.devices.insert("-F1".into(), DeviceData { parts: vec![crate::parts::PartRef { number: "GEN.MCB-1P-B16".into(), ..Default::default() }], ..Default::default() });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "cb1".into(), tag: "-F1".into(), pins: vec!["L1".into(), "L1'".into()], ..Default::default() });
+    page.symbols.push(SymbolInst { id: 2, sym: "coil".into(), tag: "-F1".into(), ..Default::default() });
+    prj.pages.push(page);
+    assert_eq!(of_device(&prj, "-F1").family, "mcb");
+    let n = set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "3p".into(), options: vec!["aux".into()], ..Default::default() }).unwrap();
+    assert_eq!(n, 1);
+    let d = &prj.devices["-F1"];
+    assert_eq!(d.parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]);
+    assert_eq!((d.family.variant.as_str(), of_device(&prj, "-F1").variant.as_str()), ("3p", "3p"));
+    let s = &prj.pages.last().unwrap().symbols;
+    assert_eq!(s[0].sym, "cb3");
+    assert_eq!(s[0].pins.len(), prj.symbol("cb3").unwrap().pins.len());
+    assert_eq!(s[1].sym, "coil", "a symbol of another kind stays");
+    // Back to one pole without the auxiliary switch.
+    set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "1p".into(), ..Default::default() }).unwrap();
+    assert_eq!(prj.devices["-F1"].parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-1P-B16"]);
+    assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "cb1");
+    assert!(set_device(&mut prj, "-F9", FamilyChoice { family: "mcb".into(), ..Default::default() }).is_err());
 }

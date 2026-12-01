@@ -609,6 +609,12 @@ impl App {
                         let ctx = ui.ctx().clone();
                         self.notify(&ctx, status);
                     }
+                } else if editable {
+                    // A device of a family elsewhere (a circuit breaker of a distribution board).
+                    if let Some(status) = openecraft_canvas::panel_ui::family_ui::device_family_menu(ui, &mut self.session.prj, &tag) {
+                        let ctx = ui.ctx().clone();
+                        self.notify(&ctx, status);
+                    }
                 }
                 // A device placed in a cabinet or room: there in the layout or in 3D.
                 let placed: Vec<Cmd> = [Cmd::ShowInLayout, Cmd::ShowIn3d].into_iter().filter(|c| self.cmd_enabled(*c)).collect();

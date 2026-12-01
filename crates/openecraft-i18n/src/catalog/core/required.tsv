@@ -2,6 +2,7 @@
 (any)	(beliebig)	(quelconque)	(cualquiera)
 // branch not to scale	// Abzweig nicht maßstäblich	// branche pas à l'échelle	// rama no a escala
 1 · First circuit: push buttons and lamps	1 · Erster Stromkreis: Taster und Leuchten	1 · Premier circuit : boutons-poussoirs et voyants	1 · Primer circuito: pulsadores y pilotos
+1-pole	1-polig	unipolaire	unipolar
 10 · Pump room	10 · Pumpenraum	10 · Local de pompage	10 · Sala de bombas
 11 · Building services with water supply and PV storage	11 · Gebäudetechnik mit Wasserversorgung und PV-Speicher	11 · Équipements techniques du bâtiment avec alimentation en eau et stockage PV	11 · Instalaciones del edificio con suministro de agua y almacenamiento FV
 12 · Connectors, pin-outs and ribbon cables	12 · Steckverbinder, Pinbelegungen und Flachbandkabel	12 · Connecteurs, brochages et câbles en nappe	12 · Conectores, asignación de pines y cables planos
@@ -14,9 +15,12 @@
 19-inch rack	19-Zoll-Rack	Baie 19 pouces	Rack de 19 pulgadas
 19-inch rack elevation	19-Zoll-Rackbelegung	Plan d'occupation de baie 19 pouces	Ocupación del rack de 19 pulgadas
 2 · Relay with self-holding contact	2 · Relais mit Selbsthaltung	2 · Relais avec auto-maintien	2 · Relé con autorretención
+2-pole	2-polig	bipolaire	bipolar
 3 · Star-delta motor starter	3 · Stern-Dreieck-Anlauf	3 · Démarreur étoile-triangle	3 · Arrancador estrella-triángulo
+3-pole	3-polig	tripolaire	tripolar
 3/2 directional valve	3/2-Wegeventil	Distributeur 3/2	Válvula distribuidora 3/2
 4 · Conveyor with PLC and control cabinet	4 · Förderband mit SPS und Schaltschrank	4 · Convoyeur avec automate et armoire électrique	4 · Transportador con PLC y armario eléctrico
+4-pole	4-polig	tétrapolaire	tetrapolar
 4/2 directional valve	4/2-Wegeventil	Distributeur 4/2	Válvula direccional 4/2
 5 · Electro-pneumatic press	5 · Elektropneumatische Presse	5 · Presse électropneumatique	5 · Prensa electroneumática
 5/2 directional valve	5/2-Wegeventil	Distributeur 5/2	Válvula distribuidora 5/2
@@ -122,6 +126,7 @@ Auxiliary function: NO contact, on-delay	Hilfsfunktion: Schließer, einschaltver
 Auxiliary function: changeover	Hilfsfunktion: Wechsler	Fonction auxiliaire : inverseur	Función auxiliar: conmutado
 Auxiliary function: main contact	Hilfsfunktion: Hauptkontakt	Fonction auxiliaire : contact principal	Función auxiliar: contacto principal
 Auxiliary relay coil R (JIS)	Spule Hilfsrelais R (JIS)	Bobine de relais auxiliaire R (JIS)	Bobina de relé auxiliar R (JIS)
+Auxiliary switch	Hilfsschalter	Contact auxiliaire	Interruptor auxiliar
 B10d	B10d	B10d	B10d
 Ball valve	Kugelhahn	Vanne à boisseau sphérique	Válvula de bola
 Bare conductor	Blanker Leiter	Conducteur dénudé	Conductor desnudo
@@ -2091,6 +2096,7 @@ Units	Einheiten	Unités	Unidades
 Units {} to {} are outside the rack ({} U)	Die Einheiten {} bis {} liegen außerhalb des Racks ({} HE)	Les unités {} à {} sont hors de la baie ({} U)	Las unidades {} a {} están fuera del rack ({} U)
 Units {} to {} are taken by {}	Die Einheiten {} bis {} sind durch {} belegt	Les unités {} à {} sont occupées par {}	Las unidades {} a {} están ocupadas por {}
 Unknown cable {}	Unbekanntes Kabel {}	Câble inconnu {}	Cable desconocido {}
+Unknown device {}	Unbekanntes Betriebsmittel {}	Appareil inconnu {}	Aparato desconocido {}
 Unknown device: {}	Unbekanntes Gerät: {}	Appareil inconnu : {}	Equipo desconocido: {}
 Unknown function {} in the formula	Unbekannte Funktion {} in der Formel	Fonction inconnue {} dans la formule	Función desconocida {} en la fórmula
 Unknown job {}	Unbekannter Auftrag {}	Ordre inconnu {}	Orden desconocida {}

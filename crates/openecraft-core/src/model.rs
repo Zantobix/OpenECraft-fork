@@ -2476,6 +2476,10 @@ pub struct DeviceData {
     /// Device property values.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: properties::Values,
+    /// Device family, variant and options chosen for a device without an item in a room
+    /// (one in a room keeps them with the item, `PanelItem::family`).
+    #[serde(skip_serializing_if = "families::FamilyChoice::is_empty")]
+    pub family: families::FamilyChoice,
 }
 
 impl PropKind {

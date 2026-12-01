@@ -94,6 +94,32 @@ pub fn family_menu(ui: &mut egui::Ui, prj: &mut Project, id: u64) -> Option<Stri
     let it = prj.layout.enclosures.iter().find_map(|e| e.item(id).cloned())?;
     inst::find_part(prj, &it.part).and_then(inst::kind_of)?;
     let current = families::of_item(prj, &it);
+    let c = choice_menu(ui, prj, &current, true)?;
+    Some(match inst::set_family(prj, id, c) {
+        Ok(ch) if ch.part != ch.old_part => tr_fmt!("Now {}", ch.part),
+        Ok(_) => tr("Text at the symbol changed").to_string(),
+        Err(e) => e,
+    })
+}
+
+/// Submenu *Device family* for device `tag` without an item in a room (a circuit breaker
+/// of a distribution board): its variants and options (`families::set_device`); `None`
+/// when nothing was picked or the device belongs to no family.
+pub fn device_family_menu(ui: &mut egui::Ui, prj: &mut Project, tag: &str) -> Option<String> {
+    let current = families::of_device(prj, tag);
+    if current.family.is_empty() {
+        return None;
+    }
+    let c = choice_menu(ui, prj, &current, false)?;
+    Some(match families::set_device(prj, tag, c) {
+        Ok(_) => tr_fmt!("Now {}", families::of_device(prj, tag).variant),
+        Err(e) => e,
+    })
+}
+
+/// The submenu *Device family*: variants, options (those that do not fit the variant
+/// disabled) and, with `texts`, the suggested texts; the choice picked.
+fn choice_menu(ui: &mut egui::Ui, prj: &Project, current: &FamilyChoice, texts: bool) -> Option<FamilyChoice> {
     let mut next: Option<FamilyChoice> = None;
     ui.menu_button(tr("Device family"), |ui| {
         if current.family.is_empty() {
@@ -129,6 +155,9 @@ pub fn family_menu(ui: &mut egui::Ui, prj: &mut Project, id: u64) -> Option<Stri
                 }
             });
         }
+        if !texts {
+            return;
+        }
         let texts = if current.family.is_empty() { Vec::new() } else { families::texts(prj, &current.family) };
         ui.menu_button(tr("Text at the symbol"), |ui| {
             if ui.add_enabled(!current.text.is_empty(), egui::Button::new(tr("No text"))).clicked() {
@@ -143,12 +172,7 @@ pub fn family_menu(ui: &mut egui::Ui, prj: &mut Project, id: u64) -> Option<Stri
             }
         });
     });
-    let c = next?;
-    Some(match inst::set_family(prj, id, c) {
-        Ok(ch) if ch.part != ch.old_part => tr_fmt!("Now {}", ch.part),
-        Ok(_) => tr("Text at the symbol changed").to_string(),
-        Err(e) => e,
-    })
+    next
 }
 
 impl PanelUi {

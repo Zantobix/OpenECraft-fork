@@ -443,3 +443,16 @@ fn the_levels_of_the_buildings_get_their_plan_pages() {
     assert!(run(&mut s, "add_installation_plan_pages", json!({})).unwrap()["pages"].as_array().unwrap().len() + pages.len() == levels.len());
     assert!(run(&mut s, "add_installation_plan_pages", json!({ "building": "+NONE" })).is_err());
 }
+
+#[test]
+fn a_circuit_breaker_of_a_distribution_board_changes_its_poles() {
+    let mut s = new_session();
+    run(&mut s, "place_part", json!({"page":"1","part":"GEN.MCB-1P-B16","x":40,"y":40,"tag":"-F7"})).unwrap();
+    let out = run(&mut s, "set_device_variant", json!({"device":"-F7","variant":"3p","options":"aux"})).unwrap();
+    assert_eq!((out["family"].clone(), out["variant"].clone()), (json!("mcb"), json!("3p")));
+    assert_eq!(out["parts"], json!(["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]));
+    let prj = s.project().unwrap();
+    let sym = prj.pages[0].symbols.iter().find(|x| x.tag == "-F7").unwrap();
+    assert_eq!(sym.sym, "cb3");
+    assert!(run(&mut s, "set_device_variant", json!({"device":"-F7","variant":"9p"})).is_err());
+}

@@ -23,6 +23,11 @@ fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
     Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new() }
 }
 
+/// A variant drawn in the schematic only (a device of a distribution board).
+fn device_variant(key: &str, name: &str, part: &str, schematic_symbol: &str) -> Variant {
+    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: String::new(), schematic_symbol: schematic_symbol.into() }
+}
+
 fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption {
     FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect() }
 }
@@ -134,6 +139,22 @@ fn builtin_families() -> Vec<DeviceFamily> {
     .map(String::from)
     .to_vec();
     v.push(conn);
+    // Protective devices of distribution boards: one family, the number of poles as its
+    // variants, drawn with the symbols there were before.
+    let mut mcb = family("mcb", tr_const!("Miniature circuit breaker"), "");
+    mcb.variants = vec![
+        device_variant("1p", tr_const!("1-pole"), "GEN.MCB-1P-B16", "cb1"),
+        device_variant("2p", tr_const!("2-pole"), "GEN.MCB-2P-C16", "cb2"),
+        device_variant("3p", tr_const!("3-pole"), "GEN.MCB-3P-B16", "cb3"),
+        device_variant("4p", tr_const!("4-pole"), "GEN.MCB-4P-C32", "cb4"),
+    ];
+    let mut aux = option("aux", tr_const!("Auxiliary switch"), "", &[]);
+    aux.accessory = "GEN.MCB-AUX-1CO".into();
+    mcb.options = vec![aux];
+    v.push(mcb);
+    let mut fuse = family("fuse", tr_const!("Fuse"), "");
+    fuse.variants = vec![device_variant("1p", tr_const!("1-pole"), "GEN.FUSE-5X20-2A", "fuse"), device_variant("3p", tr_const!("3-pole"), "GEN.FUSE-3P-10X38-32A", "fuse3")];
+    v.push(fuse);
     v
 }
 
@@ -436,6 +457,108 @@ pub fn derive(prj: &Project, from: &DeviceFamily) -> DeviceFamily {
         key = format!("{base}{n}");
     }
     DeviceFamily { key, ..editable(from) }
+}
+
+/// The family, variant and options of device `tag`: those chosen for it, else those of
+/// its first part that belongs to a family.
+pub fn of_device(prj: &Project, tag: &str) -> FamilyChoice {
+    let Some(d) = prj.devices.get(tag) else { return FamilyChoice::default() };
+    if !d.family.family.is_empty() {
+        return d.family.clone();
+    }
+    d.parts.iter().find_map(|p| of_part(prj, &p.number)).unwrap_or_default()
+}
+
+/// The symbols that draw family `key` in the schematic: those of its variants and its
+/// drawing.
+fn schematic_symbols(prj: &Project, key: &str) -> Vec<String> {
+    let mut out: Vec<String> = variants(prj, key).into_iter().map(|(_, v)| v.schematic_symbol.clone()).filter(|k| !k.is_empty()).collect();
+    let d = drawings::drawing_of(prj, key, drawings::Drawing::Schematic);
+    if !d.is_empty() {
+        out.push(d);
+    }
+    out
+}
+
+/// Changes device `tag` to the variant and options `choice` of its family: the part of
+/// the variant (or combination) takes the place of the one it had, the accessories of the
+/// options are added and those of options taken off go, and its symbols that draw the
+/// family become those of the variant (connection points at the same place keep their
+/// designations). For devices without an item in a room; one in a room is changed with
+/// `installation::set_family`. Gives the symbols changed.
+pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<usize, String> {
+    use crate::symbols::layers;
+    if !prj.devices.contains_key(tag) {
+        return Err(tr_fmt!("Unknown device {}", tag));
+    }
+    let before = of_device(prj, tag);
+    let r = resolve(prj, &choice.family, &choice.variant, &choice.options)?;
+    let old = resolve(prj, &before.family, &before.variant, &before.options).ok();
+    if r.part.trim().is_empty() {
+        return Err(tr_fmt!("Variant {} of device family {} has no part yet", r.variant, choice.family));
+    }
+    for n in std::iter::once(&r.part).chain(&r.accessories) {
+        if crate::parts::lookup(prj, None, n).is_none() && !crate::parts::catalog().iter().any(|p| &p.number == n) {
+            return Err(tr_fmt!("Unknown part: {}", n));
+        }
+    }
+    if !r.schematic_symbol.is_empty() && prj.symbol(&r.schematic_symbol).is_none() {
+        return Err(tr_fmt!("Unknown symbol {}", r.schematic_symbol));
+    }
+    // Parts: the variant's into the project, in the place of the old one.
+    for n in std::iter::once(&r.part).chain(&r.accessories) {
+        if !prj.parts.iter().any(|p| &p.number == n) {
+            if let Some(p) = crate::parts::catalog().iter().find(|p| &p.number == n).cloned() {
+                prj.parts.push(p);
+            }
+        }
+    }
+    if let Some(o) = &old {
+        crate::parts::replace_device_part(prj, tag, &o.part, &r.part);
+    }
+    if let Some(d) = prj.devices.get_mut(tag) {
+        if !d.parts.iter().any(|p| p.number == r.part) {
+            d.parts.insert(0, crate::parts::PartRef { number: r.part.clone(), ..Default::default() });
+        }
+        for a in old.iter().flat_map(|o| &o.accessories) {
+            if let Some(k) = d.parts.iter().position(|p| &p.number == a) {
+                d.parts.remove(k);
+            }
+        }
+        for a in &r.accessories {
+            d.parts.push(crate::parts::PartRef { number: a.clone(), ..Default::default() });
+        }
+        d.family = FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text: choice.text.clone() };
+    }
+    // Symbols: those drawing the family become the variant's.
+    let ours = schematic_symbols(prj, &choice.family);
+    let new_base = r.schematic_symbol.clone();
+    if new_base.is_empty() {
+        return Ok(0);
+    }
+    let table = prj.symbol_table();
+    let new_def = table.get(&new_base);
+    let sym = match &new_def {
+        Some(d) if layers::has_pins(&d.layers) => layers::variant_key(&new_base, &r.variant, &r.options),
+        _ => new_base.clone(),
+    };
+    let mut n = 0;
+    for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
+        let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
+        if !ours.contains(&base) || (s.sym == sym && s.variant == r.variant && s.options == r.options) {
+            continue;
+        }
+        if s.sym != sym {
+            if let (Some(a), Some(b)) = (table.get(&s.sym), table.get(&sym)) {
+                s.pins = layers::repin(&a, &b, &s.pins);
+            }
+            s.sym = sym.clone();
+        }
+        s.variant.clone_from(&r.variant);
+        s.options.clone_from(&r.options);
+        n += 1;
+    }
+    Ok(n)
 }
 
 #[cfg(test)]
