@@ -1096,6 +1096,11 @@ impl App {
             self.deferred.push(Deferred::Show(pane));
             return;
         }
+        // The symbol editor is a window of its own.
+        if pane == Pane::Tool(ToolPane::SymbolEditor) && self.shell.windows.find(pane).is_none() {
+            self.open_in_window(pane);
+            return;
+        }
         // A pane in a window of its own: its tab in front, the window too.
         if let Some(id) = self.shell.windows.find(pane) {
             if let Some(w) = self.shell.windows.get_mut(id) {
@@ -1211,12 +1216,7 @@ impl App {
             show.push(editor);
         }
         for p in show {
-            // The family editor is a window of its own.
-            if p == Pane::Tool(ToolPane::SymbolEditor) {
-                self.open_in_window(p);
-            } else {
-                self.show_pane(p);
-            }
+            self.show_pane(p);
         }
         // Settings shown as a node of the settings dialog.
         for (flag, node) in [
