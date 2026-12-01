@@ -237,7 +237,7 @@ impl App {
         let mut action = None;
         let mut edits: Vec<Edit> = Vec::new();
         // Undo and redo of the editor (the project's are off while it is open).
-        let (z, y) = ui.input(|i| (i.modifiers.command && i.key_pressed(egui::Key::Z) && !i.modifiers.shift, i.modifiers.command && (i.key_pressed(egui::Key::Y) || (i.modifiers.shift && i.key_pressed(egui::Key::Z)))));
+        let (z, y) = ui.input(|i| (super::command_key(i, egui::Key::Z, false), super::command_key(i, egui::Key::Y, false) || super::command_key(i, egui::Key::Z, true)));
         if !ui.ctx().text_edit_focused() && !self.symed.busy() {
             if z {
                 self.library.undo();

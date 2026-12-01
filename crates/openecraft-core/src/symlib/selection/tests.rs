@@ -33,6 +33,9 @@ fn a_frame_picks_texts_by_their_length() {
     assert_eq!(inside(&u, R { min: p(19.0, -2.0), max: p(25.0, 2.0) }), [Hit::Prim(3)]);
     // Only its start inside: not picked.
     assert!(inside(&u, R { min: p(19.0, -2.0), max: p(21.0, 2.0) }).is_empty());
+    // The frame of a selection takes the text in.
+    let r = frame(&u, &[Hit::Prim(0), Hit::Prim(3)]).unwrap();
+    assert!(r.min.x <= 0.0 && r.max.x >= 23.0, "{r:?}");
 }
 
 #[test]

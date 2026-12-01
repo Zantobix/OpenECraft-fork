@@ -139,7 +139,14 @@ pub fn frame(u: &UserSymbol, sel: &[Hit]) -> Option<R> {
     if c.is_empty() {
         return None;
     }
-    let r = bounds_of(&c.prims, c.pins.iter().map(|x| x.pos));
+    // Texts and fields by their length, the rest as `bounds_of` has it.
+    let is_text = |prim: &&Prim| matches!(prim, Prim::Text { .. } | Prim::Field { .. });
+    let shapes: Vec<Prim> = c.prims.iter().filter(|prim| !is_text(prim)).cloned().collect();
+    let mut r = if shapes.is_empty() && c.pins.is_empty() { R::nothing() } else { bounds_of(&shapes, c.pins.iter().map(|x| x.pos)) };
+    for e in c.prims.iter().filter(is_text).map(extent) {
+        r.extend(e.min);
+        r.extend(e.max);
+    }
     (r.width().is_finite() && r.height().is_finite() && r.is_valid()).then_some(r)
 }
 

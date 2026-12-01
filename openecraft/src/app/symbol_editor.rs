@@ -634,6 +634,12 @@ fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
     }
 }
 
+/// Whether `key` was pressed with Ctrl (Cmd), and with Shift when `shift`: read from the
+/// key event, since Ctrl may be let go within the same frame.
+pub(super) fn command_key(i: &egui::InputState, key: Key, shift: bool) -> bool {
+    i.events.iter().any(|e| matches!(e, egui::Event::Key { key: k, pressed: true, modifiers, .. } if *k == key && modifiers.command && modifiers.shift == shift))
+}
+
 /// Ctrl + C, X, V, D, A on the canvas.
 fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let todo: Vec<Do> = ui.input(|i| {
@@ -652,14 +658,14 @@ fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
             }
         }
         for (key, w) in [(Key::C, Do::Copy), (Key::X, Do::Cut), (Key::V, Do::Paste)] {
-            if i.modifiers.command && i.key_pressed(key) && !v.contains(&w) {
+            if command_key(i, key, false) && !v.contains(&w) {
                 v.push(w);
             }
         }
-        if i.modifiers.command && i.key_pressed(Key::D) {
+        if command_key(i, Key::D, false) {
             v.push(Do::Duplicate);
         }
-        if i.modifiers.command && i.key_pressed(Key::A) {
+        if command_key(i, Key::A, false) {
             v.push(Do::SelectAll);
         }
         v
