@@ -277,7 +277,7 @@ impl App {
             if ui.add_enabled_ui(!prj.symbols.is_empty(), |ui| icons::text_button(ui, Icon::Download, tr("Export…"))).inner.on_hover_text(tr("All user symbols as library file")).clicked() {
                 action = Some(Action::Export);
             }
-            if icons::toggle_button(ui, Icon::Properties, tr("Properties"), se.props).clicked() {
+            if icons::text_button(ui, Icon::Properties, tr("Properties")).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
                 se.props = !se.props;
             }
         });
@@ -368,6 +368,9 @@ impl App {
                             if model_cell(ui, prj, part, on).clicked() {
                                 se.row = row.clone();
                                 se.view = View::Model;
+                                if let Row::Variant(k) = &row {
+                                    se.look.clone_from(k);
+                                }
                             }
                         }
                         for view in [View::Plan, View::Schematic] {
@@ -388,6 +391,9 @@ impl App {
                                 }
                                 se.row = row.clone();
                                 se.view = view;
+                                if let Row::Variant(k) = &row {
+                                    se.look.clone_from(k);
+                                }
                             }
                         }
                     });
@@ -485,7 +491,8 @@ impl App {
         // ------------------------------------------------ properties window
         if se.props {
             let mut open = true;
-            egui::Window::new(tr("Properties")).open(&mut open).default_width(340.0).resizable(true).show(ctx, |ui| {
+            let at = ui.max_rect().right_top() + vec2(-side - 380.0, 40.0);
+            egui::Window::new(tr("Properties")).open(&mut open).order(egui::Order::Foreground).default_pos(at).default_width(340.0).resizable(true).show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
                     properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits, &mut action);
                 });
