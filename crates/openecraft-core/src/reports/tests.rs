@@ -427,21 +427,21 @@ fn board_overview_takes_afdd_and_listing_from_the_part() {
     let mut k = boards();
     let f1 = k.prj.parts.iter_mut().find(|p| p.number.contains("UV1-F1")).unwrap();
     f1.description = "AFDD with circuit breaker".into();
-    let k1 = k.prj.parts.iter_mut().find(|p| p.number.contains("UV1-K1")).unwrap();
-    k1.tech_data = format!("{}: Hide", crate::reports::electrical_reports::BOARD_OVERVIEW_DATA);
+    // A protective device its part leaves out.
+    let f2 = k.prj.parts.iter_mut().find(|p| p.number.contains("UV1-F2")).unwrap();
+    f2.tech_data = format!("{}: Hide", crate::reports::electrical_reports::BOARD_OVERVIEW_DATA);
     let t = Analysis::checked(&k.prj).report(&k.prj, ReportKind::BoardOverview).unwrap();
     assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F1").unwrap()[2], "Arc fault detection device", "named in the description");
-    assert!(!t.rows.iter().any(|r| r[1] == "+UV1-K1"), "hidden by its part");
+    assert!(!t.rows.iter().any(|r| r[1] == "+UV1-F2"), "hidden by its part");
     // The device property wins over the part.
-    crate::properties::set(&mut k.prj, &crate::properties::Object::Device("+UV1-K1".into()), "device.board_overview", "Show").unwrap();
+    crate::properties::set(&mut k.prj, &crate::properties::Object::Device("+UV1-F2".into()), "device.board_overview", "Show").unwrap();
     let t = Analysis::checked(&k.prj).report(&k.prj, ReportKind::BoardOverview).unwrap();
-    assert!(t.rows.iter().any(|r| r[1] == "+UV1-K1"));
-    // `Arc fault detection: no` wins over the description; a plain breaker is no AFDD.
+    assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F2").unwrap()[2], "Circuit breaker", "shown by the device, no AFDD");
+    // `Arc fault detection: no` wins over the description.
     let f1 = k.prj.parts.iter_mut().find(|p| p.number.contains("UV1-F1")).unwrap();
     f1.tech_data = "Arc fault detection: no".into();
     let t = Analysis::checked(&k.prj).report(&k.prj, ReportKind::BoardOverview).unwrap();
     assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F1").unwrap()[2], "Circuit breaker");
-    assert_eq!(t.rows.iter().find(|r| r[1] == "+UV1-F2").unwrap()[2], "Circuit breaker");
 }
 
 /// The board of a protective device is the cabinet it is placed in.

@@ -67,24 +67,32 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   residual current and surge protective device and the main switches and switches on
   the mains as a tree – every device below the one it is fed from, so that it shows what
   a residual current device cuts off – with kind (circuit breaker, fuse, RCBO, arc fault
-  detection device by the new property *Arc fault detection (AFDD)* or its part, …),
+  detection device by the tech data `Arc fault detection: yes` of its part, …),
   type (`B 16 A`, `40 A RCD 30 mA`), phases, the residual current device protecting it,
   function text, *Spare* or what it feeds, the rooms of its circuit, its outgoing
-  cables and where it is drawn; the new device property *Distribution board overview*
-  (tab *Device* of the properties) shows any other device (*Show*) or leaves one out
-  (*Hide*). The report *Terminal wiring diagram* (`terminal_wiring`), drawn as a side
+  cables and where it is drawn; what it lists the part decides (its tech data
+  `Distribution board overview: Show | Hide`, else its functions), the new device
+  property *Distribution board overview* (tab *Device*) overrides it. The report *Terminal wiring diagram* (`terminal_wiring`), drawn as a side
   view of the strip, gives every terminal, level by level, the device and connection
   point wired directly to each side, cable and core, where the target is drawn, the
   potential, the conductor (N blue, PE green and yellow) and the jumper with the
-  terminals it spans. The new jumper kind *Busbar bridge* (`busbar`) is the N or PE
+  terminals it spans, every kind of jumper drawn its own way with a legend. The new jumper kind *Busbar bridge* (`busbar`) is the N or PE
   busbar terminals sit on (PE terminals allowed, no jumper part); an interrupted N
   busbar is one busbar per section, and the report names the section a busbar is
-  separated from ([#277](https://github.com/nilres/OpenECraft/issues/277)).
+  separated from. The strip option *PE over the mounting rail* (`set_strip pe_rail`)
+  connects the PE terminals of such strips of a board; the check *Wires at terminal
+  clamps* gives a hint where more wires end at one clamp of a terminal than it takes
+  ([#277](https://github.com/nilres/OpenECraft/issues/277)).
+- **Translations of terminal texts:** "Strip" is the terminal strip, not the stripping of
+  a wire, "Level" of a terminal no fill level (the measured variable of process
+  engineering has a text of its own) and the saddle jumper no plug-in jumper in German,
+  French, Spanish and further languages.
 - **Report pages show what is wanted:** the page properties of a report page choose the
   groups shown (boards, strips … ticked one by one or as a pattern), the columns (a
-  tick each), the aspects of the device tags, the tree of a report that has one and the
-  graphical form or the table (`set_report_page`), each page its own; a tree is drawn
-  like the folders of a file manager, texts too long for their column are wrapped.
+  tick each; with the graphical form, chosen first, those the graphic can leave out), the
+  aspects of the device tags, the tree of a report that has one and the graphical form
+  or the table (`set_report_page`), each page its own; a tree is drawn with lines from
+  branch to branch, texts too long for their column are wrapped.
   *Continue on following pages* (`continue_report_page`) adds pages for the rows that do
   not fit and removes them when the rows shrink, optionally every group on pages of its
   own. Report blocks can follow the project the same way (*Follows the project*): they
