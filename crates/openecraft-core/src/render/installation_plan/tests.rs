@@ -400,7 +400,6 @@ fn rooms_show_their_description_and_text_heights_are_kept() {
     assert_eq!(room_location("KIT"), "KIT");
 }
 
-
 #[test]
 fn long_legend_texts_are_wrapped_inside_the_frame() {
     let mut prj = office_with_circuit();
@@ -468,7 +467,6 @@ fn device_and_cabinet_symbols_can_be_enlarged() {
     prj.pages[last].plan.cabinet_scale = 300.0;
     assert!(below(&prj) > small, "the name stands below a larger symbol");
 }
-
 
 #[test]
 fn a_word_wider_than_the_column_is_broken() {
@@ -575,4 +573,191 @@ fn a_point_of_the_page_is_a_point_of_the_plant() {
     let mut empty = prj.clone();
     empty.layout.enclosures.retain(|e| e.level != level);
     assert!(page_map(&empty, &Analysis::with_builtin(&empty), i).is_none());
+}
+
+#[test]
+fn tag_parts_keep_aspects_in_any_order() {
+    let only = |function, location| TagParts { function, installation: false, location, product: true };
+    assert_eq!(only(false, false).apply("-X1.6+F1"), "-X1.6");
+    assert_eq!(only(false, true).apply("-X1.6+F1"), "-X1.6+F1");
+    assert_eq!(only(false, true).apply("+KU=SD1-X1"), "+KU-X1");
+    assert_eq!(only(true, false).apply("+KU=SD1-X1"), "=SD1-X1");
+    assert_eq!(only(false, false).apply("+KU=SD1-U1-X1"), "-U1-X1");
+    // The device name stays even when it is not written last.
+    let none = TagParts { function: false, installation: false, location: false, product: false };
+    assert_eq!(none.apply("-U1-X1+KU"), "-X1");
+}
+
+#[test]
+fn a_tag_takes_another_place_beside_its_symbol() {
+    let (size, sym) = ((10.0, 2.0), 2.0);
+    let c = p(50.0, 50.0);
+    // A device on a wall at the top of the room: the tag in front of it, centred.
+    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0);
+    assert_eq!((h, angle), (Anchor::Center, 0.0));
+    assert!(at.y > c.y + 2.0 * sym && (at.x - c.x).abs() < 1e-3, "{at:?}");
+    // That place taken: right beside the symbol, never farther off.
+    let taken = [tag_rect(at, h, angle, size)];
+    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9);
+    assert!(!overlaps(taken[0], tag_rect(at2, h2, a2, size)));
+    assert!((at2.x - c.x).abs() <= sym + 1.0 && (at2.y - c.y).abs() <= 2.0 * sym + 2.0, "{at2:?}");
+    // On a wall running up the page: to the side first, then turned along the wall.
+    let (_, h3, a3) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
+    assert_eq!((h3, a3), (Anchor::Left, 0.0));
+    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
+    let taken = [tag_rect(first.0, first.1, first.2, size)];
+    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9);
+    assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && (at4.y - c.y).abs() <= sym + 2.0, "beside it along the wall: {at4:?}");
+    // Something a little farther in front: the tag turned along the wall fits before it.
+    let blocked = [(p(56.0, 49.0), p(80.0, 51.0))];
+    assert_eq!(tag_place(c, Some(p(1.0, 0.0)), sym, (10.0, 1.0), &blocked, 9).2, 90.0);
+    // Nothing free: it stays at its first place (no line to a place farther off).
+    let all = [(p(0.0, 0.0), p(100.0, 100.0))];
+    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9), (at, h, angle));
+}
+
+#[test]
+fn tags_of_neighbouring_devices_do_not_overlap() {
+    let mut prj = office_with_circuit();
+    let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).expect("room");
+    let level = prj.layout.enclosures[ri].level;
+    // Two more socket outlets right beside each other on the same wall.
+    let w = panel::side(&prj.layout.enclosures[ri], crate::model::panel::Face::Wall(0)).expect("wall");
+    let pose = panel::site_poses(&prj)[ri];
+    for (k, off) in [0.0, 120.0].into_iter().enumerate() {
+        let at = [(w.a[0] + w.b[0]) / 2.0 + off + 600.0 + w.normal[0] * 200.0, (w.a[1] + w.b[1]) / 2.0 + w.normal[1] * 200.0];
+        let q = pose.apply([at[0], 0.0, at[1]]);
+        let id = installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [q[0], q[2]], None).expect("placed");
+        let it = prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).expect("item");
+        it.tag = format!("=SD1+ROOM-XD{}", k + 10);
+    }
+    let last = prj.pages.len() - 1;
+    prj.pages[last].kind = PageKind::InstallationPlan(level);
+    prj.pages[last].plan.tag_size = 14.0;
+    let t = texts(&prj);
+    let a = t.0.iter().find(|x| x.1.ends_with("-XD10")).expect("first tag");
+    let b = t.0.iter().find(|x| x.1.ends_with("-XD11")).expect("second tag");
+    let w = printed_width(&a.1, a.2);
+    assert!((a.0.y - b.0.y).abs() >= a.2 || (a.0.x - b.0.x).abs() >= w, "{a:?} and {b:?} overlap");
+}
+
+
+#[test]
+fn plan_projections_have_keys() {
+    use crate::model::{FacadeSide, PlanProjection};
+    for pr in [PlanProjection::Floor, PlanProjection::Ceiling, PlanProjection::Wall { room: "+KIT".into(), face: "wall2".into() }, PlanProjection::Facade(FacadeSide::Rear)] {
+        assert_eq!(PlanProjection::from_key(&pr.key()), Some(pr.clone()));
+    }
+    assert_eq!(PlanProjection::from_key("facade:top"), None);
+    assert_eq!(PlanProjection::from_key("wall:+KIT"), None);
+    let v = PlanView { projection: PlanProjection::Facade(FacadeSide::Left), ..Default::default() };
+    let back: PlanView = serde_json::from_str(&serde_json::to_string(&v).unwrap()).unwrap();
+    assert_eq!(back.projection, v.projection);
+    assert!(!serde_json::to_string(&PlanView::default()).unwrap().contains("projection"));
+}
+
+/// The electrical room on a level with a tagged socket outlet on wall 1, a tagged ceiling
+/// light and a tagged light on the outside of a wall.
+fn office_with_views() -> (Project, usize) {
+    let mut prj = office_with_circuit();
+    let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).expect("room");
+    let pose = panel::site_poses(&prj)[ri];
+    let (lo, hi) = panel::bounds(&panel::outline(&prj.layout.enclosures[ri]));
+    let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let plant = |q: [f32; 2]| { let v = pose.apply([q[0], 0.0, q[1]]); [v[0], v[2]] };
+    let light = installation::place(&mut prj, ri, "GEN.LAMP-CEILING-LED", plant(mid)).expect("ceiling light");
+    let outdoor = installation::place(&mut prj, ri, "GEN.SOCKET-F-UP", plant([mid[0], lo[1] - 300.0])).expect("outside");
+    for (id, tag) in [(light, "-EA90"), (outdoor, "-XD90")] {
+        prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).unwrap().tag = tag.into();
+    }
+    assert!(panel::is_outside(prj.layout.enclosures[ri].item(outdoor).unwrap().face), "on the outside of a wall");
+    let socket = prj.layout.enclosures[ri].items.iter_mut().find(|i| i.part == "GEN.SOCKET-F-UP" && !panel::is_outside(i.face)).expect("socket");
+    socket.tag = "-XD91".into();
+    (prj, ri)
+}
+
+#[test]
+fn the_ceiling_view_shows_only_what_is_on_the_ceilings() {
+    let (mut prj, _) = office_with_views();
+    let has = |prj: &Project, t: &str| texts(prj).0.iter().any(|x| x.1.ends_with(t));
+    assert!(has(&prj, "-EA90") && has(&prj, "-XD91"));
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.projection = crate::model::PlanProjection::Ceiling;
+    assert!(has(&prj, "-EA90"));
+    assert!(!has(&prj, "-XD91"), "a socket on a wall is no part of the ceilings");
+}
+
+#[test]
+fn a_wall_view_shows_its_devices_at_their_heights() {
+    let (mut prj, ri) = office_with_views();
+    let e = &prj.layout.enclosures[ri];
+    let it = e.items.iter().find(|i| i.tag == "-XD91").unwrap();
+    let face = panel::room_face_key(e, it.face);
+    let room = e.name.clone();
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.projection = crate::model::PlanProjection::Wall { room: room.clone(), face: face.clone() };
+    let t = texts(&prj);
+    let line = t.0.iter().find(|x| x.1.contains("-XD91")).expect("the socket on its wall");
+    let words: Vec<&str> = line.1.split_whitespace().collect();
+    assert_eq!(words[words.len() - 4..words.len() - 2], ["h", "="], "{line:?}");
+    assert_eq!(words[words.len() - 1], "m");
+    let height: f32 = words[words.len() - 2].parse().expect("its height in m");
+    assert!(height > 0.05 && height < 2.0, "{line:?}");
+    assert!(!t.0.iter().any(|x| x.1.contains("-EA90")), "the ceiling light is not on the wall");
+    assert!(t.0.iter().any(|x| x.1.contains(&room) && x.1.contains("Scale")), "the caption names the room");
+    // The heights switched off: the tag alone, and the caption says nothing of them.
+    prj.pages[last].plan.heights = false;
+    let t = texts(&prj);
+    assert!(t.0.iter().any(|x| x.1 == "-XD91"), "{:?}", t.0);
+    assert!(!t.0.iter().any(|x| x.1.contains("h = ") || x.1.contains("heights above")));
+    prj.pages[last].plan.heights = true;
+    // An unknown wall says so on the page.
+    prj.pages[last].plan.projection = crate::model::PlanProjection::Wall { room, face: "wall99".into() };
+    assert!(texts(&prj).0.iter().any(|x| x.1.starts_with("Nothing to show")));
+}
+
+#[test]
+fn a_facade_shows_what_is_mounted_outside() {
+    let (mut prj, _) = office_with_views();
+    let last = prj.pages.len() - 1;
+    let mut seen = 0;
+    for side in crate::model::FacadeSide::ALL {
+        prj.pages[last].plan.projection = crate::model::PlanProjection::Facade(side);
+        let t = texts(&prj);
+        assert!(!t.0.iter().any(|x| x.1.starts_with("Nothing to show")), "{side:?}: an outer wall faces every side of a lone room");
+        assert!(!t.0.iter().any(|x| x.1.contains("-XD91") || x.1.contains("-EA90")), "nothing from inside");
+        seen += usize::from(t.0.iter().any(|x| x.1.contains("-XD90") && x.1.contains(" m") && x.1.contains('+')));
+    }
+    assert_eq!(seen, 1, "the outdoor socket is on one side");
+}
+
+#[test]
+fn the_walls_of_a_facade_meet_across_inner_walls_and_slabs() {
+    // Two rooms 240 mm apart, a level above 300 mm higher; a room far away stays apart.
+    let mut w = vec![([0.0, 0.0], [4000.0, 2500.0]), ([4240.0, 0.0], [7000.0, 2500.0]), ([0.0, 2800.0], [7000.0, 5300.0]), ([9000.0, 0.0], [10000.0, 2500.0])];
+    elevation::close_gaps(&mut w);
+    assert_eq!(w[0].1[0], 4120.0);
+    assert_eq!(w[1].0[0], 4120.0);
+    assert_eq!((w[0].1[1], w[2].0[1]), (2650.0, 2650.0));
+    assert_eq!(w[1].1[0], 7000.0, "2 m to the next room: no wall between");
+    assert_eq!(w[3], ([9000.0, 0.0], [10000.0, 2500.0]));
+}
+
+#[test]
+fn close_symbols_on_a_wall_are_drawn_one_in_front_of_the_other() {
+    let sym = 2.4;
+    // A switch (1.05 m) right above a socket outlet (0.3 m) on a wall facing +y, a third
+    // one far off.
+    let mut at = vec![p(50.2, 50.0), p(50.0, 50.1), p(90.0, 90.0)];
+    let into = vec![Some(p(0.0, 1.0)), Some(p(0.0, 1.0)), Some(p(1.0, 0.0))];
+    stack_close(&mut at, &into, &[1050.0, 300.0, 300.0], sym);
+    assert!(at[0].dist(at[1]) >= 2.0 * sym, "{at:?}");
+    assert!((at[0].x - at[1].x).abs() < 1e-3, "at the same place along the wall: {at:?}");
+    assert!((at[1].y - 50.0).abs() < 1e-3, "the socket outlet (lower) stays at the wall: {at:?}");
+    assert!(at[0].y > at[1].y + 2.0 * sym, "the switch in front of it, into the room: {at:?}");
+    assert_eq!(at[2], p(90.0, 90.0));
+    // Two ceiling lights: side by side along x about their middle.
+    let mut c = vec![p(10.0, 10.0), p(10.2, 10.0)];
+    stack_close(&mut c, &[None, None], &[2400.0, 2400.0], sym);
+    assert!((c[0].y - 10.0).abs() < 1e-3 && ((c[0].x + c[1].x) / 2.0 - 10.1).abs() < 1e-3 && c[0].dist(c[1]) >= 2.0 * sym, "{c:?}");
 }

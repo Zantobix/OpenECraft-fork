@@ -158,6 +158,7 @@ pub static TABS: &[Tab] = &[
                 &[
                     S(C::WorkspaceSchematic),
                     S(C::WorkspacePanel),
+                    S(C::WorkspaceBuildings),
                     S(C::WorkspaceWiring),
                     S(C::WorkspaceMounting),
                     S(C::WorkspaceReview),

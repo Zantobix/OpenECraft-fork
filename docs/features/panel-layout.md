@@ -316,6 +316,10 @@ or Enter), walls are dragged to move them (a corner moves the two walls meeting 
   of the wall the opening sign (its tip at the hinges, dashed when the leaf opens away
   from the viewer) or an arrow. The check keeps the swing of an inward door and the way
   of a sliding door in front of the wall free of cabinets.
+- **Outdoor areas:** a room marked *Outdoor area* in its properties (`set_room outdoor=true`)
+  is a terrace, garden or carport: it has no walls and no ceiling, installation plan pages
+  draw its boundary dashed, and a device on the facade in front of it belongs to it (its
+  location identifier goes into the device tag).
 - **Cabinets** (their line-ups) stand in it at a place of the floor plan, dragged there
   in the floor plan (R turns the selected one about its centre), and move with the
   room. A cabinet outside the room, across a wall, in an inner wall or in the swing
@@ -835,7 +839,9 @@ lengths of their cables are those of the 3D routing.
   with `tags`, `circuit_colors`, `connections`, `room_names`), and the tags shortened to
   some of their aspects (*Tags shown as*: full tag, location and device, function and
   device, device only, or custom; `tag_parts`: only the product aspect shows `-X1.6` of
-  `=SD1+F1-X1.6`).
+  `=SD1+F1-X1.6`). The aspects stay in the order they are written in (`-X1.6+F1` keeps its
+  location behind), and a tag that would cover a symbol or another tag takes another
+  place right beside its symbol (turned along a wall running up the page if need be).
   The legend can be switched off or placed at the right, the left, the top or the bottom
   (`legend`, `legend_at`); a room shows its location identifier and the description of
   that identifier from the structure management, e.g. *Kitchen* (*Description* in the
@@ -853,6 +859,20 @@ lengths of their cables are those of the 3D routing.
   walls on one line that touch are one wall of the building and move together.
   The change is made in the layout, so the floor plan and the 3D view follow, and it
   is undone like any other; a released or locked page is not changed.
+  *View* (`set_page projection=…`) chooses what the page shows: the *Floor plan* (`floor`), only
+  what is on the *Ceilings* (`ceiling`), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
+  inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
+  devices at their places, each with its height above the floor in mm, or a *Facade*
+  (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
+  level, the outer walls facing that way with their doors and windows and what is mounted on
+  them (lights, sensors, cameras, outdoor sockets). Devices are moved on the floor plan.
+  *Heights* (`heights=false`) leaves out the heights beside the devices there.
+  Symbols that would lie on each other (a switch above a socket outlet) are drawn one in
+  front of the other out from their wall, as seen from above, the lowest at the wall. A device moved into another room takes the location identifier of
+  that room in its tag (`+WZ-X1` → `+KU-X1`, the next free number when that one is used),
+  renamed everywhere. *Height above the floor* in the properties of a device on a wall (or
+  `move_installation height=`) sets its mounting height; wall views write it as `h = 1.05 m`,
+  facades above the ground as `+2.20 m`, and the caption says which.
 
 ![Installation plan page of a flat: rooms with doors and windows, devices with their plan symbols turned towards their walls, tags shortened to the product aspect](../images/installation-plan.png)
 

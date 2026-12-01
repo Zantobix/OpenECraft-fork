@@ -162,6 +162,10 @@ pub fn components(e: &Enclosure) -> Vec<Component> {
     if e.is_assembly() {return Vec::new();}
     let (w, h, d) = (e.width, e.height, e.depth);
     if e.is_room() {
+        // An outdoor area has neither walls nor a ceiling.
+        if e.outdoor {
+            return Vec::new();
+        }
         // Room walls stand on the floor of the site, the ceiling covers the floor plan.
         let mut v: Vec<Component> = super::room_faces(e)
             .into_iter()

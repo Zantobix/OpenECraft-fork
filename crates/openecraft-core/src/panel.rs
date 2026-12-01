@@ -390,6 +390,7 @@ impl Default for Enclosure {
             outline: Vec::new(),
             inner_walls: Vec::new(),
             level: 0,
+            outdoor: false,
         }
     }
 }

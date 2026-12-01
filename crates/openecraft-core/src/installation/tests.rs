@@ -345,6 +345,11 @@ fn items_go_on_the_nearest_wall_or_the_ceiling() {
     let ps = placed(&prj, &poses, ri, s).unwrap();
     assert_eq!(ps.kind, Kind::Socket);
     assert!((ps.height - 300.0).abs() < 5.0, "{}", ps.height);
+    // On the plan it stands at the face of its wall, not in it or in front of it.
+    let face = before_wall(&prj, ri, 0, 0.0);
+    let n = ps.facing.unwrap();
+    let off = (ps.at[0] - face[0]) * n[0] + (ps.at[1] - face[1]) * n[1];
+    assert!(off.abs() < 0.5, "{off} mm off the face");
     let pl = placed(&prj, &poses, ri, e.item(light).unwrap()).unwrap();
     assert_eq!(pl.kind, Kind::Light);
     assert!(e.height - pl.height < 100.0, "{}", pl.height);
@@ -548,8 +553,6 @@ fn a_click_meets_the_inside_of_a_wall_and_goes_there_off_the_zones() {
     assert_eq!((ghost.face, ghost.y), (it.face, it.y));
     assert_eq!(prj, before);
 }
-
-
 
 #[test]
 fn a_full_installation_page_is_continued_on_the_next_one() {
@@ -1007,4 +1010,80 @@ fn the_walls_of_rooms_that_share_a_wall_move_together() {
     let hit = plan_hit(&prj, level, plant(1000.0, 3400.0), 50.0, 120.0).unwrap();
     assert!(plan_move(&mut prj, hit, plant(1000.0, 9000.0)).is_err());
     assert_eq!(prj.layout.enclosures[rooms[0]].depth, 3400.0);
+}
+
+/// The electrical room and a second room +ER2 beside it (its own walls), a socket
+/// outlet `+ER1-XD7` on a wall of +ER1.
+fn two_rooms() -> (Project, usize, usize, u64) {
+    let (mut prj, ri) = room();
+    let (lo, hi) = panel::bounds(&panel::outline(&prj.layout.enclosures[ri]));
+    let pose = panel::site_poses(&prj)[ri];
+    let mut other = panel::new_room(&mut prj, "+ER2", 3000.0, 3000.0, 2800.0);
+    let at = pose.apply([hi[0] + 100.0, 0.0, lo[1]]);
+    other.site = Some(panel::SitePlace { x: at[0], z: at[2], angle: pose.angle.to_degrees() });
+    prj.layout.enclosures.push(other);
+    let r2 = prj.layout.enclosures.len() - 1;
+    let at = before_wall(&prj, ri, 0, 100.0);
+    let id = place(&mut prj, ri, "GEN.SOCKET-F-UP", at).unwrap();
+    name_item(&mut prj, id, "+ER1-XD7").unwrap();
+    (prj, ri, r2, id)
+}
+
+#[test]
+fn a_device_moved_into_another_room_takes_its_location() {
+    let (mut prj, ri, r2, id) = two_rooms();
+    let to = inside(&prj, r2, 0.02, 0.5);
+    let (room, tag) = move_item(&mut prj, ri, id, to).unwrap();
+    assert_eq!((room, tag.as_str()), (r2, "+ER2-XD7"));
+    assert!(prj.devices.contains_key("+ER2-XD7") && !prj.devices.contains_key("+ER1-XD7"), "renamed everywhere");
+    // Back: its old tag again; moved within the room the tag stays.
+    let back = inside(&prj, ri, 0.02, 0.5);
+    assert_eq!(move_item(&mut prj, r2, id, back).unwrap().1, "+ER1-XD7");
+    let along = inside(&prj, ri, 0.98, 0.5);
+    assert_eq!(move_item(&mut prj, ri, id, along).unwrap().1, "+ER1-XD7");
+}
+
+#[test]
+fn moved_tags_change_only_the_location_and_take_a_free_number() {
+    let (prj, ..) = two_rooms();
+    assert_eq!(moved_tag(&prj, "=SD1+ER1-XD7", "ER1", "ER2").as_deref(), Some("=SD1+ER2-XD7"));
+    assert_eq!(moved_tag(&prj, "-XD7", "ER1", "ER2"), None, "no location aspect: named otherwise");
+    assert_eq!(moved_tag(&prj, "+ER1-XD7", "ER1", "ER1"), None);
+    // The tag is taken there: the next free number of its letter code.
+    let free = moved_tag(&prj, "+ER2-XD7", "ER2", "ER1").unwrap();
+    assert!(free.starts_with("+ER1-XD") && free != "+ER1-XD7" && !tag_used(&prj, &free), "{free}");
+}
+
+#[test]
+fn devices_on_the_facade_belong_to_the_outdoor_area_in_front_of_it() {
+    let (mut prj, ri, r2, _) = two_rooms();
+    let e = &mut prj.layout.enclosures[r2];
+    e.name = "+GARDEN".into();
+    e.outdoor = true;
+    assert!(panel::components(e).is_empty(), "no walls, no ceiling");
+    // A light outside the wall of +ER1 that faces the garden.
+    let w = panel::walls(&prj.layout.enclosures[ri]).into_iter().enumerate().find(|(_, w)| w.normal[0] < -0.9).map(|(n, _)| n as u16).expect("the wall facing +x");
+    let outside = before_wall(&prj, ri, w, -300.0);
+    let id = place(&mut prj, ri, "GEN.SOCKET-F-UP", outside).unwrap();
+    let it = prj.layout.enclosures[ri].item(id).cloned().unwrap();
+    assert!(panel::is_outside(it.face));
+    assert_eq!(location_room(&prj, ri, &it), r2);
+    let poses = panel::site_poses(&prj);
+    assert!(panel::outside_building(&prj, &poses, ri, &it), "an outdoor area is no room behind the wall");
+    // Inside the room it stays the room's.
+    let inner = prj.layout.enclosures[ri].items.iter().find(|i| !panel::is_outside(i.face) && i.kind == ItemKind::Device).cloned().unwrap();
+    assert_eq!(location_room(&prj, ri, &inner), ri);
+}
+
+#[test]
+fn the_mounting_height_of_a_device_is_set() {
+    let (mut prj, ri, _, id) = two_rooms();
+    set_height(&mut prj, ri, id, 1050.0).unwrap();
+    let poses = panel::site_poses(&prj);
+    let it = prj.layout.enclosures[ri].item(id).cloned().unwrap();
+    assert!((placed(&prj, &poses, ri, &it).unwrap().height - 1050.0).abs() <= 5.0);
+    assert!(set_height(&mut prj, ri, id, 99_000.0).is_err());
+    let mid = inside(&prj, ri, 0.5, 0.5);
+    let light = place(&mut prj, ri, "GEN.LAMP-CEILING-LED", mid).unwrap();
+    assert!(set_height(&mut prj, ri, light, 1000.0).is_err(), "a ceiling light has no mounting height");
 }

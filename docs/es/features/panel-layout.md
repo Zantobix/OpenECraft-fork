@@ -361,6 +361,10 @@ reciben una longitud en las propiedades de la sala (comandos `set_room_outline`,
   trazos cuando la hoja se abre alejándose del observador) o una flecha. La comprobación
   mantiene libres de armarios el barrido de una puerta que abre hacia dentro y el
   recorrido de una puerta corredera por delante de la pared.
+- **Zonas exteriores:** una sala marcada como *Zona exterior* en sus propiedades (`set_room
+  outdoor=true`) es una terraza, un jardín o una cochera: no tiene paredes ni techo, las páginas
+  de plano de instalación dibujan su límite a trazos, y un equipo en la fachada delante de ella
+  le pertenece (su identificador de ubicación entra en el identificador del equipo).
 - **Los armarios** (sus alineaciones) se sitúan en ella en una posición del plano, a la
   que se arrastran en el plano (R gira el seleccionado alrededor de su centro), y se
   mueven con la sala. Un armario fuera de la sala, atravesando una pared, en una pared
@@ -948,7 +952,10 @@ longitudes de sus cables son las del tendido 3D.
   identificadores se acortan a algunos de sus aspectos (*Identificadores mostrados
   como*: identificador completo, ubicación y equipo, función y equipo, solo el equipo o
   personalizado; `tag_parts`: solo el aspecto de producto muestra `-X1.6` de
-  `=SD1+F1-X1.6`).
+  `=SD1+F1-X1.6`). Los aspectos se mantienen en el orden en que están escritos (`-X1.6+F1`
+  conserva su ubicación al final), y un identificador que taparía un símbolo u otro
+  identificador toma otro sitio justo al lado de su símbolo (girado a lo largo de
+  una pared vertical si hace falta).
   La leyenda puede ocultarse o colocarse a la derecha, a la izquierda, arriba o abajo
   (`legend`, `legend_at`); una sala muestra su identificador de ubicación y la
   descripción de ese identificador en la gestión de estructuras, p. ej. *Cocina*
@@ -969,6 +976,20 @@ longitudes de sus cables son las del tendido 3D.
   El cambio se hace en el espacio de
   montaje, de modo que el plano y la vista 3D lo siguen, y se deshace como cualquier
   otro; una página liberada o bloqueada no se cambia.
+  *Vista* (`set_page projection=…`) elige lo que muestra la página: el *Plano* (`floor`), solo
+  lo que está en los *Techos* (`ceiling`), una *Pared de una sala* (`wall:+KIT:wall2`, también un
+  lado de un tabique `inner1a` o el exterior de una pared `outside3`) con sus puertas y ventanas
+  y los equipos en su sitio, cada uno con su altura sobre el suelo en mm, o una *Fachada*
+  (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
+  niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
+  en ellas (luminarias, sensores, cámaras, tomas exteriores). Los equipos se mueven en la planta.
+  *Alturas* (`heights=false`) omite allí las alturas junto a los equipos.
+  Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno
+  delante del otro desde su pared, como vistos desde arriba, el más bajo junto a la pared. Un equipo movido a otra sala toma el identificador de
+  ubicación de esa sala en su identificador (`+WZ-X1` → `+KU-X1`, el siguiente número libre si
+  está ocupado), renombrado en todas partes. *Altura sobre el suelo* en las propiedades de un
+  equipo en una pared (o `move_installation height=`) fija su altura de montaje; las vistas de
+  pared la escriben `h = 1.05 m`, las fachadas sobre el terreno `+2.20 m`, y el pie lo indica.
 
 ![Página de plano de instalación de una vivienda: salas con puertas y ventanas, dispositivos con sus símbolos de plano girados hacia su muro, identificadores acortados al aspecto de producto](../../images/installation-plan.png)
 

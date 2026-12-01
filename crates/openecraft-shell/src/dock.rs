@@ -379,6 +379,16 @@ pub fn default_tree_for(workspace: Workspace) -> Tree<Pane> {
             let props = tabs(&mut tiles, &[Pane::LayoutProperties]);
             linear(&mut tiles, LinearDir::Horizontal, &[(nav, 250.0), (center, 900.0), (props, 300.0)])
         }
+        Workspace::Buildings => {
+            // The buildings with their levels, rooms and installation beside the 3D view
+            // and the installation plan pages.
+            let nav = tabs(&mut tiles, &[Pane::Tool(ToolPane::Buildings), Pane::LayoutSpaces]);
+            let view = tabs(&mut tiles, &[Pane::LayoutView, Pane::Page]);
+            let messages = tabs(&mut tiles, &[Pane::Navigator(LeftTab::Check)]);
+            let center = linear(&mut tiles, LinearDir::Vertical, &[(view, 4.0), (messages, 1.0)]);
+            let props = tabs(&mut tiles, &[Pane::LayoutProperties]);
+            linear(&mut tiles, LinearDir::Horizontal, &[(nav, 420.0), (center, 760.0), (props, 300.0)])
+        }
         Workspace::Wiring | Workspace::Mounting => {
             let list = tabs(&mut tiles, &[Pane::WiringChecklist]);
             let bench = tabs(&mut tiles, &[Pane::WiringWorkbench]);

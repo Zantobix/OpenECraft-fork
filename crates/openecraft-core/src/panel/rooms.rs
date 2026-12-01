@@ -906,7 +906,8 @@ pub fn through_wall(e: &Enclosure, it: &PanelItem) -> Option<(V3, V3)> {
 fn in_other_room(prj: &Project, poses: &[SitePose], ri: usize, q: V3) -> bool {
     let layout = &prj.layout;
     let site = poses[ri].apply([q[0], layout.enclosures[ri].height - q[1], q[2]]);
-    rooms(layout).into_iter().filter(|&k| k != ri).any(|k| {
+    // An outdoor area in front of a wall is outside the building.
+    rooms(layout).into_iter().filter(|&k| k != ri && !layout.enclosures[k].outdoor).any(|k| {
         let (t, l) = (&layout.enclosures[k], poses[k].local(site));
         l[1] > 0.0 && l[1] < t.height && inside_outline(&outline(t), [l[0], l[2]])
     })

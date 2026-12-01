@@ -365,6 +365,10 @@ glisser (un coin déplace les deux murs qui s'y rejoignent) ou reçoivent une lo
   l'observateur) ou une flèche. Le contrôle garde libres d'armoires le débattement
   d'une porte s'ouvrant vers l'intérieur et la course d'une porte coulissante devant
   le mur.
+- **Zones extérieures :** une pièce cochée *Zone extérieure* dans ses propriétés (`set_room
+  outdoor=true`) est une terrasse, un jardin ou un carport : elle n'a ni murs ni plafond, les
+  pages de plan d'installation dessinent sa limite en tirets, et un appareil sur la façade
+  devant elle lui appartient (son repère d'emplacement entre dans le repère de l'appareil).
 - **Les armoires** (leurs ensembles juxtaposés) y sont posées à un emplacement du
   plan, où on les fait glisser dans le plan (R tourne l'armoire sélectionnée autour de
   son centre), et se déplacent avec la salle. Une armoire hors de la salle, à cheval
@@ -971,7 +975,9 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   `circuit_colors`, `connections`, `room_names`), et les repères se réduisent à certains
   de leurs aspects (*Repères affichés* : repère complet, emplacement et appareil,
   fonction et appareil, appareil seul ou personnalisé ; `tag_parts` : le seul aspect
-  produit affiche `-X1.6` de `=SD1+F1-X1.6`).
+  produit affiche `-X1.6` de `=SD1+F1-X1.6`). Les aspects restent dans l'ordre où ils sont écrits (`-X1.6+F1` garde son
+  emplacement à la fin), et un repère qui couvrirait un symbole ou un autre repère prend
+  une autre place juste à côté de son symbole (tourné le long d'un mur vertical au besoin).
   La légende peut être masquée ou placée à droite, à gauche, en haut ou en bas
   (`legend`, `legend_at`) ; une pièce affiche son repère d'emplacement et la
   description de ce repère tirée de la gestion des structures, p. ex. *Cuisine*
@@ -992,6 +998,20 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   La modification est faite dans l'espace de montage, si
   bien que le plan et la vue 3D suivent, et elle s'annule comme toute autre ; une page
   validée ou verrouillée n'est pas modifiée.
+  *Vue* (`set_page projection=…`) choisit ce que montre la page : le *Plan* (`floor`), seulement ce
+  qui est aux *Plafonds* (`ceiling`), un *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
+  mur intérieur `inner1a` ou l'extérieur d'un mur `outside3`) avec ses portes et fenêtres et les
+  appareils à leur place, chacun avec sa hauteur au-dessus du sol en mm, ou une *Façade*
+  (`facade:front`, `right`, `rear`, `left`) : ce côté du bâtiment vu de l'extérieur, tous les
+  niveaux, les murs extérieurs tournés de ce côté avec leurs portes et fenêtres et ce qui y est
+  monté (luminaires, capteurs, caméras, prises extérieures). Les appareils se déplacent sur le
+  plan. *Hauteurs* (`heights=false`) y omet les hauteurs à côté des appareils.
+  Les symboles qui se superposeraient (un interrupteur au-dessus d'une prise) sont dessinés
+  l'un devant l'autre en partant de leur mur, vus d'en haut, le plus bas contre le mur. Un appareil déplacé dans une autre pièce prend le repère
+  d'emplacement de cette pièce dans son repère (`+WZ-X1` → `+KU-X1`, le numéro libre suivant
+  s'il est pris), renommé partout. *Hauteur au-dessus du sol* dans les propriétés d'un appareil
+  sur un mur (ou `move_installation height=`) règle sa hauteur de montage ; les vues de mur
+  l'écrivent `h = 1.05 m`, les façades au-dessus du terrain `+2.20 m`, la légende dit laquelle.
 
 ![Page de plan d'installation d'un appartement : salles avec portes et fenêtres, appareils avec leurs symboles de plan tournés vers leur mur, repères réduits à l'aspect produit](../../images/installation-plan.png)
 

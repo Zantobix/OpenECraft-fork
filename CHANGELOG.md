@@ -5,6 +5,25 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
 
 ## [0.1.5] - unreleased
 
+- **Installation plan pages: views, tags, heights:** *View* in the page properties
+  (`set_page projection=`) shows the floor plan, only the ceilings, one wall of a room
+  with the devices at their heights (inside, a side of an inner wall or the outside), or
+  a facade: a side of the building from outside, every level, with the lights, sensors
+  and other devices mounted on it. Tags shortened in *Tags shown as* keep their aspects
+  in the order they are written in (`+KIT=SD1-X1`, `-X1.6+F1`), and a tag that would
+  cover a symbol or another tag takes another place right beside its symbol (turned along
+  a wall running up the page if need be); symbols that would lie on each other at a wall
+  are drawn one in front of the other out from it, as seen from above, and stand at the
+  face of their wall. A device moved into another room takes its location identifier in
+  its tag (`move_installation`, `remove_installation`). A room can be an *Outdoor area*
+  (`set_room outdoor=true`, no walls or ceiling); devices on the facade in front of it
+  belong to it. *Height above the floor* in the properties of a device on a wall (and
+  `move_installation height=`) sets its mounting height; *Heights* of the page
+  (`heights=false`) leaves them out of wall views and facades. A new workspace
+  *Buildings* holds the buildings, rooms, the installation and the installation plan
+  pages beside the 3D view; *Panel layout* stays for the cabinets
+  ([#277](https://github.com/nilres/OpenECraft/issues/277),
+  [rooms](docs/features/panel-layout.md#rooms)).
 - **Document kind of a page (`&`, IEC 61355):** a page can carry a document kind as
   the fourth part of its designation (`=F1+MC&EFS/3`). Its codes are project data in
   the structure management, in the order of the pages: DCC of IEC 61355-1 (a template
