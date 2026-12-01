@@ -1087,3 +1087,25 @@ fn the_mounting_height_of_a_device_is_set() {
     let light = place(&mut prj, ri, "GEN.LAMP-CEILING-LED", mid).unwrap();
     assert!(set_height(&mut prj, ri, light, 1000.0).is_err(), "a ceiling light has no mounting height");
 }
+
+#[test]
+fn devices_of_a_room_that_went_take_the_location_of_their_room() {
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let o = panel::walls::OUTER_WALL;
+    for (a, z) in [([-o, -o / 2.0], [7000.0 + o, -o / 2.0]), ([-o, 3000.0 + o / 2.0], [7000.0 + o, 3000.0 + o / 2.0]), ([-o / 2.0, -o], [-o / 2.0, 3000.0 + o]), ([7000.0 + o / 2.0, -o], [7000.0 + o / 2.0, 3000.0 + o])] {
+        panel::walls::add_wall(&mut prj, level, a, z, o).unwrap();
+    }
+    let inner = panel::walls::add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 3000.0], 115.0).unwrap();
+    panel::walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ku = panel::walls::add_space(&mut prj, level, "+KU", Some([5500.0, 1500.0]), None, false).unwrap();
+    let id = prj.new_id();
+    prj.layout.enclosures[ku].items.push(PanelItem { id, kind: ItemKind::Device, part: "GEN.SOCKET-F-UP".into(), tag: "=HV+KU-X1".into(), face: Face::Wall(0), x: 100.0, w: 80.0, h: 80.0, ..Default::default() });
+    panel::walls::set_wall(&mut prj, level, inner, None, None, None, true).unwrap();
+    let renamed = retag_orphans(&mut prj);
+    assert_eq!(renamed, vec![("=HV+KU-X1".to_string(), "=HV+WZ-X1".to_string())]);
+    let wz = prj.layout.enclosures.iter().find(|e| e.name == "+WZ").unwrap();
+    assert_eq!(wz.item(id).unwrap().tag, "=HV+WZ-X1");
+    assert!(retag_orphans(&mut prj).is_empty(), "nothing left");
+}

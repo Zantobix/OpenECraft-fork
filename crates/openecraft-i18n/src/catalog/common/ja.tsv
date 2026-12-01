@@ -234,6 +234,7 @@ Identifying letter	識別文字
 Image	画像
 Import	インポート
 Incomplete	未完了
+Inner wall	内壁
 Input	入力
 Insert after this page (default: at the end)	このページの後に挿入 (既定: 末尾)
 Inspection and test report	点検・試験報告書
@@ -541,6 +542,7 @@ Right	右
 Right side	右側
 Role	ロール
 Roof	天板
+Room {} exists already	部屋 {} は既に存在します
 Rooms	部屋
 Rotation	回転
 Round	円形
@@ -695,6 +697,7 @@ Voltage (V)	電圧 (V)
 Voltage drop	電圧降下
 Voltage drop (%)	電圧降下 (%)
 Wall	壁
+Walls	壁面
 Warning	警告
 Warnings	警告
 Weight	重量

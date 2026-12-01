@@ -537,6 +537,40 @@ und der Verbindungen.
   Räume enthält *Neuer Raum auf dieser Ebene*, das eines Raums in einem Gebäude *Aus
   dem Gebäude nehmen*. Das Entfernen einer Ebene oder eines Gebäudes lässt seine Räume
   dort, wo sie in der Anlage stehen.
+- **Ebenen aus Wänden** (Plugin `walls`): Eine Ebene kann statt aus Räumen mit eigenem Umriss
+  aus **Wänden** gezeichnet werden (`add_wall`, `set_wall`, `list_walls`): eine Achse entlang
+  x oder z des Grundrisses des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
+  115 mm Innenwand). Türen, Fenster, Wanddurchbrüche und Hauseinführungen gehören zu ihrer
+  Wand (`add_wall_door`, `move_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
+  für die Räume auf beiden Seiten. Die Räume und Außenbereiche sind **Flächen** (`add_space`,
+  `remove_space`): die Fläche, die die Wände um einen Punkt umschließen – sie folgt den
+  Wänden, wenn sie verschoben werden – oder ein Polygon aus Ecken, mit ihrem
+  Ortskennzeichen. Jede Fläche ist wie bisher ein Raum der Ebene (Geräte, Schränke, Wege
+  und Prüfungen der Räume wirken darauf), mit den Türen und Fenstern der Wände ringsum;
+  Installationsplan-Seiten zeichnen die Wände mit ihrer Dicke, an Ecken und T-Stößen
+  verbunden, jede Tür einmal, die 3D-Ansicht zeichnet sie als Körper mit Stürzen und
+  Brüstungen. `walls_from_rooms` macht aus den Räumen einer Ebene mit eigenem Umriss Wände
+  und Flächen: eine Wand zwischen Nachbarräumen bis 500 mm Abstand, Außenwände außen, eine
+  in beiden Räumen angelegte Tür einmal; Geräte und Schränke bleiben in ihren Räumen.
+  Im Fenster *Gebäude* zeichnet der Reiter *Wände und Räume* Wände mit zwei Klicks im Lageplan
+  (entlang x oder z, im 50-mm-Raster, aneinander), setzt Türen, Fenster und Wanddurchbrüche
+  mit einem Klick in eine Wand und macht Räume und Außenbereiche mit einem Klick innerhalb der
+  Wände; *Wände aus Räumen* macht aus den Räumen der Ebene Wände.
+  Der Grundriss eines Raums auf einer solchen Ebene (*Grundriss* der Aufbauansicht) zeigt die
+  ganze Ebene aus ihren Wänden: eine Wand ziehen verschiebt sie (anschließende Wände und Räume
+  folgen), Wände zeichnen und Türen und Fenster einsetzen mit den Werkzeugen von *Layoutbereich ›
+  Zeichnen*, Doppelklick in eine von Wänden umschlossene Fläche macht sie zum Raum, auf eine Wand
+  zeigt diese Seite in der Wandansicht; die Geräte erscheinen mit ihren Plansymbolen, an einer
+  Stelle nebeneinander. Auf einer Ebene aus Räumen mit eigenem Umriss hat der Grundriss den
+  Knopf *Diese Ebene aus Wänden zeichnen*.
+  Wände in einer Flucht und gleich dick sind eine Wand, eine von Wänden umschlossene Fläche
+  wird ein Raum, sobald sie geschlossen ist (`close_areas`, Name +ROOM…: in seinen
+  Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: die Leiste
+  darunter zeigt Länge und Dicke (zum Ändern, oder *Außenwand*, *Innenwand*, *240 mm*) und
+  *Wand entfernen* (Entf); beim Zeichnen stellt sie die Dicke der neuen Wände ein. *Ebene im
+  Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
+  Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
+  neben seinem Symbol bleibt weg, bis man hineinzoomt.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,

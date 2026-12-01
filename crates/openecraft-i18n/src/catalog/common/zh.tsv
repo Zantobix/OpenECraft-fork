@@ -234,6 +234,7 @@ Identifying letter	标识字母
 Image	图像
 Import	导入
 Incomplete	不完整
+Inner wall	内墙
 Input	输入
 Insert after this page (default: at the end)	在此页之后插入（默认：在末尾）
 Inspection and test report	检验和测试报告
@@ -541,6 +542,7 @@ Right	右
 Right side	右侧
 Role	角色
 Roof	顶板
+Room {} exists already	房间 {} 已存在
 Rooms	房间
 Rotation	旋转
 Round	圆形
@@ -695,6 +697,7 @@ Voltage (V)	电压 (V)
 Voltage drop	电压降
 Voltage drop (%)	电压降 (%)
 Wall	墙
+Walls	壁板
 Warning	警告
 Warnings	警告
 Weight	重量

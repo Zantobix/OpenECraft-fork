@@ -760,6 +760,8 @@ const PV_MOUNTING: Color32 = Color32::from_rgb(176, 180, 186);
 const PV_EARTH: Color32 = Color32::from_rgb(70, 170, 80);
 const STAIR: Color32 = Color32::from_rgb(196, 184, 160);
 const SLAB: Color32 = Color32::from_rgb(168, 168, 172);
+/// The walls of a level drawn from walls.
+const WALL_BODY: Color32 = Color32::from_rgb(214, 210, 202);
 
 /// Colour of the installation zones of a kind: horizontal blue, vertical green, in the
 /// floor and the ceiling orange.
@@ -862,6 +864,21 @@ impl PanelUi {
                         for (pts, n) in roofs::prism(&p, Lin::constant(-bld::SLAB), Lin::constant(0.0), |_, _| true) {
                             let n = pose.turn(n);
                             add_poly(s, &pts.iter().map(|&q| pose.apply(q)).collect::<Vec<V3>>(), n, lit(SLAB, n), 1, side, false);
+                        }
+                    }
+                }
+            }
+            // The walls of the levels drawn from walls: the pieces between their doors and
+            // windows, above them and below the windows.
+            for lv in b.levels.iter().filter(|l| level.is_none_or(|x| x.id == l.id)) {
+                let top = bld::room_height_on(layout, lv.id);
+                for w in &lv.walls {
+                    for (u0, u1, y0, y1) in panel::walls::pieces(w, top) {
+                        let h = w.thickness / 2.0;
+                        let poly = vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
+                        for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation + y0), Lin::constant(lv.elevation + y1), |_, _| true) {
+                            let n = turn(bp.turn(n));
+                            add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WALL_BODY, n), 0, None, false);
                         }
                     }
                 }

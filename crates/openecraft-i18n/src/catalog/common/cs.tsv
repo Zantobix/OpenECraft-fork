@@ -237,6 +237,7 @@ Identifying letter	Kódové písmeno
 Image	Obrázek
 Import	Import
 Incomplete	Neúplné
+Inner wall	Vnitřní stěna
 Input	Vstup
 Insert after this page (default: at the end)	Vložit za tuto stránku (výchozí: na konec)
 Inspection and test report	Revizní zpráva
@@ -545,6 +546,7 @@ Right	Vpravo
 Right side	Pravá strana
 Role	Role
 Roof	Střecha
+Room {} exists already	Místnost {} již existuje
 Rooms	Místnosti
 Rotation	Otočení
 Round	Kruhový
@@ -699,6 +701,7 @@ Voltage (V)	Napětí (V)
 Voltage drop	Úbytek napětí
 Voltage drop (%)	Úbytek napětí (%)
 Wall	Stěna
+Walls	Stěny
 Warning	Upozornění
 Warnings	Upozornění
 Weight	Hmotnost

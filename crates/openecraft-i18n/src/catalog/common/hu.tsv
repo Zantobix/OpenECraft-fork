@@ -237,6 +237,7 @@ Identifying letter	Kódbetű
 Image	Kép
 Import	Importálás
 Incomplete	Hiányos
+Inner wall	Belső fal
 Input	Bemenet
 Insert after this page (default: at the end)	Beszúrás ezen oldal után (alapértelmezés: a végére)
 Inspection and test report	Ellenőrzési és vizsgálati jegyzőkönyv
@@ -545,6 +546,7 @@ Right	Jobb
 Right side	Jobb oldal
 Role	Szerepkör
 Roof	Tető
+Room {} exists already	A(z) {} helyiség már létezik
 Rooms	Helyiségek
 Rotation	Elforgatás
 Round	Kerek
@@ -699,6 +701,7 @@ Voltage (V)	Feszültség (V)
 Voltage drop	Feszültségesés
 Voltage drop (%)	Feszültségesés (%)
 Wall	Fal
+Walls	Falak
 Warning	Figyelmeztetés
 Warnings	Figyelmeztetések
 Weight	Tömeg

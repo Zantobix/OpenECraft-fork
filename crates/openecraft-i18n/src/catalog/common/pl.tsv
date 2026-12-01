@@ -237,6 +237,7 @@ Identifying letter	Litera kodu
 Image	Obraz
 Import	Import
 Incomplete	Niekompletne
+Inner wall	Ściana wewnętrzna
 Input	Wejście
 Insert after this page (default: at the end)	Wstaw po tej stronie (domyślnie: na końcu)
 Inspection and test report	Protokół z badań odbiorczych
@@ -545,6 +546,7 @@ Right	Prawo
 Right side	Prawa strona
 Role	Rola
 Roof	Dach
+Room {} exists already	Pomieszczenie {} już istnieje
 Rooms	Pomieszczenia
 Rotation	Obrót
 Round	Okrągły
@@ -699,6 +701,7 @@ Voltage (V)	Napięcie (V)
 Voltage drop	Spadek napięcia
 Voltage drop (%)	Spadek napięcia (%)
 Wall	Ściana
+Walls	Ściany
 Warning	Ostrzeżenie
 Warnings	Ostrzeżenia
 Weight	Masa

@@ -237,6 +237,7 @@ Identifying letter	Kendebogstav
 Image	Billede
 Import	Import
 Incomplete	Ufuldstændig
+Inner wall	Indervæg
 Input	Indgang
 Insert after this page (default: at the end)	Indsæt efter denne side (standard: til sidst)
 Inspection and test report	Eftersyns- og afprøvningsrapport
@@ -545,6 +546,7 @@ Right	Højre
 Right side	Højre side
 Role	Rolle
 Roof	Tag
+Room {} exists already	Rummet {} findes allerede
 Rooms	Rum
 Rotation	Rotation
 Round	Rund
@@ -699,6 +701,7 @@ Voltage (V)	Spænding (V)
 Voltage drop	Spændingsfald
 Voltage drop (%)	Spændingsfald (%)
 Wall	Væg
+Walls	Vægge
 Warning	Advarsel
 Warnings	Advarsler
 Weight	Vægt

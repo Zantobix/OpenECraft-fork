@@ -1,0 +1,151 @@
+use super::*;
+
+fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new() }
+}
+
+#[test]
+fn the_wall_under_the_pointer_and_its_side() {
+    let walls = [wall(1, [0.0, 0.0], [4000.0, 0.0], 240.0), wall(2, [0.0, 0.0], [0.0, 3000.0], 115.0)];
+    let (id, u, left) = wall_at(&walls, p(1000.0, 100.0), 10.0).unwrap();
+    assert_eq!((id, u), (1, 1000.0));
+    let (_, _, other) = wall_at(&walls, p(1000.0, -100.0), 10.0).unwrap();
+    assert_ne!(left, other, "the two sides of the wall");
+    assert_eq!(wall_at(&walls, p(2000.0, 1500.0), 10.0), None);
+    assert_eq!(wall_at(&walls, p(30.0, 2000.0), 10.0).map(|h| h.0), Some(2));
+}
+
+#[test]
+fn new_walls_run_along_x_or_z_on_the_grid() {
+    assert_eq!(straight(p(0.0, 0.0), p(4012.0, 130.0)), p(4000.0, 0.0));
+    assert_eq!(straight(p(0.0, 0.0), p(30.0, -2980.0)), p(0.0, -3000.0));
+}
+
+#[test]
+fn a_level_with_walls_is_shown_from_its_walls() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    assert_eq!(wall_level(&prj, ri), Some((level, b)));
+    let old = bld::add_room(&mut prj, "+OLD", None).unwrap();
+    assert_eq!(wall_level(&prj, old), None, "a room outside the buildings");
+}
+
+/// A frame of the floor plan of `ri` on level `level` with input `events`.
+fn frame(ctx: &egui::Context, ui_state: &mut PanelUi, prj: &mut Project, ri: usize, level: u64, b: usize, events: Vec<egui::Event>) {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
+    let mut out = ctx.run_ui(input, |ui| ui_state.level_view(ui, prj, ri, level, b));
+    out.textures_delta.clear();
+}
+
+#[test]
+fn a_wall_clicked_stays_selected_and_del_removes_it() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), ..Default::default() };
+    // The front wall (z 0) at x 2000 mm is at (300, 100) on screen.
+    let at = Pos2::new(300.0, 100.0);
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![egui::Event::PointerMoved(Pos2::new(500.0, 400.0))], vec![]] {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, events);
+    }
+    let front = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.a[1] == 0.0 && w.b[1] == 0.0).unwrap().id;
+    assert_eq!(ui.level_wall, Some(front), "still selected frames later");
+    let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    frame(&ctx, &mut ui, &mut prj, ri, level, b, vec![del]);
+    let lv = bld::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.len(), 3, "the wall is gone");
+    assert_eq!(ui.level_wall, None);
+}
+
+#[test]
+fn an_empty_level_opens_alone_and_its_first_room_follows() {
+    let mut prj = Project::default();
+    let old = bld::add_room(&mut prj, "+OLD", None).unwrap();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { enclosure: old, ..Default::default() };
+    ui.open_level(&prj, level);
+    let mut shown = false;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |eui| shown = ui.level_canvas(eui, &mut prj));
+    out.textures_delta.clear();
+    assert!(shown, "the empty level is drawn");
+    // Four walls closing an area: a room of the level, chosen, and the plan is its.
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    ui.enclosure = walls::close_areas(&mut prj, level).unwrap()[0];
+    let mut out = ctx.run_ui(egui::RawInput::default(), |eui| shown = ui.level_canvas(eui, &mut prj));
+    out.textures_delta.clear();
+    assert!(!shown && ui.level_open.is_none(), "its room shows it from now on");
+    assert_eq!(wall_level(&prj, ui.enclosure), Some((level, b)));
+}
+
+#[test]
+fn a_door_is_dragged_along_its_wall() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let mut front = 0;
+    for (k, (a, z)) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])].into_iter().enumerate() {
+        let id = walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+        if k == 0 {
+            front = id;
+        }
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let door = walls::add_opening(&mut prj, level, front, Opening::Door, Some(1000.0), None, None, Swing::LeftIn, false).unwrap();
+    let width = bld::level_by_id(&prj.layout, level).unwrap().walls[0].openings[0].width;
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), ..Default::default() };
+    // The middle of the door on screen, then 400 mm (40 px) along the wall.
+    let x0 = 100.0 + (1000.0 + width / 2.0) * 0.1;
+    let at = |x: f32| Pos2::new(x, 100.0);
+    let button = |x: f32, pressed| egui::Event::PointerButton { pos: at(x), button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    let mut events = vec![vec![egui::Event::PointerMoved(at(x0))], vec![button(x0, true)]];
+    for k in 1..=8 {
+        events.push(vec![egui::Event::PointerMoved(at(x0 + 5.0 * k as f32))]);
+    }
+    events.push(vec![button(x0 + 40.0, false)]);
+    events.push(vec![]);
+    for e in events {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, e);
+    }
+    let o = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap().clone();
+    assert!((o.at - 1400.0).abs() < 11.0, "moved along the wall: {}", o.at);
+}
+
+#[test]
+fn removing_the_wall_between_two_rooms_joins_them_and_the_plan_goes_on() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [8000.0, 0.0]), ([8000.0, 0.0], [8000.0, 3000.0]), ([8000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 3000.0], 115.0).unwrap();
+    walls::add_space(&mut prj, level, "+A", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ri = walls::add_space(&mut prj, level, "+B", Some([6000.0, 1500.0]), None, false).unwrap();
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), enclosure: ri, ..Default::default() };
+    // The inner wall at x 4000, z 1500 is at (500, 250) on screen.
+    let at = Pos2::new(500.0, 250.0);
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![del], vec![], vec![]] {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, events);
+    }
+    let rooms: Vec<&str> = prj.layout.enclosures.iter().filter(|e| e.is_room()).map(|e| e.name.as_str()).collect();
+    assert_eq!(rooms, ["+A"], "one room on the one area");
+}

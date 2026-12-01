@@ -548,6 +548,42 @@ et des liaisons.
   niveau et de ses salles propose *Nouvelle pièce sur ce niveau*, celui d'une salle
   dans un bâtiment *Retirer du bâtiment*. La suppression d'un niveau ou d'un bâtiment
   laisse ses salles là où elles se trouvent dans l'installation.
+- **Niveaux dessinés par des murs** (plugin `walls`) : un niveau peut être dessiné à partir de
+  **murs** au lieu de pièces à contour propre (`add_wall`, `set_wall`, `list_walls`) : un axe
+  le long de x ou z du plan du bâtiment et une épaisseur propre (par défaut 365 mm mur
+  extérieur, 115 mm mur intérieur). Portes, fenêtres, traversées de mur et entrées de
+  bâtiment appartiennent à leur mur (`add_wall_door`, `move_wall_door`, `remove_wall_door`) : une porte entre
+  deux pièces existe une seule fois, pour les pièces des deux côtés. Les pièces et zones
+  extérieures sont des **espaces** (`add_space`, `remove_space`) : la zone que les murs
+  enferment autour d'un point – elle suit les murs quand ils bougent – ou un polygone de
+  coins, avec son repère d'emplacement. Chaque espace est une pièce du niveau comme avant
+  (appareils, armoires, cheminements et contrôles des pièces s'y appliquent), avec les
+  portes et fenêtres des murs autour ; les pages de plan d'installation dessinent les murs
+  avec leur épaisseur, joints aux angles et aux raccords en T, chaque porte une fois, et la
+  vue 3D les dessine en volumes avec linteaux et allèges. `walls_from_rooms` transforme les
+  pièces d'un niveau à contour propre en murs et espaces : un mur entre pièces voisines
+  jusqu'à 500 mm, des murs extérieurs à l'extérieur, une porte saisie dans les deux pièces
+  une fois ; appareils et armoires restent dans leurs pièces.
+  Dans le volet *Bâtiments*, l'onglet *Murs et pièces* dessine des murs en deux clics dans le
+  plan de situation (le long de x ou z, sur une grille de 50 mm, enchaînés), place portes,
+  fenêtres et traversées de mur d'un clic dans un mur et crée pièces et zones extérieures
+  d'un clic à l'intérieur des murs ; *Murs à partir des pièces* transforme les pièces du
+  niveau en murs.
+  Le plan d'une pièce sur un tel niveau (*Plan* de la vue d'implantation) montre tout le niveau
+  à partir de ses murs : faites glisser un mur pour le déplacer (les murs qui y aboutissent et
+  les pièces suivent), dessinez des murs et placez portes et fenêtres avec les outils
+  d'*Espace de montage › Dessiner*, double-cliquez dans une zone fermée par des murs pour en
+  faire une pièce et sur un mur pour voir ce côté dans la vue du mur ; les appareils sont
+  dessinés avec leurs symboles de plan, ceux d'un même endroit côte à côte. Sur un niveau de
+  pièces à contour propre, le plan a le bouton *Dessiner ce niveau avec des murs*.
+  Les murs alignés et de même épaisseur sont un seul mur, une surface entourée de murs
+  devient une pièce dès qu’elle est fermée (`close_areas`, nommée +ROOM… : la renommer dans
+  ses propriétés). Un mur cliqué dans le plan reste sélectionné : la barre en dessous montre
+  sa longueur et son épaisseur (à modifier, ou *Mur extérieur*, *Mur intérieur*, *240 mm*) et
+  *Supprimer le mur* (Suppr) ; pendant le dessin elle règle l’épaisseur des nouveaux murs.
+  *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
+  dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
+  libre à côté de son symbole est omis jusqu’à ce qu’on zoome.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine

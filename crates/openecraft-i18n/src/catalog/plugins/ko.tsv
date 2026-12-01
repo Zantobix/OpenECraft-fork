@@ -788,7 +788,6 @@ Right side bayed (no side panel)	오른쪽 측면 결합(측면 패널 없음)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	환상: 지면 아래 깊이, 접지봉: 윗단 깊이, mm (기본값 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	접지봉: 직경 (기본값 20), 기초 및 환상 접지극: 원형 선의 직경, 평형 띠는 0, mm
 Roof: its name; without building and roof: a freestanding array on the plot	지붕: 그 이름; 건물과 지붕이 없으면: 부지의 지상형 어레이
-Room {} exists already	방 {}이(가) 이미 있습니다
 Rotation in degrees clockwise: 0, 90, 180 or 270	시계 방향 회전 각도: 0, 90, 180 또는 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	회전 각도(도), 시계 반대 방향(90이면 아래에서 위로 읽음)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	이동한 항목의 연결을 다시 배선: 꺾임과 교차가 가장 적은 최단 경로

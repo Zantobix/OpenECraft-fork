@@ -1,0 +1,666 @@
+//! Floor plan of a level drawn from walls (`openecraft_core::panel::walls`): the walls
+//! with their thickness, joined at corners and T-joints, their doors and windows, the
+//! rooms and outdoor areas as areas with their names, the cabinets and the devices of
+//! the installation. A wall is dragged across itself (the walls ending at it and the
+//! rooms follow), new walls are drawn with clicks (one after the other), doors, windows
+//! and wall penetrations are put into a wall with a click on the side they open to, and
+//! a double-click into an area the walls close in makes it a room.
+
+use super::{PanelUi, Tool};
+use crate::commands::Cmd;
+use crate::editor::Palette;
+use crate::gestures::MouseAction;
+use egui::{vec2, CursorIcon, Key, PointerButton, Pos2, Rect, Sense, Shape, Stroke};
+use openecraft_core::geom::{p, P};
+use openecraft_core::model::panel::BuildingWall;
+use openecraft_core::model::Project;
+use openecraft_core::panel::{self, buildings as bld, walls, Opening, Swing};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+
+/// What is dragged in the floor plan of a level, the walls of the level before and
+/// where the drag started.
+pub(super) struct LevelDrag {
+    what: Dragged,
+    before: Vec<BuildingWall>,
+    start: P,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Dragged {
+    /// A wall, across itself.
+    Wall(u64),
+    /// A door, window or penetration along its wall, from its start `at`.
+    Opening { id: u64, wall: u64, at: f32 },
+    /// A device of the installation (its room and item): onto another wall or into
+    /// another room when let go.
+    Device { room: usize, item: u64 },
+}
+
+impl LevelDrag {
+    fn wall(&self) -> Option<u64> {
+        if let Dragged::Wall(id) = self.what { Some(id) } else { None }
+    }
+}
+
+/// The door, window or penetration of wall `id` at `u` mm along it.
+fn opening_at(walls: &[BuildingWall], id: u64, u: f32) -> Option<(u64, f32)> {
+    walls.iter().find(|w| w.id == id)?.openings.iter().find(|o| u >= o.at && u <= o.at + o.width).map(|o| (o.id, o.at))
+}
+
+/// Pick distance on screen, px.
+const PICK: f32 = 8.0;
+/// Grid the ends of new walls and moved walls snap to, mm.
+const SNAP: f32 = 10.0;
+const GRID: f32 = 50.0;
+
+/// The level of room `ei` when it is drawn from walls: its id and its building.
+pub(super) fn wall_level(prj: &Project, ei: usize) -> Option<(u64, usize)> {
+    let e = prj.layout.enclosures.get(ei).filter(|e| e.is_room())?;
+    let (bi, li) = bld::find_level(&prj.layout, e.level)?;
+    (!prj.layout.buildings[bi].levels[li].walls.is_empty()).then_some((e.level, bi))
+}
+
+/// The wall under point `q` (building floor plan), `pick` mm round it: its id, the place
+/// along its axis and whether `q` is on its left side.
+fn wall_at(walls: &[BuildingWall], q: P, pick: f32) -> Option<(u64, f32, bool)> {
+    walls
+        .iter()
+        .filter_map(|w| {
+            let (d, n) = (w.dir(), w.left());
+            let rel = [q.x - w.a[0], q.y - w.a[1]];
+            let u = rel[0] * d[0] + rel[1] * d[1];
+            let off = rel[0] * n[0] + rel[1] * n[1];
+            (u >= -pick && u <= w.length() + pick && off.abs() <= w.thickness / 2.0 + pick).then_some((off.abs(), w.id, u.clamp(0.0, w.length()), off >= 0.0))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, id, u, left)| (id, u, left))
+}
+
+/// `b` moved so that a wall from `a` runs along x or z, on the grid.
+fn straight(a: P, b: P) -> P {
+    let s = |v: f32| (v / GRID).round() * GRID;
+    if (b.x - a.x).abs() >= (b.y - a.y).abs() { p(s(b.x), a.y) } else { p(a.x, s(b.y)) }
+}
+
+impl PanelUi {
+    #[allow(clippy::too_many_lines)]
+    pub(super) fn level_view(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize, level: u64, bi: usize) {
+        let pal = Palette::new(ui.visuals().dark_mode);
+        let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
+        crate::editor::take_keys(ui, &resp);
+        let rect = resp.rect;
+        self.keep_centre(rect);
+        let bp = bld::building_pose(&prj.layout.buildings[bi]);
+        let poses = panel::site_poses(prj);
+        // A point of room `k` in the building's floor plan.
+        let in_building = |k: usize, q: [f32; 2]| {
+            let v = bp.local(poses[k].apply([q[0], 0.0, q[1]]));
+            [v[0], v[2]]
+        };
+        let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
+        let rooms = bld::rooms_on(&prj.layout, level);
+        // Fit the walls into the view when it opens.
+        let mut pts: Vec<[f32; 2]> = lv.walls.iter().flat_map(|w| { let (a, b) = w.rect(); [a, b] }).collect();
+        pts.extend(rooms.iter().flat_map(|&k| panel::outline(&prj.layout.enclosures[k]).into_iter().map(move |q| (k, q))).map(|(k, q)| in_building(k, q)));
+        // An empty level: a field of 12 × 10 m to start in.
+        let (lo, hi) = if pts.is_empty() { ([0.0, 0.0], [12000.0, 10000.0]) } else { panel::bounds(&pts) };
+        if self.fit_pending && rect.width() > 100.0 && rect.height() > 100.0 {
+            let margin = 800.0;
+            let (w, h) = (hi[0] - lo[0] + 2.0 * margin, hi[1] - lo[1] + 2.0 * margin);
+            self.zoom = ((rect.width() - 40.0) / w).min((rect.height() - 40.0) / h).max(0.002);
+            self.offset = vec2((rect.width() - w * self.zoom) / 2.0 - (lo[0] - margin) * self.zoom, (rect.height() - h * self.zoom) / 2.0 - (lo[1] - margin) * self.zoom);
+            self.fit_pending = false;
+        }
+        let gesture = openecraft_ui::nav::read(ui, &resp);
+        self.offset += gesture.pan;
+        if let (true, Some(at)) = (gesture.zooms(), gesture.at) {
+            let before = self.s2w(rect, at);
+            self.zoom = (self.zoom * gesture.zoom).clamp(0.002, 5.0);
+            self.offset = at - rect.min - vec2(before.x, before.y) * self.zoom;
+        }
+        let mods = ui.input(|i| i.modifiers);
+        let gestures = crate::gestures::get(ui.ctx());
+        let panning = gestures.dragged(MouseAction::PanView, &resp, mods);
+        if panning {
+            self.offset += resp.drag_delta();
+            self.level_drag = None;
+        }
+        let ptr = ui.input(|i| i.pointer.hover_pos()).filter(|q| rect.contains(*q));
+        let plan = ptr.map(|s| self.s2w(rect, s));
+        let pick = PICK / self.zoom;
+        let hit_wall = plan.and_then(|q| wall_at(&lv.walls, q, pick));
+        // The room under the pointer (inside its outline).
+        let room_at = |q: P| rooms.iter().copied().find(|&k| {
+            let l = poses[k].local(bp.apply([q.x, 0.0, q.y]));
+            panel::inside_outline(&panel::outline(&prj.layout.enclosures[k]), [l[0], l[2]])
+        });
+        let hit_room = plan.filter(|_| hit_wall.is_none()).and_then(room_at);
+        // The devices of the level where they are (building floor plan), to pick one, and
+        // how near (px) a press has to be.
+        let devices: Vec<(usize, u64, P)> = openecraft_core::installation::items(prj, &poses)
+            .into_iter()
+            .filter(|i| i.level == level)
+            .map(|i| {
+                let v = bp.local([i.at[0], 0.0, i.at[1]]);
+                (i.room, i.item, p(v[0], v[2]))
+            })
+            .collect();
+        let device_pick = 2.4 * symbol_scale(self.zoom);
+
+        // Keyboard: Esc ends drawing, Delete removes the selected wall.
+        if self.keys_active && !ui.ctx().egui_wants_keyboard_input() {
+            let sc = crate::shortcuts::get(ui.ctx());
+            let (esc, delete) = ui.input(|i| (i.key_pressed(Key::Escape), sc.cmd_pressed(i, Cmd::Delete)));
+            if esc {
+                if self.wall_points.is_empty() {
+                    self.set_tool(Tool::Select);
+                } else {
+                    self.wall_points.clear();
+                }
+            }
+            // (Taken only when Delete is pressed: the selection stays otherwise.)
+            if let Some(id) = self.level_wall.filter(|_| delete) {
+                self.level_wall = None;
+                self.status = remove_wall(prj, level, id);
+            }
+        }
+
+        match self.tool.clone() {
+            _ if gesture.touch => {}
+            Tool::Walls | Tool::InnerWalls => {
+                let thickness = self.wall_thickness.unwrap_or(if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL });
+                if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
+                    self.wall_points.clear();
+                } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                    let snap = |v: f32| (v / GRID).round() * GRID;
+                    match self.wall_points.last().copied() {
+                        None => self.wall_points.push(p(snap(q.x), snap(q.y))),
+                        Some(a) => {
+                            let b = straight(a, q);
+                            match walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness) {
+                                // The next wall starts where this one ends.
+                                Ok(id) => {
+                                    self.wall_points = vec![b];
+                                    self.level_wall = Some(id);
+                                    // An area the walls close in now is a room.
+                                    match walls::close_areas(prj, level) {
+                                        Ok(made) if !made.is_empty() => {
+                                            self.enclosure = made[0];
+                                            self.status = tr_fmt!("Room {} made from the walls round it: rename it in its properties", prj.layout.enclosures[made[0]].name);
+                                        }
+                                        Ok(_) => {}
+                                        Err(e) => self.status = e,
+                                    }
+                                }
+                                Err(e) => self.status = e,
+                            }
+                        }
+                    }
+                }
+            }
+            Tool::Opening(opening) => {
+                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                    match wall_at(&lv.walls, q, pick) {
+                        Some((id, u, left)) => {
+                            let width = opening.size().0;
+                            self.status = match walls::add_opening(prj, level, id, opening, Some((u - width / 2.0).max(0.0)), None, None, Swing::LeftIn, left) {
+                                Ok(_) => tr_fmt!("{} added", tr(opening.title())),
+                                Err(e) => e,
+                            };
+                        }
+                        None => self.status = tr("Click on a wall").to_string(),
+                    }
+                }
+            }
+            Tool::Select => {
+                if resp.drag_started_by(PointerButton::Primary) {
+                    let pressed = ui.input(|i| i.pointer.press_origin()).map(|s| self.s2w(rect, s));
+                    // A device first (it stands at a wall), then a door or window, then the wall.
+                    let device = pressed.and_then(|q| devices.iter().filter(|d| d.2.dist(q) * self.zoom <= device_pick).min_by(|a, b| a.2.dist(q).total_cmp(&b.2.dist(q))));
+                    let what = if let Some(&(room, item, _)) = device {
+                        Some(Dragged::Device { room, item })
+                    } else if let Some((id, u, _)) = pressed.and_then(|q| wall_at(&lv.walls, q, pick)) {
+                        self.level_wall = Some(id);
+                        Some(opening_at(&lv.walls, id, u).map_or(Dragged::Wall(id), |(o, at)| Dragged::Opening { id: o, wall: id, at }))
+                    } else {
+                        None
+                    };
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default() });
+                }
+                let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
+                if let (Some(drag), Some(q)) = (&self.level_drag, pointer) {
+                    match drag.what {
+                        Dragged::Wall(id) => {
+                            if let Some(w) = drag.before.iter().find(|w| w.id == id) {
+                                let n = w.left();
+                                // The axis on the grid: where it was, moved by the drag.
+                                let axis = w.a[0] * n[0] + w.a[1] * n[1];
+                                let offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
+                                // From where the walls were at the start of the drag.
+                                if let Some((b, l)) = bld::find_level(&prj.layout, level) {
+                                    prj.layout.buildings[b].levels[l].walls = drag.before.clone();
+                                }
+                                self.status = match walls::move_wall(prj, level, id, offset) {
+                                    Ok(done) if (done - offset).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
+                                    Ok(done) => tr_fmt!("Wall moved by {} mm", format!("{done:.0}")),
+                                    Err(e) => {
+                                        let _ = walls::sync(prj, level);
+                                        e
+                                    }
+                                };
+                            }
+                        }
+                        Dragged::Opening { id, wall, at } => {
+                            if let Some(w) = drag.before.iter().find(|w| w.id == wall) {
+                                let d = w.dir();
+                                let along = ((at + (q.x - drag.start.x) * d[0] + (q.y - drag.start.y) * d[1]) / SNAP).round() * SNAP;
+                                if let Err(e) = walls::move_opening(prj, level, id, along) {
+                                    self.status = e;
+                                }
+                            }
+                        }
+                        Dragged::Device { .. } => {}
+                    }
+                }
+                if resp.drag_stopped() {
+                    if let (Some(LevelDrag { what: Dragged::Device { room, item }, .. }), Some(q)) = (&self.level_drag, pointer) {
+                        let v = bp.apply([q.x, 0.0, q.y]);
+                        self.status = match openecraft_core::installation::move_item(prj, *room, *item, [v[0], v[2]]) {
+                            Ok((to, tag)) if tag.is_empty() => tr_fmt!("Moved into {}", prj.layout.enclosures[to].name),
+                            Ok((to, tag)) => tr_fmt!("Moved into {} as {}", prj.layout.enclosures[to].name, tag),
+                            Err(e) => e,
+                        };
+                    } else if self.level_drag.as_ref().is_some_and(|d| d.wall().is_some()) {
+                        // Rooms joined by the move: their devices take the location of the room.
+                        openecraft_core::installation::retag_orphans(prj);
+                    }
+                    self.level_drag = None;
+                }
+                if resp.clicked_by(PointerButton::Primary) {
+                    self.level_wall = hit_wall.map(|h| h.0);
+                    if let Some(k) = hit_room {
+                        // The room's properties beside the plan.
+                        self.enclosure = k;
+                    }
+                }
+                if gestures.double_clicked(MouseAction::OpenProperties, &resp, mods) {
+                    if let Some((id, u, left)) = hit_wall {
+                        // The side clicked in the wall view of the room there.
+                        if let Some((k, face)) = walls::room_face_of(prj, level, id, left, u) {
+                            self.enclosure = k;
+                            self.front_face(face, false);
+                            return;
+                        }
+                    } else if let (Some(q), None) = (plan, hit_room) {
+                        // An area the walls close in becomes a room.
+                        let name = panel::free_name(&prj.layout, "+ROOM");
+                        self.status = match walls::add_space(prj, level, &name, Some([q.x, q.y]), None, false) {
+                            Ok(k) => {
+                                self.enclosure = k;
+                                tr_fmt!("Room {} added: rename it in its properties", name)
+                            }
+                            Err(e) => e,
+                        };
+                    }
+                }
+                if hit_wall.is_some() || self.level_drag.as_ref().is_some_and(|d| d.wall().is_some()) {
+                    let id = self.level_drag.as_ref().and_then(LevelDrag::wall).or(hit_wall.map(|h| h.0));
+                    if let Some(w) = lv.walls.iter().find(|w| Some(w.id) == id) {
+                        ui.ctx().set_cursor_icon(if w.dir()[0].abs() > 0.5 { CursorIcon::ResizeVertical } else { CursorIcon::ResizeHorizontal });
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        // Draw – from the project as it is now (a room may have gone with a wall).
+        let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
+        let poses = panel::site_poses(prj);
+        let in_building = |k: usize, q: [f32; 2]| {
+            let v = bp.local(poses[k].apply([q[0], 0.0, q[1]]));
+            [v[0], v[2]]
+        };
+        let rooms = bld::rooms_on(&prj.layout, level);
+        let hit_room = hit_room.filter(|&k| rooms.contains(&k));
+        let (off, zoom) = (self.offset, self.zoom);
+        let to_screen = |q: [f32; 2]| rect.min + off + vec2(q[0], q[1]) * zoom;
+        painter.rect_filled(rect, 0.0, pal.canvas);
+        // Grid of metres.
+        let step = if zoom * 1000.0 < 12.0 { 10000.0 } else { 1000.0 };
+        let (a, b) = (self.s2w(rect, rect.min), self.s2w(rect, rect.max));
+        let grid = Stroke::new(1.0, pal.grid.gamma_multiply(0.35));
+        let mut x = (a.x / step).floor() * step;
+        while x <= b.x {
+            painter.line_segment([to_screen([x, a.y]), to_screen([x, b.y])], grid);
+            x += step;
+        }
+        let mut z = (a.y / step).floor() * step;
+        while z <= b.y {
+            painter.line_segment([to_screen([a.x, z]), to_screen([b.x, z])], grid);
+            z += step;
+        }
+        // The rooms and outdoor areas: their floor, name and description.
+        let mut names: Vec<Rect> = Vec::new();
+        for &k in &rooms {
+            let e = &prj.layout.enclosures[k];
+            let ring: Vec<Pos2> = panel::outline(e).into_iter().map(|q| to_screen(in_building(k, q))).collect();
+            let chosen = k == ei;
+            let fill = if chosen { pal.paper } else { pal.paper.gamma_multiply(if hit_room == Some(k) { 0.75 } else { 0.5 }) };
+            for (a, b) in panel::floor_cells(e) {
+                let c = [[a[0], a[2]], [b[0], a[2]], [b[0], b[2]], [a[0], b[2]]].map(|q| to_screen(in_building(k, q)));
+                painter.add(Shape::convex_polygon(c.to_vec(), fill, Stroke::NONE));
+            }
+            if e.outdoor {
+                for i in 0..ring.len() {
+                    painter.extend(Shape::dashed_line(&[ring[i], ring[(i + 1) % ring.len()]], Stroke::new(1.5, pal.line.gamma_multiply(0.7)), 8.0, 5.0));
+                }
+            } else if e.space == 0 {
+                // A room with an outline of its own (not yet made of walls).
+                let mut r = ring.clone();
+                r.extend(r.first().copied());
+                painter.add(Shape::line(r, Stroke::new(1.5, pal.line.gamma_multiply(0.6))));
+            }
+            let (lo, hi) = panel::bounds(&ring.iter().map(|p| [p.x, p.y]).collect::<Vec<_>>());
+            let centre = Pos2::new((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
+            names.push(painter.text(centre, egui::Align2::CENTER_CENTER, &e.name, egui::FontId::proportional(if chosen { 15.0 } else { 13.0 }), if chosen { pal.text } else { pal.text.gamma_multiply(0.7) }));
+            // Its cabinets.
+            for c in panel::cabinets_in(&prj.layout, k) {
+                let fp: Vec<Pos2> = panel::footprint(prj, k, c).iter().map(|q| to_screen(in_building(k, *q))).collect();
+                painter.add(Shape::convex_polygon(fp, pal.plate, Stroke::new(1.0, pal.frame)));
+            }
+        }
+        // The walls: filled, their outline where no other wall covers it, open at doors and
+        // windows; the one under the pointer or selected highlighted.
+        let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
+        for (k, w) in lv.walls.iter().enumerate() {
+            let (len, h) = (w.length(), w.thickness / 2.0);
+            let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
+            let fill = if active { pal.selected.gamma_multiply(0.6) } else { pal.line.gamma_multiply(0.55) };
+            let mut ops: Vec<&openecraft_core::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
+            ops.sort_by(|a, b| a.at.total_cmp(&b.at));
+            let mut from = 0.0;
+            let mut pieces = Vec::new();
+            for o in &ops {
+                pieces.push((from, o.at.max(from)));
+                from = from.max(o.at + o.width);
+            }
+            pieces.push((from, len));
+            for (u0, u1) in pieces.into_iter().filter(|(a, b)| b - a > 0.5) {
+                let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
+                painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), fill, Stroke::NONE));
+                for e in 0..4 {
+                    for (s0, s1) in uncovered(c[e], c[(e + 1) % 4], &rects, k) {
+                        painter.line_segment([to_screen(s0), to_screen(s1)], Stroke::new(1.2, pal.line));
+                    }
+                }
+            }
+            for o in &w.openings {
+                let side = if o.left { w.left() } else { [-w.left()[0], -w.left()[1]] };
+                let right = [side[1], -side[0]];
+                let forward = right[0] * w.dir()[0] + right[1] * w.dir()[1] > 0.0;
+                let (start, x) = if forward { (w.at(0.0, 0.0), o.at) } else { (w.at(len, 0.0), len - o.at - o.width) };
+                let at = |u: f32, into: f32| to_screen([start[0] + right[0] * u + side[0] * (h + into), start[1] + right[1] * u + side[1] * (h + into)]);
+                let ink = pal.line;
+                match o.opening {
+                    Opening::Window => {
+                        painter.line_segment([at(x, 0.0), at(x + o.width, 0.0)], Stroke::new(1.0, ink));
+                        painter.line_segment([at(x, -2.0 * h), at(x + o.width, -2.0 * h)], Stroke::new(1.0, ink));
+                        painter.line_segment([at(x, -h), at(x + o.width, -h)], Stroke::new(3.0, pal.highlight));
+                    }
+                    Opening::Door => {
+                        let (hinge, dir) = if o.swing.right() { (x + o.width, -1.0) } else { (x, 1.0) };
+                        let (base, out) = if o.swing.outward() { (-2.0 * h, -1.0) } else { (0.0, 1.0) };
+                        painter.line_segment([at(hinge, base), at(hinge, base + out * o.width)], Stroke::new(1.5, ink));
+                        let arc: Vec<Pos2> = (0..=16)
+                            .map(|k| {
+                                let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
+                                at(hinge + dir * o.width * a.cos(), base + out * o.width * a.sin())
+                            })
+                            .collect();
+                        painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.7))));
+                    }
+                    _ => {
+                        let c = [at(x, 0.0), at(x + o.width, 0.0), at(x + o.width, -2.0 * h), at(x, -2.0 * h)];
+                        painter.add(Shape::convex_polygon(c.to_vec(), super::routing_ui::PIPE_COLOR.gamma_multiply(0.4), Stroke::new(1.0, super::routing_ui::PIPE_COLOR)));
+                    }
+                }
+            }
+        }
+        // The devices of the installation on the level: their plan symbols turned to their
+        // wall, those that would lie on each other side by side, with their tags.
+        let items: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
+        let symbol_zoom = symbol_scale(zoom);
+        let mut at: Vec<P> = items.iter().map(|i| { let v = bp.local([i.at[0], 0.0, i.at[1]]); let c = to_screen([v[0], v[2]]); p(c.x / symbol_zoom, c.y / symbol_zoom) }).collect();
+        let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| { let v = bp.unturn([f[0], 0.0, f[1]]); p(v[0], v[2]) })).collect();
+        let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
+        openecraft_core::render::installation_plan::stack_close(&mut at, &into, &heights, 2.4);
+        let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom: symbol_zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+        let centres: Vec<Pos2> = at.iter().map(|q| Pos2::new(q.x * symbol_zoom, q.y * symbol_zoom)).collect();
+        for (k, i) in items.iter().enumerate() {
+            let up = i.facing.map(|f| { let v = bp.unturn([-f[0], 0.0, -f[1]]); p(v[0], v[2]) });
+            openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, openecraft_core::render::Ink::Line);
+        }
+        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names);
+        // A device being dragged: where it goes.
+        if let (Some(LevelDrag { what: Dragged::Device { .. }, start, .. }), Some(q)) = (&self.level_drag, plan) {
+            painter.line_segment([to_screen([start.x, start.y]), to_screen([q.x, q.y])], Stroke::new(1.0, pal.ghost));
+            painter.circle_stroke(to_screen([q.x, q.y]), 2.4 * symbol_zoom, Stroke::new(1.5, pal.ghost));
+        }
+        // A wall being drawn.
+        if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
+            let b = straight(a, q);
+            painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
+            let length = (b.x - a.x).abs() + (b.y - a.y).abs();
+            painter.text(to_screen([b.x, b.y]) + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, format!("{:.2} m", length / 1000.0), egui::FontId::proportional(12.0), pal.selected);
+        }
+        // Under the pointer: the wall with its length and thickness.
+        if let Some((id, _, _)) = hit_wall.filter(|_| self.level_drag.is_none() && self.tool == Tool::Select) {
+            if let Some(w) = lv.walls.iter().find(|w| w.id == id) {
+                resp.clone().on_hover_text_at_pointer(tr_fmt!("Wall {} m, {} mm thick: drag to move it (the walls ending at it and the rooms follow), a double-click shows the side clicked in the wall view, Del removes it", format!("{:.2}", w.length() / 1000.0), format!("{:.0}", w.thickness)));
+            }
+        } else if let Some(k) = hit_room.filter(|_| self.tool == Tool::Select) {
+            resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a click shows its properties", prj.layout.enclosures[k].name));
+        }
+        let hint = match self.tool {
+            Tool::Walls => tr("Outer walls (365 mm): click the ends of the axis, one wall after the other; a double-click or Esc ends the chain."),
+            Tool::InnerWalls => tr("Inner walls (115 mm): click the ends of the axis, one wall after the other; a double-click or Esc ends the chain."),
+            Tool::Opening(_) => tr("Click on a wall where it goes, on the side it opens to; size and way of opening in the properties of the room."),
+            _ => tr("Level drawn from walls: drag a wall to move it, double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw walls with Layout space › Draw walls."),
+        };
+        let galley = painter.layout(hint.to_string(), egui::FontId::proportional(12.0), pal.text, (rect.width() - 16.0).max(80.0));
+        let at = rect.left_top() + vec2(8.0, 8.0);
+        painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.85));
+        painter.galley(at, galley, pal.text);
+        self.wall_bar(ui, prj, level, rect);
+        if let Some(q) = plan {
+            painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y)), egui::FontId::proportional(12.0), pal.text);
+        }
+    }
+}
+
+impl PanelUi {
+    /// Opens the floor plan of level `level` to draw it from walls (Buildings pane): with a
+    /// room of the level chosen when it has one, else the level alone until one is made.
+    pub fn open_level(&mut self, prj: &Project, level: u64) {
+        self.site = false;
+        self.view = super::View::Plan;
+        self.fit_pending = true;
+        self.level_wall = None;
+        self.level_drag = None;
+        if let Some(k) = bld::rooms_on(&prj.layout, level).into_iter().find(|&k| prj.layout.enclosures[k].space != 0) {
+            self.enclosure = k;
+        }
+        self.level_open = Some((level, self.enclosure));
+    }
+
+    /// The floor plan of the level opened while no room of it is chosen: drawn, `true`.
+    /// It closes when another enclosure is chosen or the level is gone.
+    pub(super) fn level_canvas(&mut self, ui: &mut egui::Ui, prj: &mut Project) -> bool {
+        let Some((level, from)) = self.level_open else { return false };
+        let Some((bi, _)) = bld::find_level(&prj.layout, level) else {
+            self.level_open = None;
+            return false;
+        };
+        let chosen = prj.layout.enclosures.get(self.enclosure).filter(|e| e.is_room() && e.level == level && e.space != 0).is_some();
+        if chosen || (self.enclosure != from && !prj.layout.enclosures.is_empty()) {
+            // A room of the level (shown with it from now on) or another enclosure.
+            self.level_open = None;
+            return false;
+        }
+        if self.view != super::View::Plan {
+            self.level_open = None;
+            return false;
+        }
+        self.level_view(ui, prj, usize::MAX, level, bi);
+        // A room made from the walls drawn is chosen: the plan stays (it is that of its level).
+        if self.enclosure != from && prj.layout.enclosures.get(self.enclosure).is_some_and(|e| e.level == level) {
+            self.level_open = None;
+        }
+        true
+    }
+
+    /// Under the floor plan of a level: the wall selected with its length and thickness (to
+    /// change, outer or inner wall, remove it), or while walls are drawn the thickness of
+    /// the next ones.
+    fn wall_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, rect: Rect) {
+        let drawing = matches!(self.tool, Tool::Walls | Tool::InnerWalls);
+        let wall = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned());
+        if !drawing && wall.is_none() {
+            return;
+        }
+        let area = Rect::from_min_max(rect.left_bottom() + vec2(8.0, -62.0), rect.right_bottom() + vec2(-8.0, -30.0));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        egui::Frame::popup(child.style()).show(&mut child, |ui| {
+            ui.horizontal(|ui| {
+                if drawing {
+                    let default = if self.tool == Tool::Walls { walls::OUTER_WALL } else { walls::INNER_WALL };
+                    let mut t = self.wall_thickness.unwrap_or(default);
+                    ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
+                    if ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed() {
+                        self.wall_thickness = Some(t);
+                    }
+                    for (name, v) in THICKNESSES {
+                        if ui.small_button(name).clicked() {
+                            self.wall_thickness = Some(v);
+                        }
+                    }
+                    return;
+                }
+                let Some(w) = &wall else { return };
+                ui.label(tr_fmt!("Wall {} m", format!("{:.2}", w.length() / 1000.0)));
+                ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
+                let mut t = w.thickness;
+                let mut set = ui.add(egui::DragValue::new(&mut t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).changed();
+                for (name, v) in THICKNESSES {
+                    if ui.small_button(name).clicked() {
+                        (t, set) = (v, true);
+                    }
+                }
+                if set {
+                    if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
+                        self.status = e;
+                    }
+                }
+                ui.label(tr_fmt!("{} doors and windows", w.openings.len()));
+                if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
+                    self.status = remove_wall(prj, level, w.id);
+                    self.level_wall = None;
+                }
+            });
+        });
+    }
+}
+
+/// Thicknesses offered with a click, mm: outer walls, inner walls, partitions.
+const THICKNESSES: [(&str, f32); 5] = [("365 mm", 365.0), ("300 mm", 300.0), ("240 mm", 240.0), ("175 mm", 175.0), ("115 mm", 115.0)];
+
+const THICKNESS_TIP: &str = tr_const!("Every wall has a thickness of its own. Outer and inner walls differ only in the thickness they start with (365 or 115 mm); a wall is an outer wall by where it stands.");
+
+/// Pixels per mm of a page the plan symbols are drawn with at zoom `zoom` (px per mm of
+/// the building): they grow with it, 3 at a whole level.
+fn symbol_scale(zoom: f32) -> f32 {
+    (zoom * 60.0).clamp(2.5, 9.0)
+}
+
+/// Removes wall `id` of level `level`; rooms joined by it give their devices the location
+/// of the room they are in now. The message to show.
+fn remove_wall(prj: &mut Project, level: u64, id: u64) -> String {
+    match walls::set_wall(prj, level, id, None, None, None, true) {
+        Ok(()) => match openecraft_core::installation::retag_orphans(prj).len() {
+            0 => tr("Wall removed").to_string(),
+            n => tr_fmt!("Wall removed: {} devices took the location of the room they are in now", n),
+        },
+        Err(e) => e,
+    }
+}
+
+/// The tags of the symbols at `centres` (screen, `sym` px round) written beside them in a
+/// size following the zoom (`zoom`: px per mm): to the right, else left, above or below where
+/// nothing is drawn yet; a tag finding no free place, or all of them when they would be
+/// too small to read, are left out (zoom in to see them); `names` (of the rooms) are kept
+/// free too.
+fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32, zoom: f32, color: egui::Color32, names: Vec<Rect>) {
+    // 220 mm high on the floor, 6.5 to 15 px.
+    let size = (220.0 * zoom).min(15.0);
+    if size < 6.5 {
+        return;
+    }
+    let mut taken: Vec<Rect> = centres.iter().map(|c| Rect::from_center_size(*c, vec2(2.0 * sym, 2.0 * sym))).collect();
+    // The names of the rooms too (after the symbols: index k of a tag is its symbol).
+    taken.extend(names);
+    for (k, tag) in tags.iter().enumerate().filter(|(_, t)| !t.is_empty()) {
+        let galley = painter.layout_no_wrap(tag.to_string(), egui::FontId::proportional(size), color);
+        let s = galley.size();
+        let c = centres[k];
+        let gap = sym + 3.0;
+        let places = [
+            Pos2::new(c.x + gap, c.y - s.y / 2.0),
+            Pos2::new(c.x - gap - s.x, c.y - s.y / 2.0),
+            Pos2::new(c.x - s.x / 2.0, c.y - gap - s.y),
+            Pos2::new(c.x - s.x / 2.0, c.y + gap),
+            Pos2::new(c.x + gap, c.y - s.y * 1.5),
+            Pos2::new(c.x + gap, c.y + s.y * 0.5),
+        ];
+        let free = places.iter().map(|q| Rect::from_min_size(*q, s)).find(|r| !taken.iter().enumerate().any(|(j, t)| j != k && t.intersects(r.shrink(1.0))));
+        if let Some(r) = free {
+            painter.galley(r.min, galley, color);
+            taken.push(r);
+        }
+    }
+}
+
+/// The parts of the segment from `a` to `b` (along x or z) not strictly inside one of
+/// `rects` but the one at `skip`.
+fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usize) -> Vec<([f32; 2], [f32; 2])> {
+    let k = if (b[0] - a[0]).abs() > (b[1] - a[1]).abs() { 0 } else { 1 };
+    let c = 1 - k;
+    let (lo, hi) = (a[k].min(b[k]), a[k].max(b[k]));
+    let mut cuts: Vec<(f32, f32)> = rects
+        .iter()
+        .enumerate()
+        .filter(|(j, (rlo, rhi))| *j != skip && a[c] > rlo[c] + 0.5 && a[c] < rhi[c] - 0.5)
+        .map(|(_, (rlo, rhi))| (rlo[k].max(lo), rhi[k].min(hi)))
+        .filter(|(x0, x1)| x1 > x0)
+        .collect();
+    cuts.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let pt = |v: f32| {
+        let mut q = a;
+        q[k] = v;
+        q
+    };
+    let mut out = Vec::new();
+    let mut from = lo;
+    for (x0, x1) in cuts {
+        if x0 > from + 0.01 {
+            out.push((pt(from), pt(x0)));
+        }
+        from = from.max(x1);
+    }
+    if hi > from + 0.01 {
+        out.push((pt(from), pt(hi)));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests;

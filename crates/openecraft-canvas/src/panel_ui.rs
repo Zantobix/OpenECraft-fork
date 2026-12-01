@@ -28,6 +28,7 @@ mod grips_ui;
 mod nav3d;
 mod new_enclosure;
 mod plan;
+mod level_plan;
 mod routing_ui;
 mod scene3d;
 pub mod site_plan;
@@ -652,6 +653,16 @@ pub struct PanelUi {
     confirm_remove: Option<usize>,
     /// Inner wall selected in the floor plan (its id).
     plan_inner: Option<u64>,
+    /// Wall of a level drawn from walls selected in its floor plan (its id), and the one
+    /// being dragged.
+    level_wall: Option<u64>,
+    level_drag: Option<level_plan::LevelDrag>,
+    /// Level opened in the floor plan to be drawn from walls (its id), with the enclosure
+    /// chosen then: shown while no room of it is chosen.
+    level_open: Option<(u64, usize)>,
+    /// Thickness of the walls drawn in the floor plan of a level, mm (`None`: that of the
+    /// tool, outer or inner wall).
+    wall_thickness: Option<f32>,
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
@@ -865,6 +876,10 @@ impl Default for PanelUi {
             view_size: egui::Vec2::ZERO,
             confirm_remove: None,
             plan_inner: None,
+            level_wall: None,
+            level_drag: None,
+            level_open: None,
+            wall_thickness: None,
             nav_level: None,
             manifold_circuits: 6,
             installation: InstallationPick::default(),
@@ -2962,6 +2977,9 @@ impl PanelUi {
         self.track_dragged_part(ui.ctx(), prj, db);
         if self.site {
             self.site_canvas(ui, prj, an);
+            return;
+        }
+        if self.level_canvas(ui, prj) {
             return;
         }
         let Some(ei) = self.enclosure_index(prj) else {

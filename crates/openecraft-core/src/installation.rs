@@ -604,6 +604,37 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
     Ok((to, tag))
 }
 
+/// Devices whose tag names the location of a room that is gone (two rooms joined when
+/// the wall between them went) take the location of the room they are in, renamed
+/// everywhere ([`moved_tag`]). Gives the old and new tags.
+pub fn retag_orphans(prj: &mut Project) -> Vec<(String, String)> {
+    let rooms = panel::rooms(&prj.layout);
+    // Every location of the layout (rooms, cabinets, buildings) is still there.
+    let known: Vec<String> = prj.layout.enclosures.iter().map(|e| location_of(&e.name)).chain(prj.layout.buildings.iter().map(|b| location_of(&b.name))).collect();
+    let loc = crate::model::structure::Aspect::Location;
+    let mut todo: Vec<(String, String, String)> = Vec::new();
+    for &ri in &rooms {
+        for it in prj.layout.enclosures[ri].items.iter().filter(|i| !i.tag.is_empty()) {
+            let Some(from) = crate::model::structure::tag_segments(&it.tag).into_iter().find(|(a, _)| *a == loc).map(|(_, s)| s.trim_start_matches('+').to_string()) else { continue };
+            if known.contains(&from) {
+                continue;
+            }
+            let to = location_of(&prj.layout.enclosures[location_room(prj, ri, it)].name);
+            todo.push((it.tag.clone(), from, to));
+        }
+    }
+    let mut out = Vec::new();
+    for (tag, from, to) in todo {
+        if let Some(new) = moved_tag(prj, &tag, &from, &to) {
+            if crate::ops::rename_problem(prj, &tag, &new).is_none() {
+                crate::ops::rename_device(prj, &tag, &new);
+                out.push((tag, new));
+            }
+        }
+    }
+    out
+}
+
 /// Sets the mounting height of device `item` on a wall of room `ri`: its middle
 /// `height` mm above the floor.
 pub fn set_height(prj: &mut Project, ri: usize, item: u64, height: f32) -> Result<(), String> {

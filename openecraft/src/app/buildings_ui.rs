@@ -26,11 +26,12 @@ enum Tab {
     Roofs,
     Earthing,
     FloorPlan,
+    Walls,
     Installation,
 }
 
 impl Tab {
-    const ALL: [Tab; 6] = [Tab::Site, Tab::Building, Tab::Roofs, Tab::Earthing, Tab::FloorPlan, Tab::Installation];
+    const ALL: [Tab; 7] = [Tab::Site, Tab::Building, Tab::Roofs, Tab::Earthing, Tab::FloorPlan, Tab::Walls, Tab::Installation];
 
     fn title(self) -> &'static str {
         match self {
@@ -39,6 +40,7 @@ impl Tab {
             Tab::Roofs => tr("Roofs"),
             Tab::Earthing => tr("Earthing"),
             Tab::FloorPlan => tr("Floor plan on paper"),
+            Tab::Walls => tr("Walls and rooms"),
             Tab::Installation => tr("Electrical installation"),
         }
     }
@@ -51,6 +53,7 @@ impl Tab {
             Tab::Roofs => tr("The roofs of the building with their windows and PV arrays"),
             Tab::Earthing => tr("Earthing and lightning protection"),
             Tab::FloorPlan => tr("A scan or drawing under a level, its scale and the rooms found in it"),
+            Tab::Walls => tr("The walls of a level with their doors and windows, and the rooms and outdoor areas they close in"),
             Tab::Installation => tr("Socket outlets, switches, lights and heating elements of a level and their circuits"),
         }
     }
@@ -76,6 +79,10 @@ pub struct BuildingsUi {
     pub(super) floor: super::floor_plan_ui::FloorPlanUi,
     /// The installation of the level shown.
     inst: super::installation_ui::InstallationUi,
+    /// The walls of the level shown.
+    walls: super::walls_ui::WallsUi,
+    /// A level to open in the floor plan of the panel layout (drawn from walls).
+    open_level: Option<u64>,
 }
 
 /// A part to choose: its number, description and size (width, height, depth).
@@ -566,7 +573,7 @@ impl App {
             }
             let bi = st.sel;
             match st.tab {
-                Tab::Site | Tab::FloorPlan | Tab::Installation => {}
+                Tab::Site | Tab::FloorPlan | Tab::Walls | Tab::Installation => {}
                 Tab::Building => {
                     building_section(ui, prj, st, bi);
                     if st.sel >= prj.layout.buildings.len() {
@@ -590,6 +597,9 @@ impl App {
         }
         if let Some(level) = open_plan {
             self.io.open(ui.ctx(), crate::io::Purpose::FloorPlan(level));
+        }
+        if let Some(level) = self.buildings_ui.open_level.take() {
+            self.panel_ui.open_level(&self.session.prj, level);
         }
     }
 }
@@ -1215,7 +1225,7 @@ fn links_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi) {
 fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi, an: &openecraft_core::analysis::Analysis) -> Option<u64> {
     let layout = &prj.layout;
     let b = layout.buildings.get(st.sel)?;
-    let one_level = matches!(st.tab, Tab::FloorPlan | Tab::Installation);
+    let one_level = matches!(st.tab, Tab::FloorPlan | Tab::Walls | Tab::Installation);
     if one_level && !b.levels.iter().any(|l| l.id == st.level) {
         st.level = b.levels.first().map_or(0, |l| l.id);
     }
@@ -1251,15 +1261,27 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
             st.inst.section(ui, prj, an);
             ui.separator();
         }
+        Tab::Walls if st.level != 0 => {
+            if st.walls.section(ui, prj, st.level) {
+                st.open_level = Some(st.level);
+            }
+            ui.separator();
+        }
         _ => {}
     }
     // Clicks are for the floor plan's points in its tab, for the installation in its.
     let installing = st.tab == Tab::Installation && st.level != 0 && st.inst.picking();
+    let walling = st.tab == Tab::Walls && st.level != 0 && st.walls.picking();
     if st.tab != Tab::FloorPlan {
         st.floor.stop_picking();
     }
-    let (resp, size) = st.floor.site_plan(ui, prj, st.sel, st.level, installing);
-    if st.level != 0 {
+    if st.tab != Tab::Walls {
+        st.walls.stop();
+    }
+    let (resp, size) = st.floor.site_plan(ui, prj, st.sel, st.level, installing || walling);
+    if st.level != 0 && st.tab == Tab::Walls {
+        st.walls.overlay(ui, prj, &resp, size, st.sel, st.level);
+    } else if st.level != 0 {
         if installing {
             st.inst.overlay(ui, prj, &resp, size, st.sel, st.level);
         } else {

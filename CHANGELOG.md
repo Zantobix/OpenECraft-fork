@@ -5,6 +5,19 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
 
 ## [0.1.5] - unreleased
 
+- **Buildings drawn from walls:** a level can be drawn from walls with a thickness of
+  their own (`add_wall`, `set_wall`); doors, windows and penetrations belong to their
+  wall (`add_wall_door`) and are there once for the rooms on both sides; rooms and
+  outdoor areas are spaces found from the walls round a point or drawn as polygons
+  (`add_space`) and follow the walls. Installation plan pages and the 3D view draw the
+  walls with their thickness, the floor plan of the layout view shows and edits the whole
+  level from its walls (drag a wall, draw walls, doors and windows into a wall, a
+  double-click makes a room); `walls_from_rooms` (*Draw this level from walls*) turns rooms
+  with outlines of their own into walls. Walls in line are one wall, a closed area becomes
+  a room at once (`close_areas`), the wall selected shows its thickness to change and is
+  removed with Del, an empty level is opened to draw it from scratch (*Draw the level in
+  the floor plan*), symbols and tags follow the zoom. Generic outdoor socket outlet (IP54) and outdoor
+  wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages: views, tags, heights:** *View* in the page properties
   (`set_page projection=`) shows the floor plan, only the ceilings, one wall of a room
   with the devices at their heights (inside, a side of an inner wall or the outside), or

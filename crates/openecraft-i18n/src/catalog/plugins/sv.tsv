@@ -794,7 +794,6 @@ Right side bayed (no side panel)	Höger sida sammanbyggd (ingen sidovägg)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Ring: djup under mark, spett: djup för övre änden, mm (standard 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Jordspett: dess diameter (standard 20), grund- och ringjordtag: en rundtråds, 0 för ett band, mm
 Roof: its name; without building and roof: a freestanding array on the plot	Tak: dess namn; utan byggnad och tak: ett markmonterat fält på tomten
-Room {} exists already	Rummet {} finns redan
 Rotation in degrees clockwise: 0, 90, 180 or 270	Rotation i grader medurs: 0, 90, 180 eller 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Vridning i grader, moturs (90 läses nerifrån och upp)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Dra förbindelserna för flyttade objekt på nytt: kortaste vägen med minst antal böjar och korsningar

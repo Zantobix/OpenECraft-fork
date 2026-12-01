@@ -250,6 +250,7 @@ Image	Bild	Image	Imagen
 Import	Import	Import	Importación
 Incomplete	Unvollständig	Incomplet	Incompleto
 Infer panel rotation from part dimensions	Drehung aus Artikelabmessungen ableiten	Déduire la rotation des dimensions de l’article	Deducir la rotación de las dimensiones del artículo
+Inner wall	Innenwand	Mur intérieur	Pared interior
 Input	Eingang	Entrée	Entrada
 Insert after this page (default: at the end)	Nach dieser Seite einfügen (Standard: am Ende)	Insérer après cette page (par défaut : à la fin)	Insertar después de esta página (por defecto: al final)
 Inspection and test report	Prüfprotokoll	Rapport de vérification	Informe de inspección y ensayo
@@ -394,6 +395,7 @@ No such section	Abschnitt nicht vorhanden	Section introuvable	No existe esa secc
 No symbol with id {}	Kein Symbol mit der ID {}	Aucun symbole avec l'ID {}	Ningún símbolo con el ID {}
 No terminal {} on strip {}	Keine Klemme {} auf Leiste {}	Aucune borne {} sur le bornier {}	Ningún borne {} en la regleta {}
 No title block of the project named {}	Kein Schriftfeld des Projekts namens {}	Aucun cartouche du projet nommé {}	No hay ningún cajetín del proyecto llamado {}
+No wall {}	Keine Wand {}	Pas de mur {}	No hay pared {}
 Nominal size	Nennweite	Diamètre nominal	Diámetro nominal
 Not OK	Nicht OK	Non conforme	No conforme
 Not a language code: {}	Kein Sprachcode: {}	Pas un code de langue : {}	No es un código de idioma: {}
@@ -573,6 +575,7 @@ Right side	Rechte Seite	Côté droit	Lado derecho
 Role	Rolle	Rôle	Rol
 Roof	Dach	Toit	Techo
 Room thermostat	Raumthermostat	Thermostat d'ambiance	Termostato de ambiente
+Room {} exists already	Raum {} existiert bereits	La salle {} existe déjà	La sala {} ya existe
 Rooms	Räume	Salles	Salas
 Rotation	Drehung	Rotation	Rotación
 Round	Rund	Rond	Redondo
@@ -732,6 +735,7 @@ Voltage drop	Spannungsfall	Chute de tension	Caída de tensión
 Voltage drop (%)	Spannungsfall (%)	Chute de tension (%)	Caída de tensión (%)
 Wall	Wand	Mur	Pared
 Wall penetration	Wanddurchbruch	Traversée de mur	Pasamuros
+Walls	Wände	Parois	Paredes
 Warning	Warnung	Avertissement	Advertencia
 Warnings	Warnungen	Avertissements	Advertencias
 Weight	Gewicht	Poids	Peso

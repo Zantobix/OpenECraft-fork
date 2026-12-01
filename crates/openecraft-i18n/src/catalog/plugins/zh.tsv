@@ -788,7 +788,6 @@ Right side bayed (no side panel)	右侧并柜（无侧板）
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	环形：地面以下深度，垂直接地极：顶端深度，mm（默认 500）
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	垂直接地极：其直径（默认 20），基础和环形接地极：圆导线的直径，扁钢为 0，mm
 Roof: its name; without building and roof: a freestanding array on the plot	屋顶：其名称；未给出建筑物和屋顶时：场地上的地面阵列
-Room {} exists already	房间 {} 已存在
 Rotation in degrees clockwise: 0, 90, 180 or 270	顺时针旋转角度：0、90、180 或 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	旋转角度（度），逆时针（90 表示从下往上读）
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	重新布线已移动项目的连接：弯折和交叉最少的最短路径

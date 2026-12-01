@@ -234,6 +234,7 @@ Identifying letter	식별 문자
 Image	이미지
 Import	가져오기
 Incomplete	미완료
+Inner wall	내벽
 Input	입력
 Insert after this page (default: at the end)	이 페이지 뒤에 삽입(기본값: 끝에)
 Inspection and test report	검사 및 시험 보고서
@@ -541,6 +542,7 @@ Right	오른쪽
 Right side	오른쪽 측면
 Role	역할
 Roof	지붕
+Room {} exists already	방 {}이(가) 이미 있습니다
 Rooms	방
 Rotation	회전
 Round	원형
@@ -695,6 +697,7 @@ Voltage (V)	전압(V)
 Voltage drop	전압 강하
 Voltage drop (%)	전압 강하(%)
 Wall	벽
+Walls	벽면
 Warning	경고
 Warnings	경고
 Weight	무게

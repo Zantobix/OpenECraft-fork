@@ -237,6 +237,7 @@ Identifying letter	Kodbokstav
 Image	Bild
 Import	Import
 Incomplete	Ofullständig
+Inner wall	Innervägg
 Input	Ingång
 Insert after this page (default: at the end)	Infoga efter den här sidan (standard: i slutet)
 Inspection and test report	Besiktnings- och provningsprotokoll
@@ -545,6 +546,7 @@ Right	Höger
 Right side	Höger sida
 Role	Roll
 Roof	Tak
+Room {} exists already	Rummet {} finns redan
 Rooms	Rum
 Rotation	Vridning
 Round	Rund
@@ -699,6 +701,7 @@ Voltage (V)	Spänning (V)
 Voltage drop	Spänningsfall
 Voltage drop (%)	Spänningsfall (%)
 Wall	Vägg
+Walls	Väggar
 Warning	Varning
 Warnings	Varningar
 Weight	Vikt

@@ -237,6 +237,7 @@ Identifying letter	Буквенный код
 Image	Изображение
 Import	Импорт
 Incomplete	Не завершено
+Inner wall	Внутренняя стена
 Input	Вход
 Insert after this page (default: at the end)	Вставить после этого листа (по умолчанию: в конец)
 Inspection and test report	Протокол осмотра и испытаний
@@ -545,6 +546,7 @@ Right	Справа
 Right side	Правая сторона
 Role	Роль
 Roof	Крыша
+Room {} exists already	Помещение {} уже существует
 Rooms	Помещения
 Rotation	Поворот
 Round	Круглый
@@ -699,6 +701,7 @@ Voltage (V)	Напряжение (V)
 Voltage drop	Падение напряжения
 Voltage drop (%)	Падение напряжения (%)
 Wall	Стена
+Walls	Стенки
 Warning	Предупреждение
 Warnings	Предупреждения
 Weight	Масса
