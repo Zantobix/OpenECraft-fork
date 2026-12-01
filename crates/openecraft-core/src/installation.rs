@@ -256,6 +256,9 @@ pub struct Placed {
     pub marks: Vec<String>,
     /// Text shown at its symbol (what is connected to it).
     pub text: String,
+    /// Variant and options of its device family drawn by a symbol with layers.
+    pub variant: String,
+    pub options: Vec<String>,
 }
 
 /// Height of the floor of a room above the ground (the level it is on).
@@ -289,17 +292,19 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
     });
     let mut symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, p, kind));
     let choice = crate::families::of_item(prj, it);
-    let mut marks = Vec::new();
+    let (mut marks, mut variant, mut options) = (Vec::new(), String::new(), Vec::new());
     if !choice.family.is_empty() {
         if let Ok(r) = crate::families::resolve(prj, &choice.family, &choice.variant, &choice.options) {
             if !r.plan_symbol.is_empty() && prj.symbol(&r.plan_symbol).is_some() {
                 symbol = r.plan_symbol;
             }
             marks = r.marks;
+            variant = r.variant;
+            options = r.options;
         }
     }
     let text = choice.text.trim().to_string();
-    Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol, marks, text })
+    Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol, marks, text, variant, options })
 }
 
 /// Every item of the installation in the rooms.
@@ -1262,6 +1267,9 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     // The accessories of the options the device has now (they go when the options do).
     let before = crate::families::of_item(prj, &it);
     let old_accessories = crate::families::resolve(prj, &before.family, &before.variant, &before.options).map(|x| x.accessories).unwrap_or_default();
+    if r.part.trim().is_empty() {
+        return Err(tr_fmt!("Variant {} of device family {} has no part yet", r.variant, choice.family));
+    }
     let new = find_part(prj, &r.part).cloned().ok_or_else(|| tr_fmt!("Unknown part: {}", r.part))?;
     let kind = kind_of(&new).ok_or_else(|| tr_fmt!("{} is no socket outlet, switch or light", r.part))?;
     if !r.schematic_symbol.is_empty() && prj.symbol(&r.schematic_symbol).is_none() {

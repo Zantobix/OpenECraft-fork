@@ -439,6 +439,7 @@ Device connection outlet	Geräteanschlussdose	Boîte de raccordement d'appareil	
 Device data of {} without symbol or panel item	Gerätedaten von {} ohne Symbol oder Aufbauelement	Données d'appareil de {} sans symbole ni élément d'implantation	Datos de dispositivo de {} sin símbolo ni elemento de montaje
 Device description file	Gerätebeschreibungsdatei	Fichier de description d'appareil	Archivo de descripción del equipo
 Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
+Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
 Device family {} has no option {}	Gerätefamilie {} hat keine Option {}	La famille d'appareils {} n'a pas d'option {}	La familia de dispositivos {} no tiene la opción {}
 Device family {} has no variant {}	Gerätefamilie {} hat keine Variante {}	La famille d'appareils {} n'a pas de variante {}	La familia de dispositivos {} no tiene la variante {}
 Device family {} has no variants	Gerätefamilie {} hat keine Varianten	La famille d'appareils {} n'a pas de variantes	La familia de dispositivos {} no tiene variantes
@@ -1239,6 +1240,7 @@ Operating range of the coil	Arbeitsbereich der Spule	Plage de fonctionnement de 
 Operation	Bearbeitung	Opération	Operación
 Operator desk	Bedienpult	Pupitre de commande	Pupitre de mando
 Option {} does not fit variant {}	Option {} passt nicht zur Variante {}	L'option {} ne convient pas à la variante {}	La opción {} no encaja con la variante {}
+Option {} exists already	Option {} gibt es schon	L'option {} existe déjà	La opción {} ya existe
 Option {} is inactive: its content is hidden	Option {} ist inaktiv: Ihr Inhalt ist ausgeblendet	L'option {} est inactive : son contenu est masqué	La opción {} está inactiva: su contenido está oculto
 Option {}: {}	Option {}: {}	Option {} : {}	Opción {}: {}
 Option {}: {} assigned objects no longer exist	Option {}: {} zugeordnete Objekte existieren nicht mehr	Option {} : {} objets affectés n'existent plus	Opción {}: {} objetos asignados ya no existen
@@ -2114,6 +2116,8 @@ Valve actuator (open / close)	Ventilantrieb (Auf / Zu)	Servomoteur de vanne (ouv
 Valve function	Ventilfunktion	Fonction du distributeur	Función de la válvula
 Valve terminal	Ventilinsel	Terminal de distributeurs	Terminal de válvulas
 Var-hour meter	Blindenergiezähler	Compteur d'énergie réactive	Contador de energía reactiva
+Variant {} exists already	Variante {} gibt es schon	La variante {} existe déjà	La variante {} ya existe
+Variant {} of device family {} has no part yet	Variante {} der Gerätefamilie {} hat noch keinen Artikel	La variante {} de la famille d'appareils {} n'a pas encore d'article	La variante {} de la familia de aparatos {} aún no tiene artículo
 Varistor	Varistor	Varistance	Varistor
 Varmeter	Blindleistungsmesser	Varmètre	Varímetro
 Vector group	Schaltgruppe	Couplage	Grupo de conexión

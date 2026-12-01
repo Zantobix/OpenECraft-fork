@@ -16,12 +16,14 @@ use crate::model::Project;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use std::sync::OnceLock;
 
+pub mod drawings;
+
 fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
     Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new() }
 }
 
 fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption {
-    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), variants: variants.iter().map(|v| v.to_string()).collect() }
+    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect() }
 }
 
 fn combination(variant: &str, options: &[&str], part: &str) -> Combination {
@@ -273,8 +275,8 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
         options: keys,
         part,
         accessories,
-        plan_symbol: v.plan_symbol.clone(),
-        schematic_symbol: v.schematic_symbol.clone(),
+        plan_symbol: if v.plan_symbol.is_empty() { drawings::drawing_of(prj, key, drawings::Drawing::Plan) } else { v.plan_symbol.clone() },
+        schematic_symbol: if v.schematic_symbol.is_empty() { drawings::drawing_of(prj, key, drawings::Drawing::Schematic) } else { v.schematic_symbol.clone() },
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
     })
 }
@@ -333,9 +335,6 @@ pub fn validate(prj: &Project, f: &DeviceFamily) -> Result<(), String> {
     for (i, v) in f.variants.iter().enumerate() {
         if v.key.trim().is_empty() || f.variants[..i].iter().any(|x| x.key == v.key) {
             return Err(tr("Every variant needs a key of its own").into());
-        }
-        if v.part.trim().is_empty() {
-            return Err(tr("Every variant needs a part").into());
         }
         for s in [&v.plan_symbol, &v.schematic_symbol] {
             if !s.is_empty() && prj.symbol(s).is_none() {

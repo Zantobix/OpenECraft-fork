@@ -6,7 +6,7 @@ fn line(x: f32) -> Prim {
 }
 
 fn layer(key: &str, role: LayerRole, variant: &str, base: &str, x: f32) -> SymbolLayer {
-    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)] }
+    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], replaces: false }
 }
 
 fn socket() -> Vec<SymbolLayer> {
@@ -102,4 +102,14 @@ fn keys_follow_renames_and_removals() {
     remove(&mut l, 1);
     assert_eq!(keys(&l, LayerRole::Option), ["usb", "lid"]);
     assert_eq!(l.len(), 3);
+}
+
+#[test]
+fn a_change_is_drawn_instead_of_the_variant_layer() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    l.push(SymbolLayer { replaces: true, ..layer("spd", LayerRole::Option, "", "", 30.0) });
+    assert_eq!(xs(&base, &l, "2", &["spd"]), [0.0, 1.0, 30.0]);
+    assert_eq!(xs(&base, &l, "2", &["spd", "usb"]), [0.0, 1.0, 10.0, 30.0]);
+    assert_eq!(xs(&base, &l, "2", &[]), [0.0, 1.0, 2.0]);
 }

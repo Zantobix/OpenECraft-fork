@@ -1,0 +1,300 @@
+//! The drawings of a device family: a user symbol for the schematic and one for the
+//! installation plan, each with the common graphics of the family and a layer per
+//! variant and option (`symbols::layers`). Changes to the variants and options of a
+//! family are made here, so that its family and its drawings stay in step.
+
+use super::{editable, get, options, variants};
+use crate::model::families::{DeviceFamily, FamilyOption, Variant};
+use crate::model::symlib::{UserPin, UserSymbol};
+use crate::model::Project;
+use crate::symbols::{Func, LayerRole, SymbolLayer};
+use openecraft_i18n::tr_fmt;
+
+/// The two drawings of a family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Drawing {
+    Schematic,
+    Plan,
+}
+
+impl Drawing {
+    pub const ALL: [Drawing; 2] = [Drawing::Schematic, Drawing::Plan];
+
+    fn suffix(self) -> &'static str {
+        match self {
+            Drawing::Schematic => "schematic",
+            Drawing::Plan => "plan",
+        }
+    }
+}
+
+/// Key of the user symbol of a drawing of family `family`.
+pub fn symbol_key(family: &str, which: Drawing) -> String {
+    format!("family:{family}:{}", which.suffix())
+}
+
+/// Key of the user symbol holding a drawing of the family or its base families; empty
+/// when none has one.
+pub fn drawing_of(prj: &Project, family: &str, which: Drawing) -> String {
+    super::lineage(prj, family)
+        .into_iter()
+        .map(|f| match which {
+            Drawing::Schematic => &f.schematic,
+            Drawing::Plan => &f.plan,
+        })
+        .find(|k| !k.is_empty() && prj.symbols.iter().any(|u| &u.key == *k))
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The project's own version of family `key` (a built-in one is copied into the project).
+pub fn own<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut DeviceFamily, String> {
+    if !prj.property_db.families.iter().any(|f| f.key == key) {
+        let f = get(prj, key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+        let copy = editable(f);
+        prj.property_db.families.push(copy);
+    }
+    prj.property_db.families.iter_mut().find(|f| f.key == key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))
+}
+
+/// Gives family `key` its own drawing `which` (a user symbol), unless it has one: the
+/// layers of its variants start as the symbols they have now (`current` gives the one of
+/// a variant), the connection points are those of the first of them. Gives the key of
+/// the symbol.
+pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Project, &Variant) -> Option<String>) -> Result<String, String> {
+    let f = own(prj, key)?;
+    let have = match which {
+        Drawing::Schematic => f.schematic.clone(),
+        Drawing::Plan => f.plan.clone(),
+    };
+    let name = f.name.clone();
+    if !have.is_empty() && prj.symbols.iter().any(|u| u.key == have) {
+        sync(prj, key)?;
+        return Ok(have);
+    }
+    let sym = symbol_key(key, which);
+    let mut u = UserSymbol {
+        key: sym.clone(),
+        name: format!("{name} ({})", which.suffix()),
+        library: tr_fmt!("Device family {}", name),
+        func: Func::Main { mirror: false },
+        ..Default::default()
+    };
+    let vs: Vec<Variant> = variants(prj, key).into_iter().map(|(_, v)| v.clone()).collect();
+    for v in &vs {
+        let from = current(prj, v).and_then(|k| prj.symbol(&k));
+        if let Some(def) = &from {
+            if u.pins.is_empty() {
+                u.letter = def.letter.into();
+                u.func = def.func;
+                u.show_tag = def.show_tag;
+                u.pins = def.pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
+            }
+        }
+        // A variant drawn on its own: the symbol it has now, as a whole.
+        u.layers.push(SymbolLayer {
+            key: v.key.clone(),
+            name: v.name.clone(),
+            prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(),
+            ..Default::default()
+        });
+    }
+    prj.symbols.retain(|x| x.key != sym);
+    prj.symbols.push(u);
+    let f = own(prj, key)?;
+    match which {
+        Drawing::Schematic => f.schematic = sym.clone(),
+        Drawing::Plan => f.plan = sym.clone(),
+    }
+    sync(prj, key)?;
+    Ok(sym)
+}
+
+/// The layers of the drawings of family `key` follow its variants and options: a layer
+/// for each (a new variant over the one before it), none for one that is gone, the
+/// variants in the order of the family, the names and the kind of the options.
+pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
+    let vs: Vec<Variant> = variants(prj, key).into_iter().map(|(_, v)| v.clone()).collect();
+    let os: Vec<FamilyOption> = options(prj, key).into_iter().map(|(_, o)| o.clone()).collect();
+    let keys: Vec<String> = Drawing::ALL.iter().map(|w| own_drawing(prj, key, *w)).filter(|k| !k.is_empty()).collect();
+    for sym in keys {
+        let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) else { continue };
+        let old = std::mem::take(&mut u.layers);
+        let mut layers = Vec::new();
+        for (n, v) in vs.iter().enumerate() {
+            let mut l = old.iter().find(|l| l.role == LayerRole::Variant && l.key == v.key).cloned().unwrap_or_else(|| SymbolLayer {
+                key: v.key.clone(),
+                base: if n > 0 { vs[n - 1].key.clone() } else { String::new() },
+                ..Default::default()
+            });
+            l.name.clone_from(&v.name);
+            if !l.base.is_empty() && !vs.iter().any(|x| x.key == l.base) {
+                l.base.clear();
+            }
+            layers.push(l);
+        }
+        for o in &os {
+            let own: Vec<SymbolLayer> = old.iter().filter(|l| l.role == LayerRole::Option && l.key == o.key && (l.variant.is_empty() || vs.iter().any(|v| v.key == l.variant))).cloned().collect();
+            let mut own = if own.iter().any(|l| l.variant.is_empty()) { own } else { [vec![SymbolLayer { key: o.key.clone(), role: LayerRole::Option, ..Default::default() }], own].concat() };
+            for l in &mut own {
+                l.name.clone_from(&o.name);
+                l.replaces = o.change;
+            }
+            layers.extend(own);
+        }
+        u.layers = layers;
+    }
+    Ok(())
+}
+
+/// The drawing of family `key` itself (not one of its base family).
+fn own_drawing(prj: &Project, key: &str, which: Drawing) -> String {
+    prj.property_db.families.iter().find(|f| f.key == key).map(|f| match which {
+        Drawing::Schematic => f.schematic.clone(),
+        Drawing::Plan => f.plan.clone(),
+    }).unwrap_or_default()
+}
+
+/// A key not used by the variants (options) of family `key`: the next number for a
+/// variant, `option<n>` for an option.
+fn free_key(prj: &Project, key: &str, option: bool) -> String {
+    let used: Vec<String> = if option { options(prj, key).into_iter().map(|(_, o)| o.key.clone()).collect() } else { variants(prj, key).into_iter().map(|(_, v)| v.key.clone()).collect() };
+    (1..).map(|n| if option { format!("option{n}") } else { n.to_string() }).find(|k| !used.contains(k)).unwrap_or_default()
+}
+
+/// Adds a variant named `name` to family `key`; gives its key.
+pub fn add_variant(prj: &mut Project, key: &str, name: &str) -> Result<String, String> {
+    let k = free_key(prj, key, false);
+    own(prj, key)?.variants.push(Variant { key: k.clone(), name: name.into(), ..Default::default() });
+    sync(prj, key)?;
+    Ok(k)
+}
+
+/// Adds an option named `name` to family `key`; gives its key.
+pub fn add_option(prj: &mut Project, key: &str, name: &str) -> Result<String, String> {
+    let k = free_key(prj, key, true);
+    own(prj, key)?.options.push(FamilyOption { key: k.clone(), name: name.into(), ..Default::default() });
+    sync(prj, key)?;
+    Ok(k)
+}
+
+/// Removes variant `v` of family `key` with its layers; the variants drawn over it are
+/// drawn over what it was drawn over, the combinations with it go.
+pub fn remove_variant(prj: &mut Project, key: &str, v: &str) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let n = f.variants.len();
+    f.variants.retain(|x| x.key != v);
+    if n == f.variants.len() {
+        return Err(tr_fmt!("Device family {} has no variant {}", key, v));
+    }
+    f.combinations.retain(|c| c.variant != v);
+    for o in &mut f.options {
+        o.variants.retain(|x| x != v);
+    }
+    for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
+        if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+            if let Some(i) = u.layers.iter().position(|l| l.role == LayerRole::Variant && l.key == v) {
+                crate::symbols::layers::remove(&mut u.layers, i);
+            }
+        }
+    }
+    sync(prj, key)
+}
+
+/// Removes option `o` of family `key` with its layers and the combinations with it.
+pub fn remove_option(prj: &mut Project, key: &str, o: &str) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let n = f.options.len();
+    f.options.retain(|x| x.key != o);
+    if n == f.options.len() {
+        return Err(tr_fmt!("Device family {} has no option {}", key, o));
+    }
+    f.combinations.retain(|c| !c.options.iter().any(|x| x == o));
+    sync(prj, key)
+}
+
+/// Moves variant `v` of family `key` one place up (towards the end of the list: drawn
+/// later) or down.
+pub fn move_variant(prj: &mut Project, key: &str, v: &str, up: bool) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let i = f.variants.iter().position(|x| x.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
+    let j = if up { i + 1 } else { i.wrapping_sub(1) };
+    if j < f.variants.len() {
+        f.variants.swap(i, j);
+    }
+    sync(prj, key)
+}
+
+/// Gives variant `old` of family `key` the key `new`: its layers, the layers drawn over
+/// it, its combinations and the options fitting it follow.
+pub fn rename_variant(prj: &mut Project, key: &str, old: &str, new: &str) -> Result<(), String> {
+    let new = new.trim();
+    if new.is_empty() || variants(prj, key).iter().any(|(_, v)| v.key == new) {
+        return Err(tr_fmt!("Variant {} exists already", new));
+    }
+    let f = own(prj, key)?;
+    let v = f.variants.iter_mut().find(|x| x.key == old).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, old))?;
+    v.key = new.into();
+    for c in f.combinations.iter_mut().filter(|c| c.variant == old) {
+        c.variant = new.into();
+    }
+    for o in &mut f.options {
+        for x in o.variants.iter_mut().filter(|x| *x == old) {
+            *x = new.into();
+        }
+    }
+    for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
+        if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+            crate::symbols::layers::rename_variant(&mut u.layers, old, new);
+        }
+    }
+    sync(prj, key)
+}
+
+/// Gives option `old` of family `key` the key `new`, with its layers and combinations.
+pub fn rename_option(prj: &mut Project, key: &str, old: &str, new: &str) -> Result<(), String> {
+    let new = new.trim();
+    if new.is_empty() || options(prj, key).iter().any(|(_, o)| o.key == new) {
+        return Err(tr_fmt!("Option {} exists already", new));
+    }
+    let f = own(prj, key)?;
+    let o = f.options.iter_mut().find(|x| x.key == old).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, old))?;
+    o.key = new.into();
+    for c in &mut f.combinations {
+        for x in c.options.iter_mut().filter(|x| *x == old) {
+            *x = new.into();
+        }
+    }
+    for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
+        if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+            for l in u.layers.iter_mut().filter(|l| l.role == LayerRole::Option && l.key == old) {
+                l.key = new.into();
+            }
+        }
+    }
+    sync(prj, key)
+}
+
+/// Gives option `o` of family `key` a layer of its own for variant `v` in drawing
+/// `which` (a copy of the general one), unless it has one; gives its index.
+pub fn own_option_layer(prj: &mut Project, key: &str, which: Drawing, o: &str, v: &str) -> Result<usize, String> {
+    let sym = own_drawing(prj, key, which);
+    let u = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym).ok_or_else(|| tr_fmt!("Device family {} has no drawing", key))?;
+    if let Some(i) = u.layers.iter().position(|l| l.role == LayerRole::Option && l.key == o && l.variant == v) {
+        return Ok(i);
+    }
+    let general = u.layers.iter().position(|l| l.role == LayerRole::Option && l.key == o && l.variant.is_empty()).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
+    let mut l = u.layers[general].clone();
+    l.variant = v.into();
+    // A change starts from the drawing of the variant it replaces.
+    if l.replaces && l.prims.is_empty() {
+        if let Some(var) = u.layers.iter().find(|x| x.role == LayerRole::Variant && x.key == v) {
+            l.prims.clone_from(&var.prims);
+        }
+    }
+    u.layers.insert(general + 1, l);
+    Ok(general + 1)
+}
+
+#[cfg(test)]
+mod tests;

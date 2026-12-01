@@ -5,7 +5,8 @@
 //! builds on another variant (`base`) or on the common graphics alone; an option layer
 //! is drawn over every variant or, when it names a variant, replaces the general layer
 //! of its option for that variant. The order of the list is the order of drawing
-//! (bottom first), so moving a layer up draws it over the others.
+//! (bottom first), so moving a layer up draws it over the others. An option layer that
+//! `replaces` is a change: it is drawn instead of the layer of the variant.
 
 use super::Prim;
 use serde::{Deserialize, Serialize};
@@ -32,6 +33,9 @@ pub struct SymbolLayer {
     /// Variant layers: the variant this one is drawn over; empty = the common graphics.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub base: String,
+    /// Option layers: drawn instead of the layer of the variant (a change), not over it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub replaces: bool,
     pub prims: Vec<Prim>,
 }
 
@@ -63,6 +67,12 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
         let general = || layers.iter().position(|l| l.role == LayerRole::Option && &l.key == option && l.variant.is_empty());
         if let Some(i) = own.or_else(general) {
             on[i] = true;
+            // A change takes the place of the variant's own layer.
+            if layers[i].replaces {
+                if let Some(v) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == chosen) {
+                    on[v] = false;
+                }
+            }
         }
     }
     (0..layers.len()).filter(|i| on[*i]).collect()

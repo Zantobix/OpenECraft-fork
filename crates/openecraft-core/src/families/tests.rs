@@ -69,7 +69,7 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     // An option without a combination: the variant's part and the option's accessory.
     let mut prj = Project::default();
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
-    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), variants: Vec::new() });
+    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new() });
     let key = f.key.clone();
     define(&mut prj, f).unwrap();
     let r = resolve(&prj, &key, "2", &opts(&["spd"])).unwrap();
@@ -103,7 +103,6 @@ fn wrong_definitions_are_refused() {
         DeviceFamily { parent: "user.a".into(), ..ok.clone() },
         DeviceFamily { parent: "nope".into(), ..ok.clone() },
         DeviceFamily { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", ""), variant("1", "2", "GEN.SOCKET-F-UP", "")], ..ok.clone() },
-        DeviceFamily { variants: vec![variant("1", "1", "", "")], ..ok.clone() },
         DeviceFamily { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "nope")], ..ok.clone() },
         DeviceFamily { options: vec![option("x", "X", "", &["9"])], ..ok.clone() },
         DeviceFamily { options: vec![option("x", "X", "", &[]), option("x", "Y", "", &[])], ..ok.clone() },
@@ -117,6 +116,9 @@ fn wrong_definitions_are_refused() {
     define(&mut prj, DeviceFamily { key: "user.b".into(), parent: "user.a".into(), ..ok.clone() }).unwrap();
     assert!(define(&mut prj, DeviceFamily { parent: "user.b".into(), ..ok.clone() }).is_err());
     assert_eq!(prj.property_db.families.len(), 2);
+    // A variant without a part yet is a drawing of the family; it cannot be placed.
+    define(&mut prj, DeviceFamily { key: "user.c".into(), variants: vec![variant("1", "1", "", "")], ..ok.clone() }).unwrap();
+    assert_eq!(resolve(&prj, "user.c", "1", &[]).unwrap().part, "");
 }
 
 #[test]

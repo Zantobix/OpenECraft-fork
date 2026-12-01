@@ -28,6 +28,13 @@ pub struct DeviceFamily {
     /// Suggested texts shown at a device of the family (what is connected to it).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub texts: Vec<String>,
+    /// User symbol holding the schematic drawing of the family: the common graphics and
+    /// a layer per variant and option (`symbols::layers`); empty = the base family's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schematic: String,
+    /// User symbol holding the installation plan drawing of the family, likewise.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub plan: String,
     #[serde(skip)]
     pub builtin: bool,
 }
@@ -65,6 +72,10 @@ pub struct FamilyOption {
     /// Variants it fits (keys); empty: all.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub variants: Vec<String>,
+    /// The option changes the drawing of the variant (its layer replaces the variant's
+    /// own one) instead of adding to it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub change: bool,
 }
 
 /// A variant with options that is a part of its own.
