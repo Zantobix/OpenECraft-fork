@@ -777,6 +777,13 @@ impl App {
 /// drawing and of its selected element.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
+    // A selected element first: what was just drawn or clicked is changed here.
+    if let (Some(u), Some(_)) = (edited.as_mut(), se.hit) {
+        let layer = layer_of(u, &se.row, look);
+        ui.label(RichText::new(tr("Selected element")).strong());
+        on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+        ui.separator();
+    }
     // The key of a variant or option is changed when it is typed out (Enter or leaving the field).
     let key_field = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, key: &str, edits: &mut Vec<Edit>| {
         if se.key_buf.as_ref().is_none_or(|(r, _)| r != row) {
@@ -978,10 +985,13 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 });
             }
         });
-        let layer = layer_of(u, &se.row, look);
-        egui::CollapsingHeader::new(tr("Selected element")).default_open(true).show(ui, |ui| {
-            on_layer(layer, u, |u| element_properties(ui, prj, se, u));
-        });
+        // The selected element is shown first (above).
+        if se.hit.is_none() {
+            let layer = layer_of(u, &se.row, look);
+            egui::CollapsingHeader::new(tr("Selected element")).default_open(true).show(ui, |ui| {
+                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+            });
+        }
     }
 }
 
