@@ -67,8 +67,8 @@ colonne, cochés un à un ou par un motif (`+UV1`, `-X*`) –, les colonnes affi
 case par colonne), les aspects des repères (*Repères affichés* : repère complet,
 emplacement et appareil …), l'arbre d'un rapport qui en a un (*En arbre*) et la forme graphique ou le tableau ; ces réglages sont propres à la page, aussi sur les
 pages d'un bloc de rapports. *Forme* vient en premier : avec le graphique, seules les
-colonnes qu'il peut omettre sont proposées (dans le plan de bornes avec cibles, le texte
-de fonction, les emplacements, les câbles et le potentiel), et celles masquées manquent
+colonnes qu'il peut omettre sont proposées (dans le plan de bornes, le potentiel, le
+texte de fonction et l'emplacement), et celles masquées manquent
 aussi dans le graphique. Les textes trop longs pour leur colonne passent à la ligne
 (jusqu'à trois lignes). *Continuer sur les pages suivantes*
 (`continue_report_page`) ajoute après la page des pages pour les lignes qui ne tiennent

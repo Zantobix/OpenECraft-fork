@@ -104,14 +104,13 @@ pub const GRAPHIC_ROWS_PER_PAGE: usize = 26;
 /// assignment).
 pub fn has_graphic(kind: impl Into<ReportId>) -> bool {
     let kind = kind.into();
-    [ReportKind::TerminalDiagram, ReportKind::TerminalWiring, ReportKind::CableDiagram, ReportKind::PlugDiagram, ReportKind::PlcAssignment].into_iter().any(|k| kind == ReportId::from(k))
+    [ReportKind::TerminalDiagram, ReportKind::CableDiagram, ReportKind::PlugDiagram, ReportKind::PlcAssignment].into_iter().any(|k| kind == ReportId::from(k))
 }
 
-/// The report is drawn in its graphical form: as its form asks; without a form the
-/// terminal wiring diagram is.
+/// The report is drawn in its graphical form: as its form asks.
 pub fn is_graphic(kind: impl Into<ReportId>, form: Option<&ReportForm>) -> bool {
     let kind = kind.into();
-    form.map_or(kind == ReportId::from(ReportKind::TerminalWiring), |f| f.graphic) && has_graphic(kind)
+    form.is_some_and(|f| f.graphic) && has_graphic(kind)
 }
 
 /// A page with `view` is drawn graphically: as the view says, else as [`is_graphic`].
@@ -122,8 +121,8 @@ pub fn view_graphic(kind: ReportId, form: Option<&ReportForm>, view: &crate::mod
 /// The columns (English headers) the graphical form of `kind` can leave out when the
 /// page hides them; the graphic draws the others always.
 pub fn graphic_columns(kind: impl Into<ReportId>) -> &'static [&'static str] {
-    if kind.into() == ReportId::from(ReportKind::TerminalWiring) {
-        &["Function text", "External location", "External cable", "Potential", "Internal location", "Internal cable"]
+    if kind.into() == ReportId::from(ReportKind::TerminalDiagram) {
+        &["Potential", "Function text", "Location"]
     } else {
         &[]
     }
@@ -240,6 +239,18 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
     };
     let width = |c: usize| form.and_then(|f| forms::header_value(&f.widths, &table.headers[c])).copied().filter(|w| *w > 0.0).unwrap_or(table.widths[c]);
     let mut out_rows: Vec<Vec<String>> = shown.iter().map(|&i| cols.iter().map(|&c| table.rows[i].get(c).cloned().unwrap_or_default()).collect()).collect();
+    // The terminal diagram with only the devices wired directly to each terminal.
+    if part.view.direct && kind == ReportId::from(ReportKind::TerminalDiagram) {
+        let at = |name: &str| cols.iter().position(|&c| *table.headers[c] == *name);
+        let pairs = [(at("External (top)"), at("External wired")), (at("Internal (bottom)"), at("Internal wired"))];
+        for row in &mut out_rows {
+            for (all, wired) in pairs {
+                if let (Some(a), Some(w)) = (all, wired) {
+                    row[a] = row[w].clone();
+                }
+            }
+        }
+    }
     // The graphic keeps every column in its place; the hidden ones it can leave out stay empty.
     if graphic {
         let blank: Vec<usize> = cols
@@ -299,6 +310,7 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
         align,
         tree: table.tree_column.and_then(|c| cols.iter().position(|&k| k == c)).filter(|_| !graphic && !table.depth.is_empty()),
         depth: if table.depth.is_empty() { Vec::new() } else { shown.iter().map(|&i| table.depth.get(i).copied().unwrap_or(0)).collect() },
+        colors: part.view.colors,
     })
 }
 

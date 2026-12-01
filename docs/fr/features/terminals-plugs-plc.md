@@ -68,35 +68,27 @@ doivent rester sur un seul étage. Commandes :
 `list_strips`, `get_strip`, `set_terminal`, `set_jumper_kind`, `set_strip`,
 `renumber_strip`.
 
-**Plan de bornes avec cibles raccordées** (rapport *Plan de bornes avec cibles
-raccordées*, `terminal_wiring`) : une ligne par borne dans l'ordre du bornier avec son
-texte de fonction, de chaque côté l'appareil et le point de raccordement qui y est
-directement câblé (et non tous les appareils du potentiel comme dans le plan de
-bornes), le câble et le conducteur et l'endroit où la cible est dessinée, au milieu la
-borne, son étage, son pont avec les bornes qu'il couvre (`1 (1 – 3)`) et son
-potentiel ; un côté avec plusieurs fils se poursuit dans les lignes suivantes.
-**Barres** : le type de pont *Barre de pontage* (`set_jumper_kind kind=busbar`) est la
-barre sur laquelle sont montées les bornes N ou PE d'un tableau – un seul étage,
-bornes PE permises, pas d'article de pont ; une barre N interrompue (une section par
-dispositif différentiel) est une barre par section, et la première borne d'une
-section indique la barre dont elle est séparée (`barre 2 (N3 – N4), séparée de 1`).
-Les bornes à étages sont listées étage par étage avec leurs ponts ; un pont filaire
-relie les étages.
-La page le dessine graphiquement (sauf si ses propriétés demandent le tableau) : une
-vue de côté du bornier, chaque borne une ligne de son point de raccordement externe à
-son point interne dans la couleur de son conducteur (*Type de conducteur* : N bleu, PE
-vert et jaune, les phases noires), les étages d'un bloc décalés, un point au puits de
-pont de chaque borne pontée et chaque type de pont dessiné à sa façon (*Type de pont* :
-une barre en barre de cuivre, un pont enfichable en peigne rouge, un pont à cavalier en
-double barre, un pont filaire en tirets, avec une légende) ; les cibles figurent à côté
-des points de raccordement. **PE par le rail de montage** (fenêtre du bornier,
-`set_strip pe_rail=true`) : les bornes PE du bornier touchent le rail de montage et sont
-reliées entre elles et à celles des autres borniers de ce type du même tableau
-(`=HV+HWR-XPE`, `=HV+HWR-X1` : tableau `=HV+HWR`) ; le plan les nomme *rail de montage*.
-La vérification *Conducteurs aux points de serrage des bornes* donne une indication lorsque plus d'un
-conducteur aboutit à un point de serrage d'une borne dont l'article ne dit rien de ses
-points de serrage (il faut une borne avec plus de points de raccordement, un pont ou un
-embout double).
+**Plan de bornes : câblage, barres, couleurs.** À côté de tous les appareils de son
+potentiel, le plan de bornes nomme les appareils câblés directement à chaque côté avec
+câble et conducteur (*Câblé externe*, *Câblé interne*), le conducteur (*Type de
+conducteur* : `L1`, `L2`, `L3`, `N`, `PE`) et le type de son pont (*Type de pont*). Dans
+les propriétés de la page, *Seulement les appareils câblés directement* les montre au
+lieu de tous les appareils du potentiel, et avec la forme graphique *Conducteurs aux
+couleurs de la CEI 60445* dessine L1 marron, L2 noir, L3 gris, N bleu et PE vert-jaune ;
+sans, tout est noir comme imprimé et rien ne se perd, car le conducteur est écrit à
+chaque borne. Les ponts reposent sur les bornes, chaque type reconnaissable à sa forme
+(barre et rail de montage une barre épaisse, pont enfichable une barre, pont à cavalier
+une double barre, pont filaire en tirets), avec une légende. **Barres** : le type de pont
+*Barre de pontage* (`set_jumper_kind kind=busbar`) est la barre sur laquelle sont
+montées les bornes N ou PE d'un tableau – un seul étage, bornes PE permises, pas
+d'article de pont ; une barre N interrompue est une barre par section. **PE par le rail
+de montage** (fenêtre du bornier, `set_strip pe_rail=true`) : les bornes PE du bornier
+touchent le rail de montage et sont reliées entre elles et à celles des autres borniers
+de ce type du même tableau (`=HV+HWR-XPE`, `=HV+HWR-X1` : tableau `=HV+HWR`) ; le plan
+les nomme *rail de montage*. La vérification *Conducteurs aux points de serrage des
+bornes* donne une indication lorsque plus d'un conducteur aboutit à un point de serrage
+d'une borne dont l'article ne dit rien de ses points de serrage (il faut une borne avec
+plus de points de raccordement, un pont ou un embout double).
 
 ## Connecteurs
 

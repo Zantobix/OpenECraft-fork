@@ -66,33 +66,27 @@ enchufables y los de silleta deben quedarse en un mismo nivel. Comandos:
 `list_strips`, `get_strip`, `set_terminal`, `set_jumper_kind`, `set_strip`,
 `renumber_strip`.
 
-**Plano de bornes con destinos conectados** (informe *Plano de bornes con destinos
-conectados*, `terminal_wiring`): una fila por borne en el orden de la regleta con su
-texto de función, en cada lado el dispositivo y el punto de conexión cableados
-directamente a él (no todos los dispositivos del potencial como en el plano de
-bornes), el cable y el conductor y dónde está dibujado el destino, en el centro el
-borne, su piso, su puente con los bornes que abarca (`1 (1 – 3)`) y su potencial; un
-lado con varios hilos continúa en las filas siguientes. **Barras**: el tipo de puente
-*Barra de puenteo* (`set_jumper_kind kind=busbar`) es la barra sobre la que van los
-bornes N o PE de un cuadro – un solo piso, bornes PE permitidos, sin artículo de
-puente; una barra N interrumpida (un tramo por diferencial) es una barra por tramo, y
-el primer borne de un tramo indica de qué barra está separado
-(`barra 2 (N3 – N4), separada de 1`). Los bornes de varios pisos se listan piso a piso
-con sus puentes; un puente de hilo une los pisos.
-La página lo dibuja gráficamente (salvo que sus propiedades pidan la tabla): una vista
-lateral de la regleta, cada borne una línea de su punto de conexión externo al interno
-en el color de su conductor (*Tipo de conductor*: N azul, PE verde y amarillo, las
-fases negras), los pisos de un bloque desplazados, un punto en el pozo de puente de
-cada borne puenteado y cada tipo de puente dibujado a su manera (*Tipo de puente*: una
-barra como barra de cobre, un puente enchufable como peine rojo, un puente de montura
-como doble barra, un puente de cable discontinuo, con una leyenda); los destinos
-aparecen junto a los puntos de conexión. **PE por el carril de montaje** (ventana de la
-regleta, `set_strip pe_rail=true`): los bornes PE de la regleta tocan el carril de
-montaje y están unidos entre sí y con los de las demás regletas así del mismo cuadro
-(`=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `=HV+HWR`); el plano los nombra *carril de
-montaje*. La verificación *Conductores en los bornes* da una indicación cuando más de un conductor
-termina en un borne de una borna cuyo artículo no dice nada de sus bornes (hace falta
-un borne con más puntos de conexión, un puente o una puntera doble).
+**Plano de bornes: cableado, barras, colores.** Junto a todos los dispositivos de su
+potencial, el plano de bornes nombra los dispositivos cableados directamente a cada
+lado con cable y conductor (*Cableado externo*, *Cableado interno*), el conductor (*Tipo
+de conductor*: `L1`, `L2`, `L3`, `N`, `PE`) y el tipo de su puente (*Tipo de puente*). En
+las propiedades de la página, *Solo los dispositivos cableados directamente* los muestra
+en lugar de todos los dispositivos del potencial, y con la forma gráfica *Conductores en
+los colores de IEC 60445* dibuja L1 marrón, L2 negro, L3 gris, N azul y PE
+verde-amarillo; sin ello todo es negro como impreso y nada se pierde, porque el
+conductor figura en cada borne. Los puentes descansan sobre los bornes, cada tipo
+reconocible por su forma (barra y carril de montaje una barra gruesa, puente enchufable
+una barra, puente de montura una doble barra, puente de cable discontinuo), con una
+leyenda. **Barras**: el tipo de puente *Barra de puenteo* (`set_jumper_kind kind=busbar`)
+es la barra sobre la que van los bornes N o PE de un cuadro – un solo piso, bornes PE
+permitidos, sin artículo de puente; una barra N interrumpida es una barra por tramo.
+**PE por el carril de montaje** (ventana de la regleta, `set_strip pe_rail=true`): los
+bornes PE de la regleta tocan el carril de montaje y están unidos entre sí y con los de
+las demás regletas así del mismo cuadro (`=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `=HV+HWR`);
+el plano los nombra *carril de montaje*. La verificación *Conductores en los bornes* da
+una indicación cuando más de un conductor termina en un borne de una borna cuyo artículo
+no dice nada de sus bornes (hace falta un borne con más puntos de conexión, un puente o
+una puntera doble).
 
 ## Conectores
 

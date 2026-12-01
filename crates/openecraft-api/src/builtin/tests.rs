@@ -432,11 +432,12 @@ fn report_pages_show_groups_columns_tags_and_continue() {
     let mut prj = demo_project();
     let run = |prj: &mut openecraft_core::model::Project, name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), prj, args.as_object().unwrap());
     let at = prj.pages.len();
-    openecraft_core::ops::add_page(&mut prj, openecraft_core::model::PageKind::Report(openecraft_core::model::ReportKind::TerminalWiring.into()), at);
+    openecraft_core::ops::add_page(&mut prj, openecraft_core::model::PageKind::Report(openecraft_core::model::ReportKind::TerminalDiagram.into()), at);
     prj.pages[at].name = "K9".into();
-    let v = run(&mut prj, "set_report_page", serde_json::json!({ "page": "K9", "groups": "-X1", "hidden_columns": "External cable, Internal cable", "tag_parts": "product", "graphic": "table" })).unwrap();
+    let v = run(&mut prj, "set_report_page", serde_json::json!({ "page": "K9", "groups": "-X1", "hidden_columns": "Location, Function text", "tag_parts": "product", "graphic": "table", "colors": true, "direct": true })).unwrap();
     assert_eq!(v["groups"], "-X1");
-    assert_eq!(v["hidden_columns"], serde_json::json!(["External cable", "Internal cable"]));
+    assert_eq!((v["colors"].as_bool(), v["direct"].as_bool()), (Some(true), Some(true)));
+    assert_eq!(v["hidden_columns"], serde_json::json!(["Location", "Function text"]));
     assert_eq!(v["tag_parts"], serde_json::json!(["product"]));
     assert_eq!(v["graphic"], false);
     // All or nothing: an unknown column changes nothing.

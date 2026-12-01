@@ -64,33 +64,25 @@ level, no part); plug-in and saddle jumpers must stay on one level. Commands:
 `list_strips`, `get_strip`, `set_terminal`, `set_jumper_kind`, `set_strip`,
 `renumber_strip`.
 
-**Terminal wiring diagram** (report *Terminal wiring diagram*, `terminal_wiring`):
-one row per terminal in the order of the strip with its function text, on each side
-the device and connection point wired directly to it (not every device of the
-potential, as the terminal diagram lists them), the cable and core and where the
-target is drawn, and in the middle the terminal, its level, its jumper with the
-terminals the jumper spans (`1 (1 – 3)`) and its potential; a side with more wires
-continues in the rows below. **Busbars**: the jumper kind *Busbar bridge*
-(`set_jumper_kind kind=busbar`) is the bar N or PE terminals of a distribution board
-sit on – one level, PE terminals allowed, no jumper part; an interrupted N busbar (one
-section per residual current device) is one busbar per section, and the first
-terminal of a section says which busbar it is separated from
-(`busbar 2 (N3 – N4), separated from 1`). Multi-level terminals are listed level by
-level with their jumpers; a wire jumper bridges the levels.
-The page draws it graphically (unless its page properties ask for the table): a side
-view of the strip with every terminal a line from its external to its internal clamp
-point in the colour of its conductor (*Conductor kind*: N blue, PE green and yellow,
-the phases black), the levels of a block stepped against each other, a dot at the
-jumper shaft of every jumpered terminal and every kind of jumper drawn its own way
-(*Jumper kind*: a busbar as a copper bar, a plug-in jumper as a red comb, a saddle
-jumper as a double bar, a wire jumper dashed, with a legend); the targets stand beside
-the clamps. **PE over the mounting rail** (strip window, `set_strip pe_rail=true`): the
-PE terminals of the strip contact the mounting rail and are connected with each other
-and with those of the other such strips of the same board (`=HV+HWR-XPE`, `=HV+HWR-X1`:
-board `=HV+HWR`); the diagram names them *mounting rail*. The check *Wires at terminal
-clamps* gives a hint when more than one wire ends at one clamp of a terminal whose part tells
-nothing about its clamps (a terminal with more connection points, a jumper or a twin
-ferrule is wanted).
+**Terminal diagram: wiring, busbars, colours.** Beside every device of its potential the
+terminal diagram names the devices wired directly to each side with cable and core
+(*External wired*, *Internal wired*), the conductor (*Conductor kind*: `L1`, `L2`, `L3`,
+`N`, `PE`) and the kind of its jumper (*Jumper kind*). In the page properties *Only the
+devices wired directly* shows those instead of all devices of the potential, and with
+the graphical form *Conductors in the colours of IEC 60445* draws L1 brown, L2 black,
+L3 grey, N blue and PE green and yellow; without, everything is black as printed and
+loses nothing, as the conductor is written at every terminal. The jumpers lie on the
+terminal boxes, every kind by its shape (busbar and mounting rail a thick bar, plug-in
+jumper a bar, saddle jumper a double bar, wire jumper dashed), with a legend.
+**Busbars**: the jumper kind *Busbar bridge* (`set_jumper_kind kind=busbar`) is the bar
+N or PE terminals of a distribution board sit on – one level, PE terminals allowed, no
+jumper part; an interrupted N busbar is one busbar per section. **PE over the mounting
+rail** (strip window, `set_strip pe_rail=true`): the PE terminals of the strip contact
+the mounting rail and are connected with each other and with those of the other such
+strips of the same board (`=HV+HWR-XPE`, `=HV+HWR-X1`: board `=HV+HWR`); the diagram
+names them *mounting rail*. The check *Wires at terminal clamps* gives a hint when more
+than one wire ends at one clamp of a terminal whose part tells nothing about its clamps
+(a terminal with more connection points, a jumper or a twin ferrule is wanted).
 
 ## Plugs
 

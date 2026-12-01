@@ -249,13 +249,29 @@ fn a_page_shows_some_groups_and_columns() {
     assert!(!t.headers.contains(&hide));
 }
 
+/// A page draws the terminal diagram graphically or as a table, as it says; with
+/// *direct* only the devices wired to each terminal, and a hidden column the graphic can
+/// leave out stays empty there.
 #[test]
-fn the_terminal_wiring_diagram_is_graphic_unless_the_page_says_table() {
+fn the_terminal_diagram_page_chooses_form_targets_and_columns() {
     let mut prj = demo_project();
-    let pi = report_page(&mut prj, ReportKind::TerminalWiring);
+    let pi = report_page(&mut prj, ReportKind::TerminalDiagram);
     let an = Analysis::checked(&prj);
-    assert!(page_table(&prj, &an, pi).unwrap().graphic);
-    prj.pages[pi].report.get_or_insert_with(Default::default).view.graphic = Some(false);
+    let view = &mut prj.pages[pi].report.get_or_insert_with(Default::default).view;
+    view.graphic = Some(true);
+    view.hidden = vec!["Potential".into()];
+    let t = page_table(&prj, &an, pi).unwrap();
+    assert!(t.graphic);
+    let all = an.report(&prj, ReportKind::TerminalDiagram).unwrap();
+    assert_eq!(t.headers.len(), all.headers.len(), "the graphic keeps every column");
+    assert!(t.rows.iter().all(|r| r[6].is_empty()), "the potential left out");
+    // Only the devices wired directly: the external column holds the wired one.
+    prj.pages[pi].report.as_mut().unwrap().view.direct = true;
+    let t = page_table(&prj, &an, pi).unwrap();
+    let one = t.rows.iter().position(|r| r[0] == "-X1" && r[1] == "1").unwrap();
+    let full = all.rows.iter().find(|r| r[0] == "-X1" && r[1] == "1").unwrap();
+    assert_eq!(t.rows[one][4], full[11]);
+    prj.pages[pi].report.as_mut().unwrap().view.graphic = Some(false);
     let t = page_table(&prj, &an, pi).unwrap();
     assert!(!t.graphic);
     assert_eq!(t.per_page, ROWS_PER_PAGE);

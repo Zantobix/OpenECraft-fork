@@ -21,6 +21,8 @@ pub(super) struct ReportInfo {
     default_graphic: bool,
     /// Column keys the graphic can leave out.
     graphic_cols: Vec<String>,
+    /// The terminal diagram: only the devices wired directly can be chosen.
+    terminals: bool,
     /// A device tag of the report as the example of the tag aspects.
     example: Option<String>,
     /// The page's report block: every group on pages of its own, following the project.
@@ -52,6 +54,7 @@ pub(super) fn report_info(prj: &Project, an: &Analysis, pi: usize) -> Option<Rep
         graphic: openecraft_core::report_blocks::has_graphic(kind),
         default_graphic: openecraft_core::report_blocks::page_default_graphic(prj, pi),
         graphic_cols,
+        terminals: kind == openecraft_core::model::ReportKind::TerminalDiagram.into(),
         example,
         block,
     })
@@ -118,6 +121,12 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
     let view: &mut ReportView = &mut part.view;
     // Columns: of the table, or those the graphic can leave out.
     let graphic = info.graphic && view.graphic.unwrap_or(info.default_graphic);
+    if graphic {
+        ui.checkbox(&mut view.colors, tr("Conductors in the colours of IEC 60445")).on_hover_text(tr("L1 brown, L2 black, L3 grey, N blue, PE green and yellow; without, everything black as printed (the conductor is written at every terminal)"));
+    }
+    if info.terminals {
+        ui.checkbox(&mut view.direct, tr("Only the devices wired directly (with cable and core)"));
+    }
     let offered: Vec<&(String, String)> = info.cols.iter().filter(|(key, _)| !graphic || info.graphic_cols.contains(key)).collect();
     ui.collapsing(tr("Columns"), |ui| {
         if offered.is_empty() {

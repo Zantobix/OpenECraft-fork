@@ -37,7 +37,7 @@ pub static COMMANDS: &[Spec] = &[
     },
     Spec {
         name: "set_report_page",
-        help: tr_const!("Sets how a report page shows its rows: the groups (boards, strips …), hidden columns, the aspects of the device tags, the tree and the graphical form"),
+        help: tr_const!("Sets how a report page shows its rows: the groups (boards, strips …), hidden columns, the aspects of the device tags, the tree, the graphical form and its colours"),
         params: &[
             super::common::PAGE,
             optional("groups", Kind::Str, tr_const!("Only these groups of the first column (e.g. +UV1 or -X*, several separated by commas); empty: all")),
@@ -45,6 +45,8 @@ pub static COMMANDS: &[Spec] = &[
             optional("tag_parts", Kind::Str, tr_const!("Aspects of the device tags shown, comma separated (function, installation, location, product or =, ++, +, -); all: the full tags")),
             optional("tree", Kind::Bool, tr_const!("The report's tree (e.g. the devices below the residual current device they are fed from) instead of a plain table")),
             optional("graphic", Kind::Str, tr_const!("graphic, table or auto (as the report form says)")),
+            optional("colors", Kind::Bool, tr_const!("The graphic draws the conductors in the colours of IEC 60445; without, black as printed")),
+            optional("direct", Kind::Bool, tr_const!("Terminal diagram: only the devices wired directly to each terminal, with cable and core")),
             optional("per_group", Kind::Bool, tr_const!("Page of a report block: every group (board, strip …) on pages of its own, or all together")),
             optional("follow", Kind::Bool, tr_const!("Page of a report block: pages added and removed with the rows after every change")),
         ],
@@ -118,6 +120,8 @@ fn view_json(prj: &Project, i: usize) -> Value {
         "tag_parts": parts,
         "tree": v.tree,
         "graphic": v.graphic,
+        "colors": v.colors,
+        "direct": v.direct,
         "per_group": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.per_group),
         "follow": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.auto),
     })
@@ -160,6 +164,12 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
     }
     if let Some(v) = a.value("tree").and_then(Value::as_bool) {
         part.view.tree = v;
+    }
+    if let Some(v) = a.value("colors").and_then(Value::as_bool) {
+        part.view.colors = v;
+    }
+    if let Some(v) = a.value("direct").and_then(Value::as_bool) {
+        part.view.direct = v;
     }
     if let Some(g) = a.str("graphic") {
         part.view.graphic = match g.trim().to_ascii_lowercase().as_str() {

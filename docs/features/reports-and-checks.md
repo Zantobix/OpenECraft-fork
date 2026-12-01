@@ -60,8 +60,8 @@ shown – boards, strips, cables … of the first column, ticked one by one or a
 tags (*Tags shown as*: full tag, location and device …), the tree of a report that has
 one (*As a tree*) and the graphical form or the table; these settings are the page's own, also on the pages
 of a report block. *Form* comes first: with the graphic only the columns it can leave
-out are offered (in the terminal wiring diagram the function text, the locations, the
-cables and the potential), and hidden ones are left out of the graphic too. Texts too long for their column are wrapped (up to three lines).
+out are offered (in the terminal diagram the potential, the function text and the
+location), and hidden ones are left out of the graphic too. Texts too long for their column are wrapped (up to three lines).
 *Continue on following pages* (`continue_report_page`) adds pages after the page for
 the rows that do not fit and removes them again when the rows shrink (the page becomes
 a report block that follows the project); *Every group on pages of its own* gives

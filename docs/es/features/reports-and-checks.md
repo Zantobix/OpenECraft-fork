@@ -67,8 +67,8 @@ columna, marcados uno a uno o con un patrón (`+UV1`, `-X*`) –, las columnas m
 identificador completo, ubicación y dispositivo …), el árbol de un informe que lo tiene
 (*Como árbol*) y la forma gráfica o la tabla; estos ajustes son propios de la página, también en las
 páginas de un bloque de informes. *Forma* va primero: con el gráfico solo se ofrecen las
-columnas que puede omitir (en el plano de bornes con destinos, el texto de función, las
-ubicaciones, los cables y el potencial), y las ocultas faltan también en el gráfico. Los textos demasiado largos para su columna se parten
+columnas que puede omitir (en el plano de bornes, el potencial, el texto de
+función y la ubicación), y las ocultas faltan también en el gráfico. Los textos demasiado largos para su columna se parten
 (hasta tres líneas). *Continuar en las
 páginas siguientes* (`continue_report_page`) añade tras la página páginas para las
 filas que no caben y las quita cuando hay menos filas (la página se convierte en un

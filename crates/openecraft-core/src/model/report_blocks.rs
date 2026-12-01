@@ -49,6 +49,14 @@ pub struct ReportView {
     /// of the report says.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub graphic: Option<bool>,
+    /// The graphic draws the conductors in the colours of IEC 60445 (L1 brown, L2 black,
+    /// L3 grey, N blue, PE green and yellow); without, everything black as printed.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub colors: bool,
+    /// The terminal diagram names only the devices wired directly to each terminal (with
+    /// cable and core), not every device of its potential.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub direct: bool,
 }
 
 impl ReportView {
@@ -106,6 +114,9 @@ pub struct PageTable {
     pub tree: Option<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub depth: Vec<u8>,
+    /// The graphic draws in colours (`ReportView::colors`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub colors: bool,
 }
 
 /// One element of the terminal line-up drawing.

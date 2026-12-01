@@ -72,14 +72,13 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   function text, *Spare* or what it feeds, the rooms of its circuit, its outgoing
   cables and where it is drawn; what it lists the part decides (its tech data
   `Distribution board overview: Show | Hide`, else its functions), the new device
-  property *Distribution board overview* (tab *Device*) overrides it. The report *Terminal wiring diagram* (`terminal_wiring`), drawn as a side
-  view of the strip, gives every terminal, level by level, the device and connection
-  point wired directly to each side, cable and core, where the target is drawn, the
-  potential, the conductor (N blue, PE green and yellow) and the jumper with the
-  terminals it spans, every kind of jumper drawn its own way with a legend. The new jumper kind *Busbar bridge* (`busbar`) is the N or PE
-  busbar terminals sit on (PE terminals allowed, no jumper part); an interrupted N
-  busbar is one busbar per section, and the report names the section a busbar is
-  separated from. The strip option *PE over the mounting rail* (`set_strip pe_rail`)
+  property *Distribution board overview* (tab *Device*) overrides it. The terminal diagram also names the devices wired directly to each
+  terminal with cable and core, its conductor and the kind of its jumper; a page can show
+  only the devices wired directly and draw the conductors in the colours of IEC 60445
+  (black as printed without, the conductor written at every terminal), the jumpers lie
+  on the terminals, every kind by its shape, with a legend. The new jumper kind *Busbar
+  bridge* (`busbar`) is the N or PE busbar terminals sit on (PE terminals allowed, no
+  jumper part); an interrupted N busbar is one busbar per section. The strip option *PE over the mounting rail* (`set_strip pe_rail`)
   connects the PE terminals of such strips of a board; the check *Wires at terminal
   clamps* gives a hint where more wires end at one clamp of a terminal than it takes
   ([#277](https://github.com/nilres/OpenECraft/issues/277)).

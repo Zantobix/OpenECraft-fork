@@ -68,34 +68,27 @@ Etage, kein Artikel); Steck- und Sattelbrücken müssen auf einer Etage bleiben.
 `list_strips`, `get_strip`, `set_terminal`, `set_jumper_kind`, `set_strip`,
 `renumber_strip`.
 
-**Klemmenplan mit Anschlusszielen** (Bericht *Klemmenplan mit Anschlusszielen*,
-`terminal_wiring`): je Klemme eine Zeile in der Reihenfolge der Leiste mit ihrem
-Funktionstext, auf jeder Seite das direkt angeschlossene Betriebsmittel mit seinem
-Anschluss (nicht alle Betriebsmittel des Potentials wie im Klemmenplan), Kabel und
-Ader und wo das Ziel gezeichnet ist, in der Mitte die Klemme, ihre Etage, ihre Brücke
-mit den Klemmen, die die Brücke überspannt (`1 (1 – 3)`), und ihr Potential; eine
-Seite mit mehreren Leitungen setzt sich in den Zeilen darunter fort.
-**Sammelschienen**: die Brückenart *Sammelschiene* (`set_jumper_kind kind=busbar`) ist
-die Schiene, auf der die N- oder PE-Klemmen eines Verteilers sitzen – eine Etage,
-PE-Klemmen erlaubt, kein Brückenartikel; eine unterbrochene N-Schiene (ein Abschnitt
-je Fehlerstrom-Schutzeinrichtung) ist eine Sammelschiene je Abschnitt, und die erste
-Klemme eines Abschnitts nennt die Schiene, von der er getrennt ist
-(`Sammelschiene 2 (N3 – N4), getrennt von 1`). Etagenklemmen stehen Etage für Etage mit
-ihren Brücken da; eine Drahtbrücke verbindet die Etagen.
-Die Seite zeichnet ihn grafisch (außer ihre Seiteneigenschaften verlangen die Tabelle):
-eine Seitenansicht der Leiste, jede Klemme eine Linie von ihrem externen zu ihrem
-internen Klemmpunkt in der Farbe ihres Leiters (*Leiterart*: N blau, PE grün-gelb, die
-Außenleiter schwarz), die Etagen eines Blocks gegeneinander versetzt, ein Punkt am
-Brückenschacht jeder gebrückten Klemme und jede Brückenart eigen gezeichnet
-(*Brückenart*: Sammelschiene als Kupferbalken, Steckbrücke als roter Kamm, Sattelbrücke
-als Doppelbalken, Drahtbrücke gestrichelt, mit Legende); die Ziele stehen neben den
-Klemmpunkten. **PE über die Tragschiene** (Leistenfenster, `set_strip pe_rail=true`):
-die PE-Klemmen der Leiste kontaktieren die Tragschiene und sind untereinander und mit
-denen der anderen solchen Leisten desselben Verteilers verbunden (`=HV+HWR-XPE`,
-`=HV+HWR-X1`: Verteiler `=HV+HWR`); der Plan nennt sie *Tragschiene*. Die Prüfung
-*Leiter an Klemmstellen* gibt einen Hinweis, wenn mehr als ein Leiter an einer Klemmstelle einer
-Klemme endet, deren Artikel nichts über seine Klemmstellen sagt (gebraucht wird eine
-Klemme mit mehr Anschlusspunkten, eine Brücke oder eine Zwillingsaderendhülse).
+**Klemmenplan: Verdrahtung, Sammelschienen, Farben.** Neben allen Betriebsmitteln seines
+Potentials nennt der Klemmenplan die direkt an jede Seite verdrahteten Betriebsmittel mit
+Kabel und Ader (*Extern verdrahtet*, *Intern verdrahtet*), den Leiter (*Leiterart*: `L1`,
+`L2`, `L3`, `N`, `PE`) und die Art seiner Brücke (*Brückenart*). In den
+Seiteneigenschaften zeigt *Nur direkt verdrahtete Betriebsmittel* diese statt aller
+Betriebsmittel des Potentials, und bei der grafischen Form zeichnet *Leiter in den Farben
+nach IEC 60445* L1 braun, L2 schwarz, L3 grau, N blau und PE grün-gelb; ohne ist alles
+schwarz wie gedruckt und nichts geht verloren, weil der Leiter an jeder Klemme steht. Die
+Brücken liegen auf den Klemmen, jede Art an ihrer Form erkennbar (Sammelschiene und
+Tragschiene ein dicker Balken, Steckbrücke ein Balken, Sattelbrücke ein Doppelbalken,
+Drahtbrücke gestrichelt), mit Legende. **Sammelschienen**: die Brückenart *Sammelschiene*
+(`set_jumper_kind kind=busbar`) ist die Schiene, auf der die N- oder PE-Klemmen eines
+Verteilers sitzen – eine Etage, PE-Klemmen erlaubt, kein Brückenartikel; eine
+unterbrochene N-Schiene ist eine Sammelschiene je Abschnitt. **PE über die Tragschiene**
+(Leistenfenster, `set_strip pe_rail=true`): die PE-Klemmen der Leiste kontaktieren die
+Tragschiene und sind untereinander und mit denen der anderen solchen Leisten desselben
+Verteilers verbunden (`=HV+HWR-XPE`, `=HV+HWR-X1`: Verteiler `=HV+HWR`); der Plan nennt
+sie *Tragschiene*. Die Prüfung *Leiter an Klemmstellen* gibt einen Hinweis, wenn mehr als
+ein Leiter an einer Klemmstelle einer Klemme endet, deren Artikel nichts über seine
+Klemmstellen sagt (gebraucht wird eine Klemme mit mehr Anschlusspunkten, eine Brücke
+oder eine Zwillingsaderendhülse).
 
 ## Stecker
 

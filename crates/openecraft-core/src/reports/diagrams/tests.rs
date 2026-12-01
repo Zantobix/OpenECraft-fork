@@ -123,135 +123,86 @@ fn panel_legend_lists_profiles_with_section_and_cut_length() {
     assert!(kinds.windows(2).all(|w| w[0].layer() <= w[1].layer()), "{kinds:?}");
 }
 
+/// The terminal diagram names, beside every device of the potential, the devices wired
+/// directly to each side with cable and core, the conductor and the kind of the jumper.
 #[test]
-fn terminal_wiring_names_the_wired_ends_of_both_sides() {
+fn terminal_diagram_names_wired_ends_conductor_and_jumper_kind() {
     let mut prj = demo_project();
     let data = prj.strips.entry("-X1".into()).or_default();
     data.jumpers.insert("1".into(), 1);
     data.jumpers.insert("3".into(), 1);
     let an = Analysis::checked(&prj);
-    let t = &an.report(&prj, ReportKind::TerminalWiring).unwrap();
-    assert_eq!(t.headers.len(), 16);
+    let t = &an.report(&prj, ReportKind::TerminalDiagram).unwrap();
+    assert_eq!(t.headers.len(), 13);
     assert!(t.rows.iter().all(|r| r.len() == t.headers.len()));
     let x1 = rows(t, "-X1");
-    // One terminal after the other in the order of the strip, no accessories.
-    let labels: Vec<&str> = x1.iter().map(|r| r[6].as_str()).filter(|l| !l.is_empty()).collect();
-    assert_eq!(labels, ["1", "2", "3", "PE"]);
-    // Terminal 1: the motor through cable -W1 on one side, -K1 on the other; only the
-    // device wired to it, not every device of the potential.
-    let one = x1.iter().find(|r| r[6] == "1").unwrap();
-    let sides = [(&one[2], &one[3], &one[5]), (&one[10], &one[11], &one[13])];
-    assert!(sides.iter().any(|s| s.0 == "-M1" && s.1 == "U1" && s.2.starts_with("-W1")), "{one:?}");
-    assert!(sides.iter().any(|s| s.0.starts_with("-K1")), "{one:?}");
-    assert!(!one[2].contains(',') && !one[10].contains(','), "{one:?}");
-    assert!(!one[4].is_empty() || !one[12].is_empty(), "the location of a target: {one:?}");
-    assert!(!one[9].is_empty(), "the potential: {one:?}");
-    assert_eq!(x1.iter().find(|r| r[6] == "PE").unwrap()[14], "PE", "the conductor of the PE terminal");
-    // The jumper with the terminals it spans, on each of its terminals.
-    assert_eq!(one[8], "1 (1 – 3)");
-    assert_eq!(x1.iter().find(|r| r[6] == "3").unwrap()[8], "1 (1 – 3)");
-    assert_eq!(x1.iter().find(|r| r[6] == "2").unwrap()[8], "");
-    assert!(t.targets.iter().all(|t| t.is_some()), "every row jumps to its terminal");
+    let row = |label: &str| x1.iter().find(|r| r[1] == label).unwrap_or_else(|| panic!("{label}: {x1:?}"));
+    // Terminal 1: the motor through cable -W1 on one side, -K1 on the other.
+    let one = row("1");
+    let wired = format!("{} | {}", one[11], one[12]);
+    assert!(wired.contains("-M1:U1 -W1"), "{one:?}");
+    assert!(wired.contains("-K1"), "{one:?}");
+    assert!(!one[11].contains(',') && !one[12].contains(','), "one wire each: {one:?}");
+    assert_eq!(one[9], "Plug-in jumper");
+    assert_eq!(row("2")[9], "", "no jumper");
+    assert_eq!(row("PE")[10], "PE", "the conductor of the PE terminal");
 }
 
-/// Two wires at one side of a terminal: the second continues in the next row.
+/// Two wires at one side of a terminal are both named, in one cell.
 #[test]
-fn terminal_wiring_continues_a_side_with_several_wires() {
+fn terminal_diagram_names_several_wires_of_a_side() {
     use crate::testkit::Kit;
     let mut k = Kit::new();
     k.sym("term", 100.0, 100.0, "-X2", "1");
     for (tag, x, y) in [("-E1", 60.0, 140.0), ("-E2", 140.0, 140.0), ("-E3", 100.0, 40.0)] {
         k.sym("lamp", x, y, tag, "");
     }
-    // Connection point `i` of the symbol of `tag`.
     let at = |prj: &Project, tag: &str, i: usize| {
         let s = prj.pages[0].symbols.iter().find(|s| s.tag == tag).unwrap();
         prj.symbol(&s.sym).unwrap().pin_world(i, s.pos, s.rot, s.mirror)
     };
-    // The bottom (internal) side to -E1 and -E2, the top one to -E3.
     for (a, b) in [(at(&k.prj, "-X2", 1), at(&k.prj, "-E1", 0)), (at(&k.prj, "-X2", 1), at(&k.prj, "-E2", 0)), (at(&k.prj, "-X2", 0), at(&k.prj, "-E3", 1))] {
         let id = k.prj.new_id();
         k.prj.pages[0].wires.push(Wire { id, a, b, ..Default::default() });
     }
     let an = Analysis::checked(&k.prj);
-    let t = &an.report(&k.prj, ReportKind::TerminalWiring).unwrap();
+    let t = &an.report(&k.prj, ReportKind::TerminalDiagram).unwrap();
     let x2 = rows(t, "-X2");
-    assert_eq!(x2.len(), 2, "{x2:?}");
-    assert_eq!(x2[0][6], "1");
-    assert_eq!(x2[1][6], "", "the continuation has no terminal of its own");
-    assert!(x2[1][9].is_empty(), "nor potential: {x2:?}");
-    let mut internal: Vec<&str> = x2.iter().map(|r| r[10].as_str()).collect();
-    internal.sort();
-    assert_eq!(internal, ["-E1", "-E2"], "{x2:?}");
-    assert_eq!((x2[0][2].as_str(), x2[1][2].as_str()), ("-E3", ""), "{x2:?}");
+    assert_eq!(x2.len(), 1, "{x2:?}");
+    assert!(x2[0][12].contains("-E1") && x2[0][12].contains("-E2"), "{x2:?}");
+    assert!(x2[0][11].starts_with("-E3"), "{x2:?}");
 }
 
-/// An N busbar interrupted between N2 and N3 (two busbars), a PE busbar, and a
-/// wire jumper between the levels of a double-level terminal.
+/// Busbars and the PE terminals on the mounting rail are named as such.
 #[test]
-fn terminal_wiring_shows_busbars_their_interruption_and_levels() {
+fn terminal_diagram_names_busbars_and_the_mounting_rail() {
     use crate::testkit::Kit;
     let mut k = Kit::new();
-    for (i, n) in ["N1", "N2", "N3", "N4"].iter().enumerate() {
-        k.sym("term_n", 100.0 + 10.0 * i as f32, 100.0, "-XN", n);
+    for (i, n) in ["N1", "N2"].iter().enumerate() {
+        k.sym("term_n", 100.0 + 10.0 * i as f32, 100.0, "=B+L-XN", n);
     }
     for (i, n) in ["PE1", "PE2"].iter().enumerate() {
-        k.sym("term_pe", 100.0 + 10.0 * i as f32, 150.0, "-XPE", n);
+        k.sym("term_pe", 100.0 + 10.0 * i as f32, 150.0, "=B+L-XPE", n);
     }
-    for (i, n) in ["1", "2"].iter().enumerate() {
-        k.sym("term", 100.0 + 10.0 * i as f32, 200.0, "-X3", n);
-    }
-    let bar = |k: &mut Kit, strip: &str, terminals: &[&str], number: u32| {
-        let data = k.prj.strips.entry(strip.into()).or_default();
-        for t in terminals {
-            data.jumpers.insert((*t).into(), number);
-        }
-        data.jumper_kinds.insert(number, JumperKind::Busbar);
-    };
-    bar(&mut k, "-XN", &["N1", "N2"], 1);
-    bar(&mut k, "-XN", &["N3", "N4"], 2);
-    bar(&mut k, "-XPE", &["PE1", "PE2"], 1);
-    let data = k.prj.strips.entry("-X3".into()).or_default();
-    data.levels.insert("2".into(), 2);
-    data.jumpers.insert("1".into(), 1);
-    data.jumpers.insert("2".into(), 1);
-    data.jumper_kinds.insert(1, JumperKind::Wire);
-    let an = Analysis::checked(&k.prj);
-    let t = &an.report(&k.prj, ReportKind::TerminalWiring).unwrap();
-    let cell = |strip: &str, terminal: &str, col: usize| t.rows.iter().find(|r| r[0] == strip && r[6] == terminal).map(|r| r[col].clone()).unwrap_or_else(|| panic!("{strip}:{terminal} {:?}", t.rows));
-    assert_eq!(cell("-XN", "N1", 8), "busbar 1 (N1 – N2)");
-    assert_eq!(cell("-XN", "N2", 8), "busbar 1 (N1 – N2)");
-    assert_eq!(cell("-XN", "N3", 8), "busbar 2 (N3 – N4), separated from 1");
-    assert_eq!(cell("-XN", "N4", 8), "busbar 2 (N3 – N4)");
-    // PE terminals on a busbar are fine, a plug-in jumper there is not.
-    assert_eq!(cell("-XPE", "PE1", 8), "busbar 1 (PE1 – PE2)");
-    assert!(crate::strips::strip_jumpers(&k.prj, "-XPE").iter().all(|j| j.problem.is_none()));
-    // Both levels of the block, bridged by a wire.
-    assert_eq!((cell("-X3", "1", 7), cell("-X3", "2", 7)), ("1".to_string(), "2".to_string()));
-    assert_eq!(cell("-X3", "2", 8), "1 (1 – 2)");
-}
-
-/// The same potential drawn above and below a terminal is no target of the terminal
-/// itself.
-#[test]
-fn terminal_wiring_leaves_out_the_terminal_itself() {
-    use crate::testkit::Kit;
-    let mut k = Kit::new();
-    k.sym("term_pe", 100.0, 100.0, "-X5", "PE");
-    let above = k.sym("pot_pe", 100.0, 80.0, "", "PE");
-    let below = k.sym("pot_pe", 100.0, 120.0, "", "PE");
-    let at = |prj: &Project, id: u64, i: usize| {
-        let s = prj.pages[0].symbols.iter().find(|s| s.id == id).unwrap();
-        prj.symbol(&s.sym).unwrap().pin_world(i, s.pos, s.rot, s.mirror)
-    };
-    let x5 = k.prj.pages[0].symbols.iter().find(|s| s.tag == "-X5").unwrap().id;
-    for (a, b) in [(at(&k.prj, x5, 0), at(&k.prj, above, 0)), (at(&k.prj, x5, 1), at(&k.prj, below, 0))] {
-        let id = k.prj.new_id();
-        k.prj.pages[0].wires.push(Wire { id, a, b, ..Default::default() });
+    k.sym("term_pe", 200.0, 150.0, "=B+L-X1", "PE");
+    let data = k.prj.strips.entry("=B+L-XN".into()).or_default();
+    data.jumpers.insert("N1".into(), 1);
+    data.jumpers.insert("N2".into(), 1);
+    data.jumper_kinds.insert(1, JumperKind::Busbar);
+    for strip in ["=B+L-XPE", "=B+L-X1"] {
+        k.prj.strips.entry(strip.into()).or_default().pe_rail = true;
     }
     let an = Analysis::checked(&k.prj);
-    let t = &an.report(&k.prj, ReportKind::TerminalWiring).unwrap();
-    let x5 = rows(t, "-X5");
-    assert_eq!(x5.len(), 1, "{x5:?}");
-    assert!(x5[0][2] != "-X5" && x5[0][10] != "-X5", "{x5:?}");
+    let t = &an.report(&k.prj, ReportKind::TerminalDiagram).unwrap();
+    let cell = |strip: &str, terminal: &str, col: usize| t.rows.iter().find(|r| r[0] == strip && r[1] == terminal).map(|r| r[col].clone()).unwrap_or_else(|| panic!("{strip}:{terminal} {:?}", t.rows));
+    assert_eq!(cell("=B+L-XN", "N1", 9), "Busbar bridge");
+    assert_eq!(cell("=B+L-XPE", "PE1", 9), "mounting rail");
+    assert_eq!(cell("=B+L-X1", "PE", 9), "mounting rail");
+    // The rail connects the PE terminals of both strips of the board.
+    let pe = |strip: &str, label: &str| {
+        let s = k.prj.pages[0].symbols.iter().find(|s| s.tag == strip && s.label == label).unwrap();
+        an.netlist.pin_net.get(&(s.id, 0)).copied()
+    };
+    assert!(pe("=B+L-XPE", "PE1").is_some());
+    assert_eq!(pe("=B+L-XPE", "PE1"), pe("=B+L-X1", "PE"));
 }

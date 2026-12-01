@@ -451,12 +451,10 @@ pub enum ReportKind {
     /// The devices of each distribution board the user operates (protective, residual
     /// current and surge protective devices, switches) as a tree.
     BoardOverview,
-    /// Every terminal with the devices wired directly to its two sides.
-    TerminalWiring,
 }
 
 impl ReportKind {
-    pub const ALL: [ReportKind; 50] = [
+    pub const ALL: [ReportKind; 49] = [
         ReportKind::TableOfContents,
         ReportKind::DeviceList,
         ReportKind::BillOfMaterials,
@@ -506,7 +504,6 @@ impl ReportKind {
         ReportKind::PvStrings,
         ReportKind::InstallationCircuits,
         ReportKind::BoardOverview,
-        ReportKind::TerminalWiring,
     ];
 
     /// English catalog key of the title.
@@ -561,7 +558,6 @@ impl ReportKind {
             ReportKind::PvStrings => tr_const!("PV strings"),
             ReportKind::InstallationCircuits => tr_const!("Installation circuits (cable lengths, voltage drop)"),
             ReportKind::BoardOverview => tr_const!("Distribution board overview"),
-            ReportKind::TerminalWiring => tr_const!("Terminal wiring diagram"),
         }
     }
 
@@ -622,7 +618,6 @@ impl ReportKind {
             ReportKind::PvStrings => "pv_strings",
             ReportKind::InstallationCircuits => "installation_circuits",
             ReportKind::BoardOverview => "board_overview",
-            ReportKind::TerminalWiring => "terminal_wiring",
         }
     }
 

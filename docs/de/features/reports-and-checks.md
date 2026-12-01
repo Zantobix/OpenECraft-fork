@@ -70,8 +70,8 @@ oder als Muster (`+UV1`, `-X*`) –, die angezeigten Spalten (ein Haken je Spalt
 Aspekte der Betriebsmittelkennzeichen (*BMK anzeigen als*: vollständiges BMK, Ort und
 Betriebsmittel …), der Baum eines Berichts, der einen hat (*Als Baum*), und die grafische Form oder die Tabelle; diese Einstellungen gehören der Seite, auch auf den
 Seiten eines Berichtsblocks. *Form* steht oben: bei der Grafik werden nur die Spalten
-angeboten, die sie weglassen kann (im Klemmenplan mit Anschlusszielen Funktionstext,
-Orte, Kabel und Potential), und ausgeblendete fehlen dann auch in der Grafik. Texte, die zu lang für ihre Spalte sind, werden umgebrochen
+angeboten, die sie weglassen kann (im Klemmenplan Potential,
+Funktionstext und Ort), und ausgeblendete fehlen dann auch in der Grafik. Texte, die zu lang für ihre Spalte sind, werden umgebrochen
 (bis zu drei Zeilen). *Auf Folgeseiten fortsetzen*
 (`continue_report_page`) fügt nach der Seite Seiten für die Zeilen an, die nicht
 passen, und entfernt sie wieder, wenn es weniger Zeilen werden (die Seite wird ein

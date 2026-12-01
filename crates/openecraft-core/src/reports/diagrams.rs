@@ -8,7 +8,7 @@ use crate::netlist::{pin_designation, Connection, Netlist, PinRef};
 use crate::panel::ItemKind;
 use crate::strips::ElementKind;
 use crate::symbols::{Func, PinKind};
-use openecraft_i18n::{tr, tr_const, tr_fmt};
+use openecraft_i18n::{tr, tr_const};
 use std::collections::BTreeMap;
 
 /// Connection columns shared by the connection diagrams: target, wire number, cable,
@@ -98,6 +98,11 @@ fn conductor(prj: &Project, sym: &str, potential: &str) -> &'static str {
         "term_n" => "N",
         _ if potential.is_empty() => "",
         _ => match crate::electrical::net_kind(prj, potential) {
+            // The phase of an outer conductor by its name (L1, L2.FI1 …), for the colours
+            // of IEC 60445.
+            K::L if potential.starts_with("L1") => "L1",
+            K::L if potential.starts_with("L2") => "L2",
+            K::L if potential.starts_with("L3") => "L3",
             K::L => "L",
             K::N => "N",
             K::Pe => "PE",
@@ -108,99 +113,30 @@ fn conductor(prj: &Project, sym: &str, potential: &str) -> &'static str {
     }
 }
 
-/// Terminal wiring diagram: one row per terminal (in the order of the strip, every
-/// level) with the function text, the device and connection point wired directly to
-/// its external and internal side (not every device of the potential), their cables
-/// and cores and where they are drawn, its level and potential, and the jumper or
-/// busbar the terminal belongs to with the terminals it spans; the first terminal of a
-/// busbar after another busbar of the strip on the same level names the busbar it is
-/// separated from (an interrupted N busbar). A side with several wires continues in
-/// the rows below.
-pub(super) fn terminal_wiring(prj: &Project, nl: &Netlist, open: &Netlist, conns: &[Connection]) -> Table {
-    let mut t = Table::with_widths(&[
-        (tr_const!("Strip"), 0.7),
-        (tr_const!("Function text"), 1.0),
-        (tr_const!("External target"), 0.8),
-        (tr_const!("External point"), 0.6),
-        (tr_const!("External location"), 0.7),
-        (tr_const!("External cable"), 0.8),
-        (tr_const!("Terminal"), 0.5),
-        (tr_const!("Terminal level"), 0.65),
-        (tr_const!("Jumper"), 1.0),
-        (tr_const!("Potential"), 0.6),
-        (tr_const!("Internal target"), 0.8),
-        (tr_const!("Internal point"), 0.6),
-        (tr_const!("Internal location"), 0.7),
-        (tr_const!("Internal cable"), 0.8),
-        (tr_const!("Conductor kind"), 0.5),
-        (tr_const!("Jumper kind"), 0.6),
-    ]);
-    t.tag_columns = vec![2, 10];
-    // Device, connection point, location and cable of the other end of each wire.
-    let side = |pin: PinRef| -> Vec<[String; 4]> {
+/// What the terminal diagram adds to a row of a strip: the kind of its jumper (busbar,
+/// plug-in, saddle or wire jumper; *mounting rail* for a PE terminal on the rail), its
+/// conductor (`L1`, `N`, `PE` …) and the device and connection point wired directly to
+/// its external and internal side with cable and core (`-F11:2 -W1 BN`, not every
+/// device of the potential).
+pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, r: &crate::strips::Row, jumpers: &[crate::strips::Jumper]) -> [String; 4] {
+    let kind = match jumpers.iter().find(|j| r.jumper > 0 && j.number == r.jumper) {
+        Some(j) => crate::strips::jumper_kind_title(j.kind).to_string(),
+        None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, strip, &t.key)) => tr("mounting rail").to_string(),
+        None => String::new(),
+    };
+    let Some(term) = &r.terminal else { return [kind, String::new(), String::new(), String::new()] };
+    let sym = prj.pages[term.page].symbols[term.sym].sym.as_str();
+    let side = |pin: usize| -> String {
+        let at = PinRef { page: term.page, sym: term.sym, pin };
         conns
             .iter()
-            .filter_map(|c| if c.a == pin { Some((c.b, c)) } else if c.b == pin { Some((c.a, c)) } else { None })
-            // Not the terminal's own other side (the same potential drawn above and below it).
-            .filter(|(other, _)| (other.page, other.sym) != (pin.page, pin.sym))
-            .map(|(other, c)| {
-                let s = &prj.pages[other.page].symbols[other.sym];
-                let full = pin_designation(prj, other);
-                let point = full.strip_prefix(s.tag.as_str()).map(|p| p.trim_start_matches(':')).filter(|_| !s.tag.is_empty()).unwrap_or(&full).to_string();
-                [s.tag.clone(), point, loc_str(prj, other.page, s.pos), format!("{} {}", c.cable, c.core).trim().to_string()]
-            })
-            .collect()
+            .filter_map(|c| if c.a == at { Some((c.b, c)) } else if c.b == at { Some((c.a, c)) } else { None })
+            .filter(|(other, _)| (other.page, other.sym) != (at.page, at.sym))
+            .map(|(other, c)| [pin_designation(prj, other), c.cable.clone(), c.core.clone()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" "))
+            .collect::<Vec<_>>()
+            .join(", ")
     };
-    for strip in crate::strips::strip_tags(prj) {
-        let mut rows = crate::strips::rows(prj, &strip, nl, open);
-        let jumpers = crate::strips::strip_jumpers(prj, &strip);
-        // The busbar of the terminal before on each level.
-        let mut last_bar: BTreeMap<u8, Option<u32>> = BTreeMap::new();
-        for e in crate::strips::strip_layout(prj, &strip) {
-            if !matches!(e.kind, ElementKind::Terminal(_) | ElementKind::Spare(_)) {
-                continue;
-            }
-            // The designations of the block level by level: one number on several levels
-            // (3, 3@2) or a number of its own on each.
-            let own = e.at_level(1).map(|l| (1u8, l.to_string()));
-            for (lv, label) in own.into_iter().chain(e.levels.iter().cloned()) {
-                let Some(i) = rows.iter().position(|r| r.label == label && r.level == lv).or_else(|| rows.iter().position(|r| r.label == label)) else { continue };
-                let r = rows.remove(i);
-                let jumper = Some(r.jumper).filter(|n| *n > 0).and_then(|n| jumpers.iter().find(|j| j.number == n));
-                let bar = jumper.filter(|j| j.kind == JumperKind::Busbar).map(|j| j.number);
-                let before = last_bar.insert(r.level, bar).flatten();
-                let jumper_text = match jumper {
-                    Some(j) => {
-                        let (a, b) = (j.span.first().cloned().unwrap_or_default(), j.span.last().cloned().unwrap_or_default());
-                        match (j.kind, before) {
-                            (JumperKind::Busbar, Some(prev)) if prev != j.number && a == r.label => tr_fmt!("busbar {} ({} – {}), separated from {}", j.number, a, b, prev),
-                            (JumperKind::Busbar, _) => tr_fmt!("busbar {} ({} – {})", j.number, a, b),
-                            _ => format!("{} ({a} – {b})", j.number),
-                        }
-                    }
-                    None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, &strip, &t.key)) => tr("mounting rail").to_string(),
-                    None => Some(r.jumper).filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default(),
-                };
-                let kind = jumper.map(|j| crate::strips::jumper_kind_title(j.kind).to_string()).unwrap_or_default();
-                let (ext, int) = match &r.terminal {
-                    Some(term) => (side(PinRef { page: term.page, sym: term.sym, pin: 0 }), side(PinRef { page: term.page, sym: term.sym, pin: 1 })),
-                    None => (Vec::new(), Vec::new()),
-                };
-                let target = r.terminal.as_ref().map(|t| (t.page, t.id));
-                let level = if e.levels.is_empty() { String::new() } else { r.level.to_string() };
-                let conductor = conductor(prj, r.terminal.as_ref().map(|t| prj.pages[t.page].symbols[t.sym].sym.as_str()).unwrap_or(""), &r.potential);
-                let lines = ext.len().max(int.len()).max(1);
-                for n in 0..lines {
-                    let [ed, ep, el, ec] = ext.get(n).cloned().unwrap_or_default();
-                    let [id, ip, il, ic] = int.get(n).cloned().unwrap_or_default();
-                    let first = n == 0;
-                    let pick = |v: &String| if first { v.clone() } else { String::new() };
-                    t.push(vec![strip.clone(), pick(&r.function_text), ed, ep, el, ec, pick(&r.label), pick(&level), pick(&jumper_text), pick(&r.potential), id, ip, il, ic, conductor.to_string(), pick(&kind)], target);
-                }
-            }
-        }
-    }
-    t
+    [kind, conductor(prj, sym, &r.potential).to_string(), side(0), side(1)]
 }
 
 /// Every pin of every plug with what is connected on its socket and pin side.
