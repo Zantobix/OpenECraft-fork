@@ -137,15 +137,11 @@ impl PanelUi {
         let hit_room = plan.filter(|_| hit_wall.is_none()).and_then(room_at);
         // The devices of the level where they are (building floor plan), to pick one, and
         // how near (px) a press has to be.
-        let devices: Vec<(usize, u64, P)> = openecraft_core::installation::items(prj, &poses)
-            .into_iter()
-            .filter(|i| i.level == level)
-            .map(|i| {
-                let v = bp.local([i.at[0], 0.0, i.at[1]]);
-                (i.room, i.item, p(v[0], v[2]))
-            })
-            .collect();
-        let device_pick = 2.4 * symbol_scale(self.zoom);
+        // (Where their symbols are drawn: moved apart and in front of their wall.)
+        let placed: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
+        let (off0, zoom0) = (self.offset, self.zoom);
+        let shown = plan_symbols(&placed, &bp, |q| rect.min + off0 + vec2(q[0], q[1]) * zoom0, zoom0);
+        let device_pick = 2.2 * symbol_scale(self.zoom);
 
         // Keyboard: Esc ends drawing, Delete removes the selected wall.
         if self.keys_active && !ui.ctx().egui_wants_keyboard_input() {
@@ -222,9 +218,10 @@ impl PanelUi {
                 if resp.drag_started_by(PointerButton::Primary) {
                     let pressed = ui.input(|i| i.pointer.press_origin()).map(|s| self.s2w(rect, s));
                     // A device first (it stands at a wall), then a door or window, then the wall.
-                    let device = pressed.and_then(|q| devices.iter().filter(|d| d.2.dist(q) * self.zoom <= device_pick).min_by(|a, b| a.2.dist(q).total_cmp(&b.2.dist(q))));
-                    let what = if let Some(&(room, item, _)) = device {
-                        Some(Dragged::Device { room, item })
+                    let at = ui.input(|i| i.pointer.press_origin());
+                    let device = at.and_then(|s| (0..placed.len()).map(|k| (k, shown.2[k].distance(s))).filter(|d| d.1 <= device_pick).min_by(|a, b| a.1.total_cmp(&b.1)));
+                    let what = if let Some((k, _)) = device {
+                        Some(Dragged::Device { room: placed[k].room, item: placed[k].item })
                     } else if let Some((id, u, _)) = pressed.and_then(|q| wall_at(&lv.walls, q, pick)) {
                         self.level_wall = Some(id);
                         Some(opening_at(&lv.walls, id, u).map_or(Dragged::Wall(id), |(o, at)| Dragged::Opening { id: o, wall: id, at }))
@@ -442,14 +439,10 @@ impl PanelUi {
         // wall, those that would lie on each other side by side, with their tags.
         let items: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
         let symbol_zoom = symbol_scale(zoom);
-        let mut at: Vec<P> = items.iter().map(|i| { let v = bp.local([i.at[0], 0.0, i.at[1]]); let c = to_screen([v[0], v[2]]); p(c.x / symbol_zoom, c.y / symbol_zoom) }).collect();
-        let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| { let v = bp.unturn([f[0], 0.0, f[1]]); p(v[0], v[2]) })).collect();
-        let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
-        openecraft_core::render::installation_plan::stack_close(&mut at, &into, &heights, 2.4);
+        let (at, into, centres) = plan_symbols(&items, &bp, to_screen, zoom);
         let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom: symbol_zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-        let centres: Vec<Pos2> = at.iter().map(|q| Pos2::new(q.x * symbol_zoom, q.y * symbol_zoom)).collect();
         for (k, i) in items.iter().enumerate() {
-            let up = i.facing.map(|f| { let v = bp.unturn([-f[0], 0.0, -f[1]]); p(v[0], v[2]) });
+            let up = into[k].map(|f| p(-f.x, -f.y));
             openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, openecraft_core::render::Ink::Line);
         }
         draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names);
@@ -637,6 +630,20 @@ const THICKNESSES: [(&str, f32); 7] = [
 ];
 
 const THICKNESS_TIP: &str = tr_const!("Every wall has a thickness of its own. Outer and inner walls differ only in the thickness they start with (365 or 115 mm); a wall is an outer wall by where it stands.");
+
+/// Where the plan symbols of `items` are drawn at zoom `zoom` (`to_screen`: building floor
+/// plan to screen): their places in mm of a page at [`symbol_scale`] (moved apart), the
+/// way from their wall into the room, and the middle of each on the screen (in front of
+/// its wall), where a press picks it.
+fn plan_symbols(items: &[openecraft_core::installation::Placed], bp: &panel::SitePose, to_screen: impl Fn([f32; 2]) -> Pos2, zoom: f32) -> (Vec<P>, Vec<Option<P>>, Vec<Pos2>) {
+    let sz = symbol_scale(zoom);
+    let mut at: Vec<P> = items.iter().map(|i| { let v = bp.local([i.at[0], 0.0, i.at[1]]); let c = to_screen([v[0], v[2]]); p(c.x / sz, c.y / sz) }).collect();
+    let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| { let v = bp.unturn([f[0], 0.0, f[1]]); p(v[0], v[2]) })).collect();
+    let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
+    openecraft_core::render::installation_plan::stack_close(&mut at, &into, &heights, 2.4);
+    let centres = at.iter().zip(&into).map(|(q, f)| { let f = f.unwrap_or(p(0.0, 0.0)); Pos2::new((q.x + f.x * 1.2) * sz, (q.y + f.y * 1.2) * sz) }).collect();
+    (at, into, centres)
+}
 
 /// Pixels per mm of a page the plan symbols are drawn with at zoom `zoom` (px per mm of
 /// the building): they grow with it, 3 at a whole level.

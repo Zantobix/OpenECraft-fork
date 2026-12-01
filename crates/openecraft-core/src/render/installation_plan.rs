@@ -401,19 +401,20 @@ fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)]
     // Beside the symbol, never away from it: the places in order of preference.
     let places: Vec<(P, Anchor, f32)> = match into {
         // On a wall: in front of it (into the room), then beside it along the wall; on a
-        // wall running up the page also turned to run along the wall.
+        // wall running up the page turned to run along the wall, read from the right (as
+        // drawings are read from below or from the right), level only where that is taken.
         Some(f) => {
             let reach = 2.0 * sym + gap;
             let along = p(-f.y, f.x);
             if f.x.abs() > 0.5 {
                 let h = if f.x > 0.0 { Anchor::Left } else { Anchor::Right };
                 vec![
-                    (at(f, reach), h, 0.0),
                     (at(f, reach + t / 2.0), Anchor::Center, 90.0),
-                    (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
-                    (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0),
                     (at(along, sym + gap + w / 2.0), Anchor::Center, 90.0),
                     (at(p(-along.x, -along.y), sym + gap + w / 2.0), Anchor::Center, 90.0),
+                    (at(f, reach), h, 0.0),
+                    (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
+                    (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0),
                 ]
             } else {
                 vec![

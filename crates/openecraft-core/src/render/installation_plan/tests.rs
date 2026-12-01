@@ -601,16 +601,17 @@ fn a_tag_takes_another_place_beside_its_symbol() {
     let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9);
     assert!(!overlaps(taken[0], tag_rect(at2, h2, a2, size)));
     assert!((at2.x - c.x).abs() <= sym + 1.0 && (at2.y - c.y).abs() <= 2.0 * sym + 2.0, "{at2:?}");
-    // On a wall running up the page: to the side first, then turned along the wall.
-    let (_, h3, a3) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
-    assert_eq!((h3, a3), (Anchor::Left, 0.0));
+    // On a wall running up the page: turned along the wall in front of it, read from the
+    // right (R6.13), then beside it along the wall, level only where that is all taken.
     let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
+    assert_eq!((first.1, first.2), (Anchor::Center, 90.0));
+    assert!(first.0.x > c.x + 2.0 * sym && (first.0.y - c.y).abs() < 1e-3, "{first:?}");
     let taken = [tag_rect(first.0, first.1, first.2, size)];
     let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9);
-    assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && (at4.y - c.y).abs() <= sym + 2.0, "beside it along the wall: {at4:?}");
-    // Something a little farther in front: the tag turned along the wall fits before it.
-    let blocked = [(p(56.0, 49.0), p(80.0, 51.0))];
-    assert_eq!(tag_place(c, Some(p(1.0, 0.0)), sym, (10.0, 1.0), &blocked, 9).2, 90.0);
+    assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && (at4.x - c.x).abs() <= sym + 1.0 && a4 == 90.0, "beside it along the wall: {at4:?}");
+    // In front and along the wall taken: level in front of it.
+    let blocked = [(p(54.0, 51.5), p(56.0, 60.0)), (p(45.0, 0.0), p(51.0, 100.0))];
+    assert_eq!(tag_place(c, Some(p(1.0, 0.0)), sym, (10.0, 1.0), &blocked, 9).2, 0.0);
     // Nothing free: it stays at its first place (no line to a place farther off).
     let all = [(p(0.0, 0.0), p(100.0, 100.0))];
     assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9), (at, h, angle));
