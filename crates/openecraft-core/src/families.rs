@@ -17,6 +17,7 @@ use openecraft_i18n::{tr, tr_const, tr_fmt};
 use std::sync::OnceLock;
 
 pub mod drawings;
+pub mod library;
 
 fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
     Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new() }
@@ -275,8 +276,9 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
         options: keys,
         part,
         accessories,
-        plan_symbol: if v.plan_symbol.is_empty() { drawings::drawing_of(prj, key, drawings::Drawing::Plan) } else { v.plan_symbol.clone() },
-        schematic_symbol: if v.schematic_symbol.is_empty() { drawings::drawing_of(prj, key, drawings::Drawing::Schematic) } else { v.schematic_symbol.clone() },
+        // The drawing of the family, once it has one, holds the symbols of its variants.
+        plan_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Plan)).filter(|d| !d.is_empty()).unwrap_or_else(|| v.plan_symbol.clone()),
+        schematic_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Schematic)).filter(|d| !d.is_empty()).unwrap_or_else(|| v.schematic_symbol.clone()),
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
     })
 }

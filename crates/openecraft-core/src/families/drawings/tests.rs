@@ -86,7 +86,7 @@ fn a_built_in_family_takes_its_symbols_into_layers() {
     // The project has its own version of the family now, which draws with the symbol.
     assert!(prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.plan == sym));
     let r = super::super::resolve(&prj, "socket.schuko", "2", &[]).unwrap();
-    assert_eq!(r.plan_symbol, "inst_socket2", "a symbol of the variant comes first");
+    assert_eq!(r.plan_symbol, sym, "the drawing holds the symbols of the variants");
 }
 
 #[test]
