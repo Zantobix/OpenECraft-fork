@@ -6,7 +6,7 @@ fn line(x: f32) -> Prim {
 }
 
 fn layer(key: &str, role: LayerRole, variant: &str, base: &str, x: f32) -> SymbolLayer {
-    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], replaces: false }
+    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], replaces: false, more: Vec::new() }
 }
 
 fn socket() -> Vec<SymbolLayer> {
@@ -125,4 +125,25 @@ fn around_the_edited_layer_the_shown_ones_are_grey() {
     assert_eq!(x(around(&base, &l, None, "3", &["usb".into()])), [1.0, 2.0, 3.0, 13.0]);
     // Editing a layer not shown with the variant (USB of variant 3 while 2 is looked at).
     assert_eq!(x(around(&base, &l, Some(4), "2", &[])), [0.0, 1.0, 2.0]);
+}
+
+#[test]
+fn a_variant_can_be_drawn_over_several_and_cycles_are_refused() {
+    let base = [line(0.0)];
+    // Socket outlets: triple over single, quadruple over double, double alone.
+    let mut l = vec![layer("1", LayerRole::Variant, "", "", 1.0), layer("2", LayerRole::Variant, "", "", 2.0), layer("3", LayerRole::Variant, "", "1", 3.0), layer("4", LayerRole::Variant, "", "2", 4.0)];
+    assert_eq!(xs(&base, &l, "3", &[]), [0.0, 1.0, 3.0]);
+    assert_eq!(xs(&base, &l, "4", &[]), [0.0, 2.0, 4.0]);
+    // Several bases: drawn over both, each once.
+    set_bases(&mut l, 3, &["2".into(), "3".into()]);
+    assert_eq!(bases(&l[3]), ["2", "3"]);
+    assert_eq!(xs(&base, &l, "4", &[]), [0.0, 1.0, 2.0, 3.0, 4.0]);
+    // 1 over 4 would draw 1 under itself: refused, the rest stays.
+    set_bases(&mut l, 0, &["4".into(), "2".into(), "9".into()]);
+    assert_eq!(bases(&l[0]), ["2"]);
+    // Renaming and removing follow the further bases.
+    rename_variant(&mut l, "3", "triple");
+    assert_eq!(l[3].more, ["triple"]);
+    remove(&mut l, 2);
+    assert_eq!(bases(&l[2]), ["2", "1"]);
 }

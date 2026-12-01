@@ -2002,7 +2002,6 @@ Select a wire in the list or in the 3D view.	リストまたは 3D ビューで�
 Select all	すべて選択
 Select an element in the list or the drawing.	リストまたは図面で要素を選択してください。
 Select an item in the list or in the 3D view.	リストまたは 3D ビューでアイテムを選択してください。
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	要素を選択してドラッグ。選択した要素のグリップでサイズを変更し、丸いハンドルで回転。Del で削除
 Select assembly	アセンブリを選択
 Select device	デバイスを選択
 Select none	選択を解除
@@ -2427,7 +2426,6 @@ What's new in OpenECraft {}	OpenECraft {} の新機能
 Wheel and touch	ホイールとタッチ
 Wheel: zoom · drag: move · click on a room: its floor plan	ホイール：ズーム · ドラッグ：移動 · 部屋をクリック：その平面図
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	ホイール：ズーム · ドラッグ：移動 · 部屋をクリック：平面図 · 敷地境界の頂点をドラッグ
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	ホイール: ズーム · 右クリック: キャンセル · 図形は 0.5 mm、接続ポイントは 4 mm グリッドにスナップ
 When it differs from the page	ページと異なる場合
 Where	位置
 Where neither wire has a termination chosen for it	どちらの電線にも端末処理が選ばれていない場合

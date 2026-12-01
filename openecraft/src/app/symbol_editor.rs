@@ -13,7 +13,7 @@ use openecraft_core::model::Project;
 use openecraft_core::properties::{self, ObjectClass};
 use openecraft_core::render::{self, Draw, Ink, VAnchor};
 use openecraft_core::symbols::{self, Anchor, BlockAlign, BlockRow, FieldKind, Func, Prim, PropertyBlock};
-use openecraft_core::symlib::{self, Hit, SymbolLibrary, UserPin, UserSymbol, DRAW_SNAP};
+use openecraft_core::symlib::{self, Hit, SymbolLibrary, UserPin, UserSymbol};
 use crate::handles::{Handle, Handles, Turn};
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 
@@ -28,6 +28,8 @@ pub enum SymTool {
     Line,
     Rect,
     Circle,
+    Arc,
+    Polyline,
     Text,
     Pin,
     TagField,
@@ -36,11 +38,13 @@ pub enum SymTool {
 }
 
 impl SymTool {
-    const ALL: [(SymTool, &'static str, &'static str); 9] = [
-        (SymTool::Select, tr_const!("⬉ Select"), tr_const!("Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes")),
+    const ALL: [(SymTool, &'static str, &'static str); 11] = [
+        (SymTool::Select, tr_const!("⬉ Select"), tr_const!("Select and drag elements; Ctrl + click adds to the selection, dragging on an empty place draws a frame; the grips of the selected one change its size, its round handle turns it; Del deletes, Ctrl + C / X / V / D / A copy, cut, paste, duplicate, select all; right click: menu")),
         (SymTool::Line, tr_const!("— Line"), tr_const!("Click start and end point")),
         (SymTool::Rect, tr_const!("☐ Rect"), tr_const!("Click two corners")),
         (SymTool::Circle, tr_const!("○ Circle"), tr_const!("Click centre, then a point on the circle")),
+        (SymTool::Arc, tr_const!("Arc"), tr_const!("Click start and end point, then a point the arc passes through")),
+        (SymTool::Polyline, tr_const!("Polyline"), tr_const!("Click the points; double click, Enter or a click on the first point ends it (closed)")),
         (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place the text from the field below")),
         (SymTool::Pin, tr_const!("• Connection point"), tr_const!("Click on the 4 mm grid")),
         (SymTool::TagField, tr_const!("Tag field"), tr_const!("Position of the device tag (instead of the tag block)")),
@@ -80,11 +84,25 @@ pub struct SymbolEditor {
     zoom: f32,
     /// Where the symbol origin lies from the middle of the canvas, in pixels.
     pan: egui::Vec2,
+    /// Further selected elements (besides `hit`).
+    more: Vec<Hit>,
+    /// Start of a selection frame being drawn (symbol coordinates).
+    band: Option<P>,
+    /// Elements copied.
+    clip: symlib::selection::Clip,
+    /// Points of a polyline (or the first two of an arc) being drawn.
+    points: Vec<P>,
+    /// Step graphics snap to; `None`: chosen by the zoom.
+    snap: Option<f32>,
+    /// Points line up with those of other elements.
+    guides: bool,
+    /// Alignment lines shown (x, y).
+    guide: (Option<f32>, Option<f32>),
 }
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), snap: None, guides: true, guide: (None, None) }
     }
 }
 
@@ -111,8 +129,56 @@ impl SymbolEditor {
     fn set_tool(&mut self, t: SymTool) {
         self.tool = t;
         self.start = None;
+        self.points.clear();
+    }
+
+    /// The selected elements.
+    fn selection(&self) -> Vec<Hit> {
+        self.hit.into_iter().chain(self.more.iter().copied().filter(|h| Some(*h) != self.hit)).collect()
+    }
+
+    fn set_selection(&mut self, sel: Vec<Hit>) {
+        let mut it = sel.into_iter();
+        self.hit = it.next();
+        self.more = it.collect();
+    }
+
+    /// The step graphics snap to: the chosen one, or the finest of 0.1 … 2 mm that is at
+    /// least 6 pixels on the screen.
+    fn step(&self) -> f32 {
+        self.snap.unwrap_or_else(|| SNAPS.iter().copied().find(|s| s * self.zoom >= 6.0).unwrap_or(2.0))
+    }
+
+    /// `q` snapped to the step and, when wanted, lined up with the points of the other
+    /// elements; remembers the alignment lines to show.
+    fn place(&mut self, u: &UserSymbol, q: P, skip: &[Hit]) -> P {
+        let q = symlib::snap(q, self.step());
+        if !self.guides {
+            self.guide = (None, None);
+            return q;
+        }
+        let (q, x, y) = symlib::selection::align(u, q, 6.0 / self.zoom, skip);
+        self.guide = (x, y);
+        q
     }
 }
+
+/// The menu of the grid: the step graphics snap to and the alignment lines.
+fn grid_menu(ui: &mut egui::Ui, se: &mut SymbolEditor) {
+    let now = se.step();
+    ui.menu_button(tr_fmt!("Grid {} mm", now), |ui| {
+        ui.radio_value(&mut se.snap, None, tr("Automatic (by the zoom)"));
+        for step in SNAPS {
+            ui.radio_value(&mut se.snap, Some(step), format!("{step} mm"));
+        }
+        ui.separator();
+        ui.checkbox(&mut se.guides, tr("Alignment lines")).on_hover_text(tr("Points line up with the ends, corners and centres of the other elements"));
+        ui.weak(tr("Connection points stay on the 4 mm grid"));
+    });
+}
+
+/// The steps graphics can snap to (mm).
+const SNAPS: [f32; 6] = [0.1, 0.25, 0.5, 1.0, 2.0, 2.5];
 
 fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
     ui.label(RichText::new(tr("Symbol")).strong());
@@ -453,12 +519,121 @@ fn anchor_edit(ui: &mut egui::Ui, anchor: &mut Anchor) {
 }
 
 fn delete_hit(se: &mut SymbolEditor, u: &mut UserSymbol) {
-    match se.hit.take() {
-        Some(Hit::Pin(i)) => symlib::remove_pin(u, i),
-        Some(Hit::Prim(i)) if i < u.prims.len() => {
-            u.prims.remove(i);
+    let sel = se.selection();
+    symlib::selection::delete(u, &sel);
+    se.set_selection(Vec::new());
+}
+
+/// Ends the polyline being drawn (`closed`: back to its first point).
+fn finish_polyline(se: &mut SymbolEditor, u: &mut UserSymbol, closed: bool) {
+    let pts = std::mem::take(&mut se.points);
+    if pts.len() >= 2 {
+        u.prims.push(Prim::Poly { pts, closed, fill: false });
+        se.set_selection(vec![Hit::Prim(u.prims.len() - 1)]);
+    }
+}
+
+/// What the selection can do (keys and context menu).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Do {
+    Copy,
+    Cut,
+    Paste,
+    Duplicate,
+    Delete,
+    SelectAll,
+    Front,
+    Back,
+}
+
+fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
+    use symlib::selection as s;
+    let sel = se.selection();
+    match what {
+        Do::Copy => se.clip = s::copy(u, &sel),
+        Do::Cut => {
+            se.clip = s::copy(u, &sel);
+            delete_hit(se, u);
         }
-        _ => {}
+        Do::Paste => {
+            let c = se.clip.clone();
+            let pasted = s::paste(u, &c, p(GRID, GRID));
+            se.set_selection(pasted);
+            // Pasting again goes on from there.
+            for prim in &mut se.clip.prims {
+                symlib::translate(prim, p(GRID, GRID));
+            }
+            for pin in &mut se.clip.pins {
+                pin.pos = pin.pos + p(GRID, GRID);
+            }
+        }
+        Do::Duplicate => {
+            let c = s::copy(u, &sel);
+            let pasted = s::paste(u, &c, p(GRID, GRID));
+            se.set_selection(pasted);
+        }
+        Do::Delete => delete_hit(se, u),
+        Do::SelectAll => {
+            let all = (0..u.prims.len()).map(Hit::Prim).chain((0..u.pins.len()).map(Hit::Pin)).collect();
+            se.set_selection(all);
+        }
+        Do::Front | Do::Back => {
+            let moved = s::restack(u, &sel, what == Do::Front);
+            se.set_selection(moved);
+        }
+    }
+}
+
+/// Ctrl + C, X, V, D, A on the canvas.
+fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
+    let todo: Vec<Do> = ui.input(|i| {
+        let mut v = Vec::new();
+        for e in &i.events {
+            match e {
+                egui::Event::Copy => v.push(Do::Copy),
+                egui::Event::Cut => v.push(Do::Cut),
+                egui::Event::Paste(_) => v.push(Do::Paste),
+                _ => {}
+            }
+        }
+        if i.modifiers.command && i.key_pressed(Key::D) {
+            v.push(Do::Duplicate);
+        }
+        if i.modifiers.command && i.key_pressed(Key::A) {
+            v.push(Do::SelectAll);
+        }
+        v
+    });
+    for what in todo {
+        if what != Do::Paste || !se.clip.is_empty() {
+            run(se, u, what);
+        }
+    }
+}
+
+/// The context menu of the canvas: what can be done with the selection.
+fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
+    let any = se.hit.is_some();
+    let items = [
+        (Do::Copy, tr("Copy"), any),
+        (Do::Cut, tr("Cut"), any),
+        (Do::Paste, tr("Paste"), !se.clip.is_empty()),
+        (Do::Duplicate, tr("Duplicate"), any),
+        (Do::Delete, tr("Delete"), any),
+        (Do::Front, tr("Bring to front"), any),
+        (Do::Back, tr("Send to back"), any),
+        (Do::SelectAll, tr("Select all"), true),
+    ];
+    for (what, label, on) in items {
+        if ui.add_enabled(on, egui::Button::new(label)).clicked() {
+            run(se, u, what);
+            ui.close();
+        }
+    }
+    ui.separator();
+    if ui.add_enabled(any, egui::Button::new(tr("Properties…"))).clicked() {
+        se.props = true;
+        ui.close();
     }
 }
 
@@ -514,7 +689,7 @@ fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2) -> 
 
 fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim]) {
     let pal = Palette::new(ui.visuals().dark_mode);
-    let size = vec2(ui.available_width().max(320.0), (ui.available_height() - 22.0).clamp(300.0, 900.0));
+    let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - 22.0).clamp(300.0, 900.0));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
     painter.rect_filled(rect, 4.0, pal.paper);
@@ -543,26 +718,40 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         }
     }
     let ptr = resp.hover_pos().map(to_mm);
-    let step = if se.tool == SymTool::Pin || matches!(se.hit, Some(Hit::Pin(_))) && se.tool == SymTool::Select { GRID } else { DRAW_SNAP };
-    let snapped = ptr.map(|q| symlib::snap(q, step));
+    se.guide = (None, None);
+    let snapped = match (ptr, se.tool) {
+        (Some(q), SymTool::Pin) => Some(symlib::snap(q, GRID)),
+        (Some(q), SymTool::Select) => Some(symlib::snap(q, se.step())),
+        (Some(q), _) => Some(se.place(u, q, &[])),
+        (None, _) => None,
+    };
 
     // Keyboard
     if resp.hovered() || resp.has_focus() {
-        let (esc, del) = ui.input(|i| (i.key_pressed(Key::Escape), i.key_pressed(Key::Delete)));
-        if esc {
-            if se.start.is_some() {
+        let (esc, del, enter) = ui.input(|i| (i.key_pressed(Key::Escape), i.key_pressed(Key::Delete), i.key_pressed(Key::Enter)));
+        if (esc || enter) && se.tool == SymTool::Polyline && se.points.len() >= 2 {
+            finish_polyline(se, u, false);
+        } else if esc {
+            if se.start.is_some() || !se.points.is_empty() {
                 se.start = None;
+                se.points.clear();
             } else {
                 se.set_tool(SymTool::Select);
             }
         }
-        if del && !ui.ctx().egui_wants_keyboard_input() {
-            delete_hit(se, u);
+        if !ui.ctx().egui_wants_keyboard_input() {
+            if del {
+                delete_hit(se, u);
+            }
+            shortcuts(ui, se, u);
         }
     }
-    if crate::gestures::get(ui.ctx()).clicked(crate::gestures::MouseAction::CancelTool, &resp, ui.input(|i| i.modifiers)) {
-        if se.start.is_some() {
+    if se.tool != SymTool::Select && crate::gestures::get(ui.ctx()).clicked(crate::gestures::MouseAction::CancelTool, &resp, ui.input(|i| i.modifiers)) {
+        if se.tool == SymTool::Polyline && se.points.len() >= 2 {
+            finish_polyline(se, u, false);
+        } else if se.start.is_some() || !se.points.is_empty() {
             se.start = None;
+            se.points.clear();
         } else {
             se.set_tool(SymTool::Select);
         }
@@ -572,7 +761,10 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
     let clicked = resp.clicked_by(PointerButton::Primary);
     match (se.tool, snapped) {
         _ if navigating => {}
-        (SymTool::Select, _) => select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked)),
+        (SymTool::Select, _) => {
+            select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked));
+            resp.context_menu(|ui| context_menu(ui, se, u));
+        }
         (SymTool::Pin, Some(q)) if clicked => {
             add_pin(se, u, q);
         }
@@ -587,6 +779,26 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
             u.prims.push(Prim::Field { kind, pos: q, size: 2.2, anchor: Anchor::Left, angle: None });
             se.hit = Some(Hit::Prim(u.prims.len() - 1));
         }
+        (SymTool::Arc, Some(q)) if clicked => {
+            se.points.push(q);
+            if se.points.len() == 3 {
+                if let Some(pts) = symlib::selection::arc_through(se.points[0], se.points[2], se.points[1], 5.0) {
+                    u.prims.push(Prim::Poly { pts, closed: false, fill: false });
+                    se.hit = Some(Hit::Prim(u.prims.len() - 1));
+                    se.more.clear();
+                }
+                se.points.clear();
+            }
+        }
+        (SymTool::Polyline, Some(q)) if clicked => {
+            let close = se.points.len() >= 3 && se.points[0].dist(q) < 6.0 / se.zoom;
+            if close {
+                finish_polyline(se, u, true);
+            } else if se.points.last().is_none_or(|l| !l.same(q)) {
+                se.points.push(q);
+            }
+        }
+        (SymTool::Polyline, Some(_)) if resp.double_clicked() && se.points.len() >= 2 => finish_polyline(se, u, false),
         (SymTool::Line | SymTool::Rect | SymTool::Circle, Some(q)) if clicked => match se.start.take() {
             None => se.start = Some(q),
             Some(a) if !a.same(q) => {
@@ -611,19 +823,33 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         render::draw_prims(&mut g, under, &inst, Ink::Ghost);
     }
     render::draw_prims(&mut d, &u.prims, &inst, Ink::Line);
-    if let Some(Hit::Prim(i)) = se.hit {
-        if let Some(prim) = u.prims.get(i) {
-            render::draw_prims(&mut d, std::slice::from_ref(prim), &inst, Ink::Selected);
+    let sel = se.selection();
+    for h in &sel {
+        if let Hit::Prim(i) = h {
+            if let Some(prim) = u.prims.get(*i) {
+                render::draw_prims(&mut d, std::slice::from_ref(prim), &inst, Ink::Selected);
+            }
         }
     }
     draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
     for (i, pin) in u.pins.iter().enumerate() {
-        let ink = if se.hit == Some(Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
+        let ink = if sel.contains(&Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
         d.circle(pin.pos, 0.7, 0.2, ink, false);
         d.text(pin.pos + p(1.0, -0.9), &pin.label, 1.6, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
     }
-    // Previews
-    let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
+    previews(se, &painter, &pal, (origin, rect, ptr, snapped), to_screen);
+    if let (Some(q), true) = (snapped, se.tool != SymTool::Select) {
+        let c = pos2(origin.x + q.x * se.zoom, origin.y + q.y * se.zoom);
+        painter.circle_stroke(c, 3.0, Stroke::new(1.0, pal.ghost));
+    }
+    if let Some(q) = ptr {
+        painter.text(rect.left_top() + vec2(6.0, 6.0), egui::Align2::LEFT_TOP, format!("x {:.1}  y {:.1} mm", q.x, q.y), egui::FontId::monospace(11.0), pal.frame);
+    }
+}
+
+/// The element being drawn, the selection frame and the alignment lines.
+fn previews(se: &SymbolEditor, painter: &egui::Painter, pal: &Palette, (origin, rect, ptr, snapped): (Pos2, egui::Rect, Option<P>, Option<P>), to_screen: impl Fn(P) -> Pos2) {
+    let mut g = EguiDraw { painter, origin, zoom: se.zoom, pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
     if let (Some(a), Some(q)) = (se.start, snapped) {
         match se.tool {
             SymTool::Line => g.line(a, q, 0.25, Ink::Ghost, false),
@@ -632,12 +858,34 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
             _ => {}
         }
     }
-    if let (Some(q), true) = (snapped, se.tool != SymTool::Select) {
-        let c = pos2(origin.x + q.x * se.zoom, origin.y + q.y * se.zoom);
-        painter.circle_stroke(c, 3.0, Stroke::new(1.0, pal.ghost));
+    if let Some(q) = snapped {
+        match (se.tool, se.points.as_slice()) {
+            (SymTool::Arc, [a]) => g.line(*a, q, 0.25, Ink::Ghost, false),
+            (SymTool::Arc, [a, b]) => {
+                if let Some(pts) = symlib::selection::arc_through(*a, q, *b, 5.0) {
+                    g.poly(&pts, false, 0.25, Ink::Ghost, false);
+                }
+            }
+            (SymTool::Polyline, [_, ..]) => {
+                let mut pts = se.points.clone();
+                pts.push(q);
+                g.poly(&pts, false, 0.25, Ink::Ghost, false);
+            }
+            _ => {}
+        }
     }
-    if let Some(q) = ptr {
-        painter.text(rect.left_top() + vec2(6.0, 6.0), egui::Align2::LEFT_TOP, format!("x {:.1}  y {:.1} mm", q.x, q.y), egui::FontId::monospace(11.0), pal.frame);
+    if let (Some(a), Some(q)) = (se.band, ptr) {
+        let r = egui::Rect::from_two_pos(to_screen(a), to_screen(q));
+        painter.rect(r, 0.0, pal.selected.gamma_multiply(0.08), Stroke::new(1.0, pal.selected), egui::StrokeKind::Inside);
+    }
+    let guide = Stroke::new(1.0, pal.selected.gamma_multiply(0.6));
+    if let Some(x) = se.guide.0 {
+        let sx = to_screen(p(x, 0.0)).x;
+        painter.add(egui::Shape::dashed_line(&[pos2(sx, rect.top()), pos2(sx, rect.bottom())], guide, 4.0, 4.0));
+    }
+    if let Some(y) = se.guide.1 {
+        let sy = to_screen(p(0.0, y)).y;
+        painter.add(egui::Shape::dashed_line(&[pos2(rect.left(), sy), pos2(rect.right(), sy)], guide, 4.0, 4.0));
     }
 }
 
@@ -652,31 +900,50 @@ fn draw_handles(ui: &egui::Ui, se: &SymbolEditor, u: &UserSymbol, painter: &egui
     h.draw(painter, (pal.selected, pal.paper), dragging.or(hover_handle), turning);
 }
 
-/// The select tool: the turning handle and the grips of the selected element, else
-/// the element or connection point under the pointer, dragged to move it.
+/// The select tool: the turning handle and the grips of the selected element; else the
+/// element or connection point under the pointer, dragged with the others selected
+/// (Ctrl + click adds it to the selection or takes it out); on an empty place a frame
+/// selects what lies inside it.
 fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui::Response, (to_mm, to_screen): (impl Fn(Pos2) -> P + Copy, impl Fn(P) -> Pos2 + Copy), (ptr, clicked): (Option<P>, bool)) {
     let tol = 6.0 / se.zoom;
+    let ctrl = ui.input(|i| i.modifiers.command);
     if resp.drag_started_by(PointerButton::Primary) {
         if let Some(s) = ui.input(|i| i.pointer.press_origin()) {
             let q = to_mm(s);
             // The turning handle and the grips of the selected element first.
-            match (se.selected(u), handles(se, u, to_screen).hit(s)) {
+            match (se.selected(u).filter(|_| se.more.is_empty()), handles(se, u, to_screen).hit(s)) {
                 (Some(i), Some(Handle::Turn)) => se.turning = symbol_grips::start_turn(&u.prims[i]).map(|t| (t.clone(), Turn::new(t.pivot, q))),
                 (Some(i), Some(Handle::Grip(g))) => se.grip = symbol_grips::grab(&u.prims[i], g).map(|g| (g, None)),
-                _ => {
-                    se.hit = symlib::hit(u, q, tol);
-                    let step = if matches!(se.hit, Some(Hit::Pin(_))) { GRID } else { DRAW_SNAP };
-                    se.drag = se.hit.map(|_| symlib::snap(q, step));
-                }
+                _ => match symlib::hit(u, q, tol) {
+                    Some(h) => {
+                        if ctrl {
+                            let mut sel = se.selection();
+                            symlib::selection::toggle(&mut sel, h);
+                            se.set_selection(sel);
+                        } else if !se.selection().contains(&h) {
+                            se.set_selection(vec![h]);
+                        }
+                        let pins = se.selection().iter().any(|h| matches!(h, Hit::Pin(_)));
+                        se.drag = Some(symlib::snap(q, if pins { GRID } else { se.step() }));
+                    }
+                    None => {
+                        if !ctrl {
+                            se.set_selection(Vec::new());
+                        }
+                        se.band = Some(q);
+                    }
+                },
             }
         }
     }
     if let (Some(i), Some(q)) = (se.selected(u), resp.interact_pointer_pos().map(to_mm)) {
-        if let Some((g, last)) = &mut se.grip {
-            let at = symlib::snap(q, DRAW_SNAP);
-            if *last != Some(at) {
-                symbol_grips::drag(&mut u.prims[i], g, at);
-                *last = Some(at);
+        if se.grip.is_some() {
+            let at = se.place(u, q, &[Hit::Prim(i)]);
+            if let Some((g, last)) = &mut se.grip {
+                if *last != Some(at) {
+                    symbol_grips::drag(&mut u.prims[i], g, at);
+                    *last = Some(at);
+                }
             }
         }
         if let Some((t, turn)) = &mut se.turning {
@@ -686,23 +953,46 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
         }
     }
     if let (Some(last), Some(q)) = (se.drag, resp.interact_pointer_pos().map(to_mm)) {
-        let step = if matches!(se.hit, Some(Hit::Pin(_))) { GRID } else { DRAW_SNAP };
-        let q = symlib::snap(q, step);
+        let sel = se.selection();
+        let pins = sel.iter().any(|h| matches!(h, Hit::Pin(_)));
+        let q = symlib::snap(q, if pins { GRID } else { se.step() });
         let d = q - last;
         if d.x != 0.0 || d.y != 0.0 {
-            match se.hit {
-                Some(Hit::Pin(i)) if i < u.pins.len() => u.pins[i].pos = u.pins[i].pos + d,
-                Some(Hit::Prim(i)) if i < u.prims.len() => symlib::translate(&mut u.prims[i], d),
-                _ => {}
-            }
+            symlib::selection::shift(u, &sel, d);
             se.drag = Some(q);
         }
     }
     if resp.drag_stopped() {
+        if let (Some(a), Some(b)) = (se.band.take(), resp.interact_pointer_pos().map(to_mm).or(ptr)) {
+            let frame = openecraft_core::geom::R { min: p(a.x.min(b.x), a.y.min(b.y)), max: p(a.x.max(b.x), a.y.max(b.y)) };
+            let mut sel = if ctrl { se.selection() } else { Vec::new() };
+            for h in symlib::selection::inside(u, frame) {
+                if !sel.contains(&h) {
+                    sel.push(h);
+                }
+            }
+            se.set_selection(sel);
+        }
         se.stop_drag();
     }
     if clicked {
-        se.hit = ptr.and_then(|q| symlib::hit(u, q, tol));
+        let h = ptr.and_then(|q| symlib::hit(u, q, tol));
+        match (h, ctrl) {
+            (Some(h), true) => {
+                let mut sel = se.selection();
+                symlib::selection::toggle(&mut sel, h);
+                se.set_selection(sel);
+            }
+            (h, _) => se.set_selection(h.into_iter().collect()),
+        }
+    }
+    // A right click on an element not selected selects it for the context menu.
+    if resp.secondary_clicked() {
+        if let Some(h) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
+            if !se.selection().contains(&h) {
+                se.set_selection(vec![h]);
+            }
+        }
     }
 }
 

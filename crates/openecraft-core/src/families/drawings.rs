@@ -146,6 +146,7 @@ pub fn sync_layers(layers: &mut Vec<SymbolLayer>, vs: &[Variant], os: &[FamilyOp
         if !l.base.is_empty() && !vs.iter().any(|x| x.key == l.base) {
             l.base.clear();
         }
+        l.more.retain(|k| vs.iter().any(|x| &x.key == k));
         layers.push(l);
     }
     for o in os {
@@ -287,6 +288,16 @@ pub fn rename_option(prj: &mut Project, key: &str, old: &str, new: &str) -> Resu
         }
     }
     sync(prj, key)
+}
+
+/// Lets variant `v` of family `key` be drawn over the variants `bases` in drawing `which`
+/// (see `symbols::layers::set_bases`).
+pub fn set_variant_bases(prj: &mut Project, key: &str, which: Drawing, v: &str, bases: &[String]) -> Result<(), String> {
+    let sym = own_drawing(prj, key, which);
+    let u = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym).ok_or_else(|| tr_fmt!("Device family {} has no drawing", key))?;
+    let i = u.layers.iter().position(|l| l.role == LayerRole::Variant && l.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
+    crate::symbols::layers::set_bases(&mut u.layers, i, bases);
+    Ok(())
 }
 
 /// Gives option `o` of family `key` a layer of its own for variant `v` in drawing

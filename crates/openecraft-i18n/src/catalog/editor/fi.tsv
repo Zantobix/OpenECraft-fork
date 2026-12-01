@@ -2031,7 +2031,6 @@ Select a wire in the list or in the 3D view.	Valitse johto luettelosta tai 3D-n�
 Select all	Valitse kaikki
 Select an element in the list or the drawing.	Valitse elementti luettelosta tai piirustuksesta.
 Select an item in the list or in the 3D view.	Valitse kohde luettelosta tai 3D-näkymästä.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Valitse ja vedä elementtejä; valitun kahvat muuttavat sen kokoa, pyöreä kahva kääntää sitä; Del poistaa
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Valitse ja vedä solmuja ja ääriviivoja, valitun ääriviivan kulmia ja sen pyöreää kahvaa; vedä taustaa panoroidaksesi, vieritä zoomataksesi
 Select assembly	Valitse kokoonpano
 Select device	Valitse laite
@@ -2460,7 +2459,6 @@ What's new in OpenECraft {}	Uutta OpenECraftissa {}
 Wheel and touch	Rulla ja kosketus
 Wheel: zoom · drag: move · click on a room: its floor plan	Rulla: zoomaa · vedä: siirrä · napsauta huonetta: sen pohjapiirros
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Rulla: zoomaus · vedä: siirrä · napsauta tilaa: sen pohjapiirros · vedä tontin rajan kulmaa
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Rulla: zoomaa · hiiren oikea painike: peruuta · grafiikka kohdistuu 0,5 mm:iin, liitäntäpisteet 4 mm:n ruudukkoon
 When it differs from the page	Kun se poikkeaa sivusta
 Where	Sijainti
 Where neither wire has a termination chosen for it	Kun kummallekaan johtimelle ei ole valittu päätettä

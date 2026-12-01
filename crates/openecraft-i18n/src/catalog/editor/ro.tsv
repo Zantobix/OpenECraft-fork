@@ -2031,7 +2031,6 @@ Select a wire in the list or in the 3D view.	Selectați un conductor din listă 
 Select all	Selectare totală
 Select an element in the list or the drawing.	Selectați un element din listă sau din desen.
 Select an item in the list or in the 3D view.	Selectați un element din listă sau din vederea 3D.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Selectați și glisați elemente; mânerele celui selectat îi schimbă dimensiunea, mânerul rotund îl rotește; Del șterge
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Selectați și trageți nodurile și contururile, colțurile unui contur selectat și mânerul lui rotund; trageți fundalul pentru deplasare, derulați pentru zoom
 Select assembly	Selectare ansamblu
 Select device	Selectare dispozitiv
@@ -2460,7 +2459,6 @@ What's new in OpenECraft {}	Noutăți în OpenECraft {}
 Wheel and touch	Rotiță și atingere
 Wheel: zoom · drag: move · click on a room: its floor plan	Rotiță: zoom · tragere: mutare · clic pe o încăpere: planul ei
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Rotiță: zoom · glisare: mutare · clic pe o încăpere: planul ei · glisați un colț al limitei terenului
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Rotiță: zoom · clic dreapta: anulare · grafica se aliniază la 0,5 mm, punctele de conexiune la grila de 4 mm
 When it differs from the page	Când diferă de pagină
 Where	Poziție
 Where neither wire has a termination chosen for it	Unde niciunul dintre conductoare nu are o terminație aleasă

@@ -2031,7 +2031,6 @@ Select a wire in the list or in the 3D view.	Välj en ledning i listan eller i 3
 Select all	Markera alla
 Select an element in the list or the drawing.	Välj ett element i listan eller i ritningen.
 Select an item in the list or in the 3D view.	Välj ett objekt i listan eller i 3D-vyn.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Markera och dra element; greppen på det markerade ändrar dess storlek, det runda greppet vrider det; Del tar bort
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Markera och dra noder och konturer, hörnen på en markerad kontur och dess runda grepp; dra i bakgrunden för att panorera, rulla för att zooma
 Select assembly	Välj byggrupp
 Select device	Välj apparat
@@ -2460,7 +2459,6 @@ What's new in OpenECraft {}	Nyheter i OpenECraft {}
 Wheel and touch	Hjul och pekskärm
 Wheel: zoom · drag: move · click on a room: its floor plan	Hjul: zoom · dra: flytta · klicka på ett rum: dess planritning
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Hjul: zooma · dra: flytta · klicka på ett rum: dess planritning · dra ett hörn av tomtgränsen
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Hjul: zooma · högerklick: avbryt · grafik fäster mot 0,5 mm, anslutningspunkter mot 4 mm-rutnätet
 When it differs from the page	När den skiljer sig från sidan
 Where	Läge
 Where neither wire has a termination chosen for it	Där ingen av ledarna har en vald avslutning

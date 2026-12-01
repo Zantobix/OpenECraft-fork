@@ -1999,7 +1999,6 @@ Select a wire in the list or in the 3D view.	목록이나 3D 보기에서 전선
 Select all	모두 선택
 Select an element in the list or the drawing.	목록이나 도면에서 요소를 선택하세요.
 Select an item in the list or in the 3D view.	목록 또는 3D 보기에서 항목을 선택하세요.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	요소를 선택하고 끌기. 선택한 요소의 그립으로 크기를 바꾸고 원형 그립으로 회전. Del로 삭제
 Select assembly	어셈블리 선택
 Select device	장치 선택
 Select none	선택 안 함
@@ -2423,7 +2422,6 @@ What's new in OpenECraft {}	OpenECraft {}의 새로운 기능
 Wheel and touch	휠 및 터치
 Wheel: zoom · drag: move · click on a room: its floor plan	휠: 확대/축소 · 끌기: 이동 · 실 클릭: 평면도
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	휠: 확대/축소 · 드래그: 이동 · 실 클릭: 평면도 · 부지 경계의 꼭짓점 드래그
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	휠: 확대/축소 · 오른쪽 클릭: 취소 · 그래픽은 0.5mm, 연결 지점은 4mm 그리드에 맞춰짐
 When it differs from the page	페이지와 다를 때
 Where	위치
 Where neither wire has a termination chosen for it	두 전선 모두 마감을 선택하지 않은 경우

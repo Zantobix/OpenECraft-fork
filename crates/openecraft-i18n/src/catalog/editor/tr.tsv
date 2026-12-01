@@ -2031,7 +2031,6 @@ Select a wire in the list or in the 3D view.	Listede veya 3D görünümde bir te
 Select all	Tümünü seç
 Select an element in the list or the drawing.	Listede veya çizimde bir öğe seçin.
 Select an item in the list or in the 3D view.	Listede veya 3D görünümde bir öğe seçin.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Öğeleri seçin ve sürükleyin; seçilenin tutamaçları boyutunu değiştirir, yuvarlak tutamaç onu döndürür; Del siler
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Düğümleri ve dış hatları seçin ve sürükleyin, seçili dış hattın köşelerini ve yuvarlak tutamacını; kaydırmak için arka planı sürükleyin, yakınlaştırmak için fare tekerleğini kullanın
 Select assembly	Montaj grubunu seç
 Select device	Cihaz seç
@@ -2460,7 +2459,6 @@ What's new in OpenECraft {}	OpenECraft {} sürümündeki yenilikler
 Wheel and touch	Tekerlek ve dokunma
 Wheel: zoom · drag: move · click on a room: its floor plan	Tekerlek: yakınlaştır · sürükle: kaydır · odaya tıkla: kat planı
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Tekerlek: yakınlaştır · sürükle: taşı · odaya tıkla: kat planı · arsa sınırının köşesini sürükle
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Tekerlek: yakınlaştır · sağ tık: iptal · grafikler 0,5 mm'ye, bağlantı noktaları 4 mm ızgaraya yaslanır
 When it differs from the page	Sayfadan farklı olduğunda
 Where	Konum
 Where neither wire has a termination chosen for it	Hiçbir tel için sonlandırma seçilmemişse

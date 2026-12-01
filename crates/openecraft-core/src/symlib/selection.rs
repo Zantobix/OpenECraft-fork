@@ -1,0 +1,167 @@
+//! Several elements of a symbol at once: picked by a frame, moved, copied, pasted,
+//! deleted and brought to the front or back together (the symbol editor's selection).
+
+use super::{remove_pin, translate, Hit};
+use crate::geom::{P, R};
+use crate::model::symlib::{UserPin, UserSymbol};
+use crate::symbols::{bounds_of, Prim};
+
+/// Elements copied from a symbol.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Clip {
+    pub prims: Vec<Prim>,
+    pub pins: Vec<UserPin>,
+}
+
+impl Clip {
+    pub fn is_empty(&self) -> bool {
+        self.prims.is_empty() && self.pins.is_empty()
+    }
+}
+
+/// The elements lying wholly inside `frame`.
+pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
+    let within = |b: R| b.min.x >= frame.min.x && b.min.y >= frame.min.y && b.max.x <= frame.max.x && b.max.y <= frame.max.y;
+    let mut out: Vec<Hit> = u.prims.iter().enumerate().filter(|(_, prim)| within(bounds_of(std::slice::from_ref(*prim), std::iter::empty()))).map(|(i, _)| Hit::Prim(i)).collect();
+    out.extend(u.pins.iter().enumerate().filter(|(_, x)| within(R { min: x.pos, max: x.pos })).map(|(i, _)| Hit::Pin(i)));
+    out
+}
+
+/// Adds `h` to the selection `sel`, or takes it out when it is in it (Ctrl + click).
+pub fn toggle(sel: &mut Vec<Hit>, h: Hit) {
+    match sel.iter().position(|x| *x == h) {
+        Some(i) => {
+            sel.remove(i);
+        }
+        None => sel.push(h),
+    }
+}
+
+/// Moves the elements `sel` by `d`.
+pub fn shift(u: &mut UserSymbol, sel: &[Hit], d: P) {
+    for h in sel {
+        match *h {
+            Hit::Prim(i) if i < u.prims.len() => translate(&mut u.prims[i], d),
+            Hit::Pin(i) if i < u.pins.len() => u.pins[i].pos = u.pins[i].pos + d,
+            _ => {}
+        }
+    }
+}
+
+/// A copy of the elements `sel`.
+pub fn copy(u: &UserSymbol, sel: &[Hit]) -> Clip {
+    let mut c = Clip::default();
+    for h in sel {
+        match *h {
+            Hit::Prim(i) => c.prims.extend(u.prims.get(i).cloned()),
+            Hit::Pin(i) => c.pins.extend(u.pins.get(i).cloned()),
+        }
+    }
+    c
+}
+
+/// Deletes the elements `sel` (connection points with what refers to them).
+pub fn delete(u: &mut UserSymbol, sel: &[Hit]) {
+    let mut prims: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+    let mut pins: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Pin(i) = h { Some(*i) } else { None }).collect();
+    prims.sort_unstable();
+    prims.dedup();
+    pins.sort_unstable();
+    pins.dedup();
+    let n = u.prims.len();
+    for i in prims.into_iter().rev().filter(|i| *i < n) {
+        u.prims.remove(i);
+    }
+    for i in pins.into_iter().rev() {
+        remove_pin(u, i);
+    }
+}
+
+/// Pastes `c` moved by `d`; connection points on a place taken already are left out (a
+/// symbol has one connection point per place). Gives the pasted elements.
+pub fn paste(u: &mut UserSymbol, c: &Clip, d: P) -> Vec<Hit> {
+    let mut out = Vec::new();
+    for prim in &c.prims {
+        let mut prim = prim.clone();
+        translate(&mut prim, d);
+        u.prims.push(prim);
+        out.push(Hit::Prim(u.prims.len() - 1));
+    }
+    for pin in &c.pins {
+        let pos = pin.pos + d;
+        if !u.pins.iter().any(|x| x.pos.same(pos)) {
+            u.pins.push(UserPin { pos, label: super::next_pin_label(u), internal: pin.internal });
+            out.push(Hit::Pin(u.pins.len() - 1));
+        }
+    }
+    out
+}
+
+/// Draws the graphic elements of `sel` last (`front`) or first; gives their new places.
+pub fn restack(u: &mut UserSymbol, sel: &[Hit], front: bool) -> Vec<Hit> {
+    let mut picked: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).filter(|i| *i < u.prims.len()).collect();
+    picked.sort_unstable();
+    picked.dedup();
+    let moved: Vec<Prim> = picked.iter().map(|i| u.prims[*i].clone()).collect();
+    for i in picked.iter().rev() {
+        u.prims.remove(*i);
+    }
+    let n = moved.len();
+    let at = if front { u.prims.len() } else { 0 };
+    u.prims.splice(at..at, moved);
+    let mut out: Vec<Hit> = (at..at + n).map(Hit::Prim).collect();
+    out.extend(sel.iter().filter(|h| matches!(h, Hit::Pin(_))).copied());
+    out
+}
+
+/// The points of a graphic element other points line up with (ends, corners, centres).
+pub fn key_points(prim: &Prim) -> Vec<P> {
+    match prim {
+        Prim::Line { a, b, .. } => vec![*a, *b],
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.clone(),
+        Prim::Image { corners, .. } => corners.to_vec(),
+        Prim::Circle { c, .. } => vec![*c],
+        Prim::Text { pos, .. } | Prim::Field { pos, .. } => vec![*pos],
+        Prim::PropertyBlock(b) => vec![b.pos],
+    }
+}
+
+/// `q` moved onto the alignment lines of the points of the symbol within `tol` (not of the
+/// elements `skip`): gives the point and the x and y of the lines it lies on.
+pub fn align(u: &UserSymbol, q: P, tol: f32, skip: &[Hit]) -> (P, Option<f32>, Option<f32>) {
+    let mut pts: Vec<P> = u.prims.iter().enumerate().filter(|(i, _)| !skip.contains(&Hit::Prim(*i))).flat_map(|(_, prim)| key_points(prim)).collect();
+    pts.extend(u.pins.iter().enumerate().filter(|(i, _)| !skip.contains(&Hit::Pin(*i))).map(|(_, x)| x.pos));
+    let near = |d: &dyn Fn(&P) -> f32| pts.iter().map(|x| (d(x).abs(), *x)).filter(|(d, _)| *d <= tol).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, x)| x);
+    let x = near(&|x: &P| x.x - q.x).map(|x| x.x);
+    let y = near(&|x: &P| x.y - q.y).map(|x| x.y);
+    (crate::geom::p(x.unwrap_or(q.x), y.unwrap_or(q.y)), x, y)
+}
+
+/// The arc from `a` through `m` to `b` as points about `step_deg` apart; `None` when the
+/// three points lie on a line.
+pub fn arc_through(a: P, m: P, b: P, step_deg: f32) -> Option<Vec<P>> {
+    let d = 2.0 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y));
+    if d.abs() < 1e-6 {
+        return None;
+    }
+    let sq = |q: P| q.x * q.x + q.y * q.y;
+    let c = crate::geom::p(
+        (sq(a) * (m.y - b.y) + sq(m) * (b.y - a.y) + sq(b) * (a.y - m.y)) / d,
+        (sq(a) * (b.x - m.x) + sq(m) * (a.x - b.x) + sq(b) * (m.x - a.x)) / d,
+    );
+    let r = c.dist(a);
+    let ang = |q: P| (q.y - c.y).atan2(q.x - c.x);
+    let (t0, tm, t1) = (ang(a), ang(m), ang(b));
+    let tau = std::f32::consts::TAU;
+    let ccw = |from: f32, to: f32| (to - from).rem_euclid(tau);
+    // The way from a to b that passes m.
+    let sweep = if ccw(t0, tm) <= ccw(t0, t1) { ccw(t0, t1) } else { ccw(t0, t1) - tau };
+    let n = ((sweep.abs().to_degrees() / step_deg.max(1.0)).ceil() as usize).max(2);
+    Some((0..=n).map(|i| {
+        let t = t0 + sweep * i as f32 / n as f32;
+        crate::geom::p(c.x + r * t.cos(), c.y + r * t.sin())
+    }).collect())
+}
+
+#[cfg(test)]
+mod tests;

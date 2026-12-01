@@ -33,6 +33,9 @@ pub struct SymbolLayer {
     /// Variant layers: the variant this one is drawn over; empty = the common graphics.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub base: String,
+    /// Variant layers: further variants this one is drawn over (inheriting from several).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<String>,
     /// Option layers: drawn instead of the layer of the variant (a change), not over it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub replaces: bool,
@@ -50,17 +53,16 @@ pub fn variant_of<'a>(layers: &'a [SymbolLayer], variant: &str) -> Option<&'a Sy
 pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<usize> {
     let mut on = vec![false; layers.len()];
     let chosen = variant_of(layers, variant).map(|l| l.key.as_str()).unwrap_or_default();
-    // The chain of variants from the chosen one down to the common graphics.
-    let mut key = chosen;
-    let mut seen = 0;
-    while !key.is_empty() && seen <= layers.len() {
-        let Some(i) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == key) else { break };
+    // The variants the chosen one is drawn over, down to the common graphics (each once).
+    let mut todo = vec![chosen];
+    while let Some(key) = todo.pop() {
+        let Some(i) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == key && !key.is_empty()) else { continue };
         if on[i] {
-            break;
+            continue;
         }
         on[i] = true;
-        key = &layers[i].base;
-        seen += 1;
+        todo.push(&layers[i].base);
+        todo.extend(layers[i].more.iter().map(String::as_str));
     }
     for option in options {
         let own = layers.iter().position(|l| l.role == LayerRole::Option && &l.key == option && !l.variant.is_empty() && l.variant == chosen);
@@ -89,6 +91,32 @@ pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, option
         all.extend(layers[i].prims.iter().cloned());
     }
     Cow::Owned(all)
+}
+
+/// The variants layer `i` is drawn over (its base first).
+pub fn bases(l: &SymbolLayer) -> Vec<String> {
+    std::iter::once(&l.base).chain(&l.more).filter(|k| !k.is_empty()).cloned().collect()
+}
+
+/// Lets layer `i` be drawn over the variants `keys` (none: the common graphics only);
+/// keys of variants that would draw it again (a cycle) or that do not exist are left out.
+pub fn set_bases(layers: &mut [SymbolLayer], i: usize, keys: &[String]) {
+    let Some(me) = layers.get(i).map(|l| l.key.clone()) else { return };
+    let mut ok: Vec<String> = Vec::new();
+    for k in keys {
+        if ok.contains(k) || *k == me || !layers.iter().any(|l| l.role == LayerRole::Variant && &l.key == k) {
+            continue;
+        }
+        // A cycle: the variant `k` is drawn over `me` already.
+        let over = visible(layers, k, &[]);
+        if over.iter().any(|j| layers[*j].key == me) {
+            continue;
+        }
+        ok.push(k.clone());
+    }
+    let l = &mut layers[i];
+    l.base = ok.first().cloned().unwrap_or_default();
+    l.more = ok.into_iter().skip(1).collect();
 }
 
 /// Keys of the variants and of the options a symbol draws.
@@ -158,8 +186,11 @@ pub fn new_key(layers: &[SymbolLayer], role: LayerRole) -> String {
 pub fn rename_variant(layers: &mut [SymbolLayer], old: &str, new: &str) {
     for l in layers.iter_mut() {
         match l.role {
-            LayerRole::Variant if l.key == old => l.key = new.into(),
-            LayerRole::Variant if l.base == old => l.base = new.into(),
+            LayerRole::Variant => {
+                for k in std::iter::once(&mut l.key).chain(std::iter::once(&mut l.base)).chain(l.more.iter_mut()).filter(|k| *k == old) {
+                    *k = new.into();
+                }
+            }
             LayerRole::Option if l.variant == old => l.variant = new.into(),
             _ => {}
         }
@@ -175,8 +206,18 @@ pub fn remove(layers: &mut Vec<SymbolLayer>, i: usize) {
     let gone = layers.remove(i);
     if gone.role == LayerRole::Variant && !layers.iter().any(|l| l.role == LayerRole::Variant && l.key == gone.key) {
         layers.retain(|l| !(l.role == LayerRole::Option && l.variant == gone.key));
-        for l in layers.iter_mut().filter(|l| l.role == LayerRole::Variant && l.base == gone.key) {
-            l.base = gone.base.clone();
+        for l in layers.iter_mut().filter(|l| l.role == LayerRole::Variant) {
+            if l.base == gone.key {
+                l.base = gone.base.clone();
+            }
+            if l.more.contains(&gone.key) {
+                l.more.retain(|k| *k != gone.key);
+                for k in std::iter::once(&gone.base).chain(&gone.more).filter(|k| !k.is_empty()) {
+                    if *k != l.base && !l.more.contains(k) && *k != l.key {
+                        l.more.push(k.clone());
+                    }
+                }
+            }
         }
     }
 }

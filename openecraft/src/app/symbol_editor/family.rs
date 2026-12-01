@@ -83,6 +83,7 @@ enum Edit {
     Rename(Row, String),
     Family(Box<DeviceFamily>),
     OwnLayer(String, String),
+    Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
     NewFamily,
     NewSymbol,
@@ -177,16 +178,28 @@ fn thumb(ui: &mut egui::Ui, prims: &[Prim], pins: &[UserPin], on: bool, tip: &st
     resp.on_hover_text(tip)
 }
 
-/// The 3D cell of a row: the part's model, or that there is none.
+/// The 3D cell of a row: a small picture of the part's model, or that there is none.
 fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::Response {
     let size = vec2(58.0, 42.0);
-    let (resp, painter) = ui.allocate_painter(size, Sense::click());
+    let found = installation::find_part(prj, part);
+    let rect = match found.and_then(|p| p.model_3d.as_ref()) {
+        Some(mesh) => ui.scope(|ui| openecraft_ui::part_editor::mesh_preview(ui, mesh, size)).response.rect,
+        None => {
+            let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+            ui.painter().rect_filled(rect, 3.0, ui.visuals().extreme_bg_color);
+            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, tr("3D"), egui::FontId::proportional(13.0), ui.visuals().weak_text_color());
+            rect
+        }
+    };
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
-    painter.rect(resp.rect, 3.0, ui.visuals().extreme_bg_color, stroke, egui::StrokeKind::Inside);
-    let has = installation::find_part(prj, part).is_some_and(|p| p.model_3d.is_some());
-    let color = if has { ui.visuals().text_color() } else { ui.visuals().weak_text_color() };
-    painter.text(resp.rect.center(), egui::Align2::CENTER_CENTER, tr("3D"), egui::FontId::proportional(13.0), color);
-    let tip = if part.is_empty() { tr("No part yet").to_string() } else if has { tr_fmt!("3D model of {}", part) } else { tr_fmt!("{} has no 3D model", part) };
+    ui.painter().rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Inside);
+    let resp = ui.interact(rect, ui.scope_id().with(("model_cell", part, rect.min.x as i32, rect.min.y as i32)), Sense::click());
+    let tip = match found {
+        None if part.is_empty() => tr("No part yet").to_string(),
+        None => tr_fmt!("Unknown part: {}", part),
+        Some(p) if p.model_3d.is_some() => tr_fmt!("3D model of {}", part),
+        Some(_) => tr_fmt!("{} has no 3D model", part),
+    };
     resp.on_hover_text(tip)
 }
 
@@ -310,10 +323,13 @@ impl App {
             }
         }
         let side = 330.0;
+        // The width is shared out once: a drawing taking what is left would widen a
+        // floating window a little every frame.
+        let left = (ui.available_width() - side - 40.0).max(320.0);
         ui.horizontal_top(|ui| {
             // ------------------------------------------------ drawing
             ui.vertical(|ui| {
-                ui.set_width((ui.available_width() - side - 12.0).max(320.0));
+                ui.set_width(left);
                 match (&mut edited, se.view) {
                     (Some(u), View::Plan | View::Schematic) => {
                         ui.horizontal_wrapped(|ui| {
@@ -324,6 +340,8 @@ impl App {
                                     se.set_tool(t);
                                 }
                             }
+                            ui.separator();
+                            grid_menu(ui, se);
                         });
                         if se.tool == SymTool::Text {
                             ui.horizontal(|ui| {
@@ -334,7 +352,7 @@ impl App {
                         let layer = layer_of(u, &se.row, &look);
                         let under = lay::around(&u.prims, &u.layers, layer, &look, &shown_now);
                         on_layer(layer, u, |u| canvas(ui, se, u, &under));
-                        ui.weak(tr("Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid"));
+                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements"));
                     }
                     _ if se.view == View::Model => {
                         ui.label(RichText::new(se.view.title()).strong());
@@ -345,7 +363,7 @@ impl App {
                         }
                         .unwrap_or_default();
                         let found = installation::find_part(prj, &part);
-                        let size = vec2(ui.available_width().max(320.0), (ui.available_height() - 40.0).clamp(300.0, 900.0));
+                        let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         match found.and_then(|p| p.model_3d.as_ref()) {
                             Some(mesh) => openecraft_ui::part_editor::mesh_preview(ui, mesh, size),
                             None => openecraft_ui::part_editor::model_2d_preview(ui, found.and_then(|p| p.model_2d.as_deref()), size),
@@ -425,9 +443,13 @@ impl App {
                                     se.row = row.clone();
                                     se.hit = None;
                                 }
-                                if ui.input(|i| i.pointer.button_double_clicked(PointerButton::Primary)) && ui.rect_contains_pointer(ui.min_rect()) {
-                                    se.props = true;
-                                }
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    if icons::button(ui, Icon::Settings, tr("Settings of the option: name, kind, mark, accessory, the variants it fits")).clicked() {
+                                        se.row = row.clone();
+                                        se.props = true;
+                                        se.hit = None;
+                                    }
+                                });
                             });
                             pictures(ui, se, row.clone(), &o.part, &look, std::slice::from_ref(&o.key), &edited);
                         });
@@ -460,6 +482,12 @@ impl App {
                                     ui.weak(tr("looked at"));
                                 }
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it is drawn over")).clicked() {
+                                        se.row = row.clone();
+                                        se.look = v.key.clone();
+                                        se.props = true;
+                                        se.hit = None;
+                                    }
                                     if ui.add_enabled(!v.inherited && i + 1 < vs.len(), egui::Button::new("⏷").small()).on_hover_text(tr("Move down")).clicked() {
                                         edits.push(Edit::Move(v.key.clone(), true));
                                     }
@@ -606,6 +634,22 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             }
                             ui.end_row();
                         });
+                        ui.label(RichText::new(tr("Drawn over")).strong()).on_hover_text(tr("The variants whose drawing this one takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
+                        egui::Grid::new("symed_inherit").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+                            for view in [View::Plan, View::Schematic] {
+                                let Some(which) = view.drawing() else { continue };
+                                let Some((u, _)) = drawing(prj, &se.doc, view) else { continue };
+                                let Some(li) = u.layers.iter().position(|l| l.role == LayerRole::Variant && &l.key == v) else { continue };
+                                ui.label(view.title());
+                                if let Some(next) = inherit_boxes(ui, &u.layers, li) {
+                                    edits.push(Edit::Bases(which, v.clone(), next));
+                                }
+                                ui.end_row();
+                            }
+                            ui.label(tr("3D model"));
+                            ui.weak(tr("the model of the part of the variant"));
+                            ui.end_row();
+                        });
                     } else if vs.iter().any(|x| &x.key == v) {
                         ui.weak(tr("This variant belongs to the base family."));
                     }
@@ -694,6 +738,13 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         ui.label(tr("Name"));
                         ui.text_edit_singleline(&mut u.layers[i].name);
                         ui.end_row();
+                        if u.layers[i].role == LayerRole::Variant {
+                            ui.label(tr("Drawn over"));
+                            if let Some(next) = inherit_boxes(ui, &u.layers, i) {
+                                lay::set_bases(&mut u.layers, i, &next);
+                            }
+                            ui.end_row();
+                        }
                         if u.layers[i].role == LayerRole::Option {
                             ui.label(tr("Kind"));
                             ui.horizontal(|ui| {
@@ -738,6 +789,29 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             on_layer(layer, u, |u| element_properties(ui, prj, se, u));
         });
     }
+}
+
+/// Checkboxes of the variants layer `layers[i]` is drawn over; gives the new list when
+/// one was ticked or cleared.
+fn inherit_boxes(ui: &mut egui::Ui, layers: &[SymbolLayer], i: usize) -> Option<Vec<String>> {
+    let now = lay::bases(&layers[i]);
+    let mut out = None;
+    ui.vertical(|ui| {
+        for l in layers.iter().filter(|l| l.role == LayerRole::Variant && l.key != layers[i].key) {
+            let mut on = now.contains(&l.key);
+            if ui.checkbox(&mut on, &l.name).changed() {
+                let mut next: Vec<String> = now.iter().filter(|k| **k != l.key).cloned().collect();
+                if on {
+                    next.push(l.key.clone());
+                }
+                out = Some(next);
+            }
+        }
+        if now.is_empty() {
+            ui.weak(tr("only the common graphics"));
+        }
+    });
+    out
 }
 
 /// Applies an edit of the editor to the project.
@@ -821,6 +895,10 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
             drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
             drawings::own_option_layer(prj, k, which, &o, &v)?;
+        }
+        Edit::Bases(which, v, bases) => {
+            drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+            drawings::set_variant_bases(prj, k, which, &v, &bases)?;
         }
         Edit::GeneralLayer(o, v) => {
             if let Some(which) = se.view.drawing() {

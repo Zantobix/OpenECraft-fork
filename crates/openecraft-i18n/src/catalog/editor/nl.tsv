@@ -2031,7 +2031,6 @@ Select a wire in the list or in the 3D view.	Selecteer een draad in de lijst of 
 Select all	Alles selecteren
 Select an element in the list or the drawing.	Selecteer een element in de lijst of de tekening.
 Select an item in the list or in the 3D view.	Selecteer een element in de lijst of in de 3D-weergave.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Elementen selecteren en slepen; de grepen van het geselecteerde wijzigen de grootte, de ronde greep draait het; Del verwijdert
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Knooppunten en omtrekken selecteren en slepen, de hoeken van een geselecteerde omtrek en de ronde greep; sleep de achtergrond om te pannen, scroll om te zoomen
 Select assembly	Samenstel selecteren
 Select device	Apparaat selecteren
@@ -2460,7 +2459,6 @@ What's new in OpenECraft {}	Nieuw in OpenECraft {}
 Wheel and touch	Wiel en aanraking
 Wheel: zoom · drag: move · click on a room: its floor plan	Wiel: zoomen · slepen: verplaatsen · klik op een ruimte: de plattegrond
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Wiel: zoomen · slepen: verschuiven · klik op een ruimte: de plattegrond · sleep een hoek van de perceelgrens
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Muiswiel: zoomen · rechtsklik: annuleren · grafiek springt naar 0,5 mm, aansluitpunten naar het raster van 4 mm
 When it differs from the page	Wanneer deze afwijkt van de pagina
 Where	Plaats
 Where neither wire has a termination chosen for it	Waar voor geen van beide draden een afwerking is gekozen

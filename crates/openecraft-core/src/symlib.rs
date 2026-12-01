@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub use crate::model::symlib::{UserPin, UserSymbol};
 pub mod ema;
 mod front_view;
+pub mod selection;
 
 /// Keys of user symbols start with this prefix.
 pub const PREFIX: &str = "user:";
@@ -297,7 +298,7 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
         if !u.pin_directions.is_empty() {("pin_directions",&u.pin_directions).hash(&mut h);}
         if u.directed_junction { "directed_junction".hash(&mut h); }
         for l in &u.layers {
-            ("layer", &l.key, &l.name, l.role as u8, &l.variant, &l.base).hash(&mut h);
+            ("layer", &l.key, &l.name, l.role as u8, &l.variant, &l.base, &l.more, l.replaces).hash(&mut h);
             for p in &l.prims {
                 hash_prim(p, &mut h);
             }
