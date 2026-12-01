@@ -23,8 +23,10 @@ pub enum Cmd {
     SaveAs,
     SaveAsSplit,
     SaveAsProjectTemplate,
+    ShareLink,
     CloseProject,
     CheckInVault,
+    ImportProject,
     ImportDrawing,
     ImportKicadBoard,
     ImportSettings,
@@ -50,6 +52,7 @@ pub enum Cmd {
     NewDocumentPage,
     PageProperties,
     RenumberPages,
+    SortPages,
     MovePageUp,
     MovePageDown,
     DeletePage,
@@ -57,6 +60,7 @@ pub enum Cmd {
     Undo,
     Redo,
     Delete,
+    DeleteCompletely,
     Rotate,
     Mirror,
     Align,
@@ -113,6 +117,8 @@ pub enum Cmd {
     PartSelection,
     ShowInLayout,
     ShowIn3d,
+    ShowInSchematic,
+    CrossSelect,
     // View
     FitPage,
     ZoomActual,
@@ -218,6 +224,9 @@ pub enum Cmd {
     ReportBug,
     CheckForUpdates,
     InstallUpdate,
+    DownloadUpdate,
+    SkipUpdate,
+    PostponeUpdate,
     LayoutSpaces,
     LayoutView,
     LayoutProperties,
@@ -296,6 +305,7 @@ const WITHOUT_PROJECT: &[Cmd] = &[
     Cmd::OpenDemo,
     Cmd::OpenExample,
     Cmd::Open,
+    Cmd::ImportProject,
     Cmd::Settings,
     Cmd::Quit,
     Cmd::CommandSearch,
@@ -319,6 +329,9 @@ const WITHOUT_PROJECT: &[Cmd] = &[
     Cmd::ReportBug,
     Cmd::CheckForUpdates,
     Cmd::InstallUpdate,
+    Cmd::DownloadUpdate,
+    Cmd::SkipUpdate,
+    Cmd::PostponeUpdate,
 ];
 
 /// The command acts on the open project (disabled while none is open).
@@ -478,11 +491,15 @@ pub static ALL: &[Def] = &[
         .tip(tr_const!("A folder with one small file per page, device and part instead of one project file, for version control such as git")),
     d(C::SaveAsProjectTemplate, "save_as_project_template", tr_const!("Save as project template…"), I::Template)
         .tip(tr_const!("Saves the project without revisions, baselines, review and wiring marks as a template for new projects, in the templates folder beside the bundled ones")),
+    d(C::ShareLink, "share_link", tr_const!("Copy share link"), I::Copy)
+        .tip(tr_const!("Copies an address of the web editor that holds the whole project: whoever opens it sees the project in the browser, without a server or an account")),
     d(C::CloseProject, "close_project", tr_const!("Close project"), I::Close).keys("Ctrl+Shift+F4")
         .tip(tr_const!("Closes the project, asking to save unsaved changes, and shows the start page")),
     d(C::ProjectTemplate, "project_template", tr_const!("Template parameters"), I::Template).tool(ToolPane::ProjectTemplate)
         .tip(tr_const!("Name, parameters, formulas and page conditions of the project as a template")),
     d(C::CheckInVault, "check_in_vault", tr_const!("Check in to Vault"), I::Upload),
+    d(C::ImportProject, "import_project", tr_const!("Import project of another program…"), I::Download)
+        .tip(tr_const!("Opens the project file of another program, such as Elektroplanung (.epr), as a new project")),
     d(C::ImportDrawing, "import_drawing", tr_const!("Import DXF / DWG as page…"), I::Download)
         .tip(tr_const!("An old drawing as graphics on a new schematic page (lines, arcs, texts, blocks)")),
     d(C::ImportKicadBoard, "import_kicad_board", tr_const!("Import KiCad board as device…"), I::Download)
@@ -513,6 +530,8 @@ pub static ALL: &[Def] = &[
     d(C::NewDocumentPage, "new_document_page", tr_const!("New document page…"), I::File).tip(tr_const!("Embeds a file (PDF, Word, Excel, image …) as a page")),
     d(C::PageProperties, "page_properties", tr_const!("Page properties…"), I::PageProperties),
     d(C::RenumberPages, "renumber_pages", tr_const!("Renumber pages…"), I::Renumber),
+    d(C::SortPages, "sort_pages", tr_const!("Sort pages by designation"), I::Structure)
+        .tip(tr_const!("Sorts the pages within their sections by their designation: the levels of the page tree and the order of the document kinds (structure management)")),
     d(C::MovePageUp, "move_page_up", tr_const!("Move page up"), I::ChevronUp),
     d(C::MovePageDown, "move_page_down", tr_const!("Move page down"), I::ChevronDown),
     d(C::DeletePage, "delete_page", tr_const!("Delete page"), I::Delete),
@@ -520,6 +539,9 @@ pub static ALL: &[Def] = &[
     d(C::Undo, "undo", tr_const!("Undo"), I::Undo).keys("Ctrl+Z"),
     d(C::Redo, "redo", tr_const!("Redo"), I::Redo).keys("Ctrl+Y|Ctrl+Shift+Z"),
     d(C::Delete, "delete", tr_const!("Delete"), I::Delete).keys("Delete|Backspace").canvas(),
+    d(C::DeleteCompletely, "delete_completely", tr_const!("Delete completely"), I::Delete)
+        .keys("Ctrl+Delete")
+        .tip(tr_const!("Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone")),
     d(C::Rotate, "rotate", tr_const!("Rotate"), I::Rotate).keys("R").canvas().tip(tr_const!("Rotate (selection or symbol being placed)")),
     d(C::Mirror, "mirror", tr_const!("Mirror"), I::Mirror).keys("M").canvas().tip(tr_const!("Mirror (selection or symbol being placed)")),
     d(C::Align, "align", tr_const!("Align"), I::Align).menu(),
@@ -593,7 +615,14 @@ pub static ALL: &[Def] = &[
     d(C::RenameCable, "rename_cable", tr_const!("Rename cable…"), I::CableDef),
     d(C::PartSelection, "part_selection", tr_const!("Part selection…"), I::Parts),
     d(C::ShowInLayout, "show_in_layout", tr_const!("Show in panel layout"), I::Enclosure).tip(tr_const!("The selected device in the layout of its cabinet or room")),
-    d(C::ShowIn3d, "show_in_3d", tr_const!("Show in 3D view"), I::Cube).tip(tr_const!("The selected device in the 3D view of its cabinet or room, seen from close by")),
+    d(C::ShowIn3d, "show_in_3d", tr_const!("Show in 3D view"), I::Cube).keys("Ctrl+Shift+D").tip(tr_const!("The selected device in the 3D view of its cabinet or room, seen from close by")),
+    d(C::ShowInSchematic, "show_in_schematic", tr_const!("Show in schematic"), I::Symbol)
+        .keys("Ctrl+Shift+E")
+        .tip(tr_const!("What is selected in the panel layout or the 3D view on its page of the schematic: the main function of a device, the wires of a connection, the cores of a cable")),
+    d(C::CrossSelect, "cross_select", tr_const!("Cross-select mode"), I::CrossRef)
+        .toggle()
+        .keys("Ctrl+Shift+X")
+        .tip(tr_const!("What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables")),
     // ---------------------------------------------------------------- view
     d(C::FitPage, "fit_page", tr_const!("Fit page"), I::Fit).keys("F|Home").canvas(),
     d(C::ZoomActual, "zoom_actual", tr_const!("Zoom 100 %"), I::Scale).tip(tr_const!("Real size on a 96 dpi screen")),
@@ -742,9 +771,15 @@ pub static ALL: &[Def] = &[
     d(C::ReportBug, "report_bug", tr_const!("Report a bug…"), I::Bug)
         .tip(tr_const!("Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub")),
     d(C::CheckForUpdates, "check_for_updates", tr_const!("Check for updates"), I::Download)
-        .tip(tr_const!("Looks for a new release of OpenECraft on GitHub and installs it in the background")),
+        .tip(tr_const!("Looks for a new release of OpenECraft on GitHub; Settings › Updates decides whether it is installed in the background")),
     d(C::InstallUpdate, "install_update", tr_const!("Restart and update"), I::Download)
         .tip(tr_const!("Closes OpenECraft, installs the downloaded update and starts it again")),
+    d(C::DownloadUpdate, "download_update", tr_const!("Install update"), I::Download)
+        .tip(tr_const!("Downloads the new release of OpenECraft, checks it and installs it")),
+    d(C::SkipUpdate, "skip_update", tr_const!("Skip this version"), I::Close)
+        .tip(tr_const!("Does not offer this release of OpenECraft again; a newer one is offered as before")),
+    d(C::PostponeUpdate, "postpone_update", tr_const!("Not this time"), I::Clock)
+        .tip(tr_const!("Does not install the downloaded update when you close OpenECraft this time; it is offered again at the next start")),
     d(C::LayoutSpaces, "layout_spaces", tr_const!("Layout spaces"), I::Enclosure).pane(Pane::LayoutSpaces).tip(tr_const!("Enclosures, devices to place and placed devices")),
     d(C::LayoutView, "layout_view", tr_const!("Panel layout"), I::Front).pane(Pane::LayoutView),
     d(C::LayoutProperties, "layout_properties", tr_const!("Layout properties"), I::Properties).pane(Pane::LayoutProperties),

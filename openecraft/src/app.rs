@@ -36,9 +36,11 @@ mod backstage;
 mod cables_ui;
 mod cable_rename;
 mod bug_report_ui;
+mod parts_import_ui;
 mod check_ui;
 mod command_search;
 mod commands_ui;
+mod cross_select_ui;
 mod dialog;
 mod dock_ui;
 mod pane_windows_ui;
@@ -88,6 +90,7 @@ mod properties_ui;
 mod structure_ui;
 mod preplanning_ui;
 mod workspaces_ui;
+mod window_frame_ui;
 mod process_ui;
 mod singleline_ui;
 mod remote_ui;
@@ -145,14 +148,28 @@ struct ShellState {
     frame_stats: bool,
     /// Extend the schematic placement crosshair to the edges of the canvas.
     full_crosshair: bool,
+    /// Cross-select mode: the schematic and the panel layout select the same.
+    cross_select: bool,
+    /// A double-click on a device, a cable or a wire shows it in the other view (the
+    /// panel layout or the schematic) instead of opening its properties.
+    double_click_other: bool,
     /// The 3D view of the panel layout is drawn by the graphics card.
     gpu_3d: bool,
     /// The data portal shows the logos of the parts server's catalogs.
     catalog_logos: bool,
-    /// Look for a new release when the editor starts (and install it).
+    /// Look for a new release when the editor starts: what was stored before
+    /// `updates`, kept in step with it for older versions (`migrate_update_check`).
     update_check: bool,
+    /// What the editor does about new releases (Settings › Updates).
+    updates: crate::updater::Policy,
+    /// The release the user skipped: a check at start passes it over.
+    skipped_version: String,
     /// The title bar shows the button of the Discord server.
     discord_button: bool,
+    /// The main window keeps the title bar of the system instead of the app's
+    /// (`window_frame_ui`): some graphics drivers draw a window without it shifted
+    /// against the mouse pointer.
+    system_title_bar: bool,
     /// What the wheel, trackpads and touch screens do in the views.
     nav: openecraft_ui::nav::Settings,
     /// Whether the unknown wheel-source default has been migrated.
@@ -185,10 +202,15 @@ impl Default for ShellState {
             view_3d: crate::panel_ui::Prefs3d::default(),
             frame_stats: false,
             full_crosshair: false,
+            cross_select: false,
+            double_click_other: false,
             gpu_3d: true,
             catalog_logos: true,
             update_check: true,
+            updates: crate::updater::Policy::default(),
+            skipped_version: String::new(),
             discord_button: true,
+            system_title_bar: false,
             nav: openecraft_ui::nav::Settings::default(),
             wheel_source_policy_migrated: false,
             startup: crate::startup::Startup::default(),
@@ -199,6 +221,13 @@ impl Default for ShellState {
 }
 
 impl ShellState {
+    /// The check at start switched off before the policies of updates: off it stays.
+    fn migrate_update_check(&mut self) {
+        if !self.update_check {
+            self.updates = crate::updater::Policy::Off;
+        }
+    }
+
     fn migrate_wheel_source_policy(&mut self) {
         if !self.wheel_source_policy_migrated {
             self.nav.wheel_source_policy =
@@ -229,6 +258,8 @@ enum Deferred {
     Focus(String, bool),
     /// A page shown (and an item on it selected).
     Goto(usize, u64),
+    /// A page shown with items on it selected (the first one shown).
+    Select(usize, Vec<u64>),
     Show(Pane),
     /// A pane opened in a window of its own.
     Window(Pane),
@@ -264,6 +295,16 @@ struct Message {
     level: crate::style::Level,
 }
 
+/// The file of another program that is imported: what was chosen for the parameters
+/// of its importer so far and what the importer says about the file.
+struct ImportForm {
+    importer: openecraft_api::Importer,
+    name: String,
+    bytes: Vec<u8>,
+    texts: Vec<String>,
+    notes: Vec<String>,
+}
+
 pub struct App {
     /// The open project with its history, analysis and saved state.
     session: Session,
@@ -282,10 +323,18 @@ pub struct App {
     raise: Option<Pane>,
     /// The window of panes to bring to the front.
     raise_window: Option<u32>,
+    /// The selections of the page and the panel layout, kept in step (`cross_select_ui`).
+    cross: cross_select_ui::CrossState,
     /// Where the windows of panes opened (`pane_windows_ui`).
     window_placed: HashMap<u32, pane_windows_ui::Placed>,
+    /// Where the main window opens next time (`pane_windows_ui::MainWindow`).
+    main_window: pane_windows_ui::MainWindow,
     /// Panes can have windows of their own (not in the browser).
     own_windows: bool,
+    /// The main window has the title bar of the system (`window_frame_ui`), as last told.
+    decorated: bool,
+    /// Graphics card, driver and OpenGL version, for bug reports (read once).
+    graphics: Option<String>,
     /// The document pane the user worked in last (keys go to it).
     active_doc: Pane,
     /// The pane last clicked (F6 cycles from it).
@@ -303,6 +352,10 @@ pub struct App {
     bug_report: openecraft_ui::bug_report::Report,
     /// Report a bug was chosen: the form opens when the frame's windows are drawn.
     bug_report_wanted: bool,
+    /// What the report is about, when a dialog opened it: filled in for the user.
+    bug_report_about: Option<openecraft_edz::report::Issue>,
+    /// The dialog of the last import of parts.
+    parts_import: Option<parts_import_ui::PartsImport>,
     /// Active work area (name); empty = the whole project.
     work_area: String,
     structure_ui: structure_ui::StructureUi,
@@ -354,6 +407,8 @@ pub struct App {
     frame_stats: crate::frame_stats::FrameStats,
     /// Export whose parameters are being entered: exporter, language, text per parameter.
     export_form: Option<(openecraft_api::Exporter, Option<String>, Vec<String>)>,
+    /// The file of another program whose import is being set up.
+    import_form: Option<ImportForm>,
     /// Binding whose new shortcut is being recorded.
     recording: Option<&'static str>,
     show_cables: bool,
@@ -394,9 +449,6 @@ pub struct App {
     /// Section whose properties are shown.
     section_props: Option<u64>,
     message: Option<(Message, f64)>,
-    /// A result the user waits for (an import), shown in a box until clicked or for a
-    /// few seconds, and the time it came.
-    popup: Option<(Message, f64)>,
     /// The messages of this session (status bar › messages).
     messages: Vec<Message>,
     title: String,
@@ -559,6 +611,7 @@ impl App {
             }
         }
         shell.migrate_wheel_source_policy();
+        shell.migrate_update_check();
         openecraft_i18n::init(language.as_deref());
         openecraft_ui::fonts::follow_language(&cc.egui_ctx);
         let parts_db = parts_db.unwrap_or_default();
@@ -603,8 +656,12 @@ impl App {
             floating: Vec::new(),
             raise: None,
             raise_window: None,
+            cross: cross_select_ui::CrossState::default(),
             window_placed: HashMap::new(),
+            main_window: pane_windows_ui::MainWindow::new(cc.storage),
             own_windows: false,
+            decorated: !openecraft_ui::io::OWN_TITLE_BAR,
+            graphics: None,
             active_doc: Pane::Page,
             active_pane: None,
             page_tabs: Vec::new(),
@@ -616,6 +673,8 @@ impl App {
             rename_cable: None,
             bug_report: Default::default(),
             bug_report_wanted: false,
+            bug_report_about: None,
+            parts_import: None,
             work_area: String::new(),
             structure_ui: Default::default(),
             properties_ui: Default::default(),
@@ -649,6 +708,7 @@ impl App {
             jobs: Vec::new(),
             frame_stats: crate::frame_stats::FrameStats::default(),
             export_form: None,
+            import_form: None,
             recording: None,
             show_cables: false,
             show_numbering: false,
@@ -684,7 +744,6 @@ impl App {
             section_props: None,
             message: None,
             messages: Vec::new(),
-            popup: None,
             title: String::new(),
             shown_lang: openecraft_i18n::lang(),
             remote,
@@ -750,8 +809,9 @@ impl App {
         app.shell.started = true;
         app.shell.seen_version = whats_new::VERSION.to_string();
         // In the background: without a connection nothing waits for it.
-        if app.shell.update_check && crate::updater::allowed_at_start() {
-            app.updater.start(&cc.egui_ctx, false);
+        if app.shell.updates.looks_at_start() && crate::updater::allowed_at_start() {
+            let wish = app.shell.updates.wish(false, &app.shell.skipped_version);
+            app.updater.start(&cc.egui_ctx, false, wish);
         }
         // On the desktop the stored values are there at once.
         app.autosave.poll(&mut app.session, &mut app.parts_db);
@@ -760,11 +820,15 @@ impl App {
 
     /// Opens the wiring assistant instead of the schematic and a project file, e.g. one
     /// double-clicked in the file manager (desktop); without a file what Settings › On
-    /// startup says.
-    pub fn start(mut self, wiring: bool, file: Option<String>) -> Self {
+    /// startup says. `system_title_bar`: the main window was opened with the frame of the
+    /// system (`--system-title-bar`).
+    pub fn start(mut self, wiring: bool, system_title_bar: bool, file: Option<String>) -> Self {
         if wiring {
             self.set_workspace(Workspace::Wiring);
             self.shell.tablet_once = true;
+        }
+        if system_title_bar {
+            self.keep_system_title_bar();
         }
         match file {
             Some(path) => self.open_at_start(crate::startup::Target::File(path)),
@@ -864,13 +928,6 @@ impl App {
     /// A failure told in a plain sentence, the technical `detail` on hover.
     fn notify_failure(&mut self, ctx: &egui::Context, msg: impl Into<String>, detail: impl Into<String>) {
         self.post(ctx, Message { text: msg.into(), detail: detail.into(), level: crate::style::Level::Error });
-    }
-
-    /// A result the user waits for (an import): a message, also shown in a box at the
-    /// bottom right until clicked or for a few seconds.
-    fn notify_popup(&mut self, ctx: &egui::Context, msg: Message) {
-        self.post(ctx, msg.clone());
-        self.popup = Some((msg, ctx.input(|i| i.time)));
     }
 
     fn post(&mut self, ctx: &egui::Context, msg: Message) {
@@ -1004,6 +1061,23 @@ impl App {
         self.show_pane(Pane::Page);
     }
 
+    /// The installation plan pages of the levels of a building that have none yet,
+    /// after the page shown; the first of them is shown.
+    fn add_plan_pages(&mut self, ctx: &egui::Context, building: &str) {
+        let at = (self.session.page + 1).min(self.session.prj.pages.len());
+        match openecraft_core::installation::add_plan_pages(&mut self.session.prj, Some(building), Some(at)) {
+            Ok(pages) => {
+                if let Some(first) = pages.first() {
+                    self.session.page = *first;
+                    self.editor.selection.clear();
+                    self.show_pane(Pane::Page);
+                }
+                self.notify_ok(ctx, tr_fmt!("{} installation plan pages added", pages.len()));
+            }
+            Err(e) => self.notify_error(ctx, e),
+        }
+    }
+
     // ------------------------------------------------------------------ panes and workspaces
 
     /// Shows a pane: the active tab where it is docked, otherwise a window (tools) or a
@@ -1050,12 +1124,7 @@ impl App {
         if self.in_dock {
             self.deferred.push(Deferred::Focus(tag.to_string(), three_d));
         } else if self.panel_ui.focus_device(&self.session.prj, tag, three_d) {
-            // The layout view where it is seen (beside the page, in a window of its own);
-            // otherwise in the panel layout workspace.
-            if crate::dock::find(&self.dock, Pane::LayoutView).is_none() && self.shell.windows.find(Pane::LayoutView).is_none() {
-                self.set_workspace(Workspace::Panel);
-            }
-            self.show_pane(Pane::LayoutView);
+            self.bring_layout_view();
         }
     }
 
@@ -1163,7 +1232,6 @@ impl App {
         self.panel_ui.status.clear();
         self.vault.status.clear();
         self.message = None;
-        self.popup = None;
     }
 
     /// Clears the flag that asks for `pane` (the pane was closed).
@@ -1280,14 +1348,24 @@ impl eframe::App for App {
         }
     }
 
+    /// Runs also while the main window is minimized, `ui` does not.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.main_window.watch(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.frame_stats.record(ctx.input(|i| i.time), frame.info().cpu_usage);
         self.dark = ui.visuals().dark_mode;
         self.own_windows = !ctx.embed_viewports();
+        self.follow_title_bar(&ctx);
+        if self.graphics.is_none() {
+            self.graphics = Some(frame.gl().map(|gl| window_frame_ui::graphics(gl)).unwrap_or_else(|| "none".into()));
+        }
         crate::style::set_dark(self.dark);
         self.apply_scale(&ctx);
         self.panel_ui.wall_opacity = self.shell.wall_opacity;
+        self.panel_ui.double_click_other = self.shell.double_click_other;
         self.panel_ui.gpu_3d = self.shell.gpu_3d && frame.gl().is_some();
         openecraft_ui::nav::set(&ctx, self.editor.gestures.nav(self.shell.nav));
         crate::shortcuts::set(&ctx, &self.editor.shortcuts);
@@ -1345,6 +1423,8 @@ impl eframe::App for App {
         }
         self.open_requests(true);
         self.layout_frame();
+        // Show in panel layout and Show in 3D view in the ribbon follow the selection.
+        self.page_pick();
         egui::Panel::top("ribbon").show(ui, |ui| self.ribbon_bar(ui));
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
         match self.backstage {
@@ -1362,11 +1442,13 @@ impl eframe::App for App {
         if !self.closed {
             self.pane_windows(&ctx, &idx);
         }
+        self.resize_edges(&ctx);
         for d in std::mem::take(&mut self.deferred) {
             match d {
                 Deferred::Cmd(cmd) => self.run(&ctx, cmd),
                 Deferred::Focus(tag, three_d) => self.focus_device(&tag, three_d),
                 Deferred::Goto(page, id) => self.goto(page, id),
+                Deferred::Select(page, ids) => self.goto_items(page, ids),
                 Deferred::Show(pane) => self.show_pane(pane),
                 Deferred::Window(pane) => self.open_in_window(pane),
                 Deferred::Workspace(w) => self.set_workspace(w),
@@ -1374,6 +1456,7 @@ impl eframe::App for App {
         }
         self.open_requests(false);
         self.layout_requests(&ctx, &idx);
+        self.cross_select_frame();
         self.session.index = idx;
         self.windows(&ctx);
 
@@ -1414,6 +1497,7 @@ impl eframe::App for App {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.main_window.keep(storage);
         // Large values go to the app's store, with eframe storage as a fallback.
         // During closing the worker prepares them and this callback only copies them.
         if let Some(shutdown) = &self.shutdown {
@@ -1454,6 +1538,7 @@ impl eframe::App for App {
         stored::set(storage, crate::plugin_commands::STORAGE_KEY, &self.plugin_cmds);
         stored::set(storage, RECENT_KEY, &self.recent);
         let mut shell = self.shell.clone();
+        shell.update_check = shell.updates.looks_at_start();
         shell.dirty = self.session.dirty();
         shell.closed = self.closed;
         shell.view_3d = self.panel_ui.prefs_3d;

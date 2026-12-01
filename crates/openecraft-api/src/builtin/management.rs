@@ -24,6 +24,12 @@ impl Plugin for Management {
 
 pub static COMMANDS: &[Spec] = &[
     Spec {
+        name: "share_link",
+        help: tr_const!("A share link of the project: an address of the web editor that holds the whole project, compressed; whoever opens it sees the project in the browser, without a server"),
+        params: &[optional("editor", Kind::Str, tr_const!("Address of the web editor (default: the public one, https://editor.openecraft.org/)"))],
+        run: share_link,
+    },
+    Spec {
         name: "check_project_data",
         help: tr_const!("Verifies the project data (ids, references, options, subprojects) and runs the checks; optionally repairs what can be repaired"),
         params: &[optional("repair", Kind::Bool, tr_const!("Repair the repairable findings"))],
@@ -101,6 +107,12 @@ fn severity(s: Severity) -> &'static str {
     }
 }
 
+fn share_link(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let editor = a.str("editor").filter(|e| !e.trim().is_empty()).unwrap_or(openecraft_core::share::PUBLIC_EDITOR);
+    let link = openecraft_core::share::link(editor.trim(), prj);
+    Ok(json!({ "link": link, "characters": link.len(), "long": link.len() > openecraft_core::share::LONG }))
+}
+
 fn check_project_data(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let repaired = if a.flag("repair") { verify::repair(prj) } else { Vec::new() };
     let v = verify::verify(prj);
@@ -163,7 +175,7 @@ fn remove_model_option(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn targets(prj: &Project, a: &Args) -> Result<Vec<u64>, String> {
     let mut ids = a.ids("ids");
     for n in page_list(a) {
-        ids.push(prj.pages.iter().find(|p| p.name == n).map(|p| p.id).ok_or_else(|| tr_fmt!("No page {}", n))?);
+        ids.push(openecraft_core::structure::find_page(prj, &n)?.map(|i| prj.pages[i].id).ok_or_else(|| tr_fmt!("No page {}", n))?);
     }
     if ids.is_empty() {
         return Err(tr("Pass ids or pages").into());
@@ -182,10 +194,10 @@ fn unassign_model_option(prj: &mut Project, a: &Args) -> Result<Value, String> {
     // Pages of inactive options are not in the page list: look them up in the parked content.
     for n in page_list(a) {
         let parked = prj.model_options.options.iter().flat_map(|o| &o.parked).find_map(|p| match &p.item {
-            options::Item::Page(pg) if pg.name == n => Some(pg.id),
+            options::Item::Page(pg) if pg.name == n || openecraft_core::structure::page_full_name(pg) == n => Some(pg.id),
             _ => None,
         });
-        ids.push(prj.pages.iter().find(|p| p.name == n).map(|p| p.id).or(parked).ok_or_else(|| tr_fmt!("No page {}", n))?);
+        ids.push(openecraft_core::structure::find_page(prj, &n)?.map(|i| prj.pages[i].id).or(parked).ok_or_else(|| tr_fmt!("No page {}", n))?);
     }
     if ids.is_empty() {
         return Err(tr("Pass ids or pages").into());

@@ -132,6 +132,7 @@ Bridge rectifier block	Redresor în punte (bloc)
 Bridge rectifier, form B	Redresor în punte, forma B
 Bridge rectifier, form C	Redresor în punte, forma C
 Bridge rectifier, form D	Redresor în punte, forma D
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Construiește planurile foilor ca o clădire cu niveluri și încăperi în spațiul de montaj, cu ușile și aparatele lor; o astfel de foaie devine pagina planului de instalare a nivelului său
 Buildings, levels and shafts	Clădiri, niveluri și puțuri
 Bundle	Mănunchi
 Bundle list	Listă de mănunchiuri
@@ -228,6 +229,7 @@ Circuit breaker 3-pole QF (GB)	Întrerupător automat tripolar QF (GB)
 Circuit breaker 3-pole QF (GOST)	Întrerupător automat tripolar QF (GOST)
 Circuit breaker 3-pole, thermal-magnetic	Întrerupător automat tripolar, termomagnetic
 Circuit breaker 4-pole	Întrerupător automat tetrapolar
+Circuit diagrams	Scheme electrice
 Circuits, protective devices, switches and terminals labelled	Circuite, dispozitive de protecție, întrerupătoare și borne marcate
 Circular milling	Frezare circulară
 Clip / snap-on	Clemă / fixare prin clic
@@ -269,7 +271,6 @@ Connections of the conductors	Conexiunile conductoarelor
 Connector pin-outs and flat cables	Configurația pinilor conectorilor și cabluri plate
 Connector pin-outs: mating faces and pin tables (SVG)	Configurația pinilor conectorilor: fețe de cuplare și tabele de pini (SVG)
 Contact material	Material de contact
-Contactor	Contactor
 Contactor (single-line)	Contactor (monofilar)
 Contactor at least (AC-3)	Contactor minim (AC-3)
 Contactor coil KM (GB)	Bobină de contactor KM (GB)
@@ -282,7 +283,6 @@ Contents	Conținut
 Continued on the next page	Continuare pe pagina următoare
 Contour milling	Frezare de contur
 Contractor	Contractant
-Control	Comandă
 Control cabinet	Tablou de comandă
 Control circuit {}	Circuit de comandă {}
 Control mode	Mod de reglare
@@ -294,7 +294,6 @@ Control transformer T (GOST)	Transformator de comandă T (GOST)
 Control transformer T (JIS)	Transformator de comandă T (JIS)
 Control transformer TC (GB)	Transformator de comandă TC (GB)
 Control valve	Robinet de reglare
-Control voltage	Tensiune de comandă
 Control voltage type	Tipul tensiunii de comandă
 Conventional touch voltage limit UL (V)	Tensiune de atingere limită convențională UL (V)
 Converted from file format {} to {}: {}	Convertit din formatul de fișier {} în {}: {}
@@ -322,6 +321,7 @@ Counter switch NC	Comutator de numărare NÎ
 Counter switch NO	Comutator de numărare ND
 Country of origin	Țara de origine
 Cover	Copertă
+Cover and front matter	Copertă și pagini introductive
 Cover sheet	Pagină de copertă
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Pagină de copertă, prezentare monofilară, pagini de schemă, listă de materiale, rapoarte privind climatul carcasei și scurtcircuitul
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Pagină de copertă, cuprins, pagini de schemă cu funcție și loc de montare, listă de dispozitive, listă de materiale, scheme de borne și de cabluri
@@ -373,6 +373,7 @@ Density	Densitate
 Description (since last revision)	Descriere (de la ultima revizie)
 Description and part	Descriere și articol
 Description of the last revision	Descrierea ultimei revizii
+Description of the page's document kind (structure management)	Descrierea tipului de document al paginii (gestionarea structurii)
 Description of the page's function (structure management)	Descrierea funcției paginii (gestionare structură)
 Description of the page's location (structure management)	Descrierea locului de montare al paginii (gestionare structură)
 Designer	Proiectant
@@ -398,7 +399,6 @@ Dew point (°C)	Punct de rouă (°C)
 Diagnostic coverage (DC)	Acoperire de diagnosticare (DC)
 Diagnostics	Diagnosticare
 Diagrams, warning notices and similar information present	Scheme, avertizări și informații similare prezente
-Diameter (mm)	Diametru (mm)
 Different wire numbers in one connection: {}	Numere de conductor diferite într-o conexiune: {}
 Digital input / output module	Modul de intrări / ieșiri digitale
 Digital input module	Modul de intrări digitale
@@ -425,6 +425,11 @@ Division by zero in the formula	Împărțire la zero în formulă
 Document	Document
 Document (embedded file)	Document (fișier încorporat)
 Document A4 portrait	Document A4 portret
+Document kind	Tip de document
+Document kind (&)	Tip de document (&)
+Document kind description	Descrierea tipului de document
+Document kind of the page (EFS)	Tipul de document al paginii (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	Tipuri de document IEC 61355-1 (DCC, exemple)
 Document number	Număr document
 Document reference	Referință document
 Documentation language	Limba documentației
@@ -474,9 +479,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	Compatibilitate electromagnetică: cabluri ecranate pentru acționări și semnale analogice, protecție la supratensiune
 Electromagnetic contactor coil MC (JIS)	Bobină de contactor electromagnetic MC (JIS)
 Electronic (LSI)	Electronic (LSI)
+Elektroplanung project (.epr)	Proiect Elektroplanung (.epr)
 Element	Element
 Embedded document: attached to this page in the PDF export	Document încorporat: atașat acestei pagini în exportul PDF
-Emergency stop	Oprire de urgență
 Emergency stop NC	Oprire de urgență NÎ
 Emergency stop NC, key reset	Oprire de urgență NÎ, deblocare cu cheie
 Emergency stop NC, pull to reset	Oprire de urgență NÎ, deblocare prin tragere
@@ -591,13 +596,12 @@ Free air (mm)	Pozare liberă (mm)
 Free run	Pozare liberă
 FreeCAD panel layout (macro, .FCStd)	Amplasare în tablou pentru FreeCAD (macro, .FCStd)
 Freestanding on posts	La sol pe stâlpi
-Frequency converter	Convertizor de frecvență
 Frequency meter	Frecvențmetru
 From end	De la sfârșit
 From start	De la început
 Frozen route of {} is no longer possible and was routed again	Traseul fixat al lui {} nu mai este posibil și a fost pozat din nou
 Full page name	Nume complet al paginii
-Full page name (=A1+CAB1/3)	Nume complet al paginii (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	Nume complet al paginii (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Porțiunea cea mai plină (mm)
 Function and location	Funcție și loc de montare
 Function category	Categorie de funcție
@@ -719,6 +723,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	Rezistență la impact (IK)
+Imported A3 landscape, {} columns	Importat A3 vedere, {} coloane
+Imported A3 portrait, {} columns	Importat A3 portret, {} coloane
+Imported A4 landscape, {} columns	Importat A4 vedere, {} coloane
+Imported A4 portrait, {} columns	Importat A4 portret, {} coloane
 In engineering	În proiectare
 In production	În producție
 In the ceiling, along the walls	În tavan, de-a lungul pereților
@@ -926,7 +934,6 @@ Motor data	Date motor
 Motor operator of a circuit breaker	Acționare cu motor a unui întreruptor automat
 Motor protection	Protecția motorului
 Motor protection (class 10)	Protecția motorului (clasa 10)
-Motor protection switch	Întrerupător de protecție a motorului
 Motor protection switch (single-line)	Întrerupător de protecție a motorului (monofilar)
 Motor protection switch 1-pole	Întrerupător de protecție a motorului monopolar
 Motor protection switch 2-pole	Întrerupător de protecție a motorului bipolar
@@ -1019,8 +1026,10 @@ Not a check scheme: {}	Nu este o schemă de verificare: {}
 Not a number: {}	Nu este un număr: {}
 Not a packed project	Nu este un proiect împachetat
 Not a project database: {}	Nu este o bază de date de proiecte: {}
+Not a project of Elektroplanung (.epr)	Nu este un proiect Elektroplanung (.epr)
 Not a settings scheme: {}	Nu este o schemă de setări: {}
 Not a structure template: {}	Nu este un șablon de structură: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	Nu este o cheie de bornă: {} (nivelul după @ este de la 2 la 9)
 Not a valid JSON file: {}	Nu este un fișier JSON valid: {}
 Not a valid KiCad file (line {})	Nu este un fișier KiCad valid (linia {})
 Not a valid project file: {}	Nu este un fișier de proiect valid: {}
@@ -1046,6 +1055,8 @@ Numbers (1, 2, 3)	Numere (1, 2, 3)
 OK, Not OK or Not applicable	OK, Neconform sau Nu se aplică
 Ohmmeter	Ohmmetru
 Oil resistant	Rezistent la ulei
+One number per connection (shared by its wires)	Un număr pe conexiune (comun conductoarelor sale)
+One number per wire (between two connection points)	Un număr pe conductor (între două puncte de conexiune)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	O pagină de schemă cu potențialele +24V / 0V, butoane, un comutator selector, lămpi și o siguranță; piese și lista de materiale.
 One schematic page, the potentials of IEC 60204-1	O pagină de schemă, potențialele conform IEC 60204-1
 One-way flow control valve	Supapă de reglare a debitului unidirecțională
@@ -1111,7 +1122,6 @@ PE	PE
 PE terminal	Bornă PE
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	Adresa PLC {} este folosită pe mai multe carduri: {}
 PLC analog input	Intrare analogică PLC
 PLC analog output	Ieșire analogică PLC
 PLC assignment list	Listă de alocare PLC
@@ -1138,6 +1148,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	Listă de materiale de proiectare PLM (JSON)
 PV strings	Șiruri fotovoltaice
 Page / column (3.4.1)	Pagină / coloană (3.4.1)
+Page designation	Denumirea paginii
+Page designation (=A1+CAB1&EFS)	Denumirea paginii (=A1+CAB1&EFS)
 Page name	Nume pagină
 Page name as shown by list_pages (default: all pages)	Numele paginii, așa cum este afișat de list_pages (implicit: toate paginile)
 Page name {} is used more than once: cross references are ambiguous	Numele de pagină {} este folosit de mai multe ori: referințele încrucișate sunt ambigue
@@ -1318,7 +1330,6 @@ Pulse counter	Contor de impulsuri
 Pulse counter, electrical reset	Contor de impulsuri, resetare electrică
 Pulse counter, manual reset	Contor de impulsuri, resetare manuală
 Pulse frequency	Frecvența impulsurilor
-Pump	Pompă
 Pumps	Pompe
 Punching	Poansonare
 Punching machine	Mașină de poansonat
@@ -1364,11 +1375,11 @@ Rated short-circuit breaking capacity	Capacitate nominală de rupere la scurtcir
 Rated short-time withstand current	Curent nominal de scurtă durată admisibil
 Rated speed	Turație nominală
 Rated torque	Cuplu nominal
-Rated voltage	Tensiune nominală
 Rectangular punch	Poanson dreptunghiular
 Rectifier / inverter AC/DC, bidirectional	Redresor / invertor c.a./c.c., bidirecțional
 Redline	Redline
 Redundancy	Redundanță
+Reference to another page	Trimitere la altă pagină
 Relay / contactor coil	Bobină de releu / contactor
 Relay coil (NFPA)	Bobină de releu (NFPA)
 Relay coil K (GOST)	Bobină de releu K (GOST)
@@ -1449,6 +1460,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	Salinometru
 Save reviews	Salvare examinări
 Scale 1:{}	Scară 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	Scara planurilor, 1 : n (implicit: ce indică un text al foii, de ex. M 1:50, altfel 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	Micșorează foile al căror desen este mai mare decât zona de desen a paginii, astfel încât să încapă
 Scaling maximum	Scalare maximă
 Scaling minimum	Scalare minimă
 Schematic (multi-line)	Schemă (multifilar)
@@ -1503,6 +1516,7 @@ Sheath material	Materialul mantalei
 Shed roof	Acoperiș într-o apă
 Sheet number	Număr foaie
 Sheet steel	Tablă de oțel
+Sheets of a kind that is not known: {}	Foi de un tip necunoscut: {}
 Shield clamp	Clemă de ecran
 Shield of bus cable {} is not connected at both ends	Ecranul cablului de magistrală {} nu este conectat la ambele capete
 Shield of motor cable {} must be connected at both ends	Ecranul cablului de motor {} trebuie să fie conectat la ambele capete
@@ -1526,7 +1540,6 @@ Silencer	Amortizor de zgomot
 Single, free-standing	Individual, independent
 Single, wall mounted	Individual, montat pe perete
 Single-line / overview	Monofilar / prezentare generală
-Single-line diagram	Schemă monofilară
 Single-pole switching devices in the line conductors	Aparate de comutație unipolare în conductoarele de fază
 Siren	Sirenă
 Site address	Adresa amplasamentului
@@ -1558,7 +1571,6 @@ Speed	Turație
 Spiral	În spirală
 Stainless steel	Oțel inoxidabil
 Stainless steel V4A	Oțel inoxidabil V4A
-Standard	Standard
 Star	Stea
 Star contactor	Contactor de stea
 Star time	Durata în stea
@@ -1574,7 +1586,6 @@ Station {}: bus system {} does not exist	Stația {}: sistemul de magistrală {} 
 Steam	Abur
 Steel, hot-dip galvanised	Oțel zincat la cald
 Stock	Stoc
-Stop	Oprire
 Stop category	Categorie de oprire
 Storage temperature range	Domeniu de temperatură de depozitare
 Straight	Dreaptă
@@ -1587,8 +1598,9 @@ Stripping to (mm)	Dezizolare la (mm)
 Stroke	Cursă
 Structure box on page {} sets no structure identifier	Caseta de structură de pe pagina {} nu stabilește niciun identificator de structură
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	Casetele de structură de pe pagina {} se suprapun fără ca una să se afle în cealaltă: dispozitivele din ambele preiau structura celei mai mici
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	Identificatorul de structură {} conține semnul {} al unui aspect de pagină: denumirile de pagină care îl conțin sunt ambigue
 Structure identifier {} is not defined in the structure management	Identificatorul de structură {} nu este definit în gestionarea structurii
-Structure identifier {} must not contain blanks or the signs = + - / :	Identificatorul de structură {} nu trebuie să conțină spații sau semnele = + - / :
+Structure identifier {} must not contain blanks or the signs = + - & # / :	Identificatorul de structură {} nu trebuie să conțină spații sau semnele = + - & # / :
 Structure identifiers	Identificatori de structură
 Subnet mask	Mască de subrețea
 Subproject {} is already out	Subproiectul {} este deja extras
@@ -1636,7 +1648,6 @@ Tap	Tarod
 Tapped hole	Gaură filetată
 Tapping	Filetare
 Target	Destinație
-Technical characteristics	Caracteristici tehnice
 Temperature	Temperatură
 Temperature controller	Regulator de temperatură
 Temperature range	Domeniu de temperatură
@@ -1650,6 +1661,7 @@ Terminal box	Cutie de borne
 Terminal connection diagram	Schemă de conectare a bornelor
 Terminal data	Date bornă
 Terminal description	Descriere bornă
+Terminal diagrams	Scheme de borne
 Terminal line-up	Dispunere borne
 Terminal marker	Marcaj de bornă
 Terminal of the motor circuit	Borna circuitului motorului
@@ -1660,6 +1672,7 @@ Terminal strips and PLC addresses	Șiruri de borne și adrese PLC
 Termination (from)	Terminație (de la)
 Termination (to)	Terminație (la)
 Text file	Fișier text
+Texts of symbols that show a parameter of the placed symbol	Texte ale simbolurilor care arată un parametru al simbolului plasat
 The DXF file contains nothing that can be imported	Fișierul DXF nu conține nimic ce poate fi importat
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	Documentul FreeCAD nu conține dispozitive din OpenECraft (obiecte cu proprietatea OEC_Tag)
 The KiCad symbol library has no symbols	Biblioteca de simboluri KiCad nu conține simboluri
@@ -1680,7 +1693,9 @@ The coordinates of the reference point must be numbers	Coordonatele punctului de
 The coordinates of the reference point {} are not valid	Coordonatele punctului de referință {} nu sunt valide
 The corners of the plot boundary must be numbers	Colțurile limitei terenului trebuie să fie numere
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Proiectul demonstrativ: intrări și ieșiri PLC, amplasarea în dulap cu șine, canale de cablu și aparate pe ușă, fasciculul ușii și cablul motorului.
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	Desenul a {} foi este mai mare decât zona de desen a paginii: opțiunea de potrivire îl micșorează
 The embedded document {} is damaged	Documentul încorporat {} este deteriorat
+The file is damaged or not a project of Elektroplanung	Fișierul este deteriorat sau nu este un proiect Elektroplanung
 The file is empty	Fișierul este gol
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Fișierul a fost scris de o versiune mai nouă (format {}): datele pe care această versiune nu le cunoaște se pierd la salvare
 The first column must be Key	Prima coloană trebuie să fie Key
@@ -1690,7 +1705,9 @@ The formula ends too early	Formula se termină prea devreme
 The function definition needs a key and a name	Definiția de funcție necesită o cheie și un nume
 The index of the project names no file layout: it was not written by OpenECraft	Indexul proiectului nu indică nicio structură a fișierelor: nu a fost scris de OpenECraft
 The item is no frame in an opening of a side wall	Elementul nu este un cadru într-o deschidere a unui perete lateral
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Tipul aparatelor desenate ca {} în planuri: stau în încăperile lor ca doze de conectare pentru aparate
 The last page cannot be deleted	Ultima pagină nu poate fi ștearsă
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	Nivelurile bornelor cu mai multe niveluri: bornele cu același număr au fost puse pe niveluri în ordinea lor
 The macro box has no items left	Caseta macro nu mai are elemente
 The netlist has no component {} with connected pins	Lista de conexiuni nu are nicio componentă {} cu pini conectați
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Lista de conexiuni nu are conectori (referințe J, P, X, CN, TB): indicați componentele ai căror pini sunt conexiunile plăcii
@@ -1715,6 +1732,7 @@ The revision is not in review	Revizia nu este în examinare
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	Încăperea rândului de carcase cu pompele sale: motoare de pompă alimentate prin presetupe în acoperișurile dulapurilor, o pompă și un rezervor pe pardoseală, robinete cu bilă și un manometru pe perete și conductele DN25 ale circuitului de apă pozate 3D de-a lungul unui traseu de conducte pe perete.
 The row lies on a released page	Rândul se află pe o pagină aprobată
 The scheme needs a name	Schema necesită un nume
+The slanted walls of {} rooms: they got corners at right angles	Pereții oblici ai {} încăperi: au primit colțuri în unghi drept
 The subproject needs a name	Subproiectul necesită un nume
 The symbol has no connection points.	Simbolul nu are puncte de conexiune.
 The symbol has no name.	Simbolul nu are nume.
@@ -1883,6 +1901,9 @@ Wavemeter	Undametru
 Wearing part	Piesă de uzură
 Weld stud	Bolț sudat
 Wetted material	Material în contact cu mediul
+What the floor plan sheets draw beside their rooms, such as legends and notes	Ce desenează foile de plan lângă încăperile lor, de exemplu legende și note
+Where {} wires that end on a reference continue: no reference of the other sheet points back	Unde continuă {} conductoare care se termină pe o trimitere: nicio trimitere de pe cealaltă foaie nu indică înapoi
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	Ce trimitere continuă un conductor pe cealaltă foaie: {} perechi de trimiteri au fost unite în ordinea lor
 Who approved the last revision (review); {rev.2.approved_by}: the one before	Cine a aprobat ultima revizie (verificare); {rev.2.approved_by}: pe cea dinainte
 Width (mm)	Lățime (mm)
 Winding connection	Conexiunea înfășurării
@@ -2053,14 +2074,19 @@ yellow	galben
 {} lies outside page {}	{} se află în afara paginii {}
 {} min {} s	{} min {} s
 {} mounting marks belong to items that no longer exist	{} marcaje de montaj aparțin unor elemente care nu mai există
+{} objects of a kind that is not known	{} obiecte de un tip necunoscut
 {} of {} passed	{} din {} admise
+{} of {} sheets do not fit the drawing area of their page	{} din {} foi nu încap în zona de desen a paginii lor
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	{} din {} foi nu încap în zona de desen a paginii lor: o depășesc cu cel mult {} %
 {} option assignments of deleted objects removed	{} atribuiri de opțiuni ale obiectelor șterse eliminate
 {} placed properties converted to property keys	{} proprietăți plasate convertite în chei de proprietate
 {} planned devices are not in the schematic yet	{} dispozitive planificate nu sunt încă în schemă
 {} poles	{} poli
 {} protective devices of the mains have no breaking capacity data	{} dispozitive de protecție ale rețelei nu au date despre capacitatea de rupere
 {} report references converted to report names	{} referințe de raport convertite în nume de raport
+{} rooms, doors and devices of floor plans that found no place in the layout	{} încăperi, uși și aparate din planuri care nu și-au găsit loc în spațiul de montaj
 {} s	{} s
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	{} foi sunt planuri cu {} încăperi, {} uși și {} aparate
 {} single part assignments converted to part lists	{} atribuiri de articole individuale convertite în liste de articole
 {} stands outside the plot boundary	{} se află în afara limitei terenului
 {} symbols, {} wires, {} texts / graphics	{} simboluri, {} conductoare, {} texte / grafice
@@ -2092,12 +2118,14 @@ yellow	galben
 {}: PV arrays {} and {} lie over each other	{}: câmpurile fotovoltaice {} și {} se suprapun
 {}: \"{}\" is not one of {}	{}: \"{}\" nu este una dintre {}
 {}: a TT system needs a residual current device	{}: un sistem TT necesită un dispozitiv diferențial rezidual
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: un număr de bornă cu nivel se setează cu set_terminal, tabelul bornelor sau proprietățile editorului
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}: un conductor de {} mm² este mai gros decât primește punctul de conexiune (cel mult {} mm²)
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}: un conductor de {} mm² este mai subțire decât primește punctul de conexiune (cel puțin {} mm²)
 {}: accessory {} fits none of the device's parts	{}: accesoriul {} nu se potrivește cu niciun articol al aparatului
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}: elementul de acționare {} este la {} mm deasupra podelei, recomandat {} … {} mm
 {}: air-termination rod {} stands off the roofs	{}: tija de captare {} stă în afara acoperișurilor
 {}: auxiliary function(s) without main function	{}: funcție (funcții) auxiliară (auxiliare) fără funcție principală
+{}: block {} has two terminals on level {}	{}: blocul {} are două borne pe nivelul {}
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}: capacitatea de rupere {} kA este sub curentul de scurtcircuit {} kA
 {}: cable duct at {} mm filled {} % (limit {} %)	{}: canalul de cablu la {} mm este umplut {} % (limită {} %)
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}: canalul de cablu la {} mm este prea mic: cele {} fire ale sale nu pot fi pozate unul lângă altul
@@ -2151,6 +2179,7 @@ yellow	galben
 {}: none for this cross-section	{}: niciunul pentru această secțiune
 {}: not in the single-line diagram	{}: nu este în schema monofilară
 {}: not placed in the panel layout	{}: nu este plasat în amplasarea în tablou
+{}: only terminals on schematic pages have levels ({})	{}: doar bornele de pe paginile de schemă au niveluri ({})
 {}: operations per year needed for the B10d of {}	{}: sunt necesare manevrele pe an pentru B10d al lui {}
 {}: part {} is not in the project parts	{}: articolul {} nu se află în articolele proiectului
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: articolul {} nu se află în articolele proiectului (Gestionare articole › sincronizare)
@@ -2177,6 +2206,11 @@ yellow	galben
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{}: șirul {} al câmpului fotovoltaic {} atinge {} V la {} °C, mai mult decât cei {} V pe care îi suportă {}
 {}: string {} of PV array {}: {} has only {} MPP trackers	{}: șirul {} al câmpului fotovoltaic {}: {} are doar {} urmăritoare MPP
 {}: string {} of PV array {}: {} is no device with PV input data	{}: șirul {} al câmpului fotovoltaic {}: {} nu este un dispozitiv cu date de intrare fotovoltaică
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: borna {} există deja; un al doilea simbol pe acel nivel ar fi aceeași bornă
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: borna {} are în fișierul proiectului un nivel care nu este de la 1 la 9; contează ca niciun nivel
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: borna {} are nivelul de la șir; schimbați-l acolo (set_terminal fără id) sau setați-l întâi la 1
+{}: terminal {} has its levels on its symbols; change them there	{}: borna {} are nivelurile pe simbolurile ei; schimbați-le acolo
+{}: terminal {} has levels both from the strip and on its symbols	{}: borna {} are niveluri atât de la șir, cât și pe simbolurile ei
 {}: terminal {} is on level {}, but no terminal block is before it	{}: borna {} se află pe nivelul {}, dar înaintea ei nu există niciun bloc de borne
 {}: terminal {} uses {} levels, its part {} has {}	{}: borna {} folosește {} niveluri, articolul său {} are {}
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: bornele {} sunt la {} mm deasupra podelei, sunt necesari cel puțin {} mm
@@ -2235,6 +2269,7 @@ yellow	galben
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} atinge aproximativ {} °C la locul său, permis {} °C
 {}: {} reaches over the joint between the door leaves	{}: {} trece peste îmbinarea dintre canaturile ușii
 {}: {} reaches {} of the {} bars of its busbar system	{}: {} ajunge la {} din cele {} bare ale sistemului său de bare
+{}: {} rooms, {} doors, {} devices	{}: {} încăperi, {} uși, {} aparate
 {}: {} solenoid coils linked, the valve has {}	{}: {} bobine legate, supapa are {}
 {}: {} stands in an inner wall	{}: {} stă într-un perete interior
 {}: {} stands in the swing of the door in wall {}	{}: {} stă în zona de deschidere a ușii din peretele {}

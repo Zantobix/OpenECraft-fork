@@ -45,12 +45,18 @@ impl App {
             Cmd::UpdateReportBlocks => !self.session.prj.report_blocks.is_empty(),
             Cmd::RenameDevice | Cmd::PartSelection => self.selected_tag().is_some(),
             Cmd::RenameCable => self.selected_cable().is_some() && self.page_editable() && !self.remote.viewer(),
-            Cmd::ShowInLayout | Cmd::ShowIn3d => self.selected_tag().is_some_and(|t| openecraft_core::panel::locate(&self.session.prj, &t).is_some()),
+            Cmd::ShowInLayout | Cmd::ShowIn3d => self.page_pick_shown() || self.selected_tag().is_some_and(|t| openecraft_core::panel::locate(&self.session.prj, &t).is_some()),
+            Cmd::ShowInSchematic => !self.panel_ui.pick().is_empty(),
+            Cmd::DeleteCompletely if self.active_doc == Pane::LayoutView => !self.panel_ui.selection.is_empty(),
+            Cmd::DeleteCompletely => has_sel && !self.remote.viewer(),
             Cmd::Quit | Cmd::FullScreen => FileIo::has_own_window(),
             Cmd::View3dInWindow => self.own_windows,
             Cmd::GatherWindows => self.own_windows && !self.shell.windows.is_empty(),
             Cmd::CheckForUpdates => crate::updater::supported() && !self.updater.busy(),
             Cmd::InstallUpdate => matches!(self.updater.state(), crate::updater::State::Ready { .. }),
+            Cmd::DownloadUpdate => matches!(self.updater.state(), crate::updater::State::Offered { .. }),
+            Cmd::SkipUpdate => self.updater.skippable().is_some(),
+            Cmd::PostponeUpdate => self.updater.postponable(),
             Cmd::SaveAs | Cmd::SaveAsSplit => FileIo::can_save_in_place(),
             Cmd::NextPageTab | Cmd::PreviousPageTab | Cmd::ClosePageTab => self.page_tabs.len() > 1,
             Cmd::LayoutDoorInside | Cmd::LayoutDoor | Cmd::LayoutFront => self.panel_ui.view == crate::panel_ui::View::Front && !self.panel_ui.in_room,
@@ -147,6 +153,7 @@ impl App {
             Cmd::WiringMode => !self.mounting_ui.active,
             Cmd::MountingMode => self.mounting_ui.active,
             Cmd::TabletMode => self.shell.tablet(),
+            Cmd::CrossSelect => self.shell.cross_select,
             _ => return None,
         };
         Some(on)
@@ -210,7 +217,7 @@ impl App {
             self.search.menu = Some(cmd);
             return;
         }
-        let replaces = matches!(cmd, Cmd::NewProject | Cmd::CloseProject | Cmd::NewFromTemplateFile | Cmd::OpenDemo | Cmd::Open)
+        let replaces = matches!(cmd, Cmd::NewProject | Cmd::CloseProject | Cmd::NewFromTemplateFile | Cmd::OpenDemo | Cmd::Open | Cmd::ImportProject)
             || (cmd == Cmd::OpenExample && self.pending_example.is_some());
         if replaces {
             self.request_replace(ctx, Replace::Cmd(cmd));
@@ -254,10 +261,12 @@ impl App {
                 }
             },
             Cmd::Open => self.io.open(ctx, Purpose::Project),
+            Cmd::ImportProject => self.io.open(ctx, Purpose::ImportProject),
             Cmd::Save => self.save(ctx, false),
             Cmd::SaveAs => self.save(ctx, true),
             Cmd::SaveAsSplit => self.save_split(ctx),
             Cmd::SaveAsProjectTemplate => self.save_as_template(),
+            Cmd::ShareLink => self.copy_share_link(ctx),
             Cmd::CheckInVault => self.check_in_project(),
             Cmd::ImportDrawing => self.io.open(ctx, Purpose::Drawing),
             Cmd::ImportKicadBoard => self.io.open(ctx, Purpose::KicadBoard),
@@ -286,6 +295,9 @@ impl App {
             Cmd::ReportBug => self.report_bug(),
             Cmd::CheckForUpdates => self.check_for_updates(ctx),
             Cmd::InstallUpdate => self.restart_to_update(ctx),
+            Cmd::DownloadUpdate => self.download_update(ctx),
+            Cmd::SkipUpdate => self.skip_update(ctx),
+            Cmd::PostponeUpdate => self.postpone_update(ctx),
             Cmd::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             // ------------------------------------------------------------ home
             Cmd::Cut if self.active_doc == Pane::LayoutView => self.panel_ui.cut_selection(ctx, &mut self.session.prj),
@@ -326,6 +338,15 @@ impl App {
             Cmd::NewSection => self.new_section(),
             Cmd::PageProperties => self.page_props = Some(page),
             Cmd::RenumberPages => self.numbering_ui.show_pages = true,
+            Cmd::SortPages => {
+                let id = self.session.prj.pages[page].id;
+                if openecraft_core::page_tree::sort_pages(&mut self.session.prj) {
+                    self.session.page = self.session.prj.pages.iter().position(|p| p.id == id).unwrap_or(0);
+                    self.notify(ctx, tr("Pages sorted by designation"));
+                } else {
+                    self.notify(ctx, tr("The pages are already in the order of their designation"));
+                }
+            }
             Cmd::MovePageUp => self.session.page = ops::move_page(&mut self.session.prj, page, page - 1),
             Cmd::MovePageDown => self.session.page = ops::move_page(&mut self.session.prj, page, page + 1),
             // A page with contents is deleted after the confirmation (`delete_page_window`).
@@ -339,6 +360,7 @@ impl App {
                 ops::delete(&mut self.session.prj.pages[page], &items);
                 self.editor.selection.clear();
             }
+            Cmd::DeleteCompletely => self.delete_completely(ctx),
             Cmd::Rotate => {
                 if matches!(self.editor.tool, Tool::Place(_)) {
                     self.editor.place_rot = (self.editor.place_rot + 1) % 4;
@@ -433,9 +455,18 @@ impl App {
                 }
             }
             Cmd::ShowInLayout | Cmd::ShowIn3d => {
-                if let Some(tag) = self.selected_tag() {
-                    self.focus_device(&tag, cmd == Cmd::ShowIn3d);
+                if self.page_pick().is_empty() {
+                    if let Some(tag) = self.selected_tag() {
+                        self.focus_device(&tag, cmd == Cmd::ShowIn3d);
+                    }
+                } else {
+                    self.show_selection_in_layout(cmd == Cmd::ShowIn3d);
                 }
+            }
+            Cmd::ShowInSchematic => self.show_selection_in_schematic(ctx),
+            Cmd::CrossSelect => {
+                self.shell.cross_select = !self.shell.cross_select;
+                self.notify(ctx, if self.shell.cross_select { tr("Cross-select mode on: the schematic and the panel layout select the same") } else { tr("Cross-select mode off") });
             }
             // ------------------------------------------------------------ view
             Cmd::FitPage => self.editor.fit_pending = true,
@@ -662,6 +693,29 @@ impl App {
                         }
                     });
                 }
+                // The floor plan of a level of a building as a page: drawn from its rooms,
+                // and what is dragged on the page moves in the layout.
+                ui.menu_button(tr("New installation plan page"), |ui| {
+                    let levels = openecraft_core::installation::plan_levels(&self.session.prj);
+                    let mut buildings: Vec<String> = levels.iter().map(|l| l.building.clone()).collect();
+                    buildings.dedup();
+                    for building in &buildings {
+                        let of: Vec<_> = levels.iter().filter(|l| &l.building == building).collect();
+                        for l in &of {
+                            if ui.button(format!("{} {}", l.building, l.level)).clicked() {
+                                self.add_page(PageKind::InstallationPlan(l.id));
+                                ui.close();
+                            }
+                        }
+                        if of.len() > 1 && ui.button(tr_fmt!("All levels of {}", building)).on_hover_text(tr("A page for every level that has none yet")).clicked() {
+                            self.add_plan_pages(&ctx, building);
+                            ui.close();
+                        }
+                    }
+                    if levels.is_empty() {
+                        ui.weak(tr("Create a building with rooms in the layout first."));
+                    }
+                });
             }
             Cmd::Align => {
                 for a in Align::ALL {

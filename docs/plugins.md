@@ -8,6 +8,17 @@ OpenECraft is extended through the `openecraft-api` crate. A plugin adds
 | Check | adds issues to the project check | *Messages* pane | `check` |
 | Report | table generated from the project | *Reports* pane, report pages and report blocks | `report --kind <name>` |
 | Exporter | file generated from the project | *File › Export* | `export --format <name>` |
+| Importer | project file of another program, read as a new project | *File › Import › Import project of another program…* and *File › Open* | `import_project` |
+
+An importer reads the bytes of a file and answers with a project of its own and, in
+sentences, what the file holds and the project does not (`Registry::importer`, with the
+file extensions it reads); the front ends choose it by the extension of the file. The
+parameters of an importer (`Registry::importer_with`) are what the user may choose: the
+editor asks for them before the import, the command line takes them as `--options`. An
+importer can also say what to know about a file before it is imported
+(`Registry::notes`): the editor shows these sentences above the parameters, the command
+line with `import_project --inspect`. The built-in plugin `project_imports` reads the
+projects of Elektroplanung (`.epr`) and names the sheets that do not fit their page.
 
 Names are snake_case and unique among all plugins; commands must not take the name of
 a built-in tool. Changes a command makes to the project are one undo step.
@@ -121,11 +132,13 @@ project; using a separate updated CLI does not give an older editor these featur
 
 | Request | Answer |
 | --- | --- |
-| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}]}` (all lists optional, `params` of exporters and `keywords` of reports too) |
+| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}], "importers": [{"name", "title", "extensions": ["…"], "params", "notes"}]}` (all lists optional, `params` of exporters and `keywords` of reports too; `notes` of an importer is `true` when the plugin answers `import_notes`) |
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` only if the command changed it |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` optional; `page` alone points at the page, a page the project does not have at nothing |
 | `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]]}` |
 | `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content"}` (text; `params` holds what the front end passed: by convention `page`, the name of one page, and `file`, the file name) |
+| `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` is the content of the file, base64 encoded; `left_out` (optional) says in sentences what the file holds and the project does not |
+| `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – only asked of an importer described with `"notes": true`: what to know about the file before it is imported, in sentences; a sentence may be followed by lines of details (after `\n`), which the editor lists below it |
 
 Parameter kinds: `str`, `int`, `num`, `bool`, `ids` (list of item ids), `points`
 (list of `[x, y]` in mm), `object` (JSON object). `required` defaults to `true`.
@@ -540,6 +553,11 @@ references follow cable edits only while the old tag has no ordinary device iden
 Renaming a device or cable can retain an unchanged imported prefix containing
 spaces; the new final device name still follows the normal tag validation rules.
 
+`delete_device` takes a device `tag` and deletes the device from the whole project:
+its functions on all pages, its places in the panel layout and its device data. Pages
+that cannot be edited keep their functions (`kept`). Delete completely in the editor
+(Ctrl+Delete) uses the same operation; a terminal selected there goes alone.
+
 ### Explicit cabinet orientation
 
 Hosts advertising `explicit_panel_rotations` preserve optional numeric
@@ -618,6 +636,8 @@ Hosts advertising `form_customization` accept these further fields of
 - `forms.page_type_title_blocks` maps page types to title block names and
   `forms.frames[].title_block` names the title block of a plot frame. A page uses its
   own title block, else the one of its type, of its frame, the project default, Standard.
+  `forms.frames[].title_height` is the height the frame keeps for its title block in mm
+  on a 400 mm wide border (left out or 0: 32 mm), e.g. 16 for a one-row title block.
 - `forms.stamp` (`draft`, `review`, `approved`, `released`, `size`, `angle`, `color`)
   is a text drawn across every page by the state of the revision workflow; placeholders
   `{rev.status}`, `{rev.approved_by}`, `{rev.approved_date}` and
@@ -627,7 +647,7 @@ Hosts advertising `form_customization` accept these further fields of
   `totals`, `shade_rows` and `align` of their table.
 
 Commands: `set_stamp`, `set_default_title_block` (`page_type`), `set_frame`
-(`title_block`); `set_title_block` takes the new element fields. The form library
+(`title_block`, `title_height`); `set_title_block` takes the new element fields. The form library
 (file and the parts server library `forms`, `GET` / `PUT /api/v1/libraries/forms`)
 also carries `frames`; the command line loads and publishes it with
 `parts_company_forms` (with `publish`).

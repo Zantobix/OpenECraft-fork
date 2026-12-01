@@ -128,6 +128,7 @@ Bridge rectifier block	ブリッジ整流器 (ブロック)
 Bridge rectifier, form B	ブリッジ整流器 (形式 B)
 Bridge rectifier, form C	ブリッジ整流器 (形式 C)
 Bridge rectifier, form D	ブリッジ整流器 (形式 D)
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	シートの平面図を、レイアウト空間にレベルと部屋を持つ建物として、ドアと機器とともに作成します。そのシートはそのレベルの設置図ページになります
 Bundle	束
 Bundle list	束リスト
 Bundle Ø {} mm	束径 Ø {} mm
@@ -219,6 +220,7 @@ Circuit breaker 3-pole QF (GB)	遮断器 3 極 QF (GB)
 Circuit breaker 3-pole QF (GOST)	遮断器 3 極 QF (GOST)
 Circuit breaker 3-pole, thermal-magnetic	遮断器 3 極 (熱動電磁式)
 Circuit breaker 4-pole	遮断器 4 極
+Circuit diagrams	回路図
 Circuits, protective devices, switches and terminals labelled	回路、保護装置、スイッチ、端子に表示あり
 Circular milling	円弧フライス加工
 Clip / snap-on	クリップ / スナップオン
@@ -260,7 +262,6 @@ Connections of the conductors	導体の接続
 Connector pin-outs and flat cables	コネクタのピン配置とフラットケーブル
 Connector pin-outs: mating faces and pin tables (SVG)	コネクタのピン配置: 嵌合面とピン表 (SVG)
 Contact material	接点材質
-Contactor	電磁接触器
 Contactor (single-line)	電磁接触器 (単線)
 Contactor at least (AC-3)	電磁接触器の最小定格 (AC-3)
 Contactor coil KM (GB)	電磁接触器コイル KM (GB)
@@ -273,7 +274,6 @@ Contents	内容
 Continued on the next page	次のページに続く
 Contour milling	輪郭フライス加工
 Contractor	請負業者
-Control	制御
 Control cabinet	制御盤
 Control circuit {}	制御回路 {}
 Control mode	制御方式
@@ -285,7 +285,6 @@ Control transformer T (GOST)	制御用変圧器 T (GOST)
 Control transformer T (JIS)	制御用変圧器 T (JIS)
 Control transformer TC (GB)	制御用変圧器 TC (GB)
 Control valve	調節弁
-Control voltage	制御電圧
 Control voltage type	制御電圧の種類
 Conventional touch voltage limit UL (V)	規約接触電圧限度 UL (V)
 Converted from file format {} to {}: {}	ファイル形式 {} から {} に変換しました: {}
@@ -313,6 +312,7 @@ Counter switch NC	カウンタースイッチ b接点
 Counter switch NO	カウンタースイッチ a接点
 Country of origin	原産国
 Cover	表紙
+Cover and front matter	表紙と前付け
 Cover sheet	表紙
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	表紙、単線概要、回路図ページ、部品表、盤内温度と短絡のレポート
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	表紙、目次、機能と取付場所付きの回路図ページ、デバイスリスト、部品表、端子図、ケーブル図
@@ -364,6 +364,7 @@ Density	密度
 Description (since last revision)	説明 (最終リビジョン以降)
 Description and part	説明と部品
 Description of the last revision	最終リビジョンの説明
+Description of the page's document kind (structure management)	ページの文書種別の説明 (構造管理)
 Description of the page's function (structure management)	ページの機能の説明 (構造管理)
 Description of the page's location (structure management)	ページの取付場所の説明 (構造管理)
 Designer	設計者
@@ -389,7 +390,6 @@ Dew point (°C)	露点 (°C)
 Diagnostic coverage (DC)	診断範囲 (DC)
 Diagnostics	診断
 Diagrams, warning notices and similar information present	図面、警告表示などの情報あり
-Diameter (mm)	直径 (mm)
 Different wire numbers in one connection: {}	1 つの接続内で電線番号が異なります: {}
 Digital input / output module	デジタル入出力モジュール
 Digital input module	デジタル入力モジュール
@@ -416,6 +416,11 @@ Division by zero in the formula	数式でゼロ除算が発生しました
 Document	ドキュメント
 Document (embedded file)	ドキュメント (埋め込みファイル)
 Document A4 portrait	ドキュメント A4 縦
+Document kind	文書種別
+Document kind (&)	文書種別 (&)
+Document kind description	文書種別の説明
+Document kind of the page (EFS)	ページの文書種別 (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	文書種別 IEC 61355-1 (DCC、例)
 Document number	ドキュメント番号
 Document reference	ドキュメント参照
 Documentation language	ドキュメントの言語
@@ -465,9 +470,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	電磁両立性: シールド付きのドライブケーブルとアナログケーブル、サージ保護
 Electromagnetic contactor coil MC (JIS)	電磁接触器コイル MC (JIS)
 Electronic (LSI)	電子式 (LSI)
+Elektroplanung project (.epr)	Elektroplanung プロジェクト (.epr)
 Element	要素
 Embedded document: attached to this page in the PDF export	埋め込みドキュメント: PDF エクスポートでこのページに添付されます
-Emergency stop	非常停止
 Emergency stop NC	非常停止 b接点
 Emergency stop NC, key reset	非常停止 b接点 (キーリセット)
 Emergency stop NC, pull to reset	非常停止 b接点 (引きリセット)
@@ -578,13 +583,12 @@ Free	自由
 Free air (mm)	空中 (mm)
 Free run	フリー敷設
 Freestanding on posts	杭の上の野立て
-Frequency converter	インバーター
 Frequency meter	周波数計
 From end	終点から
 From start	始点から
 Frozen route of {} is no longer possible and was routed again	{} の固定されたルートが使用できなくなったため、再配線しました
 Full page name	完全なページ名
-Full page name (=A1+CAB1/3)	完全なページ名 (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	完全なページ名 (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	最大充填区間 (mm)
 Function and location	機能と取付場所
 Function category	機能カテゴリ
@@ -705,6 +709,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	耐衝撃性 (IK)
+Imported A3 landscape, {} columns	インポートした A3 横、{} 列
+Imported A3 portrait, {} columns	インポートした A3 縦、{} 列
+Imported A4 landscape, {} columns	インポートした A4 横、{} 列
+Imported A4 portrait, {} columns	インポートした A4 縦、{} 列
 In engineering	設計中
 In production	製造中
 In the ceiling, along the walls	天井内、壁沿い
@@ -907,7 +915,6 @@ Motor cable {} of frequency converter {} must be shielded	インバーター {1}
 Motor data	モーターデータ
 Motor protection	モーター保護
 Motor protection (class 10)	モーター保護 (クラス 10)
-Motor protection switch	モーター保護スイッチ
 Motor protection switch (single-line)	モーター保護スイッチ (単線)
 Motor protection switch 1-pole	モーター保護スイッチ 1 極
 Motor protection switch 2-pole	モーター保護スイッチ 2 極
@@ -996,8 +1003,10 @@ Not a check scheme: {}	チェックスキームではありません: {}
 Not a number: {}	数値ではありません: {}
 Not a packed project	パックされたプロジェクトではありません
 Not a project database: {}	プロジェクトデータベースではありません: {}
+Not a project of Elektroplanung (.epr)	Elektroplanung のプロジェクトではありません (.epr)
 Not a settings scheme: {}	設定スキームではありません: {}
 Not a structure template: {}	構造テンプレートではありません: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	端子のキーではありません: {}（@ の後の段は 2 から 9）
 Not a valid JSON file: {}	有効な JSON ファイルではありません: {}
 Not a valid project file: {}	有効なプロジェクトファイルではありません: {}
 Not a valid property library: {}	有効なプロパティライブラリではありません: {}
@@ -1022,6 +1031,8 @@ Numbers (1, 2, 3)	数字 (1、2、3)
 OK, Not OK or Not applicable	OK、不合格、該当なし
 Ohmmeter	抵抗計
 Oil resistant	耐油性
+One number per connection (shared by its wires)	接続ごとに 1 つの番号（その電線で共通）
+One number per wire (between two connection points)	電線ごとに 1 つの番号（2 つの接続ポイントの間）
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	+24V / 0V の電位、押しボタン、セレクタスイッチ、表示灯、ヒューズを含む1枚の回路図ページ。部品と部品表。
 One schematic page, the potentials of IEC 60204-1	回路図ページ 1 枚、IEC 60204-1 の電位
 One-way flow control valve	ワンウェイ流量制御弁
@@ -1085,7 +1096,6 @@ PE	PE
 PE terminal	PE 端子
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	PLC アドレス {} が複数のカードで使用されています: {}
 PLC analog input	PLC アナログ入力
 PLC analog output	PLC アナログ出力
 PLC assignment list	PLC 割り当てリスト
@@ -1112,6 +1122,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	PLM 設計部品表 (JSON)
 PV strings	PVストリング
 Page / column (3.4.1)	ページ / 列 (3.4.1)
+Page designation	ページ識別子
+Page designation (=A1+CAB1&EFS)	ページ識別子 (=A1+CAB1&EFS)
 Page name	ページ名
 Page name as shown by list_pages (default: all pages)	list_pages で表示されるページ名 (既定: すべてのページ)
 Page name {} is used more than once: cross references are ambiguous	ページ名 {} が複数回使用されています。相互参照があいまいです
@@ -1290,7 +1302,6 @@ Pulse counter	パルスカウンター
 Pulse counter, electrical reset	パルスカウンター (電気リセット)
 Pulse counter, manual reset	パルスカウンター (手動リセット)
 Pulse frequency	パルス周波数
-Pump	ポンプ
 Pumps	ポンプ
 Punching	パンチング
 Punching machine	パンチングマシン
@@ -1336,11 +1347,11 @@ Rated short-circuit breaking capacity	定格短絡遮断容量
 Rated short-time withstand current	定格短時間耐電流
 Rated speed	定格回転速度
 Rated torque	定格トルク
-Rated voltage	定格電圧
 Rectangular punch	角パンチ
 Rectifier / inverter AC/DC, bidirectional	整流器 / インバーター AC/DC (双方向)
 Redline	レッドライン
 Redundancy	冗長性
+Reference to another page	他のページへの参照
 Relay / contactor coil	リレー / 電磁接触器コイル
 Relay coil (NFPA)	リレーコイル (NFPA)
 Relay coil K (GOST)	リレーコイル K (GOST)
@@ -1420,6 +1431,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	塩分計
 Save reviews	レビューの保存
 Scale 1:{}	縮尺 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	平面図の縮尺、1 : n (既定: シートのテキストに記載の値、例: M 1:50、なければ 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	図面がページの作図領域より大きいシートを収まるように縮小する
 Scaling maximum	スケーリング最大値
 Scaling minimum	スケーリング最小値
 Schematic (multi-line)	回路図 (複線)
@@ -1474,6 +1487,7 @@ Sheath material	シースの材質
 Shed roof	片流れ屋根
 Sheet number	シート番号
 Sheet steel	鋼板
+Sheets of a kind that is not known: {}	不明な種類のシート: {}
 Shield clamp	シールドクランプ
 Shield of bus cable {} is not connected at both ends	バスケーブル {} のシールドが両端で接続されていません
 Shield of motor cable {} must be connected at both ends	モーターケーブル {} のシールドは両端で接続する必要があります
@@ -1497,7 +1511,6 @@ Silencer	サイレンサー
 Single, free-standing	単独、自立型
 Single, wall mounted	単独、壁掛け型
 Single-line / overview	単線 / 概要
-Single-line diagram	単線結線図
 Single-pole switching devices in the line conductors	相導体の単極開閉器
 Siren	サイレン
 Site address	設置場所の住所
@@ -1529,7 +1542,6 @@ Speed	速度
 Spiral	らせん
 Stainless steel	ステンレス鋼
 Stainless steel V4A	ステンレス鋼 V4A
-Standard	規格
 Star	スター
 Star contactor	スター電磁接触器
 Star time	スター時間
@@ -1545,7 +1557,6 @@ Station {}: bus system {} does not exist	ステーション {}: バスシステ�
 Steam	蒸気
 Steel, hot-dip galvanised	溶融亜鉛めっき鋼
 Stock	在庫
-Stop	停止
 Stop category	停止カテゴリ
 Storage temperature range	保管温度範囲
 Straight	直進
@@ -1558,8 +1569,9 @@ Stripping to (mm)	接続先側の被覆剥き長 (mm)
 Stroke	ストローク
 Structure box on page {} sets no structure identifier	ページ {} の構造ボックスは構造識別子を設定していません
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	ページ {} の構造ボックスが重なっていますが、一方が他方の内側にありません: 両方にあるデバイスは小さい方の構造を取ります
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	構造識別子 {} にページアスペクトの記号 {} が含まれています: これを含むページ識別子はあいまいです
 Structure identifier {} is not defined in the structure management	構造識別子 {} が構造管理で定義されていません
-Structure identifier {} must not contain blanks or the signs = + - / :	構造識別子 {} に空白や記号 = + - / : を含めることはできません
+Structure identifier {} must not contain blanks or the signs = + - & # / :	構造識別子 {} に空白や記号 = + - & # / : を含めることはできません
 Structure identifiers	構造識別子
 Subnet mask	サブネットマスク
 Subproject {} is already out	サブプロジェクト {} はすでに切り出されています
@@ -1607,7 +1619,6 @@ Tap	タップ
 Tapped hole	タップ穴
 Tapping	タップ加工
 Target	接続先
-Technical characteristics	技術特性
 Temperature	温度
 Temperature controller	温度調節器
 Temperature range	温度範囲
@@ -1621,6 +1632,7 @@ Terminal box	端子箱
 Terminal connection diagram	端子接続図
 Terminal data	端子データ
 Terminal description	端子の説明
+Terminal diagrams	端子図
 Terminal line-up	端子配列
 Terminal marker	端子マーカー
 Terminal of the motor circuit	モーター回路の端子
@@ -1631,6 +1643,7 @@ Terminal strips and PLC addresses	端子台と PLC アドレス
 Termination (from)	端末処理（始点）
 Termination (to)	端末処理（終点）
 Text file	テキストファイル
+Texts of symbols that show a parameter of the placed symbol	配置したシンボルのパラメーターを表示するシンボルのテキスト
 The DXF file contains nothing that can be imported	DXF ファイルにインポートできる内容がありません
 The PDF has no pages that can be read	PDF に読み取り可能なページがありません
 The answer is OK, Not OK or Not applicable, not {}	回答は OK、不合格、該当なしのいずれかです（{} ではありません）
@@ -1648,7 +1661,9 @@ The coordinates of the reference point must be numbers	基準点の座標は数�
 The coordinates of the reference point {} are not valid	基準点 {} の座標が無効です
 The corners of the plot boundary must be numbers	敷地境界の頂点は数値でなければなりません
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	デモプロジェクト：PLC の入出力、レール、配線ダクト、扉機器を含む盤の配置図、扉ハーネス、モータケーブル。
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	{} 枚のシートの図面がページの作図領域より大きい: フィットのオプションで縮小されます
 The embedded document {} is damaged	埋め込みドキュメント {} が破損しています
+The file is damaged or not a project of Elektroplanung	ファイルが破損しているか、Elektroplanung のプロジェクトではありません
 The file is empty	ファイルが空です
 The file was written by a newer version (format {}): data this version does not know is lost when saving	このファイルは新しいバージョン (形式 {}) で書き込まれています。このバージョンが認識しないデータは保存時に失われます
 The first column must be Key	最初の列は Key である必要があります
@@ -1656,7 +1671,9 @@ The folder {} already holds the project {}: a split project needs a folder of it
 The formula ends too early	数式が不完全です
 The function definition needs a key and a name	機能定義にはキーと名前が必要です
 The item is no frame in an opening of a side wall	この要素は側壁の開口部にあるフレームではありません
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	平面図で {} として描かれた機器の種類: 部屋では機器接続ボックスとして配置されます
 The last page cannot be deleted	最後のページは削除できません
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	多段端子の段: 同じ番号の端子は順番に段に配置されました
 The macro box has no items left	マクロボックスにアイテムが残っていません
 The next free id is already in use	次の空き ID はすでに使用されています
 The option needs a name	オプションには名前が必要です
@@ -1676,6 +1693,7 @@ The revision is not in review	このリビジョンはレビュー中ではあ�
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	列盤とポンプのある部屋: 盤の天板のケーブルグランドから給電されるポンプモーター、床置きのポンプとタンク、壁のボールバルブと圧力計、壁の配管ルートに沿って 3D で配線された水回路の DN25 配管。
 The row lies on a released page	この行はリリース済みのページ上にあります
 The scheme needs a name	スキームには名前が必要です
+The slanted walls of {} rooms: they got corners at right angles	{} 部屋の斜めの壁: 直角の角になりました
 The subproject needs a name	サブプロジェクトには名前が必要です
 The symbol has no connection points.	シンボルに接続ポイントがありません。
 The symbol has no name.	シンボルに名前がありません。
@@ -1844,6 +1862,9 @@ Wavemeter	波長計
 Wearing part	消耗部品
 Weld stud	溶接スタッド
 Wetted material	接液部材質
+What the floor plan sheets draw beside their rooms, such as legends and notes	平面図シートが部屋の横に描いているもの (凡例や注記など)
+Where {} wires that end on a reference continue: no reference of the other sheet points back	参照で終わる {} 本の電線の続き: 他のシートに戻る参照がありません
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	他のシートでどの参照が電線を続けるか: {} 組の参照を順番に接続しました
 Who approved the last revision (review); {rev.2.approved_by}: the one before	最終リビジョンの承認者（レビュー）。{rev.2.approved_by}: その前
 Width (mm)	幅 (mm)
 Winding connection	巻線結線
@@ -2012,14 +2033,19 @@ yellow	黄
 {} lies outside page {}	{} はページ {} の外にあります
 {} min {} s	{} 分 {} 秒
 {} mounting marks belong to items that no longer exist	取付マーク {} 件は存在しなくなったアイテムのものです
+{} objects of a kind that is not known	不明な種類のオブジェクト {} 個
 {} of {} passed	{} / {} 合格
+{} of {} sheets do not fit the drawing area of their page	{} / {} 枚のシートがページの作図領域に収まりません
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	{} / {} 枚のシートがページの作図領域に収まりません: 最大 {} % はみ出しています
 {} option assignments of deleted objects removed	削除されたオブジェクトのオプション割り当て {} 件を削除しました
 {} placed properties converted to property keys	配置されたプロパティ {} 件をプロパティキーに変換しました
 {} planned devices are not in the schematic yet	{} 個の計画済みデバイスがまだ回路図にありません
 {} poles	{} 極
 {} protective devices of the mains have no breaking capacity data	電源系統の {} 個の保護機器に遮断容量データがありません
 {} report references converted to report names	レポート参照 {} 件をレポート名に変換しました
+{} rooms, doors and devices of floor plans that found no place in the layout	平面図の部屋、ドア、機器のうち {} 個はレイアウト空間に配置できませんでした
 {} s	{} 秒
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	{} 枚のシートが平面図です: 部屋 {}、ドア {}、機器 {}
 {} single part assignments converted to part lists	単一の部品割り当て {} 件を部品リストに変換しました
 {} stands outside the plot boundary	{} が敷地境界の外にあります
 {} symbols, {} wires, {} texts / graphics	シンボル {} 個、電線 {} 本、テキスト / 図形 {} 個
@@ -2050,12 +2076,14 @@ yellow	黄
 {}: PV arrays {} and {} lie over each other	{}：PVアレイ {} と {} が重なっています
 {}: \"{}\" is not one of {}	{}: 「{}」は {} のいずれでもありません
 {}: a TT system needs a residual current device	{}: TT 系統には漏電遮断器が必要です
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: 段付きの端子番号は set_terminal、端子の表、またはエディターのプロパティで設定します
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}：{} mm² の電線は太すぎます（接続ポイントは最大 {} mm²）
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}：{} mm² の電線は細すぎます（接続ポイントは最小 {} mm²）
 {}: accessory {} fits none of the device's parts	{}: アクセサリ {} は機器のどの部品にも適合しません
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}: 操作部 {} は床面から {} mm です (推奨 {} … {} mm)
 {}: air-termination rod {} stands off the roofs	{}：突針 {} は屋根の外にあります
 {}: auxiliary function(s) without main function	{}: 主機能のない補助機能
+{}: block {} has two terminals on level {}	{}: ブロック {} の段 {} に端子が2つあります
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}: 遮断容量 {} kA が短絡電流 {} kA を下回っています
 {}: cable duct at {} mm filled {} % (limit {} %)	{}: {} mm の位置の配線ダクトの充填率 {} % (上限 {} %)
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}: {} mm の位置の配線ダクトが小さすぎます: {} 本の電線を並べて配線できません
@@ -2109,6 +2137,7 @@ yellow	黄
 {}: none for this cross-section	{}：この断面積用はありません
 {}: not in the single-line diagram	{}: 単線結線図にありません
 {}: not placed in the panel layout	{}: 盤レイアウトに配置されていません
+{}: only terminals on schematic pages have levels ({})	{}: 段があるのは回路図ページの端子だけです（{}）
 {}: operations per year needed for the B10d of {}	{}: {} の B10d に必要な年間動作回数
 {}: part {} is not in the project parts	{}: 部品 {} はプロジェクトの部品にありません
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: 部品 {} がプロジェクト部品にありません (部品管理 › 同期)
@@ -2135,6 +2164,11 @@ yellow	黄
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{0}：PVアレイ {2} のストリング {1} は {4} °C で {3} V に達し、{6} の許容値 {5} V を超えます
 {}: string {} of PV array {}: {} has only {} MPP trackers	{0}：PVアレイ {2} のストリング {1}：{3} のMPPトラッカーは {4} 個だけです
 {}: string {} of PV array {}: {} is no device with PV input data	{0}：PVアレイ {2} のストリング {1}：{3} はPV入力データのある機器ではありません
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: 端子 {} はすでにあります。その段の2つ目の記号は同じ端子になります
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: 端子 {} のプロジェクトファイルの段は 1 から 9 ではありません。段なしになります
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: 端子 {} の段は端子台から来ます。そこで変更する（id なしの set_terminal）か、先に 1 にしてください
+{}: terminal {} has its levels on its symbols; change them there	{}: 端子 {} の段は記号にあります。そこで変更してください
+{}: terminal {} has levels both from the strip and on its symbols	{}: 端子 {} には端子台からの段と記号の段の両方があります
 {}: terminal {} is on level {}, but no terminal block is before it	{}: 端子 {} は {} 段目にありますが、その前に端子ブロックがありません
 {}: terminal {} uses {} levels, its part {} has {}	{}: 端子 {} は {} 段を使用していますが、その部品 {} は {} 段です
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: 端子 {} は床面から {} mm です。{} mm 以上必要です
@@ -2190,6 +2224,7 @@ yellow	黄
 {}: {} pins used, the plug parts have {}	{}: {} ピンを使用していますが、プラグ部品のピン数は {} です
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} の設置位置の温度は約 {} °C です (許容値 {} °C)
 {}: {} reaches over the joint between the door leaves	{}: {} が扉の左右の合わせ目にまたがっています
+{}: {} rooms, {} doors, {} devices	{}: 部屋 {}、ドア {}、機器 {}
 {}: {} solenoid coils linked, the valve has {}	{}: {} 個のソレノイドコイルがリンクされていますが、バルブのソレノイドは {} 個です
 {}: {} stands in an inner wall	{}: {} が内壁の中にあります
 {}: {} stands in the swing of the door in wall {}	{}: {} が壁 {} のドアの開閉範囲にあります

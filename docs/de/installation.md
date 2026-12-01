@@ -141,9 +141,15 @@ arbeitet er ohne Meldung weiter. Ein neueres Release wird heruntergeladen, gegen
 
 Die Statusleiste zeigt den Download und *Neu starten und aktualisieren*; *Datei › Hilfe ›
 Nach Updates suchen* sucht erneut und meldet jedes Ergebnis. *Einstellungen › Updates*
-schaltet die Prüfung beim Start ab, die Umgebungsvariable `OPENECRAFT_NO_UPDATE_CHECK`
-(beliebiger Wert) tut das für alle Benutzer eines Rechners. Die Web-Version hat kein
-eigenes Update.
+legt fest, was mit einer neuen Version geschieht: *Updates automatisch installieren* (wie
+oben, die Voreinstellung), *Neue Versionen melden, erst auf meinen Wunsch installieren*
+(die Statusleiste bietet *Update installieren* an) oder *Nicht nach Updates suchen* (nur
+*Nach Updates suchen* sucht, und es bietet nur an). *Diese Version überspringen* lässt
+eine Version aus, bis eine neuere erscheint; *Diesmal nicht* hält ein heruntergeladenes
+Windows-Setup davon ab, beim Schließen des Editors zu laufen, es wird beim nächsten Start
+wieder angeboten. Die Umgebungsvariable `OPENECRAFT_NO_UPDATE_CHECK` (beliebiger Wert)
+schaltet die Prüfung beim Start für alle Benutzer eines Rechners ab. Die Web-Version hat
+kein eigenes Update.
 
 Beim ersten Start einer neuen Version zeigt das Fenster *Neu in OpenECraft* die
 Änderungen der Versionen seit der zuletzt verwendeten, wie `CHANGELOG.md` sie aufführt
@@ -280,6 +286,11 @@ Wer den Editor betreibt, wird mit den Variablen `OPENECRAFT_LEGAL_NAME`,
 `OPENECRAFT_LEGAL_RESPONSIBLE`, `OPENECRAFT_LEGAL_TEXT` und `OPENECRAFT_LEGAL_PRIVACY`
 eingestellt (unten, [Impressum eines Web-Editors](#impressum-eines-web-editors)): Das
 Image schreibt bei jedem Start die `config.js` daraus.
+
+Die öffentliche Adresse des Editors (`https://…/`) wird mit `OPENECRAFT_SITE_URL`
+eingestellt: Damit schreibt das Image die kanonische Adresse und das Vorschaubild von
+Links in die Seite und nennt in `robots.txt` eine Sitemap, für Suchmaschinen und
+Linkvorschauen.
 
 Die nginx-Site ist `installer/docker/editor-web.conf` (eine eigene unter
 `/etc/nginx/conf.d/default.conf` einhängen): `index.html` und die anderen Dateien werden

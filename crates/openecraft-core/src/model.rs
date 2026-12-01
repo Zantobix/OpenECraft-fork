@@ -62,7 +62,11 @@ pub mod frame;
 pub mod manufacturing;
 pub mod climate;
 pub mod props;
-pub const FORMAT: u32 = 2;
+/// Newest file format this version reads and writes: 3 once pages have page aspects
+/// ([`Project::file_format`]).
+pub const FORMAT: u32 = 3;
+/// Format of the files without page aspects, which older versions read without a warning.
+pub const BASE_FORMAT: u32 = 2;
 /// Ids between the places a working copy starts its new ids at ([`Project::scatter_ids`]).
 pub const ID_SLOT: u64 = 1024;
 /// Number of those places.
@@ -233,7 +237,7 @@ pub struct Project {
 impl Default for Project {
     fn default() -> Self {
         let mut prj = Project {
-            format: FORMAT,
+            format: BASE_FORMAT,
             info: ProjectInfo::default(),
             pages: Vec::new(),
             sections: Vec::new(),
@@ -713,6 +717,11 @@ pub struct Page {
     pub location: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub product: String,
+    /// Page aspects of the page designation (key → code, e.g. `document` → `EFS`),
+    /// see `crate::structure::PAGE_ASPECTS`; devices do not inherit them. Keys this
+    /// version does not know are kept.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub designation: BTreeMap<String, String>,
     /// Released page: no changes until it is unlocked.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub locked: bool,
@@ -956,6 +965,7 @@ impl Page {
             installation: String::new(),
             location: String::new(),
             product: String::new(),
+            designation: BTreeMap::new(),
             locked: false,
             generated: false,
             condition: String::new(),
@@ -1043,6 +1053,15 @@ pub struct SymbolInst {
     /// Interruption points: cross reference placed by hand.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub xref_place: Option<TextPlace>,
+    /// Interruption points: on a vertical conductor the name and the cross reference
+    /// are turned along it (read from bottom to top), as they are on a horizontal one.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub text_along: bool,
+    /// Terminals: level of this terminal of a multi-level block (1 = bottom), set on the
+    /// symbol itself, so that terminals with the same designation on several levels
+    /// differ. Missing: the level of the designation in the strip (`StripData::levels`).
+    #[serde(default, skip_serializing_if = "level_not_saved", deserialize_with = "terminal_level")]
+    pub level: Option<u8>,
     /// Further properties shown beside the symbol (part number, description …).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub props: Vec<PlacedProp>,
@@ -1159,6 +1178,55 @@ impl SymbolInst {
     }
 }
 
+/// The level of a terminal symbol in a project file: 2 to 9 is a level of its own, 0 and
+/// 1 none. Anything else loads all the same and counts as no level
+/// ([`SymbolInst::own_level`]); the check reports it. A whole number up to 255 is kept and
+/// saved as it was; one that does not fit (negative, larger, not a whole number) is held
+/// as 255 and left out when the project is saved.
+fn terminal_level<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+    #[derive(serde::Deserialize)]
+    #[serde(untagged)]
+    enum Raw {
+        Whole(i64),
+        Number(f64),
+        Other(serde::de::IgnoredAny),
+    }
+    let raw: Option<Raw> = serde::Deserialize::deserialize(d)?;
+    let whole = |v: i64| match v {
+        0 | 1 => None,
+        2..=255 => Some(v as u8),
+        _ => Some(u8::MAX),
+    };
+    Ok(match raw {
+        None => None,
+        Some(Raw::Whole(v)) => whole(v),
+        Some(Raw::Number(v)) if v.fract() == 0.0 && v.abs() < 1e15 => whole(v as i64),
+        Some(Raw::Number(_) | Raw::Other(_)) => Some(u8::MAX),
+    })
+}
+
+/// Whether the level of a terminal symbol is left out of the project file: none, or one
+/// that did not fit when it was read (see [`terminal_level`]).
+fn level_not_saved(level: &Option<u8>) -> bool {
+    level.is_none_or(|l| l == u8::MAX)
+}
+
+/// Levels of multi-level terminals: 1 (bottom) to 9.
+pub const MAX_TERMINAL_LEVEL: u8 = 9;
+
+/// Designation and level of a terminal key typed by hand (`3`, `3@2`): `@` and one digit
+/// of 1 to 9 right after a designation is a level (`3@1` is level 1, no level of its own);
+/// anything else, also `1@0`, `3@` or `3@12`, is a designation as it is.
+pub fn parse_terminal_key(text: &str) -> (&str, Option<u8>) {
+    match text.rsplit_once('@') {
+        Some((base, n)) if !base.is_empty() && n.len() == 1 => match n.as_bytes()[0] {
+            d @ b'1'..=b'9' => (base, Some(d - b'0')),
+            _ => (text, None),
+        },
+        _ => (text, None),
+    }
+}
+
 impl Default for SymbolInst {
     fn default() -> Self {
         SymbolInst {
@@ -1176,6 +1244,8 @@ impl Default for SymbolInst {
             text_side: TextSide::Auto,
             label_place: None,
             xref_place: None,
+            text_along: false,
+            level: None,
             props: Vec::new(),
             scheme: String::new(),
             function_def: String::new(),
@@ -1205,17 +1275,46 @@ impl SymbolInst {
         }
     }
 
+    /// Key of a terminal in the strip's jumpers and in references: its designation, and
+    /// for a terminal on an upper level set on the symbol `designation@level` (`3@2`).
+    pub fn terminal_key(&self) -> String {
+        match self.own_level() {
+            Some(l) => format!("{}@{}", self.label, l),
+            None => self.label.clone(),
+        }
+    }
+
+    /// The level of a terminal set on the symbol, if it is one (2 to 9).
+    pub fn own_level(&self) -> Option<u8> {
+        self.level.filter(|l| (2..=MAX_TERMINAL_LEVEL).contains(l))
+    }
+
     /// Shows the name and the cross reference of an interruption point on `side`,
     /// dropping texts placed by hand.
     pub fn set_text_side(&mut self, side: TextSide) {
         self.text_side = side;
         self.label_place = None;
         self.xref_place = None;
+        // Turned texts belong to the automatic placement.
+        if !side.is_auto() {
+            self.text_along = false;
+        }
+    }
+
+    /// Turns the name and the cross reference of a vertical interruption point along its
+    /// conductor, or sets them horizontal again. Turning puts the side on automatic and
+    /// drops the texts placed by hand (the caller checks that the point is vertical:
+    /// [`crate::render::is_vertical_point`]); turning back leaves the placement as it is.
+    pub fn set_text_along(&mut self, along: bool) {
+        self.text_along = along;
+        if along {
+            self.set_text_side(TextSide::Auto);
+        }
     }
 
     /// Are the name or the cross reference not placed automatically?
     pub fn texts_placed(&self) -> bool {
-        !self.text_side.is_auto() || self.label_place.is_some() || self.xref_place.is_some()
+        !self.text_side.is_auto() || self.label_place.is_some() || self.xref_place.is_some() || self.text_along
     }
 }
 
@@ -1268,12 +1367,16 @@ impl TextSide {
 }
 
 /// A symbol text placed by hand: its anchor point (vertically centred) relative to the
-/// symbol position and its horizontal alignment.
+/// symbol position, its horizontal alignment and its rotation.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TextPlace {
     pub offset: P,
     #[serde(skip_serializing_if = "is_left", default = "default_anchor")]
     pub anchor: Anchor,
+    /// Rotation in degrees, counter-clockwise on the page (90: reads from bottom to
+    /// top), about the anchor point; the symbol's own turns do not change it.
+    #[serde(skip_serializing_if = "is_zero", default)]
+    pub angle: f32,
 }
 
 
@@ -1585,6 +1688,29 @@ impl NumberScheme {
     }
 }
 
+/// What gets a wire number of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum NumberPer {
+    /// One number for all wires of a connection (its potential up to the next
+    /// terminal), shared by the wires from device to device.
+    #[default]
+    Connection,
+    /// Every wire between two device connection points its own number (pre-cut
+    /// wires): a connection looped from A over B to C gets two.
+    Wire,
+}
+
+impl NumberPer {
+    pub const ALL: [NumberPer; 2] = [NumberPer::Connection, NumberPer::Wire];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            NumberPer::Connection => tr("One number per connection (shared by its wires)"),
+            NumberPer::Wire => tr("One number per wire (between two connection points)"),
+        }
+    }
+}
+
 /// Terminal strip data beyond the placed terminals.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -1778,6 +1904,9 @@ keyed!(TeeStyle { Dot => "dot", LargeDot => "large_dot", None => "none" });
 #[serde(default)]
 pub struct WireNumbering {
     pub scheme: NumberScheme,
+    /// Number every connection or every wire of it.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub per: NumberPer,
     /// Put in front of counted numbers, e.g. "W".
     pub prefix: String,
     pub start: u32,
@@ -1808,7 +1937,7 @@ fn is_one(v: &u32) -> bool {
 
 impl Default for WireNumbering {
     fn default() -> Self {
-        WireNumbering { scheme: NumberScheme::Sequential, prefix: String::new(), start: 1, format: String::new(), digits: 0, step: 1, skip_kinds: Vec::new() }
+        WireNumbering { scheme: NumberScheme::Sequential, per: NumberPer::Connection, prefix: String::new(), start: 1, format: String::new(), digits: 0, step: 1, skip_kinds: Vec::new() }
     }
 }
 
@@ -2446,11 +2575,20 @@ impl Project {
 
     /// Content of a project file.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_default()
+        let text = serde_json::to_string_pretty(self).unwrap_or_default();
+        let (stored, written) = (format!("\"format\": {},", self.format), format!("\"format\": {},", self.file_format()));
+        if stored == written { text } else { text.replacen(&stored, &written, 1) }
+    }
+
+    /// File format the project is written in: [`FORMAT`] once a page has page aspects
+    /// (older versions then warn that they lose data on saving), otherwise
+    /// [`BASE_FORMAT`].
+    pub fn file_format(&self) -> u32 {
+        if self.pages.iter().any(|p| !p.designation.is_empty()) || !self.structures.page_aspects.is_empty() { FORMAT } else { BASE_FORMAT }
     }
 
     pub fn normalize(&mut self) {
-        self.format = FORMAT;
+        self.format = self.file_format();
         self.fix_next_id();
         // Make sure each symbol has a designation for each pin.
         let symbols = self.symbol_table();

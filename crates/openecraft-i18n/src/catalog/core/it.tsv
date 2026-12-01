@@ -132,6 +132,7 @@ Bridge rectifier block	Raddrizzatore a ponte (blocco)
 Bridge rectifier, form B	Raddrizzatore a ponte, forma B
 Bridge rectifier, form C	Raddrizzatore a ponte, forma C
 Bridge rectifier, form D	Raddrizzatore a ponte, forma D
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Costruire le piante dei fogli come edificio con livelli e locali nello spazio di montaggio, con le loro porte e i loro apparecchi; un tale foglio diventa la pagina del piano di installazione del suo livello
 Buildings, levels and shafts	Edifici, piani e cavedi
 Bundle	Fascio
 Bundle list	Lista fasci
@@ -228,6 +229,7 @@ Circuit breaker 3-pole QF (GB)	Interruttore automatico tripolare QF (GB)
 Circuit breaker 3-pole QF (GOST)	Interruttore automatico tripolare QF (GOST)
 Circuit breaker 3-pole, thermal-magnetic	Interruttore automatico tripolare, magnetotermico
 Circuit breaker 4-pole	Interruttore automatico 4 poli
+Circuit diagrams	Schemi elettrici
 Circuits, protective devices, switches and terminals labelled	Circuiti, dispositivi di protezione, interruttori e morsetti identificati
 Circular milling	Fresatura circolare
 Clip / snap-on	Clip / a scatto
@@ -269,7 +271,6 @@ Connections of the conductors	Connessioni dei conduttori
 Connector pin-outs and flat cables	Piedinature dei connettori e cavi piatti
 Connector pin-outs: mating faces and pin tables (SVG)	Piedinature dei connettori: facce di accoppiamento e tabelle dei pin (SVG)
 Contact material	Materiale dei contatti
-Contactor	Contattore
 Contactor (single-line)	Contattore (unifilare)
 Contactor at least (AC-3)	Contattore almeno (AC-3)
 Contactor coil KM (GB)	Bobina contattore KM (GB)
@@ -282,7 +283,6 @@ Contents	Contenuto
 Continued on the next page	Continua alla pagina successiva
 Contour milling	Fresatura di contorno
 Contractor	Appaltatore
-Control	Comando
 Control cabinet	Quadro di comando
 Control circuit {}	Circuito di comando {}
 Control mode	Modalità di regolazione
@@ -294,7 +294,6 @@ Control transformer T (GOST)	Trasformatore di comando T (GOST)
 Control transformer T (JIS)	Trasformatore di comando T (JIS)
 Control transformer TC (GB)	Trasformatore di comando TC (GB)
 Control valve	Valvola di regolazione
-Control voltage	Tensione di comando
 Control voltage type	Tipo di tensione di comando
 Conventional touch voltage limit UL (V)	Tensione di contatto limite convenzionale UL (V)
 Converted from file format {} to {}: {}	Convertito dal formato di file {} a {}: {}
@@ -322,6 +321,7 @@ Counter switch NC	Interruttore contatore NC
 Counter switch NO	Interruttore contatore NA
 Country of origin	Paese di origine
 Cover	Copertina
+Cover and front matter	Copertina e pagine iniziali
 Cover sheet	Pagina di copertina
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Copertina, panoramica unifilare, pagine di schema, distinta base, report di climatizzazione dell'armadio e di cortocircuito
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Copertina, indice, pagine di schema con funzione e luogo, elenco dispositivi, distinta base, schemi di morsettiere e cavi
@@ -373,6 +373,7 @@ Density	Densità
 Description (since last revision)	Descrizione (dall'ultima revisione)
 Description and part	Descrizione e articolo
 Description of the last revision	Descrizione dell'ultima revisione
+Description of the page's document kind (structure management)	Descrizione del tipo di documento della pagina (gestione strutture)
 Description of the page's function (structure management)	Descrizione della funzione della pagina (gestione strutture)
 Description of the page's location (structure management)	Descrizione del luogo della pagina (gestione strutture)
 Designer	Progettista
@@ -398,7 +399,6 @@ Dew point (°C)	Punto di rugiada (°C)
 Diagnostic coverage (DC)	Copertura diagnostica (DC)
 Diagnostics	Diagnostica
 Diagrams, warning notices and similar information present	Schemi, avvertenze e informazioni simili presenti
-Diameter (mm)	Diametro (mm)
 Different wire numbers in one connection: {}	Numeri conduttore diversi in un collegamento: {}
 Digital input / output module	Modulo di ingressi / uscite digitali
 Digital input module	Modulo di ingressi digitali
@@ -425,6 +425,11 @@ Division by zero in the formula	Divisione per zero nella formula
 Document	Documento
 Document (embedded file)	Documento (file incorporato)
 Document A4 portrait	Documento A4 verticale
+Document kind	Tipo di documento
+Document kind (&)	Tipo di documento (&)
+Document kind description	Descrizione del tipo di documento
+Document kind of the page (EFS)	Tipo di documento della pagina (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	Tipi di documento IEC 61355-1 (DCC, esempi)
 Document number	Numero documento
 Document reference	Riferimento documento
 Documentation language	Lingua della documentazione
@@ -474,9 +479,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	Compatibilità elettromagnetica: cavi schermati per azionamenti e segnali analogici, protezione contro le sovratensioni
 Electromagnetic contactor coil MC (JIS)	Bobina contattore elettromagnetico MC (JIS)
 Electronic (LSI)	Elettronico (LSI)
+Elektroplanung project (.epr)	Progetto Elektroplanung (.epr)
 Element	Elemento
 Embedded document: attached to this page in the PDF export	Documento incorporato: allegato a questa pagina nell'esportazione PDF
-Emergency stop	Arresto di emergenza
 Emergency stop NC	Arresto di emergenza NC
 Emergency stop NC, key reset	Arresto di emergenza NC, sblocco a chiave
 Emergency stop NC, pull to reset	Arresto di emergenza NC, sblocco a trazione
@@ -591,13 +596,12 @@ Free air (mm)	Aria libera (mm)
 Free run	Posa libera
 FreeCAD panel layout (macro, .FCStd)	Layout del quadro per FreeCAD (macro, .FCStd)
 Freestanding on posts	A terra su pali
-Frequency converter	Convertitore di frequenza
 Frequency meter	Frequenzimetro
 From end	Dalla fine
 From start	Dall'inizio
 Frozen route of {} is no longer possible and was routed again	Il percorso congelato di {} non è più possibile ed è stato reinstradato
 Full page name	Nome completo della pagina
-Full page name (=A1+CAB1/3)	Nome completo della pagina (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	Nome completo della pagina (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Tratto più pieno (mm)
 Function and location	Funzione e luogo
 Function category	Categoria di funzione
@@ -719,6 +723,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	Resistenza agli urti (IK)
+Imported A3 landscape, {} columns	Importato A3 orizzontale, {} colonne
+Imported A3 portrait, {} columns	Importato A3 verticale, {} colonne
+Imported A4 landscape, {} columns	Importato A4 orizzontale, {} colonne
+Imported A4 portrait, {} columns	Importato A4 verticale, {} colonne
 In engineering	In progettazione
 In production	In produzione
 In the ceiling, along the walls	Nel soffitto, lungo le pareti
@@ -926,7 +934,6 @@ Motor data	Dati del motore
 Motor operator of a circuit breaker	Comando motorizzato di un interruttore automatico
 Motor protection	Protezione motore
 Motor protection (class 10)	Protezione motore (classe 10)
-Motor protection switch	Salvamotore
 Motor protection switch (single-line)	Interruttore salvamotore (unifilare)
 Motor protection switch 1-pole	Interruttore salvamotore unipolare
 Motor protection switch 2-pole	Interruttore salvamotore bipolare
@@ -1019,8 +1026,10 @@ Not a check scheme: {}	Non è uno schema di verifica: {}
 Not a number: {}	Non è un numero: {}
 Not a packed project	Non è un progetto compresso
 Not a project database: {}	Non è un database di progetti: {}
+Not a project of Elektroplanung (.epr)	Non è un progetto di Elektroplanung (.epr)
 Not a settings scheme: {}	Non è uno schema delle impostazioni: {}
 Not a structure template: {}	Non è un modello di struttura: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	Non è una chiave di morsetto: {} (il livello dopo @ va da 2 a 9)
 Not a valid JSON file: {}	Non è un file JSON valido: {}
 Not a valid KiCad file (line {})	Non è un file KiCad valido (riga {})
 Not a valid project file: {}	Non è un file di progetto valido: {}
@@ -1046,6 +1055,8 @@ Numbers (1, 2, 3)	Numeri (1, 2, 3)
 OK, Not OK or Not applicable	OK, Non conforme o Non applicabile
 Ohmmeter	Ohmmetro
 Oil resistant	Resistente all'olio
+One number per connection (shared by its wires)	Un numero per collegamento (comune ai suoi conduttori)
+One number per wire (between two connection points)	Un numero per conduttore (tra due punti di connessione)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Una pagina di schema con i potenziali +24V / 0V, pulsanti, un selettore, spie e un fusibile; articoli e distinta materiali.
 One schematic page, the potentials of IEC 60204-1	Una pagina di schema, i potenziali secondo IEC 60204-1
 One-way flow control valve	Regolatore di flusso unidirezionale
@@ -1111,7 +1122,6 @@ PE	PE
 PE terminal	Morsetto PE
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	Indirizzo PLC {} usato su più schede: {}
 PLC analog input	Ingresso analogico PLC
 PLC analog output	Uscita analogica PLC
 PLC assignment list	Lista di assegnazione PLC
@@ -1138,6 +1148,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	Distinta base di progettazione PLM (JSON)
 PV strings	Stringhe fotovoltaiche
 Page / column (3.4.1)	Pagina / colonna (3.4.1)
+Page designation	Designazione della pagina
+Page designation (=A1+CAB1&EFS)	Designazione della pagina (=A1+CAB1&EFS)
 Page name	Nome della pagina
 Page name as shown by list_pages (default: all pages)	Nome della pagina come mostrato da list_pages (predefinito: tutte le pagine)
 Page name {} is used more than once: cross references are ambiguous	Il nome di pagina {} è usato più volte: i riferimenti incrociati sono ambigui
@@ -1318,7 +1330,6 @@ Pulse counter	Contaimpulsi
 Pulse counter, electrical reset	Contaimpulsi, azzeramento elettrico
 Pulse counter, manual reset	Contaimpulsi, azzeramento manuale
 Pulse frequency	Frequenza degli impulsi
-Pump	Pompa
 Pumps	Pompe
 Punching	Punzonatura
 Punching machine	Punzonatrice
@@ -1364,11 +1375,11 @@ Rated short-circuit breaking capacity	Potere di interruzione nominale in cortoci
 Rated short-time withstand current	Corrente nominale ammissibile di breve durata
 Rated speed	Velocità nominale
 Rated torque	Coppia nominale
-Rated voltage	Tensione nominale
 Rectangular punch	Punzone rettangolare
 Rectifier / inverter AC/DC, bidirectional	Raddrizzatore / inverter AC/DC, bidirezionale
 Redline	Redline
 Redundancy	Ridondanza
+Reference to another page	Rimando a un'altra pagina
 Relay / contactor coil	Bobina relè / contattore
 Relay coil (NFPA)	Bobina relè (NFPA)
 Relay coil K (GOST)	Bobina relè K (GOST)
@@ -1449,6 +1460,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	Salinometro
 Save reviews	Salva riesami
 Scale 1:{}	Scala 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	Scala delle piante, 1 : n (predefinito: ciò che indica un testo del foglio, ad esempio M 1:50, altrimenti 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	Ridurre i fogli il cui disegno è più grande dell'area di disegno della pagina in modo che vi entrino
 Scaling maximum	Scalatura massimo
 Scaling minimum	Scalatura minimo
 Schematic (multi-line)	Schema (multifilare)
@@ -1503,6 +1516,7 @@ Sheath material	Materiale della guaina
 Shed roof	Tetto a una falda
 Sheet number	Numero foglio
 Sheet steel	Lamiera d'acciaio
+Sheets of a kind that is not known: {}	Fogli di un tipo sconosciuto: {}
 Shield clamp	Morsetto di schermatura
 Shield of bus cable {} is not connected at both ends	Lo schermo del cavo bus {} non è collegato su entrambe le estremità
 Shield of motor cable {} must be connected at both ends	Lo schermo del cavo motore {} deve essere collegato su entrambe le estremità
@@ -1526,7 +1540,6 @@ Silencer	Silenziatore
 Single, free-standing	Singolo, autoportante
 Single, wall mounted	Singolo, montaggio a parete
 Single-line / overview	Unifilare / panoramica
-Single-line diagram	Schema unifilare
 Single-pole switching devices in the line conductors	Dispositivi di manovra unipolari nei conduttori di fase
 Siren	Sirena
 Site address	Indirizzo del sito
@@ -1558,7 +1571,6 @@ Speed	Velocità
 Spiral	A chiocciola
 Stainless steel	Acciaio inox
 Stainless steel V4A	Acciaio inox V4A
-Standard	Norma
 Star	Stella
 Star contactor	Contattore di stella
 Star time	Tempo di stella
@@ -1574,7 +1586,6 @@ Station {}: bus system {} does not exist	Stazione {}: il sistema bus {} non esis
 Steam	Vapore
 Steel, hot-dip galvanised	Acciaio zincato a caldo
 Stock	Giacenza
-Stop	Arresto
 Stop category	Categoria di arresto
 Storage temperature range	Campo di temperatura di immagazzinamento
 Straight	Dritta
@@ -1587,8 +1598,9 @@ Stripping to (mm)	Spelatura a (mm)
 Stroke	Corsa
 Structure box on page {} sets no structure identifier	Il riquadro di struttura a pagina {} non imposta alcun identificatore di struttura
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	Riquadri di struttura a pagina {} si sovrappongono senza che uno sia dentro l'altro: i dispositivi in entrambi prendono la struttura del più piccolo
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	L'identificatore di struttura {} contiene il segno {} di un aspetto di pagina: le designazioni di pagina che lo usano sono ambigue
 Structure identifier {} is not defined in the structure management	L'identificatore di struttura {} non è definito nella gestione strutture
-Structure identifier {} must not contain blanks or the signs = + - / :	L'identificatore di struttura {} non deve contenere spazi né i segni = + - / :
+Structure identifier {} must not contain blanks or the signs = + - & # / :	L'identificatore di struttura {} non deve contenere spazi né i segni = + - & # / :
 Structure identifiers	Identificatori di struttura
 Subnet mask	Subnet mask
 Subproject {} is already out	Il sottoprogetto {} è già estratto
@@ -1636,7 +1648,6 @@ Tap	Maschio
 Tapped hole	Foro filettato
 Tapping	Filettatura
 Target	Destinazione
-Technical characteristics	Caratteristiche tecniche
 Temperature	Temperatura
 Temperature controller	Termoregolatore
 Temperature range	Campo di temperatura
@@ -1650,6 +1661,7 @@ Terminal box	Cassetta morsetti
 Terminal connection diagram	Schema di collegamento morsetti
 Terminal data	Dati del morsetto
 Terminal description	Descrizione del morsetto
+Terminal diagrams	Schemi morsetti
 Terminal line-up	Disposizione morsetti
 Terminal marker	Marcatore morsetto
 Terminal of the motor circuit	Morsetto del circuito motore
@@ -1660,6 +1672,7 @@ Terminal strips and PLC addresses	Morsettiere e indirizzi PLC
 Termination (from)	Terminazione (da)
 Termination (to)	Terminazione (a)
 Text file	File di testo
+Texts of symbols that show a parameter of the placed symbol	Testi di simboli che mostrano un parametro del simbolo posizionato
 The DXF file contains nothing that can be imported	Il file DXF non contiene nulla che possa essere importato
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	Il documento FreeCAD non contiene dispositivi di OpenECraft (oggetti con la proprietà OEC_Tag)
 The KiCad symbol library has no symbols	La libreria di simboli KiCad non contiene simboli
@@ -1680,7 +1693,9 @@ The coordinates of the reference point must be numbers	Le coordinate del punto d
 The coordinates of the reference point {} are not valid	Le coordinate del punto di riferimento {} non sono valide
 The corners of the plot boundary must be numbers	I vertici del confine del lotto devono essere numeri
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Il progetto dimostrativo: ingressi e uscite del PLC, layout del quadro con guide, canaline e apparecchi sulla porta, cablaggio della porta e cavo motore.
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	Il disegno di {} fogli è più grande dell'area di disegno della pagina: l'opzione di adattamento lo riduce
 The embedded document {} is damaged	Il documento incorporato {} è danneggiato
+The file is damaged or not a project of Elektroplanung	Il file è danneggiato o non è un progetto di Elektroplanung
 The file is empty	Il file è vuoto
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Il file è stato scritto da una versione più recente (formato {}): i dati che questa versione non conosce vanno persi al salvataggio
 The first column must be Key	La prima colonna deve essere Key
@@ -1690,7 +1705,9 @@ The formula ends too early	La formula termina troppo presto
 The function definition needs a key and a name	La definizione di funzione richiede una chiave e un nome
 The index of the project names no file layout: it was not written by OpenECraft	L'indice del progetto non indica alcuna struttura dei file: non è stato scritto da OpenECraft
 The item is no frame in an opening of a side wall	L'elemento non è un telaio in un'apertura di una parete laterale
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Il tipo degli apparecchi disegnati come {} nelle piante: stanno nei loro locali come scatole di collegamento per apparecchi
 The last page cannot be deleted	L'ultima pagina non può essere eliminata
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	I livelli dei morsetti a più livelli: i morsetti con lo stesso numero sono stati messi su livelli nel loro ordine
 The macro box has no items left	Il riquadro macro non ha più elementi
 The netlist has no component {} with connected pins	La netlist non ha alcun componente {} con pin collegati
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	La netlist non ha connettori (riferimenti J, P, X, CN, TB): indicare i componenti i cui pin sono le connessioni della scheda
@@ -1715,6 +1732,7 @@ The revision is not in review	La revisione non è in riesame
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	Il locale dell'affiancamento con le sue pompe: motori delle pompe alimentati tramite pressacavi nei tetti degli armadi, una pompa e un serbatoio a pavimento, valvole a sfera e un manometro a parete e le tubazioni DN25 del circuito dell'acqua instradate in 3D lungo un percorso tubazioni a parete.
 The row lies on a released page	La riga si trova su una pagina rilasciata
 The scheme needs a name	Lo schema richiede un nome
+The slanted walls of {} rooms: they got corners at right angles	Le pareti oblique di {} locali: hanno ricevuto angoli retti
 The subproject needs a name	Il sottoprogetto richiede un nome
 The symbol has no connection points.	Il simbolo non ha punti di connessione.
 The symbol has no name.	Il simbolo non ha un nome.
@@ -1883,6 +1901,9 @@ Wavemeter	Ondametro
 Wearing part	Parte soggetta a usura
 Weld stud	Perno a saldare
 Wetted material	Materiale a contatto con il fluido
+What the floor plan sheets draw beside their rooms, such as legends and notes	Ciò che i fogli delle piante disegnano accanto ai loro locali, come legende e note
+Where {} wires that end on a reference continue: no reference of the other sheet points back	Dove continuano {} conduttori che terminano su un rimando: nessun rimando dell'altro foglio punta indietro
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	Quale rimando continua un conduttore sull'altro foglio: {} coppie di rimandi sono state unite nel loro ordine
 Who approved the last revision (review); {rev.2.approved_by}: the one before	Chi ha approvato l'ultima revisione (revisione); {rev.2.approved_by}: quella precedente
 Width (mm)	Larghezza (mm)
 Winding connection	Collegamento degli avvolgimenti
@@ -2053,14 +2074,19 @@ yellow	giallo
 {} lies outside page {}	{} si trova fuori dalla pagina {}
 {} min {} s	{} min {} s
 {} mounting marks belong to items that no longer exist	{} contrassegni di montaggio appartengono a elementi che non esistono più
+{} objects of a kind that is not known	{} oggetti di un tipo sconosciuto
 {} of {} passed	{} di {} superati
+{} of {} sheets do not fit the drawing area of their page	{} fogli su {} non entrano nell'area di disegno della loro pagina
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	{} fogli su {} non entrano nell'area di disegno della loro pagina: la superano fino al {} %
 {} option assignments of deleted objects removed	{} assegnazioni di opzioni di oggetti eliminati rimosse
 {} placed properties converted to property keys	{} proprietà posizionate convertite in chiavi di proprietà
 {} planned devices are not in the schematic yet	{} dispositivi pianificati non sono ancora nello schema
 {} poles	{} poli
 {} protective devices of the mains have no breaking capacity data	{} dispositivi di protezione della rete non hanno dati sul potere di interruzione
 {} report references converted to report names	{} riferimenti ai report convertiti in nomi di report
+{} rooms, doors and devices of floor plans that found no place in the layout	{} locali, porte e apparecchi di piante che non hanno trovato posto nello spazio di montaggio
 {} s	{} s
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	{} fogli sono piante con {} locali, {} porte e {} apparecchi
 {} single part assignments converted to part lists	{} assegnazioni di singoli articoli convertite in elenchi di articoli
 {} stands outside the plot boundary	{} si trova fuori dal confine del lotto
 {} symbols, {} wires, {} texts / graphics	{} simboli, {} conduttori, {} testi / grafiche
@@ -2092,12 +2118,14 @@ yellow	giallo
 {}: PV arrays {} and {} lie over each other	{}: i campi fotovoltaici {} e {} si sovrappongono
 {}: \"{}\" is not one of {}	{}: \"{}\" non è uno dei valori {}
 {}: a TT system needs a residual current device	{}: un sistema TT richiede un interruttore differenziale
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: un numero di morsetto con livello si imposta con set_terminal, la tabella dei morsetti o le proprietà dell'editor
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}: un conduttore da {} mm² è più spesso di quanto accetti il punto di connessione (al massimo {} mm²)
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}: un conduttore da {} mm² è più sottile di quanto accetti il punto di connessione (almeno {} mm²)
 {}: accessory {} fits none of the device's parts	{}: l'accessorio {} non è compatibile con nessun articolo del dispositivo
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}: l'attuatore {} è a {} mm dal pavimento, consigliati {} … {} mm
 {}: air-termination rod {} stands off the roofs	{}: l'asta di captazione {} è fuori dai tetti
 {}: auxiliary function(s) without main function	{}: funzioni ausiliarie senza funzione principale
+{}: block {} has two terminals on level {}	{}: il blocco {} ha due morsetti al livello {}
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}: potere di interruzione {} kA inferiore alla corrente di cortocircuito {} kA
 {}: cable duct at {} mm filled {} % (limit {} %)	{}: canalina a {} mm riempita al {} % (limite {} %)
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}: canalina a {} mm troppo piccola: i suoi {} fili non possono essere posati uno accanto all'altro
@@ -2151,6 +2179,7 @@ yellow	giallo
 {}: none for this cross-section	{}: nessuno per questa sezione
 {}: not in the single-line diagram	{}: non nello schema unifilare
 {}: not placed in the panel layout	{}: non posizionato nel layout quadro
+{}: only terminals on schematic pages have levels ({})	{}: solo i morsetti sulle pagine di schema hanno livelli ({})
 {}: operations per year needed for the B10d of {}	{}: manovre all'anno necessarie per il B10d di {}
 {}: part {} is not in the project parts	{}: l'articolo {} non è negli articoli del progetto
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: l'articolo {} non è negli articoli del progetto (Gestione articoli › sincronizza)
@@ -2177,6 +2206,11 @@ yellow	giallo
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{}: la stringa {} del campo fotovoltaico {} raggiunge {} V a {} °C, più dei {} V che {} sopporta
 {}: string {} of PV array {}: {} has only {} MPP trackers	{}: stringa {} del campo fotovoltaico {}: {} ha solo {} inseguitori MPP
 {}: string {} of PV array {}: {} is no device with PV input data	{}: stringa {} del campo fotovoltaico {}: {} non è un dispositivo con dati di ingresso FV
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: il morsetto {} esiste già; un secondo simbolo su quel livello sarebbe lo stesso morsetto
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: il morsetto {} ha nel file del progetto un livello che non è da 1 a 9; conta come nessun livello
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: il morsetto {} prende il livello dalla morsettiera; cambialo lì (set_terminal senza id) o prima mettilo a 1
+{}: terminal {} has its levels on its symbols; change them there	{}: il morsetto {} ha i livelli sui suoi simboli; cambiali lì
+{}: terminal {} has levels both from the strip and on its symbols	{}: il morsetto {} ha livelli sia dalla morsettiera sia sui suoi simboli
 {}: terminal {} is on level {}, but no terminal block is before it	{}: il morsetto {} è sul livello {}, ma prima di esso non c'è alcun blocco morsetti
 {}: terminal {} uses {} levels, its part {} has {}	{}: il morsetto {} usa {} livelli, il suo articolo {} ne ha {}
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: i morsetti {} sono a {} mm dal pavimento, sono richiesti almeno {} mm
@@ -2235,6 +2269,7 @@ yellow	giallo
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} raggiunge circa {} °C nella sua posizione, consentiti {} °C
 {}: {} reaches over the joint between the door leaves	{}: {} supera la fessura tra le ante della porta
 {}: {} reaches {} of the {} bars of its busbar system	{}: {} raggiunge {} delle {} barre del suo sistema di sbarre
+{}: {} rooms, {} doors, {} devices	{}: {} locali, {} porte, {} apparecchi
 {}: {} solenoid coils linked, the valve has {}	{}: {} bobine collegate, la valvola ne ha {}
 {}: {} stands in an inner wall	{}: {} si trova in una parete interna
 {}: {} stands in the swing of the door in wall {}	{}: {} si trova nell'apertura della porta nella parete {}

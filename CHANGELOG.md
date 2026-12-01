@@ -3,8 +3,241 @@
 The notable changes of each OpenECraft release. The section of a version is the text of
 its GitHub release ([docs/releasing.md](docs/releasing.md)).
 
-## [0.1.4] - unreleased
+## [0.1.5] - unreleased
 
+- **Document kind of a page (`&`, IEC 61355):** a page can carry a document kind as
+  the fourth part of its designation (`=F1+MC&EFS/3`). Its codes are project data in
+  the structure management, in the order of the pages: DCC of IEC 61355-1 (a template
+  with examples), ICC of IEC/ISO 81355-1 or a customer list. It names the page in cross
+  references, PDF bookmarks, page selections (`&EFS`), title blocks
+  (`{page.document}`, `{page.document.description}`, `{page.designation}`) and the
+  table of contents; devices do not inherit it. The new *Page tree* chooses the levels
+  of the pages grouped by structure (e.g. `=` → `+` → `&`) in the navigator, on the web
+  page of the project server, in the PDF bookmarks and the table of contents; page
+  numbers can count per designation (`&EFS/1` and `&EMA/1`), and *Sort pages by
+  designation* orders the pages. Projects without a document kind keep file format 2;
+  older versions open the others and warn that saving loses it. Commands:
+  `set_page --document`, `add_page --document`, `define_structure` with aspect
+  `document`, `set_page_tree`, `sort_pages`
+  ([schematic](docs/features/schematic.md#structure-identifiers-iec-81346)).
+- **Auto-connect wires every pole** (#338): placing or moving a multi-pole symbol
+  such as a 3- or 4-pole main contact under another one drew a wire for the middle pole
+  only, because the outer poles of the wide symbol were taken to face sideways. The
+  connection points on the top and bottom edge of a symbol now face up and down
+  however wide it is, so every pole is connected.
+- **A wire from a connection point is not joined to a wire running across it** (#317):
+  where terminals are staggered by one grid step, the wire from the side of one terminal
+  runs across a connection point of the next. A wire drawn from that point used to
+  branch off the passing wire, so both potentials became one and a connection dot
+  appeared. A wire ending on the connection point of a device now belongs to that point
+  only; a wire that runs across it is connected there only by a connection symbol. A
+  wire end on a wire elsewhere still makes a T-connection.
+- **A wire number for every wire:** for pre-cut wires the wire numbering can give
+  every wire between two device connection points its own number instead of one
+  number per connection (*One number per wire* in the wire numbering,
+  `set_wire_numbering --per wire`): a connection looped from A over B to C gets two
+  numbers. The schematic, the connection list, the wire list, the checks, connection
+  definition points and the number in a wire's properties follow the setting
+  ([connections](docs/features/connections.md#wire-numbers)).
+- **Page names several pages share:** pages of different structures may have the same
+  name (`=A1/1`, `=A2/1`). A command, an export (`--page`, `--pages`), a property object
+  (`page:1`) or a subproject that is given such a name refuses it and lists the full
+  names, instead of taking the first of the pages; a full name several pages have (merged
+  projects) is refused too. The full name of a page names it as before, and commands such
+  as `set_page` now take full names too.
+- **Title bar of the system:** *Settings › Appearance › Use the title bar of the system*
+  gives the main window on Windows and Linux the title bar of the system back. Some
+  graphics drivers draw a window without it shifted, with a black edge at the top and
+  left and clicks that land below the mouse pointer
+  ([#339](https://github.com/nilres/OpenECraft/issues/339)). Started with
+  `--system-title-bar`, the editor opens with the title bar of the system and turns the
+  setting on, for a window whose clicks miss.
+- **Updates when you want them:** *Settings › Updates* chooses between *Install updates
+  automatically* (as before), *Tell me of new releases, install them when I say so* (the
+  status bar offers *Install update*) and *Do not look for updates* (only *File › Help ›
+  Check for updates* looks). *Skip this version* passes a release over until a newer one
+  is out, *Not this time* keeps a downloaded Windows setup from running when the editor
+  is closed ([docs](docs/installation.md#updates)).
+- **Bug reports name the system and the graphics:** the technical details give the
+  version of the operating system (the build of Windows), the graphics card with the
+  version of its driver and OpenGL, and which title bar the main window has.
+
+## [0.1.4] - 2026-11-29
+
+- **Lower title blocks:** a plot frame sets the height it keeps for its title block
+  (*Title block height* in the frame dialog, `set_frame --title_height`; 0 keeps the
+  standard 32 mm). A one-row title block of 16 mm sits on the bottom border and the
+  drawing area reaches down to it, instead of floating 16 mm higher. The check *Title
+  blocks and plot frames* warns when a title block is taller than its frame keeps, and
+  `list_title_blocks` gives the height of every title block and the height every frame
+  keeps.
+- **Installation plan pages of existing buildings from the page view:** *Start › New
+  page › New installation plan page* lists the levels of the buildings that have rooms
+  and adds the page of one of them, or with *All levels of …* a page for every level
+  that has none yet (command `add_installation_plan_pages`)
+  ([panel layout](docs/features/panel-layout.md#installation-outlets-switches-lights-and-their-circuits)).
+- **Installation plan pages are edited by dragging:** with the select tool a device is
+  dragged along the walls of its room or across its ceiling, a door or window along its
+  wall and a wall of a room across itself, on the page itself. A door is grabbed at its
+  gap, leaf or swing, and the walls of rooms that share a wall move together. What lies
+  under the pointer and what was clicked is marked. The change is made in the layout, so
+  the floor plan and the 3D view follow
+  ([panel layout](docs/features/panel-layout.md#installation-outlets-switches-lights-and-their-circuits)).
+- **Projects of Elektroplanung:** projects of the freeware program *Elektroplanung*
+  (`.epr`) are opened as a project (*File › Import › Import project of another
+  program…*, *File › Open*, `import_project`): the plants as functions, the sheets as
+  pages, the symbols of the file as project symbols with their drawing and connection
+  points, wires, busbars, terminals with their levels, references, drawings, texts and
+  pictures. The title block of the file is the title block of the pages; the cross
+  references and the fuse overview are report pages (device list and the new report
+  *Fuse overview*). Contacts with the tag of a coil become its auxiliary functions,
+  wires are joined exactly where the file names a connection, and a wire that ends on a
+  reference goes on at the reference of the other sheet that points back. Sheets larger
+  than their page are scaled down on request (`fit=true`): the dialog of the import says
+  how many sheets do not fit and by how many percent each reaches over its drawing area
+  (`import_project --inspect` on the command line). On request (`rooms=true`) the
+  floor plans among the sheets become a building of the layout: a level with the
+  rooms, doors and devices of each sheet, whose page is then the installation plan of
+  that level and follows what is moved in the layout; the import window says how many
+  rooms, doors and devices each floor plan holds. A message lists what the file
+  holds and the project does not. Plugins can add importers of further project files
+  (`Registry::importer`, with parameters `Registry::importer_with`, with what to know
+  about a file before the import `Registry::notes`; requests `import` and `import_notes`
+  of external plugins)
+  ([#277](https://github.com/nilres/OpenECraft/issues/277),
+  [data exchange](docs/features/data-exchange.md#projects-of-elektroplanung),
+  [file format](docs/epr-format.md), [plugins](docs/plugins.md)).
+- **Grips in the symbol editor:** a selected element of a symbol shows grips like the
+  shapes of a page: rectangles are resized at their corners and edge middles, images at
+  their corners (keeping their aspect ratio), lines and polylines move their points,
+  circles change their radius. A round handle turns the element in steps of 15° (1°
+  with Alt held), and the properties take the width and height of rectangles and
+  images and the length of lines
+  ([#329](https://github.com/nilres/OpenECraft/issues/329)).
+- **Grips in the other drawing views:** the title block editor and drawn report forms
+  resize rectangles, images and QR codes at their grips, lines at their ends, and turn
+  lines and texts with a round handle; their properties take width, height and length.
+  An outline of the field wiring is selected at its edge, moved, reshaped at its corners
+  and turned. In the panel layout a selected cutout or opening, and a routing path or
+  reservation selected in its list, is changed at its grips; in a room's floor plan the
+  corners of the room are dragged (both walls follow) and the selected inner wall at its
+  ends.
+- **A dialog after every import of parts:** importing a parts file (CSV, JSON, BMEcat,
+  EPLAN XML, EDZ, the ZIP package of an enclosure configurator) ends in a dialog
+  instead of a box that disappears. It lists the parts and, for each of them, what it
+  got: function templates, connection points, drilling pattern, picture, 2D front
+  view, 3D model and the representations of its EPLAN macro, and what could not be
+  read (a 3D macro without a mesh, connections missing in the symbols of a macro, a
+  macro the file lacks). *Show in parts management* opens the part there. A failed
+  import says why, and *Report a bug…* opens the bug report filled in with what the
+  import knows about the file: its kind, the files of an archive, the versions of
+  its macros and the parts with their problems; the file itself is not sent
+  ([#280](https://github.com/nilres/OpenECraft/issues/280)).
+- **Part models from EDZ, STEP and SVG files:** an EDZ file whose 3D macro was written
+  by EPLAN 2.7 or 2.8 gave its part no 3D model; its mesh is read now. Where a part has
+  no 2D front view of its own, the *Graphics* tab, the connection points and the data
+  portal show the one of its EPLAN macro, as the panel layout draws it. STEP assemblies
+  written by SolidWorks place their parts where they belong (they were placed the
+  other way round and came out scattered). An SVG file imported as 2D front view is
+  read with the transforms of its elements and groups and with its Bézier curves, and
+  the view is the drawing instead of the page it lies on, so that a view exported from
+  FreeCAD's TechDraw fits the part
+  ([#280](https://github.com/nilres/OpenECraft/issues/280)).
+- **Share links:** *File › Copy share link* copies an address of the web editor that
+  holds the whole project (`…#project=…`, compressed): whoever opens it sees the
+  project in the browser, with nothing uploaded, as the part of an address after `#`
+  stays in the browser. The desktop editor opens such a link given as its argument;
+  the command `share_link` writes one on the command line and for MCP clients
+  ([user interface](docs/user-interface.md)).
+- **More on the website:** common control circuits explained with the sheets of the
+  example projects (self-holding circuit, direct on line and star-delta starters,
+  frequency converter, electro-pneumatic control), each opening in the live demo;
+  reference tables of the trip curves of circuit breakers, the utilisation categories
+  of IEC 60947, cable designations after HD 361, ferrule colours after DIN 46228-4 and
+  AWG to mm²; comparisons with KiCad, SOLIDWORKS Electrical and ProfiCAD; exercises for
+  schools with questions, answers and solutions. Every symbol of the library can be
+  downloaded for KiCad, the whole library as one KiCad symbol library, and releases
+  pack it for KiCad's Plugin and Content Manager ([releasing](docs/releasing.md#kicad-packages)).
+- **Parts without function templates protect:** a part from the EPLAN Data Portal
+  comes without function templates, so a circuit breaker or motor protection switch with
+  such a part had no rated current for the sizing of its wires, the protection and the
+  check. When no part of a device has a protective template, its main part (the first
+  that is no accessory) now takes the protective function of the symbol the device is
+  drawn with, if it has no function templates at all; accessories and a part whose
+  templates name other functions do not protect, and a fuse base without templates is
+  left to its links.
+- **Rated voltage and current in the parts table:** the parts table of a project has
+  the columns *Voltage* and *Current*, editable there, with `table_import` and as the
+  properties *Voltage* and *Current* of the part. A part from a portal without technical
+  data, such as the EPLAN Data Portal, gets the rating the sizing of wires and the
+  protection read from it (`16 A`, `400 V AC`); a value they cannot read (`16`) is
+  refused (`400/690 V` is read), and applying a portal update keeps a rating the new
+  revision does not carry.
+- **PLC overview:** every input and output has a row of its own again (the rows of
+  several points ended up side by side in one row), an address used more than once is
+  shown in red with the cause, and a new start byte or slot of a card readdresses it at
+  once. Analog inputs and outputs get word addresses (`IW0`, `IW2`, …) instead of bit
+  addresses, continue the prefix and size of the card's own (`AIW0` → `AIW2`, `AID0` →
+  `AID4`), are typed *Int* / *DInt*, readdressed on cards without digital points of the
+  same direction, converted with the address scheme of the station and exported with
+  their direct addresses (`%IW64`). A new card starts after the bytes the other cards
+  use instead of at `I0.0` / `Q0.0`, and an address used twice on one card is reported
+  by the check ([#311](https://github.com/nilres/OpenECraft/issues/311)).
+- **Upright texts at interruption points:** the name and the cross reference of an
+  interruption point can be turned, so that those at the ends of vertical conductors
+  read from bottom to top along the conductor. *Turn along a vertical conductor* does it
+  in the automatic placement, `place_interruption_texts` takes `along`, `label_angle`
+  and `xref_angle` for a text of its own angle. The PDF, SVG and DXF exports and the
+  editor draw them turned, the cross reference stays a link to its page, and projects
+  without angles load as before
+  ([#315](https://github.com/nilres/OpenECraft/issues/315)).
+- **Terminals with one designation on several levels:** the level of a multi-level
+  terminal can be set on the terminal symbol (`set_terminal` with `id` and `level`, a
+  terminal number typed as `3@2`, the new field *Terminal level* of the properties,
+  `level` in the project file), so that terminals with the same designation on several
+  levels of a block stay separate: each is a terminal of its own in the netlist under
+  its key `3@2`, the strip lists it on the block of its designation, and the references,
+  the terminal connection diagram, the KiCad netlist, the search and the terminals table
+  call it `-X1:3@2`. Jumpers belong to the key of a terminal, where the last symbol with
+  the designation used to win, and follow it to another level. A designation takes its
+  levels from the strip or from its symbols, not both; the check reports mixed levels, a
+  block with two terminals on one level and levels in the file that are not 1 to 9 (they
+  count as no level, as 0 does; one that is no whole number up to 255 is left out when the project
+  is saved). The terminals table, `set_properties` and the properties show the key of a
+  terminal and take what is written there as its key, so a bare number takes a level of
+  its own back to 1; the designation of a terminal keeps a level of its own. A
+  placed terminal strip takes the length of its blocks after a change of level (also
+  from the terminals table), after
+  `set_strip` with `order` or `spares` and `renumber_strip`, and after a new designation, a
+  number of spare terminals, moving, sorting and
+  renumbering in the terminal strip window, instead of spreading them over the old
+  length; accessories leave it as it is, and `set_strip` with an
+  order it refuses changes nothing. `symbol_json` (the answers
+  of `place_symbol`, `update_symbol` and the like) always has `level`.
+  For projects without levels on their symbols, reading and renaming stay as they were;
+  what changes: typed input such as a terminal number ending in `@1` to `@9` right after
+  a designation is a number with a level (`@1` takes a level of its own back to 1), and
+  in the terminal strip window and the properties it is taken with Enter or when the
+  field is left; the level field of the terminal strip window offers levels up to 9 (it stopped at 4) and
+  hands its level over when dragging stops or the field is left; and the check warns
+  about a block with two terminals on one level, also when the levels come from the
+  strip.
+- **Cross-select between the schematic and the panel layout:** *View › Cross-select
+  mode* (`Ctrl+Shift+X`) keeps the selections of the page, the panel layout and its 3D
+  view in step, both ways and across the windows of panes, for devices, terminals,
+  wires and cables. *Show in schematic* (`Ctrl+Shift+E`, in *Layout space › View* and
+  the right-click menu of the layout) goes from the layout or the 3D view to the main
+  function of a device, the wires of a connection or the cores of a cable; *Show in 3D
+  view* (`Ctrl+Shift+D`) and *Show in panel layout* take cables and wires too. Ctrl +
+  click on a cross reference of a coil or a contact selects the contact or the coil it
+  names, and a double-click on a cross reference follows it. *Settings › Keys and
+  gestures › Mouse* chooses what a double-click on a device does: open its properties
+  or show it in the other view. What one view deletes is no longer selected in the
+  others; *Delete completely* (`Ctrl+Delete`, also in the right-click menus of the
+  layout and the 3D view) deletes a device from the whole project: its functions on
+  all pages, its places in the layout and its device data (command `delete_device`)
+  ([#266](https://github.com/nilres/OpenECraft/issues/266),
+  [user interface](docs/user-interface.md)).
 - **Exchange with KiCad and FreeCAD:** a board designed in KiCad becomes a device of
   the project from its netlist (*File › Import › Import KiCad board as device…*,
   `import_kicad`): a device box with a connection point for every pin of its
@@ -23,16 +256,38 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   *View › 3D view in new window* does it for the 3D view, *Page beside the 3D view*
   shows the page and the 3D view side by side on one monitor, *Split right* /
   *Split down* in the pane menu put any tab beside its tabs. The windows belong to their
-  workspace and open where they were, also in saved workspaces; *View › Gather windows*
-  brings them back after a monitor was disconnected. The keys of the commands work in
-  every window, *Show in 3D view* goes to the 3D view where it is
+  workspace and open where they were, also in saved workspaces and when the app starts
+  again: on the same monitor with their size, maximized or full screen as they were,
+  also on monitors of another scale (an upright monitor at 100 % beside a 4K monitor at
+  150 %); the main window no longer opens off screen or tiny after the app was closed
+  while minimized. *View › Gather windows* brings them back after a monitor was
+  disconnected. The keys of the commands work in every window, *Show in 3D view* goes
+  to the 3D view where it is
   ([#268](https://github.com/nilres/OpenECraft/issues/268), [user interface](docs/user-interface.md)).
+- **One title bar:** on Windows and Linux the main window no longer has the title bar
+  of the system above the quick access row: the row is its title bar. Dragging it moves
+  the window, a double click maximizes it, *Minimize*, *Maximize* and *Close* are at its
+  right end and the edges of the window resize it. The windows of panes keep the title
+  bar of the system ([user interface](docs/user-interface.md)).
 - **More room for the 3D view:** the door is opened with *Door open* in the row of
   buttons of the 3D view (and *Layout space › Show*), its angle is in the menu of a
   right click; the title of the panel layout's 3D view (`+CAB1 · 3D`) is drawn over the
   view and explains itself in a tooltip; the details of the current wire or item in
   the wiring and mounting assistants can be hidden
   ([#268](https://github.com/nilres/OpenECraft/issues/268)).
+- **The website is easier to find:** its pages tell search engines the way to them
+  (main page, section, page), the page of a symbol names its drawing as a picture that
+  is free to use, and the main page names the site, the project and its screenshots,
+  in the language of the page. A link to the page of a symbol, a symbol category or
+  an example project shows a picture of its own in chats and social media: the
+  symbol, or the first schematic page. The sitemap names the day a page last changed,
+  and with a key (`OPENECRAFT_INDEXNOW_KEY`) the Docker image tells Bing, Yandex and
+  other search engines of changed pages at once (IndexNow). `llms.txt` lists the pages for
+  language models, an address without a page gets one that leads on, in the language
+  of the browser, and the site and the web editor have a `favicon.ico`. The web editor
+  has a title and a preview of its own for search results and links, a `robots.txt`
+  and, with `OPENECRAFT_SITE_URL` of its Docker image, its canonical address
+  ([website](docs/website.md#search-engines-and-link-previews)).
 - **Cross references are followed in the editor:** Ctrl + click on a cross reference
   (the key that opens links) opens the page it names; the reference of an interruption
   point selects and centres its counterpart. While the key is held, the pointer is a
@@ -277,6 +532,15 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   drawn in line with another, continuing it, joins it the same way (wire tool,
   `add_wire`, `connect`, `route`). Pieces in a line the edit did not change stay
   apart; *Join collinear wires* joins those.
+- **Checksums as `SHA256SUMS.txt`:** a release carries the checksums of its files as
+  `SHA256SUMS.txt` too, the name launchers of other projects ask for; `SHA256SUMS`
+  stays ([releasing](docs/releasing.md)).
+- **Command parameters named like an option:** on the command line, a parameter of the
+  command after its name is no longer taken as the option of the same name:
+  `parts_connect --kind Eplan --token <token>` connects with that token instead of
+  answering "access denied", and `vault_download --version <id>` passes the version
+  instead of showing the program's version. Before the command, `--token` and
+  `--version` stay the options they were.
 
 ## [0.1.3] - 2026-11-23
 

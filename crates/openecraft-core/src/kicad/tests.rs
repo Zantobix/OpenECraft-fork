@@ -420,3 +420,39 @@ fn an_arc_passes_its_middle_point() {
     assert!(pts.iter().any(|q| q.dist(crate::geom::p(0.0, -8.0)) < 1e-3));
     assert!(pts[0].dist(crate::geom::p(8.0, 0.0)) < 1e-3 && pts[pts.len() - 1].dist(crate::geom::p(-8.0, 0.0)) < 1e-3);
 }
+
+#[test]
+fn an_arc_passes_a_middle_point_off_its_centre() {
+    // A quarter circle whose middle point lies at 25 degrees, not on an even division.
+    let pts = super::sym::import(
+        "(kicad_symbol_lib (symbol \"A\" (symbol \"A_0_1\" (arc (start 2.54 0) (mid 2.302022 1.07345) (end 0 2.54) (stroke (width 0)) (fill (type none))))))",
+        "",
+    )
+    .unwrap()[0]
+        .prims
+        .iter()
+        .find_map(|x| match x {
+            Prim::Poly { pts, .. } => Some(pts.clone()),
+            _ => None,
+        })
+        .unwrap();
+    assert!(pts.iter().all(|q| (q.len() - 8.0).abs() < 1e-3 && q.x > -1e-3 && q.y < 1e-3), "{pts:?}");
+    assert!(pts.iter().any(|q| q.dist(crate::geom::p(7.250_462, -3.380_946)) < 1e-3), "{pts:?}");
+    assert!(pts[0].dist(crate::geom::p(8.0, 0.0)) < 1e-3 && pts[pts.len() - 1].dist(crate::geom::p(0.0, -8.0)) < 1e-3);
+    assert!(pts.windows(2).all(|w| w[0].dist(w[1]) > 1e-3), "{pts:?}");
+}
+
+#[test]
+fn terminals_on_a_level_of_their_symbol_are_pins_of_their_own() {
+    // A second -X1:1 on level 2 on top of the first: two terminals on the same wires.
+    let mut prj = crate::sample::demo_project();
+    let t = crate::strips::terminals(&prj, "-X1")[0].clone();
+    let mut upper = prj.pages[t.page].symbols[t.sym].clone();
+    upper.id = prj.new_id();
+    upper.level = Some(2);
+    prj.pages[t.page].symbols.push(upper);
+    let an = Analysis::checked(&prj);
+    let nl = net::read(&net::export(&prj, &an)).unwrap();
+    let pins: Vec<&str> = nl.nets.iter().flat_map(|n| &n.nodes).filter(|n| n.reference == "-X1").map(|n| n.pin.as_str()).collect();
+    assert!(pins.contains(&"1") && pins.contains(&"1@2"), "{pins:?}");
+}

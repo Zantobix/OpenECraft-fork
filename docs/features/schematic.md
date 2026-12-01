@@ -78,6 +78,23 @@ from. Boxes are copied, pasted and saved in macros with their devices; the check
 devices inside a box whose tag has another value for an aspect the box sets.
 Commands `add_structure_box`, `update_structure_box`, `list_structure_boxes`.
 
+**Document kind (`&`, IEC 61355).** Pages can also carry a document kind, the fourth
+part of the page designation (`=F1+MC&EFS/3`): switch it on with *Document kind &* in
+the structure management and define its codes there, typed in or from a template
+(*Document kinds IEC 61355-1 (DCC, examples)*); their order is the order of the pages.
+Any classification works, DCC of IEC 61355-1, ICC of IEC/ISO 81355-1 or a customer
+list: the codes are project data. The page properties set the document kind of a page.
+Devices do not inherit it: it names the page in cross references, PDF bookmarks, page
+selections (`&EFS` selects all its pages) and title blocks (`{page.document}`,
+`{page.document.description}`, `{page.designation}`). The *Page tree* of the structure
+management chooses the levels of the pages grouped by structure (e.g. `=` → `+` → `&`)
+for the navigator, the web page of the project server, the PDF bookmarks and the table
+of contents (a column per level); page numbers can count per designation, so that
+`&EFS/1` and `&EMA/1` both exist, and *Sort pages by designation* orders the pages by
+it. Files without a document kind keep the file format 2; older versions open files with
+one and warn that saving loses it. Commands: `define_structure` (aspect `document`),
+`set_page --document`, `set_page_tree`, `sort_pages`.
+
 ## Live cross references
 
 Contacts show where their coil is (`/3.4`), coils show a
@@ -99,6 +116,23 @@ selected, each text can be dragged on its own without moving the symbol, and the
 reset button returns to the automatic placement. The places are saved with the project
 and used by the PDF, SVG and DXF exports; the cross reference stays a link to its page.
 Command: `place_interruption_texts`.
+
+The texts can stand upright, as on drawings where the points at the ends of vertical
+conductors are lettered along the conductor. *Turn along a vertical conductor* in the
+properties does that for a vertical point (the box is off for horizontal points, whose
+texts already run along the conductor): the name and the cross reference in one line left
+of the conductor, reading from bottom to top and running back from the connection point.
+Turning puts the side on automatic and drops the texts placed by hand; choosing another
+side afterwards takes the turn back. A text placed by hand has an angle of its own in
+degrees, counter-clockwise on the page (90: from bottom to top), which does not change
+when the symbol is turned or mirrored, and which a drag keeps. The command takes `along`
+(true or false; it needs the side `auto`, so another side given with it is refused, as
+is a horizontal point) and `label_angle` and `xref_angle`: given without offsets, 90 or
+270 on a vertical point lays that text along the conductor as `along` does (reading from
+bottom to top or from top to bottom), any other angle turns the text about its current
+anchor, so give its offsets (`label_x`, `label_y`, `xref_x`, `xref_y`) too. The answer
+shows the angle of every text and whether the points are turned. Older projects load
+unchanged: a text without an angle is horizontal.
 
 In the editor a cross reference is followed with Ctrl + click (the key that opens links,
 *File › Settings › Keys and gestures*): the page it names is opened, and for an
@@ -204,6 +238,11 @@ both with a preview; the setting is saved with the project and in settings schem
 and applies to the canvas and the PDF, SVG and DXF export alike. Command line / MCP:
 `wire_settings` (`jump`: none, arc, bridge, gap; `jump_wire`: vertical, horizontal;
 `tee`: dot, large_dot, none; `reroute`).
+
+A wire that ends on the connection point of a device belongs to that point: a wire
+running across the point is not connected there (no T-connection, no dot) unless a
+connection symbol joins them. A wire drawn from a terminal whose connection point lies
+on a passing wire thus stays apart from that wire.
 
 ## Routing
 

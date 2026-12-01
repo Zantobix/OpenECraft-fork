@@ -83,6 +83,7 @@ Clearance top	Abstand oben	Dégagement en haut	Distancia superior
 Clearances	Abstände	Distances	Distancias
 Client	Auftraggeber	Client	Cliente
 Close	Schließen	Fermer	Cerrar
+Code	Kurzzeichen	Code	Código
 Coding: {}	Kodierung: {}	Codage : {}	Codificación: {}
 Coil voltage	Spulenspannung	Tension de bobine	Tensión de bobina
 Collision class	Kollisionsklasse	Classe de collision	Clase de colisión
@@ -103,6 +104,9 @@ Connection points	Anschlusspunkte	Points de connexion	Puntos de conexión
 Connections	Verbindungen	Liaisons	Conexiones
 Connector	Steckverbinder	Connecteur	Conector
 Contact voltage UB (V)	Berührungsspannung UB (V)	Tension de contact UB (V)	Tensión de contacto UB (V)
+Contactor	Schütz	Contacteur	Contactor
+Control	Steuerung	Commande	Control
+Control voltage	Steuerspannung	Tension de commande	Tensión de mando
 Controller	Steuerung	Contrôleur	Controlador
 Cooling	Kühlung	Refroidissement	Refrigeración
 Copper	Kupfer	Cuivre	Cobre
@@ -145,11 +149,13 @@ Device tag of the board (default: the next free one)	Betriebsmittelkennzeichen d
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Gerät, zu dem der Erdungsleiter der Unterkonstruktion führt (Erdungs- oder Potentialausgleichsschiene); leer: keines	Appareil auquel mène le conducteur de terre du support (barre de terre ou de liaison équipotentielle) ; vide : aucun	Equipo al que va el conductor de tierra de la estructura (barra de tierra o de equipotencialidad); vacío: ninguno
 Device {}	Betriebsmittel {}	Appareil {}	Dispositivo {}
 Devices	Betriebsmittel	Appareils	Dispositivos
+Diameter (mm)	Durchmesser (mm)	Diamètre (mm)	Diámetro (mm)
 Dimensions	Abmessungen	Dimensions	Dimensiones
 Direction	Richtung	Direction	Dirección
 Discard	Verwerfen	Abandonner	Descartar
 Discard changes	Änderungen verwerfen	Abandonner les modifications	Descartar los cambios
 Display	Darstellung	Affichage	Presentación
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Dokumentart (&) der Seite, z. B. EFS (Codes: list_structure); leer: keine	Type de document (&) de la page, p. ex. EFS (codes : list_structure) ; vide : aucun	Tipo de documento (&) de la página, p. ej. EFS (códigos: list_structure); vacío: ninguno
 Documentation	Dokumentation	Documentation	Documentación
 Documents	Dokumente	Documents	Documentos
 Done	Erledigt	Terminé	Hecho
@@ -169,6 +175,7 @@ Editor	Bearbeiter	Éditeur	Editor
 Electrical separation	Schutztrennung	Séparation électrique	Separación eléctrica
 Electro-fluid cross reference	Elektro-Fluid-Querverweise	Renvois électro-fluidiques	Referencias cruzadas electro-fluidos
 Email	E-Mail	E-mail	Correo electrónico
+Emergency stop	Not-Halt	Arrêt d'urgence	Parada de emergencia
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Leer: die Vorgabe. Andere Werte setzen, wo die Ausgabe der Norm, nach der die Anlage geprüft wird, abweicht.	Vide : la valeur par défaut. Indiquez d'autres valeurs là où l'édition de la norme selon laquelle l'installation est vérifiée diffère.	Vacío: el valor por defecto. Indique otros valores donde difiera la edición de la norma con la que se verifica la instalación.
 Enclosure	Gehäuse	Enveloppe	Envolvente
 Enclosures	Gehäuse	Enveloppes	Envolventes
@@ -186,6 +193,7 @@ External (top)	Extern (oben)	Externe (haut)	Externo (arriba)
 External loop impedance Ze (Ω)	Externe Schleifenimpedanz Ze (Ω)	Impédance de boucle externe Ze (Ω)	Impedancia de bucle externa Ze (Ω)
 Face	Fläche	Face	Cara
 Failed	Fehlgeschlagen	Échoué	Fallido
+Fan	Lüfter	Ventilateur	Ventilador
 Fastening	Befestigung	Fixation	Fijación
 Favorites	Favoriten	Favoris	Favoritos
 Field wiring	Feldverdrahtung	Câblage de terrain	Cableado de campo
@@ -205,6 +213,7 @@ Fluid device	Fluidgerät	Appareil fluidique	Dispositivo de fluidos
 Fluid device groups	Fluid-Gerätegruppen	Groupes d'appareils fluidiques	Grupos de dispositivos de fluidos
 Fluid netlist	Fluid-Netzliste	Liste des réseaux fluidiques	Lista de redes de fluidos
 Format	Format	Format	Formato
+Frequency converter	Frequenzumrichter	Variateur de fréquence	Variador de frecuencia
 From	Von	De	De
 Front	Vorne	Avant	Frente
 Function	Funktion	Fonction	Función
@@ -330,6 +339,7 @@ Modules	Module	Modules	Módulos
 Modules in series	Module in Reihe	Modules en série	Módulos en serie
 Modules side by side in a row	Module nebeneinander in einer Reihe	Modules côte à côte dans une rangée	Módulos uno al lado de otro en una fila
 Motor (blind, window drive)	Motor (Rollladen, Fensterantrieb)	Moteur (volet, ouvre-fenêtre)	Motor (persiana, accionamiento de ventana)
+Motor protection switch	Motorschutzschalter	Disjoncteur-moteur	Guardamotor
 Mounted	Montiert	Monté	Montado
 Mounting	Montage	Montage	Montaje
 Mounting data	Montagedaten	Données de montage	Datos de montaje
@@ -383,6 +393,7 @@ No such level	Keine solche Ebene	Niveau introuvable	No existe ese nivel
 No such page	Diese Seite gibt es nicht	Cette page n'existe pas	Esta página no existe
 No such section	Abschnitt nicht vorhanden	Section introuvable	No existe esa sección
 No symbol with id {}	Kein Symbol mit der ID {}	Aucun symbole avec l'ID {}	Ningún símbolo con el ID {}
+No terminal {} on strip {}	Keine Klemme {} auf Leiste {}	Aucune borne {} sur le bornier {}	Ningún borne {} en la regleta {}
 No title block of the project named {}	Kein Schriftfeld des Projekts namens {}	Aucun cartouche du projet nommé {}	No hay ningún cajetín del proyecto llamado {}
 Nominal size	Nennweite	Diamètre nominal	Diámetro nominal
 Not OK	Nicht OK	Non conforme	No conforme
@@ -421,6 +432,8 @@ PCT loop overview	PLT-Stellenübersicht	Vue d'ensemble des boucles CCP	Resumen d
 PELV	PELV	TBTP	MBTP
 PL	PL	PL	PL
 PLC	SPS	API	PLC
+PLC address {} used on several cards: {}	SPS-Adresse {} an mehreren Karten verwendet: {}	Adresse API {} utilisée sur plusieurs cartes : {}	Dirección PLC {} usada en varias tarjetas: {}
+PLC address {} used {} times on card {}	SPS-Adresse {} {}-mal an Karte {} verwendet	Adresse API {} utilisée {} fois sur la carte {}	Dirección PLC {} usada {} veces en la tarjeta {}
 PLC card	SPS-Karte	Carte API	Tarjeta PLC
 PV array	PV-Anlage	Champ photovoltaïque	Campo fotovoltaico
 PVC (70 °C)	PVC (70 °C)	PVC (70 °C)	PVC (70 °C)
@@ -445,7 +458,6 @@ Part number already exists	Artikelnummer existiert bereits	Le numéro d'article 
 Part {}	Artikel {}	Article {}	Artículo {}
 Parts	Artikel	Articles	Artículos
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikel (CSV, JSON, BMEcat, EPLAN-XML, EDZ, ZIP)	Articles (CSV, JSON, BMEcat, XML EPLAN, EDZ, ZIP)	Artículos (CSV, JSON, BMEcat, XML de EPLAN, EDZ, ZIP)
-Parts import failed: {}	Artikelimport fehlgeschlagen: {}	Échec de l'import des articles : {}	Error al importar artículos: {}
 Passed	Bestanden	Conforme	Aprobado
 Password	Passwort	Mot de passe	Contraseña
 Phase sequence	Drehfeld	Ordre des phases	Secuencia de fases
@@ -485,6 +497,7 @@ Previous page	Vorherige Seite	Page précédente	Página anterior
 Price	Preis	Prix	Precio
 Price unit	Preiseinheit	Unité de prix	Unidad de precio
 Privacy	Datenschutz	Confidentialité	Privacidad
+Problems	Probleme	Problèmes	Problemas
 Process engineering	Verfahrenstechnik	Génie des procédés	Ingeniería de procesos
 Product group	Produktgruppe	Groupe de produits	Grupo de productos
 Product subgroup	Produktuntergruppe	Sous-groupe de produits	Subgrupo de productos
@@ -505,6 +518,7 @@ Protection	Schutz	Protection	Protección
 Protective conductor (Ω)	Schutzleiter (Ω)	Conducteur de protection (Ω)	Conductor de protección (Ω)
 Protective device	Schutzorgan	Appareil de protection	Dispositivo de protección
 Protective measure	Schutzmaßnahme	Mesure de protection	Medida de protección
+Pump	Pumpe	Pompe	Bomba
 Push button	Taster	Bouton-poussoir	Pulsador
 Quantity	Menge	Quantité	Cantidad
 Quantity (default 1)	Menge (Standard 1)	Quantité (1 par défaut)	Cantidad (1 por defecto)
@@ -518,6 +532,7 @@ Rail	Schiene	Rail	Carril
 Range	Bereich	Plage	Rango
 Rated current	Bemessungsstrom	Courant assigné	Corriente nominal
 Rated power	Bemessungsleistung	Puissance assignée	Potencia nominal
+Rated voltage	Bemessungsspannung	Tension assignée	Tensión nominal
 Rear wall	Rückwand	Paroi arrière	Pared trasera
 Reason for the test	Anlass der Prüfung	Motif de la vérification	Motivo del ensayo
 Rectangle	Rechteck	Rectangle	Rectángulo
@@ -535,6 +550,7 @@ Remark	Bemerkung	Remarque	Observación
 Remove	Entfernen	Retirer	Quitar
 Remove from favorites	Aus Favoriten entfernen	Retirer des favoris	Quitar de favoritos
 Remove the boundary	Grenze entfernen	Supprimer la limite	Eliminar el límite
+Remove the level	Ebene entfernen	Supprimer le niveau	Eliminar el nivel
 Remove the lightning protection system	Blitzschutzsystem entfernen	Supprimer le système de protection contre la foudre	Eliminar el sistema de protección contra el rayo
 Remove the reference point	Bezugspunkt entfernen	Supprimer le point de référence	Eliminar el punto de referencia
 Repair	Instandsetzung	Réparation	Reparación
@@ -609,6 +625,7 @@ Signed in as {} ({})	Angemeldet als {} ({})	Connecté en tant que {} ({})	Sesió
 Signed out	Abgemeldet	Déconnecté	Sesión cerrada
 Signing in…	Anmeldung…	Connexion…	Iniciando sesión…
 Single-line / multi-line	Einpolig / allpolig	Unifilaire / multifilaire	Unifilar / multifilar
+Single-line diagram	Übersichtsschaltplan	Schéma unifilaire	Esquema unifilar
 Site	Grundstück	Terrain	Parcela
 Site plan	Lageplan	Plan de masse	Plano de situación
 Size	Größe	Taille	Tamaño
@@ -616,10 +633,13 @@ Socket side	Buchsenseite	Côté douille	Lado hembra
 Solenoid not linked	Magnetspule nicht verknüpft	Bobine non liée	Bobina no vinculada
 Sort by	Sortieren nach	Trier par	Ordenar por
 Source	Quelle	Source	Origen
+Standard	Norm	Norme	Norma
 Start	Start	Départ	Inicio
+Start page	Startseite	Page d'accueil	Página de inicio
 Started	Begonnen	Commencé	Iniciado
 State	Zustand	État	Estado
 Status	Status	État	Estado
+Stop	Aus	Arrêt	Paro
 String	String	Chaîne	String
 Strip	Abisolierung	Dénudage	Pelado
 Structure	Struktur	Structure	Estructura
@@ -637,9 +657,12 @@ Symbols	Symbole	Symboles	Símbolos
 System	System	Système	Sistema
 T-junction	T-Stück	Pièce en T	Pieza en T
 Tables	Tabellen	Tableaux	Tablas
+Tag	Kennzeichen	Repère	Identificador
+Technical characteristics	Technische Kenngrößen	Caractéristiques techniques	Características técnicas
 Technical data	Technische Daten	Caractéristiques techniques	Datos técnicos
 Terminal	Klemme	Borne	Borne
 Terminal diagram	Klemmenplan	Plan de bornes	Diagrama de bornes
+Terminal level	Klemmenetage	Étage de borne	Nivel de borne
 Terminal number	Klemmennummer	Numéro de borne	Número de borne
 Terminal strip	Klemmenleiste	Bornier	Regleta de bornes
 Terminal strips	Klemmenleisten	Borniers	Regletas de bornes

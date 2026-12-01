@@ -79,6 +79,7 @@ Clearance top	Üst mesafe
 Clearances	Mesafeler
 Client	Müşteri
 Close	Kapat
+Code	Kod
 Coding: {}	Kodlama: {}
 Coil voltage	Bobin gerilimi
 Collision class	Çakışma sınıfı
@@ -99,6 +100,9 @@ Connection points	Bağlantı noktaları
 Connections	Bağlantılar
 Connector	Konnektör
 Contact voltage UB (V)	Dokunma gerilimi UB (V)
+Contactor	Kontaktör
+Control	Kumanda
+Control voltage	Kumanda gerilimi
 Controller	Kontrolör
 Cooling	Soğutma
 Copper	Bakır
@@ -140,11 +144,13 @@ Device tag of the board (default: the next free one)	Kartın cihaz etiketi (vars
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Montaj sisteminin topraklama iletkeninin gittiği cihaz (topraklama veya eşpotansiyel barası); boş: yok
 Device {}	Cihaz {}
 Devices	Cihazlar
+Diameter (mm)	Çap (mm)
 Dimensions	Boyutlar
 Direction	Yön
 Discard	At
 Discard changes	Değişiklikleri at
 Display	Görünüm
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sayfanın belge türü (&), ör. EFS (kodlar: list_structure); boş: yok
 Documentation	Dokümantasyon
 Documents	Belgeler
 Done	Tamamlandı
@@ -163,6 +169,7 @@ Editor	Düzenleyici
 Electrical separation	Elektriksel ayırma
 Electro-fluid cross reference	Elektro-akışkan çapraz referansı
 Email	E-posta
+Emergency stop	Acil durdurma
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Boş: varsayılan değer. Tesisatın doğrulandığı standart baskısı farklıysa başka değerler girin.
 Enclosure	Pano
 Enclosures	Panolar
@@ -197,6 +204,7 @@ Fluid device	Akışkan cihazı
 Fluid device groups	Akışkan cihaz grupları
 Fluid netlist	Akışkan ağ listesi
 Format	Format
+Frequency converter	Frekans konvertörü
 From	Başlangıç
 Function	Fonksiyon
 Function (=)	Fonksiyon (=)
@@ -311,6 +319,7 @@ Module	Modül
 Modules	Modüller
 Modules in series	Seri bağlı modüller
 Modules side by side in a row	Bir sırada yan yana modüller
+Motor protection switch	Motor koruma şalteri
 Mounted	Monte edildi
 Mounting	Montaj
 Mounting data	Montaj verileri
@@ -359,6 +368,7 @@ No such PV array	Böyle bir PV dizisi yok
 No such page	Böyle bir sayfa yok
 No such section	Böyle bir bölüm yok
 No symbol with id {}	{} kimlikli sembol yok
+No terminal {} on strip {}	{1} şeridinde {0} klemensi yok
 No title block of the project named {}	Projede {} adında antet yok
 Nominal size	Nominal çap
 Not OK	Tamam değil
@@ -397,6 +407,8 @@ PCT loop overview	PCT döngüsü genel bakışı
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	PLC adresi {} birden fazla kartta kullanılıyor: {}
+PLC address {} used {} times on card {}	PLC adresi {0}, {2} kartında {1} kez kullanılıyor
 PLC card	PLC kartı
 PV array	PV dizisi
 PVC (70 °C)	PVC (70 °C)
@@ -421,7 +433,6 @@ Part number already exists	Parça numarası zaten var
 Part {}	Parça {}
 Parts	Parçalar
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Parçalar (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	Parça içe aktarma başarısız oldu: {}
 Passed	Geçti
 Password	Parola
 Phase sequence	Faz sırası
@@ -459,6 +470,7 @@ Previous page	Önceki sayfa
 Price	Fiyat
 Price unit	Fiyat birimi
 Privacy	Gizlilik
+Problems	Sorunlar
 Process engineering	Proses mühendisliği
 Product group	Ürün grubu
 Product subgroup	Ürün alt grubu
@@ -479,6 +491,7 @@ Protection	Koruma
 Protective conductor (Ω)	Koruma iletkeni (Ω)
 Protective device	Koruma cihazı
 Protective measure	Koruma önlemi
+Pump	Pompa
 Push button	Buton
 Quantity	Miktar
 Quantity (default 1)	Miktar (varsayılan 1)
@@ -492,6 +505,7 @@ Rail	Ray
 Range	Aralık
 Rated current	Anma akımı
 Rated power	Anma gücü
+Rated voltage	Anma gerilimi
 Rear wall	Arka duvar
 Reason for the test	Test nedeni
 Rectangle	Dikdörtgen
@@ -509,6 +523,7 @@ Remark	Not
 Remove	Kaldır
 Remove from favorites	Sık kullanılanlardan kaldır
 Remove the boundary	Sınırı kaldır
+Remove the level	Seviyeyi kaldır
 Remove the lightning protection system	Yıldırımdan korunma sistemini kaldır
 Remove the reference point	Referans noktasını kaldır
 Repair	Onarım
@@ -580,6 +595,7 @@ Signed in as {} ({})	{} ({}) olarak oturum açıldı
 Signed out	Oturum kapatıldı
 Signing in…	Oturum açılıyor…
 Single-line / multi-line	Tek hatlı / çok hatlı
+Single-line diagram	Tek hat şeması
 Site	Arsa
 Site plan	Vaziyet planı
 Size	Boyut
@@ -587,10 +603,13 @@ Socket side	Soket tarafı
 Solenoid not linked	Solenoid ilişkilendirilmemiş
 Sort by	Sıralama ölçütü
 Source	Kaynak
+Standard	Standart
 Start	Başlat
+Start page	Başlangıç sayfası
 Started	Başladı
 State	Durum
 Status	Durum
+Stop	Dur
 String	Dizi
 Strip	Soyma
 Structure	Yapı
@@ -608,9 +627,12 @@ Symbols	Semboller
 System	Sistem
 T-junction	T parçası
 Tables	Tablolar
+Tag	Etiket
+Technical characteristics	Teknik özellikler
 Technical data	Teknik veriler
 Terminal	Klemens
 Terminal diagram	Klemens şeması
+Terminal level	Klemens katı
 Terminal number	Klemens numarası
 Terminal strip	Klemens şeridi
 Terminal strips	Klemens şeritleri

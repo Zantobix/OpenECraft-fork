@@ -91,9 +91,9 @@ pub static TABS: &[Tab] = &[
             g(
                 "page",
                 tr_const!("Page"),
-                &[L(C::NewSchematicPage), S(C::NewPage), S(C::NewSubPage), S(C::NewSection), S(C::PageProperties), S(C::RenumberPages), S(C::DeletePage), S(C::MovePageUp), S(C::MovePageDown)],
+                &[L(C::NewSchematicPage), S(C::NewPage), S(C::NewSubPage), S(C::NewSection), S(C::PageProperties), S(C::RenumberPages), S(C::SortPages), S(C::DeletePage), S(C::MovePageUp), S(C::MovePageDown)],
             ),
-            g("edit", tr_const!("Edit"), &[L(C::SelectTool), S(C::Undo), S(C::Redo), S(C::Delete), S(C::Rotate), S(C::Mirror), S(C::Align), S(C::Distribute), S(C::MoveBy)]),
+            g("edit", tr_const!("Edit"), &[L(C::SelectTool), S(C::Undo), S(C::Redo), S(C::Delete), S(C::DeleteCompletely), S(C::Rotate), S(C::Mirror), S(C::Align), S(C::Distribute), S(C::MoveBy)]),
             g("find", tr_const!("Find"), &[L(C::Find), S(C::CommandSearch), S(C::SelectAll)]),
             g("navigators", tr_const!("Navigators"), &[S(C::PagesPane), S(C::DevicesPane), S(C::MessagesPane)]),
         ],
@@ -151,7 +151,7 @@ pub static TABS: &[Tab] = &[
             g("pages", tr_const!("Pages"), &[S(C::PreviousPage), S(C::NextPage), S(C::NextPageTab), S(C::ClosePageTab)]),
             g("show", tr_const!("Show"), &[S(C::Grid), S(C::GridSize), S(C::ConnectionPoints), S(C::RevisionMarks), S(C::MacroBoxes), S(C::WireColours)]),
             g("panes", tr_const!("Panes"), &[L(C::Panes), S(C::NextPane), S(C::PreviousPane), S(C::ResetLayout)]),
-            g("windows", tr_const!("Windows"), &[S(C::View3dInWindow), S(C::PageBeside3d), S(C::GatherWindows), S(C::FullScreen)]),
+            g("windows", tr_const!("Windows"), &[S(C::View3dInWindow), S(C::PageBeside3d), S(C::CrossSelect), S(C::GatherWindows), S(C::FullScreen)]),
             g(
                 "workspaces",
                 tr_const!("Workspaces"),
@@ -287,7 +287,7 @@ pub static TABS: &[Tab] = &[
             g(
                 "view",
                 tr_const!("View"),
-                &[L(C::Layout3d), S(C::LayoutFloorPlan), S(C::LayoutFront), S(C::LayoutDoor), S(C::LayoutDoorInside), S(C::LayoutWalls), S(C::LayoutFit)],
+                &[L(C::Layout3d), S(C::LayoutFloorPlan), S(C::LayoutFront), S(C::LayoutDoor), S(C::LayoutDoorInside), S(C::LayoutWalls), S(C::LayoutFit), S(C::ShowInSchematic)],
             ),
             g("show", tr_const!("Show"), &[S(C::LayoutWires), S(C::LayoutDuctFill), S(C::LayoutHeat), S(C::LayoutLineup), S(C::LayoutDoorOpen), S(C::LayoutSite), S(C::LayoutBuilding), S(C::LayoutHideFrontWalls), S(C::LayoutHideCeiling), S(C::LayoutHidePvModules), S(C::LayoutSeeThroughPv), S(C::LayoutOpenDucts), S(C::LayoutCoversOff), S(C::LayoutZones), S(C::LayoutPaperPlan), S(C::LayoutOpenWalls)])
                 .icon(openecraft_ui::icons::Icon::Eye),
@@ -373,6 +373,7 @@ pub static BACKSTAGE: &[Entry] = &[
     Entry::Command(C::SaveAs),
     Entry::Command(C::SaveAsSplit),
     Entry::Command(C::SaveAsProjectTemplate),
+    Entry::Command(C::ShareLink),
     Entry::Command(C::CloseProject),
     Entry::Page(Page::Import),
     Entry::Page(Page::Export),
@@ -419,11 +420,11 @@ impl Page {
             Page::Home => &[C::NewProject, C::Open, C::OpenDemo, C::StartPage],
             Page::New => &[C::NewProject, C::NewFromTemplateFile, C::OpenDemo, C::OpenExample],
             Page::Open => &[C::Open, C::ProjectServer, C::Vault, C::ProjectManagement],
-            Page::Import => &[C::ImportDrawing, C::ImportKicadBoard, C::NewDocumentPage, C::ImportSettings, C::ImportParts, C::ImportMacros, C::ImportSymbols, C::ImportPageTemplates],
+            Page::Import => &[C::ImportProject, C::ImportDrawing, C::ImportKicadBoard, C::NewDocumentPage, C::ImportSettings, C::ImportParts, C::ImportMacros, C::ImportSymbols, C::ImportPageTemplates],
             Page::Export => &[C::ExportSettings, C::PdfInLanguage, C::CheckInVault],
             Page::Print => &[C::PrintAll, C::PrintPage],
             Page::Info => &[C::ProjectProperties, C::ProjectManagement, C::MessagesPane, C::Revisions],
-            Page::Help => &[C::Help, C::Tutorial, C::Shortcuts, C::CommandSearch, C::CustomizeRibbon, C::About, C::VersionHistory, C::Legal, C::ReportBug, C::CheckForUpdates, C::InstallUpdate],
+            Page::Help => &[C::Help, C::Tutorial, C::Shortcuts, C::CommandSearch, C::CustomizeRibbon, C::About, C::VersionHistory, C::Legal, C::ReportBug, C::CheckForUpdates, C::InstallUpdate, C::DownloadUpdate, C::SkipUpdate, C::PostponeUpdate],
         }
     }
 }

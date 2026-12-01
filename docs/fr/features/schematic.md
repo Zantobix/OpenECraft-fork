@@ -89,6 +89,26 @@ chevauchent sans que l'un soit à l'intérieur de l'autre, et les appareils à l
 d'un cadre dont le repère a une autre valeur pour un aspect que le cadre fixe.
 Commandes `add_structure_box`, `update_structure_box`, `list_structure_boxes`.
 
+**Type de document (`&`, IEC 61355).** Les pages peuvent aussi porter un type de
+document, la quatrième partie de la désignation de page (`=F1+MC&EFS/3`) : il s'active
+avec *Type de document &* dans la gestion des identificateurs de structure, où l'on
+définit aussi ses codes, saisis ou repris d'un modèle (*Types de document IEC 61355-1
+(DCC, exemples)*) ; leur ordre est l'ordre des pages. Toute classification convient, DCC
+de l'IEC 61355-1, ICC de l'IEC/ISO 81355-1 ou une liste du client : les codes sont des
+données du projet. Les propriétés de la page fixent le type de document d'une page. Les
+appareils n'en héritent pas : il nomme la page dans les renvois, les signets PDF, les
+sélections de pages (`&EFS` sélectionne toutes ses pages) et les cartouches
+(`{page.document}`, `{page.document.description}`, `{page.designation}`).
+L'*Arborescence des pages* de la gestion des identificateurs de structure choisit les
+niveaux des pages groupées par structure (par ex. `=` → `+` → `&`) pour le navigateur, la
+page web du serveur de projets, les signets PDF et la table des matières (une colonne
+par niveau) ; les numéros de page peuvent compter par désignation, de sorte que `&EFS/1`
+et `&EMA/1` existent tous deux, et *Trier les pages par désignation* range les pages
+selon elle. Les fichiers sans type de document gardent le format de fichier 2 ; les
+versions antérieures ouvrent les fichiers qui en ont un et avertissent qu'il est perdu à
+l'enregistrement. Commandes : `define_structure` (aspect `document`),
+`set_page --document`, `set_page_tree`, `sort_pages`.
+
 ## Renvois en direct
 
 Les contacts montrent où se trouve leur bobine (`/3.4`), les bobines montrent une
@@ -113,6 +133,24 @@ symbole, et le bouton de réinitialisation revient au placement automatique. Les
 positions sont enregistrées avec le projet et utilisées par les exports PDF, SVG et DXF ;
 le renvoi reste un lien vers sa page.
 Commande : `place_interruption_texts`.
+
+Les textes peuvent être debout, comme sur les schémas où les points aux extrémités des
+conducteurs verticaux sont libellés le long du conducteur. *Tourner le long d'un
+conducteur vertical* dans les propriétés le fait pour un point vertical (la case est
+désactivée pour les points horizontaux, dont les textes suivent déjà le conducteur) : le
+nom et le renvoi sur une ligne à gauche du conducteur, lus de bas en haut et partant du
+point de connexion. Tourner met le côté sur automatique et supprime les textes placés
+manuellement ; choisir ensuite un autre côté annule la rotation. Un texte placé
+manuellement a son propre angle en degrés, dans le sens anti-horaire sur la page (90 : de
+bas en haut), qui ne change pas quand le symbole est tourné ou symétrisé et que le
+déplacement conserve. La commande accepte `along` (true ou false ; il exige le côté
+`auto`, un autre côté donné avec lui est refusé, de même qu'un point horizontal) ainsi
+que `label_angle` et `xref_angle` : sans décalages, 90 ou 270 sur un point vertical place
+le texte le long du conducteur comme `along` (de bas en haut ou de haut en bas), tout
+autre angle tourne le texte autour de son ancre actuelle, il faut alors donner aussi les
+décalages (`label_x`, `label_y`, `xref_x`, `xref_y`). La réponse indique l'angle de chaque
+texte et si les points sont tournés. Les anciens projets se chargent sans changement : un
+texte sans angle est horizontal.
 
 Dans l'éditeur, Ctrl + clic suit un renvoi (la touche qui ouvre les liens,
 *Fichier › Paramètres › Touches et gestes*) : la page nommée s'ouvre et, pour un point
@@ -234,6 +272,11 @@ réglage est enregistré avec le projet et dans les schémas de paramètres et s
 la même façon à la zone de dessin et à l'export PDF, SVG et DXF. Ligne de commande / MCP :
 `wire_settings` (`jump` : none, arc, bridge, gap ; `jump_wire` : vertical, horizontal ;
 `tee` : dot, large_dot, none ; `reroute`).
+
+Un fil qui se termine sur le point de raccordement d'un appareil appartient à ce point :
+un fil qui passe sur ce point n'y est pas connecté (pas de connexion en T, pas de point),
+sauf si un symbole de liaison les relie. Un fil tiré d'une borne dont le point de
+raccordement se trouve sur un fil qui passe reste donc séparé de ce fil.
 
 ## Routage
 

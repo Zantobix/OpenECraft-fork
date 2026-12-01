@@ -722,7 +722,7 @@ fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut Gri
         }
     });
     if let Some(v) = commit {
-        st.error = properties::set(prj, obj, k, &v).err();
+        st.error = openecraft_core::tables::set_property(prj, obj, k, &v).err();
     }
 }
 

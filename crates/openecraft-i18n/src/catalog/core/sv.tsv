@@ -132,6 +132,7 @@ Bridge rectifier block	Bryggriktare (block)
 Bridge rectifier, form B	Bryggriktare, form B
 Bridge rectifier, form C	Bryggriktare, form C
 Bridge rectifier, form D	Bryggriktare, form D
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Bygg bladens planritningar som en byggnad med våningar och rum i monteringsutrymmet, med deras dörrar och apparater; ett sådant blad blir installationsplansidan för sin våning
 Buildings, levels and shafts	Byggnader, våningar och schakt
 Bundle	Knippe
 Bundle list	Knippelista
@@ -228,6 +229,7 @@ Circuit breaker 3-pole QF (GB)	Effektbrytare 3-polig QF (GB)
 Circuit breaker 3-pole QF (GOST)	Effektbrytare 3-polig QF (GOST)
 Circuit breaker 3-pole, thermal-magnetic	Effektbrytare 3-polig, termisk-magnetisk
 Circuit breaker 4-pole	Effektbrytare 4-polig
+Circuit diagrams	Kretsscheman
 Circuits, protective devices, switches and terminals labelled	Kretsar, skyddsanordningar, brytare och plintar märkta
 Circular milling	Cirkelfräsning
 Clip / snap-on	Clips / snäppfäste
@@ -269,7 +271,6 @@ Connections of the conductors	Ledarnas anslutningar
 Connector pin-outs and flat cables	Kontakters stiftbeläggning och flatkablar
 Connector pin-outs: mating faces and pin tables (SVG)	Kontakters stiftbeläggning: anslutningssidor och stifttabeller (SVG)
 Contact material	Kontaktmaterial
-Contactor	Kontaktor
 Contactor (single-line)	Kontaktor (enlinje)
 Contactor at least (AC-3)	Kontaktor minst (AC-3)
 Contactor coil KM (GB)	Kontaktorspole KM (GB)
@@ -282,7 +283,6 @@ Contents	Innehåll
 Continued on the next page	Fortsätter på nästa sida
 Contour milling	Konturfräsning
 Contractor	Entreprenör
-Control	Styrning
 Control cabinet	Apparatskåp
 Control circuit {}	Styrkrets {}
 Control mode	Styrmetod
@@ -294,7 +294,6 @@ Control transformer T (GOST)	Manövertransformator T (GOST)
 Control transformer T (JIS)	Manövertransformator T (JIS)
 Control transformer TC (GB)	Manövertransformator TC (GB)
 Control valve	Reglerventil
-Control voltage	Manöverspänning
 Control voltage type	Typ av manöverspänning
 Conventional touch voltage limit UL (V)	Konventionell gräns för beröringsspänning UL (V)
 Converted from file format {} to {}: {}	Konverterad från filformat {} till {}: {}
@@ -322,6 +321,7 @@ Counter switch NC	Räknarbrytare, brytande
 Counter switch NO	Räknarbrytare, slutande
 Country of origin	Ursprungsland
 Cover	Försättsblad
+Cover and front matter	Försättsblad och inledande sidor
 Cover sheet	Försättsblad
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Försättsblad, enlinjeöversikt, schemasidor, stycklista, rapporter för kapslingsklimat och kortslutning
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Försättsblad, innehållsförteckning, schemasidor med funktion och placering, apparatlista, stycklista, plint- och kabelscheman
@@ -373,6 +373,7 @@ Density	Densitet
 Description (since last revision)	Beskrivning (sedan senaste revisionen)
 Description and part	Beskrivning och artikel
 Description of the last revision	Beskrivning av den senaste revisionen
+Description of the page's document kind (structure management)	Beskrivning av sidans dokumentslag (strukturhantering)
 Description of the page's function (structure management)	Beskrivning av sidans funktion (strukturhantering)
 Description of the page's location (structure management)	Beskrivning av sidans placering (strukturhantering)
 Designer	Konstruktör
@@ -398,7 +399,6 @@ Dew point (°C)	Daggpunkt (°C)
 Diagnostic coverage (DC)	Diagnostisk täckning (DC)
 Diagnostics	Diagnostik
 Diagrams, warning notices and similar information present	Scheman, varningsskyltar och liknande information finns
-Diameter (mm)	Diameter (mm)
 Different wire numbers in one connection: {}	Olika ledningsnummer i en förbindelse: {}
 Digital input / output module	Digital in-/utgångsmodul
 Digital input module	Digital ingångsmodul
@@ -425,6 +425,11 @@ Division by zero in the formula	Division med noll i formeln
 Document	Dokument
 Document (embedded file)	Dokument (inbäddad fil)
 Document A4 portrait	Dokument A4 stående
+Document kind	Dokumentslag
+Document kind (&)	Dokumentslag (&)
+Document kind description	Beskrivning av dokumentslag
+Document kind of the page (EFS)	Sidans dokumentslag (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	Dokumentslag IEC 61355-1 (DCC, exempel)
 Document number	Dokumentnummer
 Document reference	Dokumentreferens
 Documentation language	Dokumentationsspråk
@@ -474,9 +479,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	Elektromagnetisk kompatibilitet: skärmade driv- och analogkablar, överspänningsskydd
 Electromagnetic contactor coil MC (JIS)	Elektromagnetisk kontaktorspole MC (JIS)
 Electronic (LSI)	Elektronisk (LSI)
+Elektroplanung project (.epr)	Elektroplanung-projekt (.epr)
 Element	Element
 Embedded document: attached to this page in the PDF export	Inbäddat dokument: bifogas till den här sidan i PDF-exporten
-Emergency stop	Nödstopp
 Emergency stop NC	Nödstopp brytande
 Emergency stop NC, key reset	Nödstopp, brytande, återställning med nyckel
 Emergency stop NC, pull to reset	Nödstopp, brytande, återställning genom dragning
@@ -591,13 +596,12 @@ Free air (mm)	Fri förläggning (mm)
 Free run	Fri förläggning
 FreeCAD panel layout (macro, .FCStd)	FreeCAD-skåplayout (makro, .FCStd)
 Freestanding on posts	Markmonterat på stolpar
-Frequency converter	Frekvensomriktare
 Frequency meter	Frekvensmätare
 From end	Från slutet
 From start	Från början
 Frozen route of {} is no longer possible and was routed again	Den frysta dragningen av {} är inte längre möjlig och har dragits om
 Full page name	Fullständigt sidnamn
-Full page name (=A1+CAB1/3)	Fullständigt sidnamn (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	Fullständigt sidnamn (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Fullaste sträcka (mm)
 Function and location	Funktion och placering
 Function category	Funktionskategori
@@ -719,6 +723,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	Slagtålighet (IK)
+Imported A3 landscape, {} columns	Importerad A3 liggande, {} kolumner
+Imported A3 portrait, {} columns	Importerad A3 stående, {} kolumner
+Imported A4 landscape, {} columns	Importerad A4 liggande, {} kolumner
+Imported A4 portrait, {} columns	Importerad A4 stående, {} kolumner
 In engineering	Under projektering
 In production	I produktion
 In the ceiling, along the walls	I taket, längs väggarna
@@ -926,7 +934,6 @@ Motor data	Motordata
 Motor operator of a circuit breaker	Motordon för effektbrytare
 Motor protection	Motorskydd
 Motor protection (class 10)	Motorskydd (klass 10)
-Motor protection switch	Motorskyddsbrytare
 Motor protection switch (single-line)	Motorskydd (enlinje)
 Motor protection switch 1-pole	Motorskydd 1-poligt
 Motor protection switch 2-pole	Motorskydd 2-poligt
@@ -1019,8 +1026,10 @@ Not a check scheme: {}	Inte ett kontrollschema: {}
 Not a number: {}	Inte ett tal: {}
 Not a packed project	Inte ett packat projekt
 Not a project database: {}	Ingen projektdatabas: {}
+Not a project of Elektroplanung (.epr)	Inget projekt från Elektroplanung (.epr)
 Not a settings scheme: {}	Inte ett inställningsschema: {}
 Not a structure template: {}	Inte en strukturmall: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	Inte en plintnyckel: {} (våningen efter @ är 2 till 9)
 Not a valid JSON file: {}	Ingen giltig JSON-fil: {}
 Not a valid KiCad file (line {})	Inte en giltig KiCad-fil (rad {})
 Not a valid project file: {}	Inte en giltig projektfil: {}
@@ -1046,6 +1055,8 @@ Numbers (1, 2, 3)	Siffror (1, 2, 3)
 OK, Not OK or Not applicable	OK, Inte OK eller Ej tillämplig
 Ohmmeter	Ohmmeter
 Oil resistant	Oljebeständig
+One number per connection (shared by its wires)	Ett nummer per förbindelse (gemensamt för dess ledningar)
+One number per wire (between two connection points)	Ett nummer per ledning (mellan två anslutningspunkter)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	En schemasida med potentialerna +24V / 0V, tryckknappar, en väljare, lampor och en säkring; artiklar och stycklista.
 One schematic page, the potentials of IEC 60204-1	En schemasida, potentialerna enligt IEC 60204-1
 One-way flow control valve	Strypbackventil
@@ -1111,7 +1122,6 @@ PE	PE
 PE terminal	PE-plint
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	PLC-adress {} används på flera kort: {}
 PLC analog input	PLC analog ingång
 PLC analog output	PLC analog utgång
 PLC assignment list	PLC-tilldelningslista
@@ -1138,6 +1148,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	PLM-konstruktionsstycklista (JSON)
 PV strings	Solcellssträngar
 Page / column (3.4.1)	Sida / kolumn (3.4.1)
+Page designation	Sidbeteckning
+Page designation (=A1+CAB1&EFS)	Sidbeteckning (=A1+CAB1&EFS)
 Page name	Sidnamn
 Page name as shown by list_pages (default: all pages)	Sidnamn som det visas av list_pages (standard: alla sidor)
 Page name {} is used more than once: cross references are ambiguous	Sidnamnet {} används mer än en gång: korsreferenserna är tvetydiga
@@ -1318,7 +1330,6 @@ Pulse counter	Pulsräknare
 Pulse counter, electrical reset	Pulsräknare, elektrisk återställning
 Pulse counter, manual reset	Pulsräknare, manuell återställning
 Pulse frequency	Pulsfrekvens
-Pump	Pump
 Pumps	Pumpar
 Punching	Stansning
 Punching machine	Stansmaskin
@@ -1364,11 +1375,11 @@ Rated short-circuit breaking capacity	Märkbrytförmåga vid kortslutning
 Rated short-time withstand current	Märkkorttidsström
 Rated speed	Märkvarvtal
 Rated torque	Märkmoment
-Rated voltage	Märkspänning
 Rectangular punch	Rektangulär stans
 Rectifier / inverter AC/DC, bidirectional	Likriktare / växelriktare AC/DC, dubbelriktad
 Redline	Redline
 Redundancy	Redundans
+Reference to another page	Hänvisning till en annan sida
 Relay / contactor coil	Relä- / kontaktorspole
 Relay coil (NFPA)	Reläspole (NFPA)
 Relay coil K (GOST)	Reläspole K (GOST)
@@ -1449,6 +1460,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	Salthaltsmätare
 Save reviews	Spara granskningar
 Scale 1:{}	Skala 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	Planritningarnas skala, 1 : n (standard: vad en text på bladet anger, t.ex. M 1:50, annars 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	Förminska blad vars ritning är större än sidans ritområde så att de får plats
 Scaling maximum	Skalering maximum
 Scaling minimum	Skalering minimum
 Schematic (multi-line)	Kretsschema (flerlinje)
@@ -1503,6 +1516,7 @@ Sheath material	Mantelmaterial
 Shed roof	Pulpettak
 Sheet number	Bladnummer
 Sheet steel	Stålplåt
+Sheets of a kind that is not known: {}	Blad av okänt slag: {}
 Shield clamp	Skärmklämma
 Shield of bus cable {} is not connected at both ends	Skärmen på busskabel {} är inte ansluten i båda ändar
 Shield of motor cable {} must be connected at both ends	Skärmen på motorkabel {} måste vara ansluten i båda ändar
@@ -1526,7 +1540,6 @@ Silencer	Ljuddämpare
 Single, free-standing	Enskild, fristående
 Single, wall mounted	Enskild, väggmonterad
 Single-line / overview	Enlinje / översikt
-Single-line diagram	Enlinjeschema
 Single-pole switching devices in the line conductors	Enpoliga kopplingsdon i fasledarna
 Siren	Siren
 Site address	Uppställningsplatsens adress
@@ -1558,7 +1571,6 @@ Speed	Varvtal
 Spiral	Spiraltrappa
 Stainless steel	Rostfritt stål
 Stainless steel V4A	Rostfritt stål V4A
-Standard	Standard
 Star	Stjärna
 Star contactor	Stjärnkontaktor
 Star time	Tid i stjärnkoppling
@@ -1574,7 +1586,6 @@ Station {}: bus system {} does not exist	Station {}: bussystemet {} finns inte
 Steam	Ånga
 Steel, hot-dip galvanised	Varmförzinkat stål
 Stock	Lager
-Stop	Stopp
 Stop category	Stoppkategori
 Storage temperature range	Lagringstemperaturområde
 Straight	Rak
@@ -1587,8 +1598,9 @@ Stripping to (mm)	Avisolering till (mm)
 Stroke	Slaglängd
 Structure box on page {} sets no structure identifier	Strukturruta på sida {} anger ingen strukturbeteckning
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	Strukturrutor på sida {} överlappar utan att den ena ligger inuti den andra: apparater i båda får strukturen från den mindre
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	Strukturbeteckningen {} innehåller tecknet {} för en sidaspekt: sidbeteckningar med den är tvetydiga
 Structure identifier {} is not defined in the structure management	Strukturbeteckningen {} är inte definierad i strukturhanteringen
-Structure identifier {} must not contain blanks or the signs = + - / :	Strukturbeteckningen {} får inte innehålla blanksteg eller tecknen = + - / :
+Structure identifier {} must not contain blanks or the signs = + - & # / :	Strukturbeteckningen {} får inte innehålla blanksteg eller tecknen = + - & # / :
 Structure identifiers	Strukturbeteckningar
 Subnet mask	Nätmask
 Subproject {} is already out	Delprojekt {} är redan utlyft
@@ -1636,7 +1648,6 @@ Tap	Gängtapp
 Tapped hole	Gängat hål
 Tapping	Gängning
 Target	Mål
-Technical characteristics	Tekniska egenskaper
 Temperature	Temperatur
 Temperature controller	Temperaturregulator
 Temperature range	Temperaturområde
@@ -1650,6 +1661,7 @@ Terminal box	Kopplingslåda
 Terminal connection diagram	Plintanslutningsschema
 Terminal data	Plintdata
 Terminal description	Plintbeskrivning
+Terminal diagrams	Plintscheman
 Terminal line-up	Plintuppställning
 Terminal marker	Plintmärkning
 Terminal of the motor circuit	Plint i motorkretsen
@@ -1660,6 +1672,7 @@ Terminal strips and PLC addresses	Plintrader och PLC-adresser
 Termination (from)	Avslutning (från)
 Termination (to)	Avslutning (till)
 Text file	Textfil
+Texts of symbols that show a parameter of the placed symbol	Texter i symboler som visar en parameter för den placerade symbolen
 The DXF file contains nothing that can be imported	DXF-filen innehåller inget som kan importeras
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	FreeCAD-dokumentet innehåller inga apparater från OpenECraft (objekt med egenskapen OEC_Tag)
 The KiCad symbol library has no symbols	KiCad-symbolbiblioteket innehåller inga symboler
@@ -1680,7 +1693,9 @@ The coordinates of the reference point must be numbers	Referenspunktens koordina
 The coordinates of the reference point {} are not valid	Referenspunktens {} koordinater är ogiltiga
 The corners of the plot boundary must be numbers	Tomtgränsens hörn måste vara tal
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Demoprojektet: PLC-in- och utgångar, skåplayout med skenor, kabelkanaler och dörrapparater, dörrkabelstam och motorkabel.
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	Ritningen på {} blad är större än sidans ritområde: alternativet för anpassning förminskar den
 The embedded document {} is damaged	Det inbäddade dokumentet {} är skadat
+The file is damaged or not a project of Elektroplanung	Filen är skadad eller inget projekt från Elektroplanung
 The file is empty	Filen är tom
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Filen skrevs av en nyare version (format {}): data som den här versionen inte känner till går förlorade vid sparande
 The first column must be Key	Den första kolumnen måste vara Key
@@ -1690,7 +1705,9 @@ The formula ends too early	Formeln slutar för tidigt
 The function definition needs a key and a name	Funktionsdefinitionen behöver en nyckel och ett namn
 The index of the project names no file layout: it was not written by OpenECraft	Projektets index anger ingen fillayout: det har inte skrivits av OpenECraft
 The item is no frame in an opening of a side wall	Elementet är ingen ram i en öppning i en sidovägg
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Typen av de apparater som ritats som {} i planritningar: de står i sina rum som apparatanslutningsdosor
 The last page cannot be deleted	Den sista sidan kan inte tas bort
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	Våningarna hos våningsplintar: plintar med samma nummer har lagts på våningar i sin ordning
 The macro box has no items left	Makrorutan har inga objekt kvar
 The netlist has no component {} with connected pins	Nätlistan har ingen komponent {} med anslutna stift
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Nätlistan har inga kontaktdon (referenser J, P, X, CN, TB): ange de komponenter vars stift är kretskortets anslutningar
@@ -1715,6 +1732,7 @@ The revision is not in review	Revisionen är inte under granskning
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	Rummet med skåpraden och dess pumpar: pumpmotorer matade genom kabelförskruvningar i skåpens tak, en pump och en tank på golvet, kulventiler och en manometer på väggen och vattenkretsens DN25-rör dragna i 3D längs en rörgata på väggen.
 The row lies on a released page	Raden ligger på en frisläppt sida
 The scheme needs a name	Schemat behöver ett namn
+The slanted walls of {} rooms: they got corners at right angles	De sneda väggarna i {} rum: de har fått räta hörn
 The subproject needs a name	Delprojektet behöver ett namn
 The symbol has no connection points.	Symbolen har inga anslutningspunkter.
 The symbol has no name.	Symbolen har inget namn.
@@ -1883,6 +1901,9 @@ Wavemeter	Våglängdsmätare
 Wearing part	Slitdel
 Weld stud	Svetsbult
 Wetted material	Medieberört material
+What the floor plan sheets draw beside their rooms, such as legends and notes	Det som planritningsbladen ritar bredvid sina rum, t.ex. teckenförklaringar och anmärkningar
+Where {} wires that end on a reference continue: no reference of the other sheet points back	Var {} ledningar som slutar på en hänvisning fortsätter: ingen hänvisning på det andra bladet pekar tillbaka
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	Vilken hänvisning som fortsätter en ledning på det andra bladet: {} par av hänvisningar har kopplats ihop i sin ordning
 Who approved the last revision (review); {rev.2.approved_by}: the one before	Vem som godkände den senaste revisionen (granskning); {rev.2.approved_by}: den före
 Width (mm)	Bredd (mm)
 Winding connection	Lindningskoppling
@@ -2053,14 +2074,19 @@ yellow	gul
 {} lies outside page {}	{} ligger utanför sida {}
 {} min {} s	{} min {} s
 {} mounting marks belong to items that no longer exist	{} monteringsmarkeringar hör till objekt som inte längre finns
+{} objects of a kind that is not known	{} objekt av okänt slag
 {} of {} passed	{} av {} godkända
+{} of {} sheets do not fit the drawing area of their page	{} av {} blad får inte plats i sin sidas ritområde
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	{} av {} blad får inte plats i sin sidas ritområde: de sticker ut över det med upp till {} %
 {} option assignments of deleted objects removed	{} alternativtilldelningar för borttagna objekt borttagna
 {} placed properties converted to property keys	{} placerade egenskaper konverterade till egenskapsnycklar
 {} planned devices are not in the schematic yet	{} planerade apparater finns ännu inte i kretsschemat
 {} poles	{} poler
 {} protective devices of the mains have no breaking capacity data	{} skyddsdon i nätet saknar data om brytförmåga
 {} report references converted to report names	{} rapportreferenser konverterade till rapportnamn
+{} rooms, doors and devices of floor plans that found no place in the layout	{} rum, dörrar och apparater från planritningar som inte fick plats i monteringsutrymmet
 {} s	{} s
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	{} blad är planritningar med {} rum, {} dörrar och {} apparater
 {} single part assignments converted to part lists	{} enskilda artikeltilldelningar konverterade till artikellistor
 {} stands outside the plot boundary	{} står utanför tomtgränsen
 {} symbols, {} wires, {} texts / graphics	{} symboler, {} ledningar, {} texter / grafik
@@ -2092,12 +2118,14 @@ yellow	gul
 {}: PV arrays {} and {} lie over each other	{}: solcellsfälten {} och {} ligger över varandra
 {}: \"{}\" is not one of {}	{}: \"{}\" är inte ett av {}
 {}: a TT system needs a residual current device	{}: ett TT-system kräver en jordfelsbrytare
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: ett plintnummer med våning sätts med set_terminal, plinttabellen eller redigerarens egenskaper
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}: en ledning på {} mm² är grövre än anslutningspunkten tar (högst {} mm²)
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}: en ledning på {} mm² är klenare än anslutningspunkten tar (minst {} mm²)
 {}: accessory {} fits none of the device's parts	{}: tillbehöret {} passar inte till någon av enhetens artiklar
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}: manöverdonet {} ligger {} mm över golvet, rekommenderat {} … {} mm
 {}: air-termination rod {} stands off the roofs	{}: spetsledare {} står utanför taken
 {}: auxiliary function(s) without main function	{}: hjälpfunktion(er) utan huvudfunktion
+{}: block {} has two terminals on level {}	{}: block {} har två plintar på våning {}
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}: brytförmåga {} kA under kortslutningsströmmen {} kA
 {}: cable duct at {} mm filled {} % (limit {} %)	{}: kabelkanal vid {} mm fylld till {} % (gräns {} %)
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}: kabelkanal vid {} mm för liten: dess {} ledare kan inte dras bredvid varandra
@@ -2151,6 +2179,7 @@ yellow	gul
 {}: none for this cross-section	{}: ingen för denna area
 {}: not in the single-line diagram	{}: inte i enlinjeschemat
 {}: not placed in the panel layout	{}: inte placerad i skåplayouten
+{}: only terminals on schematic pages have levels ({})	{}: bara plintar på schemasidor har våningar ({})
 {}: operations per year needed for the B10d of {}	{}: antal manövrer per år krävs för B10d för {}
 {}: part {} is not in the project parts	{}: artikel {} finns inte bland projektets artiklar
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: artikel {} finns inte bland projektartiklarna (Artikelhantering › synkronisera)
@@ -2177,6 +2206,11 @@ yellow	gul
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{}: sträng {} i solcellsfält {} når {} V vid {} °C, mer än de {} V som {} tål
 {}: string {} of PV array {}: {} has only {} MPP trackers	{}: sträng {} i solcellsfält {}: {} har bara {} MPP-spårare
 {}: string {} of PV array {}: {} is no device with PV input data	{}: sträng {} i solcellsfält {}: {} är ingen enhet med PV-ingångsdata
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: plint {} finns redan; en andra symbol på den våningen vore samma plint
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: plint {} har i projektfilen en våning som inte är 1 till 9; den räknas som ingen våning
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: plint {} har sin våning från plintraden; ändra den där (set_terminal utan id) eller sätt den först till 1
+{}: terminal {} has its levels on its symbols; change them there	{}: plint {} har sina våningar på sina symboler; ändra dem där
+{}: terminal {} has levels both from the strip and on its symbols	{}: plint {} har våningar både från plintraden och på sina symboler
 {}: terminal {} is on level {}, but no terminal block is before it	{}: plint {} ligger på våning {}, men det finns inget plintblock före den
 {}: terminal {} uses {} levels, its part {} has {}	{}: plint {} använder {} våningar, dess artikel {} har {}
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: plintarna {} ligger {} mm över golvet, minst {} mm krävs
@@ -2235,6 +2269,7 @@ yellow	gul
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} når cirka {} °C på sin plats, tillåtet {} °C
 {}: {} reaches over the joint between the door leaves	{}: {} sträcker sig över fogen mellan dörrbladen
 {}: {} reaches {} of the {} bars of its busbar system	{}: {} når {} av de {} skenorna i sitt skensystem
+{}: {} rooms, {} doors, {} devices	{}: {} rum, {} dörrar, {} apparater
 {}: {} solenoid coils linked, the valve has {}	{}: {} magnetspolar länkade, ventilen har {}
 {}: {} stands in an inner wall	{}: {} står i en innervägg
 {}: {} stands in the swing of the door in wall {}	{}: {} står i dörrens svängområde i vägg {}

@@ -128,6 +128,7 @@ Bridge rectifier block	브리지 정류기(블록)
 Bridge rectifier, form B	브리지 정류기, B형
 Bridge rectifier, form C	브리지 정류기, C형
 Bridge rectifier, form D	브리지 정류기, D형
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	시트의 평면도를 레이아웃 공간에 층과 방이 있는 건물로, 문과 장치와 함께 만듭니다. 이 시트는 해당 층의 설치 평면도 페이지가 됩니다
 Bundle	번들
 Bundle list	번들 목록
 Bundle Ø {} mm	번들 Ø {} mm
@@ -219,6 +220,7 @@ Circuit breaker 3-pole QF (GB)	차단기 3극 QF(GB)
 Circuit breaker 3-pole QF (GOST)	차단기 3극 QF(GOST)
 Circuit breaker 3-pole, thermal-magnetic	차단기 3극, 열동-전자식
 Circuit breaker 4-pole	차단기 4극
+Circuit diagrams	회로도
 Circuits, protective devices, switches and terminals labelled	회로, 보호 장치, 스위치 및 단자 표시됨
 Circular milling	원형 밀링
 Clip / snap-on	클립 / 스냅 장착
@@ -260,7 +262,6 @@ Connections of the conductors	도체의 접속
 Connector pin-outs and flat cables	커넥터 핀 배치와 리본 케이블
 Connector pin-outs: mating faces and pin tables (SVG)	커넥터 핀 배치: 결합면과 핀 표 (SVG)
 Contact material	접점 재질
-Contactor	접촉기
 Contactor (single-line)	접촉기(단선)
 Contactor at least (AC-3)	접촉기 최소 정격(AC-3)
 Contactor coil KM (GB)	접촉기 코일 KM(GB)
@@ -273,7 +274,6 @@ Contents	내용
 Continued on the next page	다음 페이지에 계속
 Contour milling	윤곽 밀링
 Contractor	계약자
-Control	제어
 Control cabinet	제어반
 Control circuit {}	제어 회로 {}
 Control mode	제어 방식
@@ -285,7 +285,6 @@ Control transformer T (GOST)	제어용 변압기 T(GOST)
 Control transformer T (JIS)	제어용 변압기 T(JIS)
 Control transformer TC (GB)	제어용 변압기 TC(GB)
 Control valve	제어 밸브
-Control voltage	제어 전압
 Control voltage type	제어 전압 유형
 Conventional touch voltage limit UL (V)	약정 접촉 전압 한계 UL (V)
 Converted from file format {} to {}: {}	파일 형식 {}에서 {}(으)로 변환됨: {}
@@ -313,6 +312,7 @@ Counter switch NC	카운터 스위치 b접점
 Counter switch NO	카운터 스위치 a접점
 Country of origin	원산지
 Cover	표지
+Cover and front matter	표지 및 앞부분
 Cover sheet	표지
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	표지, 단선 개요, 회로도 페이지, 부품 목록, 외함 공조 및 단락 보고서
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	표지, 목차, 기능 및 위치가 있는 회로도 페이지, 장치 목록, 부품 목록, 단자 및 케이블 다이어그램
@@ -364,6 +364,7 @@ Density	밀도
 Description (since last revision)	설명(마지막 개정 이후)
 Description and part	설명 및 부품
 Description of the last revision	마지막 개정 설명
+Description of the page's document kind (structure management)	페이지 문서 종류의 설명(구조 관리)
 Description of the page's function (structure management)	페이지 기능의 설명(구조 관리)
 Description of the page's location (structure management)	페이지 위치의 설명(구조 관리)
 Designer	설계자
@@ -389,7 +390,6 @@ Dew point (°C)	이슬점(°C)
 Diagnostic coverage (DC)	진단 범위(DC)
 Diagnostics	진단
 Diagrams, warning notices and similar information present	도면, 경고 표지 및 유사한 정보 있음
-Diameter (mm)	직경(mm)
 Different wire numbers in one connection: {}	한 연결에 서로 다른 전선 번호: {}
 Digital input / output module	디지털 입력 / 출력 모듈
 Digital input module	디지털 입력 모듈
@@ -416,6 +416,11 @@ Division by zero in the formula	수식에서 0으로 나누기
 Document	문서
 Document (embedded file)	문서(포함된 파일)
 Document A4 portrait	문서 A4 세로
+Document kind	문서 종류
+Document kind (&)	문서 종류(&)
+Document kind description	문서 종류 설명
+Document kind of the page (EFS)	페이지의 문서 종류(EFS)
+Document kinds IEC 61355-1 (DCC, examples)	문서 종류 IEC 61355-1(DCC, 예시)
 Document number	문서 번호
 Document reference	문서 참조
 Documentation language	문서 언어
@@ -465,9 +470,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	전자기 적합성: 차폐된 드라이브 및 아날로그 케이블, 서지 보호
 Electromagnetic contactor coil MC (JIS)	전자 접촉기 코일 MC(JIS)
 Electronic (LSI)	전자식(LSI)
+Elektroplanung project (.epr)	Elektroplanung 프로젝트 (.epr)
 Element	요소
 Embedded document: attached to this page in the PDF export	포함된 문서: PDF 내보내기 시 이 페이지에 첨부됨
-Emergency stop	비상 정지
 Emergency stop NC	비상 정지 b접점
 Emergency stop NC, key reset	비상 정지 b접점, 키 해제
 Emergency stop NC, pull to reset	비상 정지 b접점, 당김 해제
@@ -579,13 +584,12 @@ Free	자유
 Free air (mm)	자유 공간(mm)
 Free run	자유 포설
 Freestanding on posts	말뚝 위 지상형
-Frequency converter	주파수 변환기
 Frequency meter	주파수계
 From end	끝부터
 From start	시작부터
 Frozen route of {} is no longer possible and was routed again	{}의 고정된 경로가 더 이상 불가능하여 경로가 다시 지정되었습니다
 Full page name	전체 페이지 이름
-Full page name (=A1+CAB1/3)	전체 페이지 이름(=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	전체 페이지 이름(=A1+CAB1&EFS/3)
 Fullest stretch (mm)	가장 많이 찬 구간(mm)
 Function and location	기능 및 위치
 Function category	기능 범주
@@ -706,6 +710,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	내충격성(IK)
+Imported A3 landscape, {} columns	가져온 A3 가로, {}열
+Imported A3 portrait, {} columns	가져온 A3 세로, {}열
+Imported A4 landscape, {} columns	가져온 A4 가로, {}열
+Imported A4 portrait, {} columns	가져온 A4 세로, {}열
 In engineering	설계 중
 In production	생산 중
 In the ceiling, along the walls	천장 안, 벽을 따라
@@ -908,7 +916,6 @@ Motor cable {} of frequency converter {} must be shielded	주파수 변환기 {1
 Motor data	모터 데이터
 Motor protection	모터 보호
 Motor protection (class 10)	모터 보호(클래스 10)
-Motor protection switch	모터 보호 스위치
 Motor protection switch (single-line)	모터 보호 스위치(단선)
 Motor protection switch 1-pole	모터 보호 스위치 1극
 Motor protection switch 2-pole	모터 보호 스위치 2극
@@ -997,8 +1004,10 @@ Not a check scheme: {}	검사 스키마가 아닙니다: {}
 Not a number: {}	숫자가 아님: {}
 Not a packed project	패키지된 프로젝트가 아닙니다
 Not a project database: {}	프로젝트 데이터베이스가 아닙니다: {}
+Not a project of Elektroplanung (.epr)	Elektroplanung 프로젝트가 아님 (.epr)
 Not a settings scheme: {}	설정 스키마가 아닙니다: {}
 Not a structure template: {}	구조 템플릿이 아님: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	단자 키가 아닙니다: {} (@ 뒤의 단은 2에서 9)
 Not a valid JSON file: {}	유효한 JSON 파일이 아닙니다: {}
 Not a valid project file: {}	유효한 프로젝트 파일이 아님: {}
 Not a valid property library: {}	유효한 속성 라이브러리가 아닙니다: {}
@@ -1023,6 +1032,8 @@ Numbers (1, 2, 3)	숫자(1, 2, 3)
 OK, Not OK or Not applicable	OK, 불합격 또는 해당 없음
 Ohmmeter	저항계
 Oil resistant	내유성
+One number per connection (shared by its wires)	연결당 번호 하나(전선 공통)
+One number per wire (between two connection points)	전선당 번호 하나(두 연결 지점 사이)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	+24V / 0V 전위, 푸시 버튼, 선택 스위치, 표시등, 퓨즈가 있는 회로도 한 페이지; 부품과 자재 명세서.
 One schematic page, the potentials of IEC 60204-1	회로도 페이지 한 개, IEC 60204-1의 전위
 One-way flow control valve	일방향 유량 제어 밸브
@@ -1086,7 +1097,6 @@ PE	PE
 PE terminal	PE 단자
 PFHd	PFHd
 PFHd (1/h)	PFHd(1/h)
-PLC address {} used on several cards: {}	PLC 주소 {0}이(가) 여러 카드에서 사용됨: {1}
 PLC analog input	PLC 아날로그 입력
 PLC analog output	PLC 아날로그 출력
 PLC assignment list	PLC 할당 목록
@@ -1113,6 +1123,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	PLM 엔지니어링 BOM(JSON)
 PV strings	태양광 스트링
 Page / column (3.4.1)	페이지 / 열(3.4.1)
+Page designation	페이지 식별자
+Page designation (=A1+CAB1&EFS)	페이지 식별자(=A1+CAB1&EFS)
 Page name	페이지 이름
 Page name as shown by list_pages (default: all pages)	list_pages에 표시되는 페이지 이름(기본값: 모든 페이지)
 Page name {} is used more than once: cross references are ambiguous	페이지 이름 {}이(가) 두 번 이상 사용되었습니다. 상호 참조가 모호합니다
@@ -1291,7 +1303,6 @@ Pulse counter	펄스 카운터
 Pulse counter, electrical reset	펄스 카운터, 전기 리셋
 Pulse counter, manual reset	펄스 카운터, 수동 리셋
 Pulse frequency	펄스 주파수
-Pump	펌프
 Pumps	펌프
 Punching	펀칭
 Punching machine	펀칭기
@@ -1337,11 +1348,11 @@ Rated short-circuit breaking capacity	정격 단락 차단 용량
 Rated short-time withstand current	정격 단시간 내전류
 Rated speed	정격 속도
 Rated torque	정격 토크
-Rated voltage	정격 전압
 Rectangular punch	사각 펀치
 Rectifier / inverter AC/DC, bidirectional	정류기 / 인버터 AC/DC, 양방향
 Redline	레드라인
 Redundancy	이중화
+Reference to another page	다른 페이지에 대한 참조
 Relay / contactor coil	릴레이 / 접촉기 코일
 Relay coil (NFPA)	릴레이 코일(NFPA)
 Relay coil K (GOST)	릴레이 코일 K(GOST)
@@ -1421,6 +1432,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	염도계
 Save reviews	검토 저장
 Scale 1:{}	축척 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	평면도의 축척, 1 : n (기본값: 시트의 텍스트에 표시된 값, 예: M 1:50, 없으면 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	도면이 페이지의 도면 영역보다 큰 시트를 맞도록 축소
 Scaling maximum	스케일링 최대값
 Scaling minimum	스케일링 최소값
 Schematic (multi-line)	회로도(복선)
@@ -1475,6 +1488,7 @@ Sheath material	시스 재질
 Shed roof	외쪽지붕
 Sheet number	시트 번호
 Sheet steel	강판
+Sheets of a kind that is not known: {}	알 수 없는 종류의 시트: {}
 Shield clamp	차폐 클램프
 Shield of bus cable {} is not connected at both ends	버스 케이블 {}의 차폐가 양쪽 끝에 연결되어 있지 않습니다
 Shield of motor cable {} must be connected at both ends	모터 케이블 {}의 차폐는 양쪽 끝에 연결되어야 합니다
@@ -1498,7 +1512,6 @@ Silencer	소음기
 Single, free-standing	단독, 독립형
 Single, wall mounted	단독, 벽면 장착
 Single-line / overview	단선 / 개요
-Single-line diagram	단선도
 Single-pole switching devices in the line conductors	상도체의 단극 개폐 장치
 Siren	사이렌
 Site address	설치 장소 주소
@@ -1530,7 +1543,6 @@ Speed	속도
 Spiral	나선형
 Stainless steel	스테인리스강
 Stainless steel V4A	스테인리스강 V4A
-Standard	표준
 Star	스타
 Star contactor	스타 접촉기
 Star time	스타 시간
@@ -1546,7 +1558,6 @@ Station {}: bus system {} does not exist	스테이션 {0}: 버스 시스템 {1}�
 Steam	증기
 Steel, hot-dip galvanised	용융 아연 도금강
 Stock	재고
-Stop	정지
 Stop category	정지 범주
 Storage temperature range	보관 온도 범위
 Straight	직선
@@ -1559,8 +1570,9 @@ Stripping to (mm)	피복 제거 끝(mm)
 Stroke	스트로크
 Structure box on page {} sets no structure identifier	페이지 {}의 구조 박스가 구조 식별자를 설정하지 않습니다
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	페이지 {}의 구조 박스가 서로 포함하지 않고 겹칩니다: 두 박스에 모두 있는 장치는 더 작은 박스의 구조를 가집니다
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	구조 식별자 {}에 페이지 측면의 기호 {}가 포함되어 있습니다: 이를 포함한 페이지 식별자는 모호합니다
 Structure identifier {} is not defined in the structure management	구조 식별자 {}이(가) 구조 관리에 정의되어 있지 않습니다
-Structure identifier {} must not contain blanks or the signs = + - / :	구조 식별자 {}에는 공백이나 기호 = + - / :를 사용할 수 없습니다
+Structure identifier {} must not contain blanks or the signs = + - & # / :	구조 식별자 {}에는 공백이나 기호 = + - & # / :를 사용할 수 없습니다
 Structure identifiers	구조 식별자
 Subnet mask	서브넷 마스크
 Subproject {} is already out	하위 프로젝트 {}은(는) 이미 반출되었습니다
@@ -1608,7 +1620,6 @@ Tap	탭
 Tapped hole	탭 구멍
 Tapping	탭핑
 Target	대상
-Technical characteristics	기술 특성
 Temperature	온도
 Temperature controller	온도 컨트롤러
 Temperature range	온도 범위
@@ -1622,6 +1633,7 @@ Terminal box	단자함
 Terminal connection diagram	단자 연결 다이어그램
 Terminal data	단자 데이터
 Terminal description	단자 설명
+Terminal diagrams	단자 다이어그램
 Terminal line-up	단자 배열
 Terminal marker	단자 마커
 Terminal of the motor circuit	모터 회로의 단자
@@ -1632,6 +1644,7 @@ Terminal strips and PLC addresses	단자대 및 PLC 주소
 Termination (from)	마감(시작)
 Termination (to)	마감(끝)
 Text file	텍스트 파일
+Texts of symbols that show a parameter of the placed symbol	배치된 심볼의 매개 변수를 표시하는 심볼 텍스트
 The DXF file contains nothing that can be imported	DXF 파일에 가져올 수 있는 내용이 없습니다
 The PDF has no pages that can be read	PDF에 읽을 수 있는 페이지가 없습니다
 The answer is OK, Not OK or Not applicable, not {}	답은 OK, 불합격 또는 해당 없음이어야 합니다. {}은(는) 아닙니다
@@ -1649,7 +1662,9 @@ The coordinates of the reference point must be numbers	기준점의 좌표는 �
 The coordinates of the reference point {} are not valid	기준점 {}의 좌표가 유효하지 않습니다
 The corners of the plot boundary must be numbers	부지 경계의 꼭짓점은 숫자여야 합니다
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	데모 프로젝트: PLC 입력 및 출력, 레일, 덕트, 도어 장치가 있는 외함 배치도, 도어 하네스 및 모터 케이블.
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	시트 {}개의 도면이 페이지의 도면 영역보다 큽니다: 맞춤 옵션이 도면을 축소합니다
 The embedded document {} is damaged	포함된 문서 {}이(가) 손상되었습니다
+The file is damaged or not a project of Elektroplanung	파일이 손상되었거나 Elektroplanung 프로젝트가 아닙니다
 The file is empty	파일이 비어 있습니다
 The file was written by a newer version (format {}): data this version does not know is lost when saving	이 파일은 최신 버전(형식 {})에서 작성되었습니다. 이 버전에서 알 수 없는 데이터는 저장할 때 손실됩니다
 The first column must be Key	첫 번째 열은 Key여야 합니다
@@ -1657,7 +1672,9 @@ The folder {} already holds the project {}: a split project needs a folder of it
 The formula ends too early	수식이 너무 일찍 끝납니다
 The function definition needs a key and a name	기능 정의에는 키와 이름이 필요합니다
 The item is no frame in an opening of a side wall	이 항목은 측벽 개구부에 있는 프레임이 아닙니다
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	평면도에서 {}(으)로 그려진 장치의 종류: 방에서는 장치 연결 상자로 배치됩니다
 The last page cannot be deleted	마지막 페이지는 삭제할 수 없습니다
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	다단 단자의 단: 번호가 같은 단자를 순서대로 단에 배치했습니다
 The macro box has no items left	매크로 박스에 남은 항목이 없습니다
 The next free id is already in use	다음 사용 가능한 ID가 이미 사용 중입니다
 The option needs a name	옵션에는 이름이 필요합니다
@@ -1677,6 +1694,7 @@ The revision is not in review	개정이 검토 중이 아닙니다
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	열 배치와 펌프가 있는 방: 외함 지붕의 케이블 글랜드를 통해 전원을 받는 펌프 모터, 바닥에 놓인 펌프와 탱크, 벽의 볼 밸브와 압력계, 벽의 배관 경로를 따라 3D로 배선된 물 회로의 DN25 배관.
 The row lies on a released page	행이 릴리스된 페이지에 있습니다
 The scheme needs a name	스키마에는 이름이 필요합니다
+The slanted walls of {} rooms: they got corners at right angles	방 {}개의 경사진 벽: 직각 모서리가 되었습니다
 The subproject needs a name	하위 프로젝트에는 이름이 필요합니다
 The symbol has no connection points.	심볼에 연결 지점이 없습니다.
 The symbol has no name.	심볼에 이름이 없습니다.
@@ -1845,6 +1863,9 @@ Wavemeter	파장계
 Wearing part	소모품
 Weld stud	용접 스터드
 Wetted material	접액부 재질
+What the floor plan sheets draw beside their rooms, such as legends and notes	평면도 시트가 방 옆에 그린 것, 예: 범례와 메모
+Where {} wires that end on a reference continue: no reference of the other sheet points back	참조에서 끝나는 전선 {}개가 이어지는 곳: 다른 시트에 되돌아오는 참조가 없습니다
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	다른 시트에서 어느 참조가 전선을 계속하는지: 참조 {}쌍을 순서대로 연결했습니다
 Who approved the last revision (review); {rev.2.approved_by}: the one before	마지막 개정 승인자(검토). {rev.2.approved_by}: 그 이전
 Width (mm)	너비(mm)
 Winding connection	권선 결선
@@ -2013,14 +2034,19 @@ yellow	노랑
 {} lies outside page {}	{}이(가) 페이지 {} 밖에 있습니다
 {} min {} s	{}분 {}초
 {} mounting marks belong to items that no longer exist	장착 표시 {}개가 더 이상 존재하지 않는 항목에 속합니다
+{} objects of a kind that is not known	알 수 없는 종류의 개체 {}개
 {} of {} passed	{} / {} 합격
+{} of {} sheets do not fit the drawing area of their page	시트 {}개(전체 {}개)가 페이지의 도면 영역에 맞지 않습니다
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	시트 {}개(전체 {}개)가 페이지의 도면 영역에 맞지 않습니다: 최대 {} % 벗어납니다
 {} option assignments of deleted objects removed	삭제된 개체의 옵션 할당 {}개를 제거했습니다
 {} placed properties converted to property keys	배치된 속성 {}개를 속성 키로 변환했습니다
 {} planned devices are not in the schematic yet	계획된 장치 {}개가 아직 회로도에 없습니다
 {} poles	{}극
 {} protective devices of the mains have no breaking capacity data	전원의 보호 장치 {}개에 차단 용량 데이터가 없습니다
 {} report references converted to report names	보고서 참조 {}개를 보고서 이름으로 변환했습니다
+{} rooms, doors and devices of floor plans that found no place in the layout	평면도의 방, 문, 장치 {}개가 레이아웃 공간에서 자리를 찾지 못했습니다
 {} s	{}초
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	시트 {}개가 평면도입니다: 방 {}개, 문 {}개, 장치 {}개
 {} single part assignments converted to part lists	단일 부품 할당 {}개를 부품 목록으로 변환했습니다
 {} stands outside the plot boundary	{}이(가) 부지 경계 밖에 있습니다
 {} symbols, {} wires, {} texts / graphics	심볼 {}개, 전선 {}개, 텍스트 / 그래픽 {}개
@@ -2051,12 +2077,14 @@ yellow	노랑
 {}: PV arrays {} and {} lie over each other	{}: 태양광 어레이 {}와(과) {}이(가) 겹칩니다
 {}: \"{}\" is not one of {}	{}: \"{}\"은(는) {} 중 하나가 아닙니다
 {}: a TT system needs a residual current device	{}: TT 계통에는 누전 차단기가 필요합니다
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: 단이 있는 단자 번호는 set_terminal, 단자 표 또는 편집기 속성에서 설정합니다
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}: {} mm² 전선이 연결 지점이 받는 것보다 굵습니다 (최대 {} mm²)
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}: {} mm² 전선이 연결 지점이 받는 것보다 작습니다 (최소 {} mm²)
 {}: accessory {} fits none of the device's parts	{}: 액세서리 {}은(는) 장치의 어떤 부품에도 맞지 않습니다
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}: 조작부 {}이(가) 바닥에서 {} mm 높이에 있습니다. 권장 {} … {} mm
 {}: air-termination rod {} stands off the roofs	{}: 피뢰침 {}이(가) 지붕 밖에 있습니다
 {}: auxiliary function(s) without main function	{}: 주 기능 없는 보조 기능
+{}: block {} has two terminals on level {}	{}: 블록 {}의 단 {}에 단자가 두 개 있습니다
 {}: breaking capacity {} kA below the short-circuit current {} kA	{0}: 차단 용량 {1} kA가 단락 전류 {2} kA보다 작음
 {}: cable duct at {} mm filled {} % (limit {} %)	{0}: {1} mm 위치의 케이블 덕트 충전율 {2} %(한계 {3} %)
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{0}: {1} mm 위치의 케이블 덕트가 너무 작습니다: 전선 {2}개를 나란히 배선할 수 없습니다
@@ -2110,6 +2138,7 @@ yellow	노랑
 {}: none for this cross-section	{}: 이 단면적용 없음
 {}: not in the single-line diagram	{}: 단선도에 없습니다
 {}: not placed in the panel layout	{}: 패널 레이아웃에 배치되지 않음
+{}: only terminals on schematic pages have levels ({})	{}: 회로도 페이지의 단자만 단이 있습니다({})
 {}: operations per year needed for the B10d of {}	{0}: {1}의 B10d에 연간 동작 횟수가 필요합니다
 {}: part {} is not in the project parts	{}: 부품 {}이(가) 프로젝트 부품에 없습니다
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: 부품 {}이(가) 프로젝트 부품에 없습니다(부품 관리 › 동기화)
@@ -2136,6 +2165,11 @@ yellow	노랑
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{0}: 태양광 어레이 {2}의 스트링 {1}이(가) {4} °C에서 {3} V에 도달하여 {6}의 허용치 {5} V를 초과합니다
 {}: string {} of PV array {}: {} has only {} MPP trackers	{0}: 태양광 어레이 {2}의 스트링 {1}: {3}의 MPP 트래커는 {4}개뿐입니다
 {}: string {} of PV array {}: {} is no device with PV input data	{0}: 태양광 어레이 {2}의 스트링 {1}: {3}은(는) 태양광 입력 데이터가 있는 장치가 아닙니다
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: 단자 {}이(가) 이미 있습니다. 그 단의 두 번째 기호는 같은 단자가 됩니다
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: 단자 {}의 프로젝트 파일 단이 1에서 9가 아닙니다. 단이 없는 것으로 봅니다
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: 단자 {}의 단은 단자대에서 옵니다. 그곳에서 바꾸거나(id 없는 set_terminal) 먼저 1로 하십시오
+{}: terminal {} has its levels on its symbols; change them there	{}: 단자 {}의 단은 기호에 있습니다. 그곳에서 바꾸십시오
+{}: terminal {} has levels both from the strip and on its symbols	{}: 단자 {}에 단자대의 단과 기호의 단이 모두 있습니다
 {}: terminal {} is on level {}, but no terminal block is before it	{}: 단자 {}이(가) {}단에 있지만 그 앞에 단자 블록이 없습니다
 {}: terminal {} uses {} levels, its part {} has {}	{}: 단자 {}은(는) {}단을 사용하지만 해당 부품 {}은(는) {}단입니다
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: 단자 {}이(가) 바닥에서 {} mm 높이에 있습니다. 최소 {} mm가 필요합니다
@@ -2190,6 +2224,7 @@ yellow	노랑
 {}: {} pins used, the plug parts have {}	{0}: 핀 {1}개 사용됨, 플러그 부품의 핀 수는 {2}개
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {}이(가) 해당 위치에서 약 {} °C에 도달합니다(허용 {} °C)
 {}: {} reaches over the joint between the door leaves	{}: {}이(가) 도어 날개 사이의 이음새에 걸쳐 있습니다
+{}: {} rooms, {} doors, {} devices	{}: 방 {}개, 문 {}개, 장치 {}개
 {}: {} solenoid coils linked, the valve has {}	{0}: 솔레노이드 코일 {1}개 연결됨, 밸브의 솔레노이드는 {2}개
 {}: {} stands in an inner wall	{}: {}이(가) 내벽 안에 있습니다
 {}: {} stands in the swing of the door in wall {}	{}: {}이(가) 벽 {} 문의 개폐 범위에 있습니다

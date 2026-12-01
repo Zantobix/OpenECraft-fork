@@ -140,9 +140,16 @@ continue sans message. Une version plus récente est téléchargée, vérifiée 
 
 La barre d'état montre le téléchargement et *Redémarrer et mettre à jour* ; *Fichier ›
 Aide › Rechercher des mises à jour* cherche de nouveau et signale chaque résultat.
-*Paramètres › Mises à jour* désactive la recherche au démarrage, la variable
-d'environnement `OPENECRAFT_NO_UPDATE_CHECK` (valeur quelconque) le fait pour tous les
-utilisateurs d'un ordinateur. La version web n'a pas de mise à jour propre.
+*Paramètres › Mises à jour* décide de ce qui arrive à une nouvelle version : *Installer
+les mises à jour automatiquement* (comme ci-dessus, par défaut), *Me signaler les
+nouvelles versions, les installer quand je le décide* (la barre d'état propose *Installer
+la mise à jour*) ou *Ne pas rechercher de mises à jour* (seul *Rechercher des mises à
+jour* cherche, et il ne fait que proposer). *Ignorer cette version* passe une version
+jusqu'à ce qu'une plus récente paraisse ; *Pas cette fois* empêche un setup Windows
+téléchargé de s'exécuter à la fermeture de l'éditeur, il est proposé de nouveau au
+prochain démarrage. La variable d'environnement `OPENECRAFT_NO_UPDATE_CHECK` (valeur
+quelconque) désactive la recherche au démarrage pour tous les utilisateurs d'un
+ordinateur. La version web n'a pas de mise à jour propre.
 
 Au premier démarrage d'une nouvelle version, la fenêtre *Nouveautés d'OpenECraft*
 montre les modifications des versions parues depuis celle utilisée en dernier, telles
@@ -282,6 +289,11 @@ Qui exploite l'éditeur se règle avec les variables `OPENECRAFT_LEGAL_NAME`,
 `OPENECRAFT_LEGAL_RESPONSIBLE`, `OPENECRAFT_LEGAL_TEXT` et `OPENECRAFT_LEGAL_PRIVACY`
 (ci-dessous, [Mentions légales d'un éditeur web](#mentions-légales-dun-éditeur-web)) :
 l'image écrit `config.js` à partir d'elles à chaque démarrage.
+
+L'adresse publique de l'éditeur (`https://…/`) se règle avec `OPENECRAFT_SITE_URL` :
+l'image écrit alors l'adresse canonique et l'image d'aperçu des liens dans la page et
+nomme un plan du site dans `robots.txt`, pour les moteurs de recherche et les aperçus
+de liens.
 
 Le site nginx est `installer/docker/editor-web.conf` (montez le vôtre sur
 `/etc/nginx/conf.d/default.conf`) : `index.html` et les autres fichiers sont vérifiés à

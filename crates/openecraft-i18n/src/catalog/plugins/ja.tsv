@@ -34,6 +34,7 @@ Adds an air-termination rod on the roofs of a building, joined to its air-termin
 Adds an earth electrode to a building: a foundation earth electrode in the foundation slab of its lowest level along the outer walls in meshes, a ring earth electrode in the soil round its walls, or an earth rod; its material goes into the bill of materials	建物に接地極を追加します。最下階の基礎スラブ内に外壁に沿って網目状に敷設する基礎接地極、壁の周囲の土中の環状接地極、または接地棒です。その材料は部品表に入ります
 Adds an enclosure: of a system in one of its sizes (or a custom size), or from an enclosure part	エンクロージャーを追加します: システムのいずれかのサイズ (またはカスタムサイズ)、またはエンクロージャー部品から
 Adds an equipotential bonding conductor between two bonding points (main earthing terminal, enclosures, conductive outlines, metal carriers)	2 つのボンディング点 (主接地端子、エンクロージャー、導電性の輪郭、金属製支持材) の間に等電位ボンディング導体を追加します
+Adds an installation plan page for every level with rooms that has none yet; the pages are drawn from the rooms, and what is dragged on them moves in the layout	部屋があり、まだページがないレベルごとに設置図ページを追加します。ページは部屋から作図され、ページ上でドラッグしたものはレイアウト空間で移動します
 Adds or changes a labeling scheme of the project, removes it, or selects the scheme used for the marking export	プロジェクトのラベリングスキームを追加、変更、または削除するか、マーキングのエクスポートに使用するスキームを選択します
 Adds or changes a machine of the project (a built-in machine of the same id is replaced) or removes it	プロジェクトの機械を追加または変更 (同じ ID の組み込み機械は置き換えられます)、または削除します
 Adds the devices of a template to a segment	テンプレートのデバイスをセグメントに追加します
@@ -56,7 +57,8 @@ Ambient temperature of the conductors in °C	導体の周囲温度 (°C)
 An outline needs {} points at least	輪郭には {} 点以上が必要です
 Anchor along the axis: free, start:<mm>, center:<mm>, end:<mm> or stretch:<mm>,<mm>	軸方向のアンカー: free、start:<mm>、center:<mm>、end:<mm>、または stretch:<mm>,<mm>
 Angle in degrees, counter-clockwise	角度（度）、反時計回り
-Aspects separated by commas, e.g. function,location	アスペクト (カンマ区切り、例: function,location)
+Aspects separated by commas, e.g. function,location,document (document: the document kind & of the page designation; leaving it out removes its codes)	カンマ区切りのアスペクト、例: function,location,document (document: ページ識別子の文書種別 &。省略するとそのコードが削除されます)
+Aspects separated by commas, e.g. function,location,document; empty: one level per page designation	カンマ区切りのアスペクト、例: function,location,document。空欄: ページ識別子ごとに 1 レベル
 Assigns a function definition to a placed symbol (designations and scheme are taken over)	配置済みのシンボルに機能定義を割り当てます (名称とスキームが引き継がれます)
 Asynchronous motors add to the short-circuit current	誘導電動機が短絡電流に寄与する
 Automatic hardware configuration: stations for CPUs and bus couplers, bus systems, cards to stations, slots, start addresses, point addresses, IP addresses and a line topology	自動ハードウェア構成: CPU とバスカプラーのステーション、バスシステム、カードのステーションへの割り当て、スロット、開始アドレス、ポイントアドレス、IP アドレス、ライントポロジー
@@ -80,6 +82,7 @@ Bonding point	ボンディング点
 Border around the text	テキストの外枠
 Both classes are needed	両方のクラスが必要です
 Building (location, e.g. +B1); without building and roof: a freestanding array on the plot	建物 (場所、例 +B1)。建物と屋根がなければ敷地上の野立てアレイ
+Building (location, e.g. +B1); without it: all buildings	建物 (場所、例: +B1)。指定なし: すべての建物
 Buildings of the plant with levels, shafts, stairs and roofs with PV arrays, earth electrodes and lightning protection, rooms on the levels and links between buildings	施設の建物: 階、シャフト、階段、PVアレイ付きの屋根、接地極と雷保護、階の部屋、建物間の接続
 Bus system name	バスシステム名
 Bus system name, e.g. PN/IE_1	バスシステム名 (例: PN/IE_1)
@@ -118,6 +121,8 @@ Chosen value	選択した値
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	雷保護システムのクラス、1 … 4 (I … IV、既定 III)
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	盤レイアウトのクリアランス、サービススペース、高さ、干渉クラス、熱シミュレーション、製造性
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	エンクロージャーの温度管理 (IEC/TR 60890): 損失電力、内部温度、必要なファンまたはクーラーとヒーター。必要に応じてエンクロージャーの設定を変更します
+Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	ページアスペクトのコード: 分類の名前、例: IEC 61355-1 (DCC)
+Code of a page aspect: put it before this code (the order of the codes is the order of the pages); default: at the end	ページアスペクトのコード: このコードの前に配置します (コードの順序がページの順序になります)。既定: 末尾
 Collision class: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, an own class or * for any	干渉クラス: power、drive、control、signal、terminal、rail、duct、busbar、cutout、accessory、独自のクラス、またはすべての場合は *
 Colour as #RRGGBB	色（#RRGGBB）
 Column and row strips	列と行の区域帯
@@ -163,6 +168,7 @@ Creates or changes a title block of the project (built-in ones are copied under 
 Creates or changes a work area: only the pages and devices of its structure are shown	作業領域を作成または変更します: その構造のページとデバイスのみが表示されます
 Cross reference placed by hand: X offset from the insertion point in mm	手動で配置した相互参照：挿入点からの X オフセット（mm）
 Cross reference placed by hand: Y offset from the insertion point in mm	手動で配置した相互参照：挿入点からの Y オフセット（mm）
+Cross reference: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	相互参照: 反時計回りの回転角度。90 は下から上へ読む。オフセットなしで垂直な点に 90 または 270 を指定すると導体に沿って配置し、他の角度はアンカーを中心に回転
 Cross section, e.g. 0.75 mm²	断面積 (例: 0.75 mm²)
 Cross section, e.g. 1.5 mm²	断面積 (例: 1.5 mm²)
 Cross section, e.g. 1.5 mm² (empty = from the potential definition)	断面積 (例: 1.5 mm²、空 = 電位定義から)
@@ -184,13 +190,14 @@ Default symbol key	既定シンボルのキー
 Default value	既定値
 Define the identifiers in use (default: true)	使用中の識別子を定義する (既定: true)
 Defines a reusable project function definition or changes it	再利用可能なプロジェクト機能定義を定義または変更します
-Defines a structure identifier or changes its description	構造識別子を定義するか、その説明を変更します
+Defines a structure identifier or a code of a page aspect (document kind) or changes its description	構造識別子またはページアスペクトのコード (文書種別) を定義するか、その説明を変更します
 Defines a user property or changes it	ユーザープロパティを定義または変更します
 Defines all identifiers in use and / or removes the definitions nobody uses	使用中のすべての識別子を定義するか、どこでも使用されていない定義を削除します (または両方)
 Definition to start from	元にする定義
 Deletes a PCT loop of the pre-planning	事前計画の計装ループを削除します
 Deletes a configurator option	コンフィギュレーターオプションを削除します
 Deletes a configurator rule	コンフィギュレータールールを削除します
+Deletes a device from the whole project: its functions on all pages, its places in the panel layout and its device data	デバイスをプロジェクト全体から削除します：すべてのページ上の機能、盤レイアウトでの位置、デバイスデータ
 Deletes a fluid device group	流体デバイスグループを削除します
 Deletes a page	ページを削除します
 Deletes a page template of the project	プロジェクトのページテンプレートを削除します
@@ -308,6 +315,7 @@ Function aspect (=) of the page; the devices on the page move along	ページの
 Function definition key	機能定義のキー
 Function filter (= A1, A*; empty = any)	機能フィルター (= A1、A*。空 = すべて)
 Further device tags of the loop, separated by commas or blanks	ループのその他のデバイスタグ (カンマまたはスペース区切り)
+Fuse overview	ヒューズ一覧
 Gap between devices side by side	横に並んだデバイス間の間隔
 Gap between the devices on the rail in mm	レール上のデバイス間の間隔 (mm)
 Generates a single-line diagram of the schematic's power devices that have none yet on a new overview page after a page	単線結線図がまだない回路図の動力デバイスについて、指定ページの後の新しい概要ページに単線結線図を生成します
@@ -347,6 +355,7 @@ Hoses, fluid nets and groups, electro-fluid links and PCT loops	ホース、流�
 Hyperlink (URL)	ハイパーリンク (URL)
 IP address or bus address	IP アドレスまたはバスアドレス
 IT system with distributed neutral	中性線を配線した IT 系統
+Id of one terminal symbol (see get_strip): its level is set on that symbol alone, so terminals with the same designation on several levels can differ; a jumper belongs to the key of the terminal (designation@level)	端子記号1つのID（get_strip を参照）: 段はその記号だけに設定されるので、同じ名前で段の違う端子を区別できます。ジャンパーは端子のキー（名前@段）に属します
 Id of the door or window (as listed by list_rooms)	ドアまたは窓の Id（list_rooms の一覧どおり）
 Id of the panel item (from mounting_list)	盤アイテムの ID (mounting_list から)
 Id of the path or reservation	経路または予約領域の ID
@@ -363,6 +372,7 @@ Inserts a 3D macro as an assembly: anchored items at their place, the others rel
 Installation site aspect (++) of the page; the devices on the page move along	ページの設置場所アスペクト (++)。ページ上のデバイスも一緒に移動します
 Installation site filter (++)	設置場所フィルター (++)
 Integration profiles and status	統合プロファイルとステータス
+Interruption point {} is not vertical: its texts already run along the conductor	割り込み点 {} は垂直ではありません。そのテキストは既に導体に沿っています
 Interruption points refer to: all (default), star or pairs	中断ポイントの参照先: all (既定)、star または pairs
 Invalid answer of the plugin: {}	プラグインの応答が無効です: {}
 Invalid segment name: {}	無効なセグメント名: {}
@@ -384,7 +394,6 @@ Kind: machining, punching or busbar	種類: machining、punching または busba
 Known length of the cable in m (taken instead of the 3D route)	ケーブルの既知の長さ m（3D ルートの代わりに使用）
 Label shown when the value is asked for	値の入力時に表示されるラベル
 Label shown with the value	値とともに表示されるラベル
-Label: terminal number, PLC address or potential name	ラベル: 端子番号、PLC アドレス、または電位名
 Landscape (true) or portrait (false)	横 (true) または縦 (false)
 Language the project texts are written in, e.g. en	プロジェクトテキストの記述言語 (例: en)
 Larger round holes are milled, mm	これより大きい丸穴はフライス加工 (mm)
@@ -402,7 +411,6 @@ Length in metres	長さ (m)
 Length in metres (default from the node positions)	長さ (m) (既定はノード位置から算出)
 Length inside an enclosure per end in metres	端ごとのエンクロージャー内の長さ (m)
 Length of a shield pigtail in mm	シールドピグテールの長さ (mm)
-Level of a multi-level terminal (1 = bottom); upper levels sit on the block of the terminal before	多段端子の段 (1 = 最下段)。上の段は前の端子のブロックに載ります
 Library id or customer rule set name to no longer verify against	検証に使用しなくするライブラリ ID または顧客ルールセット名
 Library id or customer rule set name to verify against	検証に使用するライブラリ ID または顧客ルールセット名
 Line in the source language	ソース言語の行
@@ -524,6 +532,7 @@ Name placed by hand: X offset from the insertion point in mm	手動で配置し�
 Name placed by hand: Y offset from the insertion point in mm	手動で配置した名前：挿入点からの Y オフセット（mm）
 Name, e.g. the location +M1	名前 (例: 取付場所 +M1)
 Name, parameters, formulas and page conditions of a project template	プロジェクトテンプレートの名前、パラメーター、数式、ページ条件
+Name: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	名前: 反時計回りの回転角度。90 は下から上へ読む。オフセットなしで垂直な点に 90 または 270 を指定すると導体に沿って配置し、他の角度はアンカーを中心に回転
 New device tag	新しいデバイスタグ
 New identifier	新しい識別子
 New page name	新しいページ名
@@ -563,7 +572,6 @@ No safety function {}	安全機能 {} はありません
 No source {}	電源 {} がありません
 No standard size of {} holds the layout of {}	{} の標準サイズには {} のレイアウトが収まりません
 No terminal strip {}	端子台 {} がありません
-No terminal {} on strip {}	端子台 {1} に端子 {0} がありません
 No text with id {}	ID {} のテキストがありません
 No three wires meet at {} / {} mm: give the direction of the stem	{} / {} mm に3本の接続線が交わっていません：軸の方向を指定してください
 No title block named {}	{} という名前の表題欄はありません
@@ -709,7 +717,6 @@ Potential name, e.g. L1 or +24V	電位名 (例: L1 または +24V)
 Potential {} already exists	電位 {} は既に存在します
 Pre-planning (CSV)	事前計画 (CSV)
 Pre-planning (Excel)	事前計画 (Excel)
-Problems	問題
 Product filter (-)	製品フィルター (-)
 Production status	製造状況
 Profile name, e.g. SAP	プロファイル名 (例: SAP)
@@ -718,10 +725,12 @@ Programs	プログラム
 Progress (%)	進捗 (%)
 Project checks	プロジェクトチェック
 Project exports	プロジェクトのエクスポート
+Project imports	プロジェクトのインポート
 Project languages, dictionary and translations	プロジェクト言語、辞書、翻訳
 Project reports	プロジェクトレポート
 Project statistics	プロジェクトの統計
 Project templates	プロジェクトテンプレート
+Projects of other programs opened as a project: Elektroplanung (.epr)	プロジェクトとして開く他のプログラムのプロジェクト: Elektroplanung (.epr)
 Property and function definitions, property values and placement schemes	プロパティ定義と機能定義、プロパティ値、配置スキーム
 Property key	プロパティキー
 Property keys and values, e.g. {\"device.rated_power\": \"5.5\"}	プロパティのキーと値 (例: {\"device.rated_power\": \"5.5\"})
@@ -816,6 +825,7 @@ Sets the distance between two collision classes or lets them overlap; replaces t
 Sets the field route definition of a cable: nodes it must pass and segments it must not use	ケーブルのフィールドルート定義 (通過必須のノードと使用禁止の区間) を設定します
 Sets the height of the enclosure's bottom above the floor (heights of devices, terminals and actuators are checked)	床面からのエンクロージャー下端の高さを設定します (デバイス、端子、操作部の高さがチェックされます)
 Sets the level (multi-level terminals) or jumper number of a terminal	端子の段 (多段端子) またはジャンパー番号を設定します
+Sets the levels of the page tree (navigator, PDF bookmarks, table of contents, sorting) and what page numbers count in	ページツリーのレベル (ナビゲーター、PDF ブックマーク、目次、並べ替え) と、ページ番号を数える範囲を設定します
 Sets the numbering scheme of the wires (only the given settings) and shows it	電線の番号付けスキームを設定 (指定した設定のみ) して表示します
 Sets the plot frame of all pages that do not choose one	図枠を選択していないすべてのページの図枠を設定します
 Sets the shield and the outer diameter of a cable	ケーブルのシールドと外径を設定します
@@ -868,9 +878,10 @@ Smallest inner radius as a multiple of the thickness	板厚に対する最小内
 Smallest room kept, m² (default 1; kept with the floor plan)	残す最小の部屋、m²（既定 1。平面図と一緒に保存）
 Smallest web at cutouts	切り欠きの最小残し幅
 Smallest web between holes	穴間の最小残し幅
+Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	セクション内でページを識別子順に並べ替えます: ページツリーのレベル順 (レベルがなければすべてのアスペクト順)、ページアスペクトのコードの定義順、次にページ番号順
 Spare terminals at the end of the strip	端子台の末尾の予備端子
 Springback in percent of the angle	角度に対するスプリングバック (%)
-Start again on every page whose structure differs from the page before	構造が前のページと異なるページごとに番号をリセットする
+Start again on every page whose designation (structure and document kind) differs from the page before	識別子 (構造と文書種別) が前のページと異なるページごとに番号をリセットする
 Start and end are the same connection point	始点と終点が同じ接続ポイントです
 Start and end point of the line	線の始点と終点
 Start: device tag and connection point, e.g. -K1:A1	始点: デバイスタグと接続ポイント (例: -K1:A1)
@@ -904,7 +915,7 @@ Takes pages or page items out of their project option (hidden content is shown a
 Target language code	ターゲット言語コード
 Target languages separated by commas or blanks, e.g. de, fr	ターゲット言語 (カンマまたはスペース区切り、例: de, fr)
 Temperature rise at the roof against the middle (1 … 2)	中央部に対する天井部の温度上昇 (1 … 2)
-Terminal designation	端子の名称
+Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	端子の名称、または記号に段がある端子のキー (3@2)
 Terminal designations in strip order, separated by commas	端子台の順序の端子の名称 (カンマ区切り)
 Terminal order, levels, jumpers, spare terminals and accessories	端子の順序、段、ジャンパー、予備端子、付属品
 Text height in mm	テキストの高さ (mm)
@@ -1028,6 +1039,7 @@ Unknown state: {}	不明な状態: {}
 Unknown station kind: {}	不明なステーションの種類: {}
 Unknown table: {}	不明な表: {}
 Unknown termination: {}	不明な端末処理：{}
+Unknown value for per: {} (connection or wire)	per の値が不明です: {}（connection または wire）
 Unknown vertical anchor: {}	不明な垂直アンカー: {}
 Unknown way of opening: {}	不明な開き方：{}
 Unknown wire colour {} (IEC 60757: {})	不明な電線色 {} (IEC 60757: {})
@@ -1069,11 +1081,13 @@ X position in mm	X 位置 (mm)
 Y of the point in mm from the top of the enclosure	エンクロージャー上端からの点の Y (mm)
 Y position in mm (downwards)	Y 位置 (mm、下向き)
 Z of the point in mm from the rear wall of the enclosure	エンクロージャー背面壁からの点の Z (mm)
+along needs the side auto	along には側 auto が必要です
 any, wires, cables or tubes	any、wires、cables、または tubes
 auto, above, below, left or right; drops the texts placed by hand	auto、above、below、left または right。手動で配置したテキストを破棄します
 auto, tapped, through, rivet_nut, rivet, stud, clip or adhesive (rails: screwed or riveted)	auto、tapped、through、rivet_nut、stud、clip、または adhesive
 bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle, or auto (as the layout sets ferrules)	bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle、または auto（レイアウトのフェルール設定に従う）
 compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam or product	compressed_air、vacuum、hydraulic_oil、water、coolant、lubricant、gas、steam、または product
+connection (one number for all wires of a connection) or wire (every wire between two connection points its own number)	connection（接続のすべての電線に 1 つの番号）または wire（2 つの接続ポイント間の各電線に固有の番号）
 controller, io_device, drive, hmi or other	controller、io_device、drive、hmi、または other
 copper or aluminium	copper または aluminium
 device (default), position, cross_section or number	device (既定)、position、cross_section、または number
@@ -1082,7 +1096,7 @@ error, warning, info, off, or default to take the change back	error、warning、
 false takes the acceptance back (default true)	false で承認を取り消します (既定 true)
 foundation, ring or rod	foundation、ring または rod
 free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted or middle_wall_mounted_covered	free_standing、wall_mounted、end_free_standing、end_wall_mounted、middle_free_standing、middle_wall_mounted、または middle_wall_mounted_covered
-function (=), installation (++), location (+) or product (-)	function (=)、installation (++)、location (+)、または product (-)
+function (=), installation (++), location (+), product (-) or document (&)	function (=)、installation (++)、location (+)、product (-)、または document (&)
 gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker or other	gland、emc_gland、connector、strain_relief、shield_clamp、protective_hose、end_sleeve、marker または other
 holder (a rod holder on the roof) or concrete_base (on flat roofs)	holder (屋根の突針支持金具) または concrete_base (陸屋根)
 hose, tube or pipe	hose、tube、または pipe
@@ -1097,6 +1111,7 @@ mounted, problem or open	mounted、problem または open
 node, segment, place, outline, bond or accessory	node、segment、place、outline、bond または accessory
 numbers or letters	numbers または letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (屋根フック上)、tilted (傾斜) または east_west (東西、陸屋根)。野立て：ground (杭の上)
+per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (既定: セクションごとに 1 回番号を付ける) または per_designation (&EFS/1 と &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate、door、left、right、rear、roof、または bottom
 plug_in, saddle or wire	plug_in、saddle または wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet、ethercat、ethernet_ip、profibus_dp、modbus_tcp、または canopen
@@ -1110,6 +1125,7 @@ text, multiline, integer, number, bool, choice, date or link (default text)	text
 tn_s, tn_c, tn_c_s, tt or it	tn_s、tn_c、tn_c_s、tt、または it
 too long	長すぎます
 tray (default), ladder, trunking, conduit, drag_chain, buried or free	tray (既定)、ladder、trunking、conduit、drag_chain、buried または free
+true: turn both texts along the conductor of a vertical point (needs side auto, drops texts placed by hand); false: horizontal again	true: 垂直な点の導体に沿って両方のテキストを回転 (側が auto である必要があり、手動配置のテキストは破棄)。false: 再び水平
 valve_terminal, service_unit, manifold, power_unit or other	valve_terminal、service_unit、manifold、power_unit、または other
 wired, problem or open	wired、problem、または open
 x of the foot of the rod in the floor plan of the building, mm	建物の平面図での突針の足元の x、mm

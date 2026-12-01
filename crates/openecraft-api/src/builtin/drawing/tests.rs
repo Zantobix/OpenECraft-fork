@@ -924,3 +924,121 @@ fn a_wire_added_in_line_with_another_joins_it() {
     assert_eq!(wires.len(), 1);
     assert_eq!((wires[0].a.x, wires[0].b.x), (20.0, 100.0));
 }
+
+#[test]
+fn interruption_texts_can_be_turned() {
+    let mut s = new_session();
+    let a = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "intr", "x": 200, "y": 80, "rotation": 0, "label": "L1_OUT" })).unwrap()["id"].as_u64().unwrap();
+
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "along": true })).unwrap();
+    assert_eq!(r["points"][0]["along"], true);
+    assert_eq!((&r["points"][0]["label"]["angle"], &r["points"][0]["xref"]["angle"]), (&json!(90.0), &json!(90.0)));
+
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "label_angle": 270 })).unwrap();
+    assert_eq!(r["points"][0]["label"]["angle"], 270.0);
+    assert_eq!(r["points"][0]["xref"]["angle"], 90.0, "the other text is left alone");
+    let prj = Project::from_json(&s.project().unwrap().to_json()).unwrap();
+    let placed = prj.pages[0].symbols.iter().find(|x| x.id == a).unwrap();
+    assert!(placed.text_along);
+    assert_eq!(placed.label_place.map(|t| t.angle), Some(270.0), "kept on saving");
+    assert!(placed.xref_place.is_none());
+
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "side": "auto", "along": false })).unwrap();
+    assert_eq!((&r["points"][0]["label"]["angle"], &r["points"][0]["xref"]["angle"]), (&json!(0.0), &json!(0.0)));
+    assert!(run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "xref_angle": 400 })).is_err());
+}
+
+#[test]
+fn the_turn_of_interruption_texts_needs_an_automatic_side_and_a_vertical_point() {
+    let mut s = new_session();
+    let vertical = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "intr", "x": 200, "y": 80, "rotation": 0, "label": "L1_OUT" })).unwrap()["id"].as_u64().unwrap();
+    let horizontal = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "intr", "x": 200, "y": 96, "rotation": 270, "label": "L2_OUT" })).unwrap()["id"].as_u64().unwrap();
+
+    // Not with another side, and not on a horizontal point: nothing is stored then.
+    assert!(run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [vertical], "side": "left", "along": true })).is_err());
+    assert!(run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [horizontal], "along": true })).is_err());
+    assert!(run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [vertical, horizontal], "along": true })).is_err());
+    assert!(s.project().unwrap().pages[0].symbols.iter().all(|x| !x.text_along));
+
+    // A text placed by hand and a side other than automatic give way to the turn.
+    run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [vertical], "side": "right", "xref_x": 9, "xref_y": 3 })).unwrap();
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [vertical], "along": true })).unwrap();
+    assert_eq!((&r["points"][0]["side"], &r["points"][0]["along"], &r["points"][0]["label"]["angle"]), (&json!("auto"), &json!(true), &json!(90.0)));
+    assert!(s.project().unwrap().pages[0].symbols.iter().find(|x| x.id == vertical).unwrap().xref_place.is_none());
+}
+
+#[test]
+fn an_angle_without_offsets_lays_the_texts_along_the_conductor() {
+    let mut s = new_session();
+    let a = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "intr", "x": 200, "y": 80, "rotation": 0, "label": "L1_OUT" })).unwrap()["id"].as_u64().unwrap();
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "label_angle": 90, "xref_angle": 90 })).unwrap();
+    let (label, xref) = (&r["points"][0]["label"], &r["points"][0]["xref"]);
+    assert_eq!((&label["angle"], &xref["angle"]), (&json!(90.0), &json!(90.0)));
+    assert_eq!(label["x"], xref["x"], "one line");
+    assert!((xref["y"].as_f64().unwrap() - label["y"].as_f64().unwrap()).abs() > 10.0, "the cross reference after the name, not on it");
+    // Top to bottom, another angle, or offsets given: the text turns about its anchor.
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "label_angle": 270 })).unwrap();
+    assert_eq!(r["points"][0]["label"]["angle"], 270.0);
+    let r = run(&mut s, "place_interruption_texts", json!({ "page": "1", "ids": [a], "xref_angle": 45, "xref_x": 5, "xref_y": 5 })).unwrap();
+    assert_eq!((r["points"][0]["xref"]["x"].as_f64(), r["points"][0]["xref"]["angle"].as_f64()), (Some(5.0), Some(45.0)));
+}
+
+#[test]
+fn the_label_of_a_terminal_with_a_level_is_its_key() {
+    let mut s = demo_session();
+    let prj = s.project().unwrap();
+    let list = openecraft_core::strips::terminals(prj, "-X1");
+    let (two, three) = (list.iter().find(|t| t.label == "2").unwrap().clone(), list.iter().find(|t| t.label == "3").unwrap().clone());
+    let page = prj.pages[three.page].name.clone();
+    // 3@2: designation 3 on level 2, shown in the answer.
+    let out = run(&mut s, "update_symbol", json!({ "page": page, "id": three.id, "label": "3@2" })).unwrap();
+    assert_eq!((out["label"].clone(), out["level"].clone()), (json!("3"), json!(2)));
+    // A key with a level that another terminal has is refused and changes nothing.
+    let before = s.project().unwrap().clone();
+    assert!(run(&mut s, "update_symbol", json!({ "page": page, "id": two.id, "label": "3@2", "x": 30.0 })).is_err());
+    assert_eq!(s.project().unwrap(), &before);
+    // A bare label is the label, as it always was, also one another terminal has.
+    let out = run(&mut s, "update_symbol", json!({ "page": page, "id": two.id, "label": "1" })).unwrap();
+    assert_eq!((out["label"].clone(), out["level"].clone()), (json!("1"), json!(null)));
+    // A new terminal placed with a key.
+    let out = run(&mut s, "place_symbol", json!({ "page": page, "symbol": "term", "tag": "-X1", "label": "7@3", "x": 300.0, "y": 100.0 })).unwrap();
+    assert_eq!((out["label"].clone(), out["level"].clone()), (json!("7"), json!(3)));
+}
+
+#[test]
+fn terminals_on_an_overview_page_take_a_label_as_before() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut pg = prj.pages[0].clone();
+    pg.id = prj.new_id();
+    pg.kind = PageKind::Overview;
+    pg.name = "99".into();
+    pg.symbols.clear();
+    pg.wires.clear();
+    prj.pages.push(pg);
+    let mut s = with_project(prj);
+    let out = run(&mut s, "place_symbol", json!({ "page": "99", "symbol": "term", "tag": "-X1", "label": "3", "x": 100.0, "y": 100.0 })).unwrap();
+    assert_eq!(out["label"], "3");
+    assert!(run(&mut s, "place_symbol", json!({ "page": "99", "symbol": "term", "tag": "-X1", "x": 120.0, "y": 100.0 })).is_ok());
+    // A level is only for terminals of the schematic.
+    let err = run(&mut s, "place_symbol", json!({ "page": "99", "symbol": "term", "tag": "-X1", "label": "4@2", "x": 140.0, "y": 100.0 })).unwrap_err();
+    assert!(err.contains("only terminals on schematic pages have levels"), "{err}");
+}
+
+#[test]
+fn a_bare_label_keeps_the_level_of_a_terminal_and_is_checked() {
+    let mut s = demo_session();
+    let prj = s.project().unwrap();
+    let list = openecraft_core::strips::terminals(prj, "-X1");
+    let (two, three) = (list.iter().find(|t| t.label == "2").unwrap().clone(), list.iter().find(|t| t.label == "3").unwrap().clone());
+    let page = prj.pages[three.page].name.clone();
+    run(&mut s, "update_symbol", json!({ "page": page, "id": three.id, "label": "3@2" })).unwrap();
+    // A bare label is its designation: 5@2.
+    let out = run(&mut s, "update_symbol", json!({ "page": page, "id": three.id, "label": "5" })).unwrap();
+    assert_eq!((out["label"].clone(), out["level"].clone()), (json!("5"), json!(2)));
+    // Onto a designation with a level of the strip: refused, nothing changes.
+    run(&mut s, "set_terminal", json!({ "strip": "-X1", "terminal": "2", "level": 2 })).unwrap();
+    let before = s.project().unwrap().clone();
+    assert!(run(&mut s, "update_symbol", json!({ "page": page, "id": three.id, "label": "2" })).is_err());
+    assert_eq!(s.project().unwrap(), &before);
+    let _ = two;
+}

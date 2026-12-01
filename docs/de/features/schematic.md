@@ -92,6 +92,25 @@ liegt, und Betriebsmittel in einem Kasten, deren Kennzeichen für einen Aspekt, 
 Kasten setzt, einen anderen Wert hat.
 Befehle `add_structure_box`, `update_structure_box`, `list_structure_boxes`.
 
+**Dokumentart (`&`, IEC 61355).** Seiten können zusätzlich eine Dokumentart tragen, den
+vierten Teil der Seitenkennzeichnung (`=F1+MC&EFS/3`): eingeschaltet mit *Dokumentart &*
+in der Strukturkennzeichenverwaltung, wo auch ihre Codes festgelegt werden, eingegeben
+oder aus einer Vorlage (*Dokumentarten IEC 61355-1 (DCC, Beispiele)*); ihre Reihenfolge
+ist die Reihenfolge der Seiten. Jede Klassifikation ist möglich, DCC nach IEC 61355-1,
+ICC nach IEC/ISO 81355-1 oder eine Kundenliste: die Codes sind Projektdaten. In den
+Seiteneigenschaften wird die Dokumentart einer Seite gesetzt. Betriebsmittel erben sie
+nicht: sie benennt die Seite in Querverweisen, PDF-Lesezeichen, Seitenauswahlen (`&EFS`
+wählt alle ihre Seiten) und Schriftfeldern (`{page.document}`,
+`{page.document.description}`, `{page.designation}`). Der *Seitenbaum* der
+Strukturkennzeichenverwaltung legt die Ebenen der nach Struktur gruppierten Seiten fest
+(z. B. `=` → `+` → `&`), für den Navigator, die Webseite des Projektservers, die
+PDF-Lesezeichen und das Inhaltsverzeichnis (eine Spalte je Ebene); Seitennummern können
+je Kennzeichnung zählen, sodass `&EFS/1` und `&EMA/1` beide existieren, und *Seiten nach
+Kennzeichnung sortieren* ordnet die Seiten danach. Dateien ohne Dokumentart behalten das
+Dateiformat 2; ältere Versionen öffnen Dateien mit Dokumentart und warnen, dass sie beim
+Speichern verloren geht. Befehle: `define_structure` (Aspekt `document`),
+`set_page --document`, `set_page_tree`, `sort_pages`.
+
 ## Mitlaufende Querverweise
 
 Kontakte zeigen, wo ihre Spule ist (`/3.4`), Spulen zeigen einen
@@ -116,6 +135,24 @@ die Schaltfläche zum Zurücksetzen kehrt zur automatischen Platzierung zurück.
 werden mit dem Projekt gespeichert und von den PDF-, SVG- und DXF-Exporten verwendet;
 der Querverweis bleibt ein Link auf seine Seite.
 Befehl: `place_interruption_texts`.
+
+Die Texte können aufrecht stehen, wie auf Zeichnungen, in denen die Punkte an den Enden
+senkrechter Leiter entlang des Leiters beschriftet sind. *An senkrechtem Leiter entlang
+drehen* in den Eigenschaften macht das bei einem senkrechten Punkt (bei waagerechten
+Punkten ist das Feld abgeschaltet, ihre Texte laufen schon entlang des Leiters): Name und
+Querverweis in einer Zeile links des Leiters, von unten nach oben gelesen und vom
+Anschlusspunkt aus zurücklaufend. Das Drehen stellt die Lage auf automatisch und verwirft
+von Hand platzierte Texte; wer danach eine andere Lage wählt, nimmt die Drehung zurück.
+Ein von Hand platzierter Text hat einen eigenen Winkel in Grad, gegen den Uhrzeigersinn
+auf der Seite (90: von unten nach oben), der sich beim Drehen oder Spiegeln des Symbols
+nicht ändert und den das Ziehen beibehält. Der Befehl kennt `along` (true oder false;
+es verlangt die Lage `auto`, eine andere mitgegebene Lage wird abgelehnt, ebenso ein
+waagerechter Punkt) sowie `label_angle` und `xref_angle`: ohne Versatz legen 90 oder 270
+an einem senkrechten Punkt den Text wie `along` entlang des Leiters (von unten nach oben
+oder von oben nach unten), jeder andere Winkel dreht den Text um seinen aktuellen
+Ankerpunkt, dann auch die Versätze (`label_x`, `label_y`, `xref_x`, `xref_y`) angeben.
+Die Antwort zeigt den Winkel jedes Textes und ob die Punkte gedreht sind. Ältere Projekte
+laden unverändert: ein Text ohne Winkel ist waagerecht.
 
 Im Editor folgt Strg + Klick einem Querverweis (die Taste, die Links öffnet,
 *Datei › Einstellungen › Tasten und Gesten*): die genannte Seite wird geöffnet, bei
@@ -235,6 +272,12 @@ Einstellung wird mit dem Projekt und in Einstellungsschemata gespeichert und gil
 Zeichenfläche und den PDF-, SVG- und DXF-Export gleichermaßen. Befehlszeile / MCP:
 `wire_settings` (`jump`: none, arc, bridge, gap; `jump_wire`: vertical, horizontal;
 `tee`: dot, large_dot, none; `reroute`).
+
+Eine Leitung, die am Anschluss eines Betriebsmittels endet, gehört zu diesem Anschluss:
+Eine Leitung, die über den Anschluss hinwegläuft, ist dort nicht verbunden (keine
+T-Verbindung, kein Punkt), es sei denn, ein Verbindungssymbol verbindet sie. Eine
+Leitung, die von einer Klemme ausgeht, deren Anschluss auf einer durchlaufenden Leitung
+liegt, bleibt also von dieser Leitung getrennt.
 
 ## Verlegung
 

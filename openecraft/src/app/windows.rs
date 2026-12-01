@@ -153,6 +153,7 @@ impl App {
         self.delete_page_window(ctx);
         self.remove_layout_window(ctx);
         self.export_form_window(ctx);
+        self.import_form_window(ctx);
         self.save_layout_window(ctx);
         self.project_properties_window(ctx);
         self.parts_management_and_part_selection_window(ctx);
@@ -166,13 +167,15 @@ impl App {
     /// the project, the step and how far it is, instead of the panes.
     pub(super) fn opening_window(&mut self, ui: &mut egui::Ui, progress: Progress) {
         let ctx = ui.ctx().clone();
+        // Not a modal: the title bar stays usable (moving, minimizing, closing).
+        self.bare_title_bar(ui);
         egui::CentralPanel::default().show(ui, |_| {});
         let steps = Step::ALL;
         let i = steps.iter().position(|s| *s == progress.step).unwrap_or(0);
         let within = if progress.total > 0 { progress.done as f32 / progress.total as f32 } else { 0.0 };
         let step = if progress.total > 0 { tr_fmt!("{} ({} of {})", progress.step.title(), progress.done + 1, progress.total) } else { progress.step.title().to_string() };
         let id = egui::Id::unique("opening_project");
-        egui::Modal::new(id).show(&ctx, |ui| {
+        egui::Area::new(id).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).order(egui::Order::Foreground).show(&ctx, |ui| egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(420.0);
             ui.heading(tr("Opening the project"));
             ui.label(RichText::new(&self.session.prj.info.name).strong());
@@ -182,7 +185,7 @@ impl App {
             ui.add_space(8.0);
             ui.label(tr_fmt!("Step {} of {}: {}", i + 1, steps.len(), step));
             ui.add(egui::ProgressBar::new((i as f32 + within) / steps.len() as f32).animate(true));
-        });
+        }));
         // Laid out unseen in its first frame, then faded in: this frame drew it fully
         // once the fade is over (without threads the build stops the window after it).
         let faded = egui::AreaState::load(&ctx, id).and_then(|a| a.last_became_visible_at).is_some_and(|t| ctx.input(|i| i.time) - t >= f64::from(ctx.global_style().animation_time));
@@ -447,6 +450,7 @@ impl App {
         self.parts_ui.selector(ctx, &self.parts_db, &mut self.session.prj);
         self.rename_device_window(ctx);
         self.rename_cable_window(ctx);
+        self.parts_import_window(ctx);
         self.bug_report_window(ctx);
         self.numbering_windows(ctx);
         self.arrange_windows(ctx);
@@ -481,6 +485,7 @@ impl App {
         let (window, esc) = self.dialogs.window(ctx, tr("Page properties"), "page_properties", None);
         let mut open = !esc;
         let mut apply_structure = None;
+        let mut apply_code = None;
         let mut document_action = None;
         let mut move_to = None;
         if pi < self.session.prj.pages.len() {
@@ -488,6 +493,7 @@ impl App {
             let frame_names = openecraft_core::frame::names(&self.session.prj);
             let page_aspects = self.session.prj.structures.page_aspects();
             let structure_entries = self.session.prj.structures.entries.clone();
+            let structures = self.session.prj.structures.clone();
             let reports = self.report_list("");
             let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
@@ -592,6 +598,7 @@ impl App {
                 }
                 ui.separator();
                 apply_structure = page_structure_ui(ui, pg, pi, &page_aspects, &structure_entries);
+                apply_code = page_aspects_ui(ui, pg, pi, &structures);
             });
         } else {
             open = false;
@@ -606,6 +613,12 @@ impl App {
         }
         if let Some((dt, move_devices)) = apply_structure {
             ops::set_page_structure(&mut self.session.prj, pi, &dt, move_devices);
+        }
+        if let Some((kind, code)) = apply_code {
+            match openecraft_core::structure::check_code(kind, &code) {
+                Ok(code) => openecraft_core::structure::set_page_aspect(&mut self.session.prj, pi, kind, &code),
+                Err(e) => self.notify_error(ctx, e),
+            }
         }
         if let Some(id) = move_to {
             self.section_action(ctx, sections_ui::SectionAction::MovePage(pi, id));
@@ -689,6 +702,47 @@ fn page_structure_ui(ui: &mut egui::Ui, pg: &Page, pi: usize, page_aspects: &[As
     ui.weak(tr("Devices placed on the page get its structure; their tags are shown without it."));
     ui.data_mut(|d| d.insert_temp(key, (dt, move_devices)));
     apply
+}
+
+/// The page aspects of the page properties (document kind) the project uses or the
+/// page has: a code typed in (taken when the field is left) or one of the defined
+/// codes. Returns the code to set.
+fn page_aspects_ui(ui: &mut egui::Ui, pg: &Page, pi: usize, structures: &openecraft_core::structure::Structures) -> Option<(&'static openecraft_core::structure::PageAspectKind, String)> {
+    let mut out = None;
+    for kind in openecraft_core::structure::PAGE_ASPECTS.iter().filter(|k| structures.page_aspect(k.key).is_some() || !k.of(pg).is_empty()) {
+        ui.horizontal(|ui| {
+            ui.label(format!("{}  {}", kind.title(), kind.prefix));
+            let key = ui.scope_id().with(("page_aspect", pi, kind.key));
+            let mut text: String = ui.data_mut(|d| d.get_temp(key)).unwrap_or_else(|| kind.of(pg).to_string());
+            let r = ui.add_enabled(!pg.locked, egui::TextEdit::singleline(&mut text).hint_text(tr("e.g. EFS")).desired_width(80.0));
+            if r.has_focus() {
+                ui.data_mut(|d| d.insert_temp(key, text.clone()));
+            } else {
+                ui.data_mut(|d| d.remove::<String>(key));
+            }
+            if r.lost_focus() && text.trim() != kind.of(pg) {
+                out = Some((kind, text.trim().to_string()));
+            }
+            let codes = structures.page_aspect(kind.key).map(|p| p.entries.as_slice()).unwrap_or_default();
+            ui.add_enabled_ui(!codes.is_empty() && !pg.locked, |ui| {
+                let r = icons::button(ui, Icon::ChevronDown, tr("Codes of the structure management"));
+                egui::Popup::menu(&r).show(|ui| {
+                    if ui.button(tr("(none)")).clicked() {
+                        out = Some((kind, String::new()));
+                        ui.close();
+                    }
+                    for c in codes {
+                        if ui.button(format!("{}  {}", kind.format(&c.id), c.description)).clicked() {
+                            out = Some((kind, c.id.clone()));
+                            ui.close();
+                        }
+                    }
+                });
+            });
+            ui.weak(structures.code_description(kind.key, kind.of(pg)));
+        });
+    }
+    out
 }
 
 /// The options of an installation plan page: scale, rooms, what is shown and the parts

@@ -35,6 +35,7 @@ Adds an air-termination rod on the roofs of a building, joined to its air-termin
 Adds an earth electrode to a building: a foundation earth electrode in the foundation slab of its lowest level along the outer walls in meshes, a ring earth electrode in the soil round its walls, or an earth rod; its material goes into the bill of materials	Adiciona um eletrodo de aterramento a um edifício: um eletrodo de fundação na laje do seu nível mais baixo ao longo das paredes externas em malhas, um anel de aterramento no solo em volta das paredes ou uma haste de aterramento; o seu material vai para a lista de materiais
 Adds an enclosure: of a system in one of its sizes (or a custom size), or from an enclosure part	Adiciona um gabinete: de um sistema em um de seus tamanhos (ou um tamanho personalizado), ou a partir de uma peça de gabinete
 Adds an equipotential bonding conductor between two bonding points (main earthing terminal, enclosures, conductive outlines, metal carriers)	Adiciona um condutor de equipotencialização entre dois pontos de equipotencialização (barramento de aterramento principal, gabinetes, contornos condutores, suportes metálicos)
+Adds an installation plan page for every level with rooms that has none yet; the pages are drawn from the rooms, and what is dragged on them moves in the layout	Adiciona uma página de plano de instalação para cada nível com salas que ainda não tem; as páginas são desenhadas a partir das salas, e o que é arrastado nelas move-se no espaço de montagem
 Adds or changes a labeling scheme of the project, removes it, or selects the scheme used for the marking export	Adiciona ou altera um esquema de etiquetagem do projeto, remove-o ou seleciona o esquema usado para a exportação de marcação
 Adds or changes a machine of the project (a built-in machine of the same id is replaced) or removes it	Adiciona ou altera uma máquina do projeto (uma máquina integrada com o mesmo ID é substituída) ou a remove
 Adds the devices of a template to a segment	Adiciona os dispositivos de um modelo a um segmento
@@ -58,7 +59,8 @@ Ambient temperature of the conductors in °C	Temperatura ambiente dos condutores
 An outline needs {} points at least	Um contorno precisa de pelo menos {} pontos
 Anchor along the axis: free, start:<mm>, center:<mm>, end:<mm> or stretch:<mm>,<mm>	Ancoragem ao longo do eixo: free, start:<mm>, center:<mm>, end:<mm> ou stretch:<mm>,<mm>
 Angle in degrees, counter-clockwise	Ângulo em graus, sentido anti-horário
-Aspects separated by commas, e.g. function,location	Aspectos separados por vírgulas, por exemplo, function,location
+Aspects separated by commas, e.g. function,location,document (document: the document kind & of the page designation; leaving it out removes its codes)	Aspectos separados por vírgulas, por exemplo, function,location,document (document: o tipo de documento & da designação da página; omiti-lo remove seus códigos)
+Aspects separated by commas, e.g. function,location,document; empty: one level per page designation	Aspectos separados por vírgulas, por exemplo, function,location,document; vazio: um nível por designação de página
 Assigns a function definition to a placed symbol (designations and scheme are taken over)	Atribui uma definição de função a um símbolo posicionado (as designações e o esquema são aplicados)
 Asynchronous motors add to the short-circuit current	Motores assíncronos contribuem para a corrente de curto-circuito
 Automatic hardware configuration: stations for CPUs and bus couplers, bus systems, cards to stations, slots, start addresses, point addresses, IP addresses and a line topology	Configuração automática de hardware: estações para CPUs e acopladores de barramento, sistemas de barramento, cartões para estações, slots, endereços iniciais, endereços dos pontos, endereços IP e uma topologia em linha
@@ -82,6 +84,7 @@ Bonding point	Ponto de equipotencialização
 Border around the text	Borda em volta do texto
 Both classes are needed	As duas classes são necessárias
 Building (location, e.g. +B1); without building and roof: a freestanding array on the plot	Edifício (local, p. ex. +B1); sem edifício e telhado: um arranjo no solo no terreno
+Building (location, e.g. +B1); without it: all buildings	Edifício (local, p. ex. +B1); sem ele: todos os edifícios
 Buildings of the plant with levels, shafts, stairs and roofs with PV arrays, earth electrodes and lightning protection, rooms on the levels and links between buildings	Edifícios da planta com níveis, shafts, escadas e telhados com arranjos FV, eletrodos de aterramento e proteção contra descargas atmosféricas, ambientes nos níveis e ligações entre edifícios
 Bus system name	Nome do sistema de barramento
 Bus system name, e.g. PN/IE_1	Nome do sistema de barramento, por exemplo, PN/IE_1
@@ -120,6 +123,8 @@ Chosen value	Valor escolhido
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Classe do SPDA, 1 … 4 (I … IV; padrão III)
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Distâncias, espaço de serviço, alturas, classes de colisão, simulação térmica e fabricabilidade do layout do painel
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Climatização dos gabinetes (IEC/TR 60890): perda de potência, temperatura interna, ventilador ou unidade de refrigeração e aquecimento necessários; opcionalmente altera as configurações de um gabinete
+Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Código de um aspecto de página: nome da classificação, por exemplo, IEC 61355-1 (DCC)
+Code of a page aspect: put it before this code (the order of the codes is the order of the pages); default: at the end	Código de um aspecto de página: colocá-lo antes deste código (a ordem dos códigos é a ordem das páginas); padrão: no final
 Collision class: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, an own class or * for any	Classe de colisão: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, uma classe própria ou * para qualquer uma
 Colour as #RRGGBB	Cor como #RRGGBB
 Column and row strips	Faixas de colunas e linhas
@@ -165,6 +170,7 @@ Creates or changes a title block of the project (built-in ones are copied under 
 Creates or changes a work area: only the pages and devices of its structure are shown	Cria ou altera uma área de trabalho: apenas as páginas e os dispositivos de sua estrutura são exibidos
 Cross reference placed by hand: X offset from the insertion point in mm	Referência cruzada posicionada manualmente: deslocamento X do ponto de inserção em mm
 Cross reference placed by hand: Y offset from the insertion point in mm	Referência cruzada posicionada manualmente: deslocamento Y do ponto de inserção em mm
+Cross reference: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Referência cruzada: rotação em graus no sentido anti-horário (90 lê-se de baixo para cima); sem deslocamentos, 90 ou 270 num ponto vertical coloca-o ao longo do condutor, outro ângulo roda-o em torno da sua âncora
 Cross section, e.g. 0.75 mm²	Seção transversal, por exemplo, 0.75 mm²
 Cross section, e.g. 1.5 mm²	Seção transversal, por exemplo, 1.5 mm²
 Cross section, e.g. 1.5 mm² (empty = from the potential definition)	Seção transversal, por exemplo, 1.5 mm² (vazio = da definição do potencial)
@@ -186,13 +192,14 @@ Default symbol key	Chave do símbolo padrão
 Default value	Valor padrão
 Define the identifiers in use (default: true)	Definir os identificadores em uso (padrão: true)
 Defines a reusable project function definition or changes it	Define uma definição de função de projeto reutilizável ou a altera
-Defines a structure identifier or changes its description	Define um identificador de estrutura ou altera sua descrição
+Defines a structure identifier or a code of a page aspect (document kind) or changes its description	Define um identificador de estrutura ou um código de um aspecto de página (tipo de documento) ou altera sua descrição
 Defines a user property or changes it	Define uma propriedade do usuário ou a altera
 Defines all identifiers in use and / or removes the definitions nobody uses	Define todos os identificadores em uso e / ou remove as definições que ninguém usa
 Definition to start from	Definição de partida
 Deletes a PCT loop of the pre-planning	Exclui uma malha de instrumentação do pré-planejamento
 Deletes a configurator option	Exclui uma opção do configurador
 Deletes a configurator rule	Exclui uma regra do configurador
+Deletes a device from the whole project: its functions on all pages, its places in the panel layout and its device data	Exclui um dispositivo de todo o projeto: suas funções em todas as páginas, suas posições no layout do painel e seus dados de dispositivo
 Deletes a fluid device group	Exclui um grupo de dispositivos de fluido
 Deletes a page	Exclui uma página
 Deletes a page template of the project	Exclui um modelo de página do projeto
@@ -310,6 +317,7 @@ Function aspect (=) of the page; the devices on the page move along	Aspecto de f
 Function definition key	Chave da definição de função
 Function filter (= A1, A*; empty = any)	Filtro de função (= A1, A*; vazio = qualquer)
 Further device tags of the loop, separated by commas or blanks	Outros identificadores de dispositivo da malha, separados por vírgulas ou espaços
+Fuse overview	Visão geral dos fusíveis
 Gap between devices side by side	Espaço entre dispositivos lado a lado
 Gap between the devices on the rail in mm	Espaçamento entre os dispositivos no trilho em mm
 Generates a single-line diagram of the schematic's power devices that have none yet on a new overview page after a page	Gera um diagrama unifilar dos dispositivos de potência do esquema elétrico que ainda não têm um, em uma nova página de visão geral após uma página
@@ -349,6 +357,7 @@ Hoses, fluid nets and groups, electro-fluid links and PCT loops	Mangueiras, rede
 Hyperlink (URL)	Hiperlink (URL)
 IP address or bus address	Endereço IP ou endereço de barramento
 IT system with distributed neutral	Sistema IT com neutro distribuído
+Id of one terminal symbol (see get_strip): its level is set on that symbol alone, so terminals with the same designation on several levels can differ; a jumper belongs to the key of the terminal (designation@level)	Id de um símbolo de borne (ver get_strip): o nível é definido só nesse símbolo, de modo que bornes com a mesma designação em vários níveis podem diferir; um jumper pertence à chave do borne (designação@nível)
 Id of the door or window (as listed by list_rooms)	Id da porta ou janela (como listado por list_rooms)
 Id of the panel item (from mounting_list)	ID do item do painel (de mounting_list)
 Id of the path or reservation	ID do caminho ou da reserva
@@ -365,6 +374,7 @@ Inserts a 3D macro as an assembly: anchored items at their place, the others rel
 Installation site aspect (++) of the page; the devices on the page move along	Aspecto de local de instalação (++) da página; os dispositivos da página acompanham
 Installation site filter (++)	Filtro de local de instalação (++)
 Integration profiles and status	Perfis e status de integração
+Interruption point {} is not vertical: its texts already run along the conductor	O ponto de interrupção {} não é vertical: os seus textos já seguem o condutor
 Interruption points refer to: all (default), star or pairs	Os pontos de interrupção referem-se a: all (padrão), star ou pairs
 Invalid answer of the plugin: {}	Resposta inválida do plug-in: {}
 Invalid segment name: {}	Nome de segmento inválido: {}
@@ -389,7 +399,6 @@ Kind: machining, punching or busbar	Tipo: machining, punching ou busbar
 Known length of the cable in m (taken instead of the 3D route)	Comprimento conhecido do cabo em m (usado em vez da rota 3D)
 Label shown when the value is asked for	Rótulo exibido quando o valor é solicitado
 Label shown with the value	Rótulo exibido com o valor
-Label: terminal number, PLC address or potential name	Rótulo: número do borne, endereço de CLP ou nome do potencial
 Landscape (true) or portrait (false)	Paisagem (true) ou retrato (false)
 Language the project texts are written in, e.g. en	Idioma em que os textos do projeto são escritos, por exemplo, en
 Larger round holes are milled, mm	Furos redondos maiores são fresados, mm
@@ -407,7 +416,6 @@ Length in metres	Comprimento em metros
 Length in metres (default from the node positions)	Comprimento em metros (padrão a partir das posições dos nós)
 Length inside an enclosure per end in metres	Comprimento dentro de um gabinete por extremidade em metros
 Length of a shield pigtail in mm	Comprimento de um rabicho da blindagem em mm
-Level of a multi-level terminal (1 = bottom); upper levels sit on the block of the terminal before	Nível de um borne de vários níveis (1 = inferior); os níveis superiores ficam no bloco do borne anterior
 Library id or customer rule set name to no longer verify against	ID da biblioteca ou nome do conjunto de regras do cliente com base no qual não verificar mais
 Library id or customer rule set name to verify against	ID da biblioteca ou nome do conjunto de regras do cliente com base no qual verificar
 Library the symbols are listed under (default: KiCad)	Biblioteca na qual os símbolos são listados (padrão: KiCad)
@@ -530,6 +538,7 @@ Name placed by hand: X offset from the insertion point in mm	Nome posicionado ma
 Name placed by hand: Y offset from the insertion point in mm	Nome posicionado manualmente: deslocamento Y do ponto de inserção em mm
 Name, e.g. the location +M1	Nome, por exemplo, a localização +M1
 Name, parameters, formulas and page conditions of a project template	Nome, parâmetros, fórmulas e condições de página de um modelo de projeto
+Name: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Nome: rotação em graus no sentido anti-horário (90 lê-se de baixo para cima); sem deslocamentos, 90 ou 270 num ponto vertical coloca-o ao longo do condutor, outro ângulo roda-o em torno da sua âncora
 New device tag	Novo identificador de dispositivo
 New identifier	Novo identificador
 New page name	Novo nome de página
@@ -569,7 +578,6 @@ No safety function {}	Nenhuma função de segurança {}
 No source {}	Nenhuma fonte {}
 No standard size of {} holds the layout of {}	Nenhum tamanho padrão de {} comporta o layout de {}
 No terminal strip {}	Nenhuma régua de bornes {}
-No terminal {} on strip {}	Nenhum borne {} na régua {}
 No text with id {}	Nenhum texto com o ID {}
 No three wires meet at {} / {} mm: give the direction of the stem	Em {} / {} mm não se encontram três fios: indique a direção da haste
 No title block named {}	Nenhum selo chamado {}
@@ -715,7 +723,6 @@ Potential name, e.g. L1 or +24V	Nome do potencial, por exemplo, L1 ou +24V
 Potential {} already exists	O potencial {} já existe
 Pre-planning (CSV)	Pré-planejamento (CSV)
 Pre-planning (Excel)	Pré-planejamento (Excel)
-Problems	Problemas
 Product filter (-)	Filtro de produto (-)
 Production status	Status da produção
 Profile name, e.g. SAP	Nome do perfil, por exemplo, SAP
@@ -724,10 +731,12 @@ Programs	Programas
 Progress (%)	Progresso (%)
 Project checks	Verificações do projeto
 Project exports	Exportações do projeto
+Project imports	Importações de projetos
 Project languages, dictionary and translations	Idiomas do projeto, dicionário e traduções
 Project reports	Relatórios do projeto
 Project statistics	Estatísticas do projeto
 Project templates	Modelos de projeto
+Projects of other programs opened as a project: Elektroplanung (.epr)	Projetos de outros programas abertos como projeto: Elektroplanung (.epr)
 Property and function definitions, property values and placement schemes	Definições de propriedade e de função, valores de propriedade e esquemas de posicionamento
 Property key	Chave da propriedade
 Property keys and values, e.g. {\"device.rated_power\": \"5.5\"}	Chaves e valores de propriedades, por exemplo, {\"device.rated_power\": \"5.5\"}
@@ -822,6 +831,7 @@ Sets the distance between two collision classes or lets them overlap; replaces t
 Sets the field route definition of a cable: nodes it must pass and segments it must not use	Define a rota de campo de um cabo: nós pelos quais deve passar e trechos que não deve usar
 Sets the height of the enclosure's bottom above the floor (heights of devices, terminals and actuators are checked)	Define a altura da parte inferior do gabinete acima do piso (as alturas de dispositivos, bornes e atuadores são verificadas)
 Sets the level (multi-level terminals) or jumper number of a terminal	Define o nível (bornes de vários níveis) ou o número da ponte de um borne
+Sets the levels of the page tree (navigator, PDF bookmarks, table of contents, sorting) and what page numbers count in	Define os níveis da árvore de páginas (navegador, marcadores PDF, sumário, ordenação) e dentro do que os números de página contam
 Sets the numbering scheme of the wires (only the given settings) and shows it	Define o esquema de numeração dos fios (somente as configurações informadas) e o mostra
 Sets the plot frame of all pages that do not choose one	Define a moldura de plotagem de todas as páginas que não escolhem uma
 Sets the shield and the outer diameter of a cable	Define a blindagem e o diâmetro externo de um cabo
@@ -874,9 +884,10 @@ Smallest inner radius as a multiple of the thickness	Menor raio interno como mú
 Smallest room kept, m² (default 1; kept with the floor plan)	Menor sala mantida, m² (padrão 1; guardado com a planta baixa)
 Smallest web at cutouts	Menor nervura em recortes
 Smallest web between holes	Menor nervura entre furos
+Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Ordena as páginas por sua designação dentro das seções: pelos níveis da árvore de páginas (sem eles, por todos os aspectos), pelos códigos de um aspecto de página na ordem de sua definição, depois pelo número da página
 Spare terminals at the end of the strip	Bornes de reserva no fim da régua
 Springback in percent of the angle	Retorno elástico em porcentagem do ângulo
-Start again on every page whose structure differs from the page before	Recomeçar em cada página cuja estrutura difere da página anterior
+Start again on every page whose designation (structure and document kind) differs from the page before	Recomeçar em cada página cuja designação (estrutura e tipo de documento) difere da página anterior
 Start and end are the same connection point	Início e fim são o mesmo ponto de conexão
 Start and end point of the line	Ponto inicial e final da linha
 Start: device tag and connection point, e.g. -K1:A1	Início: identificador de dispositivo e ponto de conexão, por exemplo, -K1:A1
@@ -910,7 +921,7 @@ Takes pages or page items out of their project option (hidden content is shown a
 Target language code	Código do idioma de destino
 Target languages separated by commas or blanks, e.g. de, fr	Idiomas de destino separados por vírgulas ou espaços, por exemplo, de, fr
 Temperature rise at the roof against the middle (1 … 2)	Elevação de temperatura no teto em relação ao meio (1 … 2)
-Terminal designation	Designação do borne
+Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Designação do borne, ou a chave de um borne num nível definido no símbolo (3@2)
 Terminal designations in strip order, separated by commas	Designações dos bornes na ordem da régua, separadas por vírgulas
 Terminal order, levels, jumpers, spare terminals and accessories	Ordem dos bornes, níveis, pontes, bornes de reserva e acessórios
 Text height in mm	Altura do texto em mm
@@ -1034,6 +1045,7 @@ Unknown state: {}	Estado desconhecido: {}
 Unknown station kind: {}	Tipo de estação desconhecido: {}
 Unknown table: {}	Tabela desconhecida: {}
 Unknown termination: {}	Terminação desconhecida: {}
+Unknown value for per: {} (connection or wire)	Valor desconhecido para per: {} (connection ou wire)
 Unknown vertical anchor: {}	Âncora vertical desconhecida: {}
 Unknown way of opening: {}	Modo de abertura desconhecido: {}
 Unknown wire colour {} (IEC 60757: {})	Cor de fio desconhecida {} (IEC 60757: {})
@@ -1075,11 +1087,13 @@ X position in mm	Posição X em mm
 Y of the point in mm from the top of the enclosure	Y do ponto em mm a partir do topo do gabinete
 Y position in mm (downwards)	Posição Y em mm (para baixo)
 Z of the point in mm from the rear wall of the enclosure	Z do ponto em mm a partir da parede traseira do gabinete
+along needs the side auto	along exige o lado auto
 any, wires, cables or tubes	any, wires, cables ou tubes
 auto, above, below, left or right; drops the texts placed by hand	auto, above, below, left ou right; descarta os textos posicionados manualmente
 auto, tapped, through, rivet_nut, rivet, stud, clip or adhesive (rails: screwed or riveted)	auto, tapped, through, rivet_nut, rivet, stud, clip ou adhesive
 bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle, or auto (as the layout sets ferrules)	bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle ou auto (conforme a configuração de terminais tubulares do layout)
 compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam or product	compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam ou product
+connection (one number for all wires of a connection) or wire (every wire between two connection points its own number)	connection (um número para todos os fios de uma conexão) ou wire (cada fio entre dois pontos de conexão com o seu próprio número)
 controller, io_device, drive, hmi or other	controller, io_device, drive, hmi ou other
 copper or aluminium	copper ou aluminium
 device (default), position, cross_section or number	device (padrão), position, cross_section ou number
@@ -1088,7 +1102,7 @@ error, warning, info, off, or default to take the change back	error, warning, in
 false takes the acceptance back (default true)	false desfaz a aceitação (padrão true)
 foundation, ring or rod	foundation, ring ou rod
 free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted or middle_wall_mounted_covered	free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted ou middle_wall_mounted_covered
-function (=), installation (++), location (+) or product (-)	function (=), installation (++), location (+) ou product (-)
+function (=), installation (++), location (+), product (-) or document (&)	function (=), installation (++), location (+), product (-) ou document (&)
 gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker or other	gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker ou other
 holder (a rod holder on the roof) or concrete_base (on flat roofs)	holder (um suporte de haste no telhado) ou concrete_base (em telhados planos)
 hose, tube or pipe	hose, tube ou pipe
@@ -1103,6 +1117,7 @@ mounted, problem or open	mounted, problem ou open
 node, segment, place, outline, bond or accessory	node, segment, place, outline, bond ou accessory
 numbers or letters	numbers ou letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (sobre ganchos de telhado), tilted (inclinado) ou east_west (leste-oeste, telhados planos); no solo: ground (sobre estacas)
+per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (padrão: um número uma vez por seção) ou per_designation (&EFS/1 e &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof ou bottom
 plug_in, saddle or wire	plug_in, saddle ou wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp ou canopen
@@ -1116,6 +1131,7 @@ text, multiline, integer, number, bool, choice, date or link (default text)	text
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt ou it
 too long	longo demais
 tray (default), ladder, trunking, conduit, drag_chain, buried or free	tray (padrão), ladder, trunking, conduit, drag_chain, buried ou free
+true: turn both texts along the conductor of a vertical point (needs side auto, drops texts placed by hand); false: horizontal again	true: rodar ambos os textos ao longo do condutor de um ponto vertical (exige o lado auto, descarta os textos colocados à mão); false: novamente horizontais
 valve_terminal, service_unit, manifold, power_unit or other	valve_terminal, service_unit, manifold, power_unit ou other
 wired, problem or open	wired, problem ou open
 x of the foot of the rod in the floor plan of the building, mm	x do pé da haste na planta do edifício, mm

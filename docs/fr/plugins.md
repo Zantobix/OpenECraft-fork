@@ -8,6 +8,18 @@ OpenECraft s'étend par la crate `openecraft-api`. Un plugin ajoute
 | Contrôle | ajoute des messages au contrôle du projet | volet *Messages* | `check` |
 | Rapport | tableau généré à partir du projet | volet *Rapports*, pages de rapport et blocs de rapports | `report --kind <name>` |
 | Exportateur | fichier généré à partir du projet | *Fichier › Export* | `export --format <name>` |
+| Importateur | fichier de projet d'un autre programme, lu comme nouveau projet | *Fichier › Import › Importer le projet d'un autre programme…* et *Fichier › Ouvrir* | `import_project` |
+
+Un importateur lit les octets d'un fichier et répond par un projet à part entière et, en
+phrases, par ce que le fichier contient et que le projet ne contient pas
+(`Registry::importer`, avec les extensions de fichier qu'il lit) ; les interfaces le
+choisissent d'après l'extension du fichier. Les paramètres d'un importateur
+(`Registry::importer_with`) sont ce que l'utilisateur peut choisir : l'éditeur les demande
+avant l'import, la ligne de commande les prend comme `--options`. Un importateur peut
+aussi dire ce qu'il faut savoir d'un fichier avant de l'importer (`Registry::notes`) :
+l'éditeur affiche ces phrases au-dessus des paramètres, la ligne de commande avec
+`import_project --inspect`. Le plugin intégré `project_imports` lit les projets
+d'Elektroplanung (`.epr`) et nomme les feuilles qui ne tiennent pas sur leur page.
 
 Les noms sont en snake_case et uniques parmi tous les plugins ; les commandes ne doivent pas
 prendre le nom d'un outil intégré. Les modifications qu'une commande apporte au projet
@@ -130,11 +142,13 @@ fonctionnalités à un éditeur plus ancien.
 
 | Requête | Réponse |
 | --- | --- |
-| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}]}` (toutes les listes sont facultatives, les `params` des exportateurs et les `keywords` des rapports aussi) |
+| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}], "importers": [{"name", "title", "extensions": ["…"], "params", "notes"}]}` (toutes les listes sont facultatives, les `params` des exportateurs et les `keywords` des rapports aussi ; `notes` d'un importateur vaut `true` lorsque le plugin répond à `import_notes`) |
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` seulement si la commande l'a modifié |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` facultatifs ; `page` seul désigne la page, une page que le projet n'a pas ne désigne rien |
 | `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]]}` |
 | `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content"}` (texte ; `params` contient ce que l'interface a transmis : par convention `page`, le nom d'une page, et `file`, le nom du fichier) |
+| `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` est le contenu du fichier, encodé en base64 ; `left_out` (facultatif) dit en phrases ce que le fichier contient et que le projet ne contient pas |
+| `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – demandé seulement à un importateur décrit avec `"notes": true` : ce qu'il faut savoir du fichier avant de l'importer, en phrases ; une phrase peut être suivie de lignes de détails (après `\n`), que l'éditeur liste en dessous |
 
 Types de paramètres : `str`, `int`, `num`, `bool`, `ids` (liste d'identifiants d'éléments),
 `points` (liste de `[x, y]` en mm), `object` (objet JSON). `required` vaut `true` par défaut.
@@ -607,6 +621,12 @@ Renommer un appareil ou un câble peut conserver un préfixe importé inchangé 
 espaces ; le nouveau nom final de l'appareil suit toujours les règles normales de
 validation des repères.
 
+`delete_device` accepte le repère `tag` d'un appareil et le supprime de tout le projet :
+ses fonctions sur toutes les pages, ses emplacements dans l'implantation et ses données
+d'appareil. Les pages qui ne peuvent pas être modifiées gardent leurs fonctions (`kept`).
+Supprimer entièrement dans l'éditeur (Ctrl+Delete) utilise la même opération ; une borne
+sélectionnée y est supprimée seule.
+
 ### Orientation explicite dans l'armoire
 
 Les hôtes qui annoncent `explicit_panel_rotations` préservent les valeurs numériques
@@ -695,6 +715,9 @@ Les hôtes qui annoncent `form_customization` acceptent ces champs supplémentai
 - `forms.page_type_title_blocks` associe des types de page à des noms de cartouche et
   `forms.frames[].title_block` nomme le cartouche d'un cadre. Une page utilise son propre
   cartouche, sinon celui de son type, de son cadre, celui par défaut du projet, Standard.
+  `forms.frames[].title_height` est la hauteur que le cadre réserve à son cartouche, en
+  mm pour un cadre de 400 mm de large (absente ou 0 : 32 mm), p. ex. 16 pour un
+  cartouche d'une seule ligne.
 - `forms.stamp` (`draft`, `review`, `approved`, `released`, `size`, `angle`, `color`)
   est un texte dessiné en travers de chaque page selon l'état du flux de révision ; les
   espaces réservés `{rev.status}`, `{rev.approved_by}`, `{rev.approved_date}` et
@@ -704,7 +727,7 @@ Les hôtes qui annoncent `form_customization` acceptent ces champs supplémentai
   rapport figées les gardent dans `totals`, `shade_rows` et `align` de leur tableau.
 
 Commandes : `set_stamp`, `set_default_title_block` (`page_type`), `set_frame`
-(`title_block`) ; `set_title_block` prend les nouveaux champs d'élément. La bibliothèque de
+(`title_block`, `title_height`) ; `set_title_block` prend les nouveaux champs d'élément. La bibliothèque de
 formulaires (fichier et bibliothèque `forms` du serveur d'articles, `GET` /
 `PUT /api/v1/libraries/forms`) porte aussi `frames` ; la ligne de commande la charge et la
 publie avec `parts_company_forms` (avec `publish`).

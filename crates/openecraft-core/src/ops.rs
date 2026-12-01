@@ -103,18 +103,6 @@ fn next_plug_pin(prj: &Project, plug: &str, kind: PinKind) -> String {
     (max + 1).to_string()
 }
 
-/// Next free address of a card in the scheme of its station.
-fn next_plc_address(prj: &Project, card: &str, input: bool) -> String {
-    let data = prj.plc_cards.get(card).cloned().unwrap_or_default();
-    let start = if input { data.start_byte } else { data.output_byte.unwrap_or(data.start_byte) };
-    let max = symbols_with_tag(prj, card)
-        .filter_map(|s| crate::plc_hw::parse_address(&s.label))
-        .filter(|a| a.input == input)
-        .map(|a| if a.slot.is_some() { a.byte * 8 + a.bit } else { a.byte.saturating_sub(start) * 8 + a.bit })
-        .max();
-    crate::plc_hw::card_address(prj, card, input, max.map(|m| m + 1).unwrap_or(0))
-}
-
 /// Name for a new page inserted at `at`: one more than the highest page number of the
 /// section it comes into (see [`insert_page`]).
 pub fn next_page_name(prj: &Project, at: usize) -> String {
@@ -281,6 +269,7 @@ pub fn new_symbol(prj: &mut Project, page: usize, ctx: &PlaceCtx, def: &SymbolDe
                     .filter(|tag| !prj.channel_placed(tag, &c.family, c.input, c.index));
                 s.tag = ctx.last_plc.get(def.key).map(String::as_str).or(previous).map(str::to_owned)
                     .unwrap_or_else(|| prj.next_tag(&structure, def.letter));
+                crate::plc_hw::claim_start_bytes(prj, &s.tag, c.analog.is_some());
                 s.label = c.address_for(prj, &s.tag);
                 s.function_text = c.function_text.clone();
             } else if !def.plc_channels.is_empty() {
@@ -288,7 +277,10 @@ pub fn new_symbol(prj: &mut Project, page: usize, ctx: &PlaceCtx, def: &SymbolDe
                 s.label.clear();
             } else {
                 s.tag = ctx.last_plc.get(def.key).cloned().unwrap_or_else(|| prj.next_tag(&structure, def.letter));
-                s.label = next_plc_address(prj, &s.tag, !def.default_label.starts_with('Q'));
+                let analog = def.analog_input();
+                crate::plc_hw::claim_start_bytes(prj, &s.tag, analog.is_some());
+                let input = analog.or_else(|| def.digital_input()).unwrap_or(!def.default_label.starts_with('Q'));
+                s.label = crate::plc_hw::next_address(prj, &s.tag, input, analog.is_some());
             }
         }
         Func::Connection => {
@@ -880,6 +872,28 @@ pub fn merge_symbol_definitions(prj:&mut Project,definitions:&[crate::symlib::Us
     library_keys
 }
 
+/// New designations of pasted terminals, by strip and designation: (number, levels).
+type NewBlocks = Vec<(String, Vec<u8>)>;
+
+/// The numbers pasted terminals take: the levels of one block one number, two terminals
+/// of one designation on the same level each a number of their own.
+#[derive(Default)]
+struct PastedTerminals(HashMap<(String, String), NewBlocks>);
+
+impl PastedTerminals {
+    fn number(&mut self, prj: &Project, s: &SymbolInst) -> String {
+        let level = s.own_level().unwrap_or(1);
+        let blocks = self.0.entry((s.tag.clone(), s.label.clone())).or_default();
+        if let Some((new, levels)) = blocks.iter_mut().find(|(_, levels)| !levels.contains(&level)) {
+            levels.push(level);
+            return new.clone();
+        }
+        let new = next_terminal(prj, &s.tag);
+        blocks.push((new.clone(), vec![level]));
+        new
+    }
+}
+
 /// Pastes the clip so that its top-left corner lands on `at`. Tags move into the
 /// structure of the target page, or of the structure box their main function lands
 /// in; device tags of main functions that already exist get new numbers
@@ -923,6 +937,7 @@ pub fn paste(prj: &mut Project, page_i: usize, clip: &Clip, at: P) -> BTreeSet<u
         prj.pages[page_i].structure_boxes.push(x);
     }
     let mut symbols_out = Vec::new();
+    let mut terminal_numbers = PastedTerminals::default();
     for s in &clip.symbols {
         let mut s = s.clone();
         let (base, factor) = crate::symlib::scale_of(&s.sym);
@@ -954,7 +969,7 @@ pub fn paste(prj: &mut Project, page_i: usize, clip: &Clip, at: P) -> BTreeSet<u
                     }
                 }
                 Func::Terminal if s.label.chars().all(|c| c.is_ascii_digit()) => {
-                    s.label = next_terminal(prj, &s.tag);
+                    s.label = terminal_numbers.number(prj, &s);
                 }
                 Func::Plug(kind) if s.label.chars().all(|c| c.is_ascii_digit()) => {
                     s.label = next_plug_pin(prj, &s.tag, kind);

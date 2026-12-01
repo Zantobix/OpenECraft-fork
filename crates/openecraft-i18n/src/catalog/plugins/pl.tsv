@@ -35,6 +35,7 @@ Adds an air-termination rod on the roofs of a building, joined to its air-termin
 Adds an earth electrode to a building: a foundation earth electrode in the foundation slab of its lowest level along the outer walls in meshes, a ring earth electrode in the soil round its walls, or an earth rod; its material goes into the bill of materials	Dodaje uziom do budynku: uziom fundamentowy w płycie najniższego poziomu wzdłuż ścian zewnętrznych w oczkach, uziom otokowy w gruncie wokół ścian lub uziom pionowy; jego materiał trafia do zestawienia materiałów
 Adds an enclosure: of a system in one of its sizes (or a custom size), or from an enclosure part	Dodaje obudowę: z systemu w jednym z jego rozmiarów (lub w rozmiarze niestandardowym) albo z artykułu obudowy
 Adds an equipotential bonding conductor between two bonding points (main earthing terminal, enclosures, conductive outlines, metal carriers)	Dodaje przewód wyrównawczy między dwoma punktami połączenia wyrównawczego (główna szyna uziemiająca, obudowy, obrysy przewodzące, metalowe nośniki kabli)
+Adds an installation plan page for every level with rooms that has none yet; the pages are drawn from the rooms, and what is dragged on them moves in the layout	Dodaje stronę planu instalacji dla każdego poziomu z pomieszczeniami, który jeszcze jej nie ma; strony są rysowane z pomieszczeń, a to, co się na nich przeciąga, przesuwa się w przestrzeni montażowej
 Adds or changes a labeling scheme of the project, removes it, or selects the scheme used for the marking export	Dodaje lub zmienia schemat oznaczania projektu, usuwa go lub wybiera schemat używany do eksportu oznaczeń
 Adds or changes a machine of the project (a built-in machine of the same id is replaced) or removes it	Dodaje lub zmienia maszynę projektu (wbudowana maszyna o tym samym identyfikatorze zostaje zastąpiona) albo ją usuwa
 Adds the devices of a template to a segment	Dodaje urządzenia z szablonu do segmentu
@@ -58,7 +59,8 @@ Ambient temperature of the conductors in °C	Temperatura otoczenia przewodów w 
 An outline needs {} points at least	Obrys wymaga co najmniej {} punktów
 Anchor along the axis: free, start:<mm>, center:<mm>, end:<mm> or stretch:<mm>,<mm>	Zakotwiczenie wzdłuż osi: free, start:<mm>, center:<mm>, end:<mm> lub stretch:<mm>,<mm>
 Angle in degrees, counter-clockwise	Kąt w stopniach, przeciwnie do ruchu wskazówek zegara
-Aspects separated by commas, e.g. function,location	Aspekty oddzielone przecinkami, np. function,location
+Aspects separated by commas, e.g. function,location,document (document: the document kind & of the page designation; leaving it out removes its codes)	Aspekty oddzielone przecinkami, np. function,location,document (document: rodzaj dokumentu & oznaczenia strony; pominięcie go usuwa jego kody)
+Aspects separated by commas, e.g. function,location,document; empty: one level per page designation	Aspekty oddzielone przecinkami, np. function,location,document; puste: jeden poziom na oznaczenie strony
 Assigns a function definition to a placed symbol (designations and scheme are taken over)	Przypisuje definicję funkcji do umieszczonego symbolu (oznaczenia i schemat są przejmowane)
 Asynchronous motors add to the short-circuit current	Silniki asynchroniczne zwiększają prąd zwarciowy
 Automatic hardware configuration: stations for CPUs and bus couplers, bus systems, cards to stations, slots, start addresses, point addresses, IP addresses and a line topology	Automatyczna konfiguracja sprzętowa: stacje dla CPU i sprzęgieł magistrali, systemy magistral, przypisanie kart do stacji, gniazda, adresy początkowe, adresy punktów, adresy IP i topologia liniowa
@@ -82,6 +84,7 @@ Bonding point	Punkt połączenia wyrównawczego
 Border around the text	Obramowanie wokół tekstu
 Both classes are needed	Wymagane są obie klasy
 Building (location, e.g. +B1); without building and roof: a freestanding array on the plot	Budynek (miejsce, np. +B1); bez budynku i dachu: naziemne pole na działce
+Building (location, e.g. +B1); without it: all buildings	Budynek (lokalizacja, np. +B1); bez niego: wszystkie budynki
 Buildings of the plant with levels, shafts, stairs and roofs with PV arrays, earth electrodes and lightning protection, rooms on the levels and links between buildings	Budynki instalacji z poziomami, szachtami, schodami i dachami z polami PV, uziomami i ochroną odgromową, pomieszczeniami na poziomach i połączeniami między budynkami
 Bus system name	Nazwa systemu magistrali
 Bus system name, e.g. PN/IE_1	Nazwa systemu magistrali, np. PN/IE_1
@@ -120,6 +123,8 @@ Chosen value	Wybrana wartość
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Klasa ochrony odgromowej, 1 … 4 (I … IV; domyślnie III)
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Odstępy, przestrzeń serwisowa, wysokości, klasy kolizji, symulacja termiczna i wykonalność produkcyjna zabudowy szafy
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Klimatyzacja obudów (IEC/TR 60890): straty mocy, temperatura wewnętrzna, wymagany wentylator lub klimatyzator i ogrzewanie; opcjonalnie zmienia ustawienia jednej z nich
+Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Kod aspektu strony: nazwa klasyfikacji, np. IEC 61355-1 (DCC)
+Code of a page aspect: put it before this code (the order of the codes is the order of the pages); default: at the end	Kod aspektu strony: umieść go przed tym kodem (kolejność kodów jest kolejnością stron); domyślnie: na końcu
 Collision class: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, an own class or * for any	Klasa kolizji: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, własna klasa lub * dla dowolnej
 Colour as #RRGGBB	Kolor jako #RRGGBB
 Column and row strips	Paski kolumn i wierszy
@@ -165,6 +170,7 @@ Creates or changes a title block of the project (built-in ones are copied under 
 Creates or changes a work area: only the pages and devices of its structure are shown	Tworzy lub zmienia obszar roboczy: wyświetlane są tylko strony i urządzenia jego struktury
 Cross reference placed by hand: X offset from the insertion point in mm	Odsyłacz umieszczony ręcznie: przesunięcie X od punktu wstawienia w mm
 Cross reference placed by hand: Y offset from the insertion point in mm	Odsyłacz umieszczony ręcznie: przesunięcie Y od punktu wstawienia w mm
+Cross reference: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Odwołanie krzyżowe: obrót w stopniach przeciwnie do ruchu wskazówek zegara (90 czyta się od dołu do góry); bez przesunięć 90 lub 270 przy punkcie pionowym układa tekst wzdłuż przewodu, inny kąt obraca go wokół kotwicy
 Cross section, e.g. 0.75 mm²	Przekrój, np. 0.75 mm²
 Cross section, e.g. 1.5 mm²	Przekrój, np. 1.5 mm²
 Cross section, e.g. 1.5 mm² (empty = from the potential definition)	Przekrój, np. 1.5 mm² (pusty = z definicji potencjału)
@@ -186,13 +192,14 @@ Default symbol key	Klucz symbolu domyślnego
 Default value	Wartość domyślna
 Define the identifiers in use (default: true)	Zdefiniuj używane identyfikatory (domyślnie: true)
 Defines a reusable project function definition or changes it	Definiuje wielokrotnie używaną definicję funkcji projektu lub ją zmienia
-Defines a structure identifier or changes its description	Definiuje identyfikator struktury lub zmienia jego opis
+Defines a structure identifier or a code of a page aspect (document kind) or changes its description	Definiuje identyfikator struktury lub kod aspektu strony (rodzaj dokumentu) albo zmienia jego opis
 Defines a user property or changes it	Definiuje właściwość użytkownika lub ją zmienia
 Defines all identifiers in use and / or removes the definitions nobody uses	Definiuje wszystkie używane identyfikatory i / lub usuwa definicje, których nikt nie używa
 Definition to start from	Definicja wyjściowa
 Deletes a PCT loop of the pre-planning	Usuwa pętlę AKPiA planowania wstępnego
 Deletes a configurator option	Usuwa opcję konfiguratora
 Deletes a configurator rule	Usuwa regułę konfiguratora
+Deletes a device from the whole project: its functions on all pages, its places in the panel layout and its device data	Usuwa urządzenie z całego projektu: jego funkcje na wszystkich stronach, jego miejsca w układzie szafy i jego dane urządzenia
 Deletes a fluid device group	Usuwa grupę urządzeń płynowych
 Deletes a page	Usuwa stronę
 Deletes a page template of the project	Usuwa szablon strony projektu
@@ -310,6 +317,7 @@ Function aspect (=) of the page; the devices on the page move along	Aspekt funkc
 Function definition key	Klucz definicji funkcji
 Function filter (= A1, A*; empty = any)	Filtr funkcji (= A1, A*; puste = dowolne)
 Further device tags of the loop, separated by commas or blanks	Dalsze oznaczenia urządzeń pętli, oddzielone przecinkami lub spacjami
+Fuse overview	Zestawienie zabezpieczeń
 Gap between devices side by side	Odstęp między urządzeniami obok siebie
 Gap between the devices on the rail in mm	Odstęp między urządzeniami na szynie w mm
 Generates a single-line diagram of the schematic's power devices that have none yet on a new overview page after a page	Generuje schemat jednokreskowy urządzeń mocy schematu elektrycznego, które jeszcze go nie mają, na nowej stronie przeglądowej za wskazaną stroną
@@ -330,6 +338,7 @@ Height in mm without plinth; negative: unknown (wall mounted)	Wysokość w mm be
 Height in mm; the logo keeps its aspect ratio inside	Wysokość w mm; logo zachowuje w niej swoje proporcje
 Height of the rod above the covering, mm (default 1500)	Wysokość iglicy nad pokryciem, mm (domyślnie 1500)
 Height of the test joints above the ground, mm (default 1000)	Wysokość złączy kontrolnych nad terenem, mm (domyślnie 1000)
+Height of the title block in mm on a 400 mm wide border; 0: the standard 32 mm	Wysokość tabliczki w mm przy ramce szerokiej na 400 mm; 0: standardowe 32 mm
 Higher-level product aspect (-) of the page; the devices on the page move along	Aspekt produktu nadrzędnego (-) strony; urządzenia na stronie są przenoszone razem z nią
 Highest actuator on the door above the floor (0: not checked)	Najwyższy element sterowniczy na drzwiach nad podłogą (0: nie sprawdzane)
 Highest air temperature at devices without data (0: not checked)	Najwyższa temperatura powietrza przy urządzeniach bez danych (0: nie sprawdzane)
@@ -349,6 +358,7 @@ Hoses, fluid nets and groups, electro-fluid links and PCT loops	Węże, sieci i 
 Hyperlink (URL)	Hiperłącze (URL)
 IP address or bus address	Adres IP lub adres magistrali
 IT system with distributed neutral	Układ IT z rozprowadzonym przewodem neutralnym
+Id of one terminal symbol (see get_strip): its level is set on that symbol alone, so terminals with the same designation on several levels can differ; a jumper belongs to the key of the terminal (designation@level)	Id jednego symbolu zacisku (zob. get_strip): jego piętro ustawia się tylko na tym symbolu, więc zaciski o tym samym oznaczeniu na kilku piętrach mogą się różnić; mostek należy do klucza zacisku (oznaczenie@piętro)
 Id of the door or window (as listed by list_rooms)	Id drzwi lub okna (jak w list_rooms)
 Id of the panel item (from mounting_list)	Identyfikator elementu zabudowy (z mounting_list)
 Id of the path or reservation	Identyfikator ścieżki lub rezerwacji
@@ -365,6 +375,7 @@ Inserts a 3D macro as an assembly: anchored items at their place, the others rel
 Installation site aspect (++) of the page; the devices on the page move along	Aspekt miejsca instalacji (++) strony; urządzenia na stronie są przenoszone razem z nią
 Installation site filter (++)	Filtr miejsca instalacji (++)
 Integration profiles and status	Profile i stan integracji
+Interruption point {} is not vertical: its texts already run along the conductor	Punkt przerwania {} nie jest pionowy: jego teksty biegną już wzdłuż przewodu
 Interruption points refer to: all (default), star or pairs	Punkty przerwania odsyłają do: all (domyślnie), star lub pairs
 Invalid answer of the plugin: {}	Nieprawidłowa odpowiedź wtyczki: {}
 Invalid segment name: {}	Nieprawidłowa nazwa segmentu: {}
@@ -389,7 +400,6 @@ Kind: machining, punching or busbar	Rodzaj: machining, punching lub busbar
 Known length of the cable in m (taken instead of the 3D route)	Znana długość kabla w m (używana zamiast trasy 3D)
 Label shown when the value is asked for	Etykieta wyświetlana przy pytaniu o wartość
 Label shown with the value	Etykieta wyświetlana z wartością
-Label: terminal number, PLC address or potential name	Etykieta: numer zacisku, adres PLC lub nazwa potencjału
 Landscape (true) or portrait (false)	Poziomo (true) lub pionowo (false)
 Language the project texts are written in, e.g. en	Język, w którym są pisane teksty projektu, np. en
 Larger round holes are milled, mm	Większe otwory okrągłe są frezowane, mm
@@ -407,7 +417,6 @@ Length in metres	Długość w metrach
 Length in metres (default from the node positions)	Długość w metrach (domyślnie z pozycji węzłów)
 Length inside an enclosure per end in metres	Długość wewnątrz obudowy na koniec w metrach
 Length of a shield pigtail in mm	Długość pigtailu ekranu w mm
-Level of a multi-level terminal (1 = bottom); upper levels sit on the block of the terminal before	Piętro zacisku wielopiętrowego (1 = dół); wyższe piętra znajdują się na bloku poprzedniego zacisku
 Library id or customer rule set name to no longer verify against	Identyfikator biblioteki lub nazwa zestawu reguł klienta, względem którego nie ma być już przeprowadzana weryfikacja
 Library id or customer rule set name to verify against	Identyfikator biblioteki lub nazwa zestawu reguł klienta, względem którego ma być przeprowadzana weryfikacja
 Library the symbols are listed under (default: KiCad)	Biblioteka, pod którą wyświetlane są symbole (domyślnie: KiCad)
@@ -530,6 +539,7 @@ Name placed by hand: X offset from the insertion point in mm	Nazwa umieszczona r
 Name placed by hand: Y offset from the insertion point in mm	Nazwa umieszczona ręcznie: przesunięcie Y od punktu wstawienia w mm
 Name, e.g. the location +M1	Nazwa, np. miejsce montażu +M1
 Name, parameters, formulas and page conditions of a project template	Nazwa, parametry, formuły i warunki stron szablonu projektu
+Name: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Nazwa: obrót w stopniach przeciwnie do ruchu wskazówek zegara (90 czyta się od dołu do góry); bez przesunięć 90 lub 270 przy punkcie pionowym układa tekst wzdłuż przewodu, inny kąt obraca go wokół kotwicy
 New device tag	Nowe oznaczenie urządzenia
 New identifier	Nowy identyfikator
 New page name	Nowa nazwa strony
@@ -569,7 +579,6 @@ No safety function {}	Brak funkcji bezpieczeństwa {}
 No source {}	Brak źródła {}
 No standard size of {} holds the layout of {}	Żaden rozmiar standardowy {} nie mieści zabudowy {}
 No terminal strip {}	Brak listwy zaciskowej {}
-No terminal {} on strip {}	Brak zacisku {} na listwie {}
 No text with id {}	Brak tekstu o identyfikatorze {}
 No three wires meet at {} / {} mm: give the direction of the stem	W {} / {} mm nie spotykają się trzy przewody: podaj kierunek trzonu
 No title block named {}	Brak tabliczki rysunkowej o nazwie {}
@@ -715,7 +724,6 @@ Potential name, e.g. L1 or +24V	Nazwa potencjału, np. L1 lub +24V
 Potential {} already exists	Potencjał {} już istnieje
 Pre-planning (CSV)	Planowanie wstępne (CSV)
 Pre-planning (Excel)	Planowanie wstępne (Excel)
-Problems	Problemy
 Product filter (-)	Filtr produktu (-)
 Production status	Stan produkcji
 Profile name, e.g. SAP	Nazwa profilu, np. SAP
@@ -724,10 +732,12 @@ Programs	Programy
 Progress (%)	Postęp (%)
 Project checks	Kontrole projektu
 Project exports	Eksporty projektu
+Project imports	Importy projektów
 Project languages, dictionary and translations	Języki projektu, słownik i tłumaczenia
 Project reports	Raporty projektu
 Project statistics	Statystyka projektu
 Project templates	Szablony projektów
+Projects of other programs opened as a project: Elektroplanung (.epr)	Projekty innych programów otwierane jako projekt: Elektroplanung (.epr)
 Property and function definitions, property values and placement schemes	Definicje właściwości i funkcji, wartości właściwości i schematy rozmieszczenia
 Property key	Klucz właściwości
 Property keys and values, e.g. {\"device.rated_power\": \"5.5\"}	Klucze i wartości właściwości, np. {\"device.rated_power\": \"5.5\"}
@@ -822,6 +832,7 @@ Sets the distance between two collision classes or lets them overlap; replaces t
 Sets the field route definition of a cable: nodes it must pass and segments it must not use	Ustawia definicję trasy obiektowej kabla: węzły, przez które musi przejść, i odcinki, których nie może używać
 Sets the height of the enclosure's bottom above the floor (heights of devices, terminals and actuators are checked)	Ustawia wysokość dolnej krawędzi obudowy nad podłogą (sprawdzane są wysokości urządzeń, zacisków i elementów sterowniczych)
 Sets the level (multi-level terminals) or jumper number of a terminal	Ustawia piętro (zaciski wielopiętrowe) lub numer mostka zacisku
+Sets the levels of the page tree (navigator, PDF bookmarks, table of contents, sorting) and what page numbers count in	Ustawia poziomy drzewa stron (nawigator, zakładki PDF, spis treści, sortowanie) oraz to, w obrębie czego liczone są numery stron
 Sets the numbering scheme of the wires (only the given settings) and shows it	Ustawia schemat numeracji przewodów (tylko podane ustawienia) i wyświetla go
 Sets the plot frame of all pages that do not choose one	Ustawia ramkę rysunku wszystkich stron, które nie wybierają własnej
 Sets the shield and the outer diameter of a cable	Ustawia ekran i średnicę zewnętrzną kabla
@@ -874,9 +885,10 @@ Smallest inner radius as a multiple of the thickness	Najmniejszy promień wewnę
 Smallest room kept, m² (default 1; kept with the floor plan)	Najmniejsze zachowane pomieszczenie, m² (domyślnie 1; zapisywane z rzutem)
 Smallest web at cutouts	Najmniejszy mostek przy wycięciach
 Smallest web between holes	Najmniejszy mostek między otworami
+Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Sortuje strony według ich oznaczenia w obrębie sekcji: według poziomów drzewa stron (bez nich według wszystkich aspektów), według kodów aspektu strony w kolejności ich definicji, następnie według numeru strony
 Spare terminals at the end of the strip	Zaciski rezerwowe na końcu listwy
 Springback in percent of the angle	Sprężynowanie w procentach kąta
-Start again on every page whose structure differs from the page before	Zacznij od nowa na każdej stronie, której struktura różni się od poprzedniej strony
+Start again on every page whose designation (structure and document kind) differs from the page before	Zacznij od nowa na każdej stronie, której oznaczenie (struktura i rodzaj dokumentu) różni się od poprzedniej strony
 Start and end are the same connection point	Początek i koniec to ten sam punkt przyłączenia
 Start and end point of the line	Punkt początkowy i końcowy linii
 Start: device tag and connection point, e.g. -K1:A1	Początek: oznaczenie urządzenia i punkt połączenia, np. -K1:A1
@@ -910,7 +922,7 @@ Takes pages or page items out of their project option (hidden content is shown a
 Target language code	Kod języka docelowego
 Target languages separated by commas or blanks, e.g. de, fr	Języki docelowe oddzielone przecinkami lub spacjami, np. de, fr
 Temperature rise at the roof against the middle (1 … 2)	Przyrost temperatury pod dachem względem środka (1 … 2)
-Terminal designation	Oznaczenie zacisku
+Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Oznaczenie zacisku albo klucz zacisku na piętrze ustawionym na symbolu (3@2)
 Terminal designations in strip order, separated by commas	Oznaczenia zacisków w kolejności listwy, rozdzielone przecinkami
 Terminal order, levels, jumpers, spare terminals and accessories	Kolejność zacisków, piętra, mostki, zaciski rezerwowe i akcesoria
 Text height in mm	Wysokość tekstu w mm
@@ -965,6 +977,8 @@ Time per tool change, s	Czas na wymianę narzędzia, s
 Title block (list_title_blocks); empty = the project default	Tabliczka rysunkowa (list_title_blocks); pusta = domyślna projektu
 Title block of the pages with this frame that do not choose one; empty: the project default	Tabliczka stron z tą ramką, które żadnej nie wybierają; pusta: domyślna projektu
 Title block to start from when it is new (default: Standard)	Tabliczka, od której zacząć, gdy jest nowa (domyślnie: Standard)
+Title block {} is {} mm high, its plot frame {} keeps {} mm	Tabliczka {} ma {} mm wysokości, jej ramka {} zostawia {} mm
+Title blocks and plot frames	Tabliczki i ramki
 Tools, e.g. D4.2 T1; M5 T21; F10 T30; R22.5 T101; Q92x92 T120	Narzędzia, np. D4.2 T1; M5 T21; F10 T30; R22.5 T101; Q92x92 T120
 Top edge in mm	Górna krawędź w mm
 Top edge on the face in mm	Górna krawędź na ścianie w mm
@@ -1034,6 +1048,7 @@ Unknown state: {}	Nieznany stan: {}
 Unknown station kind: {}	Nieznany rodzaj stacji: {}
 Unknown table: {}	Nieznana tabela: {}
 Unknown termination: {}	Nieznane zakończenie: {}
+Unknown value for per: {} (connection or wire)	Nieznana wartość dla per: {} (connection lub wire)
 Unknown vertical anchor: {}	Nieznane zakotwiczenie pionowe: {}
 Unknown way of opening: {}	Nieznany sposób otwierania: {}
 Unknown wire colour {} (IEC 60757: {})	Nieznany kolor przewodu {} (IEC 60757: {})
@@ -1075,11 +1090,13 @@ X position in mm	Położenie X w mm
 Y of the point in mm from the top of the enclosure	Y punktu w mm od góry obudowy
 Y position in mm (downwards)	Położenie Y w mm (w dół)
 Z of the point in mm from the rear wall of the enclosure	Z punktu w mm od tylnej ściany obudowy
+along needs the side auto	along wymaga strony auto
 any, wires, cables or tubes	any, wires, cables lub tubes
 auto, above, below, left or right; drops the texts placed by hand	auto, above, below, left lub right; odrzuca teksty umieszczone ręcznie
 auto, tapped, through, rivet_nut, rivet, stud, clip or adhesive (rails: screwed or riveted)	auto, tapped, through, rivet_nut, rivet, stud, clip lub adhesive
 bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle, or auto (as the layout sets ferrules)	bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle lub auto (według ustawienia tulejek w układzie)
 compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam or product	compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam lub product
+connection (one number for all wires of a connection) or wire (every wire between two connection points its own number)	connection (jeden numer dla wszystkich przewodów połączenia) lub wire (każdy przewód między dwoma punktami połączenia własny numer)
 controller, io_device, drive, hmi or other	controller, io_device, drive, hmi lub other
 copper or aluminium	copper lub aluminium
 device (default), position, cross_section or number	device (domyślnie), position, cross_section lub number
@@ -1088,7 +1105,7 @@ error, warning, info, off, or default to take the change back	error, warning, in
 false takes the acceptance back (default true)	false cofa akceptację (domyślnie true)
 foundation, ring or rod	foundation, ring lub rod
 free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted or middle_wall_mounted_covered	free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted lub middle_wall_mounted_covered
-function (=), installation (++), location (+) or product (-)	function (=), installation (++), location (+) lub product (-)
+function (=), installation (++), location (+), product (-) or document (&)	function (=), installation (++), location (+), product (-) lub document (&)
 gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker or other	gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker lub other
 holder (a rod holder on the roof) or concrete_base (on flat roofs)	holder (uchwyt iglicy na dachu) lub concrete_base (na dachach płaskich)
 hose, tube or pipe	hose, tube lub pipe
@@ -1103,6 +1120,7 @@ mounted, problem or open	mounted, problem lub open
 node, segment, place, outline, bond or accessory	node, segment, place, outline, bond lub accessory
 numbers or letters	numbers lub letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (na hakach dachowych), tilted (pochylone) lub east_west (wschód-zachód, dachy płaskie); pole naziemne: ground (na słupach)
+per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (domyślnie: numer raz na sekcję) lub per_designation (&EFS/1 i &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof lub bottom
 plug_in, saddle or wire	plug_in, saddle lub wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp lub canopen
@@ -1116,6 +1134,7 @@ text, multiline, integer, number, bool, choice, date or link (default text)	text
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt lub it
 too long	za długa
 tray (default), ladder, trunking, conduit, drag_chain, buried or free	tray (domyślnie), ladder, trunking, conduit, drag_chain, buried lub free
+true: turn both texts along the conductor of a vertical point (needs side auto, drops texts placed by hand); false: horizontal again	true: obróć oba teksty wzdłuż przewodu punktu pionowego (wymaga strony auto, usuwa teksty ustawione ręcznie); false: znów poziomo
 valve_terminal, service_unit, manifold, power_unit or other	valve_terminal, service_unit, manifold, power_unit lub other
 wired, problem or open	wired, problem lub open
 x of the foot of the rod in the floor plan of the building, mm	x podstawy iglicy w rzucie budynku, mm

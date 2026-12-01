@@ -394,6 +394,16 @@ pub fn title_block(prj: &Project, page_i: usize) -> Cow<'_, Form> {
     find(prj, &title_block_name(prj, page_i))
 }
 
+/// How far down the elements of a form reach (mm at scale 1): the lowest point of its
+/// lines, rectangles, pictures and QR codes and the position of its texts.
+pub fn height(form: &Form) -> f32 {
+    form.items.iter().map(|it| match it {
+        FormItem::Line { a, b, .. } | FormItem::Rect { a, b, .. } | FormItem::Image { a, b, .. } => a.y.max(b.y),
+        FormItem::Text { pos, .. } => pos.y,
+        FormItem::Qr { a, size, .. } => a.y + size,
+    }).fold(0.0, f32::max)
+}
+
 fn structure_description(prj: &Project, aspect: crate::structure::Aspect, id: &str) -> String {
     prj.structures.entry(aspect, id).map(|e| e.description.clone()).unwrap_or_default()
 }
@@ -421,6 +431,7 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
         "page.product" => page.product.clone(),
         "page.function.description" => structure_description(prj, crate::structure::Aspect::Function, &page.function),
         "page.location.description" => structure_description(prj, crate::structure::Aspect::Location, &page.location),
+        "page.designation" => crate::structure::page_designation(page),
         "page.type" => match page.kind {
             PageKind::Schematic => tr("Schematic"),
             PageKind::Cover => tr("Cover"),
@@ -445,7 +456,12 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
         "rev.approved_by" | "rev.approved_date" => revision_placeholder(prj, &format!("1.{}", &name[4..]))?,
         _ => match name.strip_prefix("prop:") {
             Some(key) => prop_placeholder(prj, page, key),
-            None => revision_placeholder(prj, name.strip_prefix("rev.")?)?,
+            None => match name.strip_prefix("page.").map(|k| k.split_once('.').unwrap_or((k, ""))).and_then(|(k, rest)| Some((crate::structure::page_aspect(k).filter(|p| p.key == k)?, rest))) {
+                Some((kind, "")) => kind.of(page).to_string(),
+                Some((kind, "description")) => prj.structures.code_description(kind.key, kind.of(page)).to_string(),
+                Some(_) => return None,
+                None => revision_placeholder(prj, name.strip_prefix("rev.")?)?,
+            },
         },
     };
     Some(v)
@@ -540,7 +556,7 @@ fn prop_placeholder(prj: &Project, page: &crate::model::Page, key: &str) -> Stri
 }
 
 /// Placeholders offered in the title block editor: (placeholder, meaning).
-pub const PLACEHOLDERS: [(&str, &str); 37] = [
+pub const PLACEHOLDERS: [(&str, &str); 40] = [
     ("{project}", tr_const!("Project name")),
     ("{project.description}", tr_const!("Project description")),
     ("{company}", tr_const!("Company")),
@@ -548,7 +564,7 @@ pub const PLACEHOLDERS: [(&str, &str); 37] = [
     ("{date}", tr_const!("Date")),
     ("{revision}", tr_const!("Project revision")),
     ("{software}", tr_const!("OpenECraft")),
-    ("{page}", tr_const!("Full page name (=A1+CAB1/3)")),
+    ("{page}", tr_const!("Full page name (=A1+CAB1&EFS/3)")),
     ("{page.name}", tr_const!("Page number")),
     ("{page.description}", tr_const!("Page description")),
     ("{page.structure}", tr_const!("Page structure (=A1+CAB1)")),
@@ -558,6 +574,9 @@ pub const PLACEHOLDERS: [(&str, &str); 37] = [
     ("{page.product}", tr_const!("Higher-level product of the page")),
     ("{page.function.description}", tr_const!("Description of the page's function (structure management)")),
     ("{page.location.description}", tr_const!("Description of the page's location (structure management)")),
+    ("{page.document}", tr_const!("Document kind of the page (EFS)")),
+    ("{page.document.description}", tr_const!("Description of the page's document kind (structure management)")),
+    ("{page.designation}", tr_const!("Page designation (=A1+CAB1&EFS)")),
     ("{page.type}", tr_const!("Page type")),
     ("{sheet}", tr_const!("Sheet number")),
     ("{sheets}", tr_const!("Number of sheets")),

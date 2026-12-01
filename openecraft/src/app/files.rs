@@ -13,7 +13,7 @@ pub(super) enum Done {
     Model { name: String, model: Result<pe::Model, String> },
     /// Parts read from a parts file; `merge`: EPLAN data (EDZ, parts XML, enclosure
     /// package), merged into the parts already known.
-    Parts { list: Result<Vec<parts::Part>, String>, merge: bool },
+    Parts { list: Result<Vec<parts::Part>, String>, merge: bool, source: openecraft_edz::report::Source },
     /// The sheets of a floor plan for a level (its id).
     FloorPlan { level: u64, name: String, sheets: Result<Vec<openecraft_scan::Sheet>, String> },
 }
@@ -267,7 +267,7 @@ impl App {
                     };
                     self.notify(ctx, msg);
                 }
-                Ok(Done::Parts { list, merge }) => self.add_parts(ctx, list, merge),
+                Ok(Done::Parts { list, merge, source }) => self.add_parts(ctx, list, merge, source),
                 Ok(Done::FloorPlan { level, name, sheets: Ok(sheets) }) => {
                     let msg = self.buildings_ui.floor.read(&mut self.session.prj, level, name, sheets);
                     self.notify(ctx, msg);
@@ -309,6 +309,31 @@ impl App {
             args.insert("file".into(), name.clone().into());
         }
         (name, args)
+    }
+
+    /// File › Copy share link: the project in the address of this web editor, or of the
+    /// public one where the editor is no web page (`openecraft_core::share`).
+    pub(super) fn copy_share_link(&mut self, ctx: &egui::Context) {
+        let editor = openecraft_ui::io::page_address().unwrap_or_else(|| openecraft_core::share::PUBLIC_EDITOR.to_string());
+        let link = openecraft_core::share::link(&editor, &self.session.prj);
+        let n = link.len();
+        ctx.copy_text(link);
+        if n > openecraft_core::share::LONG {
+            self.notify_warning(ctx, tr_fmt!("Share link copied ({} characters). Many chats and forums cut addresses this long: send the project file instead.", n));
+        } else {
+            self.notify_ok(ctx, tr_fmt!("Share link copied ({} characters)", n));
+        }
+    }
+
+    /// Opens the project of a share link: the code after `#project=` in the address of
+    /// the web editor. Unsaved work of the last session is asked about first.
+    pub fn open_shared(mut self, ctx: &egui::Context, code: Option<&str>) -> Self {
+        match code.map(openecraft_core::share::project) {
+            Some(Ok(prj)) => self.request_replace(ctx, Replace::Project(Box::new(prj), None)),
+            Some(Err(e)) => self.notify_error(ctx, tr_fmt!("The project of the link could not be opened: {}", e)),
+            None => {}
+        }
+        self
     }
 
     pub(super) fn export_bytes(&mut self, ctx: &egui::Context, name: String, filter: (&str, &str), content: &[u8]) {
@@ -383,6 +408,7 @@ impl App {
                 Err(e) => self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
             },
             Purpose::Forms => self.import_forms(ctx, &loaded.text()),
+            Purpose::ImportProject => self.import_project(ctx, &loaded),
             Purpose::Drawing => self.import_drawing(ctx, &loaded),
             Purpose::KicadBoard => self.import_kicad_board(ctx, &loaded),
             Purpose::FloorPlan(level) => {
@@ -480,8 +506,96 @@ impl App {
         }
     }
 
-    /// A project file or archive replaces the open project.
+    /// The project file of another program replaces the open project: it is read by
+    /// the importer for its file name and is not saved yet. An importer with
+    /// parameters asks for them first.
+    pub(super) fn import_project(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+        let name = io::short_name(&loaded.name);
+        let Some(importer) = self.plugins.importer_for(name).cloned() else {
+            return self.notify_error(ctx, tr_fmt!("No importer reads {}", name));
+        };
+        if importer.params.is_empty() {
+            self.run_importer(ctx, &importer, name, &loaded.bytes, Map::new());
+        } else {
+            let texts = importer.params.iter().map(|_| String::new()).collect();
+            // A file the importer cannot read says so when it is imported.
+            let notes = importer.notes_of(&loaded.bytes).unwrap_or_default();
+            self.import_form = Some(ImportForm { importer, name: name.to_string(), bytes: loaded.bytes.clone(), texts, notes });
+        }
+    }
+
+    /// The window with the parameters of an import.
+    pub(super) fn import_form_window(&mut self, ctx: &egui::Context) {
+        let Some(ImportForm { importer, name, bytes, mut texts, notes }) = self.import_form.take() else { return };
+        let (window, esc) = self.dialogs.window(ctx, text(&importer.title).to_string(), "import_parameters", None);
+        let mut open = !esc;
+        let mut run = false;
+        let mut cancel = false;
+        window.open(&mut open).resizable(false).show(ctx, |ui| {
+            ui.label(name.as_str());
+            // What the importer says about the file: sentences, each with its details.
+            for (i, note) in notes.iter().enumerate() {
+                let mut lines = note.lines();
+                ui.label(lines.next().unwrap_or_default());
+                let details: Vec<&str> = lines.collect();
+                if !details.is_empty() {
+                    egui::ScrollArea::vertical().id_salt(("import_notes", i)).max_height(90.0).show(ui, |ui| {
+                        for line in details {
+                            ui.weak(line);
+                        }
+                    });
+                }
+            }
+            if !notes.is_empty() {
+                ui.separator();
+            }
+            for (p, t) in importer.params.iter().zip(texts.iter_mut()) {
+                if p.kind == openecraft_api::params::Kind::Bool {
+                    let mut on = t.trim() == "true";
+                    if ui.checkbox(&mut on, text(&p.help)).changed() {
+                        *t = on.to_string();
+                    }
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.label(super::ribbon_ui::humanize(&p.name)).on_hover_text(text(&p.help));
+                        ui.add(egui::TextEdit::singleline(t).hint_text(text(&p.help)).desired_width(320.0));
+                    });
+                }
+            }
+            ui.horizontal(|ui| {
+                run = icons::text_button(ui, Icon::Download, tr("Import")).clicked();
+                cancel = ui.button(tr("Cancel")).clicked();
+            });
+        });
+        if run {
+            match super::plugins_ui::form_args(&importer.params, &texts) {
+                Ok(args) => return self.run_importer(ctx, &importer, &name, &bytes, args),
+                Err(err) => self.notify_error(ctx, err),
+            }
+        }
+        if open && !cancel {
+            self.import_form = Some(ImportForm { importer, name, bytes, texts, notes });
+        }
+    }
+
+    fn run_importer(&mut self, ctx: &egui::Context, importer: &openecraft_api::Importer, name: &str, bytes: &[u8], args: Map<String, serde_json::Value>) {
+        match (importer.run)(bytes, &Args(&args)) {
+            Ok(got) => {
+                self.opened = None;
+                self.replace_project(got.project, None);
+                let note = if got.left_out.is_empty() { tr_fmt!("Imported {}", name) } else { tr_fmt!("Imported {}. Not imported: {}", name, got.left_out.join("; ")) };
+                self.notify_ok(ctx, note);
+            }
+            Err(e) => self.notify_failure(ctx, tr_fmt!("{} could not be imported.", name), e),
+        }
+    }
+
+    /// A project file or archive replaces the open project; the file of another
+    /// program an importer reads is imported.
     pub(super) fn open_loaded_project(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+        if self.plugins.importer_for(io::short_name(&loaded.name)).is_some() {
+            return self.import_project(ctx, loaded);
+        }
         match io::open_project(&loaded.name, &loaded.bytes) {
             Ok((prj, conv, is_archive, tracked)) => {
                 self.opened = tracked;
@@ -502,21 +616,30 @@ impl App {
         let path = name.to_owned();
         let mappings: Vec<_> = self.session.prj.symbols.iter().filter(|s| s.key.starts_with("user:eplan-lib:")).cloned().collect();
         self.jobs.push(Job::start(tr("Reading the parts file").to_string(), ctx, move || {
-            let package = if openecraft_edz::package::is_zip(&bytes) {
-                openecraft_edz::package::read(&bytes, Some(openecraft_step::parse_step_without))
-            } else {
-                openecraft_edz::folder::read_with_library(std::path::Path::new(&path), &bytes, &mappings)
-            };
+            let source = openecraft_edz::report::Source::read(&path, &bytes);
+            // A reader that stops on a file is a failed import its dialog reports.
+            let package = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if openecraft_edz::package::is_zip(&bytes) {
+                    openecraft_edz::package::read(&bytes, Some(openecraft_step::parse_step_without))
+                } else {
+                    openecraft_edz::folder::read_with_library(std::path::Path::new(&path), &bytes, &mappings)
+                }
+            }))
+            .unwrap_or_else(|panic| {
+                let text = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+                Err(format!("the reader stopped with an error: {text}"))
+            });
             let merge = openecraft_edz::is_edz(&bytes) || openecraft_edz::package::is_zip(&bytes) || parts::is_eplan_xml(&openecraft_edz::decode_text(&bytes));
-            Done::Parts { list: package.map(|package| package.parts), merge }
+            Done::Parts { list: package.map(|package| package.parts), merge, source }
         }));
     }
 
     /// Adds the parts read from a parts file to the database; EPLAN data (`merge`)
     /// merged into the parts of the database and of the shipped catalogs they are
-    /// ([`parts::merge`]).
-    fn add_parts(&mut self, ctx: &egui::Context, list: Result<Vec<parts::Part>, String>, merge: bool) {
-        match list {
+    /// ([`parts::merge`]). The dialog of the import tells what each part got.
+    pub(super) fn add_parts(&mut self, ctx: &egui::Context, list: Result<Vec<parts::Part>, String>, merge: bool, source: openecraft_edz::report::Source) {
+        use openecraft_edz::report::{PartFacts, Report};
+        match list.and_then(|list| if list.is_empty() { Err("the file contains no parts".to_string()) } else { Ok(list) }) {
             Ok(list) => {
                 let merged = if merge {
                     let shipped: Vec<parts::Part> = parts::bundled::all().unwrap_or_default().into_iter().flat_map(|b| b.parts).collect();
@@ -525,19 +648,8 @@ impl App {
                     parts::merge::Merged { parts: list, ..Default::default() }
                 };
                 let list = merged.parts;
-                let n = list.len();
-                // One part by its number and description, more by their count and numbers.
-                let (text, detail) = match &list[..] {
-                    [p] => (tr_fmt!("Imported {} into the parts database", p.number), p.description.clone()),
-                    more => {
-                        let mut numbers: Vec<&str> = more.iter().take(5).map(|p| p.number.as_str()).collect();
-                        if more.len() > 5 {
-                            numbers.push("…");
-                        }
-                        (tr_fmt!("Imported {} parts into the database", n), numbers.join(", "))
-                    }
-                };
-                let detail = if merged.merged == 0 { detail } else { format!("{detail}\n{}", tr_fmt!("Merged with the parts already known: {}", merged.merged)) };
+                let front_views = openecraft_core::symlib::front_views();
+                let facts = list.iter().map(|p| PartFacts::of(p, source.kind, &front_views)).collect();
                 for p in list {
                     // A part the project has already takes what the import brings.
                     parts::refresh_in_project(&mut self.session.prj, &p);
@@ -546,9 +658,9 @@ impl App {
                 self.parts_db.sort();
                 parts::link_unassigned_plc_parts(&mut self.session.prj, &self.parts_db, None);
                 self.session.prj.refresh_rail_mounts();
-                self.notify_popup(ctx, Message { text, detail, level: crate::style::Level::Ok });
+                self.show_parts_import(ctx, Report { source, outcome: Ok(facts), merged: merged.merged });
             }
-            Err(e) => self.notify_popup(ctx, Message { text: tr_fmt!("Parts import failed: {}", e), detail: String::new(), level: crate::style::Level::Error }),
+            Err(e) => self.show_parts_import(ctx, Report::failed(source, e)),
         }
     }
 

@@ -291,6 +291,19 @@ fn libraries_round_trip_and_merge() {
 }
 
 #[test]
+fn a_page_name_several_pages_share_is_refused_as_an_object() {
+    let mut prj = project();
+    let name = prj.pages[0].name.clone();
+    prj.pages[0].function = "A1".into();
+    let mut other = Page::new(prj.new_id(), &name, "", PageKind::Schematic);
+    other.function = "A2".into();
+    let id = other.id;
+    prj.pages.push(other);
+    assert!(Object::parse(&prj, &format!("page:{name}")).unwrap_err().contains("=A2/"));
+    assert_eq!(Object::parse(&prj, &format!("page:=A2/{name}")).unwrap(), Object::Page(id));
+}
+
+#[test]
 fn objects_are_parsed_and_copied() {
     let mut prj = project();
     assert_eq!(Object::parse(&prj, "device:-M1").unwrap(), Object::Device("-M1".into()));
@@ -306,4 +319,17 @@ fn objects_are_parsed_and_copied() {
     assert_eq!(get(&prj, &Object::Device("-M2".into()), "device.speed"), "1450");
     prj.devices.get_mut("-M2").unwrap().values.insert("gone.key".into(), "1".into());
     assert_eq!(undefined_values(&prj, &Object::Device("-M2".into())), vec![("gone.key".to_string(), "1".to_string())]);
+}
+
+#[test]
+fn the_rating_of_a_part_is_a_property_that_can_be_set() {
+    let mut prj = project();
+    let part = Object::Part("GEN.MOTOR".into());
+    set(&mut prj, &part, "part.current", "16 A").unwrap();
+    set(&mut prj, &part, "part.voltage", "400 V AC").unwrap();
+    assert_eq!((get(&prj, &part, "part.current"), get(&prj, &part, "part.voltage")), ("16 A".to_string(), "400 V AC".to_string()));
+    assert!(set(&mut prj, &part, "part.current", "16").is_err(), "a value the sizing cannot read");
+    assert!(set(&mut prj, &part, "part.weight", "3").is_err(), "the catalog data stays read only");
+    set(&mut prj, &part, "part.current", "").unwrap();
+    assert_eq!(get(&prj, &part, "part.current"), "");
 }

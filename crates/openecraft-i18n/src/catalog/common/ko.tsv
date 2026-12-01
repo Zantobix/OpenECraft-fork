@@ -77,6 +77,7 @@ Clearance top	위쪽 이격 거리
 Clearances	이격 거리
 Client	의뢰인
 Close	닫기
+Code	코드
 Coding: {}	코딩: {}
 Coil voltage	코일 전압
 Collision class	충돌 클래스
@@ -97,6 +98,9 @@ Connection points	연결 지점
 Connections	연결
 Connector	커넥터
 Contact voltage UB (V)	접촉 전압 UB (V)
+Contactor	접촉기
+Control	제어
+Control voltage	제어 전압
 Controller	컨트롤러
 Cooling	냉각
 Copper	구리
@@ -137,11 +141,13 @@ Device tag	장치 태그
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	가대의 접지 도체가 연결되는 장치 (접지 또는 등전위 본딩 부스바); 비어 있음: 없음
 Device {}	장치 {}
 Devices	장치
+Diameter (mm)	직경(mm)
 Dimensions	치수
 Direction	방향
 Discard	폐기
 Discard changes	변경 내용 취소
 Display	표시
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	페이지의 문서 종류(&), 예: EFS(코드: list_structure), 비워 두면 없음
 Documentation	문서
 Documents	문서
 Done	완료
@@ -160,6 +166,7 @@ Editor	편집자
 Electrical separation	전기적 분리
 Electro-fluid cross reference	전기-유체 상호 참조
 Email	이메일
+Emergency stop	비상 정지
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	비어 있음: 기본값. 설비를 검증하는 규격의 판이 다르면 다른 값을 설정하세요.
 Enclosure	외함
 Enclosures	외함
@@ -194,6 +201,7 @@ Fluid device	유체 장치
 Fluid device groups	유체 장치 그룹
 Fluid netlist	유체 네트 목록
 Format	형식
+Frequency converter	주파수 변환기
 From	시작
 Function	기능
 Function (=)	기능 (=)
@@ -308,6 +316,7 @@ Module	모듈
 Modules	모듈
 Modules in series	직렬 모듈
 Modules side by side in a row	한 열에 나란히 놓인 모듈
+Motor protection switch	모터 보호 스위치
 Mounted	장착됨
 Mounting	장착
 Mounting data	장착 데이터
@@ -356,6 +365,7 @@ No such PV array	해당 태양광 어레이 없음
 No such page	해당 페이지가 없습니다
 No such section	해당 구역이 없습니다
 No symbol with id {}	ID가 {}인 심볼 없음
+No terminal {} on strip {}	단자대 {1}에 단자 {0}이(가) 없습니다
 No title block of the project named {}	프로젝트에 이름이 {}인 표제란이 없습니다
 Nominal size	호칭경
 Not OK	OK 아님
@@ -394,6 +404,8 @@ PCT loop overview	PCT 루프 개요
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	PLC 주소 {0}이(가) 여러 카드에서 사용됨: {1}
+PLC address {} used {} times on card {}	PLC 주소 {0}이(가) 카드 {2}에서 {1}번 사용됨
 PLC card	PLC 카드
 PV array	태양광 어레이
 PVC (70 °C)	PVC(70 °C)
@@ -418,7 +430,6 @@ Part number already exists	부품 번호가 이미 있습니다
 Part {}	부품 {}
 Parts	부품
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	부품(CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	부품 가져오기 실패: {}
 Passed	합격
 Password	암호
 Phase sequence	상순
@@ -456,6 +467,7 @@ Previous page	이전 페이지
 Price	가격
 Price unit	가격 단위
 Privacy	개인정보 보호
+Problems	문제
 Process engineering	프로세스 엔지니어링
 Product group	제품 그룹
 Product subgroup	제품 하위 그룹
@@ -476,6 +488,7 @@ Protection	보호
 Protective conductor (Ω)	보호 도체 (Ω)
 Protective device	보호 장치
 Protective measure	보호 조치
+Pump	펌프
 Push button	푸시 버튼
 Quantity	수량
 Quantity (default 1)	수량(기본값 1)
@@ -489,6 +502,7 @@ Rail	레일
 Range	범위
 Rated current	정격 전류
 Rated power	정격 전력
+Rated voltage	정격 전압
 Rear wall	후면벽
 Reason for the test	시험 사유
 Rectangle	사각형
@@ -505,6 +519,7 @@ Remark	비고
 Remove	제거
 Remove from favorites	즐겨찾기에서 제거
 Remove the boundary	경계 제거
+Remove the level	레벨 제거
 Remove the lightning protection system	피뢰 시스템 삭제
 Remove the reference point	기준점 제거
 Repair	수리
@@ -576,6 +591,7 @@ Signed in as {} ({})	{}({})(으)로 로그인됨
 Signed out	로그아웃됨
 Signing in…	로그인 중…
 Single-line / multi-line	단선 / 복선
+Single-line diagram	단선도
 Site	부지
 Site plan	부지 계획
 Size	크기
@@ -583,10 +599,13 @@ Socket side	소켓 측
 Solenoid not linked	솔레노이드 연결되지 않음
 Sort by	정렬 기준
 Source	원본
+Standard	표준
 Start	시작
+Start page	시작 페이지
 Started	시작됨
 State	상태
 Status	상태
+Stop	정지
 String	스트링
 Strip	피복 제거
 Structure	구조
@@ -604,9 +623,12 @@ Symbols	심볼
 System	시스템
 T-junction	T분기점
 Tables	테이블
+Tag	태그
+Technical characteristics	기술 특성
 Technical data	기술 데이터
 Terminal	단자
 Terminal diagram	단자 다이어그램
+Terminal level	단자의 단
 Terminal number	단자 번호
 Terminal strip	단자대
 Terminal strips	단자대

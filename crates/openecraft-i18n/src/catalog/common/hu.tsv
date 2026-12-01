@@ -79,6 +79,7 @@ Clearance top	Szabad tér felül
 Clearances	Szabad terek
 Client	Megrendelő
 Close	Bezárás
+Code	Kód
 Coding: {}	Kódolás: {}
 Coil voltage	Tekercsfeszültség
 Collision class	Ütközési osztály
@@ -99,6 +100,9 @@ Connection points	Csatlakozási pontok
 Connections	Összeköttetések
 Connector	Csatlakozó
 Contact voltage UB (V)	Érintési feszültség UB (V)
+Contactor	Mágneskapcsoló
+Control	Vezérlés
+Control voltage	Vezérlőfeszültség
 Controller	Vezérlő
 Cooling	Hűtés
 Copper	Réz
@@ -140,11 +144,13 @@ Device tag of the board (default: the next free one)	A NYÁK készülékazonosí
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Eszköz, amelyhez a tartószerkezet földelővezetője fut (földelő- vagy potenciálkiegyenlítő sín); üres: nincs
 Device {}	{} készülék
 Devices	Készülékek
+Diameter (mm)	Átmérő (mm)
 Dimensions	Méretek
 Direction	Irány
 Discard	Elvetés
 Discard changes	Módosítások elvetése
 Display	Megjelenítés
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Az oldal dokumentumfajtája (&), pl. EFS (kódok: list_structure); üres: nincs
 Documentation	Dokumentáció
 Documents	Dokumentumok
 Done	Kész
@@ -163,6 +169,7 @@ Editor	Szerkesztő
 Electrical separation	Villamos elválasztás
 Electro-fluid cross reference	Elektro-fluid kereszthivatkozások
 Email	E-mail
+Emergency stop	Vészleállítás
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Üres: az alapértelmezés. Adjon meg más értékeket, ahol a szabványnak az a kiadása, amely szerint a létesítményt ellenőrzik, eltér.
 Enclosure	Szekrény
 Enclosures	Szekrények
@@ -197,6 +204,7 @@ Fluid device	Fluidkészülék
 Fluid device groups	Fluid-készülékcsoportok
 Fluid netlist	Fluid-hálózatlista
 Format	Formátum
+Frequency converter	Frekvenciaváltó
 From	Forrás
 Function	Funkció
 Function (=)	Funkció (=)
@@ -311,6 +319,7 @@ Module	Modul
 Modules	Modulok
 Modules in series	Sorba kötött modulok
 Modules side by side in a row	Modulok egymás mellett egy sorban
+Motor protection switch	Motorvédő kapcsoló
 Mounted	Felszerelve
 Mounting	Szerelés
 Mounting data	Szerelési adatok
@@ -359,6 +368,7 @@ No such PV array	Nincs ilyen PV-mező
 No such page	Nincs ilyen oldal
 No such section	Nincs ilyen szakasz
 No symbol with id {}	Nincs {} azonosítójú szimbólum
+No terminal {} on strip {}	Nincs {} sorkapocs a(z) {} lécen
 No title block of the project named {}	A projektben nincs {} nevű szövegmező
 Nominal size	Névleges méret
 Not OK	Nem OK
@@ -397,6 +407,8 @@ PCT loop overview	PCT-kör-áttekintés
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	A(z) {} PLC-cím több kártyán is használatban van: {}
+PLC address {} used {} times on card {}	A(z) {} PLC-cím {} alkalommal szerepel a(z) {} kártyán
 PLC card	PLC-kártya
 PV array	PV-mező
 PVC (70 °C)	PVC (70 °C)
@@ -421,7 +433,6 @@ Part number already exists	A cikkszám már létezik
 Part {}	Alkatrész {}
 Parts	Alkatrészek
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Alkatrészek (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	Sikertelen alkatrészimportálás: {}
 Passed	Megfelelt
 Password	Jelszó
 Phase sequence	Fázissorrend
@@ -459,6 +470,7 @@ Previous page	Előző oldal
 Price	Ár
 Price unit	Áregység
 Privacy	Adatvédelem
+Problems	Problémák
 Process engineering	Folyamattechnika
 Product group	Termékcsoport
 Product subgroup	Termék-alcsoport
@@ -479,6 +491,7 @@ Protection	Védelem
 Protective conductor (Ω)	Védővezető (Ω)
 Protective device	Védőkészülék
 Protective measure	Védelmi intézkedés
+Pump	Szivattyú
 Push button	Nyomógomb
 Quantity	Mennyiség
 Quantity (default 1)	Mennyiség (alapértelmezés: 1)
@@ -492,6 +505,7 @@ Rail	Sín
 Range	Tartomány
 Rated current	Névleges áram
 Rated power	Névleges teljesítmény
+Rated voltage	Névleges feszültség
 Rear wall	Hátfal
 Reason for the test	A vizsgálat oka
 Rectangle	Téglalap
@@ -509,6 +523,7 @@ Remark	Megjegyzés
 Remove	Eltávolítás
 Remove from favorites	Eltávolítás a kedvencek közül
 Remove the boundary	Határ eltávolítása
+Remove the level	Szint eltávolítása
 Remove the lightning protection system	Villámvédelem eltávolítása
 Remove the reference point	Referenciapont eltávolítása
 Repair	Javítás
@@ -580,6 +595,7 @@ Signed in as {} ({})	Bejelentkezve mint {} ({})
 Signed out	Kijelentkezve
 Signing in…	Bejelentkezés…
 Single-line / multi-line	Egyvonalas / többvonalas
+Single-line diagram	Egyvonalas rajz
 Site	Telek
 Site plan	Helyszínrajz
 Size	Méret
@@ -587,10 +603,13 @@ Socket side	Hüvelyoldal
 Solenoid not linked	A mágnestekercs nincs kapcsolva
 Sort by	Rendezés
 Source	Forrás
+Standard	Szabvány
 Start	Kezdés
+Start page	Kezdőlap
 Started	Elkezdve
 State	Állapot
 Status	Állapot
+Stop	Leállítás
 String	String
 Strip	Csupaszolás
 Structure	Struktúra
@@ -608,9 +627,12 @@ Symbols	Szimbólumok
 System	Rendszer
 T-junction	T-elem
 Tables	Táblázatok
+Tag	Azonosító
+Technical characteristics	Műszaki jellemzők
 Technical data	Műszaki adatok
 Terminal	Sorkapocs
 Terminal diagram	Sorkapocsterv
+Terminal level	Sorkapocs szintje
 Terminal number	Sorkapocsszám
 Terminal strip	Sorkapocsléc
 Terminal strips	Sorkapocslécek

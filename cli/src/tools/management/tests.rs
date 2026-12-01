@@ -73,8 +73,9 @@ fn projects_are_archived_converted_and_verified() {
     let old = dir.join("old.oec");
     std::fs::write(&old, r#"{ "info": { "name": "Old" }, "pages": [], "next_id": 1 }"#).unwrap();
     let c = run(&mut s, "convert_project", json!({ "path": old.display().to_string() })).unwrap();
-    assert_eq!((c["from"].as_u64(), c["to"].as_u64()), (Some(0), Some(u64::from(openecraft_core::model::FORMAT))));
-    assert!(std::fs::read_to_string(&old).unwrap().contains(&format!("\"format\": {}", openecraft_core::model::FORMAT)));
+    // Without page aspects the file keeps the format older versions read.
+    assert_eq!((c["from"].as_u64(), c["to"].as_u64()), (Some(0), Some(u64::from(openecraft_core::model::BASE_FORMAT))));
+    assert!(std::fs::read_to_string(&old).unwrap().contains(&format!("\"format\": {}", openecraft_core::model::BASE_FORMAT)));
     let c = run(&mut s, "convert_project", json!({ "path": path })).unwrap();
     assert!(c["output"].as_str().unwrap().ends_with("demo.oec"));
 }
@@ -203,4 +204,15 @@ fn model_options_hide_and_show_content() {
     assert!(run(&mut s, "assign_model_option", json!({ "name": "PLC" })).is_err());
     run(&mut s, "remove_model_option", json!({ "name": "PLC" })).unwrap();
     assert_eq!(run(&mut s, "list_model_options", json!({})).unwrap(), json!([]));
+}
+
+#[test]
+fn parked_pages_of_a_model_option_are_found_by_their_full_name() {
+    let mut s = demo_session();
+    run(&mut s, "set_page", json!({ "page": "4", "function": "A2" })).unwrap();
+    run(&mut s, "define_model_option", json!({ "name": "PLC" })).unwrap();
+    run(&mut s, "assign_model_option", json!({ "name": "PLC", "pages": "=A2/4" })).unwrap();
+    run(&mut s, "set_model_option", json!({ "name": "PLC", "active": false })).unwrap();
+    let out = run(&mut s, "unassign_model_option", json!({ "pages": "=A2/4" })).unwrap();
+    assert_eq!(out["unassigned"], 1);
 }

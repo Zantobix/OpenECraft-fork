@@ -2,7 +2,7 @@
 
 How a version of OpenECraft is released. A tag `v<version>` starts
 `.github/workflows/release.yml`: it checks the version, builds every package with the
-jobs of `ci.yml` and creates a draft GitHub release with them.
+jobs of `ci.yml` ([jobs](#jobs)) and creates a draft GitHub release with them.
 
 ## Steps
 
@@ -41,6 +41,32 @@ the Discord server (`.github/workflows/discord.yml`, which also posts the new vi
 of the YouTube channel); its webhook is the secret `DISCORD_WEBHOOK_URL` of the
 repository, without it nothing is posted.
 
+## Jobs
+
+`ci.yml` compiles the release programs once per platform and the web pages once; the
+packages and the Docker images are made from those builds, and the tests run beside
+them. The release is drafted only when every job has passed.
+
+| Job | Needs | Does |
+| --- | --- | --- |
+| `test` | | `cargo test` and `cargo clippy` on Windows, Linux and macOS (debug profile) |
+| `build-windows` | | the programs with a static C runtime (`installer/windows/build.ps1 -Programs`), artifact `programs-windows` |
+| `build-linux` | | the programs in Debian 12 (`installer/linux/build.sh programs`) and `THIRD-PARTY-LICENSES.html`, artifact `programs-linux` |
+| `build-macos` | | the programs for Apple silicon and Intel (`installer/macos/build.sh programs`), artifact `programs-macos` |
+| `web` | | clippy for WebAssembly, the web editor (also with relative addresses for the website's image, artifact `website-editor`), the parts manager and the website |
+| `windows-installer` | `build-windows` | signs the programs, the setup and the MCP bundle of Windows |
+| `linux-packages` | `build-linux` | tar.gz, deb, rpm, AppImage and the MCP bundle of Linux, in Debian 12 |
+| `flatpak`, `snap` | `build-linux` | the Flatpak and the snap |
+| `macos-dmg` | `build-macos` | the universal apps, signed and notarized, the disk image and the MCP bundle of macOS |
+| `docker` | `build-linux`, `web` | the four images, checked, and pushed on master and for a release tag |
+
+The build scripts take the programs built before with `OPENECRAFT_BIN_DIR=<dir>` (on
+macOS `<dir>/<target>/release/`, as cargo writes them). The Docker images replace the
+stages of `installer/docker/Dockerfile` that compile (`build`, `web-compressed`,
+`website-build`) with a folder of these files (named build contexts, see the head of
+the Dockerfile); built alone (`docker build`, the workflows `docker-*.yml`) they still
+compile everything themselves.
+
 ## Pinned versions
 
 Release builds are reproducible: cargo runs with `--locked` (`Cargo.lock` must be up to
@@ -62,7 +88,8 @@ date), and the versions of the tools are pinned. Raise them together:
 | `OpenECraft-<version>-macos.dmg` | `installer/macos/build.sh` |
 | `OpenECraft-<version>-web.zip`, `OpenECraft-Parts-Manager-<version>-web.zip` | `trunk build --release` |
 | `OpenECraft-MCP-<version>-windows-x86_64.mcpb`, `-linux-x86_64.mcpb`, `-macos-universal.mcpb`, `mcp-server.json` | `installer/mcp/build.py` ([MCP registry](#mcp-registry)) |
-| `THIRD-PARTY-LICENSES.html`, `SHA256SUMS` | the workflow |
+| `OpenECraft-KiCad-Symbols-<version>.zip`, `kicad-metadata.json` | `installer/kicad/build.py` ([KiCad packages](#kicad-packages)) |
+| `THIRD-PARTY-LICENSES.html`, `SHA256SUMS`, `SHA256SUMS.txt` (the same list: launchers of other projects ask for that name) | the workflow |
 | `ghcr.io/nilres/openecraft-parts-server:<version>`, `ghcr.io/nilres/openecraft-project-server:<version>`, `ghcr.io/nilres/openecraft-web:<version>`, `ghcr.io/nilres/openecraft-website:<version>` (also `<major>.<minor>` and `latest`) | `installer/docker/Dockerfile`, pushed by the job `docker` ([installation](installation.md)) |
 
 The editor updates itself from the latest published release (no drafts, no
@@ -94,6 +121,27 @@ namespace, so no secret is needed. A version of the registry cannot be changed o
 entered twice; pre-releases are not entered. After a failure start the workflow by hand
 with the tag. The directories that do not read the official registry are listed in
 [`installer/stores/README.md`](../installer/stores/README.md#mcp-registries).
+
+## KiCad packages
+
+The symbol library is released as a package of KiCad's Plugin and Content Manager, so
+that KiCad users install it from KiCad (*Plugin and Content Manager › Libraries*): a
+ZIP file with `metadata.json` (`installer/kicad/metadata.json` with the version), the
+library `symbols/OpenECraft.kicad_sym` and `resources/icon.png`. The workflow builds
+it from the library the website build writes (`symbols/kicad/OpenECraft.kicad_sym`,
+[website](website.md#pages-the-build-writes)); by hand:
+
+```bash
+cd website && trunk build --release && cd ..
+python installer/kicad/build.py package --library website/dist/symbols/kicad/OpenECraft.kicad_sym
+```
+
+`kicad-metadata.json` of the release is the entry of the package in KiCad's
+repository of packages, with the address of the ZIP in the release, its SHA-256 and
+sizes. KiCad does not take it automatically: once the release is public, add the
+version to `packages/org.openecraft.symbols/metadata.json` of
+[gitlab.com/kicad/addons/metadata](https://gitlab.com/kicad/addons/metadata) (the
+first time the whole file and the icon) and open a merge request there.
 
 ## Licenses
 

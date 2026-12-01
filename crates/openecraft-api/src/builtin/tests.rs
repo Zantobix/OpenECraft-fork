@@ -4,6 +4,30 @@ use openecraft_core::sample::demo_project;
 use serde_json::Map;
 
 #[test]
+fn a_title_block_taller_than_its_frame_keeps_is_reported_once() {
+    let p = Plugins::new(Vec::<String>::new());
+    let mut prj = openecraft_core::model::Project::default();
+    let warned = |p: &Plugins, prj: &openecraft_core::model::Project| p.check(prj, &Analysis::build(prj)).into_iter().filter(|i| i.message().contains("keeps")).count();
+    assert_eq!(warned(&p, &prj), 0);
+    let run = |prj: &mut openecraft_core::model::Project, name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), prj, args.as_object().unwrap());
+    run(&mut prj, "set_frame", serde_json::json!({ "name": "Low", "title_height": 16.0 })).unwrap();
+    run(&mut prj, "set_default_frame", serde_json::json!({ "name": "Low" })).unwrap();
+    prj.pages.push(openecraft_core::model::Page { id: 99, name: "2".into(), ..Default::default() });
+    // The standard title block is 32 mm high: one message for both pages.
+    let issues: Vec<String> = p.check(&prj, &Analysis::build(&prj)).into_iter().map(|i| i.message()).filter(|m| m.contains("keeps")).collect();
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert!(issues[0].contains("32 mm") && issues[0].contains("16 mm"));
+    let list = run(&mut prj, "list_title_blocks", serde_json::json!({})).unwrap();
+    assert_eq!(list["frame_title_heights"]["Low"].as_f64(), Some(16.0));
+    assert_eq!(list["title_blocks"].as_array().unwrap().iter().find(|t| t["name"] == "Standard").unwrap()["height"].as_f64(), Some(32.0));
+    // A one-row title block that fits the 16 mm is not reported.
+    let row = serde_json::json!({ "items": [{ "type": "Line", "a": { "x": 0.0, "y": 16.0 }, "b": { "x": 400.0, "y": 16.0 }, "width": 0.35 }] });
+    run(&mut prj, "set_title_block", serde_json::json!({ "name": "One row", "items": row })).unwrap();
+    run(&mut prj, "set_frame", serde_json::json!({ "name": "Low", "title_block": "One row" })).unwrap();
+    assert_eq!(warned(&p, &prj), 0);
+}
+
+#[test]
 fn title_blocks_are_listed_created_chosen_and_deleted() {
     let p = Plugins::new(Vec::<String>::new());
     let mut prj = demo_project();
@@ -72,8 +96,11 @@ fn stamp_and_title_blocks_by_page_type_and_frame() {
     assert!(run("set_default_title_block", serde_json::json!({ "name": "Compact", "page_type": "plan" })).unwrap_err().contains("Unknown page type"));
     assert_eq!(run("list_title_blocks", serde_json::json!({})).unwrap()["page_types"]["report"], "Compact");
     let f = run("set_frame", serde_json::json!({ "name": "Portrait", "based_on": "A4 portrait", "title_block": "None" })).unwrap();
-    assert_eq!(f["title_block"], "None");
+    assert_eq!((f["title_block"].as_str(), f["title_height"].as_f64()), (Some("None"), Some(32.0)));
     assert!(run("set_frame", serde_json::json!({ "name": "Portrait", "title_block": "Nothing" })).unwrap_err().contains("No title block"));
+    let low = run("set_frame", serde_json::json!({ "name": "Low", "title_height": 16.0 })).unwrap();
+    assert_eq!(low["title_height"].as_f64(), Some(16.0));
+    assert!(run("set_frame", serde_json::json!({ "name": "Low", "title_height": 120.0 })).is_err());
     run("set_page", serde_json::json!({ "page": "2", "frame": "Portrait" })).unwrap();
     let removed = run("set_default_title_block", serde_json::json!({ "name": "", "page_type": "report" })).unwrap();
     assert_eq!(removed["removed"], true);
@@ -357,4 +384,44 @@ fn commands_that_only_read_leave_the_project_as_it_is() {
         }
     }
     assert!(ran > 60, "{ran}");
+}
+
+#[test]
+fn projects_of_other_programs_are_imported() {
+    let p = Plugins::new(Vec::<String>::new());
+    assert!(p.list().iter().any(|l| l.info.id == "project_imports"));
+    let epr = p.importer_for("Haus.epr").unwrap();
+    assert_eq!(epr.name, "epr");
+    // The smallest file of the program: a project chunk and its end.
+    let name = b"Garage";
+    let mut payload = vec![0u8; 152];
+    payload[..name.len()].copy_from_slice(name);
+    let mut file = b"EP16\x99PRJ".to_vec();
+    file.extend(152u16.to_le_bytes());
+    file.extend((!152u16).to_le_bytes());
+    file.extend(&payload);
+    file.extend(payload.iter().map(|b| *b as i32).sum::<i32>().to_le_bytes());
+    file.extend(b"\x99END");
+    let none = serde_json::Map::new();
+    let got = (epr.run)(&file, &crate::Args(&none)).unwrap();
+    assert_eq!((got.project.info.name.as_str(), got.project.pages.len()), ("Garage", 1));
+    assert!(got.left_out.is_empty(), "{:?}", got.left_out);
+    assert!((epr.run)(b"{}", &crate::Args(&none)).is_err());
+}
+
+#[test]
+fn the_fuse_overview_lists_the_protective_devices() {
+    let p = Plugins::new(Vec::<String>::new());
+    let prj = openecraft_core::sample::demo_project();
+    let table = (p.report("fuse_overview").unwrap().run)(&prj, &Analysis::checked(&prj)).unwrap();
+    assert_eq!(table.headers.len(), 4);
+    assert!(!table.rows.is_empty());
+    for row in &table.rows {
+        let name = openecraft_core::structure::Dt::parse(&row[0]).name;
+        assert!(openecraft_core::structure::letters_of(&name).is_some_and(|l| l.starts_with('F')), "{row:?}");
+        assert!(row[3].contains('/'), "{row:?}");
+    }
+    // A motor is no protective device.
+    assert!(prj.pages.iter().flat_map(|pg| &pg.symbols).any(|s| s.tag.contains("-M")));
+    assert!(!table.rows.iter().any(|r| r[0].contains("-M")));
 }

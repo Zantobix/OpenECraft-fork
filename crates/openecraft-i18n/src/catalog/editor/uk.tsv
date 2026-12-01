@@ -46,6 +46,7 @@
 ? = not in the schematic yet	? = ще немає на схемі
 A baseline stores the whole project (pages, devices, parts, settings). Releasing a revision stores one.	Базова версія зберігає весь проєкт (сторінки, пристрої, вироби, параметри). Затвердження ревізії зберігає базову версію.
 A board designed in KiCad as a device box with a connection point for every pin of its connectors, from its netlist	Плата, розроблена в KiCad, як блок пристрою з точкою підключення для кожного контакту її роз’ємів, за її списком з’єднань
+A bug report takes along what the import knows about the file; the file itself is not sent.	Повідомлення про помилку містить те, що імпорт знає про файл; сам файл не надсилається.
 A cable gland for every cable that leaves an enclosure and finds no free gland that takes it	Кабельний ввід для кожного кабелю, що виходить із шафи й не знаходить вільного відповідного вводу
 A cable of the bus type for every connection without cable	Кабель шинного типу для кожного з’єднання без кабелю
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Кабель, що виходить із шафи й не знаходить вільного вводу, отримує ввід свого розміру: у даху для пристрою в приміщенні, у днищі для поля або шафи, що висить на стіні
@@ -63,7 +64,9 @@ A new enclosure standing in this room	Новий корпус у цьому пр
 A new project	Новий проєкт
 A new release is downloaded in the background and installed when you close OpenECraft.	Нова версія завантажується у фоновому режимі й встановлюється під час закриття OpenECraft.
 A new release is downloaded in the background and replaces this installation; it is used from the next start.	Нова версія завантажується у фоновому режимі й замінює цю інсталяцію; вона використовується з наступного запуску.
+A new release is shown in the status bar; Install update downloads and installs it.	Нова версія показується в рядку стану; Встановити оновлення завантажує та встановлює її.
 A numbered section that holds pages like a directory; the page names start with its number (2.3.1)	Нумерований розділ, що містить сторінки як тека; імена сторінок починаються з його номера (2.3.1)
+A page for every level that has none yet	Сторінка для кожного рівня, який її ще не має
 A picture kept in the form, e.g. the company logo	Зображення, збережене у формі, наприклад логотип компанії
 A profile maps the neutral fields to the column names of a particular system (e.g. MATNR for the ERP number in SAP). Without a mapping, common names in English and German are recognized.	Профіль зіставляє нейтральні поля з назвами стовпців певної системи (напр. MATNR для номера ERP у SAP). Без зіставлення розпізнаються поширені англійські та німецькі назви.
 A project definition based on this one, with its own defaults and scheme	Визначення проєкту на основі цього, з власними стандартними значеннями та схемою
@@ -88,6 +91,7 @@ Accepted messages ({})	Прийняті повідомлення ({})
 Active	Активна
 Actuators on the door	Органи керування на дверцятах
 Add a command	Додати команду
+Add a level	Додати рівень
 Add a target language to translate the project texts.	Додайте цільову мову, щоб перекладати тексти проєкту.
 Add control point	Додати опорну точку
 Add filter	Додати фільтр
@@ -135,6 +139,7 @@ All devices with mounting data are placed.	Усі пристрої з даним
 All enclosures	Усі корпуси
 All groups	Усі групи
 All levels	Усі поверхи
+All levels of {}	Усі рівні будівлі {}
 All objects	Усі об’єкти
 All other points of the name	Усі інші точки з цією назвою
 All pages	Усі сторінки
@@ -328,6 +333,7 @@ Circuits of a generic manifold	Контури типового розподіл�
 Circuits of the schematic	Кола схеми
 Class of the lightning protection system: the distance of its down conductors, the mesh of flat roofs and the protection angle	Клас блискавкозахисту: відстань між струмовідводами, комірка плоских дахів і захисний кут
 Class {}	Клас {}
+Classification	Класифікація
 Clear	Очистити
 Clear the search	Очистити пошук
 Clearance	Відступ
@@ -390,6 +396,7 @@ Closed / filled	Замкнений / заповнений
 Closed {} on the project server	{} закрито на сервері проєктів
 Closes OpenECraft, installs the downloaded update and starts it again	Закриває OpenECraft, встановлює завантажене оновлення і знову запускає програму
 Closes the project, asking to save unsaved changes, and shows the start page	Закриває проєкт, пропонуючи зберегти незбережені зміни, і показує початкову сторінку
+Codes of the structure management	Коди керування структурою
 Collaboration	Співпраця
 Collect texts from the project	Зібрати тексти з проєкту
 Collision classes	Класи колізій
@@ -468,6 +475,7 @@ Cover sheet, overview, graphics, report, mounting layout or a page template	Ти
 Covers	Накриває
 Covers what is behind the text	Закриває те, що позаду тексту
 Create	Створити
+Create a building with rooms in the layout first.	Спочатку створіть будівлю з приміщеннями в монтажному просторі.
 Create an enclosure in the panel layout first.	Спочатку створіть корпус у компонуванні шафи.
 Create an enclosure or a room (Layout space › New enclosure, New room) to start the panel layout.	Створіть корпус або приміщення (Монтажний простір › Новий корпус, Нове приміщення), щоб почати компонування.
 Create and open	Створити й відкрити
@@ -481,6 +489,9 @@ Created {} as a copy of {} and opened it	{} створено як копію {} 
 Creates a new project on the server from the saved state of this one; you set its name and properties first	Створює на сервері новий проєкт зі збереженого стану цього проєкту; спочатку ви задаєте його назву та властивості
 Creating {} as a copy of {}…	Створення {} як копії {}…
 Cross references…	Перехресні посилання…
+Cross-select mode	Режим перехресного вибору
+Cross-select mode off	Режим перехресного вибору вимкнено
+Cross-select mode on: the schematic and the panel layout select the same	Режим перехресного вибору ввімкнено: схема й компонування шафи вибирають те саме
 Crossed wires	Перетнуті проводи
 Ctrl + click on the text opens it as well	Ctrl + клацання тексту також відкриває його
 Ctrl+A	Ctrl+A
@@ -524,6 +535,7 @@ Delete PV array	Видалити фотоелектричне поле
 Delete air-termination rod	Видалити блискавкоприймальний стрижень
 Delete cable (its wires are removed from it)	Видалити кабель (його проводи буде вилучено з нього)
 Delete comment	Видалити коментар
+Delete completely	Видалити повністю
 Delete connection point	Видалити точку підключення
 Delete earth electrode	Видалити заземлювач
 Delete element	Видалити елемент
@@ -552,6 +564,9 @@ Delete the property and all its values	Видалити властивість �
 Delete this workspace	Видалити цей робочий простір
 Delete variant	Видалити варіант
 Delete zone	Видалити зону
+Deleted completely: {} items of the layout, {} functions on the pages	Видалено повністю: {} елементів компонування, {} функцій на сторінках
+Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Видалено повністю: {} елементів компонування, {} функцій на сторінках; {} функцій залишаються на сторінках, які не можна редагувати
+Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone	Видаляє вибрані пристрої з усього проєкту: їхні функції на всіх сторінках, їхні місця в компонуванні шафи та в 3D-вигляді, їхні дані пристрою; вибрана клема видаляється окремо
 Deletes this copy of your changes for good	Остаточно видаляє цю копію ваших змін
 Depth / mounted at	Глибина / монтаж на
 Depth below the ground	Глибина під землею
@@ -618,9 +633,12 @@ Distribute vertically	Розподілити вертикально
 Distributed neutral	Розподілений нейтральний провідник
 Diversity factor	Коефіцієнт одночасності
 Divider	Розділювальна перегородка
+Do not look for updates	Не шукати оновлення
 Do the gesture…	Виконайте жест…
 Dock	Закріпити
 Document {} embedded ({})	Документ {} вбудовано ({})
+Does not install the downloaded update when you close OpenECraft this time; it is offered again at the next start	Не встановлює завантажене оновлення під час цього закриття OpenECraft; його буде знову запропоновано під час наступного запуску
+Does not offer this release of OpenECraft again; a newer one is offered as before	Більше не пропонує цю версію OpenECraft; новіша пропонується як раніше
 Done ones too	Також виконані
 Done.	Готово.
 Door (front)	Двері (спереду)
@@ -636,12 +654,14 @@ Door: {} devices, {} cutouts	Двері: пристроїв – {}, вирізі
 Dot	Точка
 Double door	Двостулкові
 Double-click	Подвійне клацання
+Double-click on a device, a cable or a wire	Подвійне клацання на пристрої, кабелі або проводі
 Down conductors	Струмовідводи
 Download into database	Завантажити до бази даних
 Download project	Завантажити проєкт
 Downloaded {} (version {})	{} завантажено (версія {})
 Downloaded {} parts (revision {}): {} new, {} updated	Завантажено виробів: {} (ревізія {}): нових – {}, оновлених – {}
 Downloading OpenECraft {}	Завантаження OpenECraft {}
+Downloads the new release of OpenECraft, checks it and installs it	Завантажує нову версію OpenECraft, перевіряє її та встановлює
 Downstream part	Наступний виріб
 Draft	Чернетка
 Draft of revision {} created	Чернетку ревізії {} створено
@@ -695,6 +715,7 @@ Duct fill limit	Межа заповнення каналу
 Duplicate	Дублювати
 Each example builds on the one before and shows more of the features.	Кожен приклад ґрунтується на попередньому та показує більше функцій.
 Each point-to-point connection can belong to a harness	Кожне з’єднання «точка–точка» може належати до джгута
+Earlier in the order of the pages	Раніше в порядку сторінок
 Earth electrodes	Заземлювачі
 Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs	Заземлювачі будівлі (фундаментний і кільцевий, вертикальні заземлювачі клацанням на ситуаційному плані) та її блискавкозахист із блискавкоприймальними стрижнями, встановленими клацанням на дахах
 Earth rod placed at building {}; click for the next one · Esc: stop	Вертикальний заземлювач встановлено біля будівлі {}; клацніть для наступного · Esc: стоп
@@ -739,6 +760,7 @@ Every command of the editor and of the plugins by name	Будь-яка кома�
 Every connection gets one number for all its wires; the two sides of a terminal are separate connections.	Кожне з’єднання отримує один номер для всіх своїх проводів; дві сторони клеми – окремі з’єднання.
 Every item of the scope that meets the conditions must meet the requirement.	Кожен елемент області, що відповідає умовам, має відповідати вимозі.
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Кожен інструмент — це панель: перетягніть її вкладку поруч зі сторінкою, до навігаторів або назовні як вікно.
+Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Кожен провід між двома точками підключення отримує власний номер, наприклад для заздалегідь нарізаних проводів: з’єднання від A через B до C отримує два.
 Example projects	Приклади проєктів
 Example: {}	Приклад: {}
 Exchange log	Журнал обміну
@@ -974,10 +996,12 @@ Import macros…	Імпортувати макроси…
 Import page templates…	Імпорт шаблонів сторінок…
 Import parts (CSV / JSON)…	Імпортувати вироби (CSV / JSON)…
 Import parts…	Імпорт виробів…
+Import project of another program…	Імпортувати проєкт іншої програми…
 Import settings…	Імпортувати параметри…
 Import symbol library…	Імпорт бібліотеки символів…
 Import symbol table…	Імпортувати таблицю символів…
 Imported	Імпортовано
+Imported {}	Імпортовано: {}
 Imported {} entries of the property library	Імпортовано записів бібліотеки властивостей: {}
 Imported {} into the parts database	Імпортовано до бази виробів: {}
 Imported {} macros	Імпортовано макросів: {}
@@ -986,6 +1010,7 @@ Imported {} parts into the database	Імпортовано виробів до �
 Imported {} rule sets	Імпортовано наборів правил: {}
 Imported {} stations, {} modules, {} bus systems, {} connections; {} addresses and {} texts changed	Імпортовано станцій: {}, модулів: {}, шинних систем: {}, з’єднань: {}; змінено адрес: {} і текстів: {}
 Imported {} title blocks and {} report schemes	Імпортовано основних написів: {} і схем звітів: {}
+Imported {}. Not imported: {}	Імпортовано: {}. Не імпортовано: {}
 Importing {} from the parts server…	Імпорт {} із сервера виробів…
 Import…	Імпортувати…
 In development: not released yet	У розробці: ще не випущено
@@ -1016,8 +1041,12 @@ Insert with	Вставити з
 Inserted {}	Вставлено {}
 Inside temperature	Внутрішня температура
 Inside without cooling	Усередині без охолодження
+Install OpenECraft {}	Встановити OpenECraft {}
+Install update	Встановити оновлення
+Install updates automatically	Встановлювати оновлення автоматично
 Installation conditions of the conductors	Умови прокладання провідників
 Installation page {}	Сторінка електроустановки {}
+Installation plan – drag devices, doors and walls to move them in the layout; what the page shows is set in the page properties	План інсталяції – перетягуйте пристрої, двері та стіни, щоб перемістити їх у монтажному просторі; що показує сторінка, задається у властивостях сторінки
 Installation zones	Монтажні зони
 Installed plugins	Встановлені плагіни
 Instead of user name and password	Замість імені користувача й пароля
@@ -1072,6 +1101,7 @@ Large dot	Велика крапка
 Larger texts and buttons for a touch screen at the workbench	Більші тексти й кнопки для сенсорного екрана на робочому місці
 Largest mesh	Найбільша комірка
 Last save confirmed by the project server: {}	Останнє збереження, підтверджене сервером проєктів: {}
+Later in the order of the pages	Пізніше в порядку сторінок
 Latitude, longitude	Широта, довгота
 Layer	Шар
 Layer {}	Шар {}
@@ -1099,7 +1129,7 @@ Length of the rod	Довжина заземлювача
 Length of wires that are not routed in the panel layout	Довжина проводів, не прокладених у компонуванні шафи
 Length {} mm	Довжина {} мм
 Letters, digits, space, - _ . (up to 64 characters)	Літери, цифри, пробіл, - _ . (до 64 символів)
-Level of a multi-level terminal: upper levels sit on the block of the terminal before	Ярус багатоярусної клеми: верхні яруси розташовуються на блоці попередньої клеми
+Level of a multi-level terminal: upper levels sit on the block of the terminal before, or on the block of their designation where a terminal of it has its level on the symbol	Ярус багатоярусної клеми: верхні яруси розташовуються на блоці попередньої клеми, або на блоці свого позначення, якщо в одної з його клем ярус задано на символі
 Level of this kind of message	Рівень цього типу повідомлень
 Level on top	Поверх зверху
 Level {} added to building {}; new rooms go onto it	Поверх {} додано до будівлі {}; нові приміщення розміщуються на ньому
@@ -1144,9 +1174,8 @@ Locking…	Блокування…
 Logic	Логіка
 Logo on the cover page	Логотип на титульній сторінці
 Longer values are drawn smaller (0 = no limit)	Довші значення відображаються меншими (0 = без обмеження)
-Look for updates when OpenECraft starts	Шукати оновлення під час запуску OpenECraft
 Looking for updates…	Пошук оновлень…
-Looks for a new release of OpenECraft on GitHub and installs it in the background	Шукає нову версію OpenECraft на GitHub і встановлює її у фоновому режимі
+Looks for a new release of OpenECraft on GitHub; Settings › Updates decides whether it is installed in the background	Шукає нову версію OpenECraft на GitHub; Параметри › Оновлення визначають, чи встановлюється вона у фоні
 Loop	Контур
 Lower edge	Нижній край
 Lowest fault current	Найменший струм замикання
@@ -1181,6 +1210,7 @@ Markup text	Текст розмітки
 Master data	Основні дані
 Max. pressure	Макс. тиск
 Max. width	Макс. ширина
+Maximize	Розгорнути
 Maximum fill of a carrier	Максимальне заповнення кабельної конструкції
 Mean: typical operation	Середня: типова робота
 Measure	Виміряти
@@ -1198,6 +1228,7 @@ Middle button	Середня кнопка
 Middle of the PV array in the floor plan of the building	Середина фотоелектричного поля на плані будівлі
 Middle of the PV array in the plant	Середина фотоелектричного поля в установці
 Min. bend radius	Мін. радіус згину
+Minimize	Згорнути
 Minimize the ribbon	Згорнути стрічку
 Mirror	Віддзеркалити
 Mirror (selection or symbol being placed)	Віддзеркалити (вибране або символ, що розміщується)
@@ -1336,6 +1367,7 @@ No free place is left for {} in this enclosure	У цьому корпусі бі
 No freestanding PV array yet: rows of tilted tables on rammed posts on the plot.	Наземного фотоелектричного поля ще немає: ряди похилих столів на забивних стійках на ділянці.
 No gesture	Без жесту
 No harnesses defined.	Джгути не визначено.
+No importer reads {}	Жоден імпортер не читає {}
 No inverter	Без інвертора
 No jump: plain crossing, connections have dots	Без перескоку: просте перетинання, з'єднання позначені крапками
 No local recovery copy of these changes has been written yet	Локальну копію відновлення цих змін ще не записано
@@ -1387,6 +1419,7 @@ Not saved yet	Ще не збережено
 Not saved, locked or changed by another user	Не збережено, заблоковано або змінено іншим користувачем
 Not taken: the left button alone selects, draws and moves; hold a modifier or use another button.	Не прийнято: сама ліва кнопка вибирає, малює та переміщує; утримуйте модифікатор або використайте іншу кнопку.
 Not the shared project: changes are saved locally until it is opened on the project server again	Це не спільний проєкт: зміни зберігаються локально, доки його знову не відкрито на сервері проєктів
+Not this time	Не зараз
 Nothing exchanged yet.	Обміну ще не було.
 Nothing left in this list.	У цьому списку нічого не залишилося.
 Nothing to show	Нічого показати
@@ -1403,6 +1436,7 @@ Object	Об’єкт
 Of the outer diameter, as laid fixed	Від зовнішнього діаметра, при стаціонарному прокладанні
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Від зовнішнього діаметра; труби згинаються відводами у півтора діаметра
 Off	Вимк.
+Offer it again	Пропонувати знову
 Offset from one row to the next: downwards for lists, sideways for rows side by side	Зміщення від одного рядка до наступного: донизу для списків, убік для рядків, розташованих поруч
 Older version: {}	Старіша версія: {}
 On a touch screen and a trackpad. Pan only: pinching does not zoom; zoom only: scrolling with two fingers on a trackpad zooms too, where the system tells trackpads apart. One finger works like the left mouse button.	На сенсорному екрані й тачпаді. Лише зсув: щипок не масштабує; лише масштабування: прокручування двома пальцями на тачпаді теж масштабує, якщо система розрізняє тачпади. Один палець працює як ліва кнопка миші.
@@ -1410,6 +1444,8 @@ On a touch screen; trackpads leave three-finger gestures to the system.	На с�
 On startup	Під час запуску
 On the roof, joined to the air-termination conductors; move it to its place	На даху, з'єднаний з блискавкоприймальними провідниками; перемістіть його на місце
 One leaf	Одна стулка
+One level down	На рівень нижче
+One level up	На рівень вище
 One row per label	Один рядок на кожну мітку
 Only devices on the current page	Лише пристрої на поточній сторінці
 Only frames no page uses can be deleted	Видаляти можна лише рамки, які не використовує жодна сторінка
@@ -1439,6 +1475,7 @@ Open to {}: wires cross beside the mounting plates	Відкрито до {}: п�
 Open walls and floors	Відкрити стіни й підлоги
 Open, save, import, export, print and the settings	Відкриття, збереження, імпорт, експорт, друк і параметри
 Open-circuit voltage	Напруга холостого ходу
+OpenECraft does not look for new releases on its own; Check for updates looks when you ask.	OpenECraft сам не шукає нові версії; Перевірити оновлення шукає їх на ваш запит.
 OpenECraft page templates	Шаблони сторінок OpenECraft
 OpenECraft page templates (JSON)	Шаблони сторінок OpenECraft (JSON)
 OpenECraft project	Проєкт OpenECraft
@@ -1461,6 +1498,8 @@ OpenECraft {}	OpenECraft {}
 OpenECraft {} is available	Доступна версія OpenECraft {}
 OpenECraft {} is installed and starts next time	OpenECraft {} встановлено, він запуститься наступного разу
 OpenECraft {} is installed when you close OpenECraft	OpenECraft {} буде встановлено після закриття OpenECraft
+OpenECraft {} is not installed when you close OpenECraft this time	OpenECraft {} не буде встановлено під час цього закриття OpenECraft
+OpenECraft {} is skipped	OpenECraft {} пропущено
 OpenECraft {} is up to date	Встановлено актуальну версію OpenECraft {}
 Opened {}	Відкрито {}
 Opened {} from Vault (version {})	{} відкрито з Vault (версія {})
@@ -1470,8 +1509,10 @@ Opening angle of the door in the 3D view	Кут відчинення двере�
 Opening in the mounting plate / door: click two corners (round: in the properties)	Отвір у монтажній панелі / дверях: клацніть два кути (круглий: у властивостях)
 Opening {}…	Відкриття {}…
 Opens	Відчинення
+Opens its properties (in the 3D view: turns the view to it)	Відкриває його властивості (у 3D-виді: повертає вигляд до нього)
 Opens the page of the release	Відкриває сторінку випуску
 Opens the pages for printing in the browser with its print dialog	Відкриває сторінки для друку в браузері з його діалоговим вікном друку
+Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Відкриває файл проєкту іншої програми, наприклад Elektroplanung (.epr), як новий проєкт
 Open…	Відкрити…
 Operations / year	Циклів комутації / рік
 Option	Параметр
@@ -1523,9 +1564,11 @@ Page macro	Макрос сторінки
 Page macro {} inserted as page {}	Макрос сторінки {} вставлено як сторінку {}
 Page macro: {}	Макрос сторінки: {}
 Page name / number	Назва / номер сторінки
+Page numbers count	Нумерація сторінок
 Page properties…	Властивості сторінки…
 Page template {} saved	Шаблон сторінки {} збережено
 Page templates (JSON) from another project	Шаблони сторінок (JSON) з іншого проєкту
+Page tree	Дерево сторінок
 Page {} (deleted)	Сторінка {} (видалено)
 Page {} ({})	Сторінка {} ({})
 Page {} is now page {}	Сторінка {} тепер сторінка {}
@@ -1534,6 +1577,7 @@ Page {} – {}	Сторінка {} – {}
 Pages and templates using the frame follow	Сторінки й шаблони з цією рамкою оновлюються разом із нею
 Pages of revision {}	Сторінки ревізії {}
 Pages of the selected block	Сторінки вибраного блоку
+Pages sorted by designation	Сторінки відсортовані за позначенням
 Pages using it get the project default	Сторінки, які його використовують, отримують стандарт проєкту
 Pages, panel layout and plans	Сторінки, компонування шафи та плани
 Pairs in schematic order (1-2, 3-4 …)	Пари в порядку схеми (1-2, 3-4 …)
@@ -1547,6 +1591,7 @@ Parameter	Параметр
 Parameters	Параметри
 Parameters are asked for when a project is started from the template; formulas work out further values. Both fill {NAME} in the texts of the project. A page with a condition (REPORTS=yes) is left out when it does not hold.	Параметри запитуються під час створення проєкту із шаблону; формули обчислюють подальші значення. І ті, й інші заповнюють {NAME} у текстах проєкту. Сторінка з умовою (REPORTS=yes) виключається, якщо умова не виконується.
 Parent section	Батьківський розділ
+Part of the page designation only (=A1+CAB1&EFS/3): devices do not inherit it. Switching it off removes its codes	Лише частина позначення сторінки (=A1+CAB1&EFS/3): пристрої його не успадковують. Вимкнення видаляє його коди
 Part of the profile: generic types or parts from the parts store	Вироби профілю: загальні типи або вироби з довідника виробів
 Part selection from the parts database	Вибір виробу з бази даних виробів
 Part selection – {}	Вибір виробу – {}
@@ -1556,6 +1601,7 @@ Partly saved (revision {}). Not saved, locked or changed by another user: {}. Yo
 Partly saved to the project server (revision {})	Частково збережено на сервері проєктів (ревізія {})
 Partly saved: the project server left changes out. Your version of them is kept below; they are not saved on the server.	Збережено частково: сервер проєктів пропустив частину змін. Вашу версію збережено нижче; на сервері їх не збережено.
 Parts can only be dropped onto pages that can be changed; this one is released, locked or generated	Вироби можна перетягувати лише на сторінки, які можна змінювати; ця випущена, заблокована або згенерована
+Parts import	Імпорт виробів
 Parts management	Керування виробами
 Parts marked for floor mounting (pumps, tanks, compressors): choose one, then click where it stands on the floor of the room	Вироби з позначкою монтажу на підлогу (насоси, баки, компресори): виберіть один, потім клацніть місце на підлозі приміщення
 Parts of the product group PLC give descriptions as well (technical data: Inputs, Outputs, Slots, Bus, Ports).	Вироби групи продуктів ПЛК також надають описи (технічні дані: Inputs, Outputs, Slots, Bus, Ports).
@@ -1669,6 +1715,7 @@ Project default; pages can choose their own in the page properties	Станда�
 Project file	Файл проєкту
 Project file…	Файл проєкту…
 Project information	Відомості про проєкт
+Project of another program	Проєкт іншої програми
 Project on the project server	Проєкт на сервері проєктів
 Project parts are the copies stored in this project; they are used for the bill of materials and the project check.	Вироби проєкту – це копії, збережені в цьому проєкті; вони використовуються для специфікації та перевірки проєкту.
 Project properties changed in {} projects	Властивості проєкту змінено в проєктах: {}
@@ -1712,6 +1759,7 @@ Reading {}	Читання {}
 Real length per millimetre on the page, e.g. 10 for a 1:10 drawing	Реальна довжина на міліметр сторінки, напр. 10 для креслення 1:10
 Real length per millimetre on the page: the sizes of shapes are shown in it, new dimensions measure in it	Реальна довжина на міліметр сторінки: у ній показуються розміри фігур і вимірюють нові розміри
 Rear left corner of the line-up on the floor, as in the 3D view with all enclosures	Задній лівий кут ряду на підлозі, як у 3D-вигляді з усіма корпусами
+Reason: {}	Причина: {}
 Recent projects	Останні проєкти
 Recently used	Нещодавно використані
 Recommended height of manual actuators (10.1.2)	Рекомендована висота ручних органів керування (10.1.2)
@@ -1767,6 +1815,7 @@ Rename device	Перейменувати пристрій
 Rename device…	Перейменувати пристрій…
 Rename in the whole project	Перейменувати в усьому проєкті
 Rename property	Перейменувати властивість
+Renames the code on all pages	Перейменовує код на всіх сторінках
 Renames the devices (all their functions, also on other pages)	Перейменовує пристрої (усі їхні функції, також на інших сторінках)
 Renames the identifier on all pages and in all device tags	Перейменовує позначення на всіх сторінках і в усіх позначеннях пристроїв
 Rename…	Перейменувати…
@@ -1812,6 +1861,7 @@ Reset the ribbon	Скинути стрічку
 Reset to automatic placement	Повернути автоматичне розміщення
 Reset to standard	Скинути до стандартних
 Restart and update	Перезапустити й оновити
+Restore down	Відновити
 Resulting: {} · {} · {} · {} m	Результат: {} · {} · {} · {} м
 Results of the project check	Результати перевірки проєкту
 Retry connection	Повторити з'єднання
@@ -1980,8 +2030,8 @@ Select a wire in the list or in the 3D view.	Виберіть провід у с
 Select all	Вибрати все
 Select an element in the list or the drawing.	Виберіть елемент у списку або на кресленні.
 Select an item in the list or in the 3D view.	Виберіть елемент у списку або у 3D-вигляді.
-Select and drag elements; Del deletes	Вибирайте й перетягуйте елементи; Del видаляє
-Select and drag nodes; drag the background to pan, scroll to zoom	Вибирайте й перетягуйте вузли; перетягніть фон для панорамування, прокручуйте для масштабування
+Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Вибирайте й перетягуйте елементи; маркери вибраного змінюють його розмір, круглий маркер повертає його; Del видаляє
+Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Вибирайте й перетягуйте вузли та контури, кути вибраного контуру та його круглий маркер; перетягніть фон для панорамування, прокручуйте для масштабування
 Select assembly	Вибрати збірку
 Select device	Вибрати пристрій
 Select none	Зняти виділення
@@ -2029,6 +2079,7 @@ Show connection point designations	Показувати позначення т�
 Show connectors	Показувати роз’єми
 Show device tag and cross references	Показувати позначення пристрою та перехресні посилання
 Show in panel layout ({})	Показати в компонуванні шафи ({})
+Show in parts management	Показати в керуванні виробами
 Show in schematic	Показати на схемі
 Show in the schematic	Показати на схемі
 Show on the pages	Показувати на сторінках
@@ -2055,6 +2106,7 @@ Shown instead of the measured value	Показується замість вим
 Shown now: {}	Зараз показується: {}
 Shown on the cover page and by the image elements of title blocks that show the project logo	Показується на титульній сторінці та в елементах зображення основних написів, що показують логотип проєкту
 Shows	Показує
+Shows it in the other view: the panel layout or the schematic	Показує його в іншому виді: у компонуванні шафи або на схемі
 Shows the 3D view of the panel layout in a window of its own, to move to another monitor and maximize	Показує 3D-вигляд компонування шафи в окремому вікні, яке можна перенести на інший монітор і розгорнути
 Shows the differences of your version to the open project; selected ones can be taken over	Показує відмінності вашої версії від відкритого проєкту; вибрані можна перейняти
 Shows the page and the 3D view side by side in this workspace	Показує сторінку та 3D-вигляд поруч у цій робочій області
@@ -2070,6 +2122,7 @@ Single-line symbols for the power devices of the schematic that have none yet, o
 Site plan, building {}	Ситуаційний план, будівля {}
 Size {} × {} mm	Розмір {} × {} мм
 Sizes at the scale of the page, {}	Розміри в масштабі сторінки, {}
+Skip this version	Пропустити цю версію
 Slot	Паз
 Slot depth	Глибина штроби
 Slots	Слоти
@@ -2082,6 +2135,8 @@ Some of your changes were not taken by the project server. Your version stays in
 Some wires have no length: place their devices in the panel layout or set the field length.	Деякі проводи не мають довжини: розмістіть їхні пристрої в компонуванні шафи або задайте довжину поля.
 Sort by designation	Сортувати за позначенням
 Sort order	Порядок сортування
+Sort pages by designation	Сортувати сторінки за позначенням
+Sorts the pages within their sections by their designation: the levels of the page tree and the order of the document kinds (structure management)	Сортує сторінки в межах їхніх розділів за позначенням: рівні дерева сторінок і порядок видів документів (керування структурою)
 Source language	Мова оригіналу
 Space	Пробіл
 Space behind the door that devices must keep free (door-mounted devices, handles)	Простір за дверима, який пристрої мають залишати вільним (пристрої на дверях, ручки)
@@ -2103,7 +2158,6 @@ Start again when the page structure changes	Починати знову, кол�
 Start at	Почати з
 Start byte	Початковий байт
 Start of a move: Keep connections the other way round	Початок переміщення: «Зберігати з'єднання» навпаки
-Start page	Початкова сторінка
 Station	Станція
 Stations and racks	Станції та монтажні каркаси
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Станції для CPU і шинних з’єднувачів, шинні системи, слоти, початкові адреси, адреси точок, IP-адреси та лінійна топологія
@@ -2164,7 +2218,6 @@ T-connections	T-з'єднання
 Tab	Табуляція
 Table import failed: {}	Помилка імпорту таблиці: {}
 Tablet mode	Режим планшета
-Tag	Позначення
 Tag field	Поле позначення
 Tag placed by hand	Позначення розміщено вручну
 Take off all plastic covers	Зняти всі пластикові кришки
@@ -2187,6 +2240,7 @@ Takes the connection point designations of all functions of this device from the
 Takes the rights of the role away, whatever other grants give	Позбавляє прав ролі незалежно від того, що надають інші призначення
 Takes the way with the least weight: its length in grid steps, 1.2 per bend and 1.5 per wire crossed. Off: the wires stretch and keep their corners.	Обирає шлях із найменшою вагою: його довжина в кроках сітки, 1,2 за згин і 1,5 за перетнутий провід. Вимк.: проводи розтягуються та зберігають свої кути.
 Target languages	Цільові мови
+Tell me of new releases, install them when I say so	Повідомляти про нові версії, встановлювати за моїм рішенням
 Temperature rise at the roof against the middle (IEC/TR 60890)	Підвищення температури під дахом відносно середини (IEC/TR 60890)
 Template	Шаблон
 Template parameters	Параметри шаблону
@@ -2223,9 +2277,12 @@ The door seen from the inside (mirrored): cable ducts and the wiring behind the 
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Елемент малюється, лише якщо цей текст із заповнювачами не порожній, наприклад рядки таблиці змін
 The enclosure or room shown (its name) and its view: a face, the floor plan or 3D	Показана шафа чи приміщення (назва) та вигляд: сторона, план або 3D
 The enclosure stands with its left side against the right side of the chosen one; wires run between them through cable passages	Корпус стоїть лівою стороною впритул до правої сторони вибраного; проводи проходять між ними через кабельні проходи
+The file could not be imported as parts.	Не вдалося імпортувати файл як вироби.
+The file is none of the formats parts are read from: CSV, JSON, BMEcat, EPLAN XML, EDZ or the ZIP package of an enclosure configurator.	Файл не належить до жодного з форматів, з яких читаються вироби: CSV, JSON, BMEcat, EPLAN XML, EDZ або ZIP-пакет конфігуратора корпусів.
 The horizontal wire	Горизонтальний провід
 The items are selected and moved together	Елементи вибираються й переміщуються разом
 The last save failed: {}. Your changes are not saved on the project server; the automatic save tries again.	Останнє збереження не вдалося: {}. Ваші зміни не збережено на сервері проєктів; автоматичне збереження повторить спробу.
+The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Рівні сторінок, згрупованих за структурою: навігатор, закладки PDF, зміст і сортування. Без рівнів сторінки групуються за повним позначенням.
 The local recovery copy is of {}: your latest changes are not in it yet	Локальна копія відновлення від {}: ваших останніх змін у ній ще немає
 The lock was refused	Блокування відхилено
 The logo is fitted into this area keeping its aspect ratio	Логотип вписується в цю область зі збереженням пропорцій
@@ -2243,6 +2300,7 @@ The open project is a local recovery copy of this project. Its changes are not o
 The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them.	Відкритий проєкт – локальна копія відновлення. Його зміни не збережено на сервері проєктів; перед відкриттям спільного проєкту ви вирішуєте, зберегти їх локально чи відкинути.
 The page name gets the section number	Ім'я сторінки отримує номер розділу
 The page type, plot frame, title block, structure, description and the whole content are saved.	Зберігаються тип сторінки, рамка аркуша, основний напис, структура, опис і весь вміст.
+The pages are already in the order of their designation	Сторінки вже розташовані в порядку їхнього позначення
 The pages it generated stay	Згенеровані ним сторінки залишаються
 The parts database is shared by all projects. Parts are copied into a project when they are assigned to a device.	База даних виробів спільна для всіх проєктів. Вироби копіюються в проєкт, коли їх призначають пристрою.
 The plastic cover of the panel; without it the frame, the rails and the wiring behind it are seen	Пластикова кришка панелі; без неї видно раму, рейки та проводку за нею
@@ -2312,6 +2370,8 @@ Transfer project parts to database	Передати вироби проєкту 
 Translate the project texts; documentation per language	Переклад текстів проєкту; документація для кожної мови
 Try again	Повторити
 Turn about the vertical, counter-clockwise seen from above (90 °: the fronts face to the right)	Поворот навколо вертикалі проти годинникової стрілки, якщо дивитися згори (90 °: фронти повернуті праворуч)
+Turn along a vertical conductor	Повернути вздовж вертикального провідника
+Turn on when the window has a black edge and clicks land beside the mouse pointer: some graphics drivers draw a window without the title bar of the system shifted	Увімкніть, якщо вікно має чорну рамку, а клацання потрапляють повз вказівник миші: деякі графічні драйвери малюють вікно без системного заголовка зі зміщенням
 Turn the 3D view to the point	Повернути 3D-вигляд до точки
 Twin ferrules where two wires share a connection point	Подвійні наконечники там, де два проводи підключені до однієї точки
 Two fingers	Два пальці
@@ -2342,6 +2402,7 @@ Upload to {}	Передати в {}
 Upstream part	Попередній виріб
 Use as project default	Використовувати як стандарт проєкту
 Use for all pages	Використовувати для всіх сторінок
+Use the title bar of the system	Використовувати заголовок вікна системи
 Used	Використовується
 Used by {} pages	Використовується на {} сторінках
 Used on {} of {} pages	Використовується на {} з {} сторінок
@@ -2391,6 +2452,8 @@ Web at cutouts	Перемичка біля вирізів
 Web between holes	Перемичка між отворами
 Welcome to OpenECraft	Ласкаво просимо до OpenECraft
 What is new	Що нового
+What is selected in the panel layout or the 3D view on its page of the schematic: the main function of a device, the wires of a connection, the cores of a cable	Вибране в компонуванні шафи або в 3D-виді на його сторінці схеми: головна функція пристрою, проводи з'єднання, жили кабелю
+What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables	Вибране на схемі вибирається й у компонуванні шафи та в 3D-виді, і навпаки: пристрої, клеми, проводи та кабелі
 What should be checked or changed?	Що слід перевірити або змінити?
 What's new in OpenECraft {}	Що нового в OpenECraft {}
 Wheel and touch	Коліщатко та дотик
@@ -2498,7 +2561,9 @@ e.g. 400 V AC	напр. 400 V AC
 e.g. A1, PUMP.2	напр. A1, PUMP.2
 e.g. BU, BK, GNYE	напр. BU, BK, GNYE
 e.g. CAB1, FIELD	напр. CAB1, FIELD
+e.g. EFS	напр. EFS
 e.g. HALL1, PLANT2	напр. HALL1, PLANT2
+e.g. IEC 61355-1 (DCC)	напр. IEC 61355-1 (DCC)
 e.g. Motors	напр. Двигуни
 e.g. NAME=Pump; POWER={POWER}	напр. NAME=Насос; POWER={POWER}
 e.g. STARTER=DOL	напр. STARTER=DOL
@@ -2547,6 +2612,8 @@ own class	власний клас
 page {}	сторінка {}
 part number	номер виробу
 part {} not found	виріб {} не знайдено
+per designation (&EFS/1 and &EMA/1)	за позначеннями (&EFS/1 і &EMA/1)
+per section	за розділами
 pin and socket	штир і гніздо
 placed / provided by the parts	розміщено / надано виробами
 reached: PL {}	досягнуто: PL {}
@@ -2636,6 +2703,8 @@ x y	x y
 {} corner points	Кутових точок: {}
 {} corners	Кутів: {}
 {} corners, {} m², {} m round	{} кутів, {} м², периметр {} м
+{} could not be imported as parts.	Не вдалося імпортувати {} як вироби.
+{} could not be imported.	Не вдалося імпортувати {}.
 {} details	{} – подробиці
 {} device descriptions imported	Імпортовано описів пристроїв: {}
 {} devices	Пристрої: {}
@@ -2664,6 +2733,7 @@ x y	x y
 {} imported into the parts database and added as enclosure {}	{} імпортовано до бази виробів і додано як корпус {}
 {} imported into the parts database and placed as {}	{} імпортовано до бази даних виробів і розміщено як {}
 {} in {}	{} у {}
+{} installation plan pages added	Додано сторінок плану інсталяції: {}
 {} is in the schematic	{} є на схемі
 {} is in the schematic: cable {} from {}	{} на схемі: кабель {} від {}
 {} is neither in the parts database nor on the parts server	{} немає ні в базі даних виробів, ні на сервері виробів
@@ -2704,6 +2774,7 @@ x y	x y
 {} of {} rows	{} з {} рядків
 {} of {} wires	{} з {} проводів
 {} of {} wires assigned to cores of {}	{} з {} проводів призначено жилам {}
+{} of {} wires numbered	Пронумеровано {} з {} проводів
 {} on released pages were left as they are	На затверджених сторінках залишено без змін: {}
 {} on {}	{} на {}
 {} options switched	Перемкнуто опцій: {}
@@ -2717,6 +2788,7 @@ x y	x y
 {} parts added to the database	Додано виробів до бази даних: {}
 {} parts of the database updated – synchronize the project parts in parts management	Оновлено виробів бази даних: {} – синхронізуйте вироби проєкту в керуванні виробами
 {} parts of the network	Частин мережі: {}
+{} parts were not imported completely	Виробів імпортовано не повністю: {}
 {} pieces	{} шт.
 {} pins used	Зайнято штирів: {}
 {} placed as {}	{} розміщено як {}
@@ -2754,6 +2826,7 @@ x y	x y
 {} wire pieces joined	Об’єднано відрізків проводів: {}
 {} wires are cores of the cable	Проводів, які є жилами кабелю: {}
 {} wires changed	Змінено проводів: {}
+{} wires numbered	Пронумеровано проводів: {}
 {} wires, {} cables and {} tubes routed	Прокладено проводів: {}, кабелів: {} і шлангів: {}
 {} wires, {} – {} mm	Проводів: {}, {} – {} мм
 {} {} is led through its control points: {} mm	{} {} проходить через свої опорні точки: {} мм

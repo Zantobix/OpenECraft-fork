@@ -79,6 +79,7 @@ Clearance top	Відстань згори
 Clearances	Відстані
 Client	Замовник
 Close	Закрити
+Code	Код
 Coding: {}	Кодування: {}
 Coil voltage	Напруга котушки
 Collision class	Клас колізій
@@ -99,6 +100,9 @@ Connection points	Точки підключення
 Connections	З’єднання
 Connector	Роз’єм
 Contact voltage UB (V)	Напруга дотику UB (В)
+Contactor	Контактор
+Control	Керування
+Control voltage	Напруга керування
 Controller	Контролер
 Cooling	Охолодження
 Copper	Мідь
@@ -140,11 +144,13 @@ Device tag of the board (default: the next free one)	Позначення при
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Пристрій, до якого йде заземлювальний провідник конструкції (шина заземлення або вирівнювання потенціалів); порожньо: немає
 Device {}	Пристрій {}
 Devices	Пристрої
+Diameter (mm)	Діаметр (мм)
 Dimensions	Розміри
 Direction	Напрямок
 Discard	Скасувати
 Discard changes	Скасувати зміни
 Display	Відображення
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Вид документа (&) сторінки, напр. EFS (коди: list_structure); порожньо: немає
 Documentation	Документація
 Documents	Документи
 Done	Виконано
@@ -163,6 +169,7 @@ Editor	Редактор
 Electrical separation	Електричне розділення
 Electro-fluid cross reference	Електро-гідропневматичні перехресні посилання
 Email	Ел. пошта
+Emergency stop	Аварійна зупинка
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Порожньо: типове значення. Задайте інші значення там, де видання стандарту, за яким перевіряють установку, відрізняється.
 Enclosure	Корпус
 Enclosures	Корпуси
@@ -197,6 +204,7 @@ Fluid device	Гідропневматичний пристрій
 Fluid device groups	Групи гідропневматичних пристроїв
 Fluid netlist	Список гідропневматичних мереж
 Format	Формат
+Frequency converter	Перетворювач частоти
 From	Від
 Function	Функція
 Function (=)	Функція (=)
@@ -311,6 +319,7 @@ Module	Модуль
 Modules	Модулі
 Modules in series	Модулі послідовно
 Modules side by side in a row	Модулі поруч у ряду
+Motor protection switch	Автоматичний вимикач захисту двигуна
 Mounted	Встановлено
 Mounting	Монтаж
 Mounting data	Дані монтажу
@@ -359,6 +368,7 @@ No such PV array	Немає такого фотоелектричного пол
 No such page	Такої сторінки немає
 No such section	Такого розділу немає
 No symbol with id {}	Немає символу з ідентифікатором {}
+No terminal {} on strip {}	Немає клеми {} на колодці {}
 No title block of the project named {}	Немає основного напису проєкту з назвою {}
 Nominal size	Номінальний розмір
 Not OK	Не OK
@@ -397,6 +407,8 @@ PCT loop overview	Огляд контурів КВПіА
 PELV	ЗННН
 PL	PL
 PLC	ПЛК
+PLC address {} used on several cards: {}	Адресу ПЛК {} використано на кількох платах: {}
+PLC address {} used {} times on card {}	Адресу ПЛК {} використано {} разів на платі {}
 PLC card	Плата ПЛК
 PV array	Фотоелектричне поле
 PVC (70 °C)	ПВХ (70 °C)
@@ -421,7 +433,6 @@ Part number already exists	Номер виробу вже існує
 Part {}	Виріб {}
 Parts	Вироби
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Вироби (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	Помилка імпорту виробів: {}
 Passed	Пройдено
 Password	Пароль
 Phase sequence	Чергування фаз
@@ -459,6 +470,7 @@ Previous page	Попередня сторінка
 Price	Ціна
 Price unit	Одиниця ціни
 Privacy	Конфіденційність
+Problems	Проблеми
 Process engineering	Технологія процесів
 Product group	Група продуктів
 Product subgroup	Підгрупа продуктів
@@ -479,6 +491,7 @@ Protection	Захист
 Protective conductor (Ω)	Захисний провідник (Ом)
 Protective device	Захисний пристрій
 Protective measure	Захід захисту
+Pump	Насос
 Push button	Кнопка
 Quantity	Кількість
 Quantity (default 1)	Кількість (за замовчуванням 1)
@@ -492,6 +505,7 @@ Rail	Рейка
 Range	Діапазон
 Rated current	Номінальний струм
 Rated power	Номінальна потужність
+Rated voltage	Номінальна напруга
 Rear wall	Задня стінка
 Reason for the test	Причина випробування
 Rectangle	Прямокутник
@@ -509,6 +523,7 @@ Remark	Примітка
 Remove	Вилучити
 Remove from favorites	Вилучити з вибраного
 Remove the boundary	Видалити межу
+Remove the level	Видалити рівень
 Remove the lightning protection system	Видалити блискавкозахист
 Remove the reference point	Видалити опорну точку
 Repair	Ремонт
@@ -580,6 +595,7 @@ Signed in as {} ({})	Ви ввійшли як {} ({})
 Signed out	Ви вийшли
 Signing in…	Вхід…
 Single-line / multi-line	Однолінійна / багатолінійна
+Single-line diagram	Однолінійна схема
 Site	Ділянка
 Site plan	Генплан
 Size	Розмір
@@ -587,10 +603,13 @@ Socket side	Сторона гнізд
 Solenoid not linked	Котушку не пов’язано
 Sort by	Сортувати за
 Source	Джерело
+Standard	Стандарт
 Start	Пуск
+Start page	Початкова сторінка
 Started	Розпочато
 State	Стан
 Status	Стан
+Stop	Стоп
 String	Ланцюжок
 Strip	Зачищення
 Structure	Структура
@@ -608,9 +627,12 @@ Symbols	Символи
 System	Система
 T-junction	Т-подібний вузол
 Tables	Таблиці
+Tag	Позначення
+Technical characteristics	Технічні характеристики
 Technical data	Технічні дані
 Terminal	Клема
 Terminal diagram	Схема клем
+Terminal level	Ярус клеми
 Terminal number	Номер клеми
 Terminal strip	Клемна колодка
 Terminal strips	Клемні колодки

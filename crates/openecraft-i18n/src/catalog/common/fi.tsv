@@ -79,6 +79,7 @@ Clearance top	Etäisyys ylhäällä
 Clearances	Etäisyydet
 Client	Tilaaja
 Close	Sulje
+Code	Koodi
 Coding: {}	Koodaus: {}
 Coil voltage	Kelan jännite
 Collision class	Törmäysluokka
@@ -99,6 +100,9 @@ Connection points	Liitäntäpisteet
 Connections	Yhteydet
 Connector	Liitin
 Contact voltage UB (V)	Kosketusjännite UB (V)
+Contactor	Kontaktori
+Control	Ohjaus
+Control voltage	Ohjausjännite
 Controller	Ohjain
 Cooling	Jäähdytys
 Copper	Kupari
@@ -140,11 +144,13 @@ Device tag of the board (default: the next free one)	Piirilevyn laitetunnus (ole
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Laite, johon telineen maadoitusjohdin kulkee (maadoitus- tai potentiaalintasauskisko); tyhjä: ei mitään
 Device {}	Laite {}
 Devices	Laitteet
+Diameter (mm)	Halkaisija (mm)
 Dimensions	Mitat
 Direction	Suunta
 Discard	Hylkää
 Discard changes	Hylkää muutokset
 Display	Esitys
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sivun dokumenttilaji (&), esim. EFS (koodit: list_structure); tyhjä: ei mitään
 Documentation	Dokumentaatio
 Documents	Dokumentit
 Done	Valmis
@@ -163,6 +169,7 @@ Editor	Muokkaaja
 Electrical separation	Sähköinen erotus
 Electro-fluid cross reference	Sähkö-fluidi-ristiviittaukset
 Email	Sähköposti
+Emergency stop	Hätäpysäytys
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tyhjä: oletus. Anna muut arvot, jos standardin painos, jonka mukaan asennus tarkastetaan, poikkeaa.
 Enclosure	Kotelo
 Enclosures	Kotelot
@@ -197,6 +204,7 @@ Fluid device	Fluidilaite
 Fluid device groups	Fluidilaiteryhmät
 Fluid netlist	Fluidiverkkoluettelo
 Format	Muoto
+Frequency converter	Taajuusmuuttaja
 From	Mistä
 Function	Toiminto
 Function (=)	Toiminto (=)
@@ -311,6 +319,7 @@ Module	Moduuli
 Modules	Moduulit
 Modules in series	Moduulit sarjassa
 Modules side by side in a row	Moduulit vierekkäin rivissä
+Motor protection switch	Moottorinsuojakytkin
 Mounted	Asennettu
 Mounting	Asennus
 Mounting data	Asennustiedot
@@ -359,6 +368,7 @@ No such PV array	Ei tällaista aurinkopaneelikenttää
 No such page	Sivua ei ole
 No such section	Osiota ei ole
 No symbol with id {}	Ei symbolia tunnisteella {}
+No terminal {} on strip {}	Riviliitintä {} ei ole rimassa {}
 No title block of the project named {}	Projektissa ei ole nimiötä {}
 Nominal size	Nimelliskoko
 Not OK	Ei OK
@@ -397,6 +407,8 @@ PCT loop overview	Instrumentointipiirien yleiskatsaus
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	PLC-osoitetta {} käytetään useissa korteissa: {}
+PLC address {} used {} times on card {}	PLC-osoitetta {} käytetään {} kertaa kortilla {}
 PLC card	PLC-kortti
 PV array	Aurinkopaneelikenttä
 PVC (70 °C)	PVC (70 °C)
@@ -421,7 +433,6 @@ Part number already exists	Osanumero on jo olemassa
 Part {}	Osa {}
 Parts	Osat
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Osat (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	Osien tuonti epäonnistui: {}
 Passed	Hyväksytty
 Password	Salasana
 Phase sequence	Vaihejärjestys
@@ -459,6 +470,7 @@ Previous page	Edellinen sivu
 Price	Hinta
 Price unit	Hintayksikkö
 Privacy	Tietosuoja
+Problems	Ongelmat
 Process engineering	Prosessitekniikka
 Product group	Tuoteryhmä
 Product subgroup	Tuotealaryhmä
@@ -479,6 +491,7 @@ Protection	Suojaus
 Protective conductor (Ω)	Suojajohdin (Ω)
 Protective device	Suojalaite
 Protective measure	Suojaus
+Pump	Pumppu
 Push button	Painike
 Quantity	Määrä
 Quantity (default 1)	Määrä (oletus 1)
@@ -492,6 +505,7 @@ Rail	Kisko
 Range	Alue
 Rated current	Mitoitusvirta
 Rated power	Mitoitusteho
+Rated voltage	Mitoitusjännite
 Rear wall	Takaseinä
 Reason for the test	Testauksen syy
 Rectangle	Suorakulmio
@@ -509,6 +523,7 @@ Remark	Huomautus
 Remove	Poista
 Remove from favorites	Poista suosikeista
 Remove the boundary	Poista raja
+Remove the level	Poista taso
 Remove the lightning protection system	Poista ukkossuojaus
 Remove the reference point	Poista vertailupiste
 Repair	Korjaus
@@ -580,6 +595,7 @@ Signed in as {} ({})	Kirjautunut käyttäjänä {} ({})
 Signed out	Kirjauduttu ulos
 Signing in…	Kirjaudutaan sisään…
 Single-line / multi-line	Yksinapainen / moninapainen
+Single-line diagram	Yksinapainen kaavio
 Site	Tontti
 Site plan	Asemapiirros
 Size	Koko
@@ -587,10 +603,13 @@ Socket side	Holkkipuoli
 Solenoid not linked	Magneettikelaa ei linkitetty
 Sort by	Lajitteluperuste
 Source	Lähde
+Standard	Standardi
 Start	Aloitus
+Start page	Aloitussivu
 Started	Aloitettu
 State	Tila
 Status	Tila
+Stop	Seis
 String	Merkkijono
 Strip	Kuorinta
 Structure	Rakenne
@@ -608,9 +627,12 @@ Symbols	Symbolit
 System	Järjestelmä
 T-junction	T-haara
 Tables	Taulukot
+Tag	Tunnus
+Technical characteristics	Tekniset ominaisuudet
 Technical data	Tekniset tiedot
 Terminal	Riviliitin
 Terminal diagram	Riviliitinkaavio
+Terminal level	Riviliittimen kerros
 Terminal number	Riviliittimen numero
 Terminal strip	Riviliitinrima
 Terminal strips	Riviliitinrimat

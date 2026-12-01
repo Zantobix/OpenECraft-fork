@@ -1,0 +1,98 @@
+use super::*;
+
+#[test]
+fn the_edges_resize_the_window_all_around() {
+    let window = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
+    let all = edges(window, EDGE);
+    for (direction, rect, _) in &all {
+        assert!(window.contains_rect(*rect), "{direction:?} outside the window");
+        assert!(rect.width() >= EDGE && rect.height() >= EDGE, "{direction:?} too thin");
+    }
+    // Every point of the border resizes in the direction of its edge or corner.
+    let at = |p: egui::Pos2| all.iter().find(|(_, r, _)| r.contains(p)).map(|(d, _, _)| *d);
+    assert_eq!(at(egui::pos2(1.0, 1.0)), Some(ResizeDirection::NorthWest));
+    assert_eq!(at(egui::pos2(600.0, 1.0)), Some(ResizeDirection::North));
+    assert_eq!(at(egui::pos2(1199.0, 400.0)), Some(ResizeDirection::East));
+    assert_eq!(at(egui::pos2(1199.0, 799.0)), Some(ResizeDirection::SouthEast));
+    assert_eq!(at(egui::pos2(600.0, 799.0)), Some(ResizeDirection::South));
+    assert_eq!(at(egui::pos2(1.0, 400.0)), Some(ResizeDirection::West));
+    assert_eq!(at(egui::pos2(600.0, 400.0)), None, "the inside is the app's");
+    for x in [0.5, 300.0, 1199.5] {
+        for y in [0.5, 799.5] {
+            assert!(at(egui::pos2(x, y)).is_some(), "{x} {y}");
+        }
+    }
+    for (i, (a, ra, _)) in all.iter().enumerate() {
+        for (b, rb, _) in &all[i + 1..] {
+            assert!(!ra.intersects(*rb) || ra.intersect(*rb).area() == 0.0, "{a:?} and {b:?} overlap");
+        }
+    }
+}
+
+#[test]
+fn only_the_main_window_on_the_desktop_has_the_title_bar_of_the_app() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx));
+    // The browser: no windows of the system, no title bar to draw.
+    app.own_windows = false;
+    assert!(!app.own_title_bar());
+    app.own_windows = true;
+    assert_eq!(app.own_title_bar(), openecraft_ui::io::OWN_TITLE_BAR);
+}
+
+#[test]
+fn the_title_bar_of_the_system_can_be_chosen() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx));
+    app.own_windows = true;
+    // The window opens as `main.rs` builds it: nothing to change.
+    assert_eq!(app.decorations_to_send(), None);
+    app.shell.system_title_bar = true;
+    if openecraft_ui::io::OWN_TITLE_BAR {
+        assert!(!app.own_title_bar(), "the app draws no title bar of its own");
+        assert_eq!(app.decorations_to_send(), Some(true), "the window gets the frame of the system");
+        assert_eq!(app.decorations_to_send(), None, "once");
+        app.shell.system_title_bar = false;
+        assert!(app.own_title_bar());
+        assert_eq!(app.decorations_to_send(), Some(false));
+    } else {
+        assert_eq!(app.decorations_to_send(), None, "macOS keeps its own frame");
+    }
+    // The browser has no window of the system.
+    app.own_windows = false;
+    app.shell.system_title_bar = !app.shell.system_title_bar;
+    assert_eq!(app.decorations_to_send(), None);
+}
+
+#[test]
+fn the_title_bar_setting_is_kept() {
+    let shell = ShellState { system_title_bar: true, ..Default::default() };
+    let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
+    assert!(stored.system_title_bar);
+    let old: ShellState = serde_json::from_str("{}").unwrap();
+    assert!(!old.system_title_bar, "stores written before keep the title bar of the app");
+}
+
+#[test]
+fn the_graphics_of_a_bug_report_name_card_and_driver() {
+    assert_eq!(graphics_text("Intel", "Intel(R) HD Graphics 4600", "4.3.0 - Build 20.19.15.4531"), "Intel, Intel(R) HD Graphics 4600, OpenGL 4.3.0 - Build 20.19.15.4531");
+    assert_eq!(graphics_text("WebKit", "WebKit WebGL", "WebGL 2.0 (OpenGL ES 3.0 Chromium)"), "WebKit, WebKit WebGL, WebGL 2.0 (OpenGL ES 3.0 Chromium)");
+    assert_eq!(graphics_text(" ", "", "\n"), "unknown");
+    assert_eq!(graphics_text("A\nB", "", "").chars().count(), 2, "one line");
+    assert!(graphics_text(&"x".repeat(500), "", "").chars().count() <= 200);
+}
+
+#[test]
+fn the_command_line_option_keeps_the_title_bar_of_the_system() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx));
+    app.keep_system_title_bar();
+    app.own_windows = true;
+    assert!(app.shell.system_title_bar, "the setting is turned on and stored");
+    assert!(!app.own_title_bar());
+    // `main.rs` opened the window with the frame of the system: nothing to change.
+    assert_eq!(app.decorations_to_send(), None);
+    app.shell.system_title_bar = false;
+    let expected = openecraft_ui::io::OWN_TITLE_BAR.then_some(false);
+    assert_eq!(app.decorations_to_send(), expected, "turned off in the settings, the app's title bar comes back");
+}

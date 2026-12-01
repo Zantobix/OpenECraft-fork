@@ -35,6 +35,7 @@ Adds an air-termination rod on the roofs of a building, joined to its air-termin
 Adds an earth electrode to a building: a foundation earth electrode in the foundation slab of its lowest level along the outer walls in meshes, a ring earth electrode in the soil round its walls, or an earth rod; its material goes into the bill of materials	Voegt een aardelektrode aan een gebouw toe: een funderingsaarde in de vloerplaat van het laagste niveau langs de buitenmuren in mazen, een ringaarde in de grond rond de muren of een aardpen; het materiaal gaat naar de stuklijst
 Adds an enclosure: of a system in one of its sizes (or a custom size), or from an enclosure part	Voegt een behuizing toe: van een systeem in een van de formaten (of een aangepast formaat), of uit een behuizingsartikel
 Adds an equipotential bonding conductor between two bonding points (main earthing terminal, enclosures, conductive outlines, metal carriers)	Voegt een vereffeningsleider toe tussen twee aansluitpunten (hoofdaardrail, behuizingen, geleidende contouren, metalen kabeldragers)
+Adds an installation plan page for every level with rooms that has none yet; the pages are drawn from the rooms, and what is dragged on them moves in the layout	Voegt een installatieplanpagina toe voor elk niveau met ruimtes dat er nog geen heeft; de pagina's worden uit de ruimtes getekend, en wat erop wordt gesleept, verplaatst in de montageruimte
 Adds or changes a labeling scheme of the project, removes it, or selects the scheme used for the marking export	Voegt een markeringsschema aan het project toe of wijzigt het, verwijdert het, of selecteert het schema dat voor de markeringsexport wordt gebruikt
 Adds or changes a machine of the project (a built-in machine of the same id is replaced) or removes it	Voegt een machine van het project toe of wijzigt deze (een ingebouwde machine met dezelfde ID wordt vervangen), of verwijdert deze
 Adds the devices of a template to a segment	Voegt de apparaten van een sjabloon toe aan een segment
@@ -58,7 +59,8 @@ Ambient temperature of the conductors in °C	Omgevingstemperatuur van de geleide
 An outline needs {} points at least	Een contour heeft minimaal {} punten nodig
 Anchor along the axis: free, start:<mm>, center:<mm>, end:<mm> or stretch:<mm>,<mm>	Verankering langs de as: free, start:<mm>, center:<mm>, end:<mm> of stretch:<mm>,<mm>
 Angle in degrees, counter-clockwise	Hoek in graden, tegen de klok in
-Aspects separated by commas, e.g. function,location	Aspecten gescheiden door komma's, bijv. function,location
+Aspects separated by commas, e.g. function,location,document (document: the document kind & of the page designation; leaving it out removes its codes)	Aspecten gescheiden door komma's, bijv. function,location,document (document: de documentsoort & van de pagina-aanduiding; weglaten verwijdert de codes ervan)
+Aspects separated by commas, e.g. function,location,document; empty: one level per page designation	Aspecten gescheiden door komma's, bijv. function,location,document; leeg: één niveau per pagina-aanduiding
 Assigns a function definition to a placed symbol (designations and scheme are taken over)	Wijst een functiedefinitie toe aan een geplaatst symbool (benamingen en schema worden overgenomen)
 Asynchronous motors add to the short-circuit current	Asynchrone motoren dragen bij aan de kortsluitstroom
 Automatic hardware configuration: stations for CPUs and bus couplers, bus systems, cards to stations, slots, start addresses, point addresses, IP addresses and a line topology	Automatische hardwareconfiguratie: stations voor CPU's en buskoppelaars, bussystemen, kaarten naar stations, slots, startadressen, adressen van de punten, IP-adressen en een lijntopologie
@@ -82,6 +84,7 @@ Bonding point	Aansluitpunt van de potentiaalvereffening
 Border around the text	Rand rond de tekst
 Both classes are needed	Beide klassen zijn vereist
 Building (location, e.g. +B1); without building and roof: a freestanding array on the plot	Gebouw (locatie, bijv. +B1); zonder gebouw en dak: een vrijstaand veld op het perceel
+Building (location, e.g. +B1); without it: all buildings	Gebouw (locatie, bijv. +B1); zonder: alle gebouwen
 Buildings of the plant with levels, shafts, stairs and roofs with PV arrays, earth electrodes and lightning protection, rooms on the levels and links between buildings	Gebouwen van de installatie met niveaus, schachten, trappen en daken met PV-velden, aardelektroden en bliksembeveiliging, ruimten op de niveaus en verbindingen tussen gebouwen
 Bus system name	Naam van het bussysteem
 Bus system name, e.g. PN/IE_1	Naam van het bussysteem, bijv. PN/IE_1
@@ -120,6 +123,8 @@ Chosen value	Gekozen waarde
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Klasse van de bliksembeveiliging, 1 … 4 (I … IV; standaard III)
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Afstanden, serviceruimte, hoogten, botsingsklassen, thermische simulatie en maakbaarheid van de kastlay-out
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Klimaatbeheersing van de behuizingen (IEC/TR 60890): vermogensverlies, binnentemperatuur, benodigde ventilator of koelaggregaat en verwarming; wijzigt desgewenst de instellingen van een behuizing
+Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Code van een pagina-aspect: naam van de classificatie, bijv. IEC 61355-1 (DCC)
+Code of a page aspect: put it before this code (the order of the codes is the order of the pages); default: at the end	Code van een pagina-aspect: vóór deze code plaatsen (de volgorde van de codes is de volgorde van de pagina's); standaard: aan het einde
 Collision class: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, an own class or * for any	Botsingsklasse: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, een eigen klasse of * voor elke
 Colour as #RRGGBB	Kleur als #RRGGBB
 Column and row strips	Kolom- en rijstroken
@@ -165,6 +170,7 @@ Creates or changes a title block of the project (built-in ones are copied under 
 Creates or changes a work area: only the pages and devices of its structure are shown	Maakt of wijzigt een werkgebied: alleen de pagina's en apparaten van de structuur ervan worden weergegeven
 Cross reference placed by hand: X offset from the insertion point in mm	Kruisverwijzing handmatig geplaatst: X-afstand tot het invoegpunt in mm
 Cross reference placed by hand: Y offset from the insertion point in mm	Kruisverwijzing handmatig geplaatst: Y-afstand tot het invoegpunt in mm
+Cross reference: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Kruisverwijzing: draaiing in graden tegen de klok in (90 leest van onder naar boven); zonder verschuivingen legt 90 of 270 op een verticaal punt de tekst langs de geleider, een andere hoek draait hem om zijn anker
 Cross section, e.g. 0.75 mm²	Doorsnede, bijv. 0.75 mm²
 Cross section, e.g. 1.5 mm²	Doorsnede, bijv. 1.5 mm²
 Cross section, e.g. 1.5 mm² (empty = from the potential definition)	Doorsnede, bijv. 1.5 mm² (leeg = uit de potentiaaldefinitie)
@@ -186,13 +192,14 @@ Default symbol key	Sleutel van het standaardsymbool
 Default value	Standaardwaarde
 Define the identifiers in use (default: true)	De gebruikte aanduidingen definiëren (standaard: true)
 Defines a reusable project function definition or changes it	Definieert een herbruikbare projectfunctiedefinitie of wijzigt deze
-Defines a structure identifier or changes its description	Definieert een structuuraanduiding of wijzigt de beschrijving ervan
+Defines a structure identifier or a code of a page aspect (document kind) or changes its description	Definieert een structuuraanduiding of een code van een pagina-aspect (documentsoort) of wijzigt de beschrijving ervan
 Defines a user property or changes it	Definieert een gebruikerseigenschap of wijzigt deze
 Defines all identifiers in use and / or removes the definitions nobody uses	Definieert alle gebruikte aanduidingen en / of verwijdert de definities die niemand gebruikt
 Definition to start from	Uitgangsdefinitie
 Deletes a PCT loop of the pre-planning	Verwijdert een PCT-lus van de voorplanning
 Deletes a configurator option	Verwijdert een configuratoroptie
 Deletes a configurator rule	Verwijdert een configuratorregel
+Deletes a device from the whole project: its functions on all pages, its places in the panel layout and its device data	Verwijdert een apparaat uit het hele project: zijn functies op alle pagina's, zijn plaatsen in de kastindeling en zijn apparaatgegevens
 Deletes a fluid device group	Verwijdert een vloeistoftechnische apparaatgroep
 Deletes a page	Verwijdert een pagina
 Deletes a page template of the project	Verwijdert een paginasjabloon van het project
@@ -310,6 +317,7 @@ Function aspect (=) of the page; the devices on the page move along	Functieaspec
 Function definition key	Sleutel van de functiedefinitie
 Function filter (= A1, A*; empty = any)	Functiefilter (= A1, A*; leeg = alles)
 Further device tags of the loop, separated by commas or blanks	Verdere apparaataanduidingen van de lus, gescheiden door komma's of spaties
+Fuse overview	Zekeringenoverzicht
 Gap between devices side by side	Afstand tussen apparaten naast elkaar
 Gap between the devices on the rail in mm	Tussenruimte tussen de apparaten op de rail in mm
 Generates a single-line diagram of the schematic's power devices that have none yet on a new overview page after a page	Genereert een eenlijnschema van de vermogensapparaten van het schema die er nog geen hebben, op een nieuwe overzichtspagina na een pagina
@@ -349,6 +357,7 @@ Hoses, fluid nets and groups, electro-fluid links and PCT loops	Slangen, fluïdu
 Hyperlink (URL)	Hyperlink (URL)
 IP address or bus address	IP-adres of busadres
 IT system with distributed neutral	IT-stelsel met meegevoerde neutrale geleider
+Id of one terminal symbol (see get_strip): its level is set on that symbol alone, so terminals with the same designation on several levels can differ; a jumper belongs to the key of the terminal (designation@level)	Id van één klemsymbool (zie get_strip): de etage wordt alleen op dat symbool gezet, zodat klemmen met dezelfde aanduiding op meerdere etages kunnen verschillen; een brug hoort bij de sleutel van de klem (aanduiding@etage)
 Id of the door or window (as listed by list_rooms)	Id van de deur of het raam (zoals vermeld door list_rooms)
 Id of the panel item (from mounting_list)	ID van het element (uit mounting_list)
 Id of the path or reservation	Id van het pad of de reservering
@@ -365,6 +374,7 @@ Inserts a 3D macro as an assembly: anchored items at their place, the others rel
 Installation site aspect (++) of the page; the devices on the page move along	Aspect installatieplaats (++) van de pagina; de apparaten op de pagina gaan mee
 Installation site filter (++)	Filter installatieplaats (++)
 Integration profiles and status	Integratieprofielen en -status
+Interruption point {} is not vertical: its texts already run along the conductor	Onderbrekingspunt {} is niet verticaal: de teksten lopen al langs de geleider
 Interruption points refer to: all (default), star or pairs	Onderbrekingspunten verwijzen naar: all (standaard), star of pairs
 Invalid answer of the plugin: {}	Ongeldig antwoord van de plugin: {}
 Invalid segment name: {}	Ongeldige segmentnaam: {}
@@ -389,7 +399,6 @@ Kind: machining, punching or busbar	Type: machining, punching of busbar
 Known length of the cable in m (taken instead of the 3D route)	Bekende lengte van de kabel in m (gebruikt in plaats van de 3D-route)
 Label shown when the value is asked for	Label dat wordt getoond wanneer om de waarde wordt gevraagd
 Label shown with the value	Label dat bij de waarde wordt getoond
-Label: terminal number, PLC address or potential name	Label: klemnummer, PLC-adres of potentiaalnaam
 Landscape (true) or portrait (false)	Liggend (true) of staand (false)
 Language the project texts are written in, e.g. en	Taal waarin de projectteksten zijn geschreven, bijv. en
 Larger round holes are milled, mm	Grotere ronde gaten worden gefreesd, mm
@@ -407,7 +416,6 @@ Length in metres	Lengte in meter
 Length in metres (default from the node positions)	Lengte in meter (standaard uit de knooppuntposities)
 Length inside an enclosure per end in metres	Lengte in de behuizing per einde in meter
 Length of a shield pigtail in mm	Lengte van een afschermingspigtail in mm
-Level of a multi-level terminal (1 = bottom); upper levels sit on the block of the terminal before	Etage van een etageklem (1 = onder); hogere etages zitten op het blok van de voorgaande klem
 Library id or customer rule set name to no longer verify against	Bibliotheek-id of naam van de klantspecifieke regelset waartegen niet meer moet worden geverifieerd
 Library id or customer rule set name to verify against	Bibliotheek-id of naam van de klantspecifieke regelset waartegen moet worden geverifieerd
 Library the symbols are listed under (default: KiCad)	Bibliotheek waaronder de symbolen worden vermeld (standaard: KiCad)
@@ -530,6 +538,7 @@ Name placed by hand: X offset from the insertion point in mm	Naam handmatig gepl
 Name placed by hand: Y offset from the insertion point in mm	Naam handmatig geplaatst: Y-afstand tot het invoegpunt in mm
 Name, e.g. the location +M1	Naam, bijv. de plaats +M1
 Name, parameters, formulas and page conditions of a project template	Naam, parameters, formules en paginavoorwaarden van een projectsjabloon
+Name: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Naam: draaiing in graden tegen de klok in (90 leest van onder naar boven); zonder verschuivingen legt 90 of 270 op een verticaal punt de tekst langs de geleider, een andere hoek draait hem om zijn anker
 New device tag	Nieuwe apparaataanduiding
 New identifier	Nieuwe aanduiding
 New page name	Nieuwe paginanaam
@@ -569,7 +578,6 @@ No safety function {}	Geen veiligheidsfunctie {}
 No source {}	Geen bron {}
 No standard size of {} holds the layout of {}	Geen standaardmaat van {} biedt plaats aan de lay-out van {}
 No terminal strip {}	Geen klemmenstrook {}
-No terminal {} on strip {}	Geen klem {} op strook {}
 No text with id {}	Geen tekst met ID {}
 No three wires meet at {} / {} mm: give the direction of the stem	Op {} / {} mm komen geen drie draden samen: geef de richting van de steel op
 No title block named {}	Geen titelblok met de naam {}
@@ -715,7 +723,6 @@ Potential name, e.g. L1 or +24V	Potentiaalnaam, bijv. L1 of +24V
 Potential {} already exists	Potentiaal {} bestaat al
 Pre-planning (CSV)	Voorplanning (CSV)
 Pre-planning (Excel)	Voorplanning (Excel)
-Problems	Problemen
 Product filter (-)	Filter product (-)
 Production status	Productiestatus
 Profile name, e.g. SAP	Profielnaam, bijv. SAP
@@ -724,10 +731,12 @@ Programs	Programma's
 Progress (%)	Voortgang (%)
 Project checks	Projectcontroles
 Project exports	Projectexports
+Project imports	Projectimports
 Project languages, dictionary and translations	Projecttalen, woordenboek en vertalingen
 Project reports	Projectrapporten
 Project statistics	Projectstatistieken
 Project templates	Projectsjablonen
+Projects of other programs opened as a project: Elektroplanung (.epr)	Projecten van andere programma's geopend als project: Elektroplanung (.epr)
 Property and function definitions, property values and placement schemes	Eigenschaps- en functiedefinities, eigenschapswaarden en plaatsingsschema's
 Property key	Eigenschapssleutel
 Property keys and values, e.g. {\"device.rated_power\": \"5.5\"}	Eigenschapssleutels en waarden, bijv. {\"device.rated_power\": \"5.5\"}
@@ -822,6 +831,7 @@ Sets the distance between two collision classes or lets them overlap; replaces t
 Sets the field route definition of a cable: nodes it must pass and segments it must not use	Stelt het tracé van een kabel in: knooppunten die het moet passeren en segmenten die het niet mag gebruiken
 Sets the height of the enclosure's bottom above the floor (heights of devices, terminals and actuators are checked)	Stelt de hoogte van de onderkant van de behuizing boven de vloer in (hoogten van apparaten, klemmen en bedieningselementen worden gecontroleerd)
 Sets the level (multi-level terminals) or jumper number of a terminal	Stelt de etage (etageklemmen) of het brugnummer van een klem in
+Sets the levels of the page tree (navigator, PDF bookmarks, table of contents, sorting) and what page numbers count in	Stelt de niveaus van de paginaboom in (navigator, PDF-bladwijzers, inhoudsopgave, sortering) en waarbinnen paginanummers tellen
 Sets the numbering scheme of the wires (only the given settings) and shows it	Stelt het nummeringsschema van de draden in (alleen de opgegeven instellingen) en toont het
 Sets the plot frame of all pages that do not choose one	Stelt het plotkader in van alle pagina's die er geen kiezen
 Sets the shield and the outer diameter of a cable	Stelt de afscherming en de buitendiameter van een kabel in
@@ -874,9 +884,10 @@ Smallest inner radius as a multiple of the thickness	Kleinste binnenradius als v
 Smallest room kept, m² (default 1; kept with the floor plan)	Kleinste ruimte die blijft, m² (standaard 1; opgeslagen met de plattegrond)
 Smallest web at cutouts	Kleinste brug bij uitsparingen
 Smallest web between holes	Kleinste brug tussen boringen
+Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Sorteert de pagina's binnen de secties op hun aanduiding: op de niveaus van de paginaboom (zonder niveaus op alle aspecten), op de codes van een pagina-aspect in de volgorde van hun definitie, daarna op paginanummer
 Spare terminals at the end of the strip	Reserveklemmen aan het einde van de strook
 Springback in percent of the angle	Terugvering in procent van de hoek
-Start again on every page whose structure differs from the page before	Opnieuw beginnen bij elke pagina waarvan de structuur verschilt van de vorige pagina
+Start again on every page whose designation (structure and document kind) differs from the page before	Opnieuw beginnen bij elke pagina waarvan de aanduiding (structuur en documentsoort) verschilt van de vorige pagina
 Start and end are the same connection point	Begin en eind zijn hetzelfde aansluitpunt
 Start and end point of the line	Begin- en eindpunt van de lijn
 Start: device tag and connection point, e.g. -K1:A1	Begin: apparaataanduiding en aansluitpunt, bijv. -K1:A1
@@ -910,7 +921,7 @@ Takes pages or page items out of their project option (hidden content is shown a
 Target language code	Code van de doeltaal
 Target languages separated by commas or blanks, e.g. de, fr	Doeltalen gescheiden door komma's of spaties, bijv. de, fr
 Temperature rise at the roof against the middle (1 … 2)	Temperatuurstijging bij het dak ten opzichte van het midden (1 … 2)
-Terminal designation	Klemaanduiding
+Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Klemaanduiding, of de sleutel van een klem op een etage op het symbool (3@2)
 Terminal designations in strip order, separated by commas	Klemaanduidingen in strookvolgorde, gescheiden door komma's
 Terminal order, levels, jumpers, spare terminals and accessories	Klemvolgorde, etages, bruggen, reserveklemmen en toebehoren
 Text height in mm	Teksthoogte in mm
@@ -1034,6 +1045,7 @@ Unknown state: {}	Onbekende status: {}
 Unknown station kind: {}	Onbekend stationstype: {}
 Unknown table: {}	Onbekende tabel: {}
 Unknown termination: {}	Onbekende afwerking: {}
+Unknown value for per: {} (connection or wire)	Onbekende waarde voor per: {} (connection of wire)
 Unknown vertical anchor: {}	Onbekend verticaal ankerpunt: {}
 Unknown way of opening: {}	Onbekende manier van openen: {}
 Unknown wire colour {} (IEC 60757: {})	Onbekende draadkleur {} (IEC 60757: {})
@@ -1075,11 +1087,13 @@ X position in mm	X-positie in mm
 Y of the point in mm from the top of the enclosure	Y van het punt in mm vanaf boven in de behuizing
 Y position in mm (downwards)	Y-positie in mm (naar beneden)
 Z of the point in mm from the rear wall of the enclosure	Z van het punt in mm vanaf de achterwand van de behuizing
+along needs the side auto	along vereist de zijde auto
 any, wires, cables or tubes	any, wires, cables of tubes
 auto, above, below, left or right; drops the texts placed by hand	auto, above, below, left of right; verwerpt handmatig geplaatste teksten
 auto, tapped, through, rivet_nut, rivet, stud, clip or adhesive (rails: screwed or riveted)	auto, tapped, through, rivet_nut, rivet, stud, clip of adhesive
 bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle, or auto (as the layout sets ferrules)	bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle of auto (zoals de layout adereindhulzen instelt)
 compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam or product	compressed_air, vacuum, hydraulic_oil, water, coolant, lubricant, gas, steam of product
+connection (one number for all wires of a connection) or wire (every wire between two connection points its own number)	connection (één nummer voor alle draden van een verbinding) of wire (elke draad tussen twee aansluitpunten een eigen nummer)
 controller, io_device, drive, hmi or other	controller, io_device, drive, hmi of other
 copper or aluminium	copper of aluminium
 device (default), position, cross_section or number	device (standaard), position, cross_section of number
@@ -1088,7 +1102,7 @@ error, warning, info, off, or default to take the change back	error, warning, in
 false takes the acceptance back (default true)	false trekt de acceptatie in (standaard true)
 foundation, ring or rod	foundation, ring of rod
 free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted or middle_wall_mounted_covered	free_standing, wall_mounted, end_free_standing, end_wall_mounted, middle_free_standing, middle_wall_mounted of middle_wall_mounted_covered
-function (=), installation (++), location (+) or product (-)	function (=), installation (++), location (+) of product (-)
+function (=), installation (++), location (+), product (-) or document (&)	function (=), installation (++), location (+), product (-) of document (&)
 gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker or other	gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_sleeve, marker of other
 holder (a rod holder on the roof) or concrete_base (on flat roofs)	holder (een staafhouder op het dak) of concrete_base (op platte daken)
 hose, tube or pipe	hose, tube of pipe
@@ -1103,6 +1117,7 @@ mounted, problem or open	mounted, problem of open
 node, segment, place, outline, bond or accessory	node, segment, place, outline, bond of accessory
 numbers or letters	numbers of letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (op dakhaken), tilted (schuin) of east_west (oost-west, platte daken); vrijstaand: ground (op palen)
+per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (standaard: een nummer eenmaal per sectie) of per_designation (&EFS/1 en &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof of bottom
 plug_in, saddle or wire	plug_in, saddle of wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp of canopen
@@ -1116,6 +1131,7 @@ text, multiline, integer, number, bool, choice, date or link (default text)	text
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt of it
 too long	te lang
 tray (default), ladder, trunking, conduit, drag_chain, buried or free	tray (standaard), ladder, trunking, conduit, drag_chain, buried of free
+true: turn both texts along the conductor of a vertical point (needs side auto, drops texts placed by hand); false: horizontal again	true: beide teksten langs de geleider van een verticaal punt draaien (vereist de zijde auto, verwijdert met de hand geplaatste teksten); false: weer horizontaal
 valve_terminal, service_unit, manifold, power_unit or other	valve_terminal, service_unit, manifold, power_unit of other
 wired, problem or open	wired, problem of open
 x of the foot of the rod in the floor plan of the building, mm	x van de voet van de staaf in de plattegrond van het gebouw, mm

@@ -127,6 +127,7 @@ Bridge rectifier block	桥式整流器（块）
 Bridge rectifier, form B	桥式整流器，B 型
 Bridge rectifier, form C	桥式整流器，C 型
 Bridge rectifier, form D	桥式整流器，D 型
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	将各页的平面图在布局空间中建成带楼层和房间的建筑，包括门和设备；这样的页成为其楼层的安装平面图页
 Bundle	线缆束
 Bundle list	线缆束列表
 Bundle Ø {} mm	线束 Ø {} mm
@@ -217,6 +218,7 @@ Circuit breaker 3-pole QF (GB)	断路器，3 极 QF (GB)
 Circuit breaker 3-pole QF (GOST)	断路器，3 极 QF (GOST)
 Circuit breaker 3-pole, thermal-magnetic	断路器，3 极，热磁式
 Circuit breaker 4-pole	断路器 4 极
+Circuit diagrams	电路图
 Circuits, protective devices, switches and terminals labelled	回路、保护装置、开关和端子已标识
 Circular milling	圆周铣削
 Clip / snap-on	卡扣 / 卡装
@@ -258,7 +260,6 @@ Connections of the conductors	导体的连接
 Connector pin-outs and flat cables	连接器引脚分配和扁平电缆
 Connector pin-outs: mating faces and pin tables (SVG)	连接器引脚分配：插合面和引脚表 (SVG)
 Contact material	触点材料
-Contactor	接触器
 Contactor (single-line)	接触器（单线）
 Contactor at least (AC-3)	接触器最小规格 (AC-3)
 Contactor coil KM (GB)	接触器线圈 KM (GB)
@@ -271,7 +272,6 @@ Contents	内容
 Continued on the next page	下页续
 Contour milling	轮廓铣削
 Contractor	承包商
-Control	控制
 Control cabinet	控制柜
 Control circuit {}	控制电路 {}
 Control mode	控制方式
@@ -283,7 +283,6 @@ Control transformer T (GOST)	控制变压器 T (GOST)
 Control transformer T (JIS)	控制变压器 T (JIS)
 Control transformer TC (GB)	控制变压器 TC (GB)
 Control valve	调节阀
-Control voltage	控制电压
 Control voltage type	控制电压类型
 Conventional touch voltage limit UL (V)	约定接触电压限值 UL (V)
 Converted from file format {} to {}: {}	已从文件格式 {} 转换为 {}：{}
@@ -311,6 +310,7 @@ Counter switch NC	计数开关，常闭
 Counter switch NO	计数开关，常开
 Country of origin	原产国
 Cover	封面
+Cover and front matter	封面和前言
 Cover sheet	封面
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	封面、单线概览、原理图页、物料清单、机柜温控和短路报表
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	封面、目录、带功能和位置的原理图页、设备列表、物料清单、端子图和电缆图
@@ -362,6 +362,7 @@ Density	密度
 Description (since last revision)	描述（自上次修订以来）
 Description and part	描述和部件
 Description of the last revision	最新修订的描述
+Description of the page's document kind (structure management)	页的文档类型描述（结构标识符管理）
 Description of the page's function (structure management)	页的功能描述（结构标识符管理）
 Description of the page's location (structure management)	页的位置描述（结构标识符管理）
 Designer	设计者
@@ -387,7 +388,6 @@ Dew point (°C)	露点 (°C)
 Diagnostic coverage (DC)	诊断覆盖率 (DC)
 Diagnostics	诊断
 Diagrams, warning notices and similar information present	有图纸、警告标志和其他信息
-Diameter (mm)	直径 (mm)
 Different wire numbers in one connection: {}	一个连接中的线号不同：{}
 Digital input / output module	数字量输入 / 输出模块
 Digital input module	数字量输入模块
@@ -414,6 +414,11 @@ Division by zero in the formula	公式中除以零
 Document	文档
 Document (embedded file)	文档（嵌入的文件）
 Document A4 portrait	文档 A4 纵向
+Document kind	文档类型
+Document kind (&)	文档类型 (&)
+Document kind description	文档类型描述
+Document kind of the page (EFS)	页的文档类型 (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	文档类型 IEC 61355-1（DCC，示例）
 Document number	文档编号
 Document reference	文档引用
 Documentation language	文档语言
@@ -463,9 +468,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	电磁兼容性：屏蔽的驱动电缆和模拟量电缆、浪涌保护
 Electromagnetic contactor coil MC (JIS)	电磁接触器线圈 MC (JIS)
 Electronic (LSI)	电子式 (LSI)
+Elektroplanung project (.epr)	Elektroplanung 项目 (.epr)
 Element	元素
 Embedded document: attached to this page in the PDF export	嵌入的文档：在 PDF 导出中附加到此页
-Emergency stop	急停
 Emergency stop NC	急停 常闭触点
 Emergency stop NC, key reset	急停，常闭，钥匙复位
 Emergency stop NC, pull to reset	急停，常闭，拉出复位
@@ -576,13 +581,12 @@ Free	自由
 Free air (mm)	自由布线 (mm)
 Free run	自由敷设
 Freestanding on posts	立柱上的地面安装
-Frequency converter	变频器
 Frequency meter	频率表
 From end	从终点
 From start	从起点
 Frozen route of {} is no longer possible and was routed again	{} 的冻结布线已不可行，已重新布线
 Full page name	完整页名
-Full page name (=A1+CAB1/3)	完整页名 (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	完整页名 (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	最满段 (mm)
 Function and location	功能和位置
 Function category	功能类别
@@ -703,6 +707,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	抗冲击等级 (IK)
+Imported A3 landscape, {} columns	导入的 A3 横向，{} 列
+Imported A3 portrait, {} columns	导入的 A3 纵向，{} 列
+Imported A4 landscape, {} columns	导入的 A4 横向，{} 列
+Imported A4 portrait, {} columns	导入的 A4 纵向，{} 列
 In engineering	设计中
 In production	生产中
 In the ceiling, along the walls	顶棚内，沿墙
@@ -905,7 +913,6 @@ Motor cable {} of frequency converter {} must be shielded	变频器 {1} 的电�
 Motor data	电机数据
 Motor protection	电机保护
 Motor protection (class 10)	电机保护（10 级）
-Motor protection switch	电机保护开关
 Motor protection switch (single-line)	电机保护开关（单线）
 Motor protection switch 1-pole	电机保护开关，1 极
 Motor protection switch 2-pole	电机保护开关，2 极
@@ -994,8 +1001,10 @@ Not a check scheme: {}	不是检查方案：{}
 Not a number: {}	不是数字：{}
 Not a packed project	不是打包的项目
 Not a project database: {}	不是项目数据库：{}
+Not a project of Elektroplanung (.epr)	不是 Elektroplanung 项目 (.epr)
 Not a settings scheme: {}	不是设置方案：{}
 Not a structure template: {}	不是结构模板：{}
+Not a terminal key: {} (the level after @ is 2 to 9)	不是端子键：{}（@ 后的层为 2 到 9）
 Not a valid JSON file: {}	不是有效的 JSON 文件：{}
 Not a valid project file: {}	不是有效的项目文件：{}
 Not a valid property library: {}	不是有效的属性库：{}
@@ -1020,6 +1029,8 @@ Numbers (1, 2, 3)	数字（1、2、3）
 OK, Not OK or Not applicable	OK、不合格或不适用
 Ohmmeter	欧姆表
 Oil resistant	耐油
+One number per connection (shared by its wires)	每个连接一个编号（其导线共用）
+One number per wire (between two connection points)	每根导线一个编号（两个连接点之间）
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	一页原理图，包含 +24V / 0V 电位、按钮、选择开关、指示灯和熔断器；部件和物料清单。
 One schematic page, the potentials of IEC 60204-1	一个原理图页，IEC 60204-1 的电位
 One-way flow control valve	单向节流阀
@@ -1083,7 +1094,6 @@ PE	PE
 PE terminal	PE 端子
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	PLC 地址 {} 用于多个卡件：{}
 PLC analog input	PLC 模拟量输入
 PLC analog output	PLC 模拟量输出
 PLC assignment list	PLC 分配列表
@@ -1110,6 +1120,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	PLM 工程物料清单 (JSON)
 PV strings	光伏组串
 Page / column (3.4.1)	页 / 列 (3.4.1)
+Page designation	页标识
+Page designation (=A1+CAB1&EFS)	页标识 (=A1+CAB1&EFS)
 Page name	页名
 Page name as shown by list_pages (default: all pages)	list_pages 显示的页名（默认：所有页）
 Page name {} is used more than once: cross references are ambiguous	页名 {} 被多次使用：交叉引用不明确
@@ -1288,7 +1300,6 @@ Pulse counter	脉冲计数器
 Pulse counter, electrical reset	脉冲计数器，电气复位
 Pulse counter, manual reset	脉冲计数器，手动复位
 Pulse frequency	脉冲频率
-Pump	泵
 Pumps	泵
 Punching	冲孔
 Punching machine	冲床
@@ -1334,11 +1345,11 @@ Rated short-circuit breaking capacity	额定短路分断能力
 Rated short-time withstand current	额定短时耐受电流
 Rated speed	额定转速
 Rated torque	额定转矩
-Rated voltage	额定电压
 Rectangular punch	矩形冲头
 Rectifier / inverter AC/DC, bidirectional	整流器 / 逆变器 AC/DC，双向
 Redline	红线
 Redundancy	冗余
+Reference to another page	到其他页的引用
 Relay / contactor coil	继电器 / 接触器线圈
 Relay coil (NFPA)	继电器线圈 (NFPA)
 Relay coil K (GOST)	继电器线圈 K (GOST)
@@ -1418,6 +1429,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	盐度计
 Save reviews	保存审阅
 Scale 1:{}	比例 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	平面图的比例，1 : n（默认：页上文本所示，例如 M 1:50，否则为 50）
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	将图大于页的绘图区域的页缩小到适合
 Scaling maximum	缩放最大值
 Scaling minimum	缩放最小值
 Schematic (multi-line)	原理图（多线）
@@ -1472,6 +1485,7 @@ Sheath material	护套材料
 Shed roof	单坡屋顶
 Sheet number	图纸编号
 Sheet steel	钢板
+Sheets of a kind that is not known: {}	未知类型的页：{}
 Shield clamp	屏蔽夹
 Shield of bus cable {} is not connected at both ends	总线电缆 {} 的屏蔽层未在两端连接
 Shield of motor cable {} must be connected at both ends	电机电缆 {} 的屏蔽层必须两端连接
@@ -1495,7 +1509,6 @@ Silencer	消声器
 Single, free-standing	单柜，落地式
 Single, wall mounted	单柜，壁挂式
 Single-line / overview	单线 / 概览
-Single-line diagram	单线图
 Single-pole switching devices in the line conductors	相线中的单极开关装置
 Siren	警报器
 Site address	安装场所地址
@@ -1527,7 +1540,6 @@ Speed	转速
 Spiral	螺旋
 Stainless steel	不锈钢
 Stainless steel V4A	不锈钢 V4A
-Standard	标准
 Star	星形
 Star contactor	星形接触器
 Star time	星形运行时间
@@ -1543,7 +1555,6 @@ Station {}: bus system {} does not exist	站 {}：总线系统 {} 不存在
 Steam	蒸汽
 Steel, hot-dip galvanised	热镀锌钢
 Stock	库存
-Stop	停止
 Stop category	停止类别
 Storage temperature range	存储温度范围
 Straight	直跑
@@ -1556,8 +1567,9 @@ Stripping to (mm)	终点端剥线长度 (mm)
 Stroke	行程
 Structure box on page {} sets no structure identifier	页 {} 上的结构框未设置结构标识符
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	页 {} 上的结构框相互重叠但互不包含：位于两者中的设备采用较小框的结构
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	结构标识符 {} 包含页方面的符号 {}：使用它的页标识不明确
 Structure identifier {} is not defined in the structure management	结构标识符 {} 未在结构标识符管理中定义
-Structure identifier {} must not contain blanks or the signs = + - / :	结构标识符 {} 不得包含空格或符号 = + - / :
+Structure identifier {} must not contain blanks or the signs = + - & # / :	结构标识符 {} 不得包含空格或符号 = + - & # / :
 Structure identifiers	结构标识符
 Subnet mask	子网掩码
 Subproject {} is already out	子项目 {} 已移出
@@ -1605,7 +1617,6 @@ Tap	丝锥
 Tapped hole	螺纹孔
 Tapping	攻丝
 Target	目标
-Technical characteristics	技术特性
 Temperature	温度
 Temperature controller	温度控制器
 Temperature range	温度范围
@@ -1619,6 +1630,7 @@ Terminal box	端子箱
 Terminal connection diagram	端子连接图
 Terminal data	端子数据
 Terminal description	端子描述
+Terminal diagrams	端子图
 Terminal line-up	端子排列图
 Terminal marker	端子标记
 Terminal of the motor circuit	电机电路的端子
@@ -1629,6 +1641,7 @@ Terminal strips and PLC addresses	端子排和 PLC 地址
 Termination (from)	端接（起点）
 Termination (to)	端接（终点）
 Text file	文本文件
+Texts of symbols that show a parameter of the placed symbol	显示所放置符号的参数的符号文本
 The DXF file contains nothing that can be imported	DXF 文件中没有可导入的内容
 The PDF has no pages that can be read	PDF 中没有可读取的页
 The answer is OK, Not OK or Not applicable, not {}	答案应为 OK、不合格或不适用，而不是 {}
@@ -1646,7 +1659,9 @@ The coordinates of the reference point must be numbers	参考点的坐标必须�
 The coordinates of the reference point {} are not valid	参考点 {} 的坐标无效
 The corners of the plot boundary must be numbers	场地边界的角点必须是数字
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	演示项目：PLC 输入和输出、带导轨、线槽和柜门设备的机柜布置、柜门线束和电机电缆。
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	{} 页的图大于页的绘图区域：适合选项可将其缩小
 The embedded document {} is damaged	嵌入的文档 {} 已损坏
+The file is damaged or not a project of Elektroplanung	文件已损坏或不是 Elektroplanung 项目
 The file is empty	文件为空
 The file was written by a newer version (format {}): data this version does not know is lost when saving	该文件由较新版本写入（格式 {}）：保存时将丢失此版本无法识别的数据
 The first column must be Key	第一列必须是 Key
@@ -1654,7 +1669,9 @@ The folder {} already holds the project {}: a split project needs a folder of it
 The formula ends too early	公式提前结束
 The function definition needs a key and a name	功能定义需要键和名称
 The item is no frame in an opening of a side wall	该项目不是侧壁开口中的框架
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	平面图中绘制为 {} 的设备的类型：它们在房间中作为设备接线盒
 The last page cannot be deleted	无法删除最后一页
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	多层端子的层：编号相同的端子已按顺序放到各层
 The macro box has no items left	宏边框中已没有元素
 The next free id is already in use	下一个空闲 ID 已被占用
 The option needs a name	选项需要名称
@@ -1674,6 +1691,7 @@ The revision is not in review	该修订不在审阅中
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	并柜排列所在的房间及其泵：泵电机经柜顶的电缆密封接头供电，泵和储罐落地放置，球阀和压力表装在墙上，水回路的 DN25 管道沿墙面管道走线进行 3D 布线。
 The row lies on a released page	该行位于已发布页上
 The scheme needs a name	方案需要名称
+The slanted walls of {} rooms: they got corners at right angles	{} 个房间的斜墙：已改为直角
 The subproject needs a name	子项目需要名称
 The symbol has no connection points.	该符号没有连接点。
 The symbol has no name.	该符号没有名称。
@@ -1842,6 +1860,9 @@ Wavemeter	波长计
 Wearing part	易损件
 Weld stud	焊接螺柱
 Wetted material	接液材料
+What the floor plan sheets draw beside their rooms, such as legends and notes	平面图页在房间旁边绘制的内容，例如图例和说明
+Where {} wires that end on a reference continue: no reference of the other sheet points back	{} 根在引用处结束的导线在哪里继续：另一页没有指回的引用
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	另一页上哪个引用接续导线：{} 对引用已按顺序连接
 Who approved the last revision (review); {rev.2.approved_by}: the one before	最新修订的批准者（审阅）；{rev.2.approved_by}：再前一次
 Width (mm)	宽度 (mm)
 Winding connection	绕组接法
@@ -2010,14 +2031,19 @@ yellow	黄色
 {} lies outside page {}	{} 位于页面 {} 之外
 {} min {} s	{} min {} s
 {} mounting marks belong to items that no longer exist	{} 个安装标记属于已不存在的元件
+{} objects of a kind that is not known	{} 个未知类型的对象
 {} of {} passed	{} / {} 通过
+{} of {} sheets do not fit the drawing area of their page	{} / {} 页的图超出页的绘图区域
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	{} / {} 页的图超出页的绘图区域：最多超出 {} %
 {} option assignments of deleted objects removed	已删除已删除对象的 {} 个选项分配
 {} placed properties converted to property keys	已将 {} 个放置的属性转换为属性键
 {} planned devices are not in the schematic yet	{} 个已规划设备尚未在原理图中
 {} poles	{} 极
 {} protective devices of the mains have no breaking capacity data	{} 个电网保护设备没有分断能力数据
 {} report references converted to report names	已将 {} 个报表引用转换为报表名称
+{} rooms, doors and devices of floor plans that found no place in the layout	平面图中有 {} 个房间、门和设备在布局空间中没有位置
 {} s	{} s
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	{} 页是平面图，其中有 {} 个房间、{} 个门和 {} 个设备
 {} single part assignments converted to part lists	已将 {} 个单个部件分配转换为部件列表
 {} stands outside the plot boundary	{} 位于场地边界之外
 {} symbols, {} wires, {} texts / graphics	{} 个符号、{} 条导线、{} 个文本 / 图形
@@ -2048,12 +2074,14 @@ yellow	黄色
 {}: PV arrays {} and {} lie over each other	{}：光伏阵列 {} 与 {} 相互重叠
 {}: \"{}\" is not one of {}	{}：\"{}\" 不是 {} 之一
 {}: a TT system needs a residual current device	{}：TT 系统需要剩余电流保护装置
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}：带层的端子号由 set_terminal、端子表或编辑器的属性设置
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}：{} mm² 的导线比连接点可接的粗（最多 {} mm²）
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}：{} mm² 的导线比连接点可接的细（至少 {} mm²）
 {}: accessory {} fits none of the device's parts	{}：附件 {} 不适配设备的任何部件
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}：操作元件 {} 离地 {} mm，建议 {} … {} mm
 {}: air-termination rod {} stands off the roofs	{}：接闪杆 {} 不在屋顶上
 {}: auxiliary function(s) without main function	{}：辅助功能没有主功能
+{}: block {} has two terminals on level {}	{}：端子块 {} 的第 {} 层有两个端子
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}：分断能力 {} kA 低于短路电流 {} kA
 {}: cable duct at {} mm filled {} % (limit {} %)	{}：位于 {} mm 处的线槽填充率为 {} %（限值 {} %）
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}：位于 {} mm 处的线槽太小：其中的 {} 根导线无法并排敷设
@@ -2107,6 +2135,7 @@ yellow	黄色
 {}: none for this cross-section	{}：无此截面规格
 {}: not in the single-line diagram	{}：不在单线图中
 {}: not placed in the panel layout	{}：未在安装板布局中放置
+{}: only terminals on schematic pages have levels ({})	{}：只有原理图页上的端子才有层（{}）
 {}: operations per year needed for the B10d of {}	{}：计算 {} 的 B10d 需要每年操作次数
 {}: part {} is not in the project parts	{}：部件 {} 不在项目部件中
 {}: part {} is not in the project parts (Parts management › synchronize)	{}：部件 {} 不在项目部件中（部件管理 › 同步）
@@ -2133,6 +2162,11 @@ yellow	黄色
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{0}：光伏阵列 {2} 的组串 {1} 在 {4} °C 时达到 {3} V，超过 {6} 允许的 {5} V
 {}: string {} of PV array {}: {} has only {} MPP trackers	{0}：光伏阵列 {2} 的组串 {1}：{3} 只有 {4} 个 MPP 跟踪器
 {}: string {} of PV array {}: {} is no device with PV input data	{0}：光伏阵列 {2} 的组串 {1}：{3} 不是带光伏输入数据的设备
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}：端子 {} 已存在；该层上的第二个符号将是同一个端子
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}：端子 {} 在项目文件中的层不在 1 到 9 之间；按无层处理
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}：端子 {} 的层来自端子排；请在那里修改（不带 id 的 set_terminal），或先设为 1
+{}: terminal {} has its levels on its symbols; change them there	{}：端子 {} 的层设在其符号上；请在那里修改
+{}: terminal {} has levels both from the strip and on its symbols	{}：端子 {} 的层同时来自端子排和其符号
 {}: terminal {} is on level {}, but no terminal block is before it	{}：端子 {} 位于第 {} 层，但其前面没有端子块
 {}: terminal {} uses {} levels, its part {} has {}	{}：端子 {} 使用 {} 层，其部件 {} 有 {} 层
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}：端子 {} 离地 {} mm，至少需要 {} mm
@@ -2187,6 +2221,7 @@ yellow	黄色
 {}: {} pins used, the plug parts have {}	{}：已使用 {} 个插针，插头部件只有 {} 个
 {}: {} reaches about {} °C at its place, allowed {} °C	{}：{} 在其位置处约达 {} °C，允许 {} °C
 {}: {} reaches over the joint between the door leaves	{}：{} 跨过了门扇之间的连接处
+{}: {} rooms, {} doors, {} devices	{}：{} 个房间，{} 个门，{} 个设备
 {}: {} solenoid coils linked, the valve has {}	{}：已关联 {} 个电磁线圈，该阀有 {} 个
 {}: {} stands in an inner wall	{}：{} 位于内墙中
 {}: {} stands in the swing of the door in wall {}	{}：{} 位于墙 {} 门的开启范围内

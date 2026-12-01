@@ -46,6 +46,7 @@
 ? = not in the schematic yet	? = non ancora nello schema
 A baseline stores the whole project (pages, devices, parts, settings). Releasing a revision stores one.	Una baseline salva l'intero progetto (pagine, dispositivi, articoli, impostazioni). Il rilascio di una revisione ne salva una.
 A board designed in KiCad as a device box with a connection point for every pin of its connectors, from its netlist	Una scheda progettata in KiCad come box dispositivo con un punto di connessione per ogni pin dei suoi connettori, dalla sua netlist
+A bug report takes along what the import knows about the file; the file itself is not sent.	Una segnalazione di bug include ciò che l'importazione sa del file; il file stesso non viene inviato.
 A cable gland for every cable that leaves an enclosure and finds no free gland that takes it	Un pressacavo per ogni cavo che esce da un armadio e non trova un pressacavo libero che lo accolga
 A cable of the bus type for every connection without cable	Un cavo del tipo di bus per ogni collegamento senza cavo
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Un cavo che esce da un armadio e non trova un pressacavo libero ne riceve uno della sua misura: sul tetto per un dispositivo nel locale, sul fondo per il campo o un armadio appeso alla parete
@@ -63,7 +64,9 @@ A new enclosure standing in this room	Un nuovo armadio in questo locale
 A new project	Un nuovo progetto
 A new release is downloaded in the background and installed when you close OpenECraft.	Una nuova versione viene scaricata in background e installata alla chiusura di OpenECraft.
 A new release is downloaded in the background and replaces this installation; it is used from the next start.	Una nuova versione viene scaricata in background e sostituisce questa installazione; viene usata dal prossimo avvio.
+A new release is shown in the status bar; Install update downloads and installs it.	Una nuova versione appare nella barra di stato; Installa aggiornamento la scarica e la installa.
 A numbered section that holds pages like a directory; the page names start with its number (2.3.1)	Una sezione numerata che contiene pagine come una cartella; i nomi delle pagine iniziano con il suo numero (2.3.1)
+A page for every level that has none yet	Una pagina per ogni livello che non ne ha ancora
 A picture kept in the form, e.g. the company logo	Un'immagine salvata nel modulo, ad es. il logo dell'azienda
 A profile maps the neutral fields to the column names of a particular system (e.g. MATNR for the ERP number in SAP). Without a mapping, common names in English and German are recognized.	Un profilo associa i campi neutri ai nomi delle colonne di un determinato sistema (ad es. MATNR per il numero ERP in SAP). Senza mappatura vengono riconosciuti i nomi comuni in inglese e tedesco.
 A project definition based on this one, with its own defaults and scheme	Una definizione di progetto basata su questa, con propri valori predefiniti e schema
@@ -88,6 +91,7 @@ Accepted messages ({})	Messaggi accettati ({})
 Active	Attiva
 Actuators on the door	Attuatori sulla porta
 Add a command	Aggiungi un comando
+Add a level	Aggiungi livello
 Add a target language to translate the project texts.	Aggiungi una lingua di destinazione per tradurre i testi del progetto.
 Add control point	Aggiungi punto di passaggio
 Add filter	Aggiungi filtro
@@ -135,6 +139,7 @@ All devices with mounting data are placed.	Tutti i dispositivi con dati di monta
 All enclosures	Tutti gli armadi
 All groups	Tutti i gruppi
 All levels	Tutti i piani
+All levels of {}	Tutti i livelli di {}
 All objects	Tutti gli oggetti
 All other points of the name	Tutti gli altri punti con lo stesso nome
 All pages	Tutte le pagine
@@ -328,6 +333,7 @@ Circuits of a generic manifold	Circuiti di un collettore generico
 Circuits of the schematic	Circuiti dello schema
 Class of the lightning protection system: the distance of its down conductors, the mesh of flat roofs and the protection angle	Classe del sistema di protezione contro i fulmini: la distanza delle calate, la maglia dei tetti piani e l'angolo di protezione
 Class {}	Classe {}
+Classification	Classificazione
 Clear	Cancella
 Clear the search	Cancella la ricerca
 Clearance	Distanza minima
@@ -390,6 +396,7 @@ Closed / filled	Chiuso / pieno
 Closed {} on the project server	{} chiuso sul server di progetto
 Closes OpenECraft, installs the downloaded update and starts it again	Chiude OpenECraft, installa l'aggiornamento scaricato e lo riavvia
 Closes the project, asking to save unsaved changes, and shows the start page	Chiude il progetto, chiedendo di salvare le modifiche non salvate, e mostra la pagina iniziale
+Codes of the structure management	Codici della gestione strutture
 Collaboration	Collaborazione
 Collect texts from the project	Raccogli testi dal progetto
 Collision classes	Classi di collisione
@@ -469,6 +476,7 @@ Cover sheet, overview, graphics, report, mounting layout or a page template	Cope
 Covers	Copre
 Covers what is behind the text	Copre ciò che si trova dietro il testo
 Create	Crea
+Create a building with rooms in the layout first.	Creare prima un edificio con locali nello spazio di montaggio.
 Create an enclosure in the panel layout first.	Crea prima un armadio nel layout quadro.
 Create an enclosure or a room (Layout space › New enclosure, New room) to start the panel layout.	Crea un armadio o un locale (Spazio di montaggio › Nuovo armadio, Nuovo locale) per iniziare il layout di montaggio.
 Create and open	Crea e apri
@@ -482,6 +490,9 @@ Created {} as a copy of {} and opened it	{} creato come copia di {} e aperto
 Creates a new project on the server from the saved state of this one; you set its name and properties first	Crea sul server un nuovo progetto dallo stato salvato di questo; prima ne imposti il nome e le proprietà
 Creating {} as a copy of {}…	Creazione di {} come copia di {}…
 Cross references…	Riferimenti incrociati…
+Cross-select mode	Modalità selezione incrociata
+Cross-select mode off	Modalità selezione incrociata disattivata
+Cross-select mode on: the schematic and the panel layout select the same	Modalità selezione incrociata attiva: lo schema e il layout del quadro selezionano la stessa cosa
 Crossed wires	Conduttori attraversati
 Ctrl + click on the text opens it as well	Anche Ctrl + clic sul testo lo apre
 Ctrl+A	Ctrl+A
@@ -525,6 +536,7 @@ Delete PV array	Elimina campo fotovoltaico
 Delete air-termination rod	Elimina asta di captazione
 Delete cable (its wires are removed from it)	Elimina cavo (i suoi conduttori vengono rimossi)
 Delete comment	Elimina commento
+Delete completely	Elimina completamente
 Delete connection point	Elimina punto di connessione
 Delete earth electrode	Elimina dispersore
 Delete element	Elimina elemento
@@ -553,6 +565,9 @@ Delete the property and all its values	Elimina la proprietà e tutti i suoi valo
 Delete this workspace	Elimina questa area di lavoro
 Delete variant	Elimina variante
 Delete zone	Elimina zona
+Deleted completely: {} items of the layout, {} functions on the pages	Eliminato completamente: {} elementi del layout, {} funzioni sulle pagine
+Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Eliminato completamente: {} elementi del layout, {} funzioni sulle pagine; {} funzioni restano su pagine non modificabili
+Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone	Elimina i dispositivi selezionati dall'intero progetto: le loro funzioni su tutte le pagine, le loro posizioni nel layout del quadro e nella vista 3D, i loro dati dispositivo; un morsetto selezionato viene eliminato da solo
 Deletes this copy of your changes for good	Elimina definitivamente questa copia delle tue modifiche
 Depth / mounted at	Profondità / montato a
 Depth below the ground	Profondità sotto il terreno
@@ -619,9 +634,12 @@ Distribute vertically	Distribuisci verticalmente
 Distributed neutral	Neutro distribuito
 Diversity factor	Fattore di contemporaneità
 Divider	Setto separatore
+Do not look for updates	Non cercare aggiornamenti
 Do the gesture…	Eseguire il gesto…
 Dock	Aggancia
 Document {} embedded ({})	Documento {} incorporato ({})
+Does not install the downloaded update when you close OpenECraft this time; it is offered again at the next start	Non installa l'aggiornamento scaricato quando chiudi OpenECraft questa volta; viene riproposto al prossimo avvio
+Does not offer this release of OpenECraft again; a newer one is offered as before	Non propone più questa versione di OpenECraft; una più recente viene proposta come prima
 Done ones too	Anche quelli completati
 Done.	Fatto.
 Door (front)	Porta (fronte)
@@ -637,12 +655,14 @@ Door: {} devices, {} cutouts	Porta: {} dispositivi, {} aperture
 Dot	Punto
 Double door	Porta a due ante
 Double-click	Doppio clic
+Double-click on a device, a cable or a wire	Doppio clic su un dispositivo, un cavo o un conduttore
 Down conductors	Calate
 Download into database	Scarica nel database
 Download project	Scarica progetto
 Downloaded {} (version {})	{} scaricato (versione {})
 Downloaded {} parts (revision {}): {} new, {} updated	{} articoli scaricati (revisione {}): {} nuovi, {} aggiornati
 Downloading OpenECraft {}	Download di OpenECraft {}
+Downloads the new release of OpenECraft, checks it and installs it	Scarica la nuova versione di OpenECraft, la verifica e la installa
 Downstream part	Articolo a valle
 Draft	Bozza
 Draft of revision {} created	Bozza della revisione {} creata
@@ -696,6 +716,7 @@ Duct fill limit	Limite di riempimento canalina
 Duplicate	Duplica
 Each example builds on the one before and shows more of the features.	Ogni esempio si basa sul precedente e mostra più funzioni.
 Each point-to-point connection can belong to a harness	Ogni collegamento punto-punto può appartenere a un cablaggio
+Earlier in the order of the pages	Prima nell'ordine delle pagine
 Earth electrodes	Dispersori
 Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs	Dispersori di un edificio (di fondazione e ad anello, picchetti posizionati con un clic nella planimetria) e la sua protezione contro i fulmini con le aste di captazione posizionate con un clic sui tetti
 Earth rod placed at building {}; click for the next one · Esc: stop	Picchetto posizionato presso l'edificio {}; fare clic per il successivo · Esc: fine
@@ -740,6 +761,7 @@ Every command of the editor and of the plugins by name	Tutti i comandi dell'edit
 Every connection gets one number for all its wires; the two sides of a terminal are separate connections.	Ogni collegamento riceve un numero per tutti i suoi conduttori; i due lati di un morsetto sono collegamenti separati.
 Every item of the scope that meets the conditions must meet the requirement.	Ogni elemento dell'ambito che soddisfa le condizioni deve soddisfare il requisito.
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Ogni strumento è un riquadro: trascina la sua scheda accanto alla pagina, nei navigatori o fuori come finestra.
+Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Ogni conduttore tra due punti di connessione riceve un proprio numero, ad es. per conduttori pretagliati: un collegamento da A attraverso B a C ne riceve due.
 Example projects	Progetti di esempio
 Example: {}	Esempio: {}
 Exchange log	Registro di scambio
@@ -975,10 +997,12 @@ Import macros…	Importa macro…
 Import page templates…	Importa modelli di pagina…
 Import parts (CSV / JSON)…	Importa articoli (CSV / JSON)…
 Import parts…	Importa articoli…
+Import project of another program…	Importa progetto di un altro programma…
 Import settings…	Importa impostazioni…
 Import symbol library…	Importa libreria di simboli…
 Import symbol table…	Importa tabella dei simboli…
 Imported	Importato
+Imported {}	{} importato
 Imported {} entries of the property library	Importate {} voci della libreria delle proprietà
 Imported {} into the parts database	{} importato nel database articoli
 Imported {} macros	{} macro importate
@@ -987,6 +1011,7 @@ Imported {} parts into the database	{} articoli importati nel database
 Imported {} rule sets	{} set di regole importati
 Imported {} stations, {} modules, {} bus systems, {} connections; {} addresses and {} texts changed	Importati {} stazioni, {} moduli, {} sistemi bus, {} collegamenti; {} indirizzi e {} testi modificati
 Imported {} title blocks and {} report schemes	Importati {} cartigli e {} schemi di report
+Imported {}. Not imported: {}	{} importato. Non importato: {}
 Importing {} from the parts server…	Importazione di {} dal server articoli…
 Import…	Importa…
 In development: not released yet	In sviluppo: non ancora rilasciata
@@ -1017,8 +1042,12 @@ Insert with	Inserisci con
 Inserted {}	Inserito {}
 Inside temperature	Temperatura interna
 Inside without cooling	Interna senza raffreddamento
+Install OpenECraft {}	Installa OpenECraft {}
+Install update	Installa aggiornamento
+Install updates automatically	Installa gli aggiornamenti automaticamente
 Installation conditions of the conductors	Condizioni di posa dei conduttori
 Installation page {}	Pagina di installazione {}
+Installation plan – drag devices, doors and walls to move them in the layout; what the page shows is set in the page properties	Piano di installazione – trascinare apparecchi, porte e pareti per spostarli nello spazio di montaggio; ciò che la pagina mostra si imposta nelle proprietà della pagina
 Installation zones	Zone di installazione
 Installed plugins	Plugin installati
 Instead of user name and password	Invece di nome utente e password
@@ -1073,6 +1102,7 @@ Large dot	Punto grande
 Larger texts and buttons for a touch screen at the workbench	Testi e pulsanti più grandi per un touch screen al banco di lavoro
 Largest mesh	Maglia massima
 Last save confirmed by the project server: {}	Ultimo salvataggio confermato dal server di progetto: {}
+Later in the order of the pages	Dopo nell'ordine delle pagine
 Latitude, longitude	Latitudine, longitudine
 Layer	Livello
 Layer {}	Livello {}
@@ -1100,7 +1130,7 @@ Length of the rod	Lunghezza del picchetto
 Length of wires that are not routed in the panel layout	Lunghezza dei conduttori non instradati nel layout quadro
 Length {} mm	Lunghezza {} mm
 Letters, digits, space, - _ . (up to 64 characters)	Lettere, cifre, spazio, - _ . (fino a 64 caratteri)
-Level of a multi-level terminal: upper levels sit on the block of the terminal before	Livello di un morsetto multilivello: i livelli superiori si trovano sul blocco del morsetto precedente
+Level of a multi-level terminal: upper levels sit on the block of the terminal before, or on the block of their designation where a terminal of it has its level on the symbol	Livello di un morsetto multilivello: i livelli superiori si trovano sul blocco del morsetto precedente, oppure sul blocco della loro sigla se un suo morsetto ha il livello sul simbolo
 Level of this kind of message	Livello di questo tipo di messaggio
 Level on top	Piano sopra
 Level {} added to building {}; new rooms go onto it	Piano {} aggiunto all'edificio {}; i nuovi locali vanno su di esso
@@ -1145,9 +1175,8 @@ Locking…	Blocco in corso…
 Logic	Logica
 Logo on the cover page	Logo nel frontespizio
 Longer values are drawn smaller (0 = no limit)	I valori più lunghi vengono disegnati più piccoli (0 = nessun limite)
-Look for updates when OpenECraft starts	Cerca aggiornamenti all'avvio di OpenECraft
 Looking for updates…	Ricerca di aggiornamenti…
-Looks for a new release of OpenECraft on GitHub and installs it in the background	Cerca una nuova versione di OpenECraft su GitHub e la installa in background
+Looks for a new release of OpenECraft on GitHub; Settings › Updates decides whether it is installed in the background	Cerca una nuova versione di OpenECraft su GitHub; Impostazioni › Aggiornamenti decide se viene installata in background
 Loop	Loop
 Lower edge	Bordo inferiore
 Lowest fault current	Corrente di guasto minima
@@ -1182,6 +1211,7 @@ Markup text	Testo dell'annotazione
 Master data	Dati di base
 Max. pressure	Pressione max.
 Max. width	Larghezza max.
+Maximize	Ingrandisci
 Maximum fill of a carrier	Riempimento massimo di un supporto portacavi
 Mean: typical operation	Media: funzionamento tipico
 Measure	Misura
@@ -1199,6 +1229,7 @@ Middle button	Tasto centrale
 Middle of the PV array in the floor plan of the building	Centro del campo fotovoltaico nella pianta dell'edificio
 Middle of the PV array in the plant	Centro del campo FV nell'impianto
 Min. bend radius	Raggio di curvatura min.
+Minimize	Riduci a icona
 Minimize the ribbon	Riduci la barra multifunzione
 Mirror	Specchia
 Mirror (selection or symbol being placed)	Specchia (selezione o simbolo in fase di posizionamento)
@@ -1337,6 +1368,7 @@ No free place is left for {} in this enclosure	Non è rimasto alcun posto libero
 No freestanding PV array yet: rows of tilted tables on rammed posts on the plot.	Ancora nessun campo FV a terra: file di tavoli inclinati su pali infissi sul lotto.
 No gesture	Nessun gesto
 No harnesses defined.	Nessun cablaggio definito.
+No importer reads {}	Nessun importatore legge {}
 No inverter	Nessun inverter
 No jump: plain crossing, connections have dots	Nessun salto: incrocio semplice, le giunzioni hanno punti
 No local recovery copy of these changes has been written yet	Non è ancora stata scritta alcuna copia di ripristino locale di queste modifiche
@@ -1388,6 +1420,7 @@ Not saved yet	Non ancora salvato
 Not saved, locked or changed by another user	Non salvato, bloccato o modificato da un altro utente
 Not taken: the left button alone selects, draws and moves; hold a modifier or use another button.	Non accettato: il tasto sinistro da solo seleziona, disegna e sposta; tenere premuto un modificatore o usare un altro tasto.
 Not the shared project: changes are saved locally until it is opened on the project server again	Non è il progetto condiviso: le modifiche vengono salvate in locale finché non viene riaperto sul server dei progetti
+Not this time	Non questa volta
 Nothing exchanged yet.	Ancora nessuno scambio.
 Nothing left in this list.	Non è rimasto nulla in questo elenco.
 Nothing to show	Niente da visualizzare
@@ -1404,6 +1437,7 @@ Object	Oggetto
 Of the outer diameter, as laid fixed	Del diametro esterno, in posa fissa
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Del diametro esterno; le tubazioni sono curvate con curve di un diametro e mezzo
 Off	Disattivato
+Offer it again	Proponi di nuovo
 Offset from one row to the next: downwards for lists, sideways for rows side by side	Spostamento da una riga alla successiva: verso il basso per gli elenchi, lateralmente per righe affiancate
 Older version: {}	Versione precedente: {}
 On a touch screen and a trackpad. Pan only: pinching does not zoom; zoom only: scrolling with two fingers on a trackpad zooms too, where the system tells trackpads apart. One finger works like the left mouse button.	Su touch screen e trackpad. Solo spostare: il pizzico non esegue lo zoom; solo zoom: lo scorrimento con due dita sul trackpad esegue anche lo zoom, dove il sistema distingue i trackpad. Un dito funziona come il tasto sinistro del mouse.
@@ -1411,6 +1445,8 @@ On a touch screen; trackpads leave three-finger gestures to the system.	Sul touc
 On startup	All'avvio
 On the roof, joined to the air-termination conductors; move it to its place	Sul tetto, collegata ai conduttori di captazione; spostarla al suo posto
 One leaf	Un'anta
+One level down	Un livello più in basso
+One level up	Un livello più in alto
 One row per label	Una riga per etichetta
 Only devices on the current page	Solo i dispositivi sulla pagina corrente
 Only frames no page uses can be deleted	Possono essere eliminate solo le cornici non utilizzate da alcuna pagina
@@ -1440,6 +1476,7 @@ Open to {}: wires cross beside the mounting plates	Aperto verso {}: i conduttori
 Open walls and floors	Apri pareti e pavimenti
 Open, save, import, export, print and the settings	Apri, salva, importa, esporta, stampa e le impostazioni
 Open-circuit voltage	Tensione a circuito aperto
+OpenECraft does not look for new releases on its own; Check for updates looks when you ask.	OpenECraft non cerca nuove versioni da solo; Cerca aggiornamenti le cerca quando lo chiedi.
 OpenECraft page templates	Modelli di pagina OpenECraft
 OpenECraft page templates (JSON)	Modelli di pagina OpenECraft (JSON)
 OpenECraft project	Progetto OpenECraft
@@ -1462,6 +1499,8 @@ OpenECraft {}	OpenECraft {}
 OpenECraft {} is available	OpenECraft {} è disponibile
 OpenECraft {} is installed and starts next time	OpenECraft {} è installato e partirà al prossimo avvio
 OpenECraft {} is installed when you close OpenECraft	OpenECraft {} verrà installato alla chiusura di OpenECraft
+OpenECraft {} is not installed when you close OpenECraft this time	OpenECraft {} non viene installato quando chiudi OpenECraft questa volta
+OpenECraft {} is skipped	OpenECraft {} viene saltato
 OpenECraft {} is up to date	OpenECraft {} è aggiornato
 Opened {}	{} aperto
 Opened {} from Vault (version {})	{} aperto da Vault (versione {})
@@ -1471,8 +1510,10 @@ Opening angle of the door in the 3D view	Angolo di apertura della porta nella vi
 Opening in the mounting plate / door: click two corners (round: in the properties)	Apertura nella piastra di montaggio / porta: fai clic su due angoli (rotonda: nelle proprietà)
 Opening {}…	Apertura di {}…
 Opens	Apertura
+Opens its properties (in the 3D view: turns the view to it)	Apre le sue proprietà (nella vista 3D: ruota la vista verso di esso)
 Opens the page of the release	Apre la pagina della versione
 Opens the pages for printing in the browser with its print dialog	Apre le pagine per la stampa nel browser con la relativa finestra di stampa
+Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Apre il file di progetto di un altro programma, come Elektroplanung (.epr), come nuovo progetto
 Open…	Apri…
 Operations / year	Manovre / anno
 Option	Opzione
@@ -1524,9 +1565,11 @@ Page macro	Macro di pagina
 Page macro {} inserted as page {}	Macro di pagina {} inserita come pagina {}
 Page macro: {}	Macro di pagina: {}
 Page name / number	Nome / numero pagina
+Page numbers count	Numerazione delle pagine
 Page properties…	Proprietà pagina…
 Page template {} saved	Modello di pagina {} salvato
 Page templates (JSON) from another project	Modelli di pagina (JSON) da un altro progetto
+Page tree	Albero delle pagine
 Page {} (deleted)	Pagina {} (eliminata)
 Page {} ({})	Pagina {} ({})
 Page {} is now page {}	La pagina {} è ora la pagina {}
@@ -1535,6 +1578,7 @@ Page {} – {}	Pagina {} – {}
 Pages and templates using the frame follow	Le pagine e i modelli che usano la cornice si adeguano
 Pages of revision {}	Pagine della revisione {}
 Pages of the selected block	Pagine del blocco selezionato
+Pages sorted by designation	Pagine ordinate per designazione
 Pages using it get the project default	Le pagine che lo usano ricevono il predefinito del progetto
 Pages, panel layout and plans	Pagine, layout del quadro e piante
 Pairs in schematic order (1-2, 3-4 …)	Coppie nell'ordine dello schema (1-2, 3-4 …)
@@ -1548,6 +1592,7 @@ Parameter	Parametro
 Parameters	Parametri
 Parameters are asked for when a project is started from the template; formulas work out further values. Both fill {NAME} in the texts of the project. A page with a condition (REPORTS=yes) is left out when it does not hold.	I parametri vengono richiesti quando si avvia un progetto dal modello; le formule calcolano altri valori. Entrambi compilano {NAME} nei testi del progetto. Una pagina con una condizione (REPORTS=yes) viene esclusa quando la condizione non è soddisfatta.
 Parent section	Sezione superiore
+Part of the page designation only (=A1+CAB1&EFS/3): devices do not inherit it. Switching it off removes its codes	Solo parte della designazione della pagina (=A1+CAB1&EFS/3): i dispositivi non lo ereditano. Disattivarlo rimuove i suoi codici
 Part of the profile: generic types or parts from the parts store	Articolo del profilo: tipi generici o articoli dell'archivio articoli
 Part selection from the parts database	Selezione articoli dal database articoli
 Part selection – {}	Selezione articoli – {}
@@ -1557,6 +1602,7 @@ Partly saved (revision {}). Not saved, locked or changed by another user: {}. Yo
 Partly saved to the project server (revision {})	Salvato in parte sul server di progetto (revisione {})
 Partly saved: the project server left changes out. Your version of them is kept below; they are not saved on the server.	Salvato in parte: il server di progetto ha tralasciato delle modifiche. La propria versione è conservata qui sotto; non sono salvate sul server.
 Parts can only be dropped onto pages that can be changed; this one is released, locked or generated	Gli articoli possono essere rilasciati solo su pagine modificabili; questa è rilasciata, bloccata o generata
+Parts import	Importazione articoli
 Parts management	Gestione articoli
 Parts marked for floor mounting (pumps, tanks, compressors): choose one, then click where it stands on the floor of the room	Articoli contrassegnati per il montaggio a pavimento (pompe, serbatoi, compressori): scegline uno, poi fai clic dove va sul pavimento del locale
 Parts of the product group PLC give descriptions as well (technical data: Inputs, Outputs, Slots, Bus, Ports).	Anche gli articoli del gruppo prodotti PLC forniscono descrizioni (dati tecnici: Inputs, Outputs, Slots, Bus, Ports).
@@ -1670,6 +1716,7 @@ Project default; pages can choose their own in the page properties	Predefinito d
 Project file	File di progetto
 Project file…	File di progetto…
 Project information	Informazioni sul progetto
+Project of another program	Progetto di un altro programma
 Project on the project server	Progetto sul server dei progetti
 Project parts are the copies stored in this project; they are used for the bill of materials and the project check.	Gli articoli del progetto sono le copie salvate in questo progetto; vengono usati per la distinta base e la verifica del progetto.
 Project properties changed in {} projects	Proprietà di progetto modificate in {} progetti
@@ -1713,6 +1760,7 @@ Reading {}	Lettura di {}
 Real length per millimetre on the page, e.g. 10 for a 1:10 drawing	Lunghezza reale per millimetro sulla pagina, ad es. 10 per un disegno in scala 1:10
 Real length per millimetre on the page: the sizes of shapes are shown in it, new dimensions measure in it	Lunghezza reale per millimetro sulla pagina: le dimensioni delle forme sono mostrate in essa, le nuove quote misurano in essa
 Rear left corner of the line-up on the floor, as in the 3D view with all enclosures	Angolo posteriore sinistro della fila di armadi sul pavimento, come nella vista 3D con tutti gli armadi
+Reason: {}	Motivo: {}
 Recent projects	Progetti recenti
 Recently used	Usati di recente
 Recommended height of manual actuators (10.1.2)	Altezza consigliata degli attuatori manuali (10.1.2)
@@ -1768,6 +1816,7 @@ Rename device	Rinomina dispositivo
 Rename device…	Rinomina dispositivo…
 Rename in the whole project	Rinomina in tutto il progetto
 Rename property	Rinomina proprietà
+Renames the code on all pages	Rinomina il codice su tutte le pagine
 Renames the devices (all their functions, also on other pages)	Rinomina i dispositivi (tutte le loro funzioni, anche su altre pagine)
 Renames the identifier on all pages and in all device tags	Rinomina l'identificatore in tutte le pagine e in tutte le sigle dispositivo
 Rename…	Rinomina…
@@ -1813,6 +1862,7 @@ Reset the ribbon	Ripristina la barra multifunzione
 Reset to automatic placement	Ripristina il posizionamento automatico
 Reset to standard	Ripristina standard
 Restart and update	Riavvia e aggiorna
+Restore down	Ripristina
 Resulting: {} · {} · {} · {} m	Risultato: {} · {} · {} · {} m
 Results of the project check	Risultati della verifica del progetto
 Retry connection	Riprova la connessione
@@ -1981,8 +2031,8 @@ Select a wire in the list or in the 3D view.	Seleziona un conduttore nell'elenco
 Select all	Seleziona tutto
 Select an element in the list or the drawing.	Seleziona un elemento nell'elenco o nel disegno.
 Select an item in the list or in the 3D view.	Seleziona un elemento nell'elenco o nella vista 3D.
-Select and drag elements; Del deletes	Seleziona e trascina gli elementi; Del elimina
-Select and drag nodes; drag the background to pan, scroll to zoom	Seleziona e trascina i nodi; trascina lo sfondo per spostare la vista, usa la rotellina per lo zoom
+Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Seleziona e trascina gli elementi; le maniglie di quello selezionato ne cambiano la dimensione, la maniglia rotonda lo ruota; Del elimina
+Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Seleziona e trascina i nodi e i contorni, gli angoli di un contorno selezionato e la sua maniglia rotonda; trascina lo sfondo per spostare la vista, usa la rotellina per lo zoom
 Select assembly	Seleziona assieme
 Select device	Seleziona dispositivo
 Select none	Deseleziona tutto
@@ -2030,6 +2080,7 @@ Show connection point designations	Mostra le designazioni dei punti di connessio
 Show connectors	Mostra connettori
 Show device tag and cross references	Mostra sigla dispositivo e riferimenti incrociati
 Show in panel layout ({})	Mostra nel layout quadro ({})
+Show in parts management	Mostra nella gestione articoli
 Show in schematic	Mostra nello schema
 Show in the schematic	Mostra nello schema
 Show on the pages	Mostra sulle pagine
@@ -2056,6 +2107,7 @@ Shown instead of the measured value	Mostrato al posto del valore misurato
 Shown now: {}	Mostrato ora: {}
 Shown on the cover page and by the image elements of title blocks that show the project logo	Mostrato nel frontespizio e dagli elementi immagine dei cartigli che mostrano il logo del progetto
 Shows	Mostra
+Shows it in the other view: the panel layout or the schematic	Lo mostra nell'altra vista: il layout del quadro o lo schema
 Shows the 3D view of the panel layout in a window of its own, to move to another monitor and maximize	Mostra la vista 3D del layout del quadro in una finestra propria, da spostare su un altro monitor e ingrandire
 Shows the differences of your version to the open project; selected ones can be taken over	Mostra le differenze della tua versione rispetto al progetto aperto; quelle selezionate possono essere riprese
 Shows the page and the 3D view side by side in this workspace	Mostra la pagina e la vista 3D affiancate in questo spazio di lavoro
@@ -2071,6 +2123,7 @@ Single-line symbols for the power devices of the schematic that have none yet, o
 Site plan, building {}	Planimetria, edificio {}
 Size {} × {} mm	Dimensioni {} × {} mm
 Sizes at the scale of the page, {}	Dimensioni nella scala della pagina, {}
+Skip this version	Salta questa versione
 Slot	Asola
 Slot depth	Profondità della traccia
 Slots	Slot
@@ -2083,6 +2136,8 @@ Some of your changes were not taken by the project server. Your version stays in
 Some wires have no length: place their devices in the panel layout or set the field length.	Alcuni conduttori non hanno una lunghezza: posiziona i relativi dispositivi nel layout quadro o imposta la lunghezza campo.
 Sort by designation	Ordina per designazione
 Sort order	Ordinamento
+Sort pages by designation	Ordina pagine per designazione
+Sorts the pages within their sections by their designation: the levels of the page tree and the order of the document kinds (structure management)	Ordina le pagine all'interno delle loro sezioni per designazione: i livelli dell'albero delle pagine e l'ordine dei tipi di documento (gestione strutture)
 Source language	Lingua di origine
 Space	Barra spaziatrice
 Space behind the door that devices must keep free (door-mounted devices, handles)	Spazio dietro la porta che i dispositivi devono lasciare libero (dispositivi montati sulla porta, maniglie)
@@ -2104,7 +2159,6 @@ Start again when the page structure changes	Ricomincia quando cambia la struttur
 Start at	Inizia da
 Start byte	Byte iniziale
 Start of a move: Keep connections the other way round	Inizio di uno spostamento: Mantieni collegamenti al contrario
-Start page	Pagina iniziale
 Station	Stazione
 Stations and racks	Stazioni e rack
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stazioni per CPU e accoppiatori bus, sistemi bus, slot, indirizzi iniziali, indirizzi dei punti, indirizzi IP e una topologia in linea
@@ -2165,7 +2219,6 @@ T-connections	Giunzioni a T
 Tab	Tabulazione
 Table import failed: {}	Importazione della tabella non riuscita: {}
 Tablet mode	Modalità tablet
-Tag	Sigla
 Tag field	Campo sigla
 Tag placed by hand	Sigla posizionata manualmente
 Take off all plastic covers	Togli tutte le coperture in plastica
@@ -2188,6 +2241,7 @@ Takes the connection point designations of all functions of this device from the
 Takes the rights of the role away, whatever other grants give	Revoca i diritti del ruolo, indipendentemente da quanto concesso da altre assegnazioni
 Takes the way with the least weight: its length in grid steps, 1.2 per bend and 1.5 per wire crossed. Off: the wires stretch and keep their corners.	Prende il percorso di peso minimo: la sua lunghezza in passi di griglia, 1,2 per curva e 1,5 per filo incrociato. Disattivato: i fili si allungano e mantengono i loro angoli.
 Target languages	Lingue di destinazione
+Tell me of new releases, install them when I say so	Segnalami le nuove versioni, installale quando lo decido io
 Temperature rise at the roof against the middle (IEC/TR 60890)	Aumento di temperatura sul tetto rispetto al centro (IEC/TR 60890)
 Template	Modello
 Template parameters	Parametri del modello
@@ -2224,9 +2278,12 @@ The door seen from the inside (mirrored): cable ducts and the wiring behind the 
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	L'elemento viene disegnato solo se questo testo con i suoi segnaposto non è vuoto, ad es. le righe di una tabella delle revisioni
 The enclosure or room shown (its name) and its view: a face, the floor plan or 3D	L'armadio o la stanza mostrati (il loro nome) e la loro vista: una faccia, la pianta o 3D
 The enclosure stands with its left side against the right side of the chosen one; wires run between them through cable passages	L'armadio è posizionato con il lato sinistro contro il lato destro di quello scelto; i conduttori passano tra di essi attraverso passaggi cavi
+The file could not be imported as parts.	Non è stato possibile importare il file come articoli.
+The file is none of the formats parts are read from: CSV, JSON, BMEcat, EPLAN XML, EDZ or the ZIP package of an enclosure configurator.	Il file non è in nessuno dei formati da cui si leggono gli articoli: CSV, JSON, BMEcat, XML EPLAN, EDZ o il pacchetto ZIP di un configuratore di armadi.
 The horizontal wire	Il filo orizzontale
 The items are selected and moved together	Gli elementi vengono selezionati e spostati insieme
 The last save failed: {}. Your changes are not saved on the project server; the automatic save tries again.	L'ultimo salvataggio non è riuscito: {}. Le modifiche non sono salvate sul server di progetto; il salvataggio automatico riprova.
+The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	I livelli delle pagine raggruppate per struttura: navigatore, segnalibri PDF, sommario e ordinamento. Senza livelli le pagine sono raggruppate per la loro designazione completa.
 The local recovery copy is of {}: your latest changes are not in it yet	La copia di ripristino locale è del {}: le ultime modifiche non vi sono ancora comprese
 The lock was refused	Il blocco è stato rifiutato
 The logo is fitted into this area keeping its aspect ratio	Il logo viene adattato a quest'area mantenendo le proporzioni
@@ -2244,6 +2301,7 @@ The open project is a local recovery copy of this project. Its changes are not o
 The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them.	Il progetto aperto è una copia di ripristino locale. Le sue modifiche non sono salvate sul server dei progetti; prima che il progetto condiviso si apra, decidi se salvarle in locale o scartarle.
 The page name gets the section number	Il nome della pagina riceve il numero della sezione
 The page type, plot frame, title block, structure, description and the whole content are saved.	Vengono salvati tipo di pagina, cornice di stampa, cartiglio, struttura, descrizione e l'intero contenuto.
+The pages are already in the order of their designation	Le pagine sono già nell'ordine della loro designazione
 The pages it generated stay	Le pagine generate restano
 The parts database is shared by all projects. Parts are copied into a project when they are assigned to a device.	Il database articoli è condiviso da tutti i progetti. Gli articoli vengono copiati in un progetto quando vengono assegnati a un dispositivo.
 The plastic cover of the panel; without it the frame, the rails and the wiring behind it are seen	La copertura in plastica del pannello; senza di essa si vedono il telaio, le guide e il cablaggio dietro
@@ -2313,6 +2371,8 @@ Transfer project parts to database	Trasferisci articoli del progetto nel databas
 Translate the project texts; documentation per language	Traduci i testi del progetto; documentazione per lingua
 Try again	Riprova
 Turn about the vertical, counter-clockwise seen from above (90 °: the fronts face to the right)	Rotazione attorno all'asse verticale, in senso antiorario visto dall'alto (90 °: i fronti sono rivolti a destra)
+Turn along a vertical conductor	Ruota lungo un conduttore verticale
+Turn on when the window has a black edge and clicks land beside the mouse pointer: some graphics drivers draw a window without the title bar of the system shifted	Attivalo se la finestra ha un bordo nero e i clic finiscono accanto al puntatore del mouse: alcuni driver grafici disegnano spostata una finestra senza la barra del titolo del sistema
 Turn the 3D view to the point	Orientare la vista 3D verso il punto
 Twin ferrules where two wires share a connection point	Puntalini doppi dove due conduttori condividono un punto di connessione
 Two fingers	Due dita
@@ -2343,6 +2403,7 @@ Upload to {}	Carica in {}
 Upstream part	Articolo a monte
 Use as project default	Usa come predefinito del progetto
 Use for all pages	Usa per tutte le pagine
+Use the title bar of the system	Usa la barra del titolo del sistema
 Used	Utilizzato
 Used by {} pages	Utilizzata da {} pagine
 Used on {} of {} pages	Utilizzato in {} di {} pagine
@@ -2392,6 +2453,8 @@ Web at cutouts	Nervatura alle forature
 Web between holes	Nervatura tra i fori
 Welcome to OpenECraft	Benvenuto in OpenECraft
 What is new	Novità
+What is selected in the panel layout or the 3D view on its page of the schematic: the main function of a device, the wires of a connection, the cores of a cable	Ciò che è selezionato nel layout del quadro o nella vista 3D, sulla sua pagina dello schema: la funzione principale di un dispositivo, i conduttori di una connessione, le anime di un cavo
+What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables	Ciò che è selezionato nello schema viene selezionato anche nel layout del quadro e nella vista 3D, e viceversa: dispositivi, morsetti, conduttori e cavi
 What should be checked or changed?	Cosa deve essere verificato o modificato?
 What's new in OpenECraft {}	Novità di OpenECraft {}
 Wheel and touch	Rotella e tocco
@@ -2499,7 +2562,9 @@ e.g. 400 V AC	ad es. 400 V AC
 e.g. A1, PUMP.2	ad es. A1, PUMP.2
 e.g. BU, BK, GNYE	ad es. BU, BK, GNYE
 e.g. CAB1, FIELD	ad es. CAB1, FIELD
+e.g. EFS	ad es. EFS
 e.g. HALL1, PLANT2	ad es. HALL1, PLANT2
+e.g. IEC 61355-1 (DCC)	ad es. IEC 61355-1 (DCC)
 e.g. Motors	ad es. Motori
 e.g. NAME=Pump; POWER={POWER}	ad es. NAME=Pompa; POWER={POWER}
 e.g. STARTER=DOL	ad es. STARTER=DOL
@@ -2548,6 +2613,8 @@ own class	classe propria
 page {}	pagina {}
 part number	codice articolo
 part {} not found	articolo {} non trovato
+per designation (&EFS/1 and &EMA/1)	per designazione (&EFS/1 e &EMA/1)
+per section	per sezione
 pin and socket	maschio e femmina
 placed / provided by the parts	posizionati / forniti dagli articoli
 reached: PL {}	raggiunto: PL {}
@@ -2637,6 +2704,8 @@ x y	x y
 {} corner points	{} punti d'angolo
 {} corners	{} angoli
 {} corners, {} m², {} m round	{} vertici, {} m², {} m di perimetro
+{} could not be imported as parts.	Non è stato possibile importare {} come articoli.
+{} could not be imported.	Impossibile importare {}.
 {} details	{} dettagli
 {} device descriptions imported	{} descrizioni dispositivo importate
 {} devices	{} dispositivi
@@ -2665,6 +2734,7 @@ x y	x y
 {} imported into the parts database and added as enclosure {}	{} importato nel database articoli e aggiunto come armadio {}
 {} imported into the parts database and placed as {}	{} importato nel database articoli e posizionato come {}
 {} in {}	{} in {}
+{} installation plan pages added	{} pagine del piano di installazione aggiunte
 {} is in the schematic	{} è nello schema
 {} is in the schematic: cable {} from {}	{} è nello schema: cavo {} da {}
 {} is neither in the parts database nor on the parts server	{} non è né nel database articoli né sul server articoli
@@ -2705,6 +2775,7 @@ x y	x y
 {} of {} rows	{} di {} righe
 {} of {} wires	{} di {} conduttori
 {} of {} wires assigned to cores of {}	{} di {} conduttori assegnati alle anime di {}
+{} of {} wires numbered	{} di {} conduttori numerati
 {} on released pages were left as they are	{} su pagine rilasciate sono stati lasciati invariati
 {} on {}	{} su {}
 {} options switched	{} opzioni commutate
@@ -2718,6 +2789,7 @@ x y	x y
 {} parts added to the database	{} articoli aggiunti al database
 {} parts of the database updated – synchronize the project parts in parts management	{} articoli del database aggiornati – sincronizza gli articoli del progetto nella gestione articoli
 {} parts of the network	{} parti della rete
+{} parts were not imported completely	{} articoli non sono stati importati completamente
 {} pieces	{} pezzi
 {} pins used	{} pin utilizzati
 {} placed as {}	{} posizionato come {}
@@ -2755,6 +2827,7 @@ x y	x y
 {} wire pieces joined	{} tratti di conduttore uniti
 {} wires are cores of the cable	{} conduttori sono anime del cavo
 {} wires changed	{} conduttori modificati
+{} wires numbered	{} conduttori numerati
 {} wires, {} cables and {} tubes routed	{} conduttori, {} cavi e {} tubi instradati
 {} wires, {} – {} mm	{} conduttori, {} – {} mm
 {} {} is led through its control points: {} mm	{} {} passa per i suoi punti di passaggio: {} mm

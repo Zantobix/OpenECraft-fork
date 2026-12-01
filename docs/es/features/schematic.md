@@ -91,6 +91,26 @@ que uno esté dentro del otro, y los dispositivos dentro de un recuadro cuyo
 identificador tiene otro valor para un aspecto que el recuadro fija.
 Comandos `add_structure_box`, `update_structure_box`, `list_structure_boxes`.
 
+**Tipo de documento (`&`, IEC 61355).** Las páginas también pueden llevar un tipo de
+documento, la cuarta parte de la designación de página (`=F1+MC&EFS/3`): se activa con
+*Tipo de documento &* en la gestión de identificadores de estructura, donde también se
+definen sus códigos, escritos o tomados de una plantilla (*Tipos de documento IEC
+61355-1 (DCC, ejemplos)*); su orden es el orden de las páginas. Sirve cualquier
+clasificación, DCC de IEC 61355-1, ICC de IEC/ISO 81355-1 o una lista del cliente: los
+códigos son datos del proyecto. Las propiedades de la página fijan el tipo de documento
+de una página. Los dispositivos no lo heredan: nombra la página en las referencias
+cruzadas, los marcadores PDF, las selecciones de páginas (`&EFS` selecciona todas sus
+páginas) y los cajetines (`{page.document}`, `{page.document.description}`,
+`{page.designation}`). El *Árbol de páginas* de la gestión de identificadores de
+estructura elige los niveles de las páginas agrupadas por estructura (p. ej. `=` → `+` →
+`&`) para el navegador, la página web del servidor de proyectos, los marcadores PDF y el
+índice (una columna por nivel); los números de página pueden contar por designación, de
+modo que existan `&EFS/1` y `&EMA/1`, y *Ordenar páginas por designación* ordena las
+páginas según ella. Los archivos sin tipo de documento mantienen el formato de archivo 2;
+las versiones anteriores abren los archivos que lo tienen y avisan de que se pierde al
+guardar. Comandos: `define_structure` (aspecto `document`), `set_page --document`,
+`set_page_tree`, `sort_pages`.
+
 ## Referencias cruzadas en vivo
 
 Los contactos muestran dónde está su bobina (`/3.4`), las bobinas muestran una
@@ -115,6 +135,24 @@ mover el símbolo, y el botón de restablecer vuelve a la colocación automátic
 posiciones se guardan con el proyecto y las usan las exportaciones PDF, SVG y DXF; la
 referencia cruzada sigue siendo un enlace a su página.
 Comando: `place_interruption_texts`.
+
+Los textos pueden quedar de pie, como en los esquemas donde los puntos en los extremos de
+conductores verticales se rotulan a lo largo del conductor. *Girar a lo largo de un
+conductor vertical* en las propiedades lo hace para un punto vertical (la casilla está
+desactivada en los puntos horizontales, cuyos textos ya siguen el conductor): el nombre y
+la referencia cruzada en una línea a la izquierda del conductor, leídos de abajo arriba y
+partiendo del punto de conexión. Girar pone el lado en automático y descarta los textos
+colocados a mano; elegir después otro lado deshace el giro. Un texto colocado a mano
+tiene su propio ángulo en grados, en sentido antihorario en la página (90: de abajo
+arriba), que no cambia al girar o reflejar el símbolo y que el arrastre conserva. El
+comando admite `along` (true o false; exige el lado `auto`, otro lado dado con él se
+rechaza, igual que un punto horizontal) y `label_angle` y `xref_angle`: sin
+desplazamientos, 90 o 270 en un punto vertical coloca el texto a lo largo del conductor
+como `along` (de abajo arriba o de arriba abajo), cualquier otro ángulo gira el texto
+alrededor de su ancla actual, y entonces se indican también los desplazamientos
+(`label_x`, `label_y`, `xref_x`, `xref_y`). La respuesta muestra el ángulo de cada texto
+y si los puntos están girados. Los proyectos anteriores se cargan sin cambios: un texto
+sin ángulo es horizontal.
 
 En el editor, Ctrl + clic sigue una referencia cruzada (la tecla que abre los enlaces,
 *Archivo › Ajustes › Teclas y gestos*): se abre la página indicada y, en un punto de
@@ -232,6 +270,11 @@ guarda con el proyecto y en los esquemas de ajustes y se aplica por igual al lie
 la exportación PDF, SVG y DXF. Línea de comandos / MCP:
 `wire_settings` (`jump`: none, arc, bridge, gap; `jump_wire`: vertical, horizontal;
 `tee`: dot, large_dot, none; `reroute`).
+
+Un hilo que termina en el punto de conexión de un dispositivo pertenece a ese punto: un
+hilo que pasa por encima del punto no está conectado allí (ninguna conexión en T, ningún
+punto), salvo que un símbolo de conexión los una. Un hilo trazado desde un borne cuyo
+punto de conexión está sobre un hilo que pasa queda, por tanto, separado de ese hilo.
 
 ## Trazado
 

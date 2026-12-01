@@ -493,7 +493,7 @@ impl Object {
         let (kind, arg) = text.split_once(':').map(|(k, a)| (k.trim(), a.trim())).unwrap_or((text.trim(), ""));
         let obj = match kind {
             "project" => Object::Project,
-            "page" => Object::Page(prj.pages.iter().find(|p| p.name == arg).map(|p| p.id).ok_or_else(|| tr_fmt!("No page {}", arg))?),
+            "page" => Object::Page(crate::structure::find_page(prj, arg)?.map(|i| prj.pages[i].id).ok_or_else(|| tr_fmt!("No page {}", arg))?),
             "device" => Object::Device(arg.into()),
             "function" | "symbol" => Object::Function(arg.parse().map_err(|_| tr_fmt!("Not a symbol id: {}", arg))?),
             "cable" => Object::Cable(arg.into()),
@@ -648,6 +648,9 @@ pub fn set(prj: &mut Project, obj: &Object, key: &str, value: &str) -> Result<()
     if d.read_only {
         return Err(tr_fmt!("{} cannot be changed", d.title()));
     }
+    if d.class == ObjectClass::Part {
+        return set_part(prj, obj, &d, value);
+    }
     let v = d.check(value)?;
     if let Object::Function(id)=obj {
         if let Some((field,index))=crate::model::plc_hw::bindings::property(key) {
@@ -670,6 +673,22 @@ pub fn set(prj: &mut Project, obj: &Object, key: &str, value: &str) -> Result<()
             prj.devices.remove(tag);
         }
     }
+    Ok(())
+}
+
+/// Sets a property of a part in the project's parts list: the rated voltage and current,
+/// which a part from a portal without technical data lacks (the parts table sets them
+/// too). The other part properties come from the catalog and stay read only.
+fn set_part(prj: &mut Project, obj: &Object, d: &PropDef, value: &str) -> Result<(), String> {
+    let Object::Part(number) = obj else { return Err(tr_fmt!("{} cannot be changed", d.title())) };
+    crate::sizing::check_rating(&d.key, value)?;
+    let part = prj.parts.iter_mut().find(|p| p.number == *number).ok_or_else(|| tr_fmt!("No part {}", number))?;
+    let field = match d.key.as_str() {
+        "part.voltage" => &mut part.voltage,
+        "part.current" => &mut part.current,
+        _ => return Err(tr_fmt!("{} cannot be changed", d.title())),
+    };
+    *field = value.trim().to_string();
     Ok(())
 }
 
@@ -819,7 +838,10 @@ fn computed(prj: &Project, obj: &Object, key: &str) -> Option<String> {
             Some(match key {
                 "page.name" => pg.name.clone(),
                 "page.description" => pg.description.clone(),
-                "page.full_name" => format!("{}/{}", crate::structure::page_structure(pg), pg.name),
+                "page.full_name" => format!("{}/{}", crate::structure::page_designation(pg), pg.name),
+                "page.designation" => crate::structure::page_designation(pg),
+                "page.document" => pg.designation.get("document").cloned().unwrap_or_default(),
+                "page.document.description" => prj.structures.code_description("document", pg.designation.get("document").map_or("", String::as_str)).to_string(),
                 "page.local_name" => crate::sections::local_name(prj,page_i).to_owned(),
                 "page.section_pages" => {
                     let section=crate::sections::of_page(prj,page_i);
@@ -881,7 +903,8 @@ fn computed(prj: &Project, obj: &Object, key: &str) -> Option<String> {
             let (pi, s) = find_symbol(prj, *id)?;
             let sd = prj.symbol(&s.sym);
             Some(match key {
-                "function.label" | "terminal.number" | "plc.address" => s.label.clone(),
+                "terminal.number" => s.terminal_key(),
+                "function.label" | "plc.address" => s.label.clone(),
                 "function.function_text" => s.function_text.clone(),
                 "function.part_index" => match selected_part_number(prj, s) {
                     Some(number) => prj.devices.get(&s.tag).and_then(|d| d.parts.iter().position(|p| p.number == number)).map(|i| (i+1).to_string()).unwrap_or_else(|| "1".into()),
@@ -922,7 +945,7 @@ fn computed(prj: &Project, obj: &Object, key: &str) -> Option<String> {
 }
 
 fn position(prj: &Project, page_i: usize, s: &SymbolInst) -> String {
-    format!("{}{}", crate::structure::page_structure(&prj.pages[page_i]), crate::frame::reference(prj, page_i, s.pos))
+    format!("{}{}", crate::structure::page_designation(&prj.pages[page_i]), crate::frame::reference(prj, page_i, s.pos))
 }
 
 fn set_field(prj: &mut Project, obj: &Object, key: &str, v: &str) -> Result<(), String> {
@@ -942,10 +965,16 @@ fn set_field(prj: &mut Project, obj: &Object, key: &str, v: &str) -> Result<(), 
             }
         }
         Object::Page(id) => {
-            let pg = prj.pages.iter_mut().find(|p| p.id == *id).ok_or_else(missing)?;
-            if pg.locked {
+            let page_i = prj.pages.iter().position(|p| p.id == *id).ok_or_else(missing)?;
+            if prj.pages[page_i].locked {
                 return Err(tr("The page is released").into());
             }
+            if let Some(kind) = key.strip_prefix("page.").and_then(crate::structure::page_aspect).filter(|k| key == format!("page.{}", k.key)) {
+                let code = crate::structure::check_code(kind, &v)?;
+                crate::structure::set_page_aspect(prj, page_i, kind, &code);
+                return Ok(());
+            }
+            let pg = &mut prj.pages[page_i];
             match key {
                 "page.name" if v.is_empty() => return Err(tr("The page needs a number").into()),
                 "page.name" => pg.name = v,
@@ -969,8 +998,20 @@ fn set_field(prj: &mut Project, obj: &Object, key: &str, v: &str) -> Result<(), 
         },
         Object::Function(id) => {
             if key == "function.part_index" { return set_function_part_index(prj, *id, &v); }
+            let terminal = prj.pages.iter().flat_map(|p| &p.symbols).find(|s| s.id == *id).and_then(|s| prj.symbol(&s.sym)).is_some_and(|d| d.func == Func::Terminal);
             let s = find_symbol_mut(prj, *id).ok_or_else(missing)?;
             match key {
+                // What touches the level of a terminal goes through the checked step of the
+                // front ends (`set_properties`, the editor); here only what it shows already
+                // and a designation that leaves the level alone.
+                "terminal.number" | "function.label" if terminal => {
+                    let shown = if key == "terminal.number" { s.terminal_key() } else { s.label.clone() };
+                    match crate::model::parse_terminal_key(&v) {
+                        _ if v == shown => {}
+                        (label, None) if s.own_level().is_none() => s.label = label.to_string(),
+                        _ => return Err(tr_fmt!("{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor", v)),
+                    }
+                }
                 "function.label" | "terminal.number" | "plc.address" => s.label = v,
                 "function.function_text" => s.function_text = v,
                 _ => return Err(missing()),

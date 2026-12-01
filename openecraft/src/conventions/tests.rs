@@ -163,8 +163,9 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     // 4 evaluation of the model
     ("index", &["frame", "geom", "model", "structure", "symbols"]),
     ("netlist", &["device_boxes", "geom", "harness", "issue", "model", "panel", "potentials", "strips", "symbols", "symlib", "wirenum"]),
-    ("structure", &["geom", "model", "ops"]),
+    ("structure", &["geom", "model", "ops", "sections"]),
     ("sections", &["model"]),
+    ("page_tree", &["model", "sections", "structure"]),
     ("frame", &["geom", "model"]),
     ("text", &["frame", "geom", "model", "symbols"]),
     ("numbering", &["frame", "index", "model", "ops", "sections", "structure"]),
@@ -179,7 +180,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("potentials", &["model", "netlist", "wirenum"]),
     ("functions", &["model", "parts", "properties", "props", "symbols"]),
     ("families", &["model", "parts", "symbols"]),
-    ("properties", &["families", "frame", "functions", "model", "parts", "props", "references", "sections", "structure", "symbols"]),
+    ("properties", &["families", "frame", "functions", "model", "parts", "props", "references", "sections", "sizing", "structure", "symbols"]),
     ("props", &["geom", "model", "properties", "symbols", "symlib"]),
     // 5 feature logic and page editing
     ("ops", &["device_boxes", "electrofluid", "geom", "graphics", "harness", "model", "plc_hw", "sections", "structure", "symbols", "symlib", "text"]),
@@ -220,7 +221,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("wiring", &["model", "panel", "production"]),
     ("production", &["dxf", "geom", "model", "netlist", "panel", "parts"]),
     ("parts", &["model", "symbols"]),
-    ("tables", &["electrical", "index", "inspection", "model", "netlist", "ops", "parts", "plc", "plugs", "strips", "symbols", "wirenum"]),
+    ("tables", &["electrical", "index", "inspection", "model", "netlist", "ops", "panel", "parts", "plc", "plugs", "properties", "sizing", "strips", "symbols", "wirenum"]),
     ("revision", &["compare", "geom", "graphics", "model", "review", "structure"]),
     ("review", &["geom", "model", "render", "structure", "symbols"]),
     ("compare", &["model", "panel", "revision", "structure"]),
@@ -229,21 +230,22 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("page_templates", &["model", "ops", "structure"]),
     ("subproject", &["model", "options", "structure", "symlib"]),
     ("graphics", &["document", "geom", "model"]),
-    ("grips", &["device_boxes", "geom", "graphics", "model"]),
+    ("grips", &["device_boxes", "geom", "graphics", "model", "symbols"]),
     ("document", &["frame", "geom", "model", "ops", "render", "symbols"]),
     ("forms", &["frame", "geom", "graphics", "model", "params", "properties", "qr", "render", "revision", "structure", "symbols", "table"]),
     ("report_blocks", &["analysis", "ext", "forms", "model", "ops", "reports", "strips", "symbols", "table"]),
     ("testkit", &["analysis", "geom", "model", "parts", "symbols"]),
     // 6 derived data, checks, reports, registry
     ("analysis", &["ext", "field", "index", "issue", "model", "netlist", "panel", "parallel", "production", "revision", "routing3d", "table"]),
+    ("cross_select", &["analysis", "model", "netlist", "panel", "symbols"]),
     ("checks", &["analysis", "cabledef", "climate", "conndef", "device_boxes", "electrofluid", "emc", "ext", "fluid", "frame", "harness", "index", "installation", "integration", "issue", "loads", "model", "mounting", "netlist", "panel", "parts", "pinout", "plc", "plc_hw", "plugs", "potentials", "preplanning", "process", "production", "reports", "routing3d", "rules", "safety", "shortcircuit", "singleline", "sizing", "strips", "structure", "structure_boxes", "symbols", "translation", "wirenum", "wiring"]),
-    ("reports", &["analysis", "checks", "climate", "electrofluid", "ext", "field", "fluid", "frame", "geom", "harness", "index", "inspection", "installation", "issue", "loads", "marking", "model", "netlist", "panel", "params", "parts", "plc", "plc_hw", "plugs", "process", "production", "revision", "routing3d", "rules", "safety", "shortcircuit", "sizing", "strips", "symbols", "table", "text"]),
+    ("reports", &["analysis", "checks", "climate", "electrofluid", "ext", "field", "fluid", "frame", "geom", "harness", "index", "inspection", "installation", "issue", "loads", "marking", "model", "netlist", "page_tree", "panel", "params", "parts", "plc", "plc_hw", "plugs", "process", "production", "revision", "routing3d", "rules", "safety", "shortcircuit", "sizing", "strips", "structure", "symbols", "table", "text"]),
     ("ext", &["analysis", "issue", "model", "params", "table"]),
     ("exporters", &["aml", "analysis", "dwg", "dxf", "export3d", "ext", "freecad", "harness", "harness_export", "kbl", "kicad", "marking", "model", "nailboard", "page_select", "params", "pdf", "pinout", "plc", "plugs", "reports", "svg", "translation", "xlsx"]),
     // 7 output and exchange formats
     ("render", &["analysis", "cabledef", "conndef", "device_boxes", "document", "electrofluid", "forms", "frame", "geom", "graphics", "index", "installation", "macro_boxes", "model", "netlist", "panel", "parts", "potentials", "production", "props", "references", "report_blocks", "review", "revision", "structure", "structure_boxes", "symbols", "text", "wirenum"]),
     ("svg", &["analysis", "frame", "geom", "model", "render", "symbols", "text"]),
-    ("pdf", &["analysis", "document", "frame", "geom", "model", "render", "structure", "symbols", "text", "ttf"]),
+    ("pdf", &["analysis", "document", "frame", "geom", "model", "page_tree", "render", "structure", "symbols", "text", "ttf"]),
     ("pdf_comments", &["geom", "model", "review"]),
     ("page_select", &["model", "structure"]),
     ("settings_scheme", &["model"]),
@@ -252,6 +254,8 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("preplanning", &["index", "issue", "macros", "model", "structure"]),
     ("dxf", &["analysis", "frame", "geom", "graphics", "model", "render", "symbols", "text"]),
     ("dxf_import", &["frame", "geom", "model", "ops", "symbols"]),
+    ("epr", &["frame", "geom", "installation", "model", "panel", "structure", "symbols", "symlib"]),
+    ("importers", &["epr", "ext", "params"]),
     ("dwg", &["analysis", "dxf", "dxf_import", "model", "panel", "production"]),
     ("export3d", &["document", "model", "panel", "parts"]),
     ("kbl", &["analysis", "harness", "model", "netlist", "parts", "plugs", "production", "routing3d", "xml", "zip"]),
@@ -265,6 +269,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("archive", &["document", "model", "pdf", "storage", "zip"]),
     ("storage", &["archive", "document", "model", "parallel"]),
     ("projects", &["archive", "index", "issue", "model", "properties", "storage", "verify"]),
+    ("share", &["archive", "model", "parts"]),
     ("project_templates", &["config", "formula", "model", "parts", "potentials", "sample", "structure"]),
     ("verify", &["analysis", "issue", "model", "options", "properties", "structure", "symbols"]),
     ("sample", &["electrofluid", "geom", "harness", "model", "netlist", "ops", "panel", "parts", "pinout", "potentials", "review", "revision", "sections", "sizing", "structure", "symbols", "wirenum"]),
@@ -337,6 +342,45 @@ fn the_release_workflow_collects_files_in_a_new_directory() {
     for dir in dirs {
         assert!(!root().join(dir).exists(), "{dir} is a directory of the checkout");
     }
+}
+
+/// CI compiles the programs once per platform and the pages once; the packages and the
+/// Docker images take those builds. The images replace the stages of the Dockerfile
+/// that compile with a folder the job `docker` lays out as these stages leave it.
+#[test]
+fn ci_compiles_once_and_the_images_take_its_builds() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}")).replace("\r\n", "\n");
+    let ci = read(".github/workflows/ci.yml");
+    let dockerfile = read("installer/docker/Dockerfile");
+    assert!(!ci.contains("cargo build"), "ci.yml compiles through the build scripts");
+    for (script, programs) in [
+        ("installer\\windows\\build.ps1", "installer\\windows\\build.ps1 -Programs"),
+        ("installer/linux/build.sh", "installer/linux/build.sh programs"),
+        ("installer/macos/build.sh", "installer/macos/build.sh programs"),
+    ] {
+        assert_eq!(ci.matches(programs).count(), 1, "ci.yml builds the programs of {script} once");
+        assert!(ci.matches(script).count() > 1, "ci.yml packages with {script}");
+    }
+    let stages = ["build", "web-compressed", "website-build"];
+    for stage in stages {
+        assert!(dockerfile.contains(&format!(" AS {stage}\n")), "Dockerfile: stage {stage}");
+        assert!(ci.contains(&format!("build-contexts: {stage}=${{{{ runner.temp }}}}/docker\n")), "ci.yml replaces {stage}");
+    }
+    let mut copies = 0;
+    for line in dockerfile.lines() {
+        let Some((stage, rest)) = line.strip_prefix("COPY --from=").and_then(|rest| rest.split_once(' ')) else { continue };
+        if !stages.contains(&stage) {
+            continue;
+        }
+        let source = rest.split(' ').next().unwrap();
+        let folder = match source.strip_suffix('/') {
+            Some(folder) => folder,
+            None => &source[..source.rfind('/').unwrap()],
+        };
+        assert!(ci.contains(&format!("path: ${{{{ runner.temp }}}}/docker{folder}\n")), "ci.yml lays out {folder} for {line}");
+        copies += 1;
+    }
+    assert_eq!(copies, 6, "the images copy the servers, the licenses and three web folders");
 }
 
 /// `snap pack` refuses licenses missing in the list of snapd, which fails the release.

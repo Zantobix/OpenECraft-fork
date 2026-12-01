@@ -77,6 +77,7 @@ Clearance top	上のクリアランス
 Clearances	クリアランス
 Client	依頼者
 Close	閉じる
+Code	コード
 Coding: {}	コーディング: {}
 Coil voltage	コイル電圧
 Collision class	干渉クラス
@@ -97,6 +98,9 @@ Connection points	接続ポイント
 Connections	接続
 Connector	コネクター
 Contact voltage UB (V)	接触電圧 UB (V)
+Contactor	電磁接触器
+Control	制御
+Control voltage	制御電圧
 Controller	コントローラー
 Cooling	冷却
 Copper	銅
@@ -137,11 +141,13 @@ Device tag	デバイスタグ
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	架台の接地導体の接続先デバイス (接地ブスバーまたは等電位ボンディングブスバー)。空欄: なし
 Device {}	デバイス {}
 Devices	デバイス
+Diameter (mm)	直径 (mm)
 Dimensions	寸法
 Direction	方向
 Discard	破棄
 Discard changes	変更を破棄
 Display	表示
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	ページの文書種別 (&)、例: EFS (コード: list_structure)。空欄: なし
 Documentation	ドキュメント
 Documents	ドキュメント
 Done	完了
@@ -160,6 +166,7 @@ Editor	編集者
 Electrical separation	電気的分離
 Electro-fluid cross reference	電気-流体相互参照
 Email	メール
+Emergency stop	非常停止
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	空：既定値。設備の検証に用いる規格の版が異なる場合は、別の値を設定してください。
 Enclosure	エンクロージャー
 Enclosures	エンクロージャー
@@ -194,6 +201,7 @@ Fluid device	流体デバイス
 Fluid device groups	流体デバイスグループ
 Fluid netlist	流体ネットリスト
 Format	書式
+Frequency converter	インバーター
 From	接続元
 Function	機能
 Function (=)	機能 (=)
@@ -308,6 +316,7 @@ Module	モジュール
 Modules	モジュール
 Modules in series	直列のモジュール
 Modules side by side in a row	1列に並ぶモジュール
+Motor protection switch	モーター保護スイッチ
 Mounted	取付済み
 Mounting	取付
 Mounting data	取付データ
@@ -356,6 +365,7 @@ No such PV array	そのPVアレイはありません
 No such page	該当するページはありません
 No such section	そのセクションはありません
 No symbol with id {}	ID {} のシンボルはありません
+No terminal {} on strip {}	端子台 {1} に端子 {0} がありません
 No title block of the project named {}	プロジェクトに {} という名前の表題欄はありません
 Nominal size	呼び径
 Not OK	NG
@@ -394,6 +404,8 @@ PCT loop overview	計装ループ概要
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	PLC アドレス {} が複数のカードで使用されています: {}
+PLC address {} used {} times on card {}	PLC アドレス {0} がカード {2} で {1} 回使用されています
 PLC card	PLC カード
 PV array	PVアレイ
 PVC (70 °C)	PVC (70 °C)
@@ -418,7 +430,6 @@ Part number already exists	部品番号は既に存在します
 Part {}	部品 {}
 Parts	部品
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	部品 (CSV、JSON、BMEcat、EPLAN XML、EDZ、ZIP)
-Parts import failed: {}	部品のインポートに失敗しました: {}
 Passed	合格
 Password	パスワード
 Phase sequence	相順
@@ -456,6 +467,7 @@ Previous page	前のページ
 Price	価格
 Price unit	価格単位
 Privacy	プライバシー
+Problems	問題
 Process engineering	プロセス工学
 Product group	製品グループ
 Product subgroup	製品サブグループ
@@ -476,6 +488,7 @@ Protection	保護
 Protective conductor (Ω)	保護導体 (Ω)
 Protective device	保護機器
 Protective measure	保護方式
+Pump	ポンプ
 Push button	押しボタン
 Quantity	量
 Quantity (default 1)	数量 (既定値 1)
@@ -489,6 +502,7 @@ Rail	レール
 Range	範囲
 Rated current	定格電流
 Rated power	定格出力
+Rated voltage	定格電圧
 Rear wall	背板
 Reason for the test	試験の理由
 Rectangle	四角形
@@ -505,6 +519,7 @@ Remark	備考
 Remove	削除
 Remove from favorites	お気に入りから削除
 Remove the boundary	境界を削除
+Remove the level	レベルを削除
 Remove the lightning protection system	雷保護システムを削除
 Remove the reference point	基準点を削除
 Repair	修理
@@ -576,6 +591,7 @@ Signed in as {} ({})	{} ({}) としてサインイン中
 Signed out	サインアウトしました
 Signing in…	サインインしています…
 Single-line / multi-line	単線 / 複線
+Single-line diagram	単線結線図
 Site	敷地
 Site plan	敷地図
 Size	サイズ
@@ -583,10 +599,13 @@ Socket side	ソケット側
 Solenoid not linked	ソレノイド未リンク
 Sort by	並べ替え
 Source	ソース
+Standard	規格
 Start	開始
+Start page	スタートページ
 Started	開始済み
 State	状態
 Status	ステータス
+Stop	停止
 String	ストリング
 Strip	被覆剥き
 Structure	構造
@@ -604,9 +623,12 @@ Symbols	シンボル
 System	システム
 T-junction	T分岐
 Tables	テーブル
+Tag	タグ
+Technical characteristics	技術特性
 Technical data	技術データ
 Terminal	端子
 Terminal diagram	端子図
+Terminal level	端子の段
 Terminal number	端子番号
 Terminal strip	端子台
 Terminal strips	端子台

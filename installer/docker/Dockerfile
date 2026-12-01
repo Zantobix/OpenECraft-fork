@@ -11,6 +11,15 @@
 # ghcr.io/<owner>/openecraft-website on master and for release tags (docs/installation.md). The Rust version is the one pinned in
 # .github/workflows/ci.yml, cargo-about and trunk the ones of the installer scripts and
 # the job `web` (docs/releasing.md).
+#
+# The stages `build`, `web-compressed` and `website-build` compile the programs and the
+# pages. CI compiles them once in its jobs `build-linux` and `web` and replaces these
+# stages with a folder of their files (named build contexts), laid out as the stages
+# leave them: out/ (the servers and THIRD-PARTY-LICENSES.html), web/editor/,
+# web/website/ and web/website-editor/ (compressed):
+#
+#   docker buildx build --build-context build=<folder> --build-context web-compressed=<folder> \
+#       --build-context website-build=<folder> -f installer/docker/Dockerfile --target website .
 
 ARG RUST_VERSION=1.97.0
 ARG NGINX_VERSION=1.28
@@ -83,15 +92,21 @@ RUN cargo fetch --locked \
 # them (compress.sh), which nginx sends as they are (editor-web.conf) instead of
 # compressing 30 MB for every visitor.
 FROM web-build AS web-compressed
-RUN sh installer/docker/compress.sh /src/openecraft/dist
+RUN sh installer/docker/compress.sh /src/openecraft/dist \
+    && mkdir /web \
+    && mv /src/openecraft/dist /web/editor
 
 # Static files served by nginx as an unprivileged user on port 8080. The page reaches the
 # parts and project servers from the browser: give their addresses in the editor (the
 # servers allow requests from every origin). The legal notice of the operator (Help >
 # Legal and privacy; an empty OPENECRAFT_LEGAL_NAME: none) is set with the variables
-# below: the image writes config.js from them at every start.
+# below: the image writes config.js from them at every start. OPENECRAFT_SITE_URL is
+# the public address of the editor (https://…/) for search engines and link previews:
+# with it the image writes the canonical address and the preview image into the page
+# and names a sitemap in robots.txt (website-site.sh, as for the website).
 FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS editor-web
-ENV OPENECRAFT_LEGAL_NAME= \
+ENV OPENECRAFT_SITE_URL= \
+    OPENECRAFT_LEGAL_NAME= \
     OPENECRAFT_LEGAL_ADDRESS= \
     OPENECRAFT_LEGAL_EMAIL= \
     OPENECRAFT_LEGAL_PHONE= \
@@ -103,7 +118,8 @@ ENV OPENECRAFT_LEGAL_NAME= \
     OPENECRAFT_LEGAL_PRIVACY=
 COPY installer/docker/editor-web.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=0755 installer/docker/website-config.sh /docker-entrypoint.d/40-openecraft-website-config.sh
-COPY --from=web-compressed /src/openecraft/dist/ /usr/share/nginx/html/
+COPY --chmod=0755 installer/docker/website-site.sh /docker-entrypoint.d/41-openecraft-website-site.sh
+COPY --from=web-compressed /web/editor/ /usr/share/nginx/html/
 EXPOSE 8080
 
 # The website (website/, docs/website.md): the page with its live demos, and the web
@@ -113,15 +129,23 @@ EXPOSE 8080
 # compressing 40 MB for every visitor; config.js is written at every start.
 # The screen recording of the first screen is an asset of the release `website-media`
 # (installer/web/tour.sh; an empty OPENECRAFT_TOUR_URL builds the site without it).
+# OPENECRAFT_PAGES_URL is the address of pages.tsv of the site that is online
+# (https://…/pages.tsv; installer/web/pages.sh): the build takes the days its pages
+# last changed from it, for the sitemap. Empty: the sitemap names no days.
 FROM web-build AS website-build
 ARG OPENECRAFT_TOUR_URL=https://github.com/nilres/OpenECraft/releases/download/website-media
+ARG OPENECRAFT_PAGES_URL=
 RUN OPENECRAFT_TOUR_URL="$OPENECRAFT_TOUR_URL" sh installer/web/tour.sh \
+    && OPENECRAFT_PAGES_URL="$OPENECRAFT_PAGES_URL" sh installer/web/pages.sh \
     && cd website \
     && trunk build --release \
     && cd ../openecraft \
     && trunk build --release --public-url ./ --dist /src/target/website-editor \
     && cd .. \
-    && sh installer/docker/compress.sh /src/website/dist /src/target/website-editor
+    && sh installer/docker/compress.sh /src/website/dist /src/target/website-editor \
+    && mkdir /web \
+    && mv /src/website/dist /web/website \
+    && mv /src/target/website-editor /web/website-editor
 
 # Static files served by nginx as an unprivileged user on port 8080: the website at /,
 # the web editor at /editor/. Where the links of the page lead and the legal notice
@@ -137,8 +161,11 @@ RUN OPENECRAFT_TOUR_URL="$OPENECRAFT_TOUR_URL" sh installer/web/tour.sh \
 # page /videos/ are those of the YouTube channel OPENECRAFT_VIDEOS_CHANNEL (its id;
 # empty: none), whose feed and pictures the image fetches at every start and then every
 # OPENECRAFT_VIDEOS_INTERVAL seconds (website-videos.sh; four times a day, 0: never).
+# With a key in OPENECRAFT_INDEXNOW_KEY it tells search engines of the pages that
+# changed with its build (website-indexnow.sh; empty: nothing is sent).
 FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS website
 ENV OPENECRAFT_SITE_URL= \
+    OPENECRAFT_INDEXNOW_KEY= \
     OPENECRAFT_EDITOR_URL=editor/ \
     OPENECRAFT_REPOSITORY_URL=https://github.com/nilres/OpenECraft \
     OPENECRAFT_DOWNLOADS_URL= \
@@ -163,8 +190,9 @@ COPY --chmod=0755 installer/docker/website-config.sh /docker-entrypoint.d/40-ope
 COPY --chmod=0755 installer/docker/website-site.sh /docker-entrypoint.d/41-openecraft-website-site.sh
 COPY --chmod=0755 installer/docker/website-numbers.sh /docker-entrypoint.d/42-openecraft-website-numbers.sh
 COPY --chmod=0755 installer/docker/website-videos.sh /docker-entrypoint.d/43-openecraft-website-videos.sh
-COPY --from=website-build /src/website/dist/ /usr/share/nginx/html/
-COPY --from=website-build /src/target/website-editor/ /usr/share/nginx/html/editor/
+COPY --chmod=0755 installer/docker/website-indexnow.sh /docker-entrypoint.d/44-openecraft-website-indexnow.sh
+COPY --from=website-build /web/website/ /usr/share/nginx/html/
+COPY --from=website-build /web/website-editor/ /usr/share/nginx/html/editor/
 # Last, so that new numbers leave the layers above as they are.
 ARG OPENECRAFT_STARS=0
 ARG OPENECRAFT_CONTRIBUTORS=0

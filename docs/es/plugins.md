@@ -8,6 +8,18 @@ OpenECraft se amplía mediante el crate `openecraft-api`. Un plugin añade
 | Comprobación | añade incidencias a la comprobación del proyecto | panel *Mensajes* | `check` |
 | Informe | tabla generada a partir del proyecto | panel *Informes*, páginas de informe y bloques de informes | `report --kind <name>` |
 | Exportador | archivo generado a partir del proyecto | *Archivo › Exportación* | `export --format <name>` |
+| Importador | archivo de proyecto de otro programa, leído como proyecto nuevo | *Archivo › Importación › Importar proyecto de otro programa…* y *Archivo › Abrir* | `import_project` |
+
+Un importador lee los bytes de un archivo y responde con un proyecto propio y, en
+frases, con lo que el archivo contiene y el proyecto no (`Registry::importer`, con las
+extensiones de archivo que lee); las interfaces lo eligen por la extensión del archivo.
+Los parámetros de un importador (`Registry::importer_with`) son lo que el usuario puede
+elegir: el editor los pide antes de la importación, la línea de comandos los toma como
+`--options`. Un importador puede decir además lo que hay que saber de un archivo antes
+de importarlo (`Registry::notes`): el editor muestra estas frases sobre los parámetros,
+la línea de comandos con `import_project --inspect`. El plugin integrado
+`project_imports` lee los proyectos de Elektroplanung (`.epr`) y nombra las hojas que
+no caben en su página.
 
 Los nombres van en snake_case y son únicos entre todos los plugins; los comandos no deben
 tomar el nombre de una herramienta integrada. Los cambios que un comando hace en el
@@ -130,11 +142,13 @@ editor más antiguo.
 
 | Petición | Respuesta |
 | --- | --- |
-| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}]}` (todas las listas son opcionales, también `params` de los exportadores y `keywords` de los informes) |
+| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}], "importers": [{"name", "title", "extensions": ["…"], "params", "notes"}]}` (todas las listas son opcionales, también `params` de los exportadores y `keywords` de los informes; `notes` de un importador es `true` cuando el plugin responde a `import_notes`) |
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` solo si el comando lo modificó |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` opcionales; `page` sola señala la página, una página que el proyecto no tiene no señala nada |
 | `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]]}` |
 | `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content"}` (texto; `params` contiene lo que pasó la interfaz: por convención `page`, el nombre de una página, y `file`, el nombre del archivo) |
+| `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` es el contenido del archivo, codificado en base64; `left_out` (opcional) dice en frases lo que el archivo contiene y el proyecto no |
+| `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – solo se pide a un importador descrito con `"notes": true`: lo que hay que saber del archivo antes de importarlo, en frases; a una frase pueden seguirle líneas de detalles (tras `\n`), que el editor enumera debajo |
 
 Clases de parámetros: `str`, `int`, `num`, `bool`, `ids` (lista de identificadores de
 elemento), `points` (lista de `[x, y]` en mm), `object` (objeto JSON). `required` es `true`
@@ -619,6 +633,12 @@ Renombrar un dispositivo o un cable puede conservar un prefijo importado sin cam
 contiene espacios; el nuevo nombre final del dispositivo sigue las reglas normales de
 validación de identificadores.
 
+`delete_device` acepta el identificador `tag` de un dispositivo y lo elimina de todo el
+proyecto: sus funciones en todas las páginas, sus posiciones en la disposición del armario
+y sus datos de dispositivo. Las páginas que no se pueden editar conservan sus funciones
+(`kept`). Eliminar por completo en el editor (Ctrl+Delete) usa la misma operación; un borne
+seleccionado allí se elimina solo.
+
 ### Orientación explícita en el armario
 
 Los anfitriones que anuncian `explicit_panel_rotations` conservan los valores numéricos
@@ -709,6 +729,9 @@ Los anfitriones que anuncian `form_customization` aceptan estos campos adicional
 - `forms.page_type_title_blocks` asigna tipos de página a nombres de cajetín y
   `forms.frames[].title_block` nombra el cajetín de un marco. Una página usa su propio
   cajetín; si no, el de su tipo, el de su marco, el predeterminado del proyecto, Standard.
+  `forms.frames[].title_height` es la altura que el marco reserva para su cajetín, en mm
+  para un marco de 400 mm de ancho (ausente o 0: 32 mm), p. ej. 16 para un cajetín de
+  una sola fila.
 - `forms.stamp` (`draft`, `review`, `approved`, `released`, `size`, `angle`, `color`)
   es un texto dibujado sobre cada página según el estado del flujo de revisión; los
   marcadores de posición `{rev.status}`, `{rev.approved_by}`, `{rev.approved_date}` y
@@ -718,7 +741,7 @@ Los anfitriones que anuncian `form_customization` aceptan estos campos adicional
   congeladas los mantienen en `totals`, `shade_rows` y `align` de su tabla.
 
 Comandos: `set_stamp`, `set_default_title_block` (`page_type`), `set_frame`
-(`title_block`); `set_title_block` admite los nuevos campos de elemento. La biblioteca de
+(`title_block`, `title_height`); `set_title_block` admite los nuevos campos de elemento. La biblioteca de
 formularios (el archivo y la biblioteca `forms` del servidor de artículos, `GET` /
 `PUT /api/v1/libraries/forms`) lleva también `frames`; la línea de comandos la carga y la
 publica con `parts_company_forms` (con `publish`).

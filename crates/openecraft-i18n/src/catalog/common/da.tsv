@@ -79,6 +79,7 @@ Clearance top	Afstand øverst
 Clearances	Afstande
 Client	Bygherre
 Close	Luk
+Code	Kode
 Coding: {}	Kodning: {}
 Coil voltage	Spolespænding
 Collision class	Kollisionsklasse
@@ -99,6 +100,9 @@ Connection points	Tilslutningspunkter
 Connections	Forbindelser
 Connector	Stikforbinder
 Contact voltage UB (V)	Berøringsspænding UB (V)
+Contactor	Kontaktor
+Control	Styring
+Control voltage	Styrespænding
 Controller	Controller
 Cooling	Køling
 Copper	Kobber
@@ -140,11 +144,13 @@ Device tag of the board (default: the next free one)	Printkortets enhedsmærknin
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Apparat, som stativets jordleder går til (jord- eller potentialudligningsskinne); tom: ingen
 Device {}	Enhed {}
 Devices	Enheder
+Diameter (mm)	Diameter (mm)
 Dimensions	Dimensioner
 Direction	Retning
 Discard	Kassér
 Discard changes	Kassér ændringerne
 Display	Visning
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sidens dokumenttype (&), f.eks. EFS (koder: list_structure); tom: ingen
 Documentation	Dokumentation
 Documents	Dokumenter
 Done	Udført
@@ -163,6 +169,7 @@ Editor	Redaktør
 Electrical separation	Elektrisk adskillelse
 Electro-fluid cross reference	Elektro-fluid-krydsreference
 Email	E-mail
+Emergency stop	Nødstop
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tom: standardværdien. Angiv andre værdier, hvor udgaven af standarden, som installationen kontrolleres efter, afviger.
 Enclosure	Kapsling
 Enclosures	Kapslinger
@@ -197,6 +204,7 @@ Fluid device	Fluidenhed
 Fluid device groups	Fluidenhedsgrupper
 Fluid netlist	Fluidnetliste
 Format	Format
+Frequency converter	Frekvensomformer
 From	Fra
 Function	Funktion
 Function (=)	Funktion (=)
@@ -311,6 +319,7 @@ Module	Modul
 Modules	Moduler
 Modules in series	Moduler i serie
 Modules side by side in a row	Moduler side om side i en række
+Motor protection switch	Motorværn
 Mounted	Monteret
 Mounting	Montering
 Mounting data	Monteringsdata
@@ -359,6 +368,7 @@ No such PV array	Intet sådant solcelleanlæg
 No such page	Siden findes ikke
 No such section	Afsnittet findes ikke
 No symbol with id {}	Intet symbol med id {}
+No terminal {} on strip {}	Ingen klemme {} på klemrække {}
 No title block of the project named {}	Intet tegningshoved i projektet med navnet {}
 Nominal size	Nominel størrelse
 Not OK	Ikke OK
@@ -397,6 +407,8 @@ PCT loop overview	Oversigt over PCT-sløjfer
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	PLC-adressen {} bruges på flere kort: {}
+PLC address {} used {} times on card {}	PLC-adressen {} bruges {} gange på kort {}
 PLC card	PLC-kort
 PV array	Solcelleanlæg
 PVC (70 °C)	PVC (70 °C)
@@ -421,7 +433,6 @@ Part number already exists	Artikelnummeret findes allerede
 Part {}	Artikel {}
 Parts	Artikler
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikler (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	Artikelimporten mislykkedes: {}
 Passed	Godkendt
 Password	Adgangskode
 Phase sequence	Faserækkefølge
@@ -459,6 +470,7 @@ Previous page	Forrige side
 Price	Pris
 Price unit	Prisenhed
 Privacy	Privatliv
+Problems	Problemer
 Process engineering	Procesteknik
 Product group	Produktgruppe
 Product subgroup	Produktundergruppe
@@ -479,6 +491,7 @@ Protection	Beskyttelse
 Protective conductor (Ω)	Beskyttelsesleder (Ω)
 Protective device	Beskyttelsesenhed
 Protective measure	Beskyttelsesforanstaltning
+Pump	Pumpe
 Push button	Trykknap
 Quantity	Mængde
 Quantity (default 1)	Antal (standard 1)
@@ -492,6 +505,7 @@ Rail	Skinne
 Range	Område
 Rated current	Mærkestrøm
 Rated power	Mærkeeffekt
+Rated voltage	Mærkespænding
 Rear wall	Bagvæg
 Reason for the test	Årsag til afprøvningen
 Rectangle	Rektangel
@@ -509,6 +523,7 @@ Remark	Bemærkning
 Remove	Fjern
 Remove from favorites	Fjern fra favoritter
 Remove the boundary	Fjern grænsen
+Remove the level	Fjern niveauet
 Remove the lightning protection system	Fjern lynbeskyttelsen
 Remove the reference point	Fjern referencepunktet
 Repair	Reparation
@@ -580,6 +595,7 @@ Signed in as {} ({})	Logget på som {} ({})
 Signed out	Logget af
 Signing in…	Logger på…
 Single-line / multi-line	Enstreget / flerstreget
+Single-line diagram	Enstregsdiagram
 Site	Grund
 Site plan	Situationsplan
 Size	Størrelse
@@ -587,10 +603,13 @@ Socket side	Bøsningsside
 Solenoid not linked	Magnetspole ikke tilknyttet
 Sort by	Sortér efter
 Source	Kilde
+Standard	Standard
 Start	Start
+Start page	Startside
 Started	Startet
 State	Tilstand
 Status	Status
+Stop	Stop
 String	Streng
 Strip	Afisolering
 Structure	Struktur
@@ -608,9 +627,12 @@ Symbols	Symboler
 System	System
 T-junction	T-stykke
 Tables	Tabeller
+Tag	Betegnelse
+Technical characteristics	Tekniske karakteristika
 Technical data	Tekniske data
 Terminal	Klemme
 Terminal diagram	Klemdiagram
+Terminal level	Klemmeetage
 Terminal number	Klemnummer
 Terminal strip	Klemrække
 Terminal strips	Klemrækker

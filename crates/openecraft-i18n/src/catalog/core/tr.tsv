@@ -132,6 +132,7 @@ Bridge rectifier block	Köprü doğrultucu (blok)
 Bridge rectifier, form B	Köprü doğrultucu, form B
 Bridge rectifier, form C	Köprü doğrultucu, form C
 Bridge rectifier, form D	Köprü doğrultucu, form D
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Sayfaların kat planlarını montaj alanında katları ve odaları olan bir bina olarak, kapıları ve cihazlarıyla kur; böyle bir sayfa kendi katının tesisat planı sayfası olur
 Buildings, levels and shafts	Binalar, katlar ve şaftlar
 Bundle	Demet
 Bundle list	Demet listesi
@@ -228,6 +229,7 @@ Circuit breaker 3-pole QF (GB)	Devre kesici 3 kutuplu QF (GB)
 Circuit breaker 3-pole QF (GOST)	Devre kesici 3 kutuplu QF (GOST)
 Circuit breaker 3-pole, thermal-magnetic	Devre kesici 3 kutuplu, termik-manyetik
 Circuit breaker 4-pole	Devre kesici 4 kutuplu
+Circuit diagrams	Devre şemaları
 Circuits, protective devices, switches and terminals labelled	Devreler, koruma cihazları, anahtarlar ve klemensler etiketli
 Circular milling	Dairesel frezeleme
 Clip / snap-on	Klips / geçmeli
@@ -269,7 +271,6 @@ Connections of the conductors	İletken bağlantıları
 Connector pin-outs and flat cables	Konnektör pin dizilimleri ve yassı kablolar
 Connector pin-outs: mating faces and pin tables (SVG)	Konnektör pin dizilimleri: eşleşme yüzleri ve pin tabloları (SVG)
 Contact material	Kontak malzemesi
-Contactor	Kontaktör
 Contactor (single-line)	Kontaktör (tek hat)
 Contactor at least (AC-3)	Kontaktör en az (AC-3)
 Contactor coil KM (GB)	Kontaktör bobini KM (GB)
@@ -282,7 +283,6 @@ Contents	İçerik
 Continued on the next page	Sonraki sayfada devam ediyor
 Contour milling	Kontur frezeleme
 Contractor	Yüklenici
-Control	Kumanda
 Control cabinet	Kumanda panosu
 Control circuit {}	Kumanda devresi {}
 Control mode	Kontrol yöntemi
@@ -294,7 +294,6 @@ Control transformer T (GOST)	Kumanda transformatörü T (GOST)
 Control transformer T (JIS)	Kumanda transformatörü T (JIS)
 Control transformer TC (GB)	Kumanda transformatörü TC (GB)
 Control valve	Kontrol vanası
-Control voltage	Kumanda gerilimi
 Control voltage type	Kumanda gerilimi tipi
 Conventional touch voltage limit UL (V)	Geleneksel dokunma gerilimi sınırı UL (V)
 Converted from file format {} to {}: {}	{} dosya formatından {} formatına dönüştürüldü: {}
@@ -322,6 +321,7 @@ Counter switch NC	Sayma şalteri NK
 Counter switch NO	Sayma şalteri NA
 Country of origin	Menşe ülke
 Cover	Kapak
+Cover and front matter	Kapak ve ön sayfalar
 Cover sheet	Kapak sayfası
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Kapak sayfası, tek hatlı genel bakış, şema sayfaları, malzeme listesi, pano iklimlendirme ve kısa devre raporları
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Kapak sayfası, içindekiler, fonksiyon ve konumlu şema sayfaları, cihaz listesi, malzeme listesi, klemens ve kablo şemaları
@@ -373,6 +373,7 @@ Density	Yoğunluk
 Description (since last revision)	Açıklama (son revizyondan bu yana)
 Description and part	Açıklama ve parça
 Description of the last revision	Son revizyonun açıklaması
+Description of the page's document kind (structure management)	Sayfanın belge türünün açıklaması (yapı yönetimi)
 Description of the page's function (structure management)	Sayfanın fonksiyonunun açıklaması (yapı yönetimi)
 Description of the page's location (structure management)	Sayfanın konumunun açıklaması (yapı yönetimi)
 Designer	Tasarımcı
@@ -398,7 +399,6 @@ Dew point (°C)	Çiğ noktası (°C)
 Diagnostic coverage (DC)	Teşhis kapsamı (DC)
 Diagnostics	Teşhis
 Diagrams, warning notices and similar information present	Şemalar, uyarı notları ve benzeri bilgiler mevcut
-Diameter (mm)	Çap (mm)
 Different wire numbers in one connection: {}	Bir bağlantıda farklı tel numaraları: {}
 Digital input / output module	Dijital giriş / çıkış modülü
 Digital input module	Dijital giriş modülü
@@ -425,6 +425,11 @@ Division by zero in the formula	Formülde sıfıra bölme
 Document	Belge
 Document (embedded file)	Belge (gömülü dosya)
 Document A4 portrait	Belge A4 dikey
+Document kind	Belge türü
+Document kind (&)	Belge türü (&)
+Document kind description	Belge türü açıklaması
+Document kind of the page (EFS)	Sayfanın belge türü (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	Belge türleri IEC 61355-1 (DCC, örnekler)
 Document number	Belge numarası
 Document reference	Doküman referansı
 Documentation language	Dokümantasyon dili
@@ -474,9 +479,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	Elektromanyetik uyumluluk: ekranlı sürücü ve analog kabloları, aşırı gerilim koruması
 Electromagnetic contactor coil MC (JIS)	Elektromanyetik kontaktör bobini MC (JIS)
 Electronic (LSI)	Elektronik (LSI)
+Elektroplanung project (.epr)	Elektroplanung projesi (.epr)
 Element	Öğe
 Embedded document: attached to this page in the PDF export	Gömülü belge: PDF dışa aktarımında bu sayfaya eklenir
-Emergency stop	Acil durdurma
 Emergency stop NC	Acil durdurma NK
 Emergency stop NC, key reset	Acil durdurma NK, anahtarla açma
 Emergency stop NC, pull to reset	Acil durdurma NK, çekerek açma
@@ -591,13 +596,12 @@ Free air (mm)	Serbest hava (mm)
 Free run	Serbest döşeme
 FreeCAD panel layout (macro, .FCStd)	FreeCAD pano yerleşimi (makro, .FCStd)
 Freestanding on posts	Direkler üzerinde arazi tipi
-Frequency converter	Frekans konvertörü
 Frequency meter	Frekansmetre
 From end	Sondan
 From start	Baştan
 Frozen route of {} is no longer possible and was routed again	{} için dondurulmuş güzergâh artık mümkün değil ve yeniden yönlendirildi
 Full page name	Tam sayfa adı
-Full page name (=A1+CAB1/3)	Tam sayfa adı (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	Tam sayfa adı (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	En dolu bölüm (mm)
 Function and location	Fonksiyon ve konum
 Function category	Fonksiyon kategorisi
@@ -719,6 +723,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	Darbe dayanımı (IK)
+Imported A3 landscape, {} columns	İçe aktarılan A3 yatay, {} sütun
+Imported A3 portrait, {} columns	İçe aktarılan A3 dikey, {} sütun
+Imported A4 landscape, {} columns	İçe aktarılan A4 yatay, {} sütun
+Imported A4 portrait, {} columns	İçe aktarılan A4 dikey, {} sütun
 In engineering	Projelendiriliyor
 In production	Üretimde
 In the ceiling, along the walls	Tavanda, duvarlar boyunca
@@ -926,7 +934,6 @@ Motor data	Motor verileri
 Motor operator of a circuit breaker	Devre kesicinin motor tahriki
 Motor protection	Motor koruma
 Motor protection (class 10)	Motor koruma (sınıf 10)
-Motor protection switch	Motor koruma şalteri
 Motor protection switch (single-line)	Motor koruma şalteri (tek hatlı)
 Motor protection switch 1-pole	Motor koruma şalteri 1 kutuplu
 Motor protection switch 2-pole	Motor koruma şalteri 2 kutuplu
@@ -1019,8 +1026,10 @@ Not a check scheme: {}	Kontrol şeması değil: {}
 Not a number: {}	Sayı değil: {}
 Not a packed project	Paketlenmiş proje değil
 Not a project database: {}	Proje veritabanı değil: {}
+Not a project of Elektroplanung (.epr)	Elektroplanung projesi değil (.epr)
 Not a settings scheme: {}	Ayar şeması değil: {}
 Not a structure template: {}	Yapı şablonu değil: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	Klemens anahtarı değil: {} (@ işaretinden sonraki kat 2 ile 9 arası)
 Not a valid JSON file: {}	Geçerli bir JSON dosyası değil: {}
 Not a valid KiCad file (line {})	Geçerli bir KiCad dosyası değil (satır {})
 Not a valid project file: {}	Geçerli bir proje dosyası değil: {}
@@ -1046,6 +1055,8 @@ Numbers (1, 2, 3)	Sayılar (1, 2, 3)
 OK, Not OK or Not applicable	OK, Not OK veya Uygulanamaz
 Ohmmeter	Ohmmetre
 Oil resistant	Yağa dayanıklı
+One number per connection (shared by its wires)	Bağlantı başına bir numara (tellerinde ortak)
+One number per wire (between two connection points)	Tel başına bir numara (iki bağlantı noktası arasında)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	+24V / 0V potansiyelleri, butonlar, bir seçici anahtar, lambalar ve bir sigorta içeren tek şema sayfası; parçalar ve malzeme listesi.
 One schematic page, the potentials of IEC 60204-1	Tek şema sayfası, IEC 60204-1 potansiyelleri
 One-way flow control valve	Tek yönlü akış kontrol valfi
@@ -1111,7 +1122,6 @@ PE	PE
 PE terminal	PE klemensi
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	PLC adresi {} birden fazla kartta kullanılıyor: {}
 PLC analog input	PLC analog girişi
 PLC analog output	PLC analog çıkışı
 PLC assignment list	PLC atama listesi
@@ -1138,6 +1148,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	PLM mühendislik malzeme listesi (JSON)
 PV strings	PV dizileri
 Page / column (3.4.1)	Sayfa / sütun (3.4.1)
+Page designation	Sayfa tanımı
+Page designation (=A1+CAB1&EFS)	Sayfa tanımı (=A1+CAB1&EFS)
 Page name	Sayfa adı
 Page name as shown by list_pages (default: all pages)	list_pages tarafından gösterilen sayfa adı (varsayılan: tüm sayfalar)
 Page name {} is used more than once: cross references are ambiguous	{} sayfa adı birden fazla kez kullanılıyor: çapraz referanslar belirsiz
@@ -1318,7 +1330,6 @@ Pulse counter	Darbe sayacı
 Pulse counter, electrical reset	Darbe sayacı, elektrikli sıfırlamalı
 Pulse counter, manual reset	Darbe sayacı, elle sıfırlamalı
 Pulse frequency	Darbe frekansı
-Pump	Pompa
 Pumps	Pompalar
 Punching	Zımbalama
 Punching machine	Zımbalama makinesi
@@ -1364,11 +1375,11 @@ Rated short-circuit breaking capacity	Anma kısa devre kesme kapasitesi
 Rated short-time withstand current	Anma kısa süreli dayanım akımı
 Rated speed	Anma devri
 Rated torque	Anma momenti
-Rated voltage	Anma gerilimi
 Rectangular punch	Dikdörtgen zımba
 Rectifier / inverter AC/DC, bidirectional	Doğrultucu / invertör AC/DC, çift yönlü
 Redline	Redline
 Redundancy	Yedeklilik
+Reference to another page	Başka bir sayfaya referans
 Relay / contactor coil	Röle / kontaktör bobini
 Relay coil (NFPA)	Röle bobini (NFPA)
 Relay coil K (GOST)	Röle bobini K (GOST)
@@ -1449,6 +1460,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	Tuzluluk ölçer
 Save reviews	İncelemeleri kaydet
 Scale 1:{}	Ölçek 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	Kat planlarının ölçeği, 1 : n (varsayılan: sayfadaki bir metnin belirttiği, örn. M 1:50, yoksa 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	Çizimi sayfanın çizim alanından büyük olan sayfaları sığacak şekilde küçült
 Scaling maximum	Ölçekleme maksimumu
 Scaling minimum	Ölçekleme minimumu
 Schematic (multi-line)	Şema (çok hatlı)
@@ -1503,6 +1516,7 @@ Sheath material	Kılıf malzemesi
 Shed roof	Tek eğimli çatı
 Sheet number	Pafta numarası
 Sheet steel	Sac
+Sheets of a kind that is not known: {}	Bilinmeyen türde sayfalar: {}
 Shield clamp	Ekran kelepçesi
 Shield of bus cable {} is not connected at both ends	{} bus kablosunun ekranı her iki uçta bağlı değil
 Shield of motor cable {} must be connected at both ends	{} motor kablosunun ekranı her iki uçta bağlanmalıdır
@@ -1526,7 +1540,6 @@ Silencer	Susturucu
 Single, free-standing	Tekli, serbest duran
 Single, wall mounted	Tekli, duvara monte
 Single-line / overview	Tek hat / genel bakış
-Single-line diagram	Tek hat şeması
 Single-pole switching devices in the line conductors	Faz iletkenlerinde tek kutuplu anahtarlama cihazları
 Siren	Siren
 Site address	Kurulum yeri adresi
@@ -1558,7 +1571,6 @@ Speed	Hız
 Spiral	Döner
 Stainless steel	Paslanmaz çelik
 Stainless steel V4A	Paslanmaz çelik V4A
-Standard	Standart
 Star	Yıldız
 Star contactor	Yıldız kontaktörü
 Star time	Yıldız süresi
@@ -1574,7 +1586,6 @@ Station {}: bus system {} does not exist	İstasyon {}: {} bus sistemi mevcut de�
 Steam	Buhar
 Steel, hot-dip galvanised	Sıcak daldırma galvanizli çelik
 Stock	Stok
-Stop	Dur
 Stop category	Durdurma kategorisi
 Storage temperature range	Depolama sıcaklığı aralığı
 Straight	Düz
@@ -1587,8 +1598,9 @@ Stripping to (mm)	Soyma bitiş (mm)
 Stroke	Strok
 Structure box on page {} sets no structure identifier	{} sayfasındaki yapı kutusu hiçbir yapı tanımlayıcısı belirlemiyor
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	{} sayfasındaki yapı kutuları biri diğerinin içinde olmadan çakışıyor: her ikisindeki cihazlar küçük olanın yapısını alır
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	Yapı tanımlayıcısı {} bir sayfa yönünün {} işaretini içeriyor: bunu içeren sayfa tanımları belirsizdir
 Structure identifier {} is not defined in the structure management	Yapı tanımlayıcısı {} yapı yönetiminde tanımlı değil
-Structure identifier {} must not contain blanks or the signs = + - / :	Yapı tanımlayıcısı {} boşluk veya = + - / : işaretlerini içeremez
+Structure identifier {} must not contain blanks or the signs = + - & # / :	Yapı tanımlayıcısı {} boşluk veya = + - & # / : işaretlerini içeremez
 Structure identifiers	Yapı tanımlayıcıları
 Subnet mask	Alt ağ maskesi
 Subproject {} is already out	{} alt projesi zaten dışarıda
@@ -1636,7 +1648,6 @@ Tap	Kılavuz
 Tapped hole	Dişli delik
 Tapping	Kılavuz çekme
 Target	Hedef
-Technical characteristics	Teknik özellikler
 Temperature	Sıcaklık
 Temperature controller	Sıcaklık kontrol cihazı
 Temperature range	Sıcaklık aralığı
@@ -1650,6 +1661,7 @@ Terminal box	Klemens kutusu
 Terminal connection diagram	Klemens bağlantı şeması
 Terminal data	Klemens verileri
 Terminal description	Klemens açıklaması
+Terminal diagrams	Klemens şemaları
 Terminal line-up	Klemens dizilimi
 Terminal marker	Klemens işareti
 Terminal of the motor circuit	Motor devresinin klemensi
@@ -1660,6 +1672,7 @@ Terminal strips and PLC addresses	Klemens şeritleri ve PLC adresleri
 Termination (from)	Sonlandırma (başlangıç)
 Termination (to)	Sonlandırma (bitiş)
 Text file	Metin dosyası
+Texts of symbols that show a parameter of the placed symbol	Yerleştirilen sembolün bir parametresini gösteren sembol metinleri
 The DXF file contains nothing that can be imported	DXF dosyası içe aktarılabilecek bir şey içermiyor
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	FreeCAD belgesinde OpenECraft cihazı yok (OEC_Tag özelliğine sahip nesneler)
 The KiCad symbol library has no symbols	KiCad sembol kütüphanesinde sembol yok
@@ -1680,7 +1693,9 @@ The coordinates of the reference point must be numbers	Referans noktasının koo
 The coordinates of the reference point {} are not valid	{} referans noktasının koordinatları geçerli değil
 The corners of the plot boundary must be numbers	Arsa sınırının köşeleri sayı olmalıdır
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Demo projesi: PLC giriş ve çıkışları, raylar, kablo kanalları ve kapı cihazlarıyla pano yerleşimi, kapı kablo demeti ve motor kablosu.
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	{} sayfanın çizimi sayfanın çizim alanından büyük: sığdırma seçeneği onu küçültür
 The embedded document {} is damaged	Gömülü belge {} hasarlı
+The file is damaged or not a project of Elektroplanung	Dosya bozuk veya bir Elektroplanung projesi değil
 The file is empty	Dosya boş
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Dosya daha yeni bir sürümle yazılmış (format {}): bu sürümün tanımadığı veriler kaydederken kaybolur
 The first column must be Key	İlk sütun Key olmalıdır
@@ -1690,7 +1705,9 @@ The formula ends too early	Formül çok erken bitiyor
 The function definition needs a key and a name	Fonksiyon tanımı için bir anahtar ve ad gerekli
 The index of the project names no file layout: it was not written by OpenECraft	Projenin dizini bir dosya düzeni belirtmiyor: OpenECraft tarafından yazılmamış
 The item is no frame in an opening of a side wall	Öğe, bir yan duvar açıklığındaki bir çerçeve değil
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Kat planlarında {} olarak çizilen cihazların türü: odalarında cihaz bağlantı kutusu olarak dururlar
 The last page cannot be deleted	Son sayfa silinemez
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	Çok katlı klemenslerin katları: aynı numaralı klemensler sıralarına göre katlara yerleştirildi
 The macro box has no items left	Makro kutusunda hiç öğe kalmadı
 The netlist has no component {} with connected pins	Net listesinde pinleri bağlı bir {} bileşeni yok
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Net listesinde konnektör yok (referanslar J, P, X, CN, TB): pinleri kartın bağlantıları olan bileşenleri belirtin
@@ -1715,6 +1732,7 @@ The revision is not in review	Revizyon incelemede değil
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	Pano dizilimi ve pompalarıyla oda: panoların tavanlarındaki kablo rakorlarından beslenen pompa motorları, zeminde duran bir pompa ve tank, duvarda küresel vanalar ve bir manometre, ve duvardaki boru güzergâhı boyunca 3D olarak döşenen su devresinin DN25 boruları.
 The row lies on a released page	Satır yayımlanmış bir sayfada
 The scheme needs a name	Şema için bir ad gerekli
+The slanted walls of {} rooms: they got corners at right angles	{} odanın eğik duvarları: dik açılı köşeler aldılar
 The subproject needs a name	Alt proje için bir ad gerekli
 The symbol has no connection points.	Sembolün bağlantı noktası yok.
 The symbol has no name.	Sembolün adı yok.
@@ -1883,6 +1901,9 @@ Wavemeter	Dalga ölçer
 Wearing part	Aşınan parça
 Weld stud	Kaynak saplaması
 Wetted material	Akışkanla temas eden malzeme
+What the floor plan sheets draw beside their rooms, such as legends and notes	Kat planı sayfalarının odalarının yanına çizdikleri, örneğin lejantlar ve notlar
+Where {} wires that end on a reference continue: no reference of the other sheet points back	Bir referansta biten {} telin nerede devam ettiği: diğer sayfanın hiçbir referansı geri göstermiyor
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	Diğer sayfada bir teli hangi referansın sürdürdüğü: {} referans çifti sıralarına göre birleştirildi
 Who approved the last revision (review); {rev.2.approved_by}: the one before	Son revizyonu kim onayladı (inceleme); {rev.2.approved_by}: bir öncekini
 Width (mm)	Genişlik (mm)
 Winding connection	Sargı bağlantısı
@@ -2053,14 +2074,19 @@ yellow	sarı
 {} lies outside page {}	{} sayfa {} dışında
 {} min {} s	{} dk {} sn
 {} mounting marks belong to items that no longer exist	{} montaj işareti artık mevcut olmayan öğelere ait
+{} objects of a kind that is not known	Bilinmeyen türde {} nesne
 {} of {} passed	{} / {} geçti
+{} of {} sheets do not fit the drawing area of their page	Çizim alanına sığmayan sayfalar: {} / {}
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	Çizim alanına sığmayan sayfalar: {} / {}; alanı en fazla %{} aşıyorlar
 {} option assignments of deleted objects removed	Silinmiş nesnelere ait {} seçenek ataması kaldırıldı
 {} placed properties converted to property keys	{} yerleştirilmiş özellik, özellik anahtarlarına dönüştürüldü
 {} planned devices are not in the schematic yet	{} planlanmış cihaz henüz şemada değil
 {} poles	{} kutup
 {} protective devices of the mains have no breaking capacity data	Şebekenin {} koruma cihazında kesme kapasitesi verisi yok
 {} report references converted to report names	{} rapor referansı rapor adlarına dönüştürüldü
+{} rooms, doors and devices of floor plans that found no place in the layout	Kat planlarından montaj alanında yer bulamayan odalar, kapılar ve cihazlar: {}
 {} s	{} sn
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	{} sayfa kat planı: {} oda, {} kapı ve {} cihaz içeriyor
 {} single part assignments converted to part lists	{} tekil parça ataması parça listelerine dönüştürüldü
 {} stands outside the plot boundary	{} arsa sınırının dışında
 {} symbols, {} wires, {} texts / graphics	{} sembol, {} tel, {} metin / grafik
@@ -2092,12 +2118,14 @@ yellow	sarı
 {}: PV arrays {} and {} lie over each other	{}: PV dizileri {} ve {} üst üste biniyor
 {}: \"{}\" is not one of {}	{}: \"{}\", {} değerlerinden biri değil
 {}: a TT system needs a residual current device	{}: TT sistemi bir kaçak akım koruma cihazı gerektirir
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: katlı bir klemens numarası set_terminal, klemens tablosu ya da düzenleyici özellikleriyle ayarlanır
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}: {} mm² tel, bağlantı noktasının aldığından kalın (en fazla {} mm²)
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}: {} mm² tel, bağlantı noktasının aldığından ince (en az {} mm²)
 {}: accessory {} fits none of the device's parts	{}: {} aksesuarı cihazın hiçbir parçasına uymuyor
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{0}: {1} kumanda elemanı zeminden {2} mm yukarıda, önerilen {3} … {4} mm
 {}: air-termination rod {} stands off the roofs	{}: paratoner çubuğu {} çatıların dışında duruyor
 {}: auxiliary function(s) without main function	{}: ana fonksiyonu olmayan yardımcı fonksiyon(lar)
+{}: block {} has two terminals on level {}	{}: {} bloğunun {}. katında iki klemens var
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}: kesme kapasitesi {} kA, kısa devre akımı {} kA değerinin altında
 {}: cable duct at {} mm filled {} % (limit {} %)	{}: {} mm'deki kablo kanalı %{} dolu (sınır %{})
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}: {} mm'deki kablo kanalı çok küçük: {} tel yan yana döşenemez
@@ -2151,6 +2179,7 @@ yellow	sarı
 {}: none for this cross-section	{}: bu kesit için yok
 {}: not in the single-line diagram	{}: tek hat şemasında yok
 {}: not placed in the panel layout	{}: pano yerleşiminde yerleştirilmemiş
+{}: only terminals on schematic pages have levels ({})	{}: yalnızca şema sayfalarındaki klemenslerin katı olur ({})
 {}: operations per year needed for the B10d of {}	{}: {} cihazının B10d değeri için yıllık çalışma sayısı gerekli
 {}: part {} is not in the project parts	{}: {} parçası proje parçalarında yok
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: {} parçası proje parçalarında yok (Parça yönetimi › eşitle)
@@ -2177,6 +2206,11 @@ yellow	sarı
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{0}: PV dizisi {2} içindeki {1} dizisi {4} °C'de {3} V'a ulaşıyor, {6} cihazının kaldırabildiği {5} V'tan fazla
 {}: string {} of PV array {}: {} has only {} MPP trackers	{0}: PV dizisi {2} içindeki {1} dizisi: {3} yalnızca {4} MPP izleyiciye sahip
 {}: string {} of PV array {}: {} is no device with PV input data	{0}: PV dizisi {2} içindeki {1} dizisi: {3} PV giriş verisi olan bir cihaz değil
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: {} klemensi zaten var; o kattaki ikinci bir sembol aynı klemens olurdu
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: {} klemensinin proje dosyasındaki katı 1 ile 9 arasında değil; kat yok sayılır
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: {} klemensinin katı klemens dizisinden gelir; orada değiştirin (id olmadan set_terminal) ya da önce 1 yapın
+{}: terminal {} has its levels on its symbols; change them there	{}: {} klemensinin katları sembollerinde; orada değiştirin
+{}: terminal {} has levels both from the strip and on its symbols	{}: {} klemensinin hem diziden hem de sembollerinden gelen katları var
 {}: terminal {} is on level {}, but no terminal block is before it	{}: {} klemensi {} katında, ancak önünde klemens bloğu yok
 {}: terminal {} uses {} levels, its part {} has {}	{}: {} klemensi {} kat kullanıyor, {} parçasında {} var
 {}: terminals {} are {} mm above the floor, at least {} mm required	{0}: {1} klemensleri zeminden {2} mm yukarıda, en az {3} mm gerekli
@@ -2235,6 +2269,7 @@ yellow	sarı
 {}: {} reaches about {} °C at its place, allowed {} °C	{0}: {1} bulunduğu yerde yaklaşık {2} °C'ye ulaşıyor, izin verilen {3} °C
 {}: {} reaches over the joint between the door leaves	{}: {} kapı kanatları arasındaki ek yerinin üzerine taşıyor
 {}: {} reaches {} of the {} bars of its busbar system	{}: {}, bara sisteminin baralarından {} tanesine ulaşıyor (toplam {})
+{}: {} rooms, {} doors, {} devices	{}: {} oda, {} kapı, {} cihaz
 {}: {} solenoid coils linked, the valve has {}	{}: {} solenoid bobini ilişkilendirilmiş, valfte {} var
 {}: {} stands in an inner wall	{}: {} bir iç duvarın içinde duruyor
 {}: {} stands in the swing of the door in wall {}	{}: {}, {} numaralı duvardaki kapının açılma alanında

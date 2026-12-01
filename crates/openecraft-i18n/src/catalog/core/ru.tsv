@@ -132,6 +132,7 @@ Bridge rectifier block	Мостовой выпрямитель (блок)
 Bridge rectifier, form B	Мостовой выпрямитель, форма B
 Bridge rectifier, form C	Мостовой выпрямитель, форма C
 Bridge rectifier, form D	Мостовой выпрямитель, форма D
+Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Построить планы помещений с листов как здание с уровнями и помещениями в монтажном пространстве, с их дверями и устройствами; такой лист становится страницей плана инсталляции своего уровня
 Buildings, levels and shafts	Здания, уровни и шахты
 Bundle	Пучок
 Bundle list	Список пучков
@@ -228,6 +229,7 @@ Circuit breaker 3-pole QF (GB)	Автоматический выключател
 Circuit breaker 3-pole QF (GOST)	Автоматический выключатель 3-полюсный QF (ГОСТ)
 Circuit breaker 3-pole, thermal-magnetic	Автоматический выключатель 3-полюсный, термомагнитный
 Circuit breaker 4-pole	Силовой выключатель 4-полюсный
+Circuit diagrams	Принципиальные схемы
 Circuits, protective devices, switches and terminals labelled	Цепи, защитные устройства, выключатели и клеммы промаркированы
 Circular milling	Круговое фрезерование
 Clip / snap-on	Защёлка
@@ -269,7 +271,6 @@ Connections of the conductors	Соединения проводников
 Connector pin-outs and flat cables	Распиновки разъёмов и плоские кабели
 Connector pin-outs: mating faces and pin tables (SVG)	Распиновки разъёмов: стороны сочленения и таблицы контактов (SVG)
 Contact material	Материал контактов
-Contactor	Контактор
 Contactor (single-line)	Контактор (однолинейное изображение)
 Contactor at least (AC-3)	Контактор не менее (AC-3)
 Contactor coil KM (GB)	Катушка контактора KM (GB)
@@ -282,7 +283,6 @@ Contents	Содержимое
 Continued on the next page	Продолжение на следующем листе
 Contour milling	Контурное фрезерование
 Contractor	Подрядчик
-Control	Управление
 Control cabinet	Шкаф управления
 Control circuit {}	Цепь управления {}
 Control mode	Способ регулирования
@@ -294,7 +294,6 @@ Control transformer T (GOST)	Трансформатор цепей управл�
 Control transformer T (JIS)	Трансформатор цепей управления T (JIS)
 Control transformer TC (GB)	Трансформатор цепей управления TC (GB)
 Control valve	Регулирующий клапан
-Control voltage	Напряжение управления
 Control voltage type	Род тока управления
 Conventional touch voltage limit UL (V)	Условное предельное напряжение прикосновения UL (В)
 Converted from file format {} to {}: {}	Преобразовано из формата файла {} в {}: {}
@@ -322,6 +321,7 @@ Counter switch NC	Выключатель счётчика, размыкающи�
 Counter switch NO	Выключатель счётчика, замыкающий контакт
 Country of origin	Страна происхождения
 Cover	Титульный лист
+Cover and front matter	Титульный лист и вводная часть
 Cover sheet	Титульный лист
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Титульный лист, однолинейный обзор, листы схем, спецификация, отчёты по климату шкафа и короткому замыканию
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Титульный лист, содержание, листы схем с функциональным назначением и местом установки, список устройств, спецификация, схемы клемм и кабелей
@@ -373,6 +373,7 @@ Density	Плотность
 Description (since last revision)	Описание (с последней ревизии)
 Description and part	Описание и изделие
 Description of the last revision	Описание последней ревизии
+Description of the page's document kind (structure management)	Описание вида документа листа (управление структурой)
 Description of the page's function (structure management)	Описание функционального назначения листа (управление структурой)
 Description of the page's location (structure management)	Описание места установки листа (управление структурой)
 Designer	Разработчик
@@ -398,7 +399,6 @@ Dew point (°C)	Точка росы (°C)
 Diagnostic coverage (DC)	Охват диагностикой (DC)
 Diagnostics	Диагностика
 Diagrams, warning notices and similar information present	Схемы, предупреждающие надписи и подобная информация имеются
-Diameter (mm)	Диаметр (мм)
 Different wire numbers in one connection: {}	Разные номера проводов в одном соединении: {}
 Digital input / output module	Модуль дискретных входов / выходов
 Digital input module	Модуль дискретных входов
@@ -425,6 +425,11 @@ Division by zero in the formula	Деление на ноль в формуле
 Document	Документ
 Document (embedded file)	Документ (встроенный файл)
 Document A4 portrait	Документ A4 книжная
+Document kind	Вид документа
+Document kind (&)	Вид документа (&)
+Document kind description	Описание вида документа
+Document kind of the page (EFS)	Вид документа листа (EFS)
+Document kinds IEC 61355-1 (DCC, examples)	Виды документов IEC 61355-1 (DCC, примеры)
 Document number	Номер документа
 Document reference	Ссылка на документ
 Documentation language	Язык документации
@@ -474,9 +479,9 @@ Electrical equipment of machines: voltage drop, disconnection, cross-sections, c
 Electromagnetic compatibility: shielded drive and analogue cables, surge protection	Электромагнитная совместимость: экранированные кабели приводов и аналоговых сигналов, защита от перенапряжений
 Electromagnetic contactor coil MC (JIS)	Катушка электромагнитного контактора MC (JIS)
 Electronic (LSI)	Электронный (LSI)
+Elektroplanung project (.epr)	Проект Elektroplanung (.epr)
 Element	Элемент
 Embedded document: attached to this page in the PDF export	Встроенный документ: прикрепляется к этому листу при экспорте в PDF
-Emergency stop	Аварийный останов
 Emergency stop NC	Аварийный останов, размыкающий
 Emergency stop NC, key reset	Аварийный останов, размыкающий контакт, деблокировка ключом
 Emergency stop NC, pull to reset	Аварийный останов, размыкающий контакт, деблокировка вытягиванием
@@ -591,13 +596,12 @@ Free air (mm)	Открытая прокладка (мм)
 Free run	Свободная прокладка
 FreeCAD panel layout (macro, .FCStd)	Компоновка шкафа для FreeCAD (макрос, .FCStd)
 Freestanding on posts	Наземное на стойках
-Frequency converter	Преобразователь частоты
 Frequency meter	Частотомер
 From end	От конца
 From start	От начала
 Frozen route of {} is no longer possible and was routed again	Зафиксированная трасса {} больше невозможна и была проложена заново
 Full page name	Полное имя листа
-Full page name (=A1+CAB1/3)	Полное имя листа (=A1+CAB1/3)
+Full page name (=A1+CAB1&EFS/3)	Полное имя листа (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Наиболее заполненный участок (мм)
 Function and location	Функциональное назначение и место установки
 Function category	Категория функции
@@ -719,6 +723,10 @@ Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
 Ik1 min (A)	Ik1 min (A)
 Impact protection (IK)	Ударопрочность (IK)
+Imported A3 landscape, {} columns	Импортировано A3 альбомная, столбцов: {}
+Imported A3 portrait, {} columns	Импортировано A3 книжная, столбцов: {}
+Imported A4 landscape, {} columns	Импортировано A4 альбомная, столбцов: {}
+Imported A4 portrait, {} columns	Импортировано A4 книжная, столбцов: {}
 In engineering	В проектировании
 In production	В производстве
 In the ceiling, along the walls	В потолке, вдоль стен
@@ -926,7 +934,6 @@ Motor data	Данные двигателя
 Motor operator of a circuit breaker	Моторный привод автоматического выключателя
 Motor protection	Защита двигателя
 Motor protection (class 10)	Защита двигателя (класс 10)
-Motor protection switch	Автомат защиты двигателя
 Motor protection switch (single-line)	Автоматический выключатель защиты двигателя (однолинейный)
 Motor protection switch 1-pole	Автоматический выключатель защиты двигателя 1-полюсный
 Motor protection switch 2-pole	Автоматический выключатель защиты двигателя 2-полюсный
@@ -1019,8 +1026,10 @@ Not a check scheme: {}	Не схема проверки: {}
 Not a number: {}	Не число: {}
 Not a packed project	Не упакованный проект
 Not a project database: {}	Не база данных проектов: {}
+Not a project of Elektroplanung (.epr)	Не проект Elektroplanung (.epr)
 Not a settings scheme: {}	Не схема настроек: {}
 Not a structure template: {}	Не шаблон структуры: {}
+Not a terminal key: {} (the level after @ is 2 to 9)	Не ключ клеммы: {} (ярус после @ от 2 до 9)
 Not a valid JSON file: {}	Недопустимый файл JSON: {}
 Not a valid KiCad file (line {})	Недопустимый файл KiCad (строка {})
 Not a valid project file: {}	Недопустимый файл проекта: {}
@@ -1046,6 +1055,8 @@ Numbers (1, 2, 3)	Цифры (1, 2, 3)
 OK, Not OK or Not applicable	OK, Не OK или Не применимо
 Ohmmeter	Омметр
 Oil resistant	Маслостойкий
+One number per connection (shared by its wires)	Один номер на соединение (общий для его проводов)
+One number per wire (between two connection points)	Один номер на провод (между двумя точками подключения)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Одна страница схемы с потенциалами +24V / 0V, кнопками, переключателем, лампами и предохранителем; изделия и спецификация.
 One schematic page, the potentials of IEC 60204-1	Один лист схемы, потенциалы по IEC 60204-1
 One-way flow control valve	Дроссель с обратным клапаном
@@ -1111,7 +1122,6 @@ PE	PE
 PE terminal	Клемма PE
 PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)
-PLC address {} used on several cards: {}	Адрес ПЛК {} используется на нескольких платах: {}
 PLC analog input	Аналоговый вход ПЛК
 PLC analog output	Аналоговый выход ПЛК
 PLC assignment list	Список назначений ПЛК
@@ -1138,6 +1148,8 @@ PLM	PLM
 PLM engineering BOM (JSON)	Конструкторская спецификация PLM (JSON)
 PV strings	Фотоэлектрические цепочки
 Page / column (3.4.1)	Лист / столбец (3.4.1)
+Page designation	Обозначение листа
+Page designation (=A1+CAB1&EFS)	Обозначение листа (=A1+CAB1&EFS)
 Page name	Имя листа
 Page name as shown by list_pages (default: all pages)	Имя листа, как показывает list_pages (по умолчанию: все листы)
 Page name {} is used more than once: cross references are ambiguous	Имя листа {} используется несколько раз: перекрёстные ссылки неоднозначны
@@ -1318,7 +1330,6 @@ Pulse counter	Счётчик импульсов
 Pulse counter, electrical reset	Счётчик импульсов, электрический сброс
 Pulse counter, manual reset	Счётчик импульсов, ручной сброс
 Pulse frequency	Частота импульсов
-Pump	Насос
 Pumps	Насосы
 Punching	Пробивка
 Punching machine	Координатно-пробивной пресс
@@ -1364,11 +1375,11 @@ Rated short-circuit breaking capacity	Номинальная отключающ�
 Rated short-time withstand current	Номинальный кратковременно выдерживаемый ток
 Rated speed	Номинальная частота вращения
 Rated torque	Номинальный момент
-Rated voltage	Номинальное напряжение
 Rectangular punch	Прямоугольный пуансон
 Rectifier / inverter AC/DC, bidirectional	Выпрямитель / инвертор AC/DC, двунаправленный
 Redline	Красная правка
 Redundancy	Резервирование
+Reference to another page	Ссылка на другой лист
 Relay / contactor coil	Катушка реле / контактора
 Relay coil (NFPA)	Катушка реле (NFPA)
 Relay coil K (GOST)	Катушка реле K (ГОСТ)
@@ -1449,6 +1460,8 @@ Safety-related parts of control systems: reliability data of the safety devices	
 Salinity meter	Солемер
 Save reviews	Сохранение рецензий
 Scale 1:{}	Масштаб 1:{}
+Scale of the floor plans, 1 : n (default: what a text of the sheet says, such as M 1:50, else 50)	Масштаб планов помещений, 1 : n (по умолчанию: то, что указано в тексте листа, например M 1:50, иначе 50)
+Scale sheets whose drawing is larger than the drawing area of the page down to fit	Уменьшать листы, чертёж которых больше области чертежа листа, чтобы они поместились
 Scaling maximum	Максимум масштабирования
 Scaling minimum	Минимум масштабирования
 Schematic (multi-line)	Схема (многолинейное изображение)
@@ -1503,6 +1516,7 @@ Sheath material	Материал оболочки
 Shed roof	Односкатная крыша
 Sheet number	Номер листа
 Sheet steel	Листовая сталь
+Sheets of a kind that is not known: {}	Листы неизвестного вида: {}
 Shield clamp	Зажим экрана
 Shield of bus cable {} is not connected at both ends	Экран шинного кабеля {} подключён не с обоих концов
 Shield of motor cable {} must be connected at both ends	Экран кабеля двигателя {} должен быть подключён с обоих концов
@@ -1526,7 +1540,6 @@ Silencer	Глушитель
 Single, free-standing	Отдельный, отдельностоящий
 Single, wall mounted	Отдельный, настенный
 Single-line / overview	Однолинейное изображение / обзор
-Single-line diagram	Однолинейная схема
 Single-pole switching devices in the line conductors	Однополюсные коммутационные аппараты в фазных проводниках
 Siren	Сирена
 Site address	Адрес места установки
@@ -1558,7 +1571,6 @@ Speed	Частота вращения
 Spiral	Винтовая
 Stainless steel	Нержавеющая сталь
 Stainless steel V4A	Нержавеющая сталь V4A
-Standard	Стандарт
 Star	Звезда
 Star contactor	Контактор звезды
 Star time	Время работы в звезде
@@ -1574,7 +1586,6 @@ Station {}: bus system {} does not exist	Станция {}: шинная сис�
 Steam	Пар
 Steel, hot-dip galvanised	Сталь горячеоцинкованная
 Stock	Складской запас
-Stop	Стоп
 Stop category	Категория останова
 Storage temperature range	Диапазон температуры хранения
 Straight	Прямая
@@ -1587,8 +1598,9 @@ Stripping to (mm)	Зачистка, конец (мм)
 Stroke	Ход
 Structure box on page {} sets no structure identifier	Рамка структуры на листе {} не задаёт ни одного идентификатора структуры
 Structure boxes on page {} overlap without one lying inside the other: devices in both take the structure of the smaller one	Рамки структуры на листе {} перекрываются, но ни одна не лежит внутри другой: устройства в обеих получают структуру меньшей
+Structure identifier {} contains the sign {} of a page aspect: page designations with it are ambiguous	Идентификатор структуры {} содержит знак {} аспекта листа: обозначения листов с ним неоднозначны
 Structure identifier {} is not defined in the structure management	Идентификатор структуры {} не определён в управлении структурой
-Structure identifier {} must not contain blanks or the signs = + - / :	Идентификатор структуры {} не должен содержать пробелов и знаков = + - / :
+Structure identifier {} must not contain blanks or the signs = + - & # / :	Идентификатор структуры {} не должен содержать пробелов и знаков = + - & # / :
 Structure identifiers	Идентификаторы структуры
 Subnet mask	Маска подсети
 Subproject {} is already out	Подпроект {} уже вынесен
@@ -1636,7 +1648,6 @@ Tap	Метчик
 Tapped hole	Резьбовое отверстие
 Tapping	Нарезание резьбы
 Target	Цель
-Technical characteristics	Технические характеристики
 Temperature	Температура
 Temperature controller	Регулятор температуры
 Temperature range	Диапазон температур
@@ -1650,6 +1661,7 @@ Terminal box	Клеммная коробка
 Terminal connection diagram	Схема подключения клемм
 Terminal data	Данные клеммы
 Terminal description	Описание клеммы
+Terminal diagrams	Схемы клемм
 Terminal line-up	Расположение клемм
 Terminal marker	Маркировка клеммы
 Terminal of the motor circuit	Клемма цепи двигателя
@@ -1660,6 +1672,7 @@ Terminal strips and PLC addresses	Клеммники и адреса ПЛК
 Termination (from)	Оконцевание (от)
 Termination (to)	Оконцевание (до)
 Text file	Текстовый файл
+Texts of symbols that show a parameter of the placed symbol	Тексты символов, показывающие параметр размещённого символа
 The DXF file contains nothing that can be imported	Файл DXF не содержит ничего, что можно импортировать
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	В документе FreeCAD нет устройств OpenECraft (объектов со свойством OEC_Tag)
 The KiCad symbol library has no symbols	В библиотеке символов KiCad нет символов
@@ -1680,7 +1693,9 @@ The coordinates of the reference point must be numbers	Координаты оп
 The coordinates of the reference point {} are not valid	Координаты опорной точки {} недействительны
 The corners of the plot boundary must be numbers	Углы границы участка должны быть числами
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Демонстрационный проект: входы и выходы ПЛК, компоновка шкафа с рейками, кабель-каналами и устройствами на двери, жгут двери и кабель двигателя.
+The drawing of {} sheets is larger than the drawing area of the page: the option to fit scales it down	Чертёж больше области чертежа листа (листов: {}): параметр подгонки уменьшает его
 The embedded document {} is damaged	Встроенный документ {} повреждён
+The file is damaged or not a project of Elektroplanung	Файл повреждён или не является проектом Elektroplanung
 The file is empty	Файл пуст
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Файл записан более новой версией (формат {}): данные, неизвестные этой версии, будут потеряны при сохранении
 The first column must be Key	Первый столбец должен быть Key
@@ -1690,7 +1705,9 @@ The formula ends too early	Формула заканчивается слишк�
 The function definition needs a key and a name	Для определения функции требуются ключ и имя
 The index of the project names no file layout: it was not written by OpenECraft	Индекс проекта не указывает структуру файлов: он записан не OpenECraft
 The item is no frame in an opening of a side wall	Элемент не является рамкой в проёме боковой стенки
+The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Вид устройств, нарисованных на планах помещений как {}: они стоят в своих помещениях как коробки подключения устройств
 The last page cannot be deleted	Последний лист нельзя удалить
+The levels of multi-level terminals: terminals with the same number were put on levels in their order	Уровни многоуровневых клемм: клеммы с одинаковым номером размещены по уровням в их порядке
 The macro box has no items left	В рамке макроса не осталось элементов
 The netlist has no component {} with connected pins	В списке цепей нет компонента {} с подключёнными контактами
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	В списке цепей нет разъёмов (обозначения J, P, X, CN, TB): укажите компоненты, контакты которых являются подключениями платы
@@ -1715,6 +1732,7 @@ The revision is not in review	Ревизия не находится на рец
 The room of the line-up with its pumps: pump motors fed through cable glands in the roofs of the cabinets, a pump and a vessel standing on the floor, ball valves and a gauge on the wall, and the DN25 pipes of the water circuit routed in 3D along a pipe run on the wall.	Помещение с рядом шкафов и насосами: двигатели насосов, питаемые через кабельные вводы в крышах шкафов, насос и бак на полу, шаровые краны и манометр на стене, а также трубы DN25 водяного контура, проложенные в 3D вдоль трассы трубопровода на стене.
 The row lies on a released page	Строка находится на выпущенном листе
 The scheme needs a name	Для схемы требуется имя
+The slanted walls of {} rooms: they got corners at right angles	Наклонные стены помещений (количество: {}): они получили прямые углы
 The subproject needs a name	Для подпроекта требуется имя
 The symbol has no connection points.	У символа нет точек подключения.
 The symbol has no name.	У символа нет имени.
@@ -1883,6 +1901,9 @@ Wavemeter	Волномер
 Wearing part	Быстроизнашивающаяся деталь
 Weld stud	Приварная шпилька
 Wetted material	Материал, контактирующий со средой
+What the floor plan sheets draw beside their rooms, such as legends and notes	То, что листы планов помещений рисуют рядом со своими помещениями, например легенды и примечания
+Where {} wires that end on a reference continue: no reference of the other sheet points back	Где продолжаются провода, заканчивающиеся на ссылке ({}): ни одна ссылка другого листа не указывает обратно
+Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	Какая ссылка продолжает провод на другом листе: пар ссылок, соединённых по порядку: {}
 Who approved the last revision (review); {rev.2.approved_by}: the one before	Кто утвердил последнее изменение (проверка); {rev.2.approved_by}: предыдущее
 Width (mm)	Ширина (мм)
 Winding connection	Схема соединения обмоток
@@ -2053,14 +2074,19 @@ yellow	жёлтый
 {} lies outside page {}	{} находится за пределами страницы {}
 {} min {} s	{} min {} s
 {} mounting marks belong to items that no longer exist	Отметок монтажа, относящихся к элементам, которых больше нет: {}
+{} objects of a kind that is not known	Объекты неизвестного вида: {}
 {} of {} passed	Пройдено {} из {}
+{} of {} sheets do not fit the drawing area of their page	Листов, не помещающихся в область чертежа своего листа: {} из {}
+{} of {} sheets do not fit the drawing area of their page: they reach over it by up to {} %	Листов, не помещающихся в область чертежа своего листа: {} из {}; они выходят за неё не более чем на {} %
 {} option assignments of deleted objects removed	Удалено назначений опций удалённых объектов: {}
 {} placed properties converted to property keys	Размещенных свойств преобразовано в ключи свойств: {}
 {} planned devices are not in the schematic yet	Запланированных устройств, которых ещё нет на схеме: {}
 {} poles	Полюсов: {}
 {} protective devices of the mains have no breaking capacity data	Защитных устройств сети без данных об отключающей способности: {}
 {} report references converted to report names	Ссылок на отчёты преобразовано в имена отчётов: {}
+{} rooms, doors and devices of floor plans that found no place in the layout	Помещения, двери и устройства с планов, не нашедшие места в монтажном пространстве: {}
 {} s	{} s
+{} sheets are floor plans with {} rooms, {} doors and {} devices in them	Листов с планами помещений: {}; помещений: {}, дверей: {}, устройств: {}
 {} single part assignments converted to part lists	Отдельных назначений изделий преобразовано в списки изделий: {}
 {} stands outside the plot boundary	{} находится за границей участка
 {} symbols, {} wires, {} texts / graphics	Символов: {}, проводов: {}, текстов / графики: {}
@@ -2092,12 +2118,14 @@ yellow	жёлтый
 {}: PV arrays {} and {} lie over each other	{}: фотоэлектрические поля {} и {} перекрываются
 {}: \"{}\" is not one of {}	{}: «{}» не входит в {}
 {}: a TT system needs a residual current device	{}: для системы TT требуется устройство защитного отключения
+{}: a terminal number with a level is set by set_terminal, the terminals table or the properties of the editor	{}: номер клеммы с ярусом задаётся через set_terminal, таблицу клемм или свойства редактора
 {}: a wire of {} mm² is thicker than the connection point takes (at most {} mm²)	{}: провод {} мм² толще, чем принимает точка подключения (не более {} мм²)
 {}: a wire of {} mm² is thinner than the connection point takes (at least {} mm²)	{}: провод {} мм² тоньше, чем принимает точка подключения (не менее {} мм²)
 {}: accessory {} fits none of the device's parts	{}: принадлежность {} не подходит ни к одному изделию устройства
 {}: actuator {} is {} mm above the floor, recommended {} … {} mm	{}: орган управления {} находится на высоте {} мм над полом, рекомендуется {} … {} мм
 {}: air-termination rod {} stands off the roofs	{}: молниеприёмный стержень {} стоит вне крыш
 {}: auxiliary function(s) without main function	{}: вспомогательные функции без главной функции
+{}: block {} has two terminals on level {}	{}: в блоке {} две клеммы на ярусе {}
 {}: breaking capacity {} kA below the short-circuit current {} kA	{}: отключающая способность {} kA ниже тока короткого замыкания {} kA
 {}: cable duct at {} mm filled {} % (limit {} %)	{}: кабельный канал на {} мм заполнен на {} % (предел {} %)
 {}: cable duct at {} mm too small: its {} wires cannot be routed side by side	{}: кабельный канал на {} мм слишком мал: его {} проводов нельзя проложить рядом друг с другом
@@ -2151,6 +2179,7 @@ yellow	жёлтый
 {}: none for this cross-section	{}: нет для этого сечения
 {}: not in the single-line diagram	{}: нет на однолинейной схеме
 {}: not placed in the panel layout	{}: не размещено в компоновке шкафа
+{}: only terminals on schematic pages have levels ({})	{}: ярусы есть только у клемм на страницах схемы ({})
 {}: operations per year needed for the B10d of {}	{}: для B10d {} нужно число срабатываний в год
 {}: part {} is not in the project parts	{}: изделия {} нет среди изделий проекта
 {}: part {} is not in the project parts (Parts management › synchronize)	{}: изделия {} нет в изделиях проекта (Управление изделиями › синхронизировать)
@@ -2177,6 +2206,11 @@ yellow	жёлтый
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{}: цепочка {} фотоэлектрического поля {} достигает {} В при {} °C, больше {} В, допустимых для {}
 {}: string {} of PV array {}: {} has only {} MPP trackers	{}: цепочка {} фотоэлектрического поля {}: у {} только {} MPP-трекера
 {}: string {} of PV array {}: {} is no device with PV input data	{}: цепочка {} фотоэлектрического поля {}: {} не является устройством с данными входа ФЭ
+{}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: клемма {} уже есть; второй символ на этом ярусе был бы той же клеммой
+{}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: у клеммы {} в файле проекта ярус не от 1 до 9; он считается отсутствующим
+{}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: ярус клеммы {} задан колодкой; измените его там (set_terminal без id) или сначала поставьте 1
+{}: terminal {} has its levels on its symbols; change them there	{}: ярусы клеммы {} заданы на её символах; измените их там
+{}: terminal {} has levels both from the strip and on its symbols	{}: у клеммы {} ярусы заданы и колодкой, и на её символах
 {}: terminal {} is on level {}, but no terminal block is before it	{}: клемма {} находится на ярусе {}, но перед ней нет клеммного блока
 {}: terminal {} uses {} levels, its part {} has {}	{}: клемма {} занимает ярусов: {}, а у её изделия {}: {}
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: клеммы {} находятся на высоте {} мм над полом, требуется не менее {} мм
@@ -2235,6 +2269,7 @@ yellow	жёлтый
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} нагревается на своем месте примерно до {} °C, допустимо {} °C
 {}: {} reaches over the joint between the door leaves	{}: {} выходит за стык между створками двери
 {}: {} reaches {} of the {} bars of its busbar system	{}: {} достает до {} из {} шин своей системы сборных шин
+{}: {} rooms, {} doors, {} devices	{}: помещений: {}, дверей: {}, устройств: {}
 {}: {} solenoid coils linked, the valve has {}	{}: связано катушек – {}, у клапана – {}
 {}: {} stands in an inner wall	{}: {} стоит во внутренней стене
 {}: {} stands in the swing of the door in wall {}	{}: {} стоит в зоне открывания двери в стене {}

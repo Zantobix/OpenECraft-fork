@@ -46,6 +46,7 @@
 ? = not in the schematic yet	? = még nincs a kapcsolási rajzon
 A baseline stores the whole project (pages, devices, parts, settings). Releasing a revision stores one.	Az alapállapot a teljes projektet tárolja (oldalak, készülékek, alkatrészek, beállítások). Egy revízió kiadása létrehoz egyet.
 A board designed in KiCad as a device box with a connection point for every pin of its connectors, from its netlist	KiCadben tervezett NYÁK eszközdobozként, csatlakozóinak minden érintkezőjéhez egy csatlakozási ponttal, a hálózati listája alapján
+A bug report takes along what the import knows about the file; the file itself is not sent.	A hibajelentés tartalmazza, amit az importálás a fájlról tud; maga a fájl nem kerül elküldésre.
 A cable gland for every cable that leaves an enclosure and finds no free gland that takes it	Tömszelence minden kábelhez, amely kilép egy szekrényből, és nem talál őt fogadó szabad tömszelencét
 A cable of the bus type for every connection without cable	Bustípusú kábel minden kábel nélküli kapcsolathoz
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	A szekrényből kilépő kábel, amely nem talál szabad tömszelencét, a méretének megfelelőt kap: a tetőbe a helyiségben lévő készülékhez, a fenékbe a terephez vagy a falon függő szekrénynél
@@ -63,7 +64,9 @@ A new enclosure standing in this room	Új szekrény ebben a helyiségben
 A new project	Új projekt
 A new release is downloaded in the background and installed when you close OpenECraft.	Az új verzió a háttérben töltődik le, és az OpenECraft bezárásakor települ.
 A new release is downloaded in the background and replaces this installation; it is used from the next start.	Az új verzió a háttérben töltődik le, és lecseréli ezt a telepítést; a következő indítástól használatos.
+A new release is shown in the status bar; Install update downloads and installs it.	Az új verzió megjelenik az állapotsorban; a Frissítés telepítése letölti és telepíti.
 A numbered section that holds pages like a directory; the page names start with its number (2.3.1)	Számozott szakasz, amely mappaként tartalmazza az oldalakat; az oldalnevek a számával kezdődnek (2.3.1)
+A page for every level that has none yet	Egy oldal minden olyan szinthez, amelynek még nincs
 A picture kept in the form, e.g. the company logo	Az űrlapban tárolt kép, pl. a cég logója
 A profile maps the neutral fields to the column names of a particular system (e.g. MATNR for the ERP number in SAP). Without a mapping, common names in English and German are recognized.	A profil a semleges mezőket egy adott rendszer oszlopneveihez rendeli (pl. MATNR az ERP-számhoz SAP-ban). Hozzárendelés nélkül a szokásos angol és német nevek felismerésre kerülnek.
 A project definition based on this one, with its own defaults and scheme	Erre épülő projektdefiníció saját alapértékekkel és sémával
@@ -88,6 +91,7 @@ Accepted messages ({})	Elfogadott üzenetek ({})
 Active	Aktív
 Actuators on the door	Kezelőelemek az ajtón
 Add a command	Parancs hozzáadása
+Add a level	Szint hozzáadása
 Add a target language to translate the project texts.	A projektszövegek fordításához adjon hozzá egy célnyelvet.
 Add control point	Támpont hozzáadása
 Add filter	Szűrő hozzáadása
@@ -135,6 +139,7 @@ All devices with mounting data are placed.	Minden szerelési adattal rendelkező
 All enclosures	Összes szekrény
 All groups	Összes csoport
 All levels	Minden szint
+All levels of {}	{} minden szintje
 All objects	Összes objektum
 All other points of the name	A név összes többi pontja
 All pages	Összes oldal
@@ -328,6 +333,7 @@ Circuits of a generic manifold	Általános osztó körei
 Circuits of the schematic	A kapcsolási rajz áramkörei
 Class of the lightning protection system: the distance of its down conductors, the mesh of flat roofs and the protection angle	A villámvédelem osztálya: a levezetők távolsága, a lapostetők hálója és a védőszög
 Class {}	{}. osztály
+Classification	Osztályozás
 Clear	Törlés
 Clear the search	Keresés törlése
 Clearance	Szabad tér
@@ -390,6 +396,7 @@ Closed / filled	Zárt / kitöltött
 Closed {} on the project server	{} bezárva a projektszerveren
 Closes OpenECraft, installs the downloaded update and starts it again	Bezárja az OpenECraftot, telepíti a letöltött frissítést, és újraindítja
 Closes the project, asking to save unsaved changes, and shows the start page	Bezárja a projektet, megkérdezi, mentse-e a nem mentett módosításokat, és megjeleníti a kezdőlapot
+Codes of the structure management	A struktúrakezelés kódjai
 Collaboration	Együttműködés
 Collect texts from the project	Szövegek gyűjtése a projektből
 Collision classes	Ütközési osztályok
@@ -469,6 +476,7 @@ Cover sheet, overview, graphics, report, mounting layout or a page template	Fed�
 Covers	Lefed
 Covers what is behind the text	Eltakarja, ami a szöveg mögött van
 Create	Létrehozás
+Create a building with rooms in the layout first.	Először hozzon létre egy épületet helyiségekkel a szerelési térben.
 Create an enclosure in the panel layout first.	Először hozzon létre egy szekrényt a szekrényelrendezésben.
 Create an enclosure or a room (Layout space › New enclosure, New room) to start the panel layout.	A szerelési elrendezés megkezdéséhez hozzon létre egy szekrényt vagy helyiséget (Szerelési tér › Új szekrény, Új helyiség).
 Create and open	Létrehozás és megnyitás
@@ -482,6 +490,9 @@ Created {} as a copy of {} and opened it	{} létrehozva {} másolataként, és m
 Creates a new project on the server from the saved state of this one; you set its name and properties first	Új projektet hoz létre a szerveren ennek a projektnek a mentett állapotából; előbb megadja a nevét és a tulajdonságait
 Creating {} as a copy of {}…	{} létrehozása {} másolataként…
 Cross references…	Kereszthivatkozások…
+Cross-select mode	Kereszt-kijelölés mód
+Cross-select mode off	Kereszt-kijelölés mód ki
+Cross-select mode on: the schematic and the panel layout select the same	Kereszt-kijelölés mód be: a kapcsolási rajz és a szekrényelrendezés ugyanazt jelöli ki
 Crossed wires	Keresztezett vezetékek
 Ctrl + click on the text opens it as well	A szövegre Ctrl + kattintás szintén megnyitja
 Ctrl+A	Ctrl+A
@@ -525,6 +536,7 @@ Delete PV array	PV-mező törlése
 Delete air-termination rod	Felfogórúd törlése
 Delete cable (its wires are removed from it)	Kábel törlése (a vezetékei lekerülnek róla)
 Delete comment	Megjegyzés törlése
+Delete completely	Teljes törlés
 Delete connection point	Csatlakozási pont törlése
 Delete earth electrode	Földelő törlése
 Delete element	Elem törlése
@@ -553,6 +565,9 @@ Delete the property and all its values	Tulajdonság törlése az összes érték
 Delete this workspace	A munkaterület törlése
 Delete variant	Változat törlése
 Delete zone	Zóna törlése
+Deleted completely: {} items of the layout, {} functions on the pages	Teljesen törölve: az elrendezés {} eleme, az oldalak {} funkciója
+Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Teljesen törölve: az elrendezés {} eleme, az oldalak {} funkciója; {} funkció marad a nem szerkeszthető oldalakon
+Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone	Törli a kijelölt eszközöket az egész projektből: funkcióikat minden oldalon, helyüket a szekrényelrendezésben és a 3D nézetben, eszközadataikat; egy kijelölt sorkapocs egyedül törlődik
 Deletes this copy of your changes for good	Véglegesen törli a módosításai e másolatát
 Depth / mounted at	Mélység / szerelve itt
 Depth below the ground	Mélység a terepszint alatt
@@ -619,9 +634,12 @@ Distribute vertically	Elosztás függőlegesen
 Distributed neutral	Kivezetett nullavezető
 Diversity factor	Egyidejűségi tényező
 Divider	Elválasztó
+Do not look for updates	Ne keressen frissítéseket
 Do the gesture…	Végezze el a kézmozdulatot…
 Dock	Rögzítés
 Document {} embedded ({})	A(z) {} dokumentum beágyazva ({})
+Does not install the downloaded update when you close OpenECraft this time; it is offered again at the next start	Nem telepíti a letöltött frissítést, amikor most bezárja az OpenECraftot; a következő indításkor újra felajánlja
+Does not offer this release of OpenECraft again; a newer one is offered as before	Nem ajánlja fel újra az OpenECraft ezen verzióját; egy újabbat a korábbiak szerint felajánl
 Done ones too	A befejezettek is
 Done.	Kész.
 Door (front)	Ajtó (elölről)
@@ -637,12 +655,14 @@ Door: {} devices, {} cutouts	Ajtó: {} készülék, {} kivágás
 Dot	Pont
 Double door	Kétszárnyú ajtó
 Double-click	Dupla kattintás
+Double-click on a device, a cable or a wire	Dupla kattintás egy készülékre, kábelre vagy vezetékre
 Down conductors	Levezetők
 Download into database	Letöltés az adatbázisba
 Download project	Projekt letöltése
 Downloaded {} (version {})	{} letöltve ({} verzió)
 Downloaded {} parts (revision {}): {} new, {} updated	{} alkatrész letöltve ({}. revízió): {} új, {} frissítve
 Downloading OpenECraft {}	Az OpenECraft {} letöltése
+Downloads the new release of OpenECraft, checks it and installs it	Letölti az OpenECraft új verzióját, ellenőrzi és telepíti
 Downstream part	Utána kapcsolt alkatrész
 Draft	Tervezet
 Draft of revision {} created	A(z) {} revízió piszkozata létrehozva
@@ -696,6 +716,7 @@ Duct fill limit	Csatornatöltöttség határértéke
 Duplicate	Kettőzés
 Each example builds on the one before and shows more of the features.	Minden példa az előzőre épül, és több funkciót mutat be.
 Each point-to-point connection can belong to a harness	Minden pont-pont összeköttetés tartozhat egy kábelköteghez
+Earlier in the order of the pages	Előbbre az oldalak sorrendjében
 Earth electrodes	Földelők
 Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs	Egy épület földelői (alap- és körföldelő, a helyszínrajzra kattintott rúdföldelők) és villámvédelme a tetőkre kattintott felfogórudakkal
 Earth rod placed at building {}; click for the next one · Esc: stop	Rúdföldelő elhelyezve a(z) {} épületnél; kattintson a következőért · Esc: vége
@@ -740,6 +761,7 @@ Every command of the editor and of the plugins by name	A szerkesztő és a bőv�
 Every connection gets one number for all its wires; the two sides of a terminal are separate connections.	Minden összeköttetés egyetlen számot kap az összes vezetékére; egy sorkapocs két oldala külön összeköttetés.
 Every item of the scope that meets the conditions must meet the requirement.	A hatókör minden olyan elemének, amely megfelel a feltételeknek, teljesítenie kell a követelményt.
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Minden eszköz egy panel: húzza a lapját az oldal mellé, a navigátorokhoz vagy ki ablakként.
+Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Két csatlakozási pont között minden vezeték saját számot kap, pl. előre levágott vezetékekhez: az A-tól B-n át C-ig hurkolt összeköttetés kettőt kap.
 Example projects	Mintaprojektek
 Example: {}	Példa: {}
 Exchange log	Csereprotokoll
@@ -975,10 +997,12 @@ Import macros…	Makrók importálása…
 Import page templates…	Oldalsablonok importálása…
 Import parts (CSV / JSON)…	Alkatrészek importálása (CSV / JSON)…
 Import parts…	Alkatrészek importálása…
+Import project of another program…	Másik program projektjének importálása…
 Import settings…	Beállítások importálása…
 Import symbol library…	Szimbólumkönyvtár importálása…
 Import symbol table…	Szimbólumtábla importálása…
 Imported	Importált
+Imported {}	{} importálva
 Imported {} entries of the property library	A tulajdonságkönyvtár {} bejegyzése importálva
 Imported {} into the parts database	{} importálva az alkatrész-adatbázisba
 Imported {} macros	{} makró importálva
@@ -987,6 +1011,7 @@ Imported {} parts into the database	{} alkatrész importálva az adatbázisba
 Imported {} rule sets	{} szabálykészlet importálva
 Imported {} stations, {} modules, {} bus systems, {} connections; {} addresses and {} texts changed	Importálva: {} állomás, {} modul, {} buszrendszer, {} kapcsolat; {} cím és {} szöveg módosítva
 Imported {} title blocks and {} report schemes	{} szövegmező és {} kimutatásséma importálva
+Imported {}. Not imported: {}	{} importálva. Nem importálva: {}
 Importing {} from the parts server…	{} importálása az alkatrészkiszolgálóról…
 Import…	Importálás…
 In development: not released yet	Fejlesztés alatt: még nem jelent meg
@@ -1017,8 +1042,12 @@ Insert with	Beszúrás ezzel
 Inserted {}	Beillesztve: {}
 Inside temperature	Belső hőmérséklet
 Inside without cooling	Belül hűtés nélkül
+Install OpenECraft {}	OpenECraft {} telepítése
+Install update	Frissítés telepítése
+Install updates automatically	Frissítések automatikus telepítése
 Installation conditions of the conductors	A vezetők fektetési feltételei
 Installation page {}	Szerelési oldal {}
+Installation plan – drag devices, doors and walls to move them in the layout; what the page shows is set in the page properties	Telepítési terv – a készülékek, ajtók és falak húzásával mozgathatók a szerelési térben; hogy mit mutat az oldal, az oldaltulajdonságokban állítható be
 Installation zones	Szerelési zónák
 Installed plugins	Telepített bővítmények
 Instead of user name and password	Felhasználónév és jelszó helyett
@@ -1073,6 +1102,7 @@ Large dot	Nagy pont
 Larger texts and buttons for a touch screen at the workbench	Nagyobb szövegek és gombok a munkapad érintőképernyőjéhez
 Largest mesh	Legnagyobb háló
 Last save confirmed by the project server: {}	A projektszerver által utoljára megerősített mentés: {}
+Later in the order of the pages	Hátrébb az oldalak sorrendjében
 Latitude, longitude	Szélesség, hosszúság
 Layer	Réteg
 Layer {}	{} réteg
@@ -1100,7 +1130,7 @@ Length of the rod	A rúdföldelő hossza
 Length of wires that are not routed in the panel layout	A szekrényelrendezésben nem vezetett vezetékek hossza
 Length {} mm	Hossz: {} mm
 Letters, digits, space, - _ . (up to 64 characters)	Betűk, számjegyek, szóköz, - _ . (legfeljebb 64 karakter)
-Level of a multi-level terminal: upper levels sit on the block of the terminal before	Emeletes sorkapocs szintje: a felső szintek az előző sorkapocs blokkján ülnek
+Level of a multi-level terminal: upper levels sit on the block of the terminal before, or on the block of their designation where a terminal of it has its level on the symbol	Emeletes sorkapocs szintje: a felső szintek az előző sorkapocs blokkján ülnek, vagy a jelölésük blokkján, ha annak egy sorkapcsa a szimbólumon kapta a szintjét
 Level of this kind of message	Ennek az üzenettípusnak a szintje
 Level on top	Szint felül
 Level {} added to building {}; new rooms go onto it	A(z) {0} szint hozzáadva a(z) {1} épülethez; az új helyiségek erre kerülnek
@@ -1145,9 +1175,8 @@ Locking…	Zárolás…
 Logic	Logika
 Logo on the cover page	Logó a fedlapon
 Longer values are drawn smaller (0 = no limit)	A hosszabb értékek kisebben jelennek meg (0 = nincs korlát)
-Look for updates when OpenECraft starts	Frissítések keresése az OpenECraft indításakor
 Looking for updates…	Frissítések keresése…
-Looks for a new release of OpenECraft on GitHub and installs it in the background	Új OpenECraft-verziót keres a GitHubon, és a háttérben telepíti
+Looks for a new release of OpenECraft on GitHub; Settings › Updates decides whether it is installed in the background	Az OpenECraft új verzióját keresi a GitHubon; a Beállítások › Frissítések határozza meg, hogy a háttérben települ-e
 Loop	Kör
 Lower edge	Alsó él
 Lowest fault current	Legkisebb hibaáram
@@ -1182,6 +1211,7 @@ Markup text	Korrektúraszöveg
 Master data	Törzsadatok
 Max. pressure	Max. nyomás
 Max. width	Max. szélesség
+Maximize	Teljes méret
 Maximum fill of a carrier	Kábeltartó maximális telítettsége
 Mean: typical operation	Átlagos: jellemző üzem
 Measure	Mérés
@@ -1199,6 +1229,7 @@ Middle button	Középső gomb
 Middle of the PV array in the floor plan of the building	A PV-mező közepe az épület alaprajzán
 Middle of the PV array in the plant	A PV-mező közepe a létesítményben
 Min. bend radius	Min. hajlítási sugár
+Minimize	Kis méret
 Minimize the ribbon	A menüszalag kis méretre állítása
 Mirror	Tükrözés
 Mirror (selection or symbol being placed)	Tükrözés (kijelölés vagy az elhelyezés alatt álló szimbólum)
@@ -1337,6 +1368,7 @@ No free place is left for {} in this enclosure	Ebben a szekrényben nem maradt s
 No freestanding PV array yet: rows of tilted tables on rammed posts on the plot.	Még nincs szabadföldi PV-mező: döntött asztalok sorai vert oszlopokon a telken.
 No gesture	Nincs kézmozdulat
 No harnesses defined.	Nincsenek definiált kábelkötegek.
+No importer reads {}	Egyik importáló sem olvassa: {}
 No inverter	Nincs inverter
 No jump: plain crossing, connections have dots	Nincs átugrás: egyszerű kereszteződés, a csatlakozásoknak pontjuk van
 No local recovery copy of these changes has been written yet	Ezekről a módosításokról még nem készült helyi helyreállítási másolat
@@ -1388,6 +1420,7 @@ Not saved yet	Még nincs mentve
 Not saved, locked or changed by another user	Nincs mentve, egy másik felhasználó zárolta vagy módosította
 Not taken: the left button alone selects, draws and moves; hold a modifier or use another button.	Nincs átvéve: a bal gomb önmagában kijelöl, rajzol és mozgat; tartson nyomva egy módosítóbillentyűt, vagy használjon másik gombot.
 Not the shared project: changes are saved locally until it is opened on the project server again	Nem a megosztott projekt: a módosítások helyben mentődnek, amíg újra meg nem nyitják a projektkiszolgálón
+Not this time	Most nem
 Nothing exchanged yet.	Még nem történt adatcsere.
 Nothing left in this list.	Ebben a listában nem maradt semmi.
 Nothing to show	Nincs megjeleníthető elem
@@ -1404,6 +1437,7 @@ Object	Objektum
 Of the outer diameter, as laid fixed	A külső átmérő többszöröse, fix fektetésnél
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	A külső átmérő többszöröse; a csöveket másfél átmérőjű ívekkel hajlítják
 Off	Ki
+Offer it again	Újbóli felajánlás
 Offset from one row to the next: downwards for lists, sideways for rows side by side	Eltolás egyik sortól a következőig: lefelé listáknál, oldalra az egymás melletti soroknál
 Older version: {}	Régebbi verzió: {}
 On a touch screen and a trackpad. Pan only: pinching does not zoom; zoom only: scrolling with two fingers on a trackpad zooms too, where the system tells trackpads apart. One finger works like the left mouse button.	Érintőképernyőn és érintőpadon. Csak mozgatás: a csippentés nem nagyít; csak nagyítás: a kétujjas görgetés az érintőpadon is nagyít, ahol a rendszer megkülönbözteti az érintőpadokat. Egy ujj a bal egérgombként működik.
@@ -1411,6 +1445,8 @@ On a touch screen; trackpads leave three-finger gestures to the system.	Érintő
 On startup	Indításkor
 On the roof, joined to the air-termination conductors; move it to its place	A tetőn, a felfogó vezetőkhöz kötve; helyezze a helyére
 One leaf	Egy szárny
+One level down	Egy szinttel lejjebb
+One level up	Egy szinttel feljebb
 One row per label	Címkénként egy sor
 Only devices on the current page	Csak az aktuális oldalon lévő készülékek
 Only frames no page uses can be deleted	Csak az egyetlen oldal által sem használt keretek törölhetők
@@ -1440,6 +1476,7 @@ Open to {}: wires cross beside the mounting plates	Nyitott ehhez: {}: a vezeték
 Open walls and floors	Falak és padlók megnyitása
 Open, save, import, export, print and the settings	Megnyitás, mentés, importálás, exportálás, nyomtatás és a beállítások
 Open-circuit voltage	Üresjárási feszültség
+OpenECraft does not look for new releases on its own; Check for updates looks when you ask.	Az OpenECraft magától nem keres új verziókat; a Frissítések keresése akkor keres, amikor kéri.
 OpenECraft page templates	OpenECraft-oldalsablonok
 OpenECraft page templates (JSON)	OpenECraft-oldalsablonok (JSON)
 OpenECraft project	OpenECraft-projekt
@@ -1462,6 +1499,8 @@ OpenECraft {}	OpenECraft {}
 OpenECraft {} is available	Elérhető az OpenECraft {}
 OpenECraft {} is installed and starts next time	Az OpenECraft {} telepítve, a következő indításkor elindul
 OpenECraft {} is installed when you close OpenECraft	Az OpenECraft {} az OpenECraft bezárásakor települ
+OpenECraft {} is not installed when you close OpenECraft this time	Az OpenECraft {} nem települ, amikor most bezárja az OpenECraftot
+OpenECraft {} is skipped	Az OpenECraft {} kihagyva
 OpenECraft {} is up to date	Az OpenECraft {} naprakész
 Opened {}	{} megnyitva
 Opened {} from Vault (version {})	{} megnyitva a Vaultból ({} verzió)
@@ -1471,8 +1510,10 @@ Opening angle of the door in the 3D view	Az ajtó nyitási szöge a 3D nézetben
 Opening in the mounting plate / door: click two corners (round: in the properties)	Nyílás a szerelőlapon / ajtón: kattintson két sarokra (kerek: a tulajdonságokban)
 Opening {}…	{} megnyitása…
 Opens	Nyílás
+Opens its properties (in the 3D view: turns the view to it)	Megnyitja a tulajdonságait (a 3D nézetben: odafordítja a nézetet)
 Opens the page of the release	Megnyitja a kiadás oldalát
 Opens the pages for printing in the browser with its print dialog	Megnyitja az oldalakat nyomtatásra a böngészőben annak nyomtatási párbeszédablakával
+Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Egy másik program, például az Elektroplanung (.epr) projektfájlját új projektként nyitja meg
 Open…	Megnyitás…
 Operations / year	Kapcsolások / év
 Option	Opció
@@ -1524,9 +1565,11 @@ Page macro	Oldalmakró
 Page macro {} inserted as page {}	A(z) {} oldalmakró beszúrva {}. oldalként
 Page macro: {}	Oldalmakró: {}
 Page name / number	Oldalnév / -szám
+Page numbers count	Oldalszámozás
 Page properties…	Oldaltulajdonságok…
 Page template {} saved	A(z) {} oldalsablon mentve
 Page templates (JSON) from another project	Oldalsablonok (JSON) egy másik projektből
+Page tree	Oldalfa
 Page {} (deleted)	{}. oldal (törölve)
 Page {} ({})	{}. oldal ({})
 Page {} is now page {}	A(z) {} oldal most a(z) {} oldal
@@ -1535,6 +1578,7 @@ Page {} – {}	{}. oldal – {}
 Pages and templates using the frame follow	Az ezt a keretet használó oldalak és sablonok követik a változást
 Pages of revision {}	A(z) {} revízió oldalai
 Pages of the selected block	A kijelölt blokk oldalai
+Pages sorted by designation	Oldalak jelölés szerint rendezve
 Pages using it get the project default	Az ezt használó oldalak a projekt alapértelmezését kapják
 Pages, panel layout and plans	Oldalak, szekrényelrendezés és tervek
 Pairs in schematic order (1-2, 3-4 …)	Párok a kapcsolási rajz sorrendjében (1-2, 3-4 …)
@@ -1548,6 +1592,7 @@ Parameter	Paraméter
 Parameters	Paraméterek
 Parameters are asked for when a project is started from the template; formulas work out further values. Both fill {NAME} in the texts of the project. A page with a condition (REPORTS=yes) is left out when it does not hold.	A paramétereket a program akkor kérdezi le, amikor a sablonból projekt indul; a képletek további értékeket számítanak ki. Mindkettő kitölti a {NAME} helyőrzőt a projekt szövegeiben. A feltétellel (REPORTS=yes) rendelkező oldal kimarad, ha a feltétel nem teljesül.
 Parent section	Szülőszakasz
+Part of the page designation only (=A1+CAB1&EFS/3): devices do not inherit it. Switching it off removes its codes	Csak az oldaljelölés része (=A1+CAB1&EFS/3): a készülékek nem öröklik. Kikapcsolása eltávolítja a kódjait
 Part of the profile: generic types or parts from the parts store	A profil alkatrésze: általános típusok vagy alkatrészek az alkatrész-törzsadatbázisból
 Part selection from the parts database	Alkatrész kiválasztása az alkatrész-adatbázisból
 Part selection – {}	Alkatrész kiválasztása – {}
@@ -1557,6 +1602,7 @@ Partly saved (revision {}). Not saved, locked or changed by another user: {}. Yo
 Partly saved to the project server (revision {})	Részben mentve a projektszerverre ({}. revízió)
 Partly saved: the project server left changes out. Your version of them is kept below; they are not saved on the server.	Részben mentve: a projektszerver kihagyott módosításokat. Az Ön változata lent megmarad; ezek nincsenek mentve a szerverre.
 Parts can only be dropped onto pages that can be changed; this one is released, locked or generated	Alkatrészt csak módosítható oldalra lehet ejteni; ez az oldal kiadott, zárolt vagy generált
+Parts import	Alkatrészimportálás
 Parts management	Alkatrészkezelés
 Parts marked for floor mounting (pumps, tanks, compressors): choose one, then click where it stands on the floor of the room	Padlóra szerelésre jelölt alkatrészek (szivattyúk, tartályok, kompresszorok): válasszon egyet, majd kattintson a helyére a helyiség padlóján
 Parts of the product group PLC give descriptions as well (technical data: Inputs, Outputs, Slots, Bus, Ports).	A PLC termékcsoport alkatrészei is adnak leírást (műszaki adatok: Inputs, Outputs, Slots, Bus, Ports).
@@ -1670,6 +1716,7 @@ Project default; pages can choose their own in the page properties	Projekt alap�
 Project file	Projektfájl
 Project file…	Projektfájl…
 Project information	Projektinformációk
+Project of another program	Másik program projektje
 Project on the project server	Projekt a projektkiszolgálón
 Project parts are the copies stored in this project; they are used for the bill of materials and the project check.	A projektalkatrészek az ebben a projektben tárolt másolatok; az anyagjegyzékhez és a projektellenőrzéshez használatosak.
 Project properties changed in {} projects	Projekttulajdonságok módosítva {} projektben
@@ -1713,6 +1760,7 @@ Reading {}	{} beolvasása
 Real length per millimetre on the page, e.g. 10 for a 1:10 drawing	Valós hossz az oldal milliméterenként, pl. 10 egy 1:10 léptékű rajznál
 Real length per millimetre on the page: the sizes of shapes are shown in it, new dimensions measure in it	Valós hossz az oldal milliméterenként: ebben jelennek meg az alakzatok méretei, és ebben mérnek az új méretezések
 Rear left corner of the line-up on the floor, as in the 3D view with all enclosures	A szekrénysor hátsó bal sarka a padlón, mint az összes szekrényt mutató 3D-nézetben
+Reason: {}	Ok: {}
 Recent projects	Legutóbbi projektek
 Recently used	Legutóbb használt
 Recommended height of manual actuators (10.1.2)	Kézi kezelőelemek ajánlott magassága (10.1.2)
@@ -1768,6 +1816,7 @@ Rename device	Készülék átnevezése
 Rename device…	Készülék átnevezése…
 Rename in the whole project	Átnevezés a teljes projektben
 Rename property	Tulajdonság átnevezése
+Renames the code on all pages	Átnevezi a kódot az összes oldalon
 Renames the devices (all their functions, also on other pages)	Átnevezi a készülékeket (az összes funkciójukat, más oldalakon is)
 Renames the identifier on all pages and in all device tags	Átnevezi az azonosítót az összes oldalon és az összes készülékazonosítóban
 Rename…	Átnevezés…
@@ -1813,6 +1862,7 @@ Reset the ribbon	A menüszalag visszaállítása
 Reset to automatic placement	Automatikus elhelyezés visszaállítása
 Reset to standard	Visszaállítás alapértékre
 Restart and update	Újraindítás és frissítés
+Restore down	Előző méret
 Resulting: {} · {} · {} · {} m	Eredmény: {} · {} · {} · {} m
 Results of the project check	A projekt ellenőrzésének eredményei
 Retry connection	Kapcsolódás újra
@@ -1981,8 +2031,8 @@ Select a wire in the list or in the 3D view.	Jelöljön ki egy vezetéket a list
 Select all	Az összes kijelölése
 Select an element in the list or the drawing.	Jelöljön ki egy elemet a listában vagy a rajzon.
 Select an item in the list or in the 3D view.	Válasszon ki egy elemet a listában vagy a 3D-nézetben.
-Select and drag elements; Del deletes	Elemek kijelölése és húzása; a Del töröl
-Select and drag nodes; drag the background to pan, scroll to zoom	Csomópontok kijelölése és húzása; a háttér húzásával mozgatás, görgetéssel nagyítás
+Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Elemek kijelölése és húzása; a kijelölt elem fogantyúi a méretét változtatják, a kerek fogantyú elforgatja; a Del töröl
+Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Csomópontok és körvonalak kijelölése és húzása, a kijelölt körvonal sarkai és kerek fogantyúja; a háttér húzásával mozgatás, görgetéssel nagyítás
 Select assembly	Szerelvény kijelölése
 Select device	Készülék kiválasztása
 Select none	Kijelölés megszüntetése
@@ -2030,6 +2080,7 @@ Show connection point designations	Csatlakozásmegnevezések megjelenítése
 Show connectors	Csatlakozók megjelenítése
 Show device tag and cross references	Készülékazonosító és kereszthivatkozások megjelenítése
 Show in panel layout ({})	Megjelenítés a szekrényelrendezésben ({})
+Show in parts management	Megjelenítés az alkatrészkezelésben
 Show in schematic	Megjelenítés a kapcsolási rajzon
 Show in the schematic	Megjelenítés a kapcsolási rajzon
 Show on the pages	Megjelenítés az oldalakon
@@ -2056,6 +2107,7 @@ Shown instead of the measured value	A mért érték helyett jelenik meg
 Shown now: {}	Most megjelenik: {}
 Shown on the cover page and by the image elements of title blocks that show the project logo	A fedlapon és azon szövegmezők képelemeiben jelenik meg, amelyek a projekt logóját mutatják
 Shows	Megjelenítés
+Shows it in the other view: the panel layout or the schematic	Megmutatja a másik nézetben: a szekrényelrendezésben vagy a kapcsolási rajzon
 Shows the 3D view of the panel layout in a window of its own, to move to another monitor and maximize	A szekrényelrendezés 3D nézetét saját ablakban mutatja, amely másik monitorra helyezhető és teljes méretűre nagyítható
 Shows the differences of your version to the open project; selected ones can be taken over	Megmutatja a változata eltéréseit a megnyitott projekttől; a kijelöltek átvehetők
 Shows the page and the 3D view side by side in this workspace	Ebben a munkaterületben egymás mellett mutatja az oldalt és a 3D nézetet
@@ -2071,6 +2123,7 @@ Single-line symbols for the power devices of the schematic that have none yet, o
 Site plan, building {}	Helyszínrajz, {} épület
 Size {} × {} mm	Méret: {} × {} mm
 Sizes at the scale of the page, {}	Méretek az oldal léptékében, {}
+Skip this version	Verzió kihagyása
 Slot	Hasíték
 Slot depth	Horonymélység
 Slots	Slotok
@@ -2083,6 +2136,8 @@ Some of your changes were not taken by the project server. Your version stays in
 Some wires have no length: place their devices in the panel layout or set the field length.	Egyes vezetékeknek nincs hossza: helyezze el a készülékeiket a szekrényelrendezésben, vagy adja meg a mezőhosszt.
 Sort by designation	Rendezés megnevezés szerint
 Sort order	Rendezés
+Sort pages by designation	Oldalak rendezése jelölés szerint
+Sorts the pages within their sections by their designation: the levels of the page tree and the order of the document kinds (structure management)	Rendezi az oldalakat a szakaszaikon belül a jelölésük szerint: az oldalfa szintjei és a dokumentumfajták sorrendje (struktúrakezelés)
 Source language	Forrásnyelv
 Space	Szóköz
 Space behind the door that devices must keep free (door-mounted devices, handles)	Az ajtó mögötti tér, amelyet a készülékeknek szabadon kell hagyniuk (ajtóba szerelt készülékek, fogantyúk)
@@ -2104,7 +2159,6 @@ Start again when the page structure changes	Újrakezdés, ha az oldalstruktúra 
 Start at	Kezdőérték
 Start byte	Kezdőbájt
 Start of a move: Keep connections the other way round	Mozgatás kezdete: Kapcsolatok megtartása fordítva
-Start page	Kezdőlap
 Station	Állomás
 Stations and racks	Állomások és modultartók
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Állomások a CPU-khoz és buszcsatolókhoz, buszrendszerek, slotok, kezdőcímek, pontcímek, IP-címek és vonali topológia
@@ -2165,7 +2219,6 @@ T-connections	T-csatlakozások
 Tab	Tabulátor
 Table import failed: {}	Sikertelen táblázatimportálás: {}
 Tablet mode	Táblagép mód
-Tag	Azonosító
 Tag field	Azonosítómező
 Tag placed by hand	Kézzel elhelyezett azonosító
 Take off all plastic covers	Az összes műanyag burkolat levétele
@@ -2188,6 +2241,7 @@ Takes the connection point designations of all functions of this device from the
 Takes the rights of the role away, whatever other grants give	Visszavonja a szerepkör jogosultságait, függetlenül attól, hogy más hozzárendelések mit adnak
 Takes the way with the least weight: its length in grid steps, 1.2 per bend and 1.5 per wire crossed. Off: the wires stretch and keep their corners.	A legkisebb súlyú utat választja: hossza rácslépésekben, töréspontonként 1,2 és keresztezett vezetékenként 1,5. Ki: a vezetékek megnyúlnak, és megtartják a sarkaikat.
 Target languages	Célnyelvek
+Tell me of new releases, install them when I say so	Új verziók jelzése, telepítés csak kérésre
 Temperature rise at the roof against the middle (IEC/TR 60890)	Hőmérséklet-emelkedés a tetőnél a középhez képest (IEC/TR 60890)
 Template	Sablon
 Template parameters	Sablonparaméterek
@@ -2224,9 +2278,12 @@ The door seen from the inside (mirrored): cable ducts and the wiring behind the 
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Az elem csak akkor jelenik meg, ha ez a szöveg a helyőrzőivel nem üres, pl. egy revíziós táblázat sorai
 The enclosure or room shown (its name) and its view: a face, the floor plan or 3D	A megjelenített szekrény vagy helyiség (a neve) és a nézete: egy oldal, az alaprajz vagy a 3D
 The enclosure stands with its left side against the right side of the chosen one; wires run between them through cable passages	A szekrény bal oldalával a kiválasztott szekrény jobb oldalához áll; a vezetékek kábelátvezetéseken át futnak közöttük
+The file could not be imported as parts.	A fájlt nem sikerült alkatrészként importálni.
+The file is none of the formats parts are read from: CSV, JSON, BMEcat, EPLAN XML, EDZ or the ZIP package of an enclosure configurator.	A fájl egyik olyan formátumnak sem felel meg, amelyből alkatrészek olvashatók: CSV, JSON, BMEcat, EPLAN XML, EDZ vagy egy szekrénykonfigurátor ZIP-csomagja.
 The horizontal wire	A vízszintes vezeték
 The items are selected and moved together	Az elemek kijelölése és mozgatása együtt történik
 The last save failed: {}. Your changes are not saved on the project server; the automatic save tries again.	Az utolsó mentés sikertelen volt: {}. A módosításai nincsenek mentve a projektszerverre; az automatikus mentés újra megpróbálja.
+The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	A struktúra szerint csoportosított oldalak szintjei: navigátor, PDF-könyvjelzők, tartalomjegyzék és rendezés. Szintek nélkül az oldalak a teljes jelölésük szerint csoportosulnak.
 The local recovery copy is of {}: your latest changes are not in it yet	A helyi helyreállítási másolat {} időpontú: a legutóbbi módosításai még nincsenek benne
 The lock was refused	A zárolást elutasították
 The logo is fitted into this area keeping its aspect ratio	A logó a méretarány megtartásával illeszkedik erre a területre
@@ -2244,6 +2301,7 @@ The open project is a local recovery copy of this project. Its changes are not o
 The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them.	A megnyitott projekt helyi helyreállítási másolat. A módosításai nincsenek mentve a projektkiszolgálón; mielőtt a megosztott projekt megnyílik, eldöntheti, hogy helyben menti vagy elveti őket.
 The page name gets the section number	Az oldal neve megkapja a szakasz számát
 The page type, plot frame, title block, structure, description and the whole content are saved.	Az oldal típusa, rajzkerete, szövegmezője, struktúrája, leírása és teljes tartalma mentésre kerül.
+The pages are already in the order of their designation	Az oldalak már a jelölésük sorrendjében vannak
 The pages it generated stay	Az általa generált oldalak megmaradnak
 The parts database is shared by all projects. Parts are copied into a project when they are assigned to a device.	Az alkatrész-adatbázis minden projekt számára közös. Az alkatrészek akkor kerülnek be egy projektbe, amikor egy készülékhez rendelik őket.
 The plastic cover of the panel; without it the frame, the rails and the wiring behind it are seen	A mező műanyag burkolata; nélküle látszik a keret, a sínek és a mögötte lévő huzalozás
@@ -2313,6 +2371,8 @@ Transfer project parts to database	Projektalkatrészek átvitele az adatbázisba
 Translate the project texts; documentation per language	A projektszövegek fordítása; dokumentáció nyelvenként
 Try again	Újra
 Turn about the vertical, counter-clockwise seen from above (90 °: the fronts face to the right)	Elforgatás a függőleges tengely körül, felülről nézve az óramutató járásával ellentétesen (90 °: az előlapok jobbra néznek)
+Turn along a vertical conductor	Elforgatás a függőleges vezető mentén
+Turn on when the window has a black edge and clicks land beside the mouse pointer: some graphics drivers draw a window without the title bar of the system shifted	Kapcsolja be, ha az ablaknak fekete széle van, és a kattintások az egérmutató mellé esnek: egyes grafikus illesztőprogramok eltolva rajzolják a rendszer címsora nélküli ablakot
 Turn the 3D view to the point	A 3D nézet ráfordítása a pontra
 Twin ferrules where two wires share a connection point	Iker érvéghüvelyek, ahol két vezeték osztozik egy csatlakozási ponton
 Two fingers	Két ujj
@@ -2343,6 +2403,7 @@ Upload to {}	Feltöltés ide: {}
 Upstream part	Előtét alkatrész
 Use as project default	Használat projekt-alapértelmezésként
 Use for all pages	Használat az összes oldalhoz
+Use the title bar of the system	A rendszer címsorának használata
 Used	Használatban
 Used by {} pages	{} oldal használja
 Used on {} of {} pages	{} / {} oldalon használatban
@@ -2392,6 +2453,8 @@ Web at cutouts	Anyaghíd a kivágásoknál
 Web between holes	Anyaghíd a furatok között
 Welcome to OpenECraft	Üdvözli az OpenECraft
 What is new	Újdonságok
+What is selected in the panel layout or the 3D view on its page of the schematic: the main function of a device, the wires of a connection, the cores of a cable	Ami a szekrényelrendezésben vagy a 3D nézetben ki van jelölve, a kapcsolási rajz saját lapján: egy készülék fő funkciója, egy összeköttetés vezetékei, egy kábel erei
+What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables	Ami a kapcsolási rajzon ki van jelölve, az a szekrényelrendezésben és a 3D nézetben is ki lesz jelölve, és fordítva: készülékek, sorkapcsok, vezetékek és kábelek
 What should be checked or changed?	Mit kell ellenőrizni vagy módosítani?
 What's new in OpenECraft {}	Az OpenECraft {} újdonságai
 Wheel and touch	Görgő és érintés
@@ -2499,7 +2562,9 @@ e.g. 400 V AC	pl. 400 V AC
 e.g. A1, PUMP.2	pl. A1, PUMP.2
 e.g. BU, BK, GNYE	pl. BU, BK, GNYE
 e.g. CAB1, FIELD	pl. CAB1, FIELD
+e.g. EFS	pl. EFS
 e.g. HALL1, PLANT2	pl. HALL1, PLANT2
+e.g. IEC 61355-1 (DCC)	pl. IEC 61355-1 (DCC)
 e.g. Motors	pl. Motorok
 e.g. NAME=Pump; POWER={POWER}	pl. NAME=Szivattyú; POWER={POWER}
 e.g. STARTER=DOL	pl. STARTER=DOL
@@ -2548,6 +2613,8 @@ own class	saját osztály
 page {}	{}. oldal
 part number	cikkszám
 part {} not found	a(z) {} alkatrész nem található
+per designation (&EFS/1 and &EMA/1)	jelölésenként (&EFS/1 és &EMA/1)
+per section	szakaszonként
 pin and socket	tű és hüvely
 placed / provided by the parts	elhelyezve / az alkatrészek által biztosítva
 reached: PL {}	elért: PL {}
@@ -2637,6 +2704,8 @@ x y	x y
 {} corner points	{} sarokpont
 {} corners	{} sarok
 {} corners, {} m², {} m round	{} sarok, {} m², kerület {} m
+{} could not be imported as parts.	A(z) {} fájlt nem sikerült alkatrészként importálni.
+{} could not be imported.	{} importálása nem sikerült.
 {} details	{} részlet
 {} device descriptions imported	{} eszközleírás importálva
 {} devices	{} készülék
@@ -2665,6 +2734,7 @@ x y	x y
 {} imported into the parts database and added as enclosure {}	{} importálva az alkatrész-adatbázisba és hozzáadva {} szekrényként
 {} imported into the parts database and placed as {}	{} bekerült az alkatrész-adatbázisba, elhelyezve: {}
 {} in {}	{} itt: {}
+{} installation plan pages added	Hozzáadott telepítési terv oldalak: {}
 {} is in the schematic	{} a kapcsolási rajzon van
 {} is in the schematic: cable {} from {}	A(z) {} a kapcsolási rajzon van: {} kábel innen: {}
 {} is neither in the parts database nor on the parts server	{} sem az alkatrész-adatbázisban, sem az alkatrészkiszolgálón nem található
@@ -2705,6 +2775,7 @@ x y	x y
 {} of {} rows	{} / {} sor
 {} of {} wires	{} / {} vezeték
 {} of {} wires assigned to cores of {}	{0} / {1} vezeték hozzárendelve a(z) {2} ereihez
+{} of {} wires numbered	{} / {} vezeték számozva
 {} on released pages were left as they are	{} a kiadott oldalakon változatlan maradt
 {} on {}	{} – {}
 {} options switched	{} opció átkapcsolva
@@ -2718,6 +2789,7 @@ x y	x y
 {} parts added to the database	{} alkatrész hozzáadva az adatbázishoz
 {} parts of the database updated – synchronize the project parts in parts management	Az adatbázis {} alkatrésze frissítve – szinkronizálja a projektalkatrészeket az alkatrészkezelésben
 {} parts of the network	{} részhálózat
+{} parts were not imported completely	{} alkatrész nem lett teljesen importálva
 {} pieces	{} db
 {} pins used	{} érintkezőtű foglalt
 {} placed as {}	{} elhelyezve: {}
@@ -2755,6 +2827,7 @@ x y	x y
 {} wire pieces joined	{} vezetékdarab egyesítve
 {} wires are cores of the cable	{} vezeték a kábel ere
 {} wires changed	{} vezeték módosítva
+{} wires numbered	{} vezeték számozva
 {} wires, {} cables and {} tubes routed	{} vezeték, {} kábel és {} cső fektetve
 {} wires, {} – {} mm	{} vezeték, {} – {} mm
 {} {} is led through its control points: {} mm	{} {} áthalad a támpontjain: {} mm

@@ -79,6 +79,7 @@ Clearance top	Odstęp górny
 Clearances	Odstępy
 Client	Zleceniodawca
 Close	Zamknij
+Code	Kod
 Coding: {}	Kodowanie: {}
 Coil voltage	Napięcie cewki
 Collision class	Klasa kolizji
@@ -99,6 +100,9 @@ Connection points	Punkty połączeń
 Connections	Połączenia
 Connector	Złącze
 Contact voltage UB (V)	Napięcie dotykowe UB (V)
+Contactor	Stycznik
+Control	Sterowanie
+Control voltage	Napięcie sterowania
 Controller	Sterownik
 Cooling	Chłodzenie
 Copper	Miedź
@@ -140,11 +144,13 @@ Device tag of the board (default: the next free one)	Oznaczenie urządzenia pły
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Urządzenie, do którego biegnie przewód uziemiający konstrukcji (szyna uziemiająca lub wyrównawcza); puste: brak
 Device {}	Urządzenie {}
 Devices	Urządzenia
+Diameter (mm)	Średnica (mm)
 Dimensions	Wymiary
 Direction	Kierunek
 Discard	Odrzuć
 Discard changes	Odrzuć zmiany
 Display	Wyświetlanie
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Rodzaj dokumentu (&) strony, np. EFS (kody: list_structure); puste: brak
 Documentation	Dokumentacja
 Documents	Dokumenty
 Done	Wykonano
@@ -163,6 +169,7 @@ Editor	Redaktor
 Electrical separation	Separacja elektryczna
 Electro-fluid cross reference	Odsyłacze elektryczno-płynowe
 Email	E-mail
+Emergency stop	Zatrzymanie awaryjne
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Puste: wartość domyślna. Ustaw inne wartości tam, gdzie wydanie normy, według której sprawdza się instalację, się różni.
 Enclosure	Obudowa
 Enclosures	Obudowy
@@ -197,6 +204,7 @@ Fluid device	Urządzenie płynowe
 Fluid device groups	Grupy urządzeń płynowych
 Fluid netlist	Lista sieci płynowych
 Format	Format
+Frequency converter	Przemiennik częstotliwości
 From	Od
 Function	Funkcja
 Function (=)	Funkcja (=)
@@ -311,6 +319,7 @@ Module	Moduł
 Modules	Moduły
 Modules in series	Moduły szeregowo
 Modules side by side in a row	Moduły obok siebie w rzędzie
+Motor protection switch	Wyłącznik silnikowy
 Mounted	Zamontowane
 Mounting	Montaż
 Mounting data	Dane montażowe
@@ -359,6 +368,7 @@ No such PV array	Brak takiej instalacji PV
 No such page	Taka strona nie istnieje
 No such section	Nie ma takiej sekcji
 No symbol with id {}	Brak symbolu o identyfikatorze {}
+No terminal {} on strip {}	Brak zacisku {} na listwie {}
 No title block of the project named {}	Brak tabliczki rysunkowej projektu o nazwie {}
 Nominal size	Średnica nominalna
 Not OK	Nie OK
@@ -397,6 +407,8 @@ PCT loop overview	Przegląd pętli AKPiA
 PELV	PELV
 PL	PL
 PLC	PLC
+PLC address {} used on several cards: {}	Adres PLC {} użyty na kilku kartach: {}
+PLC address {} used {} times on card {}	Adres PLC {} użyty {} razy na karcie {}
 PLC card	Karta PLC
 PV array	Instalacja PV
 PVC (70 °C)	PVC (70 °C)
@@ -421,7 +433,6 @@ Part number already exists	Numer artykułu już istnieje
 Part {}	Artykuł {}
 Parts	Artykuły
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artykuły (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
-Parts import failed: {}	Import artykułów nie powiódł się: {}
 Passed	Pozytywny
 Password	Hasło
 Phase sequence	Kolejność faz
@@ -459,6 +470,7 @@ Previous page	Poprzednia strona
 Price	Cena
 Price unit	Jednostka ceny
 Privacy	Prywatność
+Problems	Problemy
 Process engineering	Inżynieria procesowa
 Product group	Grupa produktów
 Product subgroup	Podgrupa produktów
@@ -479,6 +491,7 @@ Protection	Ochrona
 Protective conductor (Ω)	Przewód ochronny (Ω)
 Protective device	Urządzenie zabezpieczające
 Protective measure	Środek ochrony
+Pump	Pompa
 Push button	Przycisk
 Quantity	Ilość
 Quantity (default 1)	Ilość (domyślnie 1)
@@ -492,6 +505,7 @@ Rail	Szyna
 Range	Zakres
 Rated current	Prąd znamionowy
 Rated power	Moc znamionowa
+Rated voltage	Napięcie znamionowe
 Rear wall	Ściana tylna
 Reason for the test	Powód badania
 Rectangle	Prostokąt
@@ -509,6 +523,7 @@ Remark	Uwaga
 Remove	Usuń
 Remove from favorites	Usuń z ulubionych
 Remove the boundary	Usuń granicę
+Remove the level	Usuń poziom
 Remove the lightning protection system	Usuń ochronę odgromową
 Remove the reference point	Usuń punkt odniesienia
 Repair	Naprawa
@@ -580,6 +595,7 @@ Signed in as {} ({})	Zalogowano jako {} ({})
 Signed out	Wylogowano
 Signing in…	Logowanie…
 Single-line / multi-line	Jednokreskowy / wielokreskowy
+Single-line diagram	Schemat jednokreskowy
 Site	Działka
 Site plan	Plan sytuacyjny
 Size	Rozmiar
@@ -587,10 +603,13 @@ Socket side	Strona gniazda
 Solenoid not linked	Cewka niepowiązana
 Sort by	Sortuj według
 Source	Źródło
+Standard	Norma
 Start	Początek
+Start page	Strona startowa
 Started	Rozpoczęto
 State	Stan
 Status	Stan
+Stop	Stop
 String	Łańcuch
 Strip	Odizolowanie
 Structure	Struktura
@@ -608,9 +627,12 @@ Symbols	Symbole
 System	System
 T-junction	Trójnik
 Tables	Tabele
+Tag	Oznaczenie
+Technical characteristics	Charakterystyki techniczne
 Technical data	Dane techniczne
 Terminal	Zacisk
 Terminal diagram	Schemat zacisków
+Terminal level	Piętro zacisku
 Terminal number	Numer zacisku
 Terminal strip	Listwa zaciskowa
 Terminal strips	Listwy zaciskowe

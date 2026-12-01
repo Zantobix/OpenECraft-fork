@@ -56,6 +56,9 @@ cargo clippy -p openecraft -p openecraft-parts-manager -p openecraft-website --t
   `installer/about.toml`); the installer scripts take the version from
   `[workspace.package]` of the root `Cargo.toml`, which every crate inherits
   (`version.workspace = true`)
+- CI (`.github/workflows/ci.yml`) compiles the programs once per platform and the web
+  pages once; the packages and the images take those builds (`OPENECRAFT_BIN_DIR` of
+  the installer scripts) while the tests run beside them (`docs/releasing.md#jobs`)
 - Releases: a tag `v<version>` builds a draft GitHub release (`docs/releasing.md`);
   `CHANGELOG.md` gets an entry for user-visible changes
 - The web target needs `rustup target add wasm32-unknown-unknown` and `cargo install trunk --locked`.
@@ -74,14 +77,14 @@ cargo clippy -p openecraft -p openecraft-parts-manager -p openecraft-website --t
 | `openecraft-edz` | `crates/openecraft-edz` | EDZ import (EPLAN Data Portal archives): unpacks the 7-Zip archive and reads its parts XML with `openecraft-parts`; kept out of `openecraft-parts` because of the 7-Zip dependency |
 | `openecraft-jt` | `crates/openecraft-jt` | JT writer (panel layout export) and reader (part models) for triangle meshes |
 | `openecraft-xt` | `crates/openecraft-xt` | Parasolid XT writer (panel layout export): meshes as faceted B-rep bodies; no dependencies |
-| `openecraft-api` | `crates/openecraft-api` | Extension API: `Plugin` trait, registry of commands, checks, reports and exporters, external (process) plugins, built-in plugins, shared command parameters |
+| `openecraft-api` | `crates/openecraft-api` | Extension API: `Plugin` trait, registry of commands, checks, reports, exporters and importers, external (process) plugins, built-in plugins, shared command parameters |
 | `openecraft-auth` | `crates/openecraft-auth` | Access control of the servers: password hashes (Argon2), session tokens, throttled sign-in, JSON error answers, Active Directory / LDAP sign-in, access settings file (roles and grants: `openecraft_parts::access`), configuration files of the servers (`server_config`, TOML) |
 | `openecraft-client` | `crates/openecraft-client` | Requests to the parts and project servers and to Autodesk Vault (`vault`) and decoding of their answers (ehttp), shared by the UI client and the command line; `eplan` wraps the EPLAN Data Portal API as a read-only parts server |
 | `openecraft-ui` | `crates/openecraft-ui` | Shared egui library: part tree / editor / previews, parts server client, file dialogs, language menu |
 | `openecraft-shell` | `crates/openecraft-shell` | The shell of the editor as tables without UI code: commands, ribbon, panes (`dock`), workspaces, keys, mouse gestures, state colours; read by the editor and by the views of `openecraft-canvas` |
 | `openecraft-session` | `crates/openecraft-session` | The open project of an application (`Session`): undo history, analysis with the checks and reports of the plugins, device index, saved state; no UI |
 | `openecraft-canvas` | `crates/openecraft-canvas` | The drawing views of the editor: page editor (`editor`), panel layout in 2D and 3D (`panel_ui`), background jobs; shared by the editor and the website |
-| `openecraft-site` | `crates/openecraft-site` | The pages of the website its build writes: symbol library with a page for every symbol, example projects with their sheets, documentation (Markdown of `docs/` and its translations), release notes with their feed, the content files of `website/content` (questions, guides, tools, reference tables, videos, comparisons), each in the frame of the site and in its languages; no UI (`docs/website.md`) |
+| `openecraft-site` | `crates/openecraft-site` | The pages of the website its build writes: symbol library with a page for every symbol, example projects with their sheets, documentation (Markdown of `docs/` and its translations), release notes with their feed, the content files of `website/content` (questions, guides, tools, reference tables, videos, comparisons), each in the frame of the site and in its languages, the pictures of links to the pages of the symbols and the examples, the page for a missing address, `llms.txt` and the days the pages last changed (`pages.tsv`); no UI (`docs/website.md`) |
 | `openecraft-view` | `crates/openecraft-view` | Read-only views of a project shared by the editor's navigator and the project server's web page (pages by structure, devices and their places, page icons, `ProjectView`); no UI |
 | `openecraft-web` | `crates/openecraft-web` | What the web pages of both servers share: `common.js` (texts, requests, sign-in, rights), `access.js` (roles, grants, directories), `web.css`, logo, `WebTexts` |
 | `openecraft-parts-server` | `parts-server/` | Data portal server (axum; SQLite or JSON storage, users and roles, catalogs, files, history, web page) |
@@ -117,15 +120,16 @@ cargo clippy -p openecraft -p openecraft-parts-manager -p openecraft-website --t
 ## Extensibility – mandatory for every feature
 
 OpenECraft is extended through `openecraft-api` (see `docs/plugins.md`). Plugins add
-commands, checks, reports and exporters to a `Registry`; the editor, the command line
+commands, checks, reports, exporters and importers to a `Registry`; the editor, the command line
 and the MCP server take them from `Plugins`, so an extension is available everywhere
 at once. New features must use and grow this system instead of bypassing it:
 
 - A new check, report, export or function on the project is registered as an extension
   of a built-in plugin (`crates/openecraft-api/src/builtin.rs`, one plugin per area),
   not hard-wired into one front end. The built-in checks, report tables and exports of
-  core are registry entries too (`openecraft_core::{checks, reports, exporters}::builtin`,
-  published by the plugins `project_checks`, `project_reports`, `project_exports`):
+  core are registry entries too (`openecraft_core::{checks, reports, exporters, importers}::builtin`,
+  published by the plugins `project_checks`, `project_reports`, `project_exports`,
+  `project_imports`):
   a new built-in one is a new entry there. Front ends never special-case a built-in
   plugin; they only show what `Plugins` offers.
 - When a feature needs something a plugin cannot do yet (a new kind of extension such

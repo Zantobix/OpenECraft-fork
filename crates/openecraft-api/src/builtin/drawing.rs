@@ -10,6 +10,7 @@ use openecraft_core::fluid::Medium;
 use openecraft_core::geom::{p, P, GRID};
 use openecraft_core::model::*;
 use openecraft_core::ops::{self, PlaceCtx};
+use openecraft_core::panel;
 use openecraft_core::parts;
 use openecraft_core::symbols::{self, Anchor, Func, SymbolRef};
 use openecraft_core::symlib::Symbols;
@@ -302,6 +303,9 @@ pub static COMMANDS: &[Spec] = &[
             optional("label_y", Kind::Num, tr_const!("Name placed by hand: Y offset from the insertion point in mm")),
             optional("xref_x", Kind::Num, tr_const!("Cross reference placed by hand: X offset from the insertion point in mm")),
             optional("xref_y", Kind::Num, tr_const!("Cross reference placed by hand: Y offset from the insertion point in mm")),
+            optional("label_angle", Kind::Num, tr_const!("Name: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor")),
+            optional("xref_angle", Kind::Num, tr_const!("Cross reference: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor")),
+            optional("along", Kind::Bool, tr_const!("true: turn both texts along the conductor of a vertical point (needs side auto, drops texts placed by hand); false: horizontal again")),
         ],
         run: place_interruption_texts,
     },
@@ -482,7 +486,7 @@ const MIRROR: Param = optional("mirror", Kind::Bool, tr_const!("Mirror the symbo
 
 const TAG: Param = optional("tag", Kind::Str, tr_const!("Device tag, e.g. -K1"));
 
-const LABEL: Param = optional("label", Kind::Str, tr_const!("Label: terminal number, PLC address or potential name"));
+const LABEL: Param = optional("label", Kind::Str, tr_const!("Label: terminal number, PLC address or potential name; for a terminal 3@2 is number 3 on level 2, set on the symbol"));
 
 const FUNCTION_TEXT: Param = optional("function_text", Kind::Str, tr_const!("Function text"));
 
@@ -564,15 +568,18 @@ fn pin_list(text: &str) -> Vec<String> {
     text.split(',').map(|s| s.trim().to_string()).collect()
 }
 
-/// Applies the optional symbol parameters shared by `place_symbol` and `update_symbol`.
-fn apply_symbol_params(s: &mut SymbolInst, a: &Args) -> Result<(), String> {
+/// Applies the optional symbol parameters shared by `place_symbol` and `update_symbol`;
+/// a label that touches the level of a terminal is given by [`terminal_label`] instead.
+fn apply_symbol_params(s: &mut SymbolInst, a: &Args, terminal: bool) -> Result<(), String> {
+    let own = s.own_level().is_some();
+    let by_key = |l: &str| terminal && (openecraft_core::strips::parse_key(l).1.is_some() || own);
     if let Some(rot) = rotation(a)? {
         s.rot = rot;
     }
     if let Some(m) = a.value("mirror").and_then(Value::as_bool) {
         s.mirror = m;
     }
-    if let Some(l) = a.str("label") {
+    if let Some(l) = a.str("label").filter(|l| !by_key(l)) {
         s.label = l.into();
     }
     if let Some(t) = a.str("function_text") {
@@ -582,6 +589,21 @@ fn apply_symbol_params(s: &mut SymbolInst, a: &Args) -> Result<(), String> {
         s.pins = pin_list(pins);
     }
     Ok(())
+}
+
+/// The label given for a terminal symbol where it touches its level goes through
+/// `panel::set_terminal_key`: one with a level (`3@2`) as its key, a bare one of a terminal
+/// with a level of its own as its designation (the level stays). Any other is set as it is.
+fn terminal_label(prj: &mut Project, page: usize, id: u64, a: &Args) -> Result<(), String> {
+    let Some(label) = a.str("label") else { return Ok(()) };
+    let Some(s) = prj.pages[page].symbols.iter().find(|s| s.id == id) else { return Ok(()) };
+    let key = match (openecraft_core::strips::parse_key(label).1, s.own_level()) {
+        (Some(_), _) => label.to_string(),
+        (None, Some(own)) => openecraft_core::strips::key_of(label, Some(own)),
+        (None, None) => return Ok(()),
+    };
+    let tag = s.tag.clone();
+    panel::set_terminal_key(prj, &tag, id, &key).map(|_| ())
 }
 
 fn wire_policy(value:&str)->Result<Option<bool>,String> {
@@ -748,10 +770,19 @@ fn place_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         }
         sym.tag = tag.into();
     }
-    apply_symbol_params(&mut sym, a)?;
-    let out = symbol_json(&symbols, &sym);
+    let terminal = def.func == Func::Terminal;
+    apply_symbol_params(&mut sym, a, terminal)?;
     let plc_tag = def.plc_channel.as_ref().map(|_| sym.tag.clone());
+    let (id, tag) = (sym.id, sym.tag.clone());
     prj.pages[i].symbols.push(sym);
+    // A new terminal with a level (7@2) takes nothing over from the number it was placed with.
+    if let Some(key) = a.str("label").filter(|l| terminal && openecraft_core::strips::parse_key(l).1.is_some()) {
+        if let Err(e) = panel::refitting(prj, &tag, |prj| openecraft_core::strips::set_key_of_new(prj, &tag, id, key)) {
+            prj.pages[i].symbols.pop();
+            return Err(e);
+        }
+    }
+    let out = symbol_json(&symbols, prj.pages[i].symbols.last().expect("placed"));
     if let Some(tag) = plc_tag {
         parts::link_unassigned_plc_parts(prj, &parts::PartsDb { parts: Vec::new() }, Some(&tag));
     }
@@ -859,6 +890,16 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         ops::check_tag(tag)?;
     }
     let rot = rotation(a)?;
+    // A terminal whose key is refused is left as it was; one with a level of its own moves
+    // to another strip only where its level is free there.
+    let at = prj.pages[i].symbols.iter().position(|x| x.id == id).ok_or_else(|| tr_fmt!("No symbol with id {}", id))?;
+    let terminal = symbols.get(&prj.pages[i].symbols[at].sym).is_some_and(|d| d.func == Func::Terminal);
+    if let (true, Some(tag)) = (terminal, a.str("tag")) {
+        openecraft_core::strips::check_strip_change(prj, i, at, tag)?;
+    }
+    let own = prj.pages[i].symbols[at].own_level();
+    let keyed = a.str("label").is_some_and(|l| openecraft_core::strips::parse_key(l).1.is_some() || own.is_some());
+    let backup = (terminal && keyed).then(|| prj.clone());
     // Scaled before it moves: a symbol that cannot be scaled is left as it is.
     if let Some(factor) = num_in(a, "scale", openecraft_core::symlib::SCALE_RANGE.0, openecraft_core::symlib::SCALE_RANGE.1)? {
         ops::set_symbol_scale(prj, i, id, factor)?;
@@ -875,7 +916,16 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(tag) = a.str("tag") {
         sym.tag = tag.into();
     }
-    apply_symbol_params(sym, a)?;
+    apply_symbol_params(sym, a, terminal)?;
+    if terminal {
+        if let Err(e) = terminal_label(prj, i, id, a) {
+            if let Some(b) = backup {
+                *prj = b;
+            }
+            return Err(e);
+        }
+    }
+    let sym = prj.pages[i].symbols.iter().find(|x| x.id == id).ok_or_else(|| tr_fmt!("No symbol with id {}", id))?;
     Ok(symbol_json(&symbols, sym))
 }
 
@@ -1205,26 +1255,51 @@ fn place_interruption_texts(prj: &mut Project, a: &Args) -> Result<Value, String
         None => None,
     };
     let sel = selection(&prj.pages[i], a)?;
-    let by_hand = |name: &str, now: TextPlace| {
+    let (label_angle, xref_angle) = (num_in(a, "label_angle", -360.0, 360.0)?, num_in(a, "xref_angle", -360.0, 360.0)?);
+    let along = a.value("along").and_then(Value::as_bool);
+    if along == Some(true) && side.is_some_and(|s| !s.is_auto()) {
+        return Err(tr("along needs the side auto").to_string());
+    }
+    if along == Some(true) {
+        for s in prj.pages[i].symbols.iter().filter(|s| sel.contains(&s.id)) {
+            if symbols.get(&s.sym).is_some_and(|d| d.func == Func::Interruption && !render::is_vertical_point(&d, s)) {
+                return Err(tr_fmt!("Interruption point {} is not vertical: its texts already run along the conductor", s.id));
+            }
+        }
+    }
+    // `turned`: the place along the conductor for an angle given without offsets.
+    let by_hand = |name: &str, angle: Option<f32>, now: TextPlace, turned: Option<TextPlace>| {
         let (x, y) = (a.num(&format!("{name}_x")), a.num(&format!("{name}_y")));
-        (x.is_some() || y.is_some()).then(|| TextPlace { offset: p(x.unwrap_or(now.offset.x), y.unwrap_or(now.offset.y)), ..now })
+        if x.is_none() && y.is_none() && turned.is_some() {
+            return turned;
+        }
+        (x.is_some() || y.is_some() || angle.is_some()).then(|| TextPlace {
+            offset: p(x.unwrap_or(now.offset.x), y.unwrap_or(now.offset.y)),
+            angle: angle.map_or(now.angle, |v| v.rem_euclid(360.0)),
+            ..now
+        })
     };
-    let place_json = |t: TextPlace| json!({ "x": t.offset.x, "y": t.offset.y, "align": anchor_code(t.anchor) });
+    let place_json = |t: TextPlace| json!({ "x": t.offset.x, "y": t.offset.y, "align": anchor_code(t.anchor), "angle": t.angle });
     let mut points = Vec::new();
     for s in prj.pages[i].symbols.iter_mut().filter(|s| sel.contains(&s.id)) {
         let Some(def) = symbols.get(&s.sym).filter(|d| d.func == Func::Interruption) else { continue };
         if let Some(side) = side {
             s.set_text_side(side);
         }
+        if let Some(along) = along {
+            s.set_text_along(along);
+        }
         let (label, xref) = render::interruption_places(&def, s);
-        if let Some(t) = by_hand("label", label) {
+        let turned = |angle: Option<f32>| angle.and_then(|v| render::turned_places(&def, s, v.rem_euclid(360.0)));
+        let (label_turned, xref_turned) = (turned(label_angle).map(|t| t.0), turned(xref_angle).map(|t| t.1));
+        if let Some(t) = by_hand("label", label_angle, label, label_turned) {
             s.label_place = Some(t);
         }
-        if let Some(t) = by_hand("xref", xref) {
+        if let Some(t) = by_hand("xref", xref_angle, xref, xref_turned) {
             s.xref_place = Some(t);
         }
         let (label, xref) = render::interruption_places(&def, s);
-        points.push(json!({ "id": s.id, "name": s.label, "side": s.text_side.code(), "label": place_json(label), "xref": place_json(xref) }));
+        points.push(json!({ "id": s.id, "name": s.label, "side": s.text_side.code(), "along": s.text_along, "label": place_json(label), "xref": place_json(xref) }));
     }
     if points.is_empty() {
         return Err(tr("None of the items is an interruption point").to_string());

@@ -127,9 +127,15 @@ it carries on without a message. A newer release is downloaded, checked against 
 | deb, rpm, Flatpak, Snap, tar.gz, own build | the status bar only tells of the new version and links its release page |
 
 The status bar shows the download and *Restart and update*; *File › Help › Check for
-updates* looks again and reports every outcome. *Settings › Updates* switches the check
-at start off, the environment variable `OPENECRAFT_NO_UPDATE_CHECK` (any value) does so
-for all users of a computer. The web version has no update of its own.
+updates* looks again and reports every outcome. *Settings › Updates* decides what
+happens to a new release: *Install updates automatically* (as above, the default), *Tell
+me of new releases, install them when I say so* (the status bar offers *Install update*)
+or *Do not look for updates* (only *Check for updates* looks, and it only offers).
+*Skip this version* passes a release over until a newer one comes out; *Not this time*
+keeps a downloaded Windows setup from running when the editor is closed, it is offered
+again at the next start. The environment variable `OPENECRAFT_NO_UPDATE_CHECK` (any
+value) switches the check at start off for all users of a computer. The web version has
+no update of its own.
 
 At the first start of a new version the window *What's new in OpenECraft* shows the
 changes of the versions since the one used last, as `CHANGELOG.md` lists them (in
@@ -260,6 +266,10 @@ Who runs the editor is set with the variables `OPENECRAFT_LEGAL_NAME`,
 `OPENECRAFT_LEGAL_RESPONSIBLE`, `OPENECRAFT_LEGAL_TEXT` and `OPENECRAFT_LEGAL_PRIVACY`
 (below, [Legal notice of a web editor](#legal-notice-of-a-web-editor)): the image writes
 `config.js` from them at every start.
+
+The public address of the editor (`https://…/`) is set with `OPENECRAFT_SITE_URL`:
+with it the image writes the canonical address and the preview image of links into
+the page and names a sitemap in `robots.txt`, for search engines and link previews.
 
 The nginx site is `installer/docker/editor-web.conf` (mount your own at
 `/etc/nginx/conf.d/default.conf`): `index.html` and the other files are checked at
