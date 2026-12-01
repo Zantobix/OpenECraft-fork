@@ -775,7 +775,8 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                                 let Some((u, _)) = drawing(prj, &se.doc, view) else { continue };
                                 let Some(li) = u.layers.iter().position(|l| l.role == LayerRole::Variant && &l.key == v) else { continue };
                                 ui.label(view.title());
-                                if let Some(next) = inherit_boxes(ui, &u.layers, li) {
+                                let name = |l: &SymbolLayer| vs.iter().find(|v| v.key == l.key).map_or_else(|| l.name.clone(), |v| v.name.clone());
+                                if let Some(next) = inherit_boxes(ui, &u.layers, li, &name) {
                                     edits.push(Edit::Bases(which, v.clone(), next));
                                 }
                                 ui.end_row();
@@ -874,7 +875,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         ui.end_row();
                         if u.layers[i].role == LayerRole::Variant {
                             ui.label(tr("Drawn over"));
-                            if let Some(next) = inherit_boxes(ui, &u.layers, i) {
+                            if let Some(next) = inherit_boxes(ui, &u.layers, i, &|l: &SymbolLayer| l.name.clone()) {
                                 lay::set_bases(&mut u.layers, i, &next);
                             }
                             ui.end_row();
@@ -920,13 +921,13 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
 
 /// Checkboxes of the variants layer `layers[i]` is drawn over; gives the new list when
 /// one was ticked or cleared.
-fn inherit_boxes(ui: &mut egui::Ui, layers: &[SymbolLayer], i: usize) -> Option<Vec<String>> {
+fn inherit_boxes(ui: &mut egui::Ui, layers: &[SymbolLayer], i: usize, name: &dyn Fn(&SymbolLayer) -> String) -> Option<Vec<String>> {
     let now = lay::bases(&layers[i]);
     let mut out = None;
     ui.vertical(|ui| {
         for l in layers.iter().filter(|l| l.role == LayerRole::Variant && l.key != layers[i].key) {
             let mut on = now.contains(&l.key);
-            if ui.checkbox(&mut on, &l.name).changed() {
+            if ui.checkbox(&mut on, name(l)).changed() {
                 let mut next: Vec<String> = now.iter().filter(|k| **k != l.key).cloned().collect();
                 if on {
                     next.push(l.key.clone());
