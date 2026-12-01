@@ -798,7 +798,7 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         }
     }
     // The keys of the editor work wherever its pointer is, unless a field is typed in.
-    if !ui.ctx().egui_wants_keyboard_input() {
+    if !ui.ctx().text_edit_focused() {
         if ui.input(|i| i.key_pressed(Key::Delete)) {
             delete_hit(se, u);
         }

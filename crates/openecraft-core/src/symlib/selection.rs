@@ -22,9 +22,27 @@ impl Clip {
 /// The elements lying wholly inside `frame`.
 pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
     let within = |b: R| b.min.x >= frame.min.x && b.min.y >= frame.min.y && b.max.x <= frame.max.x && b.max.y <= frame.max.y;
-    let mut out: Vec<Hit> = u.prims.iter().enumerate().filter(|(_, prim)| within(bounds_of(std::slice::from_ref(*prim), std::iter::empty()))).map(|(i, _)| Hit::Prim(i)).collect();
+    let mut out: Vec<Hit> = u.prims.iter().enumerate().filter(|(_, prim)| within(extent(prim))).map(|(i, _)| Hit::Prim(i)).collect();
     out.extend(u.pins.iter().enumerate().filter(|(_, x)| within(R { min: x.pos, max: x.pos })).map(|(i, _)| Hit::Pin(i)));
     out
+}
+
+/// The space an element takes: texts and fields (which `bounds_of` leaves out) by
+/// their length and size.
+fn extent(prim: &Prim) -> R {
+    use crate::symbols::Anchor;
+    let (pos, chars, size, anchor) = match prim {
+        Prim::Text { pos, text, size, anchor, .. } => (*pos, text.chars().count().max(1), *size, *anchor),
+        Prim::Field { pos, size, anchor, .. } => (*pos, 6, *size, *anchor),
+        _ => return bounds_of(std::slice::from_ref(prim), std::iter::empty()),
+    };
+    let w = chars as f32 * size * 0.6;
+    let x = match anchor {
+        Anchor::Left => pos.x,
+        Anchor::Center => pos.x - w / 2.0,
+        Anchor::Right => pos.x - w,
+    };
+    R { min: P { x, y: pos.y - size / 2.0 }, max: P { x: x + w, y: pos.y + size / 2.0 } }
 }
 
 /// Adds `h` to the selection `sel`, or takes it out when it is in it (Ctrl + click).

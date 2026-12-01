@@ -238,7 +238,7 @@ impl App {
         let mut edits: Vec<Edit> = Vec::new();
         // Undo and redo of the editor (the project's are off while it is open).
         let (z, y) = ui.input(|i| (i.modifiers.command && i.key_pressed(egui::Key::Z) && !i.modifiers.shift, i.modifiers.command && (i.key_pressed(egui::Key::Y) || (i.modifiers.shift && i.key_pressed(egui::Key::Z)))));
-        if !ui.ctx().egui_wants_keyboard_input() && !self.symed.busy() {
+        if !ui.ctx().text_edit_focused() && !self.symed.busy() {
             if z {
                 self.library.undo();
                 self.symed.set_selection(Vec::new());
@@ -412,10 +412,9 @@ impl App {
         }
         let current = drawing(prj, &se.doc, se.view);
         // Both drawings for the pictures in the lists (the edited one as it is edited below).
-        let other = match se.view {
-            View::Plan => drawing(prj, &se.doc, View::Schematic),
-            _ => drawing(prj, &se.doc, View::Plan),
-        };
+        // (in the 3D view neither drawing is edited: both are needed).
+        let plan = if se.view == View::Plan { None } else { drawing(prj, &se.doc, View::Plan) };
+        let schematic = if se.view == View::Schematic { None } else { drawing(prj, &se.doc, View::Schematic) };
         let mut edited = current.as_ref().map(|(u, _)| u.clone());
         let mut shown_now: Vec<String> = se.shown.clone();
         if let Row::Option(k) = &se.row {
@@ -494,7 +493,11 @@ impl App {
                             if !family && view == View::Plan {
                                 continue;
                             }
-                            let u = if view == se.view { edited.as_ref() } else { other.as_ref().map(|(u, _)| u) };
+                            let u = match view {
+                                _ if view == se.view => edited.as_ref(),
+                                View::Plan => plan.as_ref().map(|(u, _)| u),
+                                _ => schematic.as_ref().map(|(u, _)| u),
+                            };
                             let prims = match (u, &row) {
                                 (Some(u), Row::Base) => u.prims.clone(),
                                 (Some(u), _) => lay::prims(&u.prims, &u.layers, variant, options).into_owned(),

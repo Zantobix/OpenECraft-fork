@@ -26,6 +26,16 @@ fn a_frame_picks_what_lies_wholly_inside() {
 }
 
 #[test]
+fn a_frame_picks_texts_by_their_length() {
+    use crate::symbols::Anchor;
+    let mut u = symbol();
+    u.prims.push(Prim::Text { pos: p(20.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None });
+    assert_eq!(inside(&u, R { min: p(19.0, -2.0), max: p(25.0, 2.0) }), [Hit::Prim(3)]);
+    // Only its start inside: not picked.
+    assert!(inside(&u, R { min: p(19.0, -2.0), max: p(21.0, 2.0) }).is_empty());
+}
+
+#[test]
 fn a_selection_moves_copies_pastes_and_goes() {
     let mut u = symbol();
     let sel = [Hit::Prim(0), Hit::Pin(0)];
