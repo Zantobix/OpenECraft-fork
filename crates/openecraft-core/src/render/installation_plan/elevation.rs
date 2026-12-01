@@ -128,6 +128,9 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
     let (towards, right) = (turn(towards), turn(right));
     let plane = Plane { origin: [bp.at[0], bp.at[2]], right, base: bp.at[1] };
     let mut el = Elevation { title: tr(side.title()).to_string(), ground: Some(0.0), from_ground: true, ..Default::default() };
+    // The outer faces of the walls of the façade in the plant (ends), for the devices of
+    // the outdoor areas in front of them.
+    let mut fronts: Vec<(u64, [f32; 2], [f32; 2])> = Vec::new();
     for lv in &b.levels {
         let rooms = panel::buildings::rooms_on(layout, lv.id);
         if rooms.is_empty() {
@@ -149,6 +152,8 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
                 }
                 let o = |q: [f32; 2], y: f32| plane.of(poses[ri].apply([q[0] - w.normal[0] * t, y, q[1] - w.normal[1] * t]));
                 let (a, c) = (o(w.a, 0.0), o(w.b, e.height));
+                let flat = |q: [f32; 2]| { let v = poses[ri].apply([q[0] - w.normal[0] * t, 0.0, q[1] - w.normal[1] * t]); [v[0], v[2]] };
+                fronts.push((lv.id, flat(w.a), flat(w.b)));
                 el.walls.push(([a[0].min(c[0]), a[1].min(c[1])], [a[0].max(c[0]), a[1].max(c[1])]));
                 for it in e.items.iter().filter(|it| it.face == Face::Wall(n as u16) && it.opening != Opening::Cutout) {
                     let (a, b) = item_rect(prj, poses, ri, it.face, it, &plane);
@@ -158,9 +163,32 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
             }
         }
     }
+    // Devices of an outdoor area of a level mounted on (or standing close in front of) a
+    // wall of the façade: on it too.
+    for lv in &b.levels {
+        for ri in panel::buildings::rooms_on(layout, lv.id).into_iter().filter(|&ri| layout.enclosures[ri].outdoor) {
+            for it in &layout.enclosures[ri].items {
+                let Some(pl) = installation::placed(prj, poses, ri, it) else { continue };
+                let in_front = |&&(l, a, z): &&(u64, [f32; 2], [f32; 2])| {
+                    let (d, q) = ([z[0] - a[0], z[1] - a[1]], [pl.at[0] - a[0], pl.at[1] - a[1]]);
+                    let len = (d[0] * d[0] + d[1] * d[1]).sqrt().max(1.0);
+                    let along = (q[0] * d[0] + q[1] * d[1]) / len;
+                    let ahead = q[0] * towards[0] + q[1] * towards[1];
+                    l == lv.id && along > -1.0 && along < len + 1.0 && ahead > -50.0 && ahead < OUTDOOR_REACH
+                };
+                if fronts.iter().any(|f| in_front(&f)) {
+                    let y = poses[ri].at[1] + pl.height;
+                    el.devices.push(Seen { at: plane.of([pl.at[0], y, pl.at[1]]), symbol: pl.symbol, tag: pl.tag, item: it.id, height: pl.height });
+                }
+            }
+        }
+    }
     close_gaps(&mut el.walls);
     el
 }
+
+/// How far in front of a wall of a façade a device of an outdoor area is shown on it, mm.
+const OUTDOOR_REACH: f32 = 1500.0;
 
 /// Widest gap between the walls of two rooms of a façade closed as wall: an inner wall
 /// beside or a ceiling slab below, mm.

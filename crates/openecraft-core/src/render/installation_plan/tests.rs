@@ -843,3 +843,33 @@ fn a_room_chosen_on_a_level_of_walls_is_all_the_plan_shows() {
     let out: Vec<&P> = pts.0.iter().filter(|q| !(q.x >= a.x - 0.01 && q.x <= b.x + 0.01 && q.y >= a.y - 0.01 && q.y <= b.y + 0.01)).collect();
     assert!(out.is_empty(), "{out:?} outside {a:?} {b:?}");
 }
+
+#[test]
+fn a_facade_shows_the_devices_of_the_outdoor_area_in_front_of_it() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    // A room of 6 × 4 m in walls of 300 mm, a garden in front of its wall at z 0.
+    for (a, z) in [([0.0, 0.0], [6000.0, 0.0]), ([6000.0, 0.0], [6000.0, 4000.0]), ([6000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 300.0).unwrap();
+    }
+    let wz = walls::add_space(&mut prj, level, "+WZ", Some([3000.0, 2000.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, -3500.0], [6000.0, -3500.0], [6000.0, -200.0], [0.0, -200.0]]), true).unwrap();
+    // A socket outlet of the room moved out into the garden, close to the wall.
+    let id = installation::place(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 200.0]).expect("in the room");
+    let (to, _) = installation::move_item(&mut prj, wz, id, [3000.0, -400.0]).expect("moved");
+    assert!(prj.layout.enclosures[to].outdoor, "it is in the garden now");
+    prj.layout.enclosures[to].items.iter_mut().find(|i| i.id == id).unwrap().tag = "-XD95".into();
+    let pid = prj.new_id();
+    prj.pages.push(Page::new(pid, "IP1", "Ground floor", PageKind::InstallationPlan(level)));
+    let last = prj.pages.len() - 1;
+    let sides: Vec<_> = crate::model::FacadeSide::ALL
+        .into_iter()
+        .filter(|&side| {
+            prj.pages[last].plan.projection = crate::model::PlanProjection::Facade(side);
+            texts(&prj).0.iter().any(|x| x.1.contains("-XD95"))
+        })
+        .collect();
+    assert_eq!(sides.len(), 1, "on the façade it is in front of: {sides:?}");
+}
