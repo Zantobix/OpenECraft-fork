@@ -570,14 +570,15 @@ fn draw_symbol_resolved(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: 
     }
     // The name of interruption points has a place of its own.
     let labels = def.func != Func::Interruption;
+    let prims = def.visible_prims(&s.variant, &s.options);
     if s.pins.len() < def.pins.len() {
         let mut preview = s.clone();
         for pin in def.pins.iter().skip(preview.pins.len()) {
             preview.pins.push(pin.label.into());
         }
-        draw_prims_resolved(d, &def.prims, &preview, ink, property, refs, labels);
+        draw_prims_resolved(d, &prims, &preview, ink, property, refs, labels);
     } else {
-        draw_prims_resolved(d, &def.prims, s, ink, property, refs, labels);
+        draw_prims_resolved(d, &prims, s, ink, property, refs, labels);
     }
     if !labels {
         interruption::draw_label(d, def, s, ink);

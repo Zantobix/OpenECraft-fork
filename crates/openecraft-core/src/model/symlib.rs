@@ -1,7 +1,7 @@
 //! Data of `crate::symlib` that the project file holds (see `docs/architecture.md`).
 
 use crate::geom::P;
-use crate::symbols::{Func, Prim, SymbolDomain, PortKind};
+use crate::symbols::{Func, Prim, SymbolDomain, SymbolLayer, PortKind};
 use openecraft_parts::Shared;
 use serde::{Deserialize, Serialize};
 use std::ops::{Deref, DerefMut};
@@ -75,6 +75,9 @@ pub struct UserSymbol {
     pub directed_junction: bool,
     /// Pins that are connected inside the symbol (terminals).
     pub bridges: Vec<(usize, usize)>,
+    /// Graphics of the variants and options of a device family over `prims`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<SymbolLayer>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

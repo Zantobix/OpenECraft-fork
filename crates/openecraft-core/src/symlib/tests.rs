@@ -316,3 +316,37 @@ fn dragging_a_factor_keeps_few_scaled_symbols() {
     }
     assert!(table.scaled.lock().unwrap().len() <= MAX_SCALED);
 }
+
+#[test]
+fn layers_of_a_user_symbol_are_drawn_scaled_bounded_and_saved() {
+    use crate::symbols::{LayerRole, SymbolLayer};
+    let mut prj = crate::model::Project::default();
+    let mut u = box_symbol("user:layered");
+    let line = |x: f32| Prim::Line { a: p(x, -2.0), b: p(x, 2.0), dashed: false };
+    u.layers = vec![
+        SymbolLayer { key: "1".into(), name: "Single".into(), prims: vec![line(1.0)], ..Default::default() },
+        SymbolLayer { key: "2".into(), name: "Double".into(), base: "1".into(), prims: vec![line(12.0)], ..Default::default() },
+        SymbolLayer { key: "usb".into(), name: "USB".into(), role: LayerRole::Option, prims: vec![line(3.0)], ..Default::default() },
+    ];
+    prj.symbols.push(u.clone());
+    let before = prj.symbol_table();
+    let def = prj.symbol("user:layered").expect("found");
+    assert_eq!(def.visible_prims("", &[]).len(), 2);
+    assert_eq!(def.visible_prims("2", &["usb".into()]).len(), 4);
+    // The frame of the symbol holds every layer.
+    assert!(def.bounds.max.x >= 12.0);
+    let big = scale_def(&def, 2.0, "user:layered@2");
+    assert_eq!(big.layers[1].prims, vec![Prim::Line { a: p(24.0, -4.0), b: p(24.0, 4.0), dashed: false }]);
+    // Editing a layer is a new definition; layers survive saving.
+    prj.symbols[0].layers[2].prims.push(line(4.0));
+    assert!(!before.same_snapshot(&prj.symbol_table()));
+    let back: UserSymbol = serde_json::from_str(&serde_json::to_string(&u).unwrap()).unwrap();
+    assert_eq!(back.layers, u.layers);
+    let plain = serde_json::to_string(&box_symbol("user:plain")).unwrap();
+    assert!(!plain.contains("layers"));
+    // The instance remembers its variant and options.
+    let s = SymbolInst { sym: "user:layered".into(), variant: "2".into(), options: vec!["usb".into()], ..Default::default() };
+    let back: SymbolInst = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!((back.variant.as_str(), back.options.as_slice()), ("2", ["usb".to_string()].as_slice()));
+    assert!(!serde_json::to_string(&SymbolInst::default()).unwrap().contains("variant"));
+}

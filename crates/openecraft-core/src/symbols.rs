@@ -11,9 +11,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 
 mod iec;
+pub mod layers;
 mod national;
 pub use iec::kind as iec_kind;
 pub use national::iec_equivalent;
+pub use layers::{LayerRole, SymbolLayer};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ContactKind {
@@ -427,9 +429,16 @@ pub struct SymbolDef {
     pub show_tag: bool,
     pub show_pin_labels: bool,
     pub bounds: R,
+    /// Graphics of the variants and options of a device family over `prims` ([`layers`]).
+    pub layers: Vec<SymbolLayer>,
 }
 
 impl SymbolDef {
+    /// The graphics drawn for a variant and options of a device family.
+    pub fn visible_prims(&self, variant: &str, options: &[String]) -> std::borrow::Cow<'_, [Prim]> {
+        layers::prims(&self.prims, &self.layers, variant, options)
+    }
+
     pub fn has_plc_channels(&self)->bool {
         !self.plc_channels.is_empty() && !matches!(self.func,Func::Overview|Func::Graphic)
     }
@@ -680,6 +689,7 @@ impl Def {
             show_tag: self.show_tag,
             show_pin_labels: self.show_pin_labels,
             bounds,
+            layers: Vec::new(),
         }
     }
 }

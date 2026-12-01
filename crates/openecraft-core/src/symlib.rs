@@ -10,9 +10,9 @@
 //! large as all others.
 
 use openecraft_i18n::{tr, tr_fmt};
-use crate::geom::{dist_to_segment, p, P, GRID};
+use crate::geom::{dist_to_segment, p, P, R, GRID};
 use crate::model::Project;
-use crate::symbols::{self, Anchor, Category, FieldKind, Func, PinDef, Prim, SymbolDef, SymbolRef, SymbolDomain};
+use crate::symbols::{self, Anchor, Category, FieldKind, Func, PinDef, Prim, SymbolDef, SymbolRef, SymbolDomain, SymbolLayer};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -59,9 +59,15 @@ pub fn scale_of(key: &str) -> (&str, f32) {
 /// A symbol drawn `factor` times its size under the key `key`: the graphics, the
 /// connection points and the places of its texts scale, the texts keep their size.
 pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
+    let prims = scale_prims(&def.prims, factor);
+    let layers: Vec<SymbolLayer> = def.layers.iter().map(|l| SymbolLayer { prims: scale_prims(&l.prims, factor), ..l.clone() }).collect();
+    let pins: Vec<PinDef> = def.pins.iter().map(|x| PinDef { pos: x.pos * factor, ..x.clone() }).collect();
+    SymbolDef { key: intern(key), bounds: bounds_with_layers(&prims, &layers, pins.iter().map(|x| x.pos)), prims, pins, layers, ..def.clone() }
+}
+
+fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
     let q = |v: P| v * factor;
-    let prims: Vec<Prim> = def
-        .prims
+    prims
         .iter()
         .map(|prim| match prim {
             Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(q) },
@@ -75,9 +81,13 @@ pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
             Prim::Field { kind, pos, size, anchor, angle } => Prim::Field { kind: *kind, pos: q(*pos), size: *size, anchor: *anchor, angle: *angle },
             Prim::PropertyBlock(block) => Prim::PropertyBlock(symbols::PropertyBlock { pos: q(block.pos), ..block.clone() }),
         })
-        .collect();
-    let pins: Vec<PinDef> = def.pins.iter().map(|x| PinDef { pos: q(x.pos), ..x.clone() }).collect();
-    SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, ..def.clone() }
+        .collect()
+}
+
+/// Bounding box of the common graphics, all layers and the pins of a symbol.
+fn bounds_with_layers(prims: &[Prim], layers: &[SymbolLayer], pins: impl Iterator<Item = P>) -> R {
+    let all: Vec<Prim> = prims.iter().chain(layers.iter().flat_map(|l| &l.prims)).cloned().collect();
+    symbols::bounds_of(if layers.is_empty() { prims } else { &all }, pins)
 }
 
 impl Default for UserSymbol {
@@ -105,6 +115,7 @@ impl Default for UserSymbol {
             pin_directions: Default::default(),
             directed_junction: false,
             bridges: Vec::new(),
+            layers: Vec::new(),
         }
     }
 }
@@ -169,7 +180,8 @@ pub(crate) fn to_def(u: &UserSymbol) -> SymbolDef {
         auto_number: u.auto_number,
         show_tag: u.show_tag && u.func.has_tag(),
         show_pin_labels: u.show_pin_labels,
-        bounds: symbols::bounds_of(&u.prims, u.pins.iter().map(|x| x.pos)),
+        bounds: bounds_with_layers(&u.prims, &u.layers, u.pins.iter().map(|x| x.pos)),
+        layers: u.layers.clone(),
     }
 }
 
@@ -284,6 +296,12 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
         }
         if !u.pin_directions.is_empty() {("pin_directions",&u.pin_directions).hash(&mut h);}
         if u.directed_junction { "directed_junction".hash(&mut h); }
+        for l in &u.layers {
+            ("layer", &l.key, &l.name, l.role as u8, &l.variant, &l.base).hash(&mut h);
+            for p in &l.prims {
+                hash_prim(p, &mut h);
+            }
+        }
     }
     h.finish()
 }
@@ -436,6 +454,7 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         pin_directions: def.pin_directions.clone(),
         directed_junction: def.directed_junction,
         bridges: def.bridges.clone(),
+        layers: def.layers.clone(),
     }
 }
 

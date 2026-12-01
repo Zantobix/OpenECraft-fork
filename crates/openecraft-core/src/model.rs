@@ -1071,6 +1071,12 @@ pub struct SymbolInst {
     /// Function definition; empty = the symbol's built-in one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub function_def: String,
+    /// Variant of a device family whose layer of the symbol is drawn; empty = the first.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    /// Options of a device family whose layers of the symbol are drawn.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<String>,
     /// Function, terminal and PLC connection point property values.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: properties::Values,
@@ -1249,6 +1255,8 @@ impl Default for SymbolInst {
             props: Vec::new(),
             scheme: String::new(),
             function_def: String::new(),
+            variant: String::new(),
+            options: Vec::new(),
             values: BTreeMap::new(),
             plc_bindings: BTreeMap::new(),
             size: None,
