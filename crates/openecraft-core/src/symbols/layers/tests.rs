@@ -73,3 +73,33 @@ fn without_layers_the_common_graphics_are_borrowed() {
     assert_eq!(keys(&socket(), LayerRole::Option), ["usb", "lid"]);
     assert_eq!(keys(&socket(), LayerRole::Variant), ["1", "2", "3"]);
 }
+
+#[test]
+fn a_layer_is_edited_over_what_shows_with_it() {
+    let base = [line(0.0)];
+    let l = socket();
+    assert_eq!(context(&l, 1), ("2".to_string(), vec![]));
+    assert_eq!(context(&l, 3), ("1".to_string(), vec!["usb".to_string()]));
+    assert_eq!(context(&l, 4), ("3".to_string(), vec!["usb".to_string()]));
+    let x = |prims: Vec<Prim>| prims.iter().map(|prim| if let Prim::Line { a, .. } = prim { a.x } else { -1.0 }).collect::<Vec<_>>();
+    assert_eq!(x(under(&base, &l, 2)), [0.0, 1.0, 2.0]);
+    // The option layer of variant 3 sees variant 3, not the general USB layer.
+    assert_eq!(x(under(&base, &l, 4)), [0.0, 1.0, 2.0, 3.0]);
+}
+
+#[test]
+fn keys_follow_renames_and_removals() {
+    let mut l = socket();
+    assert_eq!(new_key(&l, LayerRole::Variant), "4");
+    assert_eq!(new_key(&l, LayerRole::Option), "option1");
+    rename_variant(&mut l, "3", "triple");
+    assert_eq!((l[2].key.as_str(), l[4].variant.as_str()), ("triple", "triple"));
+    rename_variant(&mut l, "2", "double");
+    assert_eq!(l[2].base, "double");
+    // Removing variant 2: 3 builds on 1; removing 3 takes its own USB layer with it.
+    remove(&mut l, 1);
+    assert_eq!(l[1].base, "1");
+    remove(&mut l, 1);
+    assert_eq!(keys(&l, LayerRole::Option), ["usb", "lid"]);
+    assert_eq!(l.len(), 3);
+}

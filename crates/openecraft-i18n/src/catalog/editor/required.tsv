@@ -141,6 +141,7 @@ Add folder…	Ordner hinzufügen…	Ajouter un dossier…	Añadir carpeta…
 Add group	Gruppe hinzufügen	Ajouter un groupe	Añadir grupo
 Add missing parts of the example catalog	Fehlende Artikel des Beispielkatalogs hinzufügen	Ajouter les articles manquants du catalogue d'exemple	Añadir los artículos que faltan del catálogo de ejemplo
 Add node	Knoten hinzufügen	Ajouter un nœud	Añadir nodo
+Add option	Option hinzufügen	Ajouter une option	Añadir opción
 Add part…	Artikel hinzufügen…	Ajouter un article…	Añadir artículo…
 Add profile for this connector	Profil für diesen Konnektor hinzufügen	Ajouter un profil pour ce connecteur	Añadir perfil para este conector
 Add row	Zeile hinzufügen	Ajouter une ligne	Añadir fila
@@ -151,6 +152,7 @@ Add the missing ones	Fehlende hinzufügen	Ajouter ceux qui manquent	Añadir los 
 Add to device	Zum Betriebsmittel hinzufügen	Ajouter à l'appareil	Añadir al dispositivo
 Add to the pre-planning	In die Vorplanung übernehmen	Ajouter à la pré-étude	Añadir a la preplanificación
 Add user	Benutzer hinzufügen	Ajouter un utilisateur	Añadir usuario
+Add variant	Variante hinzufügen	Ajouter une variante	Añadir variante
 Added to both ends of the length for the cut length (insertion depth)	Wird für die Schnittlänge an beiden Enden zur Länge addiert (Einstecktiefe)	Ajoutée aux deux extrémités pour la longueur de coupe (profondeur d'insertion)	Se suma a ambos extremos para la longitud de corte (profundidad de inserción)
 Added to each cable end in the enclosure	Wird jedem Kabelende im Schrank hinzugefügt	Ajoutée à chaque extrémité de câble dans l'armoire	Se añade a cada extremo de manguera en el armario
 Added {} symbols. {} variants have unresolved graphics or functions.	{} Symbole hinzugefügt. {} Varianten enthalten ungeklärte Grafiken oder Funktionen.	{} symboles ajoutés. {} variantes contiennent des graphiques ou fonctions non résolus.	{} símbolos añadidos. {} variantes contienen gráficos o funciones sin resolver.
@@ -539,6 +541,7 @@ Comments ({} open)	Kommentare ({} offen)	Commentaires ({} ouverts)	Comentarios (
 Comments ({})	Kommentare ({})	Commentaires ({})	Comentarios ({})
 Comments a reviewer made in a PDF export of the project (Acrobat or another PDF viewer)	Kommentare, die ein Prüfer in einem PDF-Export des Projekts gemacht hat (Acrobat oder ein anderer PDF-Betrachter)	Commentaires qu'un réviseur a faits dans un export PDF du projet (Acrobat ou une autre visionneuse PDF)	Comentarios que un revisor hizo en una exportación PDF del proyecto (Acrobat u otro visor de PDF)
 Comments and markup	Kommentare und Markierungen	Commentaires et annotations	Comentarios y marcados
+Common graphics	Gemeinsame Grafik	Graphisme commun	Gráficos comunes
 Company library	Firmenbibliothek	Bibliothèque de l'entreprise	Biblioteca de la empresa
 Compare	Vergleichen	Comparer	Comparar
 Compare and baselines	Vergleichen und Baselines	Comparer et références	Comparar y líneas base
@@ -679,6 +682,7 @@ Delete enclosure	Gehäuse löschen	Supprimer l'enveloppe	Eliminar envolvente
 Delete enclosure {} with everything placed in it?	Gehäuse {} mit allem, was darin platziert ist, löschen?	Supprimer l'enveloppe {} avec tout ce qui y est placé ?	¿Eliminar la envolvente {} con todo lo colocado en ella?
 Delete group	Gruppe löschen	Supprimer le groupe	Eliminar grupo
 Delete harness (its wires are removed from it)	Kabelbaum löschen (seine Leitungen werden entfernt)	Supprimer le faisceau (ses fils en sont retirés)	Eliminar mazo (sus hilos se quitan de él)
+Delete layer	Ebene löschen	Supprimer le calque	Eliminar capa
 Delete level; its rooms stay where they stand	Ebene löschen; ihre Räume bleiben, wo sie stehen	Supprimer le niveau ; ses pièces restent où elles sont	Eliminar el nivel; sus salas quedan donde están
 Delete link	Verbindung löschen	Supprimer la liaison	Eliminar enlace
 Delete loop	Stelle löschen	Supprimer la boucle	Eliminar lazo
@@ -864,6 +868,7 @@ Drawing area {} x {} mm, column width {} mm	Zeichenbereich {} x {} mm, Spaltenbr
 Drawing as new page	Zeichnung als neue Seite	Dessin comme nouvelle page	Dibujo como página nueva
 Drawn as a connection dot; the routing stays	Als Verbindungspunkt gezeichnet; die Zielführung bleibt	Dessinée comme un point de connexion ; le routage est conservé	Dibujada como punto de conexión; el encaminamiento se mantiene
 Drawn form	Gezeichnetes Formular	Formulaire dessiné	Formulario dibujado
+Draws over	Liegt über	Dessiné sur	Se dibuja sobre
 Draws the 3D view of the panel layout with OpenGL 3 / WebGL 2, much faster for large rooms; off: drawn by the processor	Zeichnet die 3D-Ansicht des Schaltschrankaufbaus mit OpenGL 3 / WebGL 2, bei großen Räumen viel schneller; aus: Zeichnen durch den Prozessor	Dessine la vue 3D de l'implantation d'armoire avec OpenGL 3 / WebGL 2, beaucoup plus rapide pour les grandes salles ; désactivé : dessinée par le processeur	Dibuja la vista 3D del diseño del armario con OpenGL 3 / WebGL 2, mucho más rápido en salas grandes; desactivado: la dibuja el procesador
 Draws the strip with its terminals and jumpers, or the cables with their cores, instead of a table; the columns of the form are not used	Zeichnet die Leiste mit Klemmen und Brücken bzw. die Kabel mit ihren Adern statt einer Tabelle; die Spalten des Formulars werden nicht verwendet	Dessine le bornier avec ses bornes et ponts, ou les câbles avec leurs conducteurs, au lieu d'un tableau ; les colonnes du formulaire ne sont pas utilisées	Dibuja la regleta con sus bornes y puentes, o los cables con sus conductores, en lugar de una tabla; las columnas del formulario no se usan
 Draws the symbol larger or smaller; its texts keep their size and connected wires follow	Zeichnet das Symbol größer oder kleiner; seine Texte behalten ihre Größe, angeschlossene Leiter folgen	Dessine le symbole plus grand ou plus petit ; ses textes gardent leur taille et les fils raccordés suivent	Dibuja el símbolo más grande o más pequeño; sus textos conservan su tamaño y los cables conectados lo siguen
@@ -941,6 +946,7 @@ Every connection gets one number for all its wires; the two sides of a terminal 
 Every item of the scope that meets the conditions must meet the requirement.	Jedes Element des Bereichs, das die Bedingungen erfüllt, muss die Anforderung erfüllen.	Chaque élément de la portée qui remplit les conditions doit remplir l'exigence.	Cada elemento del ámbito que cumple las condiciones debe cumplir el requisito.
 Every part on its own	Jeden Artikel einzeln	Chaque article séparément	Cada artículo por separado
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Jedes Werkzeug ist ein Fenster: seine Registerkarte neben die Seite, zu den Navigatoren oder als eigenes Fenster ziehen.	Chaque outil est un panneau : faites glisser son onglet à côté de la page, dans les navigateurs ou hors de la fenêtre.	Cada herramienta es un panel: arrastre su pestaña junto a la página, a los navegadores o fuera como ventana.
+Every variant	Alle Varianten	Toutes les variantes	Todas las variantes
 Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Jede Leitung zwischen zwei Anschlüssen erhält eine eigene Nummer, z. B. für vorkonfektionierte Leitungen: Eine Verbindung von A über B nach C erhält zwei.	Chaque fil entre deux points de raccordement reçoit son propre numéro, p. ex. pour des fils précoupés : une liaison bouclée de A par B vers C en reçoit deux.	Cada hilo entre dos puntos de conexión recibe su propio número, p. ej. para hilos precortados: una conexión puenteada de A por B a C recibe dos.
 Example projects	Beispielprojekte	Projets d'exemple	Proyectos de ejemplo
 Example: {}	Beispiel: {}	Exemple : {}	Ejemplo: {}
@@ -1048,6 +1054,7 @@ For pages that choose none; before the plot frame's title block and the project 
 For parts without Stock length; longer profiles have to be joined	Für Artikel ohne Stock length; längere Profile müssen gestoßen werden	Pour les articles sans Stock length ; les profilés plus longs doivent être raboutés	Para artículos sin Stock length; los perfiles más largos deben empalmarse
 For parts without temperature data (Max temperature, Operating temperature); 0: not checked	Für Artikel ohne Temperaturangaben (Max temperature, Operating temperature); 0: nicht geprüft	Pour les articles sans données de température (Max temperature, Operating temperature) ; 0 : non contrôlé	Para artículos sin datos de temperatura (Max temperature, Operating temperature); 0: no se comprueba
 For the import into EPLAN parts management (P_ARTICLE_* attributes, texts in en_US)	Für den Import in die EPLAN-Artikelverwaltung (P_ARTICLE_*-Attribute, Texte in en_US)	Pour l'import dans la gestion d'articles EPLAN (attributs P_ARTICLE_*, textes en en_US)	Para importar en la gestión de artículos de EPLAN (atributos P_ARTICLE_*, textos en en_US)
+For variant	Für Variante	Pour la variante	Para la variante
 Format of cross references, structure of the target page, interruption points, contact images	Format der Querverweise, Struktur der Zielseite, Unterbrechungspunkte, Kontaktspiegel	Format des renvois, structure de la page cible, points d'interruption, images de contacts	Formato de las referencias cruzadas, estructura de la página destino, puntos de interrupción, imágenes de contactos
 Formboard drawing of the harness to scale with branch lengths and the pin tables of the connectors	Nagelbrett-Zeichnung des Kabelbaums maßstäblich mit Abzweiglängen und den Pin-Tabellen der Stecker	Plan de clouage du faisceau à l'échelle avec les longueurs des branches et les tableaux de broches des connecteurs	Plano de clavos del mazo a escala con las longitudes de las ramas y las tablas de pines de los conectores
 Formboard length	Formbrettlänge	Longueur sur planche	Longitud en tablero
@@ -1800,6 +1807,7 @@ Opens the project file of another program, such as Elektroplanung (.epr), as a n
 Open…	Öffnen…	Ouvrir…	Abrir…
 Operations / year	Schaltspiele / Jahr	Manœuvres / an	Maniobras / año
 Option	Option	Option	Opción
+Option {}	Option {}	Option {}	Opción {}
 Optional on this computer: the sign-in token is protected by Windows Credential Manager. Your password is never saved; the server expiry still applies.	Optional auf diesem Computer: Die Windows-Anmeldeinformationsverwaltung schützt den Anmeldetoken. Ihr Passwort wird nie gespeichert; die Ablaufzeit des Servers gilt weiterhin.	Facultatif sur cet ordinateur : le jeton de connexion est protégé par le Gestionnaire d'identification Windows. Votre mot de passe n'est jamais enregistré ; l'expiration définie par le serveur reste applicable.	Opcional en este equipo: el Administrador de credenciales de Windows protege el token de sesión. Su contraseña nunca se guarda; la caducidad del servidor sigue vigente.
 Options	Optionen	Options	Opciones
 Orbit direction	Drehrichtung	Sens de rotation	Dirección de giro
@@ -2859,10 +2867,12 @@ Values separated by commas	Werte durch Kommas getrennt	Valeurs séparées par de
 Values without a property definition (free project properties, removed definitions)	Werte ohne Eigenschaftsdefinition (freie Projekteigenschaften, entfernte Definitionen)	Valeurs sans définition de propriété (propriétés de projet libres, définitions supprimées)	Valores sin definición de propiedad (propiedades de proyecto libres, definiciones eliminadas)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Ventilinseln, Wartungseinheiten und Verteilerblöcke: ihre Fluidgeräte in Platzreihenfolge, durch Leerzeichen getrennt.	Terminaux de distributeurs, unités de conditionnement et blocs de distribution : leurs appareils fluidiques dans l'ordre des emplacements, séparés par des espaces.	Terminales de válvulas, unidades de mantenimiento y bloques distribuidores: sus dispositivos de fluidos en orden de posición, separados por espacios.
 Variant	Variante	Variante	Variante
+Variant {}	Variante {}	Variante {}	Variante {}
 Variant {} of macro {} replaced	Variante {} von Makro {} ersetzt	Variante {} de la macro {} remplacée	Variante {} de la macro {} reemplazada
 Variant {} of macro {} saved	Variante {} von Makro {} gespeichert	Variante {} de la macro {} enregistrée	Variante {} de la macro {} guardada
 Variant: {}	Variante: {}	Variante : {}	Variante: {}
 Variants	Varianten	Variantes	Variantes
+Variants and options of a device family: a variant is drawn over the layer it builds on, an option over every variant unless a variant has a layer of its own for it. The layers under the edited one show through.	Varianten und Optionen einer Gerätefamilie: Eine Variante liegt über der Ebene, auf der sie aufbaut, eine Option über jeder Variante, außer eine Variante hat für sie eine eigene Ebene. Die Ebenen unter der bearbeiteten scheinen durch.	Variantes et options d'une famille d'appareils : une variante est dessinée sur le calque dont elle part, une option sur chaque variante, sauf si une variante a son propre calque pour elle. Les calques sous celui modifié restent visibles.	Variantes y opciones de una familia de aparatos: una variante se dibuja sobre la capa en la que se basa, una opción sobre cada variante, salvo que una variante tenga una capa propia para ella. Las capas bajo la editada se ven a través.
 Vault	Vault	Coffre	Almacén
 Vault Professional 2025.2 or newer (Vault Data API)	Vault Professional 2025.2 oder neuer (Vault Data API)	Vault Professional 2025.2 ou plus récent (Vault Data API)	Vault Professional 2025.2 o posterior (Vault Data API)
 Vault: the session names no vault	Vault: Die Sitzung nennt keinen Vault	Vault : la session n'indique aucun coffre	Vault: la sesión no indica ningún almacén

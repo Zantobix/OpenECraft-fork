@@ -17,6 +17,8 @@ use openecraft_core::symlib::{self, Hit, SymbolLibrary, UserPin, UserSymbol, DRA
 use crate::handles::{Handle, Handles, Turn};
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 
+mod layers;
+
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SymTool {
@@ -65,11 +67,13 @@ pub struct SymbolEditor {
     zoom: f32,
     /// Where the symbol origin lies from the middle of the canvas, in pixels.
     pan: egui::Vec2,
+    /// The edited layer (`UserSymbol::layers`); none = the common graphics.
+    layer: Option<usize>,
 }
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, sel: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO }
+        SymbolEditor { open: false, sel: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), zoom: 12.0, pan: egui::Vec2::ZERO, layer: None }
     }
 }
 
@@ -178,6 +182,7 @@ impl App {
                             se.sel = Some(k);
                             se.hit = None;
                             se.start = None;
+                            se.layer = None;
                         }
                         if prj.symbols.is_empty() {
                             ui.weak(tr("No user symbols yet. Create one or copy a built-in symbol."));
@@ -205,7 +210,8 @@ impl App {
                             ui.text_edit_singleline(&mut se.text);
                         });
                     }
-                    canvas(ui, se, &mut edited);
+                    let under = layers::under(se, &edited);
+                    layers::on_layer(se.layer, &mut edited, |u| canvas(ui, se, u, &under));
                     ui.weak(tr("Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid"));
                 });
                 ui.separator();
@@ -215,9 +221,11 @@ impl App {
                     let usage = symlib::usage(prj, &prj.symbols[si].key);
                     let u = &mut edited;
                     egui::ScrollArea::vertical().id_salt("symprops").show(ui, |ui| {
+                        layers::layer_list(ui, se, u);
+                        ui.separator();
                         symbol_properties(ui, prj, u);
                         ui.separator();
-                        element_properties(ui, prj, se, u);
+                        layers::on_layer(se.layer, u, |u| element_properties(ui, prj, se, u));
                         ui.separator();
                         for msg in symlib::problems(u) {
                             ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
@@ -671,7 +679,7 @@ fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2) -> 
     Handles::new(symbol_grips::grips(prim), turn, symbol_grips::frame(prim).map_or(0.0, |f| f.angle), to_screen)
 }
 
-fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
+fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim]) {
     let pal = Palette::new(ui.visuals().dark_mode);
     let (resp, painter) = ui.allocate_painter(vec2(400.0, 340.0), Sense::click_and_drag());
     let rect = resp.rect;
@@ -764,6 +772,10 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     // Drawing
     let mut d = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let inst = symbol_preview(u);
+    if !under.is_empty() {
+        let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
+        render::draw_prims(&mut g, under, &inst, Ink::Ghost);
+    }
     render::draw_prims(&mut d, &u.prims, &inst, Ink::Line);
     if let Some(Hit::Prim(i)) = se.hit {
         if let Some(prim) = u.prims.get(i) {

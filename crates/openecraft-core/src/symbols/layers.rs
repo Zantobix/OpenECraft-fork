@@ -92,5 +92,65 @@ pub fn keys(layers: &[SymbolLayer], role: LayerRole) -> Vec<&str> {
     out
 }
 
+/// The variant and options a layer is seen with while it is edited: a variant layer
+/// alone, an option layer over its variant (or the first one).
+pub fn context(layers: &[SymbolLayer], i: usize) -> (String, Vec<String>) {
+    let Some(l) = layers.get(i) else { return (String::new(), Vec::new()) };
+    match l.role {
+        LayerRole::Variant => (l.key.clone(), Vec::new()),
+        LayerRole::Option => {
+            let variant = if l.variant.is_empty() { variant_of(layers, "").map(|v| v.key.clone()).unwrap_or_default() } else { l.variant.clone() };
+            (variant, vec![l.key.clone()])
+        }
+    }
+}
+
+/// The graphics shown under layer `i` while it is edited: the common ones and the other
+/// layers visible with it.
+pub fn under(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
+    let (variant, options) = context(layers, i);
+    let mut all = base.to_vec();
+    for j in visible(layers, &variant, &options).into_iter().filter(|j| *j != i) {
+        all.extend(layers[j].prims.iter().cloned());
+    }
+    all
+}
+
+/// A key for a new layer: the next free number for a variant, `option<n>` for an option.
+pub fn new_key(layers: &[SymbolLayer], role: LayerRole) -> String {
+    (1..)
+        .map(|n| if role == LayerRole::Variant { n.to_string() } else { format!("option{n}") })
+        .find(|k| !layers.iter().any(|l| l.role == role && &l.key == k))
+        .unwrap_or_default()
+}
+
+/// Gives a variant a new key; the layers building on it and the option layers drawn for
+/// it follow.
+pub fn rename_variant(layers: &mut [SymbolLayer], old: &str, new: &str) {
+    for l in layers.iter_mut() {
+        match l.role {
+            LayerRole::Variant if l.key == old => l.key = new.into(),
+            LayerRole::Variant if l.base == old => l.base = new.into(),
+            LayerRole::Option if l.variant == old => l.variant = new.into(),
+            _ => {}
+        }
+    }
+}
+
+/// Removes layer `i`: the variants building on a removed variant build on what it built
+/// on, the option layers drawn only for it go too.
+pub fn remove(layers: &mut Vec<SymbolLayer>, i: usize) {
+    if i >= layers.len() {
+        return;
+    }
+    let gone = layers.remove(i);
+    if gone.role == LayerRole::Variant && !layers.iter().any(|l| l.role == LayerRole::Variant && l.key == gone.key) {
+        layers.retain(|l| !(l.role == LayerRole::Option && l.variant == gone.key));
+        for l in layers.iter_mut().filter(|l| l.role == LayerRole::Variant && l.base == gone.key) {
+            l.base = gone.base.clone();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests;

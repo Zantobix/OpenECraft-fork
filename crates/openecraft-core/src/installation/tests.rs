@@ -1008,3 +1008,36 @@ fn the_walls_of_rooms_that_share_a_wall_move_together() {
     assert!(plan_move(&mut prj, hit, plant(1000.0, 9000.0)).is_err());
     assert_eq!(prj.layout.enclosures[rooms[0]].depth, 3400.0);
 }
+
+#[test]
+fn the_variant_of_a_device_shows_on_its_layered_symbols_only() {
+    use crate::model::{Page, PageKind, SymbolInst};
+    use crate::symbols::{LayerRole, Prim, SymbolLayer};
+    use crate::symlib::UserSymbol;
+    let mut prj = Project::default();
+    let line = |x: f32| Prim::Line { a: crate::geom::p(x, 0.0), b: crate::geom::p(x, 1.0), dashed: false };
+    prj.symbols.push(UserSymbol {
+        key: "user:socket".into(),
+        prims: vec![line(0.0)],
+        layers: vec![
+            SymbolLayer { key: "1".into(), prims: vec![line(1.0)], ..Default::default() },
+            SymbolLayer { key: "2".into(), base: "1".into(), prims: vec![line(2.0)], ..Default::default() },
+            SymbolLayer { key: "usb".into(), role: LayerRole::Option, prims: vec![line(3.0)], ..Default::default() },
+        ],
+        ..Default::default()
+    });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "user:socket".into(), tag: "-X1".into(), ..Default::default() });
+    page.symbols.push(SymbolInst { id: 2, sym: "coil".into(), tag: "-X1".into(), ..Default::default() });
+    page.symbols.push(SymbolInst { id: 3, sym: "user:socket".into(), tag: "-X2".into(), ..Default::default() });
+    prj.pages.push(page);
+    let usb = vec!["usb".to_string()];
+    assert_eq!(show_variant(&mut prj, "-X1", "2", &usb), 1);
+    let s = &prj.pages.last().unwrap().symbols;
+    assert_eq!((s[0].variant.as_str(), s[0].options.as_slice()), ("2", usb.as_slice()));
+    assert!(s[1].variant.is_empty() && s[2].variant.is_empty());
+    let def = prj.symbol("user:socket").unwrap();
+    assert_eq!(def.visible_prims(&s[0].variant, &s[0].options).len(), 4);
+    // Nothing to change the second time.
+    assert_eq!(show_variant(&mut prj, "-X1", "2", &usb), 0);
+}

@@ -1372,7 +1372,26 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
             }
         }
     }
+    if !it.tag.is_empty() {
+        change.symbols += show_variant(prj, &it.tag, &r.variant, &r.options);
+    }
     Ok(change)
+}
+
+/// The symbols of device `tag` whose symbol has layers of variants and options
+/// (`symbols::layers`) draw `variant` and `options`; gives how many changed.
+pub fn show_variant(prj: &mut Project, tag: &str, variant: &str, options: &[String]) -> usize {
+    let table = prj.symbol_table();
+    let mut n = 0;
+    for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
+        if table.get(&s.sym).is_none_or(|def| def.layers.is_empty()) || (s.variant == variant && s.options == options) {
+            continue;
+        }
+        s.variant = variant.to_string();
+        s.options = options.to_vec();
+        n += 1;
+    }
+    n
 }
 
 /// Device tag `t` is used: a device, a symbol or an item of the layout has it.
