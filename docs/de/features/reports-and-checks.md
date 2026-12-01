@@ -35,6 +35,48 @@ lokale Metadaten und Klassifikationen haben bei wiederholten Artikelnummern Vorr
 `list_cable_parts` stellt die Auswahl des Projekts und die mitgelieferte für Plugins und
 CLI/MCP bereit.
 
+**Verteilerübersicht** (Bericht *Verteilerübersicht*, `board_overview`): Verteiler für
+Verteiler – der Schrank, in dem ein Betriebsmittel sitzt, sonst der Ort seines
+Kennzeichens (`+UV1`) – jede Schutzeinrichtung des Netzes, jede
+Fehlerstrom-Schutzeinrichtung und jeder Überspannungsschutz, die Haupt- und Schalter
+am Netz des Verteilers, als Baum: jedes Betriebsmittel unter dem, von dem es im selben
+Verteiler gespeist wird (die Sicherungsautomaten unter ihrem Fehlerstromschutzschalter),
+in der Reihenfolge des Schaltplans; so ist zu sehen, was das Abschalten eines
+Fehlerstromschutzschalters abschaltet; auf der Seite gezeichnet wie die Ordner eines
+Dateimanagers (Linien von Zweig zu Zweig, ein Ordner vor den Betriebsmitteln, an denen
+andere hängen). Ein Betriebsmittel, das in keinem Schrank sitzt, gehört zum Verteiler
+der Betriebsmittel mit gleicher Funktion und gleichem Ort, die dort sitzen. Jede Zeile nennt die Art (Sicherungsautomat,
+Sicherung, Motorschutzschalter, FI/LS-Schalter für einen Leitungsschutzschalter mit
+Fehlerstromfunktion, Brandschutzschalter (AFDD) über den Schalter
+*Fehlerlichtbogen-Erkennung (AFDD)* oder `AFDD` / `arc fault` in Beschreibung oder
+technischen Daten seines Artikels, Fehlerstromschutzschalter, Überspannungsschutz,
+Hauptschalter, Schalter), den Typ (`B 16 A`, `40 A RCD 30 mA`, der
+*Überspannungsschutz-Typ*), die Phasen, die vorgeschaltete
+Fehlerstrom-Schutzeinrichtung, den Funktionstext (*Reserve*, wenn dahinter nichts
+angeschlossen ist; ohne Funktionstext, was es speist: `Steckdose: -XD1 – -XD5`), die
+Räume seines Stromkreises, die Kabel, die den Verteiler verlassen, mit ihrem Typ und wo
+es gezeichnet ist (ein Klick im Bereich *Berichte* springt dorthin). In den
+Eigenschaften des Betriebsmittels (Reiter *Betriebsmittel*) nimmt *Verteilerübersicht*
+mit *Anzeigen* jedes andere im Verteiler bediente Betriebsmittel auf (z. B. einen
+Treppenlichtautomaten) und lässt mit *Ausblenden* eines weg; Schutzeinrichtungen haben
+dort den Schalter *Fehlerlichtbogen-Erkennung (AFDD)*.
+
+**Berichtsseiten** (*Seiteneigenschaften* einer Berichtsseite, `set_report_page`): die
+angezeigten Gruppen – Verteiler, Leisten, Kabel … der ersten Spalte, einzeln angehakt
+oder als Muster (`+UV1`, `-X*`) –, die angezeigten Spalten (ein Haken je Spalte), die
+Aspekte der Betriebsmittelkennzeichen (*BMK anzeigen als*: vollständiges BMK, Ort und
+Betriebsmittel …), der Baum eines Berichts, der einen hat (*Als Baum*), und die grafische Form oder die Tabelle; diese Einstellungen gehören der Seite, auch auf den
+Seiten eines Berichtsblocks. Texte, die zu lang für ihre Spalte sind, werden umgebrochen
+(bis zu drei Zeilen). *Auf Folgeseiten fortsetzen*
+(`continue_report_page`) fügt nach der Seite Seiten für die Zeilen an, die nicht
+passen, und entfernt sie wieder, wenn es weniger Zeilen werden (die Seite wird ein
+Berichtsblock, der dem Projekt folgt); *Jede Gruppe auf eigenen Seiten* gibt jedem
+Verteiler oder jeder Leiste eigene Seiten, an- und wieder abzuschalten in den
+Seiteneigenschaften jeder seiner Seiten (`set_report_page per_group= follow=`). Ein solcher
+Block wird nach jeder Änderung nachgeführt, andere Berichtsblöcke mit *Folgt dem Projekt*
+ebenso. Seine Seiten bleiben, wo sie sind, wenn sie verschoben werden (z. B. die Seite
+eines Verteilers in den Abschnitt seiner Etage); neue Seiten kommen nach der Seite davor.
+
 ## Formulare
 
 Schriftfelder sind Listen aus Linien, Rechtecken, Texten mit Platzhaltern

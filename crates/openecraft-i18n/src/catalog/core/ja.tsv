@@ -204,6 +204,7 @@ Check valve	逆止弁
 Checked	チェック済み
 Checked by	チェック者
 Choose the pages of the subproject	サブプロジェクトのページを選択してください
+Circuit breaker	遮断器
 Circuit breaker (single-line)	遮断器 (単線)
 Circuit breaker 1-pole	遮断器 1 極
 Circuit breaker 1-pole (NFPA)	遮断器 1 極 (NFPA)
@@ -981,7 +982,6 @@ No option {}	オプション {} がありません
 No page or page item with id {}	ID {} のページまたはページアイテムがありません
 No page with id {}	ID {} のページがありません
 No plugs	プラグがありません
-No report block {}	レポートブロック {} はありません
 No routed wire, cable or tube {}	配線済みの電線、ケーブル、チューブ {} はありません
 No segment template named {}	{} という名前のセグメントテンプレートはありません
 No subproject {}	サブプロジェクト {} がありません

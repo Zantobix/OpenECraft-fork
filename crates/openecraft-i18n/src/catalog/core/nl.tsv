@@ -213,6 +213,7 @@ Check valve	Terugslagklep
 Checked	Gecontroleerd
 Checked by	Gecontroleerd door
 Choose the pages of the subproject	Kies de pagina's van het deelproject
+Circuit breaker	Installatieautomaat
 Circuit breaker (single-line)	Vermogensschakelaar (eenlijnig)
 Circuit breaker 1-pole	Installatieautomaat 1-polig
 Circuit breaker 1-pole (NFPA)	Installatieautomaat 1-polig (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Geen optie {}
 No page or page item with id {}	Geen pagina of pagina-element met de ID {}
 No page with id {}	Geen pagina met de ID {}
 No plugs	Geen connectoren
-No report block {}	Geen rapportblok {}
 No routed wire, cable or tube {}	Geen gelegde draad, kabel of buis {}
 No segment template named {}	Geen segmentsjabloon met de naam {}
 No subproject {}	Geen deelproject {}

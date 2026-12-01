@@ -338,6 +338,9 @@ impl Session {
                 self.analysis = analyse(&self.prj, &mut self.cache, before.as_ref(), plugins.reports().cloned(), |p, a| plugins.check(p, a), &|_| {});
                 self.analysis_rev = self.history.rev;
                 self.analysis_lang = lang;
+                // Report blocks that follow the project get pages for the rows added or
+                // removed (the next commit makes it an undo step of its own).
+                openecraft_core::report_blocks::follow(&mut self.prj, &self.analysis);
                 if self.analysis.routes_pending && self.routing.is_none() && self.threaded {
                     self.route_in_background();
                 }

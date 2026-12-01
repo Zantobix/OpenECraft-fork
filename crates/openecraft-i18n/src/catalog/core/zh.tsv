@@ -202,6 +202,7 @@ Check valve	止回阀
 Checked	已检查
 Checked by	检查人
 Choose the pages of the subproject	选择子项目的页
+Circuit breaker	断路器
 Circuit breaker (single-line)	断路器（单线）
 Circuit breaker 1-pole	微型断路器 1 极
 Circuit breaker 1-pole (NFPA)	断路器，1 极 (NFPA)
@@ -979,7 +980,6 @@ No option {}	选项 {} 不存在
 No page or page item with id {}	不存在 ID 为 {} 的页或页元素
 No page with id {}	不存在 ID 为 {} 的页
 No plugs	没有插头
-No report block {}	没有报表块 {}
 No routed wire, cable or tube {}	没有已布线的导线、电缆或管子 {}
 No segment template named {}	没有名为 {} 的规划段模板
 No subproject {}	子项目 {} 不存在

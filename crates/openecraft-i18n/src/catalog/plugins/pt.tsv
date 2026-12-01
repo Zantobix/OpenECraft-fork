@@ -1119,7 +1119,7 @@ numbers or letters	numbers ou letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (sobre ganchos de telhado), tilted (inclinado) ou east_west (leste-oeste, telhados planos); no solo: ground (sobre estacas)
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (padrão: um número uma vez por seção) ou per_designation (&EFS/1 e &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof ou bottom
-plug_in, saddle or wire	plug_in, saddle ou wire
+plug_in, saddle, wire or busbar	plug_in, saddle, busbar ou wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp ou canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc ou cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable ou part

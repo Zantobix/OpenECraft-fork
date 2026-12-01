@@ -213,6 +213,7 @@ Check valve	Visszacsapószelep
 Checked	Ellenőrizve
 Checked by	Ellenőrizte
 Choose the pages of the subproject	Válassza ki az alprojekt oldalait
+Circuit breaker	Kismegszakító
 Circuit breaker (single-line)	Megszakító (egyvonalas)
 Circuit breaker 1-pole	Kismegszakító, 1 pólusú
 Circuit breaker 1-pole (NFPA)	Kismegszakító, 1 pólusú (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Nincs ilyen opció: {}
 No page or page item with id {}	Nincs {} azonosítójú oldal vagy oldalelem
 No page with id {}	Nincs {} azonosítójú oldal
 No plugs	Nincsenek csatlakozók
-No report block {}	Nincs {} kimutatásblokk
 No routed wire, cable or tube {}	Nincs fektetett vezeték, kábel vagy cső: {}
 No segment template named {}	Nincs ilyen nevű szegmenssablon: {}
 No subproject {}	Nincs ilyen alprojekt: {}

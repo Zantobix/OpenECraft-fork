@@ -213,6 +213,7 @@ Check valve	Kontraventil
 Checked	Kontrolleret
 Checked by	Kontrolleret af
 Choose the pages of the subproject	Vælg delprojektets sider
+Circuit breaker	Automatsikring
 Circuit breaker (single-line)	Effektafbryder (enstreget)
 Circuit breaker 1-pole	Automatsikring 1-polet
 Circuit breaker 1-pole (NFPA)	Automatsikring 1-polet (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Ingen option {}
 No page or page item with id {}	Ingen side eller sideelement med id {}
 No page with id {}	Ingen side med id {}
 No plugs	Ingen stik
-No report block {}	Ingen rapportblok {}
 No routed wire, cable or tube {}	Ingen ført ledning, kabel eller rør {}
 No segment template named {}	Ingen segmentskabelon med navnet {}
 No subproject {}	Intet delprojekt {}

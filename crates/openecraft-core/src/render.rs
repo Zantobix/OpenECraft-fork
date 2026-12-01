@@ -1468,43 +1468,66 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     let row_h = (5.0f32).min((area.max.y - table_top - 17.0) / t.per_page.max(1) as f32).max(2.0);
     let size = if t.text_size > 0.0 { t.text_size.min(row_h * 0.8) } else { 2.2 * row_h / 5.0 };
     let mut y = table_top;
-    for (i, h) in t.headers.iter().enumerate() {
-        d.text(p(xs[i] + 1.2, y + 2.5), h, 2.4, Anchor::Left, VAnchor::Middle, Ink::Text);
+    // Headers wrapped at their words (two lines at most) when their column is too narrow.
+    let heads: Vec<Vec<String>> = t.headers.iter().enumerate().map(|(i, h)| wrap_cell(h, (((xs[i + 1] - xs[i] - 1.8) / (2.4 * 0.6)) as usize).max(2), 2)).collect();
+    let head_lines = heads.iter().map(Vec::len).max().unwrap_or(1).max(1);
+    let head_h = 5.0 + 2.8 * (head_lines - 1) as f32;
+    for (i, lines) in heads.iter().enumerate() {
+        for (k, line) in lines.iter().enumerate() {
+            d.text(p(xs[i] + 1.2, y + 2.5 + 2.8 * k as f32), line, 2.4, Anchor::Left, VAnchor::Middle, Ink::Text);
+        }
     }
-    y += 5.0;
+    y += head_h;
     d.line(p(x0, y), p(x1, y), 0.5, Ink::Frame, false);
-    let cells = |d: &mut dyn Draw, row: &[String], y: f32| {
-        for i in 0..t.headers.len() {
-            let cell = row.get(i).map(String::as_str).unwrap_or("");
-            let maxc = ((xs[i + 1] - xs[i]) / (size * 0.6)) as usize;
-            let txt: String = if cell.chars().count() > maxc && maxc > 1 {
-                cell.chars().take(maxc - 1).collect::<String>() + "…"
-            } else {
-                cell.to_string()
-            };
+    // Indent of each level of the tree column and the room of its symbol.
+    const INDENT: f32 = 3.2;
+    const ICON: f32 = 2.6;
+    let text_x = |i: usize, depth: u8| xs[i] + 1.2 + if t.tree == Some(i) { depth as f32 * INDENT + ICON } else { 0.0 };
+    let chars = |i: usize, depth: u8| (((xs[i + 1] - text_x(i, depth) - 0.6) / (size * 0.6)) as usize).max(2);
+    // Every cell wrapped at its words (at most three lines); rows as high as their
+    // highest cell, all of them lower if the page would overflow.
+    let depth_of = |ri: usize| t.depth.get(ri).copied().unwrap_or(0);
+    let wrapped: Vec<Vec<Vec<String>>> =
+        t.rows.iter().enumerate().map(|(ri, row)| (0..t.headers.len()).map(|i| wrap_cell(row.get(i).map(String::as_str).unwrap_or(""), chars(i, depth_of(ri)), 3)).collect()).collect();
+    let line_h = size * 1.25;
+    let heights: Vec<f32> = wrapped.iter().map(|cells| row_h + line_h * (cells.iter().map(Vec::len).max().unwrap_or(1).max(1) - 1) as f32).collect();
+    let room = area.max.y - y - 17.0 - if t.totals.is_empty() { 0.0 } else { row_h };
+    let scale = (room / heights.iter().sum::<f32>().max(0.01)).min(1.0);
+    let cells = |d: &mut dyn Draw, lines: &[Vec<String>], y: f32, h: f32, depth: u8| {
+        for (i, cell) in lines.iter().enumerate() {
             let align = t.align.get(i).copied().unwrap_or(Anchor::Left);
             let x = match align {
-                Anchor::Left => xs[i] + 1.2,
+                Anchor::Left => text_x(i, depth),
                 Anchor::Center => (xs[i] + xs[i + 1]) / 2.0,
                 Anchor::Right => xs[i + 1] - 1.2,
             };
-            d.text(p(x, y + row_h / 2.0), &txt, size, align, VAnchor::Middle, Ink::Text);
+            let first = y + h / 2.0 - (cell.len().max(1) - 1) as f32 * line_h * scale / 2.0;
+            for (k, txt) in cell.iter().enumerate() {
+                d.text(p(x, first + k as f32 * line_h * scale), txt, size * scale.max(0.6), align, VAnchor::Middle, Ink::Text);
+            }
         }
     };
-    for (ri, row) in t.rows.iter().enumerate() {
+    let mut tops: Vec<(f32, f32)> = Vec::new();
+    for (ri, lines) in wrapped.iter().enumerate() {
+        let h = heights[ri] * scale;
         if let Some(Some((page, _))) = t.targets.get(ri) {
-            d.link(p(x0, y), p(x1, y + row_h), *page);
+            d.link(p(x0, y), p(x1, y + h), *page);
         }
         if t.shade_rows && ri % 2 == 1 {
-            d.rect(p(x0, y), p(x1, y + row_h), 0.0, Ink::Plate, true);
+            d.rect(p(x0, y), p(x1, y + h), 0.0, Ink::Plate, true);
         }
-        cells(d, row, y);
-        y += row_h;
+        cells(d, lines, y, h, depth_of(ri));
+        tops.push((y, h));
+        y += h;
         d.line(p(x0, y), p(x1, y), 0.1, Ink::Frame, false);
     }
+    if let Some(c) = t.tree {
+        draw_tree(d, &t.depth, &tops, xs[c] + 1.2, INDENT, ICON, table_top + head_h);
+    }
+    let totals: Vec<Vec<String>> = t.totals.iter().enumerate().map(|(i, c)| wrap_cell(c, chars(i, 0), 1)).collect();
     if !t.totals.is_empty() {
         d.line(p(x0, y), p(x1, y), 0.4, Ink::Frame, false);
-        cells(d, &t.totals, y);
+        cells(d, &totals, y, row_h, 0);
         y += row_h;
     }
     for x in &xs {
@@ -1516,7 +1539,7 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     } else if t.continued {
         Some(tr("Continued on the next page").to_string())
     } else if t.more > 0 {
-        Some(tr_fmt!("… {} more rows – see Reports window / CSV export", t.more))
+        Some(tr_fmt!("… {} more rows: Page properties › Continue on following pages", t.more))
     } else {
         None
     };
@@ -1525,6 +1548,91 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     }
     if !t.source.is_empty() {
         d.text(p(x1, top + 9.0), &tr_fmt!("Output from project {}", t.source), 2.5, Anchor::Right, VAnchor::Middle, Ink::FrameText);
+    }
+}
+
+/// A cell's text in lines of at most `max` characters, broken at blanks (a longer word
+/// is cut); at most `lines` lines, the last one ending with `…` when text is left over.
+fn wrap_cell(text: &str, max: usize, lines: usize) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut line = String::new();
+    for word in text.split(' ') {
+        let mut word = word.to_string();
+        loop {
+            let len = line.chars().count();
+            let wl = word.chars().count();
+            if len == 0 && wl > max {
+                // A word longer than the line: cut it.
+                line = word.chars().take(max).collect();
+                word = word.chars().skip(max).collect();
+                out.push(std::mem::take(&mut line));
+                continue;
+            }
+            if len > 0 && len + 1 + wl > max {
+                out.push(std::mem::take(&mut line));
+                continue;
+            }
+            if len > 0 {
+                line.push(' ');
+            }
+            line.push_str(&word);
+            break;
+        }
+    }
+    if !line.is_empty() || out.is_empty() {
+        out.push(line);
+    }
+    if out.len() > lines {
+        out.truncate(lines);
+        if let Some(last) = out.last_mut() {
+            let keep: String = last.chars().take(max.saturating_sub(1)).collect();
+            *last = keep + "…";
+        }
+    }
+    out
+}
+
+/// The tree of a report column as a file manager draws its folders: from every row a
+/// line to the row it depends on (`├` and `└` as lines), the lines of the levels above
+/// that go on further down, a folder symbol before the rows others depend on and a
+/// sheet before the others. `tops`: top and height of every row; `x`: left edge of the
+/// column's text; rows deeper than the first row of the page continue a branch from
+/// `table_top`.
+fn draw_tree(d: &mut dyn Draw, depth: &[u8], tops: &[(f32, f32)], x: f32, indent: f32, icon: f32, table_top: f32) {
+    let n = depth.len().min(tops.len());
+    let mid = |i: usize| tops[i].0 + tops[i].1 / 2.0;
+    // Level k's line goes on below row i while a later row of depth k comes before one
+    // of a lower depth.
+    let goes_on = |i: usize, k: u8| depth[i + 1..n].iter().take_while(|&&dd| dd >= k).any(|&dd| dd == k);
+    let lx = |k: u8| x + (k as f32 - 1.0) * indent + icon * 0.4;
+    for i in 0..n {
+        let dep = depth[i];
+        let (top, h) = tops[i];
+        for k in 1..dep {
+            if goes_on(i, k) {
+                d.line(p(lx(k), top), p(lx(k), top + h), 0.18, Ink::Frame, false);
+            }
+        }
+        if dep >= 1 {
+            let from = if i == 0 { table_top } else { top };
+            d.line(p(lx(dep), from), p(lx(dep), mid(i)), 0.18, Ink::Frame, false);
+            d.line(p(lx(dep), mid(i)), p(lx(dep) + indent * 0.6, mid(i)), 0.18, Ink::Frame, false);
+            if goes_on(i, dep) {
+                d.line(p(lx(dep), mid(i)), p(lx(dep), top + h), 0.18, Ink::Frame, false);
+            }
+        }
+        if i + 1 < n && depth[i + 1] > dep {
+            d.line(p(lx(dep + 1), mid(i) + 0.9), p(lx(dep + 1), top + h), 0.18, Ink::Frame, false);
+        }
+        // Folder symbol for a row others depend on, a sheet for the others.
+        let ix = x + dep as f32 * indent;
+        let parent = i + 1 < n && depth[i + 1] > dep;
+        let c = mid(i);
+        if parent {
+            d.poly(&[p(ix, c - 0.9), p(ix + 0.8, c - 0.9), p(ix + 1.1, c - 0.6), p(ix + 2.0, c - 0.6), p(ix + 2.0, c + 0.9), p(ix, c + 0.9)], true, 0.18, Ink::Line, false);
+        } else {
+            d.rect(p(ix + 0.3, c - 0.9), p(ix + 1.6, c + 0.9), 0.18, Ink::Line, false);
+        }
     }
 }
 

@@ -34,6 +34,47 @@ d'article répétés.
 `list_cable_parts` expose les choix du projet et les choix intégrés aux plugins et à la
 CLI/MCP.
 
+**Vue d'ensemble des tableaux de distribution** (rapport *Vue d'ensemble des tableaux
+de distribution*, `board_overview`) : tableau par tableau – l'armoire où un appareil
+est placé, sinon l'emplacement de son repère (`+UV1`) – chaque appareil de protection
+alimenté par le réseau, chaque dispositif différentiel et parafoudre, les interrupteurs
+principaux et interrupteurs sur le réseau du tableau, en arbre : chaque appareil sous
+celui qui l'alimente dans le même tableau (les disjoncteurs sous leur interrupteur
+différentiel), dans l'ordre du schéma, pour voir ce que coupe l'ouverture d'un
+dispositif différentiel ; sur la page, dessiné comme les dossiers d'un gestionnaire de
+fichiers (lignes de branche en branche, un dossier devant les appareils dont d'autres
+dépendent). Un appareil placé dans aucune armoire appartient au tableau des appareils de
+même fonction et de même emplacement qui y sont. Chaque ligne donne le type d'appareil (disjoncteur, fusible,
+disjoncteur-moteur, disjoncteur différentiel pour un disjoncteur avec fonction
+différentielle, détecteur d'arc électrique (DDA) par l'interrupteur *Détection d'arc
+électrique (DDA)* ou `AFDD` / `arc fault` dans la description ou les données
+techniques de son article, interrupteur différentiel, parafoudre, interrupteur
+principal, interrupteur), le type (`B 16 A`, `40 A RCD 30 mA`, le *Type de
+parafoudre*), les phases, le dispositif différentiel qui le protège, le texte de
+fonction (*Réserve* lorsque rien n'est raccordé en aval ; sans texte, ce qu'il
+alimente : `Prise de courant: -XD1 – -XD5`), les salles de son circuit, les câbles qui
+quittent le tableau avec leur type et l'endroit où il est dessiné (un clic dans le
+volet *Rapports* y mène). Dans les propriétés de l'appareil (onglet *Appareil*), *Vue
+d'ensemble des tableaux de distribution* ajoute avec *Afficher* tout autre appareil
+manœuvré dans un tableau (p. ex. une minuterie d'escalier) et en retire un avec
+*Masquer* ; les appareils de protection y ont l'interrupteur *Détection d'arc
+électrique (DDA)*.
+
+**Pages de rapport** (*Propriétés de la page* d'une page de rapport,
+`set_report_page`) : les groupes affichés – tableaux, borniers, câbles … de la première
+colonne, cochés un à un ou par un motif (`+UV1`, `-X*`) –, les colonnes affichées (une
+case par colonne), les aspects des repères (*Repères affichés* : repère complet,
+emplacement et appareil …), l'arbre d'un rapport qui en a un (*En arbre*) et la forme graphique ou le tableau ; ces réglages sont propres à la page, aussi sur les
+pages d'un bloc de rapports. Les textes trop longs pour leur colonne passent à la ligne
+(jusqu'à trois lignes). *Continuer sur les pages suivantes*
+(`continue_report_page`) ajoute après la page des pages pour les lignes qui ne tiennent
+pas et les retire quand les lignes diminuent (la page devient un bloc de rapports qui
+suit le projet) ; *Chaque groupe sur ses propres pages* donne à chaque tableau ou
+bornier ses propres pages, à activer et désactiver dans les propriétés de n'importe
+laquelle de ses pages (`set_report_page per_group= follow=`). Un tel bloc est mis à jour
+après chaque modification, les autres blocs de rapports avec *Suit le projet* aussi. Ses
+pages restent là où on les a déplacées (p. ex. la page d'un tableau dans la section de son étage) ; les nouvelles pages suivent la page qui les précède.
+
 ## Formulaires
 
 Les cartouches sont des listes de lignes, de rectangles, de textes avec des espaces

@@ -213,6 +213,7 @@ Check valve	Çek valf
 Checked	Kontrol edilen
 Checked by	Kontrol eden
 Choose the pages of the subproject	Alt projenin sayfalarını seçin
+Circuit breaker	Minyatür devre kesici
 Circuit breaker (single-line)	Devre kesici (tek hat)
 Circuit breaker 1-pole	Devre kesici 1 kutuplu
 Circuit breaker 1-pole (NFPA)	Devre kesici 1 kutuplu (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	{} seçeneği yok
 No page or page item with id {}	{} kimlikli sayfa veya sayfa öğesi yok
 No page with id {}	{} kimlikli sayfa yok
 No plugs	Konnektör yok
-No report block {}	{} rapor bloğu yok
 No routed wire, cable or tube {}	Döşenmiş tel, kablo veya tüp yok: {}
 No segment template named {}	{} adlı segment şablonu yok
 No subproject {}	{} alt projesi yok

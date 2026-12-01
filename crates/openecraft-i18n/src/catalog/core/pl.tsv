@@ -213,6 +213,7 @@ Check valve	Zawór zwrotny
 Checked	Sprawdzone
 Checked by	Sprawdził
 Choose the pages of the subproject	Wybierz strony podprojektu
+Circuit breaker	Wyłącznik nadprądowy
 Circuit breaker (single-line)	Wyłącznik nadprądowy (jednokreskowy)
 Circuit breaker 1-pole	Wyłącznik nadprądowy 1-biegunowy
 Circuit breaker 1-pole (NFPA)	Wyłącznik nadprądowy 1-biegunowy (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Brak opcji {}
 No page or page item with id {}	Brak strony lub elementu strony o identyfikatorze {}
 No page with id {}	Brak strony o identyfikatorze {}
 No plugs	Brak złączy
-No report block {}	Brak bloku raportu {}
 No routed wire, cable or tube {}	Brak poprowadzonego przewodu, kabla lub węża {}
 No segment template named {}	Brak szablonu segmentu o nazwie {}
 No subproject {}	Brak podprojektu {}

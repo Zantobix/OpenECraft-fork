@@ -213,6 +213,7 @@ Check valve	Válvula de retenção
 Checked	Verificado
 Checked by	Verificado por
 Choose the pages of the subproject	Escolha as páginas do subprojeto
+Circuit breaker	Minidisjuntor
 Circuit breaker (single-line)	Disjuntor (unifilar)
 Circuit breaker 1-pole	Minidisjuntor 1 polo
 Circuit breaker 1-pole (NFPA)	Disjuntor unipolar (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Nenhuma opção {}
 No page or page item with id {}	Nenhuma página ou item de página com o ID {}
 No page with id {}	Nenhuma página com o ID {}
 No plugs	Sem conectores
-No report block {}	Nenhum bloco de relatório {}
 No routed wire, cable or tube {}	Nenhum fio, cabo ou tubo roteado {}
 No segment template named {}	Nenhum modelo de segmento com o nome {}
 No subproject {}	Nenhum subprojeto {}

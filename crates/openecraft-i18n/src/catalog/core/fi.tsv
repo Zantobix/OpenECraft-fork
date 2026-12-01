@@ -213,6 +213,7 @@ Check valve	Takaiskuventtiili
 Checked	Tarkistettu
 Checked by	Tarkastanut
 Choose the pages of the subproject	Valitse aliprojektin sivut
+Circuit breaker	Johdonsuojakatkaisija
 Circuit breaker (single-line)	Katkaisija (yksinapainen esitys)
 Circuit breaker 1-pole	Johdonsuojakatkaisija 1-napainen
 Circuit breaker 1-pole (NFPA)	Johdonsuojakatkaisija, 1-napainen (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Vaihtoehtoa {} ei ole
 No page or page item with id {}	Sivua tai sivun kohdetta tunnuksella {} ei ole
 No page with id {}	Sivua tunnuksella {} ei ole
 No plugs	Ei liittimiä
-No report block {}	Ei raporttilohkoa {}
 No routed wire, cable or tube {}	Ei reititettyä johtoa, kaapelia tai putkea {}
 No segment template named {}	Segmenttimallia nimeltä {} ei ole
 No subproject {}	Aliprojektia {} ei ole

@@ -213,6 +213,7 @@ Check valve	Обратный клапан
 Checked	Проверено
 Checked by	Проверил
 Choose the pages of the subproject	Выберите листы подпроекта
+Circuit breaker	Автоматический выключатель
 Circuit breaker (single-line)	Силовой выключатель (однолинейное изображение)
 Circuit breaker 1-pole	Автоматический выключатель 1-полюсный
 Circuit breaker 1-pole (NFPA)	Автоматический выключатель 1-полюсный (NFPA)
@@ -1000,7 +1001,6 @@ No option {}	Нет опции {}
 No page or page item with id {}	Нет листа или элемента листа с идентификатором {}
 No page with id {}	Нет листа с идентификатором {}
 No plugs	Нет разъёмов
-No report block {}	Нет блока отчёта {}
 No routed wire, cable or tube {}	Нет проложенного провода, кабеля или трубки {}
 No segment template named {}	Нет шаблона сегмента с именем {}
 No subproject {}	Нет подпроекта {}

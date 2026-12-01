@@ -1119,7 +1119,7 @@ numbers or letters	numbers tai letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (kattokoukuilla), tilted (kallistettuna) tai east_west (itä-länsi, tasakatot); maa-asennus: ground (paaluilla)
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (oletus: numero kerran osiota kohden) tai per_designation (&EFS/1 ja &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof tai bottom
-plug_in, saddle or wire	plug_in, saddle tai wire
+plug_in, saddle, wire or busbar	plug_in, saddle, busbar tai wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp tai canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc tai cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable tai part
