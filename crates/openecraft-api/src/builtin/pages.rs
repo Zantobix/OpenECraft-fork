@@ -70,6 +70,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("symbol_scale", Kind::Num, tr_const!("Installation plan: size of the device symbols in % (100: the usual size)")),
             optional("cabinet_scale", Kind::Num, tr_const!("Installation plan: size of the cabinet symbols in % (100: their footprint)")),
             optional("rooms", Kind::Str, tr_const!("Installation plan: the rooms the page is about, comma separated (the rest of the level is cut off at the edge); empty: the whole level")),
+            optional("levels", Kind::Str, tr_const!("Installation plan of a façade: the levels it shows, comma separated, with the rooms named in rooms (of any level of the building); both empty: the whole façade")),
             optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (function, installation, location, product or =, ++, +, -); all: the full tag")),
             optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
         ],
@@ -302,7 +303,7 @@ fn get_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
 }
 
 /// The keys of [`set_page`] for the options of an installation plan page.
-const PLAN_KEYS: [&str; 16] = ["tags", "circuit_colors", "connections", "room_names", "room_descriptions", "legend", "legend_at", "tag_size", "room_size", "legend_size", "symbol_scale", "cabinet_scale", "tag_parts", "rooms", "projection", "heights"];
+const PLAN_KEYS: [&str; 17] = ["tags", "circuit_colors", "connections", "room_names", "room_descriptions", "legend", "legend_at", "tag_size", "room_size", "legend_size", "symbol_scale", "cabinet_scale", "tag_parts", "rooms", "levels", "projection", "heights"];
 
 /// The options of an installation plan page: all checked on a copy first, so that a
 /// wrong value leaves the page as it was.
@@ -341,11 +342,21 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
     }
     if let Some(t) = a.str("rooms") {
         let names: Vec<String> = t.split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
-        let on_level = openecraft_core::panel::buildings::rooms_on(&prj.layout, level);
-        if let Some(n) = names.iter().find(|n| !on_level.iter().any(|&ri| prj.layout.enclosures[ri].name == **n)) {
-            return Err(tr_fmt!("No room named {} on the level of the page", n));
+        // (Those of every level of the building: a façade shows them all.)
+        let building = openecraft_core::panel::buildings::find_level(&prj.layout, level).map(|(bi, _)| &prj.layout.buildings[bi]);
+        let in_building: Vec<usize> = building.map(|b| b.levels.iter().flat_map(|l| openecraft_core::panel::buildings::rooms_on(&prj.layout, l.id)).collect()).unwrap_or_default();
+        if let Some(n) = names.iter().find(|n| !in_building.iter().any(|&ri| prj.layout.enclosures[ri].name == **n)) {
+            return Err(tr_fmt!("No room named {} in the building of the page", n));
         }
         plan.rooms = names;
+    }
+    if let Some(t) = a.str("levels") {
+        let names: Vec<String> = t.split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
+        let building = openecraft_core::panel::buildings::find_level(&prj.layout, level).map(|(bi, _)| &prj.layout.buildings[bi]);
+        if let Some(n) = names.iter().find(|n| !building.is_some_and(|b| b.levels.iter().any(|l| l.name == **n))) {
+            return Err(tr_fmt!("No level named {} in the building of the page", n));
+        }
+        plan.levels = names;
     }
     if let Some(t) = a.str("projection") {
         let pr = PlanProjection::from_key(t).ok_or_else(|| tr_fmt!("Unknown view: {} (floor, ceiling, wall:<room>:<face> or facade:<side>)", t.trim()))?;

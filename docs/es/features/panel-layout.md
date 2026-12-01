@@ -565,9 +565,15 @@ de tejado, y los enlaces.
   Las paredes alineadas y del mismo grosor son una sola pared, una superficie encerrada por
   paredes se convierte en una sala en cuanto se cierra (`close_areas`, llamada +ROOM…:
   cámbiale el nombre en sus propiedades). Una pared pulsada en la planta queda
-  seleccionada: la barra de abajo muestra su longitud y grosor (para cambiarlo, o *Pared
-  exterior*, *Pared interior*, *240 mm*) y *Quitar pared* (Supr); al dibujar fija el grosor de
-  las paredes nuevas. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
+  seleccionada: la barra de abajo muestra su longitud y grosor (escrito o elegido en *Grosores habituales*) y *Quitar pared*
+  (Supr); al dibujar fija el grosor de las paredes nuevas. Una puerta o ventana pulsada
+  muestra su anchura, altura, antepecho (ventanas), su apertura (también de dos hojas), *Otro
+  lado* y *Quitar*; arrastrada a lo largo de su pared se aparta de las paredes que llegan a ella
+  y los equipos de al lado la siguen. Una pared movida lleva consigo en proporción las puertas y
+  ventanas de su tramo (no más allá de una pared interior); los equipos en las paredes
+  conservan su sitio en el edificio cuando una pared desaparece o se unen salas, nunca en el
+  hueco de una puerta. Un equipo se arrastra por su símbolo tal como se dibuja, también en una
+  pared. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
   dibujarlo desde cero. Los símbolos y las referencias crecen con el zoom; una referencia sin
   sitio libre junto a su símbolo se omite hasta acercar el zoom.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
@@ -1010,7 +1016,7 @@ longitudes de sus cables son las del tendido 3D.
   y los equipos en su sitio, cada uno con su altura sobre el suelo en mm, o una *Fachada*
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
   niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
-  en ellas (luminarias, sensores, cámaras, tomas exteriores). Los equipos se mueven en la planta.
+  en ellas (luminarias, sensores, cámaras, tomas exteriores) y los equipos de un área exterior justo delante; los niveles y salas marcados en las propiedades de la página (`levels`, `rooms`) la limitan, ajustada a la página. Con salas marcadas, una planta las muestra con las paredes alrededor y recorta el resto. Los identificadores en paredes que suben en la página van girados a lo largo de la pared y se leen desde la derecha. Los equipos se mueven en la planta.
   *Alturas* (`heights=false`) omite allí las alturas junto a los equipos.
   Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno
   delante del otro desde su pared, como vistos desde arriba, el más bajo junto a la pared. Un equipo movido a otra sala toma el identificador de

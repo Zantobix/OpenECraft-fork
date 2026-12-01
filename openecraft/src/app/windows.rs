@@ -776,7 +776,7 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
                     pg.plan.projection = PlanProjection::Wall { room: e.name.clone(), face: panel::room_face_key(e, Face::Wall(0)) };
                 }
             }
-            let facade = matches!(pg.plan.projection, PlanProjection::Facade(_));
+            let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
             if ui.selectable_label(facade, tr("Facade")).clicked() && !facade {
                 pg.plan.projection = PlanProjection::Facade(FacadeSide::Front);
             }
@@ -844,15 +844,37 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
                         pg.kind = PageKind::InstallationPlan(l.id);
                         // The rooms chosen belong to the level before.
                         pg.plan.rooms.clear();
+                        pg.plan.levels.clear();
                     }
                 }
             }
         });
     });
     plan_projection_row(ui, pg, layout, level);
-    let rooms: Vec<&str> = openecraft_core::panel::buildings::rooms_on(layout, level).into_iter().map(|ri| layout.enclosures[ri].name.as_str()).collect();
+    // A façade: the levels and the rooms of the whole building to choose from.
+    let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
+    let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);
+    let levels: Vec<u64> = match building {
+        Some(b) if facade => b.levels.iter().map(|l| l.id).collect(),
+        _ => vec![level],
+    };
+    if let (true, Some(b)) = (facade, building) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("Levels")).on_hover_text(tr("The façade shows the levels and rooms ticked, fitted onto the page. None ticked: the whole façade."));
+            for l in &b.levels {
+                let mut on = pg.plan.levels.iter().any(|x| *x == l.name);
+                if ui.checkbox(&mut on, &l.name).changed() {
+                    pg.plan.levels.retain(|x| *x != l.name);
+                    if on {
+                        pg.plan.levels.push(l.name.clone());
+                    }
+                }
+            }
+        });
+    }
+    let rooms: Vec<&str> = levels.iter().flat_map(|&l| openecraft_core::panel::buildings::rooms_on(layout, l)).filter(|&ri| !facade || !layout.enclosures[ri].outdoor).map(|ri| layout.enclosures[ri].name.as_str()).collect();
     ui.horizontal_wrapped(|ui| {
-        ui.label(tr("Rooms")).on_hover_text(tr("The page is centred on the rooms ticked; what does not fit is cut off at the edge. None ticked: the whole level."));
+        ui.label(tr("Rooms")).on_hover_text(if facade { tr("The façade shows the levels and rooms ticked, fitted onto the page. None ticked: the whole façade.") } else { tr("The page is centred on the rooms ticked; what does not fit is cut off at the edge. None ticked: the whole level.") });
         for r in rooms {
             let mut on = pg.plan.rooms.iter().any(|x| x == r);
             if ui.checkbox(&mut on, r).changed() {

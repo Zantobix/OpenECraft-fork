@@ -579,8 +579,15 @@ et des liaisons.
   Les murs alignés et de même épaisseur sont un seul mur, une surface entourée de murs
   devient une pièce dès qu’elle est fermée (`close_areas`, nommée +ROOM… : la renommer dans
   ses propriétés). Un mur cliqué dans le plan reste sélectionné : la barre en dessous montre
-  sa longueur et son épaisseur (à modifier, ou *Mur extérieur*, *Mur intérieur*, *240 mm*) et
+  sa longueur et son épaisseur (à saisir ou à choisir dans *Épaisseurs usuelles*) et
   *Supprimer le mur* (Suppr) ; pendant le dessin elle règle l’épaisseur des nouveaux murs.
+  Une porte ou fenêtre cliquée montre sa largeur, sa hauteur, son allège (fenêtres), son
+  ouverture (aussi à deux vantaux), *Autre côté* et *Supprimer* ; tirée le long de son mur elle
+  reste à l’écart des murs qui y aboutissent, et les appareils à côté suivent. Un mur déplacé
+  emmène portes et fenêtres de son tronçon en proportion (pas au-delà d’un mur intérieur) ;
+  les appareils sur les murs gardent leur place dans le bâtiment quand un mur disparaît ou
+  que des pièces se réunissent, jamais dans l’ouverture d’une porte. Un appareil se tire à
+  son symbole tel que dessiné, sur un mur aussi.
   *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
   dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
   libre à côté de son symbole est omis jusqu’à ce qu’on zoome.
@@ -1032,7 +1039,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   appareils à leur place, chacun avec sa hauteur au-dessus du sol en mm, ou une *Façade*
   (`facade:front`, `right`, `rear`, `left`) : ce côté du bâtiment vu de l'extérieur, tous les
   niveaux, les murs extérieurs tournés de ce côté avec leurs portes et fenêtres et ce qui y est
-  monté (luminaires, capteurs, caméras, prises extérieures). Les appareils se déplacent sur le
+  monté (luminaires, capteurs, caméras, prises extérieures) et les appareils d'un espace extérieur juste devant ; les niveaux et pièces cochés dans les propriétés de la page (`levels`, `rooms`) la restreignent, ajustée à la page. Avec des pièces cochées, un plan les montre avec les murs autour, le reste est coupé. Les repères le long des murs qui montent sur la page sont tournés le long du mur et se lisent depuis la droite. Les appareils se déplacent sur le
   plan. *Hauteurs* (`heights=false`) y omet les hauteurs à côté des appareils.
   Les symboles qui se superposeraient (un interrupteur au-dessus d'une prise) sont dessinés
   l'un devant l'autre en partant de leur mur, vus d'en haut, le plus bas contre le mur. Un appareil déplacé dans une autre pièce prend le repère

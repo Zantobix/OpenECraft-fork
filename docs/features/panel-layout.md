@@ -499,8 +499,14 @@ hips dashed) with their roof windows, and the links.
   Walls in line with each other and as thick are one wall, an area the walls close in
   becomes a room as soon as it is closed (`close_areas`, named +ROOM…: rename it in its
   properties). A wall clicked in the floor plan stays selected: the bar below it shows its
-  length and thickness (to change, or *Outer wall*, *Inner wall*, *240 mm*) and *Remove
-  wall* (Del); while walls are drawn it sets the thickness of the new ones. *Draw the level
+  length and thickness (typed, or one of the *Usual thicknesses*) and *Remove
+  wall* (Del); while walls are drawn it sets the thickness of the new ones. A door or window
+  clicked shows its width, height, sill (windows), the way it opens (also double-leaf),
+  *Other side* and *Remove*; dragged along its wall it keeps off the walls that join it, and the
+  devices beside it go along. A wall moved takes the doors and windows of its stretch along
+  in proportion (not beyond an inner wall); devices on walls keep their place in the
+  building when a wall goes or rooms join, never in the gap of a door. A device is dragged at
+  its symbol as drawn, on a wall too. *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
   scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in.
@@ -893,7 +899,7 @@ lengths of their cables are those of the 3D routing.
   devices at their places, each with its height above the floor in mm, or a *Facade*
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
   level, the outer walls facing that way with their doors and windows and what is mounted on
-  them (lights, sensors, cameras, outdoor sockets). Devices are moved on the floor plan.
+  them (lights, sensors, cameras, outdoor sockets) and the devices of an outdoor area just in front of them; the levels and rooms ticked in the page properties (`levels`, `rooms`) narrow it down, fitted onto the page. With rooms ticked a floor plan shows them and the walls round them, the rest cut off. Tags at walls running up the page are turned along the wall and read from the right. Devices are moved on the floor plan.
   *Heights* (`heights=false`) leaves out the heights beside the devices there.
   Symbols that would lie on each other (a switch above a socket outlet) are drawn one in
   front of the other out from their wall, as seen from above, the lowest at the wall. A device moved into another room takes the location identifier of

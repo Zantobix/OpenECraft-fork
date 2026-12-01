@@ -566,8 +566,15 @@ und der Verbindungen.
   Wände in einer Flucht und gleich dick sind eine Wand, eine von Wänden umschlossene Fläche
   wird ein Raum, sobald sie geschlossen ist (`close_areas`, Name +ROOM…: in seinen
   Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: die Leiste
-  darunter zeigt Länge und Dicke (zum Ändern, oder *Außenwand*, *Innenwand*, *240 mm*) und
-  *Wand entfernen* (Entf); beim Zeichnen stellt sie die Dicke der neuen Wände ein. *Ebene im
+  darunter zeigt Länge und Dicke (eingeben oder aus *Übliche Dicken* wählen) und
+  *Wand entfernen* (Entf); beim Zeichnen stellt sie die Dicke der neuen Wände ein. Eine
+  angeklickte Tür oder ein Fenster zeigt Breite, Höhe, Brüstung (Fenster), Öffnungsart (auch
+  zweiflügelig), *Andere Seite* und *Entfernen*; längs der Wand gezogen bleibt sie von
+  einmündenden Wänden frei, die Geräte daneben wandern mit. Eine verschobene Wand nimmt Türen
+  und Fenster ihres Abschnitts verhältnisgleich mit (nicht über eine Innenwand hinaus);
+  Geräte an Wänden behalten ihre Stelle im Gebäude, wenn eine Wand wegfällt oder Räume
+  zusammengehen, nie in einer Türöffnung. Ein Gerät wird an seinem gezeichneten Symbol
+  gezogen, auch an einer Wand. *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
   Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt.
@@ -1005,7 +1012,7 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   Fenstern und den Geräten an ihrem Platz, jedes mit seiner Höhe über dem Boden in mm, oder eine
   *Fassade* (`facade:front`, `right`, `rear`, `left`): diese Seite des Gebäudes von außen, alle
   Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
-  montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen). Verschoben werden Geräte im
+  montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen) und den Geräten eines Außenbereichs direkt davor; die in den Seiteneigenschaften angehakten Ebenen und Räume (`levels`, `rooms`) grenzen sie ein, auf die Seite eingepasst. Mit angehakten Räumen zeigt ein Grundriss diese und die Wände um sie, der Rest wird abgeschnitten. Kennzeichen an Wänden, die auf der Seite nach oben laufen, stehen längs der Wand und sind von rechts lesbar. Verschoben werden Geräte im
   Grundriss. *Höhen* (`heights=false`) lässt die Höhen neben den Geräten dort weg.
   Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden wie von oben
   gesehen voreinander gezeichnet, von der Wand weg, das unterste an der Wand. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt

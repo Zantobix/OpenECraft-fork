@@ -816,9 +816,14 @@ pub struct PlanView {
     #[serde(skip_serializing_if = "TagParts::is_all")]
     pub tag_parts: TagParts,
     /// The rooms (by name) the page is about: the drawing is centred on them, or fitted
-    /// to them, and cut off at the edge of the drawing area; none: the whole level.
+    /// to them, and cut off at the edge of the drawing area; none: the whole level. On a
+    /// façade rooms of every level of the building.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rooms: Vec<String>,
+    /// A façade: the levels (by name) it shows, with the rooms chosen; none of either:
+    /// the whole façade.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub levels: Vec<String>,
     /// What the page shows of its level: the floor plan, the ceilings, a wall of a room
     /// or a side of the building.
     #[serde(skip_serializing_if = "PlanProjection::is_floor")]
@@ -949,6 +954,7 @@ impl Default for PlanView {
             cabinet_scale: 100.0,
             tag_parts: TagParts::default(),
             rooms: Vec::new(),
+            levels: Vec::new(),
             projection: PlanProjection::Floor,
             heights: true,
         }

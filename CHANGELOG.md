@@ -16,7 +16,12 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   with outlines of their own into walls. Walls in line are one wall, a closed area becomes
   a room at once (`close_areas`), the wall selected shows its thickness to change and is
   removed with Del, an empty level is opened to draw it from scratch (*Draw the level in
-  the floor plan*), symbols and tags follow the zoom. Generic outdoor socket outlet (IP54) and outdoor
+  the floor plan*), symbols and tags follow the zoom. The thickness of a wall is typed or
+  one of the usual ones; a door or window clicked shows its width, height, sill, the way it
+  opens (double-leaf too) and its side, keeps off the walls that join its wall and takes the
+  devices beside it along; a wall moved takes the doors and windows of its stretch along in
+  proportion; devices on walls keep their place in the building when a wall goes or rooms
+  join; devices on walls are dragged at their symbols. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages are reports: views, tags, heights:** nothing is changed on
   an installation plan page any more (the dragging of 0.1.4 moved to the floor plan of
@@ -32,7 +37,10 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   face of their wall. A device moved into another room takes its location identifier in
   its tag (`move_installation`, `remove_installation`). A room can be an *Outdoor area*
   (`set_room outdoor=true`, no walls or ceiling); devices on the facade in front of it
-  belong to it. *Height above the floor* in the properties of a device on a wall (and
+  belong to it, and the devices of an outdoor area in front of a facade are drawn on it. A
+  facade shows the levels and rooms ticked (`levels`, `rooms`), fitted onto the page; a
+  floor plan with rooms ticked only them and the walls round them. Tags at walls running
+  up the page are turned along them and read from the right. *Height above the floor* in the properties of a device on a wall (and
   `move_installation height=`) sets its mounting height; *Heights* of the page
   (`heights=false`) leaves them out of wall views and facades. A new workspace
   *Buildings* holds the buildings, rooms, the installation and the installation plan

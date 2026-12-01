@@ -873,3 +873,28 @@ fn a_facade_shows_the_devices_of_the_outdoor_area_in_front_of_it() {
         .collect();
     assert_eq!(sides.len(), 1, "on the façade it is in front of: {sides:?}");
 }
+
+#[test]
+fn a_facade_shows_only_the_rooms_and_levels_chosen() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [10000.0, 0.0]), ([10000.0, 0.0], [10000.0, 4000.0]), ([10000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0]), ([4000.0, 0.0], [4000.0, 4000.0])] {
+        walls::add_wall(&mut prj, level, a, z, 300.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+KI1", Some([2000.0, 2000.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+WZ", Some([7000.0, 2000.0]), None, false).unwrap();
+    let poses = panel::site_poses(&prj);
+    let width = |el: &elevation::Elevation| { let (lo, hi) = panel::bounds(&el.walls.iter().flat_map(|(a, b)| [*a, *b]).collect::<Vec<_>>()); hi[0] - lo[0] };
+    let name = prj.layout.buildings[b].levels[0].name.clone();
+    let mut wide = Vec::new();
+    for (rooms, levels) in [(vec![], vec![]), (vec!["+KI1".to_string()], vec![]), (vec![], vec![name.clone()]), (vec![], vec!["nowhere".to_string()])] {
+        let el = elevation::facade_view(&prj, &poses, b, crate::model::FacadeSide::Front, &rooms, &levels);
+        wide.push(if el.walls.is_empty() { 0.0 } else { width(&el) });
+    }
+    assert!(wide[0] > 9000.0, "the whole façade: {wide:?}");
+    assert!(wide[1] > 3000.0 && wide[1] < 5000.0, "the kitchen alone: {wide:?}");
+    assert!((wide[2] - wide[0]).abs() < 1.0, "the level chosen: all of it");
+    assert_eq!(wide[3], 0.0, "a level of no rooms: nothing");
+}

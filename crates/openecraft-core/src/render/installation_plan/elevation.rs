@@ -115,8 +115,9 @@ pub(super) fn wall_view(prj: &Project, poses: &[panel::SitePose], level: u64, ro
 }
 
 /// Side `side` of building `bi` seen from outside: the walls of its rooms on every level
-/// that face that way with no room in front of them.
-pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, side: FacadeSide) -> Elevation {
+/// that face that way with no room in front of them; only those of the rooms named in
+/// `rooms` and of the levels named in `levels` when one is named.
+pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, side: FacadeSide, rooms: &[String], levels: &[String]) -> Elevation {
     let layout = &prj.layout;
     let b = &layout.buildings[bi];
     let bp = panel::buildings::building_pose(b);
@@ -131,13 +132,15 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
     // The outer faces of the walls of the façade in the plant (ends), for the devices of
     // the outdoor areas in front of them.
     let mut fronts: Vec<(u64, [f32; 2], [f32; 2])> = Vec::new();
+    let all = rooms.is_empty() && levels.is_empty();
+    let chosen = |level: &str, room: &str| all || levels.iter().any(|l| l == level) || rooms.iter().any(|r| r == room);
     for lv in &b.levels {
         let rooms = panel::buildings::rooms_on(layout, lv.id);
-        if rooms.is_empty() {
+        if rooms.is_empty() || !rooms.iter().any(|&ri| chosen(&lv.name, &layout.enclosures[ri].name)) {
             continue;
         }
         el.levels.push((lv.name.clone(), lv.elevation));
-        for ri in rooms.into_iter().filter(|&ri| !layout.enclosures[ri].outdoor) {
+        for ri in rooms.into_iter().filter(|&ri| !layout.enclosures[ri].outdoor && chosen(&lv.name, &layout.enclosures[ri].name)) {
             let e = &layout.enclosures[ri];
             let t = e.wall();
             for (n, w) in panel::walls(e).iter().enumerate() {
@@ -238,7 +241,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     let view = &page.plan;
     let el = match &view.projection {
         PlanProjection::Wall { room, face } => wall_view(prj, &poses, level, room, face),
-        PlanProjection::Facade(side) => Some(facade_view(prj, &poses, bi, *side)),
+        PlanProjection::Facade(side) => Some(facade_view(prj, &poses, bi, *side, &view.rooms, &view.levels)),
         _ => None,
     };
     let Some(el) = el.filter(|el| !el.walls.is_empty()) else {
