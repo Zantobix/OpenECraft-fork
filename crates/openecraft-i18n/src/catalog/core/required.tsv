@@ -1250,6 +1250,7 @@ Option {} exists already	Option {} gibt es schon	L'option {} existe déjà	La op
 Option {} is inactive: its content is hidden	Option {} ist inaktiv: Ihr Inhalt ist ausgeblendet	L'option {} est inactive : son contenu est masqué	La opción {} está inactiva: su contenido está oculto
 Option {}: {}	Option {}: {}	Option {} : {}	Opción {}: {}
 Option {}: {} assigned objects no longer exist	Option {}: {} zugeordnete Objekte existieren nicht mehr	Option {} : {} objets affectés n'existent plus	Opción {}: {} objetos asignados ya no existen
+Options {} and {} exclude each other	Die Optionen {} und {} schließen sich aus	Les options {} et {} s'excluent	Las opciones {} y {} se excluyen
 Optocoupler	Optokoppler	Optocoupleur	Optoacoplador
 Order numbers	Bestellnummern	Références de commande	Números de pedido
 Order status	Bestellstatus	État de commande	Estado del pedido

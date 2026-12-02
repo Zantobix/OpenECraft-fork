@@ -75,7 +75,7 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     // An option without a combination: the variant's part and the option's accessory.
     let mut prj = Project::default();
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
-    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default() });
+    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default(), group: String::new() });
     let key = f.key.clone();
     define(&mut prj, f).unwrap();
     let r = resolve(&prj, &key, "2", &opts(&["spd"])).unwrap();
@@ -215,4 +215,41 @@ fn values_go_down_from_the_family_to_its_variants_options_and_devices() {
     assert_eq!(properties::origin(&prj, &dev, "device.rated_voltage"), Origin::Stored);
     // A device without a family is as before.
     assert_eq!(device_value(&prj, "-F9", "device.rated_voltage"), None);
+}
+
+#[test]
+fn an_order_number_pattern_names_the_product_of_a_combination() {
+    let p = "0188{variant:1=03,2=10}{usb?=U}{lid?=-IP44|}";
+    assert_eq!(product_number(p, "1", &[]), "018803");
+    assert_eq!(product_number(p, "2", &opts(&["usb", "lid"])), "018810U-IP44");
+    assert_eq!(product_number("X{variant}-{nope", "3", &[]), "X3-{nope");
+    // The family's pattern names a part the project has: that part is the product.
+    let mut prj = Project::default();
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    f.pattern = "GIRA-0188{variant:1=03,2=10}{usb?=U}".into();
+    f.options.iter_mut().for_each(|o| o.variants.clear());
+    define(&mut prj, f).unwrap();
+    let base = crate::parts::catalog().iter().find(|x| x.number == "GEN.SOCKET-F-2X-UP").unwrap().clone();
+    prj.parts.push(crate::parts::Part { number: "GIRA-018810U".into(), ..base });
+    let r = resolve(&prj, "socket.schuko", "2", &opts(&["usb"])).unwrap();
+    assert_eq!((r.part.as_str(), r.number.as_deref()), ("GIRA-018810U", Some("GIRA-018810U")));
+    assert!(r.accessories.is_empty(), "the product has the option");
+    // No part of that number yet: the generic part, the number told.
+    let r = resolve(&prj, "socket.schuko", "1", &[]).unwrap();
+    assert_eq!((r.part.as_str(), r.number.as_deref()), ("GEN.SOCKET-F-UP", Some("GIRA-018803")));
+}
+
+#[test]
+fn options_of_a_group_exclude_each_other() {
+    let mut prj = Project::default();
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    for o in f.options.iter_mut() {
+        o.group = "cover".into();
+        o.variants.clear();
+    }
+    define(&mut prj, f).unwrap();
+    assert!(resolve(&prj, "socket.schuko", "1", &opts(&["lid", "usb"])).is_err());
+    // Switching one on takes the other of its group off.
+    assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid"]), "usb", true), opts(&["usb"]));
+    assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid"]), "lid", false), Vec::<String>::new());
 }

@@ -38,10 +38,8 @@ pub(super) fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice)
                 let mut on = c.options.contains(&o.key);
                 let r = ui.add_enabled(families::fits(o, &current), egui::Checkbox::new(&mut on, families::name_of(of, &o.name)));
                 if r.changed() {
-                    let mut chosen: Vec<String> = c.options.iter().filter(|k| **k != o.key).cloned().collect();
-                    if on {
-                        chosen.push(o.key.clone());
-                    }
+                    // An option of a group takes the others of it off.
+                    let chosen = families::switch_option(prj, &c.family, &c.options, &o.key, on);
                     out = Some(FamilyChoice { variant: current.clone(), options: chosen, ..c.clone() });
                 }
             }
@@ -145,10 +143,7 @@ fn choice_menu(ui: &mut egui::Ui, prj: &Project, current: &FamilyChoice, texts: 
                 for (of, o) in &options {
                     let mut on = current.options.contains(&o.key);
                     if ui.add_enabled(families::fits(o, &cur), egui::Checkbox::new(&mut on, families::name_of(of, &o.name))).changed() {
-                        let mut chosen: Vec<String> = current.options.iter().filter(|k| **k != o.key).cloned().collect();
-                        if on {
-                            chosen.push(o.key.clone());
-                        }
+                        let chosen = families::switch_option(prj, &current.family, &current.options, &o.key, on);
                         next = Some(FamilyChoice { variant: cur.clone(), options: chosen, ..current.clone() });
                         ui.close();
                     }

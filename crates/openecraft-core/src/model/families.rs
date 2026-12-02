@@ -39,6 +39,12 @@ pub struct DeviceFamily {
     /// family has unless a variant, an option or the device sets its own.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub values: std::collections::BTreeMap<String, String>,
+    /// Pattern of the order number of a product of the family: text with places filled
+    /// in for the variant and the options (`families::product_number`), e.g.
+    /// `0188{variant:1=03,2=10}{usb?=U}`; a part of that number is the product of the
+    /// combination. Empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pattern: String,
     #[serde(skip)]
     pub builtin: bool,
 }
@@ -86,6 +92,10 @@ pub struct FamilyOption {
     /// Values of properties the option brings: over those of the variant.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub values: std::collections::BTreeMap<String, String>,
+    /// Options of one group exclude each other (the colours of a switch range); empty:
+    /// none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub group: String,
 }
 
 /// A variant with options that is a part of its own.

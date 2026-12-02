@@ -1048,6 +1048,10 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             // whatever row is edited.
             let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
             values_section(ui, prj, &mut f.values, &above, (k, "family"));
+            if se.row == Row::Base {
+                section(ui);
+                products_section(ui, prj, &mut f, k, vs, os);
+            }
             section(ui);
             let row = se.row.clone();
             match &row {
@@ -1119,6 +1123,9 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             ui.end_row();
                             ui.label(tr("Accessory"));
                             ui.text_edit_singleline(&mut f.options[i].accessory).on_hover_text(tr("Part added to the device with the option"));
+                            ui.end_row();
+                            ui.label(tr("Group"));
+                            ui.text_edit_singleline(&mut f.options[i].group).on_hover_text(tr("Options of one group exclude each other (the colours of a range): choosing one takes the others off. Empty: none"));
                             ui.end_row();
                             ui.label(tr("Fits"));
                             ui.vertical(|ui| {
@@ -1401,6 +1408,66 @@ fn help_window(ctx: &egui::Context, open: &mut bool) {
             }
         });
     });
+}
+
+/// The products of family `f`: the order number pattern, what each variant is in the
+/// parts list, and the parts made for combinations of a variant with options.
+fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
+    ui.label(RichText::new(tr("Products")).strong()).on_hover_text(tr("What a device of the family is in the parts list: a part made for its combination, else one named by the order number pattern, else the part of its variant with the accessories of its options (generic)"));
+    egui::Grid::new("symed_products").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Order number pattern"));
+        ui.add(egui::TextEdit::singleline(&mut f.pattern).hint_text("0188{variant:1=03,2=10}{usb?=U}").desired_width(220.0))
+            .on_hover_text(tr("Text with places: {variant} the key of the variant, {variant:1=03,2=10} a text per variant, {usb?=U} a text when option usb is chosen, {usb?=U|N} and another one when not"));
+        ui.end_row();
+        for v in vs {
+            ui.label(&v.name);
+            match families::resolve(prj, key, &v.key, &[]) {
+                Ok(r) => {
+                    let generic = r.number.as_ref().is_none_or(|n| *n != r.part);
+                    let text = match &r.number {
+                        Some(n) if generic => tr_fmt!("{} (generic; {} has no part yet)", r.part, n),
+                        _ if generic => tr_fmt!("{} (generic)", r.part),
+                        _ => r.part.clone(),
+                    };
+                    ui.label(text);
+                }
+                Err(e) => {
+                    ui.colored_label(crate::style::lock(), e);
+                }
+            }
+            ui.end_row();
+        }
+    });
+    ui.label(tr("Parts of combinations")).on_hover_text(tr("A variant with options that is a part of its own (a socket outlet with a USB charger built in); goes before the pattern"));
+    let mut drop = None;
+    for (n, c) in f.combinations.iter_mut().enumerate() {
+        ui.horizontal_wrapped(|ui| {
+            egui::ComboBox::from_id_salt(("symed_combo_variant", n)).selected_text(vs.iter().find(|v| v.key == c.variant).map_or(c.variant.clone(), |v| v.name.clone())).width(90.0).show_ui(ui, |ui| {
+                for v in vs {
+                    ui.selectable_value(&mut c.variant, v.key.clone(), &v.name);
+                }
+            });
+            for o in os {
+                let mut on = c.options.contains(&o.key);
+                if ui.checkbox(&mut on, &o.name).changed() {
+                    c.options.retain(|x| *x != o.key);
+                    if on {
+                        c.options.push(o.key.clone());
+                    }
+                }
+            }
+            ui.add(egui::TextEdit::singleline(&mut c.part).hint_text(tr("Part number")).desired_width(130.0));
+            if icons::button(ui, Icon::Delete, tr("Remove the combination")).clicked() {
+                drop = Some(n);
+            }
+        });
+    }
+    if let Some(n) = drop {
+        f.combinations.remove(n);
+    }
+    if icons::text_button(ui, Icon::Plus, tr("Part for a combination")).clicked() {
+        f.combinations.push(openecraft_core::model::families::Combination { variant: vs.first().map(|v| v.key.clone()).unwrap_or_default(), ..Default::default() });
+    }
 }
 
 /// A clear break between the parts of the properties window.

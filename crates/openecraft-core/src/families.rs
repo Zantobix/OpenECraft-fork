@@ -29,7 +29,7 @@ fn device_variant(key: &str, name: &str, part: &str, schematic_symbol: &str) -> 
 }
 
 fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption {
-    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default() }
+    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default(), group: String::new() }
 }
 
 fn combination(variant: &str, options: &[&str], part: &str) -> Combination {
@@ -314,6 +314,8 @@ pub struct Resolved {
     pub schematic_symbol: String,
     /// Marks of the options beside the plan symbol, in the order of the family.
     pub marks: Vec<String>,
+    /// The order number the family's pattern gives (also when no part has it yet).
+    pub number: Option<String>,
 }
 
 /// The part, symbols and marks of variant `variant` (empty: the first) of family `key`
@@ -337,15 +339,24 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
         if !fits(o, &v.key) {
             return Err(tr_fmt!("Option {} does not fit variant {}", c, v.key));
         }
+        if let Some((_, other)) = opts.iter().find(|(_, x)| !o.group.is_empty() && x.group == o.group && x.key != o.key && chosen.contains(&x.key)) {
+            return Err(tr_fmt!("Options {} and {} exclude each other", o.key, other.key));
+        }
     }
     let on: Vec<&FamilyOption> = opts.iter().map(|(_, o)| *o).filter(|o| chosen.contains(&o.key)).collect();
     let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
     let combo = lineage(prj, key).into_iter().flat_map(|f| f.combinations.iter()).find(|c| {
         c.variant == v.key && c.options.len() == keys.len() && keys.iter().all(|k| c.options.contains(k))
     });
-    let (part, accessories) = match combo {
-        Some(c) => (c.part.clone(), Vec::new()),
-        None => (v.part.clone(), on.iter().filter(|o| !o.accessory.is_empty()).map(|o| o.accessory.clone()).collect()),
+    // A part made for the combination, then one of the family's order number pattern, then
+    // the variant's part with the accessories of the options.
+    let pattern = lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty()).unwrap_or_default();
+    let number = (!pattern.is_empty()).then(|| product_number(pattern, &v.key, &keys));
+    let made = number.as_ref().filter(|n| crate::parts::lookup(prj, None, n).is_some() || crate::parts::catalog().iter().any(|p| &p.number == *n));
+    let (part, accessories) = match (combo, made) {
+        (Some(c), _) => (c.part.clone(), Vec::new()),
+        (None, Some(n)) => (n.clone(), Vec::new()),
+        (None, None) => (v.part.clone(), on.iter().filter(|o| !o.accessory.is_empty()).map(|o| o.accessory.clone()).collect()),
     };
     Ok(Resolved {
         variant: v.key.clone(),
@@ -356,7 +367,53 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
         plan_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Plan)).filter(|d| !d.is_empty()).unwrap_or_else(|| v.plan_symbol.clone()),
         schematic_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Schematic)).filter(|d| !d.is_empty()).unwrap_or_else(|| v.schematic_symbol.clone()),
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
+        number,
     })
+}
+
+/// The order number `pattern` gives for `variant` and the options `chosen`: the text,
+/// with `{variant}` the key of the variant, `{variant:1=03,2=10}` the text given for it
+/// (none for another), `{usb?=U}` the text when option `usb` is chosen and
+/// `{usb?=U|N}` the one after `|` when it is not.
+pub fn product_number(pattern: &str, variant: &str, chosen: &[String]) -> String {
+    let mut out = String::new();
+    let mut rest = pattern;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let Some(close) = rest[open..].find('}') else {
+            out.push_str(&rest[open..]);
+            return out;
+        };
+        let place = &rest[open + 1..open + close];
+        rest = &rest[open + close + 1..];
+        if place == "variant" {
+            out.push_str(variant);
+        } else if let Some(list) = place.strip_prefix("variant:") {
+            let hit = list.split(',').filter_map(|e| e.split_once('=')).find(|(k, _)| k.trim() == variant);
+            out.push_str(hit.map_or("", |(_, v)| v.trim()));
+        } else if let Some((option, texts)) = place.split_once("?=") {
+            let (yes, no) = texts.split_once('|').unwrap_or((texts, ""));
+            out.push_str(if chosen.iter().any(|c| c == option.trim()) { yes } else { no });
+        } else {
+            out.push('{');
+            out.push_str(place);
+            out.push('}');
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The options chosen after `option` is switched on (`on`) or off: switched on, the other
+/// options of its group go.
+pub fn switch_option(prj: &Project, key: &str, chosen: &[String], option: &str, on: bool) -> Vec<String> {
+    let os = options(prj, key);
+    let group = os.iter().find(|(_, o)| o.key == option).map(|(_, o)| o.group.clone()).unwrap_or_default();
+    let mut out: Vec<String> = chosen.iter().filter(|c| *c != option).filter(|c| !on || group.is_empty() || os.iter().find(|(_, o)| &o.key == *c).is_none_or(|(_, o)| o.group != group)).cloned().collect();
+    if on {
+        out.push(option.to_string());
+    }
+    out
 }
 
 /// The family, variant and options a part is (the project's families first; within a
