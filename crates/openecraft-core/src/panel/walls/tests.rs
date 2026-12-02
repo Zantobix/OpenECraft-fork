@@ -637,6 +637,6 @@ fn a_device_never_hangs_in_a_door_but_may_sit_above_it() {
     crate::installation::move_item(&mut prj, wz, low, [1450.0, 100.0]).unwrap();
     crate::installation::move_item(&mut prj, wz, high, [1450.0, 100.0]).unwrap();
     let xl = x_of(&prj, low);
-    assert!(xl < 1000.0 || xl > 1900.0, "not in the door: {xl}");
+    assert!(!(1000.0..=1900.0).contains(&xl), "not in the door: {xl}");
     assert!((x_of(&prj, high) - 1450.0).abs() < 60.0, "above it it stays: {}", x_of(&prj, high));
 }
