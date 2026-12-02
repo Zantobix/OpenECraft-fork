@@ -516,7 +516,13 @@ hips dashed) with their roof windows, and the links.
   another wall goes over to it. A device clicked is selected with its properties (its
   mounting height); the symbols are drawn in the colours of their circuits. An *Outdoor
   area* (`add_space outdoor=true`) belongs to the site, not to a building: the ground level
-  of every building reaches it. *Draw the level
+  of every building reaches it, and the navigator lists it under *Outdoor areas and rooms of the
+  site*. *Split at the walls across* (`split_wall`) cuts a wall where walls across it end or
+  cross; the parts stay apart. A wall made thicker or thinner keeps the walls ending at it
+  joined; a wall moved stops before it would stand in a door or window of a wall it ends at or
+  crosses. Devices never hang in a door or window (above or below one they may), devices on the
+  outside of a wall sit on its outer face, cabinets keep out of moved walls. A device selected
+  shows how its cables are laid (as the project, surface, flush in the wall, in the floor). *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
   scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in.

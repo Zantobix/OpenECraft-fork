@@ -584,7 +584,15 @@ und der Verbindungen.
   Fenster, auf eine andere Wand gezogen, wechselt auf diese. Ein angeklicktes Gerät ist
   gewählt, mit seinen Eigenschaften (Montagehöhe); die Symbole erscheinen in den Farben ihrer
   Stromkreise. Ein *Außenbereich* (`add_space outdoor=true`) gehört zum Grundstück, nicht zu
-  einem Gebäude: die Erdgeschoss-Ebene jedes Gebäudes reicht an ihn. *Ebene im
+  einem Gebäude: die Erdgeschoss-Ebene jedes Gebäudes reicht an ihn, und der Navigator führt
+  ihn unter *Außenbereiche und Räume des Grundstücks*. *An Querwänden trennen* (`split_wall`)
+  trennt eine Wand dort, wo Querwände enden oder kreuzen; die Teile bleiben getrennt. Eine dicker
+  oder dünner gemachte Wand behält die an ihr endenden Wände angeschlossen; eine verschobene Wand
+  hält an, bevor sie in einer Tür oder einem Fenster einer Wand stünde, an der sie endet oder die
+  sie kreuzt. Geräte hängen nie in einer Tür oder einem Fenster (darüber oder darunter dürfen
+  sie), Geräte außen an einer Wand sitzen auf ihrer Außenfläche, Schränke bleiben aus
+  verschobenen Wänden heraus. Ein gewähltes Gerät zeigt, wie seine Leitungen verlegt sind (wie im
+  Projekt, Aufputz, unter Putz in der Wand, im Boden). *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
   Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt.

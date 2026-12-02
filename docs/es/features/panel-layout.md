@@ -583,7 +583,15 @@ de tejado, y los enlaces.
   pasa a ella. Un equipo pulsado queda seleccionado con sus propiedades (su altura de
   montaje); los símbolos se dibujan en los colores de sus circuitos. Un *Área exterior*
   (`add_space outdoor=true`) pertenece al terreno, no a un edificio: el nivel de planta baja
-  de cada edificio llega a ella. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
+  de cada edificio llega a ella, y el navegador la muestra bajo *Áreas exteriores y salas del
+  terreno*. *Separar en las paredes transversales* (`split_wall`) corta una pared donde terminan
+  o la cruzan paredes transversales; las partes quedan separadas. Una pared más gruesa o más
+  delgada mantiene unidas las paredes que terminan en ella; una pared movida se detiene antes de
+  quedar en una puerta o ventana de una pared en la que termina o que cruza. Los equipos nunca
+  cuelgan en una puerta o ventana (encima o debajo sí), los del exterior de una pared quedan en su
+  cara exterior, los armarios quedan fuera de las paredes movidas. Un equipo seleccionado muestra
+  cómo se tienden sus cables (como el proyecto, en superficie, empotrado en la pared, en el
+  suelo). *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
   dibujarlo desde cero. Los símbolos y las referencias crecen con el zoom; una referencia sin
   sitio libre junto a su símbolo se omite hasta acercar el zoom.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel

@@ -597,7 +597,15 @@ et des liaisons.
   celui-ci. Un appareil cliqué est sélectionné avec ses propriétés (sa hauteur de montage) ;
   les symboles sont dessinés aux couleurs de leurs circuits. Un *Espace extérieur*
   (`add_space outdoor=true`) appartient au terrain, non à un bâtiment : le niveau du
-  rez-de-chaussée de chaque bâtiment l’atteint.
+  rez-de-chaussée de chaque bâtiment l’atteint, et le navigateur le range sous *Espaces
+  extérieurs et pièces du terrain*. *Séparer aux murs transversaux* (`split_wall`) coupe un mur
+  là où des murs transversaux s’arrêtent ou le croisent ; les parties restent séparées. Un mur
+  rendu plus épais ou plus mince garde les murs qui s’y arrêtent raccordés ; un mur déplacé
+  s’arrête avant de se trouver dans une porte ou une fenêtre d’un mur qu’il touche ou croise.
+  Les appareils ne pendent jamais dans une porte ou une fenêtre (au-dessus ou en dessous ils le
+  peuvent), ceux à l’extérieur d’un mur sont sur sa face extérieure, les armoires restent hors des
+  murs déplacés. Un appareil sélectionné montre la pose de ses câbles (comme le projet, en
+  apparent, encastré dans le mur, dans le sol).
   *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
   dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
   libre à côté de son symbole est omis jusqu’à ce qu’on zoome.

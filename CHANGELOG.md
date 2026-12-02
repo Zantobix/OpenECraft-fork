@@ -29,7 +29,14 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   end would come into a door; doors and windows are dragged onto another wall; devices are
   selected with a click and drawn in circuit colours. Outdoor areas belong to the site, not
   to a building. Setting a wall aside with `set_wall` or the length of a wall of such a room
-  keeps the rooms of the level (they could run into each other). Generic outdoor socket outlet (IP54) and outdoor
+  keeps the rooms of the level (they could run into each other). A wall made thicker or
+  thinner keeps the walls ending at it joined; walls are split at the walls across them
+  (`split_wall`); a moved wall keeps out of the doors of walls it crosses; devices never hang
+  in doors, devices on the outside of walls sit on the outer face, cabinets keep out of moved
+  walls; the laying of a device's cables is set in the floor plan; outdoor areas of the site
+  have a heading of their own in the navigator. The page properties are a pane that docks;
+  a facade is chosen in a picture of the building; the room names of installation plans keep
+  off the symbols. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages are reports: views, tags, heights:** nothing is changed on
   an installation plan page any more (the dragging of 0.1.4 moved to the floor plan of
