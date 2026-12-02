@@ -1845,6 +1845,7 @@ Other values ({})	Weitere Werte ({})	Autres valeurs ({})	Otros valores ({})
 Otherwise along its way from entry to entry	Sonst entlang ihres Wegs von Einführung zu Einführung	Sinon le long de son tracé d'entrée à entrée	Si no, a lo largo de su recorrido de entrada a entrada
 Otherwise from the plant layout, or next to the other line-ups	Sonst aus dem Anlagenlayout oder neben den anderen Anreihungen	Sinon d'après le plan d'installation, ou à côté des autres juxtapositions	Si no, según el plano de la instalación o junto a las demás alineaciones
 Out since {} (pages locked)	Ausgelagert seit {} (Seiten gesperrt)	Extrait depuis le {} (pages verrouillées)	Extraído desde {} (páginas bloqueadas)
+Outdoor areas and rooms of the site	Außenbereiche und Räume des Grundstücks	Espaces extérieurs et pièces du terrain	Áreas exteriores y salas del terreno
 Outer diameter (e.g. 8 mm) or DN	Außendurchmesser (z. B. 8 mm) oder DN	Diamètre extérieur (p. ex. 8 mm) ou DN	Diámetro exterior (p. ej. 8 mm) o DN
 Outer wall	Außenwand	Mur extérieur	Pared exterior
 Outer walls (365 mm): click the ends of the axis, one wall after the other; a double-click or Esc ends the chain.	Außenwände (365 mm): die Enden der Achse anklicken, eine Wand nach der anderen; Doppelklick oder Esc beendet die Kette.	Murs extérieurs (365 mm) : cliquez les extrémités de l'axe, un mur après l'autre ; un double-clic ou Échap termine la chaîne.	Paredes exteriores (365 mm): haga clic en los extremos del eje, una pared tras otra; un doble clic o Esc termina la cadena.
@@ -2802,6 +2803,7 @@ The wires of the connection take these values again	Die Verbindungsstücke über
 Their places, sizes and busbars are set in the Buildings pane.	Ihre Orte, Maße und Schienen werden im Bereich Gebäude eingestellt.	Leurs emplacements, dimensions et barrettes se règlent dans le volet Bâtiments.	Sus lugares, medidas y barras se ajustan en el panel Edificios.
 Theme	Farbschema	Thème	Tema
 These settings are edited in their panes:	Diese Einstellungen werden in ihren Fenstern bearbeitet:	Ces paramètres se modifient dans leurs panneaux :	Estos ajustes se editan en sus paneles:
+They belong to no building: an outdoor area is reached from the ground level of every building	Sie gehören zu keinem Gebäude: ein Außenbereich ist vom Erdgeschoss jedes Gebäudes aus erreichbar	Ils n'appartiennent à aucun bâtiment : un espace extérieur est accessible depuis le rez-de-chaussée de chaque bâtiment	No pertenecen a ningún edificio: un área exterior se alcanza desde la planta baja de cada edificio
 Thickness	Dicke	Épaisseur	Grosor
 Thickness of new walls	Dicke neuer Wände	Épaisseur des nouveaux murs	Grosor de las paredes nuevas
 Thinner air needs more air flow	Dünnere Luft braucht mehr Luftvolumenstrom	Un air plus rare demande plus de débit d'air	El aire más enrarecido necesita más caudal de aire

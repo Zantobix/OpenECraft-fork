@@ -790,6 +790,8 @@ enum Heading {
     Site,
     Building(usize),
     Level(u64),
+    /// The rooms and outdoor areas of the site, in no building (R8.8).
+    OnSite,
 }
 
 impl Default for PanelUi {
@@ -1599,8 +1601,14 @@ impl PanelUi {
                 }
             }
         }
-        for r in panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()) {
-            room_rows(&mut rows, r, d);
+        let outside: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()).collect();
+        // Under a heading of their own, so that they do not look part of the last building.
+        if site && !outside.is_empty() && !prj.layout.buildings.is_empty() {
+            headings.push((rows.len(), d, tr("Outdoor areas and rooms of the site").to_string(), Heading::OnSite));
+        }
+        let indent = d + usize::from(site && !prj.layout.buildings.is_empty());
+        for r in outside {
+            room_rows(&mut rows, r, indent);
         }
         for lu in lineups.iter().filter(|lu| room_of(lu).is_none() && !lu.first().is_some_and(|&i| prj.layout.enclosures[i].is_room())) {
             rows.extend(lu.iter().enumerate().map(|(k, &i)| (usize::from(k > 0), i)));
@@ -3633,6 +3641,10 @@ impl PanelUi {
                     return act;
                 }
                 Heading::Level(id) => id,
+                Heading::OnSite => {
+                    ui.label(RichText::new(text).strong()).on_hover_text(tr("They belong to no building: an outdoor area is reached from the ground level of every building"));
+                    return None;
+                }
             };
             let r = ui.add(egui::Button::selectable(self.nav_level == Some(id), RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to put new rooms on this level; drop rooms onto it to move them here"));
             let mut act = r.clicked().then_some(NavAction::Level(id));
