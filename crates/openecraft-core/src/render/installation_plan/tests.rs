@@ -593,28 +593,28 @@ fn a_tag_takes_another_place_beside_its_symbol() {
     let (size, sym) = ((10.0, 2.0), 2.0);
     let c = p(50.0, 50.0);
     // A device on a wall at the top of the room: the tag in front of it, centred.
-    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0);
+    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, false);
     assert_eq!((h, angle), (Anchor::Center, 0.0));
     assert!(at.y > c.y + 2.0 * sym && (at.x - c.x).abs() < 1e-3, "{at:?}");
     // That place taken: right beside the symbol, never farther off.
     let taken = [tag_rect(at, h, angle, size)];
-    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9);
+    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9, false);
     assert!(!overlaps(taken[0], tag_rect(at2, h2, a2, size)));
     assert!((at2.x - c.x).abs() <= sym + 1.0 && (at2.y - c.y).abs() <= 2.0 * sym + 2.0, "{at2:?}");
     // On a wall running up the page: turned along the wall in front of it, read from the
     // right (R6.13), then beside it along the wall, level only where that is all taken.
-    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0);
+    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, false);
     assert_eq!((first.1, first.2), (Anchor::Center, 90.0));
     assert!(first.0.x > c.x + 2.0 * sym && (first.0.y - c.y).abs() < 1e-3, "{first:?}");
     let taken = [tag_rect(first.0, first.1, first.2, size)];
-    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9);
+    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9, false);
     assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && (at4.x - c.x).abs() <= sym + 1.0 && a4 == 90.0, "beside it along the wall: {at4:?}");
     // In front and along the wall taken: level in front of it.
     let blocked = [(p(54.0, 51.5), p(56.0, 60.0)), (p(45.0, 0.0), p(51.0, 100.0))];
-    assert_eq!(tag_place(c, Some(p(1.0, 0.0)), sym, (10.0, 1.0), &blocked, 9).2, 0.0);
+    assert_eq!(tag_place(c, Some(p(1.0, 0.0)), sym, (10.0, 1.0), &blocked, 9, false).2, 0.0);
     // Nothing free: it stays at its first place (no line to a place farther off).
     let all = [(p(0.0, 0.0), p(100.0, 100.0))];
-    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9), (at, h, angle));
+    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9, false), (at, h, angle));
 }
 
 #[test]
@@ -956,4 +956,65 @@ fn tags_at_walls_running_up_the_page_are_drawn_turned() {
     let mut d = Angles::default();
     super::draw_page(&mut d, &prj, &an, &prj.pages[last], level, &frame);
     assert_eq!(d.0.iter().find(|t| t.0 == "-X2").map(|t| t.1), Some(90.0), "{:?}", d.0);
+}
+
+#[test]
+fn tags_of_stacked_symbols_go_beside_them_along_the_wall() {
+    let (size, sym) = ((6.0, 2.0), 2.0);
+    let c = p(50.0, 50.0);
+    // A wall at the top of the room: beside the symbol, level, to its right.
+    let (at, h, a) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, true);
+    assert_eq!((h, a), (Anchor::Left, 0.0));
+    assert!(at.x > c.x + sym && (at.y - c.y).abs() < 1e-3, "{at:?}");
+    // A wall running up the page: turned, beside it along the wall.
+    let (at, h, a) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, true);
+    assert_eq!((h, a), (Anchor::Center, 90.0));
+    assert!((at.x - c.x).abs() < 1e-3 && at.y > c.y + sym, "{at:?}");
+}
+
+#[test]
+fn no_tag_is_written_into_a_wall() {
+    #[derive(Default)]
+    struct Texts(Vec<(P, String)>);
+    impl Draw for Texts {
+        fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+        fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+        fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+        fn text(&mut self, at: P, text: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {
+            self.0.push((at, text.into()));
+        }
+        fn styled_text(&mut self, at: P, text: &str, _: &TextStyle, _: Ink) {
+            self.0.push((at, text.into()));
+        }
+    }
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [3000.0, 0.0]), ([3000.0, 0.0], [3000.0, 3000.0]), ([3000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 365.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+KI1", Some([1500.0, 1500.0]), None, false).unwrap();
+    // A switch above a socket outlet (a stack) and a socket in a corner.
+    let mut tags = Vec::new();
+    for (k, (part, at, h)) in [("GEN.SOCKET-F-UP", [1500.0, 200.0], 300.0), ("GEN.SW-ONOFF-UP", [1500.0, 200.0], 1050.0), ("GEN.SOCKET-F-UP", [2700.0, 300.0], 300.0)].into_iter().enumerate() {
+        let id = installation::place_at(&mut prj, ri, part, at, Some(h)).unwrap();
+        let tag = format!("-X{}", k + 1);
+        prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).unwrap().tag = tag.clone();
+        tags.push(tag);
+    }
+    let pid = prj.new_id();
+    prj.pages.push(Page::new(pid, "IP1", "", PageKind::InstallationPlan(level)));
+    let last = prj.pages.len() - 1;
+    prj.pages[last].scale = 20.0;
+    let an = Analysis::with_builtin(&prj);
+    let frame = crate::frame::of_page(&prj, last);
+    let ar = arrange(&prj, &an, &prj.pages[last], level, &frame).ok().unwrap();
+    let boxes = wall_boxes(&prj, &ar.level.walls, ar.building, &ar.rooms, &ar.poses, &ar.map);
+    let mut d = Texts::default();
+    super::draw_page(&mut d, &prj, &an, &prj.pages[last], level, &frame);
+    for t in &tags {
+        let (q, _) = d.0.iter().find(|x| &x.1 == t).unwrap_or_else(|| panic!("{t} drawn: {:?}", d.0));
+        assert!(!boxes.iter().any(|(a, b)| q.x > a.x + 0.1 && q.x < b.x - 0.1 && q.y > a.y + 0.1 && q.y < b.y - 0.1), "{t} at {q:?} in a wall");
+    }
 }

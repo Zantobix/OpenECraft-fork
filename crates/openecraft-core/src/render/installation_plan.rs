@@ -303,6 +303,20 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     // one of them takes another place right beside its symbol, turned along a wall
     // running up the page if need be (B-31).
     let mut taken: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
+    // The walls too: no tag is written into a wall (R7.11).
+    taken.extend(wall_boxes(prj, &lv.walls, building, &rooms, &poses, &map));
+    // Symbols in a row out from their wall (stacked): their tags go beside them along
+    // the wall, all on the same side, one beside each symbol.
+    let stacked: Vec<bool> = (0..at.len())
+        .map(|a| {
+            let Some(f) = into[a] else { return false };
+            (0..at.len()).any(|b| {
+                let d = p(at[b].x - at[a].x, at[b].y - at[a].y);
+                // (Out from the wall, not beside it along the wall.)
+                b != a && into[b] == into[a] && at[a].dist(at[b]) < 2.6 * sym && (d.x * f.y - d.y * f.x).abs() < 0.3 * sym
+            })
+        })
+        .collect();
     for (idx, i) in items.iter().enumerate() {
         let k = circuit_of(i.item);
         let c = at[idx];
@@ -313,7 +327,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
             let tag = view.tag_parts.apply(&i.tag);
             let size = pt_to_mm(view.tag_size);
             let wh = (printed_width(&tag, size), size);
-            let (at, h, angle) = tag_place(c, up.map(|u| p(-u.x, -u.y)), sym, wh, &taken, idx);
+            let (at, h, angle) = tag_place(c, up.map(|u| p(-u.x, -u.y)), sym, wh, &taken, idx, stacked[idx]);
             taken.push(tag_rect(at, h, angle, wh));
             if angle == 0.0 {
                 d.text(at, &tag, size, h, VAnchor::Middle, Ink::Text);
@@ -410,7 +424,7 @@ fn overlaps(a: (P, P), b: (P, P)) -> bool {
 /// other directions round the symbol, further out step by step; the place of `into`
 /// when none is free. Its own symbol, `taken[own]`, does not count. Gives the point,
 /// its anchor and whether it moved.
-fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)], own: usize) -> (P, Anchor, f32) {
+fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)], own: usize, stacked: bool) -> (P, Anchor, f32) {
     let (w, t) = size;
     let gap = 0.6;
     let at = |d: P, r: f32| p(c.x + d.x * r, c.y + d.y * r);
@@ -450,8 +464,51 @@ fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)]
             (at(p(0.0, -1.0), sym + gap + t / 2.0), Anchor::Center, 0.0),
         ],
     };
-    let free = |&(q, h, a): &(P, Anchor, f32)| !taken.iter().enumerate().any(|(k, b)| k != own && overlaps(*b, tag_rect(q, h, a, size)));
-    places.iter().copied().find(free).unwrap_or(places[0])
+    // A symbol of a stack: beside it along the wall first (in front is the next one).
+    let mut places = places;
+    if let (true, Some(f)) = (stacked, into) {
+        let along = if f.x.abs() > 0.5 { p(0.0, 1.0) } else { p(1.0, 0.0) };
+        let first: Vec<(P, Anchor, f32)> = if f.x.abs() > 0.5 {
+            vec![(at(along, sym + gap + w / 2.0), Anchor::Center, 90.0), (at(p(-along.x, -along.y), sym + gap + w / 2.0), Anchor::Center, 90.0)]
+        } else {
+            vec![(at(along, sym + gap), Anchor::Left, 0.0), (at(p(-along.x, -along.y), sym + gap), Anchor::Right, 0.0)]
+        };
+        places.splice(0..0, first);
+    }
+    let covers = |&(q, h, a): &(P, Anchor, f32)| taken.iter().enumerate().filter(|(k, b)| *k != own && overlaps(**b, tag_rect(q, h, a, size))).count();
+    // Free, else the place that covers least (not into a wall where it can be helped).
+    places.iter().copied().find(|x| covers(x) == 0).unwrap_or_else(|| *places.iter().min_by_key(|x| covers(x)).unwrap_or(&places[0]))
+}
+
+/// The walls of the rooms of a level on the page (boxes): those of a level drawn from
+/// walls and those of rooms with outlines of their own.
+fn wall_boxes(prj: &Project, walls: &[crate::model::panel::BuildingWall], building: &crate::model::panel::Building, rooms: &[usize], poses: &[panel::SitePose], map: &Map) -> Vec<(P, P)> {
+    let bp = panel::buildings::building_pose(building);
+    let page_box = |pts: &[[f32; 2]]| {
+        let q: Vec<P> = pts.iter().map(|&q| map.at(q)).collect();
+        let (mut lo, mut hi) = (q[0], q[0]);
+        for v in &q {
+            (lo.x, lo.y, hi.x, hi.y) = (lo.x.min(v.x), lo.y.min(v.y), hi.x.max(v.x), hi.y.max(v.y));
+        }
+        (lo, hi)
+    };
+    let mut out: Vec<(P, P)> = walls
+        .iter()
+        .map(|w| {
+            let (a, b) = w.rect();
+            let c = [a, [a[0], b[1]], b, [b[0], a[1]]].map(|q| { let v = bp.apply([q[0], 0.0, q[1]]); [v[0], v[2]] });
+            page_box(&c)
+        })
+        .collect();
+    for &ri in rooms.iter().filter(|&&ri| prj.layout.enclosures[ri].space == 0 && !prj.layout.enclosures[ri].outdoor) {
+        let e = &prj.layout.enclosures[ri];
+        let t = e.wall();
+        for w in panel::walls(e) {
+            let o = |q: [f32; 2]| plant(&poses[ri], [q[0] - w.normal[0] * t, q[1] - w.normal[1] * t]);
+            out.push(page_box(&[plant(&poses[ri], w.a), plant(&poses[ri], w.b), o(w.a), o(w.b)]));
+        }
+    }
+    out
 }
 
 /// The area of a tag written at `at` with anchor `h`, turned by `angle` degrees (0 or
