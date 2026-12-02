@@ -1051,7 +1051,9 @@ fn the_drawing_of_a_variant_starts_as_the_symbols_it_has() {
     assert!(current_drawing(&prj, Drawing::Schematic, &v).is_some());
     let sym = ensure(&mut prj, "socket.schuko", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
-    assert!(!u.pins.is_empty() && u.layers.iter().filter(|l| !l.prims.is_empty()).count() >= 4);
+    assert!(!u.pins.is_empty());
+    // Every variant draws something (the same schematic symbol: the others build on the first).
+    assert!(["1", "2", "3", "4"].iter().all(|v| !crate::symbols::layers::prims(&u.prims, &u.layers, v, &[]).is_empty()));
 }
 
 #[test]

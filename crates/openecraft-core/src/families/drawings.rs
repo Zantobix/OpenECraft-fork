@@ -105,6 +105,11 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
     if drawn.len() >= 2 {
         u.prims = drawn[0].iter().filter(|q| drawn.iter().all(|w| w.contains(q))).cloned().collect();
         u.prims.dedup();
+        // Not when it is all of a variant: that variant is the bottom one the others build
+        // on (a breaker of one pole), not the common graphics.
+        if drawn.iter().any(|w| contains(&u.prims, w)) {
+            u.prims.clear();
+        }
     }
     let own: Vec<Option<Vec<Prim>>> = full.iter().map(|f| f.as_ref().map(|f| without(f, &u.prims))).collect();
     let pins_of: Vec<Vec<crate::symbols::layers::LayerPin>> = defs
