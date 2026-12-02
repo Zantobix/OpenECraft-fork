@@ -1161,7 +1161,7 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
             ui.label(title).on_hover_text(key);
             match own.get_mut(key) {
                 Some(v) => {
-                    ui.add(egui::TextEdit::singleline(v).desired_width(140.0));
+                    ui.add_sized([140.0, 20.0], egui::TextEdit::singleline(v));
                     let tip = if above.contains_key(key) { tr("Back to the value taken over from above") } else { tr("Remove the value") };
                     if icons::button(ui, if above.contains_key(key) { Icon::Undo } else { Icon::Delete }, tip).clicked() {
                         drop = Some(key.clone());
@@ -1183,8 +1183,8 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
     }
     let mut add = None;
     // A menu with a search field: the property definitions are many.
-    ui.menu_button(tr("Add a property …"), |ui| {
-        let id = egui::Id::unique("symed_value_filter");
+    let id = egui::Id::unique("symed_value_filter");
+    let menu = ui.menu_button(tr("Add a property …"), |ui| {
         let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
         ui.add(egui::TextEdit::singleline(&mut filter).hint_text(tr("Search")).desired_width(240.0)).request_focus();
         ui.data_mut(|d| d.insert_temp(id, filter.clone()));
@@ -1198,12 +1198,15 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
             for d in defs {
                 if ui.button(d.title()).on_hover_text(&d.key).clicked() {
                     add = Some(d.key.clone());
-                    ui.data_mut(|m| m.remove::<String>(id));
                     ui.close();
                 }
             }
         });
     });
+    // Opened again: an empty search.
+    if menu.response.clicked() {
+        ui.data_mut(|m| m.remove::<String>(id));
+    }
     if let Some(k) = add {
         own.insert(k, String::new());
     }
