@@ -251,10 +251,6 @@ impl App {
         let style = egui::TextFormat { color, ..Default::default() };
         let name = if self.page_tree { pg.name.clone() } else { structure::page_full_name(pg) };
         text.append(&format!("{icon} {name}   {}", pg.description), 0.0, style.clone());
-        // An installation plan is a report drawn from the building: said in the list.
-        if matches!(pg.kind, openecraft_core::model::PageKind::InstallationPlan(_)) {
-            text.append(&format!("({})", pg.kind.label()), 8.0, egui::TextFormat { color: ui.visuals().weak_text_color(), ..style.clone() });
-        }
         if let Some((mark, color)) = self.page_lock_mark(pg.id) {
             text.append(&mark, 8.0, egui::TextFormat { color, ..style });
         }

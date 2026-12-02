@@ -517,18 +517,19 @@ impl App {
                         for (k, title) in &reports {
                             ui.selectable_value(&mut pg.kind, PageKind::Report(*k), tr_fmt!("Report: {}", title));
                         }
-                        for e in &self.session.prj.layout.enclosures {
-                            ui.selectable_value(&mut pg.kind, PageKind::Mounting(e.id), tr_fmt!("Mounting layout {}", e.name));
-                        }
-                        for e in &self.session.prj.layout.enclosures {
-                            ui.selectable_value(&mut pg.kind, PageKind::Drilling(e.id), tr_fmt!("Drilling pattern {}", e.name));
-                        }
-                        // One entry; the level is chosen below with the other options of the plan.
+                        // The installation plan is a report too: after the others, one entry
+                        // (the level is chosen below with the other options of the plan).
                         if let Some(&(first, _)) = levels.first() {
                             let plan = matches!(pg.kind, PageKind::InstallationPlan(_));
                             if ui.selectable_label(plan, PageKind::InstallationPlan(first).label()).clicked() && !plan {
                                 pg.kind = PageKind::InstallationPlan(first);
                             }
+                        }
+                        for e in &self.session.prj.layout.enclosures {
+                            ui.selectable_value(&mut pg.kind, PageKind::Mounting(e.id), tr_fmt!("Mounting layout {}", e.name));
+                        }
+                        for e in &self.session.prj.layout.enclosures {
+                            ui.selectable_value(&mut pg.kind, PageKind::Drilling(e.id), tr_fmt!("Drilling pattern {}", e.name));
                         }
                     });
                     ui.end_row();
