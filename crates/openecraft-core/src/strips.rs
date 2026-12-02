@@ -502,7 +502,10 @@ pub fn rows(prj: &Project, strip: &str, nl: &Netlist, open: &Netlist) -> Vec<Row
         // Every connection point of a side: a terminal can have two clamps on a side.
         let side = |bottom: bool| {
             let pins = prj.symbol(&s.sym).map_or(vec![usize::from(bottom)], |d| d.side_pins(bottom));
-            let all: Vec<String> = pins.iter().map(|&i| targets(prj, open, open.pin_net.get(&(s.id, i)).copied(), (t.page, t.sym))).filter(|v| !v.is_empty()).collect();
+            let mut all: Vec<String> = Vec::new();
+            for v in pins.iter().map(|&i| targets(prj, open, open.pin_net.get(&(s.id, i)).copied(), (t.page, t.sym))) {
+                all.extend(v.split(", ").filter(|x| !x.is_empty() && !all.iter().any(|a| a == x)).map(str::to_string).collect::<Vec<_>>());
+            }
             all.join(", ")
         };
         out.push(Row {

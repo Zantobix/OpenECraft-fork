@@ -301,10 +301,16 @@ pub fn check(prj: &Project, idx: &Index, nl: &Netlist) -> Vec<Issue> {
     }
     let mut unconnected: Vec<_> = nl.unconnected.clone();
     unconnected.sort();
-    for (pi, sid, pin) in unconnected {
+    for &(pi, sid, pin) in &unconnected {
         if let Some((si, s)) = prj.pages[pi].symbols.iter().enumerate().find(|(_, s)| s.id == sid) {
             if crate::fluid::vents(prj, PinRef { page: pi, sym: si, pin }) {
                 continue; // reported by the fluid check
+            }
+            // A free clamp beside a wired one on the same side of a terminal is no open end.
+            if let Some(def) = prj.symbol(&s.sym).filter(|d| d.func == Func::Terminal && pin < d.pins.len()) {
+                if def.side_pins(def.pins[pin].pos.y > 0.0).iter().any(|&o| !unconnected.contains(&(pi, sid, o))) {
+                    continue;
+                }
             }
             let d = pin_designation(prj, PinRef { page: pi, sym: si, pin });
             v.push(crate::issue!(Severity::Warning, Some((pi, sid)), "Open connection point {} ({})", d, loc_str(prj, pi, s.pos)));
