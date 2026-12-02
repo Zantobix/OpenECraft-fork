@@ -556,6 +556,17 @@ impl App {
                             under.extend(pins_around(u, layer, &look, &shown_now));
                         }
                         let mut asked = None;
+                        // What the option changes of the variants is on its layer while it is
+                        // edited, after its own elements, to be moved, turned or given another
+                        // line like them; the change is worked out from that afterwards.
+                        let own = option.map(|i| {
+                            let (base, layers) = (u.prims.clone(), u.layers.clone());
+                            let changed: Vec<Prim> = layers[i].changes.iter().filter_map(|c| lay::element(&base, &layers, &c.element).map(|q| lay::apply(q, c))).collect();
+                            u.layers[i].changes.retain(|c| lay::element(&base, &layers, &c.element).is_some());
+                            let n = u.layers[i].prims.len();
+                            u.layers[i].prims.extend(changed);
+                            n
+                        });
                         let ghosts = option.map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
                         // Elements deleted from the common graphics or a variant: what the
@@ -567,19 +578,23 @@ impl App {
                             Some(_) => None,
                         };
                         if let Some(key) = key {
-                            for index in deleted {
-                                lay::deleted(&mut u.layers, &key, index);
+                            for index in &deleted {
+                                lay::deleted(&mut u.layers, &key, *index);
                             }
                         }
-                        // An element of a variant hidden (or taken over to be changed) in the option.
+                        if let (Some(i), Some(n)) = (option, own) {
+                            take_changes(u, i, n, &deleted, se);
+                        }
+                        // An element of a variant hidden or changed in the option.
                         if let (Some((e, change)), Some(i)) = (asked, option) {
                             if change {
-                                if let Some(q) = lay::element(&u.prims, &u.layers, &e).cloned() {
-                                    u.layers[i].prims.push(q);
-                                    se.set_selection(vec![Hit::Prim(u.layers[i].prims.len() - 1)]);
+                                if !u.layers[i].changes.iter().any(|c| c.element == e) {
+                                    u.layers[i].changes.push(lay::Change { element: e, ..Default::default() });
                                 }
-                            }
-                            if !u.layers[i].hides.contains(&e) {
+                                // Chosen at once, to be moved or turned.
+                                let k = u.layers[i].prims.len() + u.layers[i].changes.len() - 1;
+                                se.set_selection(vec![Hit::Prim(k)]);
+                            } else if !u.layers[i].hides.contains(&e) {
                                 u.layers[i].hides.push(e);
                             }
                         }
@@ -972,10 +987,22 @@ impl App {
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // A selected element first: what was just drawn or clicked is changed here.
-    if let (Some(u), Some(_)) = (edited.as_mut(), se.hit) {
+    if let (Some(u), Some(hit)) = (edited.as_mut(), se.hit) {
         let layer = layer_of(u, &se.row, look);
-        ui.label(RichText::new(tr("Selected element")).strong());
-        on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+        // An element of a variant the option changes: what it overrides.
+        let changed = match (layer, hit) {
+            (Some(i), Hit::Prim(k)) if u.layers[i].role == LayerRole::Option && k >= u.layers[i].prims.len() => Some((i, k - u.layers[i].prims.len())),
+            _ => None,
+        };
+        match changed {
+            Some((i, j)) if j < u.layers[i].changes.len() => {
+                change_properties(ui, &mut u.layers[i], j);
+            }
+            _ => {
+                ui.label(RichText::new(tr("Selected element")).strong());
+                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+            }
+        }
         section(ui);
     }
     // The key of a variant or option is changed when it is typed out (Enter or leaving the field).
@@ -1269,6 +1296,86 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
     }
     if let Some(k) = add {
         own.insert(k, String::new());
+    }
+}
+
+/// What option layer `l` overrides of the element of a variant it changes (change `j`):
+/// its place (moved, turned, sized) and its line, each taken back with a click; or the
+/// change as a whole.
+fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize) {
+    ui.label(RichText::new(tr("Changed in this option")).strong()).on_hover_text(tr("An element of a variant (or of the common graphics) the option draws changed: moved, turned or with another line. Changes of the element itself carry over."));
+    let ch = &mut l.changes[j];
+    let from = if ch.element.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", ch.element.layer) };
+    ui.weak(from);
+    let mut drop = false;
+    egui::Grid::new("symed_change").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Place, turn and size"));
+        if ch.moves() {
+            if icons::text_button(ui, Icon::Undo, tr("Take back")).on_hover_text(tr("As in the variant again")).clicked() {
+                ch.matrix = [1.0, 0.0, 0.0, 1.0];
+                ch.shift = P::default();
+            }
+        } else {
+            ui.weak(tr("as in the variant"));
+        }
+        ui.end_row();
+        ui.label(tr("Line"));
+        if ch.style.is_some() {
+            if icons::text_button(ui, Icon::Undo, tr("Take back")).on_hover_text(tr("As in the variant again")).clicked() {
+                ch.style = None;
+            }
+        } else {
+            ui.weak(tr("as in the variant"));
+        }
+        ui.end_row();
+    });
+    if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as in the variant while the option is chosen")).clicked() {
+        drop = true;
+    }
+    if drop {
+        l.changes.remove(j);
+    }
+}
+
+/// After an option layer `i` (with `n` elements of its own) was edited with the elements
+/// it changes behind its own ones: the changes are worked out from them again (those
+/// deleted go), elements drawn new meanwhile join its own, and the selection follows.
+fn take_changes(u: &mut UserSymbol, i: usize, n: usize, deleted: &[usize], se: &mut SymbolEditor) {
+    let own_gone = deleted.iter().filter(|d| **d < n).count();
+    let mut gone: Vec<usize> = deleted.iter().filter(|d| **d >= n).map(|d| d - n).collect();
+    gone.sort_unstable_by(|a, b| b.cmp(a));
+    for j in gone {
+        if j < u.layers[i].changes.len() {
+            u.layers[i].changes.remove(j);
+        }
+    }
+    let base = n - own_gone;
+    let count = u.layers[i].changes.len();
+    let (prims, layers) = (u.prims.clone(), u.layers.clone());
+    for j in 0..count {
+        let (Some(edited), Some(original)) = (layers[i].prims.get(base + j), lay::element(&prims, &layers, &layers[i].changes[j].element)) else { continue };
+        if let Some(mut ch) = lay::fit(original, edited) {
+            ch.element = layers[i].changes[j].element.clone();
+            u.layers[i].changes[j] = ch;
+        }
+    }
+    let l = &mut u.layers[i].prims;
+    let new = l.split_off((base + count).min(l.len()));
+    l.truncate(base);
+    let added = new.len();
+    l.extend(new);
+    // Elements drawn new now come before the changed ones.
+    if added > 0 {
+        let sel: Vec<Hit> = se
+            .selection()
+            .into_iter()
+            .map(|h| match h {
+                Hit::Prim(k) if k >= base + count => Hit::Prim(k - count),
+                Hit::Prim(k) if k >= base => Hit::Prim(k + added),
+                other => other,
+            })
+            .collect();
+        se.set_selection(sel);
     }
 }
 

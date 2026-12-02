@@ -171,3 +171,40 @@ fn an_option_hides_elements_of_the_variants_and_the_common_graphics() {
     remove(&mut l, 1);
     assert!(l.iter().all(|x| x.hides.is_empty()));
 }
+
+#[test]
+fn an_option_changes_an_element_relative_to_it() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    // The line of variant 2 (x = 2, from y 0 to 1) turned a quarter and moved in the lid.
+    let original = l[1].prims[0].clone();
+    let turned = Prim::Line { a: p(1.5, 0.5), b: p(2.5, 0.5), dashed: false };
+    let mut ch = fit(&original, &turned).unwrap();
+    assert!(ch.moves());
+    ch.element = Element { layer: "2".into(), index: 0 };
+    assert_eq!(apply(&original, &ch), turned);
+    l[5].changes = vec![ch];
+    let with_lid = prims(&base, &l, "2", &["lid".into()]).into_owned();
+    assert!(with_lid.contains(&turned) && !with_lid.contains(&original));
+    // Without the lid the line is as it was.
+    assert!(prims(&base, &l, "2", &[]).contains(&original));
+    // The original moved: the changed line goes along.
+    l[1].prims[0] = Prim::Line { a: p(12.0, 0.0), b: p(12.0, 1.0), dashed: false };
+    assert!(prims(&base, &l, "2", &["lid".into()]).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
+    // While the lid is edited the changed element is not drawn grey (it is on its layer).
+    let grey = around_of(&base, &l, Some(5), &["2"], &[]);
+    assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), index: 0 })));
+    // An element of another kind is no change of it.
+    assert!(fit(&original, &Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }).is_none());
+}
+
+#[test]
+fn an_option_gives_a_line_of_a_variant_another_kind_of_line() {
+    use super::super::{Dash, LineStyle};
+    let original = line(2.0);
+    let dotted = LineStyle { width: 0.0, dash: Dash::Dotted };
+    let edited = Prim::Curve { pts: vec![p(2.0, 0.0), p(2.0, 1.0)], handles: vec![[p(2.0, 0.0); 2], [p(2.0, 1.0); 2]], closed: false, fill: false, style: dotted };
+    let ch = fit(&original, &edited).unwrap();
+    assert!(!ch.moves() && ch.style == Some(dotted));
+    assert_eq!(apply(&original, &ch), edited);
+}
