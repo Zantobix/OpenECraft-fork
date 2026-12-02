@@ -336,7 +336,6 @@ Clearance	间距
 Click	单击
 Click a text or a cross reference: follow its link	单击文本或交叉引用：打开其链接
 Click an element in the drawing to edit it.	单击图形中的元素以对其进行编辑。
-Click centre, then a point on the circle	单击圆心，然后单击圆上的一点
 Click in a room to place {}	点击房间以放置 {}
 Click in the panel layout: a single item of an assembly	在安装板布局中单击：组件中的单个项
 Click into the page to place the image	在页中单击以放置图像
@@ -2815,7 +2814,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}：{} 条导线，导线总长 {} m
 — Line	— 线
 • Connection point	• 连接点
-○ Circle	○ 圆
 ☐ Rect	☐ 矩形
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ 冲突：自上次导出以来在项目和其他系统中均已更改；勾选的冲突将被覆盖
 ⚠ Problem	⚠ 问题

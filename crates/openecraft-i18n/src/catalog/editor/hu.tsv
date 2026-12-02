@@ -340,7 +340,6 @@ Clearance	Szabad tér
 Click	Kattintás
 Click a text or a cross reference: follow its link	Kattintás egy szövegre vagy kereszthivatkozásra: hivatkozásának követése
 Click an element in the drawing to edit it.	Kattintson a rajz egy elemére a szerkesztéséhez.
-Click centre, then a point on the circle	Kattintson a középpontra, majd a kör egy pontjára
 Click in a room to place {}	Kattintson egy helyiségbe {} elhelyezéséhez
 Click in the panel layout: a single item of an assembly	Kattintás a szekrényelrendezésben: egy szerelvény egyetlen eleme
 Click into the page to place the image	Kattintson az oldalra a kép elhelyezéséhez
@@ -2857,7 +2856,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} vezeték, összesen {} m vezeték
 — Line	— Vonal
 • Connection point	• Csatlakozási pont
-○ Circle	○ Kör
 ☐ Rect	☐ Téglalap
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Ütközések: a legutóbbi export óta a projektben és a másik rendszerben is módosultak; a bejelölt ütközések felülíródnak
 ⚠ Problem	⚠ Probléma

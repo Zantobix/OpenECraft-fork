@@ -336,7 +336,6 @@ Clearance	クリアランス
 Click	クリック
 Click a text or a cross reference: follow its link	テキストまたは相互参照をクリック：リンクを開く
 Click an element in the drawing to edit it.	図面内の要素をクリックして編集します。
-Click centre, then a point on the circle	中心をクリックし、次に円周上の点をクリックします
 Click in a room to place {}	部屋をクリックして {} を配置
 Click in the panel layout: a single item of an assembly	盤レイアウトでクリック：アセンブリの単一の項目
 Click into the page to place the image	ページ内をクリックして画像を配置します
@@ -2816,7 +2815,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: 電線 {} 本、合計 {} m
 — Line	— 線
 • Connection point	• 接続ポイント
-○ Circle	○ 円
 ☐ Rect	☐ 四角形
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ 競合: 前回のエクスポート以降にプロジェクトと相手システムの両方で変更されています。選択した競合は上書きされます
 ⚠ Problem	⚠ 問題

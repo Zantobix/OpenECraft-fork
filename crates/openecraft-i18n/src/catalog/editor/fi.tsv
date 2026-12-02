@@ -340,7 +340,6 @@ Clearance	Vapaa etäisyys
 Click	Napsautus
 Click a text or a cross reference: follow its link	Tekstin tai ristiviittauksen napsautus: seuraa sen linkkiä
 Click an element in the drawing to edit it.	Napsauta piirustuksen elementtiä muokataksesi sitä.
-Click centre, then a point on the circle	Napsauta keskipistettä ja sitten ympyrän pistettä
 Click in a room to place {}	Napsauta huonetta sijoittaaksesi {}
 Click in the panel layout: a single item of an assembly	Napsautus kaappiasennuksessa: kokoonpanon yksittäinen osa
 Click into the page to place the image	Napsauta sivua sijoittaaksesi kuvan
@@ -2857,7 +2856,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} johtoa, yhteensä {} m johtoa
 — Line	— Viiva
 • Connection point	• Liitäntäpiste
-○ Circle	○ Ympyrä
 ☐ Rect	☐ Suorakulmio
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Ristiriidat: muutettu sekä projektissa että toisessa järjestelmässä edellisen viennin jälkeen; valitut ristiriidat korvataan
 ⚠ Problem	⚠ Ongelma

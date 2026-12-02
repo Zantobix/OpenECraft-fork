@@ -335,7 +335,6 @@ Clearance	이격 거리
 Click	클릭
 Click a text or a cross reference: follow its link	텍스트 또는 상호 참조 클릭: 링크 열기
 Click an element in the drawing to edit it.	도면의 요소를 클릭하여 편집하세요.
-Click centre, then a point on the circle	중심을 클릭한 후 원 위의 점을 클릭하세요
 Click in a room to place {}	방을 클릭하여 {} 배치
 Click in the panel layout: a single item of an assembly	패널 레이아웃에서 클릭: 어셈블리의 단일 항목
 Click into the page to place the image	페이지를 클릭하여 이미지를 배치하세요
@@ -2811,7 +2810,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: 전선 {}개, 전선 총 {} m
 — Line	— 선
 • Connection point	• 연결 지점
-○ Circle	○ 원
 ☐ Rect	☐ 사각형
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ 충돌: 마지막 내보내기 이후 프로젝트와 다른 시스템 양쪽에서 변경되었습니다. 선택한 충돌은 덮어씁니다
 ⚠ Problem	⚠ 문제

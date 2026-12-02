@@ -310,24 +310,7 @@ pub fn scale(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, (sx, sy): (
     }
 }
 
-/// An ellipse about `c` with the half axes `rx` and `ry`, as a closed curve of four
-/// points (its right, bottom, left and top end).
-pub fn ellipse(c: P, rx: f32, ry: f32) -> Prim {
-    const K: f32 = 0.552_284_8;
-    let q = |x: f32, y: f32| P { x: c.x + x, y: c.y + y };
-    Prim::Curve {
-        pts: vec![q(rx, 0.0), q(0.0, ry), q(-rx, 0.0), q(0.0, -ry)],
-        handles: vec![
-            [q(rx, -K * ry), q(rx, K * ry)],
-            [q(K * rx, ry), q(-K * rx, ry)],
-            [q(-rx, K * ry), q(-rx, -K * ry)],
-            [q(-K * rx, -ry), q(K * rx, -ry)],
-        ],
-        closed: true,
-        fill: false,
-        style: LineStyle::default(),
-    }
-}
+pub use crate::symbols::curves::ellipse;
 
 /// `prim` as a curve, to bend it or give it a line of its own: a line and the corners of
 /// a polyline stay as they are, a circle has four points; with `round` a polyline of
@@ -337,7 +320,7 @@ pub fn to_curve(prim: &Prim, round: bool) -> Option<Prim> {
     let dash = |dashed: bool| if dashed { Dash::Dashed } else { Dash::Solid };
     let poly = |pts: &[P], closed: bool, fill: bool, style: LineStyle| {
         if round {
-            smooth(pts, closed, fill, style)
+            crate::symbols::curves::smooth(pts, closed, fill, style)
         } else {
             Prim::Curve { handles: pts.iter().map(|q| [*q, *q]).collect(), pts: pts.to_vec(), closed, fill, style }
         }
@@ -350,79 +333,6 @@ pub fn to_curve(prim: &Prim, round: bool) -> Option<Prim> {
         Prim::Path { pts, closed, fill, width, dashed, .. } => poly(pts, *closed, *fill, LineStyle { width: *width, dash: dash(*dashed) }),
         _ => return None,
     })
-}
-
-/// A polyline as a curve: the points that carry its shape, round where
-/// it bends gently, corners where it turns sharply.
-fn smooth(pts: &[P], closed: bool, fill: bool, style: LineStyle) -> Prim {
-    // The larger the line, the larger the tolerance (a twelfth of its size, at least
-    // 0.4 mm): the handles bring the round back.
-    let mut r = R::nothing();
-    pts.iter().for_each(|q| r.extend(*q));
-    let tol = (r.width().hypot(r.height()) / 12.0).max(0.4);
-    let keep = if pts.len() > 4 { simplify(pts, tol) } else { pts.to_vec() };
-    let n = keep.len();
-    let mut handles: Vec<[P; 2]> = keep.iter().map(|q| [*q, *q]).collect();
-    for i in 0..n {
-        let (prev, next) = match (i, closed) {
-            (0, false) => continue,
-            (i, false) if i + 1 == n => continue,
-            (i, _) => (keep[(i + n - 1) % n], keep[(i + 1) % n]),
-        };
-        let a = keep[i];
-        let (din, dout) = (a - prev, next - a);
-        let (lin, lout) = (din.len(), dout.len());
-        if lin < 1e-6 || lout < 1e-6 {
-            continue;
-        }
-        let cos = (din.x * dout.x + din.y * dout.y) / (lin * lout);
-        // A gentle bend (under about 50°): round, the handles along the line through
-        // the neighbours, a third of the way to them.
-        if cos > 0.64 && pts.len() > 4 {
-            let t = next - prev;
-            let t = t * (1.0 / t.len().max(1e-6));
-            handles[i] = [a - t * (lin / 3.0), a + t * (lout / 3.0)];
-        }
-    }
-    // The ends of an open round run: their tangent mirrors the neighbour's about the
-    // chord between them (as on a circle).
-    if !closed && n > 2 {
-        for (end, nb) in [(0, 1), (n - 1, n - 2)] {
-            let (a, b) = (keep[end], keep[nb]);
-            let t = handles[nb][1] - handles[nb][0];
-            let d = b - a;
-            if t.len() < 1e-6 || d.len() < 1e-6 {
-                continue;
-            }
-            let (t, dh) = (t * (1.0 / t.len()), d * (1.0 / d.len()));
-            let along = dh.x * t.x + dh.y * t.y;
-            if along.abs() < 0.64 {
-                continue;
-            }
-            let te = dh * (2.0 * along) - t;
-            let k = if end == 0 { 1 } else { 0 };
-            handles[end][k] = a + te * (d.len() / 3.0) * if end == 0 { 1.0 } else { -1.0 };
-        }
-    }
-    Prim::Curve { pts: keep, handles, closed, fill, style }
-}
-
-/// The points of the polyline `pts` that keep its shape within `tol` (Douglas-Peucker).
-fn simplify(pts: &[P], tol: f32) -> Vec<P> {
-    fn go(pts: &[P], tol: f32, out: &mut Vec<P>) {
-        let (a, b) = (pts[0], pts[pts.len() - 1]);
-        let far = pts.iter().enumerate().skip(1).take(pts.len().saturating_sub(2)).map(|(i, q)| (i, crate::geom::dist_to_segment(*q, a, b))).max_by(|x, y| x.1.total_cmp(&y.1));
-        match far {
-            Some((i, d)) if d > tol => {
-                go(&pts[..=i], tol, out);
-                go(&pts[i..], tol, out);
-            }
-            _ => out.push(b),
-        }
-    }
-    let mut out = vec![pts[0]];
-    go(pts, tol, &mut out);
-    out
 }
 
 /// Gives the elements `sel` the line `style` (a width or kind of line): lines, polylines

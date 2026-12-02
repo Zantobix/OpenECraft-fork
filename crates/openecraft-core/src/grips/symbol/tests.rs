@@ -222,3 +222,14 @@ fn a_handle_moved_alone_leaves_the_opposite_one() {
     let Prim::Curve { handles, .. } = &moved else { panic!() };
     assert_eq!(handles[1], [p(8.0, -2.0), p(14.0, 5.0)]);
 }
+
+#[test]
+fn handles_are_pulled_out_of_a_corner() {
+    let c = Prim::Curve { pts: vec![p(0.0, 0.0), p(10.0, 0.0), p(20.0, 0.0)], handles: vec![[p(0.0, 0.0); 2], [p(10.0, 0.0); 2], [p(20.0, 0.0); 2]], closed: false, fill: false, style: Default::default() };
+    let g = pull_handles(&c, 1).unwrap();
+    let mut round = c.clone();
+    drag(&mut round, &g, p(13.0, 2.0));
+    let Prim::Curve { handles, .. } = &round else { panic!() };
+    assert_eq!(handles[1], [p(7.0, -2.0), p(13.0, 2.0)]);
+    assert!(pull_handles(&Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }, 0).is_none());
+}

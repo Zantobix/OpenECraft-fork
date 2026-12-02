@@ -340,7 +340,6 @@ Clearance	Odstęp
 Click	Kliknięcie
 Click a text or a cross reference: follow its link	Kliknięcie tekstu lub odsyłacza: przejście do jego łącza
 Click an element in the drawing to edit it.	Kliknij element na rysunku, aby go edytować.
-Click centre, then a point on the circle	Kliknij środek, a następnie punkt na okręgu
 Click in a room to place {}	Kliknij w pomieszczeniu, aby umieścić {}
 Click in the panel layout: a single item of an assembly	Kliknięcie w zabudowie szafy: pojedynczy element zespołu
 Click into the page to place the image	Kliknij na stronie, aby umieścić obraz
@@ -2859,7 +2858,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: przewody: {}, łącznie {} m przewodu
 — Line	— Linia
 • Connection point	• Punkt połączenia
-○ Circle	○ Okrąg
 ☐ Rect	☐ Prostokąt
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikty: zmienione w projekcie i w innym systemie od ostatniego eksportu; zaznaczone konflikty zostaną nadpisane
 ⚠ Problem	⚠ Problem

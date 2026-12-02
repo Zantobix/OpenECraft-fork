@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 
 mod iec;
+pub mod curves;
 pub mod layers;
 mod national;
 pub use iec::kind as iec_kind;

@@ -340,7 +340,6 @@ Clearance	Frigang
 Click	Klik
 Click a text or a cross reference: follow its link	Klik på en tekst eller en krydsreference: følg dens link
 Click an element in the drawing to edit it.	Klik på et element i tegningen for at redigere det.
-Click centre, then a point on the circle	Klik på centrum og derefter på et punkt på cirklen
 Click in a room to place {}	Klik i et rum for at placere {}
 Click in the panel layout: a single item of an assembly	Klik i tavlelayoutet: et enkelt element i en samling
 Click into the page to place the image	Klik på siden for at placere billedet
@@ -2857,7 +2856,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} ledninger, i alt {} m ledning
 — Line	— Linje
 • Connection point	• Tilslutningspunkt
-○ Circle	○ Cirkel
 ☐ Rect	☐ Rekt.
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikter: ændret i projektet og i det andet system siden den seneste eksport; markerede konflikter overskrives
 ⚠ Problem	⚠ Problem

@@ -340,7 +340,6 @@ Clearance	Odstup
 Click	Klepnutí
 Click a text or a cross reference: follow its link	Klepnutí na text nebo křížový odkaz: přejít na jeho odkaz
 Click an element in the drawing to edit it.	Klikněte na prvek ve výkresu, chcete-li jej upravit.
-Click centre, then a point on the circle	Klikněte na střed, pak na bod kružnice
 Click in a room to place {}	Klikněte do místnosti pro umístění {}
 Click in the panel layout: a single item of an assembly	Klepnutí v rozvržení rozváděče: jediná položka sestavy
 Click into the page to place the image	Kliknutím do stránky umístíte obrázek
@@ -2857,7 +2856,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: vodiče: {}, celkem {} m vodiče
 — Line	— Čára
 • Connection point	• Přípojný bod
-○ Circle	○ Kružnice
 ☐ Rect	☐ Obdélník
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikty: od posledního exportu změněno v projektu i v jiném systému; zaškrtnuté konflikty se přepíšou
 ⚠ Problem	⚠ Problém

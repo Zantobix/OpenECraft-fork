@@ -340,7 +340,6 @@ Clearance	Distanță
 Click	Clic
 Click a text or a cross reference: follow its link	Clic pe un text sau o referință încrucișată: urmarea legăturii lui
 Click an element in the drawing to edit it.	Faceți clic pe un element din desen pentru a-l edita.
-Click centre, then a point on the circle	Faceți clic pe centru, apoi pe un punct al cercului
 Click in a room to place {}	Faceți clic într-o încăpere pentru a plasa {}
 Click in the panel layout: a single item of an assembly	Clic în amplasarea în tablou: un singur element al unui ansamblu
 Click into the page to place the image	Faceți clic în pagină pentru a plasa imaginea
@@ -2857,7 +2856,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} conductoare, în total {} m de conductor
 — Line	— Linie
 • Connection point	• Punct de conexiune
-○ Circle	○ Cerc
 ☐ Rect	☐ Dreptunghi
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Conflicte: modificate în proiect și în celălalt sistem de la ultimul export; conflictele bifate sunt suprascrise
 ⚠ Problem	⚠ Problemă

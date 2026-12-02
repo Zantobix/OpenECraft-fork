@@ -340,7 +340,6 @@ Clearance	Зазор
 Click	Щелчок
 Click a text or a cross reference: follow its link	Щелчок по тексту или перекрёстной ссылке: перейти по его ссылке
 Click an element in the drawing to edit it.	Щёлкните элемент на чертеже, чтобы изменить его.
-Click centre, then a point on the circle	Щёлкните центр, затем точку на окружности
 Click in a room to place {}	Щёлкните в помещении, чтобы разместить {}
 Click in the panel layout: a single item of an assembly	Щелчок в компоновке шкафа: отдельный элемент сборки
 Click into the page to place the image	Щёлкните на листе, чтобы разместить изображение
@@ -2856,7 +2855,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: проводов – {}, всего {} м провода
 — Line	— Линия
 • Connection point	• Точка подключения
-○ Circle	○ Окружность
 ☐ Rect	☐ Прямоуг.
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Конфликты: изменено в проекте и в другой системе после последнего экспорта; отмеченные конфликты будут перезаписаны
 ⚠ Problem	⚠ Проблема

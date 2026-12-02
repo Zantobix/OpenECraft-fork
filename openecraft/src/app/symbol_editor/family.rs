@@ -305,7 +305,11 @@ impl App {
         // Undo and redo of the editor (the project's are off while it is open).
         let (z, y) = ui.input(|i| (super::command_key(i, egui::Key::Z, false), super::command_key(i, egui::Key::Y, false) || super::command_key(i, egui::Key::Z, true)));
         if !ui.ctx().text_edit_focused() && !self.symed.busy() {
-            if z {
+            if z && !self.symed.points.is_empty() {
+                // While a curve is drawn: its last point back.
+                self.symed.points.pop();
+                self.symed.handles.pop();
+            } else if z {
                 self.library.undo();
                 self.symed.set_selection(Vec::new());
             } else if y {
@@ -502,7 +506,11 @@ impl App {
                             ui.label(RichText::new(se.view.title()).strong());
                             ui.separator();
                             for (t, label, tip) in SymTool::ALL {
-                                if ui.selectable_label(se.tool == t, tr(label)).on_hover_text(tr(tip)).clicked() {
+                                let tip = match t.key() {
+                                    Some((_, k)) => format!("{} ({k})", tr(tip)),
+                                    None => tr(tip).to_string(),
+                                };
+                                if ui.selectable_label(se.tool == t, tr(label)).on_hover_text(tip).clicked() {
                                     se.set_tool(t);
                                 }
                             }

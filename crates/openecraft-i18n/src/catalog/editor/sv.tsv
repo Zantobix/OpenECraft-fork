@@ -340,7 +340,6 @@ Clearance	Frigång
 Click	Klick
 Click a text or a cross reference: follow its link	Klick på en text eller en korsreferens: följ dess länk
 Click an element in the drawing to edit it.	Klicka på ett element i ritningen för att redigera det.
-Click centre, then a point on the circle	Klicka på mittpunkten och sedan på en punkt på cirkeln
 Click in a room to place {}	Klicka i ett rum för att placera {}
 Click in the panel layout: a single item of an assembly	Klick i skåplayouten: en enskild del av en sammansättning
 Click into the page to place the image	Klicka på sidan för att placera bilden
@@ -2857,7 +2856,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} ledningar, totalt {} m ledning
 — Line	— Linje
 • Connection point	• Anslutningspunkt
-○ Circle	○ Cirkel
 ☐ Rect	☐ Rektangel
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikter: ändrade i projektet och i det andra systemet sedan den senaste exporten; markerade konflikter skrivs över
 ⚠ Problem	⚠ Problem

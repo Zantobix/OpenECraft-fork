@@ -141,7 +141,8 @@ fn a_built_in_family_builds_its_variants_on_each_other() {
     // Each variant draws just what its symbol draws.
     for (v, sym) in [("1p", "cb1"), ("2p", "cb2"), ("3p", "cb3"), ("4p", "cb4")] {
         let shown = crate::symbols::layers::prims(&u.prims, &u.layers, v, &[]);
-        assert!(same(&shown, &prj.symbol(sym).unwrap().prims), "{v}");
+        let drawn: Vec<Prim> = prj.symbol(sym).unwrap().prims.iter().map(|q| crate::symbols::curves::rounded(q).unwrap_or_else(|| q.clone())).collect();
+        assert!(same(&shown, &drawn), "{v}");
     }
     let u = draft(&prj, "fuse", Drawing::Schematic, &schematic).unwrap();
     assert_eq!(bases(&u)[1], ("3p".to_string(), "1p".to_string()));
@@ -168,4 +169,13 @@ fn each_variant_keeps_the_connection_points_of_its_symbol() {
     for (v, sym) in [("1p", "cb1"), ("2p", "cb2"), ("3p", "cb3"), ("4p", "cb4")] {
         assert_eq!(pins(v), prj.symbol(sym).unwrap().pins.len(), "{v}");
     }
+}
+
+#[test]
+fn arcs_of_a_drafted_drawing_are_curves_with_handles() {
+    let prj = Project::default();
+    let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|p, v| crate::installation::current_drawing(p, Drawing::Schematic, v)).unwrap();
+    let all: Vec<&Prim> = u.prims.iter().chain(u.layers.iter().flat_map(|l| l.prims.iter())).collect();
+    assert!(all.iter().any(|q| matches!(q, Prim::Curve { pts, handles, .. } if pts.len() < 8 && handles.iter().zip(pts).any(|(h, a)| !h[0].same(*a)))), "the outlet's arc");
+    assert!(!all.iter().any(|q| matches!(q, Prim::Poly { pts, .. } if crate::symbols::curves::is_arc(pts))));
 }

@@ -190,7 +190,11 @@ pub fn drag(prim: &mut Prim, g: &Grab, to: P) {
             let was = handles[i][k];
             let smooth = !other.same(a) && !was.same(a) && ((was - a).x * (other - a).y - (was - a).y * (other - a).x).abs() < 1e-2 * (was - a).len() * (other - a).len();
             handles[i][k] = to;
-            if smooth && !to.same(a) {
+            // Pulled out of a corner (both handles on the point): round, the other one
+            // opposite at the same length.
+            if was.same(a) && other.same(a) {
+                handles[i][1 - k] = a - (to - a);
+            } else if smooth && !to.same(a) {
                 let dir = (to - a) * (1.0 / (to - a).len());
                 handles[i][1 - k] = a - dir * (other - a).len();
             }
@@ -199,6 +203,15 @@ pub fn drag(prim: &mut Prim, g: &Grab, to: P) {
         _ => return,
     }
     *prim = n;
+}
+
+/// Pulls the handles out of point `i` of a curve (a corner becomes round): the grab of
+/// its handle towards the next point, the other one following opposite.
+pub fn pull_handles(prim: &Prim, i: usize) -> Option<Grab> {
+    match prim {
+        Prim::Curve { pts, handles, .. } if i < pts.len() && i < handles.len() => Some(Grab { grip: Grip::Point(HANDLE + 2 * i + 1), from: prim.clone() }),
+        _ => None,
+    }
 }
 
 /// As [`drag`], but a handle of a curve moves alone: the opposite one stays where it is

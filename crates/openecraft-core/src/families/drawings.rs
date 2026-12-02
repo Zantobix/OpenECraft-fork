@@ -130,6 +130,11 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         };
         u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, pins, prims, ..Default::default() });
     }
+    // Arcs drawn as polylines of many short pieces are drawn as curves with round points,
+    // so that their handles can be pulled.
+    let round = |prims: &mut Vec<Prim>| prims.iter_mut().for_each(|q| *q = crate::symbols::curves::rounded(q).unwrap_or_else(|| q.clone()));
+    round(&mut u.prims);
+    u.layers.iter_mut().for_each(|l| round(&mut l.prims));
     sync_layers(&mut u.layers, &vs, &os);
     Ok(u)
 }
