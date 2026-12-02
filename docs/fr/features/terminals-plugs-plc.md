@@ -88,7 +88,9 @@ de ce type du même tableau (`=HV+HWR-XPE`, `=HV+HWR-X1` : tableau `=HV+HWR`) ; 
 les nomme *rail de montage*. La vérification *Conducteurs aux points de serrage des
 bornes* donne une indication lorsque plus d'un conducteur aboutit à un point de serrage
 d'une borne dont l'article ne dit rien de ses points de serrage (il faut une borne avec
-plus de points de raccordement, un pont ou un embout double).
+plus de points de raccordement, un pont ou un embout double). Le symbole *Borne à quatre
+points de raccordement* a deux points de serrage de chaque côté : un conducteur à chacun,
+le plan de bornes nomme les deux conducteurs d'un côté.
 
 ## Connecteurs
 

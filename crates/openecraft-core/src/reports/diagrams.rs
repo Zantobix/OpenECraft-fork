@@ -82,7 +82,9 @@ pub(super) fn terminal_connections(prj: &Project, conns: &[Connection]) -> Table
     for strip in crate::strips::strip_tags(prj) {
         for term in crate::strips::terminals(prj, &strip) {
             let pin = |pin| PinRef { page: term.page, sym: term.sym, pin };
-            let sides = [(pin(0), tr("External")), (pin(1), tr("Internal"))];
+            let def = prj.symbol(&prj.pages[term.page].symbols[term.sym].sym);
+            let side = |bottom: bool| def.as_ref().map_or(vec![usize::from(bottom)], |d| d.side_pins(bottom));
+            let sides: Vec<_> = side(false).into_iter().map(|i| (pin(i), tr("External"))).chain(side(true).into_iter().map(|i| (pin(i), tr("Internal")))).collect();
             push_point(&mut t, prj, conns, vec![strip.clone(), term.key.clone()], &sides);
         }
     }
@@ -126,17 +128,19 @@ pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, 
     };
     let Some(term) = &r.terminal else { return [kind, String::new(), String::new(), String::new()] };
     let sym = prj.pages[term.page].symbols[term.sym].sym.as_str();
-    let side = |pin: usize| -> String {
-        let at = PinRef { page: term.page, sym: term.sym, pin };
+    // Every connection point of the side: a terminal can have two clamps on a side.
+    let pins = |bottom: bool| prj.symbol(sym).map_or(vec![usize::from(bottom)], |d| d.side_pins(bottom));
+    let side = |bottom: bool| -> String {
+        let ats: Vec<PinRef> = pins(bottom).into_iter().map(|pin| PinRef { page: term.page, sym: term.sym, pin }).collect();
         conns
             .iter()
-            .filter_map(|c| if c.a == at { Some((c.b, c)) } else if c.b == at { Some((c.a, c)) } else { None })
-            .filter(|(other, _)| (other.page, other.sym) != (at.page, at.sym))
+            .filter_map(|c| if ats.contains(&c.a) { Some((c.b, c)) } else if ats.contains(&c.b) { Some((c.a, c)) } else { None })
+            .filter(|(other, _)| (other.page, other.sym) != (term.page, term.sym))
             .map(|(other, c)| [pin_designation(prj, other), c.cable.clone(), c.core.clone()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" "))
             .collect::<Vec<_>>()
             .join(", ")
     };
-    [kind, conductor(prj, sym, &r.potential).to_string(), side(0), side(1)]
+    [kind, conductor(prj, sym, &r.potential).to_string(), side(false), side(true)]
 }
 
 /// Every pin of every plug with what is connected on its socket and pin side.

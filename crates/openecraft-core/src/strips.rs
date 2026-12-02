@@ -499,12 +499,18 @@ pub fn rows(prj: &Project, strip: &str, nl: &Netlist, open: &Netlist) -> Vec<Row
     for t in terminals(prj, strip) {
         let s = &prj.pages[t.page].symbols[t.sym];
         max = max.max(t.label.parse().unwrap_or(0));
+        // Every connection point of a side: a terminal can have two clamps on a side.
+        let side = |bottom: bool| {
+            let pins = prj.symbol(&s.sym).map_or(vec![usize::from(bottom)], |d| d.side_pins(bottom));
+            let all: Vec<String> = pins.iter().map(|&i| targets(prj, open, open.pin_net.get(&(s.id, i)).copied(), (t.page, t.sym))).filter(|v| !v.is_empty()).collect();
+            all.join(", ")
+        };
         out.push(Row {
             level: t.level,
             label: t.label.clone(),
             jumper: data.jumpers.get(&t.key).copied().unwrap_or(0),
-            external: targets(prj, open, open.pin_net.get(&(s.id, 0)).copied(), (t.page, t.sym)),
-            internal: targets(prj, open, open.pin_net.get(&(s.id, 1)).copied(), (t.page, t.sym)),
+            external: side(false),
+            internal: side(true),
             potential: nl.pin_net.get(&(s.id, 0)).map(|&n| nl.nets[n].name.clone()).unwrap_or_default(),
             location: crate::frame::reference(prj, t.page, s.pos),
             function_text: crate::text::function_text(prj, t.page, s).replace('\n', " "),

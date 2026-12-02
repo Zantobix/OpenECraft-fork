@@ -203,11 +203,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         if !used.contains(&entry) {
             used.push(entry);
         }
-        jumper_bar(d, kind, p(bx, a.1), p(bx, b.1), ink);
-        // A PE jumper green-yellow like its conductor.
-        if t.colors && a.4 == "PE" {
-            d.line(p(bx, a.1), p(bx, b.1), SYMBOL_W * 2.0, Ink::Color([230, 200, 0]), true);
-        }
+        jumper_bar(d, kind, p(bx, a.1), p(bx, b.1), ink, t.colors && a.4 == "PE");
         for j in &dots {
             d.circle(p(bx, j.1), 0.6, 0.0, ink, true);
         }
@@ -219,7 +215,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let mut lx = x1;
     for (kind, title) in used.iter().rev() {
         lx -= title.chars().count() as f32 * 1.1 + 8.0;
-        jumper_bar(d, *kind, p(lx + 1.0, top + 9.0), p(lx + 5.0, top + 9.0), Ink::Line);
+        jumper_bar(d, *kind, p(lx + 1.0, top + 9.0), p(lx + 5.0, top + 9.0), Ink::Line, false);
         d.text(p(lx + 6.0, top + 9.0), title, 1.8, Anchor::Left, VAnchor::Middle, Ink::Text);
     }
     y += 3.0;
@@ -282,8 +278,13 @@ pub(super) fn jumper_tracks(t: &PageTable) -> std::collections::HashMap<String, 
 
 /// Kinds of jumpers by their shape, black as printed: a busbar (and the mounting rail) a
 /// thick bar, a plug-in jumper a bar with its teeth, a saddle jumper a double bar, a wire
-/// jumper a dashed wire.
-fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P, ink: Ink) {
+/// jumper a dashed wire; `pe` adds the yellow dashes of a PE conductor in colours.
+fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P, ink: Ink, pe: bool) {
+    if pe {
+        jumper_bar(d, kind, a, b, ink, false);
+        d.line(a, b, SYMBOL_W * 2.0, Ink::Color([230, 200, 0]), true);
+        return;
+    }
     match kind {
         JumperKind::Busbar => d.line(a, b, SYMBOL_W * 6.0, ink, false),
         JumperKind::PlugIn => d.line(a, b, SYMBOL_W * 2.5, ink, false),

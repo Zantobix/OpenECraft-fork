@@ -86,7 +86,9 @@ las demás regletas así del mismo cuadro (`=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `
 el plano los nombra *carril de montaje*. La verificación *Conductores en los bornes* da
 una indicación cuando más de un conductor termina en un borne de una borna cuyo artículo
 no dice nada de sus bornes (hace falta un borne con más puntos de conexión, un puente o
-una puntera doble).
+una puntera doble). El símbolo *Borna con cuatro puntos de conexión* tiene dos bornes a
+cada lado: un conductor en cada uno, el plano de bornas nombra los dos conductores de un
+lado.
 
 ## Conectores
 

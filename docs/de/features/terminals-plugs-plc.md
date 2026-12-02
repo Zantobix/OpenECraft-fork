@@ -88,7 +88,9 @@ Verteilers verbunden (`=HV+HWR-XPE`, `=HV+HWR-X1`: Verteiler `=HV+HWR`); der Pla
 sie *Tragschiene*. Die Prüfung *Leiter an Klemmstellen* gibt einen Hinweis, wenn mehr als
 ein Leiter an einer Klemmstelle einer Klemme endet, deren Artikel nichts über seine
 Klemmstellen sagt (gebraucht wird eine Klemme mit mehr Anschlusspunkten, eine Brücke
-oder eine Zwillingsaderendhülse).
+oder eine Zwillingsaderendhülse). Das Symbol *Klemme mit vier Anschlusspunkten* hat zwei
+Klemmstellen auf jeder Seite: an jeder ein Leiter, der Klemmenplan nennt beide Leiter
+einer Seite.
 
 ## Stecker
 

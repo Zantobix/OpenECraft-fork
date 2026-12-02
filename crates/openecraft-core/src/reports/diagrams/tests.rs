@@ -206,3 +206,42 @@ fn terminal_diagram_names_busbars_and_the_mounting_rail() {
     assert!(pe("=B+L-XPE", "PE1").is_some());
     assert_eq!(pe("=B+L-XPE", "PE1"), pe("=B+L-X1", "PE"));
 }
+
+/// A terminal with two connection points on a side takes one wire at each: the diagram
+/// names both on their side, the check wants no other terminal (M-22).
+#[test]
+fn a_terminal_with_four_connection_points_has_two_clamps_a_side() {
+    use crate::testkit::Kit;
+    let wired = |sym: &str, pins: [usize; 3]| {
+        let mut k = Kit::new();
+        k.sym(sym, 100.0, 100.0, "-X2", "1");
+        for (tag, x, y) in [("-E1", 60.0, 40.0), ("-E2", 140.0, 40.0), ("-E3", 100.0, 160.0)] {
+            k.sym("lamp", x, y, tag, "");
+        }
+        let at = |prj: &Project, tag: &str, i: usize| {
+            let s = prj.pages[0].symbols.iter().find(|s| s.tag == tag).unwrap();
+            prj.symbol(&s.sym).unwrap().pin_world(i, s.pos, s.rot, s.mirror)
+        };
+        for (pin, (tag, i)) in pins.into_iter().zip([("-E1", 1), ("-E2", 1), ("-E3", 0)]) {
+            let (a, b) = (at(&k.prj, "-X2", pin), at(&k.prj, tag, i));
+            let id = k.prj.new_id();
+            k.prj.pages[0].wires.push(Wire { id, a, b, ..Default::default() });
+        }
+        let an = Analysis::checked(&k.prj);
+        let t = an.report(&k.prj, ReportKind::TerminalDiagram).unwrap();
+        let clamps = an.issues.iter().filter(|i| i.message().contains("wires at one clamp")).count();
+        // No wire between the two clamps of one side.
+        assert!(an.connections.iter().all(|c| (c.a.page, c.a.sym) != (c.b.page, c.b.sym)), "{:?}", an.connections);
+        assert_eq!(an.connections.len(), 3, "{:?}", an.connections.iter().map(|c| (crate::netlist::pin_designation(&k.prj, c.a), crate::netlist::pin_designation(&k.prj, c.b))).collect::<Vec<_>>());
+        (rows(&t, "-X2").into_iter().next().unwrap().to_vec(), clamps)
+    };
+    let (row, clamps) = wired("term_4", [0, 1, 2]);
+    assert!(row[4].contains("-E1") && row[4].contains("-E2") && !row[4].contains("-E3"), "external: {row:?}");
+    assert!(row[5].contains("-E3") && !row[5].contains("-E1"), "internal: {row:?}");
+    assert!(row[11].contains("-E1") && row[11].contains("-E2"), "{row:?}");
+    assert!(row[12].starts_with("-E3"), "{row:?}");
+    assert_eq!(clamps, 0, "one wire at each clamp");
+    // The same wires at a terminal with one connection point a side: a hint.
+    let (_, clamps) = wired("term", [0, 0, 1]);
+    assert_eq!(clamps, 1);
+}

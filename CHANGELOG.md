@@ -80,7 +80,8 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   bridge* (`busbar`) is the N or PE busbar terminals sit on (PE terminals allowed, no
   jumper part); an interrupted N busbar is one busbar per section. The strip option *PE over the mounting rail* (`set_strip pe_rail`)
   connects the PE terminals of such strips of a board; the check *Wires at terminal
-  clamps* gives a hint where more wires end at one clamp of a terminal than it takes.
+  clamps* gives a hint where more wires end at one clamp of a terminal than it takes;
+  the new symbol *Terminal with four connection points* (`term_4`) takes two wires a side.
   The import of Elektroplanung makes its fuse overview sheets pages of the distribution
   board overview, which replaces the report *Fuse overview* of the import
   ([#277](https://github.com/nilres/OpenECraft/issues/277)).
