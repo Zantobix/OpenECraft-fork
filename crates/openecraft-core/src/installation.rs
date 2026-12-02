@@ -600,6 +600,8 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
         panel::remove_items(&mut prj.layout.enclosures[ri], &[item]);
     }
     let tag = moved.tag.clone();
+    let mut moved = moved;
+    panel::off_openings(&prj.layout.enclosures[to], &mut moved);
     prj.layout.enclosures[to].items.push(moved);
     let now = prj.layout.enclosures[to].item(item).cloned().unwrap_or_default();
     let after = prj.layout.enclosures[location_room(prj, to, &now)].name.clone();

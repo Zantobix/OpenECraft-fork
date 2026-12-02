@@ -280,8 +280,12 @@ fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) {
         }
         let e = &mut prj.layout.enclosures[ri];
         for (id, face, x) in moves {
-            if let Some(it) = e.items.iter_mut().find(|i| i.id == id) {
+            if let Some(k) = e.items.iter().position(|i| i.id == id) {
+                let mut it = e.items[k].clone();
                 (it.face, it.x) = (face, x);
+                // Not hanging in a door or window (above or below it may stay).
+                super::off_openings(e, &mut it);
+                e.items[k] = it;
             }
         }
     }
@@ -1056,6 +1060,7 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
     // Where the devices on the walls of the rooms are in the building: they go back onto
     // the wall there when the rooms change (the numbers of their walls may change).
     let anchors = wall_anchors(prj, level);
+    let cabinets = cabinet_anchors(prj, level);
     let lv = level_of(prj, level)?.clone();
     let height = room_height_on(&prj.layout, level);
     // Spaces found from their point follow the walls (an area no longer closed keeps its
@@ -1118,7 +1123,48 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
             .collect();
     }
     reanchor(prj, level, &anchors);
+    recabinet(prj, &cabinets);
     Ok(())
+}
+
+/// The cabinets standing in the rooms of level `level`: the first of each line-up, its
+/// place in the building's floor plan (x, z of its rear left corner) and its angle.
+fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32)> {
+    let layout = &prj.layout;
+    let mut out = Vec::new();
+    for ri in rooms_on(layout, level).into_iter().filter(|&ri| layout.enclosures[ri].space != 0) {
+        let Some(site) = layout.enclosures[ri].site else { continue };
+        for ci in super::cabinets_in(layout, ri).into_iter().filter(|&ci| layout.enclosures[ci].room != 0) {
+            if let Some(p) = super::room_place(prj, ci) {
+                out.push((ci, [p.x + site.x, p.z + site.z], p.angle));
+            }
+        }
+    }
+    out
+}
+
+/// The cabinets of `cabinets` at their place in the building again, in the room they
+/// stand in now, pushed back inside it where its walls moved in (R8.5: a cabinet never
+/// stands in a wall).
+fn recabinet(prj: &mut Project, cabinets: &[(usize, [f32; 2], f32)]) {
+    for &(ci, at, angle) in cabinets {
+        let Some(room) = super::room_of(&prj.layout, ci) else { continue };
+        let Some(site) = prj.layout.enclosures[room].site else { continue };
+        let mut place = SitePlace { x: at[0] - site.x, z: at[1] - site.z, angle };
+        if super::set_room(prj, ci, Some(room), Some(place)).is_err() {
+            continue;
+        }
+        let corners: Vec<[f32; 2]> = super::lineup_of(&prj.layout, ci).into_iter().flat_map(|c| super::footprint(prj, room, c)).collect();
+        let (lo, hi) = bounds(&corners);
+        let (rlo, rhi) = bounds(&outline(&prj.layout.enclosures[room]));
+        let shift = |lo: f32, hi: f32, min: f32, max: f32| if hi - lo > max - min { 0.0 } else if lo < min { min - lo } else if hi > max { max - hi } else { 0.0 };
+        let (dx, dz) = (shift(lo[0], hi[0], rlo[0], rhi[0]), shift(lo[1], hi[1], rlo[1], rhi[1]));
+        if dx.abs() > 0.01 || dz.abs() > 0.01 {
+            place.x += dx;
+            place.z += dz;
+            let _ = super::set_room(prj, ci, Some(room), Some(place));
+        }
+    }
 }
 
 /// The solid pieces of wall `w` that is `height` mm high: along its axis from `u0` to

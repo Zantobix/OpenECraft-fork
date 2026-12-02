@@ -245,6 +245,38 @@ pub fn side(e: &Enclosure, face: Face) -> Option<Wall> {
     }
 }
 
+/// Item `it` on a wall of room `e` moved along its wall out of the doors and other
+/// openings through the wall it would hang in (R8.6): beside the nearer edge, 50 mm
+/// off. Above or below one it may stay (over a door, under a window). `true` if moved.
+pub fn off_openings(e: &Enclosure, it: &mut PanelItem) -> bool {
+    if !matches!(it.face, Face::Wall(_) | Face::Outside(_) | Face::Inner(..)) || it.kind == ItemKind::Cutout {
+        return false;
+    }
+    // The openings of the wall: those of its inside for its outside too.
+    let of = match it.face {
+        Face::Outside(n) => Face::Wall(n),
+        f => f,
+    };
+    let len = face_size(e, it.face).0;
+    let mirrored = matches!(it.face, Face::Outside(_));
+    let holes: Vec<(f32, f32)> = e
+        .items
+        .iter()
+        .filter(|o| o.face == of && o.kind == ItemKind::Cutout && matches!(o.opening, Opening::Door | Opening::Window | Opening::Entry))
+        .filter(|o| it.y < o.y + o.h && it.y + it.h > o.y)
+        .map(|o| if mirrored { (len - o.x - o.w, len - o.x) } else { (o.x, o.x + o.w) })
+        .collect();
+    let mut moved = false;
+    for _ in 0..4 {
+        let Some(&(a, b)) = holes.iter().find(|h| it.x < h.1 && it.x + it.w > h.0) else { break };
+        let mid = it.x + it.w / 2.0;
+        it.x = if mid - a < b - mid && a - it.w - 50.0 >= 0.0 || b + 50.0 + it.w > len { a - it.w - 50.0 } else { b + 50.0 };
+        it.x = it.x.clamp(0.0, (len - it.w).max(0.0));
+        moved = true;
+    }
+    moved
+}
+
 /// Size of a face of a room: a wall's length and the room's height, the ceiling's
 /// extent; nothing for faces the room does not have.
 pub(super) fn face_size(e: &Enclosure, face: Face) -> (f32, f32) {

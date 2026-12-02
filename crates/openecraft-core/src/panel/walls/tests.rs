@@ -594,3 +594,49 @@ fn a_device_on_the_outside_of_a_wall_is_on_its_outer_face() {
     // The outer face of the front wall (365 mm), not in the wall.
     assert!((pl.at[1] - lo[1]).abs() < 1.0, "{:?} against {:?}", pl.at, lo);
 }
+
+#[test]
+fn a_cabinet_keeps_its_place_and_out_of_a_moved_wall() {
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ku = add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let cab = Enclosure { id: prj.new_id(), name: "+UV1".into(), width: 550.0, height: 1100.0, depth: 140.0, ..Default::default() };
+    prj.layout.enclosures.push(cab);
+    let ci = prj.layout.enclosures.len() - 1;
+    // In the kitchen against the inner wall (its rear at x 0 of the kitchen).
+    crate::panel::set_room(&mut prj, ci, Some(ku), Some(SitePlace { x: 0.0, z: 1000.0, angle: 0.0 })).unwrap();
+    let at = |prj: &Project| { let ri = crate::panel::room_of(&prj.layout, ci).unwrap(); let p = crate::panel::room_place(prj, ci).unwrap(); let s = prj.layout.enclosures[ri].site.unwrap(); (p.x + s.x, p.z + s.z) };
+    let before = at(&prj);
+    // The inner wall 500 mm into the kitchen: the cabinet goes along, in the kitchen still.
+    let inner = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[4]).unwrap().clone();
+    let to_kitchen = if inner.left()[0] > 0.0 { 500.0 } else { -500.0 };
+    move_wall(&mut prj, level, w[4], to_kitchen).unwrap();
+    let after = at(&prj);
+    let ri = crate::panel::room_of(&prj.layout, ci).unwrap();
+    let corners = crate::panel::footprint(&prj, ri, ci);
+    let (lo, _) = crate::panel::bounds(&corners);
+    assert!(lo[0] >= -0.5, "inside the kitchen, not in the wall: {corners:?}");
+    assert!((after.1 - before.1).abs() < 1.0, "same place along the wall: {before:?} → {after:?}");
+    // A wall moved away from it: it stays where it was in the building.
+    move_wall(&mut prj, level, w[4], -to_kitchen * 2.0).unwrap();
+    assert!((at(&prj).0 - after.0).abs() < 1.0);
+}
+
+#[test]
+fn a_device_never_hangs_in_a_door_but_may_sit_above_it() {
+    let (mut prj, level, w) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // A door in the front wall (inside face z 0) from x 1000 to 1900.
+    let (fw, _) = (crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[0]).unwrap().clone(), ());
+    let start = 1000.0 - fw.a[0].min(fw.b[0]);
+    add_opening(&mut prj, level, w[0], Opening::Door, Some(start), Some((900.0, 2100.0)), None, Swing::LeftIn, true).unwrap();
+    let low = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 100.0], Some(300.0)).unwrap();
+    let high = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 100.0], Some(2300.0)).unwrap();
+    let x_of = |prj: &Project, id: u64| { let e = &prj.layout.enclosures[wz]; let it = e.item(id).unwrap(); crate::installation::placed(prj, &crate::panel::site_poses(prj), wz, it).unwrap().at[0] };
+    // Both dragged into the middle of the door.
+    crate::installation::move_item(&mut prj, wz, low, [1450.0, 100.0]).unwrap();
+    crate::installation::move_item(&mut prj, wz, high, [1450.0, 100.0]).unwrap();
+    let xl = x_of(&prj, low);
+    assert!(xl < 1000.0 || xl > 1900.0, "not in the door: {xl}");
+    assert!((x_of(&prj, high) - 1450.0).abs() < 60.0, "above it it stays: {}", x_of(&prj, high));
+}
