@@ -207,6 +207,15 @@ impl App {
             return;
         }
         let Some(id) = self.shell.windows.find(editor) else { return };
+        // The main window coming to the front (a click on it, the task bar): the editor
+        // takes the focus back and asks for attention, as a dialog does.
+        let focused = ctx.input(|i| i.viewport().focused == Some(true));
+        let was = ctx.data(|d| d.get_temp::<bool>(egui::Id::unique("symbol_editor_main_focused"))).unwrap_or(false);
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("symbol_editor_main_focused"), focused));
+        if focused && !was {
+            self.raise_window = Some(id);
+            ctx.send_viewport_cmd_to(viewport_id(id), egui::ViewportCommand::RequestUserAttention(egui::UserAttentionType::Informational));
+        }
         let screen = ctx.content_rect();
         egui::Area::new(egui::Id::unique("symbol_editor_lock")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
             let r = ui.allocate_rect(screen, egui::Sense::click_and_drag());

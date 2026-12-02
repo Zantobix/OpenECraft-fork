@@ -1245,7 +1245,7 @@ const PREVIEW_PITCH: f32 = 1.5;
 
 /// Paints `mesh` into `rect`, seen from `yaw` and `pitch` and `zoom` times its fitting
 /// size, its sharp edges `edge` points wide on either side.
-fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pitch, zoom): (f32, f32, f32), edge: f32, dark: bool) {
+fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pitch, zoom, pan): (f32, f32, f32, egui::Vec2), edge: f32, dark: bool) {
     painter.rect_filled(rect, 4.0, if dark { Color32::from_rgb(30, 32, 36) } else { Color32::from_rgb(232, 235, 240) });
     let s = mesh.size();
     let (min, _) = mesh.bounds();
@@ -1254,7 +1254,7 @@ fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pi
     let view = sub(eye, c); // direction towards the viewer
     let radius = (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt().max(1e-3) / 2.0;
     let scale = rect.width().min(rect.height()) * 0.45 / radius * zoom;
-    let center = rect.center();
+    let center = rect.center() + pan;
     let light = norm([0.35, 0.75, 0.55]);
     // Painted back to front (depth: distance along `fwd`, larger is farther): small
     // pieces keep large faces from covering what is in front of them, nearer faces
@@ -1296,7 +1296,8 @@ fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pi
             items.push((depth, v.map(screen), Some(color)));
         }
     }
-    for (a, b, faces) in sharp_edges(mesh, &normals) {
+    // Edge 0: shaded faces only.
+    for (a, b, faces) in sharp_edges(mesh, &normals).into_iter().filter(|_| edge > 0.0) {
         if !faces.iter().any(|&f| facing[f]) {
             continue;
         }
@@ -1338,10 +1339,10 @@ fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pi
 }
 
 /// A small picture of `mesh` from the usual side, that is clicked (not turned): no view
-/// cube, thin edges.
+/// cube, no edges.
 pub fn mesh_picture(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
-    paint_mesh(&painter.with_clip_rect(resp.rect), resp.rect, mesh, (PREVIEW_VIEW.0, PREVIEW_VIEW.1, 1.0), 0.25, ui.visuals().dark_mode);
+    paint_mesh(&painter.with_clip_rect(resp.rect), resp.rect, mesh, (PREVIEW_VIEW.0, PREVIEW_VIEW.1, 1.0, egui::Vec2::ZERO), 0.0, ui.visuals().dark_mode);
     resp
 }
 
@@ -1365,13 +1366,24 @@ pub fn mesh_preview(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) {
     }
     let zoom_id = resp.id.with("zoom");
     let mut zoom: f32 = ui.data(|d| d.get_temp(zoom_id)).unwrap_or(1.0);
-    // Wheel and pinch zoom over the model.
-    if resp.hovered() {
+    let pan_id = resp.id.with("pan");
+    let mut pan: egui::Vec2 = ui.data(|d| d.get_temp(pan_id)).unwrap_or_default();
+    // Wheel and pinch zoom over the model, towards the pointer.
+    if let Some(at) = resp.hover_pos() {
         let (wheel, pinch) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta()));
-        zoom = (zoom * (wheel * 0.002).exp() * pinch).clamp(0.3, 8.0);
-        ui.data_mut(|d| d.insert_temp(zoom_id, zoom));
+        let next = (zoom * (wheel * 0.002).exp() * pinch).clamp(0.3, 8.0);
+        pan = zoom_pan(pan, at - resp.rect.center(), next / zoom);
+        if next <= 1.0 {
+            // Back at the whole model: in the middle again.
+            pan *= ((next - 0.3) / 0.7).clamp(0.0, 1.0);
+        }
+        zoom = next;
+        ui.data_mut(|d| {
+            d.insert_temp(zoom_id, zoom);
+            d.insert_temp(pan_id, pan);
+        });
     }
-    paint_mesh(&painter, resp.rect, mesh, (yaw, pitch, zoom), 0.6, ui.visuals().dark_mode);
+    paint_mesh(&painter, resp.rect, mesh, (yaw, pitch, zoom, pan), 0.6, ui.visuals().dark_mode);
     if resp.hovered() {
         painter.text(resp.rect.left_bottom() + vec2(4.0, -4.0), egui::Align2::LEFT_BOTTOM, tr("Drag to turn the model"), egui::FontId::proportional(10.0), Color32::GRAY);
     }
@@ -1405,6 +1417,12 @@ pub fn mesh_preview(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) {
             }
         }
     });
+}
+
+/// The shift of a view zoomed by `factor` about the point `at` (both from the middle of
+/// the view), so that the point under the pointer stays there.
+fn zoom_pan(pan: egui::Vec2, at: egui::Vec2, factor: f32) -> egui::Vec2 {
+    at + (pan - at) * factor
 }
 
 /// Yaw and pitch a step of `dt` seconds on the way to `goal` (the shorter way round);

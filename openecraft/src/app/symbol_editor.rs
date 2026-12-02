@@ -106,6 +106,9 @@ pub struct SymbolEditor {
     pub into_library: bool,
     /// The text field of the selected text takes the keys (a text just placed).
     focus_text: bool,
+    /// The variant or option whose name is typed on its card: the name so far, and whether
+    /// the field is still to get the keyboard.
+    renaming: Option<(Row, String, bool)>,
     /// Several elements being turned together: as they were, the middle they turn
     /// about and the angle of the pointer at the start (degrees).
     group_turn: Option<(symlib::selection::Clip, P, f32)>,
@@ -113,7 +116,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, renaming: None }
     }
 }
 

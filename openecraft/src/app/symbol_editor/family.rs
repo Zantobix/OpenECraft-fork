@@ -92,6 +92,8 @@ enum Edit {
     /// A variant dragged to the place of another (its index in the list).
     MoveTo(String, usize),
     Rename(Row, String),
+    /// A new name of a variant or option (of a layer of a symbol).
+    Name(Row, String),
     Family(Box<DeviceFamily>),
     OwnLayer(String, String),
     Bases(Drawing, String, Vec<String>),
@@ -177,32 +179,90 @@ fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut Use
 /// The connection points shown grey around the edited layer: the common ones (unless
 /// they are edited) and those of the other layers shown, as small circles.
 fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
-    let mut pts: Vec<P> = if edited.is_some() { u.pins.iter().map(|x| x.pos).collect() } else { Vec::new() };
+    let mut pts: Vec<(P, &str)> = if edited.is_some() { u.pins.iter().map(|x| (x.pos, x.label.as_str())).collect() } else { Vec::new() };
     for j in lay::visible(&u.layers, variant, options).into_iter().filter(|j| Some(*j) != edited) {
-        pts.extend(u.layers[j].pins.iter().map(|x| x.pos));
+        pts.extend(u.layers[j].pins.iter().map(|x| (x.pos, x.label.as_str())));
     }
-    pts.into_iter().map(|c| Prim::Circle { c, r: 0.7, fill: false, color: None }).collect()
+    // With their designations, as the edited ones show them.
+    pts.into_iter()
+        .flat_map(|(c, label)| {
+            let text = (!label.is_empty()).then(|| Prim::Text { pos: c + p(1.0, -0.9), text: label.to_string(), size: 1.6, anchor: symbols::Anchor::Left, angle: None, color: None });
+            std::iter::once(Prim::Circle { c, r: 0.7, fill: false, color: None }).chain(text)
+        })
+        .collect()
 }
 
-/// A small picture of `prims` that can be clicked; framed when `on`.
-fn thumb(ui: &mut egui::Ui, prims: &[Prim], pins: &[UserPin], on: bool, tip: &str) -> egui::Response {
+/// A small picture of a drawing that can be clicked; framed when `on`. What a row takes
+/// over from under it (`ghost`) is grey, what it draws itself (`own`) black: so the
+/// pictures show what is inherited without saying it.
+fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[P], on: bool, tip: &str) -> egui::Response {
     let size = vec2(58.0, 42.0);
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
     let pal = Palette::new(ui.visuals().dark_mode);
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
     painter.rect(resp.rect, 3.0, pal.paper, stroke, egui::StrokeKind::Inside);
-    let b = symbols::bounds_of(prims, pins.iter().map(|x| x.pos));
+    let all: Vec<Prim> = ghost.iter().chain(own).cloned().collect();
+    let b = symbols::bounds_of(&all, pins.iter().copied());
     if b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0) {
         let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0);
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
         let painter = painter.with_clip_rect(resp.rect);
+        let mut g = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
+        render::draw_prims(&mut g, ghost, &SymbolInst::default(), Ink::Line);
         let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-        render::draw_prims(&mut d, prims, &SymbolInst::default(), Ink::Line);
-        for x in pins {
-            d.circle(x.pos, 0.6, 0.2, Ink::Pin, false);
+        render::draw_prims(&mut d, own, &SymbolInst::default(), Ink::Line);
+        for q in pins {
+            d.circle(*q, 0.6, 0.2, Ink::Pin, false);
         }
     }
     resp.on_hover_text(tip)
+}
+
+/// A card of the lists (a variant, an option, the common graphics): clicked anywhere on
+/// its free space it is chosen, and then shown tinted.
+fn card<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (bool, R) {
+    let r = ui.scope_builder(egui::UiBuilder::new().sense(Sense::click()), |ui| {
+        let v = ui.visuals();
+        let fill = if on { v.selection.bg_fill.gamma_multiply(0.3) } else { v.faint_bg_color };
+        let stroke = if on { v.selection.stroke } else { v.widgets.noninteractive.bg_stroke };
+        egui::Frame::group(ui.style())
+            .fill(fill)
+            .stroke(stroke)
+            .show(ui, |ui| {
+                ui.set_width(width);
+                add(ui)
+            })
+            .inner
+    });
+    (r.response.clicked(), r.inner)
+}
+
+/// The name of a variant or option on its card: a click renames it (`can`), Enter or a
+/// click elsewhere keeps the new name, Esc leaves the old one.
+fn name_field(ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, name: &str, can: bool, edits: &mut Vec<Edit>) -> bool {
+    if let Some((_, buf, focus)) = se.renaming.as_mut().filter(|(r, _, _)| r == row) {
+        let resp = ui.add(egui::TextEdit::singleline(buf).desired_width(150.0));
+        if std::mem::take(focus) {
+            resp.request_focus();
+        } else if resp.lost_focus() {
+            let (esc, new) = (ui.input(|i| i.key_pressed(egui::Key::Escape)), buf.trim().to_string());
+            if !esc && !new.is_empty() && new != name {
+                edits.push(Edit::Name(row.clone(), new));
+            }
+            se.renaming = None;
+        }
+        return false;
+    }
+    let text = if se.row == *row { RichText::new(name).strong() } else { RichText::new(name) };
+    let resp = ui.add(egui::Label::new(text).sense(if can { Sense::click() } else { Sense::hover() }));
+    if can && resp.clicked() {
+        se.renaming = Some((row.clone(), name.to_string(), true));
+    }
+    if can {
+        resp.on_hover_text(tr("Click to rename")).clicked()
+    } else {
+        false
+    }
 }
 
 /// The 3D cell of a row: a small picture of the part's model, or that there is none.
@@ -461,7 +521,17 @@ impl App {
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         match found.and_then(|p| p.model_3d.as_ref()) {
                             Some(mesh) => openecraft_ui::part_editor::mesh_preview(ui, mesh, size),
-                            None => openecraft_ui::part_editor::model_2d_preview(ui, found.and_then(|p| p.model_2d.as_deref()), size),
+                            None => {
+                                let why = match (&se.row, found) {
+                                    (Row::Base, _) => tr("The common graphics have no 3D model: it is that of the part of each variant.").to_string(),
+                                    (_, None) if part.is_empty() => tr("No part yet: choose it in the settings (gear).").to_string(),
+                                    (_, None) => tr_fmt!("Unknown part: {}", part),
+                                    (_, Some(_)) => tr_fmt!("{} has no 3D model", part),
+                                };
+                                let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+                                ui.painter().rect_filled(rect, 4.0, ui.visuals().extreme_bg_color);
+                                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, why, egui::FontId::proportional(14.0), ui.visuals().weak_text_color());
+                            }
                         }
                         ui.weak(tr("The 3D model is that of the part of the variant (of the accessory of an option): choose the part in the properties. Without a model the part is drawn as a box of its size."));
                     }
@@ -498,13 +568,20 @@ impl App {
                                 View::Plan => plan.as_ref().map(|(u, _)| u),
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
-                            let prims = match (u, &row) {
-                                (Some(u), Row::Base) => u.prims.clone(),
-                                (Some(u), _) => lay::prims(&u.prims, &u.layers, variant, options).into_owned(),
-                                (None, _) => Vec::new(),
+                            let (ghost, own) = match (u, &row) {
+                                (Some(u), Row::Base) => (Vec::new(), u.prims.clone()),
+                                (Some(u), _) => match layer_of(u, &row, variant) {
+                                    Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), u.layers[i].prims.clone()),
+                                    None => (Vec::new(), lay::prims(&u.prims, &u.layers, variant, options).into_owned()),
+                                },
+                                (None, _) => (Vec::new(), Vec::new()),
                             };
-                            let pins = u.map(|u| u.pins.as_slice()).unwrap_or_default();
-                            if thumb(ui, &prims, pins, se.row == row && se.view == view, view.title()).clicked() {
+                            // The connection points of the row: the common ones and those of its layers.
+                            let mut pins: Vec<P> = u.map(|u| u.pins.iter().map(|x| x.pos).collect()).unwrap_or_default();
+                            if let (Some(u), false) = (u, row == Row::Base) {
+                                pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| x.pos));
+                            }
+                            if thumb(ui, (&ghost, &own), &pins, se.row == row && se.view == view, view.title()).clicked() {
                                 if se.row != row || se.view != view {
                                     se.hit = None;
                                     se.start = None;
@@ -526,8 +603,7 @@ impl App {
                     }
                     for o in &os {
                         let row = Row::Option(o.key.clone());
-                        ui.group(|ui| {
-                            ui.set_width(side - 16.0);
+                        let (chosen, ()) = card(ui, se.row == row, side - 16.0, |ui| {
                             ui.horizontal(|ui| {
                                 let mut on = se.shown.contains(&o.key);
                                 if ui.checkbox(&mut on, "").on_hover_text(tr("Show the option in the drawing")).changed() {
@@ -537,11 +613,11 @@ impl App {
                                         se.shown.retain(|x| x != &o.key);
                                     }
                                 }
-                                let kind = if o.change { tr("Change") } else { tr("Addition") };
-                                if ui.selectable_label(se.row == row, format!("{}  ·  {kind}", o.name)).clicked() {
+                                if name_field(ui, se, &row, &o.name, !o.inherited, &mut edits) {
                                     se.row = row.clone();
                                     se.hit = None;
                                 }
+                                ui.weak(if o.change { tr("Change") } else { tr("Addition") });
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     if icons::button(ui, Icon::Settings, tr("Settings of the option: name, kind, mark, accessory, the variants it fits")).clicked() {
                                         se.row = row.clone();
@@ -552,6 +628,10 @@ impl App {
                             });
                             pictures(ui, se, row.clone(), &o.part, &look, std::slice::from_ref(&o.key), &edited);
                         });
+                        if chosen && se.row != row {
+                            se.row = row.clone();
+                            se.hit = None;
+                        }
                     }
                 });
                 ui.horizontal(|ui| {
@@ -573,8 +653,7 @@ impl App {
                     for (i, v) in vs.iter().enumerate().rev() {
                         let row = Row::Variant(v.key.clone());
                         let (_, dropped) = ui.dnd_drop_zone::<String, ()>(egui::Frame::NONE, |ui| {
-                            ui.group(|ui| {
-                                ui.set_width(side - 16.0);
+                            let (chosen, ()) = card(ui, se.row == row, side - 16.0, |ui| {
                                 ui.horizontal(|ui| {
                                     if !v.inherited {
                                         ui.dnd_drag_source(ui.scope_id().with(("symed_drag", &v.key)), v.key.clone(), |ui| {
@@ -584,13 +663,10 @@ impl App {
                                         .response
                                         .on_hover_text(tr("Drag to change the order"));
                                     }
-                                    if ui.selectable_label(se.row == row, &v.name).clicked() {
+                                    if name_field(ui, se, &row, &v.name, !v.inherited, &mut edits) {
                                         se.row = row.clone();
                                         se.look = v.key.clone();
                                         se.hit = None;
-                                    }
-                                    if look == v.key {
-                                        ui.weak(tr("looked at"));
                                     }
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it inherits from")).clicked() {
@@ -609,18 +685,20 @@ impl App {
                                 });
                                 pictures(ui, se, row.clone(), &v.part, &v.key, &se.shown.clone(), &edited);
                             });
+                            if chosen && se.row != row {
+                                se.row = row.clone();
+                                se.look = v.key.clone();
+                                se.hit = None;
+                            }
                         });
                         if let Some(k) = dropped.filter(|k| **k != v.key) {
                             edits.push(Edit::MoveTo(k.to_string(), i));
                         }
                     }
-                    ui.group(|ui| {
-                        ui.set_width(side - 16.0);
+                    let (chosen, ()) = card(ui, se.row == Row::Base, side - 16.0, |ui| {
                         ui.horizontal(|ui| {
-                            if ui.selectable_label(se.row == Row::Base, tr("Common graphics")).on_hover_text(tr("What every variant shows; the variants are drawn over it")).clicked() {
-                                se.row = Row::Base;
-                                se.hit = None;
-                            }
+                            let text = if se.row == Row::Base { RichText::new(tr("Common graphics")).strong() } else { RichText::new(tr("Common graphics")) };
+                            ui.label(text).on_hover_text(tr("What every variant shows; the variants are drawn over it"));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if icons::button(ui, Icon::Settings, tr("Settings of the family and of the symbol")).clicked() {
                                     se.row = Row::Base;
@@ -631,6 +709,10 @@ impl App {
                         });
                         pictures(ui, se, Row::Base, "", "", &[], &edited);
                     });
+                    if chosen && se.row != Row::Base {
+                        se.row = Row::Base;
+                        se.hit = None;
+                    }
                 });
                 ui.horizontal(|ui| {
                     if icons::text_button(ui, Icon::Plus, tr("New variant")).clicked() {
@@ -647,7 +729,7 @@ impl App {
         if se.props {
             let mut open = true;
             let at = ui.max_rect().right_top() + vec2(-side - 380.0, 40.0);
-            egui::Window::new(tr("Properties")).open(&mut open).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(400.0).resizable(true).show(ctx, |ui| {
+            egui::Window::new(tr("Properties")).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(400.0).resizable(true).show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
                     properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
                 });
@@ -785,7 +867,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         let layer = layer_of(u, &se.row, look);
         ui.label(RichText::new(tr("Selected element")).strong());
         on_layer(layer, u, |u| element_properties(ui, prj, se, u));
-        ui.separator();
+        section(ui);
     }
     // The key of a variant or option is changed when it is typed out (Enter or leaving the field).
     let key_field = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, key: &str, edits: &mut Vec<Edit>| {
@@ -824,7 +906,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 }
                 ui.end_row();
             });
-            ui.separator();
+            section(ui);
             let row = se.row.clone();
             match &row {
                 Row::Variant(v) => {
@@ -844,6 +926,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             }
                             ui.end_row();
                         });
+                        section(ui);
                         ui.label(RichText::new(tr("Inherits from")).strong()).on_hover_text(tr("The variants under this one whose drawing it takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
                         egui::Grid::new("symed_inherit").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             for view in [View::Plan, View::Schematic] {
@@ -931,7 +1014,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 edits.push(Edit::Family(Box::new(f)));
             }
             if families::overrides_builtin(prj, k) || !families::get(prj, k).is_some_and(|f| f.builtin) {
-                ui.separator();
+                section(ui);
                 if ui.button(if families::overrides_builtin(prj, k) { tr("Reset to built-in") } else { tr("Delete device family") }).clicked() {
                     edits.push(Edit::Delete);
                 }
@@ -972,6 +1055,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         Doc::None => return,
     }
     if let Some(u) = edited.as_mut() {
+        section(ui);
         ui.collapsing(tr("Symbol"), |ui| {
             symbol_properties(ui, prj, u);
             for msg in symlib::problems(u) {
@@ -996,6 +1080,13 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             });
         }
     }
+}
+
+/// A clear break between the parts of the properties window.
+fn section(ui: &mut egui::Ui) {
+    ui.add_space(6.0);
+    ui.separator();
+    ui.add_space(4.0);
 }
 
 /// Checkboxes of the variants layer `layers[i]` is drawn over; gives the new list when
@@ -1095,6 +1186,15 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             se.shown.iter_mut().filter(|x| **x == old).for_each(|x| x.clone_from(&new));
             se.row = Row::Option(new);
             se.key_buf = None;
+        }
+        Edit::Name(row, name) => {
+            let f = drawings::own(prj, k)?;
+            match row {
+                Row::Variant(v) => f.variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.name.clone_from(&name)),
+                Row::Option(o) => f.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name)),
+                Row::Base => {}
+            }
+            drawings::sync(prj, k)?;
         }
         Edit::Family(f) => {
             *drawings::own(prj, k)? = DeviceFamily { builtin: false, ..*f };
@@ -1204,6 +1304,14 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
                 se.row = Row::Variant(new);
             }
             se.key_buf = None;
+        }
+        Edit::Name(row, name) => {
+            let (role, key) = match row {
+                Row::Variant(v) => (LayerRole::Variant, v),
+                Row::Option(o) => (LayerRole::Option, o),
+                Row::Base => return Ok(()),
+            };
+            layers.iter_mut().filter(|l| l.role == role && l.key == key).for_each(|l| l.name.clone_from(&name));
         }
         Edit::Rename(Row::Option(old), new) => {
             if !lay::keys(layers, LayerRole::Option).contains(&new.as_str()) {
