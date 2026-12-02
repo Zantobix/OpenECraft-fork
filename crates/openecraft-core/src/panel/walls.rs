@@ -296,6 +296,21 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     }
     let (na, nb, nt) = (a.unwrap_or(w.a), b.unwrap_or(w.b), thickness.unwrap_or(w.thickness));
     check_wall(na, nb, nt)?;
+    // Only moved across itself: the walls joining it follow (as when dragged).
+    let (sa, sb) = ([na[0] - w.a[0], na[1] - w.a[1]], [nb[0] - w.b[0], nb[1] - w.b[1]]);
+    let l = w.left();
+    let across = sa[0] * l[0] + sa[1] * l[1];
+    let same = (sa[0] - sb[0]).abs() < 0.01 && (sa[1] - sb[1]).abs() < 0.01;
+    if same && across.abs() > 0.01 && (sa[0] - l[0] * across).abs() < 0.01 && (sa[1] - l[1] * across).abs() < 0.01 {
+        let done = move_wall(prj, level, id, across)?;
+        if (done - across).abs() > 0.5 {
+            return Err(tr_fmt!("The wall stops {} mm before the next wall parallel to it", format!("{MIN_ROOM:.0}")));
+        }
+        if nt != w.thickness {
+            return set_wall(prj, level, id, None, None, Some(nt), false);
+        }
+        return Ok(());
+    }
     let len = (nb[0] - na[0]).abs() + (nb[1] - na[1]).abs();
     if let Some(o) = w.openings.iter().find(|o| o.at + o.width > len + 0.5) {
         return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
@@ -494,6 +509,22 @@ pub fn move_room_wall(prj: &mut Project, ri: usize, n: usize, to: [f32; 2]) -> R
     }).ok_or_else(|| tr("No wall near the point").to_string())?;
     let (id, l) = (w.id, w.left());
     move_wall(prj, level, id, into * (nb[0] * l[0] + nb[1] * l[1]))
+}
+
+/// Wall `n` of room `ri` (a room of a level drawn from walls) `length` mm long, as seen in
+/// the room: the wall of the level at the room's next wall moves along it, so that the
+/// room keeps its walls (the room is not given an outline of its own). Gives the length
+/// done (a wall stops before the next one, [`MIN_ROOM`]).
+pub fn set_room_wall_length(prj: &mut Project, ri: usize, n: usize, length: f32) -> Result<f32, String> {
+    let e = prj.layout.enclosures.get(ri).filter(|e| e.space != 0).ok_or_else(|| tr("No such room").to_string())?;
+    let walls = room_walls(e);
+    let k = walls.len();
+    let rw = *walls.get(n).ok_or_else(|| tr_fmt!("No wall {}", n + 1))?;
+    let (old, d) = (rw.length(), rw.dir());
+    let delta = length - old;
+    let to = [rw.b[0] + d[0] * delta, rw.b[1] + d[1] * delta];
+    let done = move_room_wall(prj, ri, (n + 1) % k, to)?;
+    Ok(old + done.abs() * delta.signum())
 }
 
 /// Moves the opening of the walls a room shows as its cutout `class`

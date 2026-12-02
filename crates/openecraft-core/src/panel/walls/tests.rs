@@ -425,3 +425,45 @@ fn devices_beside_a_door_go_along_with_it_and_never_into_its_gap() {
     assert!(!inside, "not in the gap of the door");
     assert!((g0.abs() - g1.abs()).abs() < 1.0, "beside the door still: {g0} → {g1}");
 }
+
+/// Five rooms as walls_from_rooms makes them: inner walls ending at the faces of the wall
+/// across them (not at its axis).
+fn upper_floor() -> (Project, u64, u64) {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let o = OUTER_WALL;
+    for (a, z) in [([-o, -o / 2.0], [10000.0 + o, -o / 2.0]), ([-o / 2.0, -o], [-o / 2.0, 9000.0 + o]), ([10000.0 + o / 2.0, -o], [10000.0 + o / 2.0, 9000.0 + o]), ([-o, 9000.0 + o / 2.0], [10000.0 + o, 9000.0 + o / 2.0])] {
+        add_wall(&mut prj, level, a, z, o).unwrap();
+    }
+    let across = add_wall(&mut prj, level, [0.0, 5120.0], [10000.0, 5120.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [5120.0, 0.0], [5120.0, 5000.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [3620.0, 5240.0], [3620.0, 9000.0], 240.0).unwrap();
+    add_wall(&mut prj, level, [6860.0, 5240.0], [6860.0, 9000.0], 240.0).unwrap();
+    for (n, at) in [("+SZ", [2500.0, 2500.0]), ("+KI1", [7500.0, 2500.0]), ("+FLO", [1700.0, 7000.0]), ("+BAD", [5200.0, 7000.0]), ("+KI2", [8500.0, 7000.0])] {
+        add_space(&mut prj, level, n, Some(at), None, false).unwrap();
+    }
+    (prj, level, across)
+}
+
+#[test]
+fn a_wall_set_aside_takes_the_walls_ending_at_its_faces_along() {
+    let (mut prj, level, across) = upper_floor();
+    set_wall(&mut prj, level, across, Some([0.0, 5162.0]), Some([10000.0, 5162.0]), None, false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.spaces.len(), 5, "no room lost: {:?}", lv.spaces.iter().map(|s| &s.name).collect::<Vec<_>>());
+}
+
+#[test]
+fn the_length_of_a_wall_of_a_room_moves_the_wall_of_the_level() {
+    let (mut prj, level, _) = upper_floor();
+    let ri = prj.layout.enclosures.iter().position(|e| e.name == "+SZ").unwrap();
+    // The wall of +SZ along x at its top (z 0): 5000 → 5042 mm moves the wall at its end.
+    let n = (0..4).find(|&n| { let w = crate::panel::walls(&prj.layout.enclosures[ri])[n]; w.normal[1].abs() > 0.9 && w.length() > 4000.0 }).unwrap();
+    let len = crate::panel::walls(&prj.layout.enclosures[ri])[n].length();
+    let done = set_room_wall_length(&mut prj, ri, n, len + 42.0).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.spaces.len(), 5);
+    let sz = prj.layout.enclosures.iter().find(|e| e.name == "+SZ").unwrap();
+    assert!((crate::panel::walls(sz)[n].length() - done).abs() < 1.0 && (done - 5042.0).abs() < 1.0, "{done}");
+}
