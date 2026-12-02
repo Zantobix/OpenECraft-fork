@@ -446,6 +446,9 @@ pub struct App {
     /// Wire numbering: also renumber / remove manually set numbers.
     numbering_overwrite: bool,
     page_props: Option<usize>,
+    /// The page whose properties the pane of the page properties shows (`None`: the
+    /// current one).
+    props_page: Option<usize>,
     /// Section whose properties are shown.
     section_props: Option<u64>,
     message: Option<(Message, f64)>,
@@ -741,6 +744,7 @@ impl App {
             templates_ui: templates_ui::TemplatesUi::new(stored_templates),
             numbering_overwrite: false,
             page_props: None,
+            props_page: None,
             section_props: None,
             message: None,
             messages: Vec::new(),

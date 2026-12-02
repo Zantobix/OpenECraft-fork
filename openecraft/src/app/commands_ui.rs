@@ -199,6 +199,10 @@ impl App {
             return;
         }
         let def = commands::def(cmd);
+        // The page properties from the ribbon: those of the current page.
+        if cmd == Cmd::PageProperties {
+            self.props_page = None;
+        }
         if let Some(pane) = def.pane {
             self.backstage = None;
             if matches!(pane, Pane::LayoutSpaces | Pane::LayoutView | Pane::LayoutProperties) && self.workspace.is_workshop() {

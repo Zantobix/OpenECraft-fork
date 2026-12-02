@@ -479,16 +479,34 @@ impl App {
         self.parts_actions(&ctx, actions);
     }
 
-    /// Page properties.
-    pub(super) fn page_properties_window(&mut self, ctx: &egui::Context) {
-    if let Some(pi) = self.page_props {
-        let (window, esc) = self.dialogs.window(ctx, tr("Page properties"), "page_properties", None);
-        let mut open = !esc;
-        let mut apply_structure = None;
-        let mut apply_code = None;
+    /// Page properties: asked for a page, they are shown in their pane (R8.9: docked at
+    /// the right, or wherever it is dragged).
+    pub(super) fn page_properties_window(&mut self, _ctx: &egui::Context) {
+        if let Some(pi) = self.page_props.take() {
+            self.props_page = Some(pi);
+            self.show_pane(crate::dock::Pane::Tool(ToolPane::PageProperties));
+        }
+    }
+
+    /// The pane of the page properties: those of the page asked for, else the current one.
+    pub(super) fn page_properties_pane(&mut self, ui: &mut egui::Ui) {
+        let n = self.session.prj.pages.len();
+        if n == 0 {
+            return;
+        }
+        let pi = self.props_page.filter(|&p| p < n).unwrap_or(self.session.page.min(n - 1));
+        ui.label(egui::RichText::new(format!("{}  {}", self.session.prj.pages[pi].name, self.session.prj.pages[pi].description)).strong());
+        egui::ScrollArea::vertical().id_salt("pageprops").show(ui, |ui| self.page_properties_ui(ui, pi));
+    }
+
+    fn page_properties_ui(&mut self, ui: &mut egui::Ui, pi: usize) {
+        let apply_structure;
+        let apply_code;
         let mut document_action = None;
         let mut move_to = None;
-        if pi < self.session.prj.pages.len() {
+        let ctx = ui.ctx().clone();
+        let ctx = &ctx;
+        {
             let tb_names = openecraft_core::forms::names(&self.session.prj);
             let frame_names = openecraft_core::frame::names(&self.session.prj);
             let page_aspects = self.session.prj.structures.page_aspects();
@@ -497,7 +515,7 @@ impl App {
             let reports = self.report_list("");
             let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
-            window.open(&mut open).resizable(false).show(ctx, |ui| {
+            {
                 let pg = &mut self.session.prj.pages[pi];
                 egui::Grid::new("pgprops").num_columns(2).show(ui, |ui| {
                     ui.label(tr("Page name / number"));
@@ -601,9 +619,7 @@ impl App {
                 ui.separator();
                 apply_structure = page_structure_ui(ui, pg, pi, &page_aspects, &structure_entries);
                 apply_code = page_aspects_ui(ui, pg, pi, &structures);
-            });
-        } else {
-            open = false;
+            }
         }
         match document_action {
             Some(true) => {
@@ -625,11 +641,6 @@ impl App {
         if let Some(id) = move_to {
             self.section_action(ctx, sections_ui::SectionAction::MovePage(pi, id));
         }
-        if !open {
-            self.page_props = None;
-        }
-    }
-
     }
 
     /// Takes the next key press (with modifiers) as the shortcut of the binding being

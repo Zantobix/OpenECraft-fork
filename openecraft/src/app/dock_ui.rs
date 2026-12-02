@@ -387,6 +387,7 @@ impl App {
         use ToolPane as T;
         match t {
             T::Start => self.start_page(ui),
+            T::PageProperties => self.page_properties_pane(ui),
             T::Help => self.help_pane(ui),
             T::Reports => self.reports_pane(ui),
             T::Tables => self.tables_pane(ui),
