@@ -2391,6 +2391,71 @@ impl PanelUi {
         }
     }
 
+    /// The walls and the ceiling of room `ei` in its properties: each with its length (a
+    /// wall of a level drawn from walls moves the wall of the level) and what is on it.
+    fn room_walls_section(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize) {
+        ui.separator();
+        ui.label(RichText::new(tr("Walls and ceiling")).strong());
+        ui.horizontal(|ui| {
+            if ui.button(tr("Floor plan")).on_hover_text(tr("Drag walls and cabinets in the floor plan of the room")).clicked() {
+                self.floor_plan();
+            }
+            if ui.button(tr("Draw walls")).on_hover_text(tr("Draw the walls of the room anew by clicking their corners")).clicked() {
+                self.choose_tool(Tool::Walls);
+            }
+            if !prj.layout.enclosures[ei].outline.is_empty() && prj.layout.enclosures[ei].space == 0 && ui.button(tr("Rectangular")).on_hover_text(tr("Back to a rectangle of the room's width and depth")).clicked() {
+                prj.layout.enclosures[ei].outline.clear();
+            }
+        });
+        let corners = panel::outline(&prj.layout.enclosures[ei]);
+        let mut new_outline = None;
+        let mut wall_length = None;
+        egui::Grid::new("roomwalls").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+            let e = &prj.layout.enclosures[ei];
+            let walls = panel::walls(e);
+            for f in e.faces() {
+                let items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == f).collect();
+                if ui.selectable_label(self.face == f && self.view == View::Front, panel::room_face_title(e, f)).on_hover_text(tr("Show and equip this face")).clicked() {
+                    self.front_face(f, false);
+                }
+                match f {
+                    Face::Wall(n) => {
+                        let mut length = walls[n as usize].length();
+                        let r = ui.add(egui::DragValue::new(&mut length).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm").update_while_editing(false));
+                        if r.on_hover_text(tr("Length of the wall; its end moves, the next wall with it")).changed() {
+                            // A room of a level drawn from walls: the wall of the level moves.
+                            if e.space != 0 {
+                                wall_length = Some((n as usize, (length / 10.0).round() * 10.0));
+                                continue;
+                            }
+                            match panel::wall_length_set(&corners, n as usize, (length / 10.0).round() * 10.0) {
+                                Ok(o) => new_outline = Some(o),
+                                Err(e) => self.status = e,
+                            }
+                        }
+                    }
+                    _ => {
+                        ui.label("");
+                    }
+                }
+                ui.label(face_summary(&items));
+                ui.end_row();
+            }
+        });
+        if let Some((n, length)) = wall_length {
+            self.status = match panel::walls::set_room_wall_length(prj, ei, n, length) {
+                Ok(done) if (done - length).abs() > 0.5 => tr_fmt!("The wall stops {} mm before the next wall parallel to it", format!("{:.0}", panel::walls::MIN_ROOM)),
+                Ok(_) => String::new(),
+                Err(e) => e,
+            };
+        }
+        if let Some(o) = new_outline {
+            if let Err(e) = panel::set_outline(&mut prj.layout.enclosures[ei], &o) {
+                self.status = e;
+            }
+        }
+    }
+
     /// Properties of a room: size, place in the plant, the cabinets standing in it and
     /// what its walls and ceiling carry.
     fn room_properties(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize, an: &Analysis) {
@@ -2495,66 +2560,7 @@ impl PanelUi {
                 self.status = e;
             }
         }
-        ui.separator();
-        ui.label(RichText::new(tr("Walls and ceiling")).strong());
-        ui.horizontal(|ui| {
-            if ui.button(tr("Floor plan")).on_hover_text(tr("Drag walls and cabinets in the floor plan of the room")).clicked() {
-                self.floor_plan();
-            }
-            if ui.button(tr("Draw walls")).on_hover_text(tr("Draw the walls of the room anew by clicking their corners")).clicked() {
-                self.choose_tool(Tool::Walls);
-            }
-            if !prj.layout.enclosures[ei].outline.is_empty() && prj.layout.enclosures[ei].space == 0 && ui.button(tr("Rectangular")).on_hover_text(tr("Back to a rectangle of the room's width and depth")).clicked() {
-                prj.layout.enclosures[ei].outline.clear();
-            }
-        });
-        let corners = panel::outline(&prj.layout.enclosures[ei]);
-        let mut new_outline = None;
-        let mut wall_length = None;
-        egui::Grid::new("roomwalls").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-            let e = &prj.layout.enclosures[ei];
-            let walls = panel::walls(e);
-            for f in e.faces() {
-                let items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == f).collect();
-                if ui.selectable_label(self.face == f && self.view == View::Front, panel::room_face_title(e, f)).on_hover_text(tr("Show and equip this face")).clicked() {
-                    self.front_face(f, false);
-                }
-                match f {
-                    Face::Wall(n) => {
-                        let mut length = walls[n as usize].length();
-                        let r = ui.add(egui::DragValue::new(&mut length).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm").update_while_editing(false));
-                        if r.on_hover_text(tr("Length of the wall; its end moves, the next wall with it")).changed() {
-                            // A room of a level drawn from walls: the wall of the level moves.
-                            if e.space != 0 {
-                                wall_length = Some((n as usize, (length / 10.0).round() * 10.0));
-                                continue;
-                            }
-                            match panel::wall_length_set(&corners, n as usize, (length / 10.0).round() * 10.0) {
-                                Ok(o) => new_outline = Some(o),
-                                Err(e) => self.status = e,
-                            }
-                        }
-                    }
-                    _ => {
-                        ui.label("");
-                    }
-                }
-                ui.label(face_summary(&items));
-                ui.end_row();
-            }
-        });
-        if let Some((n, length)) = wall_length {
-            self.status = match panel::walls::set_room_wall_length(prj, ei, n, length) {
-                Ok(done) if (done - length).abs() > 0.5 => tr_fmt!("The wall stops {} mm before the next wall parallel to it", format!("{:.0}", panel::walls::MIN_ROOM)),
-                Ok(_) => String::new(),
-                Err(e) => e,
-            };
-        }
-        if let Some(o) = new_outline {
-            if let Err(e) = panel::set_outline(&mut prj.layout.enclosures[ei], &o) {
-                self.status = e;
-            }
-        }
+        self.room_walls_section(ui, prj, ei);
         self.inner_walls_section(ui, prj, ei);
         ui.weak(tr("Devices on a wall sit on a mounting rail; parts marked for wall mounting go directly on the wall (Layout space › Insert › Wall-mounted part)."));
         let findings = self.findings(prj, an, ei);
