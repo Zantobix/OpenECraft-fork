@@ -483,7 +483,8 @@ impl App {
     /// the right, or wherever it is dragged).
     pub(super) fn page_properties_window(&mut self, _ctx: &egui::Context) {
         if let Some(pi) = self.page_props.take() {
-            self.props_page = Some(pi);
+            // (Until another page is shown: then the pane follows it.)
+            self.props_page = Some((pi, self.session.page));
             self.show_pane(crate::dock::Pane::Tool(ToolPane::PageProperties));
         }
     }
@@ -494,7 +495,7 @@ impl App {
         if n == 0 {
             return;
         }
-        let pi = self.props_page.filter(|&p| p < n).unwrap_or(self.session.page.min(n - 1));
+        let pi = self.props_page.filter(|&(p, at)| p < n && at == self.session.page).map_or(self.session.page.min(n - 1), |(p, _)| p);
         ui.label(egui::RichText::new(format!("{}  {}", self.session.prj.pages[pi].name, self.session.prj.pages[pi].description)).strong());
         egui::ScrollArea::vertical().id_salt("pageprops").show(ui, |ui| self.page_properties_ui(ui, pi));
     }
@@ -849,7 +850,12 @@ fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide
         return None;
     }
     let turn_id = ui.make_persistent_id("facadeturn");
-    let mut turn: i32 = ui.data(|d| d.get_temp(turn_id)).unwrap_or(0);
+    // At first turned so that the side chosen faces the viewer.
+    let facing_turn = (0..4).max_by(|&a, &b| {
+        let f = |t: i32| { let r = (t as f32 * 90.0 + 30.0).to_radians(); let (to, _) = chosen.axes(); to[0] * r.sin() + to[1] * r.cos() };
+        f(a).total_cmp(&f(b))
+    }).unwrap_or(0);
+    let mut turn: i32 = ui.data(|d| d.get_temp(turn_id)).unwrap_or(facing_turn);
     let mut picked = None;
     ui.horizontal(|ui| {
         if ui.small_button("<").on_hover_text(tr("Turn the building")).clicked() {

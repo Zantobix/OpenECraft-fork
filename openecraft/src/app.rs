@@ -448,7 +448,7 @@ pub struct App {
     page_props: Option<usize>,
     /// The page whose properties the pane of the page properties shows (`None`: the
     /// current one).
-    props_page: Option<usize>,
+    props_page: Option<(usize, usize)>,
     /// Section whose properties are shown.
     section_props: Option<u64>,
     message: Option<(Message, f64)>,
