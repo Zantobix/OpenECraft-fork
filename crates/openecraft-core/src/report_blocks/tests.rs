@@ -67,6 +67,8 @@ fn blocks_generate_one_page_set_per_group_and_replace_them() {
     assert_eq!(pages.len(), 2);
     assert_eq!(prj.pages.len(), before + 2);
     let names: Vec<String> = pages.iter().map(|&i| prj.pages[i].name.clone()).collect();
+    // The page after the first is named after it.
+    assert_eq!(names[1], format!("{}.1", names[0]));
     assert_eq!(prj.pages[pages[0]].function, "A1");
     let an = Analysis::checked(&prj);
     let first = page_table(&prj, &an, pages[0]).unwrap();

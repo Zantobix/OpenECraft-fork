@@ -66,7 +66,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     // track, and the boxes grow when a strip needs more than three tracks.
     let tracks = jumper_tracks(t);
     let track_count = tracks.values().copied().max().map_or(0, |m| m + 1);
-    let box_r = box_l + 14.0 + JUMPER_TRACK * track_count.saturating_sub(3) as f32;
+    let box_r = box_l + 16.0 + JUMPER_TRACK * track_count.saturating_sub(3) as f32;
+    // The designation right of the jumper tracks, the level and conductor at the right edge.
+    let name_x = (box_l + 1.8 + JUMPER_TRACK * track_count as f32 + box_r - 2.4) / 2.0;
     let (int_l, ft_l, loc_r) = (box_r + 4.0, x0 + w * 0.80, x1);
     let mut y = top + 19.0;
     // The headers of the columns the page shows (a hidden column has an empty header).
@@ -97,7 +99,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let close_block = |d: &mut dyn Draw, b: Option<(String, String, f32, bool)>, bottom: f32| {
         if let Some((_, name, top, spare)) = b {
             d.rect(p(box_l, top + 0.6), p(box_r, bottom - 0.6), SYMBOL_W * 1.5, if spare { Ink::Frame } else { Ink::Line }, false);
-            d.text(p(box_l + 9.0, (top + bottom) / 2.0), &name, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
+            d.text(p(name_x, (top + bottom) / 2.0), &name, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
         }
     };
     let kind_of = |title: &str| JumperKind::ALL.into_iter().find(|k| k.title() == title);
@@ -136,7 +138,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             close_block(d, block.take(), last_bottom);
             if level.is_empty() {
                 d.rect(p(box_l, y + 0.6), p(box_r, y + ROW - 0.6), SYMBOL_W * 1.5, if spare { Ink::Frame } else { Ink::Line }, false);
-                d.text(p(box_l + 9.0, mid), shown, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
+                d.text(p(name_x, mid), shown, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
             } else {
                 block = Some((strip.clone(), shown.to_string(), y, spare));
             }
@@ -146,10 +148,10 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         }
         last_bottom = y + ROW;
         if !level.is_empty() {
-            d.text(p(box_r - 0.8, y + 1.6), level, 1.4, Anchor::Right, VAnchor::Middle, Ink::FrameText);
+            d.text(p(box_r - 0.9, y + 2.1), level, 1.3, Anchor::Right, VAnchor::Middle, Ink::FrameText);
         }
         if !conductor.is_empty() {
-            d.text(p(box_r - 0.8, y + ROW - 1.4), conductor, 1.4, Anchor::Right, VAnchor::Middle, Ink::FrameText);
+            d.text(p(box_r - 0.9, y + ROW - 2.1), conductor, 1.3, Anchor::Right, VAnchor::Middle, Ink::FrameText);
         }
         if !spare {
             let ink = if t.colors { conductor_ink(conductor) } else { Ink::Line };
@@ -206,10 +208,11 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         }
         jumper_bar(d, kind, p(bx, a.1), p(bx, b.1), ink, t.colors && a.4 == "PE");
         for j in &dots {
-            d.circle(p(bx, j.1), 0.6, 0.0, ink, true);
+            // A dot wider than the bar where the jumper is plugged: a terminal it only passes has none.
+            d.circle(p(bx, j.1), if kind == JumperKind::Busbar { 1.25 } else { 0.85 }, 0.0, ink, true);
         }
         if !on_rail {
-            d.text(p(bx - 0.9, a.1 - 1.6), name, 1.5, Anchor::Right, VAnchor::Middle, Ink::FrameText);
+            d.text(p(bx + 0.9, a.1 - 1.5), name, 1.3, Anchor::Left, VAnchor::Middle, Ink::FrameText);
         }
     }
     // Legend of the kinds of jumpers drawn.

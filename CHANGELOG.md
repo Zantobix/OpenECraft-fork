@@ -97,7 +97,7 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   branch to branch, texts too long for their column are wrapped.
   *Continue on following pages* (`continue_report_page`) adds pages for the rows that do
   not fit and removes them when the rows shrink, optionally every group on pages of its
-  own. Report blocks can follow the project the same way (*Follows the project*): they
+  own; a page after the first is named after it (`S3`, `S3.1`, `S3.2` …). Report blocks can follow the project the same way (*Follows the project*): they
   are generated again after every change that changes their pages, and their pages stay
   where the user moved them.
 

@@ -462,7 +462,11 @@ pub fn generate(prj: &mut Project, an: &Analysis, block: usize) -> Result<usize,
         // After the page before it in the block, else where the block's pages were.
         let at = want[..k].iter().rev().find_map(|w| find(prj, w)).map(|i| i + 1).unwrap_or(at_first.min(prj.pages.len()));
         let view = prj.pages.iter().filter(|p| mine(p)).filter_map(|p| p.report.as_ref()).find(|r| r.group == key.0).map(|r| r.view.clone()).unwrap_or_else(|| b.view.clone());
-        let name = crate::ops::next_page_name(prj, at);
+        // A page after the first of the block is named after it: S3, S3.1, S3.2 …
+        let name = match want[..k].iter().find_map(|w| find(prj, w)).map(|i| prj.pages[i].name.clone()) {
+            Some(base) => (k..).map(|n| format!("{base}.{n}")).find(|n| !prj.pages.iter().any(|p| &p.name == n)).unwrap_or(base),
+            None => crate::ops::next_page_name(prj, at),
+        };
         let description = describe(&key.0);
         let id = prj.new_id();
         let mut page = Page::new(id, &name, &description, PageKind::Report(b.kind));

@@ -267,6 +267,7 @@ struct Rec {
     lines: Vec<Ink>,
     line_positions: Vec<(P,P)>,
     page_links: Vec<(P,P,usize)>,
+    circles: Vec<(P, f32)>,
 }
 
 impl Draw for Rec {
@@ -277,7 +278,9 @@ impl Draw for Rec {
     fn poly(&mut self, pts: &[P], _: bool, _: f32, ink: Ink, fill: bool) {
         self.polys.push((pts.to_vec(), ink, fill));
     }
-    fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+    fn circle(&mut self, c: P, r: f32, _: f32, _: Ink, _: bool) {
+        self.circles.push((c, r));
+    }
     fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, _: VAnchor, _: Ink) {
         self.texts.push((pos, text.into(), size, h));
     }
@@ -968,7 +971,7 @@ fn jumpers_lie_on_the_terminals_on_tracks_of_their_own() {
     xs.dedup();
     assert!(xs.len() >= 2, "two jumpers on two tracks: {xs:?}");
     // On the boxes: between the left and right edge of a terminal box.
-    let boxes: Vec<(f32, f32)> = d.rects.iter().map(|(a, b)| (a.x.min(b.x), a.x.max(b.x))).filter(|(l, r)| (r - l - 14.0).abs() < 0.1).collect();
+    let boxes: Vec<(f32, f32)> = d.rects.iter().map(|(a, b)| (a.x.min(b.x), a.x.max(b.x))).filter(|(l, r)| (r - l - 16.0).abs() < 0.1).collect();
     assert!(!boxes.is_empty());
     assert!(xs.iter().all(|x| boxes.iter().any(|(l, r)| (*x as f32 / 10.0) > *l && (*x as f32 / 10.0) < *r)), "{xs:?} {boxes:?}");
     let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
@@ -1011,7 +1014,7 @@ fn levels_of_a_terminal_are_one_block() {
     let frame = crate::frame::of_page(&prj, 0);
     let mut d = Rec::default();
     report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
-    let boxes: Vec<&(P, P)> = d.rects.iter().filter(|(a, b)| ((b.x - a.x).abs() - 14.0).abs() < 0.1).collect();
+    let boxes: Vec<&(P, P)> = d.rects.iter().filter(|(a, b)| ((b.x - a.x).abs() - 16.0).abs() < 0.1).collect();
     assert_eq!(boxes.len(), 2, "one block of three levels and one terminal: {boxes:?}");
     let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
     assert_eq!(texts.iter().filter(|t| **t == "3").count(), 2, "the designation once, beside the level 3: {texts:?}");
@@ -1096,4 +1099,25 @@ fn internal_targets_end_before_the_function_text() {
     // Width of capitals and signs: about 0.75 of the size each.
     let end = int.0.x + int.1.chars().count() as f32 * int.2 * 0.75;
     assert!(end < ft.0.x, "internal text up to {end} runs into the function text at {}", ft.0.x);
+}
+
+/// A jumper plugged only into its first and last terminal shows where it is plugged: a
+/// dot wider than the bar there, none at the terminals it passes (user review R12).
+#[test]
+fn a_jumper_shows_the_terminals_it_is_plugged_into() {
+    use crate::model::ReportKind;
+    let bus = crate::model::JumperKind::Busbar.title();
+    // Busbar 2 on N1 and N4, busbar 1 on N2 – N3 between them.
+    let t = terminal_rows(&[("N1", "2", bus, "N"), ("N2", "1", bus, "N"), ("N3", "1", bus, "N"), ("N4", "2", bus, "N")]);
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    let tracks = report_graphics::jumper_tracks(&t);
+    assert_ne!(tracks["-X1/1"], tracks["-X1/2"]);
+    let big: Vec<&(P, f32)> = d.circles.iter().filter(|(_, r)| *r > crate::render::SYMBOL_W * 3.0).collect();
+    let xs: std::collections::BTreeSet<i32> = big.iter().map(|(c, _)| (c.x * 10.0) as i32).collect();
+    assert_eq!(xs.len(), 2, "two tracks: {big:?}");
+    let outer = *xs.iter().find(|&&x| big.iter().filter(|(c, _)| (c.x * 10.0) as i32 == x).count() == 2).expect("busbar 2 plugged twice");
+    assert_eq!(big.iter().filter(|(c, _)| (c.x * 10.0) as i32 == outer).count(), 2, "no dot where busbar 2 passes N2 and N3");
 }
