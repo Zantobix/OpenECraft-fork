@@ -84,7 +84,8 @@ Verteilers sitzen – eine Etage, PE-Klemmen erlaubt, kein Brückenartikel; eine
 unterbrochene N-Schiene ist eine Sammelschiene je Abschnitt. **PE über die Tragschiene**
 (Leistenfenster, `set_strip pe_rail=true`): die PE-Klemmen der Leiste kontaktieren die
 Tragschiene und sind untereinander und mit denen der anderen solchen Leisten desselben
-Verteilers verbunden (`=HV+HWR-XPE`, `=HV+HWR-X1`: Verteiler `=HV+HWR`); der Plan nennt
+Verteilers verbunden (der Schrank, in dem sie platziert sind, sonst ihre Kennzeichen ohne
+den letzten Produktaspekt: `=HV+HWR-XPE`, `=HV+HWR-X1`: Verteiler `=HV+HWR`); der Plan nennt
 sie *Tragschiene*. Die Prüfung *Leiter an Klemmstellen* gibt einen Hinweis, wenn mehr als
 ein Leiter an einer Klemmstelle einer Klemme endet, deren Artikel nichts über seine
 Klemmstellen sagt (gebraucht wird eine Klemme mit mehr Anschlusspunkten, eine Brücke

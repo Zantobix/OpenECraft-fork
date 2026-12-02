@@ -248,3 +248,30 @@ fn a_terminal_with_four_connection_points_has_two_clamps_a_side() {
     let (_, clamps) = wired("term", [0, 0, 1]);
     assert_eq!(clamps, 1);
 }
+
+/// Strips without a location in their tags share a mounting rail only in the same cabinet.
+#[test]
+fn the_mounting_rail_joins_only_strips_of_one_cabinet() {
+    use crate::panel::{Enclosure, ItemKind, PanelItem};
+    use crate::testkit::Kit;
+    let mut k = Kit::new();
+    for (i, strip) in ["-X1", "-X2", "-X3"].iter().enumerate() {
+        k.sym("term_pe", 100.0 + 40.0 * i as f32, 150.0, strip, "PE");
+        k.prj.strips.entry(strip.to_string()).or_default().pe_rail = true;
+    }
+    for (id, name, strips) in [(901, "+A", vec!["-X1", "-X3"]), (902, "+B", vec!["-X2"])] {
+        let mut e = Enclosure { id, name: name.into(), ..Default::default() };
+        for (j, s) in strips.into_iter().enumerate() {
+            e.items.push(PanelItem { id: id * 10 + j as u64, kind: ItemKind::Device, tag: s.into(), terminal: "PE".into(), ..Default::default() });
+        }
+        k.prj.layout.enclosures.push(e);
+    }
+    let an = Analysis::checked(&k.prj);
+    let pe = |strip: &str| {
+        let s = k.prj.pages[0].symbols.iter().find(|s| s.tag == strip).unwrap();
+        an.netlist.pin_net.get(&(s.id, 0)).copied()
+    };
+    assert!(pe("-X1").is_some());
+    assert_eq!(pe("-X1"), pe("-X3"), "one cabinet");
+    assert_ne!(pe("-X1"), pe("-X2"), "another cabinet");
+}

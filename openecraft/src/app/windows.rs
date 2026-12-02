@@ -625,7 +625,9 @@ impl App {
         if let Some(id) = move_to {
             self.section_action(ctx, sections_ui::SectionAction::MovePage(pi, id));
         }
-        report_page_ui::follow_page(&mut self.session.prj, &self.session.analysis, pi, report_action);
+        if let Err(e) = report_page_ui::follow_page(&mut self.session.prj, &self.session.analysis, pi, report_action) {
+            self.notify_error(ctx, e);
+        }
         if !open {
             self.page_props = None;
         }

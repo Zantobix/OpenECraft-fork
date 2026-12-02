@@ -4,7 +4,7 @@
 
 use eframe::egui;
 use egui::RichText;
-use openecraft_core::model::report_blocks::ReportView;
+use openecraft_core::model::report_blocks::{ReportPart, ReportView};
 use openecraft_core::model::{Page, PageKind, Project, TagParts};
 use openecraft_core::reports::Analysis;
 use openecraft_i18n::{tr, tr_fmt};
@@ -66,9 +66,24 @@ fn entries(pattern: &str) -> Vec<String> {
 }
 
 /// The options of the report page `pg`.
+/// The page gets a report part only when an option changes (looking at them is no change).
 pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &ReportInfo) -> Option<ReportAction> {
+    let mut edited = pg.report.clone().unwrap_or_default();
+    let action = options(ui, &mut edited, info);
+    store(&mut pg.report, edited);
+    action
+}
+
+/// The report part `edited` back into the page: a page without one gets it only when it
+/// differs from the default.
+fn store(report: &mut Option<ReportPart>, edited: ReportPart) {
+    if report.as_ref() != Some(&edited) && (report.is_some() || edited != ReportPart::default()) {
+        *report = Some(edited);
+    }
+}
+
+fn options(ui: &mut egui::Ui, part: &mut ReportPart, info: &ReportInfo) -> Option<ReportAction> {
     let mut action = None;
-    let part = pg.report.get_or_insert_with(Default::default);
     if part.frozen.is_some() {
         ui.weak(tr("Fixed page output from another project"));
         return None;
@@ -214,19 +229,24 @@ pub(super) fn board_overview_row(ui: &mut egui::Ui, prj: &mut Project, tag: &str
 /// After the page properties of report page `pi`: `action` makes it continue on
 /// following pages, switches every group onto pages of its own or back, or stops the
 /// block following the project. The settings of the page stay its own.
-pub(super) fn follow_page(prj: &mut Project, an: &Analysis, pi: usize, action: Option<ReportAction>) {
-    let Some(action) = action else { return };
+/// Fails (with the message to show) e.g. for a locked page of the block.
+pub(super) fn follow_page(prj: &mut Project, an: &Analysis, pi: usize, action: Option<ReportAction>) -> Result<(), String> {
+    let Some(action) = action else { return Ok(()) };
     let block = prj.pages.get(pi).and_then(|p| p.report.as_ref()).map(|r| r.block.clone()).unwrap_or_default();
     match action {
         ReportAction::Continue(per_group) => {
-            let _ = openecraft_core::report_blocks::continue_page(prj, an, pi, per_group);
+            openecraft_core::report_blocks::continue_page(prj, an, pi, per_group)?;
         }
         ReportAction::Block { per_group, auto } => {
             if let Some(i) = prj.report_blocks.iter().position(|b| b.name == block) {
                 prj.report_blocks[i].per_group = per_group;
                 prj.report_blocks[i].auto = auto;
-                let _ = openecraft_core::report_blocks::generate(prj, an, i);
+                openecraft_core::report_blocks::generate(prj, an, i)?;
             }
         }
     }
+    Ok(())
 }
+
+#[cfg(test)]
+mod tests;

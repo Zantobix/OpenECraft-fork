@@ -84,7 +84,8 @@ montées les bornes N ou PE d'un tableau – un seul étage, bornes PE permises,
 d'article de pont ; une barre N interrompue est une barre par section. **PE par le rail
 de montage** (fenêtre du bornier, `set_strip pe_rail=true`) : les bornes PE du bornier
 touchent le rail de montage et sont reliées entre elles et à celles des autres borniers
-de ce type du même tableau (`=HV+HWR-XPE`, `=HV+HWR-X1` : tableau `=HV+HWR`) ; le plan
+de ce type du même tableau (l'armoire où ils sont placés, sinon leurs repères sans le
+dernier aspect produit : `=HV+HWR-XPE`, `=HV+HWR-X1` : tableau `=HV+HWR`) ; le plan
 les nomme *rail de montage*. La vérification *Conducteurs aux points de serrage des
 bornes* donne une indication lorsque plus d'un conducteur aboutit à un point de serrage
 d'une borne dont l'article ne dit rien de ses points de serrage (il faut une borne avec

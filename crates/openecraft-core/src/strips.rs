@@ -953,20 +953,23 @@ pub fn level_problems(prj: &Project, strip: &str) -> Vec<String> {
     v
 }
 
-/// The board a strip belongs to for its mounting rail: its tag without the last
-/// product aspect (`=HV+HWR-XPE` → `=HV+HWR`).
-fn rail_board(strip: &str) -> &str {
-    strip.rfind('-').map(|i| &strip[..i]).unwrap_or("")
+/// The board a strip belongs to for its mounting rail: the cabinet it is placed in, else
+/// its tag without the last product aspect (`=HV+HWR-XPE` → `=HV+HWR`).
+fn rail_board(prj: &Project, strip: &str) -> String {
+    match prj.layout.find_device(strip).map(|(ei, _)| &prj.layout.enclosures[ei]).filter(|e| !e.is_room()) {
+        Some(e) => e.name.clone(),
+        None => strip.rfind('-').map(|i| &strip[..i]).unwrap_or("").to_string(),
+    }
 }
 
 /// The PE terminals connected by the mounting rail (strips with [`StripData::pe_rail`]),
 /// board by board: (strip, terminal key) of each.
 pub fn rail_groups(prj: &Project) -> Vec<Vec<(String, String)>> {
-    let mut boards: std::collections::BTreeMap<&str, Vec<(String, String)>> = std::collections::BTreeMap::new();
+    let mut boards: std::collections::BTreeMap<String, Vec<(String, String)>> = std::collections::BTreeMap::new();
     for strip in prj.strips.iter().filter(|(_, d)| d.pe_rail).map(|(s, _)| s) {
         for t in terminals(prj, strip) {
             if prj.pages[t.page].symbols[t.sym].sym == PE_SYMBOL {
-                boards.entry(rail_board(strip)).or_default().push((strip.clone(), t.key));
+                boards.entry(rail_board(prj, strip)).or_default().push((strip.clone(), t.key));
             }
         }
     }

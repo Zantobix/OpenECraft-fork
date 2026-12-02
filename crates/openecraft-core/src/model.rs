@@ -622,8 +622,13 @@ impl ReportKind {
     }
 
     /// The built-in kind of a name ([`ReportKind::name`]) or of the variant name that
-    /// files written before format 2 hold (`DeviceList`).
+    /// files written before format 2 hold (`DeviceList`); `fuse_overview`, the report the
+    /// import of Elektroplanung made its fuse overview sheets before, is the distribution
+    /// board overview.
     pub fn from_name(name: &str) -> Option<ReportKind> {
+        if name == "fuse_overview" {
+            return Some(ReportKind::BoardOverview);
+        }
         ReportKind::ALL.into_iter().find(|k| k.name() == name || format!("{k:?}") == name)
     }
 }

@@ -79,12 +79,13 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   on the terminals, every kind by its shape, with a legend. The new jumper kind *Busbar
   bridge* (`busbar`) is the N or PE busbar terminals sit on (PE terminals allowed, no
   jumper part); an interrupted N busbar is one busbar per section. The strip option *PE over the mounting rail* (`set_strip pe_rail`)
-  connects the PE terminals of such strips of a board; the check *Wires at terminal
+  connects the PE terminals of such strips of a board (the cabinet they are placed in, else
+  their tags without the last product aspect); the check *Wires at terminal
   clamps* gives a hint where more wires end at one clamp of a terminal than it takes;
   the new symbol *Terminal with four connection points* (`term_4`) takes two wires a side.
   The import of Elektroplanung makes its fuse overview sheets pages of the distribution
-  board overview, which replaces the report *Fuse overview* of the import
-  ([#277](https://github.com/nilres/OpenECraft/issues/277)).
+  board overview, which replaces the report *Fuse overview* of the import (pages of it
+  in saved projects open as the overview) ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Translations of terminal texts:** "Strip" is the terminal strip, not the stripping of
   a wire, "Level" of a terminal no fill level (the measured variable of process
   engineering has a text of its own) and the saddle jumper no plug-in jumper in German,
@@ -98,8 +99,8 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   *Continue on following pages* (`continue_report_page`) adds pages for the rows that do
   not fit and removes them when the rows shrink, optionally every group on pages of its
   own; a page after the first is named after it (`S3`, `S3.1`, `S3.2` …). Report blocks can follow the project the same way (*Follows the project*): they
-  are generated again after every change that changes their pages, and their pages stay
-  where the user moved them.
+  are generated again after every change that changes their pages, in the undo step of
+  that change, and their pages stay where the user moved them.
 
 ## [0.1.4] - 2026-11-29
 

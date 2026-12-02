@@ -82,7 +82,8 @@ es la barra sobre la que van los bornes N o PE de un cuadro – un solo piso, bo
 permitidos, sin artículo de puente; una barra N interrumpida es una barra por tramo.
 **PE por el carril de montaje** (ventana de la regleta, `set_strip pe_rail=true`): los
 bornes PE de la regleta tocan el carril de montaje y están unidos entre sí y con los de
-las demás regletas así del mismo cuadro (`=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `=HV+HWR`);
+las demás regletas así del mismo cuadro (el armario donde están colocadas, si no sus
+identificadores sin el último aspecto de producto: `=HV+HWR-XPE`, `=HV+HWR-X1`: cuadro `=HV+HWR`);
 el plano los nombra *carril de montaje*. La verificación *Conductores en los bornes* da
 una indicación cuando más de un conductor termina en un borne de una borna cuyo artículo
 no dice nada de sus bornes (hace falta un borne con más puntos de conexión, un puente o

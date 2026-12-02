@@ -339,8 +339,14 @@ impl Session {
                 self.analysis_rev = self.history.rev;
                 self.analysis_lang = lang;
                 // Report blocks that follow the project get pages for the rows added or
-                // removed (the next commit makes it an undo step of its own).
-                openecraft_core::report_blocks::follow(&mut self.prj, &self.analysis);
+                // removed, in the undo step of the change (or the undo) that moved the rows:
+                // a step of their own would come back after every undo.
+                if self.prj.report_blocks.iter().any(|b| b.auto) {
+                    let clean = self.prj == *self.history.committed();
+                    if openecraft_core::report_blocks::follow(&mut self.prj, &self.analysis) > 0 && clean {
+                        self.history.amend(&self.prj);
+                    }
+                }
                 if self.analysis.routes_pending && self.routing.is_none() && self.threaded {
                     self.route_in_background();
                 }
