@@ -650,6 +650,10 @@ impl PanelUi {
     /// door opens; `true` when one is shown.
     pub(super) fn level_item_properties(&mut self, ui: &mut egui::Ui, prj: &mut Project) -> bool {
         let Some(level) = self.shown_level(prj) else { return false };
+        // A device selected: how its cables are laid (R8.2), above its properties.
+        if self.level_wall.is_none() && self.level_opening.is_none() && self.selection.len() == 1 {
+            self.cable_laying(ui, prj);
+        }
         if let Some((w, o)) = self.level_opening.and_then(|id| walls::wall_opening(prj, level, id).ok()) {
             self.opening_properties(ui, prj, level, &w, &o);
             return true;
@@ -706,6 +710,41 @@ impl PanelUi {
             }
         });
         true
+    }
+
+    /// How the cables of the device selected are laid: on the surface, flush in the
+    /// wall (along the installation zones) or in the floor, or as the project lays them.
+    fn cable_laying(&mut self, ui: &mut egui::Ui, prj: &mut Project) {
+        use openecraft_core::model::routing3d::Laying;
+        let Some(&id) = self.selection.iter().next() else { return };
+        let Some(tag) = prj.layout.enclosures.iter().find_map(|e| e.item(id)).map(|it| it.tag.clone()).filter(|t| !t.is_empty()) else { return };
+        let mut cables: Vec<String> = self.level_circuits.1.iter().flat_map(|c| &c.legs).filter(|l| (l.from == tag || l.to == tag) && !l.cable.is_empty()).map(|l| l.cable.clone()).collect();
+        cables.sort();
+        cables.dedup();
+        if cables.is_empty() {
+            return;
+        }
+        let default = prj.layout.routing.laying;
+        ui.label(egui::RichText::new(tr("Laying of its cables")).strong()).on_hover_text(tr("Flush in the wall: the cable runs in the installation zones; in the floor: in the screed, up the walls in the vertical zones"));
+        egui::Grid::new("levellaying").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+            for c in &cables {
+                ui.label(c);
+                let own = prj.layout.laying.get(c).copied();
+                let shown = own.map_or_else(|| tr_fmt!("As the project ({})", tr(default.title())), |l| tr(l.title()).to_string());
+                egui::ComboBox::from_id_salt(("laying", c.as_str())).selected_text(shown).show_ui(ui, |ui| {
+                    if ui.selectable_label(own.is_none(), tr_fmt!("As the project ({})", tr(default.title()))).clicked() {
+                        prj.layout.laying.remove(c);
+                    }
+                    for l in Laying::ALL {
+                        if ui.selectable_label(own == Some(l), tr(l.title())).clicked() {
+                            prj.layout.laying.insert(c.clone(), l);
+                        }
+                    }
+                });
+                ui.end_row();
+            }
+        });
+        ui.separator();
     }
 
     /// The door, window, penetration or entry `o` of wall `w` selected: its width,

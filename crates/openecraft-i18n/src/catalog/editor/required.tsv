@@ -242,6 +242,7 @@ Area	Bereich	Zone	Zona
 Arms	Arme	Bras	Brazos
 Array	Feld	Champ	Campo
 As defined by the check	Wie von der Prüfung festgelegt	Comme défini par la vérification	Como lo define la comprobación
+As the project ({})	Wie im Projekt ({})	Comme le projet ({})	Como el proyecto ({})
 As the rules say ({})	Wie die Regeln sagen ({})	Selon les règles ({})	Según las reglas ({})
 Aspects of the pages	Aspekte der Seiten	Aspects des pages	Aspectos de las páginas
 Aspects, identifiers and work areas as a file for other projects	Aspekte, Kennzeichen und Arbeitsbereiche als Datei für andere Projekte	Aspects, identificateurs et zones de travail dans un fichier pour d'autres projets	Aspectos, identificadores y áreas de trabajo como archivo para otros proyectos
@@ -1058,6 +1059,7 @@ Floor plan…	Grundriss…	Plan…	Plano…
 Floor-standing part	Bodenstehender Artikel	Article posé au sol	Artículo de pie sobre el suelo
 Flow alignment	Blockausrichtung	Alignement du bloc	Alineación del bloque
 Fluid and process	Fluid und Verfahrenstechnik	Fluide et procédé	Fluidos y proceso
+Flush in the wall: the cable runs in the installation zones; in the floor: in the screed, up the walls in the vertical zones	Unter Putz in der Wand: die Leitung läuft in den Installationszonen; im Boden: im Estrich, die Wände hoch in den senkrechten Zonen	Encastré dans le mur : le câble passe dans les zones d'installation ; dans le sol : dans la chape, le long des murs dans les zones verticales	Empotrado en la pared: el cable va por las zonas de instalación; en el suelo: en la solera, subiendo por las paredes en las zonas verticales
 Flush-mounted lines run in slots in the walls along the installation zones, or down into the floor and along its zone	Unterputzleitungen verlaufen in Schlitzen der Wände entlang der Installationszonen oder hinab in den Fußboden und entlang seiner Zone	Les lignes encastrées passent dans des saignées des murs le long des zones d'installation, ou descendent dans le sol et suivent sa zone	Las líneas empotradas van en rozas de las paredes a lo largo de las zonas de instalación, o bajan al suelo y siguen su zona
 Folder containing plugin subfolders with plugin.json files	Ordner mit Plugin-Unterordnern und plugin.json-Dateien	Dossier contenant des sous-dossiers de plugins avec des fichiers plugin.json	Carpeta que contiene subcarpetas de plugins con archivos plugin.json
 Follows its condition: use Apply conditions	Folgt ihrer Bedingung: Verwenden Sie Bedingungen anwenden	Suit sa condition : utilisez Appliquer les conditions	Sigue su condición: use Aplicar condiciones
@@ -1365,6 +1367,7 @@ Layer {}	Ebene {}	Calque {}	Capa {}
 Layer: {}	Ebene: {}	Calque : {}	Capa: {}
 Layers of graphics, texts, dimensions and images	Ebenen für Grafik, Texte, Bemaßungen und Bilder	Calques des graphiques, textes, cotes et images	Capas de gráficos, textos, cotas e imágenes
 Laying in rooms	Verlegeart in Räumen	Pose dans les salles	Tendido en las salas
+Laying of its cables	Verlegung seiner Leitungen	Pose de ses câbles	Tendido de sus cables
 Laying out the wires, cables and tubes…	Drähte, Kabel und Schläuche werden verlegt…	Disposition des fils, câbles et tuyaux…	Colocando cables, mangueras y tubos…
 Layout checks	Aufbauprüfungen	Contrôles d'implantation	Comprobaciones de disposición
 Layout properties	Layout-Eigenschaften	Propriétés de l'implantation	Propiedades del montaje
