@@ -519,7 +519,7 @@ impl App {
                                 ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
                                 let hidden = option.map_or(0, |i| u.layers[i].hides.len());
                                 if hidden > 0 {
-                                    ui.weak(tr_fmt!("{} elements hidden by the option", hidden));
+                                    ui.weak(tr_fmt!("Hidden by the option: {}", hidden));
                                     if ui.small_button(tr("Show them again")).clicked() {
                                         if let Some(i) = option {
                                             u.layers[i].hides.clear();
@@ -1182,14 +1182,27 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
         own.remove(&k);
     }
     let mut add = None;
-    egui::ComboBox::from_id_salt(("symed_add_value", family)).selected_text(tr("Add a property …")).width(200.0).show_ui(ui, |ui| {
-        let mut defs: Vec<_> = props::all_defs(prj).filter(|d| matches!(d.class, ObjectClass::Device | ObjectClass::Function) && !d.read_only && !d.field && !keys.contains(&d.key)).collect();
+    // A menu with a search field: the property definitions are many.
+    ui.menu_button(tr("Add a property …"), |ui| {
+        let id = egui::Id::unique("symed_value_filter");
+        let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+        ui.add(egui::TextEdit::singleline(&mut filter).hint_text(tr("Search")).desired_width(240.0)).request_focus();
+        ui.data_mut(|d| d.insert_temp(id, filter.clone()));
+        let low = filter.to_lowercase();
+        let mut defs: Vec<_> = props::all_defs(prj)
+            .filter(|d| matches!(d.class, ObjectClass::Device | ObjectClass::Function) && !d.read_only && !d.field && !keys.contains(&d.key))
+            .filter(|d| low.is_empty() || d.title().to_lowercase().contains(&low) || d.key.to_lowercase().contains(&low))
+            .collect();
         defs.sort_by_key(|d| d.title());
-        for d in defs {
-            if ui.selectable_label(false, d.title()).on_hover_text(&d.key).clicked() {
-                add = Some(d.key.clone());
+        egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+            for d in defs {
+                if ui.button(d.title()).on_hover_text(&d.key).clicked() {
+                    add = Some(d.key.clone());
+                    ui.data_mut(|m| m.remove::<String>(id));
+                    ui.close();
+                }
             }
-        }
+        });
     });
     if let Some(k) = add {
         own.insert(k, String::new());

@@ -685,6 +685,7 @@ Default medium	Standardmedium	Fluide par défaut	Medio predeterminado
 Default properties	Standardeigenschaften	Propriétés par défaut	Propiedades predeterminadas
 Default rules	Standardregeln	Règles par défaut	Reglas predeterminadas
 Default values	Vorgabewerte	Valeurs par défaut	Valores predeterminados
+Default width	Standardbreite	Largeur par défaut	Grosor predeterminado
 Define	Definieren	Définir	Definir
 Define all used	Alle verwendeten definieren	Définir tous les utilisés	Definir todos los usados
 Defined potentials	Definierte Potenziale	Potentiels définis	Potenciales definidos
@@ -1194,6 +1195,7 @@ Height reserved for the title block on a 400 mm wide border; 0: the standard 32 
 Heights above floor (IEC 60204-1)	Höhen über Boden (IEC 60204-1)	Hauteurs au-dessus du sol (CEI 60204-1)	Alturas sobre el suelo (IEC 60204-1)
 Held while clicking, moving or scrolling. Ctrl is Cmd on macOS.	Beim Klicken, Verschieben oder Scrollen gedrückt gehalten. Strg ist Cmd unter macOS.	Maintenue en cliquant, déplaçant ou faisant défiler. Ctrl est Cmd sous macOS.	Se mantiene pulsada al hacer clic, mover o desplazar. Ctrl es Cmd en macOS.
 Help	Hilfe	Aide	Ayuda
+Hidden by the option: {}	Von der Option ausgeblendet: {}	Masqués par l'option : {}	Ocultos por la opción: {}
 Hide PV modules	PV-Module ausblenden	Masquer les modules photovoltaïques	Ocultar los módulos fotovoltaicos
 Hide ceiling	Decke ausblenden	Masquer le plafond	Ocultar el techo
 Hide in this option	In dieser Option ausblenden	Masquer dans cette option	Ocultar en esta opción
@@ -3288,7 +3290,6 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} differences to {}	{} Unterschiede zu {}	{} différences avec {}	{} diferencias con {}
 {} doors	{} Türen	{} portes	{} puertas
 {} down conductors with test joints, {} m of conductors	{} Ableitungen mit Trennstellen, {} m Leitungen	{} conducteurs de descente avec bornes de contrôle, {} m de conducteurs	{} bajantes con puntos de seccionamiento, {} m de conductores
-{} elements hidden by the option	{} Elemente von der Option ausgeblendet	{} éléments masqués par l'option	{} elementos ocultos por la opción
 {} elements selected	{} Elemente ausgewählt	{} éléments sélectionnés	{} elementos seleccionados
 {} entries in {}	{} Einträge in {}	{} entrées dans {}	{} entradas en {}
 {} errors	{} Fehler	{} erreurs	{} errores

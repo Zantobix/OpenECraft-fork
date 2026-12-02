@@ -592,7 +592,7 @@ fn line_rows(ui: &mut egui::Ui, style: &mut symbols::LineStyle) -> bool {
         ui.label(tr("Line width"));
         ui.horizontal(|ui| {
             let mut standard = style.width <= 0.0;
-            if ui.checkbox(&mut standard, tr("Standard")).on_hover_text(tr("The usual width of symbol lines")).changed() {
+            if ui.checkbox(&mut standard, tr("Default width")).on_hover_text(tr("The usual width of symbol lines")).changed() {
                 style.width = if standard { 0.0 } else { 0.35 };
                 changed = true;
             }
@@ -1198,7 +1198,7 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         d.text(pin.pos + p(1.0, -0.9), &pin.label, 1.6, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
     }
     previews(se, &painter, &pal, (origin, rect, ptr, snapped), modifiers, to_screen);
-    if let (Some(q), true) = (snapped, se.tool != SymTool::Select) {
+    if let (Some(q), true) = (snapped, !matches!(se.tool, SymTool::Select | SymTool::Direct)) {
         let c = pos2(origin.x + q.x * se.zoom, origin.y + q.y * se.zoom);
         painter.circle_stroke(c, 3.0, Stroke::new(1.0, pal.ghost));
     }
