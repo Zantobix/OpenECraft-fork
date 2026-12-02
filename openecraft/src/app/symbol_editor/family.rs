@@ -243,7 +243,13 @@ fn name_field(ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, name: &str, c
     if let Some((_, buf, focus)) = se.renaming.as_mut().filter(|(r, _, _)| r == row) {
         let resp = ui.add(egui::TextEdit::singleline(buf).desired_width(150.0));
         if std::mem::take(focus) {
+            // The whole name marked: typing replaces it.
             resp.request_focus();
+            if let Some(mut st) = egui::text_edit::TextEditState::load(ui.ctx(), resp.id) {
+                let all = egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(buf.chars().count()));
+                st.cursor.set_char_range(Some(all));
+                st.store(ui.ctx(), resp.id);
+            }
         } else if resp.lost_focus() {
             let (esc, new) = (ui.input(|i| i.key_pressed(egui::Key::Escape)), buf.trim().to_string());
             if !esc && !new.is_empty() && new != name {
