@@ -467,3 +467,38 @@ fn the_length_of_a_wall_of_a_room_moves_the_wall_of_the_level() {
     let sz = prj.layout.enclosures.iter().find(|e| e.name == "+SZ").unwrap();
     assert!((crate::panel::walls(sz)[n].length() - done).abs() < 1.0 && (done - 5042.0).abs() < 1.0, "{done}");
 }
+
+#[test]
+fn a_wall_moved_stops_before_its_end_would_come_into_a_door() {
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // A door in the front wall (outer, along x) right of the inner wall at x 4057.5.
+    let front = w[0];
+    let (fw, _) = (crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == front).unwrap().clone(), ());
+    let door_at = 4057.5 - fw.a[0] + 500.0;
+    add_opening(&mut prj, level, front, Opening::Door, Some(door_at), Some((900.0, 2100.0)), None, Swing::LeftIn, true).unwrap();
+    let inner = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[4]).unwrap().clone();
+    let right = if inner.left()[0] > 0.0 { 1.0 } else { -1.0 };
+    // 900 mm to the right would put its end into the door (500 … 1400 mm right of it).
+    let done = move_wall(&mut prj, level, w[4], right * 900.0).unwrap();
+    assert!(done.abs() < 500.0 - 115.0 / 2.0 + 1.0, "stops before the door: {done}");
+    // Farther, beyond the door, it may go.
+    let (mut prj2, level2, w2) = house();
+    add_space(&mut prj2, level2, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_opening(&mut prj2, level2, w2[0], Opening::Door, Some(door_at), Some((900.0, 2100.0)), None, Swing::LeftIn, true).unwrap();
+    let done = move_wall(&mut prj2, level2, w2[4], right * 1600.0).unwrap();
+    assert!((done.abs() - 1600.0).abs() < 1.0, "{done}");
+}
+
+#[test]
+fn a_door_goes_over_onto_another_wall() {
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let door = add_opening(&mut prj, level, w[4], Opening::Door, Some(500.0), None, None, Swing::LeftIn, true).unwrap();
+    opening_to_wall(&mut prj, level, door, w[2], 1000.0).unwrap();
+    let (on, o) = wall_opening(&prj, level, door).unwrap();
+    assert_eq!((on.id, o.at), (w[2], 1000.0));
+    assert!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[4]).unwrap().openings.is_empty());
+    // Not where another wall joins it.
+    assert!(opening_to_wall(&mut prj, level, door, w[0], 4057.5 + 365.0 - 400.0).is_err());
+}

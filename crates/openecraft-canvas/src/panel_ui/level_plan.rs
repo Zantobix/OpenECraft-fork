@@ -299,7 +299,21 @@ impl PanelUi {
                             }
                         }
                         Dragged::Opening { id, wall, at } => {
-                            if let Some(w) = drag.before.iter().find(|w| w.id == wall) {
+                            // Onto another wall under the pointer: it goes over to it (centred
+                            // on the pointer there), and is dragged along that one from then on.
+                            let width = walls::wall_opening(prj, level, id).map(|(_, o)| o.width).unwrap_or(0.0);
+                            let on_own = lv.walls.iter().filter(|w| w.id == wall).any(|w| wall_at(std::slice::from_ref(w), q, pick).is_some());
+                            let other = wall_at(&lv.walls, q, pick).filter(|h| h.0 != wall && !on_own);
+                            if let Some((to, u, _)) = other {
+                                let start = ((u - width / 2.0) / SNAP).round() * SNAP;
+                                match walls::opening_to_wall(prj, level, id, to, start.max(0.0)) {
+                                    Ok(()) => {
+                                        let before = bld::level_by_id(&prj.layout, level).map(|l| l.walls.clone()).unwrap_or_default();
+                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q });
+                                    }
+                                    Err(e) => self.status = e,
+                                }
+                            } else if let Some(w) = drag.before.iter().find(|w| w.id == wall) {
                                 let d = w.dir();
                                 let along = ((at + (q.x - drag.start.x) * d[0] + (q.y - drag.start.y) * d[1]) / SNAP).round() * SNAP;
                                 if let Err(e) = walls::move_opening(prj, level, id, along) {

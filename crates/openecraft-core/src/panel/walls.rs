@@ -339,6 +339,7 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let n = w.left();
     let offset = offset_limit(&lv.walls, &w, offset);
+    let offset = clear_of_openings(&lv.walls, &w, offset);
     let shift = |q: [f32; 2]| [q[0] + n[0] * offset, q[1] + n[1] * offset];
     // An end of another wall on this wall's axis band (within half its thickness and the
     // other's), along this wall's length.
@@ -472,6 +473,69 @@ fn offset_limit(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
         return 0.0;
     }
     offset.clamp(lo.min(0.0), hi.max(0.0))
+}
+
+/// Moves door, window or other opening `id` of level `level` onto wall `to`, its start
+/// `at` mm from the start of that wall, keeping its size and way of opening (R7.2).
+pub fn opening_to_wall(prj: &mut Project, level: u64, id: u64, to: u64, at: f32) -> Result<(), String> {
+    let (from, o) = wall_opening(prj, level, id)?;
+    if from.id == to {
+        return move_opening(prj, level, id, at);
+    }
+    let lv = level_of(prj, level)?;
+    let target = lv.walls.iter().find(|w| w.id == to).ok_or_else(|| tr_fmt!("No wall {}", to))?;
+    let at = (at / 10.0).round() * 10.0;
+    if at < 0.0 || at + o.width > target.length() + 0.5 {
+        return Err(tr("The opening does not fit on that wall").to_string());
+    }
+    opening_fits(&lv.walls, to, at, o.width, id)?;
+    let lv = level_mut(prj, level)?;
+    for w in lv.walls.iter_mut() {
+        w.openings.retain(|x| x.id != id);
+    }
+    if let Some(w) = lv.walls.iter_mut().find(|w| w.id == to) {
+        w.openings.push(WallOpening { at, ..o });
+    }
+    sync(prj, level)
+}
+
+/// `offset` (see [`move_wall`]) or as near to it as wall `w` can go towards it without an
+/// end of it coming to lie in a door, window or other opening of a wall it ends at
+/// (R7.2): 0 when every place up to it is in one.
+fn clear_of_openings(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
+    let n = w.left();
+    // The walls across this one that an end of it lies on, with where along them.
+    let ends: Vec<(&BuildingWall, f32, f32)> = walls
+        .iter()
+        .filter(|o| o.id != w.id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() > 0.99)
+        .flat_map(|o| {
+            let (d, l) = (o.dir(), o.left());
+            [w.a, w.b].into_iter().filter_map(move |q| {
+                let rel = [q[0] - o.a[0], q[1] - o.a[1]];
+                let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * l[0] + rel[1] * l[1]);
+                let reach = (o.thickness + w.thickness) / 2.0 + 1.0;
+                (off.abs() <= reach && u > -1.0 && u < o.length() + 1.0).then_some((o, u, n[0] * d[0] + n[1] * d[1]))
+            })
+        })
+        .collect();
+    let fits = |off: f32| {
+        ends.iter().all(|&(o, u, k)| {
+            let (a, b) = (u + k * off - w.thickness / 2.0, u + k * off + w.thickness / 2.0);
+            !o.openings.iter().any(|op| a < op.at + op.width && b > op.at)
+        })
+    };
+    if fits(offset) {
+        return offset;
+    }
+    let step = 10.0f32.copysign(offset);
+    let mut at = (offset / 10.0).round() * 10.0;
+    while at.abs() > 0.0 && !fits(at) {
+        at -= step;
+        if at * offset <= 0.0 {
+            return 0.0;
+        }
+    }
+    if fits(at) { at } else { 0.0 }
 }
 
 /// A point of room `ri` (x, z of the room) and a direction in it in the floor plan of
