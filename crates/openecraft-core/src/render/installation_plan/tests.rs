@@ -1018,3 +1018,46 @@ fn no_tag_is_written_into_a_wall() {
         assert!(!boxes.iter().any(|(a, b)| q.x > a.x + 0.1 && q.x < b.x - 0.1 && q.y > a.y + 0.1 && q.y < b.y - 0.1), "{t} at {q:?} in a wall");
     }
 }
+
+#[test]
+fn room_names_keep_off_the_symbols_and_tags_off_the_names() {
+    #[derive(Default)]
+    struct Texts(Vec<(P, String)>);
+    impl Draw for Texts {
+        fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+        fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+        fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+        fn text(&mut self, at: P, text: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {
+            self.0.push((at, text.into()));
+        }
+        fn styled_text(&mut self, at: P, text: &str, _: &TextStyle, _: Ink) {
+            self.0.push((at, text.into()));
+        }
+    }
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [3000.0, 0.0]), ([3000.0, 0.0], [3000.0, 3000.0]), ([3000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+KI1", Some([1500.0, 1500.0]), None, false).unwrap();
+    // A ceiling light right in the middle of the room.
+    let id = installation::place(&mut prj, ri, "GEN.LAMP-CEILING-LED", [1500.0, 1500.0]).unwrap();
+    prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).unwrap().tag = "-E1".into();
+    let pid = prj.new_id();
+    prj.pages.push(Page::new(pid, "IP1", "", PageKind::InstallationPlan(level)));
+    let last = prj.pages.len() - 1;
+    prj.pages[last].scale = 20.0;
+    let an = Analysis::with_builtin(&prj);
+    let frame = crate::frame::of_page(&prj, last);
+    let ar = arrange(&prj, &an, &prj.pages[last], level, &frame).ok().unwrap();
+    let light = ar.map.at(ar.items[0].at);
+    let mut d = Texts::default();
+    super::draw_page(&mut d, &prj, &an, &prj.pages[last], level, &frame);
+    let (name, _) = d.0.iter().find(|t| t.1 == "+KI1").unwrap();
+    let (tag, _) = d.0.iter().find(|t| t.1 == "-E1").unwrap();
+    let sym = symbol_radius(&prj.pages[last]);
+    assert!(name.dist(light) > sym + 1.0, "the name off the light: {name:?} {light:?}");
+    assert!(name.dist(*tag) > 1.5, "the tag off the name: {name:?} {tag:?}");
+}

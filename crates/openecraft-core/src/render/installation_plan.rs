@@ -249,29 +249,6 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
             cabinet(d, prj, ri, ci, &poses[ri], &map, (pt_to_mm(view.tag_size), view.cabinet_scale.clamp(10.0, 1000.0) / 100.0));
         }
     }
-    if view.room_names || view.room_descriptions {
-        let rs = pt_to_mm(view.room_size);
-        for &ri in &rooms {
-            let e = &layout.enclosures[ri];
-            let description = room_description(prj, ri).filter(|_| view.room_descriptions);
-            let lines: Vec<&str> = [view.room_names.then_some(e.name.as_str()), description].into_iter().flatten().collect();
-            if lines.is_empty() {
-                continue;
-            }
-            let outline: Vec<[f32; 2]> = panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect();
-            let c = outline.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / outline.len() as f32);
-            let mut at = map.at(c);
-            // Above a symbol in the middle of the room (a ceiling light).
-            let tall = rs * 1.3 * lines.len() as f32;
-            if items.iter().any(|i| { let q = map.at(i.at); (q.x - at.x).abs() < SYMBOL + rs && (q.y - at.y).abs() < SYMBOL + tall / 2.0 + rs }) {
-                at.y -= SYMBOL + tall / 2.0 + rs / 2.0;
-            }
-            for (k, text) in lines.iter().enumerate() {
-                let y = at.y + (k as f32 - (lines.len() - 1) as f32 / 2.0) * rs * 1.3;
-                d.text(p(at.x, y), text, rs, Anchor::Center, VAnchor::Middle, Ink::Text);
-            }
-        }
-    }
     let ink_of = |k: Option<usize>| match k {
         Some(k) if view.circuit_colors => Ink::Color(circuit_color(k)),
         _ => Ink::Line,
@@ -299,12 +276,48 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| p(f[0], f[1]))).collect();
     let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
     stack_close(&mut at, &into, &heights, sym);
+    // The names of the rooms: in the middle of the room, else the nearest place in it free
+    // of the symbols (R8.10); their places are taken for the tags then.
+    let mut names: Vec<(P, P)> = Vec::new();
+    if view.room_names || view.room_descriptions {
+        let rs = pt_to_mm(view.room_size);
+        let symbols: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
+        for &ri in &rooms {
+            let e = &layout.enclosures[ri];
+            let description = room_description(prj, ri).filter(|_| view.room_descriptions);
+            let lines: Vec<&str> = [view.room_names.then_some(e.name.as_str()), description].into_iter().flatten().collect();
+            if lines.is_empty() {
+                continue;
+            }
+            let outline: Vec<[f32; 2]> = panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect();
+            let c = outline.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / outline.len() as f32);
+            let (olo, ohi) = panel::bounds(&outline.iter().map(|&q| { let v = map.at(q); [v.x, v.y] }).collect::<Vec<_>>());
+            let mid = map.at(c);
+            let tall = rs * 1.3 * lines.len() as f32;
+            let wide = lines.iter().map(|l| printed_width(l, rs)).fold(0.0f32, f32::max);
+            let block = |q: P| (p(q.x - wide / 2.0 - 0.5, q.y - tall / 2.0 - 0.3), p(q.x + wide / 2.0 + 0.5, q.y + tall / 2.0 + 0.3));
+            let inside = |b: &(P, P)| b.0.x >= olo[0] && b.0.y >= olo[1] && b.1.x <= ohi[0] && b.1.y <= ohi[1];
+            let free = |b: &(P, P)| !symbols.iter().chain(&names).any(|s| overlaps(*s, *b));
+            let step = (tall / 2.0 + sym).max(1.0);
+            let tries = std::iter::once(mid).chain((1..=8).flat_map(|k| {
+                let r = k as f32 * step;
+                [p(mid.x, mid.y - r), p(mid.x, mid.y + r), p(mid.x - r * 1.5, mid.y), p(mid.x + r * 1.5, mid.y)]
+            }));
+            let place = tries.into_iter().find(|&q| { let b = block(q); inside(&b) && free(&b) }).unwrap_or(mid);
+            names.push(block(place));
+            for (k, text) in lines.iter().enumerate() {
+                let y = place.y + (k as f32 - (lines.len() - 1) as f32 / 2.0) * rs * 1.3;
+                d.text(p(place.x, y), text, rs, Anchor::Center, VAnchor::Middle, Ink::Text);
+            }
+        }
+    }
     // What is drawn already: the symbols, then every tag set; a tag that would cover
     // one of them takes another place right beside its symbol, turned along a wall
     // running up the page if need be (B-31).
     let mut taken: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
     // The walls too: no tag is written into a wall (R7.11).
     taken.extend(wall_boxes(prj, &lv.walls, building, &rooms, &poses, &map));
+    taken.extend(names);
     // Symbols in a row out from their wall (stacked): their tags go beside them along
     // the wall, all on the same side, one beside each symbol.
     let stacked: Vec<bool> = (0..at.len())
