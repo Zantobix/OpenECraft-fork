@@ -80,6 +80,7 @@ A building with one level at ground level, beside what stands in the plant	Ein G
 A cable gland for every cable that leaves an enclosure and finds no free gland that takes it	Eine Kabelverschraubung für jedes Kabel, das ein Gehäuse verlässt und keine freie Verschraubung findet, die es aufnimmt	Un presse-étoupe pour chaque câble qui sort d'une armoire et ne trouve aucun presse-étoupe libre qui le prenne	Un prensaestopas para cada cable que sale de un armario y no encuentra ningún prensaestopas libre que lo admita
 A cable of the bus type for every connection without cable	Ein Kabel des Bustyps für jede Verbindung ohne Kabel	Un câble du type de bus pour chaque liaison sans câble	Un cable del tipo de bus para cada conexión sin cable
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Ein Kabel, das ein Gehäuse verlässt und keine freie Verschraubung findet, bekommt eine seiner Größe: im Dach für ein Gerät im Raum, im Boden für das Feld oder einen an der Wand hängenden Schrank	Un câble qui sort d'une armoire et ne trouve aucun presse-étoupe libre en reçoit un à sa taille : dans le toit pour un appareil dans la pièce, dans le fond pour le terrain ou une armoire suspendue au mur	Un cable que sale de un armario y no encuentra ningún prensaestopas libre recibe uno de su tamaño: en el techo para un aparato en la sala, en el fondo para el campo o un armario colgado en la pared
+A copy on the layer of the option takes its place while the option is chosen: move or change it there	Eine Kopie auf der Ebene der Option tritt an seine Stelle, solange die Option gewählt ist: dort verschieben oder ändern	Une copie sur le calque de l'option prend sa place tant que l'option est choisie : la déplacer ou la modifier là	Una copia en la capa de la opción ocupa su lugar mientras la opción esté elegida: moverla o cambiarla allí
 A cutout of the same size at the same place in the neighbour's side wall: together they are a cable passage	Ein gleich großer Ausschnitt an derselben Stelle in der Seitenwand des Nachbarn: zusammen bilden sie eine Kabeldurchführung	Une découpe de même taille au même endroit dans la paroi latérale de la voisine : ensemble elles forment un passage de câbles	Un recorte del mismo tamaño en el mismo lugar de la pared lateral del vecino: juntos forman un paso de cables
 A drag to the side turns the 3D view the other way round	Ziehen zur Seite dreht die 3D-Ansicht andersherum	Un glissement sur le côté tourne la vue 3D dans l'autre sens	Arrastrar hacia un lado gira la vista 3D en el sentido contrario
 A drag up or down tilts the 3D view the other way round	Ziehen nach oben oder unten kippt die 3D-Ansicht andersherum	Un glissement vers le haut ou le bas incline la vue 3D dans l'autre sens	Arrastrar hacia arriba o abajo inclina la vista 3D en el sentido contrario
@@ -135,6 +136,7 @@ Active	Aktiv	Active	Activa
 Actuators on the door	Bedienteile in der Tür	Organes de commande sur la porte	Actuadores en la puerta
 Add a command	Befehl hinzufügen	Ajouter une commande	Añadir un comando
 Add a level	Ebene hinzufügen	Ajouter un niveau	Añadir un nivel
+Add a property …	Eigenschaft hinzufügen …	Ajouter une propriété …	Añadir una propiedad …
 Add a target language to translate the project texts.	Fügen Sie eine Zielsprache hinzu, um die Projekttexte zu übersetzen.	Ajoutez une langue cible pour traduire les textes du projet.	Añada un idioma de destino para traducir los textos del proyecto.
 Add control point	Stützpunkt hinzufügen	Ajouter un point de passage	Añadir punto de paso
 Add default property	Standardeigenschaft hinzufügen	Ajouter une propriété par défaut	Añadir propiedad predeterminada
@@ -202,6 +204,7 @@ All report pages	Alle Auswertungsseiten	Toutes les pages de rapport	Todas las p�
 All segments	Alle Segmente	Tous les segments	Todos los segmentos
 All tabs	Alle Registerkarten	Tous les onglets	Todas las pestañas
 All user symbols as library file	Alle Benutzersymbole als Bibliotheksdatei	Tous les symboles utilisateur en fichier de bibliothèque	Todos los símbolos de usuario como archivo de biblioteca
+All variants	Alle Varianten	Toutes les variantes	Todas las variantes
 All wires of this potential are highlighted.	Alle Leitungen dieses Potenzials sind hervorgehoben.	Tous les fils de ce potentiel sont mis en évidence.	Todos los hilos de este potencial están resaltados.
 Also copy revisions, baselines and review records	Auch Revisionen, Baselines und Prüfvermerke kopieren	Copier aussi les révisions, les références et les notes de révision	Copiar también revisiones, líneas base y notas de revisión
 Also the groups that do not fit the function definition	Auch die Gruppen, die nicht zur Funktionsdefinition passen	Aussi les groupes qui ne correspondent pas à la définition de fonction	También los grupos que no corresponden a la definición de función
@@ -278,6 +281,7 @@ Back to a rectangle of the room's width and depth	Zurück zu einem Rechteck aus 
 Back to main window	Zurück ins Hauptfenster	Retour dans la fenêtre principale	Volver a la ventana principal
 Back to the library as last saved	Zurück zur zuletzt gespeicherten Bibliothek	Revenir à la bibliothèque enregistrée en dernier	Volver a la biblioteca guardada por última vez
 Back to the project (Esc)	Zurück zum Projekt (Esc)	Retour au projet (Échap)	Volver al proyecto (Esc)
+Back to the value taken over from above	Zurück zum von oben übernommenen Wert	Revenir à la valeur reprise d'au-dessus	Volver al valor tomado de arriba
 Back-up up to (kA)	Back-up bis (kA)	Accompagnement jusqu'à (kA)	Respaldo hasta (kA)
 Background	Hintergrund	Arrière-plan	Fondo
 Ballast	Ballast	Lest	Lastre
@@ -361,6 +365,7 @@ Ceiling lights, downlights and wall lights	Deckenleuchten, Einbaustrahler und Wa
 Cell temperatures of the strings	Zelltemperaturen der Strings	Températures de cellule des chaînes	Temperaturas de célula de los strings
 Centre	Mitte	Centre	Centro
 Centre curve	Mittellinie	Ligne médiane	Línea central
+Change in this option	In dieser Option ändern	Modifier dans cette option	Cambiar en esta opción
 Change project properties of the selected projects	Projekteigenschaften der ausgewählten Projekte ändern	Modifier les propriétés de projet des projets sélectionnés	Cambiar las propiedades de proyecto de los proyectos seleccionados
 Change request	Änderungsantrag	Demande de modification	Solicitud de cambio
 Change requests	Änderungsanträge	Demandes de modification	Solicitudes de cambio
@@ -1109,6 +1114,7 @@ From a template file…	Aus einer Vorlagendatei…	À partir d'un fichier modèl
 From page	Von der Seite	Selon la page	Según la página
 From row to row; 0: free of shade in winter	Von Reihe zu Reihe; 0: im Winter verschattungsfrei	D'une rangée à l'autre ; 0 : sans ombrage en hiver	De fila a fila; 0: sin sombras en invierno
 From the 3D routing	Aus der 3D-Verlegung	Du tracé 3D	Del trazado 3D
+From the device family: {}	Aus der Gerätefamilie: {}	De la famille d'appareils : {}	De la familia de aparatos: {}
 From the function definition	Aus der Funktionsdefinition	De la définition de fonction	De la definición de función
 From the left end	Vom linken Ende	Depuis l'extrémité gauche	Desde el extremo izquierdo
 From the lowest level up to the next one; move it to its place in the building's floor plan	Von der untersten Ebene hinauf zur nächsten; an ihren Platz im Grundriss des Gebäudes verschieben	Du niveau le plus bas au suivant ; déplacez-le à sa place dans le plan du bâtiment	Desde el nivel más bajo hasta el siguiente; muévala a su lugar en la planta del edificio
@@ -1190,6 +1196,7 @@ Held while clicking, moving or scrolling. Ctrl is Cmd on macOS.	Beim Klicken, Ve
 Help	Hilfe	Aide	Ayuda
 Hide PV modules	PV-Module ausblenden	Masquer les modules photovoltaïques	Ocultar los módulos fotovoltaicos
 Hide ceiling	Decke ausblenden	Masquer le plafond	Ocultar el techo
+Hide in this option	In dieser Option ausblenden	Masquer dans cette option	Ocultar en esta opción
 Hide the Discord button (shown again in Settings › Appearance)	Discord-Schaltfläche ausblenden (wieder einblenden unter Einstellungen › Erscheinungsbild)	Masquer le bouton Discord (réaffiché dans Paramètres › Apparence)	Ocultar el botón de Discord (se vuelve a mostrar en Ajustes › Apariencia)
 Hide the details, the buttons and the note	Die Einzelheiten, die Schaltflächen und die Notiz ausblenden	Masquer les détails, les boutons et la note	Ocultar los detalles, los botones y la nota
 Hide the groups you do not need and put the commands you use most into own groups.	Nicht benötigte Gruppen ausblenden und die meistgenutzten Befehle in eigene Gruppen legen.	Masquez les groupes inutiles et placez les commandes les plus utilisées dans vos propres groupes.	Oculte los grupos que no necesita y ponga los comandos que más usa en grupos propios.
@@ -1842,7 +1849,6 @@ Opens the project file of another program, such as Elektroplanung (.epr), as a n
 Open…	Öffnen…	Ouvrir…	Abrir…
 Operations / year	Schaltspiele / Jahr	Manœuvres / an	Maniobras / año
 Option	Option	Option	Opción
-Option {}	Option {}	Option {}	Opción {}
 Optional on this computer: the sign-in token is protected by Windows Credential Manager. Your password is never saved; the server expiry still applies.	Optional auf diesem Computer: Die Windows-Anmeldeinformationsverwaltung schützt den Anmeldetoken. Ihr Passwort wird nie gespeichert; die Ablaufzeit des Servers gilt weiterhin.	Facultatif sur cet ordinateur : le jeton de connexion est protégé par le Gestionnaire d'identification Windows. Votre mot de passe n'est jamais enregistré ; l'expiration définie par le serveur reste applicable.	Opcional en este equipo: el Administrador de credenciales de Windows protege el token de sesión. Su contraseña nunca se guarda; la caducidad del servidor sigue vigente.
 Options	Optionen	Options	Opciones
 Orbit direction	Drehrichtung	Sens de rotation	Dirección de giro
@@ -2457,6 +2463,7 @@ Server project properties	Eigenschaften des Serverprojekts	Propriétés du proje
 Server type	Servertyp	Type de serveur	Tipo de servidor
 Servers	Server	Serveurs	Servidores
 Service space in front	Serviceraum davor	Espace de service devant	Espacio de servicio delante
+Set a value of its own here	Hier einen eigenen Wert setzen	Fixer ici une valeur propre	Fijar aquí un valor propio
 Set scale	Maßstab setzen	Définir l'échelle	Fijar escala
 Set the cable lengths to the planned cut lengths	Kabellängen auf die geplanten Schnittlängen setzen	Régler les longueurs de câble sur les longueurs de coupe prévues	Fijar las longitudes de cable en las longitudes de corte planificadas
 Set value	Wert setzen	Définir la valeur	Establecer valor
@@ -2516,6 +2523,7 @@ Show the installation zones of the rooms see-through: on the walls in the 3D vie
 Show the messages accepted as checked	Als geprüft akzeptierte Meldungen anzeigen	Afficher les messages acceptés comme vérifiés	Mostrar los mensajes aceptados como revisados
 Show the modules of the PV arrays see-through in the 3D view: the wiring of the modules to each other under them is seen	Module der PV-Anlagen in der 3D-Ansicht durchsichtig zeigen: die Verdrahtung der Module untereinander darunter wird sichtbar	Afficher les modules des champs photovoltaïques en transparence dans la vue 3D : le câblage des modules entre eux en dessous devient visible	Mostrar transparentes los módulos de los campos fotovoltaicos en la vista 3D: se ve el cableado de los módulos entre sí bajo ellos
 Show the option in the drawing	Option in der Zeichnung zeigen	Afficher l'option dans le dessin	Mostrar la opción en el dibujo
+Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element	Die Option über allen Varianten zugleich zeigen (jedes Element einmal), um deren Elemente für sie auszublenden oder zu ändern: Rechtsklick auf ein graues Element	Montrer l'option sur toutes les variantes à la fois (chaque élément une fois), pour en masquer ou modifier les éléments : clic droit sur un élément gris	Mostrar la opción sobre todas las variantes a la vez (cada elemento una vez), para ocultar o cambiar sus elementos: clic derecho en un elemento gris
 Show the other wires	Andere Drähte anzeigen	Afficher les autres fils	Mostrar los demás cables
 Show the pane as a window	Das Fenster frei schwebend anzeigen	Afficher le panneau dans une fenêtre	Mostrar el panel como ventana
 Show the pane as a window inside the editor	Das Fenster frei schwebend im Editor zeigen	Afficher le panneau dans une fenêtre à l'intérieur de l'éditeur	Mostrar el panel como ventana dentro del editor
@@ -2524,6 +2532,7 @@ Show the pane beside its tabs	Das Fenster neben seinen Registerkarten zeigen	Aff
 Show the pane in a window of its own, to move to another monitor and maximize	Das Fenster in einem eigenen Programmfenster zeigen, das auf einen anderen Monitor verschoben und maximiert werden kann	Afficher le panneau dans sa propre fenêtre, à déplacer sur un autre écran et à agrandir	Mostrar el panel en una ventana propia, para moverla a otro monitor y maximizarla
 Show the ribbon	Menüband anzeigen	Afficher le ruban	Mostrar la cinta de opciones
 Show the whole building of the room in the 3D view: all its levels and rooms, the floor slabs, stairs and roofs	Das ganze Gebäude des Raums in der 3D-Ansicht zeigen: alle Ebenen und Räume, die Geschossdecken, Treppen und Dächer	Afficher le bâtiment entier de la salle dans la vue 3D : tous ses niveaux et salles, les dalles, escaliers et toits	Mostrar el edificio completo de la sala en la vista 3D: todos sus niveles y salas, los forjados, escaleras y cubiertas
+Show them again	Wieder zeigen	Les montrer à nouveau	Mostrarlos de nuevo
 Show this cabinet; its place in the room is in its properties	Diesen Schaltschrank zeigen; sein Platz im Raum steht in seinen Eigenschaften	Afficher cette armoire ; son emplacement dans la salle se trouve dans ses propriétés	Mostrar este armario; su ubicación en la sala está en sus propiedades
 Show this wire	Diese Leitung anzeigen	Afficher ce fil	Mostrar este hilo
 Show who may use the project	Anzeigen, wer das Projekt nutzen darf	Afficher qui peut utiliser le projet	Mostrar quién puede usar el proyecto
@@ -2681,6 +2690,7 @@ Take the acceptance back	Akzeptanz zurücknehmen	Annuler l'acceptation	Deshacer 
 Take the room out of the building; it stays where it stands	Raum aus dem Gebäude nehmen; er bleibt, wo er steht	Retirer la pièce du bâtiment ; elle reste où elle est	Sacar la sala del edificio; queda donde está
 Taken into the drawing: drawn faded	In die Zeichnung übernommen: blass dargestellt	Reprise dans le dessin : affichée en pâle	Adoptada en el dibujo: se muestra atenuada
 Taken into the project	In das Projekt übernommen	Repris dans le projet	Incorporado al proyecto
+Taken over: {}	Übernommen: {}	Repris : {}	Tomado: {}
 Takes over the layers of a settings scheme, e.g. exported from another project	Übernimmt die Ebenen eines Einstellungsschemas, z. B. aus einem anderen Projekt exportiert	Reprend les calques d'un schéma de paramètres, p. ex. exporté d'un autre projet	Adopta las capas de un esquema de ajustes, p. ej. exportado de otro proyecto
 Takes the comments as function texts (matched by address)	Übernimmt die Kommentare als Funktionstexte (zugeordnet über die Adresse)	Reprend les commentaires comme textes de fonction (associés par l'adresse)	Toma los comentarios como textos de función (asignados por la dirección)
 Takes the connection point designations of all functions of this device from the function templates of its parts	Übernimmt die Anschlussbezeichnungen aller Funktionen dieses Betriebsmittels aus den Funktionsvorlagen seiner Artikel	Reprend les désignations de connexion de toutes les fonctions de cet appareil à partir des modèles de fonction de ses articles	Toma las designaciones de conexión de todas las funciones de este dispositivo de las plantillas de función de sus artículos
@@ -2735,6 +2745,7 @@ The dictionary is empty: collect the texts from the project.	Das Wörterbuch ist
 The door seen from the front: door devices and cutouts	Die Tür von vorn: Türgeräte und Ausschnitte	La porte vue de face : appareils de porte et découpes	La puerta vista de frente: equipos de la puerta y recortes
 The door seen from the inside (mirrored): cable ducts and the wiring behind the door	Die Tür von innen (gespiegelt): Kabelkanäle und die Verdrahtung hinter der Tür	La porte vue de l'intérieur (en miroir) : goulottes et câblage derrière la porte	La puerta vista desde dentro (reflejada): canaletas y cableado detrás de la puerta
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Das Element wird nur gezeichnet, wenn dieser Text mit seinen Platzhaltern nicht leer ist, z. B. die Zeilen einer Revisionstabelle	L'élément n'est dessiné que si ce texte avec ses variables n'est pas vide, p. ex. les lignes d'un tableau des révisions	El elemento solo se dibuja si este texto con sus marcadores no está vacío, p. ej. las filas de una tabla de revisiones
+The element of the variant (or of the common graphics) is not drawn while the option is chosen	Das Element der Variante (oder der gemeinsamen Grafik) wird nicht gezeichnet, solange die Option gewählt ist	L'élément de la variante (ou du graphisme commun) n'est pas dessiné tant que l'option est choisie	El elemento de la variante (o de los gráficos comunes) no se dibuja mientras la opción esté elegida
 The enclosure or room shown (its name) and its view: a face, the floor plan or 3D	Der gezeigte Schrank oder Raum (sein Name) und seine Ansicht: eine Seite, der Grundriss oder 3D	L'armoire ou la pièce affichée (son nom) et sa vue : une face, le plan ou la 3D	El armario o la sala mostrados (su nombre) y su vista: una cara, la planta o 3D
 The enclosure stands with its left side against the right side of the chosen one; wires run between them through cable passages	Der Schrank steht mit seiner linken Seite an der rechten Seite des gewählten; Drähte laufen durch Kabeldurchführungen hinüber	L'armoire est placée avec son côté gauche contre le côté droit de celle choisie ; les fils passent par des passages de câbles	El armario se coloca con su lado izquierdo contra el lado derecho del elegido; los cables pasan por pasos de cables
 The file could not be imported as parts.	Die Datei konnte nicht als Artikel importiert werden.	Le fichier n'a pas pu être importé comme articles.	El archivo no se pudo importar como artículos.
@@ -2932,11 +2943,11 @@ Value set	Wertesatz	Jeu de valeurs	Conjunto de valores
 Value sets	Wertesätze	Jeux de valeurs	Conjuntos de valores
 Values	Werte	Valeurs	Valores
 Values (KEY=value; …)	Werte (KEY=Wert; …)	Valeurs (KEY=valeur ; …)	Valores (KEY=valor; …)
+Values every device of it gets, unless a variant, an option or the device sets its own; grey: taken over from above	Werte, die jedes Gerät davon bekommt, sofern nicht eine Variante, eine Option oder das Gerät eigene setzt; grau: von oben übernommen	Valeurs que reçoit chaque appareil, sauf si une variante, une option ou l'appareil fixe les siennes ; en gris : reprises d'au-dessus	Valores que recibe cada aparato, salvo que una variante, una opción o el aparato fije los suyos; en gris: tomados de arriba
 Values separated by commas	Werte durch Kommas getrennt	Valeurs séparées par des virgules	Valores separados por comas
 Values without a property definition (free project properties, removed definitions)	Werte ohne Eigenschaftsdefinition (freie Projekteigenschaften, entfernte Definitionen)	Valeurs sans définition de propriété (propriétés de projet libres, définitions supprimées)	Valores sin definición de propiedad (propiedades de proyecto libres, definiciones eliminadas)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Ventilinseln, Wartungseinheiten und Verteilerblöcke: ihre Fluidgeräte in Platzreihenfolge, durch Leerzeichen getrennt.	Terminaux de distributeurs, unités de conditionnement et blocs de distribution : leurs appareils fluidiques dans l'ordre des emplacements, séparés par des espaces.	Terminales de válvulas, unidades de mantenimiento y bloques distribuidores: sus dispositivos de fluidos en orden de posición, separados por espacios.
 Variant	Variante	Variante	Variante
-Variant {}	Variante {}	Variante {}	Variante {}
 Variant {} of macro {} replaced	Variante {} von Makro {} ersetzt	Variante {} de la macro {} remplacée	Variante {} de la macro {} reemplazada
 Variant {} of macro {} saved	Variante {} von Makro {} gespeichert	Variante {} de la macro {} enregistrée	Variante {} de la macro {} guardada
 Variant: {}	Variante: {}	Variante : {}	Variante: {}
@@ -3277,6 +3288,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} differences to {}	{} Unterschiede zu {}	{} différences avec {}	{} diferencias con {}
 {} doors	{} Türen	{} portes	{} puertas
 {} down conductors with test joints, {} m of conductors	{} Ableitungen mit Trennstellen, {} m Leitungen	{} conducteurs de descente avec bornes de contrôle, {} m de conducteurs	{} bajantes con puntos de seccionamiento, {} m de conductores
+{} elements hidden by the option	{} Elemente von der Option ausgeblendet	{} éléments masqués par l'option	{} elementos ocultos por la opción
 {} elements selected	{} Elemente ausgewählt	{} éléments sélectionnés	{} elementos seleccionados
 {} entries in {}	{} Einträge in {}	{} entrées dans {}	{} entradas en {}
 {} errors	{} Fehler	{} erreurs	{} errores
@@ -3474,16 +3486,3 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 📊 Tubing / piping list	📊 Rohr- / Schlauchmaterialliste	📊 Liste des tubes / tuyauteries	📊 Lista de tubos / tuberías
 🔎 Data portal	🔎 Data Portal	🔎 Portail de données	🔎 Portal de datos
 🗄 Parts database	🗄 Artikeldatenbank	🗄 Base d'articles	🗄 Base de datos de artículos
-Values every device of it gets, unless a variant, an option or the device sets its own; grey: taken over from above	Werte, die jedes Gerät davon bekommt, sofern nicht eine Variante, eine Option oder das Gerät eigene setzt; grau: von oben übernommen	Valeurs que reçoit chaque appareil, sauf si une variante, une option ou l'appareil fixe les siennes ; en gris : reprises d'au-dessus	Valores que recibe cada aparato, salvo que una variante, una opción o el aparato fije los suyos; en gris: tomados de arriba
-Back to the value taken over from above	Zurück zum von oben übernommenen Wert	Revenir à la valeur reprise d'au-dessus	Volver al valor tomado de arriba
-Taken over: {}	Übernommen: {}	Repris : {}	Tomado: {}
-Set a value of its own here	Hier einen eigenen Wert setzen	Fixer ici une valeur propre	Fijar aquí un valor propio
-Add a property …	Eigenschaft hinzufügen …	Ajouter une propriété …	Añadir una propiedad …
-All variants	Alle Varianten	Toutes les variantes	Todas las variantes
-Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element	Die Option über allen Varianten zugleich zeigen (jedes Element einmal), um deren Elemente für sie auszublenden oder zu ändern: Rechtsklick auf ein graues Element	Montrer l'option sur toutes les variantes à la fois (chaque élément une fois), pour en masquer ou modifier les éléments : clic droit sur un élément gris	Mostrar la opción sobre todas las variantes a la vez (cada elemento una vez), para ocultar o cambiar sus elementos: clic derecho en un elemento gris
-{} elements hidden by the option	{} Elemente von der Option ausgeblendet	{} éléments masqués par l'option	{} elementos ocultos por la opción
-Show them again	Wieder zeigen	Les montrer à nouveau	Mostrarlos de nuevo
-Hide in this option	In dieser Option ausblenden	Masquer dans cette option	Ocultar en esta opción
-The element of the variant (or of the common graphics) is not drawn while the option is chosen	Das Element der Variante (oder der gemeinsamen Grafik) wird nicht gezeichnet, solange die Option gewählt ist	L'élément de la variante (ou du graphisme commun) n'est pas dessiné tant que l'option est choisie	El elemento de la variante (o de los gráficos comunes) no se dibuja mientras la opción esté elegida
-Change in this option	In dieser Option ändern	Modifier dans cette option	Cambiar en esta opción
-A copy on the layer of the option takes its place while the option is chosen: move or change it there	Eine Kopie auf der Ebene der Option tritt an seine Stelle, solange die Option gewählt ist: dort verschieben oder ändern	Une copie sur le calque de l'option prend sa place tant que l'option est choisie : la déplacer ou la modifier là	Una copia en la capa de la opción ocupa su lugar mientras la opción esté elegida: moverla o cambiarla allí

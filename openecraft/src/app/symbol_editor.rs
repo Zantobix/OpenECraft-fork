@@ -986,7 +986,6 @@ fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2) -> 
     Handles::new(symbol_grips::grips(prim), turn, symbol_grips::frame(prim).map_or(0.0, |f| f.angle), to_screen)
 }
 
-#[allow(clippy::too_many_lines)]
 /// The grey elements of the variants under an option being edited: where each is, and
 /// what was asked for one (hide it in the option, or change it there: `true`).
 pub(super) struct Ghosts<'a> {
@@ -994,6 +993,7 @@ pub(super) struct Ghosts<'a> {
     asked: &'a mut Option<(openecraft_core::symbols::layers::Element, bool)>,
 }
 
+#[allow(clippy::too_many_lines)]
 fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim], mut ghosts: Option<Ghosts>) {
     let pal = Palette::new(ui.visuals().dark_mode);
     let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - 22.0).clamp(300.0, 900.0));

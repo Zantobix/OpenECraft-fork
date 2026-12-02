@@ -75,7 +75,7 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     // An option without a combination: the variant's part and the option's accessory.
     let mut prj = Project::default();
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
-    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new() });
+    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default() });
     let key = f.key.clone();
     define(&mut prj, f).unwrap();
     let r = resolve(&prj, &key, "2", &opts(&["spd"])).unwrap();

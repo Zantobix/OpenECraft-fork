@@ -20,16 +20,16 @@ pub mod drawings;
 pub mod library;
 
 fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
-    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new() }
+    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new(), values: Default::default() }
 }
 
 /// A variant drawn in the schematic only (a device of a distribution board).
 fn device_variant(key: &str, name: &str, part: &str, schematic_symbol: &str) -> Variant {
-    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: String::new(), schematic_symbol: schematic_symbol.into() }
+    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: String::new(), schematic_symbol: schematic_symbol.into(), values: Default::default() }
 }
 
 fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption {
-    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect() }
+    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default() }
 }
 
 fn combination(variant: &str, options: &[&str], part: &str) -> Combination {
