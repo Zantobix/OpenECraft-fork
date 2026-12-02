@@ -1061,3 +1061,24 @@ fn room_names_keep_off_the_symbols_and_tags_off_the_names() {
     assert!(name.dist(light) > sym + 1.0, "the name off the light: {name:?} {light:?}");
     assert!(name.dist(*tag) > 1.5, "the tag off the name: {name:?} {tag:?}");
 }
+
+#[test]
+fn the_outer_walls_of_a_building_are_there_to_choose_a_facade_from() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [6000.0, 0.0]), ([6000.0, 0.0], [6000.0, 4000.0]), ([6000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0]), ([3000.0, 0.0], [3000.0, 4000.0])] {
+        walls::add_wall(&mut prj, level, a, z, 300.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+A", Some([1500.0, 2000.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+B", Some([4500.0, 2000.0]), None, false).unwrap();
+    let faces = facade_faces(&prj, b);
+    // Every side, the long ones made of the walls of both rooms; no inner wall.
+    for side in crate::model::FacadeSide::ALL {
+        assert!(faces.iter().any(|f| f.0 == side), "{side:?}");
+    }
+    assert_eq!(faces.len(), 6, "{faces:?}");
+    // Up to the height of the rooms.
+    assert!(faces.iter().all(|f| f.1[2][1] > 2000.0));
+}

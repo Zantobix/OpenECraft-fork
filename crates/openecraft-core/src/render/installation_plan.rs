@@ -9,6 +9,7 @@ use crate::installation::{self, Placed};
 use crate::model::panel::Opening;
 
 mod elevation;
+pub use elevation::facade_faces;
 
 /// Size of a symbol (radius, mm on the page).
 const SYMBOL: f32 = 2.4;

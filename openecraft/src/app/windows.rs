@@ -513,6 +513,11 @@ impl App {
             let structure_entries = self.session.prj.structures.entries.clone();
             let structures = self.session.prj.structures.clone();
             let reports = self.report_list("");
+            // The outer walls of the building of a plan page, to choose a façade from.
+            let faces = match self.session.prj.pages[pi].kind {
+                PageKind::InstallationPlan(level) => openecraft_core::panel::buildings::find_level(&self.session.prj.layout, level).map(|(bi, _)| openecraft_core::render::installation_plan::facade_faces(&self.session.prj, bi)).unwrap_or_default(),
+                _ => Vec::new(),
+            };
             let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
             {
@@ -586,7 +591,7 @@ impl App {
                 }
                 if let PageKind::InstallationPlan(level) = pg.kind {
                     ui.separator();
-                    plan_page_options(ui, pg, &self.session.prj.layout, level);
+                    plan_page_options(ui, pg, &self.session.prj.layout, level, &faces);
                 }
                 if pg.kind == PageKind::Document {
                     ui.horizontal(|ui| {
@@ -762,7 +767,7 @@ fn page_aspects_ui(ui: &mut egui::Ui, pg: &Page, pi: usize, structures: &openecr
 /// of the device tags.
 /// What an installation plan page shows: the floor plan, the ceilings, a wall of a room
 /// (room and wall) or a side of the building.
-fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64) {
+fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])]) {
     use openecraft_core::model::{FacadeSide, PlanProjection};
     use openecraft_core::panel::{self, Face};
     let rooms = panel::buildings::rooms_on(layout, level);
@@ -828,12 +833,98 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
             _ => {}
         }
     });
+    // A façade: the building in a small picture, a click on a side chooses it (R7.13).
+    if let PlanProjection::Facade(side) = &mut pg.plan.projection {
+        if let Some(s) = facade_picker(ui, faces, *side) {
+            *side = s;
+        }
+    }
 }
 
-fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64) {
+/// The outer walls `faces` of a building drawn as seen from above at an angle, turned in
+/// quarter turns with the arrows, the side `chosen` marked; the side clicked.
+fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])], chosen: openecraft_core::model::FacadeSide) -> Option<openecraft_core::model::FacadeSide> {
+    use egui::{pos2, vec2, Pos2, Sense, Shape, Stroke};
+    if faces.is_empty() {
+        return None;
+    }
+    let turn_id = ui.make_persistent_id("facadeturn");
+    let mut turn: i32 = ui.data(|d| d.get_temp(turn_id)).unwrap_or(0);
+    let mut picked = None;
+    ui.horizontal(|ui| {
+        if ui.small_button("<").on_hover_text(tr("Turn the building")).clicked() {
+            turn = (turn + 3) % 4;
+        }
+        if ui.small_button(">").on_hover_text(tr("Turn the building")).clicked() {
+            turn = (turn + 1) % 4;
+        }
+        ui.weak(tr("Click a side of the building to show that façade"));
+    });
+    ui.data_mut(|d| d.insert_temp(turn_id, turn));
+    // Turned by a quarter turn and 45° more, seen from the front at an angle.
+    let a = (turn as f32 * 90.0 + 30.0).to_radians();
+    let (sa, ca) = a.sin_cos();
+    let view = |q: [f32; 3]| {
+        let (x, z) = (q[0] * ca - q[2] * sa, q[0] * sa + q[2] * ca);
+        (vec2(x, z * 0.5 - q[1] * 0.8), z)
+    };
+    let pts: Vec<egui::Vec2> = faces.iter().flat_map(|f| f.1.iter().map(|&q| view(q).0)).collect();
+    let (mut lo, mut hi) = (pts[0], pts[0]);
+    for p in &pts {
+        lo = lo.min(*p);
+        hi = hi.max(*p);
+    }
+    let (resp, painter) = ui.allocate_painter(vec2(ui.available_width().min(320.0), 170.0), Sense::click());
+    let rect = resp.rect.shrink(8.0);
+    let k = (rect.width() / (hi.x - lo.x).max(1.0)).min(rect.height() / (hi.y - lo.y).max(1.0));
+    let off = rect.center() - (lo + hi) / 2.0 * k;
+    let to_screen = |v: egui::Vec2| -> Pos2 { pos2(v.x * k + off.x, v.y * k + off.y) };
+    painter.rect_filled(resp.rect, 3.0, ui.visuals().extreme_bg_color);
+    // The faces turned towards the viewer, the farthest first.
+    let mut shown: Vec<(f32, usize, Vec<Pos2>)> = faces
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (side, q))| {
+            let (to, _) = side.axes();
+            let facing = to[0] * sa + to[1] * ca;
+            (facing > 0.05).then(|| {
+                let depth = q.iter().map(|&c| view(c).1).sum::<f32>() / 4.0;
+                (depth, i, q.iter().map(|&c| to_screen(view(c).0)).collect())
+            })
+        })
+        .collect();
+    shown.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let hover = resp.hover_pos();
+    let inside = |poly: &[Pos2], p: Pos2| {
+        let mut c = false;
+        for i in 0..poly.len() {
+            let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+            if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
+                c = !c;
+            }
+        }
+        c
+    };
+    let under = hover.and_then(|p| shown.iter().rev().find(|s| inside(&s.2, p)).map(|s| faces[s.1].0));
+    for (_, i, poly) in &shown {
+        let side = faces[*i].0;
+        let base = ui.visuals().widgets.inactive.bg_fill;
+        let fill = if side == chosen { ui.visuals().selection.bg_fill } else if Some(side) == under { ui.visuals().widgets.hovered.bg_fill } else { base };
+        painter.add(Shape::convex_polygon(poly.clone(), fill, Stroke::new(1.0, ui.visuals().widgets.noninteractive.fg_stroke.color)));
+    }
+    if let Some(s) = under {
+        resp.clone().on_hover_text(tr(s.title()));
+        if resp.clicked() {
+            picked = Some(s);
+        }
+    }
+    picked
+}
+
+fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])]) {
     // What the page shows first, then where (the level, or the building of a façade),
     // then which rooms or levels of it, then how it is drawn.
-    plan_projection_row(ui, pg, layout, level);
+    plan_projection_row(ui, pg, layout, level, faces);
     let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
     let wall = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Wall { .. });
     let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);

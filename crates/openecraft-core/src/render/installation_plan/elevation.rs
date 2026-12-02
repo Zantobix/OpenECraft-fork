@@ -230,6 +230,34 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
 /// How far in front of a wall of a façade a device of an outdoor area is shown on it, mm.
 const OUTDOOR_REACH: f32 = 1500.0;
 
+/// The outer walls of building `bi` for a picture of it to choose a façade from (R7.13):
+/// each as the side it faces and its four corners in the building's frame (x, height
+/// above the ground, z): those a façade of that side shows.
+pub fn facade_faces(prj: &Project, bi: usize) -> Vec<(FacadeSide, [[f32; 3]; 4])> {
+    let layout = &prj.layout;
+    let Some(b) = layout.buildings.get(bi) else { return Vec::new() };
+    let poses = panel::site_poses(prj);
+    let bp = panel::buildings::building_pose(b);
+    let mut out = Vec::new();
+    for lv in &b.levels {
+        for ri in panel::buildings::rooms_on(layout, lv.id).into_iter().filter(|&ri| !layout.enclosures[ri].outdoor) {
+            let e = &layout.enclosures[ri];
+            let t = e.wall();
+            for (n, w) in panel::walls(e).iter().enumerate() {
+                let out_n = bp.unturn(poses[ri].turn([-w.normal[0], 0.0, -w.normal[1]]));
+                let Some(side) = FacadeSide::ALL.into_iter().find(|s| { let (to, _) = s.axes(); out_n[0] * to[0] + out_n[2] * to[1] > 0.99 }) else { continue };
+                let probe = PanelItem { face: Face::Outside(n as u16), x: w.length() / 2.0 - 1.0, y: e.height / 2.0, w: 2.0, h: 2.0, ..Default::default() };
+                if !panel::outside_building(prj, &poses, ri, &probe) {
+                    continue;
+                }
+                let o = |q: [f32; 2], y: f32| bp.local(poses[ri].apply([q[0] - w.normal[0] * t, y, q[1] - w.normal[1] * t]));
+                out.push((side, [o(w.a, 0.0), o(w.b, 0.0), o(w.b, e.height), o(w.a, e.height)]));
+            }
+        }
+    }
+    out
+}
+
 /// Widest gap between the walls of two rooms of a façade closed as wall: an inner wall
 /// beside or a ceiling slab below, mm.
 const FACADE_GAP: (f32, f32) = (500.0, 1000.0);
