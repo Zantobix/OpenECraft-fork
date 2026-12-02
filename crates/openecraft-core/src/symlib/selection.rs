@@ -352,10 +352,15 @@ pub fn to_curve(prim: &Prim, round: bool) -> Option<Prim> {
     })
 }
 
-/// A polyline as a curve: the points that carry its shape (within 0.4 mm; the handles bring the round back), round where
+/// A polyline as a curve: the points that carry its shape, round where
 /// it bends gently, corners where it turns sharply.
 fn smooth(pts: &[P], closed: bool, fill: bool, style: LineStyle) -> Prim {
-    let keep = if pts.len() > 4 { simplify(pts, 0.4) } else { pts.to_vec() };
+    // The larger the line, the larger the tolerance (a twelfth of its size, at least
+    // 0.4 mm): the handles bring the round back.
+    let mut r = R::nothing();
+    pts.iter().for_each(|q| r.extend(*q));
+    let tol = (r.width().hypot(r.height()) / 12.0).max(0.4);
+    let keep = if pts.len() > 4 { simplify(pts, tol) } else { pts.to_vec() };
     let n = keep.len();
     let mut handles: Vec<[P; 2]> = keep.iter().map(|q| [*q, *q]).collect();
     for i in 0..n {

@@ -171,3 +171,17 @@ fn copied_elements_go_through_the_clipboard_as_text() {
     assert_eq!(Clip::from_text("hello"), None);
     assert_eq!(Clip::from_text("{\"a\": 1}"), None);
 }
+
+
+#[test]
+fn a_large_arc_becomes_few_round_points_too() {
+    // Half a circle of radius 9 in steps of 15° (as the socket outlet's schematic symbol).
+    let arc: Vec<P> = (0..=12).map(|i| {
+        let a = (i as f32 * 15.0).to_radians();
+        crate::geom::p(8.0 + 9.0 * a.cos(), 2.0 + 9.0 * a.sin())
+    }).collect();
+    let Some(Prim::Curve { pts, handles, .. }) = to_curve(&Prim::Poly { pts: arc, closed: false, fill: false }, true) else { panic!() };
+    assert!(pts.len() <= 5, "{}", pts.len());
+    let line = crate::symbols::curve_points(&pts, &handles, false, 16);
+    assert!(line.iter().all(|q| (q.dist(crate::geom::p(8.0, 2.0)) - 9.0).abs() < 0.15));
+}

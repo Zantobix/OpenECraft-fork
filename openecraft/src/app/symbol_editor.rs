@@ -1451,7 +1451,9 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
                 symlib::selection::toggle(&mut sel, h);
                 se.set_selection(sel);
             }
-            (h, _) => se.set_selection(h.into_iter().collect()),
+            // Ctrl + click beside the elements keeps the selection.
+            (None, true) => {}
+            (h, false) => se.set_selection(h.into_iter().collect()),
         }
     }
     // A right click on an element not selected selects it for the context menu.
