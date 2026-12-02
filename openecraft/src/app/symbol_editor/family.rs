@@ -11,6 +11,9 @@ use openecraft_core::installation;
 use openecraft_core::model::families::{DeviceFamily, Variant};
 use openecraft_core::symbols::layers::{self as lay, LayerRole, SymbolLayer};
 
+/// An order number pattern as example (not translated: it is data).
+const PATTERN_EXAMPLE: &str = "0188{variant:1=03,2=10}{usb?=U}";
+
 /// What the editor edits.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Doc {
@@ -278,7 +281,8 @@ fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::R
     let size = vec2(58.0, 42.0);
     let found = installation::find_part(prj, part);
     // A picture that is clicked, not turned.
-    let resp = match found.and_then(|p| p.model_3d.as_ref()) {
+    let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
+    let resp = match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
         Some(mesh) => openecraft_ui::part_editor::mesh_picture(ui, mesh, size),
         None => {
             let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
@@ -293,6 +297,7 @@ fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::R
         None if part.is_empty() => tr("No part yet").to_string(),
         None => tr_fmt!("Unknown part: {}", part),
         Some(p) if p.model_3d.is_some() => tr_fmt!("3D model of {}", part),
+        Some(_) if boxed.is_some() => tr_fmt!("{} has no 3D model: a box of its size", part),
         Some(_) => tr_fmt!("{} has no 3D model", part),
     };
     resp.on_hover_text(tip)
@@ -610,7 +615,8 @@ impl App {
                         .unwrap_or_default();
                         let found = installation::find_part(prj, &part);
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
-                        match found.and_then(|p| p.model_3d.as_ref()) {
+                        let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
+                        match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
                             Some(mesh) => openecraft_ui::part_editor::mesh_preview(ui, mesh, size),
                             None => {
                                 let why = match (&se.row, found) {
@@ -1416,7 +1422,7 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     ui.label(RichText::new(tr("Products")).strong()).on_hover_text(tr("What a device of the family is in the parts list: a part made for its combination, else one named by the order number pattern, else the part of its variant with the accessories of its options (generic)"));
     egui::Grid::new("symed_products").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Order number pattern"));
-        ui.add(egui::TextEdit::singleline(&mut f.pattern).hint_text("0188{variant:1=03,2=10}{usb?=U}").desired_width(220.0))
+        ui.add(egui::TextEdit::singleline(&mut f.pattern).hint_text(PATTERN_EXAMPLE).desired_width(220.0))
             .on_hover_text(tr("Text with places: {variant} the key of the variant, {variant:1=03,2=10} a text per variant, {usb?=U} a text when option usb is chosen, {usb?=U|N} and another one when not"));
         ui.end_row();
         for v in vs {

@@ -515,6 +515,9 @@ Breaking capacity: 10 kA".into();
     p.tech_data = "Power loss: 12 W
 Characteristic: C
 Breaking capacity: 10 kA".into();
+    let p = c.add("GEN.RCCB-2P-40A-30MA", "Residual current circuit breaker 2P 40 A, 30 mA, type A", sd, "Residual current device", "F", 38.0, (36.0, 90.0, 70.0, 0.22), &[(ResidualCurrent, "1 N 2 N'")]);
+    p.current = "40 A".into();
+    p.tech_data = "Rated residual current: 30 mA\nPower loss: 3 W".into();
     let p = c.add("GEN.RCCB-4P-40A-30MA", "Residual current circuit breaker 4P 40 A, 30 mA, type A", sd, "Residual current device", "F", 64.0, (72.0, 90.0, 70.0, 0.4), &[(ResidualCurrent, "1 3 5 N 2 4 6 N'")]);
     p.current = "40 A".into();
     p.tech_data = "Rated residual current: 30 mA\nPower loss: 5 W".into();

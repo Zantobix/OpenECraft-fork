@@ -141,6 +141,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
     v.push(conn);
     // Protective devices of distribution boards: one family, the number of poles as its
     // variants, drawn with the symbols there were before.
+    let mut rcd = family("rcd", tr_const!("Residual current device"), "");
+    rcd.variants = vec![device_variant("2p", tr_const!("2-pole"), "GEN.RCCB-2P-40A-30MA", "rcd2"), device_variant("4p", tr_const!("4-pole"), "GEN.RCCB-4P-40A-30MA", "rcd4")];
+    v.push(rcd);
     let mut mcb = family("mcb", tr_const!("Miniature circuit breaker"), "");
     mcb.variants = vec![
         device_variant("1p", tr_const!("1-pole"), "GEN.MCB-1P-B16", "cb1"),

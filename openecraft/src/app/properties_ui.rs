@@ -59,7 +59,6 @@ pub struct PropertiesUi {
     new_scheme: String,
     target: Target,
     target_key: String,
-    pub(super) families: super::families_ui::FamiliesUi,
     pub device_grid: GridState,
     pub function_grid: GridState,
     values_grid: GridState,
@@ -71,6 +70,7 @@ enum Action {
     Reapply(String),
     Removed(usize),
     Error(String),
+    EditFamily(String),
 }
 
 impl App {
@@ -98,7 +98,7 @@ impl App {
             match st.tab {
                 Tab::Definitions => definitions_tab(ui, prj, st, &mut action),
                 Tab::Functions => functions_tab(ui, prj, st, &mut action),
-                Tab::Families => super::families_ui::families_tab(ui, prj, st),
+                Tab::Families => families_tab(ui, prj, &mut action),
                 Tab::Schemes => schemes_tab(ui, prj, st, &mut action),
                 Tab::Values => values_tab(ui, prj, st),
             }
@@ -115,6 +115,7 @@ impl App {
             }
             Some(Action::Removed(n)) => self.notify(ctx, tr_fmt!("Property removed with {} values", n)),
             Some(Action::Error(e)) => self.notify(ctx, e),
+            Some(Action::EditFamily(key)) => self.symed.edit_family(&key),
             None => {}
         }
     }
@@ -131,6 +132,25 @@ impl App {
 }
 
 // ------------------------------------------------------------------ definitions
+
+/// Device families are edited in the symbol editor: the tab lists them, each with a
+/// button that opens it there.
+fn families_tab(ui: &mut egui::Ui, prj: &Project, action: &mut Option<Action>) {
+    ui.weak(tr("Device families with their variants, options, drawings, properties and products are edited in the symbol editor."));
+    ui.add_space(4.0);
+    egui::ScrollArea::vertical().id_salt("family_list").auto_shrink([false, false]).show(ui, |ui| {
+        egui::Grid::new("families").striped(true).num_columns(2).show(ui, |ui| {
+            for f in openecraft_core::families::all(prj) {
+                let title = openecraft_core::families::title(f);
+                ui.label(if f.builtin { RichText::new(title) } else { RichText::new(title).strong() }).on_hover_text(&f.key);
+                if icons::text_button(ui, Icon::Symbol, tr("Edit in the symbol editor")).clicked() {
+                    *action = Some(Action::EditFamily(f.key.clone()));
+                }
+                ui.end_row();
+            }
+        });
+    });
+}
 
 fn definitions_tab(ui: &mut egui::Ui, prj: &mut Project, st: &mut PropertiesUi, action: &mut Option<Action>) {
     ui.horizontal_wrapped(|ui| {

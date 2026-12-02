@@ -46,7 +46,7 @@ pub fn kind_of_symbol(key: &str) -> Option<FnKind> {
         "cb2" => FnKind::Breaker2,
         "cb3" | "nfpa_cb3" => FnKind::Breaker3,
         "cb4" => FnKind::Breaker4,
-        "rcd4" => FnKind::ResidualCurrent,
+        "rcd2" | "rcd4" => FnKind::ResidualCurrent,
         "spd" => FnKind::SurgeProtection,
         "mps3" => FnKind::MotorProtection,
         "ol3" | "nfpa_ol" => FnKind::Overload,

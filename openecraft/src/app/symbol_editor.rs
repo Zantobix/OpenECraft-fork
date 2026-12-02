@@ -151,6 +151,13 @@ impl Default for SymbolEditor {
 }
 
 impl SymbolEditor {
+    /// Opens the editor on a device family.
+    pub fn edit_family(&mut self, key: &str) {
+        self.open = true;
+        self.doc = Doc::Family(key.to_string());
+        self.row = Row::Base;
+    }
+
     /// True while a drag is running (the symbol is registered when it ends).
     pub fn busy(&self) -> bool {
         self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.group_turn.is_some() || self.scaling.is_some()
