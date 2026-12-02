@@ -324,7 +324,14 @@ impl PanelUi {
                     }
                     self.level_drag = None;
                 }
-                if resp.clicked_by(PointerButton::Primary) {
+                // A device clicked is selected: its properties beside the plan.
+                let clicked_device = resp.clicked_by(PointerButton::Primary).then(|| ui.input(|i| i.pointer.interact_pos())).flatten().and_then(|s| (0..placed.len()).map(|k| (k, shown.2[k].distance(s))).filter(|d| d.1 <= device_pick).min_by(|a, b| a.1.total_cmp(&b.1)));
+                if let Some((k, _)) = clicked_device {
+                    self.enclosure = placed[k].room;
+                    self.select_item(placed[k].item);
+                    (self.level_wall, self.level_opening) = (None, None);
+                } else if resp.clicked_by(PointerButton::Primary) {
+                    self.selection.clear();
                     // A door or window clicked is selected, else the wall.
                     let opening = hit_wall.and_then(|(id, u, _)| opening_at(&lv.walls, id, u)).map(|o| o.0);
                     self.level_opening = opening;
@@ -494,9 +501,14 @@ impl PanelUi {
         let symbol_zoom = symbol_scale(zoom);
         let (at, into, centres) = plan_symbols(&items, &bp, to_screen, zoom);
         let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom: symbol_zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+        // In the colour of their circuit (as on installation plans); the selected one marked.
         for (k, i) in items.iter().enumerate() {
             let up = into[k].map(|f| p(-f.x, -f.y));
-            openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, openecraft_core::render::Ink::Line);
+            let ink = self.level_circuits.1.iter().position(|c| c.has_item(i.item)).map_or(openecraft_core::render::Ink::Line, |c| openecraft_core::render::Ink::Color(openecraft_core::render::installation_plan::circuit_color(c)));
+            openecraft_core::render::installation_plan::symbol(&mut d, prj, &i.symbol, at[k], up, ink);
+            if self.selection.contains(&i.item) {
+                painter.circle_stroke(centres[k], 3.0 * symbol_zoom, Stroke::new(2.0, pal.selected));
+            }
         }
         draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names);
         // A device being dragged: where it goes.

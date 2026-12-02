@@ -660,6 +660,9 @@ pub struct PanelUi {
     level_drag: Option<level_plan::LevelDrag>,
     /// Door, window or penetration of a level drawn from walls selected in its floor plan.
     level_opening: Option<u64>,
+    /// The circuits of the schematic for the colours of the floor plan of a level, of the
+    /// analysis with this id.
+    level_circuits: (u64, Vec<openecraft_core::installation::Circuit>),
     /// Level opened in the floor plan to be drawn from walls (its id), with the enclosure
     /// chosen then: shown while no room of it is chosen.
     level_open: Option<(u64, usize)>,
@@ -882,6 +885,7 @@ impl Default for PanelUi {
             level_wall: None,
             level_drag: None,
             level_opening: None,
+            level_circuits: (u64::MAX, Vec::new()),
             level_open: None,
             wall_thickness: None,
             nav_level: None,
@@ -2995,6 +2999,9 @@ impl PanelUi {
         if self.site {
             self.site_canvas(ui, prj, an);
             return;
+        }
+        if self.level_circuits.0 != an.id {
+            self.level_circuits = (an.id, openecraft_core::installation::circuits(prj, &an.netlist, &an.connections, None));
         }
         if self.level_canvas(ui, prj) {
             return;

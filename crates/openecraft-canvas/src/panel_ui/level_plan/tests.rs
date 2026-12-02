@@ -194,3 +194,25 @@ fn a_part_of_the_installation_menu_is_placed_with_a_click_into_a_room() {
     let w = panel::side(e, it.face).expect("on a wall");
     assert!(w.normal[1].abs() > 0.9, "on the wall at z 0");
 }
+
+#[test]
+fn a_device_clicked_in_the_floor_plan_is_selected_with_its_room() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let id = openecraft_core::installation::place(&mut prj, ri, "GEN.SOCKET-F-UP", [2000.0, 300.0]).unwrap();
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), enclosure: usize::MAX, ..Default::default() };
+    // The wall's face at z 120 is 12 px below the axis; the symbol stands in front of it.
+    let at = Pos2::new(100.0 + 2000.0 * 0.1, 100.0 + 120.0 * 0.1 + 5.0);
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    for e in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![]] {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, e);
+    }
+    assert!(ui.selection.contains(&id), "selected");
+    assert_eq!(ui.enclosure, ri, "its room's properties");
+}
