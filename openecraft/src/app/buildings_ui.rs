@@ -1278,6 +1278,7 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
     if st.tab != Tab::Walls {
         st.walls.stop();
     }
+    let clip = ui.clip_rect();
     let (resp, size) = st.floor.site_plan(ui, prj, st.sel, st.level, installing || walling);
     if st.level != 0 && st.tab == Tab::Walls {
         st.walls.overlay(ui, prj, &resp, size, st.sel, st.level);
@@ -1288,6 +1289,7 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
             st.inst.paint(ui, prj, an, size, st.sel, st.level);
         }
     }
+    ui.set_clip_rect(clip);
     st.floor.take_area(prj, st.level);
     open
 }
