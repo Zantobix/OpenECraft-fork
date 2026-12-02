@@ -532,3 +532,36 @@ fn an_outdoor_area_belongs_to_the_site_and_reaches_the_ground_level() {
     assert!(crate::panel::buildings::outdoor_for(&prj.layout, level).contains(&ga), "the ground level reaches it");
     assert!(crate::panel::buildings::rooms_with_outdoor(&prj.layout, level).contains(&ga));
 }
+
+#[test]
+fn walls_ending_at_a_wall_follow_its_faces_when_it_gets_thinner_or_thicker() {
+    let (mut prj, level, across) = upper_floor();
+    for t in [115.0, 365.0, 240.0] {
+        set_wall(&mut prj, level, across, None, None, Some(t), false).unwrap();
+        let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+        assert_eq!(lv.spaces.len(), 5, "{t} mm: {:?}", lv.spaces.iter().map(|s| &s.name).collect::<Vec<_>>());
+        // The inner walls below and above end at its faces.
+        let w = lv.walls.iter().find(|w| w.id == across).unwrap();
+        let face = (5120.0 - t / 2.0, 5120.0 + t / 2.0);
+        for o in lv.walls.iter().filter(|o| o.dir()[1].abs() > 0.9 && o.thickness < 300.0) {
+            let near = [o.a[1], o.b[1]].into_iter().any(|z| (z - face.0).abs() < 1.0 || (z - face.1).abs() < 1.0);
+            assert!(near, "{t}: wall {:?}–{:?} off the faces of {:?}", o.a, o.b, (w.a, w.thickness));
+        }
+    }
+}
+
+#[test]
+fn a_wall_crossing_another_stops_before_its_window() {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    // A wall along z crossing one along x at x 2000; a window in that one from x 2500.
+    let across = add_wall(&mut prj, level, [0.0, 3000.0], [6000.0, 3000.0], 240.0).unwrap();
+    let w = add_wall(&mut prj, level, [2000.0, 0.0], [2000.0, 6000.0], 240.0).unwrap();
+    assert_ne!(w, across, "the id of the new wall, not of the one it crosses");
+    add_opening(&mut prj, level, across, Opening::Window, Some(2500.0), Some((1000.0, 1200.0)), None, Swing::LeftIn, true).unwrap();
+    let wall = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w).unwrap().clone();
+    let right = if wall.left()[0] > 0.0 { 1.0 } else { -1.0 };
+    let done = move_wall(&mut prj, level, w, right * 1000.0).unwrap();
+    assert!(done.abs() <= 500.0 - 120.0 + 1.0, "stops before the window: {done}");
+}

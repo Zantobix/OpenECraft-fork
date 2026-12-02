@@ -99,7 +99,10 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
     tidy(&mut lv.walls);
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-    let id = lv.walls.iter().find(|w| w.id == id || on_axis(w, mid)).map_or(id, |w| w.id);
+    // (Only one along it: a wall it crosses has its middle on its axis too.)
+    let len = ((b[0] - a[0]).abs() + (b[1] - a[1]).abs()).max(1.0);
+    let dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    let id = lv.walls.iter().find(|w| w.id == id || ((w.dir()[0] * dir[0] + w.dir()[1] * dir[1]).abs() > 0.99 && on_axis(w, mid))).map_or(id, |w| w.id);
     sync(prj, level)?;
     Ok(id)
 }
@@ -316,6 +319,21 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
         return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
     }
     let lv = level_mut(prj, level)?;
+    // Thicker or thinner: the walls ending at its faces end at them still (R8.1).
+    if (nt - w.thickness).abs() > 0.01 && na == w.a && nb == w.b {
+        let (d, n, len) = (w.dir(), w.left(), w.length());
+        let half = (nt - w.thickness) / 2.0;
+        for o in lv.walls.iter_mut().filter(|o| o.id != id && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() < 0.01) {
+            for end in [&mut o.a, &mut o.b] {
+                let rel = [end[0] - w.a[0], end[1] - w.a[1]];
+                let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
+                if u >= -1.0 && u <= len + 1.0 && off.abs() > 1.0 && (off.abs() - w.thickness / 2.0).abs() <= 1.0 {
+                    let s = off.signum();
+                    *end = [end[0] + n[0] * s * half, end[1] + n[1] * s * half];
+                }
+            }
+        }
+    }
     if let Some(w) = lv.walls.iter_mut().find(|w| w.id == id) {
         (w.a, w.b, w.thickness) = (na, nb, nt);
     }
@@ -528,18 +546,19 @@ pub fn opening_to_wall(prj: &mut Project, level: u64, id: u64, to: u64, at: f32)
 /// (R7.2): 0 when every place up to it is in one.
 fn clear_of_openings(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
     let n = w.left();
-    // The walls across this one that an end of it lies on, with where along them.
+    // The walls across this one that it ends at or crosses (R8.12: also those it was
+    // joined in line through), with where along them it meets them.
+    let (wd, wlen) = (w.dir(), w.length());
     let ends: Vec<(&BuildingWall, f32, f32)> = walls
         .iter()
         .filter(|o| o.id != w.id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() > 0.99)
-        .flat_map(|o| {
-            let (d, l) = (o.dir(), o.left());
-            [w.a, w.b].into_iter().filter_map(move |q| {
-                let rel = [q[0] - o.a[0], q[1] - o.a[1]];
-                let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * l[0] + rel[1] * l[1]);
-                let reach = (o.thickness + w.thickness) / 2.0 + 1.0;
-                (off.abs() <= reach && u > -1.0 && u < o.length() + 1.0).then_some((o, u, n[0] * d[0] + n[1] * d[1]))
-            })
+        .filter_map(|o| {
+            let d = o.dir();
+            let reach = (o.thickness + w.thickness) / 2.0 + 1.0;
+            // Where o's axis lies along w, and where w's axis lies along o.
+            let t = (o.a[0] - w.a[0]) * wd[0] + (o.a[1] - w.a[1]) * wd[1];
+            let u = (w.a[0] - o.a[0]) * d[0] + (w.a[1] - o.a[1]) * d[1];
+            (t >= -reach && t <= wlen + reach && u > -reach && u < o.length() + reach).then_some((o, u, n[0] * d[0] + n[1] * d[1]))
         })
         .collect();
     let fits = |off: f32| {
