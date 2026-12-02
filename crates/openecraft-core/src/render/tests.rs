@@ -1060,3 +1060,21 @@ fn jumpers_take_the_colour_of_their_conductor() {
     report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
     assert!(vertical_blue(&d), "the N jumper blue");
 }
+
+#[test]
+fn a_pe_jumper_is_green_yellow_in_colours() {
+    use crate::model::ReportKind;
+    let bus = crate::model::JumperKind::Busbar.title();
+    let mut t = terminal_rows(&[("1", "1", bus, "PE"), ("2", "1", bus, "PE")]);
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let vertical = |d: &Rec, ink: Ink| d.lines.iter().zip(&d.line_positions).any(|(i, (a, b))| *i == ink && (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() > 3.0);
+    let (green, yellow) = (Ink::Color([0, 140, 60]), Ink::Color([230, 200, 0]));
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    assert!(!vertical(&d, yellow), "black and white without yellow");
+    t.colors = true;
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    assert!(vertical(&d, green) && vertical(&d, yellow), "the PE jumper green with yellow dashes");
+}

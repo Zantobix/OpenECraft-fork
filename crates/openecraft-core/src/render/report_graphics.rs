@@ -204,6 +204,10 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             used.push(entry);
         }
         jumper_bar(d, kind, p(bx, a.1), p(bx, b.1), ink);
+        // A PE jumper green-yellow like its conductor.
+        if t.colors && a.4 == "PE" {
+            d.line(p(bx, a.1), p(bx, b.1), SYMBOL_W * 2.0, Ink::Color([230, 200, 0]), true);
+        }
         for j in &dots {
             d.circle(p(bx, j.1), 0.6, 0.0, ink, true);
         }
