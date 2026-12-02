@@ -177,7 +177,7 @@ impl PanelUi {
         // The devices of the level where they are (building floor plan), to pick one, and
         // how near (px) a press has to be.
         // (Where their symbols are drawn: moved apart and in front of their wall.)
-        let placed: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
+        let placed: Vec<_> = openecraft_core::installation::items_of_level(prj, &poses, level);
         let (off0, zoom0) = (self.offset, self.zoom);
         let shown = plan_symbols(&placed, &bp, |q| rect.min + off0 + vec2(q[0], q[1]) * zoom0, zoom0);
         let device_pick = 2.2 * symbol_scale(self.zoom);
@@ -525,7 +525,7 @@ impl PanelUi {
         }
         // The devices of the installation on the level: their plan symbols turned to their
         // wall, those that would lie on each other side by side, with their tags.
-        let items: Vec<_> = openecraft_core::installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
+        let items: Vec<_> = openecraft_core::installation::items_of_level(prj, &poses, level);
         let symbol_zoom = symbol_scale(zoom);
         let (at, into, centres) = plan_symbols(&items, &bp, to_screen, zoom);
         let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom: symbol_zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };

@@ -938,6 +938,10 @@ pub struct Enclosure {
     /// for a room with an outline of its own.
     #[serde(skip_serializing_if = "is_zero")]
     pub space: u64,
+    /// A room of a space: the thickness of the wall of the level behind each of its
+    /// walls (by index), where its outside lies (R8.4); empty: [`Self::wall`] for all.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub outer: Vec<f32>,
 }
 
 /// What an [`Enclosure`] is.

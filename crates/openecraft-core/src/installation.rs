@@ -488,6 +488,13 @@ pub fn find_item(prj: &Project, item: &str) -> Option<(usize, u64)> {
     })
 }
 
+/// The devices of level `level` and of the outdoor areas of the site it reaches (R8.4:
+/// a device moved into the garden stays shown with the ground level).
+pub fn items_of_level(prj: &Project, poses: &[SitePose], level: u64) -> Vec<Placed> {
+    let rooms = panel::buildings::rooms_with_outdoor(&prj.layout, level);
+    items(prj, poses).into_iter().filter(|i| i.level == level || rooms.contains(&i.room)).collect()
+}
+
 /// The room an item of room `ri` belongs to by its location: an outdoor area of the same
 /// level that its point lies in when it is outside the room (on the outside of a wall or
 /// the roof), otherwise room `ri`.

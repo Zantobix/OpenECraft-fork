@@ -236,7 +236,7 @@ pub fn side(e: &Enclosure, face: Face) -> Option<Wall> {
     match face {
         Face::Wall(n) => walls(e).get(n as usize).copied(),
         Face::Outside(n) => walls(e).get(n as usize).map(|w| {
-            let t = e.wall();
+            let t = e.outer.get(n as usize).copied().unwrap_or_else(|| e.wall());
             let o = |q: [f32; 2]| [q[0] - w.normal[0] * t, q[1] - w.normal[1] * t];
             Wall { a: o(w.a), b: o(w.b), normal: [-w.normal[0], -w.normal[1]] }
         }),

@@ -1107,6 +1107,15 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
         let e = &mut prj.layout.enclosures[ri];
         e.items.retain(|i| !i.class.starts_with(DERIVED));
         e.items.extend(new);
+        // The thickness of the wall behind each of its walls: its outside is there.
+        let rects: Vec<([f32; 2], [f32; 2], f32)> = lv.walls.iter().map(|w| { let (a, b) = w.rect(); (a, b, w.thickness) }).collect();
+        e.outer = room_walls(e)
+            .iter()
+            .map(|w| {
+                let m = [(w.a[0] + w.b[0]) / 2.0 + lo[0] - w.normal[0] * 2.0, (w.a[1] + w.b[1]) / 2.0 + lo[1] - w.normal[1] * 2.0];
+                rects.iter().find(|(a, b, _)| m[0] >= a[0] && m[0] <= b[0] && m[1] >= a[1] && m[1] <= b[1]).map_or(super::ROOM_WALL, |r| r.2)
+            })
+            .collect();
     }
     reanchor(prj, level, &anchors);
     Ok(())

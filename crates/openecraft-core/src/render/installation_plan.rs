@@ -138,7 +138,7 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     // The ceiling view: only what is mounted on the ceilings.
     let ceiling = view.projection == crate::model::PlanProjection::Ceiling;
     let on_ceiling = |i: &Placed| layout.enclosures[i.room].item(i.item).is_some_and(|it| it.face == Face::Roof);
-    let items: Vec<Placed> = installation::items(prj, &poses).into_iter().filter(|i| i.level == level && (!ceiling || on_ceiling(i))).collect();
+    let items: Vec<Placed> = installation::items_of_level(prj, &poses, level).into_iter().filter(|i| !ceiling || on_ceiling(i)).collect();
     let shown: Vec<usize> = (0..circuits.len()).filter(|k| items.iter().any(|i| about.contains(&i.room) && circuits[*k].has_item(i.item))).collect();
     let (lbox, bottom, (x0, y0, x1, y1)) = legend_layout(view, &circuits, &shown, frame);
     let real = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));

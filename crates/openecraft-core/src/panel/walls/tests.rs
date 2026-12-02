@@ -580,3 +580,17 @@ fn a_wall_is_split_at_the_walls_across_it_and_stays_apart() {
     let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
     assert_eq!(lv.walls.iter().filter(|w| parts.contains(&w.id)).count(), 4);
 }
+
+#[test]
+fn a_device_on_the_outside_of_a_wall_is_on_its_outer_face() {
+    let (mut prj, level, w) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let id = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-OUT-AP", [1500.0, -500.0], Some(600.0)).unwrap();
+    let e = &prj.layout.enclosures[wz];
+    let it = e.item(id).unwrap();
+    assert!(matches!(it.face, Face::Outside(_)));
+    let pl = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), wz, it).unwrap();
+    let (lo, _) = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[0]).unwrap().rect();
+    // The outer face of the front wall (365 mm), not in the wall.
+    assert!((pl.at[1] - lo[1]).abs() < 1.0, "{:?} against {:?}", pl.at, lo);
+}

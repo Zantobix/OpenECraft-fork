@@ -397,6 +397,7 @@ impl Default for Enclosure {
             level: 0,
             outdoor: false,
             space: 0,
+            outer: Vec::new(),
         }
     }
 }
