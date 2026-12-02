@@ -880,9 +880,9 @@ impl App {
         // ------------------------------------------------ question when saving
         if let Some(asked) = self.library.asking.clone() {
             let mut cancel = false;
-            egui::Window::new(tr("Save changed families")).collapsible(false).resizable(false).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+            egui::Window::new(tr("Save changed families")).collapsible(false).resizable(false).min_width(480.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
                 ui.label(tr("The open project uses changed families on these devices:"));
-                egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
                 for (k, devices) in &asked {
                     let name = families::get(&self.library.prj, k).map(families::title).unwrap_or_else(|| k.clone());
                     ui.label(RichText::new(name).strong());
