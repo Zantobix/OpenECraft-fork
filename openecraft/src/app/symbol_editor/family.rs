@@ -816,26 +816,44 @@ impl App {
             self.notify(ctx, m);
         }
         // ------------------------------------------------ question when saving
-        if let Some(keys) = &self.library.asking {
-            let names: Vec<String> = keys.iter().map(|k| families::get(&self.library.prj, k).map(families::title).unwrap_or_else(|| k.clone())).collect();
+        if let Some(asked) = self.library.asking.clone() {
+            let mut cancel = false;
             egui::Window::new(tr("Save changed families")).collapsible(false).resizable(false).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
-                ui.label(tr("These families were there before and are changed:"));
-                for n in &names {
-                    ui.label(format!("• {n}"));
+                ui.label(tr("The open project uses changed families on these devices:"));
+                for (k, devices) in &asked {
+                    let name = families::get(&self.library.prj, k).map(families::title).unwrap_or_else(|| k.clone());
+                    ui.label(RichText::new(name).strong());
+                    for a in devices {
+                        match a.pins {
+                            Some((before, after)) if after < before => {
+                                ui.colored_label(crate::style::lock(), tr_fmt!("{}: {} instead of {} connection points – connections at the points that go are lost", a.tag, after, before));
+                            }
+                            Some((before, after)) => {
+                                ui.label(tr_fmt!("{}: {} instead of {} connection points", a.tag, after, before));
+                            }
+                            None => {
+                                ui.label(format!("  {}", a.tag));
+                            }
+                        }
+                    }
                 }
-                ui.label(tr("Shall the changes replace them (also in the open project, where it uses them), or be kept as copies of the families, leaving them as they were?"));
+                ui.add_space(6.0);
+                ui.label(tr("Replace them in the project (the devices are drawn anew), or keep the changes as copies of the families and leave the project as it is?"));
                 ui.horizontal(|ui| {
-                    if ui.button(tr("Replace them")).clicked() {
+                    if ui.button(tr("Replace in the project")).clicked() {
                         action = Some(Action::Answer(true));
                     }
                     if ui.button(tr("Keep as family copies")).clicked() {
                         action = Some(Action::Answer(false));
                     }
                     if ui.button(tr("Cancel")).clicked() {
-                        self.library.asking = None;
+                        cancel = true;
                     }
                 });
             });
+            if cancel {
+                self.library.asking = None;
+            }
         }
         match action {
             Some(Action::Import) => {
@@ -879,7 +897,7 @@ impl App {
                 self.symed.doc = doc;
                 self.symed.row = Row::Base;
             }
-            Some(Action::Save) => self.library.save(),
+            Some(Action::Save) => self.library.save(&self.session.prj),
             Some(Action::Undo) => {
                 self.library.undo();
                 self.symed.set_selection(Vec::new());
@@ -893,17 +911,12 @@ impl App {
                 self.symed.hit = None;
             }
             Some(Action::Answer(replace)) => {
-                let keys = self.library.asking.clone().unwrap_or_default();
+                let keys: Vec<String> = self.library.asking.iter().flatten().map(|(k, _)| k.clone()).collect();
                 self.library.answer(replace);
-                // The families the open project uses get the new version.
+                // The devices of the open project are drawn with the new version.
                 if replace {
-                    let used: Vec<&String> = keys.iter().filter(|k| families::library::uses(&self.session.prj, k)).collect();
-                    for k in &used {
-                        families::library::adopt(&mut self.session.prj, &self.library.prj, k);
-                    }
-                    if !used.is_empty() {
-                        self.notify(ctx, tr_fmt!("Saved; {} families of the project replaced", used.len()));
-                    }
+                    let n: usize = keys.iter().map(|k| installation::replace_family(&mut self.session.prj, &self.library.prj, k)).sum();
+                    self.notify(ctx, tr_fmt!("Saved; {} devices of the project drawn anew", n));
                 }
             }
             None => {}

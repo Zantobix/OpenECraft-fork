@@ -1089,3 +1089,29 @@ fn a_variant_with_more_connection_points_is_a_symbol_of_its_own() {
     assert_eq!((s.sym.as_str(), s.pins.len()), ("user:mcb#1p", 1));
     assert_eq!(prj.symbol("user:mcb#1p").unwrap().pins.len(), 1);
 }
+
+#[test]
+fn replacing_a_family_redraws_its_devices_and_tells_which() {
+    use crate::families::drawings::{ensure, Drawing};
+    use crate::model::{DeviceData, Page, PageKind, SymbolInst};
+    use crate::model::families::FamilyChoice;
+    let mut prj = Project::default();
+    prj.parts.push(crate::parts::catalog().iter().find(|p| p.number == "GEN.MCB-3P-B16").unwrap().clone());
+    prj.devices.insert("-F1".into(), DeviceData { parts: vec![crate::parts::PartRef { number: "GEN.MCB-3P-B16".into(), ..Default::default() }], family: FamilyChoice { family: "mcb".into(), variant: "3p".into(), ..Default::default() }, ..Default::default() });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "cb3".into(), tag: "-F1".into(), pins: vec!["1".into(); 6], ..Default::default() });
+    prj.pages.push(page);
+    // The library: the breaker's drawing, its 3-pole variant without its third pole's points.
+    let mut lib = Project::default();
+    let sym = ensure(&mut lib, "mcb", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
+    let u = lib.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.layers.iter_mut().find(|l| l.key == "3p").unwrap().pins.clear();
+    // Nothing of another family is touched.
+    assert!(affected(&prj, &lib, "fuse").is_empty());
+    let a = affected(&prj, &lib, "mcb");
+    assert_eq!(a, [Affected { tag: "-F1".into(), pins: Some((6, 4)) }]);
+    assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "cb3", "asking changes nothing");
+    // Replacing takes the drawing into the project and draws the device with it.
+    assert_eq!(replace_family(&mut prj, &lib, "mcb"), 1);
+    assert!(prj.pages.last().unwrap().symbols[0].sym.starts_with(&sym), "{}", prj.pages.last().unwrap().symbols[0].sym);
+}

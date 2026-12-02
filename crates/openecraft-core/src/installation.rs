@@ -2714,5 +2714,83 @@ pub fn plan_move(prj: &mut Project, hit: PlanHit, to: [f32; 2]) -> Result<(), St
     }
 }
 
+/// A device of the open project that a changed device family of the library touches:
+/// its tag and, when the number of its connection points changes, how many it has
+/// before and after (fewer: connections there lose their point).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Affected {
+    pub tag: String,
+    pub pins: Option<(usize, usize)>,
+}
+
+/// The devices of `prj` (in rooms and elsewhere) of family `key`.
+fn family_members(prj: &Project, key: &str) -> (Vec<u64>, Vec<String>) {
+    let mut items = Vec::new();
+    let mut in_rooms = Vec::new();
+    for ri in panel::rooms(&prj.layout) {
+        for it in &prj.layout.enclosures[ri].items {
+            if crate::families::of_item(prj, it).family == key {
+                items.push(it.id);
+                if !it.tag.is_empty() {
+                    in_rooms.push(it.tag.clone());
+                }
+            }
+        }
+    }
+    let tags = prj.devices.keys().filter(|t| !in_rooms.contains(t) && crate::families::of_device(prj, t).family == key).cloned().collect();
+    (items, tags)
+}
+
+/// The devices of `prj` that taking family `key` of the library `lib` changes, with the
+/// change of their connection points (see [`replace_family`]).
+pub fn affected(prj: &Project, lib: &Project, key: &str) -> Vec<Affected> {
+    let (items, tags) = family_members(prj, key);
+    let mut all: Vec<String> = tags;
+    for ri in panel::rooms(&prj.layout) {
+        for it in prj.layout.enclosures[ri].items.iter().filter(|it| items.contains(&it.id) && !it.tag.is_empty()) {
+            if !all.contains(&it.tag) {
+                all.push(it.tag.clone());
+            }
+        }
+    }
+    if all.is_empty() {
+        return Vec::new();
+    }
+    let mut after = prj.clone();
+    replace_family(&mut after, lib, key);
+    let pins = |p: &Project, tag: &str| -> usize {
+        let table = p.symbol_table();
+        p.pages.iter().flat_map(|pg| pg.symbols.iter()).filter(|s| s.tag == tag).map(|s| table.get(&s.sym).map_or(0, |d| d.pins.len())).sum()
+    };
+    all.sort();
+    all.into_iter()
+        .map(|tag| {
+            let (a, b) = (pins(prj, &tag), pins(&after, &tag));
+            Affected { pins: (a != b).then_some((a, b)), tag }
+        })
+        .collect()
+}
+
+/// Takes family `key` with its drawings from the library `lib` into `prj` and redraws its
+/// devices with it: those in rooms take their variant again, the others (devices of
+/// distribution boards) the symbols of their variant in the schematic. Gives how many
+/// devices changed.
+pub fn replace_family(prj: &mut Project, lib: &Project, key: &str) -> usize {
+    crate::families::library::adopt(prj, lib, key);
+    let (items, tags) = family_members(prj, key);
+    let mut n = 0;
+    for id in items {
+        let choice = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(id).map(|it| crate::families::of_item(prj, it)));
+        if let Some(c) = choice {
+            n += usize::from(set_family(prj, id, c).is_ok());
+        }
+    }
+    for tag in tags {
+        let c = crate::families::of_device(prj, &tag);
+        n += usize::from(crate::families::set_device(prj, &tag, c).is_ok());
+    }
+    n
+}
+
 #[cfg(test)]
 mod tests;

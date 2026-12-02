@@ -1096,9 +1096,13 @@ impl App {
             self.deferred.push(Deferred::Show(pane));
             return;
         }
-        // The symbol editor is a window of its own.
-        if pane == Pane::Tool(ToolPane::SymbolEditor) && self.shell.windows.find(pane).is_none() {
-            self.open_in_window(pane);
+        // The symbol editor takes the whole window while it is open (the project is set
+        // aside): never a tab, a floating pane or a window of its own.
+        if pane == Pane::Tool(ToolPane::SymbolEditor) {
+            self.symed.open = true;
+            self.shell.windows.remove(pane);
+            crate::dock::close(&mut self.dock, pane);
+            self.floating.retain(|p| *p != pane);
             return;
         }
         // A pane in a window of its own: its tab in front, the window too.
@@ -1210,11 +1214,6 @@ impl App {
                 *flag = is;
             }
         }
-        // The family editor is a window of its own, also when it was docked before.
-        let editor = Pane::Tool(ToolPane::SymbolEditor);
-        if self.symed.open && crate::dock::panes(&self.dock).contains(&editor) && !show.contains(&editor) {
-            show.push(editor);
-        }
         for p in show {
             self.show_pane(p);
         }
@@ -1297,7 +1296,6 @@ impl App {
             (&mut self.projects_ui.open, Pane::Tool(T::Projects)),
             (&mut self.parts_ui.open, Pane::Tool(T::Parts)),
             (&mut self.parts_ui.show_portal, Pane::Tool(T::DataPortal)),
-            (&mut self.symed.open, Pane::Tool(T::SymbolEditor)),
             (&mut self.remote.window, Pane::Tool(T::ProjectServer)),
             (&mut self.vault.window, Pane::Tool(T::Vault)),
             (&mut self.plugins_ui.open, Pane::Tool(T::Plugins)),
@@ -1445,6 +1443,21 @@ impl eframe::App for App {
         self.layout_frame();
         // Show in panel layout and Show in 3D view in the ribbon follow the selection.
         self.page_pick();
+        if self.symed.open {
+            // The symbol editor in place of the project, with a bar of its own.
+            egui::Panel::top("symed_title").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.heading(tr("Symbol editor"));
+                    ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button(tr("Close the symbol editor")).clicked() {
+                            self.symed.open = false;
+                        }
+                    });
+                });
+            });
+            egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_pane(ui));
+        } else {
         egui::Panel::top("ribbon").show(ui, |ui| self.ribbon_bar(ui));
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
         match self.backstage {
@@ -1460,8 +1473,8 @@ impl eframe::App for App {
             }
         }
         if !self.closed {
-            self.lock_for_editor(&ctx);
             self.pane_windows(&ctx, &idx);
+        }
         }
         self.resize_edges(&ctx);
         for d in std::mem::take(&mut self.deferred) {

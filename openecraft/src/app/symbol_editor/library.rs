@@ -17,8 +17,9 @@ pub struct Library {
     saved: Project,
     /// The stored library is still expected.
     loading: bool,
-    /// Families changed since the last save that existed before: replace or copy?
-    pub asking: Option<Vec<String>>,
+    /// Families changed since the last save that the open project uses, with the devices
+    /// they touch: replace them there, or keep the changes as copies?
+    pub asking: Option<Vec<(String, Vec<openecraft_core::installation::Affected>)>>,
     /// The library was given to the store in this session.
     wrote: bool,
     /// Earlier states of the library for undo, later ones for redo; `last` the state
@@ -95,23 +96,31 @@ impl Library {
         FamilyLibrary::of_project(&self.prj) != FamilyLibrary::of_project(&self.saved)
     }
 
-    /// Saves the library: when families that were there before changed, asks first
-    /// (`asking`) whether they replace them or are kept as copies.
-    pub fn save(&mut self) {
-        let changed = library::changed(&self.saved, &self.prj);
-        if changed.is_empty() {
+    /// Saves the library: when changed families have devices in the open project
+    /// `project`, asks first (`asking`) whether they are replaced there or the changes
+    /// are kept as copies; otherwise it is written at once.
+    pub fn save(&mut self, project: &Project) {
+        let touched: Vec<(String, Vec<openecraft_core::installation::Affected>)> = library::changed(&self.saved, &self.prj)
+            .into_iter()
+            .map(|k| {
+                let a = openecraft_core::installation::affected(project, &self.prj, &k);
+                (k, a)
+            })
+            .filter(|(_, a)| !a.is_empty())
+            .collect();
+        if touched.is_empty() {
             self.write();
         } else {
-            self.asking = Some(changed);
+            self.asking = Some(touched);
         }
     }
 
     /// The answer to `asking`: the changes replace the families (`true`) or are kept as
     /// copies; then the library is written.
     pub fn answer(&mut self, replace: bool) {
-        let Some(keys) = self.asking.take() else { return };
+        let Some(asked) = self.asking.take() else { return };
         if !replace {
-            for k in keys {
+            for (k, _) in asked {
                 library::keep_as_copy(&self.saved, &mut self.prj, &k, |n| openecraft_i18n::tr_fmt!("{} (copy)", n));
             }
         }
