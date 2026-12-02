@@ -261,6 +261,7 @@ fn imported_pin_fields_follow_instance_designations_and_explicit_angles() {
 struct Rec {
     rects: Vec<(P, P)>,
     texts: Vec<(P, String, f32, Anchor)>,
+    vs: Vec<VAnchor>,
     styled: Vec<(P, String, TextStyle)>,
     polys: Vec<(Vec<P>, Ink, bool)>,
     urls: Vec<(P, P, String)>,
@@ -278,8 +279,9 @@ impl Draw for Rec {
         self.polys.push((pts.to_vec(), ink, fill));
     }
     fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
-    fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, _: VAnchor, _: Ink) {
+    fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, _: Ink) {
         self.texts.push((pos, text.into(), size, h));
+        self.vs.push(v);
     }
     fn styled_text(&mut self, pos: P, text: &str, style: &TextStyle, ink: Ink) {
         self.styled.push((pos, text.into(), *style));
@@ -889,4 +891,15 @@ fn turned_interruption_texts_are_drawn_upright_with_an_upright_link() {
     let mut d = Rec::default();
     draw_page(&mut d, &prj, &an.index, &an, 1, &Opts::default());
     assert!(d.styled.iter().all(|t| t.1 != "L1_OUT"));
+}
+
+#[test]
+fn a_text_of_a_symbol_stands_on_its_point_as_aligned() {
+    use crate::symbols::VAlign;
+    let text = |valign: VAlign, angle: Option<f32>| Prim::Text { pos: p(0., 0.), text: "A".into(), size: 2., anchor: Anchor::Left, angle, color: None, valign };
+    for (a, v) in [(VAlign::Top, VAnchor::Top), (VAlign::Bottom, VAnchor::Bottom), (VAlign::Middle, VAnchor::Middle)] {
+        let mut d = Rec::default();
+        draw_prims(&mut d, &[text(a, None), text(a, Some(0.))], &SymbolInst::default(), Ink::Line);
+        assert_eq!(d.vs, [v, v], "{a:?}");
+    }
 }

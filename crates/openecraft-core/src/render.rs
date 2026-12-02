@@ -739,6 +739,7 @@ fn symbol_text_style(s: &SymbolInst, mut style: TextStyle, angle: f32) -> TextSt
     if style.angle > 90. || style.angle <= -90. {
         style.angle += if style.angle > 0. { -180. } else { 180. };
         style.h = match style.h { Anchor::Left => Anchor::Right, Anchor::Right => Anchor::Left, Anchor::Center => Anchor::Center };
+        style.v = match style.v { VAnchor::Top => VAnchor::Bottom, VAnchor::Bottom => VAnchor::Top, VAnchor::Middle => VAnchor::Middle };
     }
     style
 }
@@ -753,7 +754,7 @@ fn draw_symbol_text(d: &mut dyn Draw, s: &SymbolInst, pos: P, text: &str, plain:
             d.styled_text(tf(pos + offset), line, &style, ink);
         }
     } else {
-        d.text(tf(pos), text, plain.size, rotated_anchor(plain.h, s), VAnchor::Middle, ink);
+        d.text(tf(pos), text, plain.size, rotated_anchor(plain.h, s), plain.v, ink);
     }
 }
 
