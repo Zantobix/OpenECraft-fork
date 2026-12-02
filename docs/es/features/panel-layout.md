@@ -565,9 +565,12 @@ de tejado, y los enlaces.
   Las paredes alineadas y del mismo grosor son una sola pared, una superficie encerrada por
   paredes se convierte en una sala en cuanto se cierra (`close_areas`, llamada +ROOM…:
   cámbiale el nombre en sus propiedades). Una pared pulsada en la planta queda
-  seleccionada: la barra de abajo muestra su longitud y grosor (escrito o elegido en *Grosores habituales*) y *Quitar pared*
-  (Supr); al dibujar fija el grosor de las paredes nuevas. Una puerta o ventana pulsada
-  muestra su anchura, altura, antepecho (ventanas), su apertura (también de dos hojas), *Otro
+  seleccionada: sus propiedades (junto a la planta) muestran su longitud, grosor (escrito o elegido con la
+  flecha del campo), el *Ancho libre* hasta la siguiente pared paralela a cada lado (escrito
+  para mover allí la pared) y *Quitar pared* (Supr); al dibujar, la barra bajo la planta fija
+  el grosor de las paredes nuevas. Una pared arrastrada se ajusta con su eje o una cara a las
+  paredes del nivel y del inferior, y se detiene antes de que un extremo caiga en una puerta o
+  ventana. Una puerta o ventana pulsada muestra en las propiedades su anchura, altura, antepecho (ventanas), su apertura (también de dos hojas), *Otro
   lado* y *Quitar*; arrastrada a lo largo de su pared se aparta de las paredes que llegan a ella
   y los equipos de al lado la siguen. Una pared movida lleva consigo en proporción las puertas y
   ventanas de su tramo (no más allá de una pared interior); los equipos en las paredes
@@ -576,7 +579,11 @@ de tejado, y los enlaces.
   pared. Las paredes del nivel inferior se ven a trazos; los extremos de las paredes que se
   dibujan se ajustan a ellas y a las paredes del nivel. Una pieza elegida en el menú de instalación
   se coloca con un clic dentro de una sala cerca de su pared (en el centro para una luz de
-  techo) y pasa al esquema como en la vista 3D. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
+  techo) y pasa al esquema como en la vista 3D. Una puerta o ventana arrastrada a otra pared
+  pasa a ella. Un equipo pulsado queda seleccionado con sus propiedades (su altura de
+  montaje); los símbolos se dibujan en los colores de sus circuitos. Un *Área exterior*
+  (`add_space outdoor=true`) pertenece al terreno, no a un edificio: el nivel de planta baja
+  de cada edificio llega a ella. *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
   dibujarlo desde cero. Los símbolos y las referencias crecen con el zoom; una referencia sin
   sitio libre junto a su símbolo se omite hasta acercar el zoom.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel

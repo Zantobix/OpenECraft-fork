@@ -475,7 +475,7 @@ hips dashed) with their roof windows, and the links.
   x or z of the building's floor plan and a thickness of its own (365 mm outer wall,
   115 mm inner wall by default). Doors, windows, wall penetrations and building entries
   belong to their wall (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): a door between two rooms is
-  there once, for the rooms on both sides. The rooms and outdoor areas are **spaces**
+  there once, for the rooms on both sides. The rooms are **spaces**
   (`add_space`, `remove_space`): the area the walls close in round a point – it follows
   the walls when they move – or a polygon of corners, with its location identifier.
   Every space is a room of the level as before (the devices, cabinets, routes and checks
@@ -498,10 +498,13 @@ hips dashed) with their roof windows, and the links.
   this level from walls*.
   Walls in line with each other and as thick are one wall, an area the walls close in
   becomes a room as soon as it is closed (`close_areas`, named +ROOM…: rename it in its
-  properties). A wall clicked in the floor plan stays selected: the bar below it shows its
-  length and thickness (typed, or one of the *Usual thicknesses*) and *Remove
-  wall* (Del); while walls are drawn it sets the thickness of the new ones. A door or window
-  clicked shows its width, height, sill (windows), the way it opens (also double-leaf),
+  properties). A wall clicked in the floor plan stays selected: its properties (beside the plan) show its
+  length, thickness (typed, or one of the usual ones on the arrow at the field), the *Clear
+  width* to the next wall parallel to it on either side (typed to move the wall there) and
+  *Remove wall* (Del); while walls are drawn the bar below the plan sets the thickness of the
+  new ones. A dragged wall catches with its axis or a face on the walls of the level and the
+  one below, and stops before an end of it would come into a door or window. A door or window
+  clicked shows in the properties its width, height, sill (windows), the way it opens (also double-leaf),
   *Other side* and *Remove*; dragged along its wall it keeps off the walls that join it, and the
   devices beside it go along. A wall moved takes the doors and windows of its stretch along
   in proportion (not beyond an inner wall); devices on walls keep their place in the
@@ -509,7 +512,11 @@ hips dashed) with their roof windows, and the links.
   its symbol as drawn, on a wall too. The walls of the level below are shown dashed; the ends of
   walls being drawn catch on them and on the walls of the level. A part chosen in the
   installation menu is placed with a click into a room near its wall (into the middle for a
-  ceiling light), into the schematic as in the 3D view. *Draw the level
+  ceiling light), into the schematic as in the 3D view. A door or window dragged onto
+  another wall goes over to it. A device clicked is selected with its properties (its
+  mounting height); the symbols are drawn in the colours of their circuits. An *Outdoor
+  area* (`add_space outdoor=true`) belongs to the site, not to a building: the ground level
+  of every building reaches it. *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
   scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in.

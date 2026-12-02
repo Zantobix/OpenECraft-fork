@@ -95,7 +95,7 @@ enum Empty {
 fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame) -> Result<Arranged<'a>, Empty> {
     let layout = &prj.layout;
     let (building, lv) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l))).ok_or(Empty::NoLevel)?;
-    let rooms = panel::buildings::rooms_on(layout, level);
+    let rooms = panel::buildings::rooms_with_outdoor(layout, level);
     if rooms.is_empty() {
         return Err(Empty::NoRooms);
     }

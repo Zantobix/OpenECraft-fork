@@ -518,3 +518,17 @@ fn the_clear_widths_beside_a_wall_are_its_rooms() {
     let west = if inner.left()[0] < 0.0 { l } else { r };
     assert!((west.unwrap() - 4500.0).abs() < 1.0, "{west:?}");
 }
+
+#[test]
+fn an_outdoor_area_belongs_to_the_site_and_reaches_the_ground_level() {
+    let (mut prj, level, _) = house();
+    let ga = add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, -3500.0], [6000.0, -3500.0], [6000.0, -400.0], [0.0, -400.0]]), true).unwrap();
+    let e = &prj.layout.enclosures[ga];
+    assert!(e.outdoor && e.level == 0, "on no building");
+    assert!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.iter().all(|s| s.name != "+GA"));
+    // Its corners where they were drawn, in the plant.
+    let (lo, hi) = crate::panel::bounds(&crate::panel::outline(e).into_iter().map(|q| { let v = crate::panel::site_poses(&prj)[ga].apply([q[0], 0.0, q[1]]); [v[0], v[2]] }).collect::<Vec<_>>());
+    assert!((lo[1] + 3500.0).abs() < 1.0 && (hi[0] - 6000.0).abs() < 1.0, "{lo:?} {hi:?}");
+    assert!(crate::panel::buildings::outdoor_for(&prj.layout, level).contains(&ga), "the ground level reaches it");
+    assert!(crate::panel::buildings::rooms_with_outdoor(&prj.layout, level).contains(&ga));
+}

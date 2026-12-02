@@ -99,6 +99,26 @@ pub fn rooms_on(layout: &Layout, level: u64) -> Vec<usize> {
     rooms(layout).into_iter().filter(|&r| level != 0 && layout.enclosures[r].level == level).collect()
 }
 
+/// The outdoor areas level `level` reaches: its own and, on the ground level of its
+/// building (the one nearest the ground), those of the site, which belong to no building
+/// and so may lie at several (R7.17).
+pub fn outdoor_for(layout: &Layout, level: u64) -> Vec<usize> {
+    let ground = find_level(layout, level).is_some_and(|(bi, _)| {
+        let b = &layout.buildings[bi];
+        b.levels.iter().min_by(|x, y| x.elevation.abs().total_cmp(&y.elevation.abs())).is_some_and(|l| l.id == level)
+    });
+    rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; e.outdoor && (e.level == level || (ground && e.level == 0)) }).collect()
+}
+
+/// The rooms of level `level` with the outdoor areas of the site it reaches
+/// ([`outdoor_for`]).
+pub fn rooms_with_outdoor(layout: &Layout, level: u64) -> Vec<usize> {
+    let mut r = rooms_on(layout, level);
+    let more: Vec<usize> = outdoor_for(layout, level).into_iter().filter(|k| !r.contains(k)).collect();
+    r.extend(more);
+    r
+}
+
 /// The rooms of a building, level by level from the lowest up.
 pub fn building_rooms(layout: &Layout, bi: usize) -> Vec<usize> {
     layout.buildings.get(bi).map_or_else(Vec::new, |b| b.levels.iter().flat_map(|l| rooms_on(layout, l.id)).collect())

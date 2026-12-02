@@ -206,7 +206,7 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
     // Devices of an outdoor area of a level mounted on (or standing close in front of) a
     // wall of the façade: on it too.
     for lv in &b.levels {
-        for ri in panel::buildings::rooms_on(layout, lv.id).into_iter().filter(|&ri| layout.enclosures[ri].outdoor) {
+        for ri in panel::buildings::outdoor_for(layout, lv.id) {
             for it in &layout.enclosures[ri].items {
                 let Some(pl) = installation::placed(prj, poses, ri, it) else { continue };
                 let in_front = |&&(l, a, z): &&(u64, [f32; 2], [f32; 2])| {

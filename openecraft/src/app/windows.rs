@@ -883,7 +883,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
         });
     }
     if !wall {
-        let rooms: Vec<&str> = levels.iter().flat_map(|&l| openecraft_core::panel::buildings::rooms_on(layout, l)).filter(|&ri| !facade || !layout.enclosures[ri].outdoor).map(|ri| layout.enclosures[ri].name.as_str()).collect();
+        let rooms: Vec<&str> = levels.iter().flat_map(|&l| if facade { openecraft_core::panel::buildings::rooms_on(layout, l) } else { openecraft_core::panel::buildings::rooms_with_outdoor(layout, l) }).filter(|&ri| !facade || !layout.enclosures[ri].outdoor).map(|ri| layout.enclosures[ri].name.as_str()).collect();
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Rooms")).on_hover_text(if facade { tr("The façade shows the levels and rooms ticked, fitted onto the page. None ticked: the whole façade.") } else { tr("The page is centred on the rooms ticked; what does not fit is cut off at the edge. None ticked: the whole level.") });
             for r in rooms {

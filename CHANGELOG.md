@@ -23,7 +23,13 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   proportion; devices on walls keep their place in the building when a wall goes or rooms
   join; devices on walls are dragged at their symbols. The walls of the level below are shown
   dashed, and the ends of walls being drawn catch on them and on those of the level. A part of
-  the installation menu is placed in the floor plan of a level with a click into a room. Generic outdoor socket outlet (IP54) and outdoor
+  the installation menu is placed in the floor plan of a level with a click into a room.
+  The wall, door or window selected is edited in the properties pane, with the clear widths
+  beside a wall to place it by dimension; dragged walls catch on walls and stop before an
+  end would come into a door; doors and windows are dragged onto another wall; devices are
+  selected with a click and drawn in circuit colours. Outdoor areas belong to the site, not
+  to a building. Setting a wall aside with `set_wall` or the length of a wall of such a room
+  keeps the rooms of the level (they could run into each other). Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages are reports: views, tags, heights:** nothing is changed on
   an installation plan page any more (the dragging of 0.1.4 moved to the floor plan of
@@ -42,7 +48,10 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   belong to it, and the devices of an outdoor area in front of a facade are drawn on it. A
   facade shows the levels and rooms ticked (`levels`, `rooms`), fitted onto the page; a
   floor plan with rooms ticked only them and the walls round them. Tags at walls running
-  up the page are turned along them and read from the right. *Height above the floor* in the properties of a device on a wall (and
+  up the page are turned along them and read from the right; no tag is written into a wall,
+  and the tags of stacked symbols stand beside them, one each, on one side. The page
+  properties of an installation plan are ordered: view, level or building, rooms and
+  levels, scale and contents, sizes. *Height above the floor* in the properties of a device on a wall (and
   `move_installation height=`) sets its mounting height; *Heights* of the page
   (`heights=false`) leaves them out of wall views and facades, *Installation zones*
   (`zones=true`) draws the installation zones dashed on wall views. A new workspace

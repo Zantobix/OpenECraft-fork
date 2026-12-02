@@ -505,7 +505,7 @@ pub fn location_room(prj: &Project, ri: usize, it: &PanelItem) -> usize {
         let v = poses[ri].turn([w.normal[0], 0.0, w.normal[1]]);
         [v[0], v[2]]
     });
-    let areas: Vec<usize> = panel::rooms(layout).into_iter().filter(|&k| layout.enclosures[k].outdoor && layout.enclosures[k].level == e.level).collect();
+    let areas: Vec<usize> = panel::buildings::outdoor_for(layout, e.level);
     (0..=20)
         .map(|n| n as f32 * 50.0)
         .find_map(|d| {
@@ -560,7 +560,9 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
     let poses = panel::site_poses(prj);
     let height = placed(prj, &poses, ri, &old).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?.height;
     let level = e.level;
-    let same_level: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&k| prj.layout.enclosures[k].level == level).collect();
+    let mut same_level: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&k| prj.layout.enclosures[k].level == level).collect();
+    // (The outdoor areas of the site at the ground level too.)
+    same_level.extend(panel::buildings::outdoor_for(&prj.layout, level).into_iter().filter(|k| prj.layout.enclosures[*k].level == 0));
     // The room the point is in, otherwise its own room (outside on its nearest wall).
     let to = room_at(prj, &same_level, at).unwrap_or(ri);
     let ceiling = old.face == Face::Roof;

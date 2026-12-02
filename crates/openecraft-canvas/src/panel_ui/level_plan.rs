@@ -132,7 +132,7 @@ impl PanelUi {
             [v[0], v[2]]
         };
         let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
-        let rooms = bld::rooms_on(&prj.layout, level);
+        let rooms = bld::rooms_with_outdoor(&prj.layout, level);
         // Fit the walls into the view when it opens.
         let mut pts: Vec<[f32; 2]> = lv.walls.iter().flat_map(|w| { let (a, b) = w.rect(); [a, b] }).collect();
         pts.extend(rooms.iter().flat_map(|&k| panel::outline(&prj.layout.enclosures[k]).into_iter().map(move |q| (k, q))).map(|(k, q)| in_building(k, q)));
@@ -406,7 +406,7 @@ impl PanelUi {
             let v = bp.local(poses[k].apply([q[0], 0.0, q[1]]));
             [v[0], v[2]]
         };
-        let rooms = bld::rooms_on(&prj.layout, level);
+        let rooms = bld::rooms_with_outdoor(&prj.layout, level);
         let hit_room = hit_room.filter(|&k| rooms.contains(&k));
         let (off, zoom) = (self.offset, self.zoom);
         let to_screen = |q: [f32; 2]| rect.min + off + vec2(q[0], q[1]) * zoom;

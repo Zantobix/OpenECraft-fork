@@ -578,10 +578,13 @@ et des liaisons.
   pièces à contour propre, le plan a le bouton *Dessiner ce niveau avec des murs*.
   Les murs alignés et de même épaisseur sont un seul mur, une surface entourée de murs
   devient une pièce dès qu’elle est fermée (`close_areas`, nommée +ROOM… : la renommer dans
-  ses propriétés). Un mur cliqué dans le plan reste sélectionné : la barre en dessous montre
-  sa longueur et son épaisseur (à saisir ou à choisir dans *Épaisseurs usuelles*) et
-  *Supprimer le mur* (Suppr) ; pendant le dessin elle règle l’épaisseur des nouveaux murs.
-  Une porte ou fenêtre cliquée montre sa largeur, sa hauteur, son allège (fenêtres), son
+  ses propriétés). Un mur cliqué dans le plan reste sélectionné : ses propriétés (à côté du plan)
+  montrent sa longueur, son épaisseur (à saisir ou à choisir par la flèche du champ), la
+  *Largeur libre* jusqu’au mur parallèle suivant de chaque côté (à saisir pour y déplacer le
+  mur) et *Supprimer le mur* (Suppr) ; pendant le dessin la barre sous le plan règle
+  l’épaisseur des nouveaux murs. Un mur tiré s’accroche par son axe ou une face aux murs du
+  niveau et de celui en dessous, et s’arrête avant qu’une extrémité ne tombe dans une porte
+  ou une fenêtre. Une porte ou fenêtre cliquée montre dans les propriétés sa largeur, sa hauteur, son allège (fenêtres), son
   ouverture (aussi à deux vantaux), *Autre côté* et *Supprimer* ; tirée le long de son mur elle
   reste à l’écart des murs qui y aboutissent, et les appareils à côté suivent. Un mur déplacé
   emmène portes et fenêtres de son tronçon en proportion (pas au-delà d’un mur intérieur) ;
@@ -590,7 +593,11 @@ et des liaisons.
   son symbole tel que dessiné, sur un mur aussi. Les murs du niveau en dessous apparaissent en
   tirets ; les extrémités des murs dessinés s’y accrochent, comme aux murs du niveau. Une pièce choisie dans le menu installation se
   place d’un clic dans une pièce près de son mur (au milieu pour un plafonnier), dans le
-  schéma comme dans la vue 3D.
+  schéma comme dans la vue 3D. Une porte ou fenêtre tirée sur un autre mur passe sur
+  celui-ci. Un appareil cliqué est sélectionné avec ses propriétés (sa hauteur de montage) ;
+  les symboles sont dessinés aux couleurs de leurs circuits. Un *Espace extérieur*
+  (`add_space outdoor=true`) appartient au terrain, non à un bâtiment : le niveau du
+  rez-de-chaussée de chaque bâtiment l’atteint.
   *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
   dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
   libre à côté de son symbole est omis jusqu’à ce qu’on zoome.

@@ -899,6 +899,22 @@ pub fn add_space(prj: &mut Project, level: u64, name: &str, at: Option<[f32; 2]>
         (None, None) => return Err(tr("Give a point inside the walls or the corners of the area").to_string()),
     };
     normalize_outline(&pts)?;
+    // An outdoor area belongs to the site, not to the building (R7.17): a room on no
+    // level, where the corners are in the plant.
+    if outdoor {
+        let (bi, _) = find_level(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
+        let b = &prj.layout.buildings[bi];
+        let (lo, _) = bounds(&pts);
+        let q = super::buildings::building_pose(b).apply([lo[0], 0.0, lo[1]]);
+        let angle = b.site.angle;
+        let ri = super::buildings::add_room(prj, name, None)?;
+        let local: Vec<[f32; 2]> = pts.iter().map(|p| [p[0] - lo[0], p[1] - lo[1]]).collect();
+        let e = &mut prj.layout.enclosures[ri];
+        e.outdoor = true;
+        e.site = Some(SitePlace { x: q[0], z: q[2], angle });
+        super::set_outline(e, &local)?;
+        return Ok(ri);
+    }
     let id = prj.new_id();
     level_mut(prj, level)?.spaces.push(Space { id, name: name.to_string(), outline: pts, seed: at, outdoor });
     sync(prj, level)?;

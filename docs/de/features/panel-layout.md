@@ -542,7 +542,7 @@ und der Verbindungen.
   x oder z des Grundrisses des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
   115 mm Innenwand). Türen, Fenster, Wanddurchbrüche und Hauseinführungen gehören zu ihrer
   Wand (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
-  für die Räume auf beiden Seiten. Die Räume und Außenbereiche sind **Flächen** (`add_space`,
+  für die Räume auf beiden Seiten. Die Räume sind **Flächen** (`add_space`,
   `remove_space`): die Fläche, die die Wände um einen Punkt umschließen – sie folgt den
   Wänden, wenn sie verschoben werden – oder ein Polygon aus Ecken, mit ihrem
   Ortskennzeichen. Jede Fläche ist wie bisher ein Raum der Ebene (Geräte, Schränke, Wege
@@ -565,10 +565,13 @@ und der Verbindungen.
   Knopf *Diese Ebene aus Wänden zeichnen*.
   Wände in einer Flucht und gleich dick sind eine Wand, eine von Wänden umschlossene Fläche
   wird ein Raum, sobald sie geschlossen ist (`close_areas`, Name +ROOM…: in seinen
-  Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: die Leiste
-  darunter zeigt Länge und Dicke (eingeben oder aus *Übliche Dicken* wählen) und
-  *Wand entfernen* (Entf); beim Zeichnen stellt sie die Dicke der neuen Wände ein. Eine
-  angeklickte Tür oder ein Fenster zeigt Breite, Höhe, Brüstung (Fenster), Öffnungsart (auch
+  Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: ihre Eigenschaften
+  (neben dem Plan) zeigen Länge, Dicke (eingeben oder über den Pfeil am Feld eine übliche
+  wählen), das *Lichte Maß* zur nächsten parallelen Wand auf jeder Seite (eingeben, um die
+  Wand dorthin zu schieben) und *Wand entfernen* (Entf); beim Zeichnen stellt die Leiste unter
+  dem Plan die Dicke der neuen Wände ein. Eine gezogene Wand fängt mit Achse oder Fläche an
+  den Wänden der Ebene und der darunter und hält an, bevor ein Ende in eine Tür oder ein
+  Fenster käme. Eine angeklickte Tür oder ein Fenster zeigt in den Eigenschaften Breite, Höhe, Brüstung (Fenster), Öffnungsart (auch
   zweiflügelig), *Andere Seite* und *Entfernen*; längs der Wand gezogen bleibt sie von
   einmündenden Wänden frei, die Geräte daneben wandern mit. Eine verschobene Wand nimmt Türen
   und Fenster ihres Abschnitts verhältnisgleich mit (nicht über eine Innenwand hinaus);
@@ -577,7 +580,11 @@ und der Verbindungen.
   gezogen, auch an einer Wand. Die Wände der Ebene darunter erscheinen gestrichelt; die Enden
   neuer Wände fangen an ihnen und an den Wänden der Ebene. Ein im Installationsmenü gewähltes
   Teil wird mit einem Klick in einen Raum nahe seiner Wand gesetzt (für eine Deckenleuchte in
-  die Mitte) und wie in der 3D-Ansicht in den Stromlaufplan übernommen. *Ebene im
+  die Mitte) und wie in der 3D-Ansicht in den Stromlaufplan übernommen. Eine Tür oder ein
+  Fenster, auf eine andere Wand gezogen, wechselt auf diese. Ein angeklicktes Gerät ist
+  gewählt, mit seinen Eigenschaften (Montagehöhe); die Symbole erscheinen in den Farben ihrer
+  Stromkreise. Ein *Außenbereich* (`add_space outdoor=true`) gehört zum Grundstück, nicht zu
+  einem Gebäude: die Erdgeschoss-Ebene jedes Gebäudes reicht an ihn. *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
   Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt.
