@@ -567,6 +567,7 @@ impl App {
                     });
                 }
                 if let PageKind::InstallationPlan(level) = pg.kind {
+                    ui.separator();
                     plan_page_options(ui, pg, &self.session.prj.layout, level);
                 }
                 if pg.kind == PageKind::Document {
@@ -819,24 +820,33 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
 }
 
 fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64) {
+    // What the page shows first, then where (the level, or the building of a façade),
+    // then which rooms or levels of it, then how it is drawn.
+    plan_projection_row(ui, pg, layout, level);
+    let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
+    let wall = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Wall { .. });
+    let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);
     ui.horizontal(|ui| {
-        ui.label(tr("Scale"));
-        let shown = if pg.scale <= 1.0 { tr("Fit onto the page").to_string() } else { openecraft_core::graphics::scale_text(pg.scale) };
-        egui::ComboBox::from_id_salt("plscale").selected_text(shown).show_ui(ui, |ui| {
-            ui.selectable_value(&mut pg.scale, 1.0, tr("Fit onto the page"));
-            for s in [10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 200.0, 250.0, 500.0] {
-                ui.selectable_value(&mut pg.scale, s, openecraft_core::graphics::scale_text(s));
-            }
-        });
-        // Asked after the choice: a fitted page has no scale to type (its 1 : 1 would be
-        // clamped to the least scale and the choice lost).
-        if pg.scale > 1.0 {
-            ui.add(egui::DragValue::new(&mut pg.scale).range(2.0..=100_000.0).speed(0.5).prefix("1 : "));
-        }
-    });
-    ui.horizontal(|ui| {
-        ui.label(tr("Building level"));
         let name = |b: &openecraft_core::model::panel::Building, l: &openecraft_core::model::panel::Level| format!("{} {}", b.name, l.name);
+        if facade {
+            // A façade shows a side of the whole building: the building is chosen.
+            ui.label(tr("Building"));
+            let shown = building.map_or_else(|| tr("(none)").to_string(), |b| b.name.clone());
+            egui::ComboBox::from_id_salt("plbuilding").selected_text(shown).show_ui(ui, |ui| {
+                for b in &layout.buildings {
+                    let here = b.levels.iter().any(|l| l.id == level);
+                    if ui.selectable_label(here, b.name.as_str()).clicked() && !here {
+                        if let Some(l) = b.levels.first() {
+                            pg.kind = PageKind::InstallationPlan(l.id);
+                            pg.plan.rooms.clear();
+                            pg.plan.levels.clear();
+                        }
+                    }
+                }
+            });
+            return;
+        }
+        ui.label(tr("Building level"));
         let shown = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| name(b, l))).unwrap_or_else(|| tr("(none)").to_string());
         egui::ComboBox::from_id_salt("pllevel").selected_text(shown).show_ui(ui, |ui| {
             for b in &layout.buildings {
@@ -851,10 +861,9 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             }
         });
     });
-    plan_projection_row(ui, pg, layout, level);
-    // A façade: the levels and the rooms of the whole building to choose from.
-    let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
-    let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);
+    ui.separator();
+    // Which part of it: the levels and rooms of a façade, the rooms of a level (a wall
+    // view shows its one wall).
     let levels: Vec<u64> = match building {
         Some(b) if facade => b.levels.iter().map(|l| l.id).collect(),
         _ => vec![level],
@@ -873,17 +882,35 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             }
         });
     }
-    let rooms: Vec<&str> = levels.iter().flat_map(|&l| openecraft_core::panel::buildings::rooms_on(layout, l)).filter(|&ri| !facade || !layout.enclosures[ri].outdoor).map(|ri| layout.enclosures[ri].name.as_str()).collect();
-    ui.horizontal_wrapped(|ui| {
-        ui.label(tr("Rooms")).on_hover_text(if facade { tr("The façade shows the levels and rooms ticked, fitted onto the page. None ticked: the whole façade.") } else { tr("The page is centred on the rooms ticked; what does not fit is cut off at the edge. None ticked: the whole level.") });
-        for r in rooms {
-            let mut on = pg.plan.rooms.iter().any(|x| x == r);
-            if ui.checkbox(&mut on, r).changed() {
-                pg.plan.rooms.retain(|x| x != r);
-                if on {
-                    pg.plan.rooms.push(r.to_string());
+    if !wall {
+        let rooms: Vec<&str> = levels.iter().flat_map(|&l| openecraft_core::panel::buildings::rooms_on(layout, l)).filter(|&ri| !facade || !layout.enclosures[ri].outdoor).map(|ri| layout.enclosures[ri].name.as_str()).collect();
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("Rooms")).on_hover_text(if facade { tr("The façade shows the levels and rooms ticked, fitted onto the page. None ticked: the whole façade.") } else { tr("The page is centred on the rooms ticked; what does not fit is cut off at the edge. None ticked: the whole level.") });
+            for r in rooms {
+                let mut on = pg.plan.rooms.iter().any(|x| x == r);
+                if ui.checkbox(&mut on, r).changed() {
+                    pg.plan.rooms.retain(|x| x != r);
+                    if on {
+                        pg.plan.rooms.push(r.to_string());
+                    }
                 }
             }
+        });
+        ui.separator();
+    }
+    ui.horizontal(|ui| {
+        ui.label(tr("Scale"));
+        let shown = if pg.scale <= 1.0 { tr("Fit onto the page").to_string() } else { openecraft_core::graphics::scale_text(pg.scale) };
+        egui::ComboBox::from_id_salt("plscale").selected_text(shown).show_ui(ui, |ui| {
+            ui.selectable_value(&mut pg.scale, 1.0, tr("Fit onto the page"));
+            for s in [10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 200.0, 250.0, 500.0] {
+                ui.selectable_value(&mut pg.scale, s, openecraft_core::graphics::scale_text(s));
+            }
+        });
+        // Asked after the choice: a fitted page has no scale to type (its 1 : 1 would be
+        // clamped to the least scale and the choice lost).
+        if pg.scale > 1.0 {
+            ui.add(egui::DragValue::new(&mut pg.scale).range(2.0..=100_000.0).speed(0.5).prefix("1 : "));
         }
     });
     ui.horizontal_wrapped(|ui| {
@@ -905,6 +932,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             });
         });
     });
+    ui.separator();
     ui.horizontal_wrapped(|ui| {
         ui.label(tr("Font sizes"));
         for (label, v) in [(tr("Device tags"), &mut pg.plan.tag_size), (tr("Rooms"), &mut pg.plan.room_size), (tr("Legend"), &mut pg.plan.legend_size)] {
