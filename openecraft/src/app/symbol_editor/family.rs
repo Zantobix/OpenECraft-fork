@@ -202,7 +202,9 @@ fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[P], on: bo
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
     painter.rect(resp.rect, 3.0, pal.paper, stroke, egui::StrokeKind::Inside);
     let all: Vec<Prim> = ghost.iter().chain(own).cloned().collect();
-    let b = symbols::bounds_of(&all, pins.iter().copied());
+    // Texts count too (as long as they are written).
+    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|q| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
+    let b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().copied()));
     if b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0) {
         let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0);
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
@@ -422,6 +424,9 @@ impl App {
             if icons::text_button(ui, Icon::Properties, tr("Properties")).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
                 se.props = !se.props;
             }
+            if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
+                se.help = !se.help;
+            }
             ui.separator();
             ui.menu_button(tr("Project"), |ui| {
                 let doc = se.doc.clone();
@@ -537,11 +542,19 @@ impl App {
                             });
                         }
                         let keys: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).collect();
-                        let variants: Vec<&str> = if option.is_some() && se.union { keys.iter().map(String::as_str).collect() } else { vec![look.as_str()] };
+                        // The common graphics are edited on their own; an option over the variant
+                        // looked at or all of them.
+                        let variants: Vec<&str> = match (&se.row, option.is_some() && se.union) {
+                            (Row::Base, _) => Vec::new(),
+                            (_, true) => keys.iter().map(String::as_str).collect(),
+                            (_, false) => vec![look.as_str()],
+                        };
                         let around = lay::around_of(&u.prims, &u.layers, layer, &variants, &shown_now);
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
-                        under.extend(pins_around(u, layer, &look, &shown_now));
+                        if se.row != Row::Base {
+                            under.extend(pins_around(u, layer, &look, &shown_now));
+                        }
                         let mut asked = None;
                         let ghosts = option.map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
@@ -731,6 +744,21 @@ impl App {
                                         se.look = v.key.clone();
                                         se.hit = None;
                                     }
+                                    // What it builds on, in either drawing.
+                                    let mut on: Vec<String> = Vec::new();
+                                    for u in [edited.as_ref(), plan.as_ref().map(|(u, _)| u), schematic.as_ref().map(|(u, _)| u)].into_iter().flatten() {
+                                        if let Some(l) = u.layers.iter().find(|l| l.role == LayerRole::Variant && l.key == v.key) {
+                                            for b in lay::bases(l) {
+                                                let n = vs.iter().find(|x| x.key == b).map_or(b.clone(), |x| x.name.clone());
+                                                if !on.contains(&n) {
+                                                    on.push(n);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if !on.is_empty() {
+                                        ui.weak(tr_fmt!("Builds on {}", on.join(", "))).on_hover_text(tr("What the variants under it draw shows through; it draws only what it adds (gear: Inherits from)"));
+                                    }
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it inherits from")).clicked() {
                                             se.row = row.clone();
@@ -798,6 +826,11 @@ impl App {
                 });
             });
             se.props = open;
+        }
+        if se.help {
+            let mut open = true;
+            help_window(ctx, &mut open);
+            se.help = open;
         }
         // ------------------------------------------------ apply
         if let (Some((orig, have)), Some(u)) = (&current, &edited) {
@@ -962,7 +995,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             let Some(f) = families::get(prj, k) else { return };
             let before = families::editable(f);
             let mut f = before.clone();
-            ui.label(RichText::new(tr("Device family")).strong());
+            ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("What holds for every variant and option of the family: its name, suggested texts and properties"));
             egui::Grid::new("symed_family").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                 ui.label(tr("Key"));
                 ui.label(&f.key);
@@ -982,10 +1015,10 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 }
                 ui.end_row();
             });
-            if se.row == Row::Base {
-                let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
-                values_section(ui, prj, &mut f.values, &above, k);
-            }
+            // The properties of the family hold for all its variants and options: shown
+            // whatever row is edited.
+            let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
+            values_section(ui, prj, &mut f.values, &above, (k, "family"));
             section(ui);
             let row = se.row.clone();
             match &row {
@@ -1008,25 +1041,29 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         });
                         section(ui);
                         ui.label(RichText::new(tr("Inherits from")).strong()).on_hover_text(tr("The variants under this one whose drawing it takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
-                        egui::Grid::new("symed_inherit").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-                            for view in [View::Plan, View::Schematic] {
-                                let Some(which) = view.drawing() else { continue };
-                                let Some((u, _)) = drawing(prj, &se.doc, view) else { continue };
-                                let Some(li) = u.layers.iter().position(|l| l.role == LayerRole::Variant && &l.key == v) else { continue };
+                        // One block per drawing, set apart by lines.
+                        for view in [View::Plan, View::Schematic] {
+                            let Some(which) = view.drawing() else { continue };
+                            let Some((u, _)) = drawing(prj, &se.doc, view) else { continue };
+                            let Some(li) = u.layers.iter().position(|l| l.role == LayerRole::Variant && &l.key == v) else { continue };
+                            egui::Grid::new(("symed_inherit", view.title())).num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                                 ui.label(view.title());
                                 let name = |l: &SymbolLayer| vs.iter().find(|v| v.key == l.key).map_or_else(|| l.name.clone(), |v| v.name.clone());
                                 if let Some(next) = inherit_boxes(ui, &u.layers, li, &name) {
                                     edits.push(Edit::Bases(which, v.clone(), next));
                                 }
                                 ui.end_row();
-                            }
+                            });
+                            ui.separator();
+                        }
+                        egui::Grid::new("symed_inherit_3d").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             ui.label(tr("3D model"));
                             ui.weak(tr("the model of the part of the variant"));
                             ui.end_row();
                         });
                         section(ui);
                         let above = families::values(prj, k, "", &[]);
-                        values_section(ui, prj, &mut f.variants[i].values, &above, k);
+                        values_section(ui, prj, &mut f.variants[i].values, &above, (k, "variant"));
                     } else if vs.iter().any(|x| &x.key == v) {
                         ui.weak(tr("This variant belongs to the base family."));
                     }
@@ -1058,8 +1095,10 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             ui.vertical(|ui| {
                                 let fits = &mut f.options[i].variants;
                                 let mut all = fits.is_empty();
-                                if ui.checkbox(&mut all, tr("Every variant")).changed() && all {
-                                    fits.clear();
+                                // Every variant (none listed), or the ones ticked: taken off,
+                                // all are ticked to start with.
+                                if ui.checkbox(&mut all, tr("Every variant")).changed() {
+                                    *fits = if all { Vec::new() } else { names.iter().map(|(k, _)| k.clone()).collect() };
                                 }
                                 if !all {
                                     for (k, name) in &names {
@@ -1077,16 +1116,16 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         });
                         section(ui);
                         let above = families::values(prj, k, look, &[]);
-                        values_section(ui, prj, &mut f.options[i].values, &above, k);
+                        values_section(ui, prj, &mut f.options[i].values, &above, (k, "option"));
                         if let (Some(u), false) = (edited.as_ref(), look.is_empty()) {
                             let own = u.layers.iter().any(|l| l.role == LayerRole::Option && &l.key == o && l.variant == look);
                             let name = names.iter().find(|(k, _)| k == look).map(|(_, n)| n.clone()).unwrap_or_default();
                             if own {
                                 ui.label(tr_fmt!("Drawn on a layer of its own for variant {}", name));
-                                if ui.button(tr("Use the layer of every variant")).clicked() {
+                                if ui.button(tr_fmt!("Remove the own drawing for {}", name)).on_hover_text(tr("The option is drawn for this variant as for all the others again (its general layer)")).clicked() {
                                     edits.push(Edit::GeneralLayer(o.clone(), look.to_string()));
                                 }
-                            } else if ui.button(tr_fmt!("Draw it differently for variant {}", name)).on_hover_text(tr("A layer of the option for the variant looked at only")).clicked() {
+                            } else if ui.button(tr_fmt!("Own drawing for variant {}", name)).on_hover_text(tr("The option looks different on this variant (a USB charger on a double outlet): it gets a layer of its own for it, drawn instead of its general layer")).clicked() {
                                 edits.push(Edit::OwnLayer(o.clone(), look.to_string()));
                             }
                         }
@@ -1171,12 +1210,12 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
 /// The values of properties a family, variant or option sets (`own`), with those it takes
 /// over from above (`above`, grey, with where they come from): a value set here goes over
 /// the one above, a click takes it back.
-fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::BTreeMap<String, String>, above: &std::collections::BTreeMap<String, (String, families::ValueFrom)>, family: &str) {
+fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::BTreeMap<String, String>, above: &std::collections::BTreeMap<String, (String, families::ValueFrom)>, (family, salt): (&str, &str)) {
     use openecraft_core::properties::{self as props, ObjectClass};
     ui.label(RichText::new(tr("Properties")).strong()).on_hover_text(tr("Values every device of it gets, unless a variant, an option or the device sets its own; grey: taken over from above"));
     let keys: std::collections::BTreeSet<String> = own.keys().chain(above.keys()).cloned().collect();
     let mut drop = None;
-    egui::Grid::new(("symed_values", family)).num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+    egui::Grid::new(("symed_values", family, salt)).num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
         for key in &keys {
             let title = props::def(prj, key).map_or_else(|| key.clone(), |d| d.title_of(key));
             ui.label(title).on_hover_text(key);
@@ -1205,7 +1244,7 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
     let mut add = None;
     // A menu with a search field: the property definitions are many.
     let id = egui::Id::unique("symed_value_filter");
-    let menu = ui.menu_button(tr("Add a property …"), |ui| {
+    let menu = ui.push_id(("symed_add_value", salt), |ui| ui.menu_button(tr("Add a property …"), |ui| {
         let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
         ui.add(egui::TextEdit::singleline(&mut filter).hint_text(tr("Search")).desired_width(240.0)).request_focus();
         ui.data_mut(|d| d.insert_temp(id, filter.clone()));
@@ -1223,7 +1262,7 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
                 }
             }
         });
-    });
+    })).inner;
     // Opened again: an empty search.
     if menu.response.clicked() {
         ui.data_mut(|m| m.remove::<String>(id));
@@ -1231,6 +1270,28 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
     if let Some(k) = add {
         own.insert(k, String::new());
     }
+}
+
+/// The help of the editor: what device families, layers, options and properties are and
+/// the keys of drawing.
+fn help_window(ctx: &egui::Context, open: &mut bool) {
+    const PARTS: [(&str, &str); 6] = [
+        (tr_const!("Device families"), tr_const!("A family is one thing in all its forms: the variants (single, double … socket outlet) and the options (hinged lid, USB charger). What is set for the family (the card Common graphics, gear) holds for all of them.")),
+        (tr_const!("Layers and inheritance"), tr_const!("Every variant is a layer over the common graphics, as in a drawing program; the list runs from the bottom up. A variant builds on the variants under it that it inherits from (gear: Inherits from): what they draw shows through grey while it is edited, and it draws only what it adds. In the small pictures what is inherited is grey, what a row draws itself black; the card names what it builds on.")),
+        (tr_const!("Options"), tr_const!("An option is drawn over every variant, or differently on one (Own drawing for variant). It adds to the variant or changes it, and can hide or change single elements of the variants: tick All variants and right click a grey element.")),
+        (tr_const!("Properties of devices"), tr_const!("Values set at the family hold for every device; a variant or an option sets its own over them (grey: taken over, the tooltip says from where). Devices of the project take them once the family is used there (menu Project).")),
+        (tr_const!("Drawing and keys"), tr_const!("V select (a frame around the selection: its grips stretch it, Shift evenly, Alt from the middle; its round handle turns it), A direct selection (points and handles; Alt and drag on a point pulls handles out, double click: round or corner), P curve (click: corner, drag: round; Alt splits the handles, Shift in 45° steps, Backspace or Ctrl+Z: last point back), T text, M rectangle, L ellipse, backslash line. Arrows move the selection (Shift: ten steps), Del deletes, Ctrl+C / X / V / D / A, Ctrl+] / [ to the front / back, Ctrl+Z / Y undo / redo.")),
+        (tr_const!("Saving"), tr_const!("The editor edits your library, not the project. Save library keeps it; when the open project uses changed families, you are asked whether they are replaced there (the devices are drawn anew).")),
+    ];
+    egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(520.0).max_width(560.0).order(egui::Order::Foreground).show(ctx, |ui| {
+        egui::ScrollArea::vertical().max_height(560.0).show(ui, |ui| {
+            for (head, text) in PARTS {
+                ui.label(RichText::new(tr(head)).strong());
+                ui.label(tr(text));
+                ui.add_space(8.0);
+            }
+        });
+    });
 }
 
 /// A clear break between the parts of the properties window.

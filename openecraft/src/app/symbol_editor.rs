@@ -130,6 +130,8 @@ pub struct SymbolEditor {
     renaming: Option<(Row, String, bool)>,
     /// An option is edited over all variants at once.
     union: bool,
+    /// The help window is open.
+    help: bool,
     /// The grey element of a variant right clicked while an option is edited.
     ghost_pick: Option<openecraft_core::symbols::layers::Element>,
     /// Graphic elements deleted in the drawing (their indices, highest first), for the
@@ -144,7 +146,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, ghost_pick: None, deleted: Vec::new() }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, deleted: Vec::new() }
     }
 }
 
@@ -1218,6 +1220,20 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
     if !under.is_empty() {
         let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut g, under, &inst, Ink::Ghost);
+    }
+    // While an option is edited: the grey element under the pointer (or the one right
+    // clicked) stands out, it is the one the menu acts on.
+    if let Some(g) = &ghosts {
+        let n = g.sources.len().min(under.len());
+        let grey = UserSymbol { prims: under[..n].to_vec(), ..Default::default() };
+        let hovered = ptr.filter(|q| symlib::hit(u, *q, 6.0 / se.zoom).is_none()).and_then(|q| symlib::hit(&grey, q, 6.0 / se.zoom));
+        let picked = se.ghost_pick.as_ref().and_then(|e| g.sources.iter().position(|x| x.as_ref() == Some(e)));
+        let menu_open = resp.context_menu_opened();
+        let show = if menu_open { picked } else { hovered.and_then(|h| if let Hit::Prim(i) = h { Some(i) } else { None }) };
+        if let Some(i) = show.filter(|i| *i < n) {
+            let mut h = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Highlight), mirror: None, textures: None, links: Vec::new() };
+            render::draw_prims(&mut h, std::slice::from_ref(&under[i]), &inst, Ink::Highlight);
+        }
     }
     render::draw_prims(&mut d, &u.prims, &inst, Ink::Line);
     let sel = se.selection();

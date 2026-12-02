@@ -1339,10 +1339,10 @@ fn paint_mesh(painter: &egui::Painter, rect: egui::Rect, mesh: &Mesh3d, (yaw, pi
 }
 
 /// A small picture of `mesh` from the usual side, that is clicked (not turned): no view
-/// cube, no edges.
+/// cube, very thin edges.
 pub fn mesh_picture(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
-    paint_mesh(&painter.with_clip_rect(resp.rect), resp.rect, mesh, (PREVIEW_VIEW.0, PREVIEW_VIEW.1, 1.0, egui::Vec2::ZERO), 0.0, ui.visuals().dark_mode);
+    paint_mesh(&painter.with_clip_rect(resp.rect), resp.rect, mesh, (PREVIEW_VIEW.0, PREVIEW_VIEW.1, 1.0, egui::Vec2::ZERO), 0.12, ui.visuals().dark_mode);
     resp
 }
 
