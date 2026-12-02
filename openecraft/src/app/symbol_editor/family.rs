@@ -186,7 +186,7 @@ fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[
     // With their designations, as the edited ones show them.
     pts.into_iter()
         .flat_map(|(c, label)| {
-            let text = (!label.is_empty()).then(|| Prim::Text { pos: c + p(1.0, -0.9), text: label.to_string(), size: 1.6, anchor: symbols::Anchor::Left, angle: None, color: None });
+            let text = (!label.is_empty()).then(|| Prim::Text { pos: c + p(1.0, -0.9), text: label.to_string(), size: 1.6, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle });
             std::iter::once(Prim::Circle { c, r: 0.7, fill: false, color: None }).chain(text)
         })
         .collect()
@@ -510,9 +510,58 @@ impl App {
                             grid_menu(ui, se);
                         });
                         let layer = layer_of(u, &se.row, &look);
-                        let mut under = lay::around(&u.prims, &u.layers, layer, &look, &shown_now);
+                        // An option is seen over the variant looked at or over all of them at
+                        // once (their union); a right click on their grey elements hides or
+                        // changes them in the option.
+                        let option = layer.filter(|i| u.layers[*i].role == LayerRole::Option);
+                        if option.is_some() {
+                            ui.horizontal(|ui| {
+                                ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
+                                let hidden = option.map_or(0, |i| u.layers[i].hides.len());
+                                if hidden > 0 {
+                                    ui.weak(tr_fmt!("{} elements hidden by the option", hidden));
+                                    if ui.small_button(tr("Show them again")).clicked() {
+                                        if let Some(i) = option {
+                                            u.layers[i].hides.clear();
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                        let keys: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).collect();
+                        let variants: Vec<&str> = if option.is_some() && se.union { keys.iter().map(String::as_str).collect() } else { vec![look.as_str()] };
+                        let around = lay::around_of(&u.prims, &u.layers, layer, &variants, &shown_now);
+                        let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
+                        let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         under.extend(pins_around(u, layer, &look, &shown_now));
-                        on_layer(layer, u, |u| canvas(ui, se, u, &under));
+                        let mut asked = None;
+                        let ghosts = option.map(|_| Ghosts { sources: &sources, asked: &mut asked });
+                        on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
+                        // Elements deleted from the common graphics or a variant: what the
+                        // options hide follows.
+                        let deleted = std::mem::take(&mut se.deleted);
+                        let key = match layer {
+                            None => Some(String::new()),
+                            Some(i) if u.layers[i].role == LayerRole::Variant => Some(u.layers[i].key.clone()),
+                            Some(_) => None,
+                        };
+                        if let Some(key) = key {
+                            for index in deleted {
+                                lay::deleted(&mut u.layers, &key, index);
+                            }
+                        }
+                        // An element of a variant hidden (or taken over to be changed) in the option.
+                        if let (Some((e, change)), Some(i)) = (asked, option) {
+                            if change {
+                                if let Some(q) = lay::element(&u.prims, &u.layers, &e).cloned() {
+                                    u.layers[i].prims.push(q);
+                                    se.set_selection(vec![Hit::Prim(u.layers[i].prims.len() - 1)]);
+                                }
+                            }
+                            if !u.layers[i].hides.contains(&e) {
+                                u.layers[i].hides.push(e);
+                            }
+                        }
                         ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements"));
                     }
                     _ if se.view == View::Model => {
@@ -912,6 +961,10 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 }
                 ui.end_row();
             });
+            if se.row == Row::Base {
+                let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
+                values_section(ui, prj, &mut f.values, &above, k);
+            }
             section(ui);
             let row = se.row.clone();
             match &row {
@@ -950,6 +1003,9 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             ui.weak(tr("the model of the part of the variant"));
                             ui.end_row();
                         });
+                        section(ui);
+                        let above = families::values(prj, k, "", &[]);
+                        values_section(ui, prj, &mut f.variants[i].values, &above, k);
                     } else if vs.iter().any(|x| &x.key == v) {
                         ui.weak(tr("This variant belongs to the base family."));
                     }
@@ -998,6 +1054,9 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             });
                             ui.end_row();
                         });
+                        section(ui);
+                        let above = families::values(prj, k, look, &[]);
+                        values_section(ui, prj, &mut f.options[i].values, &above, k);
                         if let (Some(u), false) = (edited.as_ref(), look.is_empty()) {
                             let own = u.layers.iter().any(|l| l.role == LayerRole::Option && &l.key == o && l.variant == look);
                             let name = names.iter().find(|(k, _)| k == look).map(|(_, n)| n.clone()).unwrap_or_default();
@@ -1085,6 +1144,55 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
             });
         }
+    }
+}
+
+/// The values of properties a family, variant or option sets (`own`), with those it takes
+/// over from above (`above`, grey, with where they come from): a value set here goes over
+/// the one above, a click takes it back.
+fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::BTreeMap<String, String>, above: &std::collections::BTreeMap<String, (String, families::ValueFrom)>, family: &str) {
+    use openecraft_core::properties::{self as props, ObjectClass};
+    ui.label(RichText::new(tr("Properties")).strong()).on_hover_text(tr("Values every device of it gets, unless a variant, an option or the device sets its own; grey: taken over from above"));
+    let keys: std::collections::BTreeSet<String> = own.keys().chain(above.keys()).cloned().collect();
+    let mut drop = None;
+    egui::Grid::new(("symed_values", family)).num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+        for key in &keys {
+            let title = props::def(prj, key).map_or_else(|| key.clone(), |d| d.title_of(key));
+            ui.label(title).on_hover_text(key);
+            match own.get_mut(key) {
+                Some(v) => {
+                    ui.add(egui::TextEdit::singleline(v).desired_width(140.0));
+                    let tip = if above.contains_key(key) { tr("Back to the value taken over from above") } else { tr("Remove the value") };
+                    if icons::button(ui, if above.contains_key(key) { Icon::Undo } else { Icon::Delete }, tip).clicked() {
+                        drop = Some(key.clone());
+                    }
+                }
+                None => {
+                    let (v, from) = &above[key];
+                    ui.add(egui::Label::new(RichText::new(v).weak()).truncate()).on_hover_text(tr_fmt!("Taken over: {}", from.describe(prj, family)));
+                    if icons::button(ui, Icon::Text, tr("Set a value of its own here")).clicked() {
+                        own.insert(key.clone(), v.clone());
+                    }
+                }
+            }
+            ui.end_row();
+        }
+    });
+    if let Some(k) = drop {
+        own.remove(&k);
+    }
+    let mut add = None;
+    egui::ComboBox::from_id_salt(("symed_add_value", family)).selected_text(tr("Add a property …")).width(200.0).show_ui(ui, |ui| {
+        let mut defs: Vec<_> = props::all_defs(prj).filter(|d| matches!(d.class, ObjectClass::Device | ObjectClass::Function) && !d.read_only && !d.field && !keys.contains(&d.key)).collect();
+        defs.sort_by_key(|d| d.title());
+        for d in defs {
+            if ui.selectable_label(false, d.title()).on_hover_text(&d.key).clicked() {
+                add = Some(d.key.clone());
+            }
+        }
+    });
+    if let Some(k) = add {
+        own.insert(k, String::new());
     }
 }
 

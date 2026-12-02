@@ -82,7 +82,7 @@ pub static COMMANDS: &[Spec] = &[
     Spec {
         name: "define_user_symbol",
         help: tr_const!("Defines a user symbol of the project or replaces the one with its key: graphics, connection points and the layers of the variants and options of a device family"),
-        params: &[param("symbol", Kind::Object, tr_const!("The symbol as JSON, as in a symbol library file: key, name, library, letter, func, prims, pins, layers [{key, name, role (variant or option), base, variant, prims}]"))],
+        params: &[param("symbol", Kind::Object, tr_const!("The symbol as JSON, as in a symbol library file: key, name, library, letter, func, prims (Curve with pts, handles, closed, style {width, dash}; Text with valign), pins, layers [{key, name, role (variant or option), base, more, variant, replaces, pins, prims, hides [{layer, index}]}]"))],
         run: define_user_symbol,
     },
     Spec {

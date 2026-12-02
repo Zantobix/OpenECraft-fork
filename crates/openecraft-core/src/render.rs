@@ -614,6 +614,17 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
     let text_ink = if ink == Ink::Line { Ink::Text } else { ink };
     let own = |color: &Option<[u8; 3]>, base: Ink| if matches!(ink, Ink::Line | Ink::Frame) { color.map(Ink::Color).unwrap_or(base) } else { base };
     for prim in prims {
+        // A curve with a width or kind of line of its own: its polyline in that line.
+        if let Prim::Curve { pts, handles, closed, fill: false, style } = prim {
+            if !style.is_default() {
+                let width = if style.width > 0.0 { style.width } else { SYMBOL_W };
+                let points: Vec<P> = crate::symbols::curve_points(pts, handles, *closed, 16).into_iter().map(tf).collect();
+                for piece in crate::symbols::dash_pieces(&points, *closed, style.dash) {
+                    d.poly(&piece, false, width, ink, false);
+                }
+                continue;
+            }
+        }
         // A curve is drawn as the polyline of its pieces.
         let flat = prim.flat();
         match &*flat {
@@ -644,9 +655,14 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
                     d.poly(&points,*closed,*width,pen,*fill);
                 }
             }
-            Prim::Text { pos, text, size, anchor, angle, color } => {
+            Prim::Text { pos, text, size, anchor, angle, color, valign } => {
                 let text_ink = own(color, text_ink);
-                draw_symbol_text(d, s, *pos, text, &TextStyle::plain(*size, *anchor, VAnchor::Middle), *angle, text_ink);
+                let v = match valign {
+                    crate::symbols::VAlign::Middle => VAnchor::Middle,
+                    crate::symbols::VAlign::Top => VAnchor::Top,
+                    crate::symbols::VAlign::Bottom => VAnchor::Bottom,
+                };
+                draw_symbol_text(d, s, *pos, text, &TextStyle::plain(*size, *anchor, v), *angle, text_ink);
             }
             Prim::Field { kind, pos, size, anchor, angle } => {
                 let name = match kind {

@@ -88,12 +88,12 @@ fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
             Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(q) },
             Prim::Line { a, b, dashed } => Prim::Line { a: q(*a), b: q(*b), dashed: *dashed },
             Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill },
-            Prim::Curve { pts, handles, closed, fill } => Prim::Curve { pts: pts.iter().copied().map(q).collect(), handles: handles.iter().map(|h| h.map(q)).collect(), closed: *closed, fill: *fill },
+            Prim::Curve { pts, handles, closed, fill, style } => Prim::Curve { pts: pts.iter().copied().map(q).collect(), handles: handles.iter().map(|h| h.map(q)).collect(), closed: *closed, fill: *fill, style: *style },
             Prim::Path { pts, closed, fill, color, width, dashed } => {
                 Prim::Path { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill, color: *color, width: *width, dashed: *dashed }
             }
             Prim::Circle { c, r, fill, color } => Prim::Circle { c: q(*c), r: r * factor, fill: *fill, color: *color },
-            Prim::Text { pos, text, size, anchor, angle, color } => Prim::Text { pos: q(*pos), text: text.clone(), size: *size, anchor: *anchor, angle: *angle, color: *color },
+            Prim::Text { pos, text, size, anchor, angle, color, valign } => Prim::Text { pos: q(*pos), text: text.clone(), size: *size, anchor: *anchor, angle: *angle, color: *color, valign: *valign },
             Prim::Field { kind, pos, size, anchor, angle } => Prim::Field { kind: *kind, pos: q(*pos), size: *size, anchor: *anchor, angle: *angle },
             Prim::PropertyBlock(block) => Prim::PropertyBlock(symbols::PropertyBlock { pos: q(block.pos), ..block.clone() }),
         })
@@ -210,11 +210,11 @@ fn hash_point(q: P, h: &mut impl Hasher) {
 fn hash_prim(prim: &Prim, h: &mut impl Hasher) {
     std::mem::discriminant(prim).hash(h);
     match prim {
-        Prim::Curve { pts, handles, closed, fill } => {
+        Prim::Curve { pts, handles, closed, fill, style } => {
             for q in pts.iter().chain(handles.iter().flatten()) {
                 hash_point(*q, h);
             }
-            (closed, fill).hash(h);
+            (closed, fill, style.width.to_bits(), style.dash).hash(h);
         }
         Prim::Image { name, data, corners } => {
             for q in corners { hash_point(*q, h); }
@@ -242,8 +242,9 @@ fn hash_prim(prim: &Prim, h: &mut impl Hasher) {
             for point in pts {hash_point(*point,h);}
             (closed,fill,color,width.to_bits(),dashed).hash(h);
         }
-        Prim::Text { pos, text, size, anchor, angle, color } => {
+        Prim::Text { pos, text, size, anchor, angle, color, valign } => {
             color.hash(h);
+            valign.hash(h);
             angle.map(f32::to_bits).hash(h);
             hash_point(*pos, h);
             text.hash(h);

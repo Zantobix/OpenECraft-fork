@@ -113,8 +113,38 @@ fn a_new_variant_of_a_built_in_family_is_drawn_over_the_one_before_it() {
     let u = draft(&prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
     let l = u.layers.iter().find(|l| l.key == k).unwrap();
     assert_eq!(l.base, "4");
-    // The variants with a symbol stay drawn on their own.
-    assert!(u.layers.iter().filter(|l| l.role == LayerRole::Variant && l.key != k).all(|l| l.base.is_empty()));
+}
+
+/// The keys of the variant layers of `u` with what they build on.
+fn bases(u: &UserSymbol) -> Vec<(String, String)> {
+    u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| (l.key.clone(), l.base.clone())).collect()
+}
+
+/// The elements of `a` and `b` are the same, in whatever order.
+fn same(a: &[Prim], b: &[Prim]) -> bool {
+    a.len() == b.len() && a.iter().all(|q| a.iter().filter(|x| *x == q).count() == b.iter().filter(|x| *x == q).count())
+}
+
+#[test]
+fn a_built_in_family_builds_its_variants_on_each_other() {
+    let prj = Project::default();
+    let plan = |_: &Project, v: &Variant| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone());
+    let schematic = |_: &Project, v: &Variant| (!v.schematic_symbol.is_empty()).then(|| v.schematic_symbol.clone());
+    // Socket outlets: the triple one is the single one with two cups more, the quadruple
+    // one the double one with two more; what all have is the common graphics.
+    let u = draft(&prj, "socket.schuko", Drawing::Plan, &plan).unwrap();
+    assert_eq!(bases(&u), [("1", ""), ("2", ""), ("3", "1"), ("4", "2")].map(|(a, b)| (a.to_string(), b.to_string())));
+    assert!(!u.prims.is_empty(), "the feed is common");
+    // Circuit breakers: each pole more builds on the breaker of one pole less.
+    let u = draft(&prj, "mcb", Drawing::Schematic, &schematic).unwrap();
+    assert_eq!(bases(&u), [("1p", ""), ("2p", "1p"), ("3p", "2p"), ("4p", "3p")].map(|(a, b)| (a.to_string(), b.to_string())));
+    // Each variant draws just what its symbol draws.
+    for (v, sym) in [("1p", "cb1"), ("2p", "cb2"), ("3p", "cb3"), ("4p", "cb4")] {
+        let shown = crate::symbols::layers::prims(&u.prims, &u.layers, v, &[]);
+        assert!(same(&shown, &prj.symbol(sym).unwrap().prims), "{v}");
+    }
+    let u = draft(&prj, "fuse", Drawing::Schematic, &schematic).unwrap();
+    assert_eq!(bases(&u)[1], ("3p".to_string(), "1p".to_string()));
 }
 
 #[test]

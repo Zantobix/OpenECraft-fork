@@ -350,7 +350,7 @@ fn live_function_fields_match_source_text_layout_and_follow_edits() {
     for (rot, mirror) in [(0, false), (1, false), (0, true), (2, true)] {
         let mut s = SymbolInst { pos: p(40., 40.), rot, mirror, function_text: "First\nSecond".into(), ..Default::default() };
         let field = Prim::Field { kind: FieldKind::FunctionText, pos: p(2., 3.), size: 2., anchor: Anchor::Left, angle: Some(0.) };
-        let text = Prim::Text { pos: p(2., 3.), text: s.function_text.clone(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None };
+        let text = Prim::Text { pos: p(2., 3.), text: s.function_text.clone(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None, valign: crate::symbols::VAlign::Middle };
         let mut live = Rec::default();
         let mut source = Rec::default();
         draw_prims(&mut live, std::slice::from_ref(&field), &s, Ink::Line);
@@ -387,7 +387,7 @@ fn explicit_function_field_avoids_a_second_automatic_annotation() {
 
 #[test]
 fn transformed_imported_labels_stay_upright_at_their_pin() {
-    let label = Prim::Text { pos: p(2., 0.), text: "U1".into(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None };
+    let label = Prim::Text { pos: p(2., 0.), text: "U1".into(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None, valign: crate::symbols::VAlign::Middle };
     for (rot, mirror, anchor) in [(0, true, Anchor::Right), (2, false, Anchor::Right), (2, true, Anchor::Left)] {
         let s = SymbolInst { rot, mirror, ..Default::default() };
         let mut draw = Rec::default();

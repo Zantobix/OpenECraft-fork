@@ -265,6 +265,104 @@ pub enum Anchor {
     Right,
 }
 
+/// Where a text stands from its point, up and down: its middle (as before), its top or
+/// its bottom on the point.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VAlign {
+    #[default]
+    Middle,
+    Top,
+    Bottom,
+}
+
+impl VAlign {
+    pub fn is_middle(&self) -> bool {
+        *self == VAlign::Middle
+    }
+}
+
+/// The kind of a drawn line: solid, dashed, dotted or dash-dotted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Dash {
+    #[default]
+    Solid,
+    Dashed,
+    Dotted,
+    DashDot,
+}
+
+impl Dash {
+    pub const ALL: [Dash; 4] = [Dash::Solid, Dash::Dashed, Dash::Dotted, Dash::DashDot];
+
+    /// Lengths of the strokes and gaps of the pattern, in mm (none: solid).
+    pub fn pattern(self) -> &'static [f32] {
+        match self {
+            Dash::Solid => &[],
+            Dash::Dashed => &[1.5, 0.8],
+            Dash::Dotted => &[0.2, 0.6],
+            Dash::DashDot => &[2.0, 0.6, 0.2, 0.6],
+        }
+    }
+}
+
+/// How a curve is drawn: its line width (0: the usual width of symbols) and kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LineStyle {
+    pub width: f32,
+    pub dash: Dash,
+}
+
+impl LineStyle {
+    pub fn is_default(&self) -> bool {
+        *self == LineStyle::default()
+    }
+}
+
+/// The pieces of the polyline `pts` that are drawn with the pattern of `dash` (solid:
+/// the polyline itself, as one piece).
+pub fn dash_pieces(pts: &[P], closed: bool, dash: Dash) -> Vec<Vec<P>> {
+    let mut line: Vec<P> = pts.to_vec();
+    if closed && pts.len() > 2 {
+        line.push(pts[0]);
+    }
+    let pattern = dash.pattern();
+    if pattern.is_empty() || line.len() < 2 {
+        return vec![line];
+    }
+    let (mut out, mut piece) = (Vec::new(), vec![line[0]]);
+    let (mut k, mut left, mut on) = (0usize, pattern[0], true);
+    for w in line.windows(2) {
+        let (mut a, b) = (w[0], w[1]);
+        let mut len = a.dist(b);
+        while len > 1e-6 {
+            let step = left.min(len);
+            let q = a + (b - a) * (step / len);
+            if on {
+                piece.push(q);
+            }
+            len -= step;
+            left -= step;
+            a = q;
+            if left <= 1e-6 {
+                if on && piece.len() > 1 {
+                    out.push(std::mem::take(&mut piece));
+                }
+                k = (k + 1) % pattern.len();
+                left = pattern[k];
+                on = k % 2 == 0;
+                piece = if on { vec![a] } else { Vec::new() };
+            }
+        }
+    }
+    if on && piece.len() > 1 {
+        out.push(piece);
+    }
+    out
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum FieldKind {
     Label,
@@ -329,11 +427,11 @@ pub enum Prim {
     Poly { pts: Vec<P>, closed: bool, fill: bool },
     /// Curve through the points `pts` (cubic Bézier): `handles[i]` are the handles of
     /// point `i`, the one towards the point before and the one towards the next.
-    Curve { pts: Vec<P>, handles: Vec<[P; 2]>, closed: bool, fill: bool },
+    Curve { pts: Vec<P>, handles: Vec<[P; 2]>, closed: bool, fill: bool, #[serde(default, skip_serializing_if = "LineStyle::is_default")] style: LineStyle },
     /// Vector path with an explicit stroke from a symbol library.
     Path { pts: Vec<P>, closed: bool, fill: bool, color: Option<[u8;3]>, width: f32, dashed: bool },
     Circle { c: P, r: f32, fill: bool, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]> },
-    Text { pos: P, text: String, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32>, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]> },
+    Text { pos: P, text: String, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32>, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default, skip_serializing_if = "VAlign::is_middle")] valign: VAlign },
     /// Instance property drawn at this position (stays horizontal when rotated).
     Field { kind: FieldKind, pos: P, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32> },
     PropertyBlock(PropertyBlock),
@@ -465,7 +563,7 @@ impl Prim {
     /// A curve as the polyline it is drawn with; other elements as they are.
     pub fn flat(&self) -> std::borrow::Cow<'_, Prim> {
         match self {
-            Prim::Curve { pts, handles, closed, fill } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill }),
+            Prim::Curve { pts, handles, closed, fill, .. } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill }),
             other => std::borrow::Cow::Borrowed(other),
         }
     }
@@ -601,7 +699,7 @@ impl B {
         self
     }
     fn text(&mut self, x: f32, y: f32, t: &str, size: f32, anchor: Anchor) -> &mut Self {
-        self.prims.push(Prim::Text { pos: p(x, y), text: t.into(), size, anchor, angle: None, color: None });
+        self.prims.push(Prim::Text { pos: p(x, y), text: t.into(), size, anchor, angle: None, color: None, valign: VAlign::Middle });
         self
     }
     fn field(&mut self, kind: FieldKind, x: f32, y: f32, size: f32, anchor: Anchor) -> &mut Self {
@@ -922,15 +1020,22 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1").pin(0.0, 4.0, "2");
     v.push(def("fuse", "Fuse", C::Protection, "F", MAIN).build(&mut b));
 
-    b.no(0.0).breaker_x(0.0).dl(-0.9, 0.0, -5.0, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false);
-    b.text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 1);
     b.pin(0.0, -4.0, "1").pin(0.0, 4.0, "2");
     v.push(def("cb1", "Circuit breaker 1-pole", C::Protection, "F", MAIN).build(&mut b));
 
-    for x in [0.0, 8.0, 16.0] {
-        b.no(x).breaker_x(x);
+    // The poles of circuit breakers one after the other: the first with the release, each
+    // further one with its piece of the coupling line, so that a breaker of more poles
+    // holds the one of fewer (device families build their variants on each other).
+    fn poles(b: &mut B, n: usize) {
+        b.no(0.0).breaker_x(0.0).dl(-0.9, 0.0, -5.0, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false);
+        b.text(-7.0, 0.0, "I>", 1.6, Center);
+        for k in 1..n {
+            let x = 8.0 * k as f32;
+            b.no(x).breaker_x(x).dl(x - 8.9, 0.0, x - 0.9, 0.0);
+        }
     }
-    b.dl(-5.0, 0.0, 15.1, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false).text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 3);
     b.pin(0.0, -4.0, "1").pin(8.0, -4.0, "3").pin(16.0, -4.0, "5");
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4").pin(16.0, 4.0, "6");
     v.push(def("cb3", "Circuit breaker 3-pole", C::Protection, "Q", MAIN).build(&mut b));
@@ -952,18 +1057,12 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4").pin(16.0, 4.0, "6");
     v.push(def("ol3", "Thermal overload relay", C::Protection, "F", MAIN_MIRROR).build(&mut b));
 
-    for x in [0.0, 8.0] {
-        b.no(x).breaker_x(x);
-    }
-    b.dl(-5.0, 0.0, 7.1, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false).text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 2);
     b.pin(0.0, -4.0, "1").pin(8.0, -4.0, "3");
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4");
     v.push(def("cb2", "Circuit breaker 2-pole", C::Protection, "F", MAIN).build(&mut b));
 
-    for x in [0.0, 8.0, 16.0, 24.0] {
-        b.no(x).breaker_x(x);
-    }
-    b.dl(-5.0, 0.0, 23.1, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false).text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 4);
     b.pin(0.0, -4.0, "1").pin(8.0, -4.0, "3").pin(16.0, -4.0, "5").pin(24.0, -4.0, "7");
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4").pin(16.0, 4.0, "6").pin(24.0, 4.0, "8");
     v.push(def("cb4", "Circuit breaker 4-pole", C::Protection, "Q", MAIN).build(&mut b));
@@ -1565,12 +1664,24 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1");
     v.push(def("inst_luminaire", "Luminaire, fluorescent", C::Installation, "E", MAIN).build(&mut b));
 
+    // Socket outlets: a cup (half circle away from the wall) with the bar of the
+    // protective contact on the wall side; several cups side by side. The bar is drawn
+    // in a piece per cup and the pieces between them, so that the outlet of three cups
+    // holds the one of one and that of four the one of two (device families build their
+    // variants on each other).
+    let cups = |b: &mut B, xs: &[f32]| {
+        for (i, &x) in xs.iter().enumerate() {
+            b.arc(x, 0.0, 2.4, 0.0, 180.0).l(x - 2.4, 0.0, x + 2.4, 0.0).l(x - 2.4, -0.9, x + 2.4, -0.9);
+            if i > 0 {
+                b.l(xs[i - 1] + 2.4, -0.9, x - 2.4, -0.9);
+            }
+        }
+        b.l(0.0, 0.0, 0.0, -0.9);
+    };
+
     // Double socket outlet with protective contact: two cups side by side.
-    feed(&mut b, 0.0);
-    for x in [-2.6, 2.6] {
-        b.arc(x, 0.0, 2.4, 0.0, 180.0).l(x - 2.4, 0.0, x + 2.4, 0.0);
-    }
-    b.l(-5.0, -0.9, 5.0, -0.9).l(0.0, 0.0, 0.0, -0.9);
+    feed(&mut b, -0.9);
+    cups(&mut b, &[-2.6, 2.6]);
     b.pin(0.0, -4.0, "1");
     v.push(def("inst_socket2", "Double socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
 
@@ -1591,15 +1702,6 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1");
     v.push(def("inst_board", "Distribution board", C::Installation, "A", MAIN).build(&mut b));
 
-    // Socket outlets: a cup (half circle away from the wall) with the bar of the
-    // protective contact on the wall side; several cups side by side.
-    let cups = |b: &mut B, xs: &[f32]| {
-        for &x in xs {
-            b.arc(x, 0.0, 2.4, 0.0, 180.0).l(x - 2.4, 0.0, x + 2.4, 0.0);
-        }
-        let (l, r) = (xs[0] - 2.4, xs[xs.len() - 1] + 2.4);
-        b.l(l, -0.9, r, -0.9).l(0.0, 0.0, 0.0, -0.9);
-    };
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);
     b.pin(0.0, -4.0, "1");

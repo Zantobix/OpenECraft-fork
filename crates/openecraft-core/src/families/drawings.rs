@@ -7,7 +7,7 @@ use super::{editable, get, options, variants};
 use crate::model::families::{DeviceFamily, FamilyOption, Variant};
 use crate::model::symlib::{UserPin, UserSymbol};
 use crate::model::Project;
-use crate::symbols::{Func, LayerRole, SymbolLayer};
+use crate::symbols::{Func, LayerRole, Prim, SymbolLayer};
 use openecraft_i18n::tr_fmt;
 
 /// The two drawings of a family.
@@ -97,15 +97,52 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         u.show_tag = def.show_tag;
         u.pins = shared.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
     }
-    for (n, (v, from)) in vs.iter().zip(defs).enumerate() {
-        // A variant with a symbol is drawn on its own (the symbol as a whole, with its
-        // connection points beyond the shared ones), one without over the variant before it.
-        let base = if from.is_none() && n > 0 { vs[n - 1].key.clone() } else { String::new() };
-        let pins = from.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal }).collect();
-        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, pins, prims: from.map(|d| d.visible_prims("", &[]).into_owned()).unwrap_or_default(), ..Default::default() });
+    // What the symbols of all variants draw alike is the common graphics; a variant whose
+    // symbol holds all of an earlier one's builds on it (the triple socket outlet on the
+    // single one) and draws only the rest, as a layer over it.
+    let full: Vec<Option<Vec<Prim>>> = defs.iter().map(|d| d.as_ref().map(|d| d.visible_prims("", &[]).into_owned())).collect();
+    let drawn: Vec<&Vec<Prim>> = full.iter().flatten().collect();
+    if drawn.len() >= 2 {
+        u.prims = drawn[0].iter().filter(|q| drawn.iter().all(|w| w.contains(q))).cloned().collect();
+        u.prims.dedup();
+    }
+    let own: Vec<Option<Vec<Prim>>> = full.iter().map(|f| f.as_ref().map(|f| without(f, &u.prims))).collect();
+    let pins_of: Vec<Vec<crate::symbols::layers::LayerPin>> = defs
+        .iter()
+        .map(|d| d.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal }).collect())
+        .collect();
+    for (n, v) in vs.iter().enumerate() {
+        let (base, prims, pins) = match &own[n] {
+            // One without a symbol over the variant before it.
+            None => (if n > 0 { vs[n - 1].key.clone() } else { String::new() }, Vec::new(), Vec::new()),
+            Some(mine) => {
+                let under = (0..n).filter(|m| own[*m].as_ref().is_some_and(|o| !o.is_empty() && contains(mine, o))).max_by_key(|m| own[*m].as_ref().map_or(0, Vec::len));
+                match under {
+                    Some(m) => (vs[m].key.clone(), without(mine, own[m].as_ref().unwrap_or(&Vec::new())), pins_of[n].iter().filter(|p| !pins_of[m].iter().any(|q| q.pos.same(p.pos))).cloned().collect()),
+                    None => (String::new(), mine.clone(), pins_of[n].clone()),
+                }
+            }
+        };
+        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, pins, prims, ..Default::default() });
     }
     sync_layers(&mut u.layers, &vs, &os);
     Ok(u)
+}
+
+/// The elements of `all` without those of `drop` (each taken once).
+fn without(all: &[Prim], drop: &[Prim]) -> Vec<Prim> {
+    let mut out = all.to_vec();
+    for d in drop {
+        if let Some(i) = out.iter().position(|q| q == d) {
+            out.remove(i);
+        }
+    }
+    out
+}
+
+/// Whether `all` holds every element of `part` (as often).
+fn contains(all: &[Prim], part: &[Prim]) -> bool {
+    without(all, part).len() + part.len() == all.len()
 }
 
 /// Gives family `key` its own drawing `which` (a user symbol, see [`draft`]) unless it has

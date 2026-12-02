@@ -111,15 +111,27 @@ pub fn grips(prim: &Prim) -> Vec<(Grip, P)> {
     if let Some(f) = frame(prim) {
         return frame_grips(f, !matches!(prim, Prim::Image { .. }));
     }
+    points(prim)
+}
+
+/// Whether handle `k` of point `i` of a curve of `n` points shapes it: an open curve has
+/// none before its first point and none after its last.
+pub fn handle_works(i: usize, k: usize, n: usize, closed: bool) -> bool {
+    closed || !((i == 0 && k == 0) || (i + 1 == n && k == 1))
+}
+
+/// The points of `prim` as grips, whatever its shape (the direct selection): the corners
+/// of a rectangle too, and the handles of a curve that shape it.
+pub fn points(prim: &Prim) -> Vec<(Grip, P)> {
     match prim {
         Prim::Line { a, b, .. } => vec![(Grip::Point(0), *a), (Grip::Point(1), *b)],
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter().enumerate().map(|(i, q)| (Grip::Point(i), *q)).collect(),
         // The points of a curve and the handles that stand off them.
-        Prim::Curve { pts, handles, .. } => {
+        Prim::Curve { pts, handles, closed, .. } => {
             let mut out: Vec<(Grip, P)> = pts.iter().enumerate().map(|(i, q)| (Grip::Point(i), *q)).collect();
             for (i, h) in handles.iter().enumerate().filter(|(i, _)| *i < pts.len()) {
                 for (k, q) in h.iter().enumerate() {
-                    if !q.same(pts[i]) {
+                    if !q.same(pts[i]) && handle_works(i, k, pts.len(), *closed) {
                         out.push((Grip::Point(HANDLE + 2 * i + k), *q));
                     }
                 }
@@ -127,6 +139,7 @@ pub fn grips(prim: &Prim) -> Vec<(Grip, P)> {
             out
         }
         Prim::Circle { c, r, .. } => [p(*r, 0.0), p(0.0, *r), p(-*r, 0.0), p(0.0, -*r)].into_iter().enumerate().map(|(i, d)| (Grip::Radius(i as u8), *c + d)).collect(),
+        Prim::Image { .. } => frame(prim).map(|f| frame_grips(f, false)).unwrap_or_default(),
         _ => Vec::new(),
     }
 }
@@ -147,7 +160,7 @@ impl Grab {
 
 /// Takes grip `grip` of `prim`; none if it has no such grip.
 pub fn grab(prim: &Prim, grip: Grip) -> Option<Grab> {
-    grips(prim).iter().any(|(g, _)| *g == grip).then(|| Grab { grip, from: prim.clone() })
+    grips(prim).iter().chain(&points(prim)).any(|(g, _)| *g == grip).then(|| Grab { grip, from: prim.clone() })
 }
 
 /// Moves the grip of `g` to `to`: `prim` takes the shape it had at the start of the
@@ -159,11 +172,11 @@ pub fn drag(prim: &mut Prim, g: &Grab, to: P) {
             let keep_aspect = matches!(g.from, Prim::Image { .. });
             set_frame(&mut n, reframe_turned(f.r, f.angle, (x, y), to, MIN_SIZE / 2.0, keep_aspect));
         }
-        (None, Grip::Point(0), Prim::Line { a, .. }) => *a = to,
-        (None, Grip::Point(_), Prim::Line { b, .. }) => *b = to,
-        (None, Grip::Point(i), Prim::Poly { pts, .. } | Prim::Path { pts, .. }) if i < pts.len() => pts[i] = to,
+        (_, Grip::Point(0), Prim::Line { a, .. }) => *a = to,
+        (_, Grip::Point(_), Prim::Line { b, .. }) => *b = to,
+        (_, Grip::Point(i), Prim::Poly { pts, .. } | Prim::Path { pts, .. }) if i < pts.len() => pts[i] = to,
         // A point of a curve takes its handles along.
-        (None, Grip::Point(i), Prim::Curve { pts, handles, .. }) if i < pts.len() => {
+        (_, Grip::Point(i), Prim::Curve { pts, handles, .. }) if i < pts.len() => {
             let d = to - pts[i];
             pts[i] = to;
             if let Some(h) = handles.get_mut(i) {
@@ -171,7 +184,7 @@ pub fn drag(prim: &mut Prim, g: &Grab, to: P) {
             }
         }
         // A handle: the other one of a smooth point stays opposite, at its length.
-        (None, Grip::Point(g), Prim::Curve { pts, handles, .. }) if g >= HANDLE && (g - HANDLE) / 2 < pts.len().min(handles.len()) => {
+        (_, Grip::Point(g), Prim::Curve { pts, handles, .. }) if g >= HANDLE && (g - HANDLE) / 2 < pts.len().min(handles.len()) => {
             let (i, k) = ((g - HANDLE) / 2, (g - HANDLE) % 2);
             let (a, other) = (pts[i], handles[i][1 - k]);
             let was = handles[i][k];
@@ -186,6 +199,22 @@ pub fn drag(prim: &mut Prim, g: &Grab, to: P) {
         _ => return,
     }
     *prim = n;
+}
+
+/// As [`drag`], but a handle of a curve moves alone: the opposite one stays where it is
+/// (the point becomes a corner).
+pub fn drag_alone(prim: &mut Prim, g: &Grab, to: P) {
+    if let (Grip::Point(k), Prim::Curve { pts, handles, .. }) = (g.grip, &g.from) {
+        if k >= HANDLE && (k - HANDLE) / 2 < pts.len().min(handles.len()) {
+            let mut n = g.from.clone();
+            if let Prim::Curve { handles, .. } = &mut n {
+                handles[(k - HANDLE) / 2][(k - HANDLE) % 2] = to;
+            }
+            *prim = n;
+            return;
+        }
+    }
+    drag(prim, g, to);
 }
 
 /// The middle an element turns about and the point the turning handle grows from
@@ -265,6 +294,45 @@ pub fn turn(prim: &mut Prim, t: &Turning, deg: f32) {
         Prim::Circle { .. } => return,
     }
     *prim = n;
+}
+
+/// The grips of the frame `r` of a selection: its corners and the middles of its sides.
+pub fn frame_of_selection(r: R) -> Vec<(Grip, P)> {
+    super::frame(r, true)
+}
+
+/// How a selection in the frame `r` is stretched when its grip `(x, y)` is pulled to
+/// `to`: the point it stretches from and the factors across and down. The opposite side
+/// stays (`centre`: the middle); `keep` stretches evenly (a corner by the larger
+/// change, a side both ways).
+pub fn stretch(r: R, (x, y): (i8, i8), to: P, keep: bool, centre: bool) -> (P, f32, f32) {
+    let c = r.center();
+    let side = |g: i8, lo: f32, hi: f32, mid: f32| match (g, centre) {
+        (0, _) => (mid, mid),
+        (_, true) => (mid, if g > 0 { hi } else { lo }),
+        (1, false) => (lo, hi),
+        _ => (hi, lo),
+    };
+    let ((px, gx), (py, gy)) = (side(x, r.min.x, r.max.x, c.x), side(y, r.min.y, r.max.y, c.y));
+    let factor = |g: i8, from: f32, grip: f32, to: f32| {
+        if g == 0 || (grip - from).abs() < 1e-6 {
+            return 1.0;
+        }
+        let f = (to - from) / (grip - from);
+        // Not flat: at least a twentieth, the same way round.
+        if f.abs() < 0.05 { 0.05_f32.copysign(f) } else { f }
+    };
+    let (mut sx, mut sy) = (factor(x, px, gx, to.x), factor(y, py, gy, to.y));
+    if keep {
+        let s = match (x, y) {
+            (0, _) => sy.abs(),
+            (_, 0) => sx.abs(),
+            _ => sx.abs().max(sy.abs()),
+        };
+        sx = s.copysign(sx);
+        sy = s.copysign(sy);
+    }
+    (p(px, py), sx, sy)
 }
 
 #[cfg(test)]

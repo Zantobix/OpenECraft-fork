@@ -76,7 +76,7 @@ pub static COMMANDS: &[Spec] = &[
     Spec {
         name: "define_device_family",
         help: tr_const!("Defines a device family of the project or changes it (a built-in key gives the project's own version): key, name, base family, variants with part and symbols, options with mark, accessory and the variants they fit, combinations, suggested texts"),
-        params: &[param("family", Kind::Object, tr_const!("The family as JSON: key, name, parent, variants [{key, name, part, plan_symbol, schematic_symbol}], options [{key, name, mark, accessory, variants}], combinations [{variant, options, part}], texts"))],
+        params: &[param("family", Kind::Object, tr_const!("The family as JSON: key, name, parent, variants [{key, name, part, plan_symbol, schematic_symbol, values}], options [{key, name, mark, accessory, variants, change, values}], combinations [{variant, options, part}], texts, values ({property key: value}, what every device of the family has unless its variant, an option or the device sets its own), schematic and plan (keys of user symbols with the layers of its variants and options, see define_user_symbol)"))],
         run: define_device_family,
     },
     Spec {

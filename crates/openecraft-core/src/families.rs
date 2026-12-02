@@ -224,6 +224,61 @@ pub fn options<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a Fa
     inherited(prj, key, |f| &f.options, |o| &o.key)
 }
 
+/// Where a value of a property a device of a family has comes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ValueFrom {
+    /// The family (or a base family) of that key.
+    Family(String),
+    Variant(String),
+    Option(String),
+}
+
+impl ValueFrom {
+    /// Says where the value comes from, with the names of family `key`.
+    pub fn describe(&self, prj: &Project, key: &str) -> String {
+        match self {
+            ValueFrom::Family(k) => tr_fmt!("Device family {}", get(prj, k).map(title).unwrap_or_else(|| k.clone())),
+            ValueFrom::Variant(v) => tr_fmt!("Variant {}", variants(prj, key).into_iter().find(|(_, x)| x.key == *v).map(|(f, x)| name_of(f, &x.name)).unwrap_or_else(|| v.clone())),
+            ValueFrom::Option(o) => tr_fmt!("Option {}", options(prj, key).into_iter().find(|(_, x)| x.key == *o).map(|(f, x)| name_of(f, &x.name)).unwrap_or_else(|| o.clone())),
+        }
+    }
+}
+
+/// The values of properties a device of family `key` with `variant` and the options
+/// `chosen` has, with where each comes from: those of the base families, of the family,
+/// of the variant and of the options in turn, each over the one before.
+pub fn values(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> std::collections::BTreeMap<String, (String, ValueFrom)> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut put = |values: &std::collections::BTreeMap<String, String>, from: ValueFrom| {
+        for (k, v) in values.iter().filter(|(_, v)| !v.is_empty()) {
+            out.insert(k.clone(), (v.clone(), from.clone()));
+        }
+    };
+    for f in lineage(prj, key).into_iter().rev() {
+        put(&f.values, ValueFrom::Family(f.key.clone()));
+    }
+    if let Some((_, v)) = variants(prj, key).into_iter().find(|(_, v)| v.key == variant) {
+        put(&v.values, ValueFrom::Variant(v.key.clone()));
+    }
+    let os = options(prj, key);
+    for o in chosen {
+        if let Some((_, x)) = os.iter().find(|(_, x)| x.key == *o) {
+            put(&x.values, ValueFrom::Option(x.key.clone()));
+        }
+    }
+    out
+}
+
+/// The value of property `prop` device `tag` takes from its family (variant, options);
+/// none when it has no family or the family no value.
+pub fn device_value(prj: &Project, tag: &str, prop: &str) -> Option<(String, ValueFrom, String)> {
+    let c = of_device(prj, tag);
+    if c.family.is_empty() {
+        return None;
+    }
+    values(prj, &c.family, &c.variant, &c.options).remove(prop).map(|(v, from)| (v, from, c.family))
+}
+
 /// The suggested texts of family `key` and its base families (translated for the
 /// built-in ones), without repeats.
 pub fn texts(prj: &Project, key: &str) -> Vec<String> {

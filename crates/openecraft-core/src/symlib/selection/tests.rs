@@ -29,7 +29,7 @@ fn a_frame_picks_what_lies_wholly_inside() {
 fn a_frame_picks_texts_by_their_length() {
     use crate::symbols::Anchor;
     let mut u = symbol();
-    u.prims.push(Prim::Text { pos: p(20.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None });
+    u.prims.push(Prim::Text { pos: p(20.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle });
     assert_eq!(inside(&u, R { min: p(19.0, -2.0), max: p(25.0, 2.0) }), [Hit::Prim(3)]);
     // Only its start inside: not picked.
     assert!(inside(&u, R { min: p(19.0, -2.0), max: p(21.0, 2.0) }).is_empty());
@@ -107,4 +107,67 @@ fn a_selection_turns_as_a_whole() {
     let q = u.pins[0].pos;
     assert!(q.x % 4.0 == 0.0 && q.y % 4.0 == 0.0 && q.dist(p(2.0, 0.0)) <= 2.0 + 1e-4, "{q:?}");
     assert!(frame(&u, &[]).is_none());
+}
+
+#[test]
+fn a_selection_is_stretched_from_a_point() {
+    let mut u = symbol();
+    let sel = [Hit::Prim(0), Hit::Prim(2)];
+    let from = copy(&u, &sel);
+    // Twice as wide from the left end of the line, height kept.
+    scale(&mut u, &sel, &from, p(0.0, 0.0), (2.0, 1.0));
+    assert_eq!(u.prims[0], Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false });
+    // The circle stretched unevenly becomes an ellipse through its stretched ends.
+    let Prim::Curve { pts, closed, .. } = &u.prims[2] else { panic!("{:?}", u.prims[2]) };
+    assert!(closed);
+    assert!(pts[0].dist(p(3.0, 1.0)) < 1e-4 && pts[2].dist(p(1.0, 1.0)) < 1e-4, "{pts:?}");
+    // Stretched evenly it stays a circle.
+    let mut v = symbol();
+    let from = copy(&v, &[Hit::Prim(2)]);
+    scale(&mut v, &[Hit::Prim(2)], &from, p(1.0, 1.0), (2.0, 2.0));
+    assert_eq!(v.prims[2], Prim::Circle { c: p(1.0, 1.0), r: 1.0, fill: false, color: None });
+}
+
+#[test]
+fn an_ellipse_is_a_curve_of_four_points() {
+    let Prim::Curve { pts, handles, closed, .. } = ellipse(p(0.0, 0.0), 4.0, 2.0) else { panic!() };
+    assert!(closed && pts.len() == 4 && handles.len() == 4);
+    let line = crate::symbols::curve_points(&pts, &handles, true, 16);
+    // Every point of it lies on the ellipse (within a hair).
+    assert!(line.iter().all(|q| ((q.x / 4.0).powi(2) + (q.y / 2.0).powi(2) - 1.0).abs() < 2e-3));
+}
+
+#[test]
+fn a_polyline_arc_becomes_a_curve_of_few_round_points() {
+    let arc = arc_through(p(-4.0, 0.0), p(0.0, 4.0), p(4.0, 0.0), 5.0).unwrap();
+    assert!(arc.len() > 20);
+    let Some(Prim::Curve { pts, handles, .. }) = to_curve(&Prim::Poly { pts: arc.clone(), closed: false, fill: false }, true) else { panic!() };
+    assert!(pts.len() < 8, "{}", pts.len());
+    assert_eq!((pts[0], *pts.last().unwrap()), (arc[0], *arc.last().unwrap()));
+    // Round inside: the drawn curve stays on the circle.
+    let line = crate::symbols::curve_points(&pts, &handles, false, 16);
+    assert!(line.iter().all(|q| (q.dist(p(0.0, 0.0)) - 4.0).abs() < 0.1));
+    // Without rounding the points stay as they are.
+    let Some(Prim::Curve { pts, .. }) = to_curve(&Prim::Poly { pts: arc.clone(), closed: false, fill: false }, false) else { panic!() };
+    assert_eq!(pts, arc);
+}
+
+#[test]
+fn a_line_of_its_own_turns_elements_into_curves() {
+    let mut u = symbol();
+    set_style(&mut u, &[Hit::Prim(0)], |s| {
+        s.width = 0.5;
+        s.dash = Dash::Dotted;
+    });
+    assert!(matches!(&u.prims[0], Prim::Curve { pts, style, .. } if *pts == vec![p(0.0, 0.0), p(2.0, 0.0)] && style.width == 0.5 && style.dash == Dash::Dotted));
+}
+
+#[test]
+fn copied_elements_go_through_the_clipboard_as_text() {
+    let u = symbol();
+    let c = copy(&u, &[Hit::Prim(0), Hit::Pin(1)]);
+    assert_eq!(Clip::from_text(&c.to_text()), Some(c));
+    // Other text on the clipboard is no copy of elements.
+    assert_eq!(Clip::from_text("hello"), None);
+    assert_eq!(Clip::from_text("{\"a\": 1}"), None);
 }

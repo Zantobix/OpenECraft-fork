@@ -30,13 +30,15 @@ pub struct Handles {
     pub turn: Option<(Pos2, Pos2)>,
     /// Angle of the item's frame, counter-clockwise: the resize arrows follow it.
     pub angle: f32,
+    /// Grips drawn as circles (the handles of a curve, apart from its points).
+    pub round: Vec<Grip>,
 }
 
 impl Handles {
     /// The handles of grips and a turning handle (`turn`: middle and the point the
     /// handle grows from) given in the coordinates of `to_screen`.
     pub fn new(grips: Vec<(Grip, P)>, turn: Option<(P, P)>, angle: f32, to_screen: impl Fn(P) -> Pos2) -> Handles {
-        Handles { grips: grips.into_iter().map(|(g, q)| (g, to_screen(q))).collect(), turn: turn.map(|(c, b)| (to_screen(c), to_screen(b))), angle }
+        Handles { grips: grips.into_iter().map(|(g, q)| (g, to_screen(q))).collect(), turn: turn.map(|(c, b)| (to_screen(c), to_screen(b))), angle, round: Vec::new() }
     }
 
     /// The line of the turning handle: where it grows from and its end; while turning
@@ -74,6 +76,10 @@ impl Handles {
         }
         for (g, q) in &self.grips {
             let on = active == Some(Handle::Grip(*g));
+            if self.round.contains(g) {
+                painter.circle(*q, GRIP / 2.0 * if on { 1.4 } else { 1.0 }, if on { color } else { background }, Stroke::new(1.5, color));
+                continue;
+            }
             let r = Rect::from_center_size(*q, vec2(GRIP, GRIP) * if on { 1.4 } else { 1.0 });
             painter.rect_filled(r, 0.0, if on { color } else { background });
             painter.rect_stroke(r, 0.0, Stroke::new(1.5, color), egui::StrokeKind::Inside);

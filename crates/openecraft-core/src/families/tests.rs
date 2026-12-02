@@ -186,3 +186,33 @@ fn a_device_of_a_distribution_board_changes_its_variant() {
     assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "cb1");
     assert!(set_device(&mut prj, "-F9", FamilyChoice { family: "mcb".into(), ..Default::default() }).is_err());
 }
+
+#[test]
+fn values_go_down_from_the_family_to_its_variants_options_and_devices() {
+    use crate::model::DeviceData;
+    use crate::properties::{self, Object, Origin};
+    let mut prj = Project::default();
+    let mut f = editable(get(&prj, "mcb").unwrap());
+    f.values.insert("device.rated_voltage".into(), "230 V".into());
+    f.values.insert("device.manufacturer_note".into(), "generic".into());
+    f.variants.iter_mut().find(|v| v.key == "3p").unwrap().values.insert("device.rated_voltage".into(), "400 V".into());
+    f.options.iter_mut().find(|o| o.key == "aux").unwrap().values.insert("device.manufacturer_note".into(), "with auxiliary switch".into());
+    define(&mut prj, f).unwrap();
+    // The family's own, then the variant's over it, then the options'.
+    let v = values(&prj, "mcb", "1p", &[]);
+    assert_eq!(v["device.rated_voltage"], ("230 V".to_string(), ValueFrom::Family("mcb".into())));
+    let v = values(&prj, "mcb", "3p", &opts(&["aux"]));
+    assert_eq!(v["device.rated_voltage"], ("400 V".to_string(), ValueFrom::Variant("3p".into())));
+    assert_eq!(v["device.manufacturer_note"].1, ValueFrom::Option("aux".into()));
+    assert_eq!(ValueFrom::Variant("3p".into()).describe(&prj, "mcb"), "Variant 3-pole");
+    // A device of the family takes them, unless it sets its own.
+    prj.devices.insert("-F1".into(), DeviceData { family: FamilyChoice { family: "mcb".into(), variant: "3p".into(), ..Default::default() }, ..Default::default() });
+    let dev = Object::Device("-F1".into());
+    assert_eq!(properties::get(&prj, &dev, "device.rated_voltage"), "400 V");
+    assert_eq!(properties::origin(&prj, &dev, "device.rated_voltage"), Origin::Family);
+    properties::set(&mut prj, &dev, "device.rated_voltage", "24").unwrap();
+    assert_eq!(properties::get(&prj, &dev, "device.rated_voltage"), "24");
+    assert_eq!(properties::origin(&prj, &dev, "device.rated_voltage"), Origin::Stored);
+    // A device without a family is as before.
+    assert_eq!(device_value(&prj, "-F9", "device.rated_voltage"), None);
+}

@@ -859,7 +859,7 @@ fn imported_symbols_are_scaled_with_their_wires_and_keep_their_texts() {
     let mut s = new_session();
     s.project_mut().unwrap().symbols.push(UserSymbol {
         key: "user:big".into(),
-        prims: vec![Prim::Line { a: p(0., -16.), b: p(0., 16.), dashed: false }, Prim::Text { pos: p(4., 0.), text: "BIG".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None }],
+        prims: vec![Prim::Line { a: p(0., -16.), b: p(0., 16.), dashed: false }, Prim::Text { pos: p(4., 0.), text: "BIG".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle }],
         pins: vec![UserPin { pos: p(0., -16.), label: "1".into(), internal: false }, UserPin { pos: p(0., 16.), label: "2".into(), internal: false }],
         ..Default::default()
     });
@@ -1048,7 +1048,7 @@ fn a_symbol_with_layers_is_defined_placed_and_switched_by_commands() {
     use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
     use openecraft_core::symlib::{UserPin, UserSymbol};
     let mut s = new_session();
-    let text = |t: &str| Prim::Text { pos: p(0., 0.), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None };
+    let text = |t: &str| Prim::Text { pos: p(0., 0.), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle };
     let layer = |key: &str, role, base: &str, t: &str| SymbolLayer { key: key.into(), name: key.into(), role, base: base.into(), prims: vec![text(t)], ..Default::default() };
     let u = UserSymbol {
         key: "user:socket_layers".into(),

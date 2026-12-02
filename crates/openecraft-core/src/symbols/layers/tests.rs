@@ -6,7 +6,7 @@ fn line(x: f32) -> Prim {
 }
 
 fn layer(key: &str, role: LayerRole, variant: &str, base: &str, x: f32) -> SymbolLayer {
-    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], replaces: false, more: Vec::new(), pins: Vec::new() }
+    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], ..Default::default() }
 }
 
 fn socket() -> Vec<SymbolLayer> {
@@ -148,4 +148,26 @@ fn a_variant_can_be_drawn_over_several_and_cycles_are_refused() {
     assert_eq!(l[3].more, ["triple"]);
     remove(&mut l, 2);
     assert_eq!(bases(&l[2]), ["2", "1"]);
+}
+
+#[test]
+fn an_option_hides_elements_of_the_variants_and_the_common_graphics() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    // The lid takes away the line of variant 2 and the common one.
+    l[5].hides = vec![Element { layer: "2".into(), index: 0 }, Element { layer: String::new(), index: 0 }];
+    assert_eq!(xs(&base, &l, "2", &["lid"]), [1.0, 20.0]);
+    assert_eq!(xs(&base, &l, "2", &[]), [0.0, 1.0, 2.0]);
+    // Seen while the lid is edited over all variants: each element once, with its place.
+    let all = around_of(&base, &l, Some(5), &["1", "2", "3"], &[]);
+    let at: Vec<Option<Element>> = all.iter().map(|(e, _)| e.clone()).collect();
+    assert_eq!(at, [Some(Element { layer: "1".into(), index: 0 }), Some(Element { layer: "3".into(), index: 0 })]);
+    assert_eq!(element(&base, &l, &Element { layer: "3".into(), index: 0 }), Some(&line(3.0)));
+    // Renaming and removing the variant follow it; deleting an element moves the others.
+    rename_variant(&mut l, "2", "double");
+    assert_eq!(l[5].hides[0].layer, "double");
+    deleted(&mut l, "", 0);
+    assert_eq!(l[5].hides.len(), 1);
+    remove(&mut l, 1);
+    assert!(l.iter().all(|x| x.hides.is_empty()));
 }

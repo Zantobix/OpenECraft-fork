@@ -55,6 +55,20 @@ pub struct SymbolLayer {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pins: Vec<LayerPin>,
     pub prims: Vec<Prim>,
+    /// Option layers: elements of the common graphics or of variant layers not drawn
+    /// while the option is chosen (taken away, or drawn changed on the option's layer).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hides: Vec<Element>,
+}
+
+/// An element of a symbol with layers: element `index` of the common graphics (`layer`
+/// empty) or of the variant layer `layer`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Element {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub layer: String,
+    pub index: usize,
 }
 
 /// The variant shown for `variant`: the layer of that key, otherwise the first variant layer.
@@ -95,17 +109,33 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
     (0..layers.len()).filter(|i| on[*i]).collect()
 }
 
-/// The graphics drawn for a variant and options: the common ones and the visible layers.
+/// The graphics drawn for a variant and options: the common ones and the visible layers,
+/// without what the chosen options hide.
 pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, options: &[String]) -> Cow<'a, [Prim]> {
     let shown = visible(layers, variant, options);
     if shown.is_empty() {
         return Cow::Borrowed(base);
     }
-    let mut all = base.to_vec();
-    for i in shown {
-        all.extend(layers[i].prims.iter().cloned());
+    Cow::Owned(gather(base, layers, &shown, None).into_iter().map(|(_, q)| q.clone()).collect())
+}
+
+/// The elements of the common graphics and of the layers `shown` with where each is (the
+/// layers of options have none: `None`), without those the option layers among them (and
+/// `also`) hide.
+fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also: Option<usize>) -> Vec<(Option<Element>, &'a Prim)> {
+    let hidden: Vec<&Element> = shown.iter().copied().chain(also).filter(|i| layers[*i].role == LayerRole::Option).flat_map(|i| layers[i].hides.iter()).collect();
+    let keep = |e: &Element| !hidden.contains(&e);
+    let mut out: Vec<(Option<Element>, &Prim)> = base.iter().enumerate().map(|(index, q)| (Some(Element { layer: String::new(), index }), q)).filter(|(e, _)| e.as_ref().is_none_or(keep)).collect();
+    for &i in shown {
+        let l = &layers[i];
+        for (index, q) in l.prims.iter().enumerate() {
+            let at = (l.role == LayerRole::Variant).then(|| Element { layer: l.key.clone(), index });
+            if at.as_ref().is_none_or(keep) {
+                out.push((at, q));
+            }
+        }
     }
-    Cow::Owned(all)
+    out
 }
 
 /// The variants layer `i` is drawn over (its base first).
@@ -215,19 +245,56 @@ pub fn under(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
 /// `options` is looked at: the common graphics and the visible layers, without the edited
 /// layer (`None`: the common graphics are edited).
 pub fn around(base: &[Prim], layers: &[SymbolLayer], edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
-    let mut all = if edited.is_some() { base.to_vec() } else { Vec::new() };
-    let mut shown = visible(layers, variant, options);
+    around_of(base, layers, edited, &[variant], options).into_iter().map(|(_, q)| q).collect()
+}
+
+/// As [`around`] for several variants at once (an option seen over all of them: their
+/// union, each element once), with where each element is, so that an option can hide
+/// or change it.
+pub fn around_of(base: &[Prim], layers: &[SymbolLayer], edited: Option<usize>, variants: &[&str], options: &[String]) -> Vec<(Option<Element>, Prim)> {
+    let mut shown: Vec<usize> = Vec::new();
+    for v in variants {
+        for j in visible(layers, v, options) {
+            if !shown.contains(&j) {
+                shown.push(j);
+            }
+        }
+    }
     if let Some(i) = edited {
         // The edited layer counts as shown: a change replaces the variant while it is edited.
         if !shown.contains(&i) {
             shown.push(i);
-            shown.sort_unstable();
+        }
+        // A change replaces only the variant looked at.
+        if layers[i].replaces && variants.len() == 1 {
+            if let Some(v) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == variants[0]) {
+                shown.retain(|j| *j != v);
+            }
         }
     }
-    for j in shown.into_iter().filter(|j| Some(*j) != edited) {
-        all.extend(layers[j].prims.iter().cloned());
+    shown.sort_unstable();
+    let rest: Vec<usize> = shown.into_iter().filter(|j| Some(*j) != edited).collect();
+    let all = gather(base, layers, &rest, edited);
+    let common = edited.is_some();
+    all.into_iter().filter(|(e, _)| common || e.as_ref().is_none_or(|e| !e.layer.is_empty())).map(|(e, q)| (e, q.clone())).collect()
+}
+
+/// Keeps the elements option layers hide pointing at the same elements after element
+/// `index` of `layer` (empty: the common graphics) was deleted: those after it move up,
+/// those of it are dropped.
+pub fn deleted(layers: &mut [SymbolLayer], layer: &str, index: usize) {
+    for l in layers.iter_mut() {
+        l.hides.retain(|e| !(e.layer == layer && e.index == index));
+        l.hides.iter_mut().filter(|e| e.layer == layer && e.index > index).for_each(|e| e.index -= 1);
     }
-    all
+}
+
+/// The element `e` of the common graphics or of a variant layer.
+pub fn element<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], e: &Element) -> Option<&'a Prim> {
+    if e.layer.is_empty() {
+        return base.get(e.index);
+    }
+    layers.iter().find(|l| l.role == LayerRole::Variant && l.key == e.layer)?.prims.get(e.index)
 }
 
 /// A key for a new layer: the next free number for a variant, `option<n>` for an option.
@@ -248,8 +315,12 @@ pub fn rename_variant(layers: &mut [SymbolLayer], old: &str, new: &str) {
                     *k = new.into();
                 }
             }
-            LayerRole::Option if l.variant == old => l.variant = new.into(),
-            _ => {}
+            LayerRole::Option => {
+                if l.variant == old {
+                    l.variant = new.into();
+                }
+                l.hides.iter_mut().filter(|e| e.layer == old).for_each(|e| e.layer = new.into());
+            }
         }
     }
 }
@@ -263,6 +334,9 @@ pub fn remove(layers: &mut Vec<SymbolLayer>, i: usize) {
     let gone = layers.remove(i);
     if gone.role == LayerRole::Variant && !layers.iter().any(|l| l.role == LayerRole::Variant && l.key == gone.key) {
         layers.retain(|l| !(l.role == LayerRole::Option && l.variant == gone.key));
+        for l in layers.iter_mut() {
+            l.hides.retain(|e| e.layer != gone.key);
+        }
         for l in layers.iter_mut().filter(|l| l.role == LayerRole::Variant) {
             if l.base == gone.key {
                 l.base = gone.base.clone();

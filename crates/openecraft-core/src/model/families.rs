@@ -35,6 +35,10 @@ pub struct DeviceFamily {
     /// User symbol holding the installation plan drawing of the family, likewise.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub plan: String,
+    /// Values of properties (keys of the property definitions) every device of the
+    /// family has unless a variant, an option or the device sets its own.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
     #[serde(skip)]
     pub builtin: bool,
 }
@@ -54,6 +58,9 @@ pub struct Variant {
     /// Symbol in the schematic; empty: the one of the part's function.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub schematic_symbol: String,
+    /// Values of properties of the variant: over those of the family.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
 }
 
 /// An option a device of the family can be fitted with.
@@ -76,6 +83,9 @@ pub struct FamilyOption {
     /// own one) instead of adding to it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub change: bool,
+    /// Values of properties the option brings: over those of the variant.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
 }
 
 /// A variant with options that is a part of its own.

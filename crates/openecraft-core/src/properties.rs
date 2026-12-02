@@ -592,6 +592,9 @@ pub fn get(prj: &Project, obj: &Object, key: &str) -> String {
     if let Some(v) = stored(prj, obj, key) {
         return v.to_string();
     }
+    if let Some((v, _, _)) = family_value(prj, obj, key) {
+        return v;
+    }
     if let Some(v) = function_def(prj, obj).and_then(|f| f.defaults.get(key)).filter(|v| !v.is_empty()) {
         return v.clone();
     }
@@ -618,9 +621,26 @@ pub enum Origin {
     Stored,
     /// From the model (computed or a field).
     Model,
+    /// From the device family: its own value, its variant's or an option's.
+    Family,
     FunctionDefinition,
     /// From the fallback property (part data …) or the definition's default.
     Default,
+}
+
+/// The device a device or function object belongs to (its tag).
+fn device_tag<'a>(prj: &'a Project, obj: &'a Object) -> Option<&'a str> {
+    match obj {
+        Object::Device(tag) => Some(tag),
+        Object::Function(id) => find_symbol(prj, *id).map(|(_, s)| s.tag.as_str()).filter(|t| !t.is_empty()),
+        _ => None,
+    }
+}
+
+/// The value of `key` a device or function takes from the family of its device: the
+/// value, where it comes from and the family's key.
+pub fn family_value(prj: &Project, obj: &Object, key: &str) -> Option<(String, crate::families::ValueFrom, String)> {
+    crate::families::device_value(prj, device_tag(prj, obj)?, key)
 }
 
 pub fn origin(prj: &Project, obj: &Object, key: &str) -> Origin {
@@ -630,6 +650,8 @@ pub fn origin(prj: &Project, obj: &Object, key: &str) -> Origin {
     }
     if stored(prj, obj, key).is_some() {
         Origin::Stored
+    } else if family_value(prj, obj, key).is_some() {
+        Origin::Family
     } else if function_def(prj, obj).and_then(|f| f.defaults.get(key)).is_some_and(|v| !v.is_empty()) {
         Origin::FunctionDefinition
     } else if !get(prj, obj, key).is_empty() {

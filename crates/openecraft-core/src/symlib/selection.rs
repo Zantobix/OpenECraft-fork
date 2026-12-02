@@ -4,10 +4,10 @@
 use super::{remove_pin, translate, Hit};
 use crate::geom::{P, R};
 use crate::model::symlib::{UserPin, UserSymbol};
-use crate::symbols::{bounds_of, Prim};
+use crate::symbols::{bounds_of, Dash, LineStyle, Prim};
 
 /// Elements copied from a symbol.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Clip {
     pub prims: Vec<Prim>,
     pub pins: Vec<UserPin>,
@@ -17,7 +17,22 @@ impl Clip {
     pub fn is_empty(&self) -> bool {
         self.prims.is_empty() && self.pins.is_empty()
     }
+
+    /// The elements as text for the clipboard of the system, so that they can be pasted
+    /// in another window or another run of the program.
+    pub fn to_text(&self) -> String {
+        serde_json::json!({ CLIP_KEY: self }).to_string()
+    }
+
+    /// Elements from the clipboard text `s`, if it holds copied elements.
+    pub fn from_text(s: &str) -> Option<Clip> {
+        let v: serde_json::Value = serde_json::from_str(s).ok()?;
+        serde_json::from_value(v.get(CLIP_KEY)?.clone()).ok()
+    }
 }
+
+/// The key copied symbol elements carry on the clipboard.
+const CLIP_KEY: &str = "openecraft_symbol_elements";
 
 /// The elements lying wholly inside `frame`.
 pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
@@ -135,7 +150,11 @@ pub fn restack(u: &mut UserSymbol, sel: &[Hit], front: bool) -> Vec<Hit> {
 /// The frame of the elements `sel` (graphics and connection points); `None` when it
 /// selects nothing.
 pub fn frame(u: &UserSymbol, sel: &[Hit]) -> Option<R> {
-    let c = copy(u, sel);
+    clip_frame(&copy(u, sel))
+}
+
+/// The frame around the copied elements `c` (see [`frame`]).
+pub fn clip_frame(c: &Clip) -> Option<R> {
     if c.is_empty() {
         return None;
     }
@@ -242,3 +261,175 @@ pub fn arc_through(a: P, m: P, b: P, step_deg: f32) -> Option<Vec<P>> {
 
 #[cfg(test)]
 mod tests;
+
+/// The elements `sel` as `from` (a copy of them, see [`copy`]) stretched by `sx` and `sy`
+/// about `pivot` (the frame of the selection pulled by a grip): points move, circles
+/// stretched unevenly become ellipses, texts take the height, connection points stay on
+/// the 4 mm grid.
+pub fn scale(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, (sx, sy): (f32, f32)) {
+    let at = |q: P| P { x: pivot.x + (q.x - pivot.x) * sx, y: pivot.y + (q.y - pivot.y) * sy };
+    let tall = sy.abs().max(0.05);
+    let (mut prims, mut pins) = (from.prims.iter(), from.pins.iter());
+    for h in sel {
+        match *h {
+            Hit::Prim(i) => {
+                let (Some(src), Some(dst)) = (prims.next(), u.prims.get_mut(i)) else { continue };
+                let mut n = match src {
+                    Prim::Circle { c, r, fill: false, .. } if (sx.abs() - sy.abs()).abs() > 1e-4 => ellipse(*c, *r, *r),
+                    other => other.clone(),
+                };
+                match &mut n {
+                    Prim::Line { a, b, .. } => {
+                        *a = at(*a);
+                        *b = at(*b);
+                    }
+                    Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = at(*q)),
+                    Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = at(*q)),
+                    Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
+                    Prim::Circle { c, r, .. } => {
+                        *c = at(*c);
+                        *r *= sx.abs().max(sy.abs());
+                    }
+                    Prim::Text { pos, size, .. } | Prim::Field { pos, size, .. } => {
+                        *pos = at(*pos);
+                        *size = (*size * tall).max(0.3);
+                    }
+                    Prim::PropertyBlock(b) => {
+                        b.pos = at(b.pos);
+                        b.size = (b.size * tall).max(0.3);
+                        b.step = b.step * tall;
+                    }
+                }
+                *dst = n;
+            }
+            Hit::Pin(i) => {
+                let (Some(src), Some(dst)) = (pins.next(), u.pins.get_mut(i)) else { continue };
+                dst.pos = super::snap(at(src.pos), crate::geom::GRID);
+            }
+        }
+    }
+}
+
+/// An ellipse about `c` with the half axes `rx` and `ry`, as a closed curve of four
+/// points (its right, bottom, left and top end).
+pub fn ellipse(c: P, rx: f32, ry: f32) -> Prim {
+    const K: f32 = 0.552_284_8;
+    let q = |x: f32, y: f32| P { x: c.x + x, y: c.y + y };
+    Prim::Curve {
+        pts: vec![q(rx, 0.0), q(0.0, ry), q(-rx, 0.0), q(0.0, -ry)],
+        handles: vec![
+            [q(rx, -K * ry), q(rx, K * ry)],
+            [q(K * rx, ry), q(-K * rx, ry)],
+            [q(-rx, K * ry), q(-rx, -K * ry)],
+            [q(-K * rx, -ry), q(K * rx, -ry)],
+        ],
+        closed: true,
+        fill: false,
+        style: LineStyle::default(),
+    }
+}
+
+/// `prim` as a curve, to bend it or give it a line of its own: a line and the corners of
+/// a polyline stay as they are, a circle has four points; with `round` a polyline of
+/// many short pieces (an arc drawn as a polyline) becomes a few round points. None for
+/// what is no line.
+pub fn to_curve(prim: &Prim, round: bool) -> Option<Prim> {
+    let dash = |dashed: bool| if dashed { Dash::Dashed } else { Dash::Solid };
+    let poly = |pts: &[P], closed: bool, fill: bool, style: LineStyle| {
+        if round {
+            smooth(pts, closed, fill, style)
+        } else {
+            Prim::Curve { handles: pts.iter().map(|q| [*q, *q]).collect(), pts: pts.to_vec(), closed, fill, style }
+        }
+    };
+    Some(match prim {
+        Prim::Curve { .. } => prim.clone(),
+        Prim::Line { a, b, dashed } => Prim::Curve { pts: vec![*a, *b], handles: vec![[*a, *a], [*b, *b]], closed: false, fill: false, style: LineStyle { width: 0.0, dash: dash(*dashed) } },
+        Prim::Circle { c, r, fill: false, .. } => ellipse(*c, *r, *r),
+        Prim::Poly { pts, closed, fill } => poly(pts, *closed, *fill, LineStyle::default()),
+        Prim::Path { pts, closed, fill, width, dashed, .. } => poly(pts, *closed, *fill, LineStyle { width: *width, dash: dash(*dashed) }),
+        _ => return None,
+    })
+}
+
+/// A polyline as a curve: the points that carry its shape (within 0.4 mm; the handles bring the round back), round where
+/// it bends gently, corners where it turns sharply.
+fn smooth(pts: &[P], closed: bool, fill: bool, style: LineStyle) -> Prim {
+    let keep = if pts.len() > 4 { simplify(pts, 0.4) } else { pts.to_vec() };
+    let n = keep.len();
+    let mut handles: Vec<[P; 2]> = keep.iter().map(|q| [*q, *q]).collect();
+    for i in 0..n {
+        let (prev, next) = match (i, closed) {
+            (0, false) => continue,
+            (i, false) if i + 1 == n => continue,
+            (i, _) => (keep[(i + n - 1) % n], keep[(i + 1) % n]),
+        };
+        let a = keep[i];
+        let (din, dout) = (a - prev, next - a);
+        let (lin, lout) = (din.len(), dout.len());
+        if lin < 1e-6 || lout < 1e-6 {
+            continue;
+        }
+        let cos = (din.x * dout.x + din.y * dout.y) / (lin * lout);
+        // A gentle bend (under about 50°): round, the handles along the line through
+        // the neighbours, a third of the way to them.
+        if cos > 0.64 && pts.len() > 4 {
+            let t = next - prev;
+            let t = t * (1.0 / t.len().max(1e-6));
+            handles[i] = [a - t * (lin / 3.0), a + t * (lout / 3.0)];
+        }
+    }
+    // The ends of an open round run: their tangent mirrors the neighbour's about the
+    // chord between them (as on a circle).
+    if !closed && n > 2 {
+        for (end, nb) in [(0, 1), (n - 1, n - 2)] {
+            let (a, b) = (keep[end], keep[nb]);
+            let t = handles[nb][1] - handles[nb][0];
+            let d = b - a;
+            if t.len() < 1e-6 || d.len() < 1e-6 {
+                continue;
+            }
+            let (t, dh) = (t * (1.0 / t.len()), d * (1.0 / d.len()));
+            let along = dh.x * t.x + dh.y * t.y;
+            if along.abs() < 0.64 {
+                continue;
+            }
+            let te = dh * (2.0 * along) - t;
+            let k = if end == 0 { 1 } else { 0 };
+            handles[end][k] = a + te * (d.len() / 3.0) * if end == 0 { 1.0 } else { -1.0 };
+        }
+    }
+    Prim::Curve { pts: keep, handles, closed, fill, style }
+}
+
+/// The points of the polyline `pts` that keep its shape within `tol` (Douglas-Peucker).
+fn simplify(pts: &[P], tol: f32) -> Vec<P> {
+    fn go(pts: &[P], tol: f32, out: &mut Vec<P>) {
+        let (a, b) = (pts[0], pts[pts.len() - 1]);
+        let far = pts.iter().enumerate().skip(1).take(pts.len().saturating_sub(2)).map(|(i, q)| (i, crate::geom::dist_to_segment(*q, a, b))).max_by(|x, y| x.1.total_cmp(&y.1));
+        match far {
+            Some((i, d)) if d > tol => {
+                go(&pts[..=i], tol, out);
+                go(&pts[i..], tol, out);
+            }
+            _ => out.push(b),
+        }
+    }
+    let mut out = vec![pts[0]];
+    go(pts, tol, &mut out);
+    out
+}
+
+/// Gives the elements `sel` the line `style` (a width or kind of line): lines, polylines
+/// and circles become curves for it, texts stay as they are.
+pub fn set_style(u: &mut UserSymbol, sel: &[Hit], style: impl Fn(&mut LineStyle)) {
+    for h in sel {
+        if let Hit::Prim(i) = *h {
+            let Some(prim) = u.prims.get_mut(i) else { continue };
+            if let Some(Prim::Curve { pts, handles, closed, fill, style: mut s }) = to_curve(prim, false) {
+                style(&mut s);
+                *prim = Prim::Curve { pts, handles, closed, fill, style: s };
+            }
+        }
+    }
+}

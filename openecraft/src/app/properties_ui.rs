@@ -698,6 +698,10 @@ fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut Gri
                 };
                 let r = ui.add(edit.hint_text(hint).desired_width(150.0));
                 let r = match origin {
+                    Origin::Family => {
+                        let from = properties::family_value(prj, obj, k).map(|(_, from, family)| from.describe(prj, &family)).unwrap_or_default();
+                        r.on_hover_text(tr_fmt!("From the device family: {}", from))
+                    }
                     Origin::FunctionDefinition => r.on_hover_text(tr("From the function definition")),
                     Origin::Default => r.on_hover_text(tr("Default (part data or definition)")),
                     _ => r,
