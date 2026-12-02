@@ -2555,8 +2555,10 @@ Space kept free of routes, or for one class only: click two corners	Raum, der fr
 Spare terminals	Reserveklemmen	Bornes de réserve	Bornes de reserva
 Special text	Sondertext	Texte spécial	Texto especial
 Special text: project and page properties such as {page} or {prop:Name} are filled in when the page is drawn	Sondertext: Projekt- und Seiteneigenschaften wie {page} oder {prop:Name} werden beim Zeichnen der Seite eingesetzt	Texte spécial : les propriétés du projet et de la page telles que {page} ou {prop:Name} sont remplies au dessin de la page	Texto especial: las propiedades del proyecto y de la página como {page} o {prop:Name} se rellenan al dibujar la página
+Split at the walls across	An Querwänden trennen	Séparer aux murs transversaux	Separar en las paredes transversales
 Split down	Unten teilen	Scinder en bas	Dividir hacia abajo
 Split right	Rechts teilen	Scinder à droite	Dividir a la derecha
+Splits the wall where walls across it end at it or cross it; the parts stay apart (not joined in line again)	Trennt die Wand dort, wo Querwände an ihr enden oder sie kreuzen; die Teile bleiben getrennt (werden in der Flucht nicht wieder zusammengeführt)	Sépare le mur là où des murs transversaux s'y arrêtent ou le croisent ; les parties restent séparées (pas réunies à nouveau dans l'alignement)	Separa la pared donde las paredes transversales terminan en ella o la cruzan; las partes quedan separadas (no se vuelven a unir en línea)
 Stairs	Treppen	Escaliers	Escaleras
 Stamp	Stempel	Tampon	Sello
 Standard form of the report	Standardformular der Auswertung	Formulaire standard du rapport	Formulario estándar del informe
@@ -2933,6 +2935,7 @@ Wall opacity	Deckkraft der Wände	Opacité des murs	Opacidad de las paredes
 Wall penetration: cables, tubes and pipes pass through it into the room behind the wall; click on an outer wall in the floor plan or in the view of the wall	Wanddurchbruch: Kabel, Schläuche und Rohre führen durch ihn in den Raum hinter der Wand; im Grundriss oder in der Ansicht der Wand auf eine Außenwand klicken	Traversée de mur : câbles, flexibles et tuyaux la traversent vers la salle derrière le mur ; cliquez sur un mur extérieur dans le plan ou dans la vue du mur	Pasamuros: cables, mangueras y tuberías pasan por él a la sala detrás de la pared; haga clic en una pared exterior en la planta o en la vista de la pared
 Wall removed	Wand entfernt	Mur supprimé	Pared quitada
 Wall removed: {} devices took the location of the room they are in now	Wand entfernt: {} Geräte haben das Ortskennzeichen des Raums übernommen, in dem sie jetzt sind	Mur supprimé : {} appareils ont pris l’emplacement de la pièce où ils sont maintenant	Pared quitada: {} equipos tomaron la ubicación de la sala en la que están ahora
+Wall split into {} walls	Wand in {} Wände getrennt	Mur séparé en {} murs	Pared separada en {} paredes
 Wall thickness	Wanddicke	Épaisseur du mur	Grosor de la pared
 Wall views: the installation zones switched on (those of DIN 18015-3 unless changed with installation_zones), dashed, where cables run hidden in the wall	Wandansichten: die eingeschalteten Installationszonen (die der DIN 18015-3, sofern nicht mit installation_zones geändert), gestrichelt, wo Leitungen unter Putz in der Wand laufen	Vues de mur : les zones d'installation activées (celles de la DIN 18015-3 sauf modification par installation_zones), en tirets, où les lignes passent encastrées dans le mur	Vistas de pared: las zonas de instalación activadas (las de la DIN 18015-3 salvo cambio con installation_zones), a trazos, por donde las líneas van empotradas en la pared
 Wall {} m	Wand {} m	Mur {} m	Pared {} m

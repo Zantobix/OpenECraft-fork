@@ -95,7 +95,7 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
     level_of(prj, level)?;
     let id = prj.new_id();
     let lv = level_mut(prj, level)?;
-    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new() });
+    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false });
     tidy(&mut lv.walls);
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -105,6 +105,51 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
     let id = lv.walls.iter().find(|w| w.id == id || ((w.dir()[0] * dir[0] + w.dir()[1] * dir[1]).abs() > 0.99 && on_axis(w, mid))).map_or(id, |w| w.id);
     sync(prj, level)?;
     Ok(id)
+}
+
+/// Splits wall `id` of level `level` at the axes of the walls across it that end at it or
+/// cross it (R8.11): one wall from junction to junction, each kept apart from the others
+/// in line (not joined again), with the doors and windows of its stretch. Gives the ids
+/// of the walls.
+pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, String> {
+    let lv = level_of(prj, level)?;
+    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    let (d, n, len) = (w.dir(), w.left(), w.length());
+    let mut cuts: Vec<f32> = lv
+        .walls
+        .iter()
+        .filter(|o| o.id != id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() > 0.99)
+        .filter_map(|o| {
+            let reach = (o.thickness + w.thickness) / 2.0 + 1.0;
+            let t = (o.a[0] - w.a[0]) * d[0] + (o.a[1] - w.a[1]) * d[1];
+            let u = (w.a[0] - o.a[0]) * o.dir()[0] + (w.a[1] - o.a[1]) * o.dir()[1];
+            (t > 1.0 && t < len - 1.0 && u > -reach && u < o.length() + reach).then_some(t)
+        })
+        .collect();
+    cuts.sort_by(f32::total_cmp);
+    cuts.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+    if cuts.is_empty() {
+        return Err(tr("No wall across it to split it at").to_string());
+    }
+    let mut stops = vec![0.0];
+    stops.extend(&cuts);
+    stops.push(len);
+    let mut made = Vec::new();
+    let mut pieces = Vec::new();
+    for k in 0..stops.len() - 1 {
+        let (u0, u1) = (stops[k], stops[k + 1]);
+        let pid = if k == 0 { id } else { prj.new_id() };
+        // An opening goes with the piece its middle lies in.
+        let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; m >= u0 && (m < u1 || k == stops.len() - 2) }).map(|o| WallOpening { at: o.at - u0, ..o.clone() }).collect();
+        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true });
+        made.push(pid);
+    }
+    let lv = level_mut(prj, level)?;
+    lv.walls.retain(|x| x.id != id);
+    lv.walls.extend(pieces);
+    let _ = n;
+    sync(prj, level)?;
+    Ok(made)
 }
 
 /// Point `q` lies on the axis of wall `w`, between its ends.
@@ -138,7 +183,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
         for i in 0..walls.len() {
             for j in 0..walls.len() {
                 let (wi, wj) = (&walls[i], &walls[j]);
-                if i == j || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
+                if i == j || wi.apart || wj.apart || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
                     continue;
                 }
                 let (d, n) = (wi.dir(), wi.left());
@@ -164,7 +209,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
                     let (x0, x1) = (u(wj.at(o.at, 0.0)), u(wj.at(o.at + o.width, 0.0)));
                     ops.push(WallOpening { at: x0.min(x1) - lo, left: if same { o.left } else { !o.left }, ..o.clone() });
                 }
-                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops };
+                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false };
                 walls[i] = merged;
                 walls.remove(j);
                 continue 'again;
@@ -1172,7 +1217,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let mut b = [0.0; 2];
             (a[k], b[k], a[c], b[c]) = (lo, hi, mid, mid);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new() });
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false });
             shared[i].push((lo, hi));
             shared[j].push((lo, hi));
         }
@@ -1203,7 +1248,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { OUTER_WALL } else { 0.0 };
             (a[k], b[k], a[c], b[c]) = (lo - ext(lo), hi + ext(hi), off, off);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new() });
+            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false });
         }
     }
     // The doors and windows of the rooms into the walls they are in.

@@ -692,10 +692,19 @@ impl PanelUi {
             ui.label(w.openings.len().to_string());
             ui.end_row();
         });
-        if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
-            self.status = remove_wall(prj, level, w.id);
-            self.level_wall = None;
-        }
+        ui.horizontal(|ui| {
+            if ui.button(tr("Split at the walls across")).on_hover_text(tr("Splits the wall where walls across it end at it or cross it; the parts stay apart (not joined in line again)")).clicked() {
+                self.status = match walls::split_wall(prj, level, w.id) {
+                    Ok(parts) => tr_fmt!("Wall split into {} walls", parts.len()),
+                    Err(e) => e,
+                };
+                self.level_wall = None;
+            }
+            if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
+                self.status = remove_wall(prj, level, w.id);
+                self.level_wall = None;
+            }
+        });
         true
     }
 

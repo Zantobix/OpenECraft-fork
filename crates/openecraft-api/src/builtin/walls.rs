@@ -98,6 +98,12 @@ pub static COMMANDS: &[Spec] = &[
         run: move_wall_door,
     },
     Spec {
+        name: "split_wall",
+        help: tr_const!("Splits a wall where walls across it end at it or cross it; the parts stay apart, not joined in line again"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("wall", Kind::Int, WALL)],
+        run: split_wall,
+    },
+    Spec {
         name: "set_wall_door",
         help: tr_const!("Changes a door, window, wall penetration or building entry: its place along the wall, width, height, sill, way of opening and side; what is not given stays"),
         params: &[
@@ -205,6 +211,12 @@ fn move_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     walls::move_opening(prj, level, wall_id(a, "id")?, a.num("at").unwrap_or_default())?;
     Ok(walls_json(prj, level))
+}
+
+fn split_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let parts = walls::split_wall(prj, level, wall_id(a, "wall")?)?;
+    Ok(json!({ "walls": parts }))
 }
 
 fn set_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {

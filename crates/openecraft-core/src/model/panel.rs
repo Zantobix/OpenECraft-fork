@@ -722,6 +722,10 @@ pub struct BuildingWall {
     pub thickness: f32,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub openings: Vec<WallOpening>,
+    /// Kept apart from the walls in line with it (split at the walls across it, R8.11):
+    /// not joined into one wall with them.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub apart: bool,
 }
 
 /// A door, window, wall penetration or building entry in a [`BuildingWall`]: its left

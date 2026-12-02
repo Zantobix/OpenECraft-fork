@@ -177,7 +177,7 @@ fn a_wall_is_solid_round_its_openings() {
     let w = BuildingWall { id: 1, a: [0.0, 0.0], b: [4000.0, 0.0], thickness: 240.0, openings: vec![
         WallOpening { id: 2, opening: Opening::Door, at: 500.0, width: 1000.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true },
         WallOpening { id: 3, opening: Opening::Window, at: 2500.0, width: 1000.0, height: 1200.0, sill: 900.0, swing: Swing::LeftIn, left: true },
-    ] };
+    ], apart: false };
     let p = pieces(&w, 2600.0);
     assert_eq!(p, vec![(0.0, 500.0, 0.0, 2600.0), (500.0, 1500.0, 2100.0, 2600.0), (1500.0, 2500.0, 0.0, 2600.0), (2500.0, 3500.0, 0.0, 900.0), (2500.0, 3500.0, 2100.0, 2600.0), (3500.0, 4000.0, 0.0, 2600.0)]);
 }
@@ -223,7 +223,7 @@ fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
 }
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new() }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false }
 }
 
 #[test]
@@ -564,4 +564,19 @@ fn a_wall_crossing_another_stops_before_its_window() {
     let right = if wall.left()[0] > 0.0 { 1.0 } else { -1.0 };
     let done = move_wall(&mut prj, level, w, right * 1000.0).unwrap();
     assert!(done.abs() <= 500.0 - 120.0 + 1.0, "stops before the window: {done}");
+}
+
+#[test]
+fn a_wall_is_split_at_the_walls_across_it_and_stays_apart() {
+    let (mut prj, level, across) = upper_floor();
+    // The long inner wall z 5120 has three walls across it (one above, two below).
+    let parts = split_wall(&mut prj, level, across).unwrap();
+    assert_eq!(parts.len(), 4, "{parts:?}");
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(parts.iter().all(|p| lv.walls.iter().any(|w| w.id == *p && w.apart)), "kept apart");
+    assert_eq!(lv.spaces.len(), 5, "the rooms stay");
+    // A change to one of them does not join them again.
+    set_wall(&mut prj, level, parts[0], None, None, Some(240.0), false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.iter().filter(|w| parts.contains(&w.id)).count(), 4);
 }
