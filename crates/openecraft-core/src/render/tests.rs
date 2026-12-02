@@ -1078,3 +1078,22 @@ fn a_pe_jumper_is_green_yellow_in_colours() {
     report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
     assert!(vertical(&d, green) && vertical(&d, yellow), "the PE jumper green with yellow dashes");
 }
+
+/// Long designations at the internal side end before the function text (capitals are
+/// wider than the mean character).
+#[test]
+fn internal_targets_end_before_the_function_text() {
+    use crate::model::ReportKind;
+    let mut t = terminal_rows(&[("1", "", "", "N")]);
+    t.rows[0][5] = (1..=12).map(|k| format!("=HV+HWR-X1:{k}@2")).collect::<Vec<_>>().join(", ");
+    t.rows[0][8] = "N-Schiene".into();
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    let int = d.texts.iter().find(|x| x.1.starts_with("=HV+HWR-X1:1@2")).expect("internal targets");
+    let ft = d.texts.iter().find(|x| x.1 == "N-Schiene").expect("function text");
+    // Width of capitals and signs: about 0.75 of the size each.
+    let end = int.0.x + int.1.chars().count() as f32 * int.2 * 0.75;
+    assert!(end < ft.0.x, "internal text up to {end} runs into the function text at {}", ft.0.x);
+}

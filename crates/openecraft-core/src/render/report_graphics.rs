@@ -84,8 +84,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let mut notes: Vec<String> = Vec::new();
     // Characters that fit: a little wider than the average, so that a long list of
     // targets does not run into the potential.
-    let ext_chars = ((ext_r - pot_x - 18.0) / (SIZE * 0.7)) as usize;
-    let int_chars = ((ft_l - int_l - 2.0) / (SIZE * 0.7)) as usize;
+    // Designations are mostly capitals and signs, wider than the mean character.
+    let ext_chars = ((ext_r - pot_x - 18.0) / (SIZE * 0.8)) as usize;
+    let int_chars = ((ft_l - int_l - 4.0) / (SIZE * 0.8)) as usize;
     let ft_chars = ((loc_r - ft_l - 16.0) / (SIZE * 0.7)) as usize;
     let rail = tr("mounting rail");
     // The block of levels being drawn (strip, designation, top, spare) and the bottom of
