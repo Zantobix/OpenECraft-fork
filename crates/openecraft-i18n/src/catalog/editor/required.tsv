@@ -429,6 +429,10 @@ Class {}	Klasse {}	Classe {}	Clase {}
 Classification	Klassifikation	Classification	Clasificación
 Clear	Leeren	Effacer	Borrar
 Clear the search	Suche leeren	Effacer la recherche	Borrar la búsqueda
+Clear width above	Lichtes Maß oben	Largeur libre au-dessus	Ancho libre arriba
+Clear width below	Lichtes Maß unten	Largeur libre en dessous	Ancho libre abajo
+Clear width to the left	Lichtes Maß links	Largeur libre à gauche	Ancho libre a la izquierda
+Clear width to the right	Lichtes Maß rechts	Largeur libre à droite	Ancho libre a la derecha
 Clearance	Abstand	Distance	Distancia
 Clearance (mm)	Abstand (mm)	Dégagement (mm)	Separación (mm)
 Click	Klicken	Clic	Clic
@@ -823,6 +827,7 @@ Door open	Tür offen	Porte ouverte	Puerta abierta
 Door opening angle	Öffnungswinkel der Tür	Angle d'ouverture de la porte	Ángulo de apertura de la puerta
 Door or window removed	Tür oder Fenster entfernt	Porte ou fenêtre supprimée	Puerta o ventana quitada
 Door: {} devices, {} cutouts	Tür: {} Betriebsmittel, {} Ausschnitte	Porte : {} appareils, {} découpes	Puerta: {} dispositivos, {} recortes
+Doors and windows	Türen und Fenster	Portes et fenêtres	Puertas y ventanas
 Dot	Punkt	Point	Punto
 Double door	Zweiflügelig	Porte double	Puerta doble
 Double-click	Doppelklick	Double-clic	Doble clic
@@ -1093,10 +1098,12 @@ From a template file…	Aus einer Vorlagendatei…	À partir d'un fichier modèl
 From page	Von der Seite	Selon la page	Según la página
 From row to row; 0: free of shade in winter	Von Reihe zu Reihe; 0: im Winter verschattungsfrei	D'une rangée à l'autre ; 0 : sans ombrage en hiver	De fila a fila; 0: sin sombras en invierno
 From the 3D routing	Aus der 3D-Verlegung	Du tracé 3D	Del trazado 3D
+From the face of this wall to the face of the next wall parallel to it; type a width to move the wall there	Von der Fläche dieser Wand bis zur Fläche der nächsten parallelen Wand; ein Maß eingeben, um die Wand dorthin zu verschieben	De la face de ce mur à la face du mur parallèle suivant ; saisir une largeur pour y déplacer le mur	De la cara de esta pared a la cara de la siguiente pared paralela; escriba un ancho para mover la pared allí
 From the function definition	Aus der Funktionsdefinition	De la définition de fonction	De la definición de función
 From the left end	Vom linken Ende	Depuis l'extrémité gauche	Desde el extremo izquierdo
 From the lowest level up to the next one; move it to its place in the building's floor plan	Von der untersten Ebene hinauf zur nächsten; an ihren Platz im Grundriss des Gebäudes verschieben	Du niveau le plus bas au suivant ; déplacez-le à sa place dans le plan du bâtiment	Desde el nivel más bajo hasta el siguiente; muévala a su lugar en la planta del edificio
 From the schematic: the devices behind each protective device, their connections and cables; the lengths of the 3D routes.	Aus dem Schaltplan: die Betriebsmittel hinter jedem Schutzorgan, ihre Verbindungen und Kabel; die Längen der 3D-Wege.	Du schéma : les appareils derrière chaque appareil de protection, leurs connexions et câbles ; les longueurs des tracés 3D.	Del esquema: los dispositivos detrás de cada dispositivo de protección, sus conexiones y cables; las longitudes de los recorridos 3D.
+From the start of the wall	Vom Wandanfang	Depuis le début du mur	Desde el inicio de la pared
 From the supply	Ab Einspeisung	Depuis l'alimentation	Desde la alimentación
 From the top left corner of the drawing area	Von der linken oberen Ecke des Zeichenbereichs	Depuis le coin supérieur gauche de la zone de dessin	Desde la esquina superior izquierda del área de dibujo
 From – to	Von – bis	De – à	De – a
@@ -1311,6 +1318,7 @@ Items on the layer	Objekte auf der Ebene	Éléments sur le calque	Elementos en l
 Items pasted: {}	Eingefügte Elemente: {}	Éléments collés : {}	Elementos pegados: {}
 Items with an anchor keep it; the others are inserted relative to the click.	Elemente mit Verankerung behalten sie; die anderen werden relativ zum Klick eingefügt.	Les éléments ancrés gardent leur ancrage ; les autres sont insérés par rapport au clic.	Los elementos anclados lo conservan; los demás se insertan respecto al clic.
 Items, devices, placements, connections, wires and documents in one JSON file for systems without a connector	Artikel, Betriebsmittel, Platzierungen, Verbindungen, Drähte und Dokumente in einer JSON-Datei für Systeme ohne Konnektor	Articles, appareils, placements, liaisons, fils et documents dans un fichier JSON pour les systèmes sans connecteur	Artículos, equipos, ubicaciones, conexiones, cables y documentos en un archivo JSON para sistemas sin conector
+Its left edge, mm from the first end of its wall	Seine linke Kante, in mm vom ersten Ende seiner Wand	Son bord gauche, en mm depuis la première extrémité de son mur	Su borde izquierdo, en mm desde el primer extremo de su pared
 Its pages and subsections go to the section above	Seine Seiten und Unterabschnitte kommen in den übergeordneten Abschnitt	Ses pages et sous-sections passent dans la section parente	Sus páginas y subsecciones pasan a la sección superior
 Its pages replace the pages taken out	Seine Seiten ersetzen die ausgelagerten Seiten	Ses pages remplacent les pages extraites	Sus páginas sustituyen a las páginas extraídas
 Join collinear wires	Fluchtende Verbindungen zusammenfassen	Fusionner les fils alignés	Unir cables alineados

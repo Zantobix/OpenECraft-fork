@@ -1772,6 +1772,10 @@ impl PanelUi {
     #[allow(clippy::too_many_lines)]
     pub fn properties(&mut self, ui: &mut egui::Ui, prj: &mut Project, an: &Analysis, db: &PartsDb) {
         ui.heading(tr("Properties"));
+        // A wall, door or window selected in the floor plan of a level.
+        if self.view == View::Plan && self.level_item_properties(ui, prj) {
+            return;
+        }
         let Some(ei) = self.enclosure_index(prj) else { return };
         if let Some(wi) = self.wire_index(an) {
             self.wire_properties(ui, prj, an, wi);

@@ -475,6 +475,30 @@ fn offset_limit(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
     offset.clamp(lo.min(0.0), hi.max(0.0))
 }
 
+/// The clear widths beside wall `id` of level `level`: from its face to the face of the
+/// nearest wall parallel to it along its length, on its left side ([`BuildingWall::left`])
+/// and on its right; `None` where there is none (R7.5: walls placed by dimension).
+pub fn clear_widths(prj: &Project, level: u64, id: u64) -> Result<(Option<f32>, Option<f32>), String> {
+    let lv = level_of(prj, level)?;
+    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?;
+    let (d, n, len) = (w.dir(), w.left(), w.length());
+    let (mut left, mut right): (Option<f32>, Option<f32>) = (None, None);
+    for o in lv.walls.iter().filter(|o| o.id != id && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() > 0.99) {
+        let ua = (o.a[0] - w.a[0]) * d[0] + (o.a[1] - w.a[1]) * d[1];
+        let ub = (o.b[0] - w.a[0]) * d[0] + (o.b[1] - w.a[1]) * d[1];
+        if ua.max(ub) <= 1.0 || ua.min(ub) >= len - 1.0 {
+            continue;
+        }
+        let pos = (o.a[0] - w.a[0]) * n[0] + (o.a[1] - w.a[1]) * n[1];
+        let clear = pos.abs() - (o.thickness + w.thickness) / 2.0;
+        let side = if pos > 0.0 { &mut left } else { &mut right };
+        if side.is_none_or(|c| clear < c) {
+            *side = Some(clear);
+        }
+    }
+    Ok((left, right))
+}
+
 /// Moves door, window or other opening `id` of level `level` onto wall `to`, its start
 /// `at` mm from the start of that wall, keeping its size and way of opening (R7.2).
 pub fn opening_to_wall(prj: &mut Project, level: u64, id: u64, to: u64, at: f32) -> Result<(), String> {

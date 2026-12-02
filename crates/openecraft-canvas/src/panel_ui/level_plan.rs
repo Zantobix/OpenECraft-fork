@@ -98,6 +98,11 @@ impl Guides {
         g
     }
 
+    /// The guide of coordinate `k` nearest to `v` within `tol`, if any.
+    fn near(&self, k: usize, v: f32, tol: f32) -> Option<f32> {
+        self.0[k].iter().copied().filter(|g| (g - v).abs() <= tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()))
+    }
+
     /// Coordinate `k` (0 x, 1 z) at `v`: the nearest guide within `tol`, else on the grid.
     fn snap(&self, k: usize, v: f32, tol: f32) -> f32 {
         self.0[k].iter().copied().filter(|g| (g - v).abs() <= tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())).unwrap_or((v / GRID).round() * GRID)
@@ -283,7 +288,16 @@ impl PanelUi {
                                 let n = w.left();
                                 // The axis on the grid: where it was, moved by the drag.
                                 let axis = w.a[0] * n[0] + w.a[1] * n[1];
-                                let offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
+                                let mut offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
+                                // Its axis or a face catches on the walls of this level and the
+                                // one below (R7.5).
+                                let others = Guides::of(drag.before.iter().filter(|o| o.id != id).chain(&below));
+                                let k = if n[0].abs() > 0.5 { 0 } else { 1 };
+                                let c = w.a[k] + offset * n[k];
+                                let h = w.thickness / 2.0;
+                                if let Some(d) = [c, c + h, c - h].into_iter().filter_map(|v| others.near(k, v, snap_tol).map(|g| g - v)).min_by(|a, b| a.abs().total_cmp(&b.abs())) {
+                                    offset += d * n[k];
+                                }
                                 // From where the walls were at the start of the drag.
                                 if let Some((b, l)) = bld::find_level(&prj.layout, level) {
                                     prj.layout.buildings[b].levels[l].walls = drag.before.clone();
@@ -555,7 +569,7 @@ impl PanelUi {
         let at = rect.left_top() + vec2(8.0, 8.0);
         painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.85));
         painter.galley(at, galley, pal.text);
-        self.wall_bar(ui, prj, level, rect);
+        self.wall_bar(ui, rect);
         if let Some(q) = plan {
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y)), egui::FontId::proportional(12.0), pal.text);
         }
@@ -608,71 +622,118 @@ impl PanelUi {
         true
     }
 
-    /// Under the floor plan of a level: the door or window selected (size, sill, way of
-    /// opening, side, remove), the wall selected with its length and thickness (to change,
-    /// remove it), or while walls are drawn the thickness of the next ones.
-    fn wall_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, rect: Rect) {
-        let drawing = matches!(self.tool, Tool::Walls | Tool::InnerWalls);
-        let wall = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned());
-        let opening = self.level_opening.and_then(|id| walls::wall_opening(prj, level, id).ok());
-        if !drawing && wall.is_none() && opening.is_none() {
+    /// While walls are drawn: the thickness of the new ones, under the floor plan.
+    fn wall_bar(&mut self, ui: &mut egui::Ui, rect: Rect) {
+        if !matches!(self.tool, Tool::Walls | Tool::InnerWalls) {
             return;
         }
         let area = Rect::from_min_max(rect.left_bottom() + vec2(8.0, -62.0), rect.right_bottom() + vec2(-8.0, -30.0));
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::left_to_right(egui::Align::Center)));
         egui::Frame::popup(child.style()).show(&mut child, |ui| {
             ui.horizontal(|ui| {
-                if drawing {
-                    let mut t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
-                    ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
-                    if thickness_picker(ui, "newwall", &mut t) {
-                        self.wall_thickness = Some(t);
-                    }
-                } else if let Some((w, o)) = &opening {
-                    self.opening_bar(ui, prj, level, w, o);
-                } else if let Some(w) = &wall {
-                    ui.label(tr_fmt!("Wall {} m", format!("{:.2}", w.length() / 1000.0)));
-                    ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
-                    let mut t = w.thickness;
-                    if thickness_picker(ui, "wall", &mut t) {
-                        if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
-                            self.status = e;
-                        }
-                    }
-                    ui.label(tr_fmt!("{} doors and windows", w.openings.len()));
-                    if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
-                        self.status = remove_wall(prj, level, w.id);
-                        self.level_wall = None;
-                    }
+                let mut t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
+                ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
+                if thickness_picker(ui, "newwall", &mut t) {
+                    self.wall_thickness = Some(t);
                 }
             });
         });
     }
 
+    /// The level whose floor plan is shown, if one drawn from walls.
+    fn shown_level(&self, prj: &Project) -> Option<u64> {
+        self.level_open.map(|l| l.0).or_else(|| wall_level(prj, self.enclosure).map(|l| l.0))
+    }
+
+    /// The properties of the wall or the door or window selected in the floor plan of a
+    /// level (R7.4): its size, thickness, the clear widths beside it (R7.5) and the way a
+    /// door opens; `true` when one is shown.
+    pub(super) fn level_item_properties(&mut self, ui: &mut egui::Ui, prj: &mut Project) -> bool {
+        let Some(level) = self.shown_level(prj) else { return false };
+        if let Some((w, o)) = self.level_opening.and_then(|id| walls::wall_opening(prj, level, id).ok()) {
+            self.opening_properties(ui, prj, level, &w, &o);
+            return true;
+        }
+        let Some(w) = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned()) else { return false };
+        ui.label(egui::RichText::new(tr("Wall")).strong());
+        let (left, right) = walls::clear_widths(prj, level, w.id).unwrap_or((None, None));
+        let n = w.left();
+        // The sides as seen on the floor plan (z down).
+        let side = |n: [f32; 2]| if n[1].abs() > 0.5 { if n[1] < 0.0 { tr("Clear width above") } else { tr("Clear width below") } } else if n[0] < 0.0 { tr("Clear width to the left") } else { tr("Clear width to the right") };
+        egui::Grid::new("levelwall").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+            ui.label(tr("Length"));
+            ui.label(format!("{:.0} mm", w.length()));
+            ui.end_row();
+            ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
+            let mut t = w.thickness;
+            if thickness_picker(ui, "wall", &mut t) {
+                if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
+                    self.status = e;
+                }
+            }
+            ui.end_row();
+            // Placed by dimension: the clear width to the next wall on either side.
+            for (clear, sign, dir) in [(left, 1.0, n), (right, -1.0, [-n[0], -n[1]])] {
+                let Some(clear) = clear else { continue };
+                ui.label(side(dir)).on_hover_text(tr("From the face of this wall to the face of the next wall parallel to it; type a width to move the wall there"));
+                let mut v = clear;
+                if ui.add(egui::DragValue::new(&mut v).speed(10.0).range(0.0..=100_000.0).suffix(" mm").update_while_editing(false)).changed() {
+                    let want = (v / 10.0).round() * 10.0;
+                    self.status = match walls::move_wall(prj, level, w.id, sign * (clear - want)) {
+                        Ok(done) if (done - sign * (clear - want)).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
+                        Ok(_) => String::new(),
+                        Err(e) => e,
+                    };
+                    openecraft_core::installation::retag_orphans(prj);
+                }
+                ui.end_row();
+            }
+            ui.label(tr("Doors and windows"));
+            ui.label(w.openings.len().to_string());
+            ui.end_row();
+        });
+        if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
+            self.status = remove_wall(prj, level, w.id);
+            self.level_wall = None;
+        }
+        true
+    }
+
     /// The door, window, penetration or entry `o` of wall `w` selected: its width,
     /// height, sill, how a door opens and the side it opens to.
-    fn opening_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, w: &BuildingWall, o: &openecraft_core::model::panel::WallOpening) {
+    fn opening_properties(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, w: &BuildingWall, o: &openecraft_core::model::panel::WallOpening) {
         ui.label(egui::RichText::new(tr(o.opening.title())).strong());
-        let (mut width, mut height, mut sill, mut swing) = (o.width, o.height, o.sill, o.swing);
+        let (mut width, mut height, mut sill, mut swing, mut at) = (o.width, o.height, o.sill, o.swing, o.at);
         let mut changed = false;
-        ui.label(tr("Width"));
-        changed |= ui.add(egui::DragValue::new(&mut width).speed(10.0).range(100.0..=w.length()).suffix(" mm")).changed();
-        ui.label(tr("Height"));
-        changed |= ui.add(egui::DragValue::new(&mut height).speed(10.0).range(100.0..=4000.0).suffix(" mm")).changed();
-        if o.opening != Opening::Door {
-            ui.label(tr("Sill"));
-            changed |= ui.add(egui::DragValue::new(&mut sill).speed(10.0).range(0.0..=4000.0).suffix(" mm")).changed();
-        } else {
-            egui::ComboBox::from_id_salt("doorswing").selected_text(tr(swing.title())).show_ui(ui, |ui| {
-                for s in Swing::ALL {
-                    changed |= ui.selectable_value(&mut swing, s, tr(s.title())).changed();
-                }
-            });
-        }
+        egui::Grid::new("levelopening").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+            ui.label(tr("Width"));
+            changed |= ui.add(egui::DragValue::new(&mut width).speed(10.0).range(100.0..=w.length()).suffix(" mm")).changed();
+            ui.end_row();
+            ui.label(tr("Height"));
+            changed |= ui.add(egui::DragValue::new(&mut height).speed(10.0).range(100.0..=4000.0).suffix(" mm")).changed();
+            ui.end_row();
+            ui.label(tr("From the start of the wall")).on_hover_text(tr("Its left edge, mm from the first end of its wall"));
+            changed |= ui.add(egui::DragValue::new(&mut at).speed(10.0).range(0.0..=w.length()).suffix(" mm").update_while_editing(false)).changed();
+            ui.end_row();
+            if o.opening != Opening::Door {
+                ui.label(tr("Sill"));
+                changed |= ui.add(egui::DragValue::new(&mut sill).speed(10.0).range(0.0..=4000.0).suffix(" mm")).changed();
+                ui.end_row();
+            } else {
+                ui.label(tr("Opens"));
+                egui::ComboBox::from_id_salt("doorswing").selected_text(tr(swing.title())).show_ui(ui, |ui| {
+                    for s in Swing::ALL {
+                        changed |= ui.selectable_value(&mut swing, s, tr(s.title())).changed();
+                    }
+                });
+                ui.end_row();
+            }
+        });
         let flip = ui.button(tr("Other side")).on_hover_text(tr("Opens to the other side of the wall")).clicked();
         if changed || flip {
             let side = flip.then_some(!o.left);
-            self.status = match walls::set_opening(prj, level, o.id, None, Some((width, height)), Some(sill), Some(swing), side) {
+            let at = ((at - o.at).abs() > 0.5).then_some(at);
+            self.status = match walls::set_opening(prj, level, o.id, at, Some((width, height)), Some(sill), Some(swing), side) {
                 Ok(()) => String::new(),
                 Err(e) => e,
             };
@@ -684,18 +745,23 @@ impl PanelUi {
     }
 }
 
-/// A wall thickness: typed in, or one of the usual ones from the list. Changed: `true`.
+/// A wall thickness typed into its field or chosen from the usual ones with the arrow
+/// right at it (R7.3). Changed: `true`.
 pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
-    let mut changed = ui.add(egui::DragValue::new(t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).on_hover_text(tr(THICKNESS_TIP)).changed();
-    egui::ComboBox::from_id_salt(("thickness", id)).selected_text(tr("Usual thicknesses")).show_ui(ui, |ui| {
-        for (name, v) in THICKNESSES {
-            if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
-                *t = v;
-                changed = true;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let mut changed = ui.add(egui::DragValue::new(t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).on_hover_text(tr(THICKNESS_TIP)).changed();
+        egui::ComboBox::from_id_salt(("thickness", id)).selected_text("").width(14.0).show_ui(ui, |ui| {
+            for (name, v) in THICKNESSES {
+                if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
+                    *t = v;
+                    changed = true;
+                }
             }
-        }
-    });
-    changed
+        }).response.on_hover_text(tr("Usual thicknesses"));
+        changed
+    })
+    .inner
 }
 
 /// The usual wall thicknesses, mm: masonry outer walls, inner walls, partitions.

@@ -502,3 +502,19 @@ fn a_door_goes_over_onto_another_wall() {
     // Not where another wall joins it.
     assert!(opening_to_wall(&mut prj, level, door, w[0], 4057.5 + 365.0 - 400.0).is_err());
 }
+
+#[test]
+fn the_clear_widths_beside_a_wall_are_its_rooms() {
+    let (mut prj, level, w) = house();
+    let inner = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[4]).unwrap().clone();
+    let (l, r) = clear_widths(&prj, level, w[4]).unwrap();
+    // The living room 4000 wide on the side x < 4057.5, the kitchen 3000 on the other.
+    let (west, east) = if inner.left()[0] < 0.0 { (l, r) } else { (r, l) };
+    assert!((west.unwrap() - 4000.0).abs() < 1.0 && (east.unwrap() - 3000.0).abs() < 1.0, "{west:?} {east:?}");
+    // Set by dimension: the living room 4500 wide.
+    let off = if inner.left()[0] < 0.0 { west.unwrap() - 4500.0 } else { 4500.0 - west.unwrap() };
+    move_wall(&mut prj, level, w[4], off).unwrap();
+    let (l, r) = clear_widths(&prj, level, w[4]).unwrap();
+    let west = if inner.left()[0] < 0.0 { l } else { r };
+    assert!((west.unwrap() - 4500.0).abs() < 1.0, "{west:?}");
+}
