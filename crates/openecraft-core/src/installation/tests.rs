@@ -1115,3 +1115,31 @@ fn replacing_a_family_redraws_its_devices_and_tells_which() {
     assert_eq!(replace_family(&mut prj, &lib, "mcb"), 1);
     assert!(prj.pages.last().unwrap().symbols[0].sym.starts_with(&sym), "{}", prj.pages.last().unwrap().symbols[0].sym);
 }
+
+
+#[test]
+fn a_family_replaced_in_the_project_keeps_its_devices_wired() {
+    use crate::families::drawings::{ensure, Drawing};
+    let (mut prj, ..) = with_devices();
+    let issues = |prj: &Project| -> Vec<String> {
+        let an = crate::reports::Analysis::checked(prj);
+        let mut v: Vec<String> = an.issues.iter().filter(|i| i.severity != Severity::Info).map(|i| i.message()).collect();
+        v.sort();
+        v
+    };
+    let before = issues(&prj);
+    let place = |prj: &Project| -> Vec<(String, P, u8)> {
+        let mut v: Vec<(String, P, u8)> = prj.pages.iter().flat_map(|pg| pg.symbols.iter()).filter(|s| !s.tag.is_empty()).map(|s| (s.tag.clone(), s.pos, s.rot)).collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    let where_before = place(&prj);
+    let mut lib = Project::default();
+    let sym = ensure(&mut lib, "socket.schuko", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
+    assert!(replace_family(&mut prj, &lib, "socket.schuko") >= 2);
+    // The socket outlets are drawn with the family's drawing, where they were and wired
+    // as before (the other socket outlet on the page too, redrawn after the first).
+    assert!(prj.pages.iter().flat_map(|pg| pg.symbols.iter()).filter(|s| s.sym.starts_with(&sym)).count() >= 2);
+    assert_eq!(place(&prj), where_before);
+    assert_eq!(issues(&prj), before);
+}

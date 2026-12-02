@@ -1363,14 +1363,18 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     // The installation pages of the device drawn again with the variant's symbol
     // (the wiring follows: another number of conductors, travellers of a two-way switch).
     if let Some((def, labels)) = sym {
+        // The kind of device (how it is wired on the page) is that of the symbol of its
+        // part, also when a drawing of a device family draws it.
+        let plain = symbol_for(prj, kind, Some(&new)).map_or_else(|| def.key.to_string(), |(d, _)| d.key.to_string());
+        let look = if is_family_drawing(def.key) { plain.as_str() } else { def.key };
         for (k, breaker) in redraw {
             let mut drawn = drawn_on(prj, k);
             let mut changed = false;
             for d in drawn.iter_mut().filter(|d| d.tag == it.tag && d.sym != def.key) {
                 d.sym = def.key.to_string();
                 d.pins.clone_from(&labels);
-                d.kind = drawn_kind(def.key);
-                d.travel = travel_of(def.key, Some(&new));
+                d.kind = drawn_kind(look);
+                d.travel = travel_of(look, Some(&new));
                 changed = true;
             }
             if changed {
@@ -1632,6 +1636,22 @@ fn travellers_free(drawn: &[Drawn], from: &[String], tag: &str) -> bool {
 }
 
 /// The kind of a device drawn on an installation page, by its symbol.
+/// Whether symbol `key` is a drawing of a device family (or a variant of one).
+fn is_family_drawing(key: &str) -> bool {
+    let base = crate::symbols::layers::parse_variant_key(key).map_or(key, |(b, _, _)| b);
+    crate::families::drawings::is_drawing(base)
+}
+
+/// The symbol device `tag` is wired as: `sym`, or for a drawing of a device family the
+/// symbol of its part (a socket outlet, a two-way switch …).
+fn plain_symbol(prj: &Project, sym: &str, tag: &str) -> String {
+    if !is_family_drawing(sym) {
+        return sym.to_string();
+    }
+    let part = part_of_device(prj, tag);
+    part.and_then(kind_of).and_then(|k| symbol_for(prj, k, part)).map_or_else(|| sym.to_string(), |(d, _)| d.key.to_string())
+}
+
 fn drawn_kind(sym: &str) -> Kind {
     match sym {
         "socket" | "socket3" => Kind::Socket,
@@ -1916,8 +1936,10 @@ fn drawn_on(prj: &Project, page: usize) -> Vec<Drawn> {
         let own = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|t| *t == s.tag)).map(|c| c.tag.clone());
         let cable = own.or_else(|| at.iter().find_map(|q| pg.wires.iter().find(|w| !w.cable.is_empty() && (w.a.same(*q) || w.b.same(*q)))).map(|w| w.cable.clone())).unwrap_or_default();
         let from = prj.cables.iter().find(|c| !cable.is_empty() && c.tag == cable).and_then(|c| c.values.get("cable.source")).cloned().unwrap_or_default();
-        let travel = travel_of(&s.sym, part_of_device(prj, &s.tag));
-        out.push((s.pos.x, Drawn { tag: s.tag.clone(), sym: s.sym.clone(), pins: s.pins.clone(), text: s.function_text.clone(), kind: drawn_kind(&s.sym), cable, from, travel }));
+        // A device drawn with the drawing of a device family: wired as the symbol of its part.
+        let look = plain_symbol(prj, &s.sym, &s.tag);
+        let travel = travel_of(&look, part_of_device(prj, &s.tag));
+        out.push((s.pos.x, Drawn { tag: s.tag.clone(), sym: s.sym.clone(), pins: s.pins.clone(), text: s.function_text.clone(), kind: drawn_kind(&look), cable, from, travel }));
     }
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
     out.into_iter().map(|d| d.1).collect()
