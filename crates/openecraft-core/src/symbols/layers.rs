@@ -453,6 +453,15 @@ pub fn around_of(base: &[Prim], layers: &[SymbolLayer], edited: Option<usize>, v
     all.into_iter().filter(|(e, _)| common || e.as_ref().is_none_or(|e| !e.layer.is_empty())).map(|(e, q)| (e, q.into_owned())).collect()
 }
 
+/// The graphics of layer `i` itself: its elements and the elements of the variants (or
+/// of the common graphics) it changes, as changed.
+pub fn own(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
+    let l = &layers[i];
+    let mut all = l.prims.clone();
+    all.extend(l.changes.iter().filter_map(|c| element(base, layers, &c.element).map(|q| apply(q, c))));
+    all
+}
+
 /// Keeps the elements option layers hide pointing at the same elements after element
 /// `index` of `layer` (empty: the common graphics) was deleted: those after it move up,
 /// those of it are dropped.

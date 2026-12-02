@@ -194,6 +194,8 @@ fn an_option_changes_an_element_relative_to_it() {
     // While the lid is edited the changed element is not drawn grey (it is on its layer).
     let grey = around_of(&base, &l, Some(5), &["2"], &[]);
     assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), index: 0 })));
+    // The picture of the lid draws the changed line as its own.
+    assert!(own(&base, &l, 5).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
     // An element of another kind is no change of it.
     assert!(fit(&original, &Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }).is_none());
 }

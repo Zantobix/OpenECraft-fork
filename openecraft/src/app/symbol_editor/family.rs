@@ -668,7 +668,7 @@ impl App {
                             let (ghost, own) = match (u, &row) {
                                 (Some(u), Row::Base) => (Vec::new(), u.prims.clone()),
                                 (Some(u), _) => match layer_of(u, &row, variant) {
-                                    Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), u.layers[i].prims.clone()),
+                                    Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), lay::own(&u.prims, &u.layers, i)),
                                     None => (Vec::new(), lay::prims(&u.prims, &u.layers, variant, options).into_owned()),
                                 },
                                 (None, _) => (Vec::new(), Vec::new()),
@@ -1004,7 +1004,9 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         };
         match changed {
             Some((i, j)) if j < u.layers[i].changes.len() => {
-                change_properties(ui, &mut u.layers[i], j);
+                let from = u.layers[i].changes.get(j).map(|c| c.element.layer.clone()).unwrap_or_default();
+                let from = u.layers.iter().find(|l| l.role == LayerRole::Variant && l.key == from).map_or(from, |l| l.name.clone());
+                change_properties(ui, &mut u.layers[i], j, &from);
             }
             _ => {
                 ui.label(RichText::new(tr("Selected element")).strong());
@@ -1317,10 +1319,10 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
 /// What option layer `l` overrides of the element of a variant it changes (change `j`):
 /// its place (moved, turned, sized) and its line, each taken back with a click; or the
 /// change as a whole.
-fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize) {
+fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: &str) {
     ui.label(RichText::new(tr("Changed in this option")).strong()).on_hover_text(tr("An element of a variant (or of the common graphics) the option draws changed: moved, turned or with another line. Changes of the element itself carry over."));
     let ch = &mut l.changes[j];
-    let from = if ch.element.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", ch.element.layer) };
+    let from = if ch.element.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", variant) };
     ui.weak(from);
     let mut drop = false;
     egui::Grid::new("symed_change").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
