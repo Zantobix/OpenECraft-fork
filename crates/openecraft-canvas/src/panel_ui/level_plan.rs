@@ -793,23 +793,44 @@ impl PanelUi {
     }
 }
 
-/// A wall thickness typed into its field or chosen from the usual ones with the arrow
-/// right at it (R7.3). Changed: `true`.
+/// A wall thickness in one field (R8.14, like a zoom box): typed in ("240", "240 mm"), or
+/// one of the usual ones from the arrow in the same frame. Changed: `true`.
 pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 0.0;
-        let mut changed = ui.add(egui::DragValue::new(t).speed(5.0).range(10.0..=walls::MAX_THICKNESS).suffix(" mm")).on_hover_text(tr(THICKNESS_TIP)).changed();
-        egui::ComboBox::from_id_salt(("thickness", id)).selected_text("").width(14.0).show_ui(ui, |ui| {
-            for (name, v) in THICKNESSES {
-                if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
-                    *t = v;
-                    changed = true;
+    let key = ui.scope_id().with(("thickness_text", id));
+    let mut changed = false;
+    let frame = egui::Frame::new().stroke(ui.visuals().widgets.inactive.bg_stroke).corner_radius(3.0).fill(ui.visuals().extreme_bg_color).inner_margin(egui::Margin::symmetric(4, 1));
+    frame
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.horizontal(|ui| {
+                let mut text = ui.data(|d| d.get_temp::<String>(key)).unwrap_or_else(|| format!("{t:.0} mm"));
+                let r = ui.add(egui::TextEdit::singleline(&mut text).frame(egui::Frame::NONE).desired_width(62.0).align(egui::Align2::RIGHT_CENTER)).on_hover_text(tr(THICKNESS_TIP));
+                if r.has_focus() {
+                    ui.data_mut(|d| d.insert_temp(key, text.clone()));
                 }
-            }
-        }).response.on_hover_text(tr("Usual thicknesses"));
-        changed
-    })
-    .inner
+                if r.lost_focus() {
+                    let v: Option<f32> = text.trim().trim_end_matches("mm").trim().replace(',', ".").parse().ok();
+                    if let Some(v) = v.filter(|v| *v >= 10.0 && *v <= walls::MAX_THICKNESS) {
+                        changed |= (*t - v).abs() > 0.01;
+                        *t = v;
+                    }
+                    ui.data_mut(|d| d.remove::<String>(key));
+                }
+                // The arrow of the list, in the same frame.
+                egui::ComboBox::from_id_salt(("thickness", id)).selected_text("").width(0.0).show_ui(ui, |ui| {
+                    for (name, v) in THICKNESSES {
+                        if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
+                            *t = v;
+                            changed = true;
+                            ui.data_mut(|d| d.remove::<String>(key));
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(tr("Usual thicknesses"));
+            });
+        });
+    changed
 }
 
 /// The usual wall thicknesses, mm: masonry outer walls, inner walls, partitions.
