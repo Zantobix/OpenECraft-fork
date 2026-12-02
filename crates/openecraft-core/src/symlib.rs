@@ -579,7 +579,10 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
             let d = (q.dist(*c) - r).abs();
             if *fill && q.dist(*c) <= *r { 0.0 } else { d }
         }
-        Prim::Text { pos, text, size, anchor, angle, .. } => {
+        Prim::Text { pos, text, size, anchor, angle, valign, .. } => {
+            // Measured from the line through its middle (below or above its point when
+            // it hangs from it or stands on it).
+            let pos = &(*pos + p(0.0, valign.below(*size)).turned(angle.unwrap_or_default()));
             let (s,c) = angle.unwrap_or_default().to_radians().sin_cos();
             let d = q - *pos;
             text_distance(*pos,text,*size,*anchor,*pos + p(c*d.x-s*d.y,s*d.x+c*d.y))

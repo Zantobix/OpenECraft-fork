@@ -280,6 +280,15 @@ impl VAlign {
     pub fn is_middle(&self) -> bool {
         *self == VAlign::Middle
     }
+
+    /// How far the middle of a text of `size` lies below its point (y down).
+    pub fn below(self, size: f32) -> f32 {
+        match self {
+            VAlign::Middle => 0.0,
+            VAlign::Top => size / 2.0,
+            VAlign::Bottom => -size / 2.0,
+        }
+    }
 }
 
 /// The kind of a drawn line: solid, dashed, dotted or dash-dotted.

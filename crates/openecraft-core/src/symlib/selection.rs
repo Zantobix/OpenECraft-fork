@@ -47,7 +47,7 @@ pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
 fn extent(prim: &Prim) -> R {
     use crate::symbols::Anchor;
     let (pos, chars, size, anchor) = match prim {
-        Prim::Text { pos, text, size, anchor, .. } => (*pos, text.chars().count().max(1), *size, *anchor),
+        Prim::Text { pos, text, size, anchor, valign, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)), text.chars().count().max(1), *size, *anchor),
         Prim::Field { pos, size, anchor, .. } => (*pos, 6, *size, *anchor),
         _ => return bounds_of(std::slice::from_ref(prim), std::iter::empty()),
     };

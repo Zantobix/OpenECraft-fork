@@ -245,7 +245,7 @@ pub fn turn_handle(prim: &Prim) -> Option<(P, P)> {
 fn text_middle(prim: &Prim) -> Option<(P, f32, f32)> {
     use crate::symbols::Anchor;
     let (pos, chars, size, anchor, angle) = match prim {
-        Prim::Text { pos, text, size, anchor, angle, .. } => (*pos, text.chars().count().max(1), *size, *anchor, angle.unwrap_or_default()),
+        Prim::Text { pos, text, size, anchor, angle, valign, .. } => (*pos + p(0.0, valign.below(*size)).turned(angle.unwrap_or_default()), text.chars().count().max(1), *size, *anchor, angle.unwrap_or_default()),
         Prim::Field { pos, size, anchor, angle, .. } => (*pos, 6, *size, *anchor, angle.unwrap_or_default()),
         _ => return None,
     };

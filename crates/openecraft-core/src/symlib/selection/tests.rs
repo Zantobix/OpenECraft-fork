@@ -185,3 +185,14 @@ fn a_large_arc_becomes_few_round_points_too() {
     let line = crate::symbols::curve_points(&pts, &handles, false, 16);
     assert!(line.iter().all(|q| (q.dist(crate::geom::p(8.0, 2.0)) - 9.0).abs() < 0.15));
 }
+
+#[test]
+fn a_text_hanging_from_its_point_is_framed_below_it() {
+    use crate::symbols::{Anchor, VAlign};
+    let mut u = UserSymbol::default();
+    u.prims.push(Prim::Text { pos: crate::geom::p(0.0, 0.0), text: "AB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: VAlign::Top });
+    let r = frame(&u, &[Hit::Prim(0)]).unwrap();
+    assert!(r.min.y >= -0.6 && r.max.y >= 1.9, "{r:?}");
+    // Found where it is drawn, not around its point above it.
+    assert_eq!(super::super::hit(&u, crate::geom::p(1.0, 1.5), 0.2), Some(Hit::Prim(0)));
+}
