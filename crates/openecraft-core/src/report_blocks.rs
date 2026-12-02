@@ -256,14 +256,22 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
         }
     }
     // The graphic keeps every column in its place; the hidden ones it can leave out stay empty.
+    let mut blank: Vec<usize> = Vec::new();
     if graphic {
-        let blank: Vec<usize> = cols
+        blank = cols
             .iter()
             .enumerate()
             .filter(|(_, &c)| graphic_columns(kind).iter().any(|k| *table.headers[c] == **k) && part.view.hidden.iter().any(|h| crate::table::header_matches(&table.headers[c], h)))
             .map(|(i, _)| i)
             .collect();
-        for row in &mut out_rows {
+        // Rows of jumpers (no target, a jumper number) keep their texts: the graphic lists
+        // them below the strip.
+        let jumper_col = cols.iter().position(|&c| *table.headers[c] == *"Jumper");
+        for (k, row) in out_rows.iter_mut().enumerate() {
+            let jumper_row = table.targets.get(shown[k]).copied().flatten().is_none() && jumper_col.is_some_and(|j| !row[j].is_empty());
+            if jumper_row {
+                continue;
+            }
             for &i in &blank {
                 if let Some(cell) = row.get_mut(i) {
                     cell.clear();
@@ -296,7 +304,8 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
         .unwrap_or_default();
     Some(PageTable {
         title,
-        headers: cols.iter().map(|&c| table.header_text(c).to_string()).collect(),
+        // A column the graphic leaves out has no header either.
+        headers: cols.iter().enumerate().map(|(i, &c)| if blank.contains(&i) { String::new() } else { table.header_text(c).to_string() }).collect(),
         widths: cols.iter().map(|&c| width(c)).collect(),
         rows: out_rows,
         targets: shown.iter().map(|&i| table.targets[i]).collect(),

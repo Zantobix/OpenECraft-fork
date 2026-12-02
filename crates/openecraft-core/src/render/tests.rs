@@ -1017,3 +1017,46 @@ fn levels_of_a_terminal_are_one_block() {
     assert_eq!(texts.iter().filter(|t| **t == "3").count(), 2, "the designation once, beside the level 3: {texts:?}");
     assert!(texts.contains(&"PE") && texts.contains(&"N"), "{texts:?}");
 }
+
+/// Rows of a terminal diagram page for the graphic: (designation, jumper, kind, conductor).
+fn terminal_rows(rows: &[(&str, &str, &str, &str)]) -> crate::report_blocks::PageTable {
+    let rows: Vec<Vec<String>> = rows
+        .iter()
+        .map(|(label, jumper, kind, conductor)| {
+            let mut r = vec!["-X1".to_string(), (*label).into(), String::new(), (*jumper).into(), "-F1:2".into(), String::new(), String::new(), String::new(), String::new(), (*kind).into(), (*conductor).into()];
+            r.resize(13, String::new());
+            r
+        })
+        .collect();
+    crate::report_blocks::PageTable { targets: vec![Some((0, 1)); rows.len()], rows, per_page: 30, graphic: true, ..Default::default() }
+}
+
+/// Jumpers one after the other share a track; only overlapping ones lie side by side.
+#[test]
+fn jumpers_one_after_the_other_share_a_track() {
+    let plug = crate::model::JumperKind::PlugIn.title();
+    let t = terminal_rows(&[("1", "1", plug, "N"), ("2", "1", plug, "N"), ("3", "2", plug, "N"), ("4", "2", plug, "N"), ("5", "3", plug, "L1"), ("6", "", "", ""), ("7", "3", plug, "L1")]);
+    let tracks = report_graphics::jumper_tracks(&t);
+    assert_eq!((tracks["-X1/1"], tracks["-X1/2"]), (0, 0), "one after the other: {tracks:?}");
+    let t = terminal_rows(&[("1", "1", plug, "N"), ("2", "2", plug, "N"), ("3", "1", plug, "N"), ("4", "2", plug, "N")]);
+    let tracks = report_graphics::jumper_tracks(&t);
+    assert_ne!(tracks["-X1/1"], tracks["-X1/2"], "overlapping: {tracks:?}");
+}
+
+/// In colours a jumper takes the colour of its conductor (an N jumper blue); black else.
+#[test]
+fn jumpers_take_the_colour_of_their_conductor() {
+    use crate::model::ReportKind;
+    let plug = crate::model::JumperKind::PlugIn.title();
+    let mut t = terminal_rows(&[("1", "1", plug, "N"), ("2", "1", plug, "N")]);
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let vertical_blue = |d: &Rec| d.lines.iter().zip(&d.line_positions).any(|(ink, (a, b))| *ink == Ink::Color([30, 100, 200]) && (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() > 3.0);
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    assert!(!vertical_blue(&d));
+    t.colors = true;
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    assert!(vertical_blue(&d), "the N jumper blue");
+}

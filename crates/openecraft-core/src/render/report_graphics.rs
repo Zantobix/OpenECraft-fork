@@ -62,17 +62,25 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let w = x1 - x0;
     // Columns: potential | external targets | strip | internal targets | function text | location.
     let (pot_x, ext_r, box_l) = (x0, x0 + w * 0.36, x0 + w * 0.40);
-    let box_r = box_l + 14.0;
+    // Jumpers lie on the boxes; one whose terminals overlap another's takes the next
+    // track, and the boxes grow when a strip needs more than three tracks.
+    let tracks = jumper_tracks(t);
+    let track_count = tracks.values().copied().max().map_or(0, |m| m + 1);
+    let box_r = box_l + 14.0 + JUMPER_TRACK * track_count.saturating_sub(3) as f32;
     let (int_l, ft_l, loc_r) = (box_r + 4.0, x0 + w * 0.80, x1);
     let mut y = top + 19.0;
-    for (x, h, a) in [(pot_x, tr("Potential"), Anchor::Left), (ext_r, tr("External"), Anchor::Right), ((box_l + box_r) / 2.0, tr("Terminal"), Anchor::Center), (int_l, tr("Internal"), Anchor::Left), (ft_l, tr("Function text"), Anchor::Left)] {
-        d.text(p(x, y), h, 2.4, a, VAnchor::Middle, Ink::Text);
+    // The headers of the columns the page shows (a hidden column has an empty header).
+    let shown = |c: usize| t.headers.get(c).is_none_or(|h| !h.is_empty());
+    for (c, x, h, a) in [(6, pot_x, tr("Potential"), Anchor::Left), (4, ext_r, tr("External"), Anchor::Right), (1, (box_l + box_r) / 2.0, tr("Terminal"), Anchor::Center), (5, int_l, tr("Internal"), Anchor::Left), (8, ft_l, tr("Function text"), Anchor::Left), (7, loc_r, tr("Location"), Anchor::Right)] {
+        if shown(c) {
+            d.text(p(x, y), h, 2.4, a, VAnchor::Middle, Ink::Text);
+        }
     }
     y += 4.0;
     d.line(p(x0, y), p(x1, y), 0.3, Ink::Frame, false);
     let mut strip = String::new();
-    // (strip/jumper, y of the terminal, kind, the mounting rail)
-    let mut jumpers: Vec<(String, f32, JumperKind, bool)> = Vec::new();
+    // (strip/jumper, y of the terminal, kind, the mounting rail, conductor)
+    let mut jumpers: Vec<(String, f32, JumperKind, bool, String)> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     // Characters that fit: a little wider than the average, so that a long list of
     // targets does not run into the potential.
@@ -164,9 +172,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             }
         }
         if kind == rail {
-            jumpers.push((format!("{strip}/{rail}"), mid, JumperKind::Busbar, true));
+            jumpers.push((format!("{strip}/{rail}"), mid, JumperKind::Busbar, true, conductor.to_string()));
         } else if !jumper.is_empty() {
-            jumpers.push((format!("{strip}/{jumper}"), mid, kind_of(kind).unwrap_or_default(), false));
+            jumpers.push((format!("{strip}/{jumper}"), mid, kind_of(kind).unwrap_or_default(), false, conductor.to_string()));
         }
         y += ROW;
     }
@@ -183,19 +191,21 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             continue;
         }
         seen.push(key);
-        let (strip_of, name) = key.split_once('/').unwrap_or(("", key));
-        let track = seen.iter().filter(|k| k.starts_with(&format!("{strip_of}/"))).count() - 1;
-        let dots: Vec<&(String, f32, JumperKind, bool)> = jumpers.iter().filter(|j| &j.0 == key).collect();
+        let name = key.split_once('/').map_or(key.as_str(), |(_, n)| n);
+        let track = tracks.get(key.as_str()).copied().unwrap_or(0);
+        let dots: Vec<&(String, f32, JumperKind, bool, String)> = jumpers.iter().filter(|j| &j.0 == key).collect();
         let (Some(a), Some(b)) = (dots.first(), dots.last()) else { continue };
-        let bx = box_l + 1.8 + 1.8 * (track % 3) as f32;
+        let bx = box_l + 1.8 + JUMPER_TRACK * track as f32;
+        // In colours the jumper takes the colour of its conductor (an N busbar blue …).
+        let ink = if t.colors { conductor_ink(&a.4) } else { Ink::Line };
         let (kind, on_rail) = (a.2, a.3);
         let entry = (kind, if on_rail { rail } else { kind.title() });
         if !used.contains(&entry) {
             used.push(entry);
         }
-        jumper_bar(d, kind, p(bx, a.1), p(bx, b.1));
+        jumper_bar(d, kind, p(bx, a.1), p(bx, b.1), ink);
         for j in &dots {
-            d.circle(p(bx, j.1), 0.6, 0.0, Ink::Line, true);
+            d.circle(p(bx, j.1), 0.6, 0.0, ink, true);
         }
         if !on_rail {
             d.text(p(bx - 0.9, a.1 - 1.6), name, 1.5, Anchor::Right, VAnchor::Middle, Ink::FrameText);
@@ -205,7 +215,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let mut lx = x1;
     for (kind, title) in used.iter().rev() {
         lx -= title.chars().count() as f32 * 1.1 + 8.0;
-        jumper_bar(d, *kind, p(lx + 1.0, top + 9.0), p(lx + 5.0, top + 9.0));
+        jumper_bar(d, *kind, p(lx + 1.0, top + 9.0), p(lx + 5.0, top + 9.0), Ink::Line);
         d.text(p(lx + 6.0, top + 9.0), title, 1.8, Anchor::Left, VAnchor::Middle, Ink::Text);
     }
     y += 3.0;
@@ -234,11 +244,42 @@ fn conductor_ink(conductor: &str) -> Ink {
 }
 
 /// The bar of a jumper from `a` to `b` as its kind looks.
+/// Distance between the tracks of the jumpers lying on the terminals (mm).
+const JUMPER_TRACK: f32 = 2.4;
+
+/// The track of every jumper of a terminal diagram page (key `strip/jumper`, the mounting
+/// rail `strip/mounting rail`): the first free one of its strip whose jumpers do not
+/// overlap it, so that jumpers one after the other share a track.
+pub(super) fn jumper_tracks(t: &PageTable) -> std::collections::HashMap<String, usize> {
+    let rail = tr("mounting rail");
+    // key -> (strip, first row, last row)
+    let mut spans: Vec<(String, String, usize, usize)> = Vec::new();
+    for (ri, row) in t.rows.iter().enumerate() {
+        let target = t.targets.get(ri).copied().flatten();
+        let jumper = cell(row, 3);
+        if target.is_none() && !jumper.is_empty() {
+            continue;
+        }
+        let key = if cell(row, 9) == rail { format!("{}/{rail}", cell(row, 0)) } else if jumper.is_empty() { continue } else { format!("{}/{jumper}", cell(row, 0)) };
+        match spans.iter_mut().find(|s| s.0 == key) {
+            Some(s) => s.3 = ri,
+            None => spans.push((key, cell(row, 0).to_string(), ri, ri)),
+        }
+    }
+    let mut out = std::collections::HashMap::new();
+    let mut placed: Vec<(String, usize, usize, usize)> = Vec::new();
+    for (key, strip, a, b) in spans {
+        let track = (0..).find(|k| !placed.iter().any(|(s, x, y, tk)| *s == strip && tk == k && a <= *y && *x <= b)).unwrap_or(0);
+        placed.push((strip, a, b, track));
+        out.insert(key, track);
+    }
+    out
+}
+
 /// Kinds of jumpers by their shape, black as printed: a busbar (and the mounting rail) a
 /// thick bar, a plug-in jumper a bar with its teeth, a saddle jumper a double bar, a wire
 /// jumper a dashed wire.
-fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P) {
-    let ink = Ink::Line;
+fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P, ink: Ink) {
     match kind {
         JumperKind::Busbar => d.line(a, b, SYMBOL_W * 6.0, ink, false),
         JumperKind::PlugIn => d.line(a, b, SYMBOL_W * 2.5, ink, false),

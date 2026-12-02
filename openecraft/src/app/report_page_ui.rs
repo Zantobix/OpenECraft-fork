@@ -125,7 +125,7 @@ pub(super) fn report_page_options(ui: &mut egui::Ui, pg: &mut Page, info: &Repor
         ui.checkbox(&mut view.colors, tr("Conductors in the colours of IEC 60445")).on_hover_text(tr("L1 brown, L2 black, L3 grey, N blue, PE green and yellow; without, everything black as printed (the conductor is written at every terminal)"));
     }
     if info.terminals {
-        ui.checkbox(&mut view.direct, tr("Only the devices wired directly (with cable and core)"));
+        ui.checkbox(&mut view.direct, tr("Only the devices wired directly (with cable and core)")).on_hover_text(tr("Each side names only what a wire connects to the terminal there (device and connection point, cable and core) instead of every device of its potential"));
     }
     let offered: Vec<&(String, String)> = info.cols.iter().filter(|(key, _)| !graphic || info.graphic_cols.contains(key)).collect();
     ui.collapsing(tr("Columns"), |ui| {

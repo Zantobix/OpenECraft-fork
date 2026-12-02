@@ -255,16 +255,24 @@ fn a_page_shows_some_groups_and_columns() {
 #[test]
 fn the_terminal_diagram_page_chooses_form_targets_and_columns() {
     let mut prj = demo_project();
+    let data = prj.strips.entry("-X1".into()).or_default();
+    data.jumpers.insert("1".into(), 1);
+    data.jumpers.insert("2".into(), 1);
     let pi = report_page(&mut prj, ReportKind::TerminalDiagram);
     let an = Analysis::checked(&prj);
     let view = &mut prj.pages[pi].report.get_or_insert_with(Default::default).view;
     view.graphic = Some(true);
-    view.hidden = vec!["Potential".into()];
+    view.hidden = vec!["Potential".into(), "Function text".into()];
     let t = page_table(&prj, &an, pi).unwrap();
     assert!(t.graphic);
     let all = an.report(&prj, ReportKind::TerminalDiagram).unwrap();
     assert_eq!(t.headers.len(), all.headers.len(), "the graphic keeps every column");
-    assert!(t.rows.iter().all(|r| r[6].is_empty()), "the potential left out");
+    assert!(t.rows.iter().filter(|r| r[1] != "Plug-in jumper").all(|r| r[6].is_empty()), "the potential left out");
+    assert_eq!(t.headers[6], "", "nor its header");
+    assert!(!t.headers[7].is_empty(), "the location keeps its header");
+    // The row of the jumper keeps its terminals (they stand in the function text column).
+    let jumper = t.rows.iter().find(|r| r[1] == "Plug-in jumper").expect("jumper row");
+    assert!(!jumper[8].is_empty(), "{jumper:?}");
     // Only the devices wired directly: the external column holds the wired one.
     prj.pages[pi].report.as_mut().unwrap().view.direct = true;
     let t = page_table(&prj, &an, pi).unwrap();
