@@ -897,3 +897,18 @@ fn rooms_stay_when_pieces_of_a_split_wall_and_the_walls_at_them_move() {
     move_wall(&mut prj, level, low.id, 600.0).unwrap();
     assert_eq!(rooms(&prj, level), all, "after a piece of the split wall across moved");
 }
+
+#[test]
+fn a_door_does_not_go_into_the_corner_of_a_slanted_wall() {
+    // R11.29: the slanted wall meets the wall along x at a shallow angle; the corner piece
+    // there reaches some 500 mm along it.
+    let (mut prj, level, slant) = slanted_house();
+    let len = wall_by(&prj, level, |w| w.id == slant).length();
+    let door = add_opening(&mut prj, level, slant, Opening::Door, Some(1500.0), Some((900.0, 2010.0)), None, Swing::LeftIn, true).unwrap();
+    assert!(move_opening(&mut prj, level, door, len - 1000.0).is_err(), "not into the corner with the wall along x");
+    assert!(move_opening(&mut prj, level, door, 0.0).is_err(), "not into the corner with the wall along z");
+    assert!(move_opening(&mut prj, level, door, len - 1600.0).is_ok());
+    let stretches = joined_stretches(&level_of(&prj, level).unwrap().walls, &wall_by(&prj, level, |w| w.id == slant));
+    assert_eq!(stretches.len(), 2, "{stretches:?}");
+    assert!(stretches.iter().any(|s| s.1 > len - 600.0 && s.0 < len - 300.0), "{stretches:?}");
+}

@@ -1027,6 +1027,41 @@ pub fn set_opening(prj: &mut Project, level: u64, id: u64, at: Option<f32>, size
     sync(prj, level)
 }
 
+/// The stretches along wall `w` (from its end `a`) that walls joining or crossing it take,
+/// at any angle (R11.29): from where the first face of the other meets a face of `w` to
+/// where the last does – the corner piece at a slanted joint included, so that no door or
+/// window goes into a corner and no wall end is left as a spike beside it.
+pub fn joined_stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, f32)> {
+    let (d, n, len) = (w.dir(), w.left(), w.length());
+    let mut out = Vec::new();
+    for o in walls.iter().filter(|o| o.id != w.id) {
+        let f = o.dir();
+        let sin = d[0] * f[1] - d[1] * f[0];
+        if sin.abs() < 0.1 {
+            continue;
+        }
+        // Where the axes cross: along w (`t`) and along o (`s`).
+        let r = [o.a[0] - w.a[0], o.a[1] - w.a[1]];
+        let t = (r[0] * f[1] - r[1] * f[0]) / sin;
+        let s = (r[0] * d[1] - r[1] * d[0]) / sin;
+        let (rw, ro) = (o.thickness / 2.0 / sin.abs() + 1.0, w.thickness / 2.0 / sin.abs() + 1.0);
+        if t < -rw || t > len + rw || s < -ro || s > o.length() + ro {
+            continue;
+        }
+        // The four points where the faces cross, along w.
+        let u = |sw: f32, so: f32| {
+            let p = [w.a[0] + n[0] * sw, w.a[1] + n[1] * sw];
+            let no = o.left();
+            let q = [o.a[0] + no[0] * so - p[0], o.a[1] + no[1] * so - p[1]];
+            (q[0] * f[1] - q[1] * f[0]) / sin
+        };
+        let (hw, ho) = (w.thickness / 2.0, o.thickness / 2.0);
+        let us = [u(hw, ho), u(hw, -ho), u(-hw, ho), u(-hw, -ho)];
+        out.push((us.iter().copied().fold(f32::MAX, f32::min), us.iter().copied().fold(f32::MIN, f32::max)));
+    }
+    out
+}
+
 /// An opening from `at` mm along wall `wall`, `width` wide, fits: on the wall, off its
 /// other openings (but `own`) and off the walls that join or cross it there (a door
 /// cannot open into a wall).
@@ -1039,15 +1074,7 @@ fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64
     if w.openings.iter().any(|o| o.id != own && o.at < at + width - 0.5 && at < o.at + o.width - 0.5) {
         return Err(tr("The opening overlaps another one of the wall").to_string());
     }
-    let (d, (lo, hi)) = (w.dir(), w.rect());
-    for o in walls.iter().filter(|o| o.id != w.id && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() < 0.5) {
-        let (olo, ohi) = o.rect();
-        // Joining or crossing it: their footprints overlap or touch.
-        if olo[0] > hi[0] + 0.5 || ohi[0] < lo[0] - 0.5 || olo[1] > hi[1] + 0.5 || ohi[1] < lo[1] - 0.5 {
-            continue;
-        }
-        let u = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
-        let (c0, c1) = (u(olo).min(u(ohi)), u(olo).max(u(ohi)));
+    for (c0, c1) in joined_stretches(walls, w) {
         if at < c1 - 0.5 && c0 < at + width - 0.5 {
             return Err(tr("The opening would lie where another wall joins or crosses this one").to_string());
         }
