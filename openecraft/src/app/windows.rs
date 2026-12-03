@@ -590,11 +590,11 @@ impl App {
                 if let Some(level) = pg.kind.plan_level() {
                     ui.separator();
                     let layout = &self.session.prj.layout;
-                    let before = openecraft_core::ops::plan_description(layout, pg.kind, &pg.plan);
+                    let before = openecraft_core::render::installation_plan::page_description(layout, pg.kind, &pg.plan);
                     plan_page_options(ui, pg, layout, level, &faces);
                     // A description made from what the page shows follows it (R10.11); one
                     // typed by hand stays.
-                    let after = openecraft_core::ops::plan_description(layout, pg.kind, &pg.plan);
+                    let after = openecraft_core::render::installation_plan::page_description(layout, pg.kind, &pg.plan);
                     if after != before && (pg.description.is_empty() || before.as_deref() == Some(pg.description.as_str())) {
                         pg.description = after.unwrap_or_default();
                     }
@@ -939,9 +939,9 @@ fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide
 /// from what the page shows follows the type (R10.11).
 fn plan_kinds(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, first: u64) {
     let retype = |pg: &mut openecraft_core::model::Page, kind: PageKind| {
-        let before = openecraft_core::ops::plan_description(layout, pg.kind, &pg.plan);
+        let before = openecraft_core::render::installation_plan::page_description(layout, pg.kind, &pg.plan);
         if pg.description.is_empty() || before.as_deref() == Some(pg.description.as_str()) {
-            pg.description = openecraft_core::ops::plan_description(layout, kind, &pg.plan).unwrap_or_default();
+            pg.description = openecraft_core::render::installation_plan::page_description(layout, kind, &pg.plan).unwrap_or_default();
         }
         pg.kind = kind;
     };

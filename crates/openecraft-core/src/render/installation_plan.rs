@@ -1094,5 +1094,36 @@ pub fn symbol_sized(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option
     draw_symbol(&mut Scaled { d, o, k }, &def, &inst, ink);
 }
 
+
+/// The description of an installation plan or dimension plan page of `kind` showing
+/// `plan`, made from what it shows (R10.11): the kind of plan, the building and level
+/// (a wall of a room, a facade of the building) and the rooms or levels chosen. `None`
+/// for other pages and for a level that is gone.
+pub fn page_description(layout: &crate::model::panel::Layout, kind: PageKind, plan: &PlanView) -> Option<String> {
+    let level = kind.plan_level()?;
+    let (b, l) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l)))?;
+    let place = format!("{} {}", b.name, l.name);
+    let dims = matches!(kind, PageKind::DimensionPlan(_)) || plan.projection == PlanProjection::Dimensions;
+    let mut text = match &plan.projection {
+        _ if dims => tr_fmt!("Dimension plan {}", place),
+        PlanProjection::Ceiling => tr_fmt!("Ceiling plan {}", place),
+        PlanProjection::Wall { room, face } => {
+            let title = crate::panel::buildings::rooms_on(layout, level)
+                .into_iter()
+                .map(|ri| &layout.enclosures[ri])
+                .find(|e| e.name == *room)
+                .and_then(|e| crate::panel::room_face_from_key(e, face).map(|f| crate::panel::room_face_title(e, f)))
+                .unwrap_or_else(|| face.clone());
+            return Some(tr_fmt!("Wall view {} {}", room, title));
+        }
+        PlanProjection::Facade(side) => tr_fmt!("Facade {} {}", tr(side.title()), b.name),
+        _ => tr_fmt!("Installation plan {}", place),
+    };
+    let chosen = if matches!(plan.projection, PlanProjection::Facade(_)) && !dims { &plan.levels } else { &plan.rooms };
+    if !chosen.is_empty() {
+        text = format!("{text} ({})", chosen.join(", "));
+    }
+    Some(text)
+}
 #[cfg(test)]
 mod tests;

@@ -317,7 +317,7 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
     };
     let mut plan = prj.pages[i].plan.clone();
     // Its description made from what it shows follows it (R10.11).
-    let auto = ops::plan_description(&prj.layout, prj.pages[i].kind, &plan);
+    let auto = openecraft_core::render::installation_plan::page_description(&prj.layout, prj.pages[i].kind, &plan);
     let auto_desc = prj.pages[i].description.is_empty() || auto.as_deref() == Some(prj.pages[i].description.as_str());
     for (key, v) in [("tags", &mut plan.tags), ("circuit_colors", &mut plan.circuit_colors), ("connections", &mut plan.connections), ("room_names", &mut plan.room_names), ("room_descriptions", &mut plan.room_descriptions), ("legend", &mut plan.legend), ("heights", &mut plan.heights), ("zones", &mut plan.zones)] {
         if let Some(b) = a.value(key).and_then(Value::as_bool) {
@@ -383,7 +383,7 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
         plan.projection = if pr == PlanProjection::Dimensions { PlanProjection::Floor } else { pr };
     }
     if auto_desc {
-        if let Some(d) = ops::plan_description(&prj.layout, prj.pages[i].kind, &plan) {
+        if let Some(d) = openecraft_core::render::installation_plan::page_description(&prj.layout, prj.pages[i].kind, &plan) {
             prj.pages[i].description = d;
         }
     }

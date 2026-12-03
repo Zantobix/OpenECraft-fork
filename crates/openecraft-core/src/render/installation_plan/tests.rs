@@ -1175,23 +1175,22 @@ fn a_dimension_plan_page_writes_the_angles_of_slanted_walls() {
 #[test]
 fn plan_pages_are_described_from_what_they_show() {
     use crate::model::{PlanProjection, PlanView};
-    use crate::ops::plan_description;
     let prj = office_with_circuit();
     let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).expect("room");
     let level = prj.layout.enclosures[ri].level;
     let (b, l) = prj.layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b.name.clone(), l.name.clone()))).unwrap();
     let mut plan = PlanView::default();
-    let installation = plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap();
+    let installation = page_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap();
     assert!(installation.contains(&b) && installation.contains(&l), "{installation}");
     // Another view, another kind, rooms chosen: another description (R10.11).
     plan.projection = PlanProjection::Ceiling;
-    let ceiling = plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap();
+    let ceiling = page_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap();
     assert_ne!(ceiling, installation);
-    let dims = plan_description(&prj.layout, PageKind::DimensionPlan(level), &PlanView::default()).unwrap();
+    let dims = page_description(&prj.layout, PageKind::DimensionPlan(level), &PlanView::default()).unwrap();
     assert!(dims.starts_with(&tr_fmt!("Dimension plan {}", "").trim().to_string()), "{dims}");
     plan.rooms = vec![prj.layout.enclosures[ri].name.clone()];
-    assert!(plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap().contains(&prj.layout.enclosures[ri].name));
-    assert_eq!(plan_description(&prj.layout, PageKind::Schematic, &plan), None);
+    assert!(page_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap().contains(&prj.layout.enclosures[ri].name));
+    assert_eq!(page_description(&prj.layout, PageKind::Schematic, &plan), None);
 }
 
 #[test]
