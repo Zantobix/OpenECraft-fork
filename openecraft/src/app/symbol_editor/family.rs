@@ -198,7 +198,7 @@ fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[
 /// A small picture of a drawing that can be clicked; framed when `on`. What a row takes
 /// over from under it (`ghost`) is grey, what it draws itself (`own`) black: so the
 /// pictures show what is inherited without saying it.
-fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[P], on: bool, tip: &str) -> egui::Response {
+fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String)], on: bool, tip: &str) -> egui::Response {
     let size = vec2(58.0, 42.0);
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
     let pal = Palette::new(ui.visuals().dark_mode);
@@ -206,8 +206,8 @@ fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[P], on: bo
     painter.rect(resp.rect, 3.0, pal.paper, stroke, egui::StrokeKind::Inside);
     let all: Vec<Prim> = ghost.iter().chain(own).cloned().collect();
     // Texts count too (as long as they are written).
-    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|q| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
-    let b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().copied()));
+    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
+    let b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     if b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0) {
         let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0);
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
@@ -216,8 +216,10 @@ fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[P], on: bo
         render::draw_prims(&mut g, ghost, &SymbolInst::default(), Ink::Line);
         let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut d, own, &SymbolInst::default(), Ink::Line);
-        for q in pins {
+        // The connection points with their names (L, N, PE), as on the drawing area.
+        for (q, label) in pins {
             d.circle(*q, 0.6, 0.2, Ink::Pin, false);
+            d.text(*q + p(1.0, -0.9), label, 2.2, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
         }
     }
     resp.on_hover_text(tip)
@@ -674,9 +676,9 @@ impl App {
                                 (None, _) => (Vec::new(), Vec::new()),
                             };
                             // The connection points of the row: the common ones and those of its layers.
-                            let mut pins: Vec<P> = u.map(|u| u.pins.iter().map(|x| x.pos).collect()).unwrap_or_default();
+                            let mut pins: Vec<(P, String)> = u.map(|u| u.pins.iter().map(|x| (x.pos, x.label.clone())).collect()).unwrap_or_default();
                             if let (Some(u), false) = (u, row == Row::Base) {
-                                pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| x.pos));
+                                pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
                             }
                             if thumb(ui, (&ghost, &own), &pins, se.row == row && se.view == view, view.title()).clicked() {
                                 if se.row != row || se.view != view {
@@ -994,6 +996,22 @@ impl App {
 /// drawing and of its selected element.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
+    // A grey element of a variant picked while an option is edited: what the option
+    // can do with it.
+    if let (Some(e), Row::Option(_)) = (se.ghost_pick.clone(), &se.row) {
+        let from = if e.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| v.name.clone())) };
+        ui.label(RichText::new(tr("Element of a variant")).strong());
+        ui.weak(from);
+        ui.horizontal(|ui| {
+            if ui.button(tr("Hide in this option")).on_hover_text(tr("The element of the variant (or of the common graphics) is not drawn while the option is chosen")).clicked() {
+                se.ghost_ask = Some(false);
+            }
+            if ui.button(tr("Change in this option")).on_hover_text(tr("A copy on the layer of the option takes its place while the option is chosen: move or change it there")).clicked() {
+                se.ghost_ask = Some(true);
+            }
+        });
+        section(ui);
+    }
     // A selected element first: what was just drawn or clicked is changed here.
     if let (Some(u), Some(hit)) = (edited.as_mut(), se.hit) {
         let layer = layer_of(u, &se.row, look);
@@ -1006,7 +1024,8 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             Some((i, j)) if j < u.layers[i].changes.len() => {
                 let from = u.layers[i].changes.get(j).map(|c| c.element.layer.clone()).unwrap_or_default();
                 let from = u.layers.iter().find(|l| l.role == LayerRole::Variant && l.key == from).map_or(from, |l| l.name.clone());
-                change_properties(ui, &mut u.layers[i], j, &from);
+                let original = lay::element(&u.prims, &u.layers, &u.layers[i].changes[j].element).cloned();
+                change_properties(ui, &mut u.layers[i], j, &from, original.as_ref());
             }
             _ => {
                 ui.label(RichText::new(tr("Selected element")).strong());
@@ -1095,7 +1114,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                                 }
                                 ui.end_row();
                             });
-                            ui.separator();
+                            subsection(ui);
                         }
                         egui::Grid::new("symed_inherit_3d").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             ui.label(tr("3D model"));
@@ -1135,7 +1154,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             ui.label(tr("Group"));
                             ui.text_edit_singleline(&mut f.options[i].group).on_hover_text(tr("Options of one group exclude each other (the colours of a range): choosing one takes the others off. Empty: none"));
                             ui.end_row();
-                            ui.label(tr("Fits"));
+                            ui.label(tr("Available for")).on_hover_text(tr("The variants the option is offered with: a device of another variant cannot have it"));
                             ui.vertical(|ui| {
                                 let fits = &mut f.options[i].variants;
                                 let mut all = fits.is_empty();
@@ -1217,7 +1236,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                             ui.end_row();
                         }
                     });
-                    ui.separator();
+                    section(ui);
                 }
             }
         }
@@ -1316,35 +1335,89 @@ fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::
     }
 }
 
-/// What option layer `l` overrides of the element of a variant it changes (change `j`):
-/// its place (moved, turned, sized) and its line, each taken back with a click; or the
-/// change as a whole.
-fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: &str) {
+/// What option layer `l` overrides of the element `original` of a variant it changes
+/// (change `j`): each property on its own – place, turn, size, line width, line type,
+/// fill – set here and taken back with a click; or the change as a whole.
+fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: &str, original: Option<&Prim>) {
     ui.label(RichText::new(tr("Changed in this option")).strong()).on_hover_text(tr("An element of a variant (or of the common graphics) the option draws changed: moved, turned or with another line. Changes of the element itself carry over."));
     let ch = &mut l.changes[j];
     let from = if ch.element.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", variant) };
     ui.weak(from);
+    let base_style = original.and_then(super::line_style);
+    let base_fill = match original {
+        Some(Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. }) => Some(*fill),
+        _ => None,
+    };
+    // A button that takes one property back, or a weak note that it is the variant's.
+    let back = |ui: &mut egui::Ui, own: bool| -> bool {
+        if own {
+            icons::button(ui, Icon::Undo, tr("As in the variant again")).clicked()
+        } else {
+            ui.weak(tr("as in the variant"));
+            false
+        }
+    };
     let mut drop = false;
-    egui::Grid::new("symed_change").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Place, turn and size"));
-        if ch.moves() {
-            if icons::text_button(ui, Icon::Undo, tr("Take back")).on_hover_text(tr("As in the variant again")).clicked() {
-                ch.matrix = [1.0, 0.0, 0.0, 1.0];
-                ch.shift = P::default();
-            }
-        } else {
-            ui.weak(tr("as in the variant"));
+    egui::Grid::new("symed_change").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Moved by"));
+        ui.horizontal(|ui| {
+            ui.add(egui::DragValue::new(&mut ch.shift.x).speed(0.1).prefix("x ").suffix(" mm"));
+            ui.add(egui::DragValue::new(&mut ch.shift.y).speed(0.1).prefix("y ").suffix(" mm"));
+        });
+        if back(ui, ch.shift.x != 0.0 || ch.shift.y != 0.0) {
+            ch.shift = P::default();
         }
         ui.end_row();
-        ui.label(tr("Line"));
-        if ch.style.is_some() {
-            if icons::text_button(ui, Icon::Undo, tr("Take back")).on_hover_text(tr("As in the variant again")).clicked() {
-                ch.style = None;
-            }
-        } else {
-            ui.weak(tr("as in the variant"));
-        }
+        let (mut turn, mut size) = (ch.turn(), ch.size() * 100.0);
+        ui.label(tr("Turned by"));
+        let t = ui.add(egui::DragValue::new(&mut turn).speed(1.0).range(-360.0..=360.0).suffix(" °")).changed();
+        let turn_back = back(ui, turn.abs() > 1e-3);
         ui.end_row();
+        ui.label(tr("Size"));
+        let z = ui.add(egui::DragValue::new(&mut size).speed(1.0).range(5.0..=1000.0).suffix(" %")).changed();
+        let size_back = back(ui, (size - 100.0).abs() > 1e-2);
+        ui.end_row();
+        if t || z || turn_back || size_back {
+            ch.set_turn_size(if turn_back { 0.0 } else { turn }, if size_back { 1.0 } else { size / 100.0 });
+        }
+        if let Some(base) = base_style {
+            let mut st = ch.style.unwrap_or(base);
+            ui.label(tr("Line width"));
+            ui.horizontal(|ui| {
+                let mut standard = st.width <= 0.0;
+                if ui.checkbox(&mut standard, tr("Default width")).changed() {
+                    st.width = if standard { 0.0 } else { 0.35 };
+                }
+                if !standard {
+                    ui.add(egui::DragValue::new(&mut st.width).speed(0.01).range(0.05..=5.0).suffix(" mm"));
+                }
+            });
+            if back(ui, st.width != base.width) {
+                st.width = base.width;
+            }
+            ui.end_row();
+            ui.label(tr("Line type"));
+            egui::ComboBox::from_id_salt("symed_change_dash").selected_text(super::dash_name(st.dash)).show_ui(ui, |ui| {
+                for d in symbols::Dash::ALL {
+                    ui.selectable_value(&mut st.dash, d, super::dash_name(d));
+                }
+            });
+            if back(ui, st.dash != base.dash) {
+                st.dash = base.dash;
+            }
+            ui.end_row();
+            ch.style = (st != base).then_some(st);
+        }
+        if let Some(base) = base_fill {
+            let mut f = ch.fill.unwrap_or(base);
+            ui.label(tr("Filled"));
+            ui.add(egui::Checkbox::without_text(&mut f));
+            if back(ui, f != base) {
+                f = base;
+            }
+            ui.end_row();
+            ch.fill = (f != base).then_some(f);
+        }
     });
     if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as in the variant while the option is chosen")).clicked() {
         drop = true;
@@ -1399,10 +1472,13 @@ fn take_changes(u: &mut UserSymbol, i: usize, n: usize, deleted: &[usize], se: &
 /// The help of the editor: what device families, layers, options and properties are and
 /// the keys of drawing.
 fn help_window(ctx: &egui::Context, open: &mut bool) {
-    const PARTS: [(&str, &str); 6] = [
+    const PARTS: [(&str, &str); 9] = [
         (tr_const!("Device families"), tr_const!("A family is one thing in all its forms: the variants (single, double … socket outlet) and the options (hinged lid, USB charger). What is set for the family (the card Common graphics, gear) holds for all of them.")),
         (tr_const!("Layers and inheritance"), tr_const!("Every variant is a layer over the common graphics, as in a drawing program; the list runs from the bottom up. A variant builds on the variants under it that it inherits from (gear: Inherits from): what they draw shows through grey while it is edited, and it draws only what it adds. In the small pictures what is inherited is grey, what a row draws itself black; the card names what it builds on.")),
-        (tr_const!("Options"), tr_const!("An option is drawn over every variant, or differently on one (Own drawing for variant). It adds to the variant or changes it, and can hide or change single elements of the variants: tick All variants and right click a grey element.")),
+        (tr_const!("Options"), tr_const!("An option is drawn over every variant, or differently on one (Own drawing for variant). It adds to the variant or changes it, and can hide or change single elements of the variants: tick All variants and click a grey element (it turns magenta), then Hide or Change in this option in the properties or the right click menu.")),
+        (tr_const!("Settings of an option"), tr_const!("Kind: Addition draws the option over the variant, Change instead of it while the option is chosen. Mark: a short text beside the installation plan symbol (IP44). Accessory: a part added to the device. Group: options of one group exclude each other (the colours of a range). Available for: the variants the option is offered with (a hinged lid only for the single socket outlet); All variants offers it with every one.")),
+        (tr_const!("Changing an element in an option"), tr_const!("Change in this option keeps the element of the variant and stores what the option does with it: moved, turned, sized, another line width, line type or fill. The properties list each of them; the arrow beside one takes it back, Remove the change all of them. When the element changes in the variant, the option follows.")),
+        (tr_const!("Common graphics and own drawings"), tr_const!("The common graphics are what every variant draws (often only the connection points); a variant that is the base of the others stays a layer of its own. Own drawing for variant gives an option a drawing for the variant shown only; Remove the own drawing takes it back.")),
         (tr_const!("Properties of devices"), tr_const!("Values set at the family hold for every device; a variant or an option sets its own over them (grey: taken over, the tooltip says from where). Devices of the project take them once the family is used there (menu Project).")),
         (tr_const!("Drawing and keys"), tr_const!("V select (a frame around the selection: its grips stretch it, Shift evenly, Alt from the middle; its round handle turns it), A direct selection (points and handles; Alt and drag on a point pulls handles out, double click: round or corner), P curve (click: corner, drag: round; Alt splits the handles, Shift in 45° steps, Backspace or Ctrl+Z: last point back), T text, M rectangle, L ellipse, backslash line. Arrows move the selection (Shift: ten steps), Del deletes, Ctrl+C / X / V / D / A, Ctrl+] / [ to the front / back, Ctrl+Z / Y undo / redo.")),
         (tr_const!("Saving"), tr_const!("The editor edits your library, not the project. Save library keeps it; when the open project uses changed families, you are asked whether they are replaced there (the devices are drawn anew).")),
@@ -1478,11 +1554,23 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     }
 }
 
-/// A clear break between the parts of the properties window.
+/// A clear break between the parts of the properties window: a strong line.
 fn section(ui: &mut egui::Ui) {
     ui.add_space(6.0);
-    ui.separator();
-    ui.add_space(4.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 2.0), Sense::hover());
+    ui.painter().rect_filled(rect, 0.0, ui.visuals().widgets.noninteractive.fg_stroke.color.gamma_multiply(0.5));
+    ui.add_space(6.0);
+}
+
+/// A light break inside one part (between the drawings of *Inherits from*): a thin
+/// dashed line, set in from the left.
+fn subsection(ui: &mut egui::Ui) {
+    ui.add_space(2.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+    let stroke = Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color);
+    let y = rect.center().y;
+    ui.painter().extend(egui::Shape::dashed_line(&[egui::pos2(rect.left() + 12.0, y), egui::pos2(rect.right(), y)], stroke, 4.0, 3.0));
+    ui.add_space(2.0);
 }
 
 /// Checkboxes of the variants layer `layers[i]` is drawn over; gives the new list when

@@ -77,11 +77,14 @@ pub struct Change {
     pub shift: P,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub style: Option<super::LineStyle>,
+    /// Filled or not, other than the element.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<bool>,
 }
 
 impl Default for Change {
     fn default() -> Self {
-        Change { element: Element::default(), matrix: [1.0, 0.0, 0.0, 1.0], shift: P::default(), style: None }
+        Change { element: Element::default(), matrix: [1.0, 0.0, 0.0, 1.0], shift: P::default(), style: None, fill: None }
     }
 }
 
@@ -89,6 +92,31 @@ impl Change {
     /// The place of the element is changed (moved, turned or sized).
     pub fn moves(&self) -> bool {
         self.matrix != [1.0, 0.0, 0.0, 1.0] || self.shift.x != 0.0 || self.shift.y != 0.0
+    }
+
+    /// The angle the element is turned by (degrees, as `P::turned` counts them).
+    pub fn turn(&self) -> f32 {
+        let [a, _, c, _] = self.matrix;
+        let t = (-c).atan2(a).to_degrees();
+        if t.abs() < 1e-4 { 0.0 } else { t }
+    }
+
+    /// The factor the element is sized by.
+    pub fn size(&self) -> f32 {
+        let [a, b, c, d] = self.matrix;
+        (a * d - b * c).abs().sqrt()
+    }
+
+    /// Turns by `turn` degrees and sizes by `size` about the element's middle.
+    pub fn set_turn_size(&mut self, turn: f32, size: f32) {
+        let (s, c) = turn.to_radians().sin_cos();
+        let round = |v: f32| (v * 1e4).round() / 1e4;
+        self.matrix = [size * c, size * s, -size * s, size * c].map(round);
+    }
+
+    /// Nothing is changed any more.
+    pub fn is_empty(&self) -> bool {
+        !self.moves() && self.style.is_none() && self.fill.is_none()
     }
 }
 
@@ -145,6 +173,9 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
     // The angle the matrix turns by, as `P::turned` counts it.
     let turn = (-cc).atan2(a).to_degrees();
     let mut n = prim.clone();
+    if let (Some(f), Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. }) = (ch.fill, &mut n) {
+        *fill = f;
+    }
     match &mut n {
         Prim::Line { a, b, .. } => {
             *a = at(*a);
@@ -215,7 +246,12 @@ pub fn fit(original: &Prim, edited: &Prim) -> Option<Change> {
         (Prim::Curve { style: s0, .. }, Prim::Curve { style: s1, .. }) if s0 != s1 => Some(*s1),
         _ => None,
     };
-    Some(Change { element: Element::default(), matrix: matrix.map(round), shift: P { x: round(shift.x), y: round(shift.y) }, style })
+    let fill_of = |p: &Prim| match p {
+        Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } => Some(*fill),
+        _ => None,
+    };
+    let fill = fill_of(edited).filter(|f| fill_of(original) != Some(*f));
+    Some(Change { element: Element::default(), matrix: matrix.map(round), shift: P { x: round(shift.x), y: round(shift.y) }, style, fill })
 }
 
 /// An element of a symbol with layers: element `index` of the common graphics (`layer`

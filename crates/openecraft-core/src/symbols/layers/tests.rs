@@ -210,3 +210,25 @@ fn an_option_gives_a_line_of_a_variant_another_kind_of_line() {
     assert!(!ch.moves() && ch.style == Some(dotted));
     assert_eq!(apply(&original, &ch), edited);
 }
+
+#[test]
+fn a_change_is_set_by_its_parts_each_on_its_own() {
+    let mut ch = Change::default();
+    ch.set_turn_size(90.0, 2.0);
+    assert!((ch.turn() - 90.0).abs() < 1e-3 && (ch.size() - 2.0).abs() < 1e-3);
+    // The line from (0,0) to (2,0) turned a quarter and doubled about its middle (1,0).
+    let turned = apply(&Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false }, &ch);
+    let Prim::Line { a, b, .. } = turned else { panic!() };
+    // Still about its middle, twice as long and upright.
+    assert!(p((a.x + b.x) / 2.0, (a.y + b.y) / 2.0).dist(p(1.0, 0.0)) < 1e-3, "{a:?} {b:?}");
+    assert!((a.dist(b) - 4.0).abs() < 1e-3 && (a.x - b.x).abs() < 1e-3);
+    // Back to the variant's place: nothing is changed.
+    ch.set_turn_size(0.0, 1.0);
+    assert!(ch.is_empty());
+    // A fill of its own.
+    ch.fill = Some(true);
+    let square = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: false };
+    assert!(matches!(apply(&square, &ch), Prim::Poly { fill: true, .. }));
+    let filled = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: true };
+    assert_eq!(fit(&square, &filled).unwrap().fill, Some(true));
+}

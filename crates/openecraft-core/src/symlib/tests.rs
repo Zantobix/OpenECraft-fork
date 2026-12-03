@@ -350,3 +350,14 @@ fn layers_of_a_user_symbol_are_drawn_scaled_bounded_and_saved() {
     assert_eq!((back.variant.as_str(), back.options.as_slice()), ("2", ["usb".to_string()].as_slice()));
     assert!(!serde_json::to_string(&SymbolInst::default()).unwrap().contains("variant"));
 }
+
+#[test]
+fn a_filled_area_is_hit_inside_also_when_open() {
+    let square = vec![p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    let open_filled = Prim::Poly { pts: square.clone(), closed: false, fill: true };
+    assert_eq!(prim_distance(&open_filled, p(5.0, 5.0)), 0.0);
+    let curve = Prim::Curve { pts: square.clone(), handles: square.iter().map(|q| [*q; 2]).collect(), closed: true, fill: true, style: Default::default() };
+    assert_eq!(prim_distance(&curve, p(5.0, 5.0)), 0.0);
+    // Not filled: only the outline.
+    assert!(prim_distance(&Prim::Poly { pts: square, closed: true, fill: false }, p(5.0, 5.0)) > 4.0);
+}

@@ -130,6 +130,27 @@ pub fn paste(u: &mut UserSymbol, c: &Clip, d: P) -> Vec<Hit> {
     out
 }
 
+/// Where clip `c` goes into `u`: at its own place (another drawing, or one where
+/// nothing lies there), else moved on by `step` until it covers none of the elements
+/// already there.
+pub fn paste_offset(u: &UserSymbol, c: &Clip, step: P) -> P {
+    let covers = |d: P| {
+        c.prims.iter().any(|q| {
+            let mut q = q.clone();
+            translate(&mut q, d);
+            u.prims.contains(&q)
+        }) || c.pins.iter().any(|x| u.pins.iter().any(|y| y.pos.same(x.pos + d)))
+    };
+    let mut d = P::default();
+    for _ in 0..50 {
+        if !covers(d) {
+            break;
+        }
+        d = d + step;
+    }
+    d
+}
+
 /// Draws the graphic elements of `sel` last (`front`) or first; gives their new places.
 pub fn restack(u: &mut UserSymbol, sel: &[Hit], front: bool) -> Vec<Hit> {
     let mut picked: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).filter(|i| *i < u.prims.len()).collect();

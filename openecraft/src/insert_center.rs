@@ -99,6 +99,9 @@ pub enum Entry {
     Symbol(String),
     Macro(String),
     Part(String),
+    /// A device family (its key): placed as a device of its first variant, whose
+    /// variant and options are chosen in its properties.
+    Family(String),
 }
 
 impl Entry {
@@ -107,6 +110,7 @@ impl Entry {
             Entry::Symbol(k) => format!("symbol:{k}"),
             Entry::Macro(n) => format!("macro:{n}"),
             Entry::Part(n) => format!("part:{n}"),
+            Entry::Family(k) => format!("family:{k}"),
         }
     }
 
@@ -119,6 +123,7 @@ impl Entry {
             "symbol" => Entry::Symbol(name.into()),
             "macro" => Entry::Macro(name.into()),
             "part" => Entry::Part(name.into()),
+            "family" => Entry::Family(name.into()),
             _ => return None,
         })
     }

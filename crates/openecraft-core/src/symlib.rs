@@ -569,9 +569,10 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
             let mut d = pts.windows(2).map(|s| dist_to_segment(q, s[0], s[1])).fold(f32::INFINITY, f32::min);
             if *closed && pts.len() > 2 {
                 d = d.min(dist_to_segment(q, pts[pts.len() - 1], pts[0]));
-                if *fill && inside(pts, q) {
-                    d = 0.0;
-                }
+            }
+            // A filled area is drawn filled even when it is open: all of it is hit.
+            if *fill && pts.len() > 2 && inside(pts, q) {
+                d = 0.0;
             }
             d
         }

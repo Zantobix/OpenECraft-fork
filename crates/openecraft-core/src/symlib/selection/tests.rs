@@ -196,3 +196,17 @@ fn a_text_hanging_from_its_point_is_framed_below_it() {
     // Found where it is drawn, not around its point above it.
     assert_eq!(super::super::hit(&u, crate::geom::p(1.0, 1.5), 0.2), Some(Hit::Prim(0)));
 }
+
+#[test]
+fn pasted_elements_keep_their_place_unless_they_would_cover_the_original() {
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let c = Clip { prims: vec![line.clone()], pins: Vec::new() };
+    // Another drawing: at the place it was copied from.
+    let mut other = UserSymbol::default();
+    assert_eq!(paste_offset(&other, &c, p(4.0, 4.0)), P::default());
+    // The same drawing: moved on, and again past the first copy.
+    other.prims.push(line);
+    assert_eq!(paste_offset(&other, &c, p(4.0, 4.0)), p(4.0, 4.0));
+    paste(&mut other, &c, p(4.0, 4.0));
+    assert_eq!(paste_offset(&other, &c, p(4.0, 4.0)), p(8.0, 8.0));
+}

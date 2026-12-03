@@ -134,6 +134,8 @@ pub struct SymbolEditor {
     help: bool,
     /// The grey element of a variant right clicked while an option is edited.
     ghost_pick: Option<openecraft_core::symbols::layers::Element>,
+    /// Hide (`false`) or change (`true`) the picked grey element, asked in the properties.
+    ghost_ask: Option<bool>,
     /// Graphic elements deleted in the drawing (their indices, highest first), for the
     /// elements options hide to follow.
     deleted: Vec<usize>,
@@ -146,7 +148,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, deleted: Vec::new() }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, deleted: Vec::new() }
     }
 }
 
@@ -804,20 +806,17 @@ fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
             delete_hit(se, u);
         }
         Do::Paste => {
+            // At the place it was copied from; moved on only where it would lie on
+            // what is there (pasting into the same drawing).
             let c = se.clip.clone();
-            let pasted = s::paste(u, &c, p(GRID, GRID));
+            let d = s::paste_offset(u, &c, p(GRID, GRID));
+            let pasted = s::paste(u, &c, d);
             se.set_selection(pasted);
-            // Pasting again goes on from there.
-            for prim in &mut se.clip.prims {
-                symlib::translate(prim, p(GRID, GRID));
-            }
-            for pin in &mut se.clip.pins {
-                pin.pos = pin.pos + p(GRID, GRID);
-            }
         }
         Do::Duplicate => {
             let c = s::copy(u, &sel);
-            let pasted = s::paste(u, &c, p(GRID, GRID));
+            let d = s::paste_offset(u, &c, p(GRID, GRID));
+            let pasted = s::paste(u, &c, d);
             se.set_selection(pasted);
         }
         Do::Delete => delete_hit(se, u),
@@ -1135,8 +1134,15 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         _ if navigating => {}
         (SymTool::Select | SymTool::Direct, _) => {
             select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked));
-            // A right click beside the own elements on a grey one of a variant.
-            if resp.secondary_clicked() {
+            // Asked in the properties for the picked grey element.
+            if let (Some(change), Some(e), Some(g)) = (se.ghost_ask, se.ghost_pick.clone(), ghosts.as_mut()) {
+                *g.asked = Some((e, change));
+                se.ghost_ask = None;
+                se.ghost_pick = None;
+            }
+            // A click (left or right) beside the own elements on a grey one of a variant
+            // picks it, as a click picks an own element; it stays marked for the menu.
+            if clicked || resp.secondary_clicked() {
                 se.ghost_pick = None;
                 if let (Some(g), Some(q)) = (&ghosts, ptr) {
                     if symlib::hit(u, q, 6.0 / se.zoom).is_none() {
@@ -1228,16 +1234,12 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
         let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut g, under, &inst, Ink::Ghost);
     }
-    // While an option is edited: the grey element under the pointer (or the one right
-    // clicked) stands out, it is the one the menu acts on.
+    // While an option is edited: the grey element picked with a click stands out, it is
+    // the one the menu acts on.
     if let Some(g) = &ghosts {
         let n = g.sources.len().min(under.len());
-        let grey = UserSymbol { prims: under[..n].to_vec(), ..Default::default() };
-        let hovered = ptr.filter(|q| symlib::hit(u, *q, 6.0 / se.zoom).is_none()).and_then(|q| symlib::hit(&grey, q, 6.0 / se.zoom));
         let picked = se.ghost_pick.as_ref().and_then(|e| g.sources.iter().position(|x| x.as_ref() == Some(e)));
-        let menu_open = resp.context_menu_opened();
-        let show = if menu_open { picked } else { hovered.and_then(|h| if let Hit::Prim(i) = h { Some(i) } else { None }) };
-        if let Some(i) = show.filter(|i| *i < n) {
+        if let Some(i) = picked.filter(|i| *i < n) {
             let mut h = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Highlight), mirror: None, textures: None, links: Vec::new() };
             render::draw_prims(&mut h, std::slice::from_ref(&under[i]), &inst, Ink::Highlight);
         }

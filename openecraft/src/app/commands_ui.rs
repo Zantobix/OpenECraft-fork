@@ -23,7 +23,7 @@ impl App {
             return false;
         }
         // The project is locked while the family editor is open.
-        if self.symed.open && !matches!(cmd, Cmd::SymbolEditor | Cmd::Save | Cmd::SaveAs | Cmd::Quit) {
+        if self.symed.open && !runs_in_symbol_editor(cmd) {
             return false;
         }
         if self.closed && commands::needs_project(cmd) {
@@ -939,7 +939,9 @@ impl App {
         let sc = self.editor.shortcuts.clone();
         let mut hit = Vec::new();
         ctx.input_mut(|i| {
-            for d in commands::ALL.iter().filter(|d| !d.canvas_keys) {
+            // While the symbol editor is open its own keys (Ctrl + Z, Ctrl + C …) act, not
+            // the project's: their presses stay for it.
+            for d in commands::ALL.iter().filter(|d| !d.canvas_keys && (!self.symed.open || runs_in_symbol_editor(d.cmd))) {
                 let keys = sc.keys(d.id);
                 if keys.is_empty() {
                     continue;
@@ -1011,6 +1013,12 @@ fn close_command_menu(ui: &egui::Ui) {
     if egui::containers::menu::is_in_menu(ui) {
         ui.close();
     }
+}
+
+/// The commands of the application that run while the symbol editor takes the window;
+/// all others wait (the project is set aside), and their keys are left to the editor.
+fn runs_in_symbol_editor(cmd: Cmd) -> bool {
+    matches!(cmd, Cmd::SymbolEditor | Cmd::Save | Cmd::SaveAs | Cmd::Quit)
 }
 
 #[cfg(test)]

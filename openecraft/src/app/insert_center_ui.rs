@@ -62,6 +62,10 @@ impl App {
             }),
             Entry::Macro(n) => self.macro_lib.get(n).map(|m| (m.name.clone(), format!("{} {}", m.category, m.description), Icon::Macro)),
             Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
+            Entry::Family(k) => openecraft_core::families::get(&self.session.prj, k).map(|f| {
+                let variants: Vec<String> = openecraft_core::families::variants(&self.session.prj, k).iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
+                (openecraft_core::families::title(f), variants.join(", "), Icon::Device)
+            }),
         }
     }
 
@@ -104,6 +108,17 @@ impl App {
                     ui.separator();
                 }
             }
+            // Device families: a device with variant and options (chosen in its
+            // properties); the installation symbol and the 3D model come in the building.
+            let fams: Vec<Entry> = openecraft_core::families::all(&self.session.prj)
+                .into_iter()
+                .filter(|f| !searching || self.insert_center.matches(&[&openecraft_core::families::title(f), &f.key, &f.name]))
+                .map(|f| Entry::Family(f.key.clone()))
+                .collect();
+            egui::CollapsingHeader::new(RichText::new(tr_fmt!("Device families ({})", fams.len())).strong()).id_salt("ic_families").default_open(true).open(searching.then_some(!fams.is_empty())).show(ui, |ui| {
+                ui.weak(tr("Placed as a device of the first variant; variant and options in its properties, the installation symbol in the building."));
+                self.entry_rows(ui, &fams, &mut pick);
+            });
             // Symbols: the user's libraries, then the built-in categories.
             let groups = self.insert_catalog.get(&self.session.prj, &self.parts_db, &self.insert_center);
             egui::CollapsingHeader::new(RichText::new(tr("Symbols")).strong()).id_salt("ic_symbols").default_open(true).open(searching.then_some(true)).show(ui, |ui| {
@@ -253,6 +268,7 @@ impl App {
                     Entry::Symbol(k) => (self.session.prj.symbol(k).map(|d| d.letter.to_string()).unwrap_or_default(), String::new()),
                     Entry::Part(n) => (String::new(), parts::lookup(&self.session.prj, Some(&self.parts_db), n).map(|p| p.description.clone()).unwrap_or_default()),
                     Entry::Macro(n) => (String::new(), self.macro_lib.get(n).map(|m| m.description.clone()).unwrap_or_default()),
+                    Entry::Family(_) => (String::new(), self.entry_texts(e).map(|(_, v, _)| v).unwrap_or_default()),
                 };
                 let mut full = if about.is_empty() { title.clone() } else { format!("{title} – {about}") };
                 // The abbreviations and synonyms the search finds the entry by.
@@ -388,6 +404,14 @@ impl App {
                     }
                 }
                 self.arm_part(n, None);
+            }
+            Entry::Family(k) => {
+                // The part of its first variant: the device placed belongs to the family.
+                let Ok(r) = openecraft_core::families::resolve(&self.session.prj, k, "", &[]) else { return };
+                if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
+                    openecraft_core::installation::take_part(&mut self.session.prj, &r.part);
+                }
+                self.arm_part(&r.part, None);
             }
         }
         self.insert_center.used(&e);

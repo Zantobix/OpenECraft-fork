@@ -84,6 +84,50 @@ pub fn item_of_device(prj: &Project, tag: &str) -> Option<u64> {
     panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].items.iter().find(|i| i.tag == tag).map(|i| i.id))
 }
 
+/// Section *Device family* of the properties of device `tag` (in the schematic and in
+/// the building): its family, the variant and the options to choose and, for a device in
+/// a room, the text at its symbol. A change is made at once (`installation::set_family`
+/// for a device in a room, else `families::set_device`), so both views follow; the
+/// answer for the status line, `None` when nothing changed or the device belongs to no
+/// family.
+pub fn device_section(ui: &mut egui::Ui, prj: &mut Project, tag: &str) -> Option<String> {
+    let item = item_of_device(prj, tag).and_then(|id| panel_item(prj, id).map(|it| (id, it)));
+    let current = match &item {
+        Some((_, it)) => families::of_item(prj, it),
+        None => families::of_device(prj, tag),
+    };
+    if current.family.is_empty() || families::get(prj, &current.family).is_none() {
+        return None;
+    }
+    ui.separator();
+    ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("The variants of a device, each a part with its schematic symbol, plan symbol and 3D model, and the options it can be fitted with"));
+    ui.label(families::get(prj, &current.family).map_or_else(String::new, families::title));
+    let mut next = choice_buttons(ui, prj, &current);
+    if let Some((id, _)) = &item {
+        let key = egui::Id::unique(("family_text", *id));
+        let mut text: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| current.text.clone());
+        if text_field(ui, prj, &current.family, &mut text) && text.trim() != current.text {
+            next = Some(FamilyChoice { text: text.clone(), ..current.clone() });
+        }
+        ui.data_mut(|d| d.insert_temp(key, text));
+        if next.is_some() {
+            ui.data_mut(|d| d.remove::<String>(key));
+        }
+    }
+    let c = next?;
+    Some(match item {
+        Some((id, _)) => match inst::set_family(prj, id, c) {
+            Ok(ch) if ch.part != ch.old_part => tr_fmt!("Now {}", ch.part),
+            Ok(_) => String::new(),
+            Err(e) => e,
+        },
+        None => match families::set_device(prj, tag, c) {
+            Ok(_) => tr_fmt!("Now {}", families::of_device(prj, tag).variant),
+            Err(e) => e,
+        },
+    })
+}
+
 /// Submenu *Device family* of a context menu for room item `id`: submenus with the
 /// variants, the options (those that do not fit the variant disabled) and the suggested
 /// texts. The variant, options or text picked are set (`installation::set_family`); the answer for the
