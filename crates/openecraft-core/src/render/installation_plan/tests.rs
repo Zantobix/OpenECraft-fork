@@ -1284,4 +1284,15 @@ fn the_picture_to_choose_a_facade_from_has_no_gap_at_a_slanted_wall() {
     let (y0, y1) = (q.iter().map(|c| c[1]).fold(f32::MAX, f32::min), q.iter().map(|c| c[1]).fold(f32::MIN, f32::max));
     assert!((y0 - lo - 900.0).abs() < 2.0 && (y1 - y0 - 1000.0).abs() < 2.0, "sill 900, 1000 high: {q:?}");
     assert_eq!(pic.roofs.len(), 1);
+    // The façade pages show each wall, the slanted one too, on the side it belongs to in
+    // the picture: five walls on the four sides.
+    let poses = panel::site_poses(&prj);
+    for s in crate::model::FacadeSide::ALL {
+        let el = elevation::facade_view(&prj, &poses, b, s, &[], &[]);
+        let page = el.walls.iter().map(|w| w.1[0]).fold(f32::MIN, f32::max) - el.walls.iter().map(|w| w.0[0]).fold(f32::MAX, f32::min);
+        let right = s.axes().1;
+        let along: Vec<f32> = pic.faces.iter().filter(|(f, _)| *f == s).flat_map(|(_, c)| c.iter().map(|q| q[0] * right[0] + q[2] * right[1])).collect();
+        let pictured = along.iter().fold(f32::MIN, |a, &b| a.max(b)) - along.iter().fold(f32::MAX, |a, &b| a.min(b));
+        assert!((page - pictured).abs() < 300.0, "{s:?}: {page} wide on the page, {pictured} in the picture");
+    }
 }

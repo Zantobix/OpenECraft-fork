@@ -182,7 +182,10 @@ pub(super) fn facade_view(prj: &Project, poses: &[panel::SitePose], bi: usize, s
             let t = e.wall();
             for (n, w) in panel::walls(e).iter().enumerate() {
                 let out = poses[ri].turn([-w.normal[0], 0.0, -w.normal[1]]);
-                if out[0] * towards[0] + out[2] * towards[1] < 0.99 {
+                // A wall at an angle belongs to the side it faces most, as in the
+                // picture to choose a façade from (R11.7).
+                let facing = |s: &FacadeSide| { let to = turn(s.axes().0); out[0] * to[0] + out[2] * to[1] };
+                if FacadeSide::ALL.into_iter().filter(|s| facing(s) > 0.38).max_by(|x, y| facing(x).total_cmp(&facing(y))) != Some(side) {
                     continue;
                 }
                 let face = Face::Outside(n as u16);
