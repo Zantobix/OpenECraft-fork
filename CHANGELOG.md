@@ -42,7 +42,7 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   *Dimension plan* view of installation plan pages (`projection=dimensions`, *New
   dimension plan page*) dimensions the walls with their doors and windows, the clear widths
   of the rooms and their areas. A right click on a face of a room in the 3D view opens its
-  view; parts made for the ceiling go only on ceilings, parts with a mounting height only
+  view, the outside of a wall with its doors and windows; parts made for the ceiling go only on ceilings, parts with a mounting height only
   on walls; outdoor areas show only at buildings near them. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages are reports: views, tags, heights:** nothing is changed on

@@ -1593,6 +1593,19 @@ fn hatch(d: &mut dyn Draw, r: R, step: f32, rising: bool) {
     }
 }
 
+/// The doors and windows of a wall of a room seen on the outside of the wall (`face`
+/// `Outside`): they are kept on the inside, so mirrored along the wall and with their
+/// leaves seen from the other side. Empty for other faces.
+pub fn wall_openings_outside(e: &Enclosure, face: Face) -> Vec<PanelItem> {
+    let Face::Outside(n) = face else { return Vec::new() };
+    let len = e.face_size(face).0;
+    e.items
+        .iter()
+        .filter(|o| o.face == Face::Wall(n) && o.kind == ItemKind::Cutout && matches!(o.opening, crate::model::panel::Opening::Door | crate::model::panel::Opening::Window))
+        .map(|o| PanelItem { face, x: len - o.x - o.w, swing: o.swing.seen_from_outside(), ..o.clone() })
+        .collect()
+}
+
 /// Draws an enclosure in front view: its mounting plate or its door (seen from the
 /// front). `origin` is the page position of the enclosure's top left corner, `k` the
 /// scale (page mm per real mm). From the front, the cable ducts behind the door are
@@ -1720,7 +1733,8 @@ pub fn draw_enclosure(
         }
     }
     // Cutouts first, then rails, ducts, busbars, devices on top.
-    let mut items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == face).collect();
+    let mirrored = wall_openings_outside(e, face);
+    let mut items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == face).chain(&mirrored).collect();
     items.sort_by_key(|i| i.kind.layer());
     for it in items {
         let ink = if selected.contains(&it.id) {

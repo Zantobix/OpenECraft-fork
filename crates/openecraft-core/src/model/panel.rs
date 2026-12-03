@@ -1239,6 +1239,21 @@ impl Swing {
         matches!(self, Swing::RightIn | Swing::RightOut)
     }
 
+    /// The same leaf seen from the other side of its wall: the hinges change sides and
+    /// in and out change places.
+    pub fn seen_from_outside(self) -> Swing {
+        match self {
+            Swing::LeftIn => Swing::RightOut,
+            Swing::RightIn => Swing::LeftOut,
+            Swing::LeftOut => Swing::RightIn,
+            Swing::RightOut => Swing::LeftIn,
+            Swing::SlideLeft => Swing::SlideRight,
+            Swing::SlideRight => Swing::SlideLeft,
+            Swing::DoubleIn => Swing::DoubleOut,
+            Swing::DoubleOut => Swing::DoubleIn,
+        }
+    }
+
     /// Swings out of the room.
     pub fn outward(self) -> bool {
         matches!(self, Swing::LeftOut | Swing::RightOut | Swing::DoubleOut)

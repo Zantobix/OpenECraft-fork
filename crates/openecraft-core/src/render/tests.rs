@@ -890,3 +890,23 @@ fn turned_interruption_texts_are_drawn_upright_with_an_upright_link() {
     draw_page(&mut d, &prj, &an.index, &an, 1, &Opts::default());
     assert!(d.styled.iter().all(|t| t.1 != "L1_OUT"));
 }
+
+#[test]
+fn the_outside_of_a_wall_shows_its_doors_and_windows_mirrored() {
+    use crate::model::panel::{EnclosureKind, Opening, Swing};
+    let mut room = Enclosure { kind: EnclosureKind::Room, width: 6000.0, depth: 4000.0, height: 2500.0, ..Default::default() };
+    room.items.push(PanelItem { id: 1, kind: ItemKind::Cutout, opening: Opening::Door, face: Face::Wall(0), x: 500.0, w: 900.0, h: 2000.0, swing: Swing::LeftIn, ..Default::default() });
+    room.items.push(PanelItem { id: 2, kind: ItemKind::Cutout, opening: Opening::Penetration, face: Face::Wall(0), x: 3000.0, w: 100.0, h: 100.0, ..Default::default() });
+    let len = room.face_size(Face::Outside(0)).0;
+    let seen = wall_openings_outside(&room, Face::Outside(0));
+    assert_eq!(seen.len(), 1, "doors and windows only");
+    assert_eq!((seen[0].face, seen[0].x, seen[0].swing), (Face::Outside(0), len - 1400.0, Swing::RightOut));
+    assert!(wall_openings_outside(&room, Face::Wall(0)).is_empty());
+    // Drawn on the outside face.
+    let mut d = Rec::default();
+    draw_enclosure(&mut d, &room, Face::Outside(0), false, p(0.0, 0.0), 0.01, &BTreeSet::new(), &BTreeSet::new(), &Project::default());
+    let mut bare = Rec::default();
+    room.items.clear();
+    draw_enclosure(&mut bare, &room, Face::Outside(0), false, p(0.0, 0.0), 0.01, &BTreeSet::new(), &BTreeSet::new(), &Project::default());
+    assert!(d.lines.len() + d.rects.len() > bare.lines.len() + bare.rects.len());
+}
