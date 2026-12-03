@@ -579,14 +579,15 @@ et des liaisons.
   Les murs alignés et de même épaisseur sont un seul mur, une surface entourée de murs
   devient une pièce dès qu’elle est fermée (`close_areas`, nommée +ROOM… : la renommer dans
   ses propriétés). Un mur cliqué dans le plan reste sélectionné : ses propriétés (à côté du plan)
-  montrent sa longueur, son épaisseur (à saisir ou à choisir par la flèche du champ), la
+  montrent sa longueur, son épaisseur (à tirer, à saisir ou à choisir par la flèche à côté), la
   *Largeur libre* jusqu’au mur parallèle suivant de chaque côté (à saisir pour y déplacer le
   mur) et *Supprimer le mur* (Suppr) ; pendant le dessin la barre sous le plan règle
   l’épaisseur des nouveaux murs. Un mur tiré s’accroche par son axe ou une face aux murs du
   niveau et de celui en dessous, et s’arrête avant qu’une extrémité ne tombe dans une porte
   ou une fenêtre. Une porte ou fenêtre cliquée montre dans les propriétés sa largeur, sa hauteur, son allège (fenêtres), son
   ouverture (aussi à deux vantaux), *Autre côté* et *Supprimer* ; tirée le long de son mur elle
-  reste à l’écart des murs qui y aboutissent, et les appareils à côté suivent. Un mur déplacé
+  reste à l’écart des murs qui y aboutissent ; les appareils à côté restent à leur place, s’écartent
+  de son ouverture et y reviennent une fois qu’elle est passée. Un mur déplacé
   emmène portes et fenêtres de son tronçon en proportion (pas au-delà d’un mur intérieur) ;
   les appareils sur les murs gardent leur place dans le bâtiment quand un mur disparaît ou
   que des pièces se réunissent, jamais dans l’ouverture d’une porte. Un appareil se tire à
@@ -599,7 +600,7 @@ et des liaisons.
   (`add_space outdoor=true`) appartient au terrain, non à un bâtiment : le niveau du
   rez-de-chaussée de chaque bâtiment l’atteint, et le navigateur le range sous *Espaces
   extérieurs et pièces du terrain*. *Séparer aux murs transversaux* (`split_wall`) coupe un mur
-  là où des murs transversaux s’arrêtent ou le croisent ; les parties restent séparées. Un mur
+  là où des murs transversaux s’arrêtent ou le croisent ; les parties restent séparées jusqu’à ce que *Joindre dans l'alignement* joigne de nouveau un mur à ceux de son alignement. Un mur
   rendu plus épais ou plus mince garde les murs qui s’y arrêtent raccordés ; un mur déplacé
   s’arrête avant de se trouver dans une porte ou une fenêtre d’un mur qu’il touche ou croise.
   Les appareils ne pendent jamais dans une porte ou une fenêtre (au-dessus ou en dessous ils le
@@ -614,7 +615,14 @@ et des liaisons.
   Les murs qui se rencontrent en biais sont assemblés en onglet aux angles (plan, plan
   d’installation, 3D), et une pièce fermée par un mur oblique a ce côté comme l’un de ses
   murs. Les symboles et repères grandissent avec le zoom ; un repère sans place
-  libre à côté de son symbole est omis jusqu’à ce qu’on zoome.
+  libre à côté de son symbole est omis jusqu’à ce qu’on zoome. Les murs dessinés s’accrochent sous
+  n’importe quel angle aux extrémités des autres murs (*Accrocher aux extrémités des murs* dans la
+  barre sous le plan, activé par défaut). Les murs qui aboutissent à un mur déplacé ou tourné
+  gardent leur angle et ne font que s’allonger ou se raccourcir. Une armoire se sélectionne et se
+  tire dans le plan comme un appareil ; une porte se choisit par son vantail et son débattement ;
+  une fenêtre ou une traversée sélectionnée prend la couleur de la sélection. Les espaces
+  extérieurs sont sous les pièces : un clic choisit d’abord une pièce, un jardin peut donc être
+  dessiné par-dessus la maison et les appareils posés à l’intérieur y restent.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine
@@ -1058,16 +1066,19 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   travail *Bâtiments*, plan d'un niveau), la page suit ; la liste des pages la nomme
   *Rapport : Plan d'installation*.
   *Vue* (`set_page projection=…`) choisit ce que montre la page : le *Plan* (`floor`), seulement ce
-  qui est aux *Plafonds* (`ceiling`), le *Plan de cotation* (`dimensions` : les murs avec les
+  qui est aux *Plafonds* (`ceiling`), le *Plan de cotation* (`dimensions`, un type de page à part,
+  *Rapport : Plan de cotation* : les murs avec les
   chaînes de cotes de leurs portes et fenêtres et leur longueur totale à l’extérieur du
-  bâtiment, la largeur libre de chaque mur d’une pièce à l’intérieur et les surfaces, sans
-  appareils ; *Nouvelle page plan de cotation* dans les onglets *Plan sur papier* et *Murs et pièces* du volet *Bâtiments*), un
+  bâtiment, la largeur libre de chaque mur d’une pièce à l’intérieur, les surfaces et les angles
+  des coins qui ne sont pas droits, sans appareils ; ses options sont celles des plans
+  d’installation sans celles des appareils ; *Nouvelle page plan de cotation* dans le ruban et dans les onglets *Plan sur papier* et *Murs et pièces* du volet *Bâtiments*), un
   *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
   mur intérieur `inner1a` ou l'extérieur d'un mur `outside3`) avec ses portes et fenêtres et les
   appareils à leur place, chacun avec sa hauteur au-dessus du sol en mm, ou une *Façade*
-  (`facade:front`, `right`, `rear`, `left`) : ce côté du bâtiment vu de l'extérieur, tous les
+  (`facade:front`, `right`, `rear`, `left` ; choisie d’un clic dans l’image du bâtiment au-dessus
+  des options de la page, qui tourne quand on la tire) : ce côté du bâtiment vu de l'extérieur, tous les
   niveaux, les murs extérieurs tournés de ce côté avec leurs portes et fenêtres et ce qui y est
-  monté (luminaires, capteurs, caméras, prises extérieures) et les appareils d'un espace extérieur juste devant ; les niveaux et pièces cochés dans les propriétés de la page (`levels`, `rooms`) la restreignent, ajustée à la page. Avec des pièces cochées, un plan les montre avec les murs autour, le reste est coupé. Les repères le long des murs qui montent sur la page sont tournés le long du mur et se lisent depuis la droite. Les appareils se déplacent sur le
+  monté (luminaires, capteurs, caméras, prises extérieures) et les appareils d'un espace extérieur juste devant ; les niveaux et pièces cochés dans les propriétés de la page (`levels`, `rooms`) la restreignent, ajustée à la page. Avec des pièces cochées, un plan les montre avec les murs autour, le reste est coupé. Les repères le long des murs qui montent sur la page sont écrits à l’horizontale à côté de leur symbole, tournés le long du mur seulement faute de place. Un espace extérieur coché seul est montré, si loin qu’il soit du bâtiment. La description de la page est faite de ce qu’elle montre (type de plan, bâtiment et niveau, mur ou façade, pièces), sauf si elle est saisie à la main. Les appareils se déplacent sur le
   plan. *Hauteurs* (`heights=false`) y omet les hauteurs à côté des appareils ; *Zones
   d'installation* (`zones=true`) dessine en tirets dans les vues de mur les zones activées
   (DIN 18015-3 par défaut, `installation_zones`) : là passent les lignes encastrées dans le

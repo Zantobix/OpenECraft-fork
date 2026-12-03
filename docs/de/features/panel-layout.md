@@ -566,14 +566,15 @@ und der Verbindungen.
   Wände in einer Flucht und gleich dick sind eine Wand, eine von Wänden umschlossene Fläche
   wird ein Raum, sobald sie geschlossen ist (`close_areas`, Name +ROOM…: in seinen
   Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: ihre Eigenschaften
-  (neben dem Plan) zeigen Länge, Dicke (eingeben oder über den Pfeil am Feld eine übliche
+  (neben dem Plan) zeigen Länge, Dicke (ziehen oder eingeben, oder über den Pfeil daneben eine übliche
   wählen), das *Lichte Maß* zur nächsten parallelen Wand auf jeder Seite (eingeben, um die
   Wand dorthin zu schieben) und *Wand entfernen* (Entf); beim Zeichnen stellt die Leiste unter
   dem Plan die Dicke der neuen Wände ein. Eine gezogene Wand fängt mit Achse oder Fläche an
   den Wänden der Ebene und der darunter und hält an, bevor ein Ende in eine Tür oder ein
   Fenster käme. Eine angeklickte Tür oder ein Fenster zeigt in den Eigenschaften Breite, Höhe, Brüstung (Fenster), Öffnungsart (auch
   zweiflügelig), *Andere Seite* und *Entfernen*; längs der Wand gezogen bleibt sie von
-  einmündenden Wänden frei, die Geräte daneben wandern mit. Eine verschobene Wand nimmt Türen
+  einmündenden Wänden frei; die Geräte daneben bleiben an ihrer Stelle, weichen aus ihrer
+  Öffnung aus und kehren an ihren Platz zurück, sobald sie weitergezogen ist. Eine verschobene Wand nimmt Türen
   und Fenster ihres Abschnitts verhältnisgleich mit (nicht über eine Innenwand hinaus);
   Geräte an Wänden behalten ihre Stelle im Gebäude, wenn eine Wand wegfällt oder Räume
   zusammengehen, nie in einer Türöffnung. Ein Gerät wird an seinem gezeichneten Symbol
@@ -586,7 +587,7 @@ und der Verbindungen.
   Stromkreise. Ein *Außenbereich* (`add_space outdoor=true`) gehört zum Grundstück, nicht zu
   einem Gebäude: die Erdgeschoss-Ebene jedes Gebäudes reicht an ihn, und der Navigator führt
   ihn unter *Außenbereiche und Räume des Grundstücks*. *An Querwänden trennen* (`split_wall`)
-  trennt eine Wand dort, wo Querwände enden oder kreuzen; die Teile bleiben getrennt. Eine dicker
+  trennt eine Wand dort, wo Querwände enden oder kreuzen; die Teile bleiben getrennt, bis *In Linie verbinden* eine Wand wieder mit denen in ihrer Flucht verbindet. Eine dicker
   oder dünner gemachte Wand behält die an ihr endenden Wände angeschlossen; eine verschobene Wand
   hält an, bevor sie in einer Tür oder einem Fenster einer Wand stünde, an der sie endet oder die
   sie kreuzt. Geräte hängen nie in einer Tür oder einem Fenster (darüber oder darunter dürfen
@@ -601,7 +602,14 @@ und der Verbindungen.
   Ende. Wände, die sich schräg treffen, stoßen an den Ecken auf Gehrung (Grundriss,
   Installationsplan, 3D), und ein Raum mit schräger Wand hat diese Seite als eine seiner
   Wände. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
-  neben seinem Symbol bleibt weg, bis man hineinzoomt.
+  neben seinem Symbol bleibt weg, bis man hineinzoomt. Neue Wände fangen in jedem Winkel an den
+  Enden der anderen Wände (*Wandenden fangen* in der Leiste unter dem Plan, eingeschaltet). Die an
+  einer verschobenen oder gedrehten Wand endenden Wände behalten ihren Winkel und werden nur
+  länger oder kürzer. Ein Schrank wird im Grundriss wie ein Gerät gewählt und gezogen; eine Tür
+  wird an Blatt und Schwenkbereich gewählt; ein gewähltes Fenster oder ein Wanddurchbruch
+  erscheint in der Farbe der Auswahl. Außenbereiche liegen unter den Räumen: ein Klick wählt
+  zuerst einen Raum, so darf ein Garten über das Haus gezeichnet sein, und innen gesetzte
+  Geräte bleiben innen.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,
@@ -1031,15 +1039,18 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   verschoben (Arbeitsbereich *Gebäude*, Grundriss einer Ebene), die Seite folgt; die
   Seitenliste nennt sie *Bericht: Installationsplan*.
   *Ansicht* (`set_page projection=…`) wählt, was die Seite zeigt: den *Grundriss* (`floor`), nur
-  was an den *Decken* ist (`ceiling`), den *Bemaßungsplan* (`dimensions`: die Wände mit Maßketten
+  was an den *Decken* ist (`ceiling`), den *Bemaßungsplan* (`dimensions`, ein eigener Seitentyp,
+  *Bericht: Bemaßungsplan*: die Wände mit Maßketten
   ihrer Türen und Fenster und ihrer ganzen Länge außen am Gebäude, die lichten Maße jeder Wand
-  eines Raums darin und die Grundflächen, ohne Geräte; *Neue Seite Bemaßungsplan* in den Reitern
+  eines Raums darin, die Grundflächen und die Winkel von Ecken, die keine rechten Winkel sind, ohne Geräte;
+  seine Optionen sind die von Installationsplänen ohne die der Geräte; *Neue Seite Bemaßungsplan* im Menüband und in den Reitern
   *Grundriss auf Papier* und *Wände und Räume* des Bereichs *Gebäude*), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
   einer Innenwand `inner1a` oder die Außenseite einer Wand `outside3`) mit ihren Türen und
   Fenstern und den Geräten an ihrem Platz, jedes mit seiner Höhe über dem Boden in mm, oder eine
-  *Fassade* (`facade:front`, `right`, `rear`, `left`): diese Seite des Gebäudes von außen, alle
+  *Fassade* (`facade:front`, `right`, `rear`, `left`; mit einem Klick im Bild des Gebäudes über den
+  Seitenoptionen gewählt, das sich beim Ziehen dreht): diese Seite des Gebäudes von außen, alle
   Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
-  montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen) und den Geräten eines Außenbereichs direkt davor; die in den Seiteneigenschaften angehakten Ebenen und Räume (`levels`, `rooms`) grenzen sie ein, auf die Seite eingepasst. Mit angehakten Räumen zeigt ein Grundriss diese und die Wände um sie, der Rest wird abgeschnitten. Kennzeichen an Wänden, die auf der Seite nach oben laufen, stehen längs der Wand und sind von rechts lesbar. Verschoben werden Geräte im
+  montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen) und den Geräten eines Außenbereichs direkt davor; die in den Seiteneigenschaften angehakten Ebenen und Räume (`levels`, `rooms`) grenzen sie ein, auf die Seite eingepasst. Mit angehakten Räumen zeigt ein Grundriss diese und die Wände um sie, der Rest wird abgeschnitten. Kennzeichen an Wänden, die auf der Seite nach oben laufen, stehen waagerecht neben ihrem Symbol, längs der Wand gedreht nur, wo kein Platz ist. Ein allein angehakter Außenbereich wird gezeigt, wie weit er auch vom Gebäude liegt. Die Beschreibung der Seite entsteht aus dem, was sie zeigt (Art des Plans, Gebäude und Ebene, Wand oder Fassade, Räume), sofern sie nicht von Hand eingegeben ist. Verschoben werden Geräte im
   Grundriss. *Höhen* (`heights=false`) lässt die Höhen neben den Geräten dort weg;
   *Installationszonen* (`zones=true`) zeichnet die eingeschalteten Installationszonen (nach
   DIN 18015-3, `installation_zones`) gestrichelt in Wandansichten: dort laufen Leitungen unter

@@ -499,14 +499,15 @@ hips dashed) with their roof windows, and the links.
   Walls in line with each other and as thick are one wall, an area the walls close in
   becomes a room as soon as it is closed (`close_areas`, named +ROOM…: rename it in its
   properties). A wall clicked in the floor plan stays selected: its properties (beside the plan) show its
-  length, thickness (typed, or one of the usual ones on the arrow at the field), the *Clear
+  length, thickness (dragged or typed, or one of the usual ones on the arrow beside it), the *Clear
   width* to the next wall parallel to it on either side (typed to move the wall there) and
   *Remove wall* (Del); while walls are drawn the bar below the plan sets the thickness of the
   new ones. A dragged wall catches with its axis or a face on the walls of the level and the
   one below, and stops before an end of it would come into a door or window. A door or window
   clicked shows in the properties its width, height, sill (windows), the way it opens (also double-leaf),
-  *Other side* and *Remove*; dragged along its wall it keeps off the walls that join it, and the
-  devices beside it go along. A wall moved takes the doors and windows of its stretch along
+  *Other side* and *Remove*; dragged along its wall it keeps off the walls that join it; the
+  devices beside it stay where they were, step aside out of its gap and go back to their place once it
+  has moved on. A wall moved takes the doors and windows of its stretch along
   in proportion (not beyond an inner wall); devices on walls keep their place in the
   building when a wall goes or rooms join, never in the gap of a door. A device is dragged at
   its symbol as drawn, on a wall too. The walls of the level below are shown dashed; the ends of
@@ -518,7 +519,7 @@ hips dashed) with their roof windows, and the links.
   area* (`add_space outdoor=true`) belongs to the site, not to a building: the ground level
   of every building reaches it, and the navigator lists it under *Outdoor areas and rooms of the
   site*. *Split at the walls across* (`split_wall`) cuts a wall where walls across it end or
-  cross; the parts stay apart. A wall made thicker or thinner keeps the walls ending at it
+  cross; the parts stay apart until *Join in line* joins a wall with those in line with it again. A wall made thicker or thinner keeps the walls ending at it
   joined; a wall moved stops before it would stand in a door or window of a wall it ends at or
   crosses. Devices never hang in a door or window (above or below one they may), devices on the
   outside of a wall sit on its outer face, cabinets keep out of moved walls. A device selected
@@ -530,7 +531,13 @@ hips dashed) with their roof windows, and the links.
   and *Angle* in the properties of a wall move its end. Walls meeting at an angle are
   mitred at their corners (floor plan, installation plan, 3D), and a room closed by a
   slanted wall has that side as one of its walls. The symbols and tags grow with the zoom; a tag without a free place beside its
-  symbol is left out until zoomed in.
+  symbol is left out until zoomed in. Walls being drawn catch on the ends of the other walls at
+  any angle (*Catch wall ends* in the bar below the plan, on by default). The walls ending at a
+  wall moved or turned keep their angle and only get longer or shorter. A cabinet is selected
+  and dragged in the floor plan like a device; a door is picked by its leaf and swing; a
+  window or penetration selected is drawn in the colour of the selection. Outdoor areas lie
+  under the rooms: a click picks a room first, so a garden may be drawn over the house and
+  devices set inside stay inside.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from
@@ -915,15 +922,18 @@ lengths of their cables are those of the 3D routing.
   workspace, floor plan of a level), the page follows; the page list names it
   *Report: Installation plan*.
   *View* (`set_page projection=…`) chooses what the page shows: the *Floor plan* (`floor`), only
-  what is on the *Ceilings* (`ceiling`), the *Dimension plan* (`dimensions`: the walls with
+  what is on the *Ceilings* (`ceiling`), the *Dimension plan* (`dimensions`, a page type of its
+  own, *Report: Dimension plan*: the walls with
   chains of their doors and windows and their whole length on the outside of the building,
-  the clear width of every wall of a room inside it and the floor areas, no devices; *New
-  dimension plan page* in the tabs *Floor plan on paper* and *Walls and rooms* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
+  the clear width of every wall of a room inside it, the floor areas and the angles of
+  corners other than right angles, no devices; its options are those of installation plans
+  without the devices; *New dimension plan page* in the ribbon and in the tabs *Floor plan on paper* and *Walls and rooms* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
   inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
   devices at their places, each with its height above the floor in mm, or a *Facade*
-  (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
+  (`facade:front`, `right`, `rear`, `left`; chosen with a click in the picture of the
+  building above the page options, which turns when dragged): that side of the building seen from outside, every
   level, the outer walls facing that way with their doors and windows and what is mounted on
-  them (lights, sensors, cameras, outdoor sockets) and the devices of an outdoor area just in front of them; the levels and rooms ticked in the page properties (`levels`, `rooms`) narrow it down, fitted onto the page. With rooms ticked a floor plan shows them and the walls round them, the rest cut off. Tags at walls running up the page are turned along the wall and read from the right. Devices are moved on the floor plan.
+  them (lights, sensors, cameras, outdoor sockets) and the devices of an outdoor area just in front of them; the levels and rooms ticked in the page properties (`levels`, `rooms`) narrow it down, fitted onto the page. With rooms ticked a floor plan shows them and the walls round them, the rest cut off. Tags at walls running up the page are written level beside their symbol, turned along the wall only where there is no room. An outdoor area ticked alone is shown however far it lies from the building. The description of the page is made from what it shows (kind of plan, building and level, wall or facade, rooms) unless typed by hand. Devices are moved on the floor plan.
   *Heights* (`heights=false`) leaves out the heights beside the devices there; *Installation
   zones* (`zones=true`) draws the installation zones switched on (DIN 18015-3 by default,
   `installation_zones`) dashed on wall views: where cables laid flush in the wall
