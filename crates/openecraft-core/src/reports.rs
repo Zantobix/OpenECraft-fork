@@ -584,7 +584,15 @@ fn device_material(prj:&Project,idx:&Index)->BTreeMap<String,(f32,Vec<String>)> 
             .filter(|e| matches!(e.kind, crate::strips::ElementKind::EndBracket | crate::strips::ElementKind::EndPlate))
             .map(|e| e.part.as_str())
             .collect();
-        accessories.extend(jumpers.iter().filter(|j| !j.part.is_empty()).map(|j| j.part.as_str()));
+        accessories.extend(jumpers.iter().filter(|j| !j.part.is_empty() && j.kind != crate::model::JumperKind::Busbar).map(|j| j.part.as_str()));
+        // Busbars by their length (metres).
+        for j in jumpers.iter().filter(|j| !j.part.is_empty() && j.kind == crate::model::JumperKind::Busbar) {
+            let g = groups.entry(j.part.clone()).or_default();
+            g.0 += j.length / 1000.0;
+            if !g.1.contains(tag) {
+                g.1.push(tag.clone());
+            }
+        }
         for part in &accessories {
             let g = groups.entry(part.to_string()).or_default();
             g.0 += 1.0;
@@ -883,9 +891,11 @@ fn terminal_diagram(prj: &Project, nl: &Netlist, open: &Netlist, conns: &[Connec
         (tr_const!("Internal wired"), 2.0),
     ]);
     use crate::strips::ElementKind;
+    let mut phases = None;
     for strip in crate::strips::strip_tags(prj) {
         let mut rows = crate::strips::rows(prj, &strip, nl, open);
         let strip_jumpers = crate::strips::strip_jumpers(prj, &strip);
+        let phases = phases.get_or_insert_with(|| diagrams::phases_by_net(prj, nl));
         // In the order of the strip on the rail, with its end brackets and end plates.
         for e in crate::strips::strip_layout(prj, &strip) {
             let accessory = |title: &str| {
@@ -903,7 +913,7 @@ fn terminal_diagram(prj: &Project, nl: &Netlist, open: &Netlist, conns: &[Connec
                         let jumper = if r.jumper > 0 { r.jumper.to_string() } else { String::new() };
                         let level = if e.levels.is_empty() { String::new() } else { r.level.to_string() };
                         let name = r.terminal.as_ref().map_or(r.label.clone(), |t| t.key.clone());
-                        let [kind, conductor, ext_wired, int_wired] = diagrams::terminal_extras(prj, conns, &strip, &r, &strip_jumpers);
+                        let [kind, conductor, ext_wired, int_wired] = diagrams::terminal_extras(prj, conns, &strip, &r, &strip_jumpers, r.terminal.as_ref().and_then(|t| nl.pin_net.get(&(prj.pages[t.page].symbols[t.sym].id, 0))).and_then(|n| phases.get(n)).map(String::as_str));
                         t.push(vec![strip.clone(), name, level, jumper, r.external, r.internal, r.potential, r.location, r.function_text, kind, conductor, ext_wired, int_wired], target);
                     }
                 }

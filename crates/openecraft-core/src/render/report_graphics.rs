@@ -6,7 +6,7 @@
 //! outputs going out to the right.
 //! They work from the rows of the report page in the report's own column order.
 
-use super::{Draw, Ink, VAnchor, SYMBOL_W};
+use super::{text_width, Draw, Ink, VAnchor, SYMBOL_W};
 use crate::frame::PlotFrame;
 use crate::geom::{p, P};
 use crate::model::{JumperKind, ReportId, ReportKind};
@@ -28,6 +28,26 @@ fn fit(s: &str, max: usize) -> String {
         s.chars().take(max - 1).collect::<String>() + "…"
     } else {
         s.to_string()
+    }
+}
+
+/// Draws the connection targets of a terminal ("-F2:2, -K1:A1"): the devices of the
+/// project link to their page and stand in the colour of cross references.
+fn targets(d: &mut dyn Draw, t: &PageTable, pos: P, text: &str, h: Anchor) {
+    let tag = |s: &str| s.split([':', ' ']).next().unwrap_or("").to_string();
+    let pages: Vec<(usize, &str, Option<usize>)> = {
+        let mut at = 0;
+        text.split(", ").map(|s| { let o = (at, s, t.tag_pages.get(&tag(s)).copied()); at += s.chars().count() + 2; o }).collect()
+    };
+    let linked = pages.iter().any(|(_, _, pg)| pg.is_some());
+    d.text(pos, text, SIZE, h, VAnchor::Middle, if linked { Ink::CrossRef } else { Ink::Text });
+    let total = text_width(text, SIZE);
+    let left = match h { Anchor::Left => pos.x, Anchor::Center => pos.x - total / 2.0, Anchor::Right => pos.x - total };
+    for (at, s, pg) in pages {
+        if let Some(pg) = pg {
+            let x = left + at as f32 * SIZE * 0.62;
+            d.link(p(x, pos.y - SIZE * 0.7), p(x + text_width(s, SIZE), pos.y + SIZE * 0.7), pg);
+        }
     }
 }
 
@@ -66,9 +86,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     // track, and the boxes grow when a strip needs more than three tracks.
     let tracks = jumper_tracks(t);
     let track_count = tracks.values().copied().max().map_or(0, |m| m + 1);
-    let box_r = box_l + 16.0 + JUMPER_TRACK * track_count.saturating_sub(3) as f32;
+    let box_r = box_l + 18.0 + JUMPER_TRACK * track_count.saturating_sub(3) as f32;
     // The designation right of the jumper tracks, the level and conductor at the right edge.
-    let name_x = (box_l + 1.8 + JUMPER_TRACK * track_count as f32 + box_r - 2.4) / 2.0;
+    let name_x = (box_l + JUMPER_LEFT + JUMPER_TRACK * track_count as f32 + box_r - 2.4) / 2.0;
     let (int_l, ft_l, loc_r) = (box_r + 4.0, x0 + w * 0.80, x1);
     let mut y = top + 19.0;
     // The headers of the columns the page shows (a hidden column has an empty header).
@@ -164,8 +184,8 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             d.circle(p(box_l, mid), 0.5, 0.0, Ink::Line, true);
             d.circle(p(box_r, mid), 0.5, 0.0, Ink::Line, true);
         }
-        d.text(p(ext_r, mid), &fit(ext, ext_chars), SIZE, Anchor::Right, VAnchor::Middle, Ink::Text);
-        d.text(p(int_l, mid), &fit(int, int_chars), SIZE, Anchor::Left, VAnchor::Middle, Ink::Text);
+        targets(d, t, p(ext_r, mid), &fit(ext, ext_chars), Anchor::Right);
+        targets(d, t, p(int_l, mid), &fit(int, int_chars), Anchor::Left);
         d.text(p(pot_x, mid), &fit(pot, 10), SIZE, Anchor::Left, VAnchor::Middle, Ink::Text);
         d.text(p(ft_l, mid), &fit(ft, ft_chars), SIZE, Anchor::Left, VAnchor::Middle, Ink::Text);
         if !loc.is_empty() {
@@ -198,7 +218,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         let track = tracks.get(key.as_str()).copied().unwrap_or(0);
         let dots: Vec<&(String, f32, JumperKind, bool, String)> = jumpers.iter().filter(|j| &j.0 == key).collect();
         let (Some(a), Some(b)) = (dots.first(), dots.last()) else { continue };
-        let bx = box_l + 1.8 + JUMPER_TRACK * track as f32;
+        let bx = box_l + JUMPER_LEFT + JUMPER_TRACK * track as f32;
         // In colours the jumper takes the colour of its conductor (an N busbar blue …).
         let ink = if t.colors { conductor_ink(&a.4) } else { Ink::Line };
         let (kind, on_rail) = (a.2, a.3);
@@ -211,8 +231,9 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             // A dot wider than the bar where the jumper is plugged: a terminal it only passes has none.
             d.circle(p(bx, j.1), if kind == JumperKind::Busbar { 1.25 } else { 0.85 }, 0.0, ink, true);
         }
-        if !on_rail {
-            d.text(p(bx + 0.9, a.1 - 1.5), name, 1.3, Anchor::Left, VAnchor::Middle, Ink::FrameText);
+        // The number right of the first dot, inside the box (not on its frame).
+        if !on_rail && t.jumper_numbers {
+            d.text(p(bx + 1.5, a.1 + 1.2), name, 1.3, Anchor::Left, VAnchor::Middle, Ink::FrameText);
         }
     }
     // Legend of the kinds of jumpers drawn.
@@ -249,7 +270,9 @@ fn conductor_ink(conductor: &str) -> Ink {
 
 /// The bar of a jumper from `a` to `b` as its kind looks.
 /// Distance between the tracks of the jumpers lying on the terminals (mm).
-const JUMPER_TRACK: f32 = 2.4;
+const JUMPER_TRACK: f32 = 3.2;
+/// The first track: that far right of the left edge of the boxes (mm).
+const JUMPER_LEFT: f32 = 3.2;
 
 /// The track of every jumper of a terminal diagram page (key `strip/jumper`, the mounting
 /// rail `strip/mounting rail`): the first free one of its strip whose jumpers do not

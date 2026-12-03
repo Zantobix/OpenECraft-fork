@@ -264,6 +264,7 @@ fn the_terminal_diagram_page_chooses_form_targets_and_columns() {
     let an = Analysis::checked(&prj);
     let view = &mut prj.pages[pi].report.get_or_insert_with(Default::default).view;
     view.graphic = Some(true);
+    view.potential = true;
     view.hidden = vec!["Potential".into(), "Function text".into()];
     let t = page_table(&prj, &an, pi).unwrap();
     assert!(t.graphic);
@@ -275,8 +276,8 @@ fn the_terminal_diagram_page_chooses_form_targets_and_columns() {
     // The row of the jumper keeps its terminals (they stand in the function text column).
     let jumper = t.rows.iter().find(|r| r[1] == "Plug-in jumper").expect("jumper row");
     assert!(!jumper[8].is_empty(), "{jumper:?}");
-    // Only the devices wired directly: the external column holds the wired one.
-    prj.pages[pi].report.as_mut().unwrap().view.direct = true;
+    // Only the devices wired directly (the default): the external column holds the wired one.
+    prj.pages[pi].report.as_mut().unwrap().view.potential = false;
     let t = page_table(&prj, &an, pi).unwrap();
     let one = t.rows.iter().position(|r| r[0] == "-X1" && r[1] == "1").unwrap();
     let full = all.rows.iter().find(|r| r[0] == "-X1" && r[1] == "1").unwrap();

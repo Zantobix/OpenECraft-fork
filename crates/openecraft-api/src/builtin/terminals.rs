@@ -76,6 +76,12 @@ pub static COMMANDS: &[Spec] = &[
         params: &[STRIP],
         run: renumber_strip,
     },
+    Spec {
+        name: "renumber_jumpers",
+        help: tr_const!("Numbers the jumpers of a strip 1 … n in strip order; their kinds go with them"),
+        params: &[STRIP],
+        run: renumber_jumpers,
+    },
 ];
 
 fn kind_code(k: JumperKind) -> &'static str {
@@ -239,6 +245,15 @@ fn renumber_strip(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let strip = a.req("strip").trim().to_string();
     existing(prj, &strip)?;
     let n = panel::refitting(prj, &strip, |prj| strips::renumber(prj, &strip));
+    let mut out = get_strip(prj, a)?;
+    out["renumbered"] = json!(n);
+    Ok(out)
+}
+
+fn renumber_jumpers(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let strip = a.req("strip").trim().to_string();
+    existing(prj, &strip)?;
+    let n = strips::renumber_jumpers(prj, &strip);
     let mut out = get_strip(prj, a)?;
     out["renumbered"] = json!(n);
     Ok(out)

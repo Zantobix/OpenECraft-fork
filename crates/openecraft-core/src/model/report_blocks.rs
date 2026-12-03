@@ -53,10 +53,13 @@ pub struct ReportView {
     /// L3 grey, N blue, PE green and yellow); without, everything black as printed.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub colors: bool,
-    /// The terminal diagram names only the devices wired directly to each terminal (with
-    /// cable and core), not every device of its potential.
+    /// The terminal diagram names every device of the potential of each terminal; without
+    /// (the default), only the devices wired directly to it (with cable and core).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub direct: bool,
+    pub potential: bool,
+    /// The graphic leaves out the numbers of the jumpers.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hide_jumper_numbers: bool,
 }
 
 impl ReportView {
@@ -117,6 +120,17 @@ pub struct PageTable {
     /// The graphic draws in colours (`ReportView::colors`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub colors: bool,
+    /// The graphic writes the numbers of the jumpers (`ReportView::hide_jumper_numbers`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub jumper_numbers: bool,
+    /// The column of the device a row jumps to: only its cell is a link (in the colour
+    /// of cross references); none: the whole row.
+    #[serde(skip)]
+    pub link_column: Option<usize>,
+    /// The page of the first schematic symbol of each device tag, for the devices a
+    /// graphic names in its texts (the targets of a terminal diagram).
+    #[serde(skip)]
+    pub tag_pages: std::collections::BTreeMap<String, usize>,
 }
 
 /// One element of the terminal line-up drawing.

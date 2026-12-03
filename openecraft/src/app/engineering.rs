@@ -423,7 +423,7 @@ impl App {
         let level_problems = strips::level_problems(&self.session.prj, &strip);
         let mut data = self.session.prj.strips.get(&strip).cloned().unwrap_or_default();
         let before = data.clone();
-        let (mut renumber, mut sort) = (false, false);
+        let (mut renumber, mut sort, mut renumber_jumpers) = (false, false, false);
         let mut moved = None;
         let mut relabel: Vec<(usize, usize, u64, String)> = Vec::new();
         let mut levels: Vec<(strips::Terminal, u8)> = Vec::new();
@@ -447,6 +447,7 @@ impl App {
                 ui.separator();
                 renumber = ui.button(tr("Renumber 1 … n")).on_hover_text(tr("In strip order; PE and other non-numeric terminals keep their designation")).clicked();
                 sort = ui.button(tr("Sort by designation")).clicked();
+                renumber_jumpers = ui.button(tr("Renumber jumpers 1 … n")).on_hover_text(tr("In strip order, so that the first jumper is 1; their kinds go with them")).clicked();
                 ui.separator();
                 let mut auto = !data.manual_accessories;
                 if ui
@@ -571,6 +572,10 @@ impl App {
         }
         for (key, j) in jumpers_set {
             strips::set_jumper(&mut self.session.prj, &strip, &key, j);
+        }
+        if renumber_jumpers {
+            let n = strips::renumber_jumpers(&mut self.session.prj, &strip);
+            self.notify(ctx, tr_fmt!("{}: {} jumpers renumbered", strip, n));
         }
         // A new designation as the window always gave it; a typed key with a level (`3@2`)
         // through the checked step.

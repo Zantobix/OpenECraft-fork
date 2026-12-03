@@ -45,7 +45,9 @@ ci-dessous peuvent y être essayées.
 - *Accueil › Propriétés de la page…* (ou un clic droit sur une page) donne à une page sa
   description et sa structure : la fonction (`=A1`) et l'emplacement (`+CAB1`). Les
   appareils placés sur la page prennent cette structure (`=A1+CAB1-K1`) ; sur la page,
-  seule la partie qui diffère est affichée.
+  seule la partie qui diffère est affichée. Les propriétés de la page sont un volet :
+  *Ancrer* le place à gauche à côté des navigateurs, et il montre toujours la page
+  choisie.
 - Le bouton d'arborescence du navigateur *Pages* regroupe les pages par structure ;
   *Accueil › Renuméroter les pages…* les renumérote. *Accueil › Nouvelle sous-page* insère
   `3.1`, `3.2`, … après la page courante ; la renumérotation les garde comme sous-pages

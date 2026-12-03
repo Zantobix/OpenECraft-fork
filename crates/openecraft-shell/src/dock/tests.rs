@@ -288,3 +288,11 @@ fn side_by_side_shows_two_documents_at_once() {
     side_by_side(&mut tree, Pane::Page, Pane::LayoutView);
     assert_eq!(panes(&tree).len(), panes(&from_json(&before).unwrap()).len());
 }
+
+/// Review R13 (N13): the page properties are a pane docked beside the page navigator.
+#[test]
+fn page_properties_dock_at_the_left() {
+    assert_eq!(Pane::Tool(ToolPane::PageProperties).area(), Area::Left);
+    assert!(!Pane::Tool(ToolPane::PageProperties).is_document());
+    assert_eq!(crate::commands::def(crate::commands::Cmd::PageProperties).pane, Some(Pane::Tool(ToolPane::PageProperties)));
+}

@@ -140,7 +140,16 @@ fn options(ui: &mut egui::Ui, part: &mut ReportPart, info: &ReportInfo) -> Optio
         ui.checkbox(&mut view.colors, tr("Conductors in the colours of IEC 60445")).on_hover_text(tr("L1 brown, L2 black, L3 grey, N blue, PE green and yellow; without, everything black as printed (the conductor is written at every terminal)"));
     }
     if info.terminals {
-        ui.checkbox(&mut view.direct, tr("Only the devices wired directly (with cable and core)")).on_hover_text(tr("Each side names only what a wire connects to the terminal there (device and connection point, cable and core) instead of every device of its potential"));
+        let mut direct = !view.potential;
+        if ui.checkbox(&mut direct, tr("Only the devices wired directly (with cable and core)")).on_hover_text(tr("Each side names only what a wire connects to the terminal there (device and connection point, cable and core) instead of every device of its potential")).changed() {
+            view.potential = !direct;
+        }
+        if graphic {
+            let mut numbers = !view.hide_jumper_numbers;
+            if ui.checkbox(&mut numbers, tr("Jumper numbers")).changed() {
+                view.hide_jumper_numbers = !numbers;
+            }
+        }
     }
     let offered: Vec<&(String, String)> = info.cols.iter().filter(|(key, _)| !graphic || info.graphic_cols.contains(key)).collect();
     ui.collapsing(tr("Columns"), |ui| {

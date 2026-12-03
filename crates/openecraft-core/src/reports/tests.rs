@@ -523,3 +523,16 @@ fn board_overview_leaves_out_switches_of_rooms() {
     let an = Analysis::checked(&k.prj);
     assert!(!an.report(&k.prj, ReportKind::BoardOverview).unwrap().rows.iter().any(|r| r[1] == "+UV1-Q8"));
 }
+
+/// An L terminal behind a circuit breaker has no named potential: the terminal diagram
+/// takes its conductor from the pole of the breaker it is wired to (review R13).
+#[test]
+fn terminals_behind_a_breaker_name_their_outer_conductor() {
+    let mut k = boards();
+    let x = k.sym("term", 140.0, 120.0, "+UV1-X1", "1");
+    let f2 = k.prj.pages[0].symbols.iter().find(|s| s.tag == "+UV1-F2").unwrap().id;
+    k.wire((f2, "2"), (x, ""));
+    let t = Analysis::checked(&k.prj).report(&k.prj, ReportKind::TerminalDiagram).unwrap();
+    let row = t.rows.iter().find(|r| r[0] == "+UV1-X1" && r[1] == "1").expect("terminal row");
+    assert_eq!(row[10], "L1", "{row:?}");
+}

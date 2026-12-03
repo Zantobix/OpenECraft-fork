@@ -1494,8 +1494,9 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     let heights: Vec<f32> = wrapped.iter().map(|cells| row_h + line_h * (cells.iter().map(Vec::len).max().unwrap_or(1).max(1) - 1) as f32).collect();
     let room = area.max.y - y - 17.0 - if t.totals.is_empty() { 0.0 } else { row_h };
     let scale = (room / heights.iter().sum::<f32>().max(0.01)).min(1.0);
-    let cells = |d: &mut dyn Draw, lines: &[Vec<String>], y: f32, h: f32, depth: u8| {
+    let cells = |d: &mut dyn Draw, lines: &[Vec<String>], y: f32, h: f32, depth: u8, linked: bool| {
         for (i, cell) in lines.iter().enumerate() {
+            let ink = if linked && t.link_column == Some(i) { Ink::CrossRef } else { Ink::Text };
             let align = t.align.get(i).copied().unwrap_or(Anchor::Left);
             let x = match align {
                 Anchor::Left => text_x(i, depth),
@@ -1504,20 +1505,24 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
             };
             let first = y + h / 2.0 - (cell.len().max(1) - 1) as f32 * line_h * scale / 2.0;
             for (k, txt) in cell.iter().enumerate() {
-                d.text(p(x, first + k as f32 * line_h * scale), txt, size * scale.max(0.6), align, VAnchor::Middle, Ink::Text);
+                d.text(p(x, first + k as f32 * line_h * scale), txt, size * scale.max(0.6), align, VAnchor::Middle, ink);
             }
         }
     };
     let mut tops: Vec<(f32, f32)> = Vec::new();
     for (ri, lines) in wrapped.iter().enumerate() {
         let h = heights[ri] * scale;
+        // The device's cell links to it (blue as cross references), else the whole row.
         if let Some(Some((page, _))) = t.targets.get(ri) {
-            d.link(p(x0, y), p(x1, y + h), *page);
+            match t.link_column {
+                Some(c) => d.link(p(xs[c], y), p(xs[c + 1], y + h), *page),
+                None => d.link(p(x0, y), p(x1, y + h), *page),
+            }
         }
         if t.shade_rows && ri % 2 == 1 {
             d.rect(p(x0, y), p(x1, y + h), 0.0, Ink::Plate, true);
         }
-        cells(d, lines, y, h, depth_of(ri));
+        cells(d, lines, y, h, depth_of(ri), matches!(t.targets.get(ri), Some(Some(_))));
         tops.push((y, h));
         y += h;
         d.line(p(x0, y), p(x1, y), 0.1, Ink::Frame, false);
@@ -1528,7 +1533,7 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     let totals: Vec<Vec<String>> = t.totals.iter().enumerate().map(|(i, c)| wrap_cell(c, chars(i, 0), 1)).collect();
     if !t.totals.is_empty() {
         d.line(p(x0, y), p(x1, y), 0.4, Ink::Frame, false);
-        cells(d, &totals, y, row_h, 0);
+        cells(d, &totals, y, row_h, 0, false);
         y += row_h;
     }
     for x in &xs {
@@ -1554,6 +1559,21 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
 
 /// A cell's text in lines of at most `max` characters, broken at blanks (a longer word
 /// is cut); at most `lines` lines, the last one ending with `…` when text is left over.
+/// The longest start of `word` up to a syllable break that fits in `room` characters
+/// with its hyphen (by the rules of the current language), and the rest.
+fn hyphenate(word: &str, room: usize) -> Option<(String, String)> {
+    let chars: Vec<char> = word.chars().collect();
+    let point = openecraft_i18n::hyphen::hyphen_points(word, openecraft_i18n::lang())
+        .into_iter()
+        .filter(|&p| p + usize::from(chars[p - 1] != '-') <= room)
+        .max()?;
+    let mut head: String = chars[..point].iter().collect();
+    if chars[point - 1] != '-' {
+        head.push('-');
+    }
+    Some((head, chars[point..].iter().collect()))
+}
+
 fn wrap_cell(text: &str, max: usize, lines: usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut line = String::new();
@@ -1563,13 +1583,21 @@ fn wrap_cell(text: &str, max: usize, lines: usize) -> Vec<String> {
             let len = line.chars().count();
             let wl = word.chars().count();
             if len == 0 && wl > max {
-                // A word longer than the line: cut it.
-                line = word.chars().take(max).collect();
-                word = word.chars().skip(max).collect();
+                // A word longer than the line: broken between syllables (with a hyphen), else cut.
+                match hyphenate(&word, max) {
+                    Some((head, rest)) => (line, word) = (head, rest),
+                    None => (line, word) = (word.chars().take(max).collect(), word.chars().skip(max).collect()),
+                }
                 out.push(std::mem::take(&mut line));
                 continue;
             }
             if len > 0 && len + 1 + wl > max {
+                // A word that has to be broken anyway starts at the end of this line.
+                if let Some((head, rest)) = (wl > max).then(|| hyphenate(&word, max - len - 1)).flatten() {
+                    line.push(' ');
+                    line.push_str(&head);
+                    word = rest;
+                }
                 out.push(std::mem::take(&mut line));
                 continue;
             }

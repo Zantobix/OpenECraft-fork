@@ -47,7 +47,9 @@ pasos siguientes se pueden probar en él.
 - *Inicio › Propiedades de la página…* (o un clic derecho sobre una página) da a una
   página su descripción y su estructura: la función (`=A1`) y el lugar (`+CAB1`). Los
   dispositivos colocados en la página toman esta estructura (`=A1+CAB1-K1`); en la
-  página solo se muestra la parte que difiere.
+  página solo se muestra la parte que difiere. Las propiedades de la página son un
+  panel: *Acoplar* lo coloca a la izquierda junto a los navegadores, y siempre muestra la
+  página elegida.
 - El botón de árbol del navegador *Páginas* agrupa las páginas por estructura; *Inicio ›
   Renumerar páginas…* las renumera. *Inicio › Nueva subpágina* inserta `3.1`, `3.2`, …
   después de la página actual; al renumerar siguen siendo subpáginas de su página.

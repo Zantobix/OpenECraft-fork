@@ -120,7 +120,26 @@ fn conductor(prj: &Project, sym: &str, potential: &str) -> &'static str {
 /// conductor (`L1`, `N`, `PE` …) and the device and connection point wired directly to
 /// its external and internal side with cable and core (`-F11:2 -W1 BN`, not every
 /// device of the potential).
-pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, r: &crate::strips::Row, jumpers: &[crate::strips::Jumper]) -> [String; 4] {
+/// The outer conductor (`L1` …) of each net leaving a pole of a protective device on its
+/// load side (designation 2 on the first phase it is fed from, 4 on the second …): an L
+/// terminal behind a circuit breaker has a conductor without a named potential.
+pub(super) fn phases_by_net(prj: &Project, nl: &crate::netlist::Netlist) -> std::collections::BTreeMap<usize, String> {
+    let mut out = std::collections::BTreeMap::new();
+    for f in crate::electrical::feeds(prj, nl) {
+        let phases: Vec<&String> = f.phases.iter().collect();
+        for s in prj.pages.iter().filter(|p| p.kind == PageKind::Schematic).flat_map(|p| p.symbols.iter()).filter(|s| s.tag == f.device) {
+            for pin in 0..s.pins.len() {
+                let Some(d) = crate::sizing::designation_number(s, pin).filter(|d| *d > 0 && d % 2 == 0) else { continue };
+                if let (Some(ph), Some(&n)) = (phases.get((d / 2 - 1) as usize), nl.pin_net.get(&(s.id, pin))) {
+                    out.entry(n).or_insert_with(|| (*ph).clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, r: &crate::strips::Row, jumpers: &[crate::strips::Jumper], phase: Option<&str>) -> [String; 4] {
     let kind = match jumpers.iter().find(|j| r.jumper > 0 && j.number == r.jumper) {
         Some(j) => crate::strips::jumper_kind_title(j.kind).to_string(),
         None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, strip, &t.key)) => tr("mounting rail").to_string(),
@@ -140,7 +159,9 @@ pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, 
             .collect::<Vec<_>>()
             .join(", ")
     };
-    [kind, conductor(prj, sym, &r.potential).to_string(), side(false), side(true)]
+    let named = conductor(prj, sym, &r.potential);
+    let conductor = if named.is_empty() { phase.unwrap_or("").to_string() } else { named.to_string() };
+    [kind, conductor, side(false), side(true)]
 }
 
 /// Every pin of every plug with what is connected on its socket and pin side.

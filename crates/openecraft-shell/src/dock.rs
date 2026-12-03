@@ -100,6 +100,7 @@ pub enum ToolPane {
     ProjectTemplate,
     Projects,
     Structure,
+    PageProperties,
     PropertyDatabase,
     SymbolEditor,
     Forms,
@@ -114,7 +115,7 @@ pub enum ToolPane {
 
 impl ToolPane {
     #[cfg(test)]
-    pub const ALL: [ToolPane; 39] = [
+    pub const ALL: [ToolPane; 40] = [
         ToolPane::Start,
         ToolPane::Help,
         ToolPane::Reports,
@@ -144,6 +145,7 @@ impl ToolPane {
         ToolPane::ProjectTemplate,
         ToolPane::Projects,
         ToolPane::Structure,
+        ToolPane::PageProperties,
         ToolPane::PropertyDatabase,
         ToolPane::SymbolEditor,
         ToolPane::Forms,
@@ -174,6 +176,7 @@ impl ToolPane {
         match self {
             T::Reports | T::Tables | T::PlcHardware | T::Harnesses | T::FieldWiring | T::Buildings | T::Compare | T::Preplanning | T::SingleLine | T::Process | T::Electrical | T::Inspection | T::Integration | T::Projects | T::SymbolEditor | T::Forms | T::Parts | T::DataPortal => [960.0, 640.0],
             T::Help | T::Potentials | T::Plugs | T::ProjectServer | T::Vault | T::Plugins => [480.0, 560.0],
+            T::PageProperties => [480.0, 640.0],
             _ => [720.0, 500.0],
         }
     }
@@ -227,6 +230,8 @@ impl Pane {
             Pane::Navigator(LeftTab::Check) => Area::Bottom,
             Pane::Navigator(_) | Pane::LayoutSpaces | Pane::WiringChecklist => Area::Left,
             Pane::Library | Pane::Properties | Pane::LayoutProperties => Area::Right,
+            // Docked beside the page navigator: it follows the page chosen there.
+            Pane::Tool(ToolPane::PageProperties) => Area::Left,
             Pane::Tool(t) if t.is_side() => Area::Right,
             _ => Area::Center,
         }

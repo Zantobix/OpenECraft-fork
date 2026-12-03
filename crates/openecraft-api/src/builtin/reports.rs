@@ -46,7 +46,8 @@ pub static COMMANDS: &[Spec] = &[
             optional("tree", Kind::Bool, tr_const!("The report's tree (e.g. the devices below the residual current device they are fed from) instead of a plain table")),
             optional("graphic", Kind::Str, tr_const!("graphic, table or auto (as the report form says)")),
             optional("colors", Kind::Bool, tr_const!("The graphic draws the conductors in the colours of IEC 60445; without, black as printed")),
-            optional("direct", Kind::Bool, tr_const!("Terminal diagram: only the devices wired directly to each terminal, with cable and core")),
+            optional("direct", Kind::Bool, tr_const!("Terminal diagram: only the devices wired directly to each terminal, with cable and core (the default); false: every device of its potential")),
+            optional("jumper_numbers", Kind::Bool, tr_const!("Graphical terminal diagram: the numbers of the jumpers (shown by default)")),
             optional("per_group", Kind::Bool, tr_const!("Page of a report block: every group (board, strip …) on pages of its own, or all together")),
             optional("follow", Kind::Bool, tr_const!("Page of a report block: pages added and removed with the rows after every change")),
         ],
@@ -121,7 +122,8 @@ fn view_json(prj: &Project, i: usize) -> Value {
         "tree": v.tree,
         "graphic": v.graphic,
         "colors": v.colors,
-        "direct": v.direct,
+        "direct": !v.potential,
+        "jumper_numbers": !v.hide_jumper_numbers,
         "per_group": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.per_group),
         "follow": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.auto),
     })
@@ -169,7 +171,10 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
         part.view.colors = v;
     }
     if let Some(v) = a.value("direct").and_then(Value::as_bool) {
-        part.view.direct = v;
+        part.view.potential = !v;
+    }
+    if let Some(v) = a.value("jumper_numbers").and_then(Value::as_bool) {
+        part.view.hide_jumper_numbers = !v;
     }
     if let Some(g) = a.str("graphic") {
         part.view.graphic = match g.trim().to_ascii_lowercase().as_str() {

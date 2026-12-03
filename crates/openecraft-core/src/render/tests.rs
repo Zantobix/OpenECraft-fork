@@ -268,6 +268,7 @@ struct Rec {
     line_positions: Vec<(P,P)>,
     page_links: Vec<(P,P,usize)>,
     circles: Vec<(P, f32)>,
+    inks: Vec<Ink>,
 }
 
 impl Draw for Rec {
@@ -281,8 +282,9 @@ impl Draw for Rec {
     fn circle(&mut self, c: P, r: f32, _: f32, _: Ink, _: bool) {
         self.circles.push((c, r));
     }
-    fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, _: VAnchor, _: Ink) {
+    fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, _: VAnchor, ink: Ink) {
         self.texts.push((pos, text.into(), size, h));
+        self.inks.push(ink);
     }
     fn styled_text(&mut self, pos: P, text: &str, style: &TextStyle, ink: Ink) {
         self.styled.push((pos, text.into(), *style));
@@ -935,9 +937,25 @@ fn report_cells_wrap_at_words() {
     assert_eq!(wrap_cell("Socket outlet: -XD1, -XD2", 14, 3), ["Socket outlet:", "-XD1, -XD2"]);
     assert_eq!(wrap_cell("short", 14, 3), ["short"]);
     assert_eq!(wrap_cell("", 14, 3), [""]);
-    // A word longer than the line is cut, the last line ends with an ellipsis.
-    assert_eq!(wrap_cell("abcdefghij", 4, 2), ["abcd", "efg…"]);
+    // A word longer than the line without syllables is cut, the last line ends with an ellipsis.
+    assert_eq!(wrap_cell("0123456789", 4, 2), ["0123", "456…"]);
     assert_eq!(wrap_cell("a b c d e f", 3, 2), ["a b", "c …"]);
+}
+
+/// Review R13 (N16): a word too long for its cell breaks between syllables with a hyphen,
+/// by the rules of the language the report is written in.
+#[test]
+fn report_cells_break_long_words_between_syllables() {
+    use openecraft_i18n::{with_lang, Lang};
+    let de = with_lang(Lang::De, || wrap_cell("Fehlerstromschutzschalter 2-polig", 12, 4));
+    assert_eq!(de, ["Fehlerstrom-", "schutzschal-", "ter 2-polig"]);
+    let de = with_lang(Lang::De, || wrap_cell("Typ Fehlerstromschutzschalter", 12, 4));
+    assert_eq!(de, ["Typ Fehler-", "stromschutz-", "schalter"]);
+    let es = with_lang(Lang::Es, || wrap_cell("Interruptor diferencial", 10, 4));
+    assert_eq!(es, ["Interrup-", "tor dife-", "rencial"]);
+    // Russian has no rules here: cut as before.
+    let ru = with_lang(Lang::Ru, || wrap_cell("Выключатель", 4, 3));
+    assert_eq!(ru, ["Выкл", "ючат", "ель"]);
 }
 
 /// The tree of a report page: a line from every row to its parent, no symbols before the
@@ -971,7 +989,7 @@ fn jumpers_lie_on_the_terminals_on_tracks_of_their_own() {
     xs.dedup();
     assert!(xs.len() >= 2, "two jumpers on two tracks: {xs:?}");
     // On the boxes: between the left and right edge of a terminal box.
-    let boxes: Vec<(f32, f32)> = d.rects.iter().map(|(a, b)| (a.x.min(b.x), a.x.max(b.x))).filter(|(l, r)| (r - l - 16.0).abs() < 0.1).collect();
+    let boxes: Vec<(f32, f32)> = d.rects.iter().map(|(a, b)| (a.x.min(b.x), a.x.max(b.x))).filter(|(l, r)| (r - l - 18.0).abs() < 0.1).collect();
     assert!(!boxes.is_empty());
     assert!(xs.iter().all(|x| boxes.iter().any(|(l, r)| (*x as f32 / 10.0) > *l && (*x as f32 / 10.0) < *r)), "{xs:?} {boxes:?}");
     let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
@@ -1014,7 +1032,7 @@ fn levels_of_a_terminal_are_one_block() {
     let frame = crate::frame::of_page(&prj, 0);
     let mut d = Rec::default();
     report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
-    let boxes: Vec<&(P, P)> = d.rects.iter().filter(|(a, b)| ((b.x - a.x).abs() - 16.0).abs() < 0.1).collect();
+    let boxes: Vec<&(P, P)> = d.rects.iter().filter(|(a, b)| ((b.x - a.x).abs() - 18.0).abs() < 0.1).collect();
     assert_eq!(boxes.len(), 2, "one block of three levels and one terminal: {boxes:?}");
     let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
     assert_eq!(texts.iter().filter(|t| **t == "3").count(), 2, "the designation once, beside the level 3: {texts:?}");
@@ -1120,4 +1138,65 @@ fn a_jumper_shows_the_terminals_it_is_plugged_into() {
     assert_eq!(xs.len(), 2, "two tracks: {big:?}");
     let outer = *xs.iter().find(|&&x| big.iter().filter(|(c, _)| (c.x * 10.0) as i32 == x).count() == 2).expect("busbar 2 plugged twice");
     assert_eq!(big.iter().filter(|(c, _)| (c.x * 10.0) as i32 == outer).count(), 2, "no dot where busbar 2 passes N2 and N3");
+}
+
+/// The number of a jumper stands inside the box beside its first dot, away from the frame
+/// (review R13), and the page can leave the numbers out; the first jumper keeps room from
+/// the left edge of the boxes.
+#[test]
+fn jumper_numbers_stand_inside_the_box_and_can_be_hidden() {
+    use crate::model::ReportKind;
+    let plug = crate::model::JumperKind::PlugIn.title();
+    let mut t = terminal_rows(&[("1", "7", plug, "N"), ("2", "7", plug, "N")]);
+    t.jumper_numbers = true;
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    let boxes: Vec<(P, P)> = d.rects.iter().filter(|(a, b)| ((b.x - a.x).abs() - 18.0).abs() < 0.1).map(|(a, b)| (p(a.x.min(b.x), a.y.min(b.y)), p(a.x.max(b.x), a.y.max(b.y)))).collect();
+    let first = boxes.iter().min_by(|a, b| a.0.y.total_cmp(&b.0.y)).copied().unwrap();
+    let number = d.texts.iter().find(|t| t.1 == "7").expect("the number");
+    assert!(number.0.y > first.0.y + 1.5 && number.0.y < first.1.y - 0.5, "inside the box, not on its frame: {:?} {first:?}", number.0);
+    let bar = d.lines.iter().zip(&d.line_positions).filter(|(ink, (a, b))| **ink == Ink::Line && (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() > 3.0).map(|(_, (a, _))| a.x).next().unwrap();
+    assert!(bar - first.0.x >= 3.0, "room left of the first jumper: {bar} {first:?}");
+    t.jumper_numbers = false;
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    assert!(!d.texts.iter().any(|t| t.1 == "7"), "numbers hidden");
+}
+
+/// Review R13 (N14): only the device's cell of a row is a link, in the colour of cross references.
+#[test]
+fn only_the_device_cell_of_a_report_row_is_a_link() {
+    let mut t = crate::report_blocks::PageTable { headers: vec!["Device".into(), "Text".into()], widths: vec![20.0, 40.0], rows: vec![vec!["-F1".into(), "Light".into()]], targets: vec![Some((3, 0))], per_page: 10, ..Default::default() };
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let ink = |d: &Rec, s: &str| d.inks[d.texts.iter().position(|t| t.1 == s).unwrap()];
+    let mut d = Rec::default();
+    draw_report(&mut d, &t, &frame);
+    let whole = d.page_links[0];
+    assert_eq!((ink(&d, "-F1"), ink(&d, "Light")), (Ink::Text, Ink::Text));
+    t.link_column = Some(0);
+    let mut d = Rec::default();
+    draw_report(&mut d, &t, &frame);
+    let (a, b, page) = d.page_links[0];
+    assert_eq!(page, 3);
+    assert!((b.x - a.x) < (whole.1.x - whole.0.x) / 2.0, "only the cell: {a:?} {b:?} {whole:?}");
+    assert_eq!((ink(&d, "-F1"), ink(&d, "Light")), (Ink::CrossRef, Ink::Text));
+}
+
+/// Review R13 (N15): the devices a terminal is wired to link to their page and stand in blue.
+#[test]
+fn terminal_targets_link_to_their_devices() {
+    use crate::model::ReportKind;
+    let mut t = terminal_rows(&[("1", "", "", "N")]);
+    t.tag_pages.insert("-F1".into(), 4);
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    let mut d = Rec::default();
+    report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame);
+    let i = d.texts.iter().position(|t| t.1 == "-F1:2").expect("the target");
+    assert_eq!(d.inks[i], Ink::CrossRef);
+    let pos = d.texts[i].0;
+    assert!(d.page_links.iter().any(|(a, b, pg)| *pg == 4 && a.x < pos.x && b.x >= pos.x - 0.5 && a.y < pos.y && b.y > pos.y), "{:?} {pos:?}", d.page_links);
 }

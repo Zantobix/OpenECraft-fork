@@ -240,7 +240,7 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
     let width = |c: usize| form.and_then(|f| forms::header_value(&f.widths, &table.headers[c])).copied().filter(|w| *w > 0.0).unwrap_or(table.widths[c]);
     let mut out_rows: Vec<Vec<String>> = shown.iter().map(|&i| cols.iter().map(|&c| table.rows[i].get(c).cloned().unwrap_or_default()).collect()).collect();
     // The terminal diagram with only the devices wired directly to each terminal.
-    if part.view.direct && kind == ReportId::from(ReportKind::TerminalDiagram) {
+    if !part.view.potential && kind == ReportId::from(ReportKind::TerminalDiagram) {
         let at = |name: &str| cols.iter().position(|&c| *table.headers[c] == *name);
         let pairs = [(at("External (top)"), at("External wired")), (at("Internal (bottom)"), at("Internal wired"))];
         // Rows of terminals only (they have a potential or a wire); end brackets, end
@@ -324,7 +324,21 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
         tree: table.tree_column.and_then(|c| cols.iter().position(|&k| k == c)).filter(|_| !graphic && !table.depth.is_empty()),
         depth: if table.depth.is_empty() { Vec::new() } else { shown.iter().map(|&i| table.depth.get(i).copied().unwrap_or(0)).collect() },
         colors: part.view.colors,
+        jumper_numbers: !part.view.hide_jumper_numbers,
+        link_column: table.tag_columns.iter().find_map(|tc| cols.iter().position(|&c| c == *tc)).filter(|_| !graphic),
+        tag_pages: if graphic { tag_pages(prj) } else { Default::default() },
     })
+}
+
+/// The page of the first schematic symbol of every device tag.
+fn tag_pages(prj: &Project) -> std::collections::BTreeMap<String, usize> {
+    let mut out = std::collections::BTreeMap::new();
+    for (pi, pg) in prj.pages.iter().enumerate().filter(|(_, p)| p.kind == PageKind::Schematic) {
+        for s in pg.symbols.iter().filter(|s| !s.tag.is_empty()) {
+            out.entry(s.tag.clone()).or_insert(pi);
+        }
+    }
+    out
 }
 
 /// The leading number of a cell (`1.5 m`, `2,5`) and the text after it.
