@@ -34,6 +34,8 @@ enum Dragged {
     /// A device of the installation (its room and item): onto another wall or into
     /// another room when let go.
     Device { room: usize, item: u64 },
+    /// A cabinet (the first of its line-up) in room `room`, from its place `x`, `z` (R10.4).
+    Cabinet { room: usize, first: usize, x: f32, z: f32 },
 }
 
 impl LevelDrag {
@@ -45,6 +47,26 @@ impl LevelDrag {
 /// The door, window or penetration of wall `id` at `u` mm along it.
 fn opening_at(walls: &[BuildingWall], id: u64, u: f32) -> Option<(u64, f32)> {
     walls.iter().find(|w| w.id == id)?.openings.iter().find(|o| u >= o.at && u <= o.at + o.width).map(|o| (o.id, o.at))
+}
+
+/// The door whose leaves sweep over point `q` (building floor plan, R10.5: a door is
+/// picked by its leaf and swing too, not only in its wall): its id, its wall and start.
+fn door_at(walls: &[BuildingWall], q: P) -> Option<(u64, u64, f32)> {
+    walls.iter().find_map(|w| {
+        let (len, h) = (w.length(), w.thickness / 2.0);
+        w.openings.iter().filter(|o| o.opening == Opening::Door).find_map(|o| {
+            let side = if o.left { w.left() } else { [-w.left()[0], -w.left()[1]] };
+            let right = [side[1], -side[0]];
+            let forward = right[0] * w.dir()[0] + right[1] * w.dir()[1] > 0.0;
+            let (start, x) = if forward { (w.at(0.0, 0.0), o.at) } else { (w.at(len, 0.0), len - o.at - o.width) };
+            let rel = [q.x - start[0], q.y - start[1]];
+            let u = rel[0] * right[0] + rel[1] * right[1];
+            // From the face it opens to, into the room.
+            let into = rel[0] * side[0] + rel[1] * side[1] - h;
+            let (lo, hi) = if o.swing.outward() { (-2.0 * h - o.width, -2.0 * h) } else { (0.0, o.width) };
+            (u >= x && u <= x + o.width && into >= lo && into <= hi).then_some((o.id, w.id, o.at))
+        })
+    })
 }
 
 /// Pick distance on screen, px.
@@ -145,7 +167,9 @@ impl PanelUi {
             [v[0], v[2]]
         };
         let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
-        let rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        // Rooms before the outdoor areas (picked first, R10.16).
+        let mut rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        rooms.sort_by_key(|&k| prj.layout.enclosures[k].outdoor);
         // Fit the walls into the view when it opens.
         let mut pts: Vec<[f32; 2]> = lv.walls.iter().flat_map(|w| { let (a, b) = w.rect(); [a, b] }).collect();
         pts.extend(rooms.iter().flat_map(|&k| panel::outline(&prj.layout.enclosures[k]).into_iter().map(move |q| (k, q))).map(|(k, q)| in_building(k, q)));
@@ -187,6 +211,14 @@ impl PanelUi {
             panel::inside_outline(&panel::outline(&prj.layout.enclosures[k]), [l[0], l[2]])
         });
         let hit_room = plan.filter(|_| hit_wall.is_none()).and_then(room_at);
+        // A point of the building's floor plan in the plan of room `k`.
+        let to_room = |k: usize, q: P| {
+            let l = poses[k].local(bp.apply([q.x, 0.0, q.y]));
+            [l[0], l[2]]
+        };
+        // The cabinet under a point: its room and the cabinet (R10.4).
+        let cabinet_fps: Vec<(usize, usize, Vec<[f32; 2]>)> = rooms.iter().flat_map(|&k| panel::cabinets_in(&prj.layout, k).into_iter().map(move |c| (k, c))).map(|(k, c)| (k, c, panel::footprint(prj, k, c).iter().map(|q| in_building(k, *q)).collect())).collect();
+        let cabinet_at = |q: P| cabinet_fps.iter().find(|f| panel::inside_outline(&f.2, [q.x, q.y])).map(|f| (f.0, f.1));
         // The devices of the level where they are (building floor plan), to pick one, and
         // how near (px) a press has to be.
         // (Where their symbols are drawn: moved apart and in front of their wall.)
@@ -285,6 +317,15 @@ impl PanelUi {
                     let device = at.and_then(|s| (0..placed.len()).map(|k| (k, shown.2[k].distance(s))).filter(|d| d.1 <= device_pick).min_by(|a, b| a.1.total_cmp(&b.1)));
                     let what = if let Some((k, _)) = device {
                         Some(Dragged::Device { room: placed[k].room, item: placed[k].item })
+                    } else if let Some((id, wall, at)) = pressed.and_then(|q| door_at(&lv.walls, q)) {
+                        self.level_opening = Some(id);
+                        Some(Dragged::Opening { id, wall, at })
+                    } else if let Some((room, c)) = pressed.and_then(cabinet_at) {
+                        let first = panel::lineup_of(&prj.layout, c).first().copied().unwrap_or(c);
+                        let place = panel::room_place(prj, first);
+                        self.plan_cabinet = Some(first);
+                        (self.level_wall, self.level_opening) = (None, None);
+                        place.map(|pl| Dragged::Cabinet { room, first, x: pl.x, z: pl.z })
                     } else if let Some((id, u, _)) = pressed.and_then(|q| wall_at(&lv.walls, q, pick)) {
                         self.level_wall = Some(id);
                         Some(opening_at(&lv.walls, id, u).map_or(Dragged::Wall(id), |(o, at)| Dragged::Opening { id: o, wall: id, at }))
@@ -349,6 +390,13 @@ impl PanelUi {
                             }
                         }
                         Dragged::Device { .. } => {}
+                        Dragged::Cabinet { room, first, x, z } => {
+                            // In the room's own plan: moved by the drag there.
+                            let (a, b) = (to_room(room, drag.start), to_room(room, q));
+                            let snap = |v: f32| (v / GRID).round() * GRID;
+                            let angle = panel::room_place(prj, first).map_or(0.0, |pl| pl.angle);
+                            prj.layout.enclosures[first].site = Some(panel::SitePlace { x: snap(x + b[0] - a[0]), z: snap(z + b[1] - a[1]), angle });
+                        }
                     }
                 }
                 if resp.drag_stopped() {
@@ -367,12 +415,25 @@ impl PanelUi {
                 }
                 // A device clicked is selected: its properties beside the plan.
                 let clicked_device = resp.clicked_by(PointerButton::Primary).then(|| ui.input(|i| i.pointer.interact_pos())).flatten().and_then(|s| (0..placed.len()).map(|k| (k, shown.2[k].distance(s))).filter(|d| d.1 <= device_pick).min_by(|a, b| a.1.total_cmp(&b.1)));
+                let clicked_at = resp.clicked_by(PointerButton::Primary).then_some(plan).flatten();
                 if let Some((k, _)) = clicked_device {
                     self.enclosure = placed[k].room;
                     self.select_item(placed[k].item);
                     (self.level_wall, self.level_opening) = (None, None);
+                    self.plan_cabinet = None;
+                } else if let Some((id, _, _)) = clicked_at.and_then(|q| door_at(&lv.walls, q)) {
+                    // A door clicked on its leaf or swing (R10.5).
+                    self.selection.clear();
+                    (self.level_wall, self.level_opening) = (None, Some(id));
+                    self.plan_cabinet = None;
+                } else if let Some((room, c)) = clicked_at.and_then(cabinet_at) {
+                    self.selection.clear();
+                    (self.level_wall, self.level_opening) = (None, None);
+                    self.enclosure = room;
+                    self.plan_cabinet = Some(panel::lineup_of(&prj.layout, c).first().copied().unwrap_or(c));
                 } else if resp.clicked_by(PointerButton::Primary) {
                     self.selection.clear();
+                    self.plan_cabinet = None;
                     // A door or window clicked is selected, else the wall.
                     let opening = hit_wall.and_then(|(id, u, _)| opening_at(&lv.walls, id, u)).map(|o| o.0);
                     self.level_opening = opening;
@@ -419,7 +480,9 @@ impl PanelUi {
             let v = bp.local(poses[k].apply([q[0], 0.0, q[1]]));
             [v[0], v[2]]
         };
-        let rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        // The outdoor areas first, in the background (R10.16).
+        let mut rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        rooms.sort_by_key(|&k| !prj.layout.enclosures[k].outdoor);
         let hit_room = hit_room.filter(|&k| rooms.contains(&k));
         let (off, zoom) = (self.offset, self.zoom);
         let to_screen = |q: [f32; 2]| rect.min + off + vec2(q[0], q[1]) * zoom;
@@ -463,7 +526,8 @@ impl PanelUi {
             // Its cabinets.
             for c in panel::cabinets_in(&prj.layout, k) {
                 let fp: Vec<Pos2> = panel::footprint(prj, k, c).iter().map(|q| to_screen(in_building(k, *q))).collect();
-                painter.add(Shape::convex_polygon(fp, pal.plate, Stroke::new(1.0, pal.frame)));
+                let chosen = self.plan_cabinet == Some(panel::lineup_of(&prj.layout, c).first().copied().unwrap_or(c));
+                painter.add(Shape::convex_polygon(fp, pal.plate, if chosen { Stroke::new(2.5, pal.selected) } else { Stroke::new(1.0, pal.frame) }));
             }
         }
         // The walls of the level below, faint and dashed (to draw this one on them).
@@ -511,9 +575,16 @@ impl PanelUi {
                 let ink = pal.line;
                 match o.opening {
                     Opening::Window => {
-                        painter.line_segment([at(x, 0.0), at(x + o.width, 0.0)], Stroke::new(1.0, ink));
-                        painter.line_segment([at(x, -2.0 * h), at(x + o.width, -2.0 * h)], Stroke::new(1.0, ink));
-                        painter.line_segment([at(x, -h), at(x + o.width, -h)], Stroke::new(3.0, pal.highlight));
+                        let chosen = self.level_opening == Some(o.id);
+                        let (ink, width) = if chosen { (pal.selected, 2.5) } else { (ink, 1.0) };
+                        painter.line_segment([at(x, 0.0), at(x + o.width, 0.0)], Stroke::new(width, ink));
+                        painter.line_segment([at(x, -2.0 * h), at(x + o.width, -2.0 * h)], Stroke::new(width, ink));
+                        painter.line_segment([at(x, -h), at(x + o.width, -h)], Stroke::new(3.0, if chosen { pal.selected } else { pal.highlight }));
+                        if chosen {
+                            // Marked as selected (R10.7): its ends too.
+                            painter.line_segment([at(x, 0.0), at(x, -2.0 * h)], Stroke::new(width, ink));
+                            painter.line_segment([at(x + o.width, 0.0), at(x + o.width, -2.0 * h)], Stroke::new(width, ink));
+                        }
                     }
                     Opening::Door => {
                         let (base, out) = if o.swing.outward() { (-2.0 * h, -1.0) } else { (0.0, 1.0) };
@@ -532,7 +603,8 @@ impl PanelUi {
                     }
                     _ => {
                         let c = [at(x, 0.0), at(x + o.width, 0.0), at(x + o.width, -2.0 * h), at(x, -2.0 * h)];
-                        painter.add(Shape::convex_polygon(c.to_vec(), super::routing_ui::PIPE_COLOR.gamma_multiply(0.4), Stroke::new(1.0, super::routing_ui::PIPE_COLOR)));
+                        let stroke = if self.level_opening == Some(o.id) { Stroke::new(2.5, pal.selected) } else { Stroke::new(1.0, super::routing_ui::PIPE_COLOR) };
+                        painter.add(Shape::convex_polygon(c.to_vec(), super::routing_ui::PIPE_COLOR.gamma_multiply(0.4), stroke));
                     }
                 }
             }
@@ -763,6 +835,13 @@ impl PanelUi {
                     Err(e) => e,
                 };
                 self.level_wall = None;
+            }
+            if w.apart && ui.button(tr("Join in line")).on_hover_text(tr("Joins the wall again with the walls in line with it that it meets")).clicked() {
+                self.status = match walls::join_wall(prj, level, w.id) {
+                    Ok(0) => tr("No wall in line with it to join").to_string(),
+                    Ok(n) => tr_fmt!("Wall joined with {} walls", n),
+                    Err(e) => e,
+                };
             }
             if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
                 self.status = remove_wall(prj, level, w.id);

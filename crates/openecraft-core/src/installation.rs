@@ -461,7 +461,10 @@ fn mount(prj: &mut Project, ri: usize, part: &str, at: [f32; 2], height: Option<
 /// included (a click on a wall in the 3D view); the first one that takes it.
 pub fn room_at(prj: &Project, rooms: &[usize], at: [f32; 2]) -> Option<usize> {
     let poses = panel::site_poses(prj);
-    rooms.iter().copied().filter(|&r| prj.layout.enclosures.get(r).is_some_and(|e| e.is_room())).find(|&r| {
+    // A room before an outdoor area lying over it (R10.6: a garden drawn over the house).
+    let mut order: Vec<usize> = rooms.iter().copied().filter(|&r| prj.layout.enclosures.get(r).is_some_and(|e| e.is_room())).collect();
+    order.sort_by_key(|&r| prj.layout.enclosures[r].outdoor);
+    order.into_iter().find(|&r| {
         let q = poses[r].local([at[0], 0.0, at[1]]);
         !beyond_walls(&prj.layout.enclosures[r], [q[0], q[2]])
     })
@@ -574,6 +577,10 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
     let to = room_at(prj, &same_level, at).unwrap_or(ri);
     let ceiling = old.face == Face::Roof;
     let pv = preview(prj, to, &old.part, at, (!ceiling).then_some(height))?;
+    // Put where it is wanted now: no longer waiting for a door or window to go (R10.8).
+    if let Some((b, l)) = panel::buildings::find_level(&prj.layout, level) {
+        prj.layout.buildings[b].levels[l].wanted.remove(&item);
+    }
     let moved = PanelItem {
         face: pv.face,
         x: pv.x,

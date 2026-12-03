@@ -708,6 +708,11 @@ pub struct Level {
     /// location identifier.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub spaces: Vec<Space>,
+    /// Devices on its walls pushed aside by a door or window: where each wants to be
+    /// (by item id, a point of the building's floor plan). It goes back there once the
+    /// opening is out of the way (R10.8).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub wanted: std::collections::BTreeMap<u64, [f32; 2]>,
 }
 
 /// A wall of a level: its axis from `a` to `b` in the building's floor plan (along x or

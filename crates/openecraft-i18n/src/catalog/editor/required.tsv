@@ -1328,7 +1328,9 @@ Its length and its angle (0° along x, 90° along z); Shift while clicking draws
 Its pages and subsections go to the section above	Seine Seiten und Unterabschnitte kommen in den übergeordneten Abschnitt	Ses pages et sous-sections passent dans la section parente	Sus páginas y subsecciones pasan a la sección superior
 Its pages replace the pages taken out	Seine Seiten ersetzen die ausgelagerten Seiten	Ses pages remplacent les pages extraites	Sus páginas sustituyen a las páginas extraídas
 Join collinear wires	Fluchtende Verbindungen zusammenfassen	Fusionner les fils alignés	Unir cables alineados
+Join in line	In Linie verbinden	Joindre dans l'alignement	Unir en línea
 Joins	Verbindet	Relie	Une
+Joins the wall again with the walls in line with it that it meets	Verbindet die Wand wieder mit den Wänden in einer Linie, die sie trifft	Joint de nouveau le mur aux murs alignés qu'il rencontre	Une de nuevo la pared con las paredes en línea que toca
 Joins wire pieces in a line where nothing else connects (current page)	Fasst Verbindungsstücke in einer Linie zusammen, an denen nichts anderes anschließt (aktuelle Seite)	Fusionne les segments de fil alignés où rien d'autre n'est connecté (page actuelle)	Une los tramos de cable alineados donde no se conecta nada más (página actual)
 Jumper {}	Brücke {}	Pont {}	Puente {}
 Jumps over the other:	Springt über die andere:	Saute par-dessus l'autre :	Salta sobre el otro:
@@ -1707,6 +1709,7 @@ No string yet: the modules are not connected.	Noch kein String: die Module sind 
 No subprojects were taken out of this project.	Aus diesem Projekt wurden keine Teilprojekte ausgelagert.	Aucun sous-projet n'a été extrait de ce projet.	No se ha extraído ningún subproyecto de este proyecto.
 No terminal strips: place terminals in a schematic first.	Keine Klemmenleisten: Platzieren Sie zuerst Klemmen in einem Schaltplan.	Aucun bornier : placez d'abord des bornes dans un schéma.	No hay regletas de bornes: coloca primero bornes en un esquema.
 No user symbols yet. Create one or copy a built-in symbol.	Noch keine Benutzersymbole. Erstellen Sie eines oder kopieren Sie ein eingebautes Symbol.	Aucun symbole utilisateur pour l'instant. Créez-en un ou copiez un symbole intégré.	Aún no hay símbolos de usuario. Crea uno o copia un símbolo incorporado.
+No wall in line with it to join	Keine Wand in einer Linie zum Verbinden	Aucun mur aligné à joindre	Ninguna pared en línea para unir
 Node	Knoten	Nœud	Nodo
 Nodes	Knoten	Nœuds	Nodos
 None	Keine	Aucun	Ninguno
@@ -2944,6 +2947,7 @@ WGS 84, written into the site of IFC exports	WGS 84, wird in das Grundstück von
 Waiting for the previous autosave	Warten auf die vorherige automatische Speicherung	Attente de la sauvegarde automatique précédente	Esperando el guardado automático anterior
 Waiting for the server	Warten auf den Server	En attente du serveur	Esperando al servidor
 Wall added	Wand angelegt	Mur ajouté	Pared añadida
+Wall joined with {} walls	Wand mit {} Wänden verbunden	Mur joint à {} murs	Pared unida con {} paredes
 Wall moved by {} mm	Wand um {} mm verschoben	Mur déplacé de {} mm	Pared movida {} mm
 Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm	Wand um {} mm verschoben: sie hält an, bevor der Raum daneben schmaler als {} mm würde	Mur déplacé de {} mm : il s’arrête avant que la pièce voisine ne soit plus étroite que {} mm	Pared movida {} mm: se detiene antes de que la sala de al lado sea más estrecha que {} mm
 Wall of a room	Wand eines Raums	Mur d'une pièce	Pared de una sala

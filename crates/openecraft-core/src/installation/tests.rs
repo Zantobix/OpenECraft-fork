@@ -1148,3 +1148,24 @@ fn on_a_level_of_walls_the_plan_moves_the_walls_and_their_doors() {
     let after = panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().flat_map(|w| &w.openings).find(|o| o.id == door).unwrap().at;
     assert!(((after - before).abs() - 1000.0).abs() < 11.0, "{before} -> {after}");
 }
+
+#[test]
+fn a_device_set_outside_goes_back_inside_under_a_garden_drawn_over_the_house() {
+    let (mut prj, ri, r2, _) = two_rooms();
+    // The garden lies over the room (R10.6, R10.16).
+    let site = panel::room_place(&prj, ri);
+    let e = &mut prj.layout.enclosures[r2];
+    e.name = "+GARDEN".into();
+    e.outdoor = true;
+    e.site = site;
+    let mid = inside(&prj, ri, 0.5, 0.5);
+    assert_eq!(room_at(&prj, &[r2, ri], mid), Some(ri), "the room before the garden over it");
+    let w = panel::walls(&prj.layout.enclosures[ri]).into_iter().enumerate().find(|(_, w)| w.normal[0] < -0.9).map(|(n, _)| n as u16).unwrap();
+    let out = before_wall(&prj, ri, w, -300.0);
+    let id = place(&mut prj, ri, "GEN.SOCKET-F-UP", out).unwrap();
+    assert!(panel::is_outside(prj.layout.enclosures[ri].item(id).unwrap().face));
+    let back = inside(&prj, ri, 0.9, 0.5);
+    let (to, _) = move_item(&mut prj, ri, id, back).unwrap();
+    assert_eq!(to, ri);
+    assert!(!panel::is_outside(prj.layout.enclosures[ri].item(id).unwrap().face), "inside again");
+}

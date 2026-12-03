@@ -484,15 +484,22 @@ fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)]
             let reach = 2.0 * sym + gap;
             let along = p(-f.y, f.x);
             if f.x.abs() > 0.5 {
+                // Level beside the symbol first (R10.12: easier to read), turned only where
+                // that is taken.
                 let h = if f.x > 0.0 { Anchor::Left } else { Anchor::Right };
-                vec![
+                let mut v = vec![
+                    (at(f, reach), h, 0.0),
+                    (p(c.x + f.x * reach, c.y - sym - t / 2.0), h, 0.0),
+                    (p(c.x + f.x * reach, c.y + sym + t / 2.0), h, 0.0),
+                    (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
+                    (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0),
                     (at(f, reach + t / 2.0), Anchor::Center, 90.0),
                     (at(along, sym + gap + w / 2.0), Anchor::Center, 90.0),
                     (at(p(-along.x, -along.y), sym + gap + w / 2.0), Anchor::Center, 90.0),
-                    (at(f, reach), h, 0.0),
-                    (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
-                    (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0),
-                ]
+                ];
+                // Further out into the room, step by step (never into the wall).
+                v.extend((1..=4).map(|k| (at(f, reach + k as f32 * (t + gap)), h, 0.0)));
+                v
             } else {
                 vec![
                     (at(f, reach + t / 2.0), Anchor::Center, 0.0),
@@ -501,6 +508,10 @@ fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)]
                     (p(c.x + sym + gap, c.y + f.y * (sym + t / 2.0)), Anchor::Left, 0.0),
                     (p(c.x - sym - gap, c.y + f.y * (sym + t / 2.0)), Anchor::Right, 0.0),
                 ]
+                .into_iter()
+                // Further out into the room, step by step (never into the wall).
+                .chain((1..=4).map(|k| (at(f, reach + t / 2.0 + k as f32 * (t + gap)), Anchor::Center, 0.0)))
+                .collect()
             }
         }
         // On the ceiling or the floor, or in a wall view: right, left, below, above.
@@ -516,7 +527,7 @@ fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)]
     if let (true, Some(f)) = (stacked, into) {
         let along = if f.x.abs() > 0.5 { p(0.0, 1.0) } else { p(1.0, 0.0) };
         let first: Vec<(P, Anchor, f32)> = if f.x.abs() > 0.5 {
-            vec![(at(along, sym + gap + w / 2.0), Anchor::Center, 90.0), (at(p(-along.x, -along.y), sym + gap + w / 2.0), Anchor::Center, 90.0)]
+            vec![(at(along, sym + gap + t / 2.0), Anchor::Center, 0.0), (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0)]
         } else {
             vec![(at(along, sym + gap), Anchor::Left, 0.0), (at(p(-along.x, -along.y), sym + gap), Anchor::Right, 0.0)]
         };

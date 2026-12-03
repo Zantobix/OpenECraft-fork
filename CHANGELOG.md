@@ -18,8 +18,8 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   removed with Del, an empty level is opened to draw it from scratch (*Draw the level in
   the floor plan*), symbols and tags follow the zoom. The thickness of a wall is typed or
   one of the usual ones; a door or window clicked shows its width, height, sill, the way it
-  opens (double-leaf too) and its side (`set_wall_door`), keeps off the walls that join its wall and takes the
-  devices beside it along; a wall moved takes the doors and windows of its stretch along in
+  opens (double-leaf too) and its side (`set_wall_door`), keeps off the walls that join its wall; the devices
+  on its wall stay where they are, step aside when it comes onto them and go back once it has gone; a wall moved takes the doors and windows of its stretch along in
   proportion; devices on walls keep their place in the building when a wall goes or rooms
   join; devices on walls are dragged at their symbols. The walls of the level below are shown
   dashed, and the ends of walls being drawn catch on them and on those of the level. A part of
@@ -30,10 +30,14 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   selected with a click and drawn in circuit colours. Outdoor areas belong to the site, not
   to a building. Setting a wall aside with `set_wall` or the length of a wall of such a room
   keeps the rooms of the level (they could run into each other). A wall made thicker or
-  thinner keeps the walls ending at it joined; walls are split at the walls across them
-  (`split_wall`); a moved wall keeps out of the doors of walls it crosses; devices never hang
+  thinner keeps the walls ending at it joined; a wall moved or turned lengthens or shortens
+  the walls ending at it, which keep their angle (slanted ones too); walls are split at the walls across them
+  (`split_wall`, ending at the faces of a wall crossing them) and joined again by moving them back
+  into line or with *Join in line*; a moved wall keeps out of the doors of walls it crosses; devices never hang
   in doors, devices on the outside of walls sit on the outer face, cabinets keep out of moved
-  walls; the laying of a device's cables is set in the floor plan; outdoor areas of the site
+  walls; cabinets are selected and dragged in the floor plan of a level; a door is picked at its leaf and
+  swing, a window or penetration selected is marked; outdoor areas lie under the rooms (a room is found
+  first, so a device set outside goes back inside); the laying of a device's cables is set in the floor plan; outdoor areas of the site
   have a heading of their own in the navigator. The page properties are a pane that docks;
   a facade is chosen in a picture of the building; the room names of installation plans keep
   off the symbols. Walls at any angle: drawn with Shift in 15° steps, by length and angle
@@ -53,8 +57,9 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   a facade: a side of the building from outside, every level, with the lights, sensors
   and other devices mounted on it. Tags shortened in *Tags shown as* keep their aspects
   in the order they are written in (`+KIT=SD1-X1`, `-X1.6+F1`), and a tag that would
-  cover a symbol or another tag takes another place right beside its symbol (turned along
-  a wall running up the page if need be); symbols that would lie on each other at a wall
+  cover a symbol or another tag takes another place right beside its symbol, level (turned along
+  a wall running up the page only where no level place is free), further into the room rather than
+  into a wall; symbols that would lie on each other at a wall
   are drawn one in front of the other out from it, as seen from above, and stand at the
   face of their wall. A device moved into another room takes its location identifier in
   its tag (`move_installation`, `remove_installation`). A room can be an *Outdoor area*

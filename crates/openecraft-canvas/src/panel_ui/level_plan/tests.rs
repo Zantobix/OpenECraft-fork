@@ -225,3 +225,16 @@ fn walls_are_filled_opaque_so_their_corners_keep_one_shade() {
     assert_eq!((c.r(), c.g(), c.b()), (100, 100, 100));
     assert_eq!(opaque(ground, line, 0.0), ground);
 }
+
+#[test]
+fn a_door_is_picked_by_its_leaf_and_swing() {
+    use openecraft_core::model::panel::WallOpening;
+    let mut w = wall(1, [0.0, 0.0], [4000.0, 0.0], 240.0);
+    // A door 1000 mm wide from 1000, opening to the left side of the wall.
+    w.openings.push(WallOpening { id: 7, opening: Opening::Door, at: 1000.0, width: 1000.0, height: 2000.0, sill: 0.0, swing: Swing::LeftIn, left: true });
+    let n = w.left();
+    let at = |u: f32, off: f32| p(u * w.dir()[0] + off * n[0], u * w.dir()[1] + off * n[1]);
+    assert_eq!(door_at(std::slice::from_ref(&w), at(1500.0, 600.0)).map(|d| d.0), Some(7), "in its swing");
+    assert_eq!(door_at(std::slice::from_ref(&w), at(1500.0, -600.0)), None, "on the other side");
+    assert_eq!(door_at(std::slice::from_ref(&w), at(2500.0, 600.0)), None, "beside it");
+}

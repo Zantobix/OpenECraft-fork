@@ -134,41 +134,78 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let (d, n, len) = (w.dir(), w.left(), w.length());
-    let mut cuts: Vec<f32> = lv
+    // Where each wall across it meets its axis: a cut there, or, where the wall crosses it
+    // wholly, a gap as wide as that wall (the parts end at its faces as before they were
+    // joined, R10.13).
+    let mut cuts: Vec<(f32, f32)> = lv
         .walls
         .iter()
-        .filter(|o| o.id != id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() > 0.99)
+        .filter(|o| o.id != id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() >= ACROSS)
         .filter_map(|o| {
+            let od = o.dir();
+            let k = od[0] * n[0] + od[1] * n[1];
             let reach = (o.thickness + w.thickness) / 2.0 + 1.0;
-            let t = (o.a[0] - w.a[0]) * d[0] + (o.a[1] - w.a[1]) * d[1];
-            let u = (w.a[0] - o.a[0]) * o.dir()[0] + (w.a[1] - o.a[1]) * o.dir()[1];
-            (t > 1.0 && t < len - 1.0 && u > -reach && u < o.length() + reach).then_some(t)
+            let u = ((w.a[0] - o.a[0]) * n[0] + (w.a[1] - o.a[1]) * n[1]) / k;
+            let p = [o.a[0] + od[0] * u, o.a[1] + od[1] * u];
+            let t = (p[0] - w.a[0]) * d[0] + (p[1] - w.a[1]) * d[1];
+            if t <= 1.0 || t >= len - 1.0 || u <= -reach || u >= o.length() + reach {
+                return None;
+            }
+            let off = |q: [f32; 2]| (q[0] - w.a[0]) * n[0] + (q[1] - w.a[1]) * n[1];
+            let (lo, hi) = (off(o.a).min(off(o.b)), off(o.a).max(off(o.b)));
+            let crosses = lo < -w.thickness / 2.0 - 1.0 && hi > w.thickness / 2.0 + 1.0;
+            let half = if crosses { o.thickness / 2.0 / k.abs() } else { 0.0 };
+            (t - half > 1.0 && t + half < len - 1.0).then_some((t - half, t + half))
         })
         .collect();
-    cuts.sort_by(f32::total_cmp);
-    cuts.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+    cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    cuts.dedup_by(|a, b| (a.0 - b.0).abs() < 1.0);
     if cuts.is_empty() {
         return Err(tr("No wall across it to split it at").to_string());
     }
-    let mut stops = vec![0.0];
-    stops.extend(&cuts);
-    stops.push(len);
+    // The stretches between the cuts.
+    let mut spans = Vec::new();
+    let mut from = 0.0;
+    for &(c0, c1) in &cuts {
+        if c0 - from >= 1.0 {
+            spans.push((from, c0));
+        }
+        from = from.max(c1);
+    }
+    spans.push((from, len));
     let mut made = Vec::new();
     let mut pieces = Vec::new();
-    for k in 0..stops.len() - 1 {
-        let (u0, u1) = (stops[k], stops[k + 1]);
+    let last = spans.len() - 1;
+    for (k, &(u0, u1)) in spans.iter().enumerate() {
         let pid = if k == 0 { id } else { prj.new_id() };
-        // An opening goes with the piece its middle lies in.
-        let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; m >= u0 && (m < u1 || k == stops.len() - 2) }).map(|o| WallOpening { at: o.at - u0, ..o.clone() }).collect();
+        // An opening goes with the piece its middle lies in (or the next one).
+        let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
+        let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
         pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true });
         made.push(pid);
     }
     let lv = level_mut(prj, level)?;
     lv.walls.retain(|x| x.id != id);
     lv.walls.extend(pieces);
-    let _ = n;
     sync(prj, level)?;
     Ok(made)
+}
+
+/// Joins wall `id` of level `level` again with the walls in line with it that it touches
+/// (or reaches through walls across it), undoing [`split_wall`] (R10.13). Gives how many
+/// walls it joined.
+pub fn join_wall(prj: &mut Project, level: u64, id: u64) -> Result<usize, String> {
+    let lv = level_mut(prj, level)?;
+    let before = lv.walls.len();
+    let w = lv.walls.iter_mut().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?;
+    w.apart = false;
+    tidy(&mut lv.walls);
+    let joined = before - lv.walls.len();
+    if let Some(w) = lv.walls.iter_mut().find(|w| w.id == id) {
+        w.apart = false;
+    }
+    sync(prj, level)?;
+    Ok(joined)
 }
 
 /// Point `q` lies on the axis of wall `w`, between its ends.
@@ -202,7 +239,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
         for i in 0..walls.len() {
             for j in 0..walls.len() {
                 let (wi, wj) = (&walls[i], &walls[j]);
-                if i == j || wi.apart || wj.apart || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
+                if i == j || (wi.apart && wj.apart) || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
                     continue;
                 }
                 let (d, n) = (wi.dir(), wi.left());
@@ -269,7 +306,8 @@ fn wall_anchors(prj: &Project, level: u64) -> Vec<(u64, [f32; 2], bool)> {
 
 /// The devices of `anchors` back on the wall of their room nearest to where they were in
 /// the building, off the doors of that wall.
-fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) {
+fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) -> Vec<u64> {
+    let mut pushed = Vec::new();
     for ri in rooms_on(&prj.layout, level) {
         let e = &prj.layout.enclosures[ri];
         let Some(site) = e.site.filter(|_| e.space != 0) else { continue };
@@ -293,7 +331,11 @@ fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) {
             let Some((_, face, mut along, len)) = best else { continue };
             // Not in the gap of a door: beside it, on the nearer side.
             if let Some(&(_, d0, d1)) = doors.iter().find(|d| d.0 == face && along > d.1 - it.w / 2.0 && along < d.2 + it.w / 2.0) {
-                along = if along - d0 < d1 - along { d0 - it.w / 2.0 - 50.0 } else { d1 + it.w / 2.0 + 50.0 };
+                // (The other side when the nearer one is beyond the end of the wall.)
+                let (before, after) = (d0 - it.w / 2.0 - 50.0, d1 + it.w / 2.0 + 50.0);
+                let fits = |a: f32| a >= it.w / 2.0 && a <= len - it.w / 2.0;
+                along = if (along - d0 < d1 - along && fits(before)) || !fits(after) { before } else { after };
+                pushed.push(it.id);
             }
             moves.push((it.id, face, (along - it.w / 2.0).clamp(0.0, (len - it.w).max(0.0))));
         }
@@ -303,11 +345,14 @@ fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) {
                 let mut it = e.items[k].clone();
                 (it.face, it.x) = (face, x);
                 // Not hanging in a door or window (above or below it may stay).
-                super::off_openings(e, &mut it);
+                if super::off_openings(e, &mut it) {
+                    pushed.push(id);
+                }
                 e.items[k] = it;
             }
         }
     }
+    pushed
 }
 
 /// Two rooms on one area (the wall between them removed or moved away): the first keeps
@@ -402,15 +447,72 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
             }
         }
     }
-    if let Some(w) = lv.walls.iter_mut().find(|w| w.id == id) {
-        (w.a, w.b, w.thickness) = (na, nb, nt);
+    // Turned or moved at one end: the walls joining it follow along themselves (R10.19).
+    if na != w.a || nb != w.b {
+        follow_axis(&mut lv.walls, &w, na, nb);
+    }
+    if let Some(x) = lv.walls.iter_mut().find(|x| x.id == id) {
+        (x.a, x.b, x.thickness) = (na, nb, nt);
+        if na != w.a || nb != w.b {
+            x.apart = false;
+        }
     }
     tidy(&mut lv.walls);
     sync(prj, level)
 }
 
-/// How far beside a door or window the devices on its wall go along with it, mm.
-const BESIDE: f32 = 400.0;
+/// Least sine of the angle between two walls for one to follow the other as a wall across
+/// it (about 11.5°); walls nearer in line stay.
+const ACROSS: f32 = 0.2;
+
+/// The walls ending at or crossing wall `w` (its axis band, along its length) follow it to
+/// its new axis from `na` to `nb`: each end there slides along its own wall onto that
+/// axis, so that each keeps its angle and only gets longer or shorter (R10.19: a wall of a
+/// room turned). An end that would pass the other end of its wall stays.
+fn follow_axis(walls: &mut [BuildingWall], w: &BuildingWall, na: [f32; 2], nb: [f32; 2]) {
+    let (d, n, len) = (w.dir(), w.left(), w.length());
+    let nl = (nb[0] - na[0]).hypot(nb[1] - na[1]).max(1e-6);
+    let nd = [(nb[0] - na[0]) / nl, (nb[1] - na[1]) / nl];
+    let nn = [nd[1], -nd[0]];
+    for o in walls.iter_mut().filter(|o| o.id != w.id) {
+        let od = o.dir();
+        // Across the old axis and the new one.
+        if (od[0] * n[0] + od[1] * n[1]).abs() < ACROSS || (od[0] * nn[0] + od[1] * nn[1]).abs() < ACROSS {
+            continue;
+        }
+        let reach = w.thickness / 2.0 + o.thickness / 2.0 + 1.0;
+        let near = |q: [f32; 2]| {
+            let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+            let u = rel[0] * d[0] + rel[1] * d[1];
+            u >= -reach && u <= len + reach && (rel[0] * n[0] + rel[1] * n[1]).abs() <= reach
+        };
+        let olen = o.length();
+        // Where the line of o meets the new axis, as a distance along o from its start.
+        let s_new = {
+            let k = od[0] * nn[0] + od[1] * nn[1];
+            ((na[0] - o.a[0]) * nn[0] + (na[1] - o.a[1]) * nn[1]) / k
+        };
+        // Its end keeps its distance to the old axis along o (a T-joint at the face stays
+        // at the face).
+        let s_old = {
+            let k = od[0] * n[0] + od[1] * n[1];
+            ((w.a[0] - o.a[0]) * n[0] + (w.a[1] - o.a[1]) * n[1]) / k
+        };
+        let shift = s_new - s_old;
+        if near(o.a) && olen - shift >= MIN_WALL {
+            o.a = [o.a[0] + od[0] * shift, o.a[1] + od[1] * shift];
+            // Its doors and windows keep their place in the building.
+            for op in &mut o.openings {
+                op.at = (op.at - shift).clamp(0.0, (olen - shift - op.width).max(0.0));
+            }
+        } else if near(o.b) && olen + shift >= MIN_WALL {
+            o.b = [o.b[0] + od[0] * shift, o.b[1] + od[1] * shift];
+            for op in &mut o.openings {
+                op.at = op.at.clamp(0.0, (olen + shift - op.width).max(0.0));
+            }
+        }
+    }
+}
 
 /// Narrowest room left between a moved wall and the next wall parallel to it, mm.
 pub const MIN_ROOM: f32 = 600.0;
@@ -442,10 +544,14 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
     for o in walls.iter_mut() {
         if o.id == id {
             (o.a, o.b) = (shift(o.a), shift(o.b));
+            // Moved: it may join walls in line with it again (R10.13).
+            o.apart = o.apart && offset.abs() < 0.01;
             continue;
         }
-        // Only walls across this one follow (a wall in line with it stays).
-        if (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() > 0.5 {
+        // Only walls across this one follow (a wall in line with it stays), each along
+        // itself: it keeps its angle and only gets longer or shorter (R10.15).
+        let k = o.dir()[0] * n[0] + o.dir()[1] * n[1];
+        if k.abs() < ACROSS {
             continue;
         }
         let (ma, mb) = (on_axis(o.a, o), on_axis(o.b, o));
@@ -453,11 +559,13 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
             continue;
         }
         let before = o.clone();
+        let od = o.dir();
+        let slide = |q: [f32; 2]| [q[0] + od[0] * offset / k, q[1] + od[1] * offset / k];
         if ma {
-            o.a = shift(o.a);
+            o.a = slide(o.a);
         }
         if mb {
-            o.b = shift(o.b);
+            o.b = slide(o.b);
         }
         stretch_openings(&before, o, &old, id);
     }
@@ -619,19 +727,22 @@ fn clear_of_openings(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f
     let (wd, wlen) = (w.dir(), w.length());
     let ends: Vec<(&BuildingWall, f32, f32)> = walls
         .iter()
-        .filter(|o| o.id != w.id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() > 0.99)
+        .filter(|o| o.id != w.id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() >= ACROSS)
         .filter_map(|o| {
             let d = o.dir();
+            let k = n[0] * d[0] + n[1] * d[1];
             let reach = (o.thickness + w.thickness) / 2.0 + 1.0;
-            // Where o's axis lies along w, and where w's axis lies along o.
-            let t = (o.a[0] - w.a[0]) * wd[0] + (o.a[1] - w.a[1]) * wd[1];
-            let u = (w.a[0] - o.a[0]) * d[0] + (w.a[1] - o.a[1]) * d[1];
-            (t >= -reach && t <= wlen + reach && u > -reach && u < o.length() + reach).then_some((o, u, n[0] * d[0] + n[1] * d[1]))
+            // Where w's axis meets o's along o, and where that is along w.
+            let u = ((w.a[0] - o.a[0]) * n[0] + (w.a[1] - o.a[1]) * n[1]) / k;
+            let p = [o.a[0] + d[0] * u, o.a[1] + d[1] * u];
+            let t = (p[0] - w.a[0]) * wd[0] + (p[1] - w.a[1]) * wd[1];
+            (t >= -reach && t <= wlen + reach && u > -reach && u < o.length() + reach).then_some((o, u, k))
         })
         .collect();
     let fits = |off: f32| {
         ends.iter().all(|&(o, u, k)| {
-            let (a, b) = (u + k * off - w.thickness / 2.0, u + k * off + w.thickness / 2.0);
+            let half = w.thickness / 2.0 / k.abs();
+            let (a, b) = (u + off / k - half, u + off / k + half);
             !o.openings.iter().any(|op| a < op.at + op.width && b > op.at)
         })
     };
@@ -817,28 +928,8 @@ pub fn set_opening(prj: &mut Project, level: u64, id: u64, at: Option<f32>, size
     let at = at.unwrap_or(o.at).clamp(0.0, (w.length() - width).max(0.0));
     opening_fits(&level_of(prj, level)?.walls, w.id, at, width, id)?;
     let sill = if o.opening == Opening::Door { 0.0 } else { sill.unwrap_or(o.sill).clamp(0.0, (room - height).max(0.0)) };
-    // The devices on the wall beside it (switches next to a door) go along with it.
-    let delta = at - o.at;
-    if delta.abs() > 0.5 {
-        let (d, n) = (w.dir(), w.left());
-        let (u0, u1) = (o.at - BESIDE, o.at + o.width + BESIDE);
-        for (id, q, _) in wall_anchors(prj, level) {
-            let rel = [q[0] - w.a[0], q[1] - w.a[1]];
-            let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
-            if u < u0 || u > u1 || off.abs() > w.thickness / 2.0 + 50.0 {
-                continue;
-            }
-            for e in prj.layout.enclosures.iter_mut().filter(|e| e.level == level && e.space != 0) {
-                let face = e.item(id).map(|i| i.face);
-                if let Some(side) = face.and_then(|f| super::side(e, f)) {
-                    let r = side.right();
-                    if let Some(it) = e.items.iter_mut().find(|i| i.id == id) {
-                        it.x += delta * (r[0] * d[0] + r[1] * d[1]);
-                    }
-                }
-            }
-        }
-    }
+    // The devices on the wall stay where they are; one in its way steps aside and comes
+    // back once it has gone (R10.8, see `sync`).
     let lv = level_mut(prj, level)?;
     if let Some(x) = lv.walls.iter_mut().flat_map(|w| w.openings.iter_mut()).find(|x| x.id == id) {
         (x.at, x.width, x.height, x.sill) = (at, width, height, sill);
@@ -1319,7 +1410,14 @@ fn derived_cutouts(e: &Enclosure, origin: [f32; 2], walls: &[BuildingWall]) -> V
 pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
     // Where the devices on the walls of the rooms are in the building: they go back onto
     // the wall there when the rooms change (the numbers of their walls may change).
-    let anchors = wall_anchors(prj, level);
+    let mut anchors = wall_anchors(prj, level);
+    // A device pushed aside by a door or window tries its own place again (R10.8).
+    let wanted = level_of(prj, level)?.wanted.clone();
+    for a in &mut anchors {
+        if let Some(q) = wanted.get(&a.0) {
+            a.1 = *q;
+        }
+    }
     let cabinets = cabinet_anchors(prj, level);
     let lv = level_of(prj, level)?.clone();
     let height = room_height_on(&prj.layout, level);
@@ -1381,7 +1479,10 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
             })
             .collect();
     }
-    reanchor(prj, level, &anchors);
+    let pushed = reanchor(prj, level, &anchors);
+    // Where the devices pushed aside want to be, until they are there again.
+    let lv = level_mut(prj, level)?;
+    lv.wanted = anchors.iter().filter(|a| pushed.contains(&a.0)).map(|a| (a.0, a.1)).collect();
     recabinet(prj, &cabinets);
     Ok(())
 }

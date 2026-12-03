@@ -72,7 +72,10 @@ impl Frame {
 /// Room outlines in the plant (x, z), by room.
 fn room_outlines(prj: &Project, poses: &[panel::SitePose]) -> Vec<(usize, Outline)> {
     let layout = &prj.layout;
-    panel::rooms(layout)
+    // The outdoor areas first: drawn in the background, under the rooms (R10.16).
+    let mut rooms = panel::rooms(layout);
+    rooms.sort_by_key(|&ri| !layout.enclosures[ri].outdoor);
+    rooms
         .into_iter()
         .map(|ri| {
             let pts = panel::outline(&layout.enclosures[ri])
@@ -336,7 +339,10 @@ pub fn circuit_color(k: usize) -> Color32 {
 /// The room on the level shown under `p` (one of the building highlighted).
 pub fn room_at(prj: &Project, plan: &SitePlan, frame: &Frame, p: Pos2) -> Option<usize> {
     let poses = panel::site_poses(prj);
-    room_outlines(prj, &poses).into_iter().find(|(ri, pts)| {
+    // A room before an outdoor area under it (R10.16).
+    let mut outlines = room_outlines(prj, &poses);
+    outlines.sort_by_key(|(ri, _)| prj.layout.enclosures[*ri].outdoor);
+    outlines.into_iter().find(|(ri, pts)| {
         let e = &prj.layout.enclosures[*ri];
         (plan.level == 0 || e.level == plan.level) && plan.building.is_none_or(|b| bld::building_of(&prj.layout, *ri) == Some(b)) && inside(&pts.iter().map(|&q| frame.at(q)).collect::<Vec<_>>(), p)
     }).map(|r| r.0)

@@ -404,27 +404,36 @@ fn devices_stay_where_they_were_when_a_wall_between_rooms_goes() {
 }
 
 #[test]
-fn devices_beside_a_door_go_along_with_it_and_never_into_its_gap() {
+fn devices_stay_when_a_door_moves_step_aside_and_come_back() {
     let (mut prj, level, w) = house();
     let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
     add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
     let door = add_opening(&mut prj, level, w[4], Opening::Door, Some(500.0), None, None, Swing::LeftIn, true).unwrap();
-    // A switch on the inner wall of the living room, just beside the door.
+    // A switch on the inner wall of the living room, 1 m beside the door.
     let face = (0u16..4).find(|&n| crate::panel::side(&prj.layout.enclosures[wz], Face::Wall(n)).is_some_and(|s| s.normal[0].abs() > 0.9 && s.start()[0] > 3000.0)).unwrap();
     let cut = prj.layout.enclosures[wz].items.iter().find(|i| i.kind == ItemKind::Cutout && i.face == Face::Wall(face)).unwrap().clone();
     let id = prj.new_id();
-    prj.layout.enclosures[wz].items.push(PanelItem { id, kind: ItemKind::Device, tag: "+WZ-S1".into(), face: Face::Wall(face), x: cut.x + cut.w + 100.0, w: 80.0, h: 80.0, ..Default::default() });
-    let gap = |prj: &Project| {
+    prj.layout.enclosures[wz].items.push(PanelItem { id, kind: ItemKind::Device, tag: "+WZ-S1".into(), face: Face::Wall(face), x: cut.x + cut.w + 1000.0, y: 1200.0, w: 80.0, h: 80.0, ..Default::default() });
+    let spot = |prj: &Project| {
         let e = prj.layout.enclosures.iter().find(|e| e.name == "+WZ").unwrap();
         let c = e.items.iter().find(|i| i.kind == ItemKind::Cutout && i.face == Face::Wall(face)).unwrap();
         let it = e.item(id).unwrap();
-        (it.x - (c.x + c.w), it.x + it.w > c.x && it.x < c.x + c.w)
+        (it.x, it.x + it.w > c.x && it.x < c.x + c.w)
     };
-    let (g0, _) = gap(&prj);
-    move_opening(&mut prj, level, door, 1500.0).unwrap();
-    let (g1, inside) = gap(&prj);
-    assert!(!inside, "not in the gap of the door");
-    assert!((g0.abs() - g1.abs()).abs() < 1.0, "beside the door still: {g0} → {g1}");
+    let (x0, _) = spot(&prj);
+    // A little way: the switch stays where it is (R10.8).
+    move_opening(&mut prj, level, door, 700.0).unwrap();
+    assert!((spot(&prj).0 - x0).abs() < 1.0, "stays: {x0} → {}", spot(&prj).0);
+    // Onto it: it steps aside, never into the gap.
+    let q = wall_anchors(&prj, level).into_iter().find(|a| a.0 == id).unwrap().1;
+    let (wall, o) = wall_opening(&prj, level, door).unwrap();
+    let u = (q[0] - wall.a[0]) * wall.dir()[0] + (q[1] - wall.a[1]) * wall.dir()[1];
+    move_opening(&mut prj, level, door, ((u - o.width / 2.0) / 10.0).round() * 10.0).unwrap();
+    let (x1, inside) = spot(&prj);
+    assert!(!inside && (x1 - x0).abs() > 10.0, "aside: {x0} → {x1}");
+    // The door back: the switch at its own place again.
+    move_opening(&mut prj, level, door, 500.0).unwrap();
+    assert!((spot(&prj).0 - x0).abs() < 1.0, "back: {x0} → {}", spot(&prj).0);
 }
 
 /// Five rooms as walls_from_rooms makes them: inner walls ending at the faces of the wall
@@ -727,4 +736,82 @@ fn three_walls_close_a_triangular_room() {
     let e = &prj.layout.enclosures[ri];
     assert_eq!(crate::panel::outline(e).len(), 3, "{:?}", e.outline);
     assert_eq!(crate::panel::walls(e).len(), 3);
+}
+
+fn wall_by(prj: &Project, level: u64, f: impl Fn(&BuildingWall) -> bool) -> BuildingWall {
+    level_of(prj, level).unwrap().walls.iter().find(|w| f(w)).unwrap().clone()
+}
+
+#[test]
+fn a_slanted_wall_keeps_its_angle_when_a_wall_it_ends_at_moves() {
+    let (mut prj, level, slant) = slanted_house();
+    let before = wall_by(&prj, level, |w| w.id == slant).dir();
+    let right = wall_by(&prj, level, |w| (w.a[0] - 6000.0).abs() < 1.0 && (w.b[0] - 6000.0).abs() < 1.0);
+    let off = if right.left()[0] > 0.0 { 1000.0 } else { -1000.0 };
+    assert!((move_wall(&mut prj, level, right.id, off).unwrap() - off).abs() < 0.5);
+    let s = wall_by(&prj, level, |w| w.id == slant);
+    let d = s.dir();
+    assert!((d[0] - before[0]).abs() < 0.001 && (d[1] - before[1]).abs() < 0.001, "the same angle: {d:?} {before:?}");
+    // It still ends at the moved wall (x 7000), now 500 mm further up.
+    let end = if s.a[0] > s.b[0] { s.a } else { s.b };
+    assert!((end[0] - 7000.0).abs() < 1.0 && (end[1] - 2500.0).abs() < 1.0, "{end:?}");
+    // And the slanted wall moved: the walls at its ends keep their angles too.
+    let t = wall_by(&prj, level, |w| w.id == slant);
+    let k = if t.left()[1] > 0.0 { 500.0 } else { -500.0 };
+    move_wall(&mut prj, level, slant, k).unwrap();
+    let r = wall_by(&prj, level, |w| (w.a[0] - 7000.0).abs() < 1.0 && (w.b[0] - 7000.0).abs() < 1.0);
+    assert!(r.dir()[0].abs() < 0.001, "the wall along z stays along z: {r:?}");
+    let low = wall_by(&prj, level, |w| (w.a[1] - w.b[1]).abs() < 1.0 && w.a[1] > 4000.0);
+    assert!(low.dir()[1].abs() < 0.001, "the wall along x stays along x: {low:?}");
+}
+
+#[test]
+fn a_wall_turned_lengthens_the_walls_at_its_ends_and_keeps_their_angles() {
+    let (mut prj, level, slant) = slanted_house();
+    let before = wall_by(&prj, level, |w| w.id == slant).dir();
+    let right = wall_by(&prj, level, |w| (w.a[0] - 6000.0).abs() < 1.0 && (w.b[0] - 6000.0).abs() < 1.0);
+    // Turned about its end at z 0 so that its other end comes 500 mm further out.
+    let (a, b) = if right.a[1] < right.b[1] { (right.a, right.b) } else { (right.b, right.a) };
+    let to = [b[0] + 500.0, b[1]];
+    let (na, nb) = if right.a == a { (None, Some(to)) } else { (Some(to), None) };
+    set_wall(&mut prj, level, right.id, na, nb, None, false).unwrap();
+    let s = wall_by(&prj, level, |w| w.id == slant);
+    let d = s.dir();
+    assert!((d[0] - before[0]).abs() < 0.001 && (d[1] - before[1]).abs() < 0.001, "the slanted wall keeps its angle: {d:?}");
+    let end = if s.a[0] > s.b[0] { s.a } else { s.b };
+    // On the turned wall's axis (from x 6000 z 0 to x 6500 z 3000).
+    let t = wall_by(&prj, level, |w| w.id == right.id);
+    let rel = [end[0] - t.a[0], end[1] - t.a[1]];
+    assert!((rel[0] * t.left()[0] + rel[1] * t.left()[1]).abs() < 1.0, "{end:?} {t:?}");
+    assert!(end[0] > 6000.0, "longer: {end:?}");
+    let _ = a;
+}
+
+#[test]
+fn a_wall_split_at_a_wall_crossing_it_ends_at_its_faces_and_joins_again() {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    add_wall(&mut prj, level, [0.0, 3000.0], [6000.0, 3000.0], 240.0).unwrap();
+    let v = add_wall(&mut prj, level, [2000.0, 0.0], [2000.0, 6000.0], 240.0).unwrap();
+    let parts = split_wall(&mut prj, level, v).unwrap();
+    assert_eq!(parts.len(), 2);
+    let mut zs: Vec<[f32; 2]> = parts.iter().map(|p| { let w = wall_by(&prj, level, |w| w.id == *p); [w.a[1].min(w.b[1]), w.a[1].max(w.b[1])] }).collect();
+    zs.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    assert_eq!(zs, vec![[0.0, 2880.0], [3120.0, 6000.0]], "ends at the faces of the wall across");
+    // Moved away and back: joined again (R10.13).
+    let w0 = wall_by(&prj, level, |w| w.id == parts[0]);
+    let k = if w0.left()[0] > 0.0 { 1.0 } else { -1.0 };
+    move_wall(&mut prj, level, parts[0], 500.0 * k).unwrap();
+    assert_eq!(level_of(&prj, level).unwrap().walls.len(), 3, "apart while out of line");
+    move_wall(&mut prj, level, parts[0], -500.0 * k).unwrap();
+    let lv = level_of(&prj, level).unwrap();
+    assert_eq!(lv.walls.len(), 2, "joined again: {:?}", lv.walls);
+    // Split again and joined by the command.
+    let parts = split_wall(&mut prj, level, v).unwrap();
+    assert_eq!(parts.len(), 2);
+    assert_eq!(join_wall(&mut prj, level, parts[1]).unwrap(), 1);
+    let lv = level_of(&prj, level).unwrap();
+    assert_eq!(lv.walls.len(), 2);
+    assert!(lv.walls.iter().all(|w| !w.apart));
 }
