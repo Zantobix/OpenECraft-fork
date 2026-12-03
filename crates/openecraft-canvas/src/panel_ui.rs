@@ -4481,9 +4481,13 @@ impl PanelUi {
                     if db.get(&part).is_some() {
                         parts::ensure_in_project(prj, db, &part);
                     }
+                    // A part of the installation only where it is made for (R1.9).
+                    let fits = prj.parts.iter().find(|x| x.number == part).filter(|_| self.in_room).map_or(Ok(()), |x| panel::face_fits(x, self.face));
                     let probe = panel::new_accessory(prj, &part, self.face, p(0.0, 0.0));
                     let h = if self.in_room && self.face == Face::Bottom { probe.d } else { probe.h };
-                    if let Some(id) = panel::place_accessory(prj, ei, &part, self.face, p(q.x - probe.w / 2.0, q.y - h / 2.0)) {
+                    if let Err(e) = fits {
+                        self.status = e;
+                    } else if let Some(id) = panel::place_accessory(prj, ei, &part, self.face, p(q.x - probe.w / 2.0, q.y - h / 2.0)) {
                         if self.in_room {
                             self.put_into_schematic(prj, &part, id);
                         }

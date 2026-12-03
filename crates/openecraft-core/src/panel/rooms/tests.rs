@@ -558,3 +558,18 @@ fn the_face_under_a_point_is_found() {
     assert_eq!(face_at(room, [2000.0, 10.0, 1500.0], 50.0), Some(Face::Bottom));
     assert_eq!(face_at(room, [2000.0, 1400.0, 1500.0], 50.0), None, "in the middle of the room");
 }
+
+#[test]
+fn installation_parts_go_only_where_they_are_made_for() {
+    let (mut prj, r, _) = project();
+    // A ceiling light not on a wall, a socket outlet not on the ceiling.
+    let e = mount_on_wall(&mut prj, r, "GEN.LAMP-CEILING-LED", Face::Wall(0), p(500.0, 500.0)).unwrap_err();
+    assert!(e.contains("ceiling"), "{e}");
+    let e = mount_on_wall(&mut prj, r, "GEN.SOCKET-F-UP", Face::Roof, p(500.0, 500.0)).unwrap_err();
+    assert!(e.contains("wall"), "{e}");
+    assert!(prj.layout.enclosures[r].items.iter().all(|i| i.part != "GEN.LAMP-CEILING-LED" && i.part != "GEN.SOCKET-F-UP"), "nothing left behind");
+    mount_on_wall(&mut prj, r, "GEN.LAMP-CEILING-LED", Face::Roof, p(500.0, 500.0)).unwrap();
+    mount_on_wall(&mut prj, r, "GEN.SOCKET-F-UP", Face::Wall(0), p(500.0, 500.0)).unwrap();
+    // A wall light on a wall and the outside.
+    mount_on_wall(&mut prj, r, "GEN.LAMP-WALL-LED", Face::Outside(1), p(500.0, 500.0)).unwrap();
+}

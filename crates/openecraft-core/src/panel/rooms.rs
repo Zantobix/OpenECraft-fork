@@ -806,7 +806,26 @@ pub fn mount_on_wall(prj: &mut Project, room: usize, what: &str, face: Face, at:
         }
         return Err(tr_fmt!("{} is not made for wall mounting: place a mounting rail on the wall first", what));
     }
+    if let Err(msg) = part_by_number(prj, &it.part).map_or(Ok(()), |p| face_fits(p, face)) {
+        prj.layout.enclosures[room].items.retain(|i| i.id != id);
+        return Err(msg);
+    }
     Ok(id)
+}
+
+/// Where part `p` of the installation may go in a room (R1.9): a part made for the
+/// ceiling (a ceiling light, an infrared heating panel) only on the ceiling, a part with
+/// a mounting height (a socket outlet, a switch, a thermostat) only on a wall.
+pub fn face_fits(p: &crate::parts::Part, face: Face) -> Result<(), String> {
+    let ceiling = p.tech_value("Ceiling mounting").is_some_and(|v| v.trim().eq_ignore_ascii_case("yes")) || p.mounting.to_lowercase().contains("ceiling");
+    let wall = matches!(face, Face::Wall(_) | Face::Inner(..) | Face::Outside(_));
+    if ceiling && face != Face::Roof {
+        return Err(tr_fmt!("{} is made for the ceiling: place it on the ceiling of the room", p.number));
+    }
+    if !ceiling && !wall && super::tech_number(p, "Mounting height").is_some() {
+        return Err(tr_fmt!("{} is made for a wall: place it on a wall of the room", p.number));
+    }
+    Ok(())
 }
 
 /// Height of an opening's bottom above the floor (0 for doors).
