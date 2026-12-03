@@ -7,7 +7,7 @@ use super::*;
 
 /// Distance of the first dimension line from what it measures and between two lines,
 /// mm on the page.
-const GAP: f32 = 6.0;
+pub(super) const GAP: f32 = 6.0;
 /// The room dimensions: distance from the wall face inside the room, mm on the page.
 const INSIDE: f32 = 4.0;
 
@@ -169,7 +169,7 @@ pub(super) fn reading_angle(a: P, b: P) -> f32 {
 /// A chain of dimensions of the points `base` (on a line, in order) on a line `dist` mm
 /// out from them along `off`: extension lines, oblique ticks and the lengths `values`
 /// (mm, one per stretch between two points) written above it.
-fn chain(d: &mut dyn Draw, base: &[P], values: &[f32], off: P, dist: f32, size: f32) {
+pub(super) fn chain(d: &mut dyn Draw, base: &[P], values: &[f32], off: P, dist: f32, size: f32) {
     if base.len() < 2 {
         return;
     }

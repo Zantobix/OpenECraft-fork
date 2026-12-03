@@ -1043,7 +1043,7 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   *Bericht: Bemaßungsplan*: die Wände mit Maßketten
   ihrer Türen und Fenster und ihrer ganzen Länge außen am Gebäude, die lichten Maße jeder Wand
   eines Raums darin, die Grundflächen und die Winkel von Ecken, die keine rechten Winkel sind, ohne Geräte;
-  seine Optionen sind die von Installationsplänen ohne die der Geräte; *Neue Seite Bemaßungsplan* im Menüband und in den Reitern
+  seine Optionen sind die von Installationsplänen ohne die der Geräte, seine *Ansicht* ein Grundriss, eine Wand eines Raums oder eine Fassade, die beiden letzten mit Maßketten der Breiten ihrer Wände, Türen und Fenster darunter und der Höhen (Brüstungen, Oberkanten der Öffnungen, Ebenen) daneben; *Neue Seite Bemaßungsplan* im Menüband und in den Reitern
   *Grundriss auf Papier* und *Wände und Räume* des Bereichs *Gebäude*), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
   einer Innenwand `inner1a` oder die Außenseite einer Wand `outside3`) mit ihren Türen und
   Fenstern und den Geräten an ihrem Platz, jedes mit seiner Höhe über dem Boden in mm, oder eine

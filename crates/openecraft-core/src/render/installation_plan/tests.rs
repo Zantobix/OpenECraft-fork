@@ -1219,3 +1219,69 @@ fn a_plan_page_may_show_only_an_outdoor_area_far_from_the_building() {
     let rec = draw(&prj);
     assert!(rec.texts.iter().any(|t| t == "+GA"), "{:?}", rec.texts);
 }
+
+#[test]
+fn a_dimension_plan_shows_a_wall_or_a_facade_with_its_dimensions() {
+    use crate::model::{FacadeSide, PlanProjection};
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let mut front = 0;
+    for (k, (a, z)) in [([0.0, 0.0], [5000.0, 0.0]), ([5000.0, 0.0], [5000.0, 4000.0]), ([5000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0])].into_iter().enumerate() {
+        let id = walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+        if k == 0 {
+            front = id;
+        }
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2500.0, 2000.0]), None, false).unwrap();
+    walls::add_opening(&mut prj, level, front, Opening::Window, Some(1000.0), Some((1250.0, 1000.0)), Some(900.0), panel::Swing::LeftIn, false).unwrap();
+    let id = installation::place(&mut prj, ri, "GEN.SOCKET-F-UP", [3500.0, 200.0]).unwrap();
+    prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).unwrap().tag = "-XD1".into();
+    let pid = prj.new_id();
+    prj.pages.push(Page::new(pid, "BP1", "", PageKind::DimensionPlan(level)));
+    let e = &prj.layout.enclosures[ri];
+    let face = (0..4).map(Face::Wall).find(|&f| e.items.iter().any(|i| i.face == f && i.opening == Opening::Window)).unwrap();
+    let wall = PlanProjection::Wall { room: e.name.clone(), face: panel::room_face_key(e, face) };
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.projection = wall;
+    let t = texts(&prj);
+    let has = |t: &Texts, s: &str| t.0.iter().any(|x| x.1 == s);
+    // The window 1250 wide and 1000 high on a sill of 900 (R11.1), no devices.
+    assert!(has(&t, "1250") && has(&t, "1000") && has(&t, "900"), "{:?}", t.0);
+    assert!(!t.0.iter().any(|x| x.1.contains("-XD1")), "no devices on a dimension plan");
+    assert!(t.0.iter().any(|x| x.1.contains(&tr("Dimension plan").to_string())), "caption");
+    // A façade too: the side with the window.
+    let window_seen = FacadeSide::ALL.into_iter().any(|side| {
+        prj.pages[last].plan.projection = PlanProjection::Facade(side);
+        has(&texts(&prj), "1250")
+    });
+    assert!(window_seen);
+}
+
+#[test]
+fn the_picture_to_choose_a_facade_from_has_no_gap_at_a_slanted_wall() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+GH").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let mut front = 0;
+    for (k, (a, z)) in [([0.0, 0.0], [5000.0, 0.0]), ([5000.0, 0.0], [5000.0, 2500.0]), ([5000.0, 2500.0], [2000.0, 4000.0]), ([2000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0])].into_iter().enumerate() {
+        let id = walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+        if k == 0 {
+            front = id;
+        }
+    }
+    walls::add_space(&mut prj, level, "+GH", Some([2000.0, 2000.0]), None, false).unwrap();
+    walls::add_opening(&mut prj, level, front, Opening::Window, Some(1000.0), Some((1000.0, 1000.0)), Some(900.0), panel::Swing::LeftIn, false).unwrap();
+    let pic = elevation::facade_picture(&prj, b);
+    // Five walls, the slanted one too (R11.7), a window in one of them and a roof.
+    assert_eq!(pic.faces.len(), 5, "{:?}", pic.faces);
+    assert_eq!(pic.openings.len(), 1);
+    let (k, q) = pic.openings[0];
+    let f = pic.faces[k].1;
+    let lo = f.iter().map(|c| c[1]).fold(f32::MAX, f32::min);
+    let (y0, y1) = (q.iter().map(|c| c[1]).fold(f32::MAX, f32::min), q.iter().map(|c| c[1]).fold(f32::MIN, f32::max));
+    assert!((y0 - lo - 900.0).abs() < 2.0 && (y1 - y0 - 1000.0).abs() < 2.0, "sill 900, 1000 high: {q:?}");
+    assert_eq!(pic.roofs.len(), 1);
+}

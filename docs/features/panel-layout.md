@@ -927,7 +927,7 @@ lengths of their cables are those of the 3D routing.
   chains of their doors and windows and their whole length on the outside of the building,
   the clear width of every wall of a room inside it, the floor areas and the angles of
   corners other than right angles, no devices; its options are those of installation plans
-  without the devices; *New dimension plan page* in the ribbon and in the tabs *Floor plan on paper* and *Walls and rooms* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
+  without the devices, its *View* a floor plan, a wall of a room or a facade, the latter two with chains of the widths of their walls, doors and windows below and of the heights (sills, tops of the openings, levels) beside them; *New dimension plan page* in the ribbon and in the tabs *Floor plan on paper* and *Walls and rooms* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
   inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
   devices at their places, each with its height above the floor in mm, or a *Facade*
   (`facade:front`, `right`, `rear`, `left`; chosen with a click in the picture of the

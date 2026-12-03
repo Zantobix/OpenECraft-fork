@@ -10,7 +10,7 @@ use crate::model::panel::Opening;
 
 mod dimensions;
 mod elevation;
-pub use elevation::facade_faces;
+pub use elevation::{facade_faces, facade_picture, FacadePicture};
 
 /// Size of a symbol (radius, mm on the page).
 const SYMBOL: f32 = 2.4;
@@ -228,7 +228,7 @@ fn legend_layout(view: &PlanView, circuits: &[installation::Circuit], shown: &[u
 pub fn page_map(prj: &Project, an: &Analysis, page_i: usize) -> Option<Map> {
     let page = prj.pages.get(page_i)?;
     let level = page.kind.plan_level()?;
-    if page.plan.projection.is_elevation() && !is_dimension_plan(page) {
+    if page.plan.projection.is_elevation() {
         return None;
     }
     let frame = crate::frame::of_page(prj, page_i);
@@ -242,7 +242,7 @@ fn is_dimension_plan(page: &Page) -> bool {
 }
 
 pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame) {
-    if page.plan.projection.is_elevation() && !is_dimension_plan(page) {
+    if page.plan.projection.is_elevation() {
         return elevation::draw_page(d, prj, an, page, level, frame);
     }
     let a = frame.area();
@@ -1139,8 +1139,7 @@ pub fn page_description(layout: &crate::model::panel::Layout, kind: PageKind, pl
     let place = format!("{} {}", b.name, l.name);
     let dims = matches!(kind, PageKind::DimensionPlan(_)) || plan.projection == PlanProjection::Dimensions;
     let mut text = match &plan.projection {
-        _ if dims => tr_fmt!("Dimension plan {}", place),
-        PlanProjection::Ceiling => tr_fmt!("Ceiling plan {}", place),
+        PlanProjection::Ceiling if !dims => tr_fmt!("Ceiling plan {}", place),
         PlanProjection::Wall { room, face } => {
             let title = crate::panel::buildings::rooms_on(layout, level)
                 .into_iter()
@@ -1148,12 +1147,16 @@ pub fn page_description(layout: &crate::model::panel::Layout, kind: PageKind, pl
                 .find(|e| e.name == *room)
                 .and_then(|e| crate::panel::room_face_from_key(e, face).map(|f| crate::panel::room_face_title(e, f)))
                 .unwrap_or_else(|| face.clone());
-            return Some(tr_fmt!("Wall view {} {}", room, title));
+            let view = tr_fmt!("Wall view {} {}", room, title);
+            // (A dimension plan of it, R11.1.)
+            return Some(if dims { tr_fmt!("Dimension plan {}", view) } else { view });
         }
+        PlanProjection::Facade(side) if dims => tr_fmt!("Dimension plan {}", tr_fmt!("Facade {} {}", tr(side.title()), b.name)),
         PlanProjection::Facade(side) => tr_fmt!("Facade {} {}", tr(side.title()), b.name),
+        _ if dims => tr_fmt!("Dimension plan {}", place),
         _ => tr_fmt!("Installation plan {}", place),
     };
-    let chosen = if matches!(plan.projection, PlanProjection::Facade(_)) && !dims { &plan.levels } else { &plan.rooms };
+    let chosen = if matches!(plan.projection, PlanProjection::Facade(_)) { &plan.levels } else { &plan.rooms };
     if !chosen.is_empty() {
         text = format!("{text} ({})", chosen.join(", "));
     }

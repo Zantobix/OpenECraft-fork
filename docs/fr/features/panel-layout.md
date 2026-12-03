@@ -1071,7 +1071,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   chaînes de cotes de leurs portes et fenêtres et leur longueur totale à l’extérieur du
   bâtiment, la largeur libre de chaque mur d’une pièce à l’intérieur, les surfaces et les angles
   des coins qui ne sont pas droits, sans appareils ; ses options sont celles des plans
-  d’installation sans celles des appareils ; *Nouvelle page plan de cotation* dans le ruban et dans les onglets *Plan sur papier* et *Murs et pièces* du volet *Bâtiments*), un
+  d’installation sans celles des appareils, sa *Vue* un plan, un mur d'une pièce ou une façade, ces deux dernières avec des chaînes de cotes des largeurs de leurs murs, portes et fenêtres en dessous et des hauteurs (allèges, hauts des ouvertures, niveaux) à côté ; *Nouvelle page plan de cotation* dans le ruban et dans les onglets *Plan sur papier* et *Murs et pièces* du volet *Bâtiments*), un
   *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
   mur intérieur `inner1a` ou l'extérieur d'un mur `outside3`) avec ses portes et fenêtres et les
   appareils à leur place, chacun avec sa hauteur au-dessus du sol en mm, ou une *Façade*

@@ -887,3 +887,20 @@ fn two_copied_terminals_on_one_level_keep_their_own_numbers() {
     let keys: Vec<String> = prj.pages[0].symbols.iter().map(|s| s.terminal_key()).collect();
     assert_eq!(keys, ["1", "2"]);
 }
+
+#[test]
+fn a_new_page_is_described_by_its_kind() {
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let l = prj.layout.buildings[b].levels[0].name.clone();
+    // The same text as the description made from what a plan page shows (R10.11, R11.10).
+    for kind in [PageKind::InstallationPlan(level), PageKind::DimensionPlan(level)] {
+        let i = add_page(&mut prj, kind, 0);
+        assert_eq!(prj.pages[i].description, new_page_description(&prj.layout, kind));
+        assert!(prj.pages[i].description.contains(&format!("+H1 {l}")), "{}", prj.pages[i].description);
+        let derived = crate::render::installation_plan::page_description(&prj.layout, kind, &prj.pages[i].plan);
+        assert_eq!(derived.as_deref(), Some(prj.pages[i].description.as_str()));
+    }
+    assert_eq!(new_page_description(&prj.layout, PageKind::Schematic), tr("Schematic"));
+}

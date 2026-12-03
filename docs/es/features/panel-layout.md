@@ -1048,7 +1048,7 @@ longitudes de sus cables son las del tendido 3D.
   las cadenas de cotas de sus puertas y ventanas y su longitud total por fuera del edificio,
   el ancho libre de cada pared de una sala por dentro, las superficies y los ángulos de las
   esquinas que no son rectas, sin aparatos; sus opciones son las de los planos de instalación
-  sin las de los equipos; *Nueva
+  sin las de los equipos, su *Vista* una planta, una pared de una sala o una fachada, estas dos últimas con cadenas de cotas de los anchos de sus paredes, puertas y ventanas debajo y de las alturas (antepechos, partes superiores de los huecos, niveles) al lado; *Nueva
   página de plano de cotas* en la cinta y en las pestañas *Plano en papel* y *Paredes y salas* del panel *Edificios*), una *Pared de una sala* (`wall:+KIT:wall2`, también un
   lado de un tabique `inner1a` o el exterior de una pared `outside3`) con sus puertas y ventanas
   y los equipos en su sitio, cada uno con su altura sobre el suelo en mm, o una *Fachada*

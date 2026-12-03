@@ -232,26 +232,59 @@ const OUTDOOR_REACH: f32 = 1500.0;
 
 /// The outer walls of building `bi` for a picture of it to choose a façade from (R7.13):
 /// each as the side it faces and its four corners in the building's frame (x, height
-/// above the ground, z): those a façade of that side shows.
+/// above the ground, z). A wall at an angle belongs to the side it faces most, so that
+/// the picture has no gap (R11.7).
 pub fn facade_faces(prj: &Project, bi: usize) -> Vec<(FacadeSide, [[f32; 3]; 4])> {
+    facade_picture(prj, bi).faces
+}
+
+/// A picture of building `bi` to choose a façade from (R11.7), in the building's frame
+/// (x, height above the ground, z): its outer walls ([`facade_faces`]), the doors and
+/// windows in them (the index of their wall, four corners) and the tops of the rooms of
+/// its highest level as roof.
+#[derive(Default)]
+pub struct FacadePicture {
+    pub faces: Vec<(FacadeSide, [[f32; 3]; 4])>,
+    pub openings: Vec<(usize, [[f32; 3]; 4])>,
+    pub roofs: Vec<Vec<[f32; 3]>>,
+}
+
+/// See [`FacadePicture`].
+pub fn facade_picture(prj: &Project, bi: usize) -> FacadePicture {
     let layout = &prj.layout;
-    let Some(b) = layout.buildings.get(bi) else { return Vec::new() };
+    let mut out = FacadePicture::default();
+    let Some(b) = layout.buildings.get(bi) else { return out };
     let poses = panel::site_poses(prj);
     let bp = panel::buildings::building_pose(b);
-    let mut out = Vec::new();
+    let top = b.levels.iter().filter(|l| !panel::buildings::rooms_on(layout, l.id).is_empty()).map(|l| l.elevation).fold(f32::MIN, f32::max);
     for lv in &b.levels {
         for ri in panel::buildings::rooms_on(layout, lv.id).into_iter().filter(|&ri| !layout.enclosures[ri].outdoor) {
             let e = &layout.enclosures[ri];
             let t = e.wall();
             for (n, w) in panel::walls(e).iter().enumerate() {
                 let out_n = bp.unturn(poses[ri].turn([-w.normal[0], 0.0, -w.normal[1]]));
-                let Some(side) = FacadeSide::ALL.into_iter().find(|s| { let (to, _) = s.axes(); out_n[0] * to[0] + out_n[2] * to[1] > 0.99 }) else { continue };
+                let facing = |s: &FacadeSide| { let (to, _) = s.axes(); out_n[0] * to[0] + out_n[2] * to[1] };
+                let Some(side) = FacadeSide::ALL.into_iter().filter(|s| facing(s) > 0.38).max_by(|x, y| facing(x).total_cmp(&facing(y))) else { continue };
                 let probe = PanelItem { face: Face::Outside(n as u16), x: w.length() / 2.0 - 1.0, y: e.height / 2.0, w: 2.0, h: 2.0, ..Default::default() };
                 if !panel::outside_building(prj, &poses, ri, &probe) {
                     continue;
                 }
                 let o = |q: [f32; 2], y: f32| bp.local(poses[ri].apply([q[0] - w.normal[0] * t, y, q[1] - w.normal[1] * t]));
-                out.push((side, [o(w.a, 0.0), o(w.b, 0.0), o(w.b, e.height), o(w.a, e.height)]));
+                out.faces.push((side, [o(w.a, 0.0), o(w.b, 0.0), o(w.b, e.height), o(w.a, e.height)]));
+                let k = out.faces.len() - 1;
+                let face = Face::Wall(n as u16);
+                // (A point of the inner face, face y down from its top, on the outer one.)
+                let at = |x: f32, y: f32| {
+                    let q = panel::face_point(e, face, [x, y, 0.0]);
+                    bp.local(poses[ri].apply([q[0] - w.normal[0] * t, e.height - q[1], q[2] - w.normal[1] * t]))
+                };
+                for it in e.items.iter().filter(|it| it.face == face && matches!(it.opening, Opening::Door | Opening::Window)) {
+                    out.openings.push((k, [at(it.x, it.y + it.h), at(it.x + it.w, it.y + it.h), at(it.x + it.w, it.y), at(it.x, it.y)]));
+                }
+            }
+            if (lv.elevation - top).abs() < 1.0 {
+                let roof: Vec<[f32; 3]> = panel::outline(e).into_iter().map(|q| bp.local(poses[ri].apply([q[0], e.height, q[1]]))).collect();
+                out.roofs.push(roof);
             }
         }
     }
@@ -289,6 +322,38 @@ pub(super) fn close_gaps(walls: &mut [([f32; 2], [f32; 2])]) {
     }
 }
 
+/// The dimensions of an elevation on a dimension plan (R11.1): below it a chain of the
+/// ends of its walls and the sides of its doors and windows, the whole width under that;
+/// on its right a chain of the heights – the floor or the ground, the sills and tops of
+/// the doors and windows, the floors of the levels and the top of the walls –, the whole
+/// height beside it. `at`: a point of the elevation on the page; texts `size` mm high.
+fn dimension_chains(d: &mut dyn Draw, el: &Elevation, at: &dyn Fn([f32; 2]) -> P, size: f32) {
+    let (lo, hi) = panel::bounds(&el.walls.iter().flat_map(|(a, b)| [*a, *b]).collect::<Vec<_>>());
+    let mut us: Vec<f32> = el.walls.iter().flat_map(|(a, b)| [a[0], b[0]]).collect();
+    let mut vs: Vec<f32> = vec![lo[1], hi[1]];
+    for (o, a, b) in el.openings.iter().filter(|(o, ..)| matches!(o, Opening::Door | Opening::Window)) {
+        us.extend([a[0], b[0]]);
+        if *o == Opening::Window {
+            vs.push(a[1]);
+        }
+        vs.push(b[1]);
+    }
+    vs.extend(el.levels.iter().map(|l| l.1));
+    vs.extend(el.ground);
+    for (line, along, off) in [(&mut us, true, p(0.0, 1.0)), (&mut vs, false, p(1.0, 0.0))] {
+        line.retain(|x| x.is_finite());
+        line.sort_by(f32::total_cmp);
+        line.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+        let base: Vec<P> = line.iter().map(|&x| if along { at([x, lo[1]]) } else { at([hi[0], x]) }).collect();
+        let values: Vec<f32> = line.windows(2).map(|w| w[1] - w[0]).collect();
+        dimensions::chain(d, &base, &values, off, dimensions::GAP, size);
+        if line.len() > 2 {
+            let (first, last) = (base[0], base[base.len() - 1]);
+            dimensions::chain(d, &[first, last], &[line[line.len() - 1] - line[0]], off, 2.0 * dimensions::GAP, size);
+        }
+    }
+}
+
 /// Smallest and largest u and v of what an elevation shows.
 fn extent(el: &Elevation) -> ([f32; 2], [f32; 2]) {
     let pts: Vec<[f32; 2]> = el.walls.iter().flat_map(|(a, b)| [*a, *b]).chain(el.openings.iter().flat_map(|(_, a, b)| [*a, *b])).chain(el.devices.iter().map(|s| s.at)).collect();
@@ -309,14 +374,25 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         PlanProjection::Facade(side) => Some(facade_view(prj, &poses, bi, *side, &view.rooms, &view.levels)),
         _ => None,
     };
-    let Some(el) = el.filter(|el| !el.walls.is_empty()) else {
+    let Some(mut el) = el.filter(|el| !el.walls.is_empty()) else {
         d.text(a.min + p(15.0, 25.0), tr("Nothing to show - choose a wall or a side of the building in the page properties"), 4.0, Anchor::Left, VAnchor::Middle, Ink::Text);
         return;
     };
+    // A dimension plan: the walls, doors and windows with their dimensions instead of
+    // the devices (R11.1).
+    let dims = is_dimension_plan(page);
+    if dims {
+        el.devices.clear();
+        el.zones.clear();
+    }
     let circuits: Vec<installation::Circuit> = installation::circuits(prj, &an.netlist, &an.connections, None);
     let circuit_of = |item: u64| circuits.iter().position(|c| c.has_item(item));
     let shown: Vec<usize> = (0..circuits.len()).filter(|k| el.devices.iter().any(|s| circuits[*k].has_item(s.item))).collect();
-    let (lbox, bottom, (x0, y0, x1, y1)) = legend_layout(view, &circuits, &shown, frame);
+    let (lbox, bottom, (x0, y0, mut x1, mut y1)) = legend_layout(view, &circuits, &shown, frame);
+    // (Room for the dimension lines below and on the right.)
+    if dims {
+        (x1, y1) = (x1 - dimensions::MARGIN, y1 - dimensions::MARGIN);
+    }
     // Up is up on the page: v goes into the second plan coordinate negated.
     let (lo, hi) = extent(&el);
     let (lo, hi) = ([lo[0] - 300.0, -hi[1] - 300.0], [hi[0] + 300.0, -lo[1] + 300.0]);
@@ -355,6 +431,9 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         }
     }
     let size = pt_to_mm(view.tag_size);
+    if dims {
+        dimension_chains(d, &el, &at, size);
+    }
     for (name, v) in &el.levels {
         d.text(p(at([lo[0], *v]).x + 1.0, at([0.0, *v]).y - size), name, size, Anchor::Left, VAnchor::Middle, Ink::Text);
         d.line(at([lo[0], *v]), at([hi[0], *v]), THIN, Ink::Line, true);
@@ -397,6 +476,8 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     let n_text = crate::graphics::scale_text(n);
     let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
     let heights = if el.from_ground { tr("heights above the ground (±0.00)") } else { tr("heights above the floor") };
-    let caption = if view.heights { format!("{} {}  -  {}  -  {}  -  {}", building.name, lv.name, el.title, heights, scale) } else { format!("{} {}  -  {}  -  {}", building.name, lv.name, el.title, scale) };
+    let caption = if dims {
+        format!("{} {}  -  {}  -  {}  -  {}", building.name, lv.name, tr("Dimension plan"), el.title, scale)
+    } else if view.heights { format!("{} {}  -  {}  -  {}  -  {}", building.name, lv.name, el.title, heights, scale) } else { format!("{} {}  -  {}  -  {}", building.name, lv.name, el.title, scale) };
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
 }

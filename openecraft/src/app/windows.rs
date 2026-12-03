@@ -516,13 +516,14 @@ impl App {
             let reports = self.report_list("");
             // The outer walls of the building of a plan page, to choose a façade from.
             let faces = match self.session.prj.pages[pi].kind {
-                PageKind::InstallationPlan(level) => openecraft_core::panel::buildings::find_level(&self.session.prj.layout, level).map(|(bi, _)| openecraft_core::render::installation_plan::facade_faces(&self.session.prj, bi)).unwrap_or_default(),
-                _ => Vec::new(),
+                PageKind::InstallationPlan(level) | PageKind::DimensionPlan(level) => openecraft_core::panel::buildings::find_level(&self.session.prj.layout, level).map(|(bi, _)| openecraft_core::render::installation_plan::facade_picture(&self.session.prj, bi)).unwrap_or_default(),
+                _ => Default::default(),
             };
             let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
             {
                 let pg = &mut self.session.prj.pages[pi];
+                let kind_before = pg.kind;
                 egui::Grid::new("pgprops").num_columns(2).show(ui, |ui| {
                     ui.label(tr("Page name / number"));
                     ui.text_edit_singleline(&mut pg.name);
@@ -555,6 +556,7 @@ impl App {
                     });
                     ui.end_row();
                 });
+                follow_kind(pg, &self.session.prj.layout, kind_before);
                 ui.horizontal(|ui| {
                     ui.label(tr("Title block"));
                     let shown = if pg.title_block.is_empty() { "(project default)".to_string() } else { pg.title_block.clone() };
@@ -773,13 +775,33 @@ fn page_aspects_ui(ui: &mut egui::Ui, pg: &Page, pi: usize, structures: &openecr
 /// of the device tags.
 /// What an installation plan page shows: the floor plan, the ceilings, a wall of a room
 /// (room and wall) or a side of the building.
-fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64) {
+/// Page `pg` changed from `before` to another type: a description not typed by hand
+/// (that of a new page of the type before, or one made from what it showed) follows it
+/// (R11.10).
+fn follow_kind(pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, before: PageKind) {
+    if pg.kind == before {
+        return;
+    }
+    let derived = |kind: PageKind| openecraft_core::render::installation_plan::page_description(layout, kind, &pg.plan).unwrap_or_else(|| ops::new_page_description(layout, kind));
+    if pg.description.is_empty() || pg.description == ops::new_page_description(layout, before) || pg.description == derived(before) {
+        pg.description = derived(pg.kind);
+    }
+}
+
+/// The choice of the view of a plan page; a dimension plan (`dims`) has no ceilings view
+/// (R11.1).
+fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, dims: bool) {
     use openecraft_core::model::{FacadeSide, PlanProjection};
     use openecraft_core::panel::{self, Face};
     let rooms = panel::buildings::rooms_on(layout, level);
     let walls_of = |ri: usize| panel::room_faces(&layout.enclosures[ri]).into_iter().filter(|f| matches!(f, Face::Wall(_) | Face::Inner(..) | Face::Outside(_))).collect::<Vec<_>>();
     ui.horizontal_wrapped(|ui| {
-        ui.label(tr("View")).on_hover_text(tr("The floor plan seen from above, only what is on the ceilings, one wall of a room with the devices at their heights, or a side of the building from outside with what is mounted on its facade (the dimensions of walls and rooms: a dimension plan page)"));
+        let hint = if dims {
+            tr("The floor plan seen from above, one wall of a room or a side of the building from outside, each with the dimensions of its walls, doors and windows")
+        } else {
+            tr("The floor plan seen from above, only what is on the ceilings, one wall of a room with the devices at their heights, or a side of the building from outside with what is mounted on its facade (the dimensions of walls and rooms: a dimension plan page)")
+        };
+        ui.label(tr("View")).on_hover_text(hint);
         let title = match &pg.plan.projection {
             PlanProjection::Floor => tr("Floor plan"),
             PlanProjection::Ceiling => tr("Ceilings"),
@@ -791,7 +813,7 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
             if ui.selectable_label(pg.plan.projection.is_floor(), tr("Floor plan")).clicked() {
                 pg.plan.projection = PlanProjection::Floor;
             }
-            if ui.selectable_label(pg.plan.projection == PlanProjection::Ceiling, tr("Ceilings")).clicked() {
+            if !dims && ui.selectable_label(pg.plan.projection == PlanProjection::Ceiling, tr("Ceilings")).clicked() {
                 pg.plan.projection = PlanProjection::Ceiling;
             }
             let wall = matches!(pg.plan.projection, PlanProjection::Wall { .. });
@@ -844,8 +866,9 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
 
 /// The outer walls `faces` of a building drawn as seen from above at an angle, turned in
 /// quarter turns with the arrows, the side `chosen` marked; the side clicked.
-fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])], chosen: openecraft_core::model::FacadeSide) -> Option<openecraft_core::model::FacadeSide> {
+fn facade_picker(ui: &mut egui::Ui, pic: &openecraft_core::render::installation_plan::FacadePicture, chosen: openecraft_core::model::FacadeSide) -> Option<openecraft_core::model::FacadeSide> {
     use egui::{pos2, vec2, Pos2, Sense, Shape, Stroke};
+    let faces = &pic.faces;
     if faces.is_empty() {
         return None;
     }
@@ -919,11 +942,20 @@ fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide
         c
     };
     let under = hover.and_then(|p| shown.iter().rev().find(|s| inside(&s.2, p)).map(|s| faces[s.1].0));
+    let edge = Stroke::new(1.0, ui.visuals().widgets.noninteractive.fg_stroke.color);
     for (_, i, poly) in &shown {
         let side = faces[*i].0;
         let base = ui.visuals().widgets.inactive.bg_fill;
         let fill = if side == chosen { ui.visuals().selection.bg_fill } else if Some(side) == under { ui.visuals().widgets.hovered.bg_fill } else { base };
-        painter.add(Shape::convex_polygon(poly.clone(), fill, Stroke::new(1.0, ui.visuals().widgets.noninteractive.fg_stroke.color)));
+        painter.add(Shape::convex_polygon(poly.clone(), fill, edge));
+        // Its doors and windows, darker (R11.7: the building as it is).
+        for (_, q) in pic.openings.iter().filter(|(k, _)| k == i) {
+            painter.add(Shape::convex_polygon(q.iter().map(|&c| to_screen(view(c).0)).collect(), ui.visuals().extreme_bg_color.gamma_multiply(0.8), Stroke::new(0.5, edge.color)));
+        }
+    }
+    // The roof: the tops of the rooms of the highest level, seen from above.
+    for roof in pic.roofs.iter().filter(|r| r.len() >= 3) {
+        painter.add(Shape::convex_polygon(roof.iter().map(|&c| to_screen(view(c).0)).collect(), ui.visuals().faint_bg_color, edge));
     }
     if let Some(s) = under {
         resp.clone().on_hover_text(tr(s.title()));
@@ -972,15 +1004,13 @@ fn dimension_plan_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Pa
     });
 }
 
-fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])]) {
+fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, faces: &openecraft_core::render::installation_plan::FacadePicture) {
     // What the page shows first, then where (the level, or the building of a façade),
     // then which rooms or levels of it, then how it is drawn. A dimension plan has the
     // same options but those of the devices (R10.1).
     let dims = matches!(pg.kind, PageKind::DimensionPlan(_));
     let same_kind = |l: u64| if dims { PageKind::DimensionPlan(l) } else { PageKind::InstallationPlan(l) };
-    if !dims {
-        plan_projection_row(ui, pg, layout, level);
-    }
+    plan_projection_row(ui, pg, layout, level, dims);
     let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
     let wall = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Wall { .. });
     let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);

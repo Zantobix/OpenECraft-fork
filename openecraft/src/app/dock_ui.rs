@@ -100,12 +100,13 @@ impl egui_tiles::Behavior<Pane> for Docked<'_> {
         let pane = tiles.get_pane(&tile).copied();
         match pane {
             Some(pane) if compact => {
-                // Blanks as wide as the icon painted over them.
-                let mut plain = PlainTab("    ".into(), 2.0);
+                // Blanks as wide as the icon painted over them, with room beside it: the
+                // tabs are easy to hit (R11.26).
+                let mut plain = PlainTab("      ".into(), 8.0);
                 let compact_state = egui_tiles::TabState { closable: false, ..state.clone() };
                 let r = plain.tab_ui(tiles, ui, id, tile, &compact_state);
                 let color = if state.active { ui.visuals().strong_text_color() } else { ui.visuals().text_color() };
-                icons::paint(ui.painter(), egui::Rect::from_center_size(r.rect.center(), egui::Vec2::splat(13.0)), pane_icon(pane), color);
+                icons::paint(ui.painter(), egui::Rect::from_center_size(r.rect.center(), egui::Vec2::splat(17.0)), pane_icon(pane), color);
                 r.on_hover_text(title.text())
             }
             _ => PlainTab(title, 8.0).tab_ui(tiles, ui, id, tile, state),
