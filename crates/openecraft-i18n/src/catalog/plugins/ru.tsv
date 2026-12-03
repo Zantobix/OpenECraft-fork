@@ -1193,7 +1193,7 @@ numbers or letters	numbers или letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (на кровельных крюках), tilted (с наклоном) или east_west (восток-запад, плоские крыши); наземное поле: ground (на стойках)
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (по умолчанию: номер один раз на раздел) или per_designation (&EFS/1 и &EMA/1)
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof или bottom
-plug_in, saddle or wire	plug_in, saddle или wire
+plug_in, saddle, wire or busbar	plug_in, saddle, busbar или wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp или canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc или cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable или part

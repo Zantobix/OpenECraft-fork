@@ -1038,7 +1038,6 @@ No option {}	Inget alternativ {}
 No page or page item with id {}	Ingen sida och inget sidobjekt med ID {}
 No page with id {}	Ingen sida med ID {}
 No plugs	Inga kontakter
-No report block {}	Inget rapportblock {}
 No routed wire, cable or tube {}	Ingen dragen ledning, kabel eller rör {}
 No segment template named {}	Ingen segmentmall med namnet {}
 No subproject {}	Inget delprojekt {}
@@ -1494,7 +1493,7 @@ Rule {}: {} has no variant {}	Regel {}: {} har ingen variant {}
 Rule {}: {} is no page macro	Regel {}: {} är inget sidmakro
 SELV, PELV, Electrical separation or none	SELV, PELV, Elektrisk separation eller ingen
 SVG image (one page)	SVG-bild (en sida)
-Saddle jumper	Insticksbygel
+Saddle jumper	Sadelbygel
 Safe torque off (STO)	Säker momentfrånkoppling (STO)
 Safety	Säkerhet
 Safety and security	Säkerhet och skydd
@@ -1710,6 +1709,7 @@ Tap	Gängtapp
 Tapped hole	Gängat hål
 Tapping	Gängning
 Target	Mål
+Technical characteristics	Tekniska egenskaper
 Temperature	Temperatur
 Temperature controller	Temperaturregulator
 Temperature range	Temperaturområde
