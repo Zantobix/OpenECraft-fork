@@ -161,13 +161,14 @@ impl ToolPane {
     /// Narrow tools open beside the navigators and the properties; the others are wide
     /// and open as tabs beside the page.
     pub fn is_side(self) -> bool {
-        matches!(self, ToolPane::Find | ToolPane::ProjectServer | ToolPane::Vault | ToolPane::Plugins)
+        matches!(self, ToolPane::Find | ToolPane::ProjectServer | ToolPane::Vault | ToolPane::Plugins | ToolPane::PageProperties)
     }
 
     /// Tools open as floating windows, so that it is clear what a button opened; the
-    /// start page and the find results open docked.
+    /// start page, the find results and the page properties (a tab beside the
+    /// properties, following the chosen page) open docked.
     pub fn floats(self) -> bool {
-        !matches!(self, ToolPane::Start | ToolPane::Find)
+        !matches!(self, ToolPane::Start | ToolPane::Find | ToolPane::PageProperties)
     }
 
     /// Size of the tool's window when it opens.
@@ -230,8 +231,6 @@ impl Pane {
             Pane::Navigator(LeftTab::Check) => Area::Bottom,
             Pane::Navigator(_) | Pane::LayoutSpaces | Pane::WiringChecklist => Area::Left,
             Pane::Library | Pane::Properties | Pane::LayoutProperties => Area::Right,
-            // Docked beside the page navigator: it follows the page chosen there.
-            Pane::Tool(ToolPane::PageProperties) => Area::Left,
             Pane::Tool(t) if t.is_side() => Area::Right,
             _ => Area::Center,
         }
@@ -463,10 +462,12 @@ pub fn shown_document(tree: &Tree<Pane>, current: Pane) -> Pane {
 fn container_for(tree: &Tree<Pane>, pane: Pane) -> Option<TileId> {
     let area = pane.area();
     let order: Vec<Pane> = panes(tree);
-    // Prefer a pane of the same kind (navigator beside navigator, tool beside the page).
-    let candidates = order
+    // Prefer a pane of the same kind (navigator beside navigator, tool beside the page);
+    // the page properties go beside the properties.
+    let beside = (pane == Pane::Tool(ToolPane::PageProperties)).then_some(Pane::Properties);
+    let candidates = beside
         .iter()
-        .filter(|p| p.area() == area)
+        .chain(order.iter().filter(|p| p.area() == area))
         .chain(order.iter().filter(|p| area == Area::Bottom && p.area() == Area::Center))
         .chain(order.iter().filter(|p| area == Area::Left && p.area() == Area::Center));
     for p in candidates {
@@ -488,19 +489,8 @@ pub fn show(tree: &mut Tree<Pane>, pane: Pane) {
         let id = tree.tiles.insert_pane(pane);
         match parent {
             Some(parent) => {
-                let mut before = None;
                 if let Some(Tile::Container(c)) = tree.tiles.get_mut(parent) {
-                    if let Container::Tabs(t) = c {
-                        before = t.active;
-                    }
                     c.add_child(id);
-                }
-                // The page properties go below the navigators, so that the page chosen
-                // there stays in sight with its properties.
-                if pane == Pane::Tool(ToolPane::PageProperties) && split(tree, pane, LinearDir::Vertical) {
-                    if let Some(Tile::Container(Container::Tabs(t))) = tree.tiles.get_mut(parent) {
-                        t.active = before.or(t.active);
-                    }
                 }
             }
             None => {

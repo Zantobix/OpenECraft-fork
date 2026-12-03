@@ -105,8 +105,8 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   branch to branch, texts too long for their column are wrapped (long words between
   their syllables with a hyphen, by the rules of the language). The rows of the
   distribution board overview link to their device by its cell only, in the blue of
-  cross references. The page properties are a pane that docks below the navigators and
-  shows the page chosen.
+  cross references. The page properties open as a tab beside the properties at the
+  right and show the page chosen.
   *Continue on following pages* (`continue_report_page`) adds pages for the rows that do
   not fit and removes them when the rows shrink, optionally every group on pages of its
   own; a page after the first is named after it (`S3`, `S3.1`, `S3.2` …). Report blocks can follow the project the same way (*Follows the project*): they

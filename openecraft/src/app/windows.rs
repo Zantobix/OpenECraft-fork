@@ -490,7 +490,7 @@ impl App {
         }
     }
 
-    /// Page properties of the current page, as a pane (floating or docked at the left):
+    /// Page properties of the current page, as a tab beside the properties at the right:
     /// choosing another page shows its properties.
     pub(super) fn page_properties_pane(&mut self, ui: &mut egui::Ui) {
     let ctx = &ui.ctx().clone();

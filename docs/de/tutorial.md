@@ -49,8 +49,8 @@ sich daran ausprobieren.
   ihre Beschreibung und ihre Struktur: die Funktion (`=A1`) und den Ort (`+CAB1`).
   Betriebsmittel, die auf der Seite platziert werden, übernehmen diese Struktur
   (`=A1+CAB1-K1`); auf der Seite wird nur der Teil gezeigt, der abweicht. Die
-  Seiteneigenschaften sind ein Bereich: *Andocken* legt ihn links unter die Navigatoren,
-  und er zeigt immer die gewählte Seite.
+  Seiteneigenschaften öffnen sich rechts als Reiter neben den Eigenschaften und zeigen
+  immer die gewählte Seite.
 - Die Baumschaltfläche des Navigators *Seiten* gruppiert die Seiten nach Struktur;
   *Start › Seiten neu nummerieren…* nummeriert sie neu. *Start › Neue Unterseite* fügt
   `3.1`, `3.2`, … nach der aktuellen Seite ein; beim Neunummerieren bleiben sie

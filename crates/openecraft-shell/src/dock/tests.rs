@@ -289,21 +289,18 @@ fn side_by_side_shows_two_documents_at_once() {
     assert_eq!(panes(&tree).len(), panes(&from_json(&before).unwrap()).len());
 }
 
-/// Review R13 (N13): the page properties are a pane docked beside the page navigator.
+/// Review R14 (N13): the page properties open docked, a tab beside the properties at the right.
 #[test]
-fn page_properties_dock_at_the_left() {
-    assert_eq!(Pane::Tool(ToolPane::PageProperties).area(), Area::Left);
-    assert!(!Pane::Tool(ToolPane::PageProperties).is_document());
-    assert_eq!(crate::commands::def(crate::commands::Cmd::PageProperties).pane, Some(Pane::Tool(ToolPane::PageProperties)));
-}
-
-/// Review R13 (N13): docked, the page properties lie below the navigators, whose tab stays.
-#[test]
-fn page_properties_dock_below_the_navigators() {
+fn page_properties_open_as_a_tab_at_the_right() {
+    let pp = Pane::Tool(ToolPane::PageProperties);
+    assert_eq!(pp.area(), Area::Right);
+    assert!(!pp.is_document() && !pp.floats());
+    assert_eq!(crate::commands::def(crate::commands::Cmd::PageProperties).pane, Some(pp));
     let mut tree = default_tree_for(Workspace::Schematic);
-    let nav = Pane::Navigator(LeftTab::Pages);
-    show(&mut tree, nav);
-    show(&mut tree, Pane::Tool(ToolPane::PageProperties));
+    show(&mut tree, pp);
+    let id = find(&tree, pp).unwrap();
+    let parent = tree.tiles.parent_of(id).unwrap();
+    assert_eq!(tree.tiles.parent_of(find(&tree, Pane::Properties).unwrap()), Some(parent));
     let shown = visible(&tree);
-    assert!(shown.contains(&nav) && shown.contains(&Pane::Tool(ToolPane::PageProperties)), "{shown:?}");
+    assert!(shown.contains(&pp) && shown.contains(&Pane::Navigator(LeftTab::Pages)), "{shown:?}");
 }

@@ -575,7 +575,8 @@ impl App {
         }
         if renumber_jumpers {
             let n = strips::renumber_jumpers(&mut self.session.prj, &strip);
-            self.notify(ctx, tr_fmt!("{}: {} jumpers renumbered", strip, n));
+            let msg = if n == 1 { tr_fmt!("{}: 1 jumper renumbered", strip) } else { tr_fmt!("{}: {} jumpers renumbered", strip, n) };
+            self.notify(ctx, msg);
         }
         // A new designation as the window always gave it; a typed key with a level (`3@2`)
         // through the checked step.
