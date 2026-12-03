@@ -1903,10 +1903,17 @@ impl PanelUi {
                     ui.end_row();
                     ui.label(tr("Mounted on"));
                     let before = it.face;
-                    let faces = part.as_ref().filter(|_| it.kind == ItemKind::Accessory).map(panel::allowed_faces).unwrap_or(Face::ALL.to_vec());
-                    egui::ComboBox::from_id_salt("itemface").selected_text(it.face.title()).show_ui(ui, |ui| {
+                    // In a room its faces by their names there (a ceiling, not a roof), those
+                    // the part is made for.
+                    let faces = if in_room {
+                        panel::room_faces(e).into_iter().filter(|f| part.as_ref().is_none_or(|p| panel::face_fits(p, *f).is_ok())).collect()
+                    } else {
+                        part.as_ref().filter(|_| it.kind == ItemKind::Accessory).map(panel::allowed_faces).unwrap_or(Face::ALL.to_vec())
+                    };
+                    let title = |f: Face| if in_room { panel::room_face_title(e, f) } else { f.title().to_string() };
+                    egui::ComboBox::from_id_salt("itemface").selected_text(title(it.face)).show_ui(ui, |ui| {
                         for f in faces {
-                            ui.selectable_value(&mut it.face, f, f.title());
+                            ui.selectable_value(&mut it.face, f, title(f));
                         }
                     });
                     if it.face != before {
