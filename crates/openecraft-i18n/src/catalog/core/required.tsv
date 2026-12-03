@@ -2311,6 +2311,7 @@ yellow	gelb	jaune	amarillo
 {} duplicate ids renumbered	{} doppelte IDs neu nummeriert	{} ID en double renumérotés	{} ID duplicados renumerados
 {} fits none of the parts of {}	{} passt zu keinem Artikel von {}	{} ne convient à aucun article de {}	{} no es compatible con ningún artículo de {}
 {} frozen routes changed their length	{} eingefrorene Verlegungen haben ihre Länge geändert	{} tracés figés ont changé de longueur	{} recorridos congelados han cambiado de longitud
+{} has a slanted wall: draw its walls on the level instead	{} hat eine schräge Wand: seine Wände stattdessen im Geschoss zeichnen	{} a un mur oblique : dessinez plutôt ses murs dans le niveau	{} tiene una pared inclinada: dibuje sus paredes en la planta
 {} has no MTTFd, B10d, PL or PFHd	{} hat weder MTTFd, B10d, PL noch PFHd	{} n'a ni MTTFd, ni B10d, ni PL, ni PFHd	{} no tiene MTTFd, B10d, PL ni PFHd
 {} has no door or window {}	{} hat keine Tür und kein Fenster {}	{} n'a pas de porte ni de fenêtre {}	{} no tiene puerta ni ventana {}
 {} has no {} free rack units	{} hat keine {} freien Höheneinheiten	{} n'a pas {} unités libres	{} no tiene {} unidades libres

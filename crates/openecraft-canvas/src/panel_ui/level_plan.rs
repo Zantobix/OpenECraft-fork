@@ -76,6 +76,19 @@ fn wall_at(walls: &[BuildingWall], q: P, pick: f32) -> Option<(u64, f32, bool)> 
         .map(|(_, id, u, left)| (id, u, left))
 }
 
+/// `b` moved so that a wall from `a` runs at any angle (`free`, R7.6): in steps of 15°
+/// and 10 mm of length; else [`straight`].
+fn aimed(a: P, b: P, g: &Guides, tol: f32, free: bool) -> P {
+    if !free {
+        return straight(a, b, g, tol);
+    }
+    let (dx, dz) = (b.x - a.x, b.y - a.y);
+    let angle = (dz.atan2(dx).to_degrees() / 15.0).round() * 15.0;
+    let len = (dx.hypot(dz) / 10.0).round() * 10.0;
+    let r = angle.to_radians();
+    p(a.x + len * r.cos(), a.y + len * r.sin())
+}
+
 /// `b` moved so that a wall from `a` runs along x or z, on the grid.
 fn straight(a: P, b: P, g: &Guides, tol: f32) -> P {
     if (b.x - a.x).abs() >= (b.y - a.y).abs() { p(g.snap(0, b.x, tol), a.y) } else { p(a.x, g.snap(1, b.y, tol)) }
@@ -216,7 +229,7 @@ impl PanelUi {
                     match self.wall_points.last().copied() {
                         None => self.wall_points.push(p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol))),
                         Some(a) => {
-                            let b = straight(a, q, &guides, snap_tol);
+                            let b = aimed(a, q, &guides, snap_tol, mods.shift);
                             match walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness) {
                                 // The next wall starts where this one ends.
                                 Ok(id) => {
@@ -432,8 +445,9 @@ impl PanelUi {
             let ring: Vec<Pos2> = panel::outline(e).into_iter().map(|q| to_screen(in_building(k, q))).collect();
             let chosen = k == ei;
             let fill = if chosen { pal.paper } else { pal.paper.gamma_multiply(if hit_room == Some(k) { 0.75 } else { 0.5 }) };
-            for (a, b) in panel::floor_cells(e) {
-                let c = [[a[0], a[2]], [b[0], a[2]], [b[0], b[2]], [a[0], b[2]]].map(|q| to_screen(in_building(k, q)));
+            // (In triangles: a room may have walls at an angle.)
+            for t in panel::floor_triangles(e) {
+                let c = t.map(|q| to_screen(in_building(k, q)));
                 painter.add(Shape::convex_polygon(c.to_vec(), fill, Stroke::NONE));
             }
             if e.outdoor {
@@ -466,6 +480,8 @@ impl PanelUi {
         // The walls: filled, their outline where no other wall covers it, open at doors and
         // windows; the one under the pointer or selected highlighted.
         let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
+        let any_slanted = lv.walls.iter().any(BuildingWall::slanted);
+        let shapes = if any_slanted { walls::footprints(&lv.walls) } else { Vec::new() };
         for (k, w) in lv.walls.iter().enumerate() {
             let (len, h) = (w.length(), w.thickness / 2.0);
             let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
@@ -483,7 +499,8 @@ impl PanelUi {
                 let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
                 painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), fill, Stroke::NONE));
                 for e in 0..4 {
-                    for (s0, s1) in uncovered(c[e], c[(e + 1) % 4], &rects, k) {
+                    let parts = if any_slanted { walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, k) } else { uncovered(c[e], c[(e + 1) % 4], &rects, k) };
+                    for (s0, s1) in parts {
                         painter.line_segment([to_screen(s0), to_screen(s1)], Stroke::new(1.2, pal.line));
                     }
                 }
@@ -523,6 +540,17 @@ impl PanelUi {
                 }
             }
         }
+        // The corner pieces of walls meeting at an angle (R7.6): filled, their outline where
+        // no wall covers it.
+        for j in lv.walls.len()..shapes.len() {
+            let c = shapes[j];
+            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), pal.line.gamma_multiply(0.55), Stroke::NONE));
+            for e in 0..4 {
+                for (s0, s1) in walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
+                    painter.line_segment([to_screen(s0), to_screen(s1)], Stroke::new(1.2, pal.line));
+                }
+            }
+        }
         // The devices of the installation on the level: their plan symbols turned to their
         // wall, those that would lie on each other side by side, with their tags.
         let items: Vec<_> = openecraft_core::installation::items_of_level(prj, &poses, level);
@@ -546,7 +574,7 @@ impl PanelUi {
         }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
-            let b = straight(a, q, &guides, snap_tol);
+            let b = aimed(a, q, &guides, snap_tol, ui.input(|i| i.modifiers.shift));
             painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
             let length = (b.x - a.x).hypot(b.y - a.y);
             painter.text(to_screen([b.x, b.y]) + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, format!("{:.2} m", length / 1000.0), egui::FontId::proportional(12.0), pal.selected);
@@ -569,7 +597,7 @@ impl PanelUi {
         let at = rect.left_top() + vec2(8.0, 8.0);
         painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.85));
         painter.galley(at, galley, pal.text);
-        self.wall_bar(ui, rect);
+        self.wall_bar(ui, prj, level, rect);
         if let Some(q) = plan {
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y)), egui::FontId::proportional(12.0), pal.text);
         }
@@ -623,7 +651,7 @@ impl PanelUi {
     }
 
     /// While walls are drawn: the thickness of the new ones, under the floor plan.
-    fn wall_bar(&mut self, ui: &mut egui::Ui, rect: Rect) {
+    fn wall_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, rect: Rect) {
         if !matches!(self.tool, Tool::Walls | Tool::InnerWalls) {
             return;
         }
@@ -635,6 +663,29 @@ impl PanelUi {
                 ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
                 if thickness_picker(ui, "newwall", &mut t) {
                     self.wall_thickness = Some(t);
+                }
+                // The next wall by dimension, from the end of the last one (R7.6).
+                if let Some(&from) = self.wall_points.last() {
+                    ui.separator();
+                    ui.label(tr("Next wall")).on_hover_text(tr("Its length and its angle (0° along x, 90° along z); Shift while clicking draws at any angle in steps of 15°"));
+                    ui.add(egui::DragValue::new(&mut self.wall_dim.0).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm"));
+                    ui.add(egui::DragValue::new(&mut self.wall_dim.1).speed(1.0).range(-360.0..=360.0).suffix(" °"));
+                    if ui.button(tr("Set wall")).clicked() {
+                        let r = self.wall_dim.1.to_radians();
+                        let to = p(from.x + self.wall_dim.0 * r.cos(), from.y + self.wall_dim.0 * r.sin());
+                        match walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t) {
+                            Ok(id) => {
+                                self.wall_points = vec![to];
+                                self.level_wall = Some(id);
+                                if let Ok(made) = walls::close_areas(prj, level) {
+                                    if let Some(&k) = made.first() {
+                                        self.enclosure = k;
+                                    }
+                                }
+                            }
+                            Err(e) => self.status = e,
+                        }
+                    }
                 }
             });
         });
@@ -665,9 +716,21 @@ impl PanelUi {
         // The sides as seen on the floor plan (z down).
         let side = |n: [f32; 2]| if n[1].abs() > 0.5 { if n[1] < 0.0 { tr("Clear width above") } else { tr("Clear width below") } } else if n[0] < 0.0 { tr("Clear width to the left") } else { tr("Clear width to the right") };
         egui::Grid::new("levelwall").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+            // Length and angle by dimension (R7.6): its end moves, its start stays.
+            let (mut len, mut angle) = (w.length(), (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]).to_degrees());
             ui.label(tr("Length"));
-            ui.label(format!("{:.0} mm", w.length()));
+            let l = ui.add(egui::DragValue::new(&mut len).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm").update_while_editing(false)).changed();
             ui.end_row();
+            ui.label(tr("Angle")).on_hover_text(tr("0° along x, 90° along z; its end turns about its start"));
+            let g = ui.add(egui::DragValue::new(&mut angle).speed(1.0).range(-360.0..=360.0).max_decimals(1).suffix(" °").update_while_editing(false)).changed();
+            ui.end_row();
+            if l || g {
+                let r = angle.to_radians();
+                let to = [w.a[0] + len * r.cos(), w.a[1] + len * r.sin()];
+                if let Err(e) = walls::set_wall(prj, level, w.id, None, Some(to), None, false) {
+                    self.status = e;
+                }
+            }
             ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
             let mut t = w.thickness;
             if thickness_picker(ui, "wall", &mut t) {

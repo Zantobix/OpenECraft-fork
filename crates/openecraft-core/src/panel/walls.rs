@@ -880,6 +880,118 @@ fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64
     Ok(())
 }
 
+/// Point `q` inside the convex quadrilateral `c` (its corners in order either way round),
+/// `margin` mm inside its edges.
+pub fn in_quad(c: &[[f32; 2]; 4], q: [f32; 2], margin: f32) -> bool {
+    let mut sign = 0.0f32;
+    for k in 0..4 {
+        let (p, r) = (c[k], c[(k + 1) % 4]);
+        let e = [r[0] - p[0], r[1] - p[1]];
+        let len = e[0].hypot(e[1]);
+        if len < 1e-6 {
+            continue;
+        }
+        let d = (e[0] * (q[1] - p[1]) - e[1] * (q[0] - p[0])) / len;
+        if sign == 0.0 {
+            sign = if d >= 0.0 { 1.0 } else { -1.0 };
+        }
+        if d * sign < margin {
+            return false;
+        }
+    }
+    sign != 0.0
+}
+
+/// The corner pieces where a wall ends at a wall at an angle other than a right one (R7.6):
+/// the place both would cover if they ran on (where their strips cross), so that the faces
+/// meet in a mitre and no notch is left at the outer corner. At right angles the walls
+/// reach over the corner themselves and get none.
+pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
+    let mut out = Vec::new();
+    for (i, w) in walls.iter().enumerate() {
+        for e in [w.a, w.b] {
+            for (j, o) in walls.iter().enumerate().filter(|(j, _)| *j != i) {
+                let (d, f) = (w.dir(), o.dir());
+                let sin = d[0] * f[1] - d[1] * f[0];
+                if sin.abs() < 0.1 || (!w.slanted() && !o.slanted()) {
+                    continue;
+                }
+                // Its end at an end of the other (the pair once) or on its axis inside it.
+                let shared = [o.a, o.b].iter().any(|q| (q[0] - e[0]).hypot(q[1] - e[1]) < 1.0);
+                if if shared { j < i } else { !o.contains(e, -1.0) } {
+                    continue;
+                }
+                // The corners of the parallelogram both strips share: on w's line at
+                // offset `sw` and on o's at `so`.
+                let (nw, no) = (w.left(), o.left());
+                let cross = |sw: f32, so: f32| {
+                    let p = [e[0] + nw[0] * sw, e[1] + nw[1] * sw];
+                    let q = [o.a[0] + no[0] * so, o.a[1] + no[1] * so];
+                    let t = ((q[0] - p[0]) * f[1] - (q[1] - p[1]) * f[0]) / sin;
+                    [p[0] + d[0] * t, p[1] + d[1] * t]
+                };
+                let (hw, ho) = (w.thickness / 2.0, o.thickness / 2.0);
+                let mut c = [cross(hw, ho), cross(hw, -ho), cross(-hw, -ho), cross(-hw, ho)];
+                // Turning the way round the corners of walls do.
+                if area2(&c) * area2(&w.corners()) < 0.0 {
+                    c.reverse();
+                }
+                out.push(c);
+            }
+        }
+    }
+    out
+}
+
+/// Twice the signed area of quadrilateral `c`.
+fn area2(c: &[[f32; 2]; 4]) -> f32 {
+    (0..4).map(|k| c[k][0] * c[(k + 1) % 4][1] - c[(k + 1) % 4][0] * c[k][1]).sum()
+}
+
+/// The footprints of walls `walls` (their corners) followed by their [`joints`].
+pub fn footprints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
+    let mut out: Vec<[[f32; 2]; 4]> = walls.iter().map(BuildingWall::corners).collect();
+    out.extend(joints(walls));
+    out
+}
+
+/// The parts of the segment from `a` to `b` not inside a footprint of `shapes` (from
+/// [`footprints`]) but the one at `skip` (walls at any angle, R7.6): where an outline of a
+/// wall shows.
+pub fn uncovered_by(a: [f32; 2], b: [f32; 2], shapes: &[[[f32; 2]; 4]], skip: usize) -> Vec<([f32; 2], [f32; 2])> {
+    let d = [b[0] - a[0], b[1] - a[1]];
+    let mut ts = vec![0.0f32, 1.0];
+    for c in shapes.iter().enumerate().filter(|(j, _)| *j != skip).map(|(_, c)| c) {
+        for k in 0..4 {
+            let (p, q) = (c[k], c[(k + 1) % 4]);
+            let f = [q[0] - p[0], q[1] - p[1]];
+            let den = d[0] * f[1] - d[1] * f[0];
+            if den.abs() < 1e-9 {
+                continue;
+            }
+            let pa = [p[0] - a[0], p[1] - a[1]];
+            let (t, u) = ((pa[0] * f[1] - pa[1] * f[0]) / den, (pa[0] * d[1] - pa[1] * d[0]) / den);
+            if (0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&t) {
+                ts.push(t);
+            }
+        }
+    }
+    ts.sort_by(f32::total_cmp);
+    let at = |t: f32| [a[0] + d[0] * t, a[1] + d[1] * t];
+    let mut out: Vec<([f32; 2], [f32; 2])> = Vec::new();
+    for w in ts.windows(2).filter(|w| w[1] - w[0] > 1e-5) {
+        let m = at((w[0] + w[1]) / 2.0);
+        if shapes.iter().enumerate().any(|(j, c)| j != skip && in_quad(c, m, 0.5)) {
+            continue;
+        }
+        match out.last_mut() {
+            Some(last) if (last.1[0] - at(w[0])[0]).abs() < 0.01 && (last.1[1] - at(w[0])[1]).abs() < 0.01 => last.1 = at(w[1]),
+            _ => out.push((at(w[0]), at(w[1]))),
+        }
+    }
+    out
+}
+
 /// [`area_at`] for walls at any angle: the edges of the footprints of the walls cut where
 /// they cross, those between wall and free space kept, oriented with the free space on
 /// their left and chained into loops; the loop round the point with the free space inside
@@ -1261,12 +1373,11 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
         e.items.retain(|i| !i.class.starts_with(DERIVED));
         e.items.extend(new);
         // The thickness of the wall behind each of its walls: its outside is there.
-        let rects: Vec<([f32; 2], [f32; 2], f32)> = lv.walls.iter().map(|w| { let (a, b) = w.rect(); (a, b, w.thickness) }).collect();
         e.outer = room_walls(e)
             .iter()
             .map(|w| {
                 let m = [(w.a[0] + w.b[0]) / 2.0 + lo[0] - w.normal[0] * 2.0, (w.a[1] + w.b[1]) / 2.0 + lo[1] - w.normal[1] * 2.0];
-                rects.iter().find(|(a, b, _)| m[0] >= a[0] && m[0] <= b[0] && m[1] >= a[1] && m[1] <= b[1]).map_or(super::ROOM_WALL, |r| r.2)
+                lv.walls.iter().find(|bw| bw.contains(m, -0.5)).map_or(super::ROOM_WALL, |bw| bw.thickness)
             })
             .collect();
     }
@@ -1388,6 +1499,9 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
         let quarter = (poses[ri].angle - bp.angle).to_degrees().rem_euclid(90.0);
         if quarter > 0.01 && quarter < 89.99 {
             return Err(tr_fmt!("{} is not turned by a right angle: its walls cannot be drawn along x and z", e.name));
+        }
+        if room_walls(e).iter().any(|w| (w.b[0] - w.a[0]).abs() > 0.5 && (w.b[1] - w.a[1]).abs() > 0.5) {
+            return Err(tr_fmt!("{} has a slanted wall: draw its walls on the level instead", e.name));
         }
         for (n, w) in room_walls(e).iter().enumerate() {
             sides.push(Side { ri, n: n as u16, a: to(ri, w.a), b: to(ri, w.b), normal: turn(ri, w.normal) });

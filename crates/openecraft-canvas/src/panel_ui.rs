@@ -669,6 +669,9 @@ pub struct PanelUi {
     /// Thickness of the walls drawn in the floor plan of a level, mm (`None`: that of the
     /// tool, outer or inner wall).
     wall_thickness: Option<f32>,
+    /// The next wall by dimension while walls are drawn (R7.6): its length (mm) and its
+    /// angle (degrees from x, towards z).
+    wall_dim: (f32, f32),
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
@@ -890,6 +893,7 @@ impl Default for PanelUi {
             level_circuits: (u64::MAX, Vec::new()),
             level_open: None,
             wall_thickness: None,
+            wall_dim: (3000.0, 0.0),
             nav_level: None,
             manifold_circuits: 6,
             installation: InstallationPick::default(),

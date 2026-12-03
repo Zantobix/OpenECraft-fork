@@ -34,6 +34,7 @@
 0 = typical value of the rated power	0 = typischer Wert der Bemessungsleistung	0 = valeur typique de la puissance assignée	0 = valor típico de la potencia asignada
 0: no wrapping	0: kein Umbruch	0 : pas de retour à la ligne	0: sin ajuste
 0: the length of the centre curve	0: die Länge der Mittellinie	0 : la longueur de la ligne médiane	0: la longitud de la línea central
+0° along x, 90° along z; its end turns about its start	0° entlang x, 90° entlang z; ihr Ende dreht sich um ihren Anfang	0° le long de x, 90° le long de z ; son extrémité tourne autour de son début	0° a lo largo de x, 90° a lo largo de z; su extremo gira alrededor de su inicio
 1 cable duct	1 Kabelkanal	1 goulotte	1 canaleta
 1 connection drawn automatically	1 Verbindung automatisch gezeichnet	1 liaison tracée automatiquement	1 conexión dibujada automáticamente
 1 device	1 Gerät	1 appareil	1 equipo
@@ -1322,6 +1323,7 @@ Items pasted: {}	Eingefügte Elemente: {}	Éléments collés : {}	Elementos pega
 Items with an anchor keep it; the others are inserted relative to the click.	Elemente mit Verankerung behalten sie; die anderen werden relativ zum Klick eingefügt.	Les éléments ancrés gardent leur ancrage ; les autres sont insérés par rapport au clic.	Los elementos anclados lo conservan; los demás se insertan respecto al clic.
 Items, devices, placements, connections, wires and documents in one JSON file for systems without a connector	Artikel, Betriebsmittel, Platzierungen, Verbindungen, Drähte und Dokumente in einer JSON-Datei für Systeme ohne Konnektor	Articles, appareils, placements, liaisons, fils et documents dans un fichier JSON pour les systèmes sans connecteur	Artículos, equipos, ubicaciones, conexiones, cables y documentos en un archivo JSON para sistemas sin conector
 Its left edge, mm from the first end of its wall	Seine linke Kante, in mm vom ersten Ende seiner Wand	Son bord gauche, en mm depuis la première extrémité de son mur	Su borde izquierdo, en mm desde el primer extremo de su pared
+Its length and its angle (0° along x, 90° along z); Shift while clicking draws at any angle in steps of 15°	Ihre Länge und ihr Winkel (0° entlang x, 90° entlang z); mit gedrückter Umschalttaste klicken zeichnet in beliebigem Winkel in 15°-Schritten	Sa longueur et son angle (0° le long de x, 90° le long de z) ; Maj enfoncée en cliquant dessine à tout angle par pas de 15°	Su longitud y su ángulo (0° a lo largo de x, 90° a lo largo de z); Mayús al pulsar dibuja con cualquier ángulo en pasos de 15°
 Its pages and subsections go to the section above	Seine Seiten und Unterabschnitte kommen in den übergeordneten Abschnitt	Ses pages et sous-sections passent dans la section parente	Sus páginas y subsecciones pasan a la sección superior
 Its pages replace the pages taken out	Seine Seiten ersetzen die ausgelagerten Seiten	Ses pages remplacent les pages extraites	Sus páginas sustituyen a las páginas extraídas
 Join collinear wires	Fluchtende Verbindungen zusammenfassen	Fusionner les fils alignés	Unir cables alineados
@@ -1628,6 +1630,7 @@ Next page tab	Nächste Seitenregisterkarte	Onglet de page suivant	Pestaña de p�
 Next pane	Nächstes Fenster	Panneau suivant	Panel siguiente
 Next routing of the connection symbol to place	Nächste Verlegung des zu platzierenden Verbindungssymbols	Cheminement suivant du symbole de liaison à placer	Siguiente tendido del símbolo de conexión que se va a colocar
 Next row	Nächste Zeile	Ligne suivante	Fila siguiente
+Next wall	Nächste Wand	Mur suivant	Pared siguiente
 Next wire	Nächster Draht	Fil suivant	Cable siguiente
 No PLC cards in the project.	Keine SPS-Karten im Projekt.	Aucune carte API dans le projet.	No hay tarjetas PLC en el proyecto.
 No PLC inputs / outputs placed.	Keine SPS-Ein- / Ausgänge platziert.	Aucune entrée / sortie API placée.	No hay entradas / salidas PLC colocadas.
@@ -2444,6 +2447,7 @@ Service space in front	Serviceraum davor	Espace de service devant	Espacio de ser
 Set scale	Maßstab setzen	Définir l'échelle	Fijar escala
 Set the cable lengths to the planned cut lengths	Kabellängen auf die geplanten Schnittlängen setzen	Régler les longueurs de câble sur les longueurs de coupe prévues	Fijar las longitudes de cable en las longitudes de corte planificadas
 Set value	Wert setzen	Définir la valeur	Establecer valor
+Set wall	Wand setzen	Poser le mur	Colocar pared
 Sets the aspects of the pages and adds the template's identifiers	Setzt die Aspekte der Seiten und fügt die Kennzeichen der Vorlage hinzu	Définit les aspects des pages et ajoute les identificateurs du modèle	Establece los aspectos de las páginas y añade los identificadores de la plantilla
 Sets the column of all filtered rows to the replacement	Setzt die Spalte aller gefilterten Zeilen auf den Ersatz	Met la colonne de toutes les lignes filtrées au remplacement	Fija la columna de todas las filas filtradas al reemplazo
 Settings scheme	Einstellungsschema	Schéma de paramètres	Esquema de ajustes

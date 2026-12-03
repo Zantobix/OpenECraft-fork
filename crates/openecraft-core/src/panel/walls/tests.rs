@@ -677,3 +677,40 @@ fn a_wall_at_an_angle_closes_a_room_with_a_slanted_side() {
     let d = w.dir();
     assert!(d[0].abs() > 0.1 && d[1].abs() > 0.1, "on the slanted wall: {:?}", it.face);
 }
+
+#[test]
+fn the_outline_of_a_slanted_wall_stops_at_the_walls_it_meets() {
+    let (prj, level, slant) = slanted_house();
+    let lv = level_of(&prj, level).unwrap();
+    let si = lv.walls.iter().position(|w| w.id == slant).unwrap();
+    let c = lv.walls[si].corners();
+    // A corner piece at each of its ends, so that the faces meet in a mitre.
+    let shapes = footprints(&lv.walls);
+    assert_eq!(shapes.len(), lv.walls.len() + 2);
+    // Its faces: the inner one runs into the walls at its ends, so a shorter piece
+    // shows; the outer one meets the corner pieces' outlines at the mitres.
+    let lens: Vec<f32> = [(c[0], c[1]), (c[2], c[3])]
+        .iter()
+        .map(|&(a, b)| uncovered_by(a, b, &shapes, si).iter().map(|(p, q)| (q[0] - p[0]).hypot(q[1] - p[1])).sum())
+        .collect();
+    let full = lv.walls[si].length();
+    assert!(lens.iter().any(|&l| l > 3500.0 && l < full - 100.0), "{lens:?} of {full}");
+    // The outer corner is closed: a point just outside both faces' meeting is covered.
+    let tip = shapes[lv.walls.len()..].iter().flat_map(|c| c.iter()).copied().fold([0.0f32, 0.0], |m, q| if q[0] + q[1] > m[0] + m[1] { q } else { m });
+    assert!(tip[0] + tip[1] > 6000.0 + 3000.0 + 120.0, "{tip:?}");
+}
+
+#[test]
+fn a_slanted_wall_takes_a_new_end_and_the_room_follows() {
+    let (mut prj, level, slant) = slanted_house();
+    let ri = add_space(&mut prj, level, "+WZ", Some([2000.0, 2000.0]), None, false).unwrap();
+    // Given length and angle: the end at the corner with the wall along z moves there.
+    let w = level_of(&prj, level).unwrap().walls.iter().find(|w| w.id == slant).unwrap().clone();
+    let len = w.length();
+    let r = 150f32.to_radians();
+    let to = [w.a[0] + len * r.cos(), w.a[1] + len * r.sin()];
+    set_wall(&mut prj, level, slant, None, Some(to), None, false).unwrap();
+    let w = level_of(&prj, level).unwrap().walls.iter().find(|w| w.id == slant).unwrap().clone();
+    assert!((w.length() - len).abs() < 1.0 && w.slanted(), "{w:?}");
+    assert!(!crate::panel::walls(&prj.layout.enclosures[ri]).is_empty());
+}

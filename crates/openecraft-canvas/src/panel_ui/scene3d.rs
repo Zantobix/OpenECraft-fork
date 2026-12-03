@@ -882,6 +882,13 @@ impl PanelUi {
                         }
                     }
                 }
+                // The corner pieces of walls meeting at an angle.
+                for c in panel::walls::joints(&lv.walls) {
+                    for (pts, n) in roofs::prism(&c.to_vec(), Lin::constant(lv.elevation), Lin::constant(lv.elevation + top), |_, _| true) {
+                        let n = turn(bp.turn(n));
+                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WALL_BODY, n), 0, None, false);
+                    }
+                }
             }
             // The stairs: steps, landings and newels.
             for g in &geos {

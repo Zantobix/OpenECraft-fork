@@ -690,6 +690,8 @@ fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp:
         map.at([v[0], v[2]])
     };
     let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(|w| w.rect()).collect();
+    let any_slanted = walls.iter().any(crate::model::panel::BuildingWall::slanted);
+    let shapes = if any_slanted { panel::walls::footprints(walls) } else { Vec::new() };
     for (k, w) in walls.iter().enumerate() {
         let (len, h) = (w.length(), w.thickness / 2.0);
         // The pieces of wall between the doors and windows (penetrations go through).
@@ -708,7 +710,9 @@ fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp:
             // Its outline where no other wall covers it.
             for e in 0..4 {
                 let (a, b) = (c[e], c[(e + 1) % 4]);
-                for (s0, s1) in uncovered(a, b, &rects, k) {
+                // (Walls at an angle: by their true footprints.)
+                let parts = if any_slanted { panel::walls::uncovered_by(a, b, &shapes, k) } else { uncovered(a, b, &rects, k) };
+                for (s0, s1) in parts {
                     d.line(page(s0), page(s1), THIN, Ink::Line, false);
                 }
             }
@@ -732,6 +736,16 @@ fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp:
                     let it = PanelItem { x, w: g.width, swing: g.swing, opening: g.opening, ..Default::default() };
                     door(d, &along, &it, 2.0 * h);
                 }
+            }
+        }
+    }
+    // The corner pieces of walls meeting at an angle: filled, outlined where free.
+    for j in walls.len()..shapes.len() {
+        let c = shapes[j];
+        d.poly(&c.map(page), true, THIN, Ink::Fill, true);
+        for e in 0..4 {
+            for (s0, s1) in panel::walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
+                d.line(page(s0), page(s1), THIN, Ink::Line, false);
             }
         }
     }
