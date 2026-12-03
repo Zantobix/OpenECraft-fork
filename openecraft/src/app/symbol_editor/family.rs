@@ -362,7 +362,7 @@ impl App {
             se.view = View::Schematic;
         }
         // ------------------------------------------------ ribbon (as the main window's)
-        ui.horizontal_top(|ui| {
+        egui::Panel::top("symed_ribbon").resizable(false).show(ui, |ui| ui.horizontal_top(|ui| {
             ribbon_group(ui, tr("Device family or symbol"), |ui| {
                 ui.vertical(|ui| {
                     let title = match &se.doc {
@@ -533,8 +533,7 @@ impl App {
 
                 });
             });
-        });
-        ui.separator();
+        }));
         let (vs, os) = members(prj, &se.doc);
         if !se.look.is_empty() && !vs.iter().any(|v| v.key == se.look) {
             se.look.clear();
@@ -675,7 +674,11 @@ impl App {
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
-                            Some(mesh) => openecraft_ui::part_editor::mesh_preview(ui, mesh, size),
+                            Some(mesh) => {
+                                if !openecraft_canvas::panel_ui::mesh_view::mesh_view(ui, mesh, size) {
+                                    openecraft_ui::part_editor::mesh_preview(ui, mesh, size);
+                                }
+                            }
                             None => {
                                 let why = match (&se.row, found) {
                                     (Row::Base, _) => tr("The common graphics have no 3D model: it is that of the part of each variant.").to_string(),
@@ -866,9 +869,8 @@ impl App {
                                             }
                                         }
                                     }
-                                    if !on.is_empty() {
-                                        ui.weak(tr_fmt!("Builds on {}", on.join(", "))).on_hover_text(tr("What the variants under it draw shows through; it draws only what it adds (gear: Inherits from)"));
-                                    }
+                                    // In the order of the list, shortened before the buttons.
+                                    on.sort_by_key(|n| vs.iter().position(|x| &x.name == n));
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it inherits from")).clicked() {
                                             se.row = row.clone();
@@ -881,6 +883,12 @@ impl App {
                                         }
                                         if ui.add_enabled(!v.inherited && i + 1 < vs.len(), egui::Button::new("⏶").small()).on_hover_text(tr("Move up")).clicked() {
                                             edits.push(Edit::Move(v.key.clone(), true));
+                                        }
+                                        if !on.is_empty() {
+                                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                                let text = RichText::new(tr_fmt!("Builds on {}", on.join(", "))).color(ui.visuals().weak_text_color());
+                                                ui.add(egui::Label::new(text).truncate()).on_hover_text(tr("What the variants under it draw shows through; it draws only what it adds (gear: Inherits from)"));
+                                            });
                                         }
                                     });
                                 });
@@ -1770,14 +1778,17 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
 /// A group of the editor's ribbon: its buttons side by side, its title below, a line
 /// after it – as the groups of the main window's ribbon.
 fn ribbon_group(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
-    ui.vertical(|ui| {
+    let group = ui.vertical(|ui| {
         let row = ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
             add(ui);
         });
         super::super::ribbon_ui::group_title(ui, title, row.response.rect.width());
     });
-    ui.separator();
+    // A line as high as the group (a separator would take the whole height there is).
+    let h = group.response.rect.height();
+    let (rect, _) = ui.allocate_exact_size(vec2(9.0, h), Sense::hover());
+    ui.painter().vline(rect.center().x, rect.y_range(), ui.visuals().widgets.noninteractive.bg_stroke);
 }
 
 /// The title of a tool without the sign before it ("⬉ Select": "Select").

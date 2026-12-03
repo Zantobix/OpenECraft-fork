@@ -26,6 +26,7 @@ mod cross;
 pub mod family_ui;
 mod gpu3d;
 mod grips_ui;
+pub mod mesh_view;
 mod nav3d;
 mod new_enclosure;
 mod plan;
