@@ -642,7 +642,12 @@ impl PanelUi {
                 painter.circle_stroke(centres[k], 3.0 * symbol_zoom, Stroke::new(2.0, pal.selected));
             }
         }
-        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names);
+        // The walls on screen: a tag is never written over one (R10.12).
+        let wall_shapes: Vec<Vec<Pos2>> = lv.walls.iter().map(|w| {
+            let h = w.thickness / 2.0;
+            [w.at(0.0, h), w.at(w.length(), h), w.at(w.length(), -h), w.at(0.0, -h)].map(to_screen).to_vec()
+        }).collect();
+        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names, &wall_shapes);
         // A device being dragged: where it goes.
         if let (Some(LevelDrag { what: Dragged::Device { .. }, start, .. }), Some(q)) = (&self.level_drag, plan) {
             painter.line_segment([to_screen([start.x, start.y]), to_screen([q.x, q.y])], Stroke::new(1.0, pal.ghost));
@@ -1033,7 +1038,8 @@ fn remove_wall(prj: &mut Project, level: u64, id: u64) -> String {
 /// nothing is drawn yet; a tag finding no free place, or all of them when they would be
 /// too small to read, are left out (zoom in to see them); `names` (of the rooms) are kept
 /// free too.
-fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32, zoom: f32, color: egui::Color32, names: Vec<Rect>) {
+#[allow(clippy::too_many_arguments)]
+fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32, zoom: f32, color: egui::Color32, names: Vec<Rect>, walls: &[Vec<Pos2>]) {
     // 220 mm high on the floor, 6.5 to 15 px.
     let size = (220.0 * zoom).min(15.0);
     if size < 6.5 {
@@ -1047,6 +1053,7 @@ fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32,
         let s = galley.size();
         let c = centres[k];
         let gap = sym + 3.0;
+        let far = gap + s.y;
         let places = [
             Pos2::new(c.x + gap, c.y - s.y / 2.0),
             Pos2::new(c.x - gap - s.x, c.y - s.y / 2.0),
@@ -1054,13 +1061,47 @@ fn draw_tags(painter: &egui::Painter, tags: &[&str], centres: &[Pos2], sym: f32,
             Pos2::new(c.x - s.x / 2.0, c.y + gap),
             Pos2::new(c.x + gap, c.y - s.y * 1.5),
             Pos2::new(c.x + gap, c.y + s.y * 0.5),
+            Pos2::new(c.x - gap - s.x, c.y - s.y * 1.5),
+            Pos2::new(c.x - gap - s.x, c.y + s.y * 0.5),
+            // Further off the symbol, into the room.
+            Pos2::new(c.x - s.x / 2.0, c.y + far),
+            Pos2::new(c.x - s.x / 2.0, c.y - far - s.y),
+            Pos2::new(c.x + far, c.y + s.y * 0.5),
+            Pos2::new(c.x - far - s.x, c.y + s.y * 0.5),
+            Pos2::new(c.x + far, c.y - s.y * 1.5),
+            Pos2::new(c.x - far - s.x, c.y - s.y * 1.5),
         ];
-        let free = places.iter().map(|q| Rect::from_min_size(*q, s)).find(|r| !taken.iter().enumerate().any(|(j, t)| j != k && t.intersects(r.shrink(1.0))));
+        let free = places
+            .iter()
+            .map(|q| Rect::from_min_size(*q, s))
+            .find(|r| !taken.iter().enumerate().any(|(j, t)| j != k && t.intersects(r.shrink(1.0))) && !walls.iter().any(|w| rect_hits_polygon(r.shrink(1.0), w)));
         if let Some(r) = free {
             painter.galley(r.min, galley, color);
             taken.push(r);
         }
     }
+}
+
+/// Whether rectangle `r` and the convex polygon `poly` (on screen) overlap.
+fn rect_hits_polygon(r: Rect, poly: &[Pos2]) -> bool {
+    let inside = |q: Pos2| {
+        let n = poly.len();
+        let side = |i: usize| {
+            let (a, b) = (poly[i], poly[(i + 1) % n]);
+            (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)
+        };
+        (0..n).all(|i| side(i) >= 0.0) || (0..n).all(|i| side(i) <= 0.0)
+    };
+    let corners = [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
+    if corners.iter().any(|&q| inside(q)) || poly.iter().any(|q| r.contains(*q)) {
+        return true;
+    }
+    // Edges crossing.
+    let cross = |a: Pos2, b: Pos2, c: Pos2, d: Pos2| {
+        let o = |p: Pos2, q: Pos2, t: Pos2| (q.x - p.x) * (t.y - p.y) - (q.y - p.y) * (t.x - p.x);
+        o(a, b, c) * o(a, b, d) < 0.0 && o(c, d, a) * o(c, d, b) < 0.0
+    };
+    (0..poly.len()).any(|i| (0..4).any(|j| cross(poly[i], poly[(i + 1) % poly.len()], corners[j], corners[(j + 1) % 4])))
 }
 
 /// The parts of the segment from `a` to `b` (along x or z) not strictly inside one of

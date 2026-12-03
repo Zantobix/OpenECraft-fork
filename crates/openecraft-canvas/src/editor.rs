@@ -1586,6 +1586,8 @@ impl Editor {
                 tr("Released page – unlock it in Project data › Revisions to change it")
             } else if self.read_only && !self.read_only_reason.is_empty() {
                 self.read_only_reason.as_str()
+            } else if matches!(prj.pages[page_i].kind, openecraft_core::model::PageKind::DimensionPlan(_)) && !self.read_only {
+                tr("Dimension plan – a report drawn from the building: walls, doors and windows are changed in the floor plan of the building (Buildings workspace), what the page shows in the page properties")
             } else if prj.pages[page_i].kind.plan_level().is_some() && !self.read_only {
                 tr("Installation plan – a report drawn from the building: devices, doors and walls are changed in the floor plan of the building (Buildings workspace), what the page shows in the page properties")
             } else {

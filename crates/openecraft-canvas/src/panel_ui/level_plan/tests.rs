@@ -251,3 +251,14 @@ fn a_wall_drawn_catches_on_the_end_of_another_at_any_angle() {
     ui.ends_free = true;
     assert_eq!(ui.catch_end(&g, p(2010.0, 3990.0), 20.0), None, "switched off");
 }
+
+#[test]
+fn a_tag_is_never_placed_over_a_wall() {
+    // A slanted wall from (0, 100) to (100, 0), 10 px thick.
+    let wall = vec![Pos2::new(-3.5, 96.5), Pos2::new(96.5, -3.5), Pos2::new(103.5, 3.5), Pos2::new(3.5, 103.5)];
+    assert!(rect_hits_polygon(Rect::from_min_size(Pos2::new(40.0, 40.0), vec2(30.0, 12.0)), &wall), "across the wall");
+    assert!(!rect_hits_polygon(Rect::from_min_size(Pos2::new(5.0, 5.0), vec2(30.0, 12.0)), &wall), "beside it");
+    // A thin wall running through a long tag: no corner of either inside the other.
+    let thin = vec![Pos2::new(49.0, -50.0), Pos2::new(51.0, -50.0), Pos2::new(51.0, 50.0), Pos2::new(49.0, 50.0)];
+    assert!(rect_hits_polygon(Rect::from_min_size(Pos2::new(0.0, 0.0), vec2(100.0, 12.0)), &thin));
+}
