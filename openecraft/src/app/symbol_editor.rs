@@ -41,6 +41,29 @@ pub enum SymTool {
 }
 
 impl SymTool {
+    /// A large button in the ribbon (the fields and the attribute block are small ones).
+    pub(super) fn large(self) -> bool {
+        !matches!(self, SymTool::TagField | SymTool::LabelField | SymTool::AttributeBlock)
+    }
+
+    /// The icon of the tool in the ribbon.
+    pub(super) fn icon(self) -> Icon {
+        match self {
+            SymTool::Select => Icon::Select,
+            SymTool::Direct => Icon::Move,
+            SymTool::Line => Icon::Line,
+            SymTool::Rect => Icon::Rect,
+            SymTool::Ellipse => Icon::Ellipse,
+            SymTool::Arc => Icon::Arc,
+            SymTool::Polyline => Icon::Polyline,
+            SymTool::Text => Icon::Text,
+            SymTool::Pin => Icon::Pins,
+            SymTool::TagField => Icon::SpecialText,
+            SymTool::LabelField => Icon::PathText,
+            SymTool::AttributeBlock => Icon::Table,
+        }
+    }
+
     /// The key that picks the tool, as in drawing programs (V, A, P, T, M, L and the
     /// backslash).
     pub(super) fn key(self) -> Option<(Key, &'static str)> {
@@ -136,6 +159,11 @@ pub struct SymbolEditor {
     ghost_pick: Option<openecraft_core::symbols::layers::Element>,
     /// Hide (`false`) or change (`true`) the picked grey element, asked in the properties.
     ghost_ask: Option<bool>,
+    /// What the panel at the right shows, and whether the settings are a window of their own.
+    pub(super) side: family::Side,
+    pub(super) side_floating: bool,
+    /// Width of the panel at the right (dragged at its edge).
+    side_width: f32,
     /// Closing was asked with unsaved changes: save, discard or stay.
     pub closing: bool,
     /// Where a move of the selection started: the pointer and the corner of the elements,
@@ -153,7 +181,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, drag_origin: None, deleted: Vec::new() }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side: family::Side::Lists, side_floating: false, side_width: 340.0, drag_origin: None, deleted: Vec::new() }
     }
 }
 

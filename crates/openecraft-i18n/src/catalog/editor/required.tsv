@@ -283,6 +283,7 @@ Automatic: {}	Automatisch: {}	Automatique : {}	Automático: {}
 Available for	Erhältlich für	Disponible pour	Disponible para
 Avoid:	Meiden:	Éviter :	Evitar:
 Back	Zurück	Retour	Atrás
+Back into the panel at the right	Zurück in den Bereich rechts	Retour dans le panneau de droite	De vuelta al panel de la derecha
 Back to a rectangle of the room's width and depth	Zurück zu einem Rechteck aus Breite und Tiefe des Raums	Revenir à un rectangle de la largeur et de la profondeur de la salle	Volver a un rectángulo del ancho y la profundidad de la sala
 Back to main window	Zurück ins Hauptfenster	Retour dans la fenêtre principale	Volver a la ventana principal
 Back to the library as last saved	Zurück zur zuletzt gespeicherten Bibliothek	Revenir à la bibliothèque enregistrée en dernier	Volver a la biblioteca guardada por última vez
@@ -769,6 +770,7 @@ Device families	Gerätefamilien	Familles d'appareils	Familias de dispositivos
 Device families ({})	Gerätefamilien ({})	Familles d’appareils ({})	Familias de aparatos ({})
 Device families with their variants, options, drawings, properties and products are edited in the symbol editor.	Gerätefamilien mit ihren Varianten, Optionen, Zeichnungen, Eigenschaften und Produkten werden im Symboleditor bearbeitet.	Les familles d’appareils avec leurs variantes, options, dessins, propriétés et produits se modifient dans l’éditeur de symboles.	Las familias de aparatos con sus variantes, opciones, dibujos, propiedades y productos se editan en el editor de símbolos.
 Device family	Gerätefamilie	Famille d'appareils	Familia de dispositivos
+Device family or symbol	Gerätefamilie oder Symbol	Famille d’appareils ou symbole	Familia de aparatos o símbolo
 Device groups	Gerätegruppen	Groupes d'appareils	Grupos de dispositivos
 Device markers	Betriebsmittelschilder	Repères d'appareils	Marcadores de equipos
 Device name only	Nur Gerätename	Nom d'appareil seul	Solo nombre del dispositivo
@@ -1871,6 +1873,7 @@ Operations / year	Schaltspiele / Jahr	Manœuvres / an	Maniobras / año
 Option	Option	Option	Opción
 Optional on this computer: the sign-in token is protected by Windows Credential Manager. Your password is never saved; the server expiry still applies.	Optional auf diesem Computer: Die Windows-Anmeldeinformationsverwaltung schützt den Anmeldetoken. Ihr Passwort wird nie gespeichert; die Ablaufzeit des Servers gilt weiterhin.	Facultatif sur cet ordinateur : le jeton de connexion est protégé par le Gestionnaire d'identification Windows. Votre mot de passe n'est jamais enregistré ; l'expiration définie par le serveur reste applicable.	Opcional en este equipo: el Administrador de credenciales de Windows protege el token de sesión. Su contraseña nunca se guarda; la caducidad del servidor sigue vigente.
 Options	Optionen	Options	Opciones
+Options and variants	Optionen und Varianten	Options et variantes	Opciones y variantes
 Options of one group exclude each other (the colours of a range): choosing one takes the others off. Empty: none	Optionen einer Gruppe schließen sich aus (die Farben eines Programms): eine wählen nimmt die anderen ab. Leer: keine	Les options d'un groupe s'excluent (les couleurs d'une gamme) : en choisir une retire les autres. Vide : aucun	Las opciones de un grupo se excluyen (los colores de una serie): elegir una quita las demás. Vacío: ninguno
 Orbit direction	Drehrichtung	Sens de rotation	Dirección de giro
 Orbit the 3D view	3D-Ansicht drehen	Faire pivoter la vue 3D	Orbitar la vista 3D
@@ -2509,6 +2512,7 @@ Set the cable lengths to the planned cut lengths	Kabellängen auf die geplanten 
 Set value	Wert setzen	Définir la valeur	Establecer valor
 Sets the aspects of the pages and adds the template's identifiers	Setzt die Aspekte der Seiten und fügt die Kennzeichen der Vorlage hinzu	Définit les aspects des pages et ajoute les identificateurs du modèle	Establece los aspectos de las páginas y añade los identificadores de la plantilla
 Sets the column of all filtered rows to the replacement	Setzt die Spalte aller gefilterten Zeilen auf den Ersatz	Met la colonne de toutes les lignes filtrées au remplacement	Fija la columna de todas las filas filtradas al reemplazo
+Settings in a window of their own	Einstellungen in eigenem Fenster	Réglages dans une fenêtre à part	Ajustes en una ventana propia
 Settings of an option	Einstellungen einer Option	Réglages d’une option	Ajustes de una opción
 Settings of the family and of the symbol	Einstellungen der Familie und des Symbols	Réglages de la famille et du symbole	Ajustes de la familia y del símbolo
 Settings of the option: name, kind, mark, accessory, the variants it fits	Einstellungen der Option: Name, Art, Zeichen, Zubehör, passende Varianten	Réglages de l'option : nom, type, marque, accessoire, variantes compatibles	Ajustes de la opción: nombre, tipo, marca, accesorio, variantes a las que se adapta

@@ -23,6 +23,15 @@ pub enum Doc {
     Symbol(String),
 }
 
+/// What the panel at the right of the editor shows: the options and the variants, or
+/// the settings (properties) of what is chosen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Side {
+    #[default]
+    Lists,
+    Settings,
+}
+
 /// The drawing shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum View {
@@ -352,137 +361,178 @@ impl App {
         if !family {
             se.view = View::Schematic;
         }
-        // ------------------------------------------------ choice of the family or symbol
-        ui.horizontal_wrapped(|ui| {
-            let title = match &se.doc {
-                Doc::Family(k) => families::get(prj, k).map(families::title).unwrap_or_default(),
-                Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).map(|u| u.name.clone()).unwrap_or_default(),
-                Doc::None => tr("Choose a device family or a symbol").to_string(),
-            };
-            let mut pick = None;
-            egui::ComboBox::from_id_salt("symed_doc").selected_text(title).width(260.0).height(500.0).show_ui(ui, |ui| {
-                for f in families::all(prj) {
-                    let doc = Doc::Family(f.key.clone());
-                    if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
-                        pick = Some(doc);
-                    }
-                }
-                // The user's symbols without a family, below a line.
-                let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)).collect();
-                if !own.is_empty() {
-                    ui.separator();
-                }
-                for u in own {
-                    let doc = Doc::Symbol(u.key.clone());
-                    let n = symlib::usage(prj, &u.key);
-                    let text = if n > 0 { format!("{}  ({n}×)", u.name) } else { u.name.clone() };
-                    if ui.selectable_label(se.doc == doc, text).clicked() {
-                        pick = Some(doc);
-                    }
-                }
-            });
-            if let Some(doc) = pick {
-                se.doc = doc;
-                se.row = Row::Base;
-                se.look.clear();
-                se.shown.clear();
-                se.hit = None;
-                se.start = None;
-            }
-            ui.menu_button(tr("New"), |ui| {
-                if ui.button(tr("Device family")).clicked() {
-                    edits.push(Edit::NewFamily);
-                    ui.close();
-                }
-                if ui.button(tr("Symbol")).clicked() {
-                    edits.push(Edit::NewSymbol);
-                    ui.close();
-                }
-                ui.menu_button(tr("Copy built-in…"), |ui| {
-                    egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
-                        for cat in symbols::Category::ALL {
-                            ui.menu_button(cat.title(), |ui| {
-                                for def in symbols::library().iter().filter(|d| d.category == cat) {
-                                    if ui.button(tr(def.name)).clicked() {
-                                        edits.push(Edit::CopyBuiltin(def.key));
-                                        ui.close();
-                                    }
-                                }
-                            });
+        // ------------------------------------------------ ribbon (as the main window's)
+        ui.horizontal_top(|ui| {
+            ribbon_group(ui, tr("Device family or symbol"), |ui| {
+                ui.vertical(|ui| {
+                    let title = match &se.doc {
+                        Doc::Family(k) => families::get(prj, k).map(families::title).unwrap_or_default(),
+                        Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).map(|u| u.name.clone()).unwrap_or_default(),
+                        Doc::None => tr("Choose a device family or a symbol").to_string(),
+                    };
+                    let mut pick = None;
+                    egui::ComboBox::from_id_salt("symed_doc").selected_text(title).width(260.0).height(500.0).show_ui(ui, |ui| {
+                        for f in families::all(prj) {
+                            let doc = Doc::Family(f.key.clone());
+                            if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
+                                pick = Some(doc);
+                            }
                         }
+                        // The user's symbols without a family, below a line.
+                        let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)).collect();
+                        if !own.is_empty() {
+                            ui.separator();
+                        }
+                        for u in own {
+                            let doc = Doc::Symbol(u.key.clone());
+                            let n = symlib::usage(prj, &u.key);
+                            let text = if n > 0 { format!("{}  ({n}×)", u.name) } else { u.name.clone() };
+                            if ui.selectable_label(se.doc == doc, text).clicked() {
+                                pick = Some(doc);
+                            }
+                        }
+                    });
+                    if let Some(doc) = pick {
+                        se.doc = doc;
+                        se.row = Row::Base;
+                        se.look.clear();
+                        se.shown.clear();
+                        se.hit = None;
+                        se.start = None;
+                    }
+
+                    ui.horizontal(|ui| {
+                        ui.menu_button(tr("New"), |ui| {
+                            if ui.button(tr("Device family")).clicked() {
+                                edits.push(Edit::NewFamily);
+                                ui.close();
+                            }
+                            if ui.button(tr("Symbol")).clicked() {
+                                edits.push(Edit::NewSymbol);
+                                ui.close();
+                            }
+                            ui.menu_button(tr("Copy built-in…"), |ui| {
+                                egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
+                                    for cat in symbols::Category::ALL {
+                                        ui.menu_button(cat.title(), |ui| {
+                                            for def in symbols::library().iter().filter(|d| d.category == cat) {
+                                                if ui.button(tr(def.name)).clicked() {
+                                                    edits.push(Edit::CopyBuiltin(def.key));
+                                                    ui.close();
+                                                }
+                                            }
+                                        });
+                                    }
+                                });
+                            });
+                        });
+
+                        // Delete the family or symbol (a changed built-in family goes back to the built-in one).
+                        let (label, can) = match &se.doc {
+                            Doc::Family(k) if families::overrides_builtin(prj, k) => (tr("Reset to built-in"), true),
+                            Doc::Family(k) => (tr("Delete"), !families::get(prj, k).is_some_and(|f| f.builtin)),
+                            Doc::Symbol(_) => (tr("Delete"), true),
+                            Doc::None => (tr("Delete"), false),
+                        };
+                        if ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Delete, label)).inner.on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted")).clicked() {
+                            edits.push(Edit::Delete);
+                        }
+
                     });
                 });
             });
-            // Delete the family or symbol (a changed built-in family goes back to the built-in one).
-            let (label, can) = match &se.doc {
-                Doc::Family(k) if families::overrides_builtin(prj, k) => (tr("Reset to built-in"), true),
-                Doc::Family(k) => (tr("Delete"), !families::get(prj, k).is_some_and(|f| f.builtin)),
-                Doc::Symbol(_) => (tr("Delete"), true),
-                Doc::None => (tr("Delete"), false),
-            };
-            if ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Delete, label)).inner.on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted")).clicked() {
-                edits.push(Edit::Delete);
-            }
-            if icons::text_button(ui, Icon::Upload, tr("Import…")).on_hover_text(tr("Merge a symbol library file")).clicked() {
-                action = Some(Action::Import);
-            }
-            if ui.add_enabled_ui(!prj.symbols.is_empty(), |ui| icons::text_button(ui, Icon::Download, tr("Export…"))).inner.on_hover_text(tr("All user symbols as library file")).clicked() {
-                action = Some(Action::Export);
-            }
-            if ui.add_enabled_ui(can_undo, |ui| icons::button(ui, Icon::Undo, tr("Undo (Ctrl+Z)"))).inner.clicked() {
-                action = Some(Action::Undo);
-            }
-            if ui.add_enabled_ui(can_redo, |ui| icons::button(ui, Icon::Redo, tr("Redo (Ctrl+Y)"))).inner.clicked() {
-                action = Some(Action::Redo);
-            }
-            if icons::text_button(ui, Icon::Properties, tr("Properties")).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
-                se.props = !se.props;
-            }
-            if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
-                se.help = !se.help;
-            }
-            ui.separator();
-            ui.menu_button(tr("Project"), |ui| {
-                let doc = se.doc.clone();
-                if ui.add_enabled(doc != Doc::None, egui::Button::new(tr("Use in the project"))).on_hover_text(tr("Puts this family (with its base families and drawings) or this symbol into the open project; a version the project has is replaced")).clicked() {
-                    action = Some(Action::Adopt(doc));
-                    ui.close();
+            ribbon_group(ui, tr("Library"), |ui| {
+                if super::super::ribbon_ui::large_widget(ui, Icon::Save, tr("Save library"), false, true, false).on_hover_text(tr("Saves the families and symbols in the library of the user (independent of the project)")).clicked() {
+                    action = Some(Action::Save);
                 }
-                ui.menu_button(tr("Take from the project"), |ui| {
-                    let mut any = false;
-                    for f in &project.property_db.families {
-                        any = true;
-                        if ui.button(&f.name).clicked() {
-                            action = Some(Action::FromProject(Doc::Family(f.key.clone())));
-                            ui.close();
-                        }
+                ui.vertical(|ui| {
+                    if icons::text_button(ui, Icon::Upload, tr("Import…")).on_hover_text(tr("Merge a symbol library file")).clicked() {
+                        action = Some(Action::Import);
                     }
-                    for u in project.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)) {
-                        any = true;
-                        if ui.button(&u.name).clicked() {
-                            action = Some(Action::FromProject(Doc::Symbol(u.key.clone())));
-                            ui.close();
-                        }
+                    if ui.add_enabled_ui(!prj.symbols.is_empty(), |ui| icons::text_button(ui, Icon::Download, tr("Export…"))).inner.on_hover_text(tr("All user symbols as library file")).clicked() {
+                        action = Some(Action::Export);
                     }
-                    if !any {
-                        ui.weak(tr("The project has no families or symbols of its own."));
+                    if unsaved {
+                        ui.horizontal(|ui| {
+                            ui.colored_label(crate::style::lock(), tr("not saved"));
+                            if ui.small_button(tr("Discard changes")).on_hover_text(tr("Back to the library as last saved")).clicked() {
+                                action = Some(Action::Discard);
+                            }
+                        });
+                    } else if written {
+                        ui.weak(tr("saved"));
+                    } else {
+                        ui.weak(tr("saving …"));
                     }
                 });
             });
-            ui.separator();
-            if icons::text_button(ui, Icon::Save, tr("Save library")).on_hover_text(tr("Saves the families and symbols in the library of the user (independent of the project)")).clicked() {
-                action = Some(Action::Save);
-            }
-            if unsaved {
-                ui.colored_label(crate::style::lock(), tr("not saved"));
-                if ui.small_button(tr("Discard changes")).on_hover_text(tr("Back to the library as last saved")).clicked() {
-                    action = Some(Action::Discard);
+            ribbon_group(ui, tr("Edit"), |ui| {
+                if super::super::ribbon_ui::large_widget(ui, Icon::Undo, tr("Undo"), false, can_undo, false).on_hover_text(tr("Undo (Ctrl+Z)")).clicked() && can_undo {
+                    action = Some(Action::Undo);
                 }
-            } else if written {
-                ui.weak(tr("saved"));
-            } else {
-                ui.weak(tr("saving …"));
-            }
+                if super::super::ribbon_ui::large_widget(ui, Icon::Redo, tr("Redo"), false, can_redo, false).on_hover_text(tr("Redo (Ctrl+Y)")).clicked() && can_redo {
+                    action = Some(Action::Redo);
+                }
+            });
+            // The drawing tools (in the 3D view there is nothing to draw).
+            let drawing_view = se.view != View::Model && se.doc != Doc::None;
+            ribbon_group(ui, tr("Draw"), |ui| {
+                for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large()) {
+                    let tip = match t.key() {
+                        Some((_, k)) => format!("{} ({k})", tr(tip)),
+                        None => tr(tip).to_string(),
+                    };
+                    if super::super::ribbon_ui::large_widget(ui, t.icon(), &tool_title(label), se.tool == t, drawing_view, false).on_hover_text(tip).clicked() && drawing_view {
+                        se.set_tool(t);
+                    }
+                }
+                ui.vertical(|ui| {
+                    for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large()) {
+                        if ui.add_enabled(drawing_view, egui::Button::selectable(se.tool == t, tool_title(label))).on_hover_text(tr(tip)).clicked() {
+                            se.set_tool(t);
+                        }
+                    }
+                    grid_menu(ui, se);
+                });
+            });
+            ribbon_group(ui, tr("View"), |ui| {
+                if super::super::ribbon_ui::large_widget(ui, Icon::Properties, tr("Settings"), se.side == Side::Settings, true, false).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
+                    se.side = if se.side == Side::Settings { Side::Lists } else { Side::Settings };
+                }
+                if super::super::ribbon_ui::large_widget(ui, Icon::Help, tr("Help"), se.help, true, false).clicked() {
+                    se.help = !se.help;
+                }
+                ui.vertical(|ui| {
+                    ui.menu_button(tr("Project"), |ui| {
+                        let doc = se.doc.clone();
+                        if ui.add_enabled(doc != Doc::None, egui::Button::new(tr("Use in the project"))).on_hover_text(tr("Puts this family (with its base families and drawings) or this symbol into the open project; a version the project has is replaced")).clicked() {
+                            action = Some(Action::Adopt(doc));
+                            ui.close();
+                        }
+                        ui.menu_button(tr("Take from the project"), |ui| {
+                            let mut any = false;
+                            for f in &project.property_db.families {
+                                any = true;
+                                if ui.button(&f.name).clicked() {
+                                    action = Some(Action::FromProject(Doc::Family(f.key.clone())));
+                                    ui.close();
+                                }
+                            }
+                            for u in project.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)) {
+                                any = true;
+                                if ui.button(&u.name).clicked() {
+                                    action = Some(Action::FromProject(Doc::Symbol(u.key.clone())));
+                                    ui.close();
+                                }
+                            }
+                            if !any {
+                                ui.weak(tr("The project has no families or symbols of its own."));
+                            }
+                        });
+                    });
+
+                });
+            });
         });
         ui.separator();
         let (vs, os) = members(prj, &se.doc);
@@ -511,7 +561,12 @@ impl App {
                 shown_now.push(k.clone());
             }
         }
-        let side = 330.0;
+        // What asked for the settings (a gear, a double click) shows them at the right.
+        if se.props {
+            se.side = Side::Settings;
+            se.props = false;
+        }
+        let side = se.side_width.clamp(260.0, (ui.available_width() * 0.6).max(260.0));
         // The width is shared out once: a drawing taking what is left would widen a
         // floating window a little every frame.
         let left = (ui.available_width() - side - 40.0).max(320.0);
@@ -524,17 +579,6 @@ impl App {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
                             ui.separator();
-                            for (t, label, tip) in SymTool::ALL {
-                                let tip = match t.key() {
-                                    Some((_, k)) => format!("{} ({k})", tr(tip)),
-                                    None => tr(tip).to_string(),
-                                };
-                                if ui.selectable_label(se.tool == t, tr(label)).on_hover_text(tip).clicked() {
-                                    se.set_tool(t);
-                                }
-                            }
-                            ui.separator();
-                            grid_menu(ui, se);
                         });
                         let layer = layer_of(u, &se.row, &look);
                         // An option is seen over the variant looked at or over all of them at
@@ -654,10 +698,33 @@ impl App {
             if se.doc == Doc::None {
                 return;
             }
-            ui.separator();
-            // ------------------------------------------------ options and variants
+            // The edge of the panel at the right: dragged, it widens or narrows it.
+            let (edge, drag) = ui.allocate_exact_size(vec2(8.0, ui.available_height()), Sense::drag());
+            let drag = drag.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+            if drag.dragged() {
+                se.side_width = (side - drag.drag_delta().x).clamp(260.0, 900.0);
+            }
+            let stroke = if drag.hovered() || drag.dragged() { ui.visuals().widgets.hovered.bg_stroke } else { ui.visuals().widgets.noninteractive.bg_stroke };
+            ui.painter().vline(edge.center().x, edge.y_range(), stroke);
+            // ------------------------------------------------ panel at the right
             ui.vertical(|ui| {
                 ui.set_width(side);
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut se.side, Side::Lists, tr("Options and variants"));
+                    ui.selectable_value(&mut se.side, Side::Settings, tr("Settings"));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if se.side == Side::Settings && !se.side_floating && icons::button(ui, Icon::Panes, tr("Settings in a window of their own")).clicked() {
+                            se.side_floating = true;
+                        }
+                    });
+                });
+                ui.separator();
+                if se.side == Side::Settings && !se.side_floating {
+                    egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
+                        properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
+                    });
+                    return;
+                }
                 let pictures = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: Row, part: &str, variant: &str, options: &[String], edited: &Option<UserSymbol>| {
                     ui.horizontal(|ui| {
                         if family {
@@ -859,16 +926,22 @@ impl App {
                 });
             });
         });
-        // ------------------------------------------------ properties window
-        if se.props {
+        // ------------------------------------------------ settings in a window of their own
+        if se.side == Side::Settings && se.side_floating {
             let mut open = true;
             let at = ui.max_rect().right_top() + vec2(-side - 380.0, 40.0);
-            egui::Window::new(tr("Properties")).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(400.0).resizable(true).show(ctx, |ui| {
+            egui::Window::new(tr("Settings")).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(520.0).resizable(true).show(ctx, |ui| {
+                if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the right")).clicked() {
+                    se.side_floating = false;
+                }
+                ui.separator();
                 egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
                     properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
                 });
             });
-            se.props = open;
+            if !open {
+                se.side = Side::Lists;
+            }
         }
         if se.help {
             let mut open = true;
@@ -1691,6 +1764,28 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
                 }
             });
         });
+    }
+}
+
+/// A group of the editor's ribbon: its buttons side by side, its title below, a line
+/// after it – as the groups of the main window's ribbon.
+fn ribbon_group(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
+    ui.vertical(|ui| {
+        let row = ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
+            add(ui);
+        });
+        super::super::ribbon_ui::group_title(ui, title, row.response.rect.width());
+    });
+    ui.separator();
+}
+
+/// The title of a tool without the sign before it ("⬉ Select": "Select").
+fn tool_title(label: &'static str) -> String {
+    let t = tr(label);
+    match t.split_once(' ') {
+        Some((sign, rest)) if sign.chars().count() == 1 => rest.to_string(),
+        _ => t.to_string(),
     }
 }
 
