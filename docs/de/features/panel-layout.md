@@ -538,8 +538,8 @@ und der Verbindungen.
   dem Gebäude nehmen*. Das Entfernen einer Ebene oder eines Gebäudes lässt seine Räume
   dort, wo sie in der Anlage stehen.
 - **Ebenen aus Wänden** (Plugin `walls`): Eine Ebene kann statt aus Räumen mit eigenem Umriss
-  aus **Wänden** gezeichnet werden (`add_wall`, `set_wall`, `list_walls`): eine Achse entlang
-  x oder z des Grundrisses des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
+  aus **Wänden** gezeichnet werden (`add_wall`, `set_wall`, `list_walls`): eine Achse in
+  beliebigem Winkel im Grundriss des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
   115 mm Innenwand). Türen, Fenster, Wanddurchbrüche und Hauseinführungen gehören zu ihrer
   Wand (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
   für die Räume auf beiden Seiten. Die Räume sind **Flächen** (`add_space`,
@@ -594,7 +594,13 @@ und der Verbindungen.
   verschobenen Wänden heraus. Ein gewähltes Gerät zeigt, wie seine Leitungen verlegt sind (wie im
   Projekt, Aufputz, unter Putz in der Wand, im Boden). *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
-  Grund auf zu zeichnen. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
+  Grund auf zu zeichnen. **Schräge Wände**: mit gedrückter Umschalttaste läuft eine Wand beim
+  Zeichnen in beliebigem Winkel (Schritte 15°, Längen 10 mm); *Nächste Wand* in der Leiste unter
+  dem Grundriss nimmt Länge und Winkel (Grad ab x, Richtung z), *Wand setzen* fügt diese Wand
+  ab dem letzten Punkt an; *Länge* und *Winkel* in den Eigenschaften einer Wand verschieben ihr
+  Ende. Wände, die sich schräg treffen, stoßen an den Ecken auf Gehrung (Grundriss,
+  Installationsplan, 3D), und ein Raum mit schräger Wand hat diese Seite als eine seiner
+  Wände. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
@@ -1025,7 +1031,10 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   verschoben (Arbeitsbereich *Gebäude*, Grundriss einer Ebene), die Seite folgt; die
   Seitenliste nennt sie *Bericht: Installationsplan*.
   *Ansicht* (`set_page projection=…`) wählt, was die Seite zeigt: den *Grundriss* (`floor`), nur
-  was an den *Decken* ist (`ceiling`), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
+  was an den *Decken* ist (`ceiling`), den *Bemaßungsplan* (`dimensions`: die Wände mit Maßketten
+  ihrer Türen und Fenster und ihrer ganzen Länge außen am Gebäude, die lichten Maße jeder Wand
+  eines Raums darin und die Grundflächen, ohne Geräte; *Neue Seite Bemaßungsplan* im Reiter
+  *Grundriss* des Bereichs *Gebäude*), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
   einer Innenwand `inner1a` oder die Außenseite einer Wand `outside3`) mit ihren Türen und
   Fenstern und den Geräten an ihrem Platz, jedes mit seiner Höhe über dem Boden in mm, oder eine
   *Fassade* (`facade:front`, `right`, `rear`, `left`): diese Seite des Gebäudes von außen, alle
@@ -1042,6 +1051,12 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   eines Geräts an einer Wand (oder `move_installation height=`) setzt seine Montagehöhe;
   Wandansichten schreiben sie als `h = 1.05 m`, Fassaden über Gelände als `+2.20 m`, die
   Bildunterschrift sagt, welche.
+  Ein Teil für die Decke (Deckenleuchte, Downlight, Infrarotheizung) kommt nur an eine Decke,
+  ein Teil mit Montagehöhe (Steckdose, Schalter, Thermostat) nur an eine Wand. In der
+  3D-Ansicht bietet ein Rechtsklick auf eine Wand, die Außenseite einer Wand, eine Decke oder
+  einen Boden *… von … zeigen*: die Ansicht dieser Fläche des Raums, um Geräte darauf zu
+  setzen. Außenbereiche des Grundstücks erscheinen auf den Plänen der Gebäude, die höchstens
+  2 m entfernt sind.
 
 ![Installationsplan-Seite einer Wohnung: Räume mit Türen und Fenstern, Betriebsmittel mit ihren zur Wand gedrehten Plansymbolen, Kennzeichen auf den Produktaspekt gekürzt](../../images/installation-plan.png)
 

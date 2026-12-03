@@ -535,8 +535,8 @@ de tejado, y los enlaces.
   edificio*. Al quitar un nivel o un edificio, sus salas se quedan donde están en la
   planta.
 - **Niveles dibujados con paredes** (plugin `walls`): un nivel se puede dibujar con **paredes**
-  en lugar de salas con contorno propio (`add_wall`, `set_wall`, `list_walls`): un eje a lo
-  largo de x o z de la planta del edificio y un grosor propio (por defecto 365 mm pared
+  en lugar de salas con contorno propio (`add_wall`, `set_wall`, `list_walls`): un eje en
+  cualquier ángulo en la planta del edificio y un grosor propio (por defecto 365 mm pared
   exterior, 115 mm tabique). Puertas, ventanas, pasamuros y acometidas pertenecen a su pared
   (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): una puerta entre dos salas existe una sola vez,
   para las salas de ambos lados. Las salas y zonas exteriores son **espacios** (`add_space`,
@@ -592,7 +592,13 @@ de tejado, y los enlaces.
   cara exterior, los armarios quedan fuera de las paredes movidas. Un equipo seleccionado muestra
   cómo se tienden sus cables (como el proyecto, en superficie, empotrado en la pared, en el
   suelo). *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
-  dibujarlo desde cero. Los símbolos y las referencias crecen con el zoom; una referencia sin
+  dibujarlo desde cero. **Paredes inclinadas**: con Mayús pulsada, una pared que se dibuja va en
+  cualquier ángulo (pasos de 15°, longitudes de 10 mm); *Pared siguiente* en la barra bajo la
+  planta toma una longitud y un ángulo (grados desde x, hacia z) y *Colocar pared* añade esa
+  pared desde el último punto; *Longitud* y *Ángulo* en las propiedades de una pared mueven su
+  extremo. Las paredes que se encuentran en ángulo se unen a inglete en las esquinas (planta,
+  plano de instalación, 3D), y una sala cerrada por una pared inclinada tiene ese lado como
+  una de sus paredes. Los símbolos y las referencias crecen con el zoom; una referencia sin
   sitio libre junto a su símbolo se omite hasta acercar el zoom.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
@@ -1029,7 +1035,10 @@ longitudes de sus cables son las del tendido 3D.
   (espacio de trabajo *Edificios*, planta de un nivel), la página lo sigue; la lista
   de páginas la llama *Informe: Plano de instalación*.
   *Vista* (`set_page projection=…`) elige lo que muestra la página: el *Plano* (`floor`), solo
-  lo que está en los *Techos* (`ceiling`), una *Pared de una sala* (`wall:+KIT:wall2`, también un
+  lo que está en los *Techos* (`ceiling`), el *Plano de cotas* (`dimensions`: las paredes con
+  las cadenas de cotas de sus puertas y ventanas y su longitud total por fuera del edificio,
+  el ancho libre de cada pared de una sala por dentro y las superficies, sin aparatos; *Nueva
+  página de plano de cotas* en la pestaña *Planta* del panel *Edificios*), una *Pared de una sala* (`wall:+KIT:wall2`, también un
   lado de un tabique `inner1a` o el exterior de una pared `outside3`) con sus puertas y ventanas
   y los equipos en su sitio, cada uno con su altura sobre el suelo en mm, o una *Fachada*
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los
@@ -1045,6 +1054,12 @@ longitudes de sus cables son las del tendido 3D.
   está ocupado), renombrado en todas partes. *Altura sobre el suelo* en las propiedades de un
   equipo en una pared (o `move_installation height=`) fija su altura de montaje; las vistas de
   pared la escriben `h = 1.05 m`, las fachadas sobre el terreno `+2.20 m`, y el pie lo indica.
+  Una pieza hecha para el techo (plafón, downlight, panel radiante infrarrojo) solo se coloca
+  en un techo, una pieza con altura de montaje (base de enchufe, interruptor, termostato)
+  solo en una pared. En la vista 3D, un clic derecho sobre una pared, el exterior de una
+  pared, un techo o un suelo ofrece *Mostrar … de …*: la vista de esa cara de la sala, para
+  colocar aparatos en ella. Las zonas exteriores del terreno aparecen en los planos de los
+  edificios a 2 m como mucho.
 
 ![Página de plano de instalación de una vivienda: salas con puertas y ventanas, dispositivos con sus símbolos de plano girados hacia su muro, identificadores acortados al aspecto de producto](../../images/installation-plan.png)
 

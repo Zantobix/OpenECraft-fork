@@ -471,8 +471,8 @@ hips dashed) with their roof windows, and the links.
   level*, that of a room in a building *Take out of the building*. Removing a level or
   a building leaves its rooms where they stand in the plant.
 - **Levels drawn from walls** (plugin `walls`): a level can be drawn from **walls** instead
-  of rooms with outlines of their own (`add_wall`, `set_wall`, `list_walls`): an axis along
-  x or z of the building's floor plan and a thickness of its own (365 mm outer wall,
+  of rooms with outlines of their own (`add_wall`, `set_wall`, `list_walls`): an axis at any
+  angle in the building's floor plan and a thickness of its own (365 mm outer wall,
   115 mm inner wall by default). Doors, windows, wall penetrations and building entries
   belong to their wall (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): a door between two rooms is
   there once, for the rooms on both sides. The rooms are **spaces**
@@ -524,7 +524,12 @@ hips dashed) with their roof windows, and the links.
   outside of a wall sit on its outer face, cabinets keep out of moved walls. A device selected
   shows how its cables are laid (as the project, surface, flush in the wall, in the floor). *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
-  scratch. The symbols and tags grow with the zoom; a tag without a free place beside its
+  scratch. **Slanted walls**: with Shift held a wall being drawn runs at any angle (15°
+  steps, 10 mm lengths); *Next wall* in the bar below the plan takes a length and an angle
+  (degrees from x, towards z) and *Set wall* adds that wall from the last point; *Length*
+  and *Angle* in the properties of a wall move its end. Walls meeting at an angle are
+  mitred at their corners (floor plan, installation plan, 3D), and a room closed by a
+  slanted wall has that side as one of its walls. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
@@ -910,7 +915,10 @@ lengths of their cables are those of the 3D routing.
   workspace, floor plan of a level), the page follows; the page list names it
   *Report: Installation plan*.
   *View* (`set_page projection=…`) chooses what the page shows: the *Floor plan* (`floor`), only
-  what is on the *Ceilings* (`ceiling`), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
+  what is on the *Ceilings* (`ceiling`), the *Dimension plan* (`dimensions`: the walls with
+  chains of their doors and windows and their whole length on the outside of the building,
+  the clear width of every wall of a room inside it and the floor areas, no devices; *New
+  dimension plan page* in the tab *Floor plan* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
   inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
   devices at their places, each with its height above the floor in mm, or a *Facade*
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
@@ -926,6 +934,12 @@ lengths of their cables are those of the 3D routing.
   renamed everywhere. *Height above the floor* in the properties of a device on a wall (or
   `move_installation height=`) sets its mounting height; wall views write it as `h = 1.05 m`,
   facades above the ground as `+2.20 m`, and the caption says which.
+  A part made for the ceiling (a ceiling light, a downlight, an infrared heating panel) is
+  placed only on a ceiling, a part with a mounting height (a socket outlet, a switch, a
+  thermostat) only on a wall. In the 3D view a right click on a wall, the outside of a wall,
+  a ceiling or a floor offers *Show … of …*: the view of that face of the room, to place
+  devices on it. Outdoor areas of the site are drawn on the plans of buildings within 2 m
+  of them.
 
 ![Installation plan page of a flat: rooms with doors and windows, devices with their plan symbols turned towards their walls, tags shortened to the product aspect](../images/installation-plan.png)
 

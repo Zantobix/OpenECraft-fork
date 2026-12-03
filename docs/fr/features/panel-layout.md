@@ -550,7 +550,7 @@ et des liaisons.
   laisse ses salles là où elles se trouvent dans l'installation.
 - **Niveaux dessinés par des murs** (plugin `walls`) : un niveau peut être dessiné à partir de
   **murs** au lieu de pièces à contour propre (`add_wall`, `set_wall`, `list_walls`) : un axe
-  le long de x ou z du plan du bâtiment et une épaisseur propre (par défaut 365 mm mur
+  sous un angle quelconque dans le plan du bâtiment et une épaisseur propre (par défaut 365 mm mur
   extérieur, 115 mm mur intérieur). Portes, fenêtres, traversées de mur et entrées de
   bâtiment appartiennent à leur mur (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`) : une porte entre
   deux pièces existe une seule fois, pour les pièces des deux côtés. Les pièces et zones
@@ -607,7 +607,13 @@ et des liaisons.
   murs déplacés. Un appareil sélectionné montre la pose de ses câbles (comme le projet, en
   apparent, encastré dans le mur, dans le sol).
   *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
-  dessiner de zéro. Les symboles et repères grandissent avec le zoom ; un repère sans place
+  dessiner de zéro. **Murs obliques** : avec Maj enfoncée, un mur dessiné prend un angle
+  quelconque (pas de 15°, longueurs de 10 mm) ; *Mur suivant* dans la barre sous le plan prend
+  une longueur et un angle (degrés depuis x, vers z) et *Poser le mur* ajoute ce mur depuis le
+  dernier point ; *Longueur* et *Angle* dans les propriétés d’un mur déplacent son extrémité.
+  Les murs qui se rencontrent en biais sont assemblés en onglet aux angles (plan, plan
+  d’installation, 3D), et une pièce fermée par un mur oblique a ce côté comme l’un de ses
+  murs. Les symboles et repères grandissent avec le zoom ; un repère sans place
   libre à côté de son symbole est omis jusqu’à ce qu’on zoome.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
@@ -1052,7 +1058,11 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   travail *Bâtiments*, plan d'un niveau), la page suit ; la liste des pages la nomme
   *Rapport : Plan d'installation*.
   *Vue* (`set_page projection=…`) choisit ce que montre la page : le *Plan* (`floor`), seulement ce
-  qui est aux *Plafonds* (`ceiling`), un *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
+  qui est aux *Plafonds* (`ceiling`), le *Plan de cotation* (`dimensions` : les murs avec les
+  chaînes de cotes de leurs portes et fenêtres et leur longueur totale à l’extérieur du
+  bâtiment, la largeur libre de chaque mur d’une pièce à l’intérieur et les surfaces, sans
+  appareils ; *Nouvelle page plan de cotation* dans l’onglet *Plan* du volet *Bâtiments*), un
+  *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
   mur intérieur `inner1a` ou l'extérieur d'un mur `outside3`) avec ses portes et fenêtres et les
   appareils à leur place, chacun avec sa hauteur au-dessus du sol en mm, ou une *Façade*
   (`facade:front`, `right`, `rear`, `left`) : ce côté du bâtiment vu de l'extérieur, tous les
@@ -1068,6 +1078,12 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   s'il est pris), renommé partout. *Hauteur au-dessus du sol* dans les propriétés d'un appareil
   sur un mur (ou `move_installation height=`) règle sa hauteur de montage ; les vues de mur
   l'écrivent `h = 1.05 m`, les façades au-dessus du terrain `+2.20 m`, la légende dit laquelle.
+  Une pièce faite pour le plafond (plafonnier, downlight, panneau chauffant infrarouge) ne se
+  place qu’au plafond, une pièce avec une hauteur de montage (prise, interrupteur,
+  thermostat) que sur un mur. Dans la vue 3D, un clic droit sur un mur, l’extérieur d’un mur,
+  un plafond ou un sol propose *Afficher … de …* : la vue de cette face de la pièce, pour y
+  placer des appareils. Les espaces extérieurs du terrain figurent sur les plans des
+  bâtiments situés à 2 m au plus.
 
 ![Page de plan d'installation d'un appartement : salles avec portes et fenêtres, appareils avec leurs symboles de plan tournés vers leur mur, repères réduits à l'aspect produit](../../images/installation-plan.png)
 

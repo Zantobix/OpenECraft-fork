@@ -36,7 +36,14 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   walls; the laying of a device's cables is set in the floor plan; outdoor areas of the site
   have a heading of their own in the navigator. The page properties are a pane that docks;
   a facade is chosen in a picture of the building; the room names of installation plans keep
-  off the symbols. Generic outdoor socket outlet (IP54) and outdoor
+  off the symbols. Walls at any angle: drawn with Shift in 15° steps, by length and angle
+  (*Next wall*, *Set wall*), or by *Length* and *Angle* in their properties, mitred at their
+  corners in the floor plan, on installation plans and in 3D; rooms closed by them. The
+  *Dimension plan* view of installation plan pages (`projection=dimensions`, *New
+  dimension plan page*) dimensions the walls with their doors and windows, the clear widths
+  of the rooms and their areas. A right click on a face of a room in the 3D view opens its
+  view; parts made for the ceiling go only on ceilings, parts with a mounting height only
+  on walls; outdoor areas show only at buildings near them. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).
 - **Installation plan pages are reports: views, tags, heights:** nothing is changed on
   an installation plan page any more (the dragging of 0.1.4 moved to the floor plan of
