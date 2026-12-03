@@ -1552,6 +1552,67 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     if icons::text_button(ui, Icon::Plus, tr("Part for a combination")).clicked() {
         f.combinations.push(openecraft_core::model::families::Combination { variant: vs.first().map(|v| v.key.clone()).unwrap_or_default(), ..Default::default() });
     }
+    // Product series: a manufacturer's range with its own order number pattern; the
+    // project chooses one (property database, Device families).
+    ui.add_space(6.0);
+    ui.label(RichText::new(tr("Product series")).strong()).on_hover_text(tr("Ranges of manufacturers, each with the order number pattern of its products; a project chooses one for the family and its devices get those parts"));
+    let mut drop = None;
+    egui::Grid::new("symed_series").num_columns(4).spacing([6.0, 4.0]).show(ui, |ui| {
+        if !f.series.is_empty() {
+            ui.weak(tr("Name"));
+            ui.weak(tr("Manufacturer"));
+            ui.weak(tr("Order number pattern"));
+            ui.end_row();
+        }
+        for (n, s) in f.series.iter_mut().enumerate() {
+            ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(90.0));
+            ui.add(egui::TextEdit::singleline(&mut s.manufacturer).desired_width(80.0));
+            ui.add(egui::TextEdit::singleline(&mut s.pattern).hint_text(PATTERN_EXAMPLE).desired_width(200.0));
+            if icons::button(ui, Icon::Delete, tr("Remove the product series")).clicked() {
+                drop = Some(n);
+            }
+            ui.end_row();
+        }
+    });
+    if let Some(n) = drop {
+        f.series.remove(n);
+    }
+    if icons::text_button(ui, Icon::Plus, tr("Product series")).clicked() {
+        let n = (1..).find(|n| !f.series.iter().any(|s| s.key == format!("series{n}"))).unwrap_or(1);
+        f.series.push(openecraft_core::model::families::ProductSeries { key: format!("series{n}"), name: tr_fmt!("Series {}", n), ..Default::default() });
+    }
+    // What is made and what is missing: every variant alone and with each option.
+    let rows = families::products(prj, key);
+    let names: Vec<String> = families::series_names(prj, key).into_iter().map(|(_, n)| n).collect();
+    if !rows.is_empty() {
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("Product overview")).strong()).on_hover_text(tr("Every variant alone and with each option that fits it: the generic part and the order number in each series; red: no part has that number yet"));
+        egui::ScrollArea::horizontal().id_salt("symed_products_overview").show(ui, |ui| {
+            egui::Grid::new("symed_products_table").striped(true).num_columns(2 + names.len()).spacing([10.0, 3.0]).show(ui, |ui| {
+                ui.weak(tr("Variant"));
+                ui.weak(tr("Generic"));
+                for n in &names {
+                    ui.weak(n);
+                }
+                ui.end_row();
+                for r in &rows {
+                    let v = vs.iter().find(|v| v.key == r.variant).map_or(r.variant.clone(), |v| v.name.clone());
+                    let o: Vec<String> = r.options.iter().map(|k| os.iter().find(|o| &o.key == k).map_or(k.clone(), |o| o.name.clone())).collect();
+                    ui.label(if o.is_empty() { v } else { format!("{v} + {}", o.join(", ")) });
+                    ui.label(RichText::new(&r.generic).monospace().small());
+                    for (number, made) in &r.series {
+                        let t = RichText::new(number).monospace().small();
+                        if *made {
+                            ui.label(t).on_hover_text(tr("A part with this number exists"));
+                        } else {
+                            ui.label(t.color(crate::style::lock())).on_hover_text(tr("No part has this number yet: the device keeps the generic part"));
+                        }
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+    }
 }
 
 /// A clear break between the parts of the properties window: a strong line.

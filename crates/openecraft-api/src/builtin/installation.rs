@@ -98,6 +98,15 @@ pub static COMMANDS: &[Spec] = &[
         run: set_device_variant,
     },
     Spec {
+        name: "set_product_series",
+        help: tr_const!("Chooses the product series (a manufacturer's range with its order number pattern) the project takes for a device family; its devices get the parts of the series where they exist. Without a series: the generic parts. Answers the products of the family per series"),
+        params: &[
+            param("family", Kind::Str, tr_const!("Key of the device family")),
+            optional("series", Kind::Str, tr_const!("Key of the product series; empty: none")),
+        ],
+        run: set_product_series,
+    },
+    Spec {
         name: "place_installation",
         help: tr_const!("Puts a socket outlet, switch, light, heating element, junction box or device connection box for a protective device into a room at a point of the plant (a ceiling light on the ceiling there, anything else on the nearest wall at its mounting height; outside the room on the outside of its nearest wall) and into the schematic: a new device on the installation page of the circuit with a cable from the device before it or from the device given; without a protective device only into the room (data and antenna outlets, smoke alarms)"),
         params: &[
@@ -477,6 +486,21 @@ fn set_device_family(prj: &mut Project, tag: &str, a: &Args) -> Result<Value, St
     let c = families::of_device(prj, tag);
     let parts: Vec<&str> = prj.devices.get(tag).map(|d| d.parts.iter().map(|p| p.number.as_str()).collect()).unwrap_or_default();
     Ok(json!({ "device": tag, "family": c.family, "variant": c.variant, "options": c.options, "parts": parts, "symbols": n }))
+}
+
+fn set_product_series(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let family = a.str("family").unwrap_or_default().trim().to_string();
+    if families::get(prj, &family).is_none() {
+        return Err(tr_fmt!("Unknown device family {}", family));
+    }
+    let series = a.str("series").unwrap_or_default().trim().to_string();
+    let n = families::set_series(prj, &family, &series)?;
+    let names: Vec<String> = families::series(prj, &family).iter().map(|s| s.key.clone()).collect();
+    let products: Vec<Value> = families::products(prj, &family)
+        .iter()
+        .map(|r| json!({ "variant": r.variant, "options": r.options, "generic": r.generic, "series": names.iter().zip(&r.series).map(|(k, (n, made))| json!({ "series": k, "number": n, "exists": made })).collect::<Vec<_>>() }))
+        .collect();
+    Ok(json!({ "family": family, "series": series, "changed": n, "products": products }))
 }
 
 #[cfg(test)]

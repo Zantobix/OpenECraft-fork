@@ -55,13 +55,15 @@ fn symbol_groups(prj: &Project, db: &PartsDb, center: &InsertCenter) -> Vec<Symb
     use openecraft_core::symbols::{self, Category};
     use openecraft_i18n::tr;
     let user = listed_user_symbols(prj, db);
+    // Installation symbols of the device families are placed through the families.
+    let in_families = openecraft_core::installation::family_symbols(prj);
     let mut libraries: Vec<&str> = user.iter().map(|d| d.library).collect();
     libraries.dedup();
     let groups = libraries.iter().map(|lib| (
         format!("{}: {lib}", Category::User.title()),
         user.iter().map(|d| &**d).filter(|d| d.library == *lib).collect::<Vec<_>>(),
     )).chain(Category::ALL.into_iter().map(|cat| (
-        cat.title().to_string(), symbols::library().iter().filter(|d| d.category == cat).collect(),
+        cat.title().to_string(), symbols::library().iter().filter(|d| d.category == cat && !(cat == Category::Installation && in_families.iter().any(|k| k == d.key))).collect(),
     )));
     let searching = !center.query.trim().is_empty();
     groups.filter_map(|(title, defs)| {

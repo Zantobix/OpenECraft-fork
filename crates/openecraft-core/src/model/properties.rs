@@ -22,6 +22,9 @@ pub struct Library {
     /// Device families (see `crate::families`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub families: Vec<super::families::DeviceFamily>,
+    /// The product series the project takes for a family (family key → series key).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub series: std::collections::BTreeMap<String, String>,
 }
 
 /// Definition of a property.

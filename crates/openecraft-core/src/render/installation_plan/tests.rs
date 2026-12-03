@@ -570,6 +570,12 @@ fn devices_show_the_marks_of_their_options_and_their_text() {
     let rec = draw(&prj);
     assert!(rec.texts.iter().any(|t| t == "IP44"), "mark of the hinged lid");
     assert!(rec.texts.iter().any(|t| t == "Washing machine"), "text at the symbol");
+    // The text is the function text of the device in the schematic too.
+    let tag = prj.layout.enclosures.iter().find_map(|e| e.item(socket.item)).map(|i| i.tag.clone()).unwrap();
+    if !tag.is_empty() {
+        let shown: Vec<&str> = prj.pages.iter().flat_map(|pg| &pg.symbols).filter(|s| s.tag == tag).map(|s| s.function_text.as_str()).collect();
+        assert!(!shown.is_empty() && shown.iter().all(|t| *t == "Washing machine"), "{shown:?}");
+    }
     // A variant of a project family with its own plan symbol.
     let mut f = crate::families::derive(&prj, crate::families::builtin_family("socket.schuko").unwrap());
     f.key = "user.sockets".into();

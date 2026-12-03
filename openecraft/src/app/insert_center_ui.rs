@@ -62,11 +62,22 @@ impl App {
             }),
             Entry::Macro(n) => self.macro_lib.get(n).map(|m| (m.name.clone(), format!("{} {}", m.category, m.description), Icon::Macro)),
             Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
-            Entry::Family(k) => openecraft_core::families::get(&self.session.prj, k).map(|f| {
-                let variants: Vec<String> = openecraft_core::families::variants(&self.session.prj, k).iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
-                (openecraft_core::families::title(f), variants.join(", "), Icon::Device)
+            Entry::Family(k) => openecraft_core::families::get(self.family_source(k), k).map(|f| {
+                let prj = self.family_source(k);
+                let variants: Vec<String> = openecraft_core::families::variants(prj, k).iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
+                // A family built on another one under it, with the base's name.
+                let title = match openecraft_core::families::get(prj, &f.parent) {
+                    Some(base) if base.key != f.key => format!("{} › {}", openecraft_core::families::title(base), openecraft_core::families::title(f)),
+                    _ => openecraft_core::families::title(f),
+                };
+                (title, variants.join(", "), Icon::Device)
             }),
         }
+    }
+
+    /// Where family `k` is defined: the project, else the user's library.
+    fn family_source(&self, k: &str) -> &Project {
+        if openecraft_core::families::get(&self.session.prj, k).is_some() { &self.session.prj } else { &self.library.prj }
     }
 
     #[allow(clippy::too_many_lines)]
@@ -110,7 +121,16 @@ impl App {
             }
             // Device families: a device with variant and options (chosen in its
             // properties); the installation symbol and the 3D model come in the building.
-            let fams: Vec<Entry> = openecraft_core::families::all(&self.session.prj)
+            // As a tree: each family, then those built on it; the families of the user's
+            // library too (taken into the project when placed).
+            let mut all = openecraft_core::families::all(&self.session.prj);
+            all.extend(self.library.prj.property_db.families.iter().filter(|f| openecraft_core::families::get(&self.session.prj, &f.key).is_none()));
+            let mut order: Vec<&openecraft_core::model::families::DeviceFamily> = Vec::new();
+            for root in all.iter().filter(|f| f.parent.is_empty() || !all.iter().any(|x| x.key == f.parent)) {
+                order.push(root);
+                order.extend(all.iter().filter(|f| f.parent == root.key));
+            }
+            let fams: Vec<Entry> = order
                 .into_iter()
                 .filter(|f| !searching || self.insert_center.matches(&[&openecraft_core::families::title(f), &f.key, &f.name]))
                 .map(|f| Entry::Family(f.key.clone()))
@@ -406,6 +426,11 @@ impl App {
                 self.arm_part(n, None);
             }
             Entry::Family(k) => {
+                // A family of the user's library goes into the project first (with its
+                // drawings), so the project keeps what it uses.
+                if openecraft_core::families::get(&self.session.prj, k).is_none() {
+                    openecraft_core::families::library::adopt(&mut self.session.prj, &self.library.prj, k);
+                }
                 // The part of its first variant: the device placed belongs to the family.
                 let Ok(r) = openecraft_core::families::resolve(&self.session.prj, k, "", &[]) else { return };
                 if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {

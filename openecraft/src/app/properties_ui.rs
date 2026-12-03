@@ -134,17 +134,43 @@ impl App {
 // ------------------------------------------------------------------ definitions
 
 /// Device families are edited in the symbol editor: the tab lists them, each with a
-/// button that opens it there.
-fn families_tab(ui: &mut egui::Ui, prj: &Project, action: &mut Option<Action>) {
+/// button that opens it there, and the product series the project takes for it.
+fn families_tab(ui: &mut egui::Ui, prj: &mut Project, action: &mut Option<Action>) {
+    use openecraft_core::families;
     ui.weak(tr("Device families with their variants, options, drawings, properties and products are edited in the symbol editor."));
     ui.add_space(4.0);
+    let list: Vec<(String, String, bool)> = families::all(prj).into_iter().map(|f| (f.key.clone(), families::title(f), f.builtin)).collect();
     egui::ScrollArea::vertical().id_salt("family_list").auto_shrink([false, false]).show(ui, |ui| {
-        egui::Grid::new("families").striped(true).num_columns(2).show(ui, |ui| {
-            for f in openecraft_core::families::all(prj) {
-                let title = openecraft_core::families::title(f);
-                ui.label(if f.builtin { RichText::new(title) } else { RichText::new(title).strong() }).on_hover_text(&f.key);
+        egui::Grid::new("families").striped(true).num_columns(3).show(ui, |ui| {
+            for (key, title, builtin) in &list {
+                ui.label(if *builtin { RichText::new(title) } else { RichText::new(title).strong() }).on_hover_text(key);
                 if icons::text_button(ui, Icon::Symbol, tr("Edit in the symbol editor")).clicked() {
-                    *action = Some(Action::EditFamily(f.key.clone()));
+                    *action = Some(Action::EditFamily(key.clone()));
+                }
+                // The product series of the project: its devices get the parts of it.
+                let series = families::series_names(prj, key);
+                if series.is_empty() {
+                    ui.add_space(0.0);
+                } else {
+                    let current = families::chosen_series(prj, key).map(|s| s.key.clone()).unwrap_or_default();
+                    let shown = series.iter().find(|(k, _)| *k == current).map_or_else(|| tr("Generic").to_string(), |(_, n)| n.clone());
+                    let mut pick = None;
+                    egui::ComboBox::from_id_salt(("family_series", key)).selected_text(tr_fmt!("Series: {}", shown)).show_ui(ui, |ui| {
+                        if ui.selectable_label(current.is_empty(), tr("Generic")).clicked() {
+                            pick = Some(String::new());
+                        }
+                        for (k, n) in &series {
+                            if ui.selectable_label(*k == current, n).clicked() {
+                                pick = Some(k.clone());
+                            }
+                        }
+                    });
+                    if let Some(k) = pick.filter(|k| *k != current) {
+                        *action = Some(match families::set_series(prj, key, &k) {
+                            Ok(n) => Action::Error(tr_fmt!("{} devices got the parts of the series", n)),
+                            Err(e) => Action::Error(e),
+                        });
+                    }
                 }
                 ui.end_row();
             }

@@ -174,6 +174,24 @@ pub fn kind_of(part: &Part) -> Option<Kind> {
     }
 }
 
+/// The symbols the variants of the device families draw with (their installation plan
+/// and schematic symbols): they are placed through their family, not as loose symbols.
+pub fn family_symbols(prj: &Project) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in crate::families::all(prj) {
+        for (_, v) in crate::families::variants(prj, &f.key) {
+            let part = find_part(prj, &v.part);
+            let plan = if v.plan_symbol.is_empty() { part.and_then(|p| kind_of(p).map(|k| plan_symbol(prj, p, k))).unwrap_or_default() } else { v.plan_symbol.clone() };
+            for k in [plan, v.schematic_symbol.clone()] {
+                if !k.is_empty() && !out.contains(&k) {
+                    out.push(k);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The symbol of a part of kind `kind` on installation plans: its own plan symbol when
 /// the library has it, else the one of its kind and subgroup ([`default_plan_symbol`]).
 pub fn plan_symbol(prj: &Project, part: &Part, kind: Kind) -> String {
@@ -1256,7 +1274,10 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     if choice.family.is_empty() {
         let e = &mut prj.layout.enclosures[ri];
         if let Some(x) = e.items.iter_mut().find(|i| i.id == id) {
-            x.family = crate::model::families::FamilyChoice { text, ..Default::default() };
+            x.family = crate::model::families::FamilyChoice { text: text.clone(), ..Default::default() };
+        }
+        if !it.tag.is_empty() {
+            text_to_schematic(prj, &it.tag, &it.family.text, &text);
         }
         return Ok(FamilyChange { old_part: it.part.clone(), part: it.part, item: id, ..Default::default() });
     }
@@ -1386,8 +1407,23 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     }
     if !it.tag.is_empty() {
         change.symbols += show_variant(prj, &it.tag, &r.variant, &r.options);
+        text_to_schematic(prj, &it.tag, &before.text, &family_text(prj, id));
     }
     Ok(change)
+}
+
+fn family_text(prj: &Project, id: u64) -> String {
+    prj.layout.enclosures.iter().find_map(|e| e.item(id)).map(|i| i.family.text.clone()).unwrap_or_default()
+}
+
+/// The text at a device in a room (what is connected: fridge) is its function text in
+/// the schematic too, unless one of its own was written there.
+fn text_to_schematic(prj: &mut Project, tag: &str, old: &str, new: &str) {
+    for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
+        if s.function_text.is_empty() || s.function_text == old {
+            s.function_text = new.to_string();
+        }
+    }
 }
 
 /// The symbols of device `tag` whose symbol has layers of variants and options

@@ -10,7 +10,7 @@
 //! installation; projects add their own or change the built-in ones (also through
 //! property library files).
 
-use crate::model::families::{Combination, DeviceFamily, FamilyChoice, FamilyOption, Variant};
+use crate::model::families::{Combination, DeviceFamily, FamilyChoice, FamilyOption, ProductSeries, Variant};
 use crate::model::panel::PanelItem;
 use crate::model::Project;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
@@ -72,6 +72,10 @@ fn translated(en: &str) -> String {
     }
 }
 
+fn product_series(key: &str, name: &str, pattern: &str) -> ProductSeries {
+    ProductSeries { key: key.into(), name: name.into(), manufacturer: String::new(), pattern: pattern.into() }
+}
+
 fn builtin_families() -> Vec<DeviceFamily> {
     let mut v = Vec::new();
     let mut socket = family("socket", tr_const!("Socket outlet"), "");
@@ -98,6 +102,8 @@ fn builtin_families() -> Vec<DeviceFamily> {
     ];
     schuko.options = vec![option("lid", tr_const!("Hinged lid, IP44"), "IP44", &["1"]), option("usb", tr_const!("USB charger"), "USB", &["1"])];
     schuko.combinations = vec![combination("1", &["lid"], "GEN.SOCKET-F-LID-UP"), combination("1", &["usb"], "GEN.SOCKET-F-USB-UP")];
+    // A product series as example of an order number pattern: the generic catalog.
+    schuko.series = vec![product_series("generic", tr_const!("Generic range"), "GEN.SOCKET-F-{lid?=LID-}{usb?=USB-}{variant:1=UP,2=2X-UP,3=3X-UP,4=4X-UP}")];
     v.push(schuko);
 
     let mut cee = family("socket.cee", tr_const!("CEE socket outlet, three-phase"), "socket");
@@ -114,6 +120,7 @@ fn builtin_families() -> Vec<DeviceFamily> {
         variant("blind", tr_const!("Blind"), "GEN.SW-BLIND-UP", ""),
         variant("dimmer", tr_const!("Dimmer"), "GEN.DIM-LED-UP", ""),
     ];
+    switch.series = vec![product_series("generic", tr_const!("Generic range"), "GEN.{variant:on_off=SW-ONOFF,two_way=SW-2WAY,intermediate=SW-INTER,series=SW-SERIES,push=PB-NO,blind=SW-BLIND,dimmer=DIM-LED}-UP")];
     v.push(switch);
 
     let mut light = family("light", tr_const!("Luminaire"), "");
@@ -353,7 +360,8 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
     });
     // A part made for the combination, then one of the family's order number pattern, then
     // the variant's part with the accessories of the options.
-    let pattern = lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty()).unwrap_or_default();
+    // The pattern of the product series the project took for the family, else the family's.
+    let pattern = chosen_series(prj, key).map(|s| s.pattern.as_str()).filter(|p| !p.is_empty()).or_else(|| lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty())).unwrap_or_default();
     let number = (!pattern.is_empty()).then(|| product_number(pattern, &v.key, &keys));
     let made = number.as_ref().filter(|n| crate::parts::lookup(prj, None, n).is_some() || crate::parts::catalog().iter().any(|p| &p.number == *n));
     let (part, accessories) = match (combo, made) {
@@ -372,6 +380,97 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
         number,
     })
+}
+
+/// The product series of family `key` and of its base families.
+pub fn series<'a>(prj: &'a Project, key: &str) -> Vec<&'a ProductSeries> {
+    let mut out: Vec<&ProductSeries> = Vec::new();
+    for f in lineage(prj, key) {
+        for s in &f.series {
+            if !out.iter().any(|x| x.key == s.key) {
+                out.push(s);
+            }
+        }
+    }
+    out
+}
+
+/// Key and name (in the language shown) of each product series of family `key`.
+pub fn series_names(prj: &Project, key: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for f in lineage(prj, key) {
+        for s in &f.series {
+            if !out.iter().any(|(k, _)| *k == s.key) {
+                out.push((s.key.clone(), name_of(f, &s.name)));
+            }
+        }
+    }
+    out
+}
+
+/// The product series the project took for family `key` (or for a base family).
+pub fn chosen_series<'a>(prj: &'a Project, key: &str) -> Option<&'a ProductSeries> {
+    let all = series(prj, key);
+    lineage(prj, key).into_iter().find_map(|f| prj.property_db.series.get(&f.key)).and_then(|k| all.into_iter().find(|s| &s.key == k))
+}
+
+/// The project takes product series `series` (empty: none) for family `key`: its devices
+/// get the parts of the series where they exist. Gives how many devices changed.
+pub fn set_series(prj: &mut Project, key: &str, series: &str) -> Result<usize, String> {
+    if !series.is_empty() && !self::series(prj, key).iter().any(|s| s.key == series) {
+        return Err(tr_fmt!("Device family {} has no product series {}", key, series));
+    }
+    if series.is_empty() {
+        prj.property_db.series.remove(key);
+    } else {
+        prj.property_db.series.insert(key.to_string(), series.to_string());
+    }
+    let tags: Vec<String> = prj.devices.keys().filter(|t| lineage(prj, &of_device(prj, t).family).iter().any(|f| f.key == key)).cloned().collect();
+    let mut n = 0;
+    for t in tags {
+        let before = prj.devices.get(&t).map(|d| d.parts.clone());
+        let c = of_device(prj, &t);
+        set_device(prj, &t, c)?;
+        n += usize::from(prj.devices.get(&t).map(|d| d.parts.clone()) != before);
+    }
+    Ok(n)
+}
+
+/// A line of the products of a family: a variant with options and the part it is
+/// without a series and in each series (`None`: that order number has no part yet).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProductRow {
+    pub variant: String,
+    pub options: Vec<String>,
+    /// The generic part (combination or variant).
+    pub generic: String,
+    /// Per series of `series`: the order number and whether a part has it.
+    pub series: Vec<(String, bool)>,
+}
+
+/// The products of family `key`: every variant alone and with each option that fits it,
+/// what it is without a series and in each of its series – the overview of what is
+/// made and what is missing.
+pub fn products(prj: &Project, key: &str) -> Vec<ProductRow> {
+    let all = series(prj, key);
+    let exists = |n: &str| crate::parts::lookup(prj, None, n).is_some() || crate::parts::catalog().iter().any(|p| p.number == n);
+    let opts = options(prj, key);
+    let mut rows = Vec::new();
+    for (_, v) in variants(prj, key) {
+        let mut sets: Vec<Vec<String>> = vec![Vec::new()];
+        sets.extend(opts.iter().filter(|(_, o)| fits(o, &v.key)).map(|(_, o)| vec![o.key.clone()]));
+        for chosen in sets {
+            let combo = lineage(prj, key).into_iter().flat_map(|f| f.combinations.iter()).find(|c| c.variant == v.key && c.options == chosen);
+            let generic = combo.map_or_else(|| v.part.clone(), |c| c.part.clone());
+            let series = all.iter().map(|s| {
+                let n = product_number(&s.pattern, &v.key, &chosen);
+                let ok = exists(&n);
+                (n, ok)
+            }).collect();
+            rows.push(ProductRow { variant: v.key.clone(), options: chosen, generic, series });
+        }
+    }
+    rows
 }
 
 /// The order number `pattern` gives for `variant` and the options `chosen`: the text,

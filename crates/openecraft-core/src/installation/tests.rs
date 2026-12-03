@@ -1143,3 +1143,13 @@ fn a_family_replaced_in_the_project_keeps_its_devices_wired() {
     assert_eq!(place(&prj), where_before);
     assert_eq!(issues(&prj), before);
 }
+
+#[test]
+fn the_symbols_of_the_families_are_known() {
+    let prj = Project::default();
+    let used = family_symbols(&prj);
+    // Socket outlets and switches are placed through their families.
+    for k in ["inst_socket", "inst_socket2", "inst_switch", "inst_switch2", "inst_dimmer"] {
+        assert!(used.iter().any(|u| u == k), "{k} not in {used:?}");
+    }
+}

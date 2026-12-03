@@ -456,3 +456,15 @@ fn a_circuit_breaker_of_a_distribution_board_changes_its_poles() {
     assert_eq!(sym.sym, "cb3");
     assert!(run(&mut s, "set_device_variant", json!({"device":"-F7","variant":"9p"})).is_err());
 }
+
+#[test]
+fn a_product_series_is_chosen_for_a_family() {
+    let (mut s, _, _) = room_session();
+    let r = run(&mut s, "set_product_series", json!({ "family": "socket.schuko", "series": "generic" })).unwrap();
+    assert_eq!(r["series"], "generic");
+    let lid = r["products"].as_array().unwrap().iter().find(|p| p["variant"] == "1" && p["options"] == json!(["lid"])).unwrap();
+    assert_eq!(lid["series"][0]["number"], "GEN.SOCKET-F-LID-UP");
+    assert_eq!(lid["series"][0]["exists"], true);
+    assert!(run(&mut s, "set_product_series", json!({ "family": "socket.schuko", "series": "none" })).is_err());
+    assert!(run(&mut s, "set_product_series", json!({ "family": "nope" })).is_err());
+}

@@ -253,3 +253,26 @@ fn options_of_a_group_exclude_each_other() {
     assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid"]), "usb", true), opts(&["usb"]));
     assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid"]), "lid", false), Vec::<String>::new());
 }
+
+#[test]
+fn a_product_series_chosen_for_the_project_names_the_parts_of_its_devices() {
+    let mut prj = Project::default();
+    // The overview: every variant alone and with each option that fits, per series.
+    let rows = products(&prj, "socket.schuko");
+    let single = rows.iter().find(|r| r.variant == "1" && r.options.is_empty()).unwrap();
+    assert_eq!(single.generic, "GEN.SOCKET-F-UP");
+    assert_eq!(single.series, vec![("GEN.SOCKET-F-UP".to_string(), true)]);
+    let lid = rows.iter().find(|r| r.variant == "1" && r.options == ["lid"]).unwrap();
+    assert_eq!(lid.series[0], ("GEN.SOCKET-F-LID-UP".to_string(), true));
+    // A series of the project's own: its numbers have no parts yet.
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    f.series.push(ProductSeries { key: "x".into(), name: "X".into(), manufacturer: "Maker".into(), pattern: "X-{variant}".into() });
+    prj.property_db.families.push(f);
+    let rows = products(&prj, "socket.schuko");
+    assert_eq!(rows[0].series[1], ("X-1".to_string(), false));
+    assert!(set_series(&mut prj, "socket.schuko", "nope").is_err());
+    assert_eq!(set_series(&mut prj, "socket.schuko", "generic"), Ok(0));
+    assert_eq!(chosen_series(&prj, "socket.schuko").map(|s| s.key.as_str()), Some("generic"));
+    // The switch's series gives the generic parts of every variant.
+    assert!(products(&prj, "switch").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)), "{:?}", products(&prj, "switch"));
+}

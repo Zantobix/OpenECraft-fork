@@ -45,8 +45,24 @@ pub struct DeviceFamily {
     /// combination. Empty: none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pattern: String,
+    /// Product series of manufacturers, each with its own order number pattern; a project
+    /// chooses one (`Library::series`) and its devices get the parts of that series.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub series: Vec<ProductSeries>,
     #[serde(skip)]
     pub builtin: bool,
+}
+
+/// A product series of a family (a manufacturer's range): the order number of each
+/// combination of variant and options follows its pattern, as `DeviceFamily::pattern`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ProductSeries {
+    pub key: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub manufacturer: String,
+    pub pattern: String,
 }
 
 /// A variant: the part it is (with its 3D model, its functions and so its schematic

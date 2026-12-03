@@ -103,6 +103,7 @@ A new release is shown in the status bar; Install update downloads and installs 
 A numbered section that holds pages like a directory; the page names start with its number (2.3.1)	Ein nummerierter Abschnitt, der Seiten wie ein Verzeichnis enthält; die Seitennamen beginnen mit seiner Nummer (2.3.1)	Une section numérotée qui contient des pages comme un dossier ; les noms des pages commencent par son numéro (2.3.1)	Una sección numerada que contiene páginas como un directorio; los nombres de las páginas empiezan por su número (2.3.1)
 A page for every level that has none yet	Eine Seite für jede Ebene, die noch keine hat	Une page pour chaque niveau qui n'en a pas encore	Una página para cada nivel que aún no tiene
 A page with the installation plan of this level for printing and the PDF export	Eine Seite mit dem Installationsplan dieser Ebene für den Druck und den PDF-Export	Une page avec le plan d'installation de ce niveau pour l'impression et l'export PDF	Una página con el plano de instalación de este nivel para imprimir y exportar a PDF
+A part with this number exists	Es gibt einen Artikel mit dieser Nummer	Un article avec cette référence existe	Existe un artículo con esta referencia
 A picture kept in the form, e.g. the company logo	Ein im Formular gespeichertes Bild, z. B. das Firmenlogo	Une image conservée dans le formulaire, p. ex. le logo de l'entreprise	Una imagen guardada en el formulario, p. ej. el logotipo de la empresa
 A profile maps the neutral fields to the column names of a particular system (e.g. MATNR for the ERP number in SAP). Without a mapping, common names in English and German are recognized.	Ein Profil ordnet die neutralen Felder den Spaltennamen eines bestimmten Systems zu (z. B. MATNR für die ERP-Nummer in SAP). Ohne Zuordnung werden übliche englische und deutsche Namen erkannt.	Un profil affecte les champs neutres aux noms de colonnes d'un système donné (p. ex. MATNR pour le numéro ERP dans SAP). Sans affectation, les noms courants en anglais et en allemand sont reconnus.	Un perfil asigna los campos neutros a los nombres de columna de un sistema concreto (p. ej. MATNR para el número ERP en SAP). Sin asignación se reconocen los nombres habituales en inglés y alemán.
 A project definition based on this one, with its own defaults and scheme	Eine Projektdefinition auf Basis dieser, mit eigenen Vorgabewerten und Schema	Une définition de projet basée sur celle-ci, avec ses propres valeurs par défaut et son schéma	Una definición de proyecto basada en esta, con sus propios valores predeterminados y esquema
@@ -986,6 +987,7 @@ Every item of the scope that meets the conditions must meet the requirement.	Jed
 Every part on its own	Jeden Artikel einzeln	Chaque article séparément	Cada artículo por separado
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Jedes Werkzeug ist ein Fenster: seine Registerkarte neben die Seite, zu den Navigatoren oder als eigenes Fenster ziehen.	Chaque outil est un panneau : faites glisser son onglet à côté de la page, dans les navigateurs ou hors de la fenêtre.	Cada herramienta es un panel: arrastre su pestaña junto a la página, a los navegadores o fuera como ventana.
 Every variant	Alle Varianten	Toutes les variantes	Todas las variantes
+Every variant alone and with each option that fits it: the generic part and the order number in each series; red: no part has that number yet	Jede Variante allein und mit jeder passenden Option: der generische Artikel und die Bestellnummer in jeder Serie; rot: diese Nummer hat noch keinen Artikel	Chaque variante seule et avec chaque option qui lui va : l’article générique et la référence dans chaque série ; rouge : aucun article n’a encore cette référence	Cada variante sola y con cada opción que le corresponde: el artículo genérico y la referencia en cada serie; rojo: ningún artículo tiene aún esa referencia
 Every variant is a layer over the common graphics, as in a drawing program; the list runs from the bottom up. A variant builds on the variants under it that it inherits from (gear: Inherits from): what they draw shows through grey while it is edited, and it draws only what it adds. In the small pictures what is inherited is grey, what a row draws itself black; the card names what it builds on.	Jede Variante ist eine Ebene über der gemeinsamen Grafik, wie in einem Zeichenprogramm; die Liste läuft von unten nach oben. Eine Variante baut auf den Varianten unter ihr auf, von denen sie erbt (Zahnrad: Vererbt von): was diese zeichnen, scheint beim Bearbeiten grau durch, sie zeichnet nur, was dazukommt. In den kleinen Bildern ist Geerbtes grau, Eigenes schwarz; die Karte nennt, worauf sie aufbaut.	Chaque variante est un calque sur le graphisme commun, comme dans un logiciel de dessin ; la liste va du bas vers le haut. Une variante s'appuie sur les variantes en dessous dont elle hérite (roue dentée : Hérite de) : ce qu'elles dessinent transparaît en gris pendant l'édition, elle ne dessine que ce qu'elle ajoute. Dans les petites images, l'hérité est gris, le propre noir ; la carte nomme ce sur quoi elle s'appuie.	Cada variante es una capa sobre los gráficos comunes, como en un programa de dibujo; la lista va de abajo arriba. Una variante se basa en las variantes de debajo de las que hereda (engranaje: Hereda de): lo que dibujan se transparenta en gris al editarla y ella solo dibuja lo que añade. En las imágenes pequeñas lo heredado es gris y lo propio negro; la tarjeta nombra en qué se basa.
 Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Jede Leitung zwischen zwei Anschlüssen erhält eine eigene Nummer, z. B. für vorkonfektionierte Leitungen: Eine Verbindung von A über B nach C erhält zwei.	Chaque fil entre deux points de raccordement reçoit son propre numéro, p. ex. pour des fils précoupés : une liaison bouclée de A par B vers C en reçoit deux.	Cada hilo entre dos puntos de conexión recibe su propio número, p. ej. para hilos precortados: una conexión puenteada de A por B a C recibe dos.
 Example projects	Beispielprojekte	Projets d'exemple	Proyectos de ejemplo
@@ -1696,6 +1698,7 @@ No modules: plug in PLC cards of the schematic.	Keine Baugruppen: Stecken Sie SP
 No numbers for	Keine Nummern für	Pas de numéros pour	Sin números para
 No options: what a device can be fitted with (USB, surge protection …), shown over every variant.	Keine Optionen: womit ein Gerät ausgestattet sein kann (USB, Überspannungsschutz …), gezeigt über jeder Variante.	Aucune option : ce dont un appareil peut être équipé (USB, parafoudre …), affiché sur chaque variante.	Sin opciones: con qué puede equiparse un aparato (USB, protección contra sobretensiones …), mostrado sobre cada variante.
 No panel items: place the devices in the panel layout.	Keine Teile: Geräte im Schaltschrankaufbau platzieren.	Aucun élément : placez les appareils dans l'implantation d'armoire.	No hay elementos: coloque los equipos en la disposición del armario.
+No part has this number yet: the device keeps the generic part	Kein Artikel hat diese Nummer: das Gerät behält den generischen Artikel	Aucun article n’a encore cette référence : l’appareil garde l’article générique	Ningún artículo tiene aún esta referencia: el aparato conserva el artículo genérico
 No part matches.	Kein Artikel passt.	Aucun article ne correspond.	Ningún artículo coincide.
 No part yet	Noch kein Artikel	Pas encore d'article	Aún sin artículo
 No part yet: choose it in the settings (gear).	Noch kein Artikel: in den Einstellungen (Zahnrad) wählen.	Pas encore d'article : le choisir dans les réglages (roue dentée).	Aún no hay artículo: elíjalo en los ajustes (engranaje).
@@ -2079,6 +2082,8 @@ Printing and export	Drucken und Ausgabe	Impression et export	Impresión y export
 Printing failed: {}	Drucken fehlgeschlagen: {}	Échec de l'impression : {}	Error al imprimir: {}
 Priority	Priorität	Priorité	Prioridad
 Product designation levels	Produktkennzeichnungsebenen	Niveaux de désignation de produit	Niveles de designación de producto
+Product overview	Produktübersicht	Aperçu des produits	Resumen de productos
+Product series	Produktserie	Série de produits	Serie de productos
 Production	Fertigung	Production	Producción
 Production wire list and bill of materials	Fertigungs-Leitungsliste und Stückliste	Liste de câblage de production et nomenclature	Lista de cableado de producción y lista de materiales
 Products	Produkte	Produits	Productos
@@ -2141,6 +2146,7 @@ R/X of the supply	R/X der Einspeisung	R/X de l'alimentation	R/X de la alimentaci
 Radius	Radius	Rayon	Radio
 Rail raised on standoffs above the plate (devices on it move up)	Tragschiene auf Abstandshaltern über der Platte (Geräte darauf wandern mit)	Rail surélevé sur entretoises au-dessus de la plaque (les appareils montent avec)	Carril elevado sobre distanciadores encima de la placa (los aparatos suben con él)
 Rails, ducts and busbars shorter than this are hard to cut	Schienen, Kanäle und Sammelschienen, die kürzer sind, lassen sich schwer ablängen	Les rails, goulottes et jeux de barres plus courts sont difficiles à couper	Los carriles, canaletas y barras más cortos son difíciles de cortar
+Ranges of manufacturers, each with the order number pattern of its products; a project chooses one for the family and its devices get those parts	Serien von Herstellern, jede mit dem Bestellnummer-Muster ihrer Produkte; ein Projekt wählt eine für die Familie, und seine Geräte bekommen diese Artikel	Gammes de fabricants, chacune avec le modèle de référence de ses produits ; un projet en choisit une pour la famille et ses appareils reçoivent ces articles	Gamas de fabricantes, cada una con el patrón de referencia de sus productos; un proyecto elige una para la familia y sus aparatos reciben esos artículos
 Rated current of the supply	Bemessungsstrom der Einspeisung	Courant assigné de l'alimentation	Corriente asignada de la alimentación
 Read a file of the other system (CSV or JSON) and review the changes	Datei des anderen Systems (CSV oder JSON) lesen und die Änderungen prüfen	Lire un fichier de l'autre système (CSV ou JSON) et vérifier les modifications	Leer un archivo del otro sistema (CSV o JSON) y revisar los cambios
 Readdress card	Karte neu adressieren	Réadresser la carte	Redireccionar tarjeta
@@ -2208,6 +2214,7 @@ Remove the inner wall with everything on it	Innenwand mit allem, was daran ist, 
 Remove the language (its translations stay in the dictionary)	Sprache entfernen (ihre Übersetzungen bleiben im Wörterbuch)	Retirer la langue (ses traductions restent dans le dictionnaire)	Quitar el idioma (sus traducciones quedan en el diccionario)
 Remove the macro box (its items stay)	Makrokasten entfernen (seine Elemente bleiben)	Supprimer la boîte de macro (ses éléments restent)	Eliminar la caja de macro (sus elementos se quedan)
 Remove the own drawing for {}	Eigene Zeichnung für {} entfernen	Supprimer le dessin propre pour {}	Quitar el dibujo propio para {}
+Remove the product series	Produktserie entfernen	Supprimer la série de produits	Quitar la serie de productos
 Remove the value	Wert entfernen	Supprimer la valeur	Eliminar el valor
 Remove the {} messages no longer reported	Die {} nicht mehr gemeldeten Meldungen entfernen	Retirer les {} messages qui ne sont plus signalés	Quitar los {} mensajes que ya no se notifican
 Remove unused	Unbenutzte entfernen	Supprimer les inutilisés	Eliminar los no usados
@@ -2483,6 +2490,8 @@ Selectivity and back-up protection of device pairs as tested by the manufacturer
 Semicolon	Semikolon	Point-virgule	Punto y coma
 Send to back	Nach hinten	Mettre à l'arrière-plan	Enviar al fondo
 Separator	Abscheider	Collecteur	Colector
+Series {}	Serie {}	Série {}	Serie {}
+Series: {}	Serie: {}	Série : {}	Serie: {}
 Server URL	Server-URL	URL du serveur	URL del servidor
 Server address and sign-in	Serveradresse und Anmeldung	Adresse du serveur et connexion	Dirección del servidor e inicio de sesión
 Server project properties	Eigenschaften des Serverprojekts	Propriétés du projet du serveur	Propiedades del proyecto del servidor
@@ -3320,6 +3329,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} devices	{} Geräte	{} appareils	{} equipos
 {} devices added	{} Geräte hinzugefügt	{} appareils ajoutés	{} equipos añadidos
 {} devices get a new tag	{} Betriebsmittel erhalten ein neues Kennzeichen	{} appareils reçoivent un nouveau repère	{} dispositivos reciben una nueva identificación
+{} devices got the parts of the series	{} Geräte haben die Artikel der Serie bekommen	{} appareils ont reçu les articles de la série	{} aparatos recibieron los artículos de la serie
 {} devices placed, {} wires routed ({} m)	{} Betriebsmittel platziert, {} Leitungen verlegt ({} m)	{} appareils placés, {} fils cheminés ({} m)	{} dispositivos colocados, {} hilos tendidos ({} m)
 {} devices renamed	{} Betriebsmittel umbenannt	{} appareils renommés	{} dispositivos renombrados
 {} differences to {}	{} Unterschiede zu {}	{} différences avec {}	{} diferencias con {}
