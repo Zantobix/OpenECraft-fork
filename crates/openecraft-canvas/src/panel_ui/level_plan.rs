@@ -18,11 +18,14 @@ use openecraft_core::panel::{self, buildings as bld, walls, Opening, Swing};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 
 /// What is dragged in the floor plan of a level, the walls of the level before and
-/// where the drag started.
+/// where the drag started; for a wall the whole layout before (its rooms and their
+/// devices too: each step moves it from there, so that the devices do not creep along
+/// the walls step by step, R11.6).
 pub(super) struct LevelDrag {
     what: Dragged,
     before: Vec<BuildingWall>,
     start: P,
+    layout: Option<Box<openecraft_core::model::panel::Layout>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -343,7 +346,7 @@ impl PanelUi {
                     } else {
                         None
                     };
-                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default() });
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_)).then(|| Box::new(prj.layout.clone())) });
                 }
                 let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
                 if let (Some(drag), Some(q)) = (&self.level_drag, pointer) {
@@ -363,8 +366,10 @@ impl PanelUi {
                                 if let Some(d) = [c, c + h, c - h].into_iter().filter_map(|v| others.near(k, v, snap_tol).map(|g| g - v)).min_by(|a, b| a.abs().total_cmp(&b.abs())) {
                                     offset += d * n[k];
                                 }
-                                // From where the walls were at the start of the drag.
-                                if let Some((b, l)) = bld::find_level(&prj.layout, level) {
+                                // From where the walls, rooms and devices were at the start of the drag.
+                                if let Some(layout) = &drag.layout {
+                                    prj.layout = (**layout).clone();
+                                } else if let Some((b, l)) = bld::find_level(&prj.layout, level) {
                                     prj.layout.buildings[b].levels[l].walls = drag.before.clone();
                                 }
                                 self.status = match walls::move_wall(prj, level, id, offset) {
@@ -388,7 +393,7 @@ impl PanelUi {
                                 match walls::opening_to_wall(prj, level, id, to, start.max(0.0)) {
                                     Ok(()) => {
                                         let before = bld::level_by_id(&prj.layout, level).map(|l| l.walls.clone()).unwrap_or_default();
-                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q });
+                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q, layout: None });
                                     }
                                     Err(e) => self.status = e,
                                 }

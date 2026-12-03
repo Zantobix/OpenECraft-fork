@@ -272,3 +272,43 @@ fn the_face_of_a_wall_has_no_line_where_another_wall_ends_at_it() {
     assert_eq!(parts.len(), 2, "{parts:?}");
     assert!((parts[0].1[0] - 1000.0).abs() < 0.01 && (parts[1].0[0] - 1115.0).abs() < 0.01, "{parts:?}");
 }
+
+#[test]
+fn a_device_stays_where_it_was_when_a_wall_is_dragged_over_it_and_back() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let id = openecraft_core::installation::place(&mut prj, ri, "GEN.SOCKET-F-UP", [3800.0, 1000.0]).unwrap();
+    // Where the device is in the building: on which wall, how far down it.
+    let spot = |prj: &Project| {
+        let (ri, _) = openecraft_core::installation::find_item(prj, &id.to_string()).unwrap();
+        let e = &prj.layout.enclosures[ri];
+        let it = e.item(id).unwrap();
+        let w = panel::side(e, it.face).unwrap();
+        let site = e.site.unwrap();
+        let along = it.x + it.w / 2.0;
+        ([w.start()[0] + w.right()[0] * along + site.x, w.start()[1] + w.right()[1] * along + site.z], w.normal)
+    };
+    let (before, normal) = spot(&prj);
+    let ctx = egui::Context::default();
+    let mut ui = PanelUi { fit_pending: false, zoom: 0.1, offset: vec2(100.0, 100.0), ..Default::default() };
+    // The front wall at x 2000 mm, dragged 1500 mm into the room (over the device) and
+    // back, step by step (R11.6).
+    let at = |y: f32| Pos2::new(300.0, y);
+    let button = |y: f32, pressed| egui::Event::PointerButton { pos: at(y), button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    let mut events = vec![vec![egui::Event::PointerMoved(at(100.0))], vec![button(100.0, true)]];
+    for k in (1..=15).chain((0..15).rev()) {
+        events.push(vec![egui::Event::PointerMoved(at(100.0 + 10.0 * k as f32))]);
+    }
+    events.push(vec![button(100.0, false)]);
+    events.push(vec![]);
+    for e in events {
+        frame(&ctx, &mut ui, &mut prj, ri, level, b, e);
+    }
+    let (after, n) = spot(&prj);
+    assert!((after[0] - before[0]).abs() < 5.0 && (after[1] - before[1]).abs() < 5.0 && n == normal, "{before:?} -> {after:?}");
+}
