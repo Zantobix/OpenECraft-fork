@@ -527,11 +527,57 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let n = w.left();
     let offset = offset_limit(&lv.walls, &w, offset);
-    let offset = clear_of_openings(&lv.walls, &w, offset);
+    let mut offset = clear_of_openings(&lv.walls, &w, offset);
+    // Back off to the largest offset at which no wall gets too short or turns over (R11.2:
+    // a slanted neighbour sliding past its other end, a wall shrinking to nothing).
+    let mut walls = moved_walls(&lv.walls, &w, offset);
+    if !sound(&lv.walls, &walls) {
+        let (mut ok, mut bad) = (0.0, offset);
+        for _ in 0..24 {
+            let mid = (ok + bad) / 2.0;
+            if sound(&lv.walls, &moved_walls(&lv.walls, &w, mid)) {
+                ok = mid;
+            } else {
+                bad = mid;
+            }
+        }
+        offset = ok;
+        walls = moved_walls(&lv.walls, &w, offset);
+    }
+    let (d, len) = (w.dir(), w.length());
+    for o in &walls {
+        check_wall(o.a, o.b, o.thickness)?;
+        if let Some(op) = o.openings.iter().find(|op| op.at + op.width > o.length() + 0.5) {
+            return Err(tr_fmt!("Opening {} would be beyond the end of the wall", op.id));
+        }
+    }
+    tidy(&mut walls);
+    let lv = level_mut(prj, level)?;
+    lv.walls = walls;
+    // A point of a room in the band the wall swept over moves with it (else the room
+    // would be found on the other side of the wall).
+    for s in &mut lv.spaces {
+        let Some(q) = s.seed else { continue };
+        let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+        let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
+        if u >= 0.0 && u <= len && off * offset > 0.0 && off.abs() <= offset.abs() + w.thickness / 2.0 + 1.0 {
+            // Just beyond the wall where it is now: inside the room left there (at least
+            // MIN_ROOM wide).
+            let beyond = offset + offset.signum() * (w.thickness / 2.0 + MIN_ROOM / 2.0);
+            s.seed = Some([w.a[0] + d[0] * u + n[0] * beyond, w.a[1] + d[1] * u + n[1] * beyond]);
+        }
+    }
+    sync(prj, level)?;
+    Ok(offset)
+}
+
+/// The walls of a level with wall `w` moved across itself by `offset` and the walls ending
+/// at it following ([`move_wall`]), unchecked.
+fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> Vec<BuildingWall> {
+    let (n, d, len, id) = (w.left(), w.dir(), w.length(), w.id);
     let shift = |q: [f32; 2]| [q[0] + n[0] * offset, q[1] + n[1] * offset];
     // An end of another wall on this wall's axis band (within half its thickness and the
     // other's), along this wall's length.
-    let (d, len) = (w.dir(), w.length());
     let on_axis = |q: [f32; 2], other: &BuildingWall| {
         let rel = [q[0] - w.a[0], q[1] - w.a[1]];
         let u = rel[0] * d[0] + rel[1] * d[1];
@@ -539,8 +585,8 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
         let reach = w.thickness / 2.0 + other.thickness / 2.0 + 1.0;
         u >= -reach && u <= len + reach && off.abs() <= reach
     };
-    let old = lv.walls.clone();
-    let mut walls = lv.walls.clone();
+    let old = walls_before.to_vec();
+    let mut walls = walls_before.to_vec();
     // A corner of this wall with a slanted one moves along that one: this wall's end goes
     // with it (it gets longer or shorter instead of standing out beyond the corner).
     let at_corner = |q: [f32; 2], e: [f32; 2]| (q[0] - e[0]).hypot(q[1] - e[1]) <= 1.0;
@@ -587,30 +633,22 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
             m.b = q;
         }
     }
-    for o in &walls {
-        check_wall(o.a, o.b, o.thickness)?;
-        if let Some(op) = o.openings.iter().find(|op| op.at + op.width > o.length() + 0.5) {
-            return Err(tr_fmt!("Opening {} would be beyond the end of the wall", op.id));
+    walls
+}
+
+/// Whether the walls after a move are still sound: each changed wall keeps its direction and
+/// at least [`MIN_WALL`] of length.
+fn sound(before: &[BuildingWall], after: &[BuildingWall]) -> bool {
+    after.iter().all(|o| {
+        let Some(b) = before.iter().find(|b| b.id == o.id) else { return true };
+        if b.a == o.a && b.b == o.b {
+            return true;
         }
-    }
-    tidy(&mut walls);
-    let lv = level_mut(prj, level)?;
-    lv.walls = walls;
-    // A point of a room in the band the wall swept over moves with it (else the room
-    // would be found on the other side of the wall).
-    for s in &mut lv.spaces {
-        let Some(q) = s.seed else { continue };
-        let rel = [q[0] - w.a[0], q[1] - w.a[1]];
-        let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
-        if u >= 0.0 && u <= len && off * offset > 0.0 && off.abs() <= offset.abs() + w.thickness / 2.0 + 1.0 {
-            // Just beyond the wall where it is now: inside the room left there (at least
-            // MIN_ROOM wide).
-            let beyond = offset + offset.signum() * (w.thickness / 2.0 + MIN_ROOM / 2.0);
-            s.seed = Some([w.a[0] + d[0] * u + n[0] * beyond, w.a[1] + d[1] * u + n[1] * beyond]);
-        }
-    }
-    sync(prj, level)?;
-    Ok(offset)
+        let (d0, d1) = (b.dir(), o.dir());
+        o.length() >= MIN_WALL - 0.01
+            && d0[0] * d1[0] + d0[1] * d1[1] > 0.99
+            && o.openings.iter().all(|op| op.at + op.width <= o.length() + 0.5)
+    })
 }
 
 /// The openings of wall `before`, whose end at the moved wall `moved` became that of

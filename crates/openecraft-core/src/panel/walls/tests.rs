@@ -818,3 +818,23 @@ fn a_wall_split_at_a_wall_crossing_it_ends_at_its_faces_and_joins_again() {
     assert_eq!(lv.walls.len(), 2);
     assert!(lv.walls.iter().all(|w| !w.apart));
 }
+
+#[test]
+fn a_wall_moved_stops_before_a_neighbour_would_shrink_to_nothing_or_turn_over() {
+    // R11.2: the short wall under the slanted one moved down far; the slanted wall slides
+    // along itself and would carry its end past the wall at x 0.
+    let (mut prj, level, slant) = slanted_house();
+    let low = wall_by(&prj, level, |w| (w.a[1] - 5000.0).abs() < 1.0 && (w.b[1] - 5000.0).abs() < 1.0);
+    let dirs: Vec<(u64, [f32; 2])> =
+        prj.layout.buildings[0].levels[0].walls.iter().map(|w| (w.id, w.dir())).collect();
+    let off = if low.left()[1] > 0.0 { 3000.0 } else { -3000.0 };
+    let done = move_wall(&mut prj, level, low.id, off).unwrap();
+    assert!(done.abs() > 100.0 && done.abs() < 1000.0, "stopped short: {done}");
+    for (id, d) in dirs {
+        let w = wall_by(&prj, level, |w| w.id == id);
+        assert!(w.length() >= MIN_WALL - 0.5, "{w:?}");
+        assert!(w.dir()[0] * d[0] + w.dir()[1] * d[1] > 0.99, "no wall turns over: {w:?}");
+    }
+    let s = wall_by(&prj, level, |w| w.id == slant);
+    assert!(s.a[0].min(s.b[0]) > -1.0, "the slanted wall stays right of x 0: {s:?}");
+}
