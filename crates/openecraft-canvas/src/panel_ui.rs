@@ -1799,7 +1799,14 @@ impl PanelUi {
         if self.view == View::Plan && self.level_item_properties(ui, prj) {
             return;
         }
-        let Some(ei) = self.enclosure_index(prj) else { return };
+        let Some(mut ei) = self.enclosure_index(prj) else { return };
+        // A cabinet picked in the floor plan of a level or the room's plan (R11.3): its own
+        // properties.
+        if self.view == View::Plan && self.selection.is_empty() {
+            if let Some(c) = self.plan_cabinet.filter(|&c| c < prj.layout.enclosures.len() && !prj.layout.enclosures[c].is_room()) {
+                ei = c;
+            }
+        }
         if let Some(wi) = self.wire_index(an) {
             self.wire_properties(ui, prj, an, wi);
             return;

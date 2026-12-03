@@ -44,7 +44,7 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   thickness of a wall is dragged or typed beside the list of the usual ones; *Inner walls*
   are left out on a level drawn from walls; a wall drawn catches on the ends of the other
   walls at whatever angle (*Catch wall ends*, on by default); tags in the floor plan of a
-  level keep off the walls; a wall moved ends at its corners with the slanted walls it meets and stops before a wall it carries along would shrink to nothing or turn over; a wall at a piece of a split wall stays joined with the other pieces when that piece moves, so no room is lost; the mouth of a wall ending at the face of another has no line across it; doors and windows keep out of the corners where walls meet at any angle; the room names of installation plans keep
+  level keep off the walls; a wall moved ends at its corners with the slanted walls it meets and stops before a wall it carries along would shrink to nothing or turn over; a wall at a piece of a split wall stays joined with the other pieces when that piece moves, so no room is lost; the mouth of a wall ending at the face of another has no line across it; doors and windows keep out of the corners where walls meet at any angle; a wall-mounted cabinet dragged in a floor plan stays on a wall and slides along it (cabinets on a plinth stand anywhere), and one picked shows its properties; the room names of installation plans keep
   off the symbols. Walls at any angle: drawn with Shift in 15° steps, by length and angle
   (*Next wall*, *Set wall*), or by *Length* and *Angle* in their properties, mitred at their
   corners in the floor plan, on installation plans and in 3D; rooms closed by them. The

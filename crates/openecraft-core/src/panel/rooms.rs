@@ -725,6 +725,49 @@ pub fn set_room(prj: &mut Project, ei: usize, room: Option<usize>, place: Option
     Ok(())
 }
 
+/// A cabinet hangs on a wall (a distribution board, a small enclosure): it has no plinth,
+/// is no baying system and does not stand on the floor (R11.3); floor-standing cabinets
+/// (network and server racks, baying lines) stand anywhere in the room.
+pub fn wall_mounted(e: &Enclosure) -> bool {
+    e.build.plinth <= 0.0 && !e.build.system.contains("baying") && e.elevation.is_none_or(|h| h > 0.0)
+}
+
+/// Place `place` of the line-up of cabinet `ci` in room `room` moved onto the nearest wall
+/// of the room (R11.3: a wall-mounted cabinet stays on a wall when it is dragged): its
+/// rear against the inner face, along the wall, turned with it, kept within its length.
+pub fn against_wall(prj: &Project, room: usize, ci: usize, place: SitePlace) -> SitePlace {
+    let cabs = lineup_of(&prj.layout, ci);
+    let w: f32 = cabs.iter().map(|&c| prj.layout.enclosures[c].width).sum();
+    let pts = outline(&prj.layout.enclosures[room]);
+    // The pose turns (x, z) by [[c, s], [-s, c]] (see `turned_place`): the rear runs along
+    // (c, -s) from the place, the front faces (s, c).
+    let (s, c) = place.angle.to_radians().sin_cos();
+    let mid = [place.x + c * w / 2.0, place.z - s * w / 2.0];
+    let mut best: Option<(f32, [f32; 2], [f32; 2], f32, f32)> = None;
+    for i in 0..pts.len() {
+        let (a, b) = (pts[i], pts[(i + 1) % pts.len()]);
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+        if len < 1.0 {
+            continue;
+        }
+        let e = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+        let t = ((mid[0] - a[0]) * e[0] + (mid[1] - a[1]) * e[1]).clamp(0.0, len);
+        let q = [a[0] + e[0] * t, a[1] + e[1] * t];
+        let d = (q[0] - mid[0]).hypot(q[1] - mid[1]);
+        if best.is_none_or(|x| d < x.0) {
+            best = Some((d, a, e, len, t));
+        }
+    }
+    let Some((_, a, e, len, t)) = best else { return place };
+    // Along the wall, the front into the room.
+    let probe = [a[0] + e[0] * len / 2.0 - e[1] * 10.0, a[1] + e[1] * len / 2.0 + e[0] * 10.0];
+    let r = if inside_outline(&pts, probe) { e } else { [-e[0], -e[1]] };
+    let t = if len >= w { t.clamp(w / 2.0, len - w / 2.0) } else { len / 2.0 };
+    let centre = [a[0] + e[0] * t, a[1] + e[1] * t];
+    let (c, s) = (r[0], -r[1]);
+    SitePlace { x: (centre[0] - r[0] * w / 2.0).round(), z: (centre[1] - r[1] * w / 2.0).round(), angle: s.atan2(c).to_degrees().rem_euclid(360.0) }
+}
+
 /// Floor plan corners of a cabinet standing in a room (rear left, rear right, front
 /// right, front left).
 pub fn footprint(prj: &Project, room: usize, ci: usize) -> [[f32; 2]; 4] {

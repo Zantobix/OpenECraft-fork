@@ -402,7 +402,12 @@ impl PanelUi {
                             let (a, b) = (to_room(room, drag.start), to_room(room, q));
                             let snap = |v: f32| (v / GRID).round() * GRID;
                             let angle = panel::room_place(prj, first).map_or(0.0, |pl| pl.angle);
-                            prj.layout.enclosures[first].site = Some(panel::SitePlace { x: snap(x + b[0] - a[0]), z: snap(z + b[1] - a[1]), angle });
+                            let mut place = panel::SitePlace { x: snap(x + b[0] - a[0]), z: snap(z + b[1] - a[1]), angle };
+                            // On a wall it stays on a wall, sliding along it (R11.3).
+                            if panel::wall_mounted(&prj.layout.enclosures[first]) {
+                                place = panel::against_wall(prj, room, first, place);
+                            }
+                            prj.layout.enclosures[first].site = Some(place);
                         }
                     }
                 }

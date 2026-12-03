@@ -494,7 +494,11 @@ impl PanelUi {
                             }
                         }
                         PlanDrag::Cabinet { first, place, start } => {
-                            let moved = SitePlace { x: snap(place.x + q.x - start.x), z: snap(place.z + q.y - start.y), angle: place.angle };
+                            let mut moved = SitePlace { x: snap(place.x + q.x - start.x), z: snap(place.z + q.y - start.y), angle: place.angle };
+                            // On a wall it stays on a wall, sliding along it (R11.3).
+                            if panel::wall_mounted(&prj.layout.enclosures[*first]) {
+                                moved = panel::against_wall(prj, ei, *first, moved);
+                            }
                             prj.layout.enclosures[*first].site = Some(moved);
                         }
                         PlanDrag::Inner { wall, start } => {

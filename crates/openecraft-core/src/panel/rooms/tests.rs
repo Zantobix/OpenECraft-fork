@@ -573,3 +573,30 @@ fn installation_parts_go_only_where_they_are_made_for() {
     // A wall light on a wall and the outside.
     mount_on_wall(&mut prj, r, "GEN.LAMP-WALL-LED", Face::Outside(1), p(500.0, 500.0)).unwrap();
 }
+
+#[test]
+fn a_wall_mounted_cabinet_dragged_goes_back_onto_the_nearest_wall() {
+    // R11.3: room 4000 × 3000, cabinet 600 wide, 400 deep.
+    let (mut prj, r, c) = project();
+    set_room(&mut prj, c, Some(r), None).unwrap();
+    assert!(wall_mounted(&prj.layout.enclosures[c]));
+    let near = |q: [f32; 2], v: f32, k: usize| (q[k] - v).abs() < 1.0;
+    for (place, wall) in [
+        // Dragged into the room near the right wall (x 4000), near the front (z 3000),
+        // near the left one, past the end of the rear one.
+        (SitePlace { x: 3300.0, z: 1200.0, angle: 0.0 }, (0, 4000.0)),
+        (SitePlace { x: 1500.0, z: 2500.0, angle: 0.0 }, (1, 3000.0)),
+        (SitePlace { x: 150.0, z: 1500.0, angle: 0.0 }, (0, 0.0)),
+        (SitePlace { x: 3600.0, z: -200.0, angle: 0.0 }, (1, 0.0)),
+    ] {
+        let p = against_wall(&prj, r, c, place);
+        set_room(&mut prj, c, Some(r), Some(p)).unwrap();
+        let f = footprint(&prj, r, c);
+        // Its rear on that wall, all of it inside the room.
+        assert!(near(f[0], wall.1, wall.0) && near(f[1], wall.1, wall.0), "{place:?} -> {p:?}: {f:?}");
+        assert!(f.iter().all(|q| q[0] > -1.0 && q[0] < 4001.0 && q[1] > -1.0 && q[1] < 3001.0), "{p:?}: {f:?}");
+    }
+    // A cabinet on a plinth stands anywhere.
+    prj.layout.enclosures[c].build.plinth = 100.0;
+    assert!(!wall_mounted(&prj.layout.enclosures[c]));
+}
