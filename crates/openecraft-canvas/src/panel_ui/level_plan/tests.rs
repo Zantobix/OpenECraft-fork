@@ -238,3 +238,16 @@ fn a_door_is_picked_by_its_leaf_and_swing() {
     assert_eq!(door_at(std::slice::from_ref(&w), at(1500.0, -600.0)), None, "on the other side");
     assert_eq!(door_at(std::slice::from_ref(&w), at(2500.0, 600.0)), None, "beside it");
 }
+
+#[test]
+fn a_wall_drawn_catches_on_the_end_of_another_at_any_angle() {
+    let walls = [wall(1, [0.0, 0.0], [4000.0, 0.0], 240.0), wall(2, [5000.0, 2500.0], [2000.0, 4000.0], 240.0)];
+    let g = Guides::of(walls.iter());
+    assert_eq!(g.end_near(p(2010.0, 3990.0), 20.0), Some(p(2000.0, 4000.0)));
+    assert_eq!(g.end_near(p(3990.0, 5.0), 20.0), Some(p(4000.0, 0.0)));
+    assert_eq!(g.end_near(p(3000.0, 1000.0), 20.0), None);
+    let mut ui = PanelUi::default();
+    assert!(ui.catch_end(&g, p(2010.0, 3990.0), 20.0).is_some());
+    ui.ends_free = true;
+    assert_eq!(ui.catch_end(&g, p(2010.0, 3990.0), 20.0), None, "switched off");
+}

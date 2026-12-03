@@ -39,7 +39,11 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   swing, a window or penetration selected is marked; outdoor areas lie under the rooms (a room is found
   first, so a device set outside goes back inside); the laying of a device's cables is set in the floor plan; outdoor areas of the site
   have a heading of their own in the navigator. The page properties are a pane that docks;
-  a facade is chosen in a picture of the building; the room names of installation plans keep
+  a facade is chosen in a picture of the building above the options, turned by dragging it;
+  a plan page may show an outdoor area alone, however far it is from the building; the
+  thickness of a wall is dragged or typed beside the list of the usual ones; *Inner walls*
+  are left out on a level drawn from walls; a wall drawn catches on the ends of the other
+  walls at whatever angle (*Catch wall ends*, on by default); the room names of installation plans keep
   off the symbols. Walls at any angle: drawn with Shift in 15° steps, by length and angle
   (*Next wall*, *Set wall*), or by *Length* and *Angle* in their properties, mitred at their
   corners in the floor plan, on installation plans and in 3D; rooms closed by them. The

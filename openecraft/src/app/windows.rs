@@ -773,7 +773,7 @@ fn page_aspects_ui(ui: &mut egui::Ui, pg: &Page, pi: usize, structures: &openecr
 /// of the device tags.
 /// What an installation plan page shows: the floor plan, the ceilings, a wall of a room
 /// (room and wall) or a side of the building.
-fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])]) {
+fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64) {
     use openecraft_core::model::{FacadeSide, PlanProjection};
     use openecraft_core::panel::{self, Face};
     let rooms = panel::buildings::rooms_on(layout, level);
@@ -840,12 +840,6 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
             _ => {}
         }
     });
-    // A façade: the building in a small picture, a click on a side chooses it (R7.13).
-    if let PlanProjection::Facade(side) = &mut pg.plan.projection {
-        if let Some(s) = facade_picker(ui, faces, *side) {
-            *side = s;
-        }
-    }
 }
 
 /// The outer walls `faces` of a building drawn as seen from above at an angle, turned in
@@ -855,38 +849,45 @@ fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide
     if faces.is_empty() {
         return None;
     }
-    let turn_id = ui.make_persistent_id("facadeturn");
-    // At first turned so that the side chosen faces the viewer.
+    let turn_id = ui.make_persistent_id("facadeangle");
+    // At first turned so that the side chosen faces the viewer (in quarter turns).
     let facing_turn = (0..4).max_by(|&a, &b| {
         let f = |t: i32| { let r = (t as f32 * 90.0 + 30.0).to_radians(); let (to, _) = chosen.axes(); to[0] * r.sin() + to[1] * r.cos() };
         f(a).total_cmp(&f(b))
     }).unwrap_or(0);
-    let mut turn: i32 = ui.data(|d| d.get_temp(turn_id)).unwrap_or(facing_turn);
+    // Turned freely with the mouse (R10.9) or in quarter turns with the arrows, degrees.
+    let mut angle: f32 = ui.data(|d| d.get_temp(turn_id)).unwrap_or(facing_turn as f32 * 90.0);
     let mut picked = None;
     ui.horizontal(|ui| {
         if ui.small_button("<").on_hover_text(tr("Turn the building")).clicked() {
-            turn = (turn + 3) % 4;
+            angle -= 90.0;
         }
         if ui.small_button(">").on_hover_text(tr("Turn the building")).clicked() {
-            turn = (turn + 1) % 4;
+            angle += 90.0;
         }
-        ui.weak(tr("Click a side of the building to show that façade"));
+        ui.weak(tr("Drag to turn the building, click a side of it to show that façade"));
     });
-    ui.data_mut(|d| d.insert_temp(turn_id, turn));
-    // Turned by a quarter turn and 45° more, seen from the front at an angle.
-    let a = (turn as f32 * 90.0 + 30.0).to_radians();
-    let (sa, ca) = a.sin_cos();
-    let view = |q: [f32; 3]| {
-        let (x, z) = (q[0] * ca - q[2] * sa, q[0] * sa + q[2] * ca);
+    // About the middle of its footprint, in a frame that fits it at every angle (it does
+    // not change size while it turns).
+    let all: Vec<[f32; 3]> = faces.iter().flat_map(|f| f.1.iter().copied()).collect();
+    let mid = all.iter().fold([0.0f32, 0.0], |m, q| [m[0] + q[0], m[1] + q[2]]).map(|v| v / all.len() as f32);
+    let reach = all.iter().map(|q| (q[0] - mid[0]).hypot(q[2] - mid[1])).fold(1.0f32, f32::max);
+    let top = all.iter().map(|q| q[1]).fold(0.0f32, f32::max);
+    let view_at = |angle: f32, q: [f32; 3]| {
+        // Seen from the front at an angle, 30° more than the turn.
+        let (sa, ca) = (angle + 30.0).to_radians().sin_cos();
+        let (x0, z0) = (q[0] - mid[0], q[2] - mid[1]);
+        let (x, z) = (x0 * ca - z0 * sa, x0 * sa + z0 * ca);
         (vec2(x, z * 0.5 - q[1] * 0.8), z)
     };
-    let pts: Vec<egui::Vec2> = faces.iter().flat_map(|f| f.1.iter().map(|&q| view(q).0)).collect();
-    let (mut lo, mut hi) = (pts[0], pts[0]);
-    for p in &pts {
-        lo = lo.min(*p);
-        hi = hi.max(*p);
+    let (lo, hi) = (vec2(-reach, -reach * 0.5 - top * 0.8), vec2(reach, reach * 0.5));
+    let (resp, painter) = ui.allocate_painter(vec2(ui.available_width().min(320.0), 170.0), Sense::click_and_drag());
+    if resp.dragged() {
+        angle += resp.drag_delta().x * 0.6;
     }
-    let (resp, painter) = ui.allocate_painter(vec2(ui.available_width().min(320.0), 170.0), Sense::click());
+    ui.data_mut(|d| d.insert_temp(turn_id, angle));
+    let (sa, ca) = (angle + 30.0).to_radians().sin_cos();
+    let view = |q: [f32; 3]| view_at(angle, q);
     let rect = resp.rect.shrink(8.0);
     let k = (rect.width() / (hi.x - lo.x).max(1.0)).min(rect.height() / (hi.y - lo.y).max(1.0));
     let off = rect.center() - (lo + hi) / 2.0 * k;
@@ -978,7 +979,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
     let dims = matches!(pg.kind, PageKind::DimensionPlan(_));
     let same_kind = |l: u64| if dims { PageKind::DimensionPlan(l) } else { PageKind::InstallationPlan(l) };
     if !dims {
-        plan_projection_row(ui, pg, layout, level, faces);
+        plan_projection_row(ui, pg, layout, level);
     }
     let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
     let wall = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Wall { .. });
@@ -1018,6 +1019,13 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             }
         });
     });
+    // A façade: the building chosen above in a small picture, turned with the mouse; a
+    // click on a side chooses it (R7.13, R10.9).
+    if let openecraft_core::model::PlanProjection::Facade(side) = &mut pg.plan.projection {
+        if let Some(s) = facade_picker(ui, faces, *side) {
+            *side = s;
+        }
+    }
     ui.separator();
     // Which part of it: the levels and rooms of a façade, the rooms of a level (a wall
     // view shows its one wall).

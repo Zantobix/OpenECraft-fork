@@ -119,7 +119,7 @@ fn straight(a: P, b: P, g: &Guides, tol: f32) -> P {
 /// Where the ends of walls being drawn catch: the faces, axes and ends of the walls of the
 /// level and of the level below (x, z of the building's floor plan), else the grid.
 #[derive(Default)]
-struct Guides([Vec<f32>; 2]);
+struct Guides([Vec<f32>; 2], Vec<P>);
 
 impl Guides {
     fn of<'a>(walls: impl Iterator<Item = &'a BuildingWall>) -> Self {
@@ -129,8 +129,15 @@ impl Guides {
             for k in 0..2 {
                 g.0[k].extend([lo[k], hi[k], (w.a[k] + w.b[k]) / 2.0]);
             }
+            g.1.extend([p(w.a[0], w.a[1]), p(w.b[0], w.b[1])]);
         }
         g
+    }
+
+    /// The end of a wall nearest to `q` within `tol`, if any: a wall drawn catches on it at
+    /// whatever angle (R10.18).
+    fn end_near(&self, q: P, tol: f32) -> Option<P> {
+        self.1.iter().copied().filter(|e| (e.x - q.x).hypot(e.y - q.y) <= tol).min_by(|a, b| (a.x - q.x).hypot(a.y - q.y).total_cmp(&(b.x - q.x).hypot(b.y - q.y)))
     }
 
     /// The guide of coordinate `k` nearest to `v` within `tol`, if any.
@@ -259,9 +266,9 @@ impl PanelUi {
                     self.wall_points.clear();
                 } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
                     match self.wall_points.last().copied() {
-                        None => self.wall_points.push(p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol))),
+                        None => self.wall_points.push(self.catch_end(&guides, q, snap_tol).unwrap_or_else(|| p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol)))),
                         Some(a) => {
-                            let b = aimed(a, q, &guides, snap_tol, mods.shift);
+                            let b = self.catch_end(&guides, q, snap_tol).unwrap_or_else(|| aimed(a, q, &guides, snap_tol, mods.shift));
                             match walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness) {
                                 // The next wall starts where this one ends.
                                 Ok(id) => {
@@ -643,8 +650,12 @@ impl PanelUi {
         }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
-            let b = aimed(a, q, &guides, snap_tol, ui.input(|i| i.modifiers.shift));
+            let caught = self.catch_end(&guides, q, snap_tol);
+            let b = caught.unwrap_or_else(|| aimed(a, q, &guides, snap_tol, ui.input(|i| i.modifiers.shift)));
             painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
+            if caught.is_some() {
+                painter.rect_stroke(Rect::from_center_size(to_screen([b.x, b.y]), vec2(10.0, 10.0)), 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Middle);
+            }
             let length = (b.x - a.x).hypot(b.y - a.y);
             painter.text(to_screen([b.x, b.y]) + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, format!("{:.2} m", length / 1000.0), egui::FontId::proportional(12.0), pal.selected);
         }
@@ -719,6 +730,11 @@ impl PanelUi {
         true
     }
 
+    /// The end of a wall the pointer at `q` catches on, unless catching is switched off.
+    fn catch_end(&self, guides: &Guides, q: P, tol: f32) -> Option<P> {
+        (!self.ends_free).then(|| guides.end_near(q, tol)).flatten()
+    }
+
     /// While walls are drawn: the thickness of the new ones, under the floor plan.
     fn wall_bar(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, rect: Rect) {
         if !matches!(self.tool, Tool::Walls | Tool::InnerWalls) {
@@ -732,6 +748,10 @@ impl PanelUi {
                 ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
                 if thickness_picker(ui, "newwall", &mut t) {
                     self.wall_thickness = Some(t);
+                }
+                let mut catch = !self.ends_free;
+                if ui.checkbox(&mut catch, tr("Catch wall ends")).on_hover_text(tr("A wall drawn ends on the end of another wall near the pointer, at whatever angle")).changed() {
+                    self.ends_free = !catch;
                 }
                 // The next wall by dimension, from the end of the last one (R7.6).
                 if let Some(&from) = self.wall_points.last() {
@@ -935,40 +955,31 @@ impl PanelUi {
 /// A wall thickness in one field (R8.14, like a zoom box): typed in ("240", "240 mm"), or
 /// one of the usual ones from the arrow in the same frame. Changed: `true`.
 pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
-    let key = ui.scope_id().with(("thickness_text", id));
     let mut changed = false;
     let frame = egui::Frame::new().stroke(ui.visuals().widgets.inactive.bg_stroke).corner_radius(3.0).fill(ui.visuals().extreme_bg_color).inner_margin(egui::Margin::symmetric(4, 1));
-    frame
-        .show(ui, |ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.horizontal(|ui| {
-                let mut text = ui.data(|d| d.get_temp::<String>(key)).unwrap_or_else(|| format!("{t:.0} mm"));
-                let r = ui.add(egui::TextEdit::singleline(&mut text).frame(egui::Frame::NONE).desired_width(62.0).align(egui::Align2::RIGHT_CENTER)).on_hover_text(tr(THICKNESS_TIP));
-                if r.has_focus() {
-                    ui.data_mut(|d| d.insert_temp(key, text.clone()));
-                }
-                if r.lost_focus() {
-                    let v: Option<f32> = text.trim().trim_end_matches("mm").trim().replace(',', ".").parse().ok();
-                    if let Some(v) = v.filter(|v| *v >= 10.0 && *v <= walls::MAX_THICKNESS) {
-                        changed |= (*t - v).abs() > 0.01;
+    frame.show(ui, |ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.horizontal(|ui| {
+            // Dragged larger or smaller like the other values, or typed (R10.14).
+            let mut v = *t;
+            let r = ui.add(egui::DragValue::new(&mut v).range(10.0..=walls::MAX_THICKNESS).speed(5.0).max_decimals(0).suffix(" mm").update_while_editing(false)).on_hover_text(tr(THICKNESS_TIP));
+            if r.changed() && (v - *t).abs() > 0.01 {
+                *t = v;
+                changed = true;
+            }
+            // The arrow of the list of usual thicknesses, in the same frame.
+            egui::ComboBox::from_id_salt(("thickness", id)).selected_text("").width(0.0).show_ui(ui, |ui| {
+                for (name, v) in THICKNESSES {
+                    if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
                         *t = v;
+                        changed = true;
                     }
-                    ui.data_mut(|d| d.remove::<String>(key));
                 }
-                // The arrow of the list, in the same frame.
-                egui::ComboBox::from_id_salt(("thickness", id)).selected_text("").width(0.0).show_ui(ui, |ui| {
-                    for (name, v) in THICKNESSES {
-                        if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
-                            *t = v;
-                            changed = true;
-                            ui.data_mut(|d| d.remove::<String>(key));
-                        }
-                    }
-                })
-                .response
-                .on_hover_text(tr("Usual thicknesses"));
-            });
+            })
+            .response
+            .on_hover_text(tr("Usual thicknesses"));
         });
+    });
     changed
 }
 

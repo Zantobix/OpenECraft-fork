@@ -672,6 +672,8 @@ pub struct PanelUi {
     /// Thickness of the walls drawn in the floor plan of a level, mm (`None`: that of the
     /// tool, outer or inner wall).
     wall_thickness: Option<f32>,
+    /// Walls being drawn do not catch on the ends of other walls (R10.18).
+    ends_free: bool,
     /// The next wall by dimension while walls are drawn (R7.6): its length (mm) and its
     /// angle (degrees from x, towards z).
     wall_dim: (f32, f32),
@@ -900,6 +902,7 @@ impl Default for PanelUi {
             level_circuits: (u64::MAX, Vec::new()),
             level_open: None,
             wall_thickness: None,
+            ends_free: false,
             wall_dim: (3000.0, 0.0),
             menu_face: None,
             nav_level: None,
@@ -2588,7 +2591,10 @@ impl PanelUi {
             }
         }
         self.room_walls_section(ui, prj, ei);
-        self.inner_walls_section(ui, prj, ei);
+        // On a level drawn from walls the walls of the level are the inner walls.
+        if !self.on_wall_level(prj) {
+            self.inner_walls_section(ui, prj, ei);
+        }
         ui.weak(tr("Devices on a wall sit on a mounting rail; parts marked for wall mounting go directly on the wall (Layout space › Insert › Wall-mounted part)."));
         let findings = self.findings(prj, an, ei);
         checks_section(ui, prj, ei, &findings);

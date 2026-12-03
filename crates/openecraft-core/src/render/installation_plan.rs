@@ -113,7 +113,8 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
         let (c, d) = panel::bounds(&own);
         a[0] < d[0] + 2000.0 && b[0] > c[0] - 2000.0 && a[1] < d[1] + 2000.0 && b[1] > c[1] - 2000.0
     };
-    rooms.retain(|&ri| !layout.enclosures[ri].outdoor || (!dims && near(ri)));
+    // (One chosen for the page is on it wherever it is, R10.10: only the garden.)
+    rooms.retain(|&ri| !layout.enclosures[ri].outdoor || (!dims && (near(ri) || view.rooms.contains(&layout.enclosures[ri].name))));
     if rooms.is_empty() {
         return Err(Empty::NoRooms);
     }

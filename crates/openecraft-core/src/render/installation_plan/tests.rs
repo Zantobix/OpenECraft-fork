@@ -1193,3 +1193,24 @@ fn plan_pages_are_described_from_what_they_show() {
     assert!(plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap().contains(&prj.layout.enclosures[ri].name));
     assert_eq!(plan_description(&prj.layout, PageKind::Schematic, &plan), None);
 }
+
+#[test]
+fn a_plan_page_may_show_only_an_outdoor_area_far_from_the_building() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 4000.0]), ([4000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+KI1", Some([2000.0, 2000.0]), None, false).unwrap();
+    // A garden 20 m away: not on the plan of the level, but on a page of it alone (R10.10).
+    walls::add_space(&mut prj, level, "+GA", None, Some(vec![[24000.0, 0.0], [30000.0, 0.0], [30000.0, 5000.0], [24000.0, 5000.0]]), true).unwrap();
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "", PageKind::InstallationPlan(level)));
+    assert!(!draw(&prj).texts.iter().any(|t| t == "+GA"), "far away: not on the plan of the level");
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.rooms = vec!["+GA".into()];
+    let rec = draw(&prj);
+    assert!(rec.texts.iter().any(|t| t == "+GA"), "{:?}", rec.texts);
+}
