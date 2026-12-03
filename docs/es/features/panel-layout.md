@@ -1038,7 +1038,7 @@ longitudes de sus cables son las del tendido 3D.
   lo que está en los *Techos* (`ceiling`), el *Plano de cotas* (`dimensions`: las paredes con
   las cadenas de cotas de sus puertas y ventanas y su longitud total por fuera del edificio,
   el ancho libre de cada pared de una sala por dentro y las superficies, sin aparatos; *Nueva
-  página de plano de cotas* en la pestaña *Planta* del panel *Edificios*), una *Pared de una sala* (`wall:+KIT:wall2`, también un
+  página de plano de cotas* en las pestañas *Plano en papel* y *Paredes y salas* del panel *Edificios*), una *Pared de una sala* (`wall:+KIT:wall2`, también un
   lado de un tabique `inner1a` o el exterior de una pared `outside3`) con sus puertas y ventanas
   y los equipos en su sitio, cada uno con su altura sobre el suelo en mm, o una *Fachada*
   (`facade:front`, `right`, `rear`, `left`): ese lado del edificio visto desde fuera, todos los

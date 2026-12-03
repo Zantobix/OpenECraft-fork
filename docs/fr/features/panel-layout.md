@@ -1061,7 +1061,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   qui est aux *Plafonds* (`ceiling`), le *Plan de cotation* (`dimensions` : les murs avec les
   chaînes de cotes de leurs portes et fenêtres et leur longueur totale à l’extérieur du
   bâtiment, la largeur libre de chaque mur d’une pièce à l’intérieur et les surfaces, sans
-  appareils ; *Nouvelle page plan de cotation* dans l’onglet *Plan* du volet *Bâtiments*), un
+  appareils ; *Nouvelle page plan de cotation* dans les onglets *Plan sur papier* et *Murs et pièces* du volet *Bâtiments*), un
   *Mur d'une pièce* (`wall:+KIT:wall2`, aussi un côté d'un
   mur intérieur `inner1a` ou l'extérieur d'un mur `outside3`) avec ses portes et fenêtres et les
   appareils à leur place, chacun avec sa hauteur au-dessus du sol en mm, ou une *Façade*

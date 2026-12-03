@@ -1243,7 +1243,7 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
         });
         new_page = st.tab == Tab::Installation && st.level != 0 && ui.button(tr("New installation plan page")).on_hover_text(tr("A page with the installation plan of this level for printing and the PDF export")).clicked();
         // The dimension plan of the level (R7.6).
-        new_dims = st.tab == Tab::FloorPlan && st.level != 0 && ui.button(tr("New dimension plan page")).on_hover_text(tr("A page with the walls, doors, windows and rooms of this level and their dimensions for printing and the PDF export")).clicked();
+        new_dims = matches!(st.tab, Tab::FloorPlan | Tab::Walls) && st.level != 0 && ui.button(tr("New dimension plan page")).on_hover_text(tr("A page with the walls, doors, windows and rooms of this level and their dimensions for printing and the PDF export")).clicked();
     });
     if new_page || new_dims {
         let at = prj.pages.len();

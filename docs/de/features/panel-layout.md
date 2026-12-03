@@ -1033,8 +1033,8 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   *Ansicht* (`set_page projection=…`) wählt, was die Seite zeigt: den *Grundriss* (`floor`), nur
   was an den *Decken* ist (`ceiling`), den *Bemaßungsplan* (`dimensions`: die Wände mit Maßketten
   ihrer Türen und Fenster und ihrer ganzen Länge außen am Gebäude, die lichten Maße jeder Wand
-  eines Raums darin und die Grundflächen, ohne Geräte; *Neue Seite Bemaßungsplan* im Reiter
-  *Grundriss* des Bereichs *Gebäude*), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
+  eines Raums darin und die Grundflächen, ohne Geräte; *Neue Seite Bemaßungsplan* in den Reitern
+  *Grundriss auf Papier* und *Wände und Räume* des Bereichs *Gebäude*), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
   einer Innenwand `inner1a` oder die Außenseite einer Wand `outside3`) mit ihren Türen und
   Fenstern und den Geräten an ihrem Platz, jedes mit seiner Höhe über dem Boden in mm, oder eine
   *Fassade* (`facade:front`, `right`, `rear`, `left`): diese Seite des Gebäudes von außen, alle

@@ -918,7 +918,7 @@ lengths of their cables are those of the 3D routing.
   what is on the *Ceilings* (`ceiling`), the *Dimension plan* (`dimensions`: the walls with
   chains of their doors and windows and their whole length on the outside of the building,
   the clear width of every wall of a room inside it and the floor areas, no devices; *New
-  dimension plan page* in the tab *Floor plan* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
+  dimension plan page* in the tabs *Floor plan on paper* and *Walls and rooms* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
   inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
   devices at their places, each with its height above the floor in mm, or a *Facade*
   (`facade:front`, `right`, `rear`, `left`): that side of the building seen from outside, every
