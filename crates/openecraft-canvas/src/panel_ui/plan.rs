@@ -616,9 +616,7 @@ impl PanelUi {
         }
         // Floor, walls and their numbers and lengths.
         let floor = if paper { pal.paper.gamma_multiply(0.35) } else { pal.paper };
-        for (a, b) in panel::floor_cells(e) {
-            painter.rect_filled(Rect::from_two_pos(to_screen(a[0], a[2]), to_screen(b[0], b[2])), 0.0, floor);
-        }
+        fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(q[0], q[1]))), floor);
         let dragged_wall = match &self.plan_drag {
             Some(PlanDrag::Wall { wall, .. }) => Some(*wall),
             _ => None,
@@ -944,5 +942,21 @@ impl PanelUi {
             let at = tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y));
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, at, egui::FontId::proportional(12.0), pal.text);
         }
+    }
+}
+
+/// Fills triangles `tris` (screen points) as one mesh, without the soft edges each
+/// polygon gets alone: no seams show between them (floors of rooms of any shape).
+pub(super) fn fill_triangles(painter: &egui::Painter, tris: impl IntoIterator<Item = [Pos2; 3]>, color: egui::Color32) {
+    let mut mesh = egui::Mesh::default();
+    for t in tris {
+        let base = mesh.vertices.len() as u32;
+        for q in t {
+            mesh.colored_vertex(q, color);
+        }
+        mesh.add_triangle(base, base + 1, base + 2);
+    }
+    if !mesh.is_empty() {
+        painter.add(egui::Shape::mesh(mesh));
     }
 }

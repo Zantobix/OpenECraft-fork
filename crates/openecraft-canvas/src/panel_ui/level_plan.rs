@@ -446,10 +446,7 @@ impl PanelUi {
             let chosen = k == ei;
             let fill = if chosen { pal.paper } else { pal.paper.gamma_multiply(if hit_room == Some(k) { 0.75 } else { 0.5 }) };
             // (In triangles: a room may have walls at an angle.)
-            for t in panel::floor_triangles(e) {
-                let c = t.map(|q| to_screen(in_building(k, q)));
-                painter.add(Shape::convex_polygon(c.to_vec(), fill, Stroke::NONE));
-            }
+            super::plan::fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(in_building(k, q)))), fill);
             if e.outdoor {
                 for i in 0..ring.len() {
                     painter.extend(Shape::dashed_line(&[ring[i], ring[(i + 1) % ring.len()]], Stroke::new(1.5, pal.line.gamma_multiply(0.7)), 8.0, 5.0));

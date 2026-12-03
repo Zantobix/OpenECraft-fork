@@ -117,6 +117,12 @@ impl WallsUi {
                     painter.line_segment([a, z], Stroke::new(3.0, color));
                 }
             }
+            // The corner pieces of walls meeting at an angle (R7.6).
+            if lv.walls.iter().any(openecraft_core::model::panel::BuildingWall::slanted) {
+                for c in openecraft_core::panel::walls::joints(&lv.walls) {
+                    painter.add(egui::Shape::convex_polygon(c.map(to_screen).to_vec(), ui.visuals().weak_text_color().gamma_multiply(0.35), Stroke::NONE));
+                }
+            }
         }
         if !self.picking() {
             return;

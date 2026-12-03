@@ -511,14 +511,14 @@ pub fn paint(ui: &egui::Ui, size: Rect, prj: &Project, plan: &SitePlan, pointer:
             stroke = Stroke::new(2.0, crate::style::error());
         }
         if fill != Color32::TRANSPARENT {
-            // Rooms at right angles: their cells are filled one by one.
-            for (a, c) in panel::floor_cells(e) {
-                let corners = [[a[0], a[2]], [c[0], a[2]], [c[0], c[2]], [a[0], c[2]]].map(|[x, z]| {
+            // Filled in triangles (rooms of any shape, slanted walls too).
+            let tris = panel::floor_triangles(e).into_iter().map(|t| {
+                t.map(|[x, z]| {
                     let q = poses[*ri].apply([x, 0.0, z]);
                     at([q[0], q[2]])
-                });
-                painter.add(egui::Shape::convex_polygon(corners.to_vec(), fill, Stroke::NONE));
-            }
+                })
+            });
+            super::plan::fill_triangles(&painter, tris, fill);
         }
         painter.add(egui::Shape::closed_line(pts.clone(), stroke));
         if on_level {
