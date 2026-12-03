@@ -44,7 +44,7 @@ pasos siguientes se pueden probar en él.
   demás tipos: portada, vista general, gráficos, documento (un PDF o una imagen
   incrustados), páginas de informe y de distribución de montaje. Las páginas abiertas
   últimamente son pestañas situadas sobre la página (Ctrl+Tab cambia de una a otra).
-- *Inicio › Propiedades de la página…* (o un clic derecho sobre una página) da a una
+- *Inicio › Propiedades de la página* (o un clic derecho sobre una página) da a una
   página su descripción y su estructura: la función (`=A1`) y el lugar (`+CAB1`). Los
   dispositivos colocados en la página toman esta estructura (`=A1+CAB1-K1`); en la
   página solo se muestra la parte que difiere. Las propiedades de la página son un

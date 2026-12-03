@@ -42,7 +42,7 @@ ci-dessous peuvent y être essayées.
   de garde, vue d'ensemble, graphiques, document (un PDF ou une image incorporés), pages
   de rapport et d'implantation.
   Les pages ouvertes récemment sont des onglets au-dessus de la page (Ctrl+Tab bascule).
-- *Accueil › Propriétés de la page…* (ou un clic droit sur une page) donne à une page sa
+- *Accueil › Propriétés de la page* (ou un clic droit sur une page) donne à une page sa
   description et sa structure : la fonction (`=A1`) et l'emplacement (`+CAB1`). Les
   appareils placés sur la page prennent cette structure (`=A1+CAB1-K1`) ; sur la page,
   seule la partie qui diffère est affichée. Les propriétés de la page sont un volet :
