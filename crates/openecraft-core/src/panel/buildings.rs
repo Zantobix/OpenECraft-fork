@@ -185,6 +185,55 @@ pub fn building_at(prj: &Project, poses: &[SitePose], q: [f32; 2]) -> Option<usi
     (0..prj.layout.buildings.len()).rev().find(|&bi| building_footprint(prj, poses, bi).iter().any(|p| inside(p)))
 }
 
+/// Point `q` of the plant lies inside a building: in one of its rooms (no outdoor area)
+/// or in one of its walls. An outdoor area does not reach in there: it lies under the
+/// buildings (R11.19).
+pub fn in_building(prj: &Project, poses: &[SitePose], q: [f32; 2]) -> bool {
+    let layout = &prj.layout;
+    let in_room = rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; !e.outdoor && find_level(layout, e.level).is_some() }).any(|r| {
+        let l = poses[r].local([q[0], 0.0, q[1]]);
+        inside_outline(&outline(&layout.enclosures[r]), [l[0], l[2]])
+    });
+    in_room
+        || layout.buildings.iter().any(|b| {
+            let l = building_pose(b).local([q[0], 0.0, q[1]]);
+            b.levels.iter().any(|lv| super::walls::footprints(&lv.walls).iter().any(|c| super::walls::in_quad(c, [l[0], l[2]], 0.0)))
+        })
+}
+
+/// Where the name of room `ri` is written, a point of the plant: the middle of its
+/// outline; for an outdoor area whose middle lies in a building, the point of it out of
+/// the buildings farthest from them (R11.22).
+pub fn name_point(prj: &Project, poses: &[SitePose], ri: usize) -> [f32; 2] {
+    let e = &prj.layout.enclosures[ri];
+    let pts: Vec<[f32; 2]> = outline(e).into_iter().map(|q| { let v = poses[ri].apply([q[0], 0.0, q[1]]); [v[0], v[2]] }).collect();
+    if pts.is_empty() {
+        return [poses[ri].at[0], poses[ri].at[2]];
+    }
+    let c = pts.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / pts.len() as f32);
+    if !e.outdoor || !in_building(prj, poses, c) {
+        return c;
+    }
+    // A grid over the area: its points out of the buildings, the one with most room round it.
+    const N: usize = 24;
+    let (lo, hi) = super::bounds(&pts);
+    let step = [(hi[0] - lo[0]) / N as f32, (hi[1] - lo[1]) / N as f32];
+    let at = |i: usize, j: usize| [lo[0] + (i as f32 + 0.5) * step[0], lo[1] + (j as f32 + 0.5) * step[1]];
+    let free: Vec<Vec<bool>> = (0..N).map(|i| (0..N).map(|j| { let q = at(i, j); inside_outline(&pts, q) && !in_building(prj, poses, q) }).collect()).collect();
+    let room = |i: usize, j: usize| {
+        (1..N).find(|&r| {
+            let (i0, i1, j0, j1) = (i.saturating_sub(r), (i + r).min(N - 1), j.saturating_sub(r), (j + r).min(N - 1));
+            (i0..=i1).any(|a| (j0..=j1).any(|b| !free[a][b])) || i < r || j < r || i + r >= N || j + r >= N
+        })
+        .unwrap_or(N)
+    };
+    (0..N)
+        .flat_map(|i| (0..N).map(move |j| (i, j)))
+        .filter(|&(i, j)| free[i][j])
+        .max_by(|&(a, b), &(x, y)| room(a, b).cmp(&room(x, y)).then_with(|| { let (p, q) = (at(x, y), at(a, b)); (p[0] - c[0]).hypot(p[1] - c[1]).total_cmp(&(q[0] - c[0]).hypot(q[1] - c[1])) }))
+        .map_or(c, |(i, j)| at(i, j))
+}
+
 /// Moves building `bi` by `by` (x, z, mm) and turns it by `degrees` counter-clockwise
 /// seen from above about the middle of its floor plan: its place in the plant, rounded
 /// to the millimetre; its rooms, the cabinets in them, stairs and roofs go with it.

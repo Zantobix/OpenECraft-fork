@@ -593,8 +593,8 @@ de tejado, y los enlaces.
   cara exterior, los armarios quedan fuera de las paredes movidas. Un equipo seleccionado muestra
   cómo se tienden sus cables (como el proyecto, en superficie, empotrado en la pared, en el
   suelo). *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
-  dibujarlo desde cero. **Paredes inclinadas**: con Mayús pulsada, una pared que se dibuja va en
-  cualquier ángulo (pasos de 15°, longitudes de 10 mm); *Pared siguiente* en la barra bajo la
+  dibujarlo desde cero. **Paredes inclinadas**: una pared que se dibuja va en cualquier ángulo
+  (longitudes de 10 mm), justo a lo largo de x o z a menos de 3°; con Mayús pulsada en pasos de 15°; *Pared siguiente* en la barra bajo la
   planta toma una longitud y un ángulo (grados desde x, hacia z) y *Colocar pared* añade esa
   pared desde el último punto; *Longitud* y *Ángulo* en las propiedades de una pared mueven su
   extremo. Las paredes que se encuentran en ángulo se unen a inglete en las esquinas (planta,

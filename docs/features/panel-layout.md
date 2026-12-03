@@ -525,8 +525,8 @@ hips dashed) with their roof windows, and the links.
   outside of a wall sit on its outer face, cabinets keep out of moved walls. A device selected
   shows how its cables are laid (as the project, surface, flush in the wall, in the floor). *Draw the level
   in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
-  scratch. **Slanted walls**: with Shift held a wall being drawn runs at any angle (15°
-  steps, 10 mm lengths); *Next wall* in the bar below the plan takes a length and an angle
+  scratch. **Slanted walls**: a wall being drawn runs at any angle (10 mm lengths),
+  along x or z when within 3° of them; with Shift held in steps of 15°; *Next wall* in the bar below the plan takes a length and an angle
   (degrees from x, towards z) and *Set wall* adds that wall from the last point; *Length*
   and *Angle* in the properties of a wall move its end. Walls meeting at an angle are
   mitred at their corners (floor plan, installation plan, 3D), and a room closed by a

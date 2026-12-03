@@ -464,9 +464,11 @@ pub fn room_at(prj: &Project, rooms: &[usize], at: [f32; 2]) -> Option<usize> {
     // A room before an outdoor area lying over it (R10.6: a garden drawn over the house).
     let mut order: Vec<usize> = rooms.iter().copied().filter(|&r| prj.layout.enclosures.get(r).is_some_and(|e| e.is_room())).collect();
     order.sort_by_key(|&r| prj.layout.enclosures[r].outdoor);
+    // (An outdoor area lies under the buildings: not in them, R11.19.)
+    let in_building = std::cell::OnceCell::new();
     order.into_iter().find(|&r| {
         let q = poses[r].local([at[0], 0.0, at[1]]);
-        !beyond_walls(&prj.layout.enclosures[r], [q[0], q[2]])
+        !beyond_walls(&prj.layout.enclosures[r], [q[0], q[2]]) && !(prj.layout.enclosures[r].outdoor && *in_building.get_or_init(|| panel::buildings::in_building(prj, &poses, at)))
     })
 }
 

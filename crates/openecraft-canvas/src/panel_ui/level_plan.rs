@@ -101,14 +101,17 @@ fn wall_at(walls: &[BuildingWall], q: P, pick: f32) -> Option<(u64, f32, bool)> 
         .map(|(_, id, u, left)| (id, u, left))
 }
 
-/// `b` moved so that a wall from `a` runs at any angle (`free`, R7.6): in steps of 15°
-/// and 10 mm of length; else [`straight`].
-fn aimed(a: P, b: P, g: &Guides, tol: f32, free: bool) -> P {
-    if !free {
+/// `b` moved for a wall from `a`: at any angle (R11.23), its length in steps of 10 mm,
+/// along x or z on the grid when within 3° of them ([`straight`]); with `steps` (Shift
+/// held) in steps of 15° (R7.6).
+fn aimed(a: P, b: P, g: &Guides, tol: f32, steps: bool) -> P {
+    let (dx, dz) = (b.x - a.x, b.y - a.y);
+    let exact = dz.atan2(dx).to_degrees();
+    let off_axis = (exact - (exact / 90.0).round() * 90.0).abs();
+    if !steps && off_axis < 3.0 {
         return straight(a, b, g, tol);
     }
-    let (dx, dz) = (b.x - a.x, b.y - a.y);
-    let angle = (dz.atan2(dx).to_degrees() / 15.0).round() * 15.0;
+    let angle = if steps { (exact / 15.0).round() * 15.0 } else { exact };
     let len = (dx.hypot(dz) / 10.0).round() * 10.0;
     let r = angle.to_radians();
     p(a.x + len * r.cos(), a.y + len * r.sin())
@@ -219,10 +222,12 @@ impl PanelUi {
         let below: Vec<BuildingWall> = level_below(prj, bi, level).map(|l| l.walls.clone()).unwrap_or_default();
         let guides = Guides::of(lv.walls.iter().chain(&below));
         let snap_tol = 8.0 / self.zoom;
-        // The room under the pointer (inside its outline).
+        // The room under the pointer (inside its outline); an outdoor area not inside a
+        // building (it lies under them, R11.19).
         let room_at = |q: P| rooms.iter().copied().find(|&k| {
-            let l = poses[k].local(bp.apply([q.x, 0.0, q.y]));
-            panel::inside_outline(&panel::outline(&prj.layout.enclosures[k]), [l[0], l[2]])
+            let v = bp.apply([q.x, 0.0, q.y]);
+            let l = poses[k].local(v);
+            panel::inside_outline(&panel::outline(&prj.layout.enclosures[k]), [l[0], l[2]]) && !(prj.layout.enclosures[k].outdoor && bld::in_building(prj, &poses, [v[0], v[2]]))
         });
         let hit_room = plan.filter(|_| hit_wall.is_none()).and_then(room_at);
         // A point of the building's floor plan in the plan of room `k`.
@@ -542,8 +547,8 @@ impl PanelUi {
                 r.extend(r.first().copied());
                 painter.add(Shape::line(r, Stroke::new(1.5, pal.line.gamma_multiply(0.6))));
             }
-            let (lo, hi) = panel::bounds(&ring.iter().map(|p| [p.x, p.y]).collect::<Vec<_>>());
-            let centre = Pos2::new((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
+            // (An outdoor area's name out of the buildings, R11.22.)
+            let centre = { let c = bld::name_point(prj, &poses, k); let v = bp.local([c[0], 0.0, c[1]]); to_screen([v[0], v[2]]) };
             names.push(painter.text(centre, egui::Align2::CENTER_CENTER, &e.name, egui::FontId::proportional(if chosen { 15.0 } else { 13.0 }), if chosen { pal.text } else { pal.text.gamma_multiply(0.7) }));
             // Its cabinets.
             for c in panel::cabinets_in(&prj.layout, k) {
@@ -787,7 +792,7 @@ impl PanelUi {
                 // The next wall by dimension, from the end of the last one (R7.6).
                 if let Some(&from) = self.wall_points.last() {
                     ui.separator();
-                    ui.label(tr("Next wall")).on_hover_text(tr("Its length and its angle (0° along x, 90° along z); Shift while clicking draws at any angle in steps of 15°"));
+                    ui.label(tr("Next wall")).on_hover_text(tr("Its length and its angle (0° along x, 90° along z); walls are drawn at any angle, along x or z when close to them; Shift while clicking draws in steps of 15°"));
                     ui.add(egui::DragValue::new(&mut self.wall_dim.0).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm"));
                     ui.add(egui::DragValue::new(&mut self.wall_dim.1).speed(1.0).range(-360.0..=360.0).suffix(" °"));
                     if ui.button(tr("Set wall")).clicked() {

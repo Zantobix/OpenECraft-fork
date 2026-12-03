@@ -595,8 +595,8 @@ und der Verbindungen.
   verschobenen Wänden heraus. Ein gewähltes Gerät zeigt, wie seine Leitungen verlegt sind (wie im
   Projekt, Aufputz, unter Putz in der Wand, im Boden). *Ebene im
   Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
-  Grund auf zu zeichnen. **Schräge Wände**: mit gedrückter Umschalttaste läuft eine Wand beim
-  Zeichnen in beliebigem Winkel (Schritte 15°, Längen 10 mm); *Nächste Wand* in der Leiste unter
+  Grund auf zu zeichnen. **Schräge Wände**: eine Wand läuft beim Zeichnen in beliebigem Winkel
+  (Längen 10 mm), unter 3° Abweichung genau entlang x oder z; mit gedrückter Umschalttaste in Schritten von 15°; *Nächste Wand* in der Leiste unter
   dem Grundriss nimmt Länge und Winkel (Grad ab x, Richtung z), *Wand setzen* fügt diese Wand
   ab dem letzten Punkt an; *Länge* und *Winkel* in den Eigenschaften einer Wand verschieben ihr
   Ende. Wände, die sich schräg treffen, stoßen an den Ecken auf Gehrung (Grundriss,

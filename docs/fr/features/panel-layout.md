@@ -608,8 +608,8 @@ et des liaisons.
   murs déplacés. Un appareil sélectionné montre la pose de ses câbles (comme le projet, en
   apparent, encastré dans le mur, dans le sol).
   *Dessiner le niveau dans le plan* (onglet *Murs et pièces*) y ouvre un niveau vide pour le
-  dessiner de zéro. **Murs obliques** : avec Maj enfoncée, un mur dessiné prend un angle
-  quelconque (pas de 15°, longueurs de 10 mm) ; *Mur suivant* dans la barre sous le plan prend
+  dessiner de zéro. **Murs obliques** : un mur dessiné prend un angle quelconque
+  (longueurs de 10 mm), exactement le long de x ou z à moins de 3° ; avec Maj enfoncée par pas de 15° ; *Mur suivant* dans la barre sous le plan prend
   une longueur et un angle (degrés depuis x, vers z) et *Poser le mur* ajoute ce mur depuis le
   dernier point ; *Longueur* et *Angle* dans les propriétés d’un mur déplacent son extrémité.
   Les murs qui se rencontrent en biais sont assemblés en onglet aux angles (plan, plan

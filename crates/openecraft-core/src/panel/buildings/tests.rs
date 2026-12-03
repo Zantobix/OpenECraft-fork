@@ -366,3 +366,29 @@ fn building_ids_count_for_new_ids() {
 }
 
 use super::super::ROOM_WALL;
+
+#[test]
+fn an_outdoor_area_lies_under_the_buildings() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 300.0).unwrap();
+    }
+    let ri = walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // The whole plot as garden, the house in its middle (R11.19).
+    let ga = walls::add_space(&mut prj, level, "+GA", None, Some(vec![[-6000.0, -5000.0], [10_000.0, -5000.0], [10_000.0, 8000.0], [-6000.0, 8000.0]]), true).unwrap();
+    let poses = site_poses(&prj);
+    assert!(in_building(&prj, &poses, [2000.0, 1500.0]), "in the room");
+    assert!(in_building(&prj, &poses, [2000.0, -150.0]), "in a wall");
+    assert!(!in_building(&prj, &poses, [2000.0, -1000.0]), "in the garden");
+    assert_eq!(crate::installation::room_at(&prj, &[ga], [2000.0, -150.0]), None, "the garden not in the wall");
+    assert_eq!(crate::installation::room_at(&prj, &[ga], [2000.0, -1000.0]), Some(ga));
+    assert_eq!(crate::installation::room_at(&prj, &[ri, ga], [2000.0, 1500.0]), Some(ri));
+    // Its name is written out of the house (R11.22), the room's in its middle.
+    let q = name_point(&prj, &poses, ga);
+    assert!(!in_building(&prj, &poses, q), "{q:?}");
+    let c = name_point(&prj, &poses, ri);
+    assert!((c[0] - 2000.0).abs() < 1.0 && (c[1] - 1500.0).abs() < 1.0, "{c:?}");
+}

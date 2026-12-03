@@ -312,3 +312,16 @@ fn a_device_stays_where_it_was_when_a_wall_is_dragged_over_it_and_back() {
     let (after, n) = spot(&prj);
     assert!((after[0] - before[0]).abs() < 5.0 && (after[1] - before[1]).abs() < 5.0 && n == normal, "{before:?} -> {after:?}");
 }
+
+#[test]
+fn walls_are_drawn_at_any_angle_and_in_steps_of_15_degrees_with_shift() {
+    let none = Guides::default();
+    // Free (R11.23): the angle as pointed, the length on 10 mm.
+    let b = aimed(p(0.0, 0.0), p(3000.0, 1004.0), &none, 10.0, false);
+    assert!((b.y / b.x - 1004.0 / 3000.0).abs() < 1e-3, "{b:?}");
+    // Close to an axis: along it.
+    assert_eq!(aimed(p(0.0, 0.0), p(4012.0, 130.0), &none, 10.0, false), p(4000.0, 0.0));
+    // Shift: in steps of 15°.
+    let b = aimed(p(0.0, 0.0), p(3000.0, 1004.0), &none, 10.0, true);
+    assert!((b.y.atan2(b.x).to_degrees() - 15.0).abs() < 0.01, "{b:?}");
+}

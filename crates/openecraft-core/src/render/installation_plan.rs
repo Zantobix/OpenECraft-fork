@@ -331,7 +331,8 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
                 continue;
             }
             let outline: Vec<[f32; 2]> = panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect();
-            let c = outline.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / outline.len() as f32);
+            // (An outdoor area's out of the buildings, R11.22.)
+            let c = panel::buildings::name_point(prj, &poses, ri);
             let (olo, ohi) = panel::bounds(&outline.iter().map(|&q| { let v = map.at(q); [v.x, v.y] }).collect::<Vec<_>>());
             let mid = map.at(c);
             let tall = rs * 1.3 * lines.len() as f32;
