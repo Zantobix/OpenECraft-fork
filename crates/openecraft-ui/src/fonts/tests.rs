@@ -31,3 +31,11 @@ fn installing_without_system_fonts_changes_nothing() {
     // Whatever the machine has, the count stays within the limit.
     assert!(install_system_fallbacks(&ctx) <= MAX_FALLBACKS);
 }
+
+#[test]
+fn texts_of_the_program_cannot_be_marked() {
+    let ctx = egui::Context::default();
+    assert!(ctx.global_style().interaction.selectable_labels, "egui marks labels by default");
+    install(&ctx, &[]);
+    assert!(!ctx.global_style().interaction.selectable_labels);
+}

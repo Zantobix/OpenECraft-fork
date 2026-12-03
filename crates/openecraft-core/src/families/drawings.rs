@@ -124,6 +124,9 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
                 let under = (0..n).filter(|m| own[*m].as_ref().is_some_and(|o| !o.is_empty() && contains(mine, o))).max_by_key(|m| own[*m].as_ref().map_or(0, Vec::len));
                 match under {
                     Some(m) => (vs[m].key.clone(), without(mine, own[m].as_ref().unwrap_or(&Vec::new())), pins_of[n].iter().filter(|p| !pins_of[m].iter().any(|q| q.pos.same(p.pos))).cloned().collect()),
+                    // Nothing of its own (all of it is the common graphics): over the
+                    // variant before it, as a new one would be.
+                    None if mine.is_empty() && pins_of[n].is_empty() && n > 0 => (vs[n - 1].key.clone(), Vec::new(), Vec::new()),
                     None => (String::new(), mine.clone(), pins_of[n].clone()),
                 }
             }
@@ -301,6 +304,18 @@ pub fn move_variant(prj: &mut Project, key: &str, v: &str, up: bool) -> Result<(
     let j = if up { i + 1 } else { i.wrapping_sub(1) };
     if j < f.variants.len() {
         f.variants.swap(i, j);
+    }
+    sync(prj, key)
+}
+
+/// Moves option `o` of family `key` one place up (later: drawn over the others, and
+/// winning where two options change the same property of an element) or down.
+pub fn move_option(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let i = f.options.iter().position(|x| x.key == o).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
+    let j = if up { i + 1 } else { i.wrapping_sub(1) };
+    if j < f.options.len() {
+        f.options.swap(i, j);
     }
     sync(prj, key)
 }

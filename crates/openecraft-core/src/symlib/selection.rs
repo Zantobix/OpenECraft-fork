@@ -46,18 +46,19 @@ pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
 /// their length and size.
 fn extent(prim: &Prim) -> R {
     use crate::symbols::Anchor;
-    let (pos, chars, size, anchor) = match prim {
-        Prim::Text { pos, text, size, anchor, valign, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)), text.chars().count().max(1), *size, *anchor),
-        Prim::Field { pos, size, anchor, .. } => (*pos, 6, *size, *anchor),
+    let (pos, w, size, anchor) = match prim {
+        Prim::Text { pos, text, size, anchor, valign, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)), super::text_width(text, *size), *size, *anchor),
+        Prim::Field { pos, size, anchor, .. } => (*pos, super::text_width("-K1", *size), *size, *anchor),
         _ => return bounds_of(std::slice::from_ref(prim), std::iter::empty()),
     };
-    let w = chars as f32 * size * 0.6;
     let x = match anchor {
         Anchor::Left => pos.x,
         Anchor::Center => pos.x - w / 2.0,
         Anchor::Right => pos.x - w,
     };
-    R { min: P { x, y: pos.y - size / 2.0 }, max: P { x: x + w, y: pos.y + size / 2.0 } }
+    // The letters are drawn 1.25 times the size high (with the space above and below).
+    let h = size * 1.25;
+    R { min: P { x, y: pos.y - h / 2.0 }, max: P { x: x + w, y: pos.y + h / 2.0 } }
 }
 
 /// Adds `h` to the selection `sel`, or takes it out when it is in it (Ctrl + click).
@@ -182,7 +183,9 @@ pub fn clip_frame(c: &Clip) -> Option<R> {
     // Texts and fields by their length, the rest as `bounds_of` has it.
     let is_text = |prim: &&Prim| matches!(prim, Prim::Text { .. } | Prim::Field { .. });
     let shapes: Vec<Prim> = c.prims.iter().filter(|prim| !is_text(prim)).cloned().collect();
-    let mut r = if shapes.is_empty() && c.pins.is_empty() { R::nothing() } else { bounds_of(&shapes, c.pins.iter().map(|x| x.pos)) };
+    // The elements themselves (`bounds_of` leaves a margin): the frame lies on their
+    // edges, so that what it moves or stretches lands on the grid, not the frame.
+    let mut r = if shapes.is_empty() && c.pins.is_empty() { R::nothing() } else { bounds_of(&shapes, c.pins.iter().map(|x| x.pos)).expand(-0.5) };
     for e in c.prims.iter().filter(is_text).map(extent) {
         r.extend(e.min);
         r.extend(e.max);

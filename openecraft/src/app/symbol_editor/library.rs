@@ -51,6 +51,8 @@ impl Library {
             let read = value.and_then(|v| FamilyLibrary::from_json(&String::from_utf8_lossy(&v)).ok());
             if let Some(lib) = read.filter(|_| !self.unsaved()) {
                 self.prj = lib.to_project();
+                // Arcs saved as polylines of short pieces are curves (with handles) now.
+                openecraft_core::symlib::round_arcs(&mut self.prj.symbols);
                 self.saved = self.prj.clone();
                 self.last = self.prj.clone();
             }
@@ -131,7 +133,14 @@ impl Library {
     pub fn discard(&mut self) {
         self.prj = self.saved.clone();
         self.asking = None;
-        self.track(false);
+        self.forget();
+    }
+
+    /// Undo reaches back to the last save only.
+    fn forget(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+        self.last = self.prj.clone();
     }
 
     fn write(&mut self) {
@@ -139,6 +148,7 @@ impl Library {
         self.store.store(KEY, lib.to_json().into_bytes());
         self.saved = self.prj.clone();
         self.wrote = true;
+        self.forget();
     }
 
     /// The last save is written (asynchronously in the browser).
@@ -146,3 +156,6 @@ impl Library {
         !self.wrote || self.store.stored(KEY)
     }
 }
+
+#[cfg(test)]
+mod tests;

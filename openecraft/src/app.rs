@@ -1450,12 +1450,18 @@ impl eframe::App for App {
                     ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button(tr("Close the symbol editor")).clicked() {
-                            self.symed.open = false;
+                            // Unsaved changes: asked first whether they are kept.
+                            if self.library.unsaved() {
+                                self.symed.closing = true;
+                            } else {
+                                self.symed.open = false;
+                            }
                         }
                     });
                 });
             });
             egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_pane(ui));
+            self.symbol_editor_closing(&ctx);
         } else {
         egui::Panel::top("ribbon").show(ui, |ui| self.ribbon_bar(ui));
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));

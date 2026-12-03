@@ -229,7 +229,8 @@ pub fn listed_user_symbols(prj: &Project, db: &PartsDb) -> Vec<SymbolRef> {
         .symbols
         .iter()
         .filter(|s| {
-            if represented.contains(s.key.as_str()) {
+            // The drawings of device families are placed through their family.
+            if represented.contains(s.key.as_str()) || openecraft_core::families::drawings::is_drawing(&s.key) {
                 return false;
             }
             let family = s.key.strip_prefix("user:ema:").and_then(|k| k.rsplit_once(':')).and_then(|(k, _)| k.rsplit_once(':')).map(|(f, _)| f);

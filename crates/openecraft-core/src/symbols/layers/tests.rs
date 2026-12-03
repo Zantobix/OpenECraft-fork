@@ -232,3 +232,21 @@ fn a_change_is_set_by_its_parts_each_on_its_own() {
     let filled = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: true };
     assert_eq!(fit(&square, &filled).unwrap().fill, Some(true));
 }
+
+#[test]
+fn two_options_changing_one_element_combine_and_the_later_wins_a_property() {
+    use super::super::{Dash, LineStyle};
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false };
+    let mut turn = Change::default();
+    turn.set_turn_size(90.0, 1.0);
+    let dashed = Change { style: Some(LineStyle { width: 0.0, dash: Dash::Dashed }), ..Default::default() };
+    // Different properties: both.
+    let m = merged(&line, &[&turn, &dashed]);
+    assert!(m.moves() && m.style.map(|s| s.dash) == Some(Dash::Dashed));
+    // The same property: the later one.
+    let dotted = Change { style: Some(LineStyle { width: 0.0, dash: Dash::Dotted }), ..Default::default() };
+    assert_eq!(merged(&line, &[&dashed, &dotted]).style.map(|s| s.dash), Some(Dash::Dotted));
+    assert_eq!(merged(&line, &[&dotted, &dashed]).style.map(|s| s.dash), Some(Dash::Dashed));
+    let move_ = Change { shift: p(1.0, 0.0), ..Default::default() };
+    assert_eq!(merged(&line, &[&turn, &move_]).shift, p(1.0, 0.0));
+}

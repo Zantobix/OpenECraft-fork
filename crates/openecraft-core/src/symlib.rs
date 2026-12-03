@@ -605,15 +605,32 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
     }
 }
 
+/// The width a text of `size` is drawn with: by the widths of its letters (capitals and
+/// digits wide, `i`, `l`, punctuation narrow), as the font of the editor draws them.
+pub fn text_width(text: &str, size: f32) -> f32 {
+    let em: f32 = text
+        .chars()
+        .map(|c| match c {
+            'i' | 'l' | 'j' | 'I' | '.' | ',' | ':' | ';' | '\'' | '|' | '!' => 0.3,
+            ' ' => 0.32,
+            'm' | 'w' | 'M' | 'W' => 1.0,
+            c if c.is_uppercase() => 0.8,
+            c if c.is_ascii_digit() => 0.68,
+            _ => 0.62,
+        })
+        .sum();
+    em.max(0.6) * size * 1.08
+}
+
 fn text_distance(pos: P, text: &str, size: f32, anchor: Anchor, q: P) -> f32 {
-    let w = text.chars().count().max(1) as f32 * size * 0.62;
+    let w = text_width(text, size);
     let x0 = match anchor {
         Anchor::Left => pos.x,
         Anchor::Center => pos.x - w / 2.0,
         Anchor::Right => pos.x - w,
     };
     let dx = (x0 - q.x).max(q.x - (x0 + w)).max(0.0);
-    let dy = ((q.y - pos.y).abs() - size * 0.6).max(0.0);
+    let dy = ((q.y - pos.y).abs() - size * 0.625).max(0.0);
     (dx * dx + dy * dy).sqrt()
 }
 
@@ -642,6 +659,21 @@ pub fn hit(u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
         .filter(|(_, d)| *d <= tol)
         .min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(i, _)| Hit::Prim(i))
+}
+
+/// The arcs of user symbols drawn as polylines of short pieces (in the common graphics
+/// and on every layer) become curves with round points; gives how many.
+pub fn round_arcs(symbols: &mut [UserSymbol]) -> usize {
+    let mut n = 0;
+    for u in symbols {
+        for q in u.prims.iter_mut().chain(u.layers.iter_mut().flat_map(|l| l.prims.iter_mut())) {
+            if let Some(c) = crate::symbols::curves::rounded(q) {
+                *q = c;
+                n += 1;
+            }
+        }
+    }
+    n
 }
 
 /// Moves a primitive by `d`.

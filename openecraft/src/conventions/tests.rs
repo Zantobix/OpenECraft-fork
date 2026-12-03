@@ -430,3 +430,24 @@ fn the_legal_notice_is_set_the_same_way_everywhere() {
     assert!(read("installer/docker/editor-web.conf").contains("location = /config.js {\n        alias /tmp/openecraft/config.js;"));
     assert!(read("installer/docker/website.conf").contains("location = /editor/config.js {\n        alias /tmp/openecraft/config.js;"));
 }
+
+/// Texts of the program cannot be marked like text of a web page: every app sets its
+/// fonts up through `openecraft_ui::fonts::install`, which turns marking off
+/// (`fonts::program_texts`), and no code turns it on again for its labels.
+#[test]
+fn texts_of_the_program_cannot_be_marked_anywhere() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    for app in ["openecraft/src/app.rs", "parts-manager/src/app.rs", "website/src/views.rs"] {
+        let text = read(app);
+        assert!(text.contains("fonts::install"), "{app} sets up its fonts (and the style of its texts) without openecraft_ui::fonts::install");
+    }
+    let mut bad = Vec::new();
+    for path in all_rust_files().into_iter().filter(|p| !is_test_file(p)) {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        if compact.contains("selectable_labels=true") || compact.contains(".selectable(true)") {
+            bad.push(display(&path));
+        }
+    }
+    assert!(bad.is_empty(), "program texts made selectable in {bad:?}");
+}

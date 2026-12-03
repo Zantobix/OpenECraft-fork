@@ -136,6 +136,11 @@ pub struct SymbolEditor {
     ghost_pick: Option<openecraft_core::symbols::layers::Element>,
     /// Hide (`false`) or change (`true`) the picked grey element, asked in the properties.
     ghost_ask: Option<bool>,
+    /// Closing was asked with unsaved changes: save, discard or stay.
+    pub closing: bool,
+    /// Where a move of the selection started: the pointer and the corner of the elements,
+    /// which is what lands on the grid.
+    drag_origin: Option<(P, P)>,
     /// Graphic elements deleted in the drawing (their indices, highest first), for the
     /// elements options hide to follow.
     deleted: Vec<usize>,
@@ -148,7 +153,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, deleted: Vec::new() }
+        SymbolEditor { open: false, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, drag_origin: None, deleted: Vec::new() }
     }
 }
 
@@ -166,6 +171,7 @@ impl SymbolEditor {
     }
 
     fn stop_drag(&mut self) {
+        self.drag_origin = None;
         self.pulling_out = false;
         self.group_turn = None;
         self.scaling = None;
@@ -781,6 +787,29 @@ fn pen(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui::Re
     }
 }
 
+/// Moves the selection with the pointer at `q` (it was at `last`): the corner of the
+/// elements lands on the grid.
+fn move_selection(se: &mut SymbolEditor, u: &mut UserSymbol, last: P, q: P) {
+    let sel = se.selection();
+    let pins = sel.iter().any(|h| matches!(h, Hit::Pin(_)));
+    let step = if pins { GRID } else { se.step() };
+    // The corner of the elements goes onto the grid, not the pointer's offset from it.
+    let d = match (se.drag_origin, selection_corner(u, &sel)) {
+        (Some((start, _)), _) if start.dist(q) < 1e-6 => P::default(),
+        (Some((start, corner)), Some(now)) => symlib::snap(corner + (q - start), step) - now,
+        _ => symlib::snap(q, step) - last,
+    };
+    if d.x != 0.0 || d.y != 0.0 {
+        symlib::selection::shift(u, &sel, d);
+        se.drag = Some(symlib::snap(q, step));
+    }
+}
+
+/// The top left corner of the elements `sel` (their own edges, not the frame around).
+fn selection_corner(u: &UserSymbol, sel: &[Hit]) -> Option<P> {
+    symlib::selection::clip_frame(&symlib::selection::copy(u, sel)).map(|r| r.min)
+}
+
 /// What the selection can do (keys and context menu).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Do {
@@ -1189,7 +1218,9 @@ fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &
             se.points.push(q);
             if se.points.len() == 3 {
                 if let Some(pts) = symlib::selection::arc_through(se.points[0], se.points[2], se.points[1], 5.0) {
-                    u.prims.push(Prim::Poly { pts, closed: false, fill: false });
+                    // As a curve with round points (handles to pull), not short lines.
+                    let arc = Prim::Poly { pts, closed: false, fill: false };
+                    u.prims.push(openecraft_core::symbols::curves::rounded(&arc).unwrap_or(arc));
                     se.hit = Some(Hit::Prim(u.prims.len() - 1));
                     se.more.clear();
                 }
@@ -1439,6 +1470,7 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
                         }
                         let pins = se.selection().iter().any(|h| matches!(h, Hit::Pin(_)));
                         se.drag = Some(symlib::snap(q, if pins { GRID } else { se.step() }));
+                        se.drag_origin = selection_corner(u, &se.selection()).map(|c| (q, c));
                     }
                     None => {
                         if !ctrl {
@@ -1497,14 +1529,7 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
         }
     }
     if let (Some(last), Some(q)) = (se.drag, resp.interact_pointer_pos().map(to_mm)) {
-        let sel = se.selection();
-        let pins = sel.iter().any(|h| matches!(h, Hit::Pin(_)));
-        let q = symlib::snap(q, if pins { GRID } else { se.step() });
-        let d = q - last;
-        if d.x != 0.0 || d.y != 0.0 {
-            symlib::selection::shift(u, &sel, d);
-            se.drag = Some(q);
-        }
+        move_selection(se, u, last, q);
     }
     if resp.drag_stopped() {
         if let (Some(a), Some(b)) = (se.band.take(), resp.interact_pointer_pos().map(to_mm).or(ptr)) {
@@ -1519,7 +1544,6 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
         }
         se.stop_drag();
     }
-    // A double click on a text: written in its properties.
     if resp.double_clicked() {
         // A double click on a point of the direct selection makes it round or a corner.
         if let (SymTool::Direct, Some(i), Some(s)) = (se.tool, se.selected(u), resp.interact_pointer_pos()) {
@@ -1531,11 +1555,12 @@ fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &egui:
                 return;
             }
         }
-        if let Some(Hit::Prim(i)) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
-            if matches!(u.prims.get(i), Some(Prim::Text { .. })) {
-                se.set_selection(vec![Hit::Prim(i)]);
-                se.props = true;
-                se.focus_text = true;
+        // A double click on an element opens its properties (a text: to be written there).
+        if let Some(h) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
+            se.set_selection(vec![h]);
+            se.props = true;
+            if let Hit::Prim(i) = h {
+                se.focus_text = matches!(u.prims.get(i), Some(Prim::Text { .. }));
             }
         }
     }

@@ -208,6 +208,40 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
     n
 }
 
+/// The changes several options make to one element `original`, in the order of the
+/// options, as one: what they change of it is combined (one turns it, another gives it
+/// a dashed line: both); where two change the same property (place, line width, line
+/// type, fill), the later option wins.
+pub fn merged(original: &Prim, changes: &[&Change]) -> Change {
+    let base = match original {
+        Prim::Curve { style, .. } => *style,
+        Prim::Line { dashed: true, .. } => super::LineStyle { dash: super::Dash::Dashed, ..Default::default() },
+        _ => super::LineStyle::default(),
+    };
+    let mut out = Change { element: changes.first().map(|c| c.element.clone()).unwrap_or_default(), ..Default::default() };
+    let mut style: Option<super::LineStyle> = None;
+    for c in changes {
+        if c.moves() {
+            out.matrix = c.matrix;
+            out.shift = c.shift;
+        }
+        if let Some(s) = c.style {
+            let st = style.get_or_insert(base);
+            if s.width != base.width {
+                st.width = s.width;
+            }
+            if s.dash != base.dash {
+                st.dash = s.dash;
+            }
+        }
+        if c.fill.is_some() {
+            out.fill = c.fill;
+        }
+    }
+    out.style = style.filter(|s| *s != base);
+    out
+}
+
 /// The change that makes `original` into `edited` (an element moved, turned or sized as a
 /// whole, its line changed): the best fitting move, turn and size of its points; none
 /// when they are not the same kind of element.
@@ -322,9 +356,11 @@ fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also
     let changes: Vec<&Change> = shown.iter().filter(|i| layers[**i].role == LayerRole::Option).flat_map(|i| layers[*i].changes.iter()).collect();
     let keep = |e: &Element| !hidden.contains(&e) && !edited.contains(&e);
     let draw = |e: &Option<Element>, q: &'a Prim| -> Cow<'a, Prim> {
-        match e.as_ref().and_then(|e| changes.iter().find(|c| c.element == *e)) {
-            Some(c) => Cow::Owned(apply(q, c)),
-            None => Cow::Borrowed(q),
+        let mine: Vec<&Change> = e.as_ref().map(|e| changes.iter().copied().filter(|c| c.element == *e).collect()).unwrap_or_default();
+        match mine.as_slice() {
+            [] => Cow::Borrowed(q),
+            [c] => Cow::Owned(apply(q, c)),
+            several => Cow::Owned(apply(q, &merged(q, several))),
         }
     };
     let mut out: Vec<(Option<Element>, Cow<'a, Prim>)> = Vec::new();

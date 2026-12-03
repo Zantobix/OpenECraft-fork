@@ -179,3 +179,24 @@ fn arcs_of_a_drafted_drawing_are_curves_with_handles() {
     assert!(all.iter().any(|q| matches!(q, Prim::Curve { pts, handles, .. } if pts.len() < 8 && handles.iter().zip(pts).any(|(h, a)| !h[0].same(*a)))), "the outlet's arc");
     assert!(!all.iter().any(|q| matches!(q, Prim::Poly { pts, .. } if crate::symbols::curves::is_arc(pts))));
 }
+
+#[test]
+fn a_variant_drawing_nothing_of_its_own_builds_on_the_one_before() {
+    // The schematic symbols of the socket outlets are all alike: the common graphics.
+    let prj = Project::default();
+    let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
+    let b = bases(&u);
+    assert!(b.iter().skip(1).all(|(_, base)| !base.is_empty()), "{b:?}");
+}
+
+#[test]
+fn options_are_moved_and_their_layers_follow() {
+    let mut prj = Project::default();
+    ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
+    move_option(&mut prj, "socket.schuko", "lid", true).unwrap();
+    let f = get(&prj, "socket.schuko").unwrap();
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["usb", "lid"]);
+    let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
+    let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    assert_eq!(order, ["usb", "lid"]);
+}

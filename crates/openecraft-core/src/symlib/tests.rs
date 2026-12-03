@@ -361,3 +361,20 @@ fn a_filled_area_is_hit_inside_also_when_open() {
     // Not filled: only the outline.
     assert!(prim_distance(&Prim::Poly { pts: square, closed: true, fill: false }, p(5.0, 5.0)) > 4.0);
 }
+
+#[test]
+fn capitals_are_wider_than_small_letters() {
+    assert!(text_width("USB", 2.5) > text_width("usb", 2.5));
+    assert!(text_width("ill", 2.5) < text_width("mmm", 2.5));
+    // Three capitals of 2.5 mm take about three times their size, as the font draws them.
+    let w = text_width("USB", 2.5);
+    assert!((5.5..8.0).contains(&w), "{w}");
+}
+
+#[test]
+fn arcs_of_short_pieces_become_curves() {
+    let pts: Vec<P> = (0..=12).map(|k| { let a = std::f32::consts::PI * k as f32 / 12.0; p(10.0 * a.cos(), 10.0 * a.sin()) }).collect();
+    let mut syms = vec![UserSymbol { prims: vec![Prim::Poly { pts, closed: false, fill: false }, Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ..Default::default() }];
+    assert_eq!(round_arcs(&mut syms), 1);
+    assert!(matches!(syms[0].prims[0], Prim::Curve { .. }) && matches!(syms[0].prims[1], Prim::Line { .. }));
+}

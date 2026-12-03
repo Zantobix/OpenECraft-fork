@@ -92,6 +92,8 @@ enum Edit {
     AddOption,
     Remove(Row),
     Move(String, bool),
+    /// An option one place up (`true`) or down.
+    MoveOption(String, bool),
     /// A variant dragged to the place of another (its index in the list).
     MoveTo(String, usize),
     Rename(Row, String),
@@ -207,7 +209,12 @@ fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String
     let all: Vec<Prim> = ghost.iter().chain(own).cloned().collect();
     // Texts count too (as long as they are written).
     let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
-    let b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
+    let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
+    // The names of the connection points beside them count too (else cut off at the edge).
+    for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
+        b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -0.9 - 1.3));
+        b.extend(*q + p(0.0, 0.6));
+    }
     if b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0) {
         let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0);
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
@@ -551,9 +558,14 @@ impl App {
                         let keys: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).collect();
                         // The common graphics are edited on their own; an option over the variant
                         // looked at or all of them.
+                        // An option is seen over the variants it is available for only.
+                        let available: Option<Vec<String>> = match (&se.doc, &se.row) {
+                            (Doc::Family(fk), Row::Option(o)) => families::options(prj, fk).into_iter().find(|(_, x)| &x.key == o).map(|(_, x)| x.variants.clone()).filter(|v| !v.is_empty()),
+                            _ => None,
+                        };
                         let variants: Vec<&str> = match (&se.row, option.is_some() && se.union) {
                             (Row::Base, _) => Vec::new(),
-                            (_, true) => keys.iter().map(String::as_str).collect(),
+                            (_, true) => keys.iter().map(String::as_str).filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == k))).collect(),
                             (_, false) => vec![look.as_str()],
                         };
                         let around = lay::around_of(&u.prims, &u.layers, layer, &variants, &shown_now);
@@ -700,7 +712,9 @@ impl App {
                     if os.is_empty() {
                         ui.weak(tr("No options: what a device can be fitted with (USB, surge protection …), shown over every variant."));
                     }
-                    for o in &os {
+                    // As the variants: the top one last, drawn over the others; where two
+                    // change the same property of an element, it wins.
+                    for (n, o) in os.iter().enumerate().rev() {
                         let row = Row::Option(o.key.clone());
                         let (chosen, ()) = card(ui, se.row == row, side - 16.0, |ui| {
                             ui.horizontal(|ui| {
@@ -722,6 +736,12 @@ impl App {
                                         se.row = row.clone();
                                         se.props = true;
                                         se.hit = None;
+                                    }
+                                    if ui.add_enabled(!o.inherited && n > 0, egui::Button::new("⏷").small()).on_hover_text(tr("Move down: options above it win where they change the same")).clicked() {
+                                        edits.push(Edit::MoveOption(o.key.clone(), false));
+                                    }
+                                    if ui.add_enabled(!o.inherited && n + 1 < os.len(), egui::Button::new("⏶").small()).on_hover_text(tr("Move up: it wins over the options below where they change the same")).clicked() {
+                                        edits.push(Edit::MoveOption(o.key.clone(), true));
                                     }
                                 });
                             });
@@ -992,6 +1012,51 @@ impl App {
     }
 }
 
+impl App {
+    /// The question when the editor is closed with unsaved changes: save them, discard
+    /// them, or stay in the editor. Saving may ask about the project first; the editor
+    /// closes once the library is saved.
+    pub(in crate::app) fn symbol_editor_closing(&mut self, ctx: &egui::Context) {
+        if !self.symed.closing {
+            return;
+        }
+        if self.library.asking.is_some() {
+            return;
+        }
+        if !self.library.unsaved() {
+            self.symed.closing = false;
+            self.symed.open = false;
+            return;
+        }
+        let mut choice = None;
+        egui::Modal::new(egui::Id::unique("symed_closing")).show(ctx, |ui| {
+            ui.label(RichText::new(tr("Close the symbol editor")).strong());
+            ui.label(tr("The library has changes that are not saved."));
+            ui.horizontal(|ui| {
+                if ui.button(tr("Save library")).clicked() {
+                    choice = Some(0);
+                }
+                if ui.button(tr("Discard changes")).clicked() {
+                    choice = Some(1);
+                }
+                if ui.button(tr("Cancel")).clicked() {
+                    choice = Some(2);
+                }
+            });
+        });
+        match choice {
+            Some(0) => self.library.save(&self.session.prj),
+            Some(1) => {
+                self.library.discard();
+                self.symed.closing = false;
+                self.symed.open = false;
+            }
+            Some(2) => self.symed.closing = false,
+            _ => {}
+        }
+    }
+}
+
 /// The window with the properties of the family or symbol, of the edited row, of the
 /// drawing and of its selected element.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -1025,7 +1090,19 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 let from = u.layers[i].changes.get(j).map(|c| c.element.layer.clone()).unwrap_or_default();
                 let from = u.layers.iter().find(|l| l.role == LayerRole::Variant && l.key == from).map_or(from, |l| l.name.clone());
                 let original = lay::element(&u.prims, &u.layers, &u.layers[i].changes[j].element).cloned();
+                // Other options changing the same element: the upper one wins a property.
+                let e = u.layers[i].changes[j].element.clone();
+                let others = |range: std::ops::Range<usize>| -> Vec<String> {
+                    u.layers[range].iter().filter(|l| l.role == LayerRole::Option && l.changes.iter().any(|c| c.element == e)).map(|l| os.iter().find(|o| o.key == l.key).map_or(l.key.clone(), |o| o.name.clone())).collect()
+                };
+                let (below, above) = (others(0..i), others(i + 1..u.layers.len()));
                 change_properties(ui, &mut u.layers[i], j, &from, original.as_ref());
+                if !below.is_empty() {
+                    ui.weak(tr_fmt!("Overrides {} where they change the same", below.join(", ")));
+                }
+                if !above.is_empty() {
+                    ui.colored_label(crate::style::lock(), tr_fmt!("Overridden by {} where they change the same", above.join(", ")));
+                }
             }
             _ => {
                 ui.label(RichText::new(tr("Selected element")).strong());
@@ -1166,7 +1243,9 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                                 if !all {
                                     for (k, name) in &names {
                                         let mut on = fits.contains(k);
-                                        if ui.checkbox(&mut on, name).changed() {
+                                        // The last one stays: none at all would read as every variant.
+                                        let last = on && fits.len() == 1;
+                                        if ui.add_enabled(!last, egui::Checkbox::new(&mut on, name)).on_disabled_hover_text(tr("An option is available for one variant at least")).changed() {
                                             fits.retain(|x| x != k);
                                             if on {
                                                 fits.push(k.clone());
@@ -1477,7 +1556,7 @@ fn help_window(ctx: &egui::Context, open: &mut bool) {
         (tr_const!("Layers and inheritance"), tr_const!("Every variant is a layer over the common graphics, as in a drawing program; the list runs from the bottom up. A variant builds on the variants under it that it inherits from (gear: Inherits from): what they draw shows through grey while it is edited, and it draws only what it adds. In the small pictures what is inherited is grey, what a row draws itself black; the card names what it builds on.")),
         (tr_const!("Options"), tr_const!("An option is drawn over every variant, or differently on one (Own drawing for variant). It adds to the variant or changes it, and can hide or change single elements of the variants: tick All variants and click a grey element (it turns magenta), then Hide or Change in this option in the properties or the right click menu.")),
         (tr_const!("Settings of an option"), tr_const!("Kind: Addition draws the option over the variant, Change instead of it while the option is chosen. Mark: a short text beside the installation plan symbol (IP44). Accessory: a part added to the device. Group: options of one group exclude each other (the colours of a range). Available for: the variants the option is offered with (a hinged lid only for the single socket outlet); All variants offers it with every one.")),
-        (tr_const!("Changing an element in an option"), tr_const!("Change in this option keeps the element of the variant and stores what the option does with it: moved, turned, sized, another line width, line type or fill. The properties list each of them; the arrow beside one takes it back, Remove the change all of them. When the element changes in the variant, the option follows.")),
+        (tr_const!("Changing an element in an option"), tr_const!("Change in this option keeps the element of the variant and stores what the option does with it: moved, turned, sized, another line width, line type or fill. The properties list each of them; the arrow beside one takes it back, Remove the change all of them. When the element changes in the variant, the option follows. When several options change one element, what they change is combined (one turns it, another dashes it); where they change the same property, the upper option in the list wins (it overrides the ones below; arrows on the cards).")),
         (tr_const!("Common graphics and own drawings"), tr_const!("The common graphics are what every variant draws (often only the connection points); a variant that is the base of the others stays a layer of its own. Own drawing for variant gives an option a drawing for the variant shown only; Remove the own drawing takes it back.")),
         (tr_const!("Properties of devices"), tr_const!("Values set at the family hold for every device; a variant or an option sets its own over them (grey: taken over, the tooltip says from where). Devices of the project take them once the family is used there (menu Project).")),
         (tr_const!("Drawing and keys"), tr_const!("V select (a frame around the selection: its grips stretch it, Shift evenly, Alt from the middle; its round handle turns it), A direct selection (points and handles; Alt and drag on a point pulls handles out, double click: round or corner), P curve (click: corner, drag: round; Alt splits the handles, Shift in 45° steps, Backspace or Ctrl+Z: last point back), T text, M rectangle, L ellipse, backslash line. Arrows move the selection (Shift: ten steps), Del deletes, Ctrl+C / X / V / D / A, Ctrl+] / [ to the front / back, Ctrl+Z / Y undo / redo.")),
@@ -1717,6 +1796,7 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             se.row = Row::Base;
         }
         Edit::Move(v, down) => drawings::move_variant(prj, k, &v, down)?,
+        Edit::MoveOption(o, up) => drawings::move_option(prj, k, &o, up)?,
         Edit::MoveTo(v, to) => drawings::move_variant_to(prj, k, &v, to)?,
         Edit::Rename(Row::Variant(old), new) => {
             drawings::rename_variant(prj, k, &old, &new)?;
@@ -1840,6 +1920,26 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
                 let m = if down { n + 1 } else { n.wrapping_sub(1) };
                 if m < list.len() {
                     layers.swap(list[n], list[m]);
+                }
+            }
+        }
+        Edit::MoveOption(o, up) => {
+            // The layers of the options, by option, in their new order after the others.
+            let mut keys: Vec<String> = Vec::new();
+            for l in layers.iter().filter(|l| l.role == LayerRole::Option) {
+                if !keys.contains(&l.key) {
+                    keys.push(l.key.clone());
+                }
+            }
+            if let Some(n) = keys.iter().position(|k| *k == o) {
+                let m = if up { n + 1 } else { n.wrapping_sub(1) };
+                if m < keys.len() {
+                    keys.swap(n, m);
+                    let opts: Vec<SymbolLayer> = layers.iter().filter(|l| l.role == LayerRole::Option).cloned().collect();
+                    layers.retain(|l| l.role != LayerRole::Option);
+                    for k in &keys {
+                        layers.extend(opts.iter().filter(|l| &l.key == k).cloned());
+                    }
                 }
             }
         }
