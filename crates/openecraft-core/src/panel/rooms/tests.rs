@@ -538,3 +538,23 @@ fn doors_open_either_way_or_slide() {
     assert_eq!((d.x, d.w, opening_sill(room, d), d.swing), (500.0, 900.0, 0.0, Swing::SlideRight));
     assert!(set_opening(&mut prj, r, 999_999, Some(Swing::LeftIn), None, None, None).is_err());
 }
+
+#[test]
+fn the_face_under_a_point_is_found() {
+    let (prj, r, _) = project();
+    let room = &prj.layout.enclosures[r];
+    // 4000 × 3000 × 2800: wall 1 along z = 0 (as its walls list it).
+    let w = walls(room);
+    let mid = |n: usize, off: f32| {
+        let w = w[n];
+        [(w.a[0] + w.b[0]) / 2.0 + w.normal[0] * off, 1200.0, (w.a[1] + w.b[1]) / 2.0 + w.normal[1] * off]
+    };
+    for n in 0..4 {
+        assert_eq!(face_at(room, mid(n, 5.0), 50.0), Some(Face::Wall(n as u16)));
+        let t = room.outer.get(n).copied().unwrap_or_else(|| room.wall());
+        assert_eq!(face_at(room, mid(n, -t - 5.0), 50.0), Some(Face::Outside(n as u16)));
+    }
+    assert_eq!(face_at(room, [2000.0, 2790.0, 1500.0], 50.0), Some(Face::Roof));
+    assert_eq!(face_at(room, [2000.0, 10.0, 1500.0], 50.0), Some(Face::Bottom));
+    assert_eq!(face_at(room, [2000.0, 1400.0, 1500.0], 50.0), None, "in the middle of the room");
+}

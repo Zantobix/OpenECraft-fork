@@ -245,6 +245,39 @@ pub fn side(e: &Enclosure, face: Face) -> Option<Wall> {
     }
 }
 
+/// The face of room `e` at point `q` of the room (x, height above its floor, z), within
+/// `tol` mm (R1.8, R1.13): the inside of one of its walls, the outside of a wall (its
+/// outer face, the wall's thickness out), its ceiling or its floor; the nearest one.
+pub fn face_at(e: &Enclosure, q: [f32; 3], tol: f32) -> Option<Face> {
+    if q[1] < -tol || q[1] > e.height + tol {
+        return None;
+    }
+    let mut best: Option<(f32, Face)> = None;
+    let mut take = |d: f32, f: Face| {
+        if d <= tol && best.is_none_or(|b| d < b.0) {
+            best = Some((d, f));
+        }
+    };
+    for n in 0..walls(e).len() {
+        for f in [Face::Wall(n as u16), Face::Outside(n as u16)] {
+            let Some(w) = side(e, f) else { continue };
+            let len = w.length().max(1e-6);
+            let d = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+            let r = [q[0] - w.a[0], q[2] - w.a[1]];
+            let along = r[0] * d[0] + r[1] * d[1];
+            if along < -tol || along > len + tol {
+                continue;
+            }
+            take((r[0] * w.normal[0] + r[1] * w.normal[1]).abs(), f);
+        }
+    }
+    if inside_outline(&outline(e), [q[0], q[2]]) {
+        take((q[1] - e.height).abs(), Face::Roof);
+        take(q[1].abs(), Face::Bottom);
+    }
+    best.map(|b| b.1)
+}
+
 /// Item `it` on a wall of room `e` moved along its wall out of the doors and other
 /// openings through the wall it would hang in (R8.6): beside the nearer edge, 50 mm
 /// off. Above or below one it may stay (over a door, under a window). `true` if moved.

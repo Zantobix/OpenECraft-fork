@@ -2511,6 +2511,7 @@ Show the whole building of the room in the 3D view: all its levels and rooms, th
 Show this cabinet; its place in the room is in its properties	Diesen Schaltschrank zeigen; sein Platz im Raum steht in seinen Eigenschaften	Afficher cette armoire ; son emplacement dans la salle se trouve dans ses propriétés	Mostrar este armario; su ubicación en la sala está en sus propiedades
 Show this wire	Diese Leitung anzeigen	Afficher ce fil	Mostrar este hilo
 Show who may use the project	Anzeigen, wer das Projekt nutzen darf	Afficher qui peut utiliser le projet	Mostrar quién puede usar el proyecto
+Show {} of {}	{} von {} zeigen	Afficher {} de {}	Mostrar {} de {}
 Shown	Angezeigt	Affiché	Mostrado
 Shown as \"Name: value\"	Angezeigt als \"Name: Wert\"	Affiché comme \"Nom : valeur\"	Se muestra como \"Nombre: valor\"
 Shown in title blocks with {prop:Name}	Wird in Schriftfeldern mit {prop:Name} angezeigt	Affiché dans les cartouches avec {prop:Name}	Se muestra en los cajetines con {prop:Name}
@@ -2805,6 +2806,7 @@ The tutorial goes on with terminals, PLC, the panel layout, revisions and automa
 The tutorial in 13 chapters, from the first project to the automation	Das Tutorial in 13 Kapiteln, vom ersten Projekt bis zur Automatisierung	Le tutoriel en 13 chapitres, du premier projet à l'automatisation	El tutorial en 13 capítulos, desde el primer proyecto hasta la automatización
 The update failed	Das Update ist fehlgeschlagen	La mise à jour a échoué	La actualización ha fallado
 The vertical wire	Die senkrechte Leitung	Le fil vertical	El cable vertical
+The view of this face of the room, to place and move devices on it	Die Ansicht dieser Fläche des Raums, um Geräte darauf zu setzen und zu verschieben	La vue de cette face de la pièce, pour y placer et déplacer des appareils	La vista de esta cara de la estancia, para colocar y mover aparatos en ella
 The walls of a level with their doors and windows, and the rooms and outdoor areas they close in	Die Wände einer Ebene mit ihren Türen und Fenstern und die Räume und Außenbereiche, die sie umschließen	Les murs d'un niveau avec leurs portes et fenêtres, et les pièces et zones extérieures qu'ils enferment	Las paredes de un nivel con sus puertas y ventanas, y las salas y zonas exteriores que encierran
 The walls with their lengths, doors and windows and the rooms with their clear widths and areas, without the devices	Die Wände mit ihren Längen, Türen und Fenstern und die Räume mit lichten Maßen und Flächen, ohne die Geräte	Les murs avec leurs longueurs, portes et fenêtres et les pièces avec leurs largeurs libres et surfaces, sans les appareils	Las paredes con sus longitudes, puertas y ventanas y las estancias con sus anchos libres y superficies, sin los aparatos
 The web version is updated on its server.	Die Webversion wird auf ihrem Server aktualisiert.	La version web est mise à jour sur son serveur.	La versión web se actualiza en su servidor.

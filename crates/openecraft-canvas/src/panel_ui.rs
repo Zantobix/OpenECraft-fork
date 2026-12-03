@@ -672,6 +672,9 @@ pub struct PanelUi {
     /// The next wall by dimension while walls are drawn (R7.6): its length (mm) and its
     /// angle (degrees from x, towards z).
     wall_dim: (f32, f32),
+    /// The room face right-clicked in the 3D view (room, face): its view is offered in the
+    /// context menu (R1.8, R1.13).
+    menu_face: Option<(usize, openecraft_core::panel::Face)>,
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
@@ -894,6 +897,7 @@ impl Default for PanelUi {
             level_open: None,
             wall_thickness: None,
             wall_dim: (3000.0, 0.0),
+            menu_face: None,
             nav_level: None,
             manifold_circuits: 6,
             installation: InstallationPick::default(),
