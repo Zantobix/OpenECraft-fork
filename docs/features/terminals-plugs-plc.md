@@ -67,7 +67,7 @@ level, no part); plug-in and saddle jumpers must stay on one level. Commands:
 **Terminal diagram: wiring, busbars, colours.** Beside every device of its potential the
 terminal diagram names the devices wired directly to each side with cable and core
 (*External wired*, *Internal wired*), the conductor (*Conductor kind*: `L1`, `L2`, `L3`,
-`N`, `PE`) and the kind of its jumper (*Jumper kind*); a terminal wired from a circuit breaker
+`N`, `PE`) and the kind of its jumper (*Jumper kind*, as a code: `plug_in`, `saddle`, `wire`, `busbar`, `rail`). The graphic reads these columns; the table form leaves them out unless the report form names them; a terminal wired from a circuit breaker
 gets the outer conductor of its pole, and every N of a residual current device keeps
 its own potential name (`N.FI1`). The devices named are links to their page, in the blue
 of cross references. By default only the devices wired directly are named: in the page

@@ -69,7 +69,7 @@ enchufables y los de silleta deben quedarse en un mismo nivel. Comandos:
 **Plano de bornes: cableado, barras, colores.** Junto a todos los dispositivos de su
 potencial, el plano de bornes nombra los dispositivos cableados directamente a cada
 lado con cable y conductor (*Cableado externo*, *Cableado interno*), el conductor (*Tipo
-de conductor*: `L1`, `L2`, `L3`, `N`, `PE`) y el tipo de su puente (*Tipo de puente*); un borne cableado desde un
+de conductor*: `L1`, `L2`, `L3`, `N`, `PE`) y el tipo de su puente (*Tipo de puente*, como código: `plug_in`, `saddle`, `wire`, `busbar`, `rail`). El gráfico lee estas columnas; la forma de tabla las omite, salvo que el formulario del informe las nombre; un borne cableado desde un
 interruptor automático recibe el conductor de fase de su polo, y cada N de un interruptor
 diferencial conserva su propio nombre de potencial (`N.FI1`). Los dispositivos nombrados
 son enlaces a su página, en el azul de las referencias cruzadas. Por defecto solo se

@@ -71,7 +71,7 @@ Etage, kein Artikel); Steck- und Sattelbrücken müssen auf einer Etage bleiben.
 **Klemmenplan: Verdrahtung, Sammelschienen, Farben.** Neben allen Betriebsmitteln seines
 Potentials nennt der Klemmenplan die direkt an jede Seite verdrahteten Betriebsmittel mit
 Kabel und Ader (*Extern verdrahtet*, *Intern verdrahtet*), den Leiter (*Leiterart*: `L1`,
-`L2`, `L3`, `N`, `PE`) und die Art seiner Brücke (*Brückenart*); eine von einem
+`L2`, `L3`, `N`, `PE`) und die Art seiner Brücke (*Brückenart*, als Code: `plug_in`, `saddle`, `wire`, `busbar`, `rail`). Diese Spalten liest die Grafik; die Tabellenform lässt sie weg, außer das Berichtsformular nennt sie; eine von einem
 Leitungsschutzschalter verdrahtete Klemme bekommt den Außenleiter seines Pols, und jedes
 N eines Fehlerstromschutzschalters behält seinen eigenen Potentialnamen (`N.FI1`). Die
 genannten Betriebsmittel sind Links auf ihre Seite, im Blau der Querverweise. Standardmäßig

@@ -128,6 +128,17 @@ pub fn graphic_columns(kind: impl Into<ReportId>) -> &'static [&'static str] {
     }
 }
 
+/// The columns of a report only its graphic reads (the jumper kind and conductor as
+/// codes, the devices wired directly): the table form leaves them out unless its report
+/// form names them.
+pub fn helper_columns(kind: impl Into<ReportId>) -> &'static [&'static str] {
+    if kind.into() == ReportId::from(ReportKind::TerminalDiagram) {
+        &["Jumper kind", "Conductor kind", "External wired", "Internal wired"]
+    } else {
+        &[]
+    }
+}
+
 /// The report of page `pi` is drawn graphically when the page does not choose the form
 /// itself: as the report form says, without one the terminal wiring diagram is.
 pub fn page_default_graphic(prj: &Project, pi: usize) -> bool {
@@ -256,6 +267,30 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
             }
         }
     }
+    // The table form leaves out the columns only the graphic reads.
+    let (cols, mut out_rows) = if graphic || layout.is_some() {
+        (cols, out_rows)
+    } else {
+        let named = |c: usize| form.is_some_and(|f| f.columns.iter().any(|n| crate::table::header_matches(&table.headers[c], n)));
+        let keep: Vec<usize> = (0..cols.len()).filter(|&i| named(cols[i]) || !helper_columns(kind).iter().any(|h| *table.headers[cols[i]] == **h)).collect();
+        // A jumper kind named by the form is shown in the language of the page.
+        let kind_col = keep.iter().position(|&i| *table.headers[cols[i]] == *"Jumper kind");
+        let rows = out_rows
+            .into_iter()
+            .map(|r| {
+                let mut row: Vec<String> = keep.iter().map(|&i| r.get(i).cloned().unwrap_or_default()).collect();
+                if let Some(cell) = kind_col.and_then(|k| row.get_mut(k)) {
+                    *cell = match JumperKind::from_code(cell) {
+                        Some(k) => k.title().to_string(),
+                        None if cell == crate::strips::RAIL => tr("mounting rail").to_string(),
+                        None => std::mem::take(cell),
+                    };
+                }
+                row
+            })
+            .collect();
+        (keep.iter().map(|&i| cols[i]).collect(), rows)
+    };
     // The graphic keeps every column in its place; the hidden ones it can leave out stay empty.
     let mut blank: Vec<usize> = Vec::new();
     if graphic {
@@ -453,6 +488,11 @@ pub fn generate(prj: &mut Project, an: &Analysis, block: usize) -> Result<usize,
     if let Some(pg) = prj.pages.iter().find(|p| mine(p) && p.locked) {
         return Err(tr_fmt!("Page {} is locked", pg.name));
     }
+    // A report the analysis does not know (a plugin's, read without its plugins) keeps
+    // the pages it has.
+    if an.report(prj, b.kind).is_none() && prj.pages.iter().any(mine) {
+        return Ok(prj.pages.iter().filter(|p| mine(p)).count());
+    }
     let want = block_pages(prj, an, &b);
     let title = forms::report_form(prj, b.kind, &b.scheme).map(|f| f.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| b.kind.title());
     let at_first = prj.pages.iter().position(mine).unwrap_or(prj.pages.len());
@@ -522,7 +562,7 @@ pub fn follow(prj: &mut Project, an: &Analysis) -> usize {
     let mut n = 0;
     for i in 0..prj.report_blocks.len() {
         let b = prj.report_blocks[i].clone();
-        if !b.auto {
+        if !b.auto || an.report(prj, b.kind).is_none() {
             continue;
         }
         let want = block_pages(prj, an, &b);
@@ -535,6 +575,14 @@ pub fn follow(prj: &mut Project, an: &Analysis) -> usize {
         }
     }
     n
+}
+
+/// Sets the groups of the report block named `block` and generates its pages again, so
+/// that all of them show these groups. Returns the number of pages.
+pub fn set_groups(prj: &mut Project, an: &Analysis, block: &str, groups: &str) -> Result<usize, String> {
+    let i = prj.report_blocks.iter().position(|b| b.name == block).ok_or_else(|| tr_fmt!("No report block named {}", block))?;
+    prj.report_blocks[i].groups = groups.trim().to_string();
+    generate(prj, an, i)
 }
 
 /// Makes report page `page_i` the first page of a report block that follows the project

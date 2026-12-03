@@ -110,7 +110,8 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let ext_chars = ((ext_r - pot_x - 18.0) / (SIZE * 0.8)) as usize;
     let int_chars = ((ft_l - int_l - 4.0) / (SIZE * 0.8)) as usize;
     let ft_chars = ((loc_r - ft_l - 16.0) / (SIZE * 0.7)) as usize;
-    let rail = tr("mounting rail");
+    let rail = crate::strips::RAIL;
+    let rail_title = tr("mounting rail");
     // The block of levels being drawn (strip, designation, top, spare) and the bottom of
     // the row before.
     let mut block: Option<(String, String, f32, bool)> = None;
@@ -122,7 +123,6 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
             d.text(p(name_x, (top + bottom) / 2.0), &name, 2.6, Anchor::Center, VAnchor::Middle, if spare { Ink::FrameText } else { Ink::Text });
         }
     };
-    let kind_of = |title: &str| JumperKind::ALL.into_iter().find(|k| k.title() == title);
     for (ri, row) in t.rows.iter().enumerate() {
         let target = t.targets.get(ri).copied().flatten();
         let (label, level, jumper) = (cell(row, 1), cell(row, 2), cell(row, 3));
@@ -197,7 +197,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         if kind == rail {
             jumpers.push((format!("{strip}/{rail}"), mid, JumperKind::Busbar, true, conductor.to_string()));
         } else if !jumper.is_empty() {
-            jumpers.push((format!("{strip}/{jumper}"), mid, kind_of(kind).unwrap_or_default(), false, conductor.to_string()));
+            jumpers.push((format!("{strip}/{jumper}"), mid, JumperKind::from_code(kind).unwrap_or_default(), false, conductor.to_string()));
         }
         y += ROW;
     }
@@ -222,7 +222,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
         // In colours the jumper takes the colour of its conductor (an N busbar blue …).
         let ink = if t.colors { conductor_ink(&a.4) } else { Ink::Line };
         let (kind, on_rail) = (a.2, a.3);
-        let entry = (kind, if on_rail { rail } else { kind.title() });
+        let entry = (kind, if on_rail { rail_title } else { kind.title() });
         if !used.contains(&entry) {
             used.push(entry);
         }
@@ -268,17 +268,16 @@ fn conductor_ink(conductor: &str) -> Ink {
     }
 }
 
-/// The bar of a jumper from `a` to `b` as its kind looks.
 /// Distance between the tracks of the jumpers lying on the terminals (mm).
 const JUMPER_TRACK: f32 = 3.2;
 /// The first track: that far right of the left edge of the boxes (mm).
 const JUMPER_LEFT: f32 = 3.2;
 
 /// The track of every jumper of a terminal diagram page (key `strip/jumper`, the mounting
-/// rail `strip/mounting rail`): the first free one of its strip whose jumpers do not
+/// rail `strip/rail`): the first free one of its strip whose jumpers do not
 /// overlap it, so that jumpers one after the other share a track.
 pub(super) fn jumper_tracks(t: &PageTable) -> std::collections::HashMap<String, usize> {
-    let rail = tr("mounting rail");
+    let rail = crate::strips::RAIL;
     // key -> (strip, first row, last row)
     let mut spans: Vec<(String, String, usize, usize)> = Vec::new();
     for (ri, row) in t.rows.iter().enumerate() {
@@ -303,7 +302,8 @@ pub(super) fn jumper_tracks(t: &PageTable) -> std::collections::HashMap<String, 
     out
 }
 
-/// Kinds of jumpers by their shape, black as printed: a busbar (and the mounting rail) a
+/// The bar of a jumper from `a` to `b` as its kind looks. Kinds of jumpers by their
+/// shape, black as printed: a busbar (and the mounting rail) a
 /// thick bar, a plug-in jumper a bar with its teeth, a saddle jumper a double bar, a wire
 /// jumper a dashed wire; `pe` adds the yellow dashes of a PE conductor in colours.
 fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P, ink: Ink, pe: bool) {

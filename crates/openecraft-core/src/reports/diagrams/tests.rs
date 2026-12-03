@@ -145,7 +145,7 @@ fn terminal_diagram_names_wired_ends_conductor_and_jumper_kind() {
     assert!(wired.contains("-M1:U1 -W1"), "{one:?}");
     assert!(wired.contains("-K1"), "{one:?}");
     assert!(!one[11].contains(',') && !one[12].contains(','), "one wire each: {one:?}");
-    assert_eq!(one[9], "Plug-in jumper");
+    assert_eq!(one[9], "plug_in", "a code, not translated");
     assert_eq!(row("2")[9], "", "no jumper");
     assert_eq!(row("PE")[10], "PE", "the conductor of the PE terminal");
 }
@@ -197,9 +197,9 @@ fn terminal_diagram_names_busbars_and_the_mounting_rail() {
     let an = Analysis::checked(&k.prj);
     let t = &an.report(&k.prj, ReportKind::TerminalDiagram).unwrap();
     let cell = |strip: &str, terminal: &str, col: usize| t.rows.iter().find(|r| r[0] == strip && r[1] == terminal).map(|r| r[col].clone()).unwrap_or_else(|| panic!("{strip}:{terminal} {:?}", t.rows));
-    assert_eq!(cell("=B+L-XN", "N1", 9), "Busbar bridge");
-    assert_eq!(cell("=B+L-XPE", "PE1", 9), "mounting rail");
-    assert_eq!(cell("=B+L-X1", "PE", 9), "mounting rail");
+    assert_eq!(cell("=B+L-XN", "N1", 9), "busbar");
+    assert_eq!(cell("=B+L-XPE", "PE1", 9), "rail");
+    assert_eq!(cell("=B+L-X1", "PE", 9), "rail");
     // The rail connects the PE terminals of both strips of the board.
     let pe = |strip: &str, label: &str| {
         let s = k.prj.pages[0].symbols.iter().find(|s| s.tag == strip && s.label == label).unwrap();
@@ -214,9 +214,12 @@ fn terminal_diagram_names_busbars_and_the_mounting_rail() {
 #[test]
 fn a_terminal_with_four_connection_points_has_two_clamps_a_side() {
     use crate::testkit::Kit;
-    let wired = |sym: &str, pins: [usize; 3]| {
+    let wired = |sym: &str, pins: [usize; 3], twin: bool| {
         let mut k = Kit::new();
         k.sym(sym, 100.0, 100.0, "-X2", "1");
+        if twin {
+            k.prj.layout.terminations.push(crate::model::panel::WireTermination { at: "-X2:1".into(), to: String::new(), kind: crate::production::Termination::TwinFerrule });
+        }
         for (tag, x, y) in [("-E1", 60.0, 40.0), ("-E2", 140.0, 40.0), ("-E3", 100.0, 160.0)] {
             k.sym("lamp", x, y, tag, "");
         }
@@ -239,7 +242,7 @@ fn a_terminal_with_four_connection_points_has_two_clamps_a_side() {
         assert_eq!(an.connections.len(), 3, "{:?}", an.connections.iter().map(|c| (crate::netlist::pin_designation(&k.prj, c.a), crate::netlist::pin_designation(&k.prj, c.b))).collect::<Vec<_>>());
         (rows(&t, "-X2").into_iter().next().unwrap().to_vec(), clamps)
     };
-    let (row, clamps) = wired("term_4", [0, 1, 2]);
+    let (row, clamps) = wired("term_4", [0, 1, 2], false);
     assert!(row[4].contains("-E1") && row[4].contains("-E2") && !row[4].contains("-E3"), "external: {row:?}");
     assert!(row[5].contains("-E3") && !row[5].contains("-E1"), "internal: {row:?}");
     assert!(row[11].contains("-E1") && row[11].contains("-E2"), "{row:?}");
@@ -247,8 +250,11 @@ fn a_terminal_with_four_connection_points_has_two_clamps_a_side() {
     assert_eq!(clamps, 0, "one wire at each clamp");
     assert_eq!(row[4].matches("-E1").count(), 1, "each target once: {row:?}");
     // The same wires at a terminal with one connection point a side: a hint.
-    let (_, clamps) = wired("term", [0, 0, 1]);
+    let (_, clamps) = wired("term", [0, 0, 1], false);
     assert_eq!(clamps, 1);
+    // Unless the two wires share a twin ferrule, as the hint suggests.
+    let (_, clamps) = wired("term", [0, 0, 1], true);
+    assert_eq!(clamps, 0, "twin ferrule");
 }
 
 /// Strips without a location in their tags share a mounting rail only in the same cabinet.
@@ -276,4 +282,12 @@ fn the_mounting_rail_joins_only_strips_of_one_cabinet() {
     assert!(pe("-X1").is_some());
     assert_eq!(pe("-X1"), pe("-X3"), "one cabinet");
     assert_ne!(pe("-X1"), pe("-X2"), "another cabinet");
+    // Strips in no cabinet and without a structure are boards of their own.
+    k.prj.layout.enclosures.clear();
+    let an = Analysis::checked(&k.prj);
+    let pe = |strip: &str| {
+        let s = k.prj.pages[0].symbols.iter().find(|s| s.tag == strip).unwrap();
+        an.netlist.pin_net.get(&(s.id, 0)).copied()
+    };
+    assert_ne!(pe("-X1"), pe("-X3"), "no board");
 }

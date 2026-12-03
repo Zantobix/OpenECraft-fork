@@ -71,7 +71,7 @@ doivent rester sur un seul étage. Commandes :
 **Plan de bornes : câblage, barres, couleurs.** À côté de tous les appareils de son
 potentiel, le plan de bornes nomme les appareils câblés directement à chaque côté avec
 câble et conducteur (*Câblé externe*, *Câblé interne*), le conducteur (*Type de
-conducteur* : `L1`, `L2`, `L3`, `N`, `PE`) et le type de son pont (*Type de pont*) ; une borne câblée depuis un
+conducteur* : `L1`, `L2`, `L3`, `N`, `PE`) et le type de son pont (*Type de pont*, sous forme de code : `plug_in`, `saddle`, `wire`, `busbar`, `rail`). Le graphique lit ces colonnes ; la forme de tableau les omet, sauf si le formulaire du rapport les nomme ; une borne câblée depuis un
 disjoncteur reçoit le conducteur de phase de son pôle, et chaque N d'un interrupteur
 différentiel garde son propre nom de potentiel (`N.FI1`). Les appareils nommés sont des
 liens vers leur page, dans le bleu des renvois. Par défaut seuls les appareils câblés

@@ -197,9 +197,11 @@ pub fn call(session: &mut Session, entry: impl Into<Entry>, values: &Map<String,
                 }
             }
             // Report blocks that follow the project get pages for the rows added or removed.
+            let reports: Vec<openecraft_api::Report> = session.plugins.reports().cloned().collect();
             let prj = session.project_mut()?;
             if prj.report_blocks.iter().any(|b| b.auto) && *prj != before {
-                let an = openecraft_core::reports::Analysis::with_builtin(prj);
+                let mut an = openecraft_core::reports::Analysis::build(prj);
+                an.set_reports(reports);
                 openecraft_core::report_blocks::follow(prj, &an);
             }
         }

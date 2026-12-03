@@ -1852,8 +1852,6 @@ fn draw_report(d: &mut dyn Draw, t: &crate::report_blocks::PageTable, frame: &cr
     }
 }
 
-/// A cell's text in lines of at most `max` characters, broken at blanks (a longer word
-/// is cut); at most `lines` lines, the last one ending with `…` when text is left over.
 /// The longest start of `word` up to a syllable break that fits in `room` characters
 /// with its hyphen (by the rules of the current language), and the rest.
 fn hyphenate(word: &str, room: usize) -> Option<(String, String)> {
@@ -1869,6 +1867,9 @@ fn hyphenate(word: &str, room: usize) -> Option<(String, String)> {
     Some((head, chars[point..].iter().collect()))
 }
 
+/// A cell's text in lines of at most `max` characters, broken at blanks (a word too long
+/// for its line breaks between syllables with a hyphen, else it is cut); at most `lines`
+/// lines, the last one ending with `…` when text is left over.
 fn wrap_cell(text: &str, max: usize, lines: usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut line = String::new();

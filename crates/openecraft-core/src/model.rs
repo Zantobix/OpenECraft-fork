@@ -1821,6 +1821,20 @@ impl JumperKind {
             JumperKind::Busbar => tr("Busbar bridge"),
         }
     }
+
+    /// Name in commands, files and the hidden columns of reports (not translated).
+    pub fn code(self) -> &'static str {
+        match self {
+            JumperKind::PlugIn => "plug_in",
+            JumperKind::Saddle => "saddle",
+            JumperKind::Wire => "wire",
+            JumperKind::Busbar => "busbar",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<JumperKind> {
+        JumperKind::ALL.into_iter().find(|k| k.code() == code)
+    }
 }
 
 /// PLC card (I/O module) data.

@@ -85,12 +85,7 @@ pub static COMMANDS: &[Spec] = &[
 ];
 
 fn kind_code(k: JumperKind) -> &'static str {
-    match k {
-        JumperKind::PlugIn => "plug_in",
-        JumperKind::Saddle => "saddle",
-        JumperKind::Wire => "wire",
-        JumperKind::Busbar => "busbar",
-    }
+    k.code()
 }
 
 fn existing(prj: &Project, strip: &str) -> Result<(), String> {

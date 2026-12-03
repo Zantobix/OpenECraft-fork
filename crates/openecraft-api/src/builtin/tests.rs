@@ -440,4 +440,16 @@ fn report_pages_show_groups_columns_tags_and_continue() {
     let v = run(&mut prj, "set_report_page", serde_json::json!({ "page": "K9", "per_group": false })).unwrap();
     assert_eq!(v["per_group"].as_bool(), Some(false));
     assert!(run(&mut prj, "set_report_page", serde_json::json!({ "page": "1", "per_group": true })).is_err());
+    // The groups of a block page are the block's, kept by the next generate.
+    run(&mut prj, "set_report_page", serde_json::json!({ "page": "K9", "groups": "-X2" })).unwrap();
+    assert_eq!(prj.report_blocks.iter().find(|b| b.name == "K9").unwrap().groups, "-X2");
+    openecraft_core::report_blocks::generate_all(&mut prj).unwrap();
+    let i = prj.pages.iter().position(|pg| pg.name == "K9").unwrap();
+    assert_eq!(prj.pages[i].report.as_ref().unwrap().groups, "-X2");
+    // A report of a plugin: its columns are not known here, their names are kept.
+    let at = prj.pages.len();
+    openecraft_core::ops::add_page(&mut prj, openecraft_core::model::PageKind::Report(openecraft_core::model::ReportId::new("plugin_report")), at);
+    prj.pages[at].name = "P1".into();
+    let v = run(&mut prj, "set_report_page", serde_json::json!({ "page": "P1", "hidden_columns": "Weight" })).unwrap();
+    assert_eq!(v["hidden_columns"], serde_json::json!(["Weight"]));
 }

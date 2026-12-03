@@ -143,12 +143,15 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
         part.groups = g.trim().to_string();
     }
     if let Some(h) = a.str("hidden_columns") {
+        // The columns of a report of a plugin are not known here: their names are kept.
         let an = openecraft_core::reports::Analysis::with_builtin(prj);
-        let table = an.report(prj, kind).map(|t| (*t).clone()).unwrap_or_default();
+        let table = an.report(prj, kind);
         let mut hidden = Vec::new();
         for name in h.split(',').map(str::trim).filter(|n| !n.is_empty()) {
-            let c = table.column(name).ok_or_else(|| tr_fmt!("The report has no column {}", name))?;
-            hidden.push(table.header_keys()[c].to_string());
+            hidden.push(match &table {
+                Some(t) => t.header_keys()[t.column(name).ok_or_else(|| tr_fmt!("The report has no column {}", name))?].to_string(),
+                None => name.to_string(),
+            });
         }
         part.view.hidden = hidden;
     }
@@ -196,11 +199,16 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if block.is_none() && (per_group.is_some() || follow.is_some()) {
         return Err(tr_fmt!("Page {} is no page of a report block (continue_report_page)", prj.pages[i].name));
     }
+    // The groups of a block page are the block's: all its pages show them.
+    let groups = a.str("groups").map(|g| g.trim().to_string());
     prj.pages[i].report = Some(part);
-    if let Some(bi) = block.filter(|_| per_group.is_some() || follow.is_some()) {
+    if let Some(bi) = block.filter(|_| per_group.is_some() || follow.is_some() || groups.is_some()) {
         let b = &mut prj.report_blocks[bi];
         b.per_group = per_group.unwrap_or(b.per_group);
         b.auto = follow.unwrap_or(b.auto);
+        if let Some(g) = groups {
+            b.groups = g;
+        }
         let an = openecraft_core::reports::Analysis::with_builtin(prj);
         report_blocks::generate(prj, &an, bi)?;
     }

@@ -122,9 +122,6 @@ fn split_key<'a>(list: &[Terminal], key: &'a str) -> (&'a str, Option<u8>) {
     parse_key(key)
 }
 
-/// Numbers the terminals 1, 2, 3 … in strip order; terminals with a non-numeric
-/// designation (e.g. PE) keep it. Jumpers and order follow. Returns the number of
-/// changed designations.
 /// Numbers the jumpers of a strip 1 … n in strip order (of their first terminal), so that
 /// a strip with one jumper has jumper 1; their kinds go with them. Returns the number of
 /// jumpers whose number changed.
@@ -150,6 +147,9 @@ pub fn renumber_jumpers(prj: &mut Project, strip: &str) -> usize {
     map.iter().filter(|(a, b)| a != b).count()
 }
 
+/// Numbers the terminals 1, 2, 3 … in strip order; terminals with a non-numeric
+/// designation (e.g. PE) keep it. Jumpers and order follow. Returns the number of
+/// changed designations.
 pub fn renumber(prj: &mut Project, strip: &str) -> usize {
     let list = terminals(prj, strip);
     let mut n = 0;
@@ -851,6 +851,10 @@ impl ElementKind {
     }
 }
 
+/// The jumper kind of a PE terminal on the mounting rail in the terminal diagram: a code
+/// like [`JumperKind::code`], not translated.
+pub const RAIL: &str = "rail";
+
 /// Name of a jumper kind.
 pub fn jumper_kind_title(k: JumperKind) -> &'static str {
     k.title()
@@ -997,11 +1001,15 @@ pub fn level_problems(prj: &Project, strip: &str) -> Vec<String> {
 }
 
 /// The board a strip belongs to for its mounting rail: the cabinet it is placed in, else
-/// its tag without the last product aspect (`=HV+HWR-XPE` → `=HV+HWR`).
+/// its tag without the last product aspect (`=HV+HWR-XPE` → `=HV+HWR`); a strip with
+/// neither (`-X1`) is a board of its own, so that it shares its rail with no other strip.
 fn rail_board(prj: &Project, strip: &str) -> String {
     match prj.layout.find_device(strip).map(|(ei, _)| &prj.layout.enclosures[ei]).filter(|e| !e.is_room()) {
         Some(e) => e.name.clone(),
-        None => strip.rfind('-').map(|i| &strip[..i]).unwrap_or("").to_string(),
+        None => match strip.rfind('-').map(|i| &strip[..i]).filter(|b| !b.is_empty()) {
+            Some(b) => b.to_string(),
+            None => format!("\u{2}{strip}"),
+        },
     }
 }
 

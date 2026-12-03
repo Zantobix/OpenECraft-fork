@@ -1535,3 +1535,29 @@ fn terminal_targets_link_to_their_devices() {
     let pos = d.texts[i].0;
     assert!(d.page_links.iter().any(|(a, b, pg)| *pg == 4 && a.x < pos.x && b.x >= pos.x - 0.5 && a.y < pos.y && b.y > pos.y), "{:?} {pos:?}", d.page_links);
 }
+
+/// The graphic reads the jumper kind and the mounting rail from codes, so that a page
+/// output into another project (its rows kept as they were) draws the same in any
+/// language.
+#[test]
+fn jumper_kinds_are_read_from_codes_in_any_language() {
+    use crate::model::{JumperKind, ReportKind};
+    use openecraft_i18n::{with_lang, Lang};
+    let row = |label: &str, jumper: &str, kind: &str, conductor: &str| {
+        let mut r = vec!["-X1".to_string(), label.into(), String::new(), jumper.into(), "-F1:2".into(), String::new(), String::new(), String::new(), String::new(), kind.into(), conductor.into()];
+        r.resize(13, String::new());
+        r
+    };
+    let rows = vec![row("1", "1", "busbar", "N"), row("2", "1", "busbar", "N"), row("PE", "", crate::strips::RAIL, "PE"), row("PE2", "", crate::strips::RAIL, "PE")];
+    let t = crate::report_blocks::PageTable { targets: vec![Some((0, 1)); 4], rows, per_page: 30, graphic: true, ..Default::default() };
+    let prj = crate::sample::demo_project();
+    let frame = crate::frame::of_page(&prj, 0);
+    for lang in [Lang::En, Lang::De] {
+        let mut d = Rec::default();
+        with_lang(lang, || report_graphics::draw(&mut d, ReportKind::TerminalDiagram.into(), &t, &frame));
+        let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
+        let (busbar, rail) = with_lang(lang, || (JumperKind::Busbar.title(), openecraft_i18n::tr("mounting rail")));
+        assert!(texts.contains(&busbar) && texts.contains(&rail), "{lang:?}: {texts:?}");
+        assert!(!texts.contains(&JumperKind::PlugIn.title()), "{texts:?}");
+    }
+}

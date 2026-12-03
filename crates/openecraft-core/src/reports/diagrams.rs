@@ -115,11 +115,6 @@ fn conductor(prj: &Project, sym: &str, potential: &str) -> &'static str {
     }
 }
 
-/// What the terminal diagram adds to a row of a strip: the kind of its jumper (busbar,
-/// plug-in, saddle or wire jumper; *mounting rail* for a PE terminal on the rail), its
-/// conductor (`L1`, `N`, `PE` …) and the device and connection point wired directly to
-/// its external and internal side with cable and core (`-F11:2 -W1 BN`, not every
-/// device of the potential).
 /// The outer conductor (`L1` …) of each net leaving a pole of a protective device on its
 /// load side (designation 2 on the first phase it is fed from, 4 on the second …): an L
 /// terminal behind a circuit breaker has a conductor without a named potential.
@@ -139,10 +134,15 @@ pub(super) fn phases_by_net(prj: &Project, nl: &crate::netlist::Netlist) -> std:
     out
 }
 
+/// What the terminal diagram adds to a row of a strip: the kind of its jumper (code of
+/// [`JumperKind`]; [`crate::strips::RAIL`] for a PE terminal on the rail), its conductor (`L1`, `N`,
+/// `PE` …) and the device and connection point wired directly to its external and
+/// internal side with cable and core (`-F11:2 -W1 BN`, not every device of the
+/// potential). These columns are read by the graphic, the table form leaves them out.
 pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, r: &crate::strips::Row, jumpers: &[crate::strips::Jumper], phase: Option<&str>) -> [String; 4] {
     let kind = match jumpers.iter().find(|j| r.jumper > 0 && j.number == r.jumper) {
-        Some(j) => crate::strips::jumper_kind_title(j.kind).to_string(),
-        None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, strip, &t.key)) => tr("mounting rail").to_string(),
+        Some(j) => j.kind.code().to_string(),
+        None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, strip, &t.key)) => crate::strips::RAIL.to_string(),
         None => String::new(),
     };
     let Some(term) = &r.terminal else { return [kind, String::new(), String::new(), String::new()] };

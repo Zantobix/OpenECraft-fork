@@ -35,13 +35,16 @@ pub(super) enum ReportAction {
     Continue(bool),
     /// The page's report block: every group on pages of its own, following the project.
     Block { per_group: bool, auto: bool },
+    /// The groups of the page's report block (it shows them on all its pages).
+    Groups(String),
 }
 
 /// The report of page `pi` as the page properties show it; `None` for other pages.
 pub(super) fn report_info(prj: &Project, an: &Analysis, pi: usize) -> Option<ReportInfo> {
     let PageKind::Report(kind) = prj.pages.get(pi)?.kind else { return None };
     let table = an.report(prj, kind)?;
-    let cols = table.header_keys().into_iter().map(String::from).zip(table.header_texts().into_iter().map(String::from)).collect();
+    let helpers = openecraft_core::report_blocks::helper_columns(kind);
+    let cols = table.header_keys().into_iter().map(String::from).zip(table.header_texts().into_iter().map(String::from)).filter(|(k, _)| !helpers.contains(&k.as_str())).collect();
     let groups = openecraft_core::report_blocks::groups(&table, 0);
     let example = table.tag_columns.iter().find_map(|&c| table.rows.iter().map(|r| r.get(c).map(String::as_str).unwrap_or("")).find(|t| t.starts_with(['=', '+', '-'])).map(String::from));
     let part = prj.pages[pi].report.as_ref();
@@ -125,13 +128,21 @@ fn options(ui: &mut egui::Ui, part: &mut ReportPart, info: &ReportInfo) -> Optio
             });
         });
         let wanted = chosen.join(", ");
-        if entries(&wanted) != entries(&part.groups) {
+        let ticked = entries(&wanted) != entries(&part.groups);
+        if ticked {
             part.groups = wanted;
         }
-        ui.horizontal(|ui| {
-            ui.label(tr("Groups"));
-            ui.add(egui::TextEdit::singleline(&mut part.groups).hint_text(tr("all, or e.g. -X*, -W1")).desired_width(240.0));
-        });
+        let typed = ui
+            .horizontal(|ui| {
+                ui.label(tr("Groups"));
+                let r = ui.add(egui::TextEdit::singleline(&mut part.groups).hint_text(tr("all, or e.g. -X*, -W1")).desired_width(240.0));
+                r.lost_focus()
+            })
+            .inner;
+        // On a page of a report block the groups are the block's: all its pages show them.
+        if !part.block.is_empty() && info.block.is_some() && (ticked || typed) {
+            action = Some(ReportAction::Groups(part.groups.clone()));
+        }
     }
     let view: &mut ReportView = &mut part.view;
     // Columns: of the table, or those the graphic can leave out.
@@ -252,6 +263,9 @@ pub(super) fn follow_page(prj: &mut Project, an: &Analysis, pi: usize, action: O
                 prj.report_blocks[i].auto = auto;
                 openecraft_core::report_blocks::generate(prj, an, i)?;
             }
+        }
+        ReportAction::Groups(groups) => {
+            openecraft_core::report_blocks::set_groups(prj, an, &block, &groups)?;
         }
     }
     Ok(())
