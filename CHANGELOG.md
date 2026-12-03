@@ -44,7 +44,7 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   thickness of a wall is dragged or typed beside the list of the usual ones; *Inner walls*
   are left out on a level drawn from walls; a wall drawn catches on the ends of the other
   walls at whatever angle (*Catch wall ends*, on by default); tags in the floor plan of a
-  level keep off the walls; the room names of installation plans keep
+  level keep off the walls; a wall moved ends at its corners with the slanted walls it meets; the room names of installation plans keep
   off the symbols. Walls at any angle: drawn with Shift in 15° steps, by length and angle
   (*Next wall*, *Set wall*), or by *Length* and *Angle* in their properties, mitred at their
   corners in the floor plan, on installation plans and in 3D; rooms closed by them. The
