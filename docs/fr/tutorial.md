@@ -46,7 +46,7 @@ ci-dessous peuvent y être essayées.
   description et sa structure : la fonction (`=A1`) et l'emplacement (`+CAB1`). Les
   appareils placés sur la page prennent cette structure (`=A1+CAB1-K1`) ; sur la page,
   seule la partie qui diffère est affichée. Les propriétés de la page sont un volet :
-  *Ancrer* le place à gauche à côté des navigateurs, et il montre toujours la page
+  *Ancrer* le place à gauche sous les navigateurs, et il montre toujours la page
   choisie.
 - Le bouton d'arborescence du navigateur *Pages* regroupe les pages par structure ;
   *Accueil › Renuméroter les pages…* les renumérote. *Accueil › Nouvelle sous-page* insère

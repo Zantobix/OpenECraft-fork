@@ -40,7 +40,7 @@ panel layout. Most steps below can be tried on it.
 - *Home › Page properties* (or a right click on a page) gives a page its description
   and its structure: the function (`=A1`) and location (`+CAB1`). Devices placed on
   the page take this structure (`=A1+CAB1-K1`); on the page only the part that
-  differs is shown. The page properties are a pane: *Dock* puts it beside the
+  differs is shown. The page properties are a pane: *Dock* puts it below the
   navigators at the left, and it always shows the page chosen.
 - The tree button of the *Pages* navigator groups the pages by structure; *Home ›
   Renumber pages…* renumbers them. *Home › New sub-page* inserts `3.1`, `3.2`, …

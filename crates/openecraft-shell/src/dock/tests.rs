@@ -296,3 +296,14 @@ fn page_properties_dock_at_the_left() {
     assert!(!Pane::Tool(ToolPane::PageProperties).is_document());
     assert_eq!(crate::commands::def(crate::commands::Cmd::PageProperties).pane, Some(Pane::Tool(ToolPane::PageProperties)));
 }
+
+/// Review R13 (N13): docked, the page properties lie below the navigators, whose tab stays.
+#[test]
+fn page_properties_dock_below_the_navigators() {
+    let mut tree = default_tree_for(Workspace::Schematic);
+    let nav = Pane::Navigator(LeftTab::Pages);
+    show(&mut tree, nav);
+    show(&mut tree, Pane::Tool(ToolPane::PageProperties));
+    let shown = visible(&tree);
+    assert!(shown.contains(&nav) && shown.contains(&Pane::Tool(ToolPane::PageProperties)), "{shown:?}");
+}

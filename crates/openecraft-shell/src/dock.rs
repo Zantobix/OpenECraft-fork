@@ -488,8 +488,19 @@ pub fn show(tree: &mut Tree<Pane>, pane: Pane) {
         let id = tree.tiles.insert_pane(pane);
         match parent {
             Some(parent) => {
+                let mut before = None;
                 if let Some(Tile::Container(c)) = tree.tiles.get_mut(parent) {
+                    if let Container::Tabs(t) = c {
+                        before = t.active;
+                    }
                     c.add_child(id);
+                }
+                // The page properties go below the navigators, so that the page chosen
+                // there stays in sight with its properties.
+                if pane == Pane::Tool(ToolPane::PageProperties) && split(tree, pane, LinearDir::Vertical) {
+                    if let Some(Tile::Container(Container::Tabs(t))) = tree.tiles.get_mut(parent) {
+                        t.active = before.or(t.active);
+                    }
                 }
             }
             None => {
