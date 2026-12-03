@@ -541,6 +541,10 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
     };
     let old = lv.walls.clone();
     let mut walls = lv.walls.clone();
+    // A corner of this wall with a slanted one moves along that one: this wall's end goes
+    // with it (it gets longer or shorter instead of standing out beyond the corner).
+    let at_corner = |q: [f32; 2], e: [f32; 2]| (q[0] - e[0]).hypot(q[1] - e[1]) <= 1.0;
+    let mut corners: [Option<[f32; 2]>; 2] = [None, None];
     for o in walls.iter_mut() {
         if o.id == id {
             (o.a, o.b) = (shift(o.a), shift(o.b));
@@ -567,7 +571,21 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
         if mb {
             o.b = slide(o.b);
         }
+        for (end, was, now) in [(0, before.a, o.a), (0, before.b, o.b), (1, before.a, o.a), (1, before.b, o.b)] {
+            let e = if end == 0 { w.a } else { w.b };
+            if was != now && at_corner(was, e) {
+                corners[end] = Some(now);
+            }
+        }
         stretch_openings(&before, o, &old, id);
+    }
+    if let Some(m) = walls.iter_mut().find(|o| o.id == id) {
+        if let Some(q) = corners[0] {
+            m.a = q;
+        }
+        if let Some(q) = corners[1] {
+            m.b = q;
+        }
     }
     for o in &walls {
         check_wall(o.a, o.b, o.thickness)?;

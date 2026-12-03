@@ -755,6 +755,9 @@ fn a_slanted_wall_keeps_its_angle_when_a_wall_it_ends_at_moves() {
     // It still ends at the moved wall (x 7000), now 500 mm further up.
     let end = if s.a[0] > s.b[0] { s.a } else { s.b };
     assert!((end[0] - 7000.0).abs() < 1.0 && (end[1] - 2500.0).abs() < 1.0, "{end:?}");
+    // The moved wall ends at that corner too: it does not stand out beyond the slanted wall.
+    let m = wall_by(&prj, level, |w| w.id == right.id);
+    assert!((m.a[1].max(m.b[1]) - 2500.0).abs() < 1.0, "{m:?}");
     // And the slanted wall moved: the walls at its ends keep their angles too.
     let t = wall_by(&prj, level, |w| w.id == slant);
     let k = if t.left()[1] > 0.0 { 500.0 } else { -500.0 };
