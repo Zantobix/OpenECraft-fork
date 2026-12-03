@@ -15,8 +15,8 @@ const INSIDE: f32 = 4.0;
 pub(super) const MARGIN: f32 = 2.0 * GAP + 6.0;
 
 /// Draws the dimensions of level `lv` (walls in the floor plan of the building at pose
-/// `bp`) and of its rooms `rooms` on a page laid out by `map`; texts `size` mm high.
-pub(super) fn draw(d: &mut dyn Draw, prj: &Project, lv: &crate::model::panel::Level, bp: &panel::SitePose, rooms: &[usize], poses: &[panel::SitePose], map: &Map, size: f32) {
+/// `bp`, given together) and of its rooms `rooms` on a page laid out by `map`; texts `size` mm high.
+pub(super) fn draw(d: &mut dyn Draw, prj: &Project, (lv, bp): (&crate::model::panel::Level, &panel::SitePose), rooms: &[usize], poses: &[panel::SitePose], map: &Map, size: f32) {
     let layout = &prj.layout;
     let page = |q: [f32; 2]| {
         let v = bp.apply([q[0], 0.0, q[1]]);

@@ -714,3 +714,17 @@ fn a_slanted_wall_takes_a_new_end_and_the_room_follows() {
     assert!((w.length() - len).abs() < 1.0 && w.slanted(), "{w:?}");
     assert!(!crate::panel::walls(&prj.layout.enclosures[ri]).is_empty());
 }
+
+#[test]
+fn three_walls_close_a_triangular_room() {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [6000.0, 0.0]), ([6000.0, 0.0], [3000.0, 4000.0]), ([3000.0, 4000.0], [0.0, 0.0])] {
+        add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    let ri = add_space(&mut prj, level, "+DR", Some([3000.0, 1000.0]), None, false).unwrap();
+    let e = &prj.layout.enclosures[ri];
+    assert_eq!(crate::panel::outline(e).len(), 3, "{:?}", e.outline);
+    assert_eq!(crate::panel::walls(e).len(), 3);
+}

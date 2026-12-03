@@ -270,7 +270,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     // The dimension plan: the dimensions instead of devices, cabinets and legend.
     if view.projection == crate::model::PlanProjection::Dimensions {
         let bp = panel::buildings::building_pose(building);
-        dimensions::draw(d, prj, lv, &bp, &rooms, &poses, &map, pt_to_mm(view.room_size).min(pt_to_mm(view.tag_size) * 1.2));
+        dimensions::draw(d, prj, (lv, &bp), &rooms, &poses, &map, pt_to_mm(view.room_size).min(pt_to_mm(view.tag_size) * 1.2));
         let d = clip.d;
         let n_text = crate::graphics::scale_text(n);
         let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };

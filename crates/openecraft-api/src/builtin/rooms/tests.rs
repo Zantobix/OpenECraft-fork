@@ -41,7 +41,11 @@ fn irregular_rooms_from_corners() {
     assert_eq!(r["walls"].as_array().unwrap().len(), 6);
     assert_eq!(r["walls"][3]["wall"], "wall4");
     assert_eq!(r["size"]["width"], 6000.0);
-    assert!(run(&mut s, "set_room_outline", json!({ "room": "+ROOM1", "corners": "0,0; 6000,0; 3000,3000" })).is_err());
+    assert!(run(&mut s, "set_room_outline", json!({ "room": "+ROOM1", "corners": "0,0; 6000,0" })).is_err());
+    // A triangle: slanted walls are walls too (R7.6).
+    run(&mut s, "add_room", json!({ "name": "+ROOM2" })).unwrap();
+    let r = run(&mut s, "set_room_outline", json!({ "room": "+ROOM2", "corners": "0,0; 6000,0; 3000,3000" })).unwrap();
+    assert_eq!(r["walls"].as_array().unwrap().len(), 3, "{r}");
     assert!(run(&mut s, "set_room_outline", json!({ "room": "+ROOM1", "corners": "0,0; x" })).unwrap_err().contains("corner"));
     // Wall 2 outwards by 500 mm, then wall 1 shortened to 5 m.
     let r = run(&mut s, "set_room_wall", json!({ "room": "+ROOM1", "wall": 2, "offset": 500 })).unwrap();

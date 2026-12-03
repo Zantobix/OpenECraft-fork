@@ -872,20 +872,8 @@ impl PanelUi {
             // windows, above them and below the windows.
             for lv in b.levels.iter().filter(|l| level.is_none_or(|x| x.id == l.id)) {
                 let top = bld::room_height_on(layout, lv.id);
-                for w in &lv.walls {
-                    for (u0, u1, y0, y1) in panel::walls::pieces(w, top) {
-                        let h = w.thickness / 2.0;
-                        let poly = vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
-                        for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation + y0), Lin::constant(lv.elevation + y1), |_, _| true) {
-                            let n = turn(bp.turn(n));
-                            add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WALL_BODY, n), 0, None, false);
-                        }
-                    }
-                }
-                // The corner pieces of walls meeting at an angle.
-                let joints = if lv.walls.iter().any(openecraft_core::model::panel::BuildingWall::slanted) { panel::walls::joints(&lv.walls) } else { Vec::new() };
-                for c in joints {
-                    for (pts, n) in roofs::prism(&c.to_vec(), Lin::constant(lv.elevation), Lin::constant(lv.elevation + top), |_, _| true) {
+                for (poly, y0, y1) in wall_solids(lv, top) {
+                    for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation + y0), Lin::constant(lv.elevation + y1), |_, _| true) {
                         let n = turn(bp.turn(n));
                         add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WALL_BODY, n), 0, None, false);
                     }
@@ -2129,7 +2117,20 @@ pub(super) fn layout_to_view(prj: &Project, shown: &[(usize, SitePose)], pos: &[
     pose.apply([q[0] - pos[k][0], prj.layout.enclosures[k].height - (q[1] - pos[k][1]), q[2] - pos[k][2]])
 }
 
+/// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
+/// above the floor – the pieces between their doors and windows, above and below them,
+/// and the corner pieces of walls meeting at an angle.
+fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
+    let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
+    for w in &lv.walls {
+        let h = w.thickness / 2.0;
+        solids.extend(panel::walls::pieces(w, top).into_iter().map(|(u0, u1, y0, y1)| (vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)], y0, y1)));
+    }
+    if lv.walls.iter().any(openecraft_core::model::panel::BuildingWall::slanted) {
+        solids.extend(panel::walls::joints(&lv.walls).into_iter().map(|c| (c.to_vec(), 0.0, top)));
+    }
+    solids
+}
+
 #[cfg(test)]
 mod tests;
-
-

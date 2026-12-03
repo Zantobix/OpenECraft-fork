@@ -220,8 +220,9 @@ fn outlets_and_alarms_without_a_circuit_and_devices_outside() {
     // Outside the room: on the outside of its nearest wall, in the schematic.
     let out = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "part": "GEN.SOCKET-F-LID-UP", "x": 2500, "z": 4300 })).unwrap();
     assert!(out["face"].as_str().unwrap().starts_with("outside"), "{out}");
-    let light = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "part": "GEN.LAMP-CEILING-LED", "x": -300, "z": 2000 })).unwrap();
-    assert!(light["face"].as_str().unwrap().starts_with("outside"), "{light}");
+    // A ceiling light not on the outside of a wall (only on a ceiling, R1.9).
+    let light = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "part": "GEN.LAMP-CEILING-LED", "x": -300, "z": 2000 })).unwrap_err();
+    assert!(light.contains("ceiling"), "{light}");
 }
 
 #[test]

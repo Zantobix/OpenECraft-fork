@@ -91,7 +91,7 @@ impl Wall {
 /// The corners of a room's floor plan: its outline, or the rectangle of its width and
 /// depth.
 pub fn outline(e: &Enclosure) -> Vec<[f32; 2]> {
-    if e.outline.len() >= 4 {
+    if e.outline.len() >= 3 {
         return e.outline.clone();
     }
     vec![[0.0, 0.0], [e.width, 0.0], [e.width, e.depth], [0.0, e.depth]]
