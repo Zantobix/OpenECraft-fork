@@ -452,18 +452,19 @@ impl App {
                     if ui.add_enabled_ui(!prj.symbols.is_empty(), |ui| icons::text_button(ui, Icon::Download, tr("Export…"))).inner.on_hover_text(tr("All user symbols as library file")).clicked() {
                         action = Some(Action::Export);
                     }
-                    if unsaved {
-                        ui.horizontal(|ui| {
+                    // Always the same row, so that the ribbon does not move when it changes.
+                    ui.horizontal(|ui| {
+                        if unsaved {
                             ui.colored_label(crate::style::lock(), tr("not saved"));
-                            if ui.small_button(tr("Discard changes")).on_hover_text(tr("Back to the library as last saved")).clicked() {
-                                action = Some(Action::Discard);
-                            }
-                        });
-                    } else if written {
-                        ui.weak(tr("saved"));
-                    } else {
-                        ui.weak(tr("saving …"));
-                    }
+                        } else if written {
+                            ui.weak(tr("saved"));
+                        } else {
+                            ui.weak(tr("saving …"));
+                        }
+                        if ui.add_enabled(unsaved, egui::Button::new(tr("Discard changes")).small()).on_hover_text(tr("Back to the library as last saved")).clicked() {
+                            action = Some(Action::Discard);
+                        }
+                    });
                 });
             });
             ribbon_group(ui, tr("Edit"), |ui| {
@@ -713,8 +714,16 @@ impl App {
             ui.vertical(|ui| {
                 ui.set_width(side);
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut se.side, Side::Lists, tr("Options and variants"));
-                    ui.selectable_value(&mut se.side, Side::Settings, tr("Settings"));
+                    // Settings in a window of their own: the panel shows the lists, its tab
+                    // Settings takes them back.
+                    let floating = se.side == Side::Settings && se.side_floating;
+                    if ui.selectable_label(se.side == Side::Lists || floating, tr("Options and variants")).clicked() && !floating {
+                        se.side = Side::Lists;
+                    }
+                    if ui.selectable_label(se.side == Side::Settings && !floating, tr("Settings")).clicked() {
+                        se.side = Side::Settings;
+                        se.side_floating = false;
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if se.side == Side::Settings && !se.side_floating && icons::button(ui, Icon::Panes, tr("Settings in a window of their own")).clicked() {
                             se.side_floating = true;
