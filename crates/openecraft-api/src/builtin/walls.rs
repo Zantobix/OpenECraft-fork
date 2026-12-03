@@ -40,7 +40,7 @@ pub static COMMANDS: &[Spec] = &[
     },
     Spec {
         name: "add_wall",
-        help: tr_const!("Adds a wall to a level: its axis from x1 / z1 to x2 / z2 (along x or z) and its thickness; the rooms of the level follow"),
+        help: tr_const!("Adds a wall to a level: its axis from x1 / z1 to x2 / z2 (at any angle) and its thickness; the rooms of the level follow"),
         params: &[
             param("building", Kind::Str, BUILDING),
             param("level", Kind::Str, LEVEL),

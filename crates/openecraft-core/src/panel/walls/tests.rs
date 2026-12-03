@@ -686,7 +686,7 @@ fn the_outline_of_a_slanted_wall_stops_at_the_walls_it_meets() {
     let c = lv.walls[si].corners();
     // A corner piece at each of its ends, so that the faces meet in a mitre.
     let shapes = footprints(&lv.walls);
-    assert_eq!(shapes.len(), lv.walls.len() + 2);
+    assert_eq!(shapes.len(), 2 * lv.walls.len(), "a corner piece at every corner");
     // Its faces: the inner one runs into the walls at its ends, so a shorter piece
     // shows; the outer one meets the corner pieces' outlines at the mitres.
     let lens: Vec<f32> = [(c[0], c[1]), (c[2], c[3])]

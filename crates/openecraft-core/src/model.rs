@@ -853,6 +853,9 @@ pub enum PlanProjection {
     /// The room (its name) and its face (`wall2`, `inner1a`, `outside3`).
     Wall { room: String, face: String },
     Facade(FacadeSide),
+    /// The floor plan with the lengths of the walls, their doors and windows and the clear
+    /// widths and areas of the rooms instead of the devices: a dimension plan (R7.6).
+    Dimensions,
 }
 
 /// A side of a building, seen from outside: the front faces +z of its floor plan, the
@@ -911,11 +914,13 @@ impl PlanProjection {
         matches!(self, PlanProjection::Wall { .. } | PlanProjection::Facade(_))
     }
 
-    /// Text on the command line: `floor`, `ceiling`, `wall:+KIT:wall2`, `facade:front`.
+    /// Text on the command line: `floor`, `ceiling`, `dimensions`, `wall:+KIT:wall2`,
+    /// `facade:front`.
     pub fn key(&self) -> String {
         match self {
             PlanProjection::Floor => "floor".into(),
             PlanProjection::Ceiling => "ceiling".into(),
+            PlanProjection::Dimensions => "dimensions".into(),
             PlanProjection::Wall { room, face } => format!("wall:{room}:{face}"),
             PlanProjection::Facade(side) => format!("facade:{}", side.key()),
         }
@@ -927,6 +932,7 @@ impl PlanProjection {
         match parts.next()?.to_ascii_lowercase().as_str() {
             "floor" | "" => Some(PlanProjection::Floor),
             "ceiling" => Some(PlanProjection::Ceiling),
+            "dimensions" => Some(PlanProjection::Dimensions),
             "wall" => {
                 let (room, face) = (parts.next()?, parts.next()?);
                 (!room.is_empty() && !face.is_empty()).then(|| PlanProjection::Wall { room: room.into(), face: face.to_ascii_lowercase() })

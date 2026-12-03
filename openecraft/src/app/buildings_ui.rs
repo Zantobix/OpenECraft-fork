@@ -1229,7 +1229,7 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
     if one_level && !b.levels.iter().any(|l| l.id == st.level) {
         st.level = b.levels.first().map_or(0, |l| l.id);
     }
-    let mut new_page = false;
+    let (mut new_page, mut new_dims) = (false, false);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Site plan")).strong());
         let shown = b.levels.iter().find(|l| l.id == st.level).map_or_else(|| tr("All levels").to_string(), |l| l.name.clone());
@@ -1242,10 +1242,15 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
             }
         });
         new_page = st.tab == Tab::Installation && st.level != 0 && ui.button(tr("New installation plan page")).on_hover_text(tr("A page with the installation plan of this level for printing and the PDF export")).clicked();
+        // The dimension plan of the level (R7.6).
+        new_dims = st.tab == Tab::FloorPlan && st.level != 0 && ui.button(tr("New dimension plan page")).on_hover_text(tr("A page with the walls, doors, windows and rooms of this level and their dimensions for printing and the PDF export")).clicked();
     });
-    if new_page {
+    if new_page || new_dims {
         let at = prj.pages.len();
         let i = openecraft_core::ops::add_page(prj, PageKind::InstallationPlan(st.level), at);
+        if new_dims {
+            prj.pages[i].plan.projection = openecraft_core::model::PlanProjection::Dimensions;
+        }
         st.status = tr_fmt!("Page {} added", prj.pages[i].name);
     }
 

@@ -1,4 +1,4 @@
-//! Buildings drawn from walls: a level has walls (an axis along x or z of the building's
+//! Buildings drawn from walls: a level has walls (an axis at any angle in the building's
 //! floor plan with a thickness of its own) with their doors, windows, penetrations and
 //! building entries, and spaces – rooms and outdoor areas as areas of the floor plan with
 //! their location identifier, found from the walls round a point or drawn as a polygon.
@@ -902,10 +902,10 @@ pub fn in_quad(c: &[[f32; 2]; 4], q: [f32; 2], margin: f32) -> bool {
     sign != 0.0
 }
 
-/// The corner pieces where a wall ends at a wall at an angle other than a right one (R7.6):
-/// the place both would cover if they ran on (where their strips cross), so that the faces
-/// meet in a mitre and no notch is left at the outer corner. At right angles the walls
-/// reach over the corner themselves and get none.
+/// The corner pieces where a wall ends at another one at an angle (R7.6): the place both
+/// would cover if they ran on (where their strips cross), so that the faces meet in a
+/// mitre and no notch is left at the outer corner. (Walls along x and z reaching over the
+/// corner cover theirs already; they are drawn by their boxes then, without these.)
 pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
     let mut out = Vec::new();
     for (i, w) in walls.iter().enumerate() {
@@ -913,7 +913,7 @@ pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
             for (j, o) in walls.iter().enumerate().filter(|(j, _)| *j != i) {
                 let (d, f) = (w.dir(), o.dir());
                 let sin = d[0] * f[1] - d[1] * f[0];
-                if sin.abs() < 0.1 || (!w.slanted() && !o.slanted()) {
+                if sin.abs() < 0.1 {
                     continue;
                 }
                 // Its end at an end of the other (the pair once) or on its axis inside it.

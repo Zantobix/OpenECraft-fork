@@ -73,7 +73,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("rooms", Kind::Str, tr_const!("Installation plan: the rooms the page is about, comma separated (the rest of the level is cut off at the edge); empty: the whole level")),
             optional("levels", Kind::Str, tr_const!("Installation plan of a façade: the levels it shows, comma separated, with the rooms named in rooms (of any level of the building); both empty: the whole façade")),
             optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (function, installation, location, product or =, ++, +, -); all: the full tag")),
-            optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
+            optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), dimensions (the dimension plan: walls, doors, windows, rooms), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
         ],
         run: set_page,
     },
@@ -365,7 +365,7 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
         plan.levels = names;
     }
     if let Some(t) = a.str("projection") {
-        let pr = PlanProjection::from_key(t).ok_or_else(|| tr_fmt!("Unknown view: {} (floor, ceiling, wall:<room>:<face> or facade:<side>)", t.trim()))?;
+        let pr = PlanProjection::from_key(t).ok_or_else(|| tr_fmt!("Unknown view: {} (floor, ceiling, dimensions, wall:<room>:<face> or facade:<side>)", t.trim()))?;
         if let PlanProjection::Wall { room, face } = &pr {
             let ri = openecraft_core::panel::buildings::rooms_on(&prj.layout, level).into_iter().find(|&ri| prj.layout.enclosures[ri].name == *room).ok_or_else(|| tr_fmt!("No room named {} on the level of the page", room))?;
             let e = &prj.layout.enclosures[ri];

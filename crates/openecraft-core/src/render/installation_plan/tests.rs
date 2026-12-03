@@ -1082,3 +1082,72 @@ fn the_outer_walls_of_a_building_are_there_to_choose_a_facade_from() {
     // Up to the height of the rooms.
     assert!(faces.iter().all(|f| f.1[2][1] > 2000.0));
 }
+
+#[test]
+fn the_dimension_plan_measures_walls_openings_and_rooms() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let o = walls::OUTER_WALL;
+    let mut outer = Vec::new();
+    for (a, bb) in [([-o, -o / 2.0], [7115.0 + o, -o / 2.0]), ([-o, 3000.0 + o / 2.0], [7115.0 + o, 3000.0 + o / 2.0]), ([-o / 2.0, -o], [-o / 2.0, 3000.0 + o]), ([7115.0 + o / 2.0, -o], [7115.0 + o / 2.0, 3000.0 + o])] {
+        outer.push(walls::add_wall(&mut prj, level, a, bb, o).unwrap());
+    }
+    walls::add_wall(&mut prj, level, [4057.5, 0.0], [4057.5, 3000.0], 115.0).unwrap();
+    walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    // A window 1000 mm wide, 1000 mm from the start of the front wall's axis.
+    walls::add_opening(&mut prj, level, outer[0], Opening::Window, Some(1000.0), Some((1000.0, 1200.0)), None, crate::model::panel::Swing::LeftIn, true).unwrap();
+    let id = prj.new_id();
+    let mut page = Page::new(id, "IP1", "", PageKind::InstallationPlan(level));
+    page.plan.projection = crate::model::PlanProjection::Dimensions;
+    prj.pages.push(page);
+    let rec = draw(&prj);
+    let has = |t: &str| rec.texts.iter().any(|x| x == t);
+    // The whole length of the outer walls along their axes.
+    let long = format!("{:.0}", 7115.0 + 2.0 * o);
+    assert!(has(&long), "{:?}", rec.texts);
+    // The window in the chain of its wall: before it, it and after it.
+    let w = prj.layout.buildings[b].levels[0].walls.iter().find(|w| w.id == outer[0]).unwrap();
+    let win = w.openings.iter().find(|x| x.opening == Opening::Window).unwrap();
+    assert!(has(&format!("{:.0}", win.at)) && has(&format!("{:.0}", win.width)), "{:?}", rec.texts);
+    // The clear widths of the rooms and their areas.
+    assert!(has("3000") && has("4000"), "{:?}", rec.texts);
+    assert!(has("+WZ") && rec.texts.iter().any(|t| t.ends_with(" m²")), "{:?}", rec.texts);
+    assert!(rec.texts.iter().any(|t| t.contains(&tr("Dimension plan").to_string())), "caption");
+    // No device tags or legend.
+    assert_eq!(rec.links.len(), 0);
+    // The view by its key.
+    assert_eq!(crate::model::PlanProjection::from_key("dimensions"), Some(crate::model::PlanProjection::Dimensions));
+}
+
+#[test]
+fn dimension_texts_read_from_left_or_from_below() {
+    use super::dimensions::reading_angle;
+    assert!(reading_angle(p(0.0, 0.0), p(10.0, 0.0)).abs() < 0.01);
+    assert!(reading_angle(p(10.0, 0.0), p(0.0, 0.0)).abs() < 0.01);
+    assert!((reading_angle(p(0.0, 10.0), p(0.0, 0.0)) - 90.0).abs() < 0.01);
+    assert!((reading_angle(p(0.0, 0.0), p(0.0, 10.0)) - 90.0).abs() < 0.01);
+    assert!((reading_angle(p(0.0, 0.0), p(10.0, -10.0)) - 45.0).abs() < 0.01);
+}
+
+#[test]
+fn outdoor_areas_of_the_site_show_only_at_buildings_near_them() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    // A garden right behind it and a terrace far away (site areas).
+    walls::add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, -3000.0], [4000.0, -3000.0], [4000.0, -500.0], [0.0, -500.0]]), true).unwrap();
+    walls::add_space(&mut prj, level, "+TE", None, Some(vec![[30000.0, 0.0], [34000.0, 0.0], [34000.0, 3000.0], [30000.0, 3000.0]]), true).unwrap();
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "", PageKind::InstallationPlan(level)));
+    let rec = draw(&prj);
+    assert!(rec.texts.iter().any(|t| t == "+GA"), "{:?}", rec.texts);
+    assert!(!rec.texts.iter().any(|t| t == "+TE"), "{:?}", rec.texts);
+}

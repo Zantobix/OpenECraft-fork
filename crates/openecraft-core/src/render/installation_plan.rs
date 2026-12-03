@@ -8,6 +8,7 @@ use super::*;
 use crate::installation::{self, Placed};
 use crate::model::panel::Opening;
 
+mod dimensions;
 mod elevation;
 pub use elevation::facade_faces;
 
@@ -96,12 +97,26 @@ enum Empty {
 fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame) -> Result<Arranged<'a>, Empty> {
     let layout = &prj.layout;
     let (building, lv) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l))).ok_or(Empty::NoLevel)?;
-    let rooms = panel::buildings::rooms_with_outdoor(layout, level);
+    let view = &page.plan;
+    let dims = view.projection == crate::model::PlanProjection::Dimensions;
+    let mut rooms = panel::buildings::rooms_with_outdoor(layout, level);
+    let poses = panel::site_poses(prj);
+    // The outdoor areas of the site: only those at the building (within 2 m of its
+    // rooms), none on a dimension plan.
+    let own: Vec<[f32; 2]> = panel::buildings::rooms_on(layout, level).into_iter().filter(|&ri| !layout.enclosures[ri].outdoor).flat_map(|ri| panel::outline(&layout.enclosures[ri]).into_iter().map(move |q| (ri, q))).map(|(ri, q)| plant(&poses[ri], q)).collect();
+    let near = |ri: usize| {
+        let e = &layout.enclosures[ri];
+        if own.is_empty() || e.level == level {
+            return true;
+        }
+        let (a, b) = panel::bounds(&panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect::<Vec<_>>());
+        let (c, d) = panel::bounds(&own);
+        a[0] < d[0] + 2000.0 && b[0] > c[0] - 2000.0 && a[1] < d[1] + 2000.0 && b[1] > c[1] - 2000.0
+    };
+    rooms.retain(|&ri| !layout.enclosures[ri].outdoor || (!dims && near(ri)));
     if rooms.is_empty() {
         return Err(Empty::NoRooms);
     }
-    let poses = panel::site_poses(prj);
-    let view = &page.plan;
     // The rooms the page is about (all of the level when none of them is chosen).
     let chosen: Vec<usize> = rooms.iter().copied().filter(|&ri| view.rooms.contains(&layout.enclosures[ri].name)).collect();
     let about = if chosen.is_empty() { rooms.clone() } else { chosen };
@@ -139,9 +154,14 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     // The ceiling view: only what is mounted on the ceilings.
     let ceiling = view.projection == crate::model::PlanProjection::Ceiling;
     let on_ceiling = |i: &Placed| layout.enclosures[i.room].item(i.item).is_some_and(|it| it.face == Face::Roof);
-    let items: Vec<Placed> = installation::items_of_level(prj, &poses, level).into_iter().filter(|i| !ceiling || on_ceiling(i)).collect();
+    // The dimension plan: no devices, room round the drawing for the dimension lines.
+    let items: Vec<Placed> = installation::items_of_level(prj, &poses, level).into_iter().filter(|i| !dims && (!ceiling || on_ceiling(i))).collect();
     let shown: Vec<usize> = (0..circuits.len()).filter(|k| items.iter().any(|i| about.contains(&i.room) && circuits[*k].has_item(i.item))).collect();
-    let (lbox, bottom, (x0, y0, x1, y1)) = legend_layout(view, &circuits, &shown, frame);
+    let (lbox, bottom, (mut x0, mut y0, mut x1, mut y1)) = legend_layout(view, &circuits, &shown, frame);
+    if dims {
+        let m = dimensions::MARGIN;
+        (x0, y0, x1, y1) = (x0 + m, y0 + m, x1 - m, y1 - m);
+    }
     let real = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));
     let fixed = page.scale > 1.0;
     let n = if fixed { page.scale } else { fit_scale(real, (x1 - x0, y1 - y0)) };
@@ -154,6 +174,8 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     } else {
         (p(x0, y0), p(x1, y1))
     };
+    // (The dimension lines lie round it.)
+    let area = if dims { let m = dimensions::MARGIN; (p(area.0.x - m, area.0.y - m), p(area.1.x + m, area.1.y + m)) } else { area };
     Ok(Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area, map, fixed })
 }
 
@@ -244,6 +266,17 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     }
     for &ri in rooms.iter().filter(|&&ri| layout.enclosures[ri].space == 0 || layout.enclosures[ri].outdoor) {
         draw_room(d, prj, ri, &poses[ri], &map);
+    }
+    // The dimension plan: the dimensions instead of devices, cabinets and legend.
+    if view.projection == crate::model::PlanProjection::Dimensions {
+        let bp = panel::buildings::building_pose(building);
+        dimensions::draw(d, prj, lv, &bp, &rooms, &poses, &map, pt_to_mm(view.room_size).min(pt_to_mm(view.tag_size) * 1.2));
+        let d = clip.d;
+        let n_text = crate::graphics::scale_text(n);
+        let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
+        let caption = format!("{} {}  -  {}  -  {}", building.name, lv.name, tr("Dimension plan"), scale);
+        d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
+        return;
     }
     for &ri in &rooms {
         for ci in panel::cabinets_in(layout, ri) {

@@ -774,10 +774,11 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
     let rooms = panel::buildings::rooms_on(layout, level);
     let walls_of = |ri: usize| panel::room_faces(&layout.enclosures[ri]).into_iter().filter(|f| matches!(f, Face::Wall(_) | Face::Inner(..) | Face::Outside(_))).collect::<Vec<_>>();
     ui.horizontal_wrapped(|ui| {
-        ui.label(tr("View")).on_hover_text(tr("The floor plan seen from above, only what is on the ceilings, one wall of a room with the devices at their heights, or a side of the building from outside with what is mounted on its facade"));
+        ui.label(tr("View")).on_hover_text(tr("The floor plan seen from above, only what is on the ceilings, the dimensions of walls and rooms, one wall of a room with the devices at their heights, or a side of the building from outside with what is mounted on its facade"));
         let title = match &pg.plan.projection {
             PlanProjection::Floor => tr("Floor plan"),
             PlanProjection::Ceiling => tr("Ceilings"),
+            PlanProjection::Dimensions => tr("Dimension plan"),
             PlanProjection::Wall { .. } => tr("Wall of a room"),
             PlanProjection::Facade(_) => tr("Facade"),
         };
@@ -787,6 +788,9 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
             }
             if ui.selectable_label(pg.plan.projection == PlanProjection::Ceiling, tr("Ceilings")).clicked() {
                 pg.plan.projection = PlanProjection::Ceiling;
+            }
+            if ui.selectable_label(pg.plan.projection == PlanProjection::Dimensions, tr("Dimension plan")).on_hover_text(tr("The walls with their lengths, doors and windows and the rooms with their clear widths and areas, without the devices")).clicked() {
+                pg.plan.projection = PlanProjection::Dimensions;
             }
             let wall = matches!(pg.plan.projection, PlanProjection::Wall { .. });
             if ui.selectable_label(wall, tr("Wall of a room")).clicked() && !wall {
