@@ -4757,7 +4757,9 @@ impl PanelUi {
         }
         if let Some(q) = plate {
             if self.start.is_none() && !resp.clicked() {
-                let at = tr_fmt!("X {}  Y {} mm · {}", format!("{:.0}", q.x), format!("{:.0}", q.y), self.face.title());
+                let e = &prj.layout.enclosures[ei];
+                let face = if e.is_room() { panel::room_face_title(e, self.face) } else { self.face.title().to_string() };
+                let at = tr_fmt!("X {}  Y {} mm · {}", format!("{:.0}", q.x), format!("{:.0}", q.y), face);
                 self.status = if self.notice.is_empty() { at } else { format!("{}   |   {at}", self.notice) };
             }
         }
