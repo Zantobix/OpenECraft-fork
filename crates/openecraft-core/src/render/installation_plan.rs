@@ -360,17 +360,9 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     taken.extend(wall_boxes(prj, &lv.walls, building, &rooms, &poses, &map));
     taken.extend(names);
     // Symbols in a row out from their wall (stacked): their tags go beside them along
-    // the wall, all on the same side, one beside each symbol.
-    let stacked: Vec<bool> = (0..at.len())
-        .map(|a| {
-            let Some(f) = into[a] else { return false };
-            (0..at.len()).any(|b| {
-                let d = p(at[b].x - at[a].x, at[b].y - at[a].y);
-                // (Out from the wall, not beside it along the wall.)
-                b != a && into[b] == into[a] && at[a].dist(at[b]) < 2.6 * sym && (d.x * f.y - d.y * f.x).abs() < 0.3 * sym
-            })
-        })
-        .collect();
+    // the wall, all on the same side, one beside each symbol; on a wall running up the
+    // page in a column in front of the stack, in its order (R11.11).
+    let stacks = stacks(&at, &into, sym);
     for (idx, i) in items.iter().enumerate() {
         let k = circuit_of(i.item);
         let c = at[idx];
@@ -381,7 +373,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
             let tag = view.tag_parts.apply(&i.tag);
             let size = pt_to_mm(view.tag_size);
             let wh = (printed_width(&tag, size), size);
-            let (at, h, angle) = tag_place(c, up.map(|u| p(-u.x, -u.y)), sym, wh, &taken, idx, stacked[idx]);
+            let (at, h, angle) = tag_place(c, up.map(|u| p(-u.x, -u.y)), sym, wh, &taken, idx, stacks[idx]);
             taken.push(tag_rect(at, h, angle, wh));
             if angle == 0.0 {
                 d.text(at, &tag, size, h, VAnchor::Middle, Ink::Text);
@@ -478,7 +470,42 @@ fn overlaps(a: (P, P), b: (P, P)) -> bool {
 /// other directions round the symbol, further out step by step; the place of `into`
 /// when none is free. Its own symbol, `taken[own]`, does not count. Gives the point,
 /// its anchor and whether it moved.
-fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)], own: usize, stacked: bool) -> (P, Anchor, f32) {
+/// The stack on a wall each symbol at `at` is part of (`into`: from its wall into the
+/// room), if any: symbols in a row out from the wall, close together.
+fn stacks(at: &[P], into: &[Option<P>], sym: f32) -> Vec<Option<Stack>> {
+    (0..at.len())
+        .map(|a| {
+            let f = into[a]?;
+            // (Out from the wall, not beside it along the wall.)
+            let on_line = |b: usize| {
+                let d = p(at[b].x - at[a].x, at[b].y - at[a].y);
+                into[b] == into[a] && (d.x * f.y - d.y * f.x).abs() < 0.3 * sym
+            };
+            let mut group = vec![a];
+            while let Some(b) = (0..at.len()).find(|&b| !group.contains(&b) && on_line(b) && group.iter().any(|&g| at[g].dist(at[b]) < 2.6 * sym)) {
+                group.push(b);
+            }
+            if group.len() < 2 {
+                return None;
+            }
+            let out = |k: usize| at[k].x * f.x + at[k].y * f.y;
+            group.sort_by(|&x, &y| out(x).total_cmp(&out(y)));
+            let rank = group.iter().position(|&g| g == a).unwrap_or(0);
+            Some(Stack { front: at[*group.last().unwrap_or(&a)], rank, count: group.len() })
+        })
+        .collect()
+}
+
+/// A symbol of a stack on a wall: the centre of the symbol in front of the stack, the
+/// place of this one in the stack from the wall and their number.
+#[derive(Clone, Copy, Debug)]
+struct Stack {
+    front: P,
+    rank: usize,
+    count: usize,
+}
+
+fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)], own: usize, stack: Option<Stack>) -> (P, Anchor, f32) {
     let (w, t) = size;
     let gap = 0.6;
     let at = |d: P, r: f32| p(c.x + d.x * r, c.y + d.y * r);
@@ -529,14 +556,21 @@ fn tag_place(c: P, into: Option<P>, sym: f32, size: (f32, f32), taken: &[(P, P)]
             (at(p(0.0, -1.0), sym + gap + t / 2.0), Anchor::Center, 0.0),
         ],
     };
-    // A symbol of a stack: beside it along the wall first (in front is the next one).
+    // A symbol of a stack: beside it along the wall first (in front is the next one); on
+    // a wall running up the page, the tags of a stack one under another in front of it.
     let mut places = places;
-    if let (true, Some(f)) = (stacked, into) {
-        let along = if f.x.abs() > 0.5 { p(0.0, 1.0) } else { p(1.0, 0.0) };
+    if let (Some(s), Some(f)) = (stack, into) {
         let first: Vec<(P, Anchor, f32)> = if f.x.abs() > 0.5 {
-            vec![(at(along, sym + gap + t / 2.0), Anchor::Center, 0.0), (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0)]
+            let h = if f.x > 0.0 { Anchor::Left } else { Anchor::Right };
+            let y = s.front.y + (s.rank as f32 - (s.count - 1) as f32 / 2.0) * (t + gap);
+            let along = p(0.0, 1.0);
+            vec![
+                (p(s.front.x + f.x * (sym + gap), y), h, 0.0),
+                (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
+                (at(p(-along.x, -along.y), sym + gap + t / 2.0), Anchor::Center, 0.0),
+            ]
         } else {
-            vec![(at(along, sym + gap), Anchor::Left, 0.0), (at(p(-along.x, -along.y), sym + gap), Anchor::Right, 0.0)]
+            vec![(at(p(1.0, 0.0), sym + gap), Anchor::Left, 0.0), (at(p(-1.0, 0.0), sym + gap), Anchor::Right, 0.0)]
         };
         places.splice(0..0, first);
     }

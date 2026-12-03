@@ -593,26 +593,26 @@ fn a_tag_takes_another_place_beside_its_symbol() {
     let (size, sym) = ((10.0, 2.0), 2.0);
     let c = p(50.0, 50.0);
     // A device on a wall at the top of the room: the tag in front of it, centred.
-    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, false);
+    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, None);
     assert_eq!((h, angle), (Anchor::Center, 0.0));
     assert!(at.y > c.y + 2.0 * sym && (at.x - c.x).abs() < 1e-3, "{at:?}");
     // That place taken: right beside the symbol, never farther off.
     let taken = [tag_rect(at, h, angle, size)];
-    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9, false);
+    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9, None);
     assert!(!overlaps(taken[0], tag_rect(at2, h2, a2, size)));
     assert!((at2.x - c.x).abs() <= sym + 1.0 && (at2.y - c.y).abs() <= 2.0 * sym + 2.0, "{at2:?}");
     // On a wall running up the page: level in front of it, beside the symbol (R10.12),
     // then level above or below that place, turned along the wall only where all that is
     // taken.
-    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, false);
+    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, None);
     assert_eq!((first.1, first.2), (Anchor::Left, 0.0));
     assert!(first.0.x > c.x + 2.0 * sym && (first.0.y - c.y).abs() < 1e-3, "{first:?}");
     let taken = [tag_rect(first.0, first.1, first.2, size)];
-    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9, false);
+    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9, None);
     assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && a4 == 0.0 && at4.x > c.x, "level beside it still: {at4:?}");
     // Nothing free: it stays at its first place (no line to a place farther off).
     let all = [(p(0.0, 0.0), p(100.0, 100.0))];
-    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9, false), (at, h, angle));
+    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9, None), (at, h, angle));
 }
 
 #[test]
@@ -854,10 +854,12 @@ fn a_facade_shows_the_devices_of_the_outdoor_area_in_front_of_it() {
     }
     let wz = walls::add_space(&mut prj, level, "+WZ", Some([3000.0, 2000.0]), None, false).unwrap();
     walls::add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, -3500.0], [6000.0, -3500.0], [6000.0, -200.0], [0.0, -200.0]]), true).unwrap();
-    // A socket outlet of the room moved out into the garden, close to the wall.
+    // A socket outlet of the room moved out into the garden, close to the wall: on the
+    // facade of the room (R11.5).
     let id = installation::place(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 200.0]).expect("in the room");
     let (to, _) = installation::move_item(&mut prj, wz, id, [3000.0, -400.0]).expect("moved");
-    assert!(prj.layout.enclosures[to].outdoor, "it is in the garden now");
+    assert_eq!(to, wz);
+    assert!(panel::is_outside(prj.layout.enclosures[to].item(id).unwrap().face), "on the outside of the wall");
     prj.layout.enclosures[to].items.iter_mut().find(|i| i.id == id).unwrap().tag = "-XD95".into();
     let pid = prj.new_id();
     prj.pages.push(Page::new(pid, "IP1", "Ground floor", PageKind::InstallationPlan(level)));
@@ -961,13 +963,17 @@ fn tags_of_stacked_symbols_go_beside_them_along_the_wall() {
     let (size, sym) = ((6.0, 2.0), 2.0);
     let c = p(50.0, 50.0);
     // A wall at the top of the room: beside the symbol, level, to its right.
-    let (at, h, a) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, true);
+    let (at, h, a) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, Some(Stack { front: p(c.x, c.y + 2.0 * sym), rank: 0, count: 2 }));
     assert_eq!((h, a), (Anchor::Left, 0.0));
     assert!(at.x > c.x + sym && (at.y - c.y).abs() < 1e-3, "{at:?}");
-    // A wall running up the page: level, beside it along the wall (R10.12).
-    let (at, h, a) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, true);
-    assert_eq!((h, a), (Anchor::Center, 0.0));
-    assert!((at.x - c.x).abs() < 1e-3 && at.y > c.y + sym, "{at:?}");
+    // A wall running up the page: level, the tags of the stack one under another right in
+    // front of it, the one at the wall first (R10.12, R11.11).
+    let front = p(c.x + 2.0 * sym, c.y);
+    let (at0, h, a) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, Some(Stack { front, rank: 0, count: 2 }));
+    assert_eq!((h, a), (Anchor::Left, 0.0));
+    let (at1, _, _) = tag_place(front, Some(p(1.0, 0.0)), sym, size, &[], 1, Some(Stack { front, rank: 1, count: 2 }));
+    assert!(at0.x > front.x + sym && at0.x < front.x + sym + 1.0 && (at0.x - at1.x).abs() < 1e-3, "{at0:?} {at1:?}");
+    assert!(at0.y < front.y && at1.y > front.y && at1.y - at0.y >= size.1, "{at0:?} {at1:?}");
 }
 
 #[test]

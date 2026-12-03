@@ -743,7 +743,9 @@ pub fn against_wall(prj: &Project, room: usize, ci: usize, place: SitePlace) -> 
     // (c, -s) from the place, the front faces (s, c).
     let (s, c) = place.angle.to_radians().sin_cos();
     let mid = [place.x + c * w / 2.0, place.z - s * w / 2.0];
-    let mut best: Option<(f32, [f32; 2], [f32; 2], f32, f32)> = None;
+    // (Distance, start and direction of the edge, its length, how far along it.)
+    type Edge = (f32, [f32; 2], [f32; 2], f32, f32);
+    let mut best: Option<Edge> = None;
     for i in 0..pts.len() {
         let (a, b) = (pts[i], pts[(i + 1) % pts.len()]);
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);

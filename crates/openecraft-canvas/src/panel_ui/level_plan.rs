@@ -176,10 +176,14 @@ impl PanelUi {
         let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
         // Rooms before the outdoor areas (picked first, R10.16).
         let mut rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        // The rooms of the other buildings as high: devices go there too (R11.9).
+        rooms.extend(bld::rooms_alongside(&prj.layout, level));
         rooms.sort_by_key(|&k| prj.layout.enclosures[k].outdoor);
-        // Fit the walls into the view when it opens.
+        // Fit the walls into the view when it opens: the rooms of this level, not the
+        // outdoor areas and the other buildings (R11.21).
         let mut pts: Vec<[f32; 2]> = lv.walls.iter().flat_map(|w| { let (a, b) = w.rect(); [a, b] }).collect();
-        pts.extend(rooms.iter().flat_map(|&k| panel::outline(&prj.layout.enclosures[k]).into_iter().map(move |q| (k, q))).map(|(k, q)| in_building(k, q)));
+        let own = |k: usize| { let e = &prj.layout.enclosures[k]; e.level == level && !e.outdoor };
+        pts.extend(rooms.iter().copied().filter(|&k| own(k)).flat_map(|k| panel::outline(&prj.layout.enclosures[k]).into_iter().map(move |q| (k, q))).map(|(k, q)| in_building(k, q)));
         // An empty level: a field of 12 × 10 m to start in.
         let (lo, hi) = if pts.is_empty() { ([0.0, 0.0], [12000.0, 10000.0]) } else { panel::bounds(&pts) };
         if self.fit_pending && rect.width() > 100.0 && rect.height() > 100.0 {
@@ -310,7 +314,7 @@ impl PanelUi {
                 if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
                     let v = bp.apply([q.x, 0.0, q.y]);
                     let at = [v[0], v[2]];
-                    match openecraft_core::installation::room_at(prj, &rooms, at) {
+                    match openecraft_core::installation::host_room(prj, &rooms, &part, at) {
                         Some(room) => self.place_in_room(prj, room, &part, at, None),
                         None => self.status = tr("Click into a room of the level, near the wall the part goes on").to_string(),
                     }
@@ -494,6 +498,7 @@ impl PanelUi {
         };
         // The outdoor areas first, in the background (R10.16).
         let mut rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        rooms.extend(bld::rooms_alongside(&prj.layout, level));
         rooms.sort_by_key(|&k| !prj.layout.enclosures[k].outdoor);
         let hit_room = hit_room.filter(|&k| rooms.contains(&k));
         let (off, zoom) = (self.offset, self.zoom);
@@ -548,6 +553,17 @@ impl PanelUi {
             let c = [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(to_screen);
             for i in 0..4 {
                 painter.extend(Shape::dashed_line(&[c[i], c[(i + 1) % 4]], Stroke::new(1.0, pal.ghost.gamma_multiply(0.8)), 6.0, 4.0));
+            }
+        }
+        // The walls of the other buildings as high, faint (devices go there too, R11.9).
+        let here = bld::find_level(&prj.layout, level).map(|(b, l)| prj.layout.buildings[b].levels[l].elevation);
+        for (_, other) in prj.layout.buildings.iter().enumerate().filter(|&(k, _)| k != bi) {
+            let op = bld::building_pose(other);
+            for ol in other.levels.iter().filter(|l| here.is_some_and(|h| (l.elevation - h).abs() <= 50.0)) {
+                for c in walls::footprints(&ol.walls) {
+                    let q: Vec<Pos2> = c.iter().map(|q| { let v = bp.local(op.apply([q[0], 0.0, q[1]])); to_screen([v[0], v[2]]) }).collect();
+                    painter.add(Shape::convex_polygon(q, opaque(pal.canvas, pal.line, 0.3), Stroke::NONE));
+                }
             }
         }
         // The walls: filled, their outline where no other wall covers it, open at doors and

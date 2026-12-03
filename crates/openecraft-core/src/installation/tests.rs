@@ -1169,3 +1169,46 @@ fn a_device_set_outside_goes_back_inside_under_a_garden_drawn_over_the_house() {
     assert_eq!(to, ri);
     assert!(!panel::is_outside(prj.layout.enclosures[ri].item(id).unwrap().face), "inside again");
 }
+
+#[test]
+fn a_device_dragged_into_an_outdoor_area_goes_onto_the_wall_of_the_building_beside_it() {
+    let (mut prj, ri, r2, id) = two_rooms();
+    let e = &mut prj.layout.enclosures[r2];
+    e.name = "+GARDEN".into();
+    e.outdoor = true;
+    // On the edge of the garden close to the room (R11.5): the room's, on its facade.
+    let edge = inside(&prj, r2, 0.02, 0.5);
+    assert_eq!(room_at(&prj, &[ri, r2], edge), Some(r2));
+    assert_eq!(host_room(&prj, &[ri, r2], "GEN.SOCKET-F-UP", edge), Some(ri));
+    let (to, _) = move_item(&mut prj, ri, id, edge).unwrap();
+    assert_eq!(to, ri);
+    let it = prj.layout.enclosures[ri].item(id).cloned().unwrap();
+    assert!(panel::is_outside(it.face), "on the outside of the wall");
+    assert_eq!(location_room(&prj, ri, &it), r2, "named after the garden in front of it");
+    // A part made to stand on the ground stays in the garden.
+    assert_eq!(host_room(&prj, &[ri, r2], "GEN.TANK-200L", edge), Some(r2));
+}
+
+#[test]
+fn a_device_moves_into_a_room_of_another_building_as_high() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let mut ids = Vec::new();
+    for (name, x) in [("+H1", 0.0), ("+H2", 10_000.0)] {
+        let b = panel::buildings::add_building(&mut prj, name).unwrap();
+        panel::buildings::place_building(&mut prj, b, panel::SitePlace { x, z: 0.0, angle: 0.0 }).unwrap();
+        let level = prj.layout.buildings[b].levels[0].id;
+        for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+            walls::add_wall(&mut prj, level, a, z, 300.0).unwrap();
+        }
+        ids.push(walls::add_space(&mut prj, level, if x == 0.0 { "+WZ" } else { "+GH" }, Some([2000.0, 1500.0]), None, false).unwrap());
+    }
+    let level = prj.layout.enclosures[ids[0]].level;
+    assert_eq!(panel::buildings::rooms_alongside(&prj.layout, level), vec![ids[1]]);
+    let id = place(&mut prj, ids[0], "GEN.SOCKET-F-UP", [2000.0, 200.0]).unwrap();
+    name_item(&mut prj, id, "+WZ-XD1").unwrap();
+    let (to, tag) = move_item(&mut prj, ids[0], id, [12_000.0, 200.0]).unwrap();
+    assert_eq!(to, ids[1], "into the room of the other building");
+    assert!(tag.starts_with("+GH"), "{tag}");
+    assert!(prj.layout.enclosures[ids[0]].item(id).is_none());
+}

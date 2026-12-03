@@ -119,6 +119,21 @@ pub fn rooms_with_outdoor(layout: &Layout, level: u64) -> Vec<usize> {
     r
 }
 
+/// The rooms of the other buildings on the level as high as level `level` (its
+/// elevation within 50 mm): a device may be moved there across the site (R11.9).
+pub fn rooms_alongside(layout: &Layout, level: u64) -> Vec<usize> {
+    let Some((bi, li)) = find_level(layout, level) else { return Vec::new() };
+    let h = layout.buildings[bi].levels[li].elevation;
+    let others: Vec<u64> = layout
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|&(k, _)| k != bi)
+        .flat_map(|(_, b)| b.levels.iter().filter(|l| (l.elevation - h).abs() <= 50.0).map(|l| l.id))
+        .collect();
+    rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; !e.outdoor && others.contains(&e.level) }).collect()
+}
+
 /// The rooms of a building, level by level from the lowest up.
 pub fn building_rooms(layout: &Layout, bi: usize) -> Vec<usize> {
     layout.buildings.get(bi).map_or_else(Vec::new, |b| b.levels.iter().flat_map(|l| rooms_on(layout, l.id)).collect())

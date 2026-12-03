@@ -382,7 +382,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         let text = [tag, height].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ");
         if !text.is_empty() {
             let wh = (printed_width(&text, size), size);
-            let (pos, h, angle) = tag_place(c, None, sym, wh, &taken, idx, false);
+            let (pos, h, angle) = tag_place(c, None, sym, wh, &taken, idx, None);
             taken.push(tag_rect(pos, h, angle, wh));
             d.text(pos, &text, size, h, VAnchor::Middle, Ink::Text);
         }

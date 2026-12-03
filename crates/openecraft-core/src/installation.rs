@@ -470,6 +470,37 @@ pub fn room_at(prj: &Project, rooms: &[usize], at: [f32; 2]) -> Option<usize> {
     })
 }
 
+/// The room a device of part `part` goes into for point `at` of the plant (R11.5): the
+/// room the point is in ([`room_at`]); in an outdoor area only a part made to stand there
+/// (floor-standing: a bollard light, a garden socket post) stays in the area – any other
+/// goes onto the outside of the nearest wall of a building room of `rooms`, so that it
+/// belongs to that wall and not to the edge of the garden.
+pub fn host_room(prj: &Project, rooms: &[usize], part: &str, at: [f32; 2]) -> Option<usize> {
+    let r = room_at(prj, rooms, at)?;
+    if !prj.layout.enclosures[r].outdoor || find_part(prj, part).is_some_and(|p| p.floor_standing()) {
+        return Some(r);
+    }
+    let poses = panel::site_poses(prj);
+    let gap = |k: usize| {
+        let q = poses[k].local([at[0], 0.0, at[1]]);
+        let pts = panel::outline(&prj.layout.enclosures[k]);
+        (0..pts.len())
+            .map(|i| {
+                let (a, b) = (pts[i], pts[(i + 1) % pts.len()]);
+                let (d, l) = ([b[0] - a[0], b[1] - a[1]], (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-3));
+                let t = (((q[0] - a[0]) * d[0] + (q[2] - a[1]) * d[1]) / (l * l)).clamp(0.0, 1.0);
+                (a[0] + d[0] * t - q[0]).hypot(a[1] + d[1] * t - q[2])
+            })
+            .fold(f32::MAX, f32::min)
+    };
+    rooms
+        .iter()
+        .copied()
+        .filter(|&k| prj.layout.enclosures.get(k).is_some_and(|e| e.is_room() && !e.outdoor))
+        .min_by(|&a, &b| gap(a).total_cmp(&gap(b)))
+        .or(Some(r))
+}
+
 /// Where [`place`] would put part `part` in room `ri` for point `at` of the plant,
 /// without changing the project: the item it would add (id 0).
 /// `height`: mm above the floor (`None`: the part's mounting height).
@@ -573,8 +604,10 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
     let mut same_level: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&k| prj.layout.enclosures[k].level == level).collect();
     // (The outdoor areas of the site at the ground level too.)
     same_level.extend(panel::buildings::outdoor_for(&prj.layout, level).into_iter().filter(|k| prj.layout.enclosures[*k].level == 0));
+    // (And the rooms of the other buildings as high, R11.9.)
+    same_level.extend(panel::buildings::rooms_alongside(&prj.layout, level));
     // The room the point is in, otherwise its own room (outside on its nearest wall).
-    let to = room_at(prj, &same_level, at).unwrap_or(ri);
+    let to = host_room(prj, &same_level, &old.part, at).unwrap_or(ri);
     let ceiling = old.face == Face::Roof;
     let pv = preview(prj, to, &old.part, at, (!ceiling).then_some(height))?;
     // Put where it is wanted now: no longer waiting for a door or window to go (R10.8).
