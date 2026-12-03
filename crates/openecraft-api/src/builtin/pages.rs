@@ -73,7 +73,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("rooms", Kind::Str, tr_const!("Installation plan: the rooms the page is about, comma separated (the rest of the level is cut off at the edge); empty: the whole level")),
             optional("levels", Kind::Str, tr_const!("Installation plan of a façade: the levels it shows, comma separated, with the rooms named in rooms (of any level of the building); both empty: the whole façade")),
             optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (function, installation, location, product or =, ++, +, -); all: the full tag")),
-            optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), dimensions (the dimension plan: walls, doors, windows, rooms), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
+            optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), dimensions (makes it a dimension plan page: walls with lengths and angles, doors, windows, rooms), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
         ],
         run: set_page,
     },
@@ -312,10 +312,13 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
     if !PLAN_KEYS.iter().any(|k| a.value(k).is_some()) {
         return Ok(());
     }
-    let PageKind::InstallationPlan(level) = prj.pages[i].kind else {
+    let Some(level) = prj.pages[i].kind.plan_level() else {
         return Err(tr_fmt!("Page {} is no installation plan", prj.pages[i].name));
     };
     let mut plan = prj.pages[i].plan.clone();
+    // Its description made from what it shows follows it (R10.11).
+    let auto = ops::plan_description(&prj.layout, prj.pages[i].kind, &plan);
+    let auto_desc = prj.pages[i].description.is_empty() || auto.as_deref() == Some(prj.pages[i].description.as_str());
     for (key, v) in [("tags", &mut plan.tags), ("circuit_colors", &mut plan.circuit_colors), ("connections", &mut plan.connections), ("room_names", &mut plan.room_names), ("room_descriptions", &mut plan.room_descriptions), ("legend", &mut plan.legend), ("heights", &mut plan.heights), ("zones", &mut plan.zones)] {
         if let Some(b) = a.value(key).and_then(Value::as_bool) {
             *v = b;
@@ -374,7 +377,15 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
                 return Err(tr_fmt!("{} has no wall {}", room, face));
             }
         }
-        plan.projection = pr;
+        // The dimension plan is a page type of its own (R10.1); another view of it makes
+        // it an installation plan again.
+        prj.pages[i].kind = if pr == PlanProjection::Dimensions { PageKind::DimensionPlan(level) } else { PageKind::InstallationPlan(level) };
+        plan.projection = if pr == PlanProjection::Dimensions { PlanProjection::Floor } else { pr };
+    }
+    if auto_desc {
+        if let Some(d) = ops::plan_description(&prj.layout, prj.pages[i].kind, &plan) {
+            prj.pages[i].description = d;
+        }
     }
     prj.pages[i].plan = plan;
     Ok(())

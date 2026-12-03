@@ -43,9 +43,13 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   off the symbols. Walls at any angle: drawn with Shift in 15° steps, by length and angle
   (*Next wall*, *Set wall*), or by *Length* and *Angle* in their properties, mitred at their
   corners in the floor plan, on installation plans and in 3D; rooms closed by them. The
-  *Dimension plan* view of installation plan pages (`projection=dimensions`, *New
-  dimension plan page*) dimensions the walls with their doors and windows, the clear widths
-  of the rooms and their areas. A right click on a face of a room in the 3D view opens its
+  *Dimension plan* is a page type of its own (*Report: Dimension plan*, *New dimension plan
+  page*, `projection=dimensions`) with the options of installation plans but those of the
+  devices: it dimensions the walls with their doors and windows, the clear widths of the
+  rooms, their areas and the angles of their corners other than right angles. The
+  description of an installation plan or dimension plan page is made from what it shows
+  (kind of plan, building and level, wall or facade, rooms) and follows its options unless
+  typed by hand. A right click on a face of a room in the 3D view opens its
   view, the outside of a wall with its doors and windows; parts made for the ceiling go only on ceilings, parts with a mounting height only
   on walls; outdoor areas show only at buildings near them. Generic outdoor socket outlet (IP54) and outdoor
   wall light with motion sensor ([#277](https://github.com/nilres/OpenECraft/issues/277)).

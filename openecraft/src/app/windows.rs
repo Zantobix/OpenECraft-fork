@@ -544,10 +544,7 @@ impl App {
                         // The installation plan is a report too: after the others, one entry
                         // (the level is chosen below with the other options of the plan).
                         if let Some(&(first, _)) = levels.first() {
-                            let plan = matches!(pg.kind, PageKind::InstallationPlan(_));
-                            if ui.selectable_label(plan, PageKind::InstallationPlan(first).label()).clicked() && !plan {
-                                pg.kind = PageKind::InstallationPlan(first);
-                            }
+                            plan_kinds(ui, pg, &self.session.prj.layout, first);
                         }
                         for e in &self.session.prj.layout.enclosures {
                             ui.selectable_value(&mut pg.kind, PageKind::Mounting(e.id), tr_fmt!("Mounting layout {}", e.name));
@@ -590,9 +587,17 @@ impl App {
                             .on_hover_text(tr("Real length per millimetre on the page: the sizes of shapes are shown in it, new dimensions measure in it"));
                     });
                 }
-                if let PageKind::InstallationPlan(level) = pg.kind {
+                if let Some(level) = pg.kind.plan_level() {
                     ui.separator();
-                    plan_page_options(ui, pg, &self.session.prj.layout, level, &faces);
+                    let layout = &self.session.prj.layout;
+                    let before = openecraft_core::ops::plan_description(layout, pg.kind, &pg.plan);
+                    plan_page_options(ui, pg, layout, level, &faces);
+                    // A description made from what the page shows follows it (R10.11); one
+                    // typed by hand stays.
+                    let after = openecraft_core::ops::plan_description(layout, pg.kind, &pg.plan);
+                    if after != before && (pg.description.is_empty() || before.as_deref() == Some(pg.description.as_str())) {
+                        pg.description = after.unwrap_or_default();
+                    }
                 }
                 if pg.kind == PageKind::Document {
                     ui.horizontal(|ui| {
@@ -774,7 +779,7 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
     let rooms = panel::buildings::rooms_on(layout, level);
     let walls_of = |ri: usize| panel::room_faces(&layout.enclosures[ri]).into_iter().filter(|f| matches!(f, Face::Wall(_) | Face::Inner(..) | Face::Outside(_))).collect::<Vec<_>>();
     ui.horizontal_wrapped(|ui| {
-        ui.label(tr("View")).on_hover_text(tr("The floor plan seen from above, only what is on the ceilings, the dimensions of walls and rooms, one wall of a room with the devices at their heights, or a side of the building from outside with what is mounted on its facade"));
+        ui.label(tr("View")).on_hover_text(tr("The floor plan seen from above, only what is on the ceilings, one wall of a room with the devices at their heights, or a side of the building from outside with what is mounted on its facade (the dimensions of walls and rooms: a dimension plan page)"));
         let title = match &pg.plan.projection {
             PlanProjection::Floor => tr("Floor plan"),
             PlanProjection::Ceiling => tr("Ceilings"),
@@ -788,9 +793,6 @@ fn plan_projection_row(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page,
             }
             if ui.selectable_label(pg.plan.projection == PlanProjection::Ceiling, tr("Ceilings")).clicked() {
                 pg.plan.projection = PlanProjection::Ceiling;
-            }
-            if ui.selectable_label(pg.plan.projection == PlanProjection::Dimensions, tr("Dimension plan")).on_hover_text(tr("The walls with their lengths, doors and windows and the rooms with their clear widths and areas, without the devices")).clicked() {
-                pg.plan.projection = PlanProjection::Dimensions;
             }
             let wall = matches!(pg.plan.projection, PlanProjection::Wall { .. });
             if ui.selectable_label(wall, tr("Wall of a room")).clicked() && !wall {
@@ -931,10 +933,53 @@ fn facade_picker(ui: &mut egui::Ui, faces: &[(openecraft_core::model::FacadeSide
     picked
 }
 
+/// The entries of the installation plan and the dimension plan in the choice of the page
+/// type (`first`: the first level, for a page that is no plan yet). A description made
+/// from what the page shows follows the type (R10.11).
+fn plan_kinds(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, first: u64) {
+    let retype = |pg: &mut openecraft_core::model::Page, kind: PageKind| {
+        let before = openecraft_core::ops::plan_description(layout, pg.kind, &pg.plan);
+        if pg.description.is_empty() || before.as_deref() == Some(pg.description.as_str()) {
+            pg.description = openecraft_core::ops::plan_description(layout, kind, &pg.plan).unwrap_or_default();
+        }
+        pg.kind = kind;
+    };
+    let level = pg.kind.plan_level().unwrap_or(first);
+    let plan = matches!(pg.kind, PageKind::InstallationPlan(_));
+    if ui.selectable_label(plan, PageKind::InstallationPlan(first).label()).clicked() && !plan {
+        retype(pg, PageKind::InstallationPlan(level));
+    }
+    // The dimension plan: a type of its own (R10.1).
+    let dims = matches!(pg.kind, PageKind::DimensionPlan(_));
+    if ui.selectable_label(dims, PageKind::DimensionPlan(first).label()).clicked() && !dims {
+        retype(pg, PageKind::DimensionPlan(level));
+    }
+}
+
+/// The options of a dimension plan page: those of an installation plan but the devices.
+fn dimension_plan_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page) {
+    ui.horizontal_wrapped(|ui| {
+        ui.checkbox(&mut pg.plan.room_names, tr("Room identifiers"));
+        ui.checkbox(&mut pg.plan.room_descriptions, tr("Room descriptions")).on_hover_text(tr("The descriptions of the location identifiers of the rooms (structure management or the properties of the room)"));
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.label(tr("Font sizes"));
+        ui.label(tr("Dimension figures"));
+        ui.add(egui::DragValue::new(&mut pg.plan.tag_size).range(2.0..=72.0).speed(0.1).max_decimals(1).suffix(" pt"));
+        ui.label(tr("Rooms"));
+        ui.add(egui::DragValue::new(&mut pg.plan.room_size).range(2.0..=72.0).speed(0.1).max_decimals(1).suffix(" pt"));
+    });
+}
+
 fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64, faces: &[(openecraft_core::model::FacadeSide, [[f32; 3]; 4])]) {
     // What the page shows first, then where (the level, or the building of a façade),
-    // then which rooms or levels of it, then how it is drawn.
-    plan_projection_row(ui, pg, layout, level, faces);
+    // then which rooms or levels of it, then how it is drawn. A dimension plan has the
+    // same options but those of the devices (R10.1).
+    let dims = matches!(pg.kind, PageKind::DimensionPlan(_));
+    let same_kind = |l: u64| if dims { PageKind::DimensionPlan(l) } else { PageKind::InstallationPlan(l) };
+    if !dims {
+        plan_projection_row(ui, pg, layout, level, faces);
+    }
     let facade = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Facade(_));
     let wall = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Wall { .. });
     let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);
@@ -949,7 +994,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
                     let here = b.levels.iter().any(|l| l.id == level);
                     if ui.selectable_label(here, b.name.as_str()).clicked() && !here {
                         if let Some(l) = b.levels.first() {
-                            pg.kind = PageKind::InstallationPlan(l.id);
+                            pg.kind = same_kind(l.id);
                             pg.plan.rooms.clear();
                             pg.plan.levels.clear();
                         }
@@ -964,7 +1009,7 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             for b in &layout.buildings {
                 for l in &b.levels {
                     if ui.selectable_label(l.id == level, name(b, l)).clicked() && l.id != level {
-                        pg.kind = PageKind::InstallationPlan(l.id);
+                        pg.kind = same_kind(l.id);
                         // The rooms chosen belong to the level before.
                         pg.plan.rooms.clear();
                         pg.plan.levels.clear();
@@ -1025,6 +1070,10 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             ui.add(egui::DragValue::new(&mut pg.scale).range(2.0..=100_000.0).speed(0.5).prefix("1 : "));
         }
     });
+    if dims {
+        dimension_plan_options(ui, pg);
+        return;
+    }
     ui.horizontal_wrapped(|ui| {
         ui.checkbox(&mut pg.plan.tags, tr("Device tags"));
         ui.checkbox(&mut pg.plan.circuit_colors, tr("Circuit colours"));
@@ -1059,6 +1108,12 @@ fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, l
             ui.add(egui::DragValue::new(v).range(10.0..=1000.0).speed(1.0).max_decimals(0).suffix(" %"));
         }
     });
+    tag_parts_options(ui, pg, layout, level);
+}
+
+/// How the device tags of an installation plan page are shortened, with a tag of level
+/// `level` as the example.
+fn tag_parts_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Page, layout: &openecraft_core::model::panel::Layout, level: u64) {
     // A tag of the level as the example of the choice.
     let example = openecraft_core::panel::buildings::rooms_on(layout, level)
         .into_iter()

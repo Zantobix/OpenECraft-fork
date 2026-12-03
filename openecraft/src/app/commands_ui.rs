@@ -724,6 +724,19 @@ impl App {
                         ui.weak(tr("Create a building with rooms in the layout first."));
                     }
                 });
+                // The dimension plan of a level: a page type of its own (R10.1).
+                ui.menu_button(tr("New dimension plan page"), |ui| {
+                    let levels = openecraft_core::installation::plan_levels(&self.session.prj);
+                    for l in &levels {
+                        if ui.button(format!("{} {}", l.building, l.level)).clicked() {
+                            self.add_page(PageKind::DimensionPlan(l.id));
+                            ui.close();
+                        }
+                    }
+                    if levels.is_empty() {
+                        ui.weak(tr("Create a building with rooms in the layout first."));
+                    }
+                });
             }
             Cmd::Align => {
                 for a in Align::ALL {

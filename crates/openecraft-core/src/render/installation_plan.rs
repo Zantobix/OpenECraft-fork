@@ -98,7 +98,7 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     let layout = &prj.layout;
     let (building, lv) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l))).ok_or(Empty::NoLevel)?;
     let view = &page.plan;
-    let dims = view.projection == crate::model::PlanProjection::Dimensions;
+    let dims = is_dimension_plan(page);
     let mut rooms = panel::buildings::rooms_with_outdoor(layout, level);
     let poses = panel::site_poses(prj);
     // The outdoor areas of the site: only those at the building (within 2 m of its
@@ -226,16 +226,22 @@ fn legend_layout(view: &PlanView, circuits: &[installation::Circuit], shown: &[u
 /// without rooms and for a wall view or a façade.
 pub fn page_map(prj: &Project, an: &Analysis, page_i: usize) -> Option<Map> {
     let page = prj.pages.get(page_i)?;
-    let PageKind::InstallationPlan(level) = page.kind else { return None };
-    if page.plan.projection.is_elevation() {
+    let level = page.kind.plan_level()?;
+    if page.plan.projection.is_elevation() && !is_dimension_plan(page) {
         return None;
     }
     let frame = crate::frame::of_page(prj, page_i);
     arrange(prj, an, page, level, &frame).ok().map(|a| a.map)
 }
 
+/// The page is a dimension plan ([`PageKind::DimensionPlan`]; an installation plan page
+/// with the dimension view of before too).
+fn is_dimension_plan(page: &Page) -> bool {
+    matches!(page.kind, PageKind::DimensionPlan(_)) || page.plan.projection == crate::model::PlanProjection::Dimensions
+}
+
 pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame) {
-    if page.plan.projection.is_elevation() {
+    if page.plan.projection.is_elevation() && !is_dimension_plan(page) {
         return elevation::draw_page(d, prj, an, page, level, frame);
     }
     let a = frame.area();
@@ -268,7 +274,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         draw_room(d, prj, ri, &poses[ri], &map);
     }
     // The dimension plan: the dimensions instead of devices, cabinets and legend.
-    if view.projection == crate::model::PlanProjection::Dimensions {
+    if is_dimension_plan(page) {
         let bp = panel::buildings::building_pose(building);
         dimensions::draw(d, prj, (lv, &bp), &rooms, &poses, &map, pt_to_mm(view.room_size).min(pt_to_mm(view.tag_size) * 1.2));
         let d = clip.d;

@@ -236,6 +236,7 @@ Capacitive sensor, 3-wire	Kapazitiver Sensor, 3-Leiter	Capteur capacitif, 3 fils
 Capacitor	Kondensator	Condensateur	Condensador
 Capacitor, polarized	Kondensator, gepolt	Condensateur polarisé	Condensador polarizado
 Ceiling	Decke	Plafond	Techo
+Ceiling plan {}	Deckenplan {}	Plan des plafonds {}	Plano de techos {}
 Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Zelltemperaturen: {} °C (U max), {} °C (U mittel), {} °C (U min)	Températures de cellule : {} °C (U max), {} °C (U moy.), {} °C (U min)	Temperaturas de célula: {} °C (U máx.), {} °C (U media), {} °C (U mín.)
 Centre horizontally	Horizontal zentrieren	Centrer horizontalement	Centrar horizontalmente
 Centre vertically	Vertikal zentrieren	Centrer verticalement	Centrar verticalmente
@@ -461,6 +462,7 @@ Different wire numbers in one connection: {}	Unterschiedliche Leitungsnummern in
 Digital input / output module	Digitalein-/-ausgabebaugruppe	Module d'entrées / sorties TOR	Módulo de entradas / salidas digitales
 Digital input module	Digitaleingabebaugruppe	Module d'entrées TOR	Módulo de entradas digitales
 Digital output module	Digitalausgabebaugruppe	Module de sorties TOR	Módulo de salidas digitales
+Dimension plan {}	Bemaßungsplan {}	Plan de cotation {}	Plano de cotas {}
 Dimmer (installation)	Dimmer (Installation)	Variateur (installation)	Regulador (instalación)
 Diode	Diode	Diode	Diodo
 Directional valve	Wegeventil	Distributeur	Válvula distribuidora
@@ -600,6 +602,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Exportiert die Drähte mit Schnittlänge, Abisolierung und Aderendhülsen für Drahtkonfektionierautomaten; importiert die Rückmeldung der Bearbeitung als Verdrahtungsmarkierungen	Exporte les fils avec longueur de coupe, dénudage et embouts pour les machines de traitement de fils ; importe le retour de traitement comme marques de câblage	Exporta los cables con longitud de corte, pelado y punteras para máquinas de procesado de cables; importa la respuesta del procesado como marcas de cableado
 External	Extern	Externe	Externo
 External target	Externes Ziel	Cible externe	Destino externo
+Facade {} {}	Fassade {} {}	Façade {} {}	Fachada {} {}
 Fail-safe	Fehlersicher	Sécurité positive	A prueba de fallos
 Fan 1-phase	Lüfter 1-phasig	Ventilateur monophasé	Ventilador monofásico
 Fan 3-phase	Lüfter 3-phasig	Ventilateur triphasé	Ventilador trifásico
@@ -2123,6 +2126,7 @@ Voltmeter	Spannungsmesser	Voltmètre	Voltímetro
 Voltmeter, differential	Spannungsmesser, Differenzspannung	Voltmètre différentiel	Voltímetro diferencial
 Wall light	Wandleuchte	Applique	Aplique
 Wall penetrations go into the outer walls of a room	Wanddurchbrüche kommen in die Außenwände eines Raums	Les traversées de mur se placent dans les murs extérieurs d'une salle	Los pasamuros van en las paredes exteriores de una sala
+Wall view {} {}	Wandansicht {} {}	Vue du mur {} {}	Vista de la pared {} {}
 Wall {}	Wand {}	Mur {}	Pared {}
 Wall {} is not at a right angle	Wand {} ist nicht rechtwinklig	Le mur {} n'est pas à angle droit	La pared {} no está en ángulo recto
 Wall {} is shorter than {} mm	Wand {} ist kürzer als {} mm	Le mur {} est plus court que {} mm	La pared {} es más corta que {} mm

@@ -1149,3 +1149,47 @@ fn outdoor_areas_of_the_site_show_only_at_buildings_near_them() {
     assert!(rec.texts.iter().any(|t| t == "+GA"), "{:?}", rec.texts);
     assert!(!rec.texts.iter().any(|t| t == "+TE"), "{:?}", rec.texts);
 }
+
+#[test]
+fn a_dimension_plan_page_writes_the_angles_of_slanted_walls() {
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [6000.0, 0.0]), ([6000.0, 0.0], [6000.0, 3000.0]), ([6000.0, 3000.0], [2000.0, 5000.0]), ([2000.0, 5000.0], [0.0, 5000.0]), ([0.0, 5000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 2000.0]), None, false).unwrap();
+    // A page type of its own (R10.1).
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "BP1", "", PageKind::DimensionPlan(level)));
+    assert_eq!(PageKind::DimensionPlan(level).plan_level(), Some(level));
+    let rec = draw(&prj);
+    // The two corners of the slanted wall (R10.2; 90° + 26.6° and 180° − 26.6°), not the
+    // right angles.
+    assert!(rec.texts.iter().any(|t| t == "117°") && rec.texts.iter().any(|t| t == "153°"), "{:?}", rec.texts);
+    assert!(!rec.texts.iter().any(|t| t == "90°"), "{:?}", rec.texts);
+    assert!(rec.texts.iter().any(|t| t.contains(&tr("Dimension plan").to_string())), "caption");
+}
+
+#[test]
+fn plan_pages_are_described_from_what_they_show() {
+    use crate::model::{PlanProjection, PlanView};
+    use crate::ops::plan_description;
+    let prj = office_with_circuit();
+    let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).expect("room");
+    let level = prj.layout.enclosures[ri].level;
+    let (b, l) = prj.layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b.name.clone(), l.name.clone()))).unwrap();
+    let mut plan = PlanView::default();
+    let installation = plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap();
+    assert!(installation.contains(&b) && installation.contains(&l), "{installation}");
+    // Another view, another kind, rooms chosen: another description (R10.11).
+    plan.projection = PlanProjection::Ceiling;
+    let ceiling = plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap();
+    assert_ne!(ceiling, installation);
+    let dims = plan_description(&prj.layout, PageKind::DimensionPlan(level), &PlanView::default()).unwrap();
+    assert!(dims.starts_with(&tr_fmt!("Dimension plan {}", "").trim().to_string()), "{dims}");
+    plan.rooms = vec![prj.layout.enclosures[ri].name.clone()];
+    assert!(plan_description(&prj.layout, PageKind::InstallationPlan(level), &plan).unwrap().contains(&prj.layout.enclosures[ri].name));
+    assert_eq!(plan_description(&prj.layout, PageKind::Schematic, &plan), None);
+}

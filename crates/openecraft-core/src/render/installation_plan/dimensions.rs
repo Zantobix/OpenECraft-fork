@@ -85,6 +85,14 @@ pub(super) fn draw(d: &mut dyn Draw, prj: &Project, (lv, bp): (&crate::model::pa
             chain(d, &[a, b], &[len], off, INSIDE, size);
         }
         let outline = panel::outline(e);
+        // The angles of its corners other than right angles (R10.2: slanted walls).
+        let corners: Vec<P> = outline.iter().map(|&q| at(q)).collect();
+        for ((k, dirs), angle) in corner_angles(&corners) {
+            if (angle - 90.0).abs() < 0.5 || (angle - 180.0).abs() < 0.5 {
+                continue;
+            }
+            angle_mark(d, &dirs, corners[k], angle, size);
+        }
         let area = panel::roofs::area(&outline).abs() / 1.0e6;
         if area > 0.0 {
             let c = outline.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / outline.len() as f32);
@@ -93,6 +101,50 @@ pub(super) fn draw(d: &mut dyn Draw, prj: &Project, (lv, bp): (&crate::model::pa
             d.text(p(m.x, m.y + size * 0.7), &format!("{area:.2} m²"), size, Anchor::Center, VAnchor::Middle, Ink::Text);
         }
     }
+}
+
+/// The inner angles of the corners of the polygon `pts` (page), degrees: for each its
+/// index with the directions from it to the previous and to the next corner.
+#[allow(clippy::type_complexity)]
+pub(super) fn corner_angles(pts: &[P]) -> Vec<((usize, [P; 2]), f32)> {
+    let n = pts.len();
+    if n < 3 {
+        return Vec::new();
+    }
+    // Its sense round: the sign of its area.
+    let area: f32 = (0..n).map(|k| { let (a, b) = (pts[k], pts[(k + 1) % n]); a.x * b.y - b.x * a.y }).sum();
+    (0..n)
+        .map(|k| {
+            let (prev, v, next) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
+            let (u, w) = (outward(v, prev), outward(v, next));
+            let between = (u.x * w.x + u.y * w.y).clamp(-1.0, 1.0).acos().to_degrees();
+            let turn = (v.x - prev.x) * (next.y - v.y) - (v.y - prev.y) * (next.x - v.x);
+            // Turning the way the polygon runs round: a corner pointing out (convex).
+            let angle = if turn * area >= 0.0 { between } else { 360.0 - between };
+            ((k, [u, w]), angle)
+        })
+        .collect()
+}
+
+/// An arc in corner `v` between the directions `dirs` inside the room, with its angle
+/// (degrees) written in it.
+fn angle_mark(d: &mut dyn Draw, dirs: &[P; 2], v: P, angle: f32, size: f32) {
+    let r = 3.0 * size;
+    let (a0, a1) = (dirs[0].y.atan2(dirs[0].x), dirs[1].y.atan2(dirs[1].x));
+    // From the first direction round the inside to the second.
+    let mut sweep = a1 - a0;
+    let want = angle.to_radians();
+    while sweep < 0.0 {
+        sweep += std::f32::consts::TAU;
+    }
+    if (sweep - want).abs() > 0.01 {
+        sweep -= std::f32::consts::TAU;
+    }
+    let arc: Vec<P> = (0..=16).map(|k| { let t = a0 + sweep * k as f32 / 16.0; p(v.x + r * t.cos(), v.y + r * t.sin()) }).collect();
+    d.poly(&arc, false, 0.18, Ink::Line, false);
+    let mid = a0 + sweep / 2.0;
+    let at = p(v.x + (r + size * 1.3) * mid.cos(), v.y + (r + size * 1.3) * mid.sin());
+    d.text(at, &format!("{angle:.0}°"), size * 0.9, Anchor::Center, VAnchor::Middle, Ink::Text);
 }
 
 /// The unit vector on the page from `a` towards `b`.

@@ -1247,10 +1247,8 @@ fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi,
     });
     if new_page || new_dims {
         let at = prj.pages.len();
-        let i = openecraft_core::ops::add_page(prj, PageKind::InstallationPlan(st.level), at);
-        if new_dims {
-            prj.pages[i].plan.projection = openecraft_core::model::PlanProjection::Dimensions;
-        }
+        let kind = if new_dims { PageKind::DimensionPlan(st.level) } else { PageKind::InstallationPlan(st.level) };
+        let i = openecraft_core::ops::add_page(prj, kind, at);
         st.status = tr_fmt!("Page {} added", prj.pages[i].name);
     }
 

@@ -363,9 +363,21 @@ pub enum PageKind {
     /// doors and windows and the installation devices with their symbols, tags and
     /// circuits; what it shows is [`Page::plan`].
     InstallationPlan(u64),
+    /// Dimension plan of a level of a building (level id, R10.1): the walls with their
+    /// lengths and angles, doors and windows and the rooms with their clear widths and
+    /// areas, without the devices; the options of [`Page::plan`] as on installation plans.
+    DimensionPlan(u64),
 }
 
 impl PageKind {
+    /// The level an installation plan or dimension plan page shows.
+    pub fn plan_level(self) -> Option<u64> {
+        match self {
+            PageKind::InstallationPlan(l) | PageKind::DimensionPlan(l) => Some(l),
+            _ => None,
+        }
+    }
+
     pub fn label(self) -> String {
         match self {
             PageKind::Schematic => tr("Schematic (multi-line)").into(),
@@ -377,6 +389,7 @@ impl PageKind {
             PageKind::Graphic => tr("Graphics").into(),
             PageKind::Document => tr("Document (embedded file)").into(),
             PageKind::InstallationPlan(_) => tr_fmt!("Report: {}", tr("Installation plan")),
+            PageKind::DimensionPlan(_) => tr_fmt!("Report: {}", tr("Dimension plan")),
         }
     }
 

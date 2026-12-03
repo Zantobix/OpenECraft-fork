@@ -378,4 +378,12 @@ fn plan_pages_show_walls_ceilings_and_facades() {
     assert!(run(&mut s, "set_page", json!({ "page": "IP9", "projection": "facade:up" })).is_err());
     assert!(run(&mut s, "set_page", json!({ "page": "IP9", "projection": "wall:+NOPE:wall1" })).is_err());
     assert!(run(&mut s, "set_page", json!({ "page": "IP9", "projection": format!("wall:{room}:wall99") })).is_err());
+    // The dimension view makes it a dimension plan page (R10.1), another view an
+    // installation plan again; its description follows (R10.11).
+    run(&mut s, "set_page", json!({ "page": "IP9", "projection": "dimensions" })).unwrap();
+    let pg = s.project().unwrap().pages.iter().find(|p| p.name == "IP9").unwrap();
+    assert_eq!(pg.kind, openecraft_core::model::PageKind::DimensionPlan(level));
+    assert!(pg.description.starts_with(openecraft_i18n::tr_fmt!("Dimension plan {}", "").trim()), "{}", pg.description);
+    run(&mut s, "set_page", json!({ "page": "IP9", "projection": "floor" })).unwrap();
+    assert_eq!(s.project().unwrap().pages.iter().find(|p| p.name == "IP9").unwrap().kind, openecraft_core::model::PageKind::InstallationPlan(level));
 }
