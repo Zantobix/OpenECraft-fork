@@ -3029,3 +3029,10 @@ fn the_view_bar_switches_the_settings_of_the_show_group() {
     let old: Prefs3d = serde_json::from_str(r#"{"door_angle":120.0}"#).unwrap();
     assert!(old.view_bar, "kept settings of before get the row");
 }
+
+#[test]
+fn why_a_click_placed_nothing_stays_until_another_tool() {
+    let mut ui = PanelUi { notice: "GEN.LAMP is made for the ceiling".into(), ..Default::default() };
+    ui.choose_tool(Tool::Select);
+    assert!(ui.notice.is_empty());
+}

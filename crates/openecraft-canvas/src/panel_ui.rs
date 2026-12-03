@@ -591,6 +591,9 @@ pub struct PanelUi {
     /// The part being dragged over the views, for the places it fits.
     dragged: accessory_drop::Dragged,
     pub status: String,
+    /// Why the last click placed nothing (a part not made for the face, an opening that
+    /// does not fit), kept in the status before the position until the next one.
+    notice: String,
     /// Requests for the application.
     pub goto_schematic: Option<String>,
     /// Show in schematic: what is selected (a double-click with [`PanelUi::double_click_other`]).
@@ -858,6 +861,7 @@ impl Default for PanelUi {
             fetch_part: None,
             dragged: None,
             status: String::new(),
+            notice: String::new(),
             goto_schematic: None,
             show_schematic: false,
             double_click_other: false,
@@ -3091,6 +3095,7 @@ impl PanelUi {
 
     /// Chooses a tool (Layout space tab of the ribbon); drawing tools show the front view.
     pub fn choose_tool(&mut self, tool: Tool) {
+        self.notice.clear();
         if tool != Tool::Select {
             self.site = false;
         }
@@ -4470,9 +4475,10 @@ impl PanelUi {
             Tool::Opening(opening) => {
                 if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plate) {
                     let (w, _) = opening.size();
+                    self.notice.clear();
                     match panel::add_opening(prj, ei, opening, self.face, Some(q.x - w / 2.0), None, None) {
                         Ok(id) => self.select_item(id),
-                        Err(e) => self.status = e,
+                        Err(e) => self.notice = e,
                     }
                 }
             }
@@ -4485,8 +4491,9 @@ impl PanelUi {
                     let fits = prj.parts.iter().find(|x| x.number == part).filter(|_| self.in_room).map_or(Ok(()), |x| panel::face_fits(x, self.face));
                     let probe = panel::new_accessory(prj, &part, self.face, p(0.0, 0.0));
                     let h = if self.in_room && self.face == Face::Bottom { probe.d } else { probe.h };
+                    self.notice.clear();
                     if let Err(e) = fits {
-                        self.status = e;
+                        self.notice = e;
                     } else if let Some(id) = panel::place_accessory(prj, ei, &part, self.face, p(q.x - probe.w / 2.0, q.y - h / 2.0)) {
                         if self.in_room {
                             self.put_into_schematic(prj, &part, id);
@@ -4743,7 +4750,8 @@ impl PanelUi {
         }
         if let Some(q) = plate {
             if self.start.is_none() && !resp.clicked() {
-                self.status = tr_fmt!("X {}  Y {} mm · {}", format!("{:.0}", q.x), format!("{:.0}", q.y), self.face.title());
+                let at = tr_fmt!("X {}  Y {} mm · {}", format!("{:.0}", q.x), format!("{:.0}", q.y), self.face.title());
+                self.status = if self.notice.is_empty() { at } else { format!("{}   |   {at}", self.notice) };
             }
         }
         if let Some(item) = selected_profile(e, &self.selection, self.face).filter(|i| !self.hidden(i)) {
