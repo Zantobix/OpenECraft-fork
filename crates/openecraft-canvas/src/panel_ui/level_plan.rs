@@ -548,7 +548,7 @@ impl PanelUi {
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
             let b = straight(a, q, &guides, snap_tol);
             painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
-            let length = (b.x - a.x).abs() + (b.y - a.y).abs();
+            let length = (b.x - a.x).hypot(b.y - a.y);
             painter.text(to_screen([b.x, b.y]) + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, format!("{:.2} m", length / 1000.0), egui::FontId::proportional(12.0), pal.selected);
         }
         // Under the pointer: the wall with its length and thickness.

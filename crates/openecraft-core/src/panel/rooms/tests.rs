@@ -90,8 +90,10 @@ fn outlines_are_cleaned_up_and_checked() {
     let drawn = [[0.0, 0.0], [2000.0, 0.0], [2000.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [0.0, 3000.0], [0.0, 0.0]];
     assert_eq!(normalize_outline(&drawn).unwrap(), vec![[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [0.0, 3000.0]]);
     assert!(normalize_outline(&L_SHAPE).is_ok());
-    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0]]).unwrap_err().contains("four"));
-    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [100.0, 2000.0]]).unwrap_err().contains("right angle"));
+    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0]]).unwrap_err().contains("four"));
+    // Walls at an angle (R7.6): a triangle and a slanted side are rooms.
+    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0]]).is_ok());
+    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [100.0, 2000.0]]).is_ok());
     assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 20.0], [0.0, 20.0]]).unwrap_err().contains("shorter"));
     // A figure eight: walls 1 and 5 cross.
     let eight = [[0.0, 0.0], [2000.0, 0.0], [2000.0, 2000.0], [1000.0, 2000.0], [1000.0, -1000.0], [0.0, -1000.0]];

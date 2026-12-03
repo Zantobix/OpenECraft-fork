@@ -63,7 +63,7 @@ pub struct Wall {
 
 impl Wall {
     pub fn length(&self) -> f32 {
-        (self.b[0] - self.a[0]).abs() + (self.b[1] - self.a[1]).abs()
+        (self.b[0] - self.a[0]).hypot(self.b[1] - self.a[1])
     }
 
     /// Unit direction from `a` to `b`.
@@ -133,7 +133,7 @@ fn walls_of(pts: &[[f32; 2]]) -> Vec<Wall> {
     (0..n)
         .map(|i| {
             let (a, b) = (pts[i], pts[(i + 1) % n]);
-            let l = ((b[0] - a[0]).abs() + (b[1] - a[1]).abs()).max(1e-6);
+            let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-6);
             let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
             let left = [d[1], -d[0]];
             let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -220,7 +220,7 @@ pub fn room_face_from_key(e: &Enclosure, key: &str) -> Option<Face> {
 
 /// Both sides of an inner wall (side 0 first) as walls facing into the room.
 pub fn inner_sides(w: &InnerWall) -> [Wall; 2] {
-    let l = ((w.b[0] - w.a[0]).abs() + (w.b[1] - w.a[1]).abs()).max(1e-6);
+    let l = (w.b[0] - w.a[0]).hypot(w.b[1] - w.a[1]).max(1e-6);
     let d = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l];
     let n = [d[1], -d[0]];
     let h = w.thickness / 2.0;
@@ -369,8 +369,18 @@ pub(super) fn wall_box(e: &Enclosure, face: Face) -> (V3, V3) {
 /// inside it; their x and z also fill the floor plan.
 pub fn floor_cells(e: &Enclosure) -> Vec<(V3, V3)> {
     let pts = outline(e);
+    // A room with walls at an angle: in cells of 100 mm along its slanted walls too.
+    let slanted = walls_of(&pts).iter().any(|w| { let d = w.dir(); d[0].abs() > 0.001 && d[1].abs() > 0.001 });
     let grid = |k: usize| {
         let mut v: Vec<f32> = pts.iter().map(|q| q[k]).collect();
+        if slanted {
+            let (lo, hi) = (v.iter().copied().fold(f32::MAX, f32::min), v.iter().copied().fold(f32::MIN, f32::max));
+            let mut x = lo;
+            while x < hi {
+                v.push(x);
+                x += 100.0;
+            }
+        }
         v.sort_by(f32::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 0.01);
         v
@@ -388,30 +398,88 @@ pub fn floor_cells(e: &Enclosure) -> Vec<(V3, V3)> {
     out
 }
 
+/// The floor of a room as triangles (for drawing it: a room with walls at an angle is no
+/// set of boxes along x and z). Room coordinates (x, z).
+pub fn floor_triangles(e: &Enclosure) -> Vec<[[f32; 2]; 3]> {
+    triangulate(&outline(e))
+}
+
+/// The polygon `pts` (no crossing edges) cut into triangles, ear by ear.
+pub fn triangulate(pts: &[[f32; 2]]) -> Vec<[[f32; 2]; 3]> {
+    let mut v: Vec<[f32; 2]> = pts.to_vec();
+    // Counter-clockwise in x, z (the area positive).
+    let area: f32 = (0..v.len()).map(|i| { let (a, b) = (v[i], v[(i + 1) % v.len()]); a[0] * b[1] - b[0] * a[1] }).sum();
+    if area < 0.0 {
+        v.reverse();
+    }
+    let cross = |a: [f32; 2], b: [f32; 2], c: [f32; 2]| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    let mut out = Vec::new();
+    let mut guard = 0;
+    while v.len() > 3 && guard < 10_000 {
+        guard += 1;
+        let n = v.len();
+        let ear = (0..n).find(|&i| {
+            let (a, b, c) = (v[(i + n - 1) % n], v[i], v[(i + 1) % n]);
+            cross(a, b, c) > 1e-6 && !(0..n).any(|k| {
+                let p = v[k];
+                k != i && k != (i + n - 1) % n && k != (i + 1) % n && cross(a, b, p) >= 0.0 && cross(b, c, p) >= 0.0 && cross(c, a, p) >= 0.0
+            })
+        });
+        match ear {
+            Some(i) => {
+                let n = v.len();
+                out.push([v[(i + n - 1) % n], v[i], v[(i + 1) % n]]);
+                v.remove(i);
+            }
+            None => break,
+        }
+    }
+    if v.len() == 3 {
+        out.push([v[0], v[1], v[2]]);
+    }
+    out
+}
+
 /// Checks an outline: at least four corners, every wall along x or z and at least
 /// [`MIN_WALL`] long, no walls crossing or touching each other.
 pub fn check_outline(pts: &[[f32; 2]]) -> Result<(), String> {
     let n = pts.len();
-    if n < 4 {
+    let ws = walls_of(pts);
+    // Walls at an angle (R7.6): a room may have three walls, its corners any angle.
+    let slanted = ws.iter().any(|w| { let d = w.dir(); d[0].abs() > 0.001 && d[1].abs() > 0.001 });
+    if n < if slanted { 3 } else { 4 } {
         return Err(tr("A room needs at least four walls").to_string());
     }
-    let ws = walls_of(pts);
     for (i, w) in ws.iter().enumerate() {
-        let (dx, dz) = ((w.b[0] - w.a[0]).abs(), (w.b[1] - w.a[1]).abs());
-        if dx > 0.01 && dz > 0.01 {
-            return Err(tr_fmt!("Wall {} is not at a right angle", i + 1));
-        }
         if w.length() < MIN_WALL - 0.01 {
             return Err(tr_fmt!("Wall {} is shorter than {} mm", i + 1, MIN_WALL));
         }
     }
-    // Neighbours meet at a right angle (a wall running back over the last one would
-    // be parallel), the others keep apart.
+    // Neighbours meet at a corner (a wall running back over the last one would be
+    // parallel to it), the others keep apart.
     for i in 0..n {
         let (a, b) = (ws[i].dir(), ws[(i + 1) % n].dir());
-        if (a[0] * b[0] + a[1] * b[1]).abs() > 0.5 {
+        let crossing = (a[0] * b[1] - a[1] * b[0]).abs() < 0.05;
+        if crossing || (!slanted && (a[0] * b[0] + a[1] * b[1]).abs() > 0.5) {
             return Err(tr_fmt!("Walls {} and {} cross", i + 1, (i + 1) % n + 1));
         }
+    }
+    if slanted {
+        // Walls that are no neighbours do not cross or touch.
+        let side = |p: [f32; 2], q: [f32; 2], r: [f32; 2]| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+        for i in 0..n {
+            for j in i + 2..n {
+                if i == 0 && j == n - 1 {
+                    continue;
+                }
+                let (a, b) = (&ws[i], &ws[j]);
+                let (d1, d2, d3, d4) = (side(a.a, a.b, b.a), side(a.a, a.b, b.b), side(b.a, b.b, a.a), side(b.a, b.b, a.b));
+                if d1 * d2 <= 0.0 && d3 * d4 <= 0.0 {
+                    return Err(tr_fmt!("Walls {} and {} cross", i + 1, j + 1));
+                }
+            }
+        }
+        return Ok(());
     }
     for i in 0..n {
         for j in i + 1..n {
@@ -445,12 +513,13 @@ pub fn normalize_outline(pts: &[[f32; 2]]) -> Result<Vec<[f32; 2]>, String> {
         let n = v.len();
         let straight = (0..n).find(|&i| {
             let (p, q, r) = (v[(i + n - 1) % n], v[i], v[(i + 1) % n]);
-            let in_line = ((p[0] - q[0]).abs() < 0.01 && (q[0] - r[0]).abs() < 0.01) || ((p[1] - q[1]).abs() < 0.01 && (q[1] - r[1]).abs() < 0.01);
+            // (In line at any angle.)
+            let in_line = ((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])).abs() < 0.01 * (q[0] - p[0]).hypot(q[1] - p[1]).max(1.0);
             // Only a corner between the two (not where the wall runs back).
             in_line && (p[0] - q[0]) * (r[0] - q[0]) + (p[1] - q[1]) * (r[1] - q[1]) < 0.0
         });
         match straight {
-            Some(i) if n > 4 => {
+            Some(i) if n > 3 => {
                 v.remove(i);
             }
             _ => break,

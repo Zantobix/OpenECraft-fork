@@ -25,7 +25,8 @@ fn house() -> (Project, u64, [u64; 7]) {
 #[test]
 fn walls_are_checked() {
     let (mut prj, level, _) = house();
-    assert!(add_wall(&mut prj, level, [0.0, 0.0], [1000.0, 1000.0], 100.0).is_err(), "along x or z only");
+    // At any angle (R7.6).
+    assert!(add_wall(&mut prj, level, [-3000.0, -3000.0], [-2000.0, -2000.0], 100.0).is_ok(), "at an angle");
     assert!(add_wall(&mut prj, level, [0.0, 0.0], [10.0, 0.0], 100.0).is_err(), "too short");
     assert!(add_wall(&mut prj, level, [0.0, 0.0], [1000.0, 0.0], 5.0).is_err(), "too thin");
     assert!(add_wall(&mut prj, 999_999, [0.0, 0.0], [1000.0, 0.0], 100.0).is_err(), "no such level");
@@ -639,4 +640,40 @@ fn a_device_never_hangs_in_a_door_but_may_sit_above_it() {
     let xl = x_of(&prj, low);
     assert!(!(1000.0..=1900.0).contains(&xl), "not in the door: {xl}");
     assert!((x_of(&prj, high) - 1450.0).abs() < 60.0, "above it it stays: {}", x_of(&prj, high));
+}
+
+/// A room of five walls, one of them at an angle (from x 6000 z 3000 to x 2000 z 5000).
+fn slanted_house() -> (Project, u64, u64) {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = 240.0;
+    add_wall(&mut prj, level, [0.0, 0.0], [6000.0, 0.0], t).unwrap();
+    add_wall(&mut prj, level, [6000.0, 0.0], [6000.0, 3000.0], t).unwrap();
+    let slant = add_wall(&mut prj, level, [6000.0, 3000.0], [2000.0, 5000.0], t).unwrap();
+    add_wall(&mut prj, level, [2000.0, 5000.0], [0.0, 5000.0], t).unwrap();
+    add_wall(&mut prj, level, [0.0, 5000.0], [0.0, 0.0], t).unwrap();
+    (prj, level, slant)
+}
+
+#[test]
+fn a_wall_at_an_angle_closes_a_room_with_a_slanted_side() {
+    let (mut prj, level, slant) = slanted_house();
+    let ri = add_space(&mut prj, level, "+WZ", Some([2000.0, 2000.0]), None, false).unwrap();
+    let e = &prj.layout.enclosures[ri];
+    let ws = crate::panel::walls(e);
+    assert_eq!(ws.len(), 5, "{:?}", crate::panel::outline(e));
+    let sw = ws.iter().find(|w| { let d = w.dir(); d[0].abs() > 0.1 && d[1].abs() > 0.1 }).expect("a slanted wall of the room");
+    // Its inner face: the axis 4472 mm long less what the walls at its ends take.
+    assert!(sw.length() > 4000.0 && sw.length() < 4472.0, "{}", sw.length());
+    // A door in the slanted wall is a door of the room.
+    add_opening(&mut prj, level, slant, Opening::Door, Some(1500.0), None, None, Swing::LeftIn, true).unwrap();
+    let e = &prj.layout.enclosures[ri];
+    assert!(e.items.iter().any(|i| i.kind == ItemKind::Cutout && i.opening == Opening::Door), "{:?}", e.items.iter().map(|i| (i.kind, i.face)).collect::<Vec<_>>());
+    // A socket outlet on it.
+    let id = crate::installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [4000.0, 3800.0], Some(300.0)).unwrap();
+    let it = prj.layout.enclosures[ri].item(id).unwrap();
+    let w = crate::panel::side(&prj.layout.enclosures[ri], it.face).unwrap();
+    let d = w.dir();
+    assert!(d[0].abs() > 0.1 && d[1].abs() > 0.1, "on the slanted wall: {:?}", it.face);
 }

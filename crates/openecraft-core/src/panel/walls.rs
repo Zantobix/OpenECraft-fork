@@ -40,8 +40,30 @@ fn level_of(prj: &Project, id: u64) -> Result<&Level, String> {
 }
 
 impl BuildingWall {
+    /// The length of its axis (a wall may run at any angle, R7.6).
     pub fn length(&self) -> f32 {
-        (self.b[0] - self.a[0]).abs() + (self.b[1] - self.a[1]).abs()
+        (self.b[0] - self.a[0]).hypot(self.b[1] - self.a[1])
+    }
+
+    /// It runs neither along x nor along z.
+    pub fn slanted(&self) -> bool {
+        let d = self.dir();
+        d[0].abs() > 0.0001 && d[1].abs() > 0.0001
+    }
+
+    /// The corners of its footprint (a slanted wall is no box along x and z).
+    pub fn corners(&self) -> [[f32; 2]; 4] {
+        let h = self.thickness / 2.0;
+        let len = self.length();
+        [self.at(0.0, h), self.at(len, h), self.at(len, -h), self.at(0.0, -h)]
+    }
+
+    /// Point `q` lies inside its footprint (`margin` mm inside its edges count).
+    pub fn contains(&self, q: [f32; 2], margin: f32) -> bool {
+        let (d, n) = (self.dir(), self.left());
+        let rel = [q[0] - self.a[0], q[1] - self.a[1]];
+        let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
+        u > margin && u < self.length() - margin && off.abs() < self.thickness / 2.0 - margin
     }
 
     /// Unit direction from `a` to `b`.
@@ -72,14 +94,11 @@ impl BuildingWall {
     }
 }
 
-/// Checks a wall: along x or z, at least [`MIN_WALL`] long, 10 mm to [`MAX_THICKNESS`]
+/// Checks a wall: at least [`MIN_WALL`] long, 10 mm to [`MAX_THICKNESS`]
 /// thick.
 fn check_wall(a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<(), String> {
-    let (dx, dz) = ((b[0] - a[0]).abs(), (b[1] - a[1]).abs());
-    if dx > 0.5 && dz > 0.5 {
-        return Err(tr("Walls run along x or z of the floor plan").to_string());
-    }
-    if dx + dz < MIN_WALL - 0.01 {
+    // (At any angle, R7.6.)
+    if (b[0] - a[0]).hypot(b[1] - a[1]) < MIN_WALL - 0.01 {
         return Err(tr_fmt!("Walls are at least {} mm long", MIN_WALL));
     }
     if !(10.0..=MAX_THICKNESS).contains(&thickness) {
@@ -100,7 +119,7 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
     // (Only one along it: a wall it crosses has its middle on its axis too.)
-    let len = ((b[0] - a[0]).abs() + (b[1] - a[1]).abs()).max(1.0);
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1.0);
     let dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
     let id = lv.walls.iter().find(|w| w.id == id || ((w.dir()[0] * dir[0] + w.dir()[1] * dir[1]).abs() > 0.99 && on_axis(w, mid))).map_or(id, |w| w.id);
     sync(prj, level)?;
@@ -363,7 +382,7 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
         }
         return Ok(());
     }
-    let len = (nb[0] - na[0]).abs() + (nb[1] - na[1]).abs();
+    let len = (nb[0] - na[0]).hypot(nb[1] - na[1]);
     if let Some(o) = w.openings.iter().find(|o| o.at + o.width > len + 0.5) {
         return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
     }
@@ -861,10 +880,139 @@ fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64
     Ok(())
 }
 
+/// [`area_at`] for walls at any angle: the edges of the footprints of the walls cut where
+/// they cross, those between wall and free space kept, oriented with the free space on
+/// their left and chained into loops; the loop round the point with the free space inside
+/// is the area (its corners, points in line dropped).
+fn area_at_any(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, String> {
+    if walls.iter().any(|w| w.contains(q, 0.0)) {
+        return Err(tr("The point is in a wall: click inside a room").to_string());
+    }
+    if walls.is_empty() {
+        return Err(tr("No walls round the point").to_string());
+    }
+    let in_wall = |p: [f32; 2]| walls.iter().any(|w| w.contains(p, 0.0));
+    let segs: Vec<([f32; 2], [f32; 2])> = walls.iter().flat_map(|w| { let c = w.corners(); (0..4).map(move |k| (c[k], c[(k + 1) % 4])) }).collect();
+    // Every edge cut where another one crosses or touches it.
+    let mut pieces: Vec<([f32; 2], [f32; 2])> = Vec::new();
+    for (i, &(a, b)) in segs.iter().enumerate() {
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let mut ts = vec![0.0f32, 1.0];
+        for (j, &(c, e)) in segs.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+            let f = [e[0] - c[0], e[1] - c[1]];
+            let den = d[0] * f[1] - d[1] * f[0];
+            let ca = [c[0] - a[0], c[1] - a[1]];
+            if den.abs() < 1e-9 {
+                // In line: the ends of the other one on this one.
+                if (ca[0] * d[1] - ca[1] * d[0]).abs() < 1e-3 * d[0].hypot(d[1]) {
+                    let dd = d[0] * d[0] + d[1] * d[1];
+                    for p in [c, e] {
+                        ts.push(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / dd);
+                    }
+                }
+                continue;
+            }
+            let t = (ca[0] * f[1] - ca[1] * f[0]) / den;
+            let u = (ca[0] * d[1] - ca[1] * d[0]) / den;
+            if (-1e-6..=1.0 + 1e-6).contains(&u) {
+                ts.push(t);
+            }
+        }
+        ts.retain(|t| (0.0..=1.0).contains(t));
+        ts.sort_by(f32::total_cmp);
+        ts.dedup_by(|x, y| (*x - *y).abs() * d[0].hypot(d[1]) < 0.05);
+        for w in ts.windows(2) {
+            let (p, r) = ([a[0] + d[0] * w[0], a[1] + d[1] * w[0]], [a[0] + d[0] * w[1], a[1] + d[1] * w[1]]);
+            if (r[0] - p[0]).hypot(r[1] - p[1]) > 0.05 {
+                pieces.push((p, r));
+            }
+        }
+    }
+    // Between wall and free space, the free space on the left.
+    let key = |p: [f32; 2]| ((p[0] * 20.0).round() as i64, (p[1] * 20.0).round() as i64);
+    let mut edges: Vec<([f32; 2], [f32; 2])> = Vec::new();
+    for (a, b) in pieces {
+        let l = (b[0] - a[0]).hypot(b[1] - a[1]);
+        let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+        let m = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+        let (left, right) = (in_wall([m[0] + n[0] * 0.5, m[1] + n[1] * 0.5]), in_wall([m[0] - n[0] * 0.5, m[1] - n[1] * 0.5]));
+        let e = match (left, right) {
+            (false, true) => (a, b),
+            (true, false) => (b, a),
+            _ => continue,
+        };
+        if !edges.iter().any(|x| key(x.0) == key(e.0) && key(x.1) == key(e.1)) {
+            edges.push(e);
+        }
+    }
+    // Chained into loops, turning as far left as there is at a point several meet.
+    let mut used = vec![false; edges.len()];
+    let mut best: Option<(f32, Vec<[f32; 2]>)> = None;
+    let inside = |poly: &[[f32; 2]], p: [f32; 2]| super::inside_outline(poly, p);
+    for s in 0..edges.len() {
+        if used[s] {
+            continue;
+        }
+        let mut ring = vec![edges[s].0];
+        let mut cur = s;
+        used[s] = true;
+        let mut closed = false;
+        for _ in 0..edges.len() {
+            let (a, b) = edges[cur];
+            if key(b) == key(edges[s].0) {
+                closed = true;
+                break;
+            }
+            ring.push(b);
+            let din = [b[0] - a[0], b[1] - a[1]];
+            let next = (0..edges.len()).filter(|&k| !used[k] && key(edges[k].0) == key(b)).max_by(|&x, &y| {
+                let turn = |k: usize| { let d = [edges[k].1[0] - b[0], edges[k].1[1] - b[1]]; (din[0] * d[1] - din[1] * d[0]).atan2(din[0] * d[0] + din[1] * d[1]) };
+                // (Left of travel is the side n = (dz, -dx): a turn that way is negative here.)
+                (-turn(x)).total_cmp(&(-turn(y)))
+            });
+            let Some(k) = next else { break };
+            used[k] = true;
+            cur = k;
+        }
+        if !closed || ring.len() < 3 || !inside(&ring, q) {
+            continue;
+        }
+        // The free space inside the loop (not the walls round a free outside).
+        let (a, b) = (ring[0], ring[1]);
+        let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-6);
+        let probe = [(a[0] + b[0]) / 2.0 + (b[1] - a[1]) / l * 1.0, (a[1] + b[1]) / 2.0 - (b[0] - a[0]) / l * 1.0];
+        if !inside(&ring, probe) {
+            continue;
+        }
+        let area = bounds(&ring);
+        let size = (area.1[0] - area.0[0]) * (area.1[1] - area.0[1]);
+        if best.as_ref().is_none_or(|b| size < b.0) {
+            best = Some((size, ring));
+        }
+    }
+    let ring = best.ok_or_else(|| tr("The walls round the point are not closed").to_string())?.1;
+    // Corners only: points in line with their neighbours go.
+    let n = ring.len();
+    Ok((0..n)
+        .filter(|&k| {
+            let (p, c, r) = (ring[(k + n - 1) % n], ring[k], ring[(k + 1) % n]);
+            ((c[0] - p[0]) * (r[1] - c[1]) - (c[1] - p[1]) * (r[0] - c[0])).abs() > 0.01 * (c[0] - p[0]).hypot(c[1] - p[1]).max(1.0)
+        })
+        .map(|k| ring[k])
+        .collect())
+}
+
 /// The area round point `q` of the floor plan that the walls close in (rectilinear,
 /// walls along x or z): its corners. A door does not open the area (it is a room's
 /// boundary); an area not closed all round is refused.
 pub fn area_at(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, String> {
+    // Walls at an angle (R7.6): the boundary of the free space round the point traced.
+    if walls.iter().any(BuildingWall::slanted) {
+        return area_at_any(walls, q);
+    }
     let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(BuildingWall::rect).collect();
     if rects.iter().any(|(lo, hi)| q[0] > lo[0] && q[0] < hi[0] && q[1] > lo[1] && q[1] < hi[1]) {
         return Err(tr("The point is in a wall: click inside a room").to_string());
