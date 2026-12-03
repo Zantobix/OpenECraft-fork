@@ -53,7 +53,7 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         let v = builtin_families();
         let mut texts: Vec<&'static str> = Vec::new();
         for f in &v {
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name));
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.series.iter().map(|s| &s.name));
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));

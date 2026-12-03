@@ -273,6 +273,8 @@ fn a_product_series_chosen_for_the_project_names_the_parts_of_its_devices() {
     assert!(set_series(&mut prj, "socket.schuko", "nope").is_err());
     assert_eq!(set_series(&mut prj, "socket.schuko", "generic"), Ok(0));
     assert_eq!(chosen_series(&prj, "socket.schuko").map(|s| s.key.as_str()), Some("generic"));
+    // Built-in series are named in the language shown.
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || series_names(&prj, "switch")), vec![("generic".to_string(), "Generische Serie".to_string())]);
     // The switch's series gives the generic parts of every variant.
     assert!(products(&prj, "switch").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)), "{:?}", products(&prj, "switch"));
 }
