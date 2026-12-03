@@ -612,10 +612,10 @@ fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> 
         let od = o.dir();
         let slide = |q: [f32; 2]| [q[0] + od[0] * offset / k, q[1] + od[1] * offset / k];
         if ma {
-            o.a = slide(o.a);
+            o.a = held(&old, w.id, &before, before.a, slide(o.a));
         }
         if mb {
-            o.b = slide(o.b);
+            o.b = held(&old, w.id, &before, before.b, slide(o.b));
         }
         for (end, was, now) in [(0, before.a, o.a), (0, before.b, o.b), (1, before.a, o.a), (1, before.b, o.b)] {
             let e = if end == 0 { w.a } else { w.b };
@@ -634,6 +634,34 @@ fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> 
         }
     }
     walls
+}
+
+/// Where end `end` of wall `o` goes when it slides to `to` along `o`: where it gets shorter,
+/// it stops at the last wall across it that ends at it on the way (R11.13: a wall split
+/// into pieces, one piece moved away from the wall at its end, keeps that wall joined with
+/// the other pieces; rooms on both sides stay closed).
+fn held(walls: &[BuildingWall], moved: u64, o: &BuildingWall, end: [f32; 2], to: [f32; 2]) -> [f32; 2] {
+    let fixed = if end == o.a { o.b } else { o.a };
+    let len = (end[0] - fixed[0]).hypot(end[1] - fixed[1]).max(1.0);
+    let e = [(end[0] - fixed[0]) / len, (end[1] - fixed[1]) / len];
+    let along = |q: [f32; 2]| (q[0] - fixed[0]) * e[0] + (q[1] - fixed[1]) * e[1];
+    let off = |q: [f32; 2]| (q[0] - fixed[0]) * -e[1] + (q[1] - fixed[1]) * e[0];
+    let (uo, un) = (len, along(to));
+    if un >= uo - 0.5 {
+        return to;
+    }
+    let n = o.left();
+    let mut stop = un;
+    for x in walls.iter().filter(|x| x.id != o.id && x.id != moved && (x.dir()[0] * n[0] + x.dir()[1] * n[1]).abs() >= ACROSS) {
+        let reach = (o.thickness + x.thickness) / 2.0 + 1.0;
+        for q in [x.a, x.b] {
+            let u = along(q);
+            if off(q).abs() <= reach && u > un + 0.5 && u <= uo + reach {
+                stop = stop.max(u.min(uo));
+            }
+        }
+    }
+    [fixed[0] + e[0] * stop, fixed[1] + e[1] * stop]
 }
 
 /// Whether the walls after a move are still sound: each changed wall keeps its direction and

@@ -838,3 +838,62 @@ fn a_wall_moved_stops_before_a_neighbour_would_shrink_to_nothing_or_turn_over() 
     let s = wall_by(&prj, level, |w| w.id == slant);
     assert!(s.a[0].min(s.b[0]) > -1.0, "the slanted wall stays right of x 0: {s:?}");
 }
+
+/// R11.13 (video 4): rooms above and below a wall split at the walls across it; a vertical
+/// wall through it and one ending at it from below.
+fn split_plan() -> (Project, u64) {
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, c, t) in [
+        ([0.0, 0.0], [10000.0, 0.0], 365.0),
+        ([10000.0, 0.0], [10000.0, 9000.0], 365.0),
+        ([10000.0, 9000.0], [0.0, 9000.0], 365.0),
+        ([0.0, 9000.0], [0.0, 0.0], 365.0),
+        ([0.0, 5000.0], [10000.0, 5000.0], 115.0),
+        ([6000.0, 0.0], [6000.0, 9000.0], 115.0),
+        ([3500.0, 5000.0], [3500.0, 9000.0], 115.0),
+    ] {
+        add_wall(&mut prj, level, a, c, t).unwrap();
+    }
+    for (name, q) in [("+A", [3000.0, 2500.0]), ("+B", [8000.0, 2500.0]), ("+C", [1500.0, 7000.0]), ("+D", [4700.0, 7000.0]), ("+E", [8000.0, 7000.0])] {
+        add_space(&mut prj, level, name, Some(q), None, false).unwrap();
+    }
+    (prj, level)
+}
+
+fn rooms(prj: &Project, level: u64) -> Vec<String> {
+    let mut v: Vec<String> = level_of(prj, level).unwrap().spaces.iter().map(|s| s.name.clone()).collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn rooms_stay_when_pieces_of_a_split_wall_and_the_walls_at_them_move() {
+    let (mut prj, level) = split_plan();
+    let all = rooms(&prj, level);
+    assert_eq!(all.len(), 5, "{all:?}");
+    let h = wall_by(&prj, level, |w| (w.a[1] - 5000.0).abs() < 1.0 && (w.b[1] - 5000.0).abs() < 1.0);
+    split_wall(&mut prj, level, h.id).unwrap();
+    // The piece between x 3500 and 6000 up, the wall at x 3500 to the left, the piece down.
+    let mid = |prj: &Project| wall_by(prj, level, |w| w.dir()[1].abs() < 0.01 && (w.a[0] + w.b[0]) / 2.0 > 3500.0 && (w.a[0] + w.b[0]) / 2.0 < 6000.0 && w.a[1] > 3000.0 && w.a[1] < 7000.0);
+    let m = mid(&prj);
+    let up = if m.left()[1] < 0.0 { 500.0 } else { -500.0 };
+    move_wall(&mut prj, level, m.id, up).unwrap();
+    assert_eq!(rooms(&prj, level), all, "after the piece went up");
+    let v = wall_by(&prj, level, |w| (w.a[0] - 3500.0).abs() < 1.0 && (w.b[0] - 3500.0).abs() < 1.0);
+    let left = if v.left()[0] < 0.0 { 400.0 } else { -400.0 };
+    move_wall(&mut prj, level, v.id, left).unwrap();
+    assert_eq!(rooms(&prj, level), all, "after the wall at it went left");
+    let m = mid(&prj);
+    move_wall(&mut prj, level, m.id, -up * 2.0).unwrap();
+    assert_eq!(rooms(&prj, level), all, "after the piece went down");
+    // Joined again and split once more: still all rooms.
+    let m = mid(&prj);
+    join_wall(&mut prj, level, m.id).unwrap();
+    let v = wall_by(&prj, level, |w| (w.a[0] - 6000.0).abs() < 1.0 && (w.b[0] - 6000.0).abs() < 1.0);
+    split_wall(&mut prj, level, v.id).unwrap();
+    let low = wall_by(&prj, level, |w| (w.a[0] - 6000.0).abs() < 1.0 && w.a[1].max(w.b[1]) > 8000.0);
+    move_wall(&mut prj, level, low.id, 600.0).unwrap();
+    assert_eq!(rooms(&prj, level), all, "after a piece of the split wall across moved");
+}

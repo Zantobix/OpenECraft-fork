@@ -262,3 +262,13 @@ fn a_tag_is_never_placed_over_a_wall() {
     let thin = vec![Pos2::new(49.0, -50.0), Pos2::new(51.0, -50.0), Pos2::new(51.0, 50.0), Pos2::new(49.0, 50.0)];
     assert!(rect_hits_polygon(Rect::from_min_size(Pos2::new(0.0, 0.0), vec2(100.0, 12.0)), &thin));
 }
+
+#[test]
+fn the_face_of_a_wall_has_no_line_where_another_wall_ends_at_it() {
+    // R11.12: a wall 240 mm thick along x, its face at z 120; a wall ending at that face
+    // from below (x 1000 to 1115) covers the face there, as one running through would.
+    let rects = [([0.0, -120.0], [4000.0, 120.0]), ([1000.0, 120.0], [1115.0, 3000.0])];
+    let parts = uncovered([0.0, 120.0], [4000.0, 120.0], &rects, 0);
+    assert_eq!(parts.len(), 2, "{parts:?}");
+    assert!((parts[0].1[0] - 1000.0).abs() < 0.01 && (parts[1].0[0] - 1115.0).abs() < 0.01, "{parts:?}");
+}

@@ -1104,8 +1104,8 @@ fn rect_hits_polygon(r: Rect, poly: &[Pos2]) -> bool {
     (0..poly.len()).any(|i| (0..4).any(|j| cross(poly[i], poly[(i + 1) % poly.len()], corners[j], corners[(j + 1) % 4])))
 }
 
-/// The parts of the segment from `a` to `b` (along x or z) not strictly inside one of
-/// `rects` but the one at `skip`.
+/// The parts of the segment from `a` to `b` (along x or z) not inside one of `rects` but
+/// the one at `skip` (a rectangle touching the segment with its edge covers it too).
 fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usize) -> Vec<([f32; 2], [f32; 2])> {
     let k = if (b[0] - a[0]).abs() > (b[1] - a[1]).abs() { 0 } else { 1 };
     let c = 1 - k;
@@ -1113,7 +1113,9 @@ fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usi
     let mut cuts: Vec<(f32, f32)> = rects
         .iter()
         .enumerate()
-        .filter(|(j, (rlo, rhi))| *j != skip && a[c] > rlo[c] + 0.5 && a[c] < rhi[c] - 0.5)
+        // A wall whose end lies on this edge covers it too (R11.12: the mouth of a wall ending
+        // at the face of another has no line across it, as where a wall runs through).
+        .filter(|(j, (rlo, rhi))| *j != skip && a[c] > rlo[c] - 0.5 && a[c] < rhi[c] + 0.5)
         .map(|(_, (rlo, rhi))| (rlo[k].max(lo), rhi[k].min(hi)))
         .filter(|(x0, x1)| x1 > x0)
         .collect();
