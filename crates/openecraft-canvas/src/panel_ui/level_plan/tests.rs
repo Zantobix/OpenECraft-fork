@@ -216,3 +216,12 @@ fn a_device_clicked_in_the_floor_plan_is_selected_with_its_room() {
     assert!(ui.selection.contains(&id), "selected");
     assert_eq!(ui.enclosure, ri, "its room's properties");
 }
+
+#[test]
+fn walls_are_filled_opaque_so_their_corners_keep_one_shade() {
+    let (ground, line) = (egui::Color32::from_rgb(200, 200, 200), egui::Color32::from_rgb(0, 0, 0));
+    let c = opaque(ground, line, 0.5);
+    assert_eq!(c.a(), 255);
+    assert_eq!((c.r(), c.g(), c.b()), (100, 100, 100));
+    assert_eq!(opaque(ground, line, 0.0), ground);
+}

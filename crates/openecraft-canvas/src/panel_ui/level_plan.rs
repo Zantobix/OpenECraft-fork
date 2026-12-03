@@ -482,7 +482,7 @@ impl PanelUi {
         for (k, w) in lv.walls.iter().enumerate() {
             let (len, h) = (w.length(), w.thickness / 2.0);
             let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
-            let fill = if active { pal.selected.gamma_multiply(0.6) } else { pal.line.gamma_multiply(0.55) };
+            let fill = if active { opaque(pal.canvas, pal.selected, 0.6) } else { opaque(pal.canvas, pal.line, 0.55) };
             let mut ops: Vec<&openecraft_core::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
             ops.sort_by(|a, b| a.at.total_cmp(&b.at));
             let mut from = 0.0;
@@ -541,7 +541,7 @@ impl PanelUi {
         // no wall covers it.
         for j in lv.walls.len()..shapes.len() {
             let c = shapes[j];
-            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), pal.line.gamma_multiply(0.55), Stroke::NONE));
+            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), opaque(pal.canvas, pal.line, 0.55), Stroke::NONE));
             for e in 0..4 {
                 for (s0, s1) in walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
                     painter.line_segment([to_screen(s0), to_screen(s1)], Stroke::new(1.2, pal.line));
@@ -1004,6 +1004,13 @@ fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usi
         out.push((pt(from), pt(hi)));
     }
     out
+}
+
+/// `color` laid over `ground` with opacity `a`, as one opaque colour: walls overlapping at
+/// their corners keep one shade.
+fn opaque(ground: egui::Color32, color: egui::Color32, a: f32) -> egui::Color32 {
+    let mix = |g: u8, c: u8| (f32::from(g) + (f32::from(c) - f32::from(g)) * a).round() as u8;
+    egui::Color32::from_rgb(mix(ground.r(), color.r()), mix(ground.g(), color.g()), mix(ground.b(), color.b()))
 }
 
 #[cfg(test)]
