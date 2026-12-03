@@ -282,7 +282,7 @@ pub fn page_table(prj: &Project, an: &Analysis, page_i: usize) -> Option<PageTab
                 if let Some(cell) = kind_col.and_then(|k| row.get_mut(k)) {
                     *cell = match JumperKind::from_code(cell) {
                         Some(k) => k.title().to_string(),
-                        None if cell == crate::strips::RAIL => tr("mounting rail").to_string(),
+                        None if cell == JumperKind::RAIL => tr("mounting rail").to_string(),
                         None => std::mem::take(cell),
                     };
                 }

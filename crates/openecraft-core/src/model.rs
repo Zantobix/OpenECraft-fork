@@ -1822,6 +1822,10 @@ impl JumperKind {
         }
     }
 
+    /// The jumper kind of a PE terminal on the mounting rail in the terminal diagram: a
+    /// code like [`JumperKind::code`], not translated.
+    pub const RAIL: &'static str = "rail";
+
     /// Name in commands, files and the hidden columns of reports (not translated).
     pub fn code(self) -> &'static str {
         match self {

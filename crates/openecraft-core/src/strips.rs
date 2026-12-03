@@ -851,10 +851,6 @@ impl ElementKind {
     }
 }
 
-/// The jumper kind of a PE terminal on the mounting rail in the terminal diagram: a code
-/// like [`JumperKind::code`], not translated.
-pub const RAIL: &str = "rail";
-
 /// Name of a jumper kind.
 pub fn jumper_kind_title(k: JumperKind) -> &'static str {
     k.title()

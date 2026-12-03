@@ -1548,7 +1548,7 @@ fn jumper_kinds_are_read_from_codes_in_any_language() {
         r.resize(13, String::new());
         r
     };
-    let rows = vec![row("1", "1", "busbar", "N"), row("2", "1", "busbar", "N"), row("PE", "", crate::strips::RAIL, "PE"), row("PE2", "", crate::strips::RAIL, "PE")];
+    let rows = vec![row("1", "1", "busbar", "N"), row("2", "1", "busbar", "N"), row("PE", "", JumperKind::RAIL, "PE"), row("PE2", "", JumperKind::RAIL, "PE")];
     let t = crate::report_blocks::PageTable { targets: vec![Some((0, 1)); 4], rows, per_page: 30, graphic: true, ..Default::default() };
     let prj = crate::sample::demo_project();
     let frame = crate::frame::of_page(&prj, 0);

@@ -110,7 +110,7 @@ fn terminal_diagram(d: &mut dyn Draw, t: &PageTable, frame: &PlotFrame) {
     let ext_chars = ((ext_r - pot_x - 18.0) / (SIZE * 0.8)) as usize;
     let int_chars = ((ft_l - int_l - 4.0) / (SIZE * 0.8)) as usize;
     let ft_chars = ((loc_r - ft_l - 16.0) / (SIZE * 0.7)) as usize;
-    let rail = crate::strips::RAIL;
+    let rail = JumperKind::RAIL;
     let rail_title = tr("mounting rail");
     // The block of levels being drawn (strip, designation, top, spare) and the bottom of
     // the row before.
@@ -277,7 +277,7 @@ const JUMPER_LEFT: f32 = 3.2;
 /// rail `strip/rail`): the first free one of its strip whose jumpers do not
 /// overlap it, so that jumpers one after the other share a track.
 pub(super) fn jumper_tracks(t: &PageTable) -> std::collections::HashMap<String, usize> {
-    let rail = crate::strips::RAIL;
+    let rail = JumperKind::RAIL;
     // key -> (strip, first row, last row)
     let mut spans: Vec<(String, String, usize, usize)> = Vec::new();
     for (ri, row) in t.rows.iter().enumerate() {

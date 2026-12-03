@@ -135,14 +135,14 @@ pub(super) fn phases_by_net(prj: &Project, nl: &crate::netlist::Netlist) -> std:
 }
 
 /// What the terminal diagram adds to a row of a strip: the kind of its jumper (code of
-/// [`JumperKind`]; [`crate::strips::RAIL`] for a PE terminal on the rail), its conductor (`L1`, `N`,
+/// [`JumperKind`]; [`JumperKind::RAIL`] for a PE terminal on the rail), its conductor (`L1`, `N`,
 /// `PE` …) and the device and connection point wired directly to its external and
 /// internal side with cable and core (`-F11:2 -W1 BN`, not every device of the
 /// potential). These columns are read by the graphic, the table form leaves them out.
 pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, r: &crate::strips::Row, jumpers: &[crate::strips::Jumper], phase: Option<&str>) -> [String; 4] {
     let kind = match jumpers.iter().find(|j| r.jumper > 0 && j.number == r.jumper) {
         Some(j) => j.kind.code().to_string(),
-        None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, strip, &t.key)) => crate::strips::RAIL.to_string(),
+        None if r.terminal.as_ref().is_some_and(|t| crate::strips::on_rail(prj, strip, &t.key)) => JumperKind::RAIL.to_string(),
         None => String::new(),
     };
     let Some(term) = &r.terminal else { return [kind, String::new(), String::new(), String::new()] };
