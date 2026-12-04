@@ -464,7 +464,15 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         let text = [tag, height].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ");
         if !text.is_empty() {
             let wh = (printed_width(&text, size), size);
-            let (pos, h, angle) = tag_place(c, None, sym, wh, &taken, idx, None);
+            let places = tag_places(c, None, sym, wh);
+            let (pos, h, angle) = places
+                .iter()
+                .copied()
+                .find(|&(q, h, a)| {
+                    let r = tag_rect(q, h, a, wh);
+                    !taken.iter().enumerate().any(|(i, &t)| i != idx && overlaps(r, t))
+                })
+                .unwrap_or(places[0]);
             taken.push(tag_rect(pos, h, angle, wh));
             d.text(pos, &text, size, h, VAnchor::Middle, Ink::Text);
         }

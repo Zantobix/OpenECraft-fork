@@ -592,27 +592,25 @@ fn tag_parts_keep_aspects_in_any_order() {
 fn a_tag_takes_another_place_beside_its_symbol() {
     let (size, sym) = ((10.0, 2.0), 2.0);
     let c = p(50.0, 50.0);
-    // A device on a wall at the top of the room: the tag in front of it, centred.
-    let (at, h, angle) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, None);
+    // A device on a wall at the top of the room: the tag in front of it, centred; the
+    // other places right beside the symbol, never farther off.
+    let v = tag_places(c, Some(p(0.0, 1.0)), sym, size);
+    let (at, h, angle) = v[0];
     assert_eq!((h, angle), (Anchor::Center, 0.0));
     assert!(at.y > c.y + 2.0 * sym && (at.x - c.x).abs() < 1e-3, "{at:?}");
-    // That place taken: right beside the symbol, never farther off.
-    let taken = [tag_rect(at, h, angle, size)];
-    let (at2, h2, a2) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &taken, 9, None);
-    assert!(!overlaps(taken[0], tag_rect(at2, h2, a2, size)));
+    let (at2, h2, a2) = v[1];
+    assert!(!overlaps(tag_rect(at, h, angle, size), tag_rect(at2, h2, a2, size)));
     assert!((at2.x - c.x).abs() <= sym + 1.0 && (at2.y - c.y).abs() <= 2.0 * sym + 2.0, "{at2:?}");
-    // On a wall running up the page: level in front of it, beside the symbol (R10.12),
-    // then level above or below that place, turned along the wall only where all that is
-    // taken.
-    let first = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, None);
-    assert_eq!((first.1, first.2), (Anchor::Left, 0.0));
-    assert!(first.0.x > c.x + 2.0 * sym && (first.0.y - c.y).abs() < 1e-3, "{first:?}");
-    let taken = [tag_rect(first.0, first.1, first.2, size)];
-    let (at4, h4, a4) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &taken, 9, None);
-    assert!(!overlaps(taken[0], tag_rect(at4, h4, a4, size)) && a4 == 0.0 && at4.x > c.x, "level beside it still: {at4:?}");
-    // Nothing free: it stays at its first place (no line to a place farther off).
-    let all = [(p(0.0, 0.0), p(100.0, 100.0))];
-    assert_eq!(tag_place(c, Some(p(0.0, 1.0)), sym, size, &all, 9, None), (at, h, angle));
+    // On a wall running up the page: turned along the wall in front of it first (R12.4),
+    // then turned beside it along the wall, level only after these.
+    let v = tag_places(c, Some(p(1.0, 0.0)), sym, size);
+    assert_eq!((v[0].1, v[0].2), (Anchor::Center, 90.0));
+    assert!(v[0].0.x > c.x + sym && (v[0].0.y - c.y).abs() < 1e-3, "{:?}", v[0]);
+    assert!(!overlaps(tag_rect(v[0].0, v[0].1, v[0].2, size), (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))));
+    assert_eq!((v[1].2, v[2].2), (90.0, 90.0));
+    assert!(v[1].0.y < c.y - sym && v[2].0.y > c.y + sym || v[2].0.y < c.y - sym && v[1].0.y > c.y + sym, "{v:?}");
+    let level = v.iter().position(|q| q.2 == 0.0).unwrap();
+    assert!(level >= 3, "{v:?}");
 }
 
 #[test]
@@ -759,6 +757,17 @@ fn close_symbols_on_a_wall_are_drawn_one_in_front_of_the_other() {
     let mut c = vec![p(10.0, 10.0), p(10.2, 10.0)];
     stack_close(&mut c, &[None, None], &[2400.0, 2400.0], sym);
     assert!((c[0].y - 10.0).abs() < 1e-3 && ((c[0].x + c[1].x) / 2.0 - 10.1).abs() < 1e-3 && c[0].dist(c[1]) >= 2.0 * sym, "{c:?}");
+}
+
+#[test]
+fn symbols_on_both_sides_of_a_wall_are_not_stacked() {
+    // Two socket outlets back to back on both sides of a wall (R12.5): each stays at its
+    // own side of the wall.
+    let sym = 2.4;
+    let mut at = vec![p(50.0, 50.0), p(50.0, 50.6)];
+    let before = at.clone();
+    stack_close(&mut at, &[Some(p(0.0, -1.0)), Some(p(0.0, 1.0))], &[300.0, 300.0], sym);
+    assert_eq!(at, before);
 }
 
 /// How many open polylines of 13 points (the swing of a door) a page draws, and its texts.
@@ -923,7 +932,8 @@ fn a_wall_view_shows_the_installation_zones_when_asked() {
 }
 
 #[test]
-fn tags_at_walls_running_up_the_page_are_written_level_beside_their_symbol() {
+fn tags_at_walls_running_up_the_page_are_written_along_the_wall() {
+    // R12.4: turned by 90° along the wall, beside the symbol (read from the right).
     // (The page cuts off what lies outside its drawing area: the angle goes through.)
     #[derive(Default)]
     struct Angles(Vec<(String, f32)>);
@@ -955,25 +965,39 @@ fn tags_at_walls_running_up_the_page_are_written_level_beside_their_symbol() {
     let frame = crate::frame::of_page(&prj, last);
     let mut d = Angles::default();
     super::draw_page(&mut d, &prj, &an, &prj.pages[last], level, &frame);
-    assert_eq!(d.0.iter().find(|t| t.0 == "-X2").map(|t| t.1), Some(0.0), "{:?}", d.0);
+    assert_eq!(d.0.iter().find(|t| t.0 == "-X2").map(|t| t.1), Some(90.0), "{:?}", d.0);
 }
 
 #[test]
 fn tags_of_stacked_symbols_go_beside_them_along_the_wall() {
+    // Two sockets one in front of the other on a wall running up the page: the solver
+    // gives each tag a place of its own beside its symbol, turned along the wall (R12.4).
     let (size, sym) = ((6.0, 2.0), 2.0);
     let c = p(50.0, 50.0);
-    // A wall at the top of the room: beside the symbol, level, to its right.
-    let (at, h, a) = tag_place(c, Some(p(0.0, 1.0)), sym, size, &[], 0, Some(Stack { front: p(c.x, c.y + 2.0 * sym), rank: 0, count: 2 }));
-    assert_eq!((h, a), (Anchor::Left, 0.0));
-    assert!(at.x > c.x + sym && (at.y - c.y).abs() < 1e-3, "{at:?}");
-    // A wall running up the page: level, the tags of the stack one under another right in
-    // front of it, the one at the wall first (R10.12, R11.11).
     let front = p(c.x + 2.0 * sym, c.y);
-    let (at0, h, a) = tag_place(c, Some(p(1.0, 0.0)), sym, size, &[], 0, Some(Stack { front, rank: 0, count: 2 }));
-    assert_eq!((h, a), (Anchor::Left, 0.0));
-    let (at1, _, _) = tag_place(front, Some(p(1.0, 0.0)), sym, size, &[], 1, Some(Stack { front, rank: 1, count: 2 }));
-    assert!(at0.x > front.x + sym && at0.x < front.x + sym + 1.0 && (at0.x - at1.x).abs() < 1e-3, "{at0:?} {at1:?}");
-    assert!(at0.y < front.y && at1.y > front.y && at1.y - at0.y >= size.1, "{at0:?} {at1:?}");
+    let symbols = [(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym)), (p(front.x - sym, front.y - sym), p(front.x + sym, front.y + sym))];
+    let spots: Vec<Vec<labels::Spot>> = [c, front]
+        .iter()
+        .enumerate()
+        .map(|(i, &q)| {
+            tag_places(q, Some(p(1.0, 0.0)), sym, size)
+                .iter()
+                .enumerate()
+                .map(|(rank, &(at, h, a))| {
+                    let rect = tag_rect(at, h, a, size);
+                    labels::Spot { rect: ([rect.0.x, rect.0.y], [rect.1.x, rect.1.y]), energy: labels::energy(([rect.0.x, rect.0.y], [rect.1.x, rect.1.y]), rank, &[], &symbols.map(|s| ([s.0.x, s.0.y], [s.1.x, s.1.y])), i, &[]) }
+                })
+                .collect()
+        })
+        .collect();
+    let pick = labels::solve(&spots);
+    let r: Vec<_> = pick.iter().enumerate().map(|(i, &k)| spots[i][k].rect).collect();
+    assert!(!labels::overlap(r[0], r[1]), "{r:?}");
+    for (i, rr) in r.iter().enumerate() {
+        for s in &symbols {
+            assert!(!labels::overlap(*rr, ([s.0.x, s.0.y], [s.1.x, s.1.y])), "tag {i} on a symbol: {rr:?}");
+        }
+    }
 }
 
 #[test]
