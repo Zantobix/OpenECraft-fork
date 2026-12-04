@@ -534,7 +534,9 @@ impl PanelUi {
             let e = &prj.layout.enclosures[k];
             let ring: Vec<Pos2> = panel::outline(e).into_iter().map(|q| to_screen(in_building(k, q))).collect();
             let chosen = k == ei;
-            let fill = if chosen { pal.paper } else { pal.paper.gamma_multiply(if hit_room == Some(k) { 0.75 } else { 0.5 }) };
+            // Opaque: the outdoor areas lie under the buildings, nothing of them shows
+            // through a room (R12.10).
+            let fill = if chosen { pal.paper } else { opaque(pal.canvas, pal.paper, if hit_room == Some(k) { 0.75 } else { 0.5 }) };
             // (In triangles: a room may have walls at an angle.)
             super::plan::fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(in_building(k, q)))), fill);
             if e.outdoor {
@@ -554,7 +556,13 @@ impl PanelUi {
             for c in panel::cabinets_in(&prj.layout, k) {
                 let fp: Vec<Pos2> = panel::footprint(prj, k, c).iter().map(|q| to_screen(in_building(k, *q))).collect();
                 let chosen = self.plan_cabinet == Some(panel::lineup_of(&prj.layout, c).first().copied().unwrap_or(c));
+                // With its name beside it, into the room (R12.2).
+                let mid = fp.iter().fold(Pos2::ZERO, |s, q| s + q.to_vec2()) / fp.len() as f32;
+                let into = to_screen(in_building(k, panel::outline(e).iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / panel::outline(e).len().max(1) as f32))) - mid;
+                let reach = fp.iter().map(|q| (*q - mid).length()).fold(0.0, f32::max);
+                let at = mid + into.normalized() * (reach + 10.0);
                 painter.add(Shape::convex_polygon(fp, pal.plate, if chosen { Stroke::new(2.5, pal.selected) } else { Stroke::new(1.0, pal.frame) }));
+                painter.text(at, egui::Align2::CENTER_CENTER, &prj.layout.enclosures[c].name, egui::FontId::proportional(12.0), pal.text);
             }
         }
         // The walls of the level below, faint and dashed (to draw this one on them).
@@ -594,7 +602,11 @@ impl PanelUi {
                 from = from.max(o.at + o.width);
             }
             pieces.push((from, len));
-            for (u0, u1) in pieces.into_iter().filter(|(a, b)| b - a > 0.5) {
+            // (A piece left inside a joint beside a door or window would be a spike: the
+            // joint is drawn by the other wall and the corner piece, R12.14.)
+            let joints = if ops.is_empty() { Vec::new() } else { walls::joined_stretches(&lv.walls, w) };
+            let spike = |u0: f32, u1: f32| joints.iter().any(|&(c0, c1)| u0 >= c0 - 0.5 && u1 <= c1 + 0.5);
+            for (u0, u1) in pieces.into_iter().filter(|&(a, b)| b - a > 0.5 && !spike(a, b)) {
                 let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
                 painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), fill, Stroke::NONE));
                 for e in 0..4 {
@@ -1172,7 +1184,7 @@ fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usi
 
 /// `color` laid over `ground` with opacity `a`, as one opaque colour: walls overlapping at
 /// their corners keep one shade.
-fn opaque(ground: egui::Color32, color: egui::Color32, a: f32) -> egui::Color32 {
+pub(super) fn opaque(ground: egui::Color32, color: egui::Color32, a: f32) -> egui::Color32 {
     let mix = |g: u8, c: u8| (f32::from(g) + (f32::from(c) - f32::from(g)) * a).round() as u8;
     egui::Color32::from_rgb(mix(ground.r(), color.r()), mix(ground.g(), color.g()), mix(ground.b(), color.b()))
 }

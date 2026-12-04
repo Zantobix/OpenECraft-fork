@@ -107,7 +107,9 @@ pub(super) fn neighbours(prj: &Project, ei: usize) -> Vec<Neighbour> {
         [l[0], l[2]]
     };
     let height = |k: usize| prj.layout.enclosures[k].height;
-    let beside = |k: usize| poses[k].at[1] < here.at[1] + height(ei) - 0.5 && here.at[1] < poses[k].at[1] + height(k) - 0.5;
+    // Overlapping in height by more than a ceiling (an outdoor area as high as a level
+    // reaches into the level above, R12.3).
+    let beside = |k: usize| poses[k].at[1] < here.at[1] + height(ei) - 300.0 && here.at[1] < poses[k].at[1] + height(k) - 300.0;
     panel::rooms(&prj.layout)
         .into_iter()
         .filter(|&k| k != ei && beside(k))
@@ -598,10 +600,13 @@ impl PanelUi {
         }
         // The floor plan on paper under the room's level, at its place.
         let paper = self.show_paper && self.paint_paper(ui, &painter, prj, ei, &to_screen);
-        // The other rooms around it, faint, with their names and cabinets.
+        // The other rooms around it, faint, with their names and cabinets; over an
+        // outdoor area shown, which lies under the buildings (R12.3), opaque.
+        let draw_others = || {
         for n in &others {
             let hovered = hit_room == Some(n.room);
-            let fill = pal.paper.gamma_multiply(if hovered { 0.75 } else { 0.45 });
+            let a = if hovered { 0.75 } else { 0.45 };
+            let fill = if e.outdoor { super::level_plan::opaque(pal.canvas, pal.paper, a) } else { pal.paper.gamma_multiply(a) };
             for cell in &n.cells {
                 painter.add(Shape::convex_polygon(cell.iter().map(|q| to_screen(q[0], q[1])).collect(), fill, Stroke::NONE));
             }
@@ -615,12 +620,19 @@ impl PanelUi {
             let centre = to_screen((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
             painter.text(centre, egui::Align2::CENTER_CENTER, &prj.layout.enclosures[n.room].name, egui::FontId::proportional(14.0), pal.text.gamma_multiply(0.6));
         }
+        };
+        if !e.outdoor {
+            draw_others();
+        }
         if let Some(k) = hit_room.filter(|_| self.plan_drag.is_none()) {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a double-click opens its floor plan", prj.layout.enclosures[k].name));
         }
         // Floor, walls and their numbers and lengths.
         let floor = if paper { pal.paper.gamma_multiply(0.35) } else { pal.paper };
         fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(q[0], q[1]))), floor);
+        if e.outdoor {
+            draw_others();
+        }
         let dragged_wall = match &self.plan_drag {
             Some(PlanDrag::Wall { wall, .. }) => Some(*wall),
             _ => None,

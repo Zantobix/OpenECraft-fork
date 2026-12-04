@@ -899,16 +899,22 @@ fn rooms_stay_when_pieces_of_a_split_wall_and_the_walls_at_them_move() {
 }
 
 #[test]
-fn a_door_does_not_go_into_the_corner_of_a_slanted_wall() {
-    // R11.29: the slanted wall meets the wall along x at a shallow angle; the corner piece
-    // there reaches some 500 mm along it.
+fn a_door_goes_into_the_corner_of_a_slanted_wall_up_to_where_the_walls_meet() {
+    // R11.29, R12.14: the slanted wall meets the wall along x at a shallow angle; the
+    // corner piece there reaches some 500 mm along it. A door goes into that corner up to
+    // where the other wall covers both faces of the slanted one, not into the other wall.
     let (mut prj, level, slant) = slanted_house();
     let len = wall_by(&prj, level, |w| w.id == slant).length();
     let door = add_opening(&mut prj, level, slant, Opening::Door, Some(1500.0), Some((900.0, 2010.0)), None, Swing::LeftIn, true).unwrap();
-    assert!(move_opening(&mut prj, level, door, len - 1000.0).is_err(), "not into the corner with the wall along x");
-    assert!(move_opening(&mut prj, level, door, 0.0).is_err(), "not into the corner with the wall along z");
-    assert!(move_opening(&mut prj, level, door, len - 1600.0).is_ok());
-    let stretches = joined_stretches(&level_of(&prj, level).unwrap().walls, &wall_by(&prj, level, |w| w.id == slant));
-    assert_eq!(stretches.len(), 2, "{stretches:?}");
-    assert!(stretches.iter().any(|s| s.1 > len - 600.0 && s.0 < len - 300.0), "{stretches:?}");
+    let walls = level_of(&prj, level).unwrap().walls.clone();
+    let w = wall_by(&prj, level, |w| w.id == slant);
+    let (joined, blocked) = (joined_stretches(&walls, &w), blocked_stretches(&walls, &w));
+    assert_eq!((joined.len(), blocked.len()), (2, 2), "{joined:?} {blocked:?}");
+    let end = joined.iter().copied().find(|s| s.1 > len - 600.0 && s.0 < len - 300.0).expect("the corner at the end");
+    let core = blocked.iter().copied().find(|s| s.1 > len - 600.0).expect("blocked at the end");
+    assert!(core.0 > end.0 + 50.0, "blocked {core:?} narrower than the joint {end:?}");
+    // Into the corner piece, up to the blocked part: allowed; into it: not.
+    assert!(move_opening(&mut prj, level, door, core.0 - 905.0).is_ok(), "into the corner");
+    assert!(core.0 - 5.0 > end.0, "the door reaches into the corner piece");
+    assert!(move_opening(&mut prj, level, door, core.0 - 800.0).is_err(), "not into the other wall");
 }

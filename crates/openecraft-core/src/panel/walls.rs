@@ -1029,8 +1029,8 @@ pub fn set_opening(prj: &mut Project, level: u64, id: u64, at: Option<f32>, size
 
 /// The stretches along wall `w` (from its end `a`) that walls joining or crossing it take,
 /// at any angle (R11.29): from where the first face of the other meets a face of `w` to
-/// where the last does – the corner piece at a slanted joint included, so that no door or
-/// window goes into a corner and no wall end is left as a spike beside it.
+/// where the last does – the corner piece at a slanted joint included: a piece of wall
+/// between a door or window and the corner inside it is not drawn (no spike, R12.14).
 pub fn joined_stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, f32)> {
     let (d, n, len) = (w.dir(), w.left(), w.length());
     let mut out = Vec::new();
@@ -1062,6 +1062,41 @@ pub fn joined_stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, f
     out
 }
 
+/// The stretches along wall `w` that walls joining or crossing it block for a door or
+/// window: where the other wall covers both faces of `w` (R12.14) – an opening goes into
+/// the corner of a slanted joint up to where the walls really meet.
+pub fn blocked_stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, f32)> {
+    let (d, n, len) = (w.dir(), w.left(), w.length());
+    let mut out = Vec::new();
+    for o in walls.iter().filter(|o| o.id != w.id) {
+        let f = o.dir();
+        let sin = d[0] * f[1] - d[1] * f[0];
+        if sin.abs() < 0.1 {
+            continue;
+        }
+        let r = [o.a[0] - w.a[0], o.a[1] - w.a[1]];
+        let t = (r[0] * f[1] - r[1] * f[0]) / sin;
+        let s = (r[0] * d[1] - r[1] * d[0]) / sin;
+        let (rw, ro) = (o.thickness / 2.0 / sin.abs() + 1.0, w.thickness / 2.0 / sin.abs() + 1.0);
+        if t < -rw || t > len + rw || s < -ro || s > o.length() + ro {
+            continue;
+        }
+        let u = |sw: f32, so: f32| {
+            let p = [w.a[0] + n[0] * sw, w.a[1] + n[1] * sw];
+            let no = o.left();
+            let q = [o.a[0] + no[0] * so - p[0], o.a[1] + no[1] * so - p[1]];
+            (q[0] * f[1] - q[1] * f[0]) / sin
+        };
+        let (hw, ho) = (w.thickness / 2.0, o.thickness / 2.0);
+        let face = |sw: f32| { let (x, y) = (u(sw, ho), u(sw, -ho)); (x.min(y), x.max(y)) };
+        let ((l0, l1), (r0, r1)) = (face(hw), face(-hw));
+        let (c0, c1) = (l0.max(r0), l1.min(r1));
+        // (Very flat joints: where its faces cross the axis of `w`.)
+        out.push(if c1 > c0 { (c0, c1) } else { face(0.0) });
+    }
+    out
+}
+
 /// An opening from `at` mm along wall `wall`, `width` wide, fits: on the wall, off its
 /// other openings (but `own`) and off the walls that join or cross it there (a door
 /// cannot open into a wall).
@@ -1074,7 +1109,7 @@ fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64
     if w.openings.iter().any(|o| o.id != own && o.at < at + width - 0.5 && at < o.at + o.width - 0.5) {
         return Err(tr("The opening overlaps another one of the wall").to_string());
     }
-    for (c0, c1) in joined_stretches(walls, w) {
+    for (c0, c1) in blocked_stretches(walls, w) {
         if at < c1 - 0.5 && c0 < at + width - 0.5 {
             return Err(tr("The opening would lie where another wall joins or crosses this one").to_string());
         }

@@ -790,7 +790,10 @@ fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp:
             from = from.max(g.at + g.width);
         }
         pieces.push((from, len));
-        for (u0, u1) in pieces.into_iter().filter(|(a, b)| b - a > 0.5) {
+        // (Not a piece left inside a joint beside a door or window: no spike, R12.14.)
+        let joints = if gaps.is_empty() { Vec::new() } else { panel::walls::joined_stretches(walls, w) };
+        let spike = |u0: f32, u1: f32| joints.iter().any(|&(c0, c1)| u0 >= c0 - 0.5 && u1 <= c1 + 0.5);
+        for (u0, u1) in pieces.into_iter().filter(|&(a, b)| b - a > 0.5 && !spike(a, b)) {
             let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
             d.poly(&c.map(page), true, THIN, Ink::Fill, true);
             // Its outline where no other wall covers it.
