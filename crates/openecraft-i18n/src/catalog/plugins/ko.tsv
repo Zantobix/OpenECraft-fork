@@ -1203,9 +1203,9 @@ parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section(기본값: 구역마다 번호 한 번) 또는 per_designation(&EFS/1 및 &EMA/1)
 plate (on stand-offs), partition or swing_frame	plate(스페이서 위), partition 또는 swing_frame
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof 또는 bottom
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar 또는 wire
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom 또는 장착면의 한쪽(plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle 또는 wire
+plug_in, saddle, wire or busbar	plug_in, saddle, busbar 또는 wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp 또는 canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc 또는 cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable 또는 part

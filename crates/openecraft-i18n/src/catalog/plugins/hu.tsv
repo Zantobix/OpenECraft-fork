@@ -1210,9 +1210,9 @@ parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (alapértelmezett: szakaszonként egyszer egy szám) vagy per_designation (&EFS/1 és &EMA/1)
 plate (on stand-offs), partition or swing_frame	plate (távtartókon), partition vagy swing_frame
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof vagy bottom
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar vagy wire
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom vagy egy szerelősík egyik oldala (plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle vagy wire
+plug_in, saddle, wire or busbar	plug_in, saddle, busbar vagy wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp vagy canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc vagy cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable vagy part

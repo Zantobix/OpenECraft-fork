@@ -1213,9 +1213,9 @@ parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (domyślnie: numer raz na sekcję) lub per_designation (&EFS/1 i &EMA/1)
 plate (on stand-offs), partition or swing_frame	plate (na kołkach dystansowych), partition lub swing_frame
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof lub bottom
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar lub wire
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom lub strona płaszczyzny montażowej (plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle lub wire
+plug_in, saddle, wire or busbar	plug_in, saddle, busbar lub wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp lub canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc lub cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable lub part
