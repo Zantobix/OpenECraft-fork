@@ -67,9 +67,11 @@ pub fn move_anchor(prj: &mut Project, level: u64, at: [f32; 2], to: [f32; 2]) ->
         return Err(tr("No wall ends there").to_string());
     }
     let off = [to[0] - at[0], to[1] - at[1]];
+    let mut moved = Vec::new();
     for &(i, end_a) in &ends {
         let w = &mut walls[i];
         let before = w.clone();
+        moved.push((before.clone(), i));
         let q = if end_a { &mut w.a } else { &mut w.b };
         *q = [q[0] + off[0], q[1] + off[1]];
         check_wall(w.a, w.b, w.thickness)?;
@@ -84,6 +86,18 @@ pub fn move_anchor(prj: &mut Project, level: u64, at: [f32; 2], to: [f32; 2]) ->
         let len = w.length();
         if let Some(o) = w.openings.iter().find(|o| o.at < -0.5 || o.at + o.width > len + 0.5) {
             return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
+        }
+    }
+    // The walls ending at the moved ones (T-joints) slide along themselves onto their new
+    // axes, so that the rooms stay closed.
+    let ids: Vec<u64> = moved.iter().map(|m| m.0.id).collect();
+    let mut rest: Vec<BuildingWall> = walls.iter().filter(|w| !ids.contains(&w.id)).cloned().collect();
+    for (before, i) in &moved {
+        follow_axis(&mut rest, before, walls[*i].a, walls[*i].b);
+    }
+    for r in rest {
+        if let Some(w) = walls.iter_mut().find(|w| w.id == r.id) {
+            *w = r;
         }
     }
     tidy(&mut walls);

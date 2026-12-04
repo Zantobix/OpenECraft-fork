@@ -80,3 +80,18 @@ fn a_corner_of_walls_ending_at_the_outer_face_of_each_other_is_one_anchor() {
     assert!(w.iter().any(|x| same(x.b, [4500.0 + h, -500.0])), "{:?}", w.iter().map(|x| (x.a, x.b)).collect::<Vec<_>>());
     assert!(w.iter().any(|x| same(x.a, [4500.0, -500.0 - h]) || same(x.b, [4500.0, -500.0 - h])));
 }
+
+#[test]
+fn a_wall_ending_at_a_moved_corner_wall_stays_joined() {
+    // R13.4: an inner wall in a T-joint at the right wall gets longer when the corner at
+    // the top right goes out; the two rooms stay two.
+    let (mut prj, level, _) = room();
+    let inner = add_wall(&mut prj, level, [0.0, 1500.0], [4000.0, 1500.0], 115.0).unwrap();
+    close_areas(&mut prj, level).unwrap();
+    let rooms = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len();
+    move_anchor(&mut prj, level, [4000.0, 0.0], [5000.0, 0.0]).unwrap();
+    let w = walls(&prj, level).into_iter().find(|w| w.id == inner).unwrap();
+    let end = if w.a[0] > w.b[0] { w.a } else { w.b };
+    assert!((end[0] - 4500.0).abs() < 1.0 && (end[1] - 1500.0).abs() < 1.0, "{end:?}");
+    assert_eq!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len(), rooms);
+}
