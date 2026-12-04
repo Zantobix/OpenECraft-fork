@@ -15,7 +15,7 @@ use openecraft_i18n::{tr, tr_fmt};
 /// The variants of family choice `c` as buttons and its options as check boxes
 /// (options that do not fit the variant disabled); the choice clicked, its options
 /// kept where they fit the new variant.
-pub(super) fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Option<FamilyChoice> {
+pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Option<FamilyChoice> {
     let mut out = None;
     let variants = families::variants(prj, &c.family);
     let current = if c.variant.is_empty() { variants.first().map(|(_, v)| v.key.clone()).unwrap_or_default() } else { c.variant.clone() };
@@ -51,7 +51,7 @@ pub(super) fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice)
 /// A text field for the text at the symbol with the suggested texts of family `family`
 /// beside it; whether `text` changed and is to be taken (Enter, leaving the field or a
 /// suggestion clicked).
-pub(super) fn text_field(ui: &mut egui::Ui, prj: &Project, family: &str, text: &mut String) -> bool {
+pub fn text_field(ui: &mut egui::Ui, prj: &Project, family: &str, text: &mut String) -> bool {
     let mut take = false;
     let texts = if family.is_empty() { Vec::new() } else { families::texts(prj, family) };
     ui.horizontal(|ui| {

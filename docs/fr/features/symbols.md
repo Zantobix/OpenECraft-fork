@@ -37,6 +37,69 @@ câble en haut. Les pages de plan d'installation dessinent un appareil avec le s
 plan de son article (*Symbole de plan* dans les données de montage de l'article, commande
 `set_plan_symbol`, liste `plan_symbols`) ou celui de son type.
 
+## Familles d'appareils
+
+Une **famille d'appareils** réunit un appareil d'une installation avec tout ce sous quoi
+il existe : une *Prise de type F*, un *Interrupteur d'installation*, un *Disjoncteur
+divisionnaire*. Elle a
+
+- des **variantes**, les formes de l'appareil (prise simple, double, triple ;
+  disjoncteur de 1 à 4 pôles), dont exactement une est choisie, chacune un article
+  propre ;
+- des **options**, ce dont il peut être équipé (couvercle à clapet IP44, chargeur USB,
+  contact auxiliaire), autant que voulu : une marque à côté du symbole de plan, un
+  article d'accessoire, des valeurs de propriétés, disponibles pour toutes les variantes
+  ou pour certaines (*Disponible pour*) ; les options d'un même groupe s'excluent ;
+- des **dessins** : un symbole de schéma et un symbole de plan d'installation avec le
+  graphisme commun et un calque par variante et par option, et le modèle 3D de l'article
+  de chaque variante ;
+- des **séries de produits** (fabricant, modèle de référence de commande tel que
+  `{variant}` ou `{usb?=U|N}`) choisies par projet, et des valeurs de propriétés que
+  prennent ses appareils.
+
+Une famille peut reposer sur une famille de base et en reprend les variantes, les
+options et les textes proposés. Les familles intégrées couvrent les articles
+d'installation génériques (prises, CEE, interrupteurs, luminaires, boîtes de
+raccordement, disjoncteurs divisionnaires, fusibles, interrupteurs différentiels) ; les
+familles propres sont conservées dans la bibliothèque de l'utilisateur et, lorsqu'elles
+sont utilisées, dans le projet (base de propriétés, fichiers de bibliothèque de
+propriétés). Un appareil placé à partir d'une famille est un appareil de sa première
+variante ; sa variante et ses options se changent dans ses propriétés ou son menu
+contextuel (*Famille d'appareils*), dans le schéma comme dans le bâtiment : l'article,
+ses accessoires, les symboles et les points de connexion suivent.
+Commandes : `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series` ; `place_installation`
+prend `family`, `variant`, `options` et `text`.
+
+Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
+reposent sur elle) et les place dans le schéma ; quand la vue du bâtiment est active
+dans une salle, c'est aussi le centre d'insertion de la salle : les familles et les
+articles qui vont sur ses murs (prises, interrupteurs, luminaires, chauffage, boîtes),
+l'appareil de protection pour lequel les articles vont dans le schéma, la variante et
+les options de l'article en cours de placement et le texte à son symbole ; un clic sur
+le mur le place à sa hauteur de pose (*Insertion › Prises, interrupteurs, chauffage*
+l'ouvre).
+
+L'**éditeur de symboles** (*Données de base › Éditeur de symboles*, ou *Modifier dans
+l’éditeur de symboles* dans la base de propriétés) modifie les familles et les symboles
+de la bibliothèque de l'utilisateur et occupe toute la fenêtre tant qu'il est ouvert ;
+le projet attend. Il a un ruban comme la fenêtre principale (*Famille d'appareils*,
+*Bibliothèque*, *Édition*, *Dessiner*, *Affichage*), le dessin au milieu et à droite les
+volets *Options et variantes* (les options en haut, les variantes en bas, chacune une
+carte avec son modèle 3D, son symbole de plan d'installation et son symbole de schéma
+dessinés par la carte graphique) et *Paramètres*. Les volets sont des onglets comme ceux
+de la fenêtre principale : déplacés ailleurs, partagés, flottants comme fenêtre dans
+l'éditeur (menu du volet *…*) et ancrés à nouveau ; *Paramètres* se ferme avec la croix
+de son onglet et se rouvre depuis le ruban, un double-clic sur un élément le met au
+premier plan. Les variantes et les options se réordonnent en faisant glisser leur
+poignée : une variante repose sur les variantes situées en dessous, une option du haut
+l'emporte là où deux modifient la même propriété d'un élément. Une option n'est dessinée
+que sur les variantes pour lesquelles elle est disponible ; pendant qu'elle est
+modifiée, le dessin la montre sur une telle variante. *Enregistrer la bibliothèque*
+conserve les modifications ; fermer avec des modifications non enregistrées demande
+d'enregistrer, d'abandonner ou de rester, et enregistrer des familles utilisées par le
+projet ouvert demande s'il faut les y remplacer.
+
 ## Éditeur de symboles et bibliothèques
 
 Outre les symboles IEC, il existe des symboles NFPA / JIC

@@ -379,7 +379,6 @@ Class {}	Classe {}
 Classification	Classificação
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor e outros agentes podem usar o projeto aberto no editor por meio do Model Context Protocol. Somente programas deste computador que têm o token o alcançam.
 Clear	Limpar
-Clear the search	Limpar a pesquisa
 Clearance	Folga
 Click	Clique
 Click a text or a cross reference: follow its link	Clique em um texto ou uma referência cruzada: seguir seu link
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Ainda não 
 No modules: plug in PLC cards of the schematic.	Nenhum módulo: insira cartões de CLP do esquema elétrico.
 No numbers for	Sem números para
 No panel items: place the devices in the panel layout.	Nenhum item do painel: posicione os dispositivos no layout do painel.
-No part matches.	Nenhuma peça corresponde.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Ainda não há peças marcadas para montagem no piso. Marque uma no gerenciamento de peças: editor de peças › Dados de montagem › Montagem no piso.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Ainda não há peças marcadas para montagem na parede. Marque uma no gerenciamento de peças: editor de peças › Dados de montagem › Montagem na parede.
 No parts of the product group Cables in the parts database.	Nenhuma peça do grupo de produtos Cabos no banco de dados de peças.
@@ -1716,7 +1714,6 @@ Path function text	Texto de função do caminho
 Pattern	Padrão
 Pattern…	Padrão…
 Peak power	Potência de pico
-Pick a part in the list.	Escolha uma peça na lista.
 Picture of	Imagem de
 Pin-out	Pinagem
 Pipe run	Percurso de tubulação
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Rolar aplica zoom, também onde moveria a vista
 Search (* and ? as placeholders)…	Pesquisar (* e ? como curingas)…
 Search below this folder	Pesquisar abaixo desta pasta
-Search number, description, maker	Pesquisar número, descrição, fabricante
 Search the enclosures of the parts database and the catalogs for a new one	Procurar um novo gabinete no banco de dados de peças e nos catálogos
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Pesquisar no servidor de peças por catálogo, grupo de produtos e dados técnicos, adicionar peças e verificar se há atualizações no banco de dados
 Search…	Pesquisar…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} de {} entradas mostradas: pesquise para restringir a lista
 {} of {} items	{} de {} itens
 {} of {} pages locked	{} de {} páginas bloqueadas
-{} of {} parts · double-click: place	{} de {} peças · clique duplo: colocar
 {} of {} pins used	{} de {} pinos usados
 {} of {} rows	{} de {} linhas
 {} of {} wires	{} de {} fios

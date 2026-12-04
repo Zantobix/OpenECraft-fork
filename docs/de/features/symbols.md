@@ -33,6 +33,67 @@ einem Anschlusspunkt für das Kabel oben. Installationsplan-Seiten zeichnen ein
 Betriebsmittel mit dem Plansymbol seines Artikels (*Plansymbol* in den Montagedaten des
 Artikels, Befehl `set_plan_symbol`, Liste `plan_symbols`) oder dem seiner Art.
 
+## Gerätefamilien
+
+Eine **Gerätefamilie** hält ein Betriebsmittel einer Installation mit allem zusammen,
+in dem es vorkommt: eine *Schutzkontakt-Steckdose*, einen *Installationsschalter*, einen
+*Leitungsschutzschalter*. Sie hat
+
+- **Varianten**, die Formen des Geräts (einfache, doppelte, dreifache Steckdose; 1- bis
+  4-poliger Leitungsschutzschalter), genau eine davon gewählt, jede ein eigener Artikel;
+- **Optionen**, womit es ausgestattet sein kann (Klappdeckel IP44, USB-Ladegerät,
+  Hilfsschalter), beliebig viele davon: ein Zeichen neben dem Plansymbol, ein
+  Zubehörartikel, Werte von Eigenschaften, für alle Varianten oder für einige
+  erhältlich (*Erhältlich für*); Optionen einer Gruppe schließen sich gegenseitig aus;
+- **Zeichnungen**: ein Schaltplansymbol und ein Installationsplansymbol mit der
+  gemeinsamen Grafik und einer Ebene je Variante und Option, und das 3D-Modell des
+  Artikels jeder Variante;
+- **Produktserien** (Hersteller, Muster der Bestellnummer wie `{variant}` oder
+  `{usb?=U|N}`), je Projekt gewählt, und Eigenschaftswerte, die ihre Betriebsmittel
+  annehmen.
+
+Eine Familie kann auf einer Basisfamilie aufbauen und übernimmt deren Varianten,
+Optionen und vorgeschlagene Texte. Die eingebauten Familien decken die generischen
+Installationsartikel ab (Steckdosen, CEE, Schalter, Leuchten, Anschlussdosen,
+Leitungsschutzschalter, Sicherungen, Fehlerstromschutzschalter); eigene werden in der
+Bibliothek des Benutzers und, wenn sie benutzt werden, im Projekt gehalten
+(Eigenschaftsdatenbank, Dateien von Eigenschaftsbibliotheken). Ein aus einer Familie
+platziertes Betriebsmittel ist eines ihrer ersten Variante; seine Variante und Optionen
+werden in seinen Eigenschaften oder seinem Kontextmenü (*Gerätefamilie*) geändert, im
+Schaltplan wie im Gebäude: Artikel, Zubehör, Symbole und Anschlusspunkte folgen.
+Befehle: `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
+nimmt `family`, `variant`, `options` und `text`.
+
+Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
+aufbauenden) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum
+aktiv, ist es auch das Einfügezentrum des Raums: die Familien und die Artikel, die an
+seine Wände kommen (Dosen, Schalter, Leuchten, Heizung, Abzweigdosen), die
+Schutzeinrichtung, für die die Artikel in den Schaltplan kommen, Variante und Optionen
+des Artikels, der gerade platziert wird, und der Text an seinem Symbol; ein Klick auf
+die Wand platziert ihn in seiner Montagehöhe (*Einfügen › Dosen, Schalter, Heizung*
+öffnet es).
+
+Der **Symboleditor** (*Stammdaten › Symboleditor* oder *Im Symboleditor bearbeiten* in
+der Eigenschaftsdatenbank) bearbeitet die Familien und Symbole der Bibliothek des
+Benutzers und nimmt das ganze Fenster ein, solange er offen ist; das Projekt wartet. Er
+hat ein Menüband wie das Hauptfenster (*Gerätefamilie*, *Bibliothek*, *Bearbeiten*,
+*Zeichnen*, *Ansicht*), die Zeichnung in der Mitte und rechts die Bereiche *Optionen und
+Varianten* (die Optionen oben, die Varianten unten, jede eine Karte mit ihrem 3D-Modell,
+Installationsplan- und Schaltplansymbol, von der Grafikkarte gezeichnet) und
+*Einstellungen*. Die Bereiche sind Registerkarten wie die des Hauptfensters: an einen
+anderen Platz gezogen, geteilt, als Fenster im Editor schwebend (Bereichsmenü *…*) und
+wieder angedockt; *Einstellungen* schließt mit dem Kreuz seiner Registerkarte und öffnet
+wieder aus dem Menüband, ein Doppelklick auf ein Element holt es nach vorn. Varianten
+und Optionen werden durch Ziehen an ihrem Griff umsortiert: eine Variante baut auf den
+Varianten unter ihr auf, eine obere Option gewinnt, wo zwei dieselbe Eigenschaft eines
+Elements ändern. Eine Option wird nur über den Varianten gezeichnet, für die sie
+erhältlich ist; während sie bearbeitet wird, zeigt die Zeichnung sie über einer solchen
+Variante. *Bibliothek speichern* behält die Änderungen; Schließen mit ungespeicherten
+Änderungen fragt, ob gespeichert, verworfen oder weitergearbeitet werden soll, und das
+Speichern von Familien, die das offene Projekt benutzt, fragt, ob sie dort ersetzt
+werden sollen.
+
 ## Symboleditor und Bibliotheken
 
 Neben den IEC-Symbolen gibt es NFPA- / JIC-Symbole

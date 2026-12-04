@@ -379,7 +379,6 @@ Class {}	Клас {}
 Classification	Класифікація
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor та інші агенти можуть працювати з проєктом, відкритим у редакторі, через Model Context Protocol. Доступ мають лише програми на цьому комп'ютері, що мають токен.
 Clear	Очистити
-Clear the search	Очистити пошук
 Clearance	Відступ
 Click	Клацання
 Click a text or a cross reference: follow its link	Клацання по тексту або перехресному посиланню: перейти за його посиланням
@@ -1467,7 +1466,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Макро�
 No modules: plug in PLC cards of the schematic.	Немає модулів: встановіть плати ПЛК зі схеми.
 No numbers for	Без номерів для
 No panel items: place the devices in the panel layout.	Немає елементів компонування: розмістіть пристрої в компонуванні шафи.
-No part matches.	Немає відповідних виробів.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Ще немає виробів із позначкою монтажу на підлогу. Позначте виріб у керуванні виробами: редактор виробів › Дані монтажу › Монтаж на підлогу.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Ще немає виробів із позначкою настінного монтажу. Позначте виріб у керуванні виробами: редактор виробів › Дані монтажу › Настінний монтаж.
 No parts of the product group Cables in the parts database.	У базі даних виробів немає виробів групи продуктів «Кабелі».
@@ -1715,7 +1713,6 @@ Path function text	Текст функції шляху
 Pattern	Масив
 Pattern…	Масив…
 Peak power	Пікова потужність
-Pick a part in the list.	Виберіть виріб у списку.
 Picture of	Зображення з
 Pin-out	Розпіновка
 Pipe run	Траса трубопроводу
@@ -2113,7 +2110,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Прокручування масштабує, навіть там, де воно зсуває
 Search (* and ? as placeholders)…	Пошук (* і ? як символи підстановки)…
 Search below this folder	Шукати в цій папці та вкладених
-Search number, description, maker	Пошук номера, опису, виробника
 Search the enclosures of the parts database and the catalogs for a new one	Знайти новий корпус у базі виробів і каталогах
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Шукати на сервері виробів за каталогом, групою продуктів і технічними даними, додавати вироби та перевіряти базу даних на оновлення
 Search…	Пошук…
@@ -2924,7 +2920,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	Показано записів: {} з {}; скористайтеся пошуком, щоб звузити список
 {} of {} items	{} з {} елементів
 {} of {} pages locked	Заблоковано {} з {} сторінок
-{} of {} parts · double-click: place	{} з {} виробів · подвійне клацання: розмістити
 {} of {} pins used	Зайнято {} з {} штирів
 {} of {} rows	{} з {} рядків
 {} of {} wires	{} з {} проводів

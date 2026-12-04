@@ -379,7 +379,6 @@ Class {}	Classe {}
 Classification	Classificazione
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor e altri agenti possono usare il progetto aperto nell'editor tramite il Model Context Protocol. Vi accedono solo i programmi di questo computer che hanno il token.
 Clear	Cancella
-Clear the search	Cancella la ricerca
 Clearance	Distanza minima
 Click	Clic
 Click a text or a cross reference: follow its link	Clic su un testo o un riferimento incrociato: seguire il suo link
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Ancora ness
 No modules: plug in PLC cards of the schematic.	Nessun modulo: inserisci le schede PLC dello schema.
 No numbers for	Nessun numero per
 No panel items: place the devices in the panel layout.	Nessun elemento del layout: posiziona i dispositivi nel layout del quadro.
-No part matches.	Nessun articolo corrisponde.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Nessun articolo ancora contrassegnato per il montaggio a pavimento. Contrassegnane uno nella gestione articoli: editor articoli › Dati di montaggio › Montaggio a pavimento.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Nessun articolo ancora contrassegnato per il montaggio a parete. Contrassegnane uno nella gestione articoli: editor articoli › Dati di montaggio › Montaggio a parete.
 No parts of the product group Cables in the parts database.	Nessun articolo del gruppo prodotti Cavi nel database articoli.
@@ -1716,7 +1714,6 @@ Path function text	Testo di funzione del percorso
 Pattern	Matrice
 Pattern…	Matrice…
 Peak power	Potenza di picco
-Pick a part in the list.	Scegliere un articolo dall'elenco.
 Picture of	Immagine di
 Pin-out	Piedinatura
 Pipe run	Percorso tubazioni
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Lo scorrimento esegue lo zoom, anche dove sposterebbe
 Search (* and ? as placeholders)…	Cerca (* e ? come caratteri jolly)…
 Search below this folder	Cerca sotto questa cartella
-Search number, description, maker	Cerca numero, descrizione, produttore
 Search the enclosures of the parts database and the catalogs for a new one	Cerca un nuovo armadio nel database articoli e nei cataloghi
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Cerca nel server articoli per catalogo, gruppo di prodotti e dati tecnici, aggiungi articoli e verifica la presenza di aggiornamenti nel database
 Search…	Cerca…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} di {} voci visualizzate: esegui una ricerca per restringere l'elenco
 {} of {} items	{} di {} elementi
 {} of {} pages locked	{} di {} pagine bloccate
-{} of {} parts · double-click: place	{} di {} articoli · doppio clic: posiziona
 {} of {} pins used	{} di {} pin utilizzati
 {} of {} rows	{} di {} righe
 {} of {} wires	{} di {} conduttori

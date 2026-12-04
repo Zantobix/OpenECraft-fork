@@ -379,7 +379,6 @@ Class {}	Třída {}
 Classification	Klasifikace
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor a další agenti mohou používat projekt otevřený v editoru přes Model Context Protocol. Přístup mají jen programy na tomto počítači, které mají token.
 Clear	Vymazat
-Clear the search	Vymazat hledání
 Clearance	Odstup
 Click	Klepnutí
 Click a text or a cross reference: follow its link	Klepnutí na text nebo křížový odkaz: přejít na jeho odkaz
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Zatím žá
 No modules: plug in PLC cards of the schematic.	Žádné moduly: zasuňte karty PLC ze schématu.
 No numbers for	Bez čísel pro
 No panel items: place the devices in the panel layout.	Žádné prvky rozváděče: umístěte přístroje v rozvržení rozváděče.
-No part matches.	Žádný díl neodpovídá.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Zatím žádné artikly označené pro montáž na podlahu. Označte artikl ve správě artiklů: editor artiklů › Montážní data › Montáž na podlahu.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Zatím žádné artikly označené pro montáž na stěnu. Označte artikl ve správě artiklů: editor artiklů › Montážní data › Montáž na stěnu.
 No parts of the product group Cables in the parts database.	V databázi artiklů nejsou žádné artikly skupiny produktů Kabely.
@@ -1716,7 +1714,6 @@ Path function text	Text funkce cesty
 Pattern	Vzor
 Pattern…	Vzor…
 Peak power	Špičkový výkon
-Pick a part in the list.	Vyberte díl ze seznamu.
 Picture of	Obrázek z
 Pin-out	Zapojení pinů
 Pipe run	Potrubní trasa
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Posouvání přibližuje, i tam, kde jinak posouvá
 Search (* and ? as placeholders)…	Hledat (* a ? jako zástupné znaky)…
 Search below this folder	Hledat pod touto složkou
-Search number, description, maker	Hledat číslo, popis, výrobce
 Search the enclosures of the parts database and the catalogs for a new one	Vyhledat novou skříň v databázi dílů a v katalozích
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Prohledávat server artiklů podle katalogu, skupiny produktů a technických údajů, přidávat artikly a kontrolovat aktualizace databáze
 Search…	Hledat…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	Zobrazeno {} z {} položek: zúžte seznam hledáním
 {} of {} items	{} z {} prvků
 {} of {} pages locked	Uzamčeno {} z {} stránek
-{} of {} parts · double-click: place	{} z {} dílů · dvojklik: umístit
 {} of {} pins used	Obsazeno {} z {} kolíků
 {} of {} rows	{} z {} řádků
 {} of {} wires	{} z {} vodičů

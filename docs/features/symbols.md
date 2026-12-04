@@ -31,6 +31,61 @@ board, each with one connection point for the cable at the top. Installation pla
 draw a device with the plan symbol of its part (*Plan symbol* in the part's mounting
 data, command `set_plan_symbol`, list `plan_symbols`), or the one of its kind.
 
+## Device families
+
+A **device family** keeps one device of an installation together with everything it
+comes as: a *socket outlet type F*, an *installation switch*, a *miniature circuit
+breaker*. It has
+
+- **variants**, the forms of the device (single, double, triple socket outlet; 1- to
+  4-pole breaker), exactly one of them chosen, each a part of its own;
+- **options**, what it can be fitted with (hinged lid IP44, USB charger, auxiliary
+  switch), any of them: a mark beside the plan symbol, an accessory part, values of
+  properties, available for all variants or for some (*Available for*); options of one
+  group exclude each other;
+- **drawings**: a schematic symbol and an installation plan symbol with the common
+  graphics and a layer per variant and option, and the 3D model of each variant's
+  part;
+- **product series** (manufacturer, order number pattern such as `{variant}` or
+  `{usb?=U|N}`) chosen per project, and property values its devices take.
+
+A family may build on a base family and takes over its variants, options and
+suggested texts. The built-in families cover the generic installation parts (socket
+outlets, CEE, switches, lights, connection boxes, miniature circuit breakers, fuses,
+residual current devices); own ones are kept in the user's library and, when used,
+in the project (property database, property library files). A device placed from a
+family is a device of its first variant; its variant and options are changed in its
+properties or its context menu (*Device family*), in the schematic as in the
+building: the part, its accessories, the symbols and connection points follow.
+Commands: `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
+takes `family`, `variant`, `options` and `text`.
+
+The **Insert center** lists the families as a tree (each family, then those built on
+it) and places them in the schematic; with the building view active in a room it is
+the Insert center of the room too: the families and the parts that go on its walls
+(outlets, switches, lights, heating, boxes), the protective device the parts go into
+the schematic for, the variant and options of the part being placed and the text at its
+symbol; a click on the wall places it at its mounting height (*Insert › Outlets,
+switches, heating* opens it).
+
+The **symbol editor** (*Master data › Symbol editor*, or *Edit in the symbol editor* in
+the property database) edits the families and symbols of the user's library and takes
+the whole window while it is open; the project waits. It has a ribbon like the main
+window (*Device family*, *Library*, *Edit*, *Draw*, *View*), the drawing in the middle
+and at the right the panes *Options and variants* (the options above, the variants
+below, each a card with its 3D model, installation plan and schematic symbol drawn by
+the graphics card) and *Settings*. The panes are tabs like those of the main window:
+dragged to another place, split, floated as a window inside the editor (pane menu
+*…*) and docked back; *Settings* closes with the cross of its tab and opens again from
+the ribbon, a double click on an element brings it to the front. Variants and options
+are reordered by dragging their handle: a variant builds on the variants under it, an
+upper option wins where two change the same property of an element. An option is
+drawn over the variants it is available for only; while it is edited the drawing shows
+it over such a variant. *Save library* keeps the changes; closing with unsaved changes
+asks to save, discard or stay, and saving families the open project uses asks whether
+to replace them there.
+
 ## Symbol editor and libraries
 
 Besides the IEC symbols there are NFPA / JIC

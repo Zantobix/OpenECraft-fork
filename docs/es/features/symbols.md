@@ -37,6 +37,66 @@ cable arriba. Las páginas de plano de instalación dibujan un dispositivo con e
 plano de su artículo (*Símbolo de plano* en los datos de montaje del artículo, comando
 `set_plan_symbol`, lista `plan_symbols`) o con el de su tipo.
 
+## Familias de dispositivos
+
+Una **familia de dispositivos** mantiene juntos un dispositivo de una instalación y
+todas las formas en que se presenta: una *Toma tipo F*, un *Interruptor de
+instalación*, un *Interruptor magnetotérmico*. Tiene
+
+- **variantes**, las formas del dispositivo (toma simple, doble, triple; interruptor
+  magnetotérmico de 1 a 4 polos), exactamente una de ellas elegida, cada una un
+  artículo propio;
+- **opciones**, aquello con lo que puede equiparse (tapa abatible IP44, cargador USB,
+  contacto auxiliar), cualquiera de ellas: una marca junto al símbolo de plano, un
+  artículo de accesorio, valores de propiedades, disponibles para todas las variantes
+  o para algunas (*Disponible para*); las opciones de un mismo grupo se excluyen;
+- **dibujos**: un símbolo de esquema y un símbolo de plano de instalación con el
+  gráfico común y una capa por variante y opción, y el modelo 3D del artículo de cada
+  variante;
+- **series de productos** (fabricante, patrón de número de pedido como `{variant}` o
+  `{usb?=U|N}`) elegidas por proyecto, y valores de propiedades que toman sus
+  dispositivos.
+
+Una familia puede basarse en una familia base y toma sus variantes, opciones y textos
+propuestos. Las familias incorporadas cubren los artículos de instalación genéricos
+(tomas, CEE, interruptores, luminarias, cajas de conexión, interruptores
+magnetotérmicos, fusibles, interruptores diferenciales); las propias se guardan en la
+biblioteca del usuario y, cuando se usan, en el proyecto (base de propiedades, archivos
+de biblioteca de propiedades). Un dispositivo colocado desde una familia es un
+dispositivo de su primera variante; su variante y sus opciones se cambian en sus
+propiedades o en su menú contextual (*Familia de dispositivos*), en el esquema como en
+el edificio: el artículo, sus accesorios, los símbolos y los puntos de conexión siguen.
+Comandos: `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
+toma `family`, `variant`, `options` y `text`.
+
+El **centro de inserción** lista las familias como árbol (cada familia y después las que
+se basan en ella) y las coloca en el esquema; con la vista del edificio activa en una
+sala es también el centro de inserción de la sala: las familias y los artículos que van
+en sus paredes (tomas, interruptores, luminarias, calefacción, cajas), el dispositivo de
+protección para el que los artículos pasan al esquema, la variante y las opciones del
+artículo que se está colocando y el texto en su símbolo; un clic en la pared lo coloca a
+su altura de montaje (*Insertar › Tomas, interruptores, calefacción* lo abre).
+
+El **editor de símbolos** (*Datos maestros › Editor de símbolos*, o *Editar en el editor
+de símbolos* en la base de propiedades) edita las familias y los símbolos de la
+biblioteca del usuario y ocupa toda la ventana mientras está abierto; el proyecto
+espera. Tiene una cinta como la ventana principal (*Familia de dispositivos*,
+*Biblioteca*, *Edición*, *Dibujar*, *Ver*), el dibujo en el centro y a la derecha los
+paneles *Opciones y variantes* (las opciones arriba, las variantes abajo, cada una una
+tarjeta con su modelo 3D, su símbolo de plano de instalación y su símbolo de esquema
+dibujados por la tarjeta gráfica) y *Ajustes*. Los paneles son pestañas como las de la
+ventana principal: se arrastran a otro lugar, se dividen, flotan como ventana dentro
+del editor (menú del panel *…*) y se vuelven a acoplar; *Ajustes* se cierra con la cruz
+de su pestaña y se vuelve a abrir desde la cinta, un doble clic en un elemento lo trae
+al frente. Las variantes y las opciones se reordenan arrastrando su asa: una variante se
+basa en las variantes que están debajo, una opción superior prevalece donde dos cambian
+la misma propiedad de un elemento. Una opción se dibuja solo sobre las variantes para
+las que está disponible; mientras se edita, el dibujo la muestra sobre una de esas
+variantes. *Guardar biblioteca* conserva los cambios; cerrar con cambios sin guardar
+pregunta si guardar, descartar o quedarse, y guardar familias que usa el proyecto
+abierto pregunta si sustituirlas allí.
+
 ## Editor de símbolos y bibliotecas
 
 Además de los símbolos IEC hay símbolos NFPA / JIC

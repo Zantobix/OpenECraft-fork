@@ -379,7 +379,6 @@ Class {}	Clasa {}
 Classification	Clasificare
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor și alți agenți pot folosi proiectul deschis în editor prin Model Context Protocol. Doar programele de pe acest computer care au tokenul ajung la el.
 Clear	Golire
-Clear the search	Șterge căutarea
 Clearance	Distanță
 Click	Clic
 Click a text or a cross reference: follow its link	Clic pe un text sau o referință încrucișată: urmarea legăturii lui
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Încă nu e
 No modules: plug in PLC cards of the schematic.	Nu există module: inserați carduri PLC din schemă.
 No numbers for	Fără numere pentru
 No panel items: place the devices in the panel layout.	Niciun element de tablou: plasați dispozitivele în amplasarea în tablou.
-No part matches.	Niciun articol nu corespunde.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Încă niciun articol marcat pentru montaj pe pardoseală. Marcați unul în gestionarea articolelor: editorul de articole › Date de montaj › Montaj pe pardoseală.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Încă niciun articol marcat pentru montaj pe perete. Marcați unul în gestionarea articolelor: editorul de articole › Date de montaj › Montaj pe perete.
 No parts of the product group Cables in the parts database.	Nu există articole din grupa de produse Cabluri în baza de date de articole.
@@ -1716,7 +1714,6 @@ Path function text	Text de funcție de cale
 Pattern	Model de repetare
 Pattern…	Model de repetare…
 Peak power	Putere de vârf
-Pick a part in the list.	Alegeți un articol din listă.
 Picture of	Imaginea din
 Pin-out	Configurația pinilor
 Pipe run	Traseu de conducte
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Derularea mărește, și acolo unde deplasează
 Search (* and ? as placeholders)…	Căutare (* și ? ca metacaractere)…
 Search below this folder	Căutare sub acest folder
-Search number, description, maker	Caută număr, descriere, producător
 Search the enclosures of the parts database and the catalogs for a new one	Căutați o carcasă nouă în baza de date a pieselor și în cataloage
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Căutați în serverul de articole după catalog, grupă de produse și date tehnice, adăugați articole și verificați baza de date pentru actualizări
 Search…	Căutare…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} din {} intrări afișate: căutați pentru a restrânge lista
 {} of {} items	{} din {} elemente
 {} of {} pages locked	{} din {} pagini blocate
-{} of {} parts · double-click: place	{} din {} articole · dublu clic: plasează
 {} of {} pins used	{} din {} pini utilizați
 {} of {} rows	{} din {} rânduri
 {} of {} wires	{} din {} conductoare

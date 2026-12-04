@@ -5,6 +5,24 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
 
 ## [0.1.5] - unreleased
 
+- **Device families**: a socket outlet, switch, breaker or other device with its
+  variants (the forms, each a part of its own), options (marks, accessories, values,
+  available for some variants) and drawings (schematic and installation plan symbol
+  with a layer per variant and option, the 3D model of each variant); families build
+  on base families, carry product series and property values, and the devices placed
+  from them change variant and options in their properties, in the schematic as in the
+  building. Built-in families for the generic installation parts, breakers, fuses and
+  residual current devices; commands `list_device_families`, `device_family`,
+  `define_device_family`, `remove_device_family`, `set_device_variant`,
+  `set_product_series` ([docs](docs/features/symbols.md#device-families)).
+- **Symbol editor for families and symbols**: the user's library in a window of its
+  own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
+  panes of the main window, variants and options reordered by dragging, drawing tools
+  like a drawing program (selection frame, direct selection of points, curves, ellipse,
+  texts), undo back to the last save.
+- **One Insert center for the schematic and the building**: in a room it places the
+  device families and the outlets, switches, lights, heating parts and boxes on the
+  walls; *Insert › Outlets, switches, heating* opens it.
 - **Macros of EPLAN catalogs in folders below**: a parts XML file that lists the
   parts of several folders (such as a vendor's catalog of a product family next to the
   folders of its products) finds the macros and pictures it names in those folders by

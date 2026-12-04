@@ -278,3 +278,21 @@ fn a_product_series_chosen_for_the_project_names_the_parts_of_its_devices() {
     // The switch's series gives the generic parts of every variant.
     assert!(products(&prj, "switch").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)), "{:?}", products(&prj, "switch"));
 }
+
+#[test]
+fn every_family_is_a_closed_entry_stable_under_a_repeated_save() {
+    // Each family on its own (variants, options, series and drawings by key) reads back
+    // as it was, and a second save writes the same text: ready to become one library
+    // file per entry.
+    let mut prj = Project::default();
+    let light = derive(&prj, builtin_family("light").unwrap());
+    define(&mut prj, light).unwrap();
+    for f in builtin().iter().chain(prj.property_db.families.iter()) {
+        let json = serde_json::to_string_pretty(f).unwrap();
+        let mut back: crate::model::families::DeviceFamily = serde_json::from_str(&json).unwrap();
+        // Built-in or not is known by the program, not stored.
+        back.builtin = f.builtin;
+        assert_eq!(&back, f, "{}", f.key);
+        assert_eq!(serde_json::to_string_pretty(&back).unwrap(), json, "{}", f.key);
+    }
+}

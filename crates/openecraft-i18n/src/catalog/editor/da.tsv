@@ -379,7 +379,6 @@ Class {}	Klasse {}
 Classification	Klassifikation
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor og andre agenter kan bruge projektet, der er åbent i editoren, via Model Context Protocol. Kun programmer på denne computer med tokenet når det.
 Clear	Ryd
-Clear the search	Ryd søgningen
 Clearance	Frigang
 Click	Klik
 Click a text or a cross reference: follow its link	Klik på en tekst eller en krydsreference: følg dens link
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Endnu ingen
 No modules: plug in PLC cards of the schematic.	Ingen moduler: Isæt PLC-kort fra diagrammet.
 No numbers for	Ingen numre for
 No panel items: place the devices in the panel layout.	Ingen layoutelementer: placer enhederne i tavlelayoutet.
-No part matches.	Ingen dele passer.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Ingen artikler er markeret til gulvmontage endnu. Markér en i artikelstyringen: artikeleditor › Monteringsdata › Gulvmontage.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Ingen artikler er markeret til vægmontage endnu. Markér en i artikelstyringen: artikeleditor › Monteringsdata › Vægmontage.
 No parts of the product group Cables in the parts database.	Ingen artikler fra produktgruppen Kabler i artikeldatabasen.
@@ -1716,7 +1714,6 @@ Path function text	Strømvejsfunktionstekst
 Pattern	Mønster
 Pattern…	Mønster…
 Peak power	Spidseffekt
-Pick a part in the list.	Vælg en del på listen.
 Picture of	Billede af
 Pin-out	Benforbindelse
 Pipe run	Rørtracé
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Rulning zoomer, også hvor den panorerer
 Search (* and ? as placeholders)…	Søg (* og ? som jokertegn)…
 Search below this folder	Søg under denne mappe
-Search number, description, maker	Søg nummer, beskrivelse, producent
 Search the enclosures of the parts database and the catalogs for a new one	Søg en ny kapsling i artikeldatabasen og katalogerne
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Søg på artikelserveren efter katalog, produktgruppe og tekniske data, tilføj artikler, og kontrollér databasen for opdateringer
 Search…	Søg…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} af {} poster vist: søg for at indsnævre listen
 {} of {} items	{} af {} elementer
 {} of {} pages locked	{} af {} sider låst
-{} of {} parts · double-click: place	{} af {} dele · dobbeltklik: placer
 {} of {} pins used	{} af {} ben i brug
 {} of {} rows	{} af {} rækker
 {} of {} wires	{} af {} ledninger

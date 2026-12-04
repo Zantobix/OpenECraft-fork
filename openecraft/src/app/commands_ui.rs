@@ -578,6 +578,11 @@ impl App {
                 self.notify(ctx, if on == 0 { tr_fmt!("{} plastic covers fitted", n) } else { tr_fmt!("{} plastic covers taken off", n) });
             }
             Cmd::LayoutFit => self.panel_ui.fit(),
+            // The one Insert center, placing into the room shown.
+            Cmd::LayoutInstallation => {
+                self.active_doc = Pane::LayoutView;
+                self.show_pane(Pane::Library);
+            }
             Cmd::LayoutReports => {
                 self.report_kind = ReportKind::PanelWiring.into();
                 self.show_pane(Pane::Tool(ToolPane::Reports));
@@ -839,7 +844,6 @@ impl App {
             Cmd::LayoutAccessory => self.panel_ui.accessory_menu(ui, &self.session.prj, &self.parts_db),
             Cmd::Layout3dMacro => self.panel_ui.macro_menu(ui, &mut self.session.prj),
             Cmd::LayoutWallPart => self.panel_ui.wall_part_menu(ui, &self.session.prj, &self.parts_db),
-            Cmd::LayoutInstallation => self.panel_ui.installation_menu(ui, &mut self.session.prj, &self.parts_db),
             Cmd::LayoutEarthing => {
                 self.set_workspace(Workspace::Panel);
                 self.panel_ui.earthing_menu(ui, &mut self.session.prj);

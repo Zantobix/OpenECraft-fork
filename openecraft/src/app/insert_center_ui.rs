@@ -61,7 +61,7 @@ impl App {
                 (tr(title).to_string(), format!("{} {} {}", d.name, d.letter, d.category.title()), Icon::Symbol)
             }),
             Entry::Macro(n) => self.macro_lib.get(n).map(|m| (m.name.clone(), format!("{} {}", m.category, m.description), Icon::Macro)),
-            Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
+            Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).or_else(|| openecraft_canvas::panel_ui::installation_part(&self.session.prj, &self.parts_db, n)).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
             Entry::Family(k) => openecraft_core::families::get(self.family_source(k), k).map(|f| {
                 let prj = self.family_source(k);
                 let variants: Vec<String> = openecraft_core::families::variants(prj, k).iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
@@ -107,10 +107,21 @@ impl App {
                 }
             });
         });
+        // In a room of the building the same Insert center places into the room: the
+        // device families and the parts that go on its walls.
+        let room = self.active_doc == Pane::LayoutView && self.panel_ui.in_room;
+        if room {
+            ui.label(RichText::new(tr("Into the room")).strong()).on_hover_text(tr("The building view is active: a device family or a part clicked goes on a wall of the room shown"));
+            self.panel_ui.insert_center_room(ui, &mut self.session.prj, &self.parts_db);
+            ui.separator();
+        }
         let searching = !self.insert_center.query.trim().is_empty();
         egui::ScrollArea::vertical().id_salt("insert_center").auto_shrink([false, false]).show(ui, |ui| {
             if !searching {
-                for (title, list) in [(tr("Favorites"), self.insert_center.favorites()), (tr("Recently used"), self.insert_center.recent())] {
+                for (title, mut list) in [(tr("Favorites"), self.insert_center.favorites()), (tr("Recently used"), self.insert_center.recent())] {
+                    if room {
+                        list.retain(|e| matches!(e, Entry::Family(_) | Entry::Part(_)));
+                    }
                     if list.is_empty() {
                         continue;
                     }
@@ -136,9 +147,50 @@ impl App {
                 .map(|f| Entry::Family(f.key.clone()))
                 .collect();
             egui::CollapsingHeader::new(RichText::new(tr_fmt!("Device families ({})", fams.len())).strong()).id_salt("ic_families").default_open(true).open(searching.then_some(!fams.is_empty())).show(ui, |ui| {
-                ui.weak(tr("Placed as a device of the first variant; variant and options in its properties, the installation symbol in the building."));
+                if room {
+                    ui.weak(tr("Placed in the room as the part of its first variant; variant and options above, before the click on the wall."));
+                } else {
+                    ui.weak(tr("Placed as a device of the first variant; variant and options in its properties, the installation symbol in the building."));
+                }
                 self.entry_rows(ui, &fams, &mut pick);
             });
+            if room {
+                // The parts that go on the walls, by kind; those of a device family as
+                // the family.
+                let prj = &self.session.prj;
+                let kinds: Vec<(&str, &str, Vec<Entry>)> = openecraft_canvas::panel_ui::installation_parts(prj, &self.parts_db)
+                    .into_iter()
+                    .map(|(title, long, parts)| {
+                        let mut list: Vec<Entry> = Vec::new();
+                        for p in parts {
+                            let family = openecraft_core::families::of_part(prj, &p.number).map(|c| c.family);
+                            let name = family.as_deref().and_then(|f| openecraft_core::families::get(prj, f)).map(openecraft_core::families::title).unwrap_or_default();
+                            if searching && !self.insert_center.matches(&[&p.number, &p.description, &p.manufacturer, &p.subgroup, &name]) {
+                                continue;
+                            }
+                            let e = family.map_or_else(|| Entry::Part(p.number.clone()), Entry::Family);
+                            if !list.contains(&e) {
+                                list.push(e);
+                            }
+                        }
+                        (title, long, list)
+                    })
+                    .collect();
+                for (title, long, list) in kinds {
+                    let r = egui::CollapsingHeader::new(RichText::new(format!("{}  ({})", tr(title), list.len())).strong()).id_salt(("ic_room", title)).default_open(false).open(searching.then_some(!list.is_empty())).show(ui, |ui| {
+                        self.entry_rows(ui, &list, &mut pick);
+                        if openecraft_canvas::panel_ui::is_heating_kind(title) {
+                            if let Some(n) = self.panel_ui.generic_manifold(ui) {
+                                pick = Some(Pick::Insert(Entry::Part(n)));
+                            }
+                        }
+                    });
+                    r.header_response.on_hover_text(tr(long));
+                }
+                ui.separator();
+                ui.weak(tr("Symbols, macros and devices go into the schematic: they are shown when a page is active."));
+                return;
+            }
             // Symbols: the user's libraries, then the built-in categories.
             let groups = self.insert_catalog.get(&self.session.prj, &self.parts_db, &self.insert_center);
             egui::CollapsingHeader::new(RichText::new(tr("Symbols")).strong()).id_salt("ic_symbols").default_open(true).open(searching.then_some(true)).show(ui, |ui| {
@@ -252,6 +304,7 @@ impl App {
                 });
         });
         match pick {
+            Some(Pick::Insert(e)) if room => self.insert_in_room(e),
             Some(Pick::Insert(e)) => self.insert_entry(e),
             Some(Pick::Favorite(e)) => self.insert_center.toggle_favorite(&e),
             Some(Pick::Variant(number,key)) => self.arm_part(&number,Some(&key)),
@@ -439,6 +492,27 @@ impl App {
                 self.arm_part(&r.part, None);
             }
         }
+        self.insert_center.used(&e);
+    }
+
+    /// Starts placing an entry in the room shown: a device family as the part of its
+    /// first variant, a part as it is; others as in the schematic.
+    fn insert_in_room(&mut self, e: Entry) {
+        let number = match &e {
+            Entry::Family(k) => {
+                if openecraft_core::families::get(&self.session.prj, k).is_none() {
+                    openecraft_core::families::library::adopt(&mut self.session.prj, &self.library.prj, k);
+                }
+                let Ok(r) = openecraft_core::families::resolve(&self.session.prj, k, "", &[]) else { return };
+                if openecraft_canvas::panel_ui::installation_part(&self.session.prj, &self.parts_db, &r.part).is_none() {
+                    openecraft_core::installation::take_part(&mut self.session.prj, &r.part);
+                }
+                r.part
+            }
+            Entry::Part(n) => n.clone(),
+            _ => return self.insert_entry(e),
+        };
+        self.panel_ui.place_installation_part(&mut self.session.prj, &self.parts_db, &number);
         self.insert_center.used(&e);
     }
 

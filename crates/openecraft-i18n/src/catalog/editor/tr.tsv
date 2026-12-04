@@ -379,7 +379,6 @@ Class {}	Sınıf {}
 Classification	Sınıflandırma
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor ve diğer ajanlar, düzenleyicide açık olan projeyi Model Context Protocol üzerinden kullanabilir. Ona yalnızca bu bilgisayarda belirtece sahip programlar erişir.
 Clear	Temizle
-Clear the search	Aramayı temizle
 Clearance	Açıklık mesafesi
 Click	Tıklama
 Click a text or a cross reference: follow its link	Bir metne veya çapraz referansa tıklama: bağlantısını izle
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Henüz makr
 No modules: plug in PLC cards of the schematic.	Modül yok: şemadaki PLC kartlarını takın.
 No numbers for	Numara verilmeyecekler
 No panel items: place the devices in the panel layout.	Pano öğesi yok: cihazları pano yerleşimine yerleştirin.
-No part matches.	Eşleşen parça yok.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Henüz zemine montaj için işaretlenmiş parça yok. Parça yönetiminde bir parça işaretleyin: parça düzenleyici › Montaj verileri › Zemine montaj.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Henüz duvara montaj için işaretlenmiş parça yok. Parça yönetiminde bir parça işaretleyin: parça düzenleyici › Montaj verileri › Duvara montaj.
 No parts of the product group Cables in the parts database.	Parça veritabanında Kablolar ürün grubuna ait parça yok.
@@ -1716,7 +1714,6 @@ Path function text	Yol fonksiyon metni
 Pattern	Desen
 Pattern…	Desen…
 Peak power	Tepe gücü
-Pick a part in the list.	Listeden bir parça seçin.
 Picture of	Resmin kaynağı
 Pin-out	Pin dizilimi
 Pipe run	Boru güzergâhı
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Kaydırma, kaydırdığı yerde de yakınlaştırır
 Search (* and ? as placeholders)…	Ara (* ve ? joker karakter olarak)…
 Search below this folder	Bu klasörün altında ara
-Search number, description, maker	Numara, açıklama, üretici ara
 Search the enclosures of the parts database and the catalogs for a new one	Parça veritabanında ve kataloglarda yeni bir pano arayın
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Parça sunucusunda katalog, ürün grubu ve teknik verilere göre arayın, parça ekleyin ve veritabanında güncellemeleri kontrol edin
 Search…	Ara…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{1} girişten {0} tanesi gösteriliyor: listeyi daraltmak için arayın
 {} of {} items	{} / {} öğe
 {} of {} pages locked	{} / {} sayfa kilitli
-{} of {} parts · double-click: place	{} / {} parça · çift tıklama: yerleştir
 {} of {} pins used	{} / {} pin kullanılıyor
 {} of {} rows	{} / {} satır
 {} of {} wires	{} / {} tel

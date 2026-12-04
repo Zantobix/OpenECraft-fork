@@ -379,7 +379,6 @@ Class {}	Klasse {}
 Classification	Classificatie
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor en andere agents kunnen het in de editor geopende project gebruiken via het Model Context Protocol. Alleen programma's op deze computer met het token bereiken het.
 Clear	Wissen
-Clear the search	Zoekopdracht wissen
 Clearance	Vrije ruimte
 Click	Klik
 Click a text or a cross reference: follow its link	Klik op een tekst of een kruisverwijzing: de koppeling volgen
@@ -1468,7 +1467,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Nog geen ma
 No modules: plug in PLC cards of the schematic.	Geen modules: plaats PLC-kaarten uit het schema.
 No numbers for	Geen nummers voor
 No panel items: place the devices in the panel layout.	Geen elementen: plaats de apparaten in de kastlay-out.
-No part matches.	Geen artikel komt overeen.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Nog geen artikelen gemarkeerd voor vloermontage. Markeer er een in het artikelbeheer: artikeleditor › Montagegegevens › Vloermontage.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Nog geen artikelen gemarkeerd voor wandmontage. Markeer er een in het artikelbeheer: artikeleditor › Montagegegevens › Wandmontage.
 No parts of the product group Cables in the parts database.	Geen artikelen van de productgroep Kabels in de artikeldatabase.
@@ -1716,7 +1714,6 @@ Path function text	Padfunctietekst
 Pattern	Patroon
 Pattern…	Patroon…
 Peak power	Piekvermogen
-Pick a part in the list.	Kies een artikel in de lijst.
 Picture of	Afbeelding van
 Pin-out	Pinbezetting
 Pipe run	Leidingtracé
@@ -2114,7 +2111,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Scrollen zoomt, ook waar het anders verschuift
 Search (* and ? as placeholders)…	Zoeken (* en ? als jokertekens)…
 Search below this folder	Zoeken onder deze map
-Search number, description, maker	Nummer, beschrijving, fabrikant zoeken
 Search the enclosures of the parts database and the catalogs for a new one	Zoek een nieuwe behuizing in de artikeldatabase en de catalogi
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	De artikelserver doorzoeken op catalogus, productgroep en technische gegevens, artikelen toevoegen en de database controleren op updates
 Search…	Zoeken…
@@ -2925,7 +2921,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} van {} items weergegeven: zoek om de lijst te verkleinen
 {} of {} items	{} van {} elementen
 {} of {} pages locked	{} van {} pagina's vergrendeld
-{} of {} parts · double-click: place	{} van {} artikelen · dubbelklik: plaatsen
 {} of {} pins used	{} van {} pennen gebruikt
 {} of {} rows	{} van {} rijen
 {} of {} wires	{} van {} draden
