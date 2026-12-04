@@ -830,7 +830,7 @@ pub static ALL: &[Def] = &[
         .tip(tr_const!("Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs")),
     d(C::LayoutDrawWalls, "layout_draw_walls", tr_const!("Draw walls"), I::Polyline)
         .toggle()
-        .tip(tr_const!("Draw the walls of the room: click the corners, walls run at right angles; click the first corner or press Enter to close")),
+        .tip(tr_const!("Pen: draws walls, window fronts or garden fences (chosen in the bar under the plan); click the corners, a click on the first one closes the path, Enter ends it")),
     d(C::LayoutInnerWalls, "layout_inner_walls", tr_const!("Inner walls"), I::Line)
         .toggle()
         .tip(tr_const!("Walls inside the room: click their ends in the floor plan, every click starts the next one; both sides carry rails, ducts, devices, doors and windows")),

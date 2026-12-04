@@ -63,3 +63,20 @@ fn a_fence_bounds_no_room() {
     remove_fence(&mut prj, level, f).unwrap();
     assert!(remove_fence(&mut prj, level, f).is_err());
 }
+
+#[test]
+fn a_corner_of_walls_ending_at_the_outer_face_of_each_other_is_one_anchor() {
+    // As drawn from outlines: each wall runs to the outer face of the other (R13.4).
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = 365.0;
+    let h = t / 2.0;
+    add_wall(&mut prj, level, [-h, 0.0], [4000.0 + h, 0.0], t).unwrap();
+    add_wall(&mut prj, level, [4000.0, -h], [4000.0, 3000.0], t).unwrap();
+    assert_eq!(anchors(&walls(&prj, level)).len(), 3);
+    assert_eq!(move_anchor(&mut prj, level, [4000.0 + h, 0.0], [4500.0 + h, -500.0]).unwrap(), 2);
+    let w = walls(&prj, level);
+    assert!(w.iter().any(|x| same(x.b, [4500.0 + h, -500.0])), "{:?}", w.iter().map(|x| (x.a, x.b)).collect::<Vec<_>>());
+    assert!(w.iter().any(|x| same(x.a, [4500.0, -500.0 - h]) || same(x.b, [4500.0, -500.0 - h])));
+}
