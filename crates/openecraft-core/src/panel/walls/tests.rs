@@ -918,3 +918,69 @@ fn a_door_goes_into_the_corner_of_a_slanted_wall_up_to_where_the_walls_meet() {
     assert!(core.0 - 5.0 > end.0, "the door reaches into the corner piece");
     assert!(move_opening(&mut prj, level, door, core.0 - 800.0).is_err(), "not into the other wall");
 }
+
+#[test]
+fn a_slanted_wall_moved_out_keeps_the_short_wall_at_its_end() {
+    for sense in [1.0, -1.0] {
+        slanted_wall_moved(sense);
+    }
+}
+
+fn slanted_wall_moved(sense: f32) {
+    // R12.1: a room with a slanted corner (the garden house of the video); moving the
+    // slanted wall outwards shortens the short wall below it but never takes it away, and
+    // no wall sticks out beyond a corner.
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+GH").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let pts = [[0.0, 0.0], [4000.0, 0.0], [4000.0, 2000.0], [1500.0, 3300.0], [0.0, 3300.0]];
+    let mut ids = Vec::new();
+    for k in 0..5 {
+        ids.push(add_wall(&mut prj, level, pts[k], pts[(k + 1) % 5], 240.0).unwrap());
+    }
+    add_space(&mut prj, level, "+GH", Some([2000.0, 1500.0]), None, false).unwrap();
+    let slanted = ids[2];
+    let w = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == slanted).unwrap().clone();
+    // Outwards: away from the middle of the room.
+    let out = sense * if w.left()[0] + w.left()[1] > 0.0 { 1.0 } else { -1.0 };
+    for step in (0..250).map(|_| 10.0).chain((0..20).map(|_| -40.0)).chain((0..60).map(|_| 25.0)) {
+        let _ = move_wall(&mut prj, level, slanted, out * step);
+        let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+        assert_eq!(lv.walls.len(), 5, "after {step}: {:?}", lv.walls.iter().map(|w| (w.a, w.b)).collect::<Vec<_>>());
+        for x in &lv.walls {
+            assert!(x.length() >= MIN_WALL - 0.5, "after {step}: {:?}", (x.a, x.b));
+        }
+        // Every end meets another wall's end (closed chain, no spike).
+        for x in &lv.walls {
+            for e in [x.a, x.b] {
+                let meets = lv.walls.iter().filter(|o| o.id != x.id).any(|o| [o.a, o.b].iter().any(|q| (q[0] - e[0]).hypot(q[1] - e[1]) < 1.0));
+                assert!(meets, "after {step}: end {e:?} of {:?} open; {:?}", (x.a, x.b), lv.walls.iter().map(|w| (w.a, w.b)).collect::<Vec<_>>());
+            }
+        }
+    }
+}
+
+#[test]
+fn a_device_on_a_moved_wall_goes_with_it() {
+    // R12.1: XD2 on the right wall of the garden house stays on it when the wall is
+    // dragged out, it does not jump onto the wall at the top.
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+GH").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let pts = [[0.0, 0.0], [4000.0, 0.0], [4000.0, 2000.0], [1500.0, 3300.0], [0.0, 3300.0]];
+    let mut ids = Vec::new();
+    for k in 0..5 {
+        ids.push(add_wall(&mut prj, level, pts[k], pts[(k + 1) % 5], 240.0).unwrap());
+    }
+    let gh = add_space(&mut prj, level, "+GH", Some([2000.0, 1500.0]), None, false).unwrap();
+    let id = crate::installation::place_at(&mut prj, gh, "GEN.SOCKET-F-UP", [3880.0, 400.0], Some(300.0)).unwrap();
+    let right = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == ids[1]).unwrap().clone();
+    let out = if right.left()[0] > 0.0 { 1.0 } else { -1.0 };
+    for _ in 0..40 {
+        move_wall(&mut prj, level, ids[1], out * 50.0).unwrap();
+    }
+    let ri = prj.layout.enclosures.iter().position(|e| e.name == "+GH").unwrap();
+    let it = prj.layout.enclosures[ri].item(id).unwrap();
+    let pl = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), ri, it).unwrap();
+    assert!((pl.at[0] - 5880.0).abs() < 2.0 && (pl.at[1] - 400.0).abs() < 2.0, "{:?}", pl.at);
+}

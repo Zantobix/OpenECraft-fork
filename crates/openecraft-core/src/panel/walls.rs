@@ -567,7 +567,7 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
             s.seed = Some([w.a[0] + d[0] * u + n[0] * beyond, w.a[1] + d[1] * u + n[1] * beyond]);
         }
     }
-    sync(prj, level)?;
+    sync_moved(prj, level, Some((&w, [n[0] * offset, n[1] * offset])))?;
     Ok(offset)
 }
 
@@ -583,7 +583,13 @@ fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> 
         let u = rel[0] * d[0] + rel[1] * d[1];
         let off = rel[0] * n[0] + rel[1] * n[1];
         let reach = w.thickness / 2.0 + other.thickness / 2.0 + 1.0;
-        u >= -reach && u <= len + reach && off.abs() <= reach
+        // Measured from the axis between its ends (R12.1: not the corner of a wall beyond
+        // the end of this one).
+        let uc = u.clamp(0.0, len);
+        let gap = (u - uc).hypot(off);
+        // And it hangs on this wall, not on another one nearer to it (the corner of a
+        // short wall beside this one).
+        gap <= reach && walls_before.iter().filter(|x| x.id != w.id && x.id != other.id).all(|x| axis_gap(x, q) + 0.5 >= gap)
     };
     let old = walls_before.to_vec();
     let mut walls = walls_before.to_vec();
@@ -604,9 +610,23 @@ fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> 
         if k.abs() < ACROSS {
             continue;
         }
-        let (ma, mb) = (on_axis(o.a, o), on_axis(o.b, o));
+        let (mut ma, mut mb) = (on_axis(o.a, o), on_axis(o.b, o));
         if !ma && !mb {
             continue;
+        }
+        // A short wall with both ends near this one: only the end at it follows (R12.1),
+        // the other stays at the wall it joins.
+        if ma && mb {
+            let gap = |q: [f32; 2]| {
+                let rel = [q[0] - w.a[0], q[1] - w.a[1]];
+                let u = (rel[0] * d[0] + rel[1] * d[1]).clamp(0.0, len);
+                (rel[0] - d[0] * u).hypot(rel[1] - d[1] * u)
+            };
+            if gap(o.a) <= gap(o.b) {
+                mb = false;
+            } else {
+                ma = false;
+            }
         }
         let before = o.clone();
         let od = o.dir();
@@ -636,6 +656,14 @@ fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> 
     walls
 }
 
+/// How far `q` lies from the axis of wall `x` between its ends.
+fn axis_gap(x: &BuildingWall, q: [f32; 2]) -> f32 {
+    let (d, len) = (x.dir(), x.length());
+    let rel = [q[0] - x.a[0], q[1] - x.a[1]];
+    let u = (rel[0] * d[0] + rel[1] * d[1]).clamp(0.0, len);
+    (rel[0] - d[0] * u).hypot(rel[1] - d[1] * u)
+}
+
 /// Where end `end` of wall `o` goes when it slides to `to` along `o`: where it gets shorter,
 /// it stops at the last wall across it that ends at it on the way (R11.13: a wall split
 /// into pieces, one piece moved away from the wall at its end, keeps that wall joined with
@@ -652,7 +680,21 @@ fn held(walls: &[BuildingWall], moved: u64, o: &BuildingWall, end: [f32; 2], to:
     }
     let n = o.left();
     let mut stop = un;
-    for x in walls.iter().filter(|x| x.id != o.id && x.id != moved && (x.dir()[0] * n[0] + x.dir()[1] * n[1]).abs() >= ACROSS) {
+    // A wall that ends at the moved one follows it too: it does not hold this end (R12.1:
+    // the short wall beside a slanted one moved back).
+    let follows = |x: &BuildingWall| {
+        walls.iter().find(|m| m.id == moved).is_some_and(|m| {
+            let (d, len) = (m.dir(), m.length());
+            let reach = (m.thickness + x.thickness) / 2.0 + 1.0;
+            [x.a, x.b].iter().any(|q| {
+                let rel = [q[0] - m.a[0], q[1] - m.a[1]];
+                let u = rel[0] * d[0] + rel[1] * d[1];
+                let off = rel[0] * -d[1] + rel[1] * d[0];
+                u >= -reach && u <= len + reach && off.abs() <= reach
+            })
+        })
+    };
+    for x in walls.iter().filter(|x| x.id != o.id && x.id != moved && (x.dir()[0] * n[0] + x.dir()[1] * n[1]).abs() >= ACROSS && !follows(x)) {
         let reach = (o.thickness + x.thickness) / 2.0 + 1.0;
         for q in [x.a, x.b] {
             let u = along(q);
@@ -1554,6 +1596,12 @@ fn derived_cutouts(e: &Enclosure, origin: [f32; 2], walls: &[BuildingWall]) -> V
 /// from the walls on its boundary; rooms whose space is gone go. Rooms with outlines of
 /// their own stay as they are.
 pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
+    sync_moved(prj, level, None)
+}
+
+/// [`sync`] after wall `moved.0` (as it was) moved by `moved.1`: the devices on it go
+/// with it (R12.1: not onto the next wall where it was).
+fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32; 2])>) -> Result<(), String> {
     // Where the devices on the walls of the rooms are in the building: they go back onto
     // the wall there when the rooms change (the numbers of their walls may change).
     let mut anchors = wall_anchors(prj, level);
@@ -1562,6 +1610,11 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
     for a in &mut anchors {
         if let Some(q) = wanted.get(&a.0) {
             a.1 = *q;
+        }
+        if let Some((w, by)) = moved {
+            if axis_gap(w, a.1) <= w.thickness / 2.0 + 50.0 {
+                a.1 = [a.1[0] + by[0], a.1[1] + by[1]];
+            }
         }
     }
     let cabinets = cabinet_anchors(prj, level);
