@@ -704,6 +704,10 @@ pub struct Level {
     /// come from its spaces, bounded by them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub walls: Vec<BuildingWall>,
+    /// The fences of the level (garden fences, drawn like walls with the pen tool, R13.3):
+    /// thin and low, they bound no room; a gate is an opening in one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fences: Vec<BuildingWall>,
     /// The rooms and outdoor areas of the level as areas of its floor plan with their
     /// location identifier.
     #[serde(skip_serializing_if = "Vec::is_empty")]

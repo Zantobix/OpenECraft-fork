@@ -1133,6 +1133,7 @@ No devices to add to the single-line diagram	Keine Geräte, die in den Übersich
 No document embedded - choose a file in the page properties	Kein Dokument eingebettet - Datei in den Seiteneigenschaften wählen	Aucun document intégré - choisissez un fichier dans les propriétés de la page	Ningún documento incrustado - elija un archivo en las propiedades de la página
 No door or window there	Dort ist keine Tür und kein Fenster	Pas de porte ni de fenêtre ici	No hay puerta ni ventana ahí
 No door or window {}	Keine Tür und kein Fenster {}	Aucune porte ni fenêtre {}	No hay puerta ni ventana {}
+No fence {}	Kein Zaun {}	Pas de clôture {}	No hay valla {}
 No ferrule for {} at {} (wire to {})	Keine Aderendhülse für {} an {} (Leitung nach {})	Aucun embout pour {} en {} (fil vers {})	Ninguna puntera para {} en {} (cable hacia {})
 No free place for a cable gland on the faces the cable can leave through: make room or add a cable entry flange	Kein freier Platz für eine Kabelverschraubung auf den Flächen, durch die das Kabel austreten kann: Platz schaffen oder einen Kabeleinführungsflansch ergänzen	Pas de place libre pour un presse-étoupe sur les faces par lesquelles le câble peut sortir : faites de la place ou ajoutez une bride d'entrée de câbles	No hay sitio libre para un prensaestopas en las caras por las que puede salir el cable: haga sitio o añada una brida de entrada de cables
 No holes or cutouts in this enclosure	Keine Bohrungen oder Ausschnitte in diesem Gehäuse	Aucun perçage ni découpe dans cette enveloppe	No hay taladros ni recortes en esta envolvente
@@ -1162,6 +1163,7 @@ No terminal {}	Keine Klemme {}	Aucune borne {}	No hay borne {}
 No twin ferrule for {} at {} (wire to {})	Keine Zwillingsaderendhülse für {} an {} (Leitung nach {})	Aucun embout double pour {} en {} (fil vers {})	Ninguna puntera doble para {} en {} (cable hacia {})
 No user defined property {}	Keine benutzerdefinierte Eigenschaft {}	Aucune propriété utilisateur {}	No hay propiedad de usuario {}
 No wall across it to split it at	Keine Querwand, an der sie getrennt werden kann	Aucun mur transversal où le séparer	Ninguna pared transversal donde separarla
+No wall ends there	Dort endet keine Wand	Aucun mur ne finit là	Ninguna pared termina allí
 No wall near the point	Keine Wand in der Nähe des Punkts	Aucun mur près du point	No hay ninguna pared cerca del punto
 No walls round the point	Keine Wände um den Punkt	Aucun mur autour du point	No hay paredes alrededor del punto
 No wires at the pins of {}	Keine Verbindungen an den Pins von {}	Aucun fil aux broches de {}	No hay cables en los pines de {}
@@ -1223,6 +1225,7 @@ One schematic page with +24V / 0V potentials, push buttons, a selector switch, l
 One schematic page, the potentials of IEC 60204-1	Eine Schaltplanseite, die Potenziale nach IEC 60204-1	Une page de schéma, les potentiels de l'IEC 60204-1	Una página de esquema, los potenciales de IEC 60204-1
 One-way flow control valve	Drosselrückschlagventil	Réducteur de débit unidirectionnel	Válvula reguladora de caudal unidireccional
 Only a device on a wall has a mounting height	Nur ein Gerät an einer Wand hat eine Montagehöhe	Seul un appareil sur un mur a une hauteur de montage	Solo un equipo en una pared tiene altura de montaje
+Only a point where two walls meet can be removed	Nur ein Punkt, an dem zwei Wände zusammentreffen, kann entfernt werden	Seul un point où deux murs se rejoignent peut être supprimé	Solo se puede eliminar un punto donde se unen dos paredes
 Only another enclosure can be bayed there	Dort kann nur ein anderes Gehäuse angereiht werden	Seule une autre enveloppe peut y être juxtaposée	Solo se puede alinear allí otra envolvente
 Only revisions that are not released can be submitted	Nur nicht freigegebene Revisionen können eingereicht werden	Seules les révisions non diffusées peuvent être soumises	Solo se pueden enviar revisiones no liberadas
 Only symbols of the symbol library can be scaled	Nur Symbole der Symbolbibliothek können skaliert werden	Seuls les symboles de la bibliothèque de symboles peuvent être mis à l'échelle	Solo se pueden escalar los símbolos de la biblioteca de símbolos

@@ -87,3 +87,21 @@ fn a_door_moves_and_a_wall_removed_joins_the_rooms() {
     assert_eq!(v["spaces"].as_array().unwrap().len(), 1, "{v}");
     assert!(v["renamed"].as_array().is_some());
 }
+
+#[test]
+fn corners_are_moved_and_removed_and_fences_drawn() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    for (x1, z1, x2, z2) in [(0, 0, 4000, 0), (4000, 0, 4000, 3000), (4000, 3000, 0, 3000), (0, 3000, 0, 0)] {
+        run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": 240 })).unwrap();
+    }
+    let l = run(&mut s, "move_wall_corner", json!({ "building": "+H1", "level": "1", "x1": 4000, "z1": 3000, "x2": 4500, "z2": 3500 })).unwrap();
+    assert!(l["walls"].as_array().unwrap().iter().any(|w| w["to"] == json!([4500.0, 3500.0]) || w["from"] == json!([4500.0, 3500.0])), "{l}");
+    let l = run(&mut s, "remove_wall_corner", json!({ "building": "+H1", "level": "1", "x": 4500, "z": 3500 })).unwrap();
+    assert_eq!(l["walls"].as_array().unwrap().len(), 3);
+    let f = run(&mut s, "add_fence", json!({ "building": "+H1", "level": "1", "x1": -2000, "z1": -2000, "x2": 6000, "z2": -2000 })).unwrap()["id"].as_u64().unwrap();
+    let l = run(&mut s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap();
+    assert_eq!(l["fences"].as_array().unwrap().len(), 1);
+    let l = run(&mut s, "remove_fence", json!({ "building": "+H1", "level": "1", "fence": f })).unwrap();
+    assert!(l["fences"].as_array().unwrap().is_empty());
+}

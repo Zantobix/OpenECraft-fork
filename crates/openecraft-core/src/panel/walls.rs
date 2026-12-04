@@ -18,6 +18,9 @@ use crate::model::panel::{BuildingWall, Level, Space, WallOpening};
 use crate::model::Project;
 use openecraft_i18n::{tr, tr_fmt};
 
+pub mod anchors;
+pub use anchors::{add_fence, anchors, move_anchor, remove_anchor, remove_fence, FENCE, FENCE_HEIGHT};
+
 /// Thickness of a new outer wall and of a new inner wall, mm.
 pub const OUTER_WALL: f32 = 365.0;
 pub const INNER_WALL: f32 = 115.0;

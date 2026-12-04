@@ -151,6 +151,44 @@ pub static COMMANDS: &[Spec] = &[
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
         run: close_areas,
     },
+    Spec {
+        name: "move_wall_corner",
+        help: tr_const!("Moves a corner of the walls of a level (the end point of the walls ending there, an anchor point of the pen tool) to x2 / z2: those walls get that end there; the rooms follow"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x1", Kind::Num, X),
+            param("z1", Kind::Num, Z),
+            param("x2", Kind::Num, X),
+            param("z2", Kind::Num, Z),
+        ],
+        run: move_wall_corner,
+    },
+    Spec {
+        name: "remove_wall_corner",
+        help: tr_const!("Removes the corner at x / z where two walls meet: they become one wall between their other ends, with their doors and windows where they fit"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("x", Kind::Num, X), param("z", Kind::Num, Z)],
+        run: remove_wall_corner,
+    },
+    Spec {
+        name: "add_fence",
+        help: tr_const!("Adds a garden fence to a level from x1 / z1 to x2 / z2 (50 mm thick, 1.2 m high); a fence bounds no room"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x1", Kind::Num, X),
+            param("z1", Kind::Num, Z),
+            param("x2", Kind::Num, X),
+            param("z2", Kind::Num, Z),
+        ],
+        run: add_fence,
+    },
+    Spec {
+        name: "remove_fence",
+        help: tr_const!("Removes a garden fence of a level"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("fence", Kind::Int, tr_const!("Id of the fence (as listed by list_walls)"))],
+        run: remove_fence,
+    },
 ];
 
 /// The level of the arguments `building` and `level`.
@@ -177,7 +215,8 @@ fn walls_json(prj: &Project, level: u64) -> Value {
         })
         .collect();
     let spaces: Vec<Value> = lv.spaces.iter().map(|s| json!({ "name": s.name, "corners": s.outline, "outdoor": s.outdoor, "follows_walls": s.seed.is_some() })).collect();
-    json!({ "walls": walls, "spaces": spaces })
+    let fences: Vec<Value> = lv.fences.iter().map(|f| json!({ "id": f.id, "from": f.a, "to": f.b, "length": f.length() })).collect();
+    json!({ "walls": walls, "fences": fences, "spaces": spaces })
 }
 
 fn list_walls(prj: &mut Project, a: &Args) -> Result<Value, String> {
@@ -205,6 +244,32 @@ fn set_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let mut v = walls_json(prj, level);
     v["renamed"] = json!(renamed);
     Ok(v)
+}
+
+fn move_wall_corner(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    walls::move_anchor(prj, level, p("x1", "z1"), p("x2", "z2"))?;
+    Ok(walls_json(prj, level))
+}
+
+fn remove_wall_corner(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::remove_anchor(prj, level, [a.num("x").unwrap_or(0.0), a.num("z").unwrap_or(0.0)])?;
+    Ok(walls_json(prj, level))
+}
+
+fn add_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    let id = walls::add_fence(prj, level, p("x1", "z1"), p("x2", "z2"))?;
+    Ok(json!({ "id": id }))
+}
+
+fn remove_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::remove_fence(prj, level, wall_id(a, "fence")?)?;
+    Ok(walls_json(prj, level))
 }
 
 fn move_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
