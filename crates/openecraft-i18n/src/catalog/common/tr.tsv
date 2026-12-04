@@ -80,6 +80,7 @@ Clearance top	Üst mesafe
 Clearances	Mesafeler
 Client	Müşteri
 Close	Kapat
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access oturum açmayı istiyor: Cloudflare Access ile oturum aç düğmesini kullanın
 Code	Kod
 Coding: {}	Kodlama: {}
 Coil voltage	Bobin gerilimi
@@ -87,6 +88,7 @@ Collision class	Çakışma sınıfı
 Colour	Renk
 Comment	Açıklama
 Commercial data	Ticari veriler
+Compacting the database…	Veritabanı sıkıştırılıyor…
 Company	Şirket
 Component	Tekil parça
 Components (assembly)	Bileşenler (montaj grubu)
@@ -457,6 +459,7 @@ Part number	Parça numarası
 Part number already exists	Parça numarası zaten var
 Part picture	Parça resmi
 Part {}	Parça {}
+Partition	Ayırma plakası
 Parts	Parçalar
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Parçalar (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Geçti
@@ -472,6 +475,8 @@ Pin layout: {}	Pin düzeni: {}
 Pin side	Pin tarafı
 Place	Yer
 Placement scheme	Yerleştirme şeması
+Plate on stand-offs	Mesafe parçalı plaka
+Plate standoff	Plaka mesafe parçası
 Plinth	Kaide
 Plot	Arsa
 Plot frame	Çizim çerçevesi
@@ -556,6 +561,7 @@ Remove the boundary	Sınırı kaldır
 Remove the level	Seviyeyi kaldır
 Remove the lightning protection system	Yıldırımdan korunma sistemini kaldır
 Remove the reference point	Referans noktasını kaldır
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} geçmiş kaydı ve {} dosya kaldırıldı; veritabanı {} MB yerine {} MB
 Rename the devices whose letters do not fit the scheme	Harfleri düzene uymayan cihazları yeniden adlandır
 Repair	Onarım
 Report	Rapor
@@ -618,6 +624,8 @@ Show the logos of the catalogs	Katalogların logolarını göster
 Show the row after the column	Satırı sütundan sonra göster
 Side	Taraf
 Sign in	Oturum aç
+Sign in with Cloudflare Access	Cloudflare Access ile oturum aç
+Sign in with Cloudflare Access in the web browser…	Web tarayıcısında Cloudflare Access ile oturum açılıyor…
 Sign out	Oturumu kapat
 Sign the report	Raporu imzala
 Signal lamp	Sinyal lambası
@@ -626,6 +634,7 @@ Signed	İmzalandı
 Signed by {} on {}	{} tarafından {} tarihinde imzalandı
 Signed in as {}	{} olarak oturum açıldı
 Signed in as {} ({})	{} ({}) olarak oturum açıldı
+Signed in with Cloudflare Access	Cloudflare Access ile oturum açıldı
 Signed out	Oturum kapatıldı
 Signing in…	Oturum açılıyor…
 Single-line / multi-line	Tek hatlı / çok hatlı
@@ -637,6 +646,7 @@ Socket side	Soket tarafı
 Solenoid not linked	Solenoid ilişkilendirilmemiş
 Sort by	Sıralama ölçütü
 Source	Kaynak
+Stand-offs	Mesafe parçaları
 Standard	Standart
 Start	Başlat
 Start page	Başlangıç sayfası
@@ -654,6 +664,7 @@ Summary	Özet
 Supplier	Tedarikçi
 Supply	Besleme
 Supply system	Besleme şebekesi
+Swing frame	Döner çerçeve
 Symbol	Sembol
 Symbol key	Sembol anahtarı
 Symbolic address	Sembolik adres
@@ -684,6 +695,7 @@ The long side of the modules along the rows	Modüllerin uzun kenarı sıralar bo
 The macro needs a name	Makronun bir ada ihtiyacı var
 The page is released	Sayfa yayımlanmış
 The project has no circuits fed from the mains	Projede şebekeden beslenen devre yok
+The sign-in was cancelled	Oturum açma iptal edildi
 The template has no parameter {}	Şablonda {} parametresi yok
 There is a connection symbol at this point already	Bu noktada zaten bir bağlantı sembolü var
 Thermal	Termik
@@ -779,6 +791,7 @@ the file exists already	dosya zaten var
 this is a folder	bu bir klasör
 yes	evet
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} içinde zaten bir {} montaj düzlemi var
 {} circuits	{} devre
 {} does not stand on the floor: choose a part marked for floor mounting	{} zemine konmaz: zemine montaj için işaretlenmiş bir parça seçin
 {} exists already	{} zaten var

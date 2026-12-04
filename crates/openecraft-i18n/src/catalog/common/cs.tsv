@@ -80,6 +80,7 @@ Clearance top	Odstup nahoře
 Clearances	Odstupy
 Client	Objednatel
 Close	Zavřít
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access vyžaduje přihlášení: použijte Přihlásit přes Cloudflare Access
 Code	Kód
 Coding: {}	Kódování: {}
 Coil voltage	Napětí cívky
@@ -87,6 +88,7 @@ Collision class	Třída kolize
 Colour	Barva
 Comment	Komentář
 Commercial data	Obchodní údaje
+Compacting the database…	Komprimace databáze…
 Company	Firma
 Component	Jednotlivý díl
 Components (assembly)	Komponenty (sestava)
@@ -457,6 +459,7 @@ Part number	Číslo artiklu
 Part number already exists	Číslo artiklu již existuje
 Part picture	Obrázek artiklu
 Part {}	Artikl {}
+Partition	Přepážka
 Parts	Artikly
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikly (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Vyhovuje
@@ -472,6 +475,8 @@ Pin layout: {}	Rozložení pinů: {}
 Pin side	Strana kolíků
 Place	Místo
 Placement scheme	Schéma umístění
+Plate on stand-offs	Deska na distančních sloupcích
+Plate standoff	Distanční sloupek desky
 Plinth	Sokl
 Plot	Pozemek
 Plot frame	Rámeček výkresu
@@ -556,6 +561,7 @@ Remove the boundary	Odstranit hranici
 Remove the level	Odebrat úroveň
 Remove the lightning protection system	Odstranit ochranu před bleskem
 Remove the reference point	Odstranit referenční bod
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Odstraněno {} záznamů historie a {} souborů; databáze má {} MB místo {} MB
 Rename the devices whose letters do not fit the scheme	Přejmenovat přístroje, jejichž písmena neodpovídají systému
 Repair	Oprava
 Report	Výkaz
@@ -618,6 +624,8 @@ Show the logos of the catalogs	Zobrazit loga katalogů
 Show the row after the column	Zobrazit řádek za sloupcem
 Side	Strana
 Sign in	Přihlásit se
+Sign in with Cloudflare Access	Přihlásit přes Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Přihlášení přes Cloudflare Access ve webovém prohlížeči…
 Sign out	Odhlásit se
 Sign the report	Podepsat zprávu
 Signal lamp	Signálka
@@ -626,6 +634,7 @@ Signed	Podepsáno
 Signed by {} on {}	Podepsal {} dne {}
 Signed in as {}	Přihlášen jako {}
 Signed in as {} ({})	Přihlášen jako {} ({})
+Signed in with Cloudflare Access	Přihlášeno přes Cloudflare Access
 Signed out	Odhlášeno
 Signing in…	Přihlašování…
 Single-line / multi-line	Jednopólové / vícepólové
@@ -637,6 +646,7 @@ Socket side	Strana zdířek
 Solenoid not linked	Cívka není propojena
 Sort by	Seřadit podle
 Source	Zdroj
+Stand-offs	Distanční sloupky
 Standard	Norma
 Start	Začátek
 Start page	Úvodní stránka
@@ -654,6 +664,7 @@ Summary	Shrnutí
 Supplier	Dodavatel
 Supply	Zásobování
 Supply system	Napájecí síť
+Swing frame	Výklopný rám
 Symbol	Symbol
 Symbol key	Klíč symbolu
 Symbolic address	Symbolická adresa
@@ -684,6 +695,7 @@ The long side of the modules along the rows	Delší strana modulů podél řad
 The macro needs a name	Makro potřebuje název
 The page is released	Stránka je uvolněna
 The project has no circuits fed from the mains	Projekt nemá žádné obvody napájené ze sítě
+The sign-in was cancelled	Přihlášení bylo zrušeno
 The template has no parameter {}	Šablona nemá parametr {}
 There is a connection symbol at this point already	V tomto bodě už symbol spojení je
 Thermal	Tepelné poměry
@@ -779,6 +791,7 @@ the file exists already	soubor již existuje
 this is a folder	toto je složka
 yes	ano
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} už má montážní rovinu {}
 {} circuits	Obvody: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} nestojí na podlaze: zvolte artikl označený pro montáž na podlahu
 {} exists already	{} již existuje

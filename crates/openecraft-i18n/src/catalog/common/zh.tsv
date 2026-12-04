@@ -85,6 +85,7 @@ Collision class	碰撞类别
 Colour	颜色
 Comment	注释
 Commercial data	商务数据
+Compacting the database…	正在压缩数据库…
 Company	公司
 Component	单个零件
 Components (assembly)	构件（组件）
@@ -454,6 +455,7 @@ Part number	部件编号
 Part number already exists	部件编号已存在
 Part picture	部件图片
 Part {}	部件 {}
+Partition	隔板
 Parts	部件
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	部件 (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	通过
@@ -469,6 +471,8 @@ Pin layout: {}	引脚布局：{}
 Pin side	插针侧
 Place	位置
 Placement scheme	放置方案
+Plate on stand-offs	支座上的板
+Plate standoff	板支座
 Plinth	底座
 Plot	场地
 Plot frame	图框
@@ -552,6 +556,7 @@ Remove the boundary	删除边界
 Remove the level	删除层级
 Remove the lightning protection system	删除防雷系统
 Remove the reference point	删除参考点
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	已删除 {} 条历史记录和 {} 个文件；数据库现为 {} MB，之前为 {} MB
 Rename the devices whose letters do not fit the scheme	重命名字母不符合方案的设备
 Repair	维修
 Report	报表
@@ -614,6 +619,8 @@ Show the logos of the catalogs	显示目录的标志
 Show the row after the column	在列后显示行
 Side	侧
 Sign in	登录
+Sign in with Cloudflare Access	使用 Cloudflare Access 登录
+Sign in with Cloudflare Access in the web browser…	正在网页浏览器中使用 Cloudflare Access 登录…
 Sign out	注销
 Sign the report	在报告上签名
 Signal lamp	信号灯
@@ -622,6 +629,7 @@ Signed	已签名
 Signed by {} on {}	由 {} 于 {} 签名
 Signed in as {}	已作为 {} 登录
 Signed in as {} ({})	已作为 {} ({}) 登录
+Signed in with Cloudflare Access	已使用 Cloudflare Access 登录
 Signed out	已注销
 Signing in…	正在登录…
 Single-line / multi-line	单线 / 多线
@@ -633,6 +641,7 @@ Socket side	插孔侧
 Solenoid not linked	电磁线圈未关联
 Sort by	排序方式
 Source	来源
+Stand-offs	支座
 Standard	标准
 Start	开始
 Start page	开始页
@@ -650,6 +659,7 @@ Summary	摘要
 Supplier	供应商
 Supply	供给
 Supply system	供电系统
+Swing frame	旋转框架
 Symbol	符号
 Symbol key	符号键
 Symbolic address	符号地址
@@ -680,6 +690,7 @@ The long side of the modules along the rows	组件长边沿行方向
 The macro needs a name	宏需要名称
 The page is released	该页已发布
 The project has no circuits fed from the mains	项目中没有由电网供电的回路
+The sign-in was cancelled	登录已取消
 The template has no parameter {}	模板没有参数 {}
 There is a connection symbol at this point already	此处已有连接符号
 Thermal	热
@@ -774,6 +785,7 @@ the file exists already	文件已存在
 this is a folder	这是一个文件夹
 yes	是
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} 已有安装平面 {}
 {} circuits	{} 个回路
 {} does not stand on the floor: choose a part marked for floor mounting	{} 不是落地式：请选择标记为落地安装的部件
 {} exists already	{} 已存在

@@ -80,6 +80,7 @@ Clearance top	Відстань згори
 Clearances	Відстані
 Client	Замовник
 Close	Закрити
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access вимагає входу: використайте Увійти через Cloudflare Access
 Code	Код
 Coding: {}	Кодування: {}
 Coil voltage	Напруга котушки
@@ -87,6 +88,7 @@ Collision class	Клас колізій
 Colour	Колір
 Comment	Коментар
 Commercial data	Комерційні дані
+Compacting the database…	Стискання бази даних…
 Company	Компанія
 Component	Компонент
 Components (assembly)	Компоненти (збірка)
@@ -457,6 +459,7 @@ Part number	Номер виробу
 Part number already exists	Номер виробу вже існує
 Part picture	Зображення виробу
 Part {}	Виріб {}
+Partition	Розділювальна пластина
 Parts	Вироби
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Вироби (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Пройдено
@@ -472,6 +475,8 @@ Pin layout: {}	Розташування контактів: {}
 Pin side	Сторона штирів
 Place	Місце
 Placement scheme	Схема розміщення
+Plate on stand-offs	Панель на стійках
+Plate standoff	Стійка панелі
 Plinth	Цоколь
 Plot	Ділянка
 Plot frame	Рамка аркуша
@@ -556,6 +561,7 @@ Remove the boundary	Видалити межу
 Remove the level	Видалити рівень
 Remove the lightning protection system	Видалити блискавкозахист
 Remove the reference point	Видалити опорну точку
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Видалено записів журналу: {}, файлів: {}; база даних займає {} МБ замість {} МБ
 Rename the devices whose letters do not fit the scheme	Перейменувати пристрої, літери яких не відповідають системі
 Repair	Ремонт
 Report	Звіт
@@ -618,6 +624,8 @@ Show the logos of the catalogs	Показувати логотипи катал�
 Show the row after the column	Показувати рядок після стовпця
 Side	Сторона
 Sign in	Увійти
+Sign in with Cloudflare Access	Увійти через Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Вхід через Cloudflare Access у веббраузері…
 Sign out	Вийти
 Sign the report	Підписати протокол
 Signal lamp	Сигнальна лампа
@@ -626,6 +634,7 @@ Signed	Підписано
 Signed by {} on {}	Підписав {} {}
 Signed in as {}	Ви ввійшли як {}
 Signed in as {} ({})	Ви ввійшли як {} ({})
+Signed in with Cloudflare Access	Виконано вхід через Cloudflare Access
 Signed out	Ви вийшли
 Signing in…	Вхід…
 Single-line / multi-line	Однолінійна / багатолінійна
@@ -637,6 +646,7 @@ Socket side	Сторона гнізд
 Solenoid not linked	Котушку не пов’язано
 Sort by	Сортувати за
 Source	Джерело
+Stand-offs	Дистанційні стійки
 Standard	Стандарт
 Start	Пуск
 Start page	Початкова сторінка
@@ -654,6 +664,7 @@ Summary	Короткий опис
 Supplier	Постачальник
 Supply	Постачання
 Supply system	Мережа живлення
+Swing frame	Поворотна рама
 Symbol	Символ
 Symbol key	Ключ символу
 Symbolic address	Символьна адреса
@@ -684,6 +695,7 @@ The long side of the modules along the rows	Довга сторона модул
 The macro needs a name	Макросу потрібна назва
 The page is released	Сторінку затверджено
 The project has no circuits fed from the mains	У проєкті немає кіл, що живляться від мережі
+The sign-in was cancelled	Вхід скасовано
 The template has no parameter {}	Шаблон не має параметра {}
 There is a connection symbol at this point already	У цій точці вже є символ з'єднання
 Thermal	Тепловий режим
@@ -779,6 +791,7 @@ the file exists already	файл уже існує
 this is a folder	це папка
 yes	так
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} вже має монтажну площину {}
 {} circuits	Кіл: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} не встановлюється на підлогу: виберіть виріб із позначкою монтажу на підлогу
 {} exists already	{} вже існує

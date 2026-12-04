@@ -80,6 +80,7 @@ Clearance top	Etäisyys ylhäällä
 Clearances	Etäisyydet
 Client	Tilaaja
 Close	Sulje
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access vaatii kirjautumisen: käytä Kirjaudu Cloudflare Access-palvelulla
 Code	Koodi
 Coding: {}	Koodaus: {}
 Coil voltage	Kelan jännite
@@ -87,6 +88,7 @@ Collision class	Törmäysluokka
 Colour	Väri
 Comment	Kommentti
 Commercial data	Kaupalliset tiedot
+Compacting the database…	Tiivistetään tietokantaa…
 Company	Yritys
 Component	Yksittäisosa
 Components (assembly)	Komponentit (kokoonpano)
@@ -457,6 +459,7 @@ Part number	Osanumero
 Part number already exists	Osanumero on jo olemassa
 Part picture	Osan kuva
 Part {}	Osa {}
+Partition	Väliseinä
 Parts	Osat
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Osat (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Hyväksytty
@@ -472,6 +475,8 @@ Pin layout: {}	Nastajärjestys: {}
 Pin side	Nastapuoli
 Place	Paikka
 Placement scheme	Sijoitteluskeema
+Plate on stand-offs	Levy välitapeilla
+Plate standoff	Levyn välitappi
 Plinth	Sokkeli
 Plot	Tontti
 Plot frame	Piirustuskehys
@@ -556,6 +561,7 @@ Remove the boundary	Poista raja
 Remove the level	Poista taso
 Remove the lightning protection system	Poista ukkossuojaus
 Remove the reference point	Poista vertailupiste
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Poistettiin {} historiamerkintää ja {} tiedostoa; tietokanta on {} Mt eikä {} Mt
 Rename the devices whose letters do not fit the scheme	Nimeä uudelleen laitteet, joiden kirjaimet eivät sovi skeemaan
 Repair	Korjaus
 Report	Raportti
@@ -618,6 +624,8 @@ Show the logos of the catalogs	Näytä luetteloiden logot
 Show the row after the column	Näytä rivi sarakkeen jälkeen
 Side	Puoli
 Sign in	Kirjaudu sisään
+Sign in with Cloudflare Access	Kirjaudu Cloudflare Access-palvelulla
+Sign in with Cloudflare Access in the web browser…	Cloudflare Access-kirjautuminen verkkoselaimessa…
 Sign out	Kirjaudu ulos
 Sign the report	Allekirjoita pöytäkirja
 Signal lamp	Merkkivalo
@@ -626,6 +634,7 @@ Signed	Allekirjoitettu
 Signed by {} on {}	Allekirjoittanut {} {}
 Signed in as {}	Kirjautunut käyttäjänä {}
 Signed in as {} ({})	Kirjautunut käyttäjänä {} ({})
+Signed in with Cloudflare Access	Kirjauduttu Cloudflare Access-palvelulla
 Signed out	Kirjauduttu ulos
 Signing in…	Kirjaudutaan sisään…
 Single-line / multi-line	Yksinapainen / moninapainen
@@ -637,6 +646,7 @@ Socket side	Holkkipuoli
 Solenoid not linked	Magneettikelaa ei linkitetty
 Sort by	Lajitteluperuste
 Source	Lähde
+Stand-offs	Välitapit
 Standard	Standardi
 Start	Aloitus
 Start page	Aloitussivu
@@ -654,6 +664,7 @@ Summary	Yhteenveto
 Supplier	Toimittaja
 Supply	Syöttö
 Supply system	Syöttöverkko
+Swing frame	Kääntökehys
 Symbol	Symboli
 Symbol key	Symbolin avain
 Symbolic address	Symbolinen osoite
@@ -684,6 +695,7 @@ The long side of the modules along the rows	Moduulien pitkä sivu rivien suuntai
 The macro needs a name	Makro tarvitsee nimen
 The page is released	Sivu on vapautettu
 The project has no circuits fed from the mains	Projektissa ei ole verkosta syötettyjä virtapiirejä
+The sign-in was cancelled	Kirjautuminen peruttiin
 The template has no parameter {}	Mallissa ei ole parametria {}
 There is a connection symbol at this point already	Tässä pisteessä on jo liitossymboli
 Thermal	Lämpö
@@ -704,6 +716,7 @@ Underline	Alleviivaus
 Undo	Kumoa
 Unexpected argument: {}	Odottamaton argumentti: {}
 Unit	Yksikkö
+Unknown	Tuntematon
 Unknown column: {}	Tuntematon sarake: {}
 Unknown connector: {}	Tuntematon konnektori: {}
 Unknown enclosure system: {}	Tuntematon kotelojärjestelmä: {}
@@ -779,6 +792,7 @@ the file exists already	tiedosto on jo olemassa
 this is a folder	tämä on kansio
 yes	kyllä
 {} ({})	{} ({})
+{} already has a mounting plane {}	Kohteessa {} on jo asennustaso {}
 {} circuits	Virtapiirejä: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} ei seiso lattialla: valitse lattia-asennukseen merkitty osa
 {} exists already	{} on jo olemassa
