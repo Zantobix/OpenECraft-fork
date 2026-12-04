@@ -199,4 +199,12 @@ fn options_are_moved_and_their_layers_follow() {
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
     assert_eq!(order, ["usb", "lid"]);
+    // Dragged onto the place of another, as in the list of the editor.
+    move_option_to(&mut prj, "socket.schuko", "lid", 0).unwrap();
+    let f = get(&prj, "socket.schuko").unwrap();
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "usb"]);
+    let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
+    let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    assert_eq!(order, ["lid", "usb"]);
+    assert!(move_option_to(&mut prj, "socket.schuko", "none", 0).is_err());
 }

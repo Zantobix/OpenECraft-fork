@@ -137,6 +137,37 @@ pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
     true
 }
 
+/// A small picture of `mesh` in `size` (the lists of a device family), drawn by the
+/// graphics card from the first view and clicked, not turned; `None` when the graphics
+/// card cannot draw it (the caller paints it then). Every picture keeps its own upload
+/// under `id`, so that a list of them is not uploaded again each frame.
+pub fn mesh_picture(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, id: egui::Id) -> Option<egui::Response> {
+    let gid = id.with("mesh_picture_gpu");
+    let gpu: Gpu = ui.data(|d| d.get_temp(gid)).unwrap_or_default();
+    if gpu.failed() {
+        return None;
+    }
+    ui.data_mut(|d| d.insert_temp(gid, gpu.clone()));
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    let key = mesh_key(mesh);
+    let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(gid.with("scene"))) {
+        Some((k, s)) if k == key => s,
+        _ => {
+            let s = Arc::new(scene_of(mesh, key));
+            ui.data_mut(|d| d.insert_temp(gid.with("scene"), (key, s.clone())));
+            s
+        }
+    };
+    let frame = Frame {
+        camera: camera(mesh, (VIEW.0, VIEW.1, 1.0), size),
+        opacity: 1.0,
+        hide_front: false,
+        background: ui.visuals().extreme_bg_color,
+    };
+    ui.painter().add(gpu.shape(ui.ctx(), rect, scene, frame));
+    Some(resp)
+}
+
 /// Tells models apart cheaply: their size and some of their points.
 fn mesh_key(mesh: &Mesh3d) -> u64 {
     use std::hash::{Hash, Hasher};

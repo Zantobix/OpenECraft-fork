@@ -26,10 +26,175 @@ pub enum Doc {
 /// What the panel at the right of the editor shows: the options and the variants, or
 /// the settings (properties) of what is chosen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Side {
+pub enum SidePane {
     #[default]
-    Lists,
+    Options,
+    Variants,
     Settings,
+}
+
+impl SidePane {
+    fn title(self) -> &'static str {
+        match self {
+            SidePane::Options => tr_const!("Options"),
+            SidePane::Variants => tr_const!("Variants"),
+            SidePane::Settings => tr_const!("Settings"),
+        }
+    }
+}
+
+/// The panes at the right as they are first arranged: a tab with the options above the
+/// variants, and a tab with the settings.
+pub(super) fn side_tree() -> egui_tiles::Tree<SidePane> {
+    let mut tiles = egui_tiles::Tiles::default();
+    let options = tiles.insert_pane(SidePane::Options);
+    let options = tiles.insert_tab_tile(vec![options]);
+    let variants = tiles.insert_pane(SidePane::Variants);
+    let variants = tiles.insert_tab_tile(vec![variants]);
+    let lists = tiles.insert_vertical_tile(vec![options, variants]);
+    let settings = tiles.insert_pane(SidePane::Settings);
+    let root = tiles.insert_tab_tile(vec![lists, settings]);
+    egui_tiles::Tree::new(egui::Id::unique("symed_side"), root, tiles)
+}
+
+/// Pane `pane` is seen: the active tab of its tabs, or a window of its own.
+fn side_shows(se: &SymbolEditor, pane: SidePane) -> bool {
+    se.side_float.contains(&pane) || se.side_tree.active_tiles().iter().any(|t| se.side_tree.tiles.get_pane(t) == Some(&pane))
+}
+
+/// Shows pane `pane`: its tab in front (put back in the panel if it was closed); a pane
+/// in a window of its own stays there.
+fn side_show(se: &mut SymbolEditor, pane: SidePane) {
+    if pane == SidePane::Settings {
+        se.side_closed = false;
+    }
+    if se.side_float.contains(&pane) {
+        return;
+    }
+    if se.side_tree.tiles.find_pane(&pane).is_none() {
+        side_add(&mut se.side_tree, pane);
+    }
+    se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(p) if *p == pane));
+}
+
+/// Puts pane `pane` back into the panel, as a tab of the outermost tabs.
+fn side_add(tree: &mut egui_tiles::Tree<SidePane>, pane: SidePane) {
+    let id = tree.tiles.insert_pane(pane);
+    match tree.root.and_then(|r| tree.tiles.get_mut(r)) {
+        Some(egui_tiles::Tile::Container(c)) => c.add_child(id),
+        _ => tree.root = Some(tree.tiles.insert_tab_tile(vec![id])),
+    }
+}
+
+/// What the pane menu of a tab bar of the panel asked for.
+enum SideRequest {
+    Float(SidePane),
+    Split(SidePane, egui_tiles::LinearDir),
+    Help,
+    /// The settings closed by the cross of their tab.
+    Close,
+}
+
+/// Draws the panes at the right with their tab bars, as the panes of the main window are.
+struct SideTabs<'a> {
+    draw: &'a mut dyn FnMut(&mut egui::Ui, SidePane),
+    request: Option<SideRequest>,
+}
+
+impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
+    fn pane_ui(&mut self, ui: &mut egui::Ui, _tile: egui_tiles::TileId, pane: &mut SidePane) -> egui_tiles::UiResponse {
+        (self.draw)(ui, *pane);
+        egui_tiles::UiResponse::None
+    }
+
+    fn tab_title_for_pane(&mut self, pane: &SidePane) -> egui::WidgetText {
+        tr(pane.title()).into()
+    }
+
+    /// A tab holding several panes is named after them.
+    fn tab_title_for_tile(&mut self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> egui::WidgetText {
+        let mut panes = Vec::new();
+        let mut open = vec![tile];
+        while let Some(id) = open.pop() {
+            match tiles.get(id) {
+                Some(egui_tiles::Tile::Pane(p)) => panes.push(*p),
+                Some(egui_tiles::Tile::Container(c)) => open.extend(c.children_vec().into_iter().rev()),
+                None => {}
+            }
+        }
+        match panes.as_slice() {
+            [SidePane::Options, SidePane::Variants] => tr("Options and variants").into(),
+            _ => panes.iter().map(|p| tr(p.title())).collect::<Vec<_>>().join(" + ").into(),
+        }
+    }
+
+    fn tab_title_spacing(&self, _visuals: &egui::Visuals) -> f32 {
+        8.0
+    }
+
+    /// The settings close as the panes of the main window do; the lists stay.
+    fn is_tab_closable(&self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
+        tiles.get_pane(&tile) == Some(&SidePane::Settings)
+    }
+
+    fn on_tab_close(&mut self, _tiles: &mut egui_tiles::Tiles<SidePane>, _tile: egui_tiles::TileId) -> bool {
+        self.request = Some(SideRequest::Close);
+        true
+    }
+
+    fn top_bar_right_ui(&mut self, tiles: &egui_tiles::Tiles<SidePane>, ui: &mut egui::Ui, _tile: egui_tiles::TileId, tabs: &egui_tiles::Tabs, _scroll: &mut f32) {
+        let Some(pane) = tabs.active.and_then(|id| tiles.get_pane(&id)).copied() else { return };
+        ui.add_space(4.0);
+        let r = icons::button(ui, Icon::Dots, tr("Pane menu"));
+        egui::Popup::menu(&r).show(|ui| {
+            if tabs.children.len() > 1 {
+                if icons::text_button(ui, Icon::SplitRight, tr("Split right")).on_hover_text(tr("Show the pane beside its tabs")).clicked() {
+                    self.request = Some(SideRequest::Split(pane, egui_tiles::LinearDir::Horizontal));
+                    ui.close();
+                }
+                if icons::text_button(ui, Icon::SplitDown, tr("Split down")).on_hover_text(tr("Show the pane below its tabs")).clicked() {
+                    self.request = Some(SideRequest::Split(pane, egui_tiles::LinearDir::Vertical));
+                    ui.close();
+                }
+                ui.separator();
+            }
+            if icons::text_button(ui, Icon::Float, tr("Float")).on_hover_text(tr("Show the pane as a window inside the editor")).clicked() {
+                self.request = Some(SideRequest::Float(pane));
+                ui.close();
+            }
+            if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
+                self.request = Some(SideRequest::Help);
+                ui.close();
+            }
+        });
+    }
+
+    fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
+        egui_tiles::SimplificationOptions { all_panes_must_have_tabs: true, ..Default::default() }
+    }
+}
+
+/// Puts pane `pane` beside the tabs it is one of: on their right or below.
+fn side_split(tree: &mut egui_tiles::Tree<SidePane>, pane: SidePane, dir: egui_tiles::LinearDir) {
+    use egui_tiles::{Container, Tile};
+    let Some(id) = tree.tiles.find_pane(&pane) else { return };
+    let Some(parent) = tree.tiles.parent_of(id) else { return };
+    let Some(Tile::Container(c)) = tree.tiles.get_mut(parent) else { return };
+    if !matches!(c, Container::Tabs(_)) || c.num_children() < 2 {
+        return;
+    }
+    c.remove_child(id);
+    if let Container::Tabs(t) = c {
+        t.active = t.children.first().copied();
+    }
+    let new = tree.tiles.insert_tab_tile(vec![id]);
+    let linear = tree.tiles.insert_container(egui_tiles::Linear::new(dir, vec![parent, new]));
+    match tree.tiles.parent_of(parent).and_then(|g| tree.tiles.get_mut(g)) {
+        Some(Tile::Container(g)) => {
+            let _ = g.replace_child(parent, linear);
+        }
+        _ => tree.root = Some(linear),
+    }
 }
 
 /// The drawing shown.
@@ -78,6 +243,45 @@ struct Member {
     /// Inherited from a base family (not changed here).
     inherited: bool,
     change: bool,
+    /// Options: the variants it is available for (empty: every one).
+    fits: Vec<String>,
+}
+
+/// What is dragged to reorder the options (not taken for a variant).
+#[derive(Clone)]
+struct OptionDrag(String);
+
+/// The keys of the options of a symbol in the order of its layers.
+fn option_keys(layers: &[SymbolLayer]) -> Vec<String> {
+    let mut keys: Vec<String> = Vec::new();
+    for l in layers.iter().filter(|l| l.role == LayerRole::Option) {
+        if !keys.contains(&l.key) {
+            keys.push(l.key.clone());
+        }
+    }
+    keys
+}
+
+/// Puts option `o` of a symbol at place `to` of its options: its layers move with it,
+/// after the layers of the variants.
+fn reorder_options(layers: &mut Vec<SymbolLayer>, o: &str, to: usize) {
+    let mut keys = option_keys(layers);
+    let Some(n) = keys.iter().position(|k| k == o) else { return };
+    if to >= keys.len() || to == n {
+        return;
+    }
+    let k = keys.remove(n);
+    keys.insert(to, k);
+    let opts: Vec<SymbolLayer> = layers.iter().filter(|l| l.role == LayerRole::Option).cloned().collect();
+    layers.retain(|l| l.role != LayerRole::Option);
+    for k in &keys {
+        layers.extend(opts.iter().filter(|l| &l.key == k).cloned());
+    }
+}
+
+/// Option `option` of `os` is available for variant `variant`.
+fn offered(os: &[Member], option: &str, variant: &str) -> bool {
+    os.iter().find(|o| o.key == option).is_none_or(|o| o.fits.is_empty() || o.fits.iter().any(|v| v == variant))
 }
 
 enum Action {
@@ -105,6 +309,8 @@ enum Edit {
     MoveOption(String, bool),
     /// A variant dragged to the place of another (its index in the list).
     MoveTo(String, usize),
+    /// An option dragged to the place of another (its index in the list).
+    MoveOptionTo(String, usize),
     Rename(Row, String),
     /// A new name of a variant or option (of a layer of a symbol).
     Name(Row, String),
@@ -126,11 +332,11 @@ fn members(prj: &Project, doc: &Doc) -> (Vec<Member>, Vec<Member>) {
             let own = |f: &DeviceFamily| f.key != *k;
             let vs = families::variants(prj, k)
                 .into_iter()
-                .map(|(f, v)| Member { key: v.key.clone(), name: families::name_of(f, &v.name), part: v.part.clone(), inherited: own(f), change: false })
+                .map(|(f, v)| Member { key: v.key.clone(), name: families::name_of(f, &v.name), part: v.part.clone(), inherited: own(f), change: false, fits: Vec::new() })
                 .collect();
             let os = families::options(prj, k)
                 .into_iter()
-                .map(|(f, o)| Member { key: o.key.clone(), name: families::name_of(f, &o.name), part: o.accessory.clone(), inherited: own(f), change: o.change })
+                .map(|(f, o)| Member { key: o.key.clone(), name: families::name_of(f, &o.name), part: o.accessory.clone(), inherited: own(f), change: o.change, fits: o.variants.clone() })
                 .collect();
             (vs, os)
         }
@@ -301,7 +507,11 @@ fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::R
     // A picture that is clicked, not turned.
     let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
     let resp = match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
-        Some(mesh) => openecraft_ui::part_editor::mesh_picture(ui, mesh, size),
+        // Drawn by the graphics card like the large view, else painted.
+        Some(mesh) => match openecraft_canvas::panel_ui::mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("symed_model_picture", part))) {
+            Some(r) => r,
+            None => openecraft_ui::part_editor::mesh_picture(ui, mesh, size),
+        },
         None => {
             let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
             ui.painter().rect_filled(rect, 3.0, ui.visuals().extreme_bg_color);
@@ -503,8 +713,9 @@ impl App {
                 });
             });
             ribbon_group(ui, tr("View"), |ui| {
-                if super::super::ribbon_ui::large_widget(ui, Icon::Properties, tr("Settings"), se.side == Side::Settings, true, false).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
-                    se.side = if se.side == Side::Settings { Side::Lists } else { Side::Settings };
+                let shown = side_shows(se, SidePane::Settings);
+                if super::super::ribbon_ui::large_widget(ui, Icon::Properties, tr("Settings"), shown, true, false).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
+                    side_show(se, if shown && !se.side_float.contains(&SidePane::Settings) { SidePane::Options } else { SidePane::Settings });
                 }
                 if super::super::ribbon_ui::large_widget(ui, Icon::Help, tr("Help"), se.help, true, false).clicked() {
                     se.help = !se.help;
@@ -545,7 +756,6 @@ impl App {
         if !se.look.is_empty() && !vs.iter().any(|v| v.key == se.look) {
             se.look.clear();
         }
-        let look = if se.look.is_empty() { vs.first().map(|v| v.key.clone()).unwrap_or_default() } else { se.look.clone() };
         se.shown.retain(|o| os.iter().any(|x| &x.key == o));
         let valid_row = match &se.row {
             Row::Base => true,
@@ -555,6 +765,16 @@ impl App {
         if !valid_row {
             se.row = Row::Base;
         }
+        // An option is edited over a variant it is available for.
+        if let Row::Option(k) = &se.row {
+            let now = if se.look.is_empty() { vs.first().map(|v| v.key.as_str()).unwrap_or_default() } else { se.look.as_str() };
+            if !offered(&os, k, now) {
+                if let Some(v) = vs.iter().find(|v| offered(&os, k, &v.key)) {
+                    se.look.clone_from(&v.key);
+                }
+            }
+        }
+        let look = if se.look.is_empty() { vs.first().map(|v| v.key.clone()).unwrap_or_default() } else { se.look.clone() };
         let current = drawing(prj, &se.doc, se.view);
         // Both drawings for the pictures in the lists (the edited one as it is edited below).
         // (in the 3D view neither drawing is edited: both are needed).
@@ -567,9 +787,11 @@ impl App {
                 shown_now.push(k.clone());
             }
         }
+        // Options are drawn over the variants they are available for only.
+        shown_now.retain(|o| offered(&os, o, &look));
         // What asked for the settings (a gear, a double click) shows them at the right.
         if se.props {
-            se.side = Side::Settings;
+            side_show(se, SidePane::Settings);
             se.props = false;
         }
         let side = se.side_width.clamp(260.0, (ui.available_width() * 0.6).max(260.0));
@@ -719,30 +941,9 @@ impl App {
             // ------------------------------------------------ panel at the right
             ui.vertical(|ui| {
                 ui.set_width(side);
-                ui.horizontal(|ui| {
-                    // Settings in a window of their own: the panel shows the lists, its tab
-                    // Settings takes them back.
-                    let floating = se.side == Side::Settings && se.side_floating;
-                    if ui.selectable_label(se.side == Side::Lists || floating, tr("Options and variants")).clicked() && !floating {
-                        se.side = Side::Lists;
-                    }
-                    if ui.selectable_label(se.side == Side::Settings && !floating, tr("Settings")).clicked() {
-                        se.side = Side::Settings;
-                        se.side_floating = false;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if se.side == Side::Settings && !se.side_floating && icons::button(ui, Icon::Panes, tr("Settings in a window of their own")).clicked() {
-                            se.side_floating = true;
-                        }
-                    });
-                });
-                ui.separator();
-                if se.side == Side::Settings && !se.side_floating {
-                    egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
-                        properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
-                    });
-                    return;
-                }
+                let ctx = ui.ctx().clone();
+                let mut tree = std::mem::replace(&mut se.side_tree, egui_tiles::Tree::empty(egui::Id::unique("symed_side_swap")));
+                let mut floating = std::mem::take(&mut se.side_float);
                 let pictures = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: Row, part: &str, variant: &str, options: &[String], edited: &Option<UserSymbol>| {
                     ui.horizontal(|ui| {
                         if family {
@@ -791,9 +992,14 @@ impl App {
                         }
                     });
                 };
-                // Options
-                ui.label(RichText::new(tr("Options")).strong());
-                egui::ScrollArea::vertical().id_salt("symed_options").max_height(((ui.available_height() - 120.0) * 0.4).max(120.0)).show(ui, |ui| {
+                let mut draw = |ui: &mut egui::Ui, pane: SidePane, se: &mut SymbolEditor| match pane {
+                SidePane::Settings => {
+                    egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
+                        properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
+                    });
+                }
+                SidePane::Options => {
+                egui::ScrollArea::vertical().id_salt("symed_options").auto_shrink([false, false]).max_height((ui.available_height() - 32.0).max(60.0)).show(ui, |ui| {
                     if os.is_empty() {
                         ui.weak(tr("No options: what a device can be fitted with (USB, surge protection …), shown over every variant."));
                     }
@@ -801,8 +1007,17 @@ impl App {
                     // change the same property of an element, it wins.
                     for (n, o) in os.iter().enumerate().rev() {
                         let row = Row::Option(o.key.clone());
+                        let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE, |ui| {
                         let (chosen, ()) = card(ui, se.row == row, side - 16.0, |ui| {
                             ui.horizontal(|ui| {
+                                if !o.inherited {
+                                    ui.dnd_drag_source(ui.scope_id().with(("symed_drag_option", &o.key)), OptionDrag(o.key.clone()), |ui| {
+                                        let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                        icons::paint(ui.painter(), r, Icon::Move, ui.visuals().weak_text_color());
+                                    })
+                                    .response
+                                    .on_hover_text(tr("Drag to change the order: options above win where they change the same"));
+                                }
                                 let mut on = se.shown.contains(&o.key);
                                 if ui.checkbox(&mut on, "").on_hover_text(tr("Show the option in the drawing")).changed() {
                                     if on {
@@ -830,11 +1045,16 @@ impl App {
                                     }
                                 });
                             });
-                            pictures(ui, se, row.clone(), &o.part, &look, std::slice::from_ref(&o.key), &edited);
+                            let over = if offered(&os, &o.key, &look) { look.clone() } else { vs.iter().find(|v| offered(&os, &o.key, &v.key)).map_or_else(|| look.clone(), |v| v.key.clone()) };
+                            pictures(ui, se, row.clone(), &o.part, &over, std::slice::from_ref(&o.key), &edited);
                         });
                         if chosen && se.row != row {
                             se.row = row.clone();
                             se.hit = None;
+                        }
+                        });
+                        if let Some(k) = dropped.filter(|k| k.0 != o.key) {
+                            edits.push(Edit::MoveOptionTo(k.0.clone(), n));
                         }
                     }
                 });
@@ -847,10 +1067,9 @@ impl App {
                         edits.push(Edit::Remove(se.row.clone()));
                     }
                 });
-                ui.separator();
-                // Variants
-                ui.label(RichText::new(tr("Variants")).strong());
-                egui::ScrollArea::vertical().id_salt("symed_variants").max_height((ui.available_height() - 40.0).max(160.0)).show(ui, |ui| {
+                }
+                SidePane::Variants => {
+                egui::ScrollArea::vertical().id_salt("symed_variants").auto_shrink([false, false]).max_height((ui.available_height() - 32.0).max(60.0)).show(ui, |ui| {
                     // The top variant first, as layers in a drawing program: each one is
                     // drawn over those under it. Dragged by its handle onto another one, it
                     // takes that one's place.
@@ -907,7 +1126,8 @@ impl App {
                                         }
                                     });
                                 });
-                                pictures(ui, se, row.clone(), &v.part, &v.key, &se.shown.clone(), &edited);
+                                let fitting: Vec<String> = se.shown.iter().filter(|o| offered(&os, o, &v.key)).cloned().collect();
+                                pictures(ui, se, row.clone(), &v.part, &v.key, &fitting, &edited);
                             });
                             if chosen && se.row != row {
                                 se.row = row.clone();
@@ -947,25 +1167,60 @@ impl App {
                         edits.push(Edit::Remove(se.row.clone()));
                     }
                 });
+                }
+                };
+                // The panes in their tabs, to be dragged into other places of the panel,
+                // split or floated (the pane menu of a tab bar).
+                let mut request = {
+                    let mut pane_draw = |ui: &mut egui::Ui, pane: SidePane| draw(ui, pane, &mut *se);
+                    let mut behavior = SideTabs { draw: &mut pane_draw, request: None };
+                    let height = ui.available_height().max(200.0);
+                    ui.allocate_ui(vec2(side, height), |ui| tree.ui(&mut behavior, ui));
+                    behavior.request
+                };
+                // Floating panes: windows inside the editor, docked back by a button.
+                let mut dock_back = None;
+                for (n, pane) in floating.iter().copied().enumerate() {
+                    let mut open = true;
+                    let at = ui.max_rect().left_top() + vec2(-380.0, 40.0 + 30.0 * n as f32);
+                    egui::Window::new(tr(pane.title())).id(egui::Id::unique(("symed_float", n))).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(520.0).resizable(true).show(&ctx, |ui| {
+                        if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the right")).clicked() {
+                            dock_back = Some(pane);
+                        }
+                        ui.separator();
+                        ui.allocate_ui(vec2(ui.available_width(), 560.0), |ui| draw(ui, pane, &mut *se));
+                    });
+                    if !open {
+                        dock_back = Some(pane);
+                    }
+                }
+                if let Some(pane) = dock_back {
+                    floating.retain(|p| *p != pane);
+                    side_add(&mut tree, pane);
+                    tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(p) if *p == pane));
+                }
+                match request.take() {
+                    Some(SideRequest::Float(pane)) => {
+                        if let Some(id) = tree.tiles.find_pane(&pane) {
+                            tree.remove_recursively(id);
+                            floating.push(pane);
+                        }
+                    }
+                    Some(SideRequest::Split(pane, dir)) => side_split(&mut tree, pane, dir),
+                    Some(SideRequest::Help) => se.help = true,
+                    Some(SideRequest::Close) => se.side_closed = true,
+                    None => {}
+                }
+                // Every pane somewhere: one closed by emptying its tabs comes back.
+                for pane in [SidePane::Options, SidePane::Variants, SidePane::Settings] {
+                    if tree.tiles.find_pane(&pane).is_none() && !floating.contains(&pane) && !(pane == SidePane::Settings && se.side_closed) {
+                        side_add(&mut tree, pane);
+                    }
+                }
+                se.side_tree = tree;
+                se.side_float = floating;
             });
         });
-        // ------------------------------------------------ settings in a window of their own
-        if se.side == Side::Settings && se.side_floating {
-            let mut open = true;
-            let at = ui.max_rect().right_top() + vec2(-side - 380.0, 40.0);
-            egui::Window::new(tr("Settings")).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(at).default_width(340.0).max_width(520.0).resizable(true).show(ctx, |ui| {
-                if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the right")).clicked() {
-                    se.side_floating = false;
-                }
-                ui.separator();
-                egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
-                    properties_window(ui, prj, se, &look, (&vs, &os), &mut edited, &mut edits);
-                });
-            });
-            if !open {
-                se.side = Side::Lists;
-            }
-        }
         if se.help {
             let mut open = true;
             help_window(ctx, &mut open);
@@ -1925,6 +2180,7 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
         Edit::Move(v, down) => drawings::move_variant(prj, k, &v, down)?,
         Edit::MoveOption(o, up) => drawings::move_option(prj, k, &o, up)?,
         Edit::MoveTo(v, to) => drawings::move_variant_to(prj, k, &v, to)?,
+        Edit::MoveOptionTo(o, to) => drawings::move_option_to(prj, k, &o, to)?,
         Edit::Rename(Row::Variant(old), new) => {
             drawings::rename_variant(prj, k, &old, &new)?;
             if se.look == old {
@@ -2051,25 +2307,13 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             }
         }
         Edit::MoveOption(o, up) => {
-            // The layers of the options, by option, in their new order after the others.
-            let mut keys: Vec<String> = Vec::new();
-            for l in layers.iter().filter(|l| l.role == LayerRole::Option) {
-                if !keys.contains(&l.key) {
-                    keys.push(l.key.clone());
-                }
-            }
-            if let Some(n) = keys.iter().position(|k| *k == o) {
+            let n = option_keys(layers).iter().position(|k| *k == o);
+            if let Some(n) = n {
                 let m = if up { n + 1 } else { n.wrapping_sub(1) };
-                if m < keys.len() {
-                    keys.swap(n, m);
-                    let opts: Vec<SymbolLayer> = layers.iter().filter(|l| l.role == LayerRole::Option).cloned().collect();
-                    layers.retain(|l| l.role != LayerRole::Option);
-                    for k in &keys {
-                        layers.extend(opts.iter().filter(|l| &l.key == k).cloned());
-                    }
-                }
+                reorder_options(layers, &o, m);
             }
         }
+        Edit::MoveOptionTo(o, to) => reorder_options(layers, &o, to),
         Edit::Rename(Row::Variant(old), new) => {
             if !lay::keys(layers, LayerRole::Variant).contains(&new.as_str()) {
                 lay::rename_variant(layers, &old, &new);

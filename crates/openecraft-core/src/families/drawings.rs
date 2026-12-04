@@ -320,6 +320,16 @@ pub fn move_option(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<()
     sync(prj, key)
 }
 
+/// Moves option `o` of family `key` to place `to` of its list (dragged onto another).
+pub fn move_option_to(prj: &mut Project, key: &str, o: &str, to: usize) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let i = f.options.iter().position(|x| x.key == o).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
+    let x = f.options.remove(i);
+    let to = to.min(f.options.len());
+    f.options.insert(to, x);
+    sync(prj, key)
+}
+
 /// Moves variant `v` of family `key` to place `to` of its list (dragged onto another).
 pub fn move_variant_to(prj: &mut Project, key: &str, v: &str, to: usize) -> Result<(), String> {
     let f = own(prj, key)?;

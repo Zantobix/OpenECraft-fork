@@ -167,9 +167,12 @@ pub struct SymbolEditor {
     ghost_pick: Option<openecraft_core::symbols::layers::Element>,
     /// Hide (`false`) or change (`true`) the picked grey element, asked in the properties.
     ghost_ask: Option<bool>,
-    /// What the panel at the right shows, and whether the settings are a window of their own.
-    pub(super) side: family::Side,
-    pub(super) side_floating: bool,
+    /// The panes at the right (options, variants, settings) in their tabs, and those
+    /// floating as windows.
+    pub(super) side_tree: egui_tiles::Tree<family::SidePane>,
+    pub(super) side_float: Vec<family::SidePane>,
+    /// The settings were closed by the cross of their tab (the ribbon shows them again).
+    pub(super) side_closed: bool,
     /// Width of the panel at the right (dragged at its edge).
     side_width: f32,
     /// Closing was asked with unsaved changes: save, discard or stay.
@@ -189,7 +192,7 @@ pub struct SymbolEditor {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side: family::Side::Lists, side_floating: false, side_width: 340.0, drag_origin: None, deleted: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_closed: false, side_width: 340.0, drag_origin: None, deleted: Vec::new() }
     }
 }
 
