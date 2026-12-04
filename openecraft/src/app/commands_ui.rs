@@ -65,7 +65,9 @@ impl App {
             Cmd::NextPageTab | Cmd::PreviousPageTab | Cmd::ClosePageTab => self.page_tabs.len() > 1,
             Cmd::LayoutDoorInside | Cmd::LayoutDoor | Cmd::LayoutFront => self.panel_ui.view == crate::panel_ui::View::Front && !self.panel_ui.in_room,
             Cmd::LayoutWalls => self.panel_ui.view != crate::panel_ui::View::ThreeD,
+            Cmd::LayoutPlanes => self.panel_ui.view != crate::panel_ui::View::ThreeD && !self.panel_ui.in_room,
             Cmd::LayoutBusbar | Cmd::LayoutCutout | Cmd::LayoutRoutingPath | Cmd::LayoutReservation | Cmd::LayoutHeat | Cmd::LayoutNcData => !self.panel_ui.in_room,
+            Cmd::LayoutPlatePlane | Cmd::LayoutPartition | Cmd::LayoutSwingFrame => !self.panel_ui.in_room,
             Cmd::LayoutWallPart | Cmd::LayoutInstallation | Cmd::LayoutFloorPart | Cmd::LayoutPipeRun | Cmd::LayoutDrawWalls | Cmd::LayoutInnerWalls | Cmd::LayoutRoomDoor | Cmd::LayoutRoomWindow | Cmd::LayoutRoomPenetration | Cmd::LayoutRoomEntry => self.panel_ui.in_room,
             Cmd::LayoutFloorPlan => self.panel_ui.in_room || self.panel_ui.site,
             Cmd::LayoutRackPart => self.session.prj.layout.enclosures.get(self.panel_ui.enclosure).is_some_and(openecraft_core::panel::is_rack),
@@ -73,7 +75,7 @@ impl App {
             Cmd::LayoutZones | Cmd::LayoutPaperPlan => self.panel_ui.in_room,
             Cmd::LayoutOpenWalls => self.panel_ui.view == crate::panel_ui::View::ThreeD && self.panel_ui.in_room,
             Cmd::LayoutCoversOff => openecraft_core::panel::fit::covers(&self.session.prj, None) != (0, 0),
-            Cmd::LayoutDoorOpen => self.panel_ui.view == crate::panel_ui::View::ThreeD && !self.panel_ui.in_room,
+            Cmd::LayoutDoorOpen | Cmd::LayoutFramesOpen => self.panel_ui.view == crate::panel_ui::View::ThreeD && !self.panel_ui.in_room,
             Cmd::LayoutLineup | Cmd::LayoutSite | Cmd::LayoutHideFrontWalls | Cmd::LayoutHideCeiling | Cmd::LayoutHidePvModules | Cmd::LayoutSeeThroughPv | Cmd::LayoutOpenDucts => self.panel_ui.view == crate::panel_ui::View::ThreeD,
             _ => true,
         }
@@ -135,6 +137,9 @@ impl App {
             Cmd::LayoutDuct => self.panel_ui.tool == crate::panel_ui::Tool::Duct,
             Cmd::LayoutBusbar => self.panel_ui.tool == crate::panel_ui::Tool::Busbar,
             Cmd::LayoutCutout => self.panel_ui.tool == crate::panel_ui::Tool::Cutout,
+            Cmd::LayoutPlatePlane => self.panel_ui.tool == crate::panel_ui::Tool::Plane(openecraft_core::panel::PlaneKind::Plate),
+            Cmd::LayoutPartition => self.panel_ui.tool == crate::panel_ui::Tool::Plane(openecraft_core::panel::PlaneKind::Partition),
+            Cmd::LayoutSwingFrame => self.panel_ui.tool == crate::panel_ui::Tool::Plane(openecraft_core::panel::PlaneKind::SwingFrame),
             Cmd::LayoutRoutingPath => self.panel_ui.tool == crate::panel_ui::Tool::RoutingPath,
             Cmd::LayoutReservation => self.panel_ui.tool == crate::panel_ui::Tool::Reservation,
             Cmd::LayoutPipeRun => self.panel_ui.tool == crate::panel_ui::Tool::PipeRun,
@@ -239,17 +244,13 @@ impl App {
         let page = self.session.page;
         match cmd {
             // ------------------------------------------------------------ file
-            Cmd::Backstage => self.backstage = if self.backstage.is_some() { None } else { Some(crate::ribbon::Page::Home) },
-            Cmd::StartPage => {}
-            Cmd::NewProject => self.replace_project(Project::new_default(), None),
-            Cmd::CloseProject => {
-                // No project stays open: the start page takes the place of the pages, the
-                // layout and the tools of the project (an empty project, saved nowhere,
-                // stays behind it until a project is opened).
-                self.replace_project(Project::new_default(), None);
-                self.closed = true;
-                self.floating.retain(|p| !commands::pane_needs_project(*p));
-                self.remote.list();
+            Cmd::Backstage => self.backstage = if self.backstage.is_some() { None } else { Some(crate::ribbon::Page::Start) },
+            Cmd::StartPage => self.backstage = Some(crate::ribbon::Page::Start),
+            Cmd::NewProject => self.replace_project(self.new_project(), None),
+            Cmd::CloseProject => self.close_project(),
+            Cmd::ProjectWizard => {
+                self.backstage = None;
+                self.wizard_ui.open(self.session.prj.grid.profiles.clone());
             }
             Cmd::NewFromTemplateFile => self.io.open(ctx, Purpose::ProjectTemplate),
             Cmd::OpenDemo => self.replace_project(sample::demo_project(), None),
@@ -258,11 +259,8 @@ impl App {
                     self.replace_project(prj, None);
                     self.example = Some(key);
                 }
-                // Without a chosen example: the start page lists them.
-                None => {
-                    self.backstage = None;
-                    self.show_pane(Pane::Tool(ToolPane::Start));
-                }
+                // Without a chosen example: File › Start lists them.
+                None => self.backstage = Some(crate::ribbon::Page::Start),
             },
             Cmd::Open => self.io.open(ctx, Purpose::Project),
             Cmd::ImportProject => self.io.open(ctx, Purpose::ImportProject),
@@ -560,6 +558,9 @@ impl App {
             Cmd::LayoutDuct => self.panel_ui.choose_tool(crate::panel_ui::Tool::Duct),
             Cmd::LayoutBusbar => self.panel_ui.choose_tool(crate::panel_ui::Tool::Busbar),
             Cmd::LayoutCutout => self.panel_ui.choose_tool(crate::panel_ui::Tool::Cutout),
+            Cmd::LayoutPlatePlane => self.panel_ui.choose_tool(crate::panel_ui::Tool::Plane(openecraft_core::panel::PlaneKind::Plate)),
+            Cmd::LayoutPartition => self.panel_ui.choose_tool(crate::panel_ui::Tool::Plane(openecraft_core::panel::PlaneKind::Partition)),
+            Cmd::LayoutSwingFrame => self.panel_ui.choose_tool(crate::panel_ui::Tool::Plane(openecraft_core::panel::PlaneKind::SwingFrame)),
             Cmd::LayoutRoutingPath => self.panel_ui.choose_tool(crate::panel_ui::Tool::RoutingPath),
             Cmd::LayoutReservation => self.panel_ui.choose_tool(crate::panel_ui::Tool::Reservation),
             Cmd::LayoutPipeRun => self.panel_ui.choose_tool(crate::panel_ui::Tool::PipeRun),
@@ -846,6 +847,7 @@ impl App {
             Cmd::LayoutRackPart => self.panel_ui.rack_part_menu(ui, &mut self.session.prj, &self.parts_db),
             Cmd::LayoutFloorPart => self.panel_ui.floor_part_menu(ui, &self.session.prj, &self.parts_db),
             Cmd::LayoutWalls => self.panel_ui.walls_menu(ui, &self.session.prj),
+            Cmd::LayoutPlanes => self.panel_ui.planes_menu(ui, &mut self.session.prj),
             Cmd::LayoutNcData => {
                 let ei = self.panel_ui.enclosure;
                 let face = self.panel_ui.face;

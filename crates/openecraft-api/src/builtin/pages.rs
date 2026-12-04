@@ -47,9 +47,11 @@ pub static COMMANDS: &[Spec] = &[
             optional("frame", Kind::Str, tr_const!("Plot frame (list_frames); empty = the project default")),
             optional("title_block", Kind::Str, tr_const!("Title block (list_title_blocks); empty = the project default")),
             optional("scale", Kind::Num, tr_const!("Drawing scale: real length per millimetre on the page, e.g. 50 for 1 : 50 (sizes of shapes, new dimensions)")),
+            optional("assignment", Kind::Str, tr_const!("Functional assignment aspect (==) of the page; the devices on the page move along")),
             optional("function", Kind::Str, tr_const!("Function aspect (=) of the page; the devices on the page move along")),
             optional("installation", Kind::Str, tr_const!("Installation site aspect (++) of the page; the devices on the page move along")),
             optional("location", Kind::Str, tr_const!("Location aspect (+) of the page; the devices on the page move along")),
+            optional("other", Kind::Str, tr_const!("Other aspect (#) of the page; the devices on the page move along")),
             optional("product", Kind::Str, tr_const!("Higher-level product aspect (-) of the page; the devices on the page move along")),
             DOCUMENT,
             optional("section", Kind::Str, tr_const!("Moves the page into this section (list_sections; empty = top level); its name gets the section number")),
@@ -68,7 +70,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("symbol_scale", Kind::Num, tr_const!("Installation plan: size of the device symbols in % (100: the usual size)")),
             optional("cabinet_scale", Kind::Num, tr_const!("Installation plan: size of the cabinet symbols in % (100: their footprint)")),
             optional("rooms", Kind::Str, tr_const!("Installation plan: the rooms the page is about, comma separated (the rest of the level is cut off at the edge); empty: the whole level")),
-            optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (function, installation, location, product or =, ++, +, -); all: the full tag")),
+            optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (assignment, function, installation, location, other, product or ==, =, ++, +, #, -); all: the full tag")),
         ],
         run: set_page,
     },
@@ -86,8 +88,12 @@ pub static COMMANDS: &[Spec] = &[
             optional("separator", Kind::Str, tr_const!("Between page and column (default .)")),
             optional("row", Kind::Bool, tr_const!("Show the row after the column")),
             optional("structure", Kind::Str, tr_const!("Structure of the target page: different (default), always or never")),
-            optional("interruptions", Kind::Str, tr_const!("Interruption points refer to: all (default), star or pairs")),
-            optional("contact_image", Kind::Bool, tr_const!("Draw the contact image below coils (default true)")),
+            optional("page", Kind::Str, tr_const!("Page of the target: full (default) or local (number within the section if both pages are in the same section)")),
+            optional("interruptions", Kind::Str, tr_const!("Interruption points refer to: all (default), star, pairs or chain")),
+            optional("interruption_text", Kind::Str, tr_const!("Cross reference text of interruption points with placeholders: {ref} (default), {page}, {column}, {device}, {device.short}, {pin}, {label}")),
+            optional("contact_image", Kind::Bool, tr_const!("Draw the contact image of coils and overload relays (default true)")),
+            optional("contact_image_devices", Kind::Bool, tr_const!("Other main functions (motor protection switches, circuit breakers …) draw a contact image of their auxiliary contacts too (default false)")),
+            optional("contact_image_place", Kind::Str, tr_const!("Where contact images are drawn: symbol (below the symbol, default) or bottom (at the bottom of the page)")),
         ],
         run: set_cross_references,
     },
@@ -326,7 +332,7 @@ fn set_plan(prj: &mut Project, i: usize, a: &Args) -> Result<(), String> {
     }
     if let Some(t) = a.str("tag_parts") {
         let t = t.trim();
-        let mut parts = openecraft_core::model::TagParts { function: false, installation: false, location: false, product: false };
+        let mut parts = openecraft_core::model::TagParts::NONE;
         if t.is_empty() || t.eq_ignore_ascii_case("all") {
             parts = openecraft_core::model::TagParts::default();
         } else {
@@ -441,6 +447,12 @@ fn set_cross_references(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(v) = a.value("contact_image").and_then(Value::as_bool) {
         x.hide_contact_image = !v;
     }
+    if let Some(v) = a.value("contact_image_devices").and_then(Value::as_bool) {
+        x.contact_image_devices = v;
+    }
+    if let Some(v) = a.str("contact_image_place") {
+        x.contact_image_place = ContactImagePlace::from_code(v.trim()).ok_or_else(|| tr_fmt!("Unknown setting: {}", v))?;
+    }
     if let Some(v) = a.str("structure") {
         x.structure = match v.trim().to_ascii_lowercase().as_str() {
             "different" => XrefStructure::Different,
@@ -449,25 +461,41 @@ fn set_cross_references(prj: &mut Project, a: &Args) -> Result<Value, String> {
             other => return Err(tr_fmt!("Unknown setting: {}", other)),
         };
     }
+    if let Some(v) = a.str("page") {
+        x.page = match v.trim().to_ascii_lowercase().as_str() {
+            "full" => XrefPage::Full,
+            "local" => XrefPage::LocalInSection,
+            other => return Err(tr_fmt!("Unknown setting: {}", other)),
+        };
+    }
     if let Some(v) = a.str("interruptions") {
         x.interruptions = match v.trim().to_ascii_lowercase().as_str() {
             "all" => InterruptionMode::All,
             "star" => InterruptionMode::Star,
             "pairs" => InterruptionMode::Pairs,
+            "chain" => InterruptionMode::Chain,
             other => return Err(tr_fmt!("Unknown setting: {}", other)),
         };
+    }
+    if let Some(v) = a.str("interruption_text") {
+        x.interruption_text = if v.trim().is_empty() { DEFAULT_INTERRUPTION_TEXT.to_string() } else { v.to_string() };
     }
     let structure = match x.structure {
         XrefStructure::Different => "different",
         XrefStructure::Always => "always",
         XrefStructure::Never => "never",
     };
+    let page = match x.page {
+        XrefPage::Full => "full",
+        XrefPage::LocalInSection => "local",
+    };
     let interruptions = match x.interruptions {
         InterruptionMode::All => "all",
         InterruptionMode::Star => "star",
         InterruptionMode::Pairs => "pairs",
+        InterruptionMode::Chain => "chain",
     };
-    Ok(json!({ "prefix": x.prefix, "separator": x.separator, "row": x.row, "structure": structure, "interruptions": interruptions, "contact_image": !x.hide_contact_image }))
+    Ok(json!({ "prefix": x.prefix, "separator": x.separator, "row": x.row, "structure": structure, "page": page, "interruptions": interruptions, "interruption_text": x.interruption_text, "contact_image": !x.hide_contact_image, "contact_image_devices": x.contact_image_devices, "contact_image_place": x.contact_image_place.code() }))
 }
 
 fn list_cross_references(prj: &mut Project, a: &Args) -> Result<Value, String> {

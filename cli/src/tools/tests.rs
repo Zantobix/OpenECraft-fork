@@ -24,14 +24,15 @@ fn tool_and_parameter_names_are_unique_snake_case() {
     }
     assert!(names.len() > 150, "{}", names.len());
     // Built-in tools are the ones that need the session or the machine (files, parts
-    // server, Autodesk Vault, undo); everything else is a plugin command.
-    assert!(all().count() < 100, "the project commands are plugin commands");
+    // server, Autodesk Vault, undo, the registry of the plugins); everything else is a
+    // plugin command.
+    assert!(all().count() <= 100, "the project commands are plugin commands");
 }
 
 #[test]
 fn schema_lists_types_and_required_parameters() {
     let session = session();
-    let s = schema(lookup(&session, "add_wire").unwrap());
+    let s = params::schema(lookup(&session, "add_wire").unwrap().params());
     assert_eq!(s["type"], "object");
     assert_eq!(s["additionalProperties"], false);
     assert_eq!(s["required"], json!(["page", "points"]));

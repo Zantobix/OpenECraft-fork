@@ -1,4 +1,6 @@
 use super::*;
+use openecraft_api::builtin::common::snake;
+use serde_json::{json, Value};
 use crate::testing::*;
 use openecraft_core::model::ReportKind;
 
@@ -55,6 +57,9 @@ fn panel_layout_in_3d() {
     let file = temp_dir("export-3d").join("panel.jt");
     run(&mut s, "export", json!({ "format": "jt", "path": file.to_str().unwrap() })).unwrap();
     assert!(std::fs::read(&file).unwrap().starts_with(b"Version 8.1 JT"));
+    let file = temp_dir("export-3d").join("panel.sc");
+    run(&mut s, "export", json!({ "format": "solidcraft", "path": file.to_str().unwrap() })).unwrap();
+    assert!(!openecraft_core::solidcraft::read(&std::fs::read(&file).unwrap()).unwrap().bodies.is_empty());
 }
 
 #[test]

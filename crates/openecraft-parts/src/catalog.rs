@@ -517,7 +517,7 @@ Characteristic: C
 Breaking capacity: 10 kA".into();
     let p = c.add("GEN.RCCB-2P-40A-30MA", "Residual current circuit breaker 2P 40 A, 30 mA, type A", sd, "Residual current device", "F", 38.0, (36.0, 90.0, 70.0, 0.22), &[(ResidualCurrent, "1 N 2 N'")]);
     p.current = "40 A".into();
-    p.tech_data = "Rated residual current: 30 mA\nPower loss: 3 W".into();
+    p.tech_data = "Rated residual current: 30 mA\nPoles: 2\nPower loss: 3 W".into();
     let p = c.add("GEN.RCCB-4P-40A-30MA", "Residual current circuit breaker 4P 40 A, 30 mA, type A", sd, "Residual current device", "F", 64.0, (72.0, 90.0, 70.0, 0.4), &[(ResidualCurrent, "1 3 5 N 2 4 6 N'")]);
     p.current = "40 A".into();
     p.tech_data = "Rated residual current: 30 mA\nPower loss: 5 W".into();
@@ -1083,6 +1083,7 @@ Breaking capacity: 100 kA".into();
         p.tech_data = format!("Cores: {cores}\nCross-section: {cs}\nCable form: Flat\nWidth: {width} mm\nThickness: {thick} mm");
     }
 
+    meter::parts(&mut c);
     door_fronts(&mut c);
     let mut parts = c.parts;
     parts.iter_mut().for_each(add_generated_models);
@@ -1164,6 +1165,12 @@ fn enclosure_systems(c: &mut C) {
     p.mounting.clear();
     let p = c.add(RAIL_STANDOFF, "Mounting rail standoff 40 mm, M5", "Mounting", "Rail standoff", "", 1.2, (20.0, 20.0, 40.0, 0.02), &[]);
     p.mounting.clear();
+    for l in PLATE_STANDOFFS {
+        let (number, len) = (plate_standoff_number(l as f32).unwrap_or_default(), l as f32);
+        let desc = format!("Stand-off M6 x {l} mm for mounting plates, hexagonal, internal thread at both ends");
+        let p = c.add(&number, &desc, "Mounting", "Plate standoff", "", ((0.6 + 0.012 * len) * 100.0).round() / 100.0, (12.0, 12.0, len, 0.006 + 0.0006 * len), &[]);
+        p.mounting.clear();
+    }
 }
 
 /// Parts for 19-inch racks, as wide as a 19-inch panel and a whole number of rack
@@ -1585,6 +1592,7 @@ const DARK_INSIDE: [u8; 3] = [46, 48, 52];
 /// The pushers of push-in terminals.
 const PUSHER: [u8; 3] = [236, 116, 34];
 
+pub(crate) mod meter;
 mod models;
 mod mounting;
 pub use mounting::GLAND_GAP;

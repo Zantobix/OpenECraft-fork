@@ -1080,6 +1080,136 @@ gespeist. Keiner von beiden hat Kabelkanäle: Jeder Leiter darin wird von der
 3D-Verlegung gelegt, so dass die hohen Ströme über die Schienen laufen und nur das ein
 Draht ist, was sich mit seinem Radius biegen lässt.
 
+## Zählerschränke: der Assistent und die Regeln der Netzbetreiber
+
+*Datei › Neu › Zählerschrank-Assistent…* (auch auf der Startseite) plant einen
+Zählerschrank mit seiner Verteilung aus wenigen Antworten und legt das Projekt an. Er
+fragt Schritt für Schritt:
+
+- **Standort:** das Land, die Adresse des Standorts und den Netzbetreiber. Postleitzahl
+  oder Ort schlagen den Netzbetreiber vor, sonst den, der die meisten Orte des
+  Postleitbereichs versorgt; die dort geltenden Regeln werden mit ihren Dokumenten
+  gezeigt. Ein Netzbetreiber, der in der Liste fehlt, wird mit seinem Namen eingegeben:
+  das Projekt erhält ein eigenes Profil für ihn mit den nationalen Regeln.
+- **Gebäude:** Ein- oder Zweifamilienhaus, Mehrfamilienhaus oder Gewerbegebäude, die
+  Zahl der Einheiten, ein Zähler für den Allgemeinstrom, eine Wärmepumpe, Ladepunkte und
+  eine PV-Anlage, jeweils am Haushaltszähler oder an einem eigenen Zähler.
+- **Hersteller:** einen je Aufgabe: das Schranksystem mit seinen Feldern (generisch,
+  Hager univers Z, Striebel & John), die selektiven Hauptleitungsschutzschalter, die
+  Leitungsschutzschalter und Fehlerstromschutzschalter, den Überspannungsableiter. Eine
+  Aufgabe, die ein Hersteller nicht erfüllen kann, übernimmt ein generischer Artikel,
+  und die Zusammenfassung führt ihn auf.
+- **Schrank:** Reihen, Zählerbefestigung, der Bemessungsstrom der selektiven
+  Hauptleitungsschutzschalter, ein Multimediafeld; die Front der Schränke wird so
+  gezeichnet, wie sie geplant ist.
+- **Stromkreise und Zusammenfassung:** die einphasigen Stromkreise einer Einheit, die
+  frei zu haltenden Teilungseinheiten, die Zähler mit ihren Artikeln und die Hinweise.
+
+Der Assistent ermittelt zuerst ohne Hersteller, was die Anlage braucht: die Zählerplätze
+und die Befestigung der Zähler, einen selektiven Hauptleitungsschutzschalter vor jedem
+Zähler, einen Hauptschalter danach, wo die Regeln ihn verlangen, eine Wandlermessung
+über der Grenze der direkten Messung, die Stromkreise hinter Fehlerstromschutzschaltern
+und die Teilungseinheiten, die sie belegen. Dann sucht er die Artikel in den Katalogen
+der gewählten Hersteller. Das Projekt erhält ein Deckblatt, den Übersichtsschaltplan,
+die Hauptstromversorgung mit den Zählern, eine Seite je Fehlerstromschutzschalter, die
+Schränke mit ihren Zähler-, Verteiler- und Multimediafeldern (die selektiven
+Hauptleitungsschutzschalter auf der Sammelschiene des netzseitigen Anschlussraums, die
+Hauptschalter auf der Hutschiene des anlagenseitigen Anschlussraums, die Geräte der
+Verteilung auf den Hutschienen), Stückliste und Geräteliste.
+
+Die Regeln kommen aus Profilen: einem nationalen (Deutschland: VDE-AR-N 4100 und die TAB
+2026) und einem je Netzbetreiber darüber, mit ihren Dokumenten, dem Tag, an dem sie
+zuletzt mit ihnen abgeglichen wurden, und ob sie in den Dokumenten selbst gelesen
+wurden. Land, Netzbetreiber und Standort eines Projekts stehen in den
+*Projekteigenschaften* (*Netzanschluss*). Die Prüfung *Regeln des Netzbetreibers*
+vergleicht die Zählerschränke mit ihnen: Zählerbefestigungen, Abschlusspunkt Zählerplatz
+(APZ), Raum für Zusatzanwendungen (RfZ), Zählerverdrahtung, selektive
+Hauptleitungsschutzschalter, Hauptschalter, Überspannungsableiter, Wandlermessung,
+Netzform und die freien Teilungseinheiten. Ihre Meldungen nennen das Profil; ein Profil,
+das nicht mit seinen Dokumenten abgeglichen wurde, sagt das. Die mitgelieferten Profile
+sind ein Ausgangspunkt, kein Ersatz für die Dokumente des Netzbetreibers. Der Assistent
+sagt das auf seinem ersten und seinem letzten Schritt: Sie sind für die Richtigkeit der
+Regeln, der zu einer Postleitzahl vorgeschlagenen Netzbetreiber und der Artikeldaten
+verantwortlich; prüfen Sie sie an den aktuellen Unterlagen des Netzbetreibers und der
+Hersteller.
+
+Ein Unternehmen ergänzt eigene Profile als JSON-Dateien (`import_grid_profiles`; ein
+Profil oder eine Liste, anstelle eines mitgelieferten derselben ID) und teilt sie auf
+dem Artikelserver als Bibliothek `grid_operators`. Befehle: `grid_settings` (mit
+`operator_name` für einen Netzbetreiber ohne Profil), `grid_operators` (auch nach
+Postleitzahl oder Ort), `grid_requirements`, `import_grid_profiles`,
+`export_grid_profiles`, `module_fill`, `parts_company_forms --library grid_operators`,
+`plan_meter_cabinet`, `generate_meter_cabinet`; die Kommandozeile beginnt ein Projekt
+mit `new_project --wizard`.
+
+## Montageebenen
+
+Neben Montageplatte, Tür und Wänden nimmt ein Schaltschrank **Montageebenen** auf:
+Bleche in seinem Inneren, die auf beiden Seiten Betriebsmittel, Tragschienen,
+Kabelkanäle, Sammelschienen und Ausschnitte tragen (*Layoutbereich › Ansicht ›
+Montageebenen*, der Abschnitt *Montageebenen* in den Eigenschaften des Gehäuses, die
+Befehle `add_mounting_plane`, `set_mounting_plane`, `remove_mounting_plane` und
+`list_mounting_planes`).
+
+- Eine **Platte auf Abstandsbolzen** steht vor der Fläche, zu der sie parallel liegt
+  (Montageplatte, eine Seite, Rückwand, Dach oder Boden), im Abstand ihrer
+  Abstandsbolzen. Sie stehen nahe ihren Ecken und entlang ihrer Kanten höchstens 500 mm
+  auseinander und stehen in der Stückliste: der M6-Abstandsbolzen aus dem Katalog in
+  der Länge des Abstands (`GEN.STANDOFF-M6X50`, 10 bis 200 mm), solange kein anderer
+  Artikel gesetzt ist. Ihre M6-Bohrungen stehen im Bohrbild der Fläche unter ihnen und
+  in dem der Platte.
+- Eine **Trennwand** ist an den Wänden ringsum befestigt und unterteilt den Schrank: ein
+  Blech parallel zu einer Seite zwischen zwei Abteilen oder ein Boden parallel zum
+  Schrankboden.
+- Ein **Schwenkrahmen** liegt parallel zur Front und ist an seiner linken oder rechten
+  Kante angeschlagen. Die Prüfung meldet einen Rahmen, der nicht ausschwenken kann, weil
+  seine freie Kante oder ein Betriebsmittel auf seiner Rückseite an die Seite des
+  Schranks stoßen würde. *Layoutbereich › Anzeigen › Schwenkrahmen ausgeschwenkt*
+  schwenkt die Rahmen in der 3D-Ansicht aus dem offenen Schrank, mit allem, was auf
+  ihnen montiert ist, und ihren Drähten bis zum Scharnier.
+- Die Werkzeuge *Layoutbereich › Zeichnen › Platte auf Abstandsbolzen*, *Trennwand* und
+  *Schwenkrahmen* setzen eine Ebene mit der Maus: In der 3D-Ansicht setzt ein Klick auf
+  die Montageplatte, eine Wand, das Dach oder den Boden des Schranks die Ebene vor
+  diese Fläche (ihr Umriss folgt dem Mauszeiger), in einer Frontansicht setzt ein Klick
+  sie parallel zur gezeigten Fläche. Ein Klick auf das Blech einer Ebene in der
+  3D-Ansicht wählt sie und zeigt ihre Griffe: Das Quadrat in ihrer Mitte verschiebt sie
+  entlang der Fläche, zu der sie parallel liegt, der Griff davor stellt ihren Abstand
+  ein und die Griffe an ihren Kanten ihre Größe, in Schritten des Fangrasters; *Entf*
+  entfernt die Ebene mit allem, was auf ihr montiert ist.
+- Jede Seite einer Ebene ist eine eigene Fläche mit ihrer Frontansicht, wie die
+  Montageplatte auf das Blech gesehen (*von vorn*, *von hinten*, *von links*, …); in der
+  Kommandozeile heißen die Seiten der ersten Ebene `plane1a` und `plane1b`. Alles, was
+  die Montageplatte aufnimmt, funktioniert dort: Betriebsmittel rasten auf Schienen ein,
+  die Werkzeuge zeichnen Schienen, Kanäle, Sammelschienen und Ausschnitte. Die Elemente
+  behalten ihren Platz auf dem Blech, wenn die Ebene verschoben oder in der Größe
+  geändert wird, und gehen mit ihr, wenn sie entfernt wird. Die Ansicht der Fläche, zu
+  der eine Ebene parallel liegt, zeigt ihren Umriss gestrichelt mit ihrem Namen; die
+  Ansicht einer Seite zeigt die Drähte und Kabel, die an dieser Seite verlaufen.
+- Das Blech wird in der 3D-Ansicht gezeichnet und mit dem Schrank exportiert, seine
+  Ausschnitte als Öffnungen. Es ist ein Blech des Bohrbilds und der NC-Daten (`plane1`):
+  die Bohrungen und Ausschnitte beider Seiten, die der Rückseite gespiegelt.
+- Die Prüfung meldet eine Ebene, die aus dem Schrank herausragt, Ebenen, die sich
+  durchdringen, ein Element einer anderen Fläche, das in ein Blech hineinragt, ein
+  Betriebsmittel, das für den Raum vor seiner Seite zu tief ist oder zu nah am Rand des
+  Blechs sitzt, und eine Ebene im Serviceraum eines Betriebsmittels auf der
+  Montageplatte.
+- **Drähte und Kabel** zu einem Betriebsmittel auf einer Ebene werden in 3D von
+  Anschlusspunkt zu Anschlusspunkt verlegt: um die Kante des Blechs herum oder durch
+  einen Ausschnitt darin, nie durch das Blech oder einen Abstandsbolzen, und in den
+  Kabelkanälen der Ebene, der Montageplatte und der Wände. Ihre Längen sind die dieser
+  Wege. Ein Draht oder Kabel zwischen einem Schwenkrahmen und dem Schrank wird am
+  Scharnier des Rahmens vorbeigeführt und erhält dort eine Schlaufe von 150 mm; fehlt
+  der Platz neben dem Scharnier, meldet die Verlegung das. Ein Draht von der Tür zu
+  einer Ebene läuft wie jeder Türdraht an der Tür entlang und über ihr Scharnier und
+  von der Montageplatte an durch den Raum zur Ebene. Drähte zwischen zwei
+  Betriebsmitteln auf der Montageplatte werden wie bisher verlegt.
+
+Ebenen liegen parallel zu einer Fläche des Schranks; Räume und offene Montageaufbauten
+haben keine. Ein Projekt mit Montageebenen wird im neuesten Dateiformat geschrieben,
+das Versionen vor ihnen nicht lesen können. Das Beispiel *Schaltschrank mit einer Platte auf Abstandsbolzen* zeigt
+ein Relais auf einer Platte vor der Montageplatte mit den Drähten zwischen den beiden
+Ebenen.
+
 ## 19-Zoll-Racks
 
 Das Gehäusesystem *19-Zoll-Rack* (`rack19`, *Layoutbereich › Neues Gehäuse*, Befehl
@@ -1103,6 +1233,15 @@ Schienen von unten nummeriert.
   brauchen einen Fachboden oder eine Montageplatte). Die Auswertung
   *19-Zoll-Rackbelegung* (und `list_racks`) listet die Teile jedes Racks von oben mit
   ihren Einheiten und Tiefen sowie die freien Einheiten auf.
+- **Von hinten:** Ist die Rückwand des Racks angezeigt (*Layoutbereich › Ansicht › Wände ›
+  Rückwand*), montiert *Einfügen › 19-Zoll-Teil* das Teil auf den hinteren Schienen
+  (Befehl `mount_in_rack` mit `side` `rear`): seine Frontplatte auf der Rückseite der
+  hinteren Schienen, sein Körper nach vorn. Die Ansicht der Rückwand zeigt die hinteren
+  Schienen mit den Höheneinheiten. Die Einheiten der beiden Seiten werden getrennt
+  belegt; Teile beider Seiten, die sich in der Tiefe des Racks treffen, sind
+  Kollisionen, und die Rackbelegung listet die Rückseite nach der Front auf.
+  Tragschienen und Kabelkanäle für die Rückseite kommen auf die Rückwand, die
+  Seitenwände oder eine Montageebene.
 - Racks lassen sich zu Anreihungen anreihen und stehen in Räumen wie andere Schränke.
 
 ## 3D-Verlegung
@@ -1361,5 +1500,5 @@ Projekt, sobald es fertig ist.
 
 Der verlegte Schaltschrank ist die Eingabe der
 [Verdrahtungs- und Montageassistenten](workshop.md) und der 3D-Exporte (glTF, STEP,
-IGES, IFC, JT, Parasolid; siehe [Ausgabe und Datenaustausch](data-exchange.md)).
+IGES, IFC, JT, Parasolid, SolidCraft; siehe [Ausgabe und Datenaustausch](data-exchange.md)).
 

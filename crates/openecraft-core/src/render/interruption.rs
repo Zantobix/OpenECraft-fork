@@ -48,10 +48,7 @@ pub fn interruption_places(def: &SymbolDef, s: &SymbolInst) -> (TextPlace, TextP
 
 /// The connection point of an interruption point and the direction of its arrow from it.
 fn arrow(def: &SymbolDef, s: &SymbolInst) -> (P, P) {
-    let b = def.world_bounds(s.pos, s.rot, s.mirror);
-    let c = b.center();
-    let pin = def.pins.first().map(|pin| s.pos + pin.pos.transform(s.rot, s.mirror)).unwrap_or(p(c.x, b.min.y));
-    (pin, c - pin)
+    def.arrow(s.pos, s.rot, s.mirror)
 }
 
 /// Does the arrow of the point run up or down, so that its conductor is vertical?
@@ -93,8 +90,7 @@ pub fn side_places(def: &SymbolDef, s: &SymbolInst, side: TextSide) -> (TextPlac
     let size = label_size(def);
     let w = name_width(&s.label, size);
     let place = |q: P, anchor: Anchor| TextPlace { offset: q - s.pos, anchor, angle: 0.0 };
-    let pin = def.pins.first().map(|pin| s.pos + pin.pos.transform(s.rot, s.mirror)).unwrap_or(p(c.x, b.min.y));
-    let dir = c - pin;
+    let (pin, dir) = arrow(def, s);
     let side = match side {
         TextSide::Auto => {
             if dir.x.abs() > dir.y.abs() {
@@ -151,7 +147,7 @@ pub fn interruption_xref(prj: &Project, idx: &Index, page_i: usize, def: &Symbol
     if others.is_empty() {
         return Some(("?".to_string(), Ink::Error, None));
     }
-    let txt = others.iter().map(|l| l.reference_from(prj, page_i)).collect::<Vec<_>>().join(" ");
+    let txt = others.iter().map(|l| references::interruption_text(prj, idx, page_i, s, l)).collect::<Vec<_>>().join(" ");
     Some((txt, Ink::CrossRef, others.first().map(|l| l.page)))
 }
 

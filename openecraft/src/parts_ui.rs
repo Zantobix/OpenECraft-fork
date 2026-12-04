@@ -93,8 +93,12 @@ pub struct PartsUi {
     /// Data portal window (search on the parts server).
     pub show_portal: bool,
     pub(crate) portal: Browser,
+    /// The connection was checked once (it applies a sign-in saved on this computer).
+    checked: bool,
     /// Part (source, number) that receives the next imported model.
     model_target: Option<(Source, String)>,
+    /// No project is open (File › Start): its parts and their actions are greyed out.
+    pub no_project: bool,
 }
 
 impl Default for PartsUi {
@@ -113,7 +117,9 @@ impl Default for PartsUi {
             show_server: false,
             show_portal: false,
             portal: browser(),
+            checked: false,
             model_target: None,
+            no_project: false,
         }
     }
 }
@@ -153,6 +159,7 @@ impl PartsUi {
                     Err(_) => self.server.status = tr_fmt!("Not a macro file: {}", name),
                 },
                 Reply::SignedIn(Ok(_)) => self.server.favorites(ctx),
+                Reply::AccessSignedIn(Ok(())) => self.server.check(ctx),
                 Reply::Library(name, Ok(Some(json))) if name == openecraft_parts::api::FORMS_LIBRARY => actions.push(PartsAction::ImportForms(json)),
                 _ => {}
             }
@@ -169,6 +176,10 @@ impl PartsUi {
     pub fn portal(&mut self, ui: &mut egui::Ui, db: &mut PartsDb) -> Vec<PartsAction> {
         let ctx = &ui.ctx().clone();
         let mut actions = Vec::new();
+        if !self.checked {
+            self.checked = true;
+            self.server.check(ctx);
+        }
         ui.scope(|ui| {
             ui.horizontal_wrapped(|ui| {
                 if portal::kind_choice(ui, &mut self.server) {
@@ -218,6 +229,9 @@ impl PartsUi {
             ui.add(egui::TextEdit::singleline(&mut self.server.token).password(true).desired_width(320.0).hint_text(hint)).on_hover_text(hint);
             ui.end_row();
         });
+        if !self.server.read_only() {
+            ui.horizontal_wrapped(|ui| portal::account(ui, &mut self.server, &mut self.portal.user_name, &mut self.portal.password));
+        }
         let busy = self.server.busy();
         // The EPLAN Data Portal is read in the data portal window.
         let full = !self.server.read_only();
@@ -275,9 +289,15 @@ impl PartsUi {
         let mut actions = Vec::new();
         ui.scope(|ui| {
             // ---------------------------------------------------------- toolbar
+            if self.no_project {
+                self.source = Source::Database;
+            }
+            let project = !self.no_project;
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut self.source, Source::Database, tr("🗄 Parts database"));
-                ui.selectable_value(&mut self.source, Source::Project, tr_fmt!("📁 Project parts ({})", prj.parts.len()));
+                ui.add_enabled_ui(project, |ui| ui.selectable_value(&mut self.source, Source::Project, tr_fmt!("📁 Project parts ({})", prj.parts.len())))
+                    .inner
+                    .on_disabled_hover_text(tr("Open or create a project first"));
                 ui.separator();
                 let list: &mut Vec<Part> = match self.source {
                     Source::Database => &mut db.parts,
@@ -321,18 +341,20 @@ impl PartsUi {
                         actions.push(PartsAction::Export { name: format!("{base}.json"), filter: ("JSON", "json"), content: json });
                     }
                     ui.separator();
-                    if ui.button(tr("Synchronize project parts from database")).on_hover_text(tr("Updates the project parts with the current database data")).clicked() {
-                        let n = parts::sync_project_from_db(prj, db);
-                        actions.push(PartsAction::Message(tr_fmt!("{} project parts updated", n)));
-                    }
-                    if ui.button(tr("Transfer project parts to database")).on_hover_text(tr("Adds parts that only exist in the project to the database")).clicked() {
-                        let n = parts::transfer_project_to_db(prj, db);
-                        actions.push(PartsAction::Message(tr_fmt!("{} parts added to the database", n)));
-                    }
-                    if ui.button(tr("Remove unused project parts")).clicked() {
-                        let n = parts::purge_unused(prj);
-                        actions.push(PartsAction::Message(tr_fmt!("{} unused project parts removed", n)));
-                    }
+                    ui.add_enabled_ui(project, |ui| {
+                        if ui.button(tr("Synchronize project parts from database")).on_hover_text(tr("Updates the project parts with the current database data")).clicked() {
+                            let n = parts::sync_project_from_db(prj, db);
+                            actions.push(PartsAction::Message(tr_fmt!("{} project parts updated", n)));
+                        }
+                        if ui.button(tr("Transfer project parts to database")).on_hover_text(tr("Adds parts that only exist in the project to the database")).clicked() {
+                            let n = parts::transfer_project_to_db(prj, db);
+                            actions.push(PartsAction::Message(tr_fmt!("{} parts added to the database", n)));
+                        }
+                        if ui.button(tr("Remove unused project parts")).clicked() {
+                            let n = parts::purge_unused(prj);
+                            actions.push(PartsAction::Message(tr_fmt!("{} unused project parts removed", n)));
+                        }
+                    });
                     ui.separator();
                     if ui
                         .button(tr("Refresh example catalog parts (GEN.*)"))

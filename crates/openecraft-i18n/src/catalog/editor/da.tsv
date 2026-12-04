@@ -8,9 +8,11 @@
 (empty)	(tom)
 (included)	(inkluderet)
 (no cable highlighted)	(intet kabel fremhævet)
+(no part)	(ingen artikel)
 (none)	(ingen)
 (project default)	(projektstandard)
 (repairable)	(kan repareres)
+(set, type to replace)	(angivet, skriv for at erstatte)
 (several)	(flere)
 (standard columns)	(standardkolonner)
 (top level)	(øverste niveau)
@@ -38,6 +40,7 @@
 1 project on the server	1 projekt på serveren
 1 rail	1 skinne
 1 window	1 vindue
+1. File › New creates a project (or open the demo from File › Start).	1. Filer › Ny opretter et projekt (eller åbn demoen fra Filer › Start).
 3D macro	3D-makro
 3D macro {} inserted	3D-makroen {} er indsat
 3D macro {} saved	3D-makroen {} er gemt
@@ -50,15 +53,19 @@ A bug report takes along what the import knows about the file; the file itself i
 A cable gland for every cable that leaves an enclosure and finds no free gland that takes it	En kabelforskruning til hvert kabel, der forlader et skab og ikke finder nogen ledig forskruning, der tager det
 A cable of the bus type for every connection without cable	Et kabel af bustypen til hver forbindelse uden kabel
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Et kabel, der forlader et skab og ikke finder nogen ledig forskruning, får en i sin størrelse: i taget for en enhed i rummet, i bunden for feltet eller et skab, der hænger på væggen
+A changed code makes the scheme the project's own; a project template passes it on. Devices keep their tags until they are renamed.	En ændret kode gør skemaet til projektets eget; en projektskabelon giver det videre. Komponenter beholder deres mærkning, indtil de omdøbes.
+A conveyor: direct-on-line motor starter with control circuit and PLC inputs and outputs.	Et transportbånd: direkte start af en motor med styrekreds og PLC-ind- og udgange.
 A cutout of the same size at the same place in the neighbour's side wall: together they are a cable passage	En udskæring af samme størrelse på samme sted i naboens sidevæg: Sammen udgør de en kabelgennemføring
 A drag to the side turns the 3D view the other way round	Et træk til siden drejer 3D-visningen den anden vej
 A drag up or down tilts the 3D view the other way round	Et træk op eller ned vipper 3D-visningen den anden vej
 A file of the same name in the folder gets a new version (checked out and in), otherwise the file is added	En fil med samme navn i mappen får en ny version (tjekket ud og ind), ellers tilføjes filen
 A folder with one small file per page, device and part instead of one project file, for version control such as git	En mappe med en lille fil pr. side, komponent og artikel i stedet for en projektfil, til versionsstyring som git
+A frame behind the door that swings out on its hinges: click the cabinet in the 3D view (or the face shown) to put it in, then drag its grips to move it	Ramme bag døren, der svinger ud på sine hængsler: klik på skabet i 3D-visningen (eller på den viste flade) for at sætte den ind, og træk derefter i håndtagene for at flytte den
 A large text across every page, e.g. DRAFT while a revision is being prepared; texts take placeholders, empty: no stamp.	En stor tekst hen over hver side, f.eks. UDKAST mens en revision forberedes; teksterne tager pladsholdere, tom: intet stempel.
 A level on top of the highest one	En etage over den øverste
 A local file opens locally, a server project is opened on the project server again	En lokal fil åbnes lokalt, et serverprojekt åbnes igen på projektserveren
 A local file or a project on the project server	En lokal fil eller et projekt på projektserveren
+A mounting plane on stand-offs: click the mounting plate or a wall of the cabinet in the 3D view (or the face shown) to put it in front of it, then drag its grips to move it	Monteringsplan på afstandsbolte: klik på monteringspladen eller en væg i skabet i 3D-visningen (eller på den viste flade) for at placere det foran, og træk derefter i håndtagene for at flytte det
 A new enclosure of the same part, bayed at this frame	En ny kapsling af samme artikel, sammenbygget ved denne ramme
 A new enclosure standing in this room	En ny kapsling i dette rum
 A new project	Et nyt projekt
@@ -75,6 +82,7 @@ A reference point at the origin of the plant	Et referencepunkt i anlæggets orig
 A report block generates the pages of a report, e.g. one terminal diagram per strip, and updates them.	En rapportblok genererer siderne i en rapport, f.eks. ét klemdiagram pr. klemrække, og opdaterer dem.
 A schematic page 3.1, 3.2, … after the current page, kept as sub-page when renumbering	En diagramside 3.1, 3.2, … efter den aktuelle side, som bevares som underside ved omnummerering
 A schematic page per planned device with a page macro that is not in the schematic yet (selected segment, otherwise all)	En diagramside pr. planlagt enhed med en sidemakro, der endnu ikke er i diagrammet (valgt segment, ellers alle)
+A sheet that divides the cabinet: click a wall, the roof or the bottom in the 3D view (or the face shown) to put it parallel to it, then drag its grips to move it	Plade, der deler skabet: klik på en væg, taget eller bunden i 3D-visningen (eller på den viste flade) for at placere den parallelt med den, og træk derefter i håndtagene for at flytte den
 A split project (.oecp) is a folder with one small file per page, device, part and embedded file, for version control such as git: File › Save as split project.	Et opdelt projekt (.oecp) er en mappe med en lille fil pr. side, komponent, artikel og indlejret fil, til versionsstyring som git: Filer › Gem som opdelt projekt.
 A split project is a folder of files: the browser cannot open it. Convert it to a project file (.oec) or an archive (.oecz) first.	Et opdelt projekt er en mappe med filer: browseren kan ikke åbne det. Konverter det først til en projektfil (.oec) eller et arkiv (.oecz).
 A template file to pass on; New › From a template file… starts projects from it	En skabelonfil til videregivelse; Ny › Fra en skabelonfil… starter projekter ud fra den
@@ -82,6 +90,9 @@ A template of this name is replaced.	En skabelon med dette navn erstattes.
 A template sets the page type, plot frame, title block, structure and description of a new page and places its content.	En skabelon angiver sidetype, plotramme, tegningshoved, struktur og beskrivelse for en ny side og placerer dens indhold.
 A way through free air costs this many times the way in a duct or routing path	En vej gennem fri luft koster så mange gange mere end vejen i en kanal eller føringsvej
 A work area limits the pages and devices in the navigator to a part of the project. Filters: empty = any, * = any characters; A1 also covers A1.2.	Et arbejdsområde begrænser siderne og enhederne i navigatoren til en del af projektet. Filtre: tom = alle, * = vilkårlige tegn; A1 omfatter også A1.2.
+AI agents on this computer (MCP)	AI-agenter på denne computer (MCP)
+AI assistant	AI-assistent
+API key of the service	Tjenestens API-nøgle
 APPROVED	GODKENDT
 About OpenECraft	Om OpenECraft
 Above the floor	Over gulvet
@@ -93,6 +104,7 @@ Actuators on the door	Betjeningselementer på døren
 Add a command	Tilføj en kommando
 Add a level	Tilføj niveau
 Add a target language to translate the project texts.	Tilføj et målsprog for at oversætte projektteksterne.
+Add an AI service	Tilføj en AI-tjeneste
 Add control point	Tilføj støttepunkt
 Add filter	Tilføj filter
 Add folder…	Tilføj mappe…
@@ -121,6 +133,9 @@ Adds the identifiers used on pages and in device tags	Tilføjer de betegnelser, 
 Adds the project files and archives of a folder and its subfolders	Tilføjer projektfilerne og arkiverne i en mappe og dens undermapper
 Adds user defined properties, function definitions and schemes of a property library file	Tilføjer brugerdefinerede egenskaber, funktionsdefinitioner og skemaer fra en egenskabsbiblioteksfil
 Affected pages ({})	Berørte sider ({})
+Agent	Agent
+Agents set up with the old token lose access	Agenter, der er sat op med det gamle token, mister adgangen
+Agents that start a program (Claude Desktop)	Agenter, der starter et program (Claude Desktop)
 Air at devices at most	Luft ved enheder højst
 Air temperature	Lufttemperatur
 Air temperature at the devices	Lufttemperatur ved enhederne
@@ -135,6 +150,7 @@ All	Alle
 All connections take the values of their connection definition points	Alle forbindelser overtager værdierne fra deres forbindelsesdefinitionspunkter
 All devices are numbered already.	Alle enheder er allerede nummereret.
 All devices between these heights (11.2.1); 0 … 0 switches the check off	Alle enheder mellem disse højder (11.2.1); 0 … 0 slår kontrollen fra
+All devices fit	Alle enheder passer
 All devices with mounting data are placed.	Alle enheder med monteringsdata er placeret.
 All enclosures	Alle kapslinger
 All groups	Alle grupper
@@ -146,11 +162,21 @@ All pages	Alle sider
 All report pages	Alle rapportsider
 All user symbols as library file	Alle brugersymboler som biblioteksfil
 All wires of this potential are highlighted.	Alle ledninger med dette potentiale er fremhævet.
+Allow	Tillad
+Allow in this chat	Tillad i denne chat
+Allow until the editor closes	Tillad, indtil editoren lukkes
+Along:	Med:
 Also copy revisions, baselines and review records	Kopiér også revisioner, baselines og reviewposter
+Also for other devices with auxiliary contacts	Også for andre enheder med hjælpekontakter
 Also the groups that do not fit the function definition	Også de grupper, der ikke passer til funktionsdefinitionen
 Altitude	Opstillingshøjde
 Always	Altid
+Always allow	Tillad altid
+Always allowed:	Altid tilladt:
+An AI agent asks to change the project: see the AI assistant.	En AI-agent beder om at ændre projektet: se AI-assistenten.
+An AI agent connected over MCP wants to change the project: {}	En AI-agent forbundet via MCP vil ændre projektet: {}
 An archive (.oecz) is a ZIP file with the project, a manifest and the embedded documents and images as files of their own.	Et arkiv (.oecz) er en ZIP-fil med projektet, et manifest og de indlejrede dokumenter og billeder som separate filer.
+An interruption point can have its own in its property Cross reference text	Et afbrydelsespunkt kan have sin egen i egenskaben Krydsreferencetekst
 An old drawing as graphics on a new schematic page (lines, arcs, texts, blocks)	En gammel tegning som grafik på en ny diagramside (linjer, buer, tekster, blokke)
 An open electrical CAE editor in the spirit of EPLAN Electric P8.	En åben el-CAE-editor i ånden fra EPLAN Electric P8.
 Another gesture for the same function	En bevægelse mere til samme funktion
@@ -176,7 +202,13 @@ Archive project…	Arkivér projekt…
 Arms	Arme
 Array	Felt
 As defined by the check	Som defineret af kontrollen
+As set for the project	Som angivet for projektet
 As the rules say ({})	Efter reglerne ({})
+Ask	Spørg
+Ask again before this change	Spørg igen før denne ændring
+Ask or tell the assistant… # names a page or device, / a prompt	Spørg assistenten eller giv den en opgave… # angiver en side eller enhed, / en prompt
+Ask the AI assistant	Spørg AI-assistenten
+Ask the AI assistant about the selection	Spørg AI-assistenten om markeringen
 Aspects of the pages	Sidernes aspekter
 Aspects, identifiers and work areas as a file for other projects	Aspekter, betegnelser og arbejdsområder som fil til andre projekter
 Assembly {}	Samling {}
@@ -192,6 +224,7 @@ Assign wires: select them in the schematic › Assign to cable.	Tildel ledninger
 Asynchronous motors on the mains add to the highest short-circuit current (IEC 60909-0)	Asynkronmotorer på nettet øger den største kortslutningsstrøm (IEC 60909-0)
 At least, mm (0: any)	Mindst, mm (0: vilkårligt)
 At most, mm (0: any)	Højst, mm (0: vilkårligt)
+At the bottom of the page	Nederst på siden
 At the highest ambient temperature; the heater keeps the dew point. 0 = not considered	Ved den højeste omgivelsestemperatur; varmeren holder dugpunktet. 0 = tages ikke i betragtning
 At the origin	I origo
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Ved forsyningspunktet: Ik3 maks. {} kA, Ik1 min. {} kA
@@ -209,6 +242,7 @@ Automatic placement	Automatisk placering
 Automatic: {}	Automatisk: {}
 Avoid:	Undgå:
 Back	Tilbage
+Back to its automatic place	Tilbage til den automatiske placering
 Back to main window	Tilbage til hovedvinduet
 Back to the project (Esc)	Tilbage til projektet (Esc)
 Back-up up to (kA)	Backup op til (kA)
@@ -224,6 +258,7 @@ Bayed	Sammenbygget
 Bayed to the neighbouring enclosure: no side panel, a baying kit instead	Sammenbygget med nabokapslingen: ingen sideplade, i stedet et sammenbygningssæt
 Bayed to the right of	Sammenbygget til højre for
 Becomes section {}	Bliver afsnit {}
+Below the symbol	Under symbolet
 Bend radius	Bøjningsradius
 Bend radius cables	Bøjningsradius kabler
 Bend radius in drag chains	Bøjningsradius i slæbekæder
@@ -256,6 +291,7 @@ Bus	Bus
 Bus system	Bussystem
 Bus systems	Bussystemer
 Bus topology	Bustopologi
+Busbar systems in the duct and rail totals	Samleskinnesystemer i summerne for kanaler og skinner
 Byte order mark	Byte order mark
 CCF	CCF
 CSV or Excel	CSV eller Excel
@@ -275,11 +311,13 @@ Cables and pipes are routed again in the background; until then the 3D view show
 Cables and tubes	Kabler og slanger
 Cables…	Kabler…
 Calculations	Beregninger
+Calling {}…	Kalder {}…
 Cancel / select tool / clear selection	Annuller / vælg værktøj / ryd markering
 Card	Kort
 Cards without station: {}	Kort uden station: {}
 Cell temperatures of the strings	Celletemperaturer for strengene
 Centre	Midte
+Chain: outgoing points to the next page, incoming points to the previous one	Kæde: udgående punkter til næste side, indgående til forrige
 Change project properties of the selected projects	Ændr projektegenskaber for de valgte projekter
 Change request	Ændringsanmodning
 Change requests	Ændringsanmodninger
@@ -295,10 +333,14 @@ Changes	Ændringer
 Changes not saved on the project server yet: finished changes are saved automatically within {} s	Ændringerne er endnu ikke gemt på projektserveren: afsluttede ændringer gemmes automatisk inden for {} s
 Changes not saved on the project server: save them when the server answers again.	Ændringerne er ikke gemt på projektserveren: gem dem, når serveren svarer igen.
 Changes not saved on the project server: they are saved as soon as the server answers again.	Ændringerne er ikke gemt på projektserveren: de gemmes, så snart serveren svarer igen.
+Changes of agents run without asking	Udfør agenters ændringer uden at spørge
 Changes since revision {}	Ændringer siden revision {}
 Changes the page order; the name stays	Ændrer siderækkefølgen; navnet bliver
 Changes the tag of all functions of this device	Ændrer mærkningen for alle funktioner i denne enhed
+Chat with an AI model of your choice that reads the project and changes it with your approval	Chat med en AI-model efter eget valg, der læser projektet og ændrer det med din godkendelse
+Chats	Chats
 Check	Kontrol
+Check ({} errors)	Kontrol ({} fejl)
 Check all	Markér alle
 Check for updates	Søg efter opdateringer
 Check in project as new version of {}	Tjek projektet ind som ny version af {}
@@ -320,7 +362,8 @@ Choices	Valgmuligheder
 Choices (separated by commas)	Valgmuligheder (adskilt af kommaer)
 Choose	Vælg
 Choose a baseline, a revision or a project file to compare the project with.	Vælg en baseline, en revision eller en projektfil, som projektet skal sammenlignes med.
-Choose a project on every start: local files and projects of the project server	Vælg et projekt ved hver start: lokale filer og projekter på projektserveren
+Choose a cabinet first: mounting planes divide its inside.	Vælg først et skab: monteringsplaner opdeler dets indre.
+Choose a model of the service	Vælg en model fra tjenesten
 Choose a room first: floor-standing parts go on its floor.	Vælg først et rum: gulvstående artikler står på dets gulv.
 Choose another project	Vælg et andet projekt
 Choose file…	Vælg fil…
@@ -334,6 +377,7 @@ Circuits of the schematic	Kredse i diagrammet
 Class of the lightning protection system: the distance of its down conductors, the mesh of flat roofs and the protection angle	Lynbeskyttelsens klasse: afstanden mellem nedlederne, masken på flade tage og beskyttelsesvinklen
 Class {}	Klasse {}
 Classification	Klassifikation
+Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor og andre agenter kan bruge projektet, der er åbent i editoren, via Model Context Protocol. Kun programmer på denne computer med tokenet når det.
 Clear	Ryd
 Clear the search	Ryd søgningen
 Clearance	Frigang
@@ -348,6 +392,8 @@ Click on a roof of building {}	Klik på et tag på bygning {}
 Click on a wall	Klik på en væg
 Click on a wire to place the connection definition point	Klik på en ledning for at placere forbindelsesdefinitionspunktet
 Click on the 4 mm grid	Klik på 4 mm-gitteret
+Click on the mounting plate, a wall, the roof or the bottom of the cabinet	Klik på monteringspladen, en væg, taget eller bunden af skabet
+Click on the mounting plate, a wall, the roof or the bottom: place the mounting plane in front of it · Esc: stop · drag: orbit · wheel: zoom	Klik på monteringspladen, en væg, taget eller bunden: placer monteringsplanet foran · Esc: afslut · træk: kredsløb · hjul: zoom
 Click on the wall: the part goes there at its mounting height	Klik på væggen: delen sidder der i sin monteringshøjde
 Click or window: add to the selection or take out of it	Klik eller vindue: føj til markeringen eller fjern fra den
 Click start and end point	Klik på start- og slutpunkt
@@ -365,6 +411,7 @@ Click to show the building in the site plan; right-click for new levels	Klik for
 Click to show the site plan of the buildings, or all of the plant in the 3D view	Klik for at vise situationsplanen for bygningerne, eller hele anlægget i 3D-visningen
 Click to show, right click for more	Klik for at vise, højreklik for mere
 Click two corners	Klik på to hjørner
+Click two corners of the area the picture of the device's part fills	Klik på to hjørner af området, som billedet af enhedens artikel udfylder
 Click two corners of the structure box, then set its identifiers in the properties · Esc or right click to finish	Klik på to hjørner af strukturboksen, og angiv derefter dens betegnelser i egenskaberne · Esc eller højreklik afslutter
 Click two nodes to connect them	Klik på to knuder for at forbinde dem
 Click two points to measure from one to the other · Esc: stop	Klik på to punkter for at måle fra det ene til det andet · Esc: stop
@@ -389,11 +436,12 @@ Close door	Luk dør
 Close page tab	Luk sidefane
 Close project	Luk projekt
 Close shared project	Luk delt projekt
-Close the start page	Luk startsiden
 Closed / filled	Lukket / udfyldt
 Closed {} on the project server	{} er lukket på projektserveren
 Closes OpenECraft, installs the downloaded update and starts it again	Lukker OpenECraft, installerer den hentede opdatering og starter det igen
 Closes the project, asking to save unsaved changes, and shows the start page	Lukker projektet, spørger om ikke-gemte ændringer skal gemmes, og viser startsiden
+Cloudflare Access: {}	Cloudflare Access: {}
+Codes of the classes	Klassernes koder
 Codes of the structure management	Strukturstyringens koder
 Collaboration	Samarbejde
 Collect texts from the project	Indsaml tekster fra projektet
@@ -428,6 +476,9 @@ Condition	Betingelse
 Condition (OPTION=value & …)	Betingelse (OPTION=værdi & …)
 Conductive frame	Ledende ramme
 Conflicts	Konflikter
+Connect an AI service in the settings first.	Forbind først en AI-tjeneste i indstillingerne.
+Connect an AI service…	Forbind en AI-tjeneste…
+Connect the AI service of your choice: Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, a model on this computer (Ollama, LM Studio) or any service with the OpenAI interface.	Forbind den AI-tjeneste, du vil: Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, en model på denne computer (Ollama, LM Studio) eller enhver tjeneste med OpenAI-grænsefladen.
 Connected devices	Tilsluttede enheder
 Connected to:	Forbundet med:
 Connection definition point	Forbindelsesdefinitionspunkt
@@ -445,9 +496,11 @@ Connectors	Stik
 Connects free connection points of the selected symbols with facing ones	Forbinder ledige tilslutningspunkter på de markerede symboler med modstående
 Connects to the project server and shows its projects, without the project of the last session	Forbinder til projektserveren og viser dens projekter, uden projektet fra sidste session
 Consecutive addresses from the start byte, in schematic order	Fortløbende adresser fra startbyten i diagramrækkefølge
-Contact image below coils	Kontaktspejl under spoler
-Content	Indhold
+Contact image	Kontaktspejl
+Contact image of coils and overload relays	Kontaktspejl for spoler og termorelæer
+Contact image placed by hand	Kontaktspejl placeret manuelt
 Content of an inactive option is hidden: it is not drawn, evaluated, reported or exported.	Indhold i en inaktiv option er skjult: det tegnes, evalueres, rapporteres og eksporteres ikke.
+Context	Kontekst
 Control point {} added to {}: routing again…	Støttepunkt {} tilføjet til {}: føres igen…
 Control point {} of {} moved: routing again…	Støttepunkt {} for {} flyttet: føres igen…
 Control points: {}	Støttepunkter: {}
@@ -522,6 +575,7 @@ Decimals	Decimaler
 Default	Standard
 Default (part data or definition)	Standard (artikeldata eller definition)
 Default ({})	Standard ({})
+Default for new projects	Standard for nye projekter
 Default label	Standardetiket
 Default medium	Standardmedie
 Default rules	Standardregler
@@ -567,6 +621,7 @@ Deleted completely: {} items of the layout, {} functions on the pages	Slettet he
 Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Slettet helt: {} elementer i layoutet, {} funktioner på siderne; {} funktioner bliver på sider, der ikke kan redigeres
 Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone	Sletter de markerede enheder fra hele projektet: deres funktioner på alle sider, deres pladser i skabslayoutet og i 3D-visningen, deres enhedsdata; en markeret klemme slettes alene
 Deletes this copy of your changes for good	Sletter denne kopi af dine ændringer for altid
+Demo and example projects	Demo- og eksempelprojekter
 Depth / mounted at	Dybde / monteret ved
 Depth below the ground	Dybde under terræn
 Depth from / to	Dybde fra / til
@@ -623,6 +678,7 @@ Distance	Afstand
 Distance from devices, rails and busbars	Afstand fra enheder, skinner og samleskinner
 Distance of signals and fluids from power	Afstand fra signaler og fluider til kraft
 Distance of the opening from the left end of the wall, seen from inside the room	Åbningens afstand fra væggens venstre ende, set inde fra rummet
+Distance of the sheet from the face it is parallel to: the length of the stand-offs of a plate	Pladens afstand fra den flade, den er parallel med: længden af en plades afstandsbolte
 Distance to cable ducts	Afstand til kabelkanaler
 Distance to the plate edge	Afstand til pladekanten
 Distances between classes of items, or classes that may overlap	Afstande mellem klasser af elementer eller klasser, der må overlappe
@@ -670,8 +726,11 @@ Drag a building to move it · R: turn the building under the pointer by 90° · 
 Drag a connection point designation of the selected symbol to place it.	Træk en tilslutningsbetegnelse for det markerede symbol for at placere den.
 Drag an end of a selected wire to move only that end. Alt-drag reverses Keep connections.	Træk i en ende af en markeret ledning for kun at flytte den ende. Trækning med Alt vender Bevar forbindelser om.
 Drag an entry into the page, or click it and then click into the page.	Træk en post ind på siden, eller klik på den, og klik derefter på siden.
+Drag the contact image of a selected symbol to place it by hand.	Træk kontaktspejlet for et markeret symbol for at placere det manuelt.
+Drag the contact image of the selected symbol to place it.	Træk kontaktspejlet for det markerede symbol for at placere det.
 Drag the core designation or the cable tag of the selected wire to place it.	Træk lederbetegnelsen eller kabelmærkningen for den markerede leder for at placere den.
 Drag the name or the cross reference of the selected point to place it.	Træk navnet eller krydshenvisningen for det markerede punkt for at placere det.
+Drag the square: move the mounting plane · the grip in front of it: its distance · the grips on its edges: its size · Del: remove it · click elsewhere: deselect	Træk i kvadratet: flyt monteringsplanet · håndtaget foran: afstanden · håndtagene på kanterne: størrelsen · Del: fjern · klik ved siden af: fravælg
 Drag the tag of the selected symbol to place it.	Træk mærkningen for det markerede symbol for at placere den.
 Drag: orbit · right/middle or Shift+drag: pan · wheel: zoom at the pointer · double-click: look there · W A S D / arrows, Q E: move · click: select	Træk: kredsløb · træk med højre/midterste knap eller Skift: panorer · hjul: zoom ved markøren · dobbeltklik: se derhen · W A S D / pile, Q E: bevæg · klik: vælg
 Draw	Tegn
@@ -714,6 +773,7 @@ Duct fill limit	Grænse for kanalfyldning
 Duplicate	Dupliker
 Each example builds on the one before and shows more of the features.	Hvert eksempel bygger på det forrige og viser flere af funktionerne.
 Each point-to-point connection can belong to a harness	Hver punkt-til-punkt-forbindelse kan høre til et ledningsnet
+Each request can still be taken back with one undo or Restore	Hver anmodning kan stadig tages tilbage med én fortrydelse eller Gendan
 Earlier in the order of the pages	Tidligere i sidernes rækkefølge
 Earth electrodes	Jordelektroder
 Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs	En bygnings jordelektroder (fundament- og ringjord, jordspyd klikket ind i situationsplanen) og dens lynbeskyttelse med fangstængerne klikket på tagene
@@ -728,6 +788,7 @@ Easting, northing	Østkoordinat, nordkoordinat
 Eaves	Tagfod
 Edge length of the routing grid: smaller is finer and slower	Kantlængde for føringsgitteret: mindre er finere og langsommere
 Edge the door is hinged at, seen from the front: the 3D view opens the door there and the door wires run over it	Kanten, døren er hængslet ved, set forfra: 3D-visningen åbner døren der, og dørens ledninger går over den
+Edge the swing frame is hinged at, seen from the front: its wires cross to the cabinet there	Kant, som svingrammen er hængslet i, set forfra: dér går dens ledninger over til skabet
 Edit in table	Rediger i tabel
 Edit in table…	Rediger i tabel…
 Edit mode: drag the buildings to their places in the site plan and turn them; a click on a room no longer opens it	Redigeringstilstand: træk bygningerne på plads i situationsplanen og drej dem; et klik på et rum åbner det ikke længere
@@ -758,6 +819,7 @@ Estimated air temperature in front of the mounting plate (power loss of the devi
 Every command of the editor and of the plugins by name	Alle kommandoer i editoren og i plugins efter navn
 Every connection gets one number for all its wires; the two sides of a terminal are separate connections.	Hver forbindelse får ét nummer for alle sine ledninger; de to sider af en klemme er separate forbindelser.
 Every item of the scope that meets the conditions must meet the requirement.	Hvert element i omfanget, der opfylder betingelserne, skal opfylde kravet.
+Every request of the assistant is one undo step	Hver anmodning fra assistenten er ét fortryd-trin
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Hvert værktøj er et panel: træk dets fane ved siden af siden, til navigatorerne eller ud som et vindue.
 Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Hver ledning mellem to tilslutningspunkter får sit eget nummer, f.eks. til forafkortede ledninger: en forbindelse fra A over B til C får to.
 Example projects	Eksempelprojekter
@@ -765,6 +827,9 @@ Example: {}	Eksempel: {}
 Exchange log	Udvekslingslog
 Exchange parts with a global parts database (openecraft-parts-server) or read the EPLAN Data Portal	Udveksl artikler med en global artikeldatabase (openecraft-parts-server), eller læs EPLAN Data Portal
 Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Udveksling med ERP, PDM, PLM, ECAD, MCAD, indkøb og ledningsbearbejdningsmaskiner
+Explain the selected items and how they are connected.	Forklar de markerede elementer, og hvordan de er forbundet.
+Explain this message of the project check and how to fix it: {}	Forklar denne meddelelse fra projektkontrollen, og hvordan den rettes: {}
+Explain this message of the project check on page {} and how to fix it: {}	Forklar denne meddelelse fra projektkontrollen på side {}, og hvordan den rettes: {}
 Export	Eksport
 Export AutomationML…	Eksportér AutomationML…
 Export CSV	Eksportér CSV
@@ -810,6 +875,8 @@ File format version {}. Files of older versions are converted when they are open
 File name	Filnavn
 File of another system (connector)	Fil fra et andet system (connector)
 File {}	Fil {}
+File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Filer › Start ved hver start: seneste projekter, demo- og eksempelprojekterne og projektserverens projekter
+File › Start: new, recent, demo and example projects and the tutorial	Filer › Start: nye, seneste, demo- og eksempelprojekter og selvstudiet
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer fra andre systemer (CSV, JSON, KiCad, FreeCAD)
 Fill	Udfyld
 Filled	Udfyldt
@@ -903,7 +970,9 @@ Generator junction box	Generatortilslutningsboks
 Generic	Generisk
 German zones (DIN 18015-3)	Tyske zoner (DIN 18015-3)
 Getting started	Kom i gang
+Gives the devices whose letters do not fit the code of their class (all their functions); a tag that is taken gets the next number	Giver de enheder, hvis bogstaver ikke passer, koden for deres klasse (alle deres funktioner); en mærkning, der er optaget, får det næste nummer
 Global variable list with direct addresses for CODESYS, TwinCAT and others	Global variabelliste med direkte adresser til CODESYS, TwinCAT og andre
+Go back to before this request: the project and the chat	Gå tilbage til før denne anmodning: projektet og chatten
 Go on working locally; Save saves to a local file	Arbejd videre lokalt; Gem gemmer i en lokal fil
 Go to page	Gå til side
 Graphic line	Grafisk linje
@@ -919,13 +988,13 @@ Grid {} mm	Gitter {} mm
 Group as assembly	Gruppér som samling
 Group column	Grupperingskolonne
 Group in the symbol list, e.g. your company	Gruppe i symbollisten, f.eks. dit firma
+Group the devices by their type (%, the type number of their part)	Gruppér enhederne efter deres type (%, typenummeret på deres artikel)
 Groups shown	Viste grupper
 HEATER=yes	VARMER=ja
 Hardware configuration and PLC tags for TIA Portal and other PLC tools	Hardwarekonfiguration og PLC-variabler til TIA Portal og andre PLC-værktøjer
 Head (CPU / coupler)	Hoved (CPU / kobler)
 Header row	Overskriftsrække
 Heat map	Varmekort
-Heating	Opvarmning
 Heating elements, heating circuit manifolds and control boxes	Varmelegemer, gulvvarmefordelere og reguleringsbokse
 Height (mm)	Højde (mm)
 Height above sea level	Højde over havet
@@ -943,9 +1012,11 @@ Hide PV modules	Skjul solcellemoduler
 Hide the Discord button (shown again in Settings › Appearance)	Skjul Discord-knappen (vises igen under Indstillinger › Udseende)
 Hide the details, the buttons and the note	Skjul detaljerne, knapperne og noten
 Hide the groups you do not need and put the commands you use most into own groups.	Skjul de grupper, du ikke har brug for, og læg de mest brugte kommandoer i egne grupper.
+Hide the levels below	Skjul niveauerne nedenunder
 Highest phase unbalance	Højeste faseubalance
 Highest voltage (open circuit at the lowest temperature), mean and lowest voltage (at maximum power at the mean and the highest temperature), current at maximum power, peak power	Højeste spænding (tomgang ved laveste temperatur), middel- og laveste spænding (ved maksimal effekt ved middel- og højeste temperatur), strøm ved maksimal effekt, spidseffekt
 Highest: the lowest voltage	Højeste: den laveste spænding
+Hinge	Hængsel
 Holder distance	Holderafstand
 Holders on the roof	Holdere på taget
 Holders on the walls	Holdere på væggene
@@ -975,6 +1046,7 @@ Identifiers	Betegnelser
 Identifiers in use that are not defined are reported by the check.	Betegnelser i brug, der ikke er defineret, rapporteres af kontrollen.
 Identifiers of the structure management	Betegnelser i strukturstyringen
 Identifying letters	Kendebogstaver
+Image drawn when the part has no picture	Billede, der tegnes, når artiklen ikke har et billede
 Images (PNG, JPEG)	Billeder (PNG, JPEG)
 Image…	Billede…
 Import AutomationML…	Importér AutomationML…
@@ -1016,6 +1088,7 @@ In development: not released yet	Under udvikling: endnu ikke udgivet
 In every section counting starts again after the section number (2.3.1).	I hvert afsnit starter tællingen forfra efter afsnitsnummeret (2.3.1).
 In review	Til gennemgang
 In strip order; PE and other non-numeric terminals keep their designation	I klemrækkefølge; PE og andre ikke-numeriske klemmer bevarer deres betegnelse
+In the browser only services that allow requests from web pages work (Anthropic does; for Ollama set OLLAMA_ORIGINS).	I browseren virker kun tjenester, der tillader anmodninger fra websider (Anthropic gør; for Ollama skal OLLAMA_ORIGINS sættes).
 In the filtered rows	I de filtrerede rækker
 In the middle of the first wire	Midt på den første ledning
 In the middle of the front or right slope, on a flat roof tilted towards the front; move it to its place	Midt på den forreste eller højre tagflade, på fladt tag hældt fremad; flyt det til sin plads
@@ -1076,9 +1149,11 @@ Jumper {}	Bro {}
 Jumps over the other:	Springer over den anden:
 Junction boxes, device connection boxes for fixed equipment and smoke alarms	Samledåser, tilslutningsdåser til fast tilsluttede apparater og røgalarmer
 K, Q, MM …	K, Q, MM …
+Keep	Behold
 Keep connections	Bevar forbindelser
 Keep sub-pages (3.a, 3.1) with the page before	Hold undersider (3.a, 3.1) sammen med den forrige side
 Keep the degree of protection	Bevar kapslingsklassen
+Keep the key in the credential store of the system; otherwise it lasts until the editor closes	Gem nøglen i systemets lager til legitimationsoplysninger; ellers gælder den, indtil editoren lukkes
 Keep this route when recalculating, as long as it is still possible	Bevar denne føring ved genberegning, så længe den stadig er mulig
 Kept changes	Gemte ændringer
 Key tips of the ribbon	Båndets genvejstaster
@@ -1091,6 +1166,7 @@ Keywords: {}	Nøgleord: {}
 KiCad board imported as device {} on page {}: {} connection points	KiCad-printkort importeret som enhed {} på side {}: {} tilslutningspunkter
 KiCad import failed: {}	KiCad-importen mislykkedes: {}
 KiCad netlist	KiCad-netliste
+LM Studio (on this computer)	LM Studio (på denne computer)
 Label	Etiket
 Label (grey)	Etiket (grå)
 Label field	Etiketfelt
@@ -1117,6 +1193,7 @@ Leave out the ceilings of the rooms and the roofs in the 3D view	Udelad rummenes
 Leave out the covers of all cable ducts in the 3D view: the wires in them are seen	Udelad lågene på alle kabelkanaler i 3D-visningen: lederne i dem bliver synlige
 Leave out the modules of the PV arrays in the 3D view: their rails, roof hooks, mounting bases, earthing and cabling are seen	Udelad modulerne i solcelleanlæggene i 3D-visningen: skinner, tagkroge, stativer, jording og kabler ses
 Leave repeated values of the first column blank	Lad gentagne værdier i den første kolonne være tomme
+Left / top edge	Venstre / øverste kant
 Left button	Venstre knap
 Left edges	Venstre kanter
 Left leaf	Venstre fløj
@@ -1127,6 +1204,10 @@ Length of a shield pigtail where there is no shield clamp	Længde af en skærmpi
 Length of the rod	Spydets længde
 Length of wires that are not routed in the panel layout	Længde af ledninger, der ikke er trukket i tavlelayoutet
 Length {} mm	Længde {} mm
+Let AI agents use the open project	Lad AI-agenter bruge det åbne projekt
+Letter codes	Bogstavkoder
+Letters of the symbols	Symbolernes bogstaver
+Letters of the symbols (not checked)	Symbolernes bogstaver (kontrolleres ikke)
 Letters, digits, space, - _ . (up to 64 characters)	Bogstaver, cifre, mellemrum, - _ . (op til 64 tegn)
 Level of a multi-level terminal: upper levels sit on the block of the terminal before, or on the block of their designation where a terminal of it has its level on the symbol	Etage for en etageklemme: øvre etager sidder på blokken for klemmen foran, eller på blokken for deres betegnelse, hvis en klemme af den har sin etage på symbolet
 Level of this kind of message	Niveau for denne type meddelelse
@@ -1149,7 +1230,9 @@ Linked to this request	Knyttet til denne anmodning
 Links between buildings	Forbindelser mellem bygninger
 Links solenoid valves with the coil of the same number (-QM3 › -MB3) and copies function texts	Tilknytter magnetventiler til spolen med samme nummer (-QM3 › -MB3) og kopierer funktionstekster
 List projects	Vis projekter
+Listening on {}	Lytter på {}
 Load losses	Belastningstab
+Load models	Indlæs modeller
 Load preset	Indlæs forudindstilling
 Load reserve	Belastningsreserve
 Load template…	Indlæs skabelon…
@@ -1187,6 +1270,7 @@ Macros	Makroer
 Macros ({})	Makroer ({})
 Macro…	Makro…
 Main earthing busbar	Hovedjordskinne
+Main part of the device	Enhedens hovedartikel
 Make the selected elements of this project equal to the compared ones	Gør de valgte elementer i dette projekt lig med de sammenlignede
 Maker	Producent
 Makes the current page content of the option	Gør den aktuelle side til indhold i optionen
@@ -1233,16 +1317,19 @@ Mirror	Spejl
 Mirror (selection or symbol being placed)	Spejlvend (markering eller symbol, der placeres)
 Mixed	Blandet
 Mode	Tilstand
+Model	Model
 Model of a part (2D / 3D)	Model af en artikel (2D / 3D)
 Modifier keys	Modifikatortaster
 Module area	Modulareal
 Module part; its size comes from the part	Moduldel; dens størrelse kommer fra delen
 Modules on top of each other on a table	Moduler over hinanden på et bord
+Motor protection switches, circuit breakers and other main functions list their auxiliary contacts	Motorværn, afbrydere og andre hovedfunktioner viser deres hjælpekontakter
 Motors feed the short circuit	Motorer føder kortslutningen
 Mounted on	Monteret på
 Mounting assistant: the panel items in mounting order with their place and part	Monteringsassistent: layoutelementerne i monteringsrækkefølge med deres plads og artikel
 Mounting clearance side by side; parts add theirs (Clearance left / right)	Monteringsafstand side om side; artikler tilføjer deres egen (Clearance left / right)
 Mounting height: {}	Monteringshøjde: {}
+Mounting planes	Monteringsplaner
 Mounting plate: {} holes, {} cutouts	Monteringsplade: {} huller, {} udskæringer
 Mounting system	Monteringssystem
 Mouse	Mus
@@ -1294,7 +1381,9 @@ New block	Ny blok
 New building	Ny bygning
 New cable	Nyt kabel
 New change request	Ny ændringsanmodning
+New chat	Ny chat
 New cover sheet	Ny forside
+New devices get the letters of the scheme; the check compares the tags with it	Nye enheder får skemaets bogstaver; kontrollen sammenligner mærkningerne med det
 New document page…	Ny dokumentside…
 New empty	Ny, tom
 New enclosure	Ny kapsling
@@ -1312,6 +1401,8 @@ New page after the current one	Ny side efter den aktuelle
 New page from template	Ny side fra skabelon
 New page in this section	Ny side i dette afsnit
 New pages for every group (strip, plug, cable, device …)	Nye sider for hver gruppe (klemrække, stik, kabel, enhed …)
+New partition	Ny skillevæg
+New plate on stand-offs	Ny plade på afstandsbolte
 New potential	Nyt potentiale
 New project	Nyt projekt
 New project from template	Nyt projekt fra skabelon
@@ -1332,7 +1423,9 @@ New shaft	Nyt skakt
 New stair	Ny trappe
 New sub-page	Ny underside
 New subsection	Nyt underafsnit
+New swing frame	Ny svingramme
 New tag for {}	Ny mærkning for {}
+New token	Nyt token
 New zone	Ny zone
 New, empty placement scheme	Nyt, tomt placeringsskema
 Newer version: {}	Nyere version: {}
@@ -1384,6 +1477,7 @@ No parts: assign the housings in the properties of a pin (parts with the functio
 No pin layout in the technical data of the part: the pins are shown in a row (Pin layout: circle 4, circle 7+1, row 8, zigzag 10, grid 2x8+PE, dsub 9).	Ingen benplacering i artiklens tekniske data: benene vises på en række (Pin layout: circle 4, circle 7+1, row 8, zigzag 10, grid 2x8+PE, dsub 9).
 No plugs: place plug pins (symbol group Plugs) in a schematic first.	Ingen stik: Placer først stikben (symbolgruppen Stik) i et diagram.
 No problems found	Ingen problemer fundet
+No project is open: open or create one	Intet projekt er åbent: åbn eller opret et
 No projects. Add a folder with project files.	Ingen projekter. Tilføj en mappe med projektfiler.
 No report pages to output	Ingen rapportsider at udskrive
 No revision yet. Changes are tracked from the first revision on.	Endnu ingen revision. Ændringer spores fra den første revision.
@@ -1399,7 +1493,6 @@ No subprojects were taken out of this project.	Der er ikke udtaget delprojekter 
 No terminal strips: place terminals in a schematic first.	Ingen klemrækker: Placer først klemmer i et diagram.
 No user symbols yet. Create one or copy a built-in symbol.	Endnu ingen brugersymboler. Opret et, eller kopiér et indbygget symbol.
 Node	Knude
-None	Ingen
 None – draw it with the redline / greenline tools of the toolbar.	Ingen – tegn dem med redline- / greenline-værktøjerne på værktøjslinjen.
 None – editing a page or the project data locks it.	Ingen – når du redigerer en side eller projektdataene, låses de.
 Not a page template file: {}	Ikke en sideskabelonfil: {}
@@ -1428,6 +1521,7 @@ Number cores	Nummerér ledere
 Number devices	Nummerér enheder
 Number prefix	Nummerpræfiks
 Number wires	Nummerér ledninger
+Number within the section if the target is in the same section	Nummer i afsnittet, hvis målet er i samme afsnit
 Numbering	Nummerering
 Numbers removed from {} wires	Numre fjernet fra {} ledninger
 Numeric	Tal
@@ -1438,6 +1532,7 @@ Off	Fra
 Offer it again	Tilbyd igen
 Offset from one row to the next: downwards for lists, sideways for rows side by side	Forskydning fra én række til den næste: nedad for lister, sidelæns for rækker side om side
 Older version: {}	Ældre version: {}
+Ollama (on this computer)	Ollama (på denne computer)
 On a touch screen and a trackpad. Pan only: pinching does not zoom; zoom only: scrolling with two fingers on a trackpad zooms too, where the system tells trackpads apart. One finger works like the left mouse button.	På berøringsskærm og pegefelt. Kun panorering: knib zoomer ikke; kun zoom: rulning med to fingre på pegefeltet zoomer også, hvor systemet skelner pegefelter. En finger virker som venstre museknap.
 On a touch screen; trackpads leave three-finger gestures to the system.	På berøringsskærm; pegefelter overlader bevægelser med tre fingre til systemet.
 On startup	Ved start
@@ -1465,6 +1560,7 @@ Open in a new page tab	Åbn i en ny sidefane
 Open in new window	Åbn i nyt vindue
 Open link	Åbn link
 Open local recovery copy	Åbn den lokale gendannelseskopi
+Open or create a project first	Åbn eller opret først et projekt
 Open project	Åbn projekt
 Open project server	Åbn projektserveren
 Open projects and files from Autodesk Vault, put the project, exports and 3D models into the vault	Åbn projekter og filer fra Autodesk Vault, læg projektet, eksporter og 3D-modeller i vaulten
@@ -1522,6 +1618,7 @@ Ordinary cable	Almindeligt kabel
 Orientation	Retning
 Origin	Oprindelse
 Origin of the plant	Anlæggets origo
+Other service (OpenAI compatible)	Anden tjeneste (OpenAI-kompatibel)
 Other values ({})	Andre værdier ({})
 Otherwise from the plant layout, or next to the other line-ups	Ellers fra anlægslayoutet eller ved siden af de andre sammenbygninger
 Out since {} (pages locked)	Udtaget siden {} (sider låst)
@@ -1564,6 +1661,7 @@ Page macro {} inserted as page {}	Sidemakroen {} er indsat som side {}
 Page macro: {}	Sidemakro: {}
 Page name / number	Sidenavn / -nummer
 Page numbers count	Sidenummerering
+Page of the target	Målets side
 Page properties…	Sideegenskaber…
 Page template {} saved	Sideskabelonen {} er gemt
 Page templates (JSON) from another project	Sideskabeloner (JSON) fra et andet projekt
@@ -1586,12 +1684,16 @@ Pane menu	Panelmenu
 Panel wiring report	Rapport over tavleledningsføring
 Panes	Paneler
 Paper	Papir
+Parallel to	Parallel med
 Parameter	Parameter
 Parameters	Parametre
 Parameters are asked for when a project is started from the template; formulas work out further values. Both fill {NAME} in the texts of the project. A page with a condition (REPORTS=yes) is left out when it does not hold.	Parametre efterspørges, når et projekt startes fra skabelonen; formler beregner yderligere værdier. Begge udfylder {NAME} i projektets tekster. En side med en betingelse (REPORTS=yes) udelades, når betingelsen ikke er opfyldt.
 Parent section	Overordnet afsnit
+Part number of the stand-offs for the bill of materials; empty: the stand-off of the catalog as long as the distance	Varenummer for afstandsboltene til styklisten; tomt: katalogets afstandsbolt i afstandens længde
+Part of the device by position	Enhedens artikel efter position
 Part of the page designation only (=A1+CAB1&EFS/3): devices do not inherit it. Switching it off removes its codes	Kun en del af sidebetegnelsen (=A1+CAB1&EFS/3): enheder arver den ikke. Slås den fra, fjernes dens koder
 Part of the profile: generic types or parts from the parts store	Profilens artikel: generiske typer eller artikler fra artikellageret
+Part of this function	Artikel for denne funktion
 Part selection from the parts database	Artikelvalg fra artikeldatabasen
 Part selection – {}	Artikelvalg – {}
 Part selection…	Artikelvalg…
@@ -1615,6 +1717,7 @@ Pattern	Mønster
 Pattern…	Mønster…
 Peak power	Spidseffekt
 Pick a part in the list.	Vælg en del på listen.
+Picture of	Billede af
 Pin-out	Benforbindelse
 Pipe run	Rørtracé
 Pipe run on a wall, the ceiling or the floor of the room, along which hoses, tubes and pipes are routed: click the corners, double-click or Enter to finish	Rørtracé på en væg, loftet eller gulvet i rummet, langs hvilket slanger, rør og rørledninger føres: klik på hjørnerne, dobbeltklik eller Enter for at afslutte
@@ -1649,6 +1752,7 @@ Placeholders are filled, e.g. a link with {project} and {page}	Pladsholdere udfy
 Placeholders like {MOTOR} in tags, texts and function texts are filled in when inserting.	Pladsholdere som {MOTOR} i mærkninger, tekster og funktionstekster udfyldes ved indsættelse.
 Placeholders: {letter} identifying letter, {n} counter, {page} page, {column} / {row} where the main function stands	Pladsholdere: {letter} kendebogstav, {n} tæller, {page} side, {column} / {row} hvor hovedfunktionen står
 Placeholders: {n} counter (counted per value of the rest), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}. Without {n}, connections with the same text share the number.	Pladsholdere: {n} tæller (tælles pr. værdi af resten), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}. Uden {n} deler forbindelser med samme tekst nummeret.
+Placeholders: {ref}, {page}, {column}, {device}, {device.short}, {pin}, {label}	Pladsholdere: {ref}, {page}, {column}, {device}, {device.short}, {pin}, {label}
 Placement schemes	Placeringsskemaer
 Places	Pladser
 Placing symbols	Placering af symboler
@@ -1660,6 +1764,7 @@ Plant segments with planned devices before the schematic	Anlægssegmenter med pl
 Plastic cover	Plastafdækning
 Plastic covers off	Plastafdækninger af
 Plate outline, holes per diameter, cutouts	Pladekontur, huller pr. diameter, udskæringer
+Plates on stand-offs, partitions and swing frames inside the cabinet: show one of their sides or add a new one	Plader på afstandsbolte, skillevægge og svingrammer inde i skabet: vis en af deres sider, eller tilføj en ny
 Plot boundary	Grundgrænse
 Plot boundary drawn: {} m²	Grundgrænse tegnet: {} m²
 Plot boundary drawn: {} m²; outside it: {}	Grundgrænse tegnet: {} m²; uden for: {}
@@ -1673,10 +1778,12 @@ Points	Punkter
 Polygon	Polygon
 Polyline	Polylinje
 Polyline / rectangle	Polylinje / rektangel
+Port	Port
 Port A	Port A
 Port B	Port B
 Portrait	Stående
 Position X {} mm, Y {} mm	Position X {} mm, Y {} mm
+Position in the parts list	Position i styklisten
 Position of the cursor	Markørens position
 Position of the device tag (instead of the tag block)	Position af enhedsmærkningen (i stedet for mærkningsblokken)
 Position of the label (terminal number, address …)	Position af etiketten (klemnummer, adresse …)
@@ -1801,21 +1908,26 @@ Remove the definition (pages and devices keep the identifier)	Fjern definitionen
 Remove the folder from the database	Fjern mappen fra databasen
 Remove the language (its translations stay in the dictionary)	Fjern sproget (dets oversættelser bliver i ordbogen)
 Remove the macro box (its items stay)	Fjern makroboksen (dens elementer bevares)
+Remove the mounting plane with everything mounted on it	Fjern monteringsplanet med alt, hvad der er monteret på det
 Remove the value	Fjern værdien
 Remove the {} messages no longer reported	Fjern de {} meddelelser, der ikke længere rapporteres
 Remove unused	Fjern ubrugte
 Remove unused entries	Fjern ubrugte poster
 Remove unused project parts	Fjern ubrugte projektartikler
+Remove {}	Fjern {}
 Remove {} old marks	Fjern {} gamle markeringer
 Removes the definitions no page or device uses	Fjerner de definitioner, som ingen side eller enhed bruger
+Removes the mounting plane with everything mounted on it	Fjerner monteringsplanet med alt, hvad der er monteret på det
 Removes the option; its content stays in the project	Fjerner optionen; dens indhold forbliver i projektet
 Rename	Omdøb
 Rename device	Omdøb enhed
+Rename devices	Omdøb enheder
 Rename device…	Omdøb enhed…
 Rename in the whole project	Omdøb i hele projektet
 Rename property	Omdøb egenskab
 Renames the code on all pages	Omdøber koden på alle sider
 Renames the devices (all their functions, also on other pages)	Omdøber enhederne (alle deres funktioner, også på andre sider)
+Renames the identifier and the levels below it on all pages and in all device tags	Omdøber betegnelsen og niveauerne under den på alle sider og i alle enhedsmærkninger
 Renames the identifier on all pages and in all device tags	Omdøber betegnelsen på alle sider og i alle enhedsmærkninger
 Rename…	Omdøb…
 Renumber 1 … n	Omnummerér 1 … n
@@ -1860,6 +1972,7 @@ Reset the ribbon	Nulstil båndet
 Reset to automatic placement	Nulstil til automatisk placering
 Reset to standard	Nulstil til standard
 Restart and update	Genstart og opdater
+Restore	Gendan
 Restore down	Gendan
 Resulting: {} · {} · {} · {} m	Resultat: {} · {} · {} · {} m
 Results of the project check	Resultater af projektkontrollen
@@ -1931,6 +2044,7 @@ Rule sets and verification	Regelsæt og verifikation
 Rules	Regler
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Regler indsætter sidemakroer, når deres betingelse er opfyldt. Generering erstatter de tidligere genererede sider; indstillingsværdier udfylder {OPTION}-pladsholdere.
 Run	Kør
+Run every change of the assistant without asking	Udfør hver ændring fra assistenten uden at spørge
 SVG drawing	SVG-tegning
 Safety functions of ISO 13849-1: each subsystem (input, logic, output) with the devices of a channel, its category, diagnostic coverage and operations per year. Devices count with PL / PFHd, MTTFd or B10d of their parts.	Sikkerhedsfunktioner efter ISO 13849-1: hvert delsystem (indgang, logik, udgang) med enhederne i en kanal, dets kategori, diagnostisk dækning og antal koblinger pr. år. Enheder tæller med PL / PFHd, MTTFd eller B10d for deres artikler.
 Save a selection under this name with another variant to add one.	Gem en markering under dette navn med en anden variant for at tilføje en.
@@ -2036,9 +2150,11 @@ Select none	Vælg ingen
 Select on this page	Markér på denne side
 Select wire	Vælg leder
 Select wires on this page	Markér ledninger på denne side
+Selection ({})	Markering ({})
 Selective up to (kA)	Selektiv op til (kA)
 Selectivity and back-up protection of device pairs as tested by the manufacturer, by part number. They replace the estimate from the time-current curves.	Selektivitet og backupbeskyttelse af enhedspar som testet af producenten efter artikelnummer. De erstatter estimatet ud fra tid-strøm-karakteristikkerne.
 Semicolon	Semikolon
+Send	Send
 Separator	Separator
 Server URL	Server-URL
 Server address and sign-in	Serveradresse og login
@@ -2082,10 +2198,10 @@ Show in schematic	Vis i diagrammet
 Show in the schematic	Vis i diagrammet
 Show on the pages	Vis på siderne
 Show or hide panes; drag a tab to dock it elsewhere	Vis eller skjul paneler; træk en fane for at fastgøre den et andet sted
-Show project manager	Vis projektstyring
 Show the button of the Discord server	Vis knappen til Discord-serveren
 Show the details, the buttons and the note	Vis detaljerne, knapperne og noten
 Show the enclosures bayed to this one as well	Vis også de kapslinger, der er sammenbygget med denne
+Show the levels below	Vis niveauerne nedenunder
 Show the messages accepted as checked	Vis de meddelelser, der er accepteret som kontrolleret
 Show the modules of the PV arrays see-through in the 3D view: the wiring of the modules to each other under them is seen	Vis solcellefelternes moduler gennemsigtige i 3D-visningen: modulernes indbyrdes ledningsføring under dem ses
 Show the other wires	Vis de andre ledninger
@@ -2095,6 +2211,7 @@ Show the pane below its tabs	Vis panelet under dets faner
 Show the pane beside its tabs	Vis panelet ved siden af dets faner
 Show the pane in a window of its own, to move to another monitor and maximize	Vis panelet i sit eget vindue, der kan flyttes til en anden skærm og maksimeres
 Show the ribbon	Vis båndet
+Show the start page	Vis startsiden
 Show this wire	Vis denne ledning
 Show who may use the project	Vis, hvem der må bruge projektet
 Shown	Vises
@@ -2113,13 +2230,17 @@ Shows the window in use full screen; F11 again ends it	Viser vinduet i brug i fu
 Side walls, rear wall, roof and bottom seen from the outside: fans, cable glands, cutouts	Sidevægge, bagvæg, tag og bund set udefra: ventilatorer, kabelforskruninger, udskæringer
 Sign in in the Project server pane; the project opens afterwards	Log ind i ruden Projektserver; derefter åbnes projektet
 Sign in…	Log ind…
+Sign out of Cloudflare Access	Log ud af Cloudflare Access
 Signed in to {} as {}	Logget på {} som {}
+Signed out of Cloudflare Access	Logget ud af Cloudflare Access
 Signed out of Vault	Logget af Vault
+Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; signing out removes it.	Logger ind med Cloudflare Access i webbrowseren og gemmer login for denne Windows-bruger; log ud fjerner det.
 Single-line	Enstreget
 Single-line symbols for the power devices of the schematic that have none yet, on a new overview page	Enstregede symboler for diagrammets effektenheder, der endnu ikke har nogen, på en ny oversigtsside
 Site plan, building {}	Situationsplan, bygning {}
 Size {} × {} mm	Størrelse {} × {} mm
 Sizes at the scale of the page, {}	Størrelser i sidens skala, {}
+Skip	Spring over
 Skip this version	Spring denne version over
 Slot	Slot
 Slot depth	Rilledybde
@@ -2165,6 +2286,8 @@ Step	Trin
 Still reported	Rapporteres stadig
 Stock length	Lagerlængde
 Stop placing for this device	Stop placering for denne enhed
+Stop request	Stop anmodning
+Stopped after {} requests to the model. Send a message to go on.	Stoppet efter {} anmodninger til modellen. Send en besked for at fortsætte.
 Stratification (factor c)	Lagdeling (faktor c)
 Strings	Strenge
 Strings of this kind in parallel	Strenge af denne slags parallelt
@@ -2192,8 +2315,10 @@ Suggested texts	Foreslåede tekster
 Sums the column in a row below the last row of the report	Summerer kolonnen i en række under rapportens sidste række
 Supply and conditions	Forsyning og forhold
 Surge protection	Overspændingsbeskyttelse
+Swing frames out	Svingrammer svinget ud
 Swing the enclosure door open or shut (door devices and their wires move with it)	Sving kapslingsdøren op eller i (dørenheder og deres ledninger følger med)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Sving tavledøren åben eller lukket (dørapparater og deres ledninger følger med); vinklen findes i højrekliksmenuen
+Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Sving svingrammerne ud af det åbne skab eller ind igen: det, der er monteret på en ramme, drejer med den, dens ledninger hen til hængslet
 Switch off the check \"{}\"	Slå kontrollen \"{}\" fra
 Switched off on this computer ({})	Slået fra på denne computer ({})
 Switches	Afbrydere
@@ -2259,7 +2384,14 @@ Text size	Tekststørrelse
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal giver kun mulighed for at søge efter og læse artikler: åbn dataportalvinduet for at tilføje dets artikler.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Indsætningscentret finder symboler, makroer, enheder og ikke-placerede funktioner; favoritter og senest brugte kommer først.
 The accessory fits none of the device's parts	Tilbehøret passer ikke til nogen af enhedens artikler
+The address of the service must start with https:// or http://	Tjenestens adresse skal begynde med https:// eller http://
+The answer reached its length limit.	Svaret nåede sin længdegrænse.
 The aspect ratio is kept.	Højde-bredde-forholdet bevares.
+The assistant may change the project; you allow each change	Assistenten må ændre projektet; du tillader hver ændring
+The assistant reads the project and answers; it changes nothing	Assistenten læser projektet og svarer; den ændrer intet
+The assistant sends your requests, what goes along with them (page, selection, messages of the check) and the results of its tools to the AI service you chose. Its terms decide what happens with them.	Assistenten sender dine anmodninger, det der følger med dem (side, markering, meddelelser fra kontrollen) og resultaterne af sine værktøjer til den valgte AI-tjeneste. Tjenestens vilkår afgør, hvad der sker med dem.
+The assistant uses the AI service you connect, with your own key. Keys are kept in the credential store of the system (Windows) or for this session only; never in the settings or the project.	Assistenten bruger den AI-tjeneste, du forbinder, med din egen nøgle. Nøgler gemmes i systemets lager til legitimationsoplysninger (Windows) eller kun i denne session; aldrig i indstillingerne eller projektet.
+The assistant wants to change the project: {}	Assistenten vil ændre projektet: {}
 The changes are written in English.	Ændringerne er skrevet på engelsk.
 The check warns about cable ducts filled above this level	Kontrollen advarer om kabelkanaler, der er fyldt over dette niveau
 The checks keep the distances between classes and let classes overlap as set in Layout checks	Kontrollerne overholder afstandene mellem klasser og lader klasser overlappe som angivet i Layoutkontroller
@@ -2275,10 +2407,13 @@ The door seen from the inside (mirrored): cable ducts and the wiring behind the 
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Elementet tegnes kun, når denne tekst med sine pladsholdere ikke er tom, f.eks. rækkerne i en revisionstabel
 The enclosure or room shown (its name) and its view: a face, the floor plan or 3D	Det viste skab eller rum (dets navn) og visningen: en side, plantegningen eller 3D
 The enclosure stands with its left side against the right side of the chosen one; wires run between them through cable passages	Kapslingen står med sin venstre side mod den valgtes højre side; ledninger føres mellem dem gennem kabelgennemføringer
+The endpoint cannot start: {}	Slutpunktet kan ikke starte: {}
+The face of the cabinet the sheet is parallel to: its place and its distance are measured on and from that face	Den flade på skabet, som pladen er parallel med: dens plads og afstand måles på og fra den flade
 The file could not be imported as parts.	Filen kunne ikke importeres som artikler.
 The file is none of the formats parts are read from: CSV, JSON, BMEcat, EPLAN XML, EDZ or the ZIP package of an enclosure configurator.	Filen har ingen af de formater, som artikler læses fra: CSV, JSON, BMEcat, EPLAN XML, EDZ eller ZIP-pakken fra en kapslingskonfigurator.
 The horizontal wire	Den vandrette ledning
 The items are selected and moved together	Elementerne markeres og flyttes samlet
+The items selected on the page go along with the request	De elementer, der er markeret på siden, følger med anmodningen
 The last save failed: {}. Your changes are not saved on the project server; the automatic save tries again.	Den seneste lagring mislykkedes: {}. Dine ændringer er ikke gemt på projektserveren; den automatiske lagring prøver igen.
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Niveauerne for siderne grupperet efter struktur: navigator, PDF-bogmærker, indholdsfortegnelse og sortering. Uden niveauer grupperes siderne efter hele deres betegnelse.
 The local recovery copy is of {}: your latest changes are not in it yet	Den lokale gendannelseskopi er fra {}: dine seneste ændringer er endnu ikke med i den
@@ -2287,6 +2422,9 @@ The logo is fitted into this area keeping its aspect ratio	Logoet tilpasses dett
 The logo of the project properties, e.g. the customer's	Logoet fra projektegenskaberne, f.eks. kundens
 The logos of the manufacturers' catalogs on the parts server, beside the details of a part	Logoerne for producenternes kataloger på artikelserveren, ved siden af en artikels detaljer
 The macro library has no page macros (Macros › Save page as macro…).	Makrobiblioteket har ingen sidemakroer (Makroer › Gem side som makro…).
+The messages of the project check go along with the request	Projektkontrollens meddelelser følger med anmodningen
+The model declined the request.	Modellen afviste anmodningen.
+The model gave no answer.	Modellen gav intet svar.
 The modifiers that turn the wheel sideways or make it zoom are set under Modifier keys.	Modifikatortasterne, der får hjulet til at panorere sidelæns eller zoome, indstilles under Modifikatortaster.
 The modules no string takes yet in series, on the first inverter	Modulerne, som ingen streng tager endnu, i serie, på den første inverter
 The name on the server needs letters, digits, space, - _ . (up to 64 characters).	Navnet på serveren består af bogstaver, cifre, mellemrum, - _ . (højst 64 tegn).
@@ -2297,6 +2435,7 @@ The open project has changes that are not saved on the project server yet. You a
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	Det åbne projekt er en lokal gendannelseskopi af dette projekt. Dets ændringer er ikke på projektserveren og er ikke med i kopien.
 The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them.	Det åbne projekt er en lokal gendannelseskopi. Dets ændringer er ikke gemt på projektserveren; før det delte projekt åbnes, beslutter du, om de skal gemmes lokalt eller kasseres.
 The page name gets the section number	Sidenavnet får afsnitsnummeret
+The page shown goes along with the request	Den viste side følger med anmodningen
 The page type, plot frame, title block, structure, description and the whole content are saved.	Sidetype, plotramme, tegningshoved, struktur, beskrivelse og hele indholdet gemmes.
 The pages are already in the order of their designation	Siderne er allerede i rækkefølge efter deres betegnelse
 The pages it generated stay	De sider, den har genereret, bevares
@@ -2321,11 +2460,17 @@ The properties of the selection in a window beside the page	Markeringens egenska
 The properties were changed on the project server meanwhile. Reload shows them; your entries are replaced.	Egenskaberne er i mellemtiden ændret på projektserveren. Genindlæs viser dem; dine indtastninger erstattes.
 The rail or mounting base; its accessories are the hooks, clamps and ballast	Skinnen eller monteringsfoden; dens tilbehør er kroge, klemmer og ballast
 The recalculation keeps frozen routes as long as they are still possible	Genberegningen bevarer fastlåste føringer, så længe de stadig er mulige
+The report Duct and rail totals (stock bars) lists the bars of the busbar systems too	Rapporten Summer for kabelkanaler og skinner (stænger) medtager også skinnerne i samleskinnesystemerne
 The report as tables and report pages	Rapporten som tabeller og rapportsider
 The ribbon with the File tab replaces the menus; Ctrl+Shift+P finds any command.	Båndet med fanen Filer erstatter menuerne; Ctrl+Shift+P finder enhver kommando.
 The rooms of the level side by side; click the level again for all of the plant	Etagens rum side om side; klik på etagen igen for hele anlægget
 The second fault is checked at the line-to-earth voltage	Dobbeltfejlen kontrolleres ved spændingen fase–jord
 The selected devices side by side on the selected rail, from its left end	De markerede enheder side om side på den markerede skinne, fra dens venstre ende
+The service answered with an error ({}): {}	Tjenesten svarede med en fejl ({}): {}
+The service answered with an error: {}	Tjenesten svarede med en fejl: {}
+The service cannot be reached: {}	Tjenesten kan ikke nås: {}
+The service is busy or the limit of the account is reached ({}): {}	Tjenesten er optaget, eller kontoens grænse er nået ({}): {}
+The service refused the key ({}): {}	Tjenesten afviste nøglen ({}): {}
 The side of {} is open	Siden af {} er åben
 The state of the save shows in the status bar and in the Project server pane: saved, not saved yet, saving, waiting for the server, failed or partly saved. The local recovery copy is kept besides; it is no save on the project server.	Lagringens tilstand vises i statuslinjen og i ruden Projektserver: gemt, ikke gemt endnu, gemmer, venter på serveren, mislykkedes eller delvist gemt. Den lokale gendannelseskopi føres ved siden af; den er ikke en lagring på projektserveren.
 The symbol is placed in the project	Symbolet bruges i projektet
@@ -2341,6 +2486,7 @@ Theme	Tema
 These settings are edited in their panes:	Disse indstillinger redigeres i deres paneler:
 Thickness	Tykkelse
 Thinner air needs more air flow	Tyndere luft kræver større luftstrøm
+This graphics driver draws a window without the title bar of the system shifted against the mouse pointer: OpenECraft keeps it	Denne grafikdriver tegner et vindue uden systemets titellinje forskudt i forhold til musemarkøren: OpenECraft beholder den
 This installation is updated by its package manager or by hand: OpenECraft only tells of a new release.	Denne installation opdateres af dens pakkehåndtering eller manuelt: OpenECraft giver kun besked om en ny version.
 This page	Denne side
 This page contains schematic content which is not evaluated on non-schematic pages.	Denne side indeholder diagramindhold, som ikke evalueres på sider, der ikke er diagramsider.
@@ -2378,9 +2524,11 @@ Two wires must meet here at a right angle. With Auto-connect on, connection poin
 Type a point and press Enter: x y in mm, or @dx dy relative to the last point; it acts like a click of the current tool	Skriv et punkt, og tryk på Enter: x y i mm eller @dx dy i forhold til det sidste punkt; det virker som et klik med det aktuelle værktøj
 U {} / {} / {} V, I {} A, {} kWp	U {} / {} / {} V, I {} A, {} kWp
 UI scale	Skalering af brugerfladen
+Understood	Forstået
 Undo brings it back.	Fortryd henter det tilbage.
 Undo list	Fortryd-liste
 Undo {} steps	Fortryd {} trin
+Unexpected answer of the service: {}	Uventet svar fra tjenesten: {}
 Ungroup	Opdel gruppe
 Unlock all	Lås alle op
 Unplaced	Ikke placeret
@@ -2400,6 +2548,7 @@ Upload to {}	Upload til {}
 Upstream part	Forankoblet artikel
 Use as project default	Brug som projektstandard
 Use for all pages	Brug til alle sider
+Use key	Brug nøgle
 Use the title bar of the system	Brug systemets titellinje
 Used	Brugt
 Used by {} pages	Bruges af {} sider
@@ -2407,6 +2556,7 @@ Used on {} of {} pages	Brugt på {} af {} sider
 User / group	Bruger / gruppe
 User defined property	Brugerdefineret egenskab
 User names, separated by commas	Brugernavne, adskilt af kommaer
+User setting: the page of the target in projects created with New project	Brugerindstilling: målets side i projekter oprettet med Nyt projekt
 Value set	Værdisæt
 Value sets	Værdisæt
 Values	Værdier
@@ -2440,6 +2590,7 @@ Visible	Synlig
 Voltage (line to line)	Spænding (mellem faser)
 Voltage at maximum power	Spænding ved maksimal effekt
 WGS 84, written into the site of IFC exports	WGS 84, skrives ind i grunden ved IFC-eksport
+Waiting for the model…	Venter på modellen…
 Waiting for the server	Venter på serveren
 Wall {}, {} m: drag to move it, a double-click shows it to equip it	Væg {}, {} m: træk for at flytte, dobbeltklik viser den, så den kan udstyres
 Wall {}, {} m: the wall shown in the wall view (highlighted); drag to move it	Væg {}, {} m: væggen, der vises i vægvisningen (fremhævet); træk for at flytte den
@@ -2452,6 +2603,7 @@ Welcome to OpenECraft	Velkommen til OpenECraft
 What is new	Nyheder
 What is selected in the panel layout or the 3D view on its page of the schematic: the main function of a device, the wires of a connection, the cores of a cable	Det, der er markeret i tavlelayoutet eller 3D-visningen, på dets side i diagrammet: en enheds hovedfunktion, en forbindelses ledninger, et kabels ledere
 What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables	Det, der er markeret i diagrammet, markeres også i tavlelayoutet og 3D-visningen, og omvendt: enheder, klemmer, ledninger og kabler
+What its devices are for (IEC 81346-2): gives them the letters of the project's scheme and lets the check compare their tags	Hvad dets enheder er til (IEC 81346-2): giver dem bogstaverne fra projektets skema og lader kontrollen sammenligne deres mærkninger
 What should be checked or changed?	Hvad skal kontrolleres eller ændres?
 What's new in OpenECraft {}	Nyt i OpenECraft {}
 Wheel and touch	Hjul og berøring
@@ -2514,6 +2666,7 @@ Withdraw	Træk tilbage
 Without a reference point the plant is measured from its origin, north towards the rear.	Uden referencepunkt måles anlægget fra sit origo, nord bagud.
 Without approvers a new revision is released directly.	Uden godkendere frigives en ny revision direkte.
 Without bus system	Uden bussystem
+Without picture	Uden billede
 Without power loss data: {}	Uden data for effekttab: {}
 Work area	Arbejdsområde
 Work area {}	Arbejdsområde {}
@@ -2523,6 +2676,7 @@ Workspaces	Arbejdsområder
 Workspaces for the schematic, the panel layout, the wiring and mounting assistants, the review and the pre-planning.	Arbejdsområder til diagrammet, tavlelayoutet, lednings- og monteringsassistenterne, gennemsynet og forprojekteringen.
 Wrap width (mm)	Ombrydningsbredde (mm)
 Write the file for the other system; later imports detect conflicts against this export	Skriv filen til det andet system; senere importer registrerer konflikter i forhold til denne eksport
+Writing…	Skriver…
 X {}  Y {} mm · {}	X {}  Y {} mm · {}
 YYYY-MM-DD	ÅÅÅÅ-MM-DD
 You may only view this project.	Du må kun se dette projekt.
@@ -2563,6 +2717,8 @@ e.g. HALL1, PLANT2	f.eks. HALL1, PLANT2
 e.g. IEC 61355-1 (DCC)	f.eks. IEC 61355-1 (DCC)
 e.g. Motors	f.eks. Motorer
 e.g. NAME=Pump; POWER={POWER}	f.eks. NAME=Pumpe; POWER={POWER}
+e.g. PRD, UTIL	f.eks. PRD, UTIL
+e.g. S1, OPT2	f.eks. S1, OPT2
 e.g. STARTER=DOL	f.eks. STARTER=DOL
 e.g. U1, U1-A2	f.eks. U1, U1-A2
 e.g. W	f.eks. W
@@ -2663,8 +2819,10 @@ x y	x y
 {} PLC function texts updated	{} PLC-funktionstekster opdateret
 {} Vault items found for the project parts	{} Vault-elementer fundet for projektartiklerne
 {} Vault items found: review the changes in the integration window	{} Vault-elementer fundet: gennemgå ændringerne i integrationsvinduet
+{} added	{} tilføjet
 {} added to building {}	{} tilføjet til bygning {}
 {} added to device {}	{} tilføjet til enhed {}
+{} added: drag its grips to move it	{} tilføjet: træk i håndtagene for at flytte
 {} addresses changed	{} adresser ændret
 {} air-termination rods	{} fangstænger
 {} already exists on the project server.	{} findes allerede på projektserveren.
@@ -2706,6 +2864,7 @@ x y	x y
 {} device descriptions imported	{} enhedsbeskrivelser importeret
 {} devices	{} enheder
 {} devices added	{} enheder tilføjet
+{} devices do not fit	{} enheder passer ikke
 {} devices get a new tag	{} enheder får en ny betegnelse
 {} devices placed, {} wires routed ({} m)	{} enheder placeret, {} ledninger ført ({} m)
 {} devices renamed	{} enheder omdøbt
@@ -2800,6 +2959,7 @@ x y	x y
 {} property definitions with {} values including the indexed ones	{} egenskabsdefinitioner med {} værdier inklusive de indekserede
 {} rails	{} skinner
 {} records, {} changes, {} conflicts, {} not found in the project	{} poster, {} ændringer, {} konflikter, {} ikke fundet i projektet
+{} removed	{} fjernet
 {} renamed: {} pages and devices	{} omdøbt: {} sider og enheder
 {} report pages output to {}	{} rapportsider udskrevet til {}
 {} routes frozen	{} føringer fastlåst
@@ -2812,6 +2972,7 @@ x y	x y
 {} symbols and {} wires generated on page {}	{} symboler og {} forbindelser genereret på side {}
 {} texts changed	{} tekster ændret
 {} translations imported	{} oversættelser importeret
+{} undo steps	{} fortryd-trin
 {} unused entries removed	{} ubrugte poster fjernet
 {} unused project parts removed	{} ubrugte projektartikler fjernet
 {} unused structure identifiers removed	{} ubrugte strukturbetegnelser fjernet

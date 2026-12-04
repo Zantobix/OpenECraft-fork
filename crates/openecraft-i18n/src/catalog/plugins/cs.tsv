@@ -3,7 +3,10 @@
 1: the upper / left end of the line goes across to the right / lower arm · 2: to the left / upper arm (default 2)	1: horní / levý konec čáry jde napříč k pravému / dolnímu rameni · 2: k levému / hornímu rameni (výchozí 2)
 A cable definition needs a start and an end point	Definice kabelu vyžaduje počáteční a koncový bod
 A copper bar needs at least one segment	Měděná přípojnice potřebuje alespoň jeden úsek
+A mounting plane cannot be parallel to {}	Montážní rovina nemůže být rovnoběžná s {}
 A new formula {} needs its formula	Nový vzorec {} potřebuje svůj výraz
+A page named {} already exists	Stránka s názvem {} již existuje
+A page needs a name	Stránka musí mít název
 A segment cannot be moved below itself	Segment nelze přesunout pod sebe sama
 A segment needs two different nodes	Úsek potřebuje dva různé uzly
 A wire needs at least two points	Vodič potřebuje alespoň dva body
@@ -21,7 +24,9 @@ Adds a cable gland of its size for every cable that leaves an enclosure and find
 Adds a cable passage to the right neighbour: round cutouts facing each other in both side walls; wires between the enclosures run through it	Přidá kabelovou průchodku k pravému sousedovi: kruhové výřezy proti sobě v obou bočních stěnách; vodiče mezi skříněmi jí procházejí
 Adds a configurator rule: insert a page macro when the condition holds	Přidá pravidlo konfigurátoru: vložit makro stránky, je-li splněna podmínka
 Adds a control point to the route of a wire, cable or tube where it runs nearest to the point given: the route is led through its control points, keeping its bend radius and clear of everything	Přidá průchozí bod do trasy vodiče, kabelu nebo trubky tam, kde vede nejblíže k zadanému bodu: trasa vede přes průchozí body, drží poloměr ohybu a vyhýbá se všemu
+Adds a mounting plane to a cabinet: a plate on stand-offs, a partition or a swing frame that carries devices, rails and cable ducts on both sides (faces plane1a, plane1b, ...)	Přidá do rozváděče montážní rovinu: desku na distančních sloupcích, přepážku nebo výklopný rám, který na obou stranách nese přístroje, lišty a kabelové žlaby (plochy plane1a, plane1b, ...)
 Adds a node of the field route network (junction, penetration, where an enclosure or device is reached)	Přidá uzel sítě tras v poli (odbočení, průchodka, místo, kde trasa dosáhne skříně nebo přístroje)
+Adds a page	Přidá stránku
 Adds a planned device to a segment or changes it	Přidá plánovaný přístroj do segmentu nebo jej změní
 Adds a project option or changes its description and condition	Přidá projektovou volbu nebo změní její popis a podmínku
 Adds a routing path (cable tray, tube guide) over the mounting plate that routes prefer	Přidá nad montážní deskou trasu vedení (kabelový žlab, vedení trubek), kterou trasy upřednostňují
@@ -59,6 +64,7 @@ Ambient temperature of the conductors in °C	Okolní teplota vodičů v °C
 An outline needs {} points at least	Obrys potřebuje alespoň {} bodů
 Anchor along the axis: free, start:<mm>, center:<mm>, end:<mm> or stretch:<mm>,<mm>	Ukotvení podél osy: free, start:<mm>, center:<mm>, end:<mm> nebo stretch:<mm>,<mm>
 Angle in degrees, counter-clockwise	Úhel ve stupních, proti směru hodinových ručiček
+Aspects separated by commas, e.g. function,location	Aspekty oddělené čárkami, např. function,location
 Aspects separated by commas, e.g. function,location,document (document: the document kind & of the page designation; leaving it out removes its codes)	Aspekty oddělené čárkami, např. function,location,document (document: druh dokumentu & označení stránky; jeho vynechání odstraní jeho kódy)
 Aspects separated by commas, e.g. function,location,document; empty: one level per page designation	Aspekty oddělené čárkami, např. function,location,document; prázdné: jedna úroveň na označení stránky
 Assigns a function definition to a placed symbol (designations and scheme are taken over)	Přiřadí umístěnému symbolu definici funkce (převezmou se označení a schéma)
@@ -114,10 +120,13 @@ Changes position, face, fastening or anchors of a panel item	Změní polohu, plo
 Changes the device, connection and terminal tables	Mění tabulky přístrojů, spojení a svorek
 Changes the level of a kind of message (code as shown by check)	Změní úroveň druhu hlášení (kód, jak jej zobrazuje check)
 Changes the name and description of the open project as a template (save_project_template saves it)	Změní název a popis otevřeného projektu jako šablony (save_project_template ji uloží)
+Changes the name, place, size, kind or parts of a mounting plane; what is mounted on it moves with it	Změní název, polohu, velikost, druh nebo artikly montážní roviny; co je na ní namontováno, posune se s ní
 Changes the properties of a wire	Změní vlastnosti vodiče
 Changes the system, size and components of an enclosure (plinth, bayed sides, gland plate); anchored items follow	Změní systém, velikost a komponenty skříně (sokl, strany spojené do řady, přírubová deska); ukotvené prvky se přizpůsobí
 Check {} failed: {}	Kontrola {} selhala: {}
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	Zkontroluje rozvržení rozváděče: kolize, odstupy (montážní, větrací, EMC), servisní prostor, výšky nad podlahou, třídy kolizí, teploty a vyrobitelnost
+Checks the project (errors, warnings, hints)	Zkontroluje projekt (chyby, upozornění, tipy)
+Checks the project and explains its errors and warnings	Zkontroluje projekt a vysvětlí jeho chyby a varování
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Volí zakončení konců vodičů: odizolované, s dutinkou nebo lisovaným okem; v připojovacím bodě, ve všech připojovacích bodech zařízení nebo jen pro jeden vodič
 Chosen value	Zvolená hodnota
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Třída ochrany před bleskem, 1 … 4 (I … IV; výchozí III)
@@ -170,6 +179,7 @@ Creates or changes a title block of the project (built-in ones are copied under 
 Creates or changes a work area: only the pages and devices of its structure are shown	Vytvoří nebo změní pracovní oblast: zobrazí se jen stránky a přístroje její struktury
 Cross reference placed by hand: X offset from the insertion point in mm	Křížový odkaz umístěný ručně: posun X od bodu vložení v mm
 Cross reference placed by hand: Y offset from the insertion point in mm	Křížový odkaz umístěný ručně: posun Y od bodu vložení v mm
+Cross reference text of interruption points with placeholders: {ref} (default), {page}, {column}, {device}, {device.short}, {pin}, {label}	Text křížového odkazu bodů přerušení se zástupnými symboly: {ref} (výchozí), {page}, {column}, {device}, {device.short}, {pin}, {label}
 Cross reference: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Křížový odkaz: otočení ve stupních proti směru hodinových ručiček (90 se čte zdola nahoru); bez posunů 90 nebo 270 na svislém bodě uloží text podél vodiče, jiný úhel jej otočí kolem kotvy
 Cross section, e.g. 0.75 mm²	Průřez, např. 0.75 mm²
 Cross section, e.g. 1.5 mm²	Průřez, např. 1.5 mm²
@@ -237,6 +247,7 @@ Distance between power and signal or fluid in mm	Vzdálenost mezi silovými a si
 Distance from devices, rails and busbars in mm	Vzdálenost od přístrojů, lišt a přípojnic v mm
 Distance from row to row on a flat roof or freestanding in mm (0: free of shade in winter)	Vzdálenost mezi řadami na ploché střeše nebo u pozemního pole v mm (0: v zimě bez zastínění)
 Distance from the face in mm (rails: standoff height)	Vzdálenost od plochy v mm (lišty: výška distančních sloupků)
+Distance from the face it is parallel to in mm (the length of the stand-offs)	Vzdálenost od plochy, se kterou je rovnoběžná, v mm (délka distančních sloupků)
 Distance in X (mm)	Vzdálenost v X (mm)
 Distance in Y (mm)	Vzdálenost v Y (mm)
 Distance of devices to cable ducts	Vzdálenost přístrojů od kabelových kanálů
@@ -245,13 +256,16 @@ Distance of the border from the paper edge in mm	Vzdálenost rámečku od okraje
 Distribute vertically (default horizontally)	Rozmístit svisle (výchozí vodorovně)
 Distributes symbols, texts and graphics evenly between the first and the last one	Rovnoměrně rozmístí symboly, texty a grafiku mezi prvním a posledním
 Diversity factor of the loads (0: IEC 61439-1, table 101)	Součinitel soudobosti spotřebičů (0: IEC 61439-1, tabulka 101)
+Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Druh dokumentu (&) stránky, např. EFS (kódy: list_structure); prázdné: žádný
 Doors and windows: left_in (default, hinged left seen from inside, opens into the room), right_in, left_out, right_out, slide_left or slide_right	Dveře a okna: left_in (výchozí, závěsy vlevo při pohledu zevnitř, otevírá se do místnosti), right_in, left_out, right_out, slide_left nebo slide_right
-Draw the contact image below coils (default true)	Kreslit zrcadlo kontaktů pod cívkami (výchozí true)
+Draw a circuit	Nakreslit obvod
+Draw the contact image of coils and overload relays (default true)	Kreslit zrcadlo kontaktů cívek a tepelných relé (výchozí true)
 Draw the junction as a connection dot; its routing stays	Kreslit T-kus jako spojovací bod; jeho vedení zůstává
 Draw wires in their colour	Kreslit vodiče v jejich barvě
 Draw wires to the connection points facing its free arms	Nakreslit vodiče k připojovacím bodům naproti jeho volným ramenům
 Drawing	Výkres
 Drawing scale: real length per millimetre on the page, e.g. 50 for 1 : 50 (sizes of shapes, new dimensions)	Měřítko výkresu: skutečná délka na milimetr stránky, např. 50 pro 1 : 50 (velikosti tvarů, nové kóty)
+Draws a circuit from a description on a new page	Nakreslí obvod podle popisu na novou stránku
 Draws a wire between two connection points, e.g. -K1:A1 to -S1:14 (#id:pin for ambiguous ones, the name for potentials, 1, 2… for points without designation)	Nakreslí vodič mezi dvěma přípojnými body, např. -K1:A1 do -S1:14 (#id:pin u nejednoznačných, název u potenciálů, 1, 2… u bodů bez označení)
 Draws a wire through two or more points	Nakreslí vodič přes dva nebo více bodů
 Draws the wires in their colour on the schematic pages and in PDF / SVG export, or in black	Kreslí vodiče na stránkách schématu a v exportu PDF / SVG v jejich barvě, nebo černě
@@ -261,6 +275,7 @@ Earth electrode: its name	Zemnič: jeho název
 Earth rod: its length, mm (default 3000)	Tyčový zemnič: jeho délka, mm (výchozí 3000)
 Earth rod: x of its place in the floor plan of the building, mm	Tyčový zemnič: x jeho místa v půdorysu budovy, mm
 Earth rod: z of its place in the floor plan of the building, mm	Tyčový zemnič: z jeho místa v půdorysu budovy, mm
+Edge a swing frame is hinged at, seen from the front: left or right	Okraj, na kterém je výklopný rám zavěšen, při pohledu zepředu: left nebo right
 Edge length of the routing grid in mm	Délka hrany rastru vedení v mm
 Edge the door is hinged at, seen from the front: left or right	Hrana, na které jsou dveře zavěšeny, při pohledu zepředu: left nebo right
 Electrical device tags separated by commas or blanks (empty = remove the links)	Označení elektrických přístrojů oddělená čárkami nebo mezerami (prázdné = odebrat propojení)
@@ -283,10 +298,17 @@ Enclosures, panel items, accessories and panel macros	Skříně, prvky rozvádě
 End brackets and end plates from the tech data of the terminal parts	Koncové držáky a koncové desky z technických údajů artiklů svorek
 End holes from the bar end as a multiple of the width	Koncové otvory od konce přípojnice jako násobek šířky
 End: device tag and connection point, e.g. -S1:14	Konec: označení přístroje a přípojný bod, např. -S1:14
+Explain a page	Vysvětlit stránku
+Explains the circuits and devices of a page	Vysvětlí obvody a přístroje stránky
+Export name as shown by list_exports	Název exportu, jak jej zobrazuje list_exports
+Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Exportuje projekt ve formátu z list_exports; binární formáty (dwg, jt) vyžadují výstupní soubor
+Face the plane is parallel to: plate, left, right, rear, roof or bottom (a swing frame: plate)	Plocha, se kterou je rovina rovnoběžná: plate, left, right, rear, roof nebo bottom (výklopný rám: plate)
 Face: plate, door, left, right, rear, roof or bottom	Plocha: plate, door, left, right, rear, roof nebo bottom
-Face: plate, door, left, right, rear, roof or bottom; door_left and door_right for the leaves of a double door	Plocha: plate, door, left, right, rear, roof nebo bottom; door_left a door_right pro křídla dvoukřídlých dveří
+Face: plate, door, left, right, rear, roof or bottom; door_left and door_right for the leaves of a double door; plane1, plane2, ... for the sheets of the mounting planes	Plocha: plate, door, left, right, rear, roof nebo bottom; door_left a door_right pro křídla dvoukřídlých dveří; plane1, plane2, ... pro plechy montážních rovin
 Field plan: nodes, segments, outlines, routes, bonds and accessories	Plán pole: uzly, úseky, obrysy, trasy, pospojování a příslušenství
 Figure	Ukazatel
+File to write (xlsx)	Soubor k zápisu (xlsx)
+Files cannot be written here: leave out the path to get the content	Sem nelze zapisovat soubory: vynechte cestu a získáte obsah
 Finds and replaces text in a column of all (filtered) rows; without find the column is filled with the replacement	Najde a nahradí text ve sloupci všech (filtrovaných) řádků; bez hledaného textu se sloupec vyplní náhradou
 Finds text in the whole project: pages, device tags, function texts, free texts, wire numbers, terminals, cables, parts, descriptions	Vyhledá text v celém projektu: stránky, označení přístrojů, texty funkcí, volné texty, čísla vodičů, svorky, kabely, artikly, popisy
 Finds the smallest standard size of an enclosure system that holds the layout and applies it	Najde nejmenší standardní velikost systému skříní, která pojme rozvržení, a použije ji
@@ -295,10 +317,13 @@ First address of the subnet, e.g. 192.168.0.0	První adresa podsítě, např. 19
 First byte of the inputs (and outputs)	První bajt vstupů (a výstupů)
 First byte of the outputs if it differs; -1 removes it	První bajt výstupů, pokud se liší; -1 jej odebere
 First counter value (default 1)	První hodnota čítače (výchozí 1)
+First give the devices whose letters do not fit the project's letter codes the code of their class (-K3 to -QA3, with all their functions)	Nejprve dát přístrojům, jejichž písmena neodpovídají písmenným kódům projektu, kód jejich třídy (-K3 na -QA3, se všemi jejich funkcemi)
 First page number (default 1)	Číslo první stránky (výchozí 1)
 First port as station:port, e.g. PLC1:X1 P2	První port jako stanice:port, např. PLC1:X1 P2
 First row with the column names	První řádek s názvy sloupců
 Fits the plastic covers of all panels of the field grid of an enclosure, or of every enclosure, or takes them all off	Nasadí plastové kryty všech polí mřížky polí skříně nebo každé skříně, nebo je všechny sejme
+Fix the errors	Opravit chyby
+Fixes the errors of the project check one after the other	Opraví chyby kontroly projektu jednu po druhé
 Flat roofs and freestanding: direction the modules face in degrees, counter-clockwise seen from above (0: towards +z)	Ploché střechy a pozemní pole: směr, kterým moduly hledí, ve stupních, proti směru hodinových ručiček při pohledu shora (0: směrem k +z)
 Format of the device name: {letter}, {n} (counter), {page}, {column}, {row}; default {letter}{n}	Formát názvu přístroje: {letter}, {n} (čítač), {page}, {column}, {row}; výchozí {letter}{n}
 Format of the scheme format: {n} (counter), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}	Formát schématu format: {n} (čítač), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}
@@ -312,14 +337,20 @@ Freestanding: height of the lower edge of the modules above the ground in mm (de
 Freestanding: modules on top of each other on a table (default 2)	Pozemní pole: moduly nad sebou na stole (výchozí 2)
 Freezes routes for production (kept by the recalculation while possible) or releases them	Zmrazí trasy pro výrobu (přepočet je zachová, dokud je to možné) nebo je uvolní
 Frequency in Hz	Kmitočet v Hz
+Frequent tasks for AI assistants: review the project, fix its errors, explain a page, draw a circuit	Časté úlohy pro asistenty AI: zkontrolovat projekt, opravit jeho chyby, vysvětlit stránku, nakreslit obvod
 Function (= without the sign; empty: the parent's)	Funkce (= bez znaménka; prázdné: funkce nadřazeného segmentu)
 Function aspect (=) of the page; the devices on the page move along	Funkční aspekt (=) stránky; přístroje na stránce se přesunou s ním
 Function definition key	Klíč definice funkce
 Function filter (= A1, A*; empty = any)	Filtr funkce (= A1, A*; prázdné = libovolné)
+Functional assignment (==) the box sets; empty = inherited	Funkční přiřazení (==), které rámeček nastavuje; prázdné = zděděno
+Functional assignment aspect (==) of the page; the devices on the page move along	Aspekt funkčního přiřazení (==) stránky; přístroje na stránce se přesunou s ním
+Functional assignment filter (==)	Filtr funkčního přiřazení (==)
 Further device tags of the loop, separated by commas or blanks	Další označení přístrojů smyčky, oddělená čárkami nebo mezerami
+Further parameters of the export as name=value, separated by commas (see list_exports), e.g. harness=-WH1	Další parametry exportu jako název=hodnota, oddělené čárkou (viz list_exports), např. harness=-WH1
 Fuse overview	Přehled jištění
 Gap between devices side by side	Mezera mezi přístroji vedle sebe
 Gap between the devices on the rail in mm	Mezera mezi přístroji na liště v mm
+Generates a report as table	Vytvoří výkaz jako tabulku
 Generates a single-line diagram of the schematic's power devices that have none yet on a new overview page after a page	Vygeneruje jednopólové schéma silových přístrojů schématu zapojení, které ho ještě nemají, na nové přehledové stránce za stránkou
 Generates the CNC program of a face for its machine (ISO G-code, Heidenhain, punching code or CSV)	Vygeneruje program CNC plochy pro její stroj (ISO G-kód, Heidenhain, kód pro děrování nebo CSV)
 Generates the multi-line schematic (power symbols, conductors, contactor coils) for the single-line symbols of a page on a new page after it	Vygeneruje vícepólové schéma zapojení (silové symboly, vodiče, cívky stykačů) pro jednopólové symboly stránky na nové stránce za ní
@@ -371,11 +402,13 @@ Inner height in mm (0 = no limit)	Vnitřní výška v mm (0 = bez omezení)
 Inner radius as a multiple of the thickness	Vnitřní poloměr jako násobek tloušťky
 Inner width in mm (0 = no limit)	Vnitřní šířka v mm (0 = bez omezení)
 Inserts a 3D macro as an assembly: anchored items at their place, the others relative to x / y on the face	Vloží 3D makro jako sestavu: ukotvené prvky na své místo, ostatní relativně k x / y na ploše
+Inserts a native macro with its symbol definitions: a window macro on a page as a macro box, a page macro as a new page after it	Vloží nativní makro s jeho definicemi symbolů: makro okna na stránku jako rámeček makra, makro stránky jako novou stránku za ní
+Installation plan: the aspects of the device tags shown, comma separated (assignment, function, installation, location, other, product or ==, =, ++, +, #, -); all: the full tag	Instalační plán: zobrazené aspekty označení přístrojů, oddělené čárkami (assignment, function, installation, location, other, product nebo ==, =, ++, +, #, -); all: celé označení
 Installation site aspect (++) of the page; the devices on the page move along	Aspekt místa instalace (++) stránky; přístroje na stránce se přesunou s ním
 Installation site filter (++)	Filtr místa instalace (++)
 Integration profiles and status	Integrační profily a stav
 Interruption point {} is not vertical: its texts already run along the conductor	Bod přerušení {} není svislý: jeho texty už vedou podél vodiče
-Interruption points refer to: all (default), star or pairs	Body přerušení odkazují na: all (výchozí), star nebo pairs
+Interruption points refer to: all (default), star, pairs or chain	Body přerušení odkazují na: all (výchozí), star, pairs nebo chain
 Invalid answer of the plugin: {}	Neplatná odpověď pluginu: {}
 Invalid segment name: {}	Neplatný název segmentu: {}
 Invalid title block elements: {}	Neplatné prvky rohového razítka: {}
@@ -400,12 +433,14 @@ Known length of the cable in m (taken instead of the 3D route)	Známá délka ka
 Label shown when the value is asked for	Popisek zobrazený při dotazu na hodnotu
 Label shown with the value	Popisek zobrazený s hodnotou
 Landscape (true) or portrait (false)	Na šířku (true) nebo na výšku (false)
+Language of the project texts and reports (a project language, default the source language)	Jazyk textů projektu a výkazů (jazyk projektu, výchozí je zdrojový jazyk)
 Language the project texts are written in, e.g. en	Jazyk, ve kterém jsou texty projektu napsány, např. en
 Larger round holes are milled, mm	Větší kruhové otvory se frézují, mm
 Largest difference between hole and tool, mm	Největší rozdíl mezi otvorem a nástrojem, mm
 Leaves of a double door: their widths from the left, e.g. 275 + 525 (with left or right after a width for its hinge), or their number for leaves of equal width; empty or 1 for one leaf	Křídla dvoukřídlých dveří: jejich šířky zleva, např. 275 + 525 (s left nebo right za šířkou pro jeho závěs), nebo jejich počet pro stejně široká křídla; prázdné nebo 1 pro jedno křídlo
 Left edge from the left end of the wall (seen from inside) in mm	Levá hrana od levého konce stěny (při pohledu zevnitř) v mm
 Left edge in mm	Levý okraj v mm
+Left edge in the coordinates of the face it is parallel to, mm	Levý okraj v souřadnicích plochy, se kterou je rovnoběžná, mm
 Left edge on the face in mm	Levý okraj na ploše v mm
 Left edge on the mounting plate in mm	Levý okraj na montážní desce v mm
 Left side bayed (no side panel)	Levá strana spojená do řady (bez boční stěny)
@@ -416,6 +451,7 @@ Length in metres	Délka v metrech
 Length in metres (default from the node positions)	Délka v metrech (výchozí z poloh uzlů)
 Length inside an enclosure per end in metres	Délka uvnitř skříně na konec v metrech
 Length of a shield pigtail in mm	Délka pigtailu stínění v mm
+Letter-code class (list_letter_codes), e.g. relay	Třída písmenného kódu (list_letter_codes), např. relay
 Library id or customer rule set name to no longer verify against	ID knihovny nebo název zákaznické sady pravidel, podle které se již nemá ověřovat
 Library id or customer rule set name to verify against	ID knihovny nebo název zákaznické sady pravidel, podle které se má ověřovat
 Library the symbols are listed under (default: KiCad)	Knihovna, pod kterou jsou symboly uvedeny (výchozí: KiCad)
@@ -423,6 +459,7 @@ Line in the source language	Řádek ve zdrojovém jazyce
 Line-to-line voltage in V	Sdružené napětí ve V
 Links a fluid device with the electrical devices that actuate or monitor it (replaces the links)	Propojí tekutinový přístroj s elektrickými přístroji, které jej ovládají nebo sledují (nahradí propojení)
 Links solenoid valves with the coil of the same number (-QM3 › -MB3) and copies function texts between linked devices	Propojí elektromagnetické ventily s cívkou stejného čísla (-QM3 › -MB3) a zkopíruje texty funkcí mezi propojenými přístroji
+List the busbar systems in the duct and rail totals too	Uvést v součtech kanálů a lišt i přípojnicové systémy
 Lists PLC channels and functions of the assigned parts that are not placed yet, with the symbol, tag, label and pins for place_symbol	Vypíše kanály PLC a funkce přiřazených artiklů, které ještě nejsou umístěny, se symbolem, označením, popiskem a kolíky pro place_symbol
 Lists and renames devices, adds accessories to their parts	Vypisuje a přejmenovává přístroje, přidává příslušenství k jejich dílům
 Lists the 3D macros: the project's own and the built-in ones	Vypíše 3D makra: vlastní makra projektu a vestavěná
@@ -431,11 +468,15 @@ Lists the CNC machines (built-in and of the project) with their tools and the ma
 Lists the PCT loops of the pre-planning and of the P&ID instruments with their devices and engineering status	Vypíše smyčky MaR předběžného návrhu a přístrojů P&ID s jejich přístroji a stavem projektování
 Lists the T-junctions, corners, crossings and bridges with their routing and the wires of their connection	Vypíše T-kusy, rohy, křížení a mosty s jejich vedením a vodiči jejich spojení
 Lists the accessories that fit a part or the parts of a device, and the parts an accessory fits (project parts, built-in and bundled catalogs)	Vypisuje příslušenství hodící se k dílu nebo dílům přístroje a díly, ke kterým se příslušenství hodí (díly projektu, vestavěné a dodané katalogy)
+Lists the checks of the project check (built-in and of plugins) and whether they run	Vypíše kontroly kontroly projektu (vestavěné a z pluginů) a zda se spouštějí
 Lists the copper bars developed flat: length, bends in their order, holes, problems, and the cutting from stock lengths	Vypíše rozvinuté měděné přípojnice: délku, ohyby v pořadí, otvory, problémy a dělení ze skladových délek
 Lists the device descriptions of PLC hardware: imported ones, from the project parts and the built-in generic ones	Vypíše popisy zařízení hardwaru PLC: importované, z artiklů projektu a vestavěné obecné
+Lists the devices by their type (%, the type aspect of IEC 81346-1): the type set for them (property device.type_designation), else the type number of their part	Vypíše přístroje podle typu (%, typový aspekt IEC 81346-1): typ nastavený pro ně (vlastnost device.type_designation), jinak typové číslo jejich artiklu
 Lists the devices of the single-line diagram and the power devices of the schematic with their status: planned, engineered, not in the single-line diagram or not matching	Vypíše přístroje jednopólového schématu a silové přístroje schématu zapojení s jejich stavem: plánováno, zpracováno, není v jednopólovém schématu nebo neodpovídá
 Lists the devices with cross references and assigned parts	Vypíše přístroje s křížovými odkazy a přiřazenými artikly
+Lists the devices with their letter-code class (set for the device in device.letter_class, from its symbol or from the product group of its part) and whether their letters fit the project's scheme	Vypíše přístroje s jejich třídou písmenného kódu (nastavenou pro přístroj v device.letter_class, z jejich symbolu nebo ze skupiny výrobků jejich artiklu) a zda jejich písmena odpovídají schématu projektu
 Lists the enclosures with their system, components (assembly), items per face and assemblies	Vypíše skříně s jejich systémem, komponentami (sestavou), prvky na každé ploše a sestavami
+Lists the exports (built-in and of plugins): name for export, title, file extension and parameters	Vypíše exporty (vestavěné a z pluginů): název pro export, titulek, příponu souboru a parametry
 Lists the fluid device groups (valve terminals, service units, manifolds) with their devices in slot order	Vypíše skupiny tekutinových přístrojů (ventilové terminály, jednotky úpravy vzduchu, rozvodové bloky) s jejich přístroji v pořadí míst
 Lists the fluid devices with solenoids or links and the electrical devices linked to them	Vypíše tekutinové přístroje s cívkami nebo propojeními a elektrické přístroje s nimi propojené
 Lists the fluid netlist: each hose line with its line kind (pressure, working, return, pilot …), medium, size and the ports with their function	Vypíše seznam sítí tekutin: každé hadicové vedení s druhem vedení (tlakové, pracovní, zpětné, řídicí …), médiem, světlostí a přípoji s jejich funkcí
@@ -443,6 +484,8 @@ Lists the function definitions with category, function template kind, letter, de
 Lists the hoses and pipes (connections between fluid ports) with medium, nominal size, colour and length	Vypíše hadice a potrubí (spojení mezi přípoji tekutin) s médiem, jmenovitou světlostí, barvou a délkou
 Lists the items of the panel layout in mounting order with place, size, part and mounting state	Vypíše prvky rozvržení rozváděče v pořadí montáže s místem, velikostí, artiklem a stavem montáže
 Lists the labeling schemes for marking programs (built-in and of the project) and the selected one	Vypíše schémata popisování pro programy pro popisování (vestavěná a projektová) a vybrané schéma
+Lists the letter-code classes with the letters of their symbols and their code in the project's scheme	Vypíše třídy písmenných kódů s písmeny jejich symbolů a jejich kódem v systému projektu
+Lists the mounting planes of the cabinets with their faces, sheets and stand-offs	Vypíše montážní roviny rozváděčů s jejich plochami, plechy a distančními sloupky
 Lists the page templates (built-in and the project's own)	Vypíše šablony stránek (vestavěné i vlastní šablony projektu)
 Lists the pages of the project	Vypíše stránky projektu
 Lists the placement schemes with their properties and the number of symbols using them	Vypíše schémata umístění s jejich vlastnostmi a počtem symbolů, které je používají
@@ -450,10 +493,12 @@ Lists the plot frames (paper format, orientation, columns and rows) and the proj
 Lists the plugs with the number of pins used, the pin count of their parts and the parts	Vypíše konektory s počtem obsazených kolíků, počtem pólů jejich artiklů a artikly
 Lists the potential definitions and the wire default of nets without a defined potential	Vypíše definice potenciálů a výchozí hodnoty vodičů pro sítě bez definovaného potenciálu
 Lists the project options that show or hide model content	Vypíše projektové volby, které zobrazují nebo skrývají obsah modelu
+Lists the prompts of the plugins: tasks for an AI assistant with their parameters	Vypíše prompty pluginů: úlohy pro asistenta AI s jejich parametry
 Lists the properties of an object with their values and where they come from	Vypíše vlastnosti objektu s jejich hodnotami a jejich původem
 Lists the property definitions (built-in and user defined) with object class, group, type and unit	Vypíše definice vlastností (vestavěné a uživatelem definované) s třídou objektu, skupinou, typem a jednotkou
 Lists the report blocks with their report, scheme, groups and generated pages	Vypíše bloky výkazů s jejich výkazem, schématem, skupinami a vytvořenými stránkami
 Lists the report schemes (named report forms) with their settings	Vypíše schémata výkazů (pojmenované formuláře výkazů) s jejich nastavením
+Lists the reports (built-in and of plugins): name for report and title	Vypíše výkazy (vestavěné a z pluginů): název pro report a titulek
 Lists the routed wires of the panel layout as a wiring checklist with end treatment, state and progress	Vypíše vedené vodiče rozvržení rozváděče jako kontrolní seznam zapojení s úpravou konců, stavem a postupem
 Lists the segments in tree order with structure, planned power and the planned devices with their state in the schematic	Vypíše segmenty ve stromovém pořadí se strukturou, plánovaným výkonem a plánovanými přístroji s jejich stavem ve schématu
 Lists the source and target languages of the project texts with the number of untranslated lines	Vypíše zdrojový a cílové jazyky textů projektu s počtem nepřeložených řádků
@@ -489,9 +534,9 @@ Machine of that face (empty: the sheet machine)	Stroj této plochy (prázdné: s
 Machine of the copper bars	Stroj pro měděné přípojnice
 Machine of the sheet metal faces	Stroj pro plechové plochy
 Machine {} is in use	Stroj {} se používá
-Macro name	Název makra
 Makes pages or page items content of a project option	Udělá ze stránek nebo prvků stránek obsah projektové volby
 Makes the wires at the pins of a plug cores of a flat (ribbon) cable: pin n takes core n, as on IDC connectors	Udělá z vodičů na pinech konektoru žíly plochého kabelu: pin n dostane žílu n, jako u konektorů IDC
+Manufacturer to prefer	Preferovaný výrobce
 Manufacturing package (CNC programs, JSON)	Výrobní balíček (programy CNC, JSON)
 Markers, comma separated: device, terminal, wire, cable (empty: all)	Popisy oddělené čárkou: device, terminal, wire, cable (prázdné: vše)
 Marks a panel item as mounted or as a problem, or as open again	Označí prvek rozváděče jako namontovaný, jako problém nebo znovu jako otevřený
@@ -506,6 +551,7 @@ Middle of the PV array in the floor plan of the building (freestanding: in the p
 Milling feed, mm/min	Posuv frézování, mm/min
 Mirror the symbol	Zrcadlit symbol
 Mounting height above the floor in mm (default: that of the part)	Montážní výška nad podlahou v mm (výchozí: ta z dílu)
+Mounting plane: its name or its number in the cabinet (1 is the first)	Montážní rovina: její název nebo číslo v rozváděči (1 je první)
 Mounting plate size as width and height; empty object restores the centred plate	Velikost montážní desky jako šířka a výška; prázdný objekt obnoví vystředěnou desku
 Mounting size must contain a positive width and height	Montážní velikost musí obsahovat kladnou šířku a výšku
 Moves a control point of the route of a wire, cable or tube; the routing reports an error where the route cannot be led through it	Přesune průchozí bod trasy vodiče, kabelu nebo trubky; vedení hlásí chybu, kde jím trasa nemůže vést
@@ -527,7 +573,10 @@ Name of the customer rule set to remove	Název zákaznické sady pravidel k odeb
 Name of the frame	Název rámečku
 Name of the machine	Název stroje
 Name of the main earthing terminal	Název hlavní uzemňovací svorky
+Name of the mounting plane	Název montážní roviny
+Name of the page	Název stránky
 Name of the placeholder, e.g. POWER_KW for {POWER_KW}: letters, digits and _	Název zástupného symbolu, např. POWER_KW pro {POWER_KW}: písmena, číslice a _
+Name of the prompt	Název promptu
 Name of the safety function to remove	Název bezpečnostní funkce k odebrání
 Name of the segment	Název segmentu
 Name of the title block	Název rohového razítka
@@ -539,6 +588,7 @@ Name placed by hand: Y offset from the insertion point in mm	Název umístěný 
 Name, e.g. the location +M1	Název, např. umístění +M1
 Name, parameters, formulas and page conditions of a project template	Název, parametry, vzorce a podmínky stránek šablony projektu
 Name: rotation in degrees counter-clockwise (90 reads from bottom to top); without offsets, 90 or 270 on a vertical point lays it along the conductor, another angle turns it about its anchor	Název: otočení ve stupních proti směru hodinových ručiček (90 se čte zdola nahoru); bez posunů 90 nebo 270 na svislém bodě uloží text podél vodiče, jiný úhel jej otočí kolem kotvy
+Native macro JSON, or a macro library (JSON) with the macro given by name	Nativní makro ve formátu JSON nebo knihovna maker (JSON) s makrem zadaným názvem
 New device tag	Nové označení přístroje
 New identifier	Nový identifikátor
 New page name	Nový název stránky
@@ -560,12 +610,11 @@ No entry for {} and {}	Žádná položka pro {} a {}
 No freestanding PV array {}	Žádné pozemní FV pole {}
 No hose {}	Žádná hadice {}
 No identifier {} in the project	V projektu není identifikátor {}
-No item with id {}	Žádný prvek s ID {}
 No item {}	Žádný prvek {}
-No items to save in {}	Žádné prvky k uložení v {}
-No macro named {}	Žádné makro s názvem {}
+No page template named {}	Žádná šablona stránky s názvem {}
 No panel item with id {}	Žádný prvek rozváděče s ID {}
 No planned device {}	Žádný plánovaný přístroj {}
+No plot frame named {}	Žádný rámeček výkresu s názvem {}
 No potential definition {}	Žádná definice potenciálu {}
 No project function definition {}	Žádná projektová definice funkce {}
 No routed item {}	Žádný vedený prvek {}
@@ -635,18 +684,27 @@ Operating pressure in bar (0 = hose ratings are not checked)	Provozní tlak v ba
 Operations	Operace
 Option name	Název volby
 Option name, e.g. STARTER	Název volby, např. STARTER
+Option {} needs the form name=value	Volba {} vyžaduje tvar název=hodnota
 Options and rules of the configurator	Volby a pravidla konfigurátoru
+Other aspect (#) of the page; the devices on the page move along	Jiný aspekt (#) stránky; přístroje na stránce se přesunou s ním
+Other aspect (#) the box sets; empty = inherited	Jiný aspekt (#), který rámeček nastavuje; prázdné = zděděno
+Other aspect filter (#)	Filtr jiného aspektu (#)
 Other end of the wire, e.g. -X1:3: only this wire	Druhý konec vodiče, např. -X1:3: jen tento vodič
 Other end, e.g. -X1:3	Druhý konec, např. -X1:3
+Other main functions (motor protection switches, circuit breakers …) draw a contact image of their auxiliary contacts too (default false)	Další hlavní funkce (motorové spouštěče, jističe …) také kreslí zrcadlo svých pomocných kontaktů (výchozí false)
 Outer diameter in mm, 0 = estimated	Vnější průměr v mm, 0 = odhadnuto
 Outer lengths of the straight segments, mm, e.g. 200, 150, 300	Vnější délky rovných úseků, mm, např. 200, 150, 300
 Overlap of nibbling hits (0 … 0.9)	Překrytí zdvihů při prostřihování (0 … 0.9)
 PCT loop {} already exists	Smyčka MaR {} již existuje
 PLC hardware: stations, cards, bus systems and port connections	Hardware PLC: stanice, karty, sběrnicové systémy a spojení portů
 PV arrays on roofs are mounted parallel, tilted or east_west	FV pole na střechách se montují parallel, tilted nebo east_west
+Page (svg: required, dxf, dwg: default all pages)	Stránka (svg: povinné, dxf, dwg: výchozí všechny stránky)
 Page macro name	Název makra stránky
 Page macro that generates its schematic	Makro stránky, které generuje jeho schéma
 Page name (default: all pages)	Název strany (výchozí: všechny strany)
+Page name (default: next number)	Název stránky (výchozí: další číslo)
+Page of the target: full (default) or local (number within the section if both pages are in the same section)	Stránka cíle: full (výchozí) nebo local (číslo v oddílu, pokud jsou obě stránky ve stejném oddílu)
+Page template (list_page_templates) instead of kind	Šablona stránky (list_page_templates) místo kind
 Page {} is generated and cannot be edited	Stránka {} je generovaná a nelze ji upravit
 Page {} is out in subproject {}: insert or discard the subproject first	Stránka {} je vyjmuta do podprojektu {}: nejprve podprojekt vložte zpět nebo jej zahoďte
 Pages with a suffix (3.a) stay sub-pages of the page before (default true)	Stránky s příponou (3.a) zůstanou podstránkami předchozí stránky (výchozí true)
@@ -655,6 +713,7 @@ Panel manufacturing	Výroba rozváděčů
 Panel of a field grid: with its plastic cover (false: taken off)	Pole rastru polí: s plastovým krytem (false: sejmutý)
 Paper height in mm (custom paper)	Výška papíru v mm (vlastní formát)
 Paper width in mm (custom paper)	Šířka papíru v mm (vlastní formát)
+Parameters of the prompt	Parametry promptu
 Part lifecycle	Životní cyklus artiklu
 Part number of the accessory	Číslo dílu příslušenství
 Part number of the base	Číslo artiklu základní desky
@@ -663,6 +722,7 @@ Part number of the carrier (per metre)	Číslo artiklu nosné konstrukce (na met
 Part number of the conductor (per metre)	Číslo artiklu vodiče (na metr)
 Part number of the downstream device	Číslo artiklu následného přístroje
 Part number of the hose / tube / pipe	Číslo artiklu hadice / trubky / potrubí
+Part number of the stand-offs of a plate; empty: the stand-off of the catalog as long as the distance	Číslo artiklu distančních sloupků desky; prázdné: distanční sloupek z katalogu dlouhý jako vzdálenost
 Part number of the upstream device	Číslo artiklu předřazeného přístroje
 Part number, e.g. GEN.LMP-GN-24	Číslo artiklu, např. GEN.LMP-GN-24
 Part number, e.g. GEN.SOCKET-F-UP, GEN.SW-ONOFF-UP, GEN.LAMP-CEILING-LED, GEN.JBOX-UP, GEN.SOCKET-CEE-16-5P	Číslo dílu, např. GEN.SOCKET-F-UP, GEN.SW-ONOFF-UP, GEN.LAMP-CEILING-LED, GEN.JBOX-UP, GEN.SOCKET-CEE-16-5P
@@ -676,6 +736,8 @@ Part {} has no function with a symbol	Artikl {} nemá funkci se symbolem
 Parts phased out or discontinued	Dobíhající artikly nebo artikly s ukončenou výrobou
 Pass ids or pages	Zadejte ID nebo stránky
 Path function text: function text of the functions in its column that have none	Text funkce cesty: text funkce pro funkce v jeho sloupci, které žádný nemají
+Placed by hand: X offset of its first contact from the insertion point in mm	Umístěno ručně: posun X prvního kontaktu od vkládacího bodu v mm
+Placed by hand: Y offset of its first contact from the insertion point in mm	Umístěno ručně: posun Y prvního kontaktu od vkládacího bodu v mm
 Placeholder values KEY=value; KEY2=value (may use {OPTION})	Hodnoty zástupných symbolů KEY=hodnota; KEY2=hodnota (může používat {OPTION})
 Places a PLC card (I/O module) in a station: rack, slot, start addresses and device description; readdresses its points	Zasune kartu PLC (modul V/V) do stanice: nosný rám, slot, počáteční adresy a popis zařízení; přeadresuje její body
 Places a bridge where four wires meet: the connection comes in at one side and goes to the three others, the opposite side first, then the left / upper, then the right / lower	Umístí most, kde se stýkají čtyři vodiče: spojení přichází z jedné strany a jde ke třem ostatním, nejprve k protilehlé, pak k levé / horní, pak k pravé / dolní
@@ -688,6 +750,7 @@ Places a symbol on a page. Without a tag the next free one is used; auxiliary co
 Places an enclosure (+CAB1), a device (-M1) or a machine location (+M1) at a node of the field route network	Umístí skříň (+CAB1), přístroj (-M1) nebo umístění stroje (+M1) do uzlu sítě tras v poli
 Places an enclosure accessory (fan, filter, cable gland, light, handle, PE bar) on a face	Umístí příslušenství skříně (ventilátor, filtr, kabelovou vývodku, svítidlo, rukojeť, přípojnici PE) na plochu
 Places of the group (0 = not limited)	Místa skupiny (0 = neomezeno)
+Places the contact image of a coil, an overload relay or another main function below the symbol, at the bottom of the page or by hand; without place and offsets it goes back to its automatic place	Umístí zrcadlo kontaktů cívky, tepelného relé nebo jiné hlavní funkce pod symbol, dolů na stránku nebo ručně; bez místa a posunů se vrátí na automatické místo
 Places the designation of a connection point of a symbol on a side and shifts it; without side and shift it is placed automatically again	Umístí označení přípojného bodu symbolu vlevo, vpravo, nad nebo pod něj a posune je; bez strany a posunu se opět umístí automaticky
 Places the line-up of an enclosure in the room (3D view of all enclosures); without x and z it is placed from the plant layout or next to the other line-ups	Umístí řadu skříní v místnosti (3D zobrazení všech skříní); bez x a z se umístí podle dispozice zařízení nebo vedle ostatních řad skříní
 Places the name and the cross reference of interruption points on a side of the arrow, or by hand at an offset from the insertion point	Umístí název a křížový odkaz bodů přerušení na stranu šipky nebo ručně s posunem od bodu vložení
@@ -699,6 +762,7 @@ Plans the field cables through the route network: routes, lengths, segment fill,
 Plans the machining of a face: operations (drilling, tapping, milling, punching, nibbling), tools, path, time and what the machine cannot make	Naplánuje obrábění plochy: operace (vrtání, řezání závitů, frézování, děrování, prostřihování), nástroje, dráhu, čas a co stroj nedokáže vyrobit
 Plant segments with planned devices before the schematic: templates, power budget, state against the schematic, exchange as CSV / Excel	Segmenty zařízení s plánovanými přístroji před schématem zapojení: šablony, výkonová bilance, stav vůči schématu, výměna jako CSV / Excel
 Plinth height in mm, 0 without plinth	Výška soklu v mm, 0 bez soklu
+Plot frame (list_frames); default: the project's	Rámeček výkresu (list_frames); výchozí: rámeček projektu
 Plot frame (list_frames); empty = the project default	Rámeček výkresu (list_frames); prázdné = výchozí nastavení projektu
 Plot frames, title blocks and page templates of the project	Rámečky výkresů, rohová razítka a šablony stránek projektu
 Plug tag, e.g. -X10	Označení konektoru, např. -X10
@@ -737,6 +801,7 @@ Project reports	Výkazy projektu
 Project statistics	Statistika projektu
 Project templates	Šablony projektů
 Projects of other programs opened as a project: Elektroplanung (.epr)	Projekty jiných programů otevřené jako projekt: Elektroplanung (.epr)
+Prompts	Prompty
 Property and function definitions, property values and placement schemes	Definice vlastností a funkcí, hodnoty vlastností a schémata umístění
 Property key	Klíč vlastnosti
 Property keys and values, e.g. {\"device.rated_power\": \"5.5\"}	Klíče a hodnoty vlastností, např. {\"device.rated_power\": \"5.5\"}
@@ -764,6 +829,7 @@ Remove the scheme from the project	Odebrat schéma z projektu
 Remove unused definitions (default: false)	Odebrat nepoužívané definice (výchozí: false)
 Removes a control point of the route of a wire, cable or tube, or all of them	Odstraní průchozí bod trasy vodiče, kabelu nebo trubky, nebo všechny
 Removes a copper bar	Odebere měděnou přípojnici
+Removes a mounting plane with everything mounted on it	Odebere montážní rovinu se vším, co je na ní namontováno
 Removes a node (with its segments and places), segment, place, outline, bonding conductor or accessory	Odebere uzel (s jeho úseky a umístěními), úsek, umístění, obrys, vodič pospojování nebo příslušenství
 Removes a parameter or formula of the template	Odebere parametr nebo vzorec šablony
 Removes a planned device from a segment	Odebere plánovaný přístroj ze segmentu
@@ -787,9 +853,13 @@ Repair the repairable findings	Opravit opravitelné nálezy
 Replacement	Náhrada
 Replaces text in free texts, function texts, page, device and cable descriptions of the whole project; released pages stay	Nahradí text ve volných textech, textech funkcí, popisech stránek, přístrojů a kabelů celého projektu; uvolněné stránky zůstanou beze změny
 Report blocks and report schemes	Bloky výkazů a schémata výkazů
+Report name as shown by list_reports	Název výkazu, jak jej zobrazuje list_reports
+Report scheme: its filter, sort order and columns	Schéma výkazu: jeho filtr, řazení a sloupce
 Reserves space over the mounting plate: kept free of routes, or for one class only	Rezervuje prostor nad montážní deskou: bez tras, nebo jen pro jednu třídu
 Rest (mm)	Zbytek (mm)
+Returns a native macro made of items of a page (window macro) or of the whole page (page macro), with the symbol definitions, devices, cables and parts it uses	Vrátí nativní makro složené z prvků stránky (makro okna) nebo z celé stránky (makro stránky) s definicemi symbolů, přístroji, kabely a artikly, které používá
 Reuse failed searches during one routing calculation	Znovu použít neúspěšná hledání během jednoho výpočtu tras
+Review the project	Zkontrolovat projekt
 Right side bayed (no side panel)	Pravá strana spojená do řady (bez boční stěny)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Obvodový: hloubka pod terénem, tyčový: hloubka horního konce, mm (výchozí 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Tyčový zemnič: jeho průměr (výchozí 20), základový a obvodový: kulatého drátu, 0 pro pásek, mm
@@ -825,6 +895,7 @@ Sets how the terminals of a jumper are bridged	Nastaví, jak se propojí svorky 
 Sets how wire ends without a chosen termination are terminated: with ferrules or bare, and with twin ferrules where two wires share a connection point	Nastaví zakončení konců vodičů bez zvoleného zakončení: s dutinkami nebo holé, a s dvojitými dutinkami tam, kde dva vodiče sdílejí přípojný bod
 Sets property values of an object; an empty value removes it	Nastaví hodnoty vlastností objektu; prázdná hodnota ji odebere
 Sets the aspects the pages use	Nastaví aspekty, které stránky používají
+Sets the code new devices of a letter-code class get (e.g. relay KF, contactor QA); the scheme becomes the project's own, starting with the codes of the one chosen before, and a project template passes it on	Nastaví kód, který dostanou nové přístroje třídy písmenného kódu (např. relé KF, stykač QA); systém se stane vlastním systémem projektu, počínaje kódy dříve zvoleného, a šablona projektu jej předává dál
 Sets the collision class of a panel item (empty: automatic)	Nastaví třídu kolize prvku rozváděče (prázdné: automaticky)
 Sets the defaults of hoses that do not set their own values, and the hose number prefix	Nastaví výchozí hodnoty hadic, které nemají vlastní hodnoty, a předponu čísel hadic
 Sets the distance between two collision classes or lets them overlap; replaces the rule of the same classes	Nastaví vzdálenost mezi dvěma třídami kolizí nebo jim dovolí překrývat se; nahradí pravidlo stejných tříd
@@ -872,6 +943,7 @@ Shows the rules of the 3D routing and changes those given: grid, clearance, free
 Shows the rules of the field cable planning and changes those given	Zobrazí pravidla plánování polních kabelů a změní zadaná
 Shows the settings of the project check: checks switched off, changed message levels and accepted messages	Zobrazí nastavení kontroly projektu: vypnuté kontroly, změněné úrovně hlášení a přijatá hlášení
 Side of the plug the cable leaves: socket or pin (default: socket)	Strana konektoru, ze které vychází kabel: socket nebo pin (výchozí: socket)
+Side of the rack the part is mounted from: front (default) or rear (on the rear rails)	Strana racku, ze které se díl montuje: front (výchozí) nebo rear (na zadní profily)
 Side the connection comes from: left, right, up or down (default up)	Strana, odkud spojení přichází: left, right, up nebo down (výchozí up)
 Single-line diagrams	Jednopólová schémata
 Single-line pages and their multi-line counterparts	Jednopólové stránky a jejich vícepólové protějšky
@@ -899,9 +971,11 @@ Stock bar	Skladová tyč
 Stock length of rails, ducts and busbars	Skladová délka lišt, kanálů a přípojnic
 Stock length of the bars	Skladová délka přípojnic
 Stores the calibrated factors	Uloží zkalibrované součinitele
-Structure identifiers, aspects and work areas	Identifikátory struktury, aspekty a pracovní oblasti
+Structure identifiers, aspects, work areas and letter codes	Identifikátory struktury, aspekty, pracovní oblasti a písmenné kódy
 Structure of the target page: different (default), always or never	Struktura cílové stránky: different (výchozí), always nebo never
 Subprojects, model options and the project data check	Podprojekty, volby modelu a kontrola dat projektu
+Suggest parts	Navrhnout artikly
+Suggests parts for the devices that have none	Navrhne artikly pro přístroje, které žádný nemají
 Supply (voltage, earthing system, short-circuit currents) and installation conditions of the conductors; changes the given values	Napájení (napětí, soustava uzemnění, zkratové proudy) a podmínky uložení vodičů; změní zadané hodnoty
 Switch checks off, change message levels, accept messages as checked	Vypnout kontroly, změnit úrovně hlášení, přijmout hlášení jako zkontrolovaná
 Switches a check on or off (names as shown by list_checks)	Zapne nebo vypne kontrolu (názvy, jak je zobrazuje list_checks)
@@ -909,6 +983,7 @@ Switches the project options with a condition by the configurator options	Přepn
 Symbol id	ID symbolu
 Symbol ids	ID symbolů
 Symbol key from list_symbols	Klíč symbolu z list_symbols
+Symbol {} draws no contact image	Symbol {} nekreslí zrcadlo kontaktů
 Symbol {} has no connection point {}	Symbol {} nemá přípojný bod {}
 Symbols, wires, texts, cable and connection definitions on schematic pages	Symboly, vodiče, texty, definice kabelů a spojení na stránkách schémat
 T-connections: dot, large_dot or none	Spojení T: dot, large_dot nebo none
@@ -948,6 +1023,7 @@ The devices do not fit onto rail {}	Přístroje se nevejdou na lištu {}
 The end: from or to	Konec: from nebo to
 The feedback (CSV with header or JSON)	Zpětné hlášení (CSV se záhlavím nebo JSON)
 The first page number must not be negative	První číslo stránky nesmí být záporné
+The format xlsx needs a path	Formát xlsx vyžaduje cestu
 The items would leave the page	Prvky by opustily stránku
 The length must not be negative	Délka nesmí být záporná
 The line of a crossing is vertical or horizontal, not {}	Čára křížení je vertical nebo horizontal, nikoli {}
@@ -959,6 +1035,7 @@ The plinth height must not be negative	Výška soklu nesmí být záporná
 The plot frame {} is in use	Rámeček výkresu {} se používá
 The plugin program did not answer within {} s and was stopped	Program pluginu neodpověděl do {} s a byl ukončen
 The plugin program failed: {}	Program pluginu selhal: {}
+The project has no letter codes: choose a scheme or set the codes of the classes	Projekt nemá písmenné kódy: zvolte systém nebo nastavte kódy tříd
 The rotation must be 0, 90, 180 or 270	Otočení musí být 0, 90, 180 nebo 270
 The straight line of a crossing: vertical or horizontal (default vertical)	Přímá čára křížení: vertical nebo horizontal (výchozí vertical)
 The text height must be at least 0.5 mm	Výška textu musí být alespoň 0,5 mm
@@ -970,6 +1047,7 @@ The wire that jumps: vertical or horizontal	Vodič, který přeskakuje: vertical
 The wrap width must not be negative	Šířka zalomení nesmí být záporná
 Thermal simulation of the mounting plate: air temperatures, hot spot, heat sources and the temperature at every device	Tepelná simulace montážní desky: teploty vzduchu, horké místo, zdroje tepla a teplota u každého přístroje
 Thickest sheet or bar, mm	Nejsilnější plech nebo přípojnice, mm
+This format needs an output file (path)	Tento formát vyžaduje výstupní soubor (path)
 Tilt of the modules on a flat roof or of freestanding tables in degrees	Sklon modulů na ploché střeše nebo stolů pozemního pole ve stupních
 Time per drilling, punching or bending operation, s	Čas na jednu operaci vrtání, děrování nebo ohybu, s
 Time per tool change, s	Čas na jednu výměnu nástroje, s
@@ -978,6 +1056,7 @@ Title block of the pages with this frame that do not choose one; empty: the proj
 Title block to start from when it is new (default: Standard)	Rohové razítko, ze kterého se vychází, je-li nové (výchozí: Standard)
 Tools, e.g. D4.2 T1; M5 T21; F10 T30; R22.5 T101; Q92x92 T120	Nástroje, např. D4.2 T1; M5 T21; F10 T30; R22.5 T101; Q92x92 T120
 Top edge in mm	Horní okraj v mm
+Top edge in the coordinates of the face it is parallel to, mm	Horní okraj v souřadnicích plochy, se kterou je rovnoběžná, mm
 Top edge on the face in mm	Horní okraj na ploše v mm
 Top edge on the mounting plate in mm	Horní okraj na montážní desce v mm
 Translated line	Přeložený řádek
@@ -1014,6 +1093,7 @@ Unknown insulation: {}	Neznámá izolace: {}
 Unknown jump style: {}	Neznámý styl přeskoku: {}
 Unknown jumper kind: {}	Neznámý druh propojky: {}
 Unknown jumping wire: {}	Neznámý přeskakující vodič: {}
+Unknown kind of mounting plane: {}	Neznámý druh montážní roviny: {}
 Unknown kind: {}	Neznámý druh: {}
 Unknown labels: {}	Neznámé popisky: {}
 Unknown level: {}	Neznámá úroveň: {}
@@ -1028,17 +1108,20 @@ Unknown numbering scheme: {}	Neznámé schéma číslování: {}
 Unknown object class: {}	Neznámá třída objektu: {}
 Unknown order: {}	Neznámé pořadí: {}
 Unknown page type: {}	Neznámý typ stránky: {}
+Unknown page type: {} (schematic, overview, graphic, cover, mounting, drilling, installation_plan or a report of list_reports)	Neznámý typ stránky: {} (schematic, overview, graphic, cover, mounting, drilling, installation_plan nebo výkaz z list_reports)
 Unknown paper format: {}	Neznámý formát papíru: {}
 Unknown path kind: {}	Neznámý druh trasy: {}
 Unknown placeholder {}: possible are {}	Neznámý zástupný symbol {}: možné jsou {}
 Unknown potential kind: {}	Neznámý druh potenciálu: {}
 Unknown preset: {}	Neznámá předvolba: {}
 Unknown program format {}	Neznámý formát programu {}
+Unknown prompt: {}	Neznámý prompt: {}
 Unknown segment kind: {}	Neznámý druh úseku: {}
 Unknown segment: {}	Neznámý úsek: {}
 Unknown separator: {}	Neznámý oddělovač: {}
 Unknown setting: {}	Neznámé nastavení: {}
 Unknown shield ends: {}	Neznámé konce stínění: {}
+Unknown side of a rack: {} (front or rear)	Neznámá strana racku: {} (front nebo rear)
 Unknown side {} (socket or pin)	Neznámá strana {} (socket nebo pin)
 Unknown side: {}	Neznámá strana: {}
 Unknown state: {}	Neznámý stav: {}
@@ -1062,6 +1145,8 @@ Verifies the project data (ids, references, options, subprojects) and runs the c
 Vertical pitch of the pattern in mm	Svislá rozteč vzoru v mm
 Voltage, e.g. 400 V AC	Napětí, např. 400 V AC
 What it is: motor, valve, sensor, …	Co to je: motor, ventil, senzor, …
+What the circuit is to do, e.g. a motor starter with overload relay	Co má obvod dělat, např. spouštěč motoru s nadproudovým relé
+Where contact images are drawn: symbol (below the symbol, default) or bottom (at the bottom of the page)	Kde se kreslí zrcadla kontaktů: symbol (pod symbolem, výchozí) nebo bottom (dole na stránce)
 Which line the position is on: top (first), middle or bottom (last)	Na kterém řádku je poloha: top (první), middle nebo bottom (poslední)
 Who accepted it	Kdo jej přijal
 Whole words only	Pouze celá slova
@@ -1079,9 +1164,11 @@ Wire number (kept when renumbering)	Číslo vodiče (zachová se při přečísl
 Wire numbering and wiring marks	Číslování vodičů a značky zapojení
 Wires crossing without connection: none, arc, bridge or gap	Vodiče křížící se bez spojení: none, arc, bridge nebo gap
 Wires too thin for their protective device and the voltage drop of the cables (IEC 60204-1)	Vodiče příliš tenké pro svůj ochranný přístroj a úbytek napětí kabelů (IEC 60204-1)
+Words to find in the titles, names and search terms (standards such as VDE 0100-600) of the reports	Slova hledaná v názvech, jménech a hledaných výrazech (normách jako VDE 0100-600) výkazů
 Working area in x, mm	Pracovní prostor v ose x, mm
 Working area in y, mm	Pracovní prostor v ose y, mm
 Wrap width in mm (0: no wrapping)	Šířka zalomení v mm (0: bez zalomení)
+Writes the text of a prompt of list_prompts for the project	Zapíše text promptu z list_prompts pro projekt
 X of the point in mm from the left of the enclosure	X bodu v mm od levé strany skříně
 X position in mm	Poloha X v mm
 Y of the point in mm from the top of the enclosure	Y bodu v mm od horní strany skříně
@@ -1089,6 +1176,8 @@ Y position in mm (downwards)	Poloha Y v mm (směrem dolů)
 Z of the point in mm from the rear wall of the enclosure	Z bodu v mm od zadní stěny skříně
 along needs the side auto	along vyžaduje stranu auto
 any, wires, cables or tubes	any, wires, cables nebo tubes
+assignment (==), function (=), installation (++), location (+), other (#), product (-) or document (&)	assignment (==), function (=), installation (++), location (+), other (#), product (-) nebo document (&)
+auto (the place of the project), symbol (below the symbol) or bottom (at the bottom of the page); drops the place by hand	auto (místo projektu), symbol (pod symbolem) nebo bottom (dole na stránce); zruší ruční umístění
 auto, above, below, left or right; drops the texts placed by hand	auto, above, below, left nebo right; zahodí ručně umístěné texty
 auto, tapped, through, rivet_nut, rivet, stud, clip or adhesive (rails: screwed or riveted)	auto, tapped, through, rivet_nut, rivet, stud, clip nebo adhesive
 bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle, or auto (as the layout sets ferrules)	bare, ferrule, twin_ferrule, ring, fork, pin, blade, receptacle nebo auto (podle nastavení dutinek v rozvržení)
@@ -1107,6 +1196,7 @@ gland, emc_gland, connector, strain_relief, shield_clamp, protective_hose, end_s
 holder (a rod holder on the roof) or concrete_base (on flat roofs)	holder (držák tyče na střeše) nebo concrete_base (na plochých střechách)
 hose, tube or pipe	hose, tube nebo pipe
 iec60204 (machinery, phases BK) or iec60445 (phases BN, BK, GY)	iec60204 (stroje, fázové vodiče BK) nebo iec60445 (fázové vodiče BN, BK, GY)
+json (default), csv or xlsx (Excel, needs path)	json (výchozí), csv nebo xlsx (Excel, vyžaduje path)
 keepout (default), power, control, signal or fluid	keepout (výchozí), power, control, signal nebo fluid
 l, n, pe, dc_plus, dc_minus, signal or other	l, n, pe, dc_plus, dc_minus, signal nebo other
 left, center, right, top, middle or bottom	left, center, right, top, middle nebo bottom
@@ -1118,7 +1208,9 @@ node, segment, place, outline, bond or accessory	node, segment, place, outline, 
 numbers or letters	numbers nebo letters
 parallel (on roof hooks), tilted or east_west (flat roofs); freestanding: ground (on posts)	parallel (na střešních hácích), tilted (skloněně) nebo east_west (východ-západ, ploché střechy); pozemní pole: ground (na sloupcích)
 per_section (default: a number once per section) or per_designation (&EFS/1 and &EMA/1)	per_section (výchozí: číslo jednou v každém oddílu) nebo per_designation (&EFS/1 a &EMA/1)
+plate (on stand-offs), partition or swing_frame	plate (na distančních sloupcích), partition nebo swing_frame
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof nebo bottom
+plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom nebo strana montážní roviny (plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle nebo wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp nebo canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc nebo cable
@@ -1143,6 +1235,7 @@ z of the foot of the rod in the floor plan of the building, mm	z paty tyče v p�
 {} exists already: pass merge to make both one identifier	{} již existuje: zadejte merge pro sloučení obou do jednoho identifikátoru
 {} has no enclosure bayed to its right side	K pravé straně {} není připojena žádná skříň
 {} has no enclosure system; give one	{} nemá systém skříní; zadejte jej
+{} has no mounting plane {}	{} nemá montážní rovinu {}
 {} is a built-in frame; give the frame a new name	{} je vestavěný rámeček; dejte rámečku nový název
 {} is a built-in title block; give the title block a new name	{} je vestavěné rohové razítko; dejte razítku nový název
 {} is a room already	{} je již místnost
@@ -1150,6 +1243,7 @@ z of the foot of the rod in the floor plan of the building, mm	z paty tyče v p�
 {} is ambiguous: use #id:pin	{} je nejednoznačné: použijte #id:pin
 {} is an enclosure already	{} je již skříň
 {} is not a connection point (TAG:PIN)	{} není přípojný bod (TAG:PIN)
+{} is not a language of the project	{} není jazykem projektu
 {} is not a message code as shown by check (e.g. wires.3f9a1c)	{} není kód hlášení, jak jej zobrazuje check (např. wires.3f9a1c)
 {} is not a message fingerprint as shown by check (code:hash:item)	{} není otisk hlášení, jak jej zobrazuje check (code:hash:item)
 {} is not defined	{} není definováno

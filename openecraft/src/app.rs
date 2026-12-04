@@ -32,6 +32,7 @@ use serde_json::Map;
 use std::collections::HashMap;
 
 mod arrange_ui;
+mod assistant_ui;
 mod backstage;
 mod cables_ui;
 mod cable_rename;
@@ -72,6 +73,7 @@ mod integration_ui;
 mod languages_ui;
 mod config_ui;
 mod templates_ui;
+mod wizard_ui;
 mod drawing_ui;
 mod electrical_ui;
 mod inspection_ui;
@@ -126,7 +128,7 @@ struct ShellState {
     dirty: bool,
     /// No project was open (File › Close project) when the app was closed.
     closed: bool,
-    /// The start page was shown once.
+    /// The editor was started once.
     started: bool,
     workspace: String,
     /// Arrangements of the workspaces not shown (key → dock JSON).
@@ -145,6 +147,8 @@ struct ShellState {
     view_3d: crate::panel_ui::Prefs3d,
     /// The title bar shows the frame time and the frames per second.
     frame_stats: bool,
+    /// How cross references of new projects name the target page.
+    xref_page: openecraft_core::model::XrefPage,
     /// Extend the schematic placement crosshair to the edges of the canvas.
     full_crosshair: bool,
     /// Cross-select mode: the schematic and the panel layout select the same.
@@ -175,6 +179,8 @@ struct ShellState {
     wheel_source_policy_migrated: bool,
     /// What the editor opens when it starts.
     startup: crate::startup::Startup,
+    /// Reopen last project, the default of earlier versions, became File › Start.
+    startup_migrated: bool,
     /// The version that was started last (What's new shows what came since).
     seen_version: String,
     /// Automatic saving of shared projects to the project server.
@@ -200,6 +206,7 @@ impl Default for ShellState {
             wall_opacity: crate::panel_ui::WALL_OPACITY,
             view_3d: crate::panel_ui::Prefs3d::default(),
             frame_stats: false,
+            xref_page: openecraft_core::model::XrefPage::Full,
             full_crosshair: false,
             cross_select: false,
             double_click_other: false,
@@ -213,6 +220,7 @@ impl Default for ShellState {
             nav: openecraft_ui::nav::Settings::default(),
             wheel_source_policy_migrated: false,
             startup: crate::startup::Startup::default(),
+            startup_migrated: false,
             seen_version: String::new(),
             server_autosave: crate::server_save::Settings::default(),
         }
@@ -224,6 +232,17 @@ impl ShellState {
     fn migrate_update_check(&mut self) {
         if !self.update_check {
             self.updates = crate::updater::Policy::Off;
+        }
+    }
+
+    /// Earlier versions reopened the last project by default and stored that choice:
+    /// the editor starts on File › Start now (Settings › On startup brings it back).
+    fn migrate_startup(&mut self) {
+        if !self.startup_migrated {
+            if self.startup == crate::startup::Startup::ReopenLast {
+                self.startup = crate::startup::Startup::ProjectManager;
+            }
+            self.startup_migrated = true;
         }
     }
 
@@ -334,6 +353,9 @@ pub struct App {
     decorated: bool,
     /// Graphics card, driver and OpenGL version, for bug reports (read once).
     graphics: Option<String>,
+    /// The graphics driver draws the main window shifted without the frame of the system:
+    /// it keeps that frame (`window_frame_ui::frame_needed_by_driver`).
+    driver_frame: bool,
     /// The document pane the user worked in last (keys go to it).
     active_doc: Pane,
     /// The pane last clicked (F6 cycles from it).
@@ -419,6 +441,8 @@ pub struct App {
     find_ui: find_ui::FindUi,
     /// Pages tab grouped by structure.
     page_tree: bool,
+    /// Devices tab grouped by type (%) instead of by structure.
+    devices_by_type: bool,
     /// A page or section dragged in the Pages tab.
     page_drag: page_dnd::DragState,
     /// Macros, terminal strips, PLC overview, revisions.
@@ -444,6 +468,7 @@ pub struct App {
     tables_ui: tables_ui::TablesUi,
     config_ui: config_ui::ConfigUi,
     templates_ui: templates_ui::TemplatesUi,
+    wizard_ui: wizard_ui::WizardUi,
     /// Wire numbering: also renumber / remove manually set numbers.
     numbering_overwrite: bool,
     page_props: Option<usize>,
@@ -462,6 +487,9 @@ pub struct App {
     recovery: Option<crate::startup::ServerProject>,
     /// A server project being opened at the start.
     reconnect: Option<crate::startup::Reconnect>,
+    /// The server project of the address the editor was started with (`#server=…&open=…`),
+    /// opened by [`App::start`] instead of what Settings › On startup says.
+    link: Option<crate::startup::ServerProject>,
     /// Autodesk Vault: browsing, imports and check-ins.
     vault: crate::vault::Vault,
     vault_ui: vault_ui::VaultUi,
@@ -472,6 +500,7 @@ pub struct App {
     requests_ui: requests_ui::RequestsUi,
     /// Built-in and external plugins (`openecraft_api`).
     plugins: openecraft_api::Plugins,
+    assistant: crate::assistant::Assistant,
     plugins_ui: plugins_ui::PluginsUi,
     /// The autosaved project and parts database (IndexedDB in the browser).
     autosave: crate::autosave::Autosave,
@@ -537,10 +566,14 @@ impl App {
         let mut prj: Option<Project> = None;
         let mut file_name = None;
         let mut parts_db: Option<PartsDb> = None;
-        let mut server_url: Option<String> = None;
+        // A web editor starts with the servers its operator set (config.js).
+        let mut server_url: Option<String> = openecraft_ui::io::site_server("partsServer");
         let mut eplan_url: Option<String> = None;
         let mut server_kind: Option<PortalKind> = None;
         let mut remote = crate::remote::Remote::default();
+        if let Some(url) = openecraft_ui::io::site_server("projectServer") {
+            remote.url = url;
+        }
         let mut vault = crate::vault::Vault::default();
         let mut macro_lib = None;
         let mut stored_templates: Vec<Project> = Vec::new();
@@ -557,6 +590,7 @@ impl App {
         let mut ribbon = ribbon_ui::RibbonUi::default();
         let mut insert_center = crate::insert_center::InsertCenter::default();
         let mut plugin_cmds = crate::plugin_commands::PluginCommands::default();
+        let mut assistant = crate::assistant::Settings::default();
         let mut stored = false;
         let mut recovery = None;
         let mut tracked = None;
@@ -568,7 +602,8 @@ impl App {
             file_name = stored::get(storage, "file_name").flatten();
             tracked = stored::get(storage, TRACKED_KEY).flatten();
             parts_db = stored::get_as(storage, "parts_db", PartsDb::from_json);
-            server_url = stored::get(storage, "parts_server_url");
+            let default_parts = openecraft_client::Endpoint::default().url;
+            server_url = openecraft_ui::io::site_or_stored(server_url, stored::get(storage, "parts_server_url"), &default_parts);
             eplan_url = stored::get(storage, "eplan_portal_url");
             server_kind = stored::get(storage, "parts_server_kind");
             macro_lib = stored::get_as(storage, "macros", |text| openecraft_core::macros::MacroLibrary::from_json(text).ok());
@@ -593,7 +628,10 @@ impl App {
             }
             insert_center = stored::get(storage, crate::insert_center::STORAGE_KEY).unwrap_or_default();
             plugin_cmds = stored::get(storage, crate::plugin_commands::STORAGE_KEY).unwrap_or_default();
-            if let Some(url) = stored::get(storage, "project_server_url") {
+            assistant = stored::get(storage, crate::assistant::STORAGE_KEY).unwrap_or_default();
+            let default_projects = openecraft_client::ProjectEndpoint::default().url;
+            let preset = openecraft_ui::io::site_server("projectServer");
+            if let Some(url) = openecraft_ui::io::site_or_stored(preset, stored::get(storage, "project_server_url"), &default_projects) {
                 remote.url = url;
             }
             if let Some(user) = stored::get::<String>(storage, "project_server_user").filter(|u| !u.is_empty()) {
@@ -613,6 +651,7 @@ impl App {
         }
         shell.migrate_wheel_source_policy();
         shell.migrate_update_check();
+        shell.migrate_startup();
         openecraft_i18n::init(language.as_deref());
         openecraft_ui::fonts::follow_language(&cc.egui_ctx);
         let parts_db = parts_db.unwrap_or_default();
@@ -632,7 +671,8 @@ impl App {
         let dock = dock.unwrap_or_else(|| crate::dock::default_tree_for(workspace));
         let docks: HashMap<Workspace, egui_tiles::Tree<Pane>> =
             shell.docks.iter().filter_map(|(k, json)| Some((Workspace::from_key(k)?, crate::dock::from_json(json)?))).filter(|(w, _)| *w != workspace).collect();
-        let mut plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+        // The tools of the AI assistant beside the commands keep their names.
+        let mut plugins = openecraft_api::Plugins::new(openecraft_api::output::TOOLS.iter().map(|t| t.name));
         plugins.load_env();
         for folder in &plugin_folders {
             plugins.load_dir(std::path::Path::new(folder));
@@ -663,6 +703,7 @@ impl App {
             own_windows: false,
             decorated: !openecraft_ui::io::OWN_TITLE_BAR,
             graphics: None,
+            driver_frame: false,
             active_doc: Pane::Page,
             active_pane: None,
             page_tabs: Vec::new(),
@@ -719,6 +760,7 @@ impl App {
             show_xref: false,
             find_ui: Default::default(),
             page_tree: false,
+            devices_by_type: false,
             page_drag: Default::default(),
             eng: Default::default(),
             macro_lib: macro_lib.unwrap_or_default(),
@@ -741,6 +783,7 @@ impl App {
             tables_ui: Default::default(),
             config_ui: Default::default(),
             templates_ui: templates_ui::TemplatesUi::new(stored_templates),
+            wizard_ui: Default::default(),
             numbering_overwrite: false,
             page_props: None,
             section_props: None,
@@ -751,6 +794,7 @@ impl App {
             remote,
             recovery,
             reconnect: None,
+            link: None,
             vault,
             vault_ui: Default::default(),
             review_ui: Default::default(),
@@ -758,6 +802,7 @@ impl App {
             compare_ui: Default::default(),
             requests_ui: Default::default(),
             plugins,
+            assistant: crate::assistant::Assistant::new(assistant),
             plugins_ui: plugins_ui::PluginsUi::with_folders(plugin_folders),
             autosave,
             server_auto: crate::server_save::Auto::default(),
@@ -801,13 +846,10 @@ impl App {
             }
         }
         app.mounting_ui.active = workspace == Workspace::Mounting;
+        app.assistant.load_secrets(&cc.egui_ctx);
         app.ribbon.follow_workspace(workspace);
         app.shell.windows.tidy(&app.dock);
         app.active_doc = crate::dock::panes(&app.dock).into_iter().find(|p| p.is_document()).unwrap_or(Pane::Page);
-        if first_start {
-            // The start page comes first; the demo project waits behind it.
-            app.show_pane(Pane::Tool(ToolPane::Start));
-        }
         app.shell.started = true;
         app.shell.seen_version = whats_new::VERSION.to_string();
         // In the background: without a connection nothing waits for it.
@@ -826,10 +868,25 @@ impl App {
         app
     }
 
+    /// The server project of the address the editor was started with
+    /// (`openecraft_core::share::server_project_of`), which [`App::start`] opens, or the
+    /// server address of the link that is not one the editor opens
+    /// (`openecraft_core::share::server_address`), which is told.
+    pub fn link(mut self, ctx: &egui::Context, link: Option<Result<crate::startup::ServerProject, String>>) -> Self {
+        match link {
+            Some(Ok(project)) => self.link = Some(project),
+            Some(Err(server)) => self.notify_error(ctx, tr_fmt!("The project of the link could not be opened: {}", server)),
+            None => {}
+        }
+        self
+    }
+
     /// Opens the wiring assistant instead of the schematic and a project file, e.g. one
-    /// double-clicked in the file manager (desktop); without a file what Settings › On
-    /// startup says. `system_title_bar`: the main window was opened with the frame of the
-    /// system (`--system-title-bar`).
+    /// double-clicked in the file manager (desktop), or the server project of a link
+    /// ([`App::link`]); without either what Settings › On startup says. A link skips the
+    /// startup settings: the project of the last session is not opened on the server
+    /// first, so that only one project is being opened. `system_title_bar`: the main
+    /// window was opened with the frame of the system (`--system-title-bar`).
     pub fn start(mut self, wiring: bool, system_title_bar: bool, file: Option<String>) -> Self {
         if wiring {
             self.set_workspace(Workspace::Wiring);
@@ -838,9 +895,10 @@ impl App {
         if system_title_bar {
             self.keep_system_title_bar();
         }
-        match file {
-            Some(path) => self.open_at_start(crate::startup::Target::File(path)),
-            None => self.apply_startup(),
+        match (file, self.link.take()) {
+            (Some(path), _) => self.open_at_start(crate::startup::Target::File(path)),
+            (None, Some(project)) => self.open_at_start(crate::startup::Target::Server(project)),
+            (None, None) => self.apply_startup(),
         }
         self.remote.restore_sign_in();
         self
@@ -851,13 +909,19 @@ impl App {
         match crate::startup::plan(&self.shell.startup, self.session.file_name.as_deref(), self.recovery.as_ref()) {
             Action::Keep => {}
             Action::ShowStart => {
-                self.show_pane(Pane::Tool(ToolPane::Start));
-                self.remote.list();
+                // Unsaved work of the last session stays open behind File › Start;
+                // otherwise no project is open until one is chosen there.
+                if self.session.dirty() {
+                    self.backstage = Some(crate::ribbon::Page::Start);
+                    self.remote.list();
+                } else {
+                    self.close_project();
+                }
             }
             Action::ShowServer => {
                 // Unsaved work of the last session stays; otherwise no project of it is open.
                 if !self.session.dirty() {
-                    self.replace_project(Project::new_default(), None);
+                    self.replace_project(self.new_project(), None);
                 }
                 self.show_pane(Pane::Tool(ToolPane::ProjectServer));
                 self.remote.list();
@@ -881,7 +945,7 @@ impl App {
                 }
                 project.url = self.remote.url.clone();
                 let name = project.name.clone();
-                self.reconnect = Some(crate::startup::Reconnect { project, state: crate::startup::ReconnectState::Connecting });
+                self.reconnect = Some(crate::startup::Reconnect { project, state: crate::startup::ReconnectState::Connecting, ask_name: false });
                 if let Some(Replace::Shared(name)) = self.discard.request(self.session.dirty(), Replace::Shared(name)) {
                     self.remote.open(&name);
                 }
@@ -975,6 +1039,29 @@ impl App {
         }
     }
 
+    /// An empty project with the user's defaults for new projects.
+    fn new_project(&self) -> Project {
+        let mut prj = Project::new_default();
+        prj.xref.page = self.shell.xref_page;
+        prj
+    }
+
+    /// The page of the File tab shown: the one chosen, File › Start while no project is
+    /// open.
+    fn backstage_page(&self) -> Option<crate::ribbon::Page> {
+        self.backstage.or(self.closed.then_some(crate::ribbon::Page::Start))
+    }
+
+    /// File › Close project and the start: no project stays open, File › Start takes the
+    /// place of the pages, the layout and the tools of the project (an empty project,
+    /// saved nowhere, stays behind it until a project is opened).
+    fn close_project(&mut self) {
+        self.replace_project(self.new_project(), None);
+        self.closed = true;
+        self.floating.retain(|p| !crate::commands::pane_needs_project(*p));
+        self.remote.list();
+    }
+
     fn replace_project(&mut self, prj: Project, file_name: Option<String>) {
         self.rename_cable = None;
         self.remote.close();
@@ -988,8 +1075,7 @@ impl App {
         let tracked = self.opened.take();
         self.session.replace(prj, file_name, tracked);
         if std::mem::take(&mut self.closed) {
-            // Opened from the start page that stood alone: the project comes to the front.
-            crate::dock::close(&mut self.dock, Pane::Tool(ToolPane::Start));
+            // Opened from File › Start that stood alone: the project comes to the front.
             self.show_pane(crate::dock::main_document(self.workspace));
         }
         self.example = None;
@@ -1102,6 +1188,18 @@ impl App {
             self.shell.windows.remove(pane);
             crate::dock::close(&mut self.dock, pane);
             self.floating.retain(|p| *p != pane);
+            return;
+        }
+        if self.closed {
+            // The dock and the windows of panes wait behind File › Start: a pane that
+            // needs no project opens as a window over it, wherever it is kept.
+            if !crate::commands::pane_needs_project(pane) {
+                if !self.floating.contains(&pane) {
+                    self.floating.push(pane);
+                }
+                self.raise = Some(pane);
+                self.active_pane = Some(pane);
+            }
             return;
         }
         // A pane in a window of its own: its tab in front, the window too.
@@ -1374,10 +1472,8 @@ impl eframe::App for App {
         self.frame_stats.record(ctx.input(|i| i.time), frame.info().cpu_usage);
         self.dark = ui.visuals().dark_mode;
         self.own_windows = !ctx.embed_viewports();
+        self.read_graphics(frame.gl().map(|gl| gl.as_ref()));
         self.follow_title_bar(&ctx);
-        if self.graphics.is_none() {
-            self.graphics = Some(frame.gl().map(|gl| window_frame_ui::graphics(gl)).unwrap_or_else(|| "none".into()));
-        }
         crate::style::set_dark(self.dark);
         self.apply_scale(&ctx);
         self.panel_ui.wall_opacity = self.shell.wall_opacity;
@@ -1406,6 +1502,7 @@ impl eframe::App for App {
         self.library.poll();
         let actions = self.parts_ui.poll_server(&ctx, &mut self.parts_db);
         self.parts_actions(&ctx, actions);
+        self.assistant_frame(&ctx);
 
         // The device index follows every committed change; while an edit may be in
         // progress (mouse down, text field focused, drag) it is rebuilt every frame.
@@ -1465,12 +1562,9 @@ impl eframe::App for App {
         } else {
         egui::Panel::top("ribbon").show(ui, |ui| self.ribbon_bar(ui));
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
-        match self.backstage {
+        match self.backstage_page() {
             Some(page) => {
                 egui::CentralPanel::default().show(ui, |ui| self.backstage_ui(ui, page));
-            }
-            None if self.closed => {
-                egui::CentralPanel::default().show(ui, |ui| self.start_page(ui));
             }
             None => {
                 let fill = ui.visuals().panel_fill;
@@ -1575,6 +1669,7 @@ impl eframe::App for App {
         storage.set_string(crate::ribbon::STORAGE_KEY, self.ribbon.custom.to_json());
         stored::set(storage, crate::insert_center::STORAGE_KEY, &self.insert_center);
         stored::set(storage, crate::plugin_commands::STORAGE_KEY, &self.plugin_cmds);
+        stored::set(storage, crate::assistant::STORAGE_KEY, &self.assistant.settings);
         stored::set(storage, RECENT_KEY, &self.recent);
         let mut shell = self.shell.clone();
         shell.update_check = shell.updates.looks_at_start();

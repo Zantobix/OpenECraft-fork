@@ -4,7 +4,7 @@
 (no supplier)	(공급업체 없음)
 2D front view	2D 정면도
 2D front view (SVG)	2D 정면도(SVG)
-3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT)	3D 모델(STL, OBJ, STEP, IGES, Parasolid, IFC, JT)
+3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)	3D 모델(STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)
 A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD models): its width and height become the size of the plate, centred in the enclosure	장착 플레이트의 별도 모델(Rittal CAD 모델의 CAD_MPL 파일 등): 그 폭과 높이가 플레이트 크기가 되며 외함 중앙에 배치됨
 A short title for the problem (optional)	문제의 짧은 제목(선택 사항)
 Accessories of this part	이 부품의 액세서리
@@ -109,6 +109,7 @@ Place by clicking into the view	보기를 클릭하여 배치
 Placing	배치
 Prices / other	가격 / 기타
 Rear	뒤
+Remember sign-in	로그인 기억
 Remove all	모두 제거
 Remove picture	이미지 제거
 Remove screenshot	스크린샷 제거
@@ -127,6 +128,7 @@ Save screenshot…	스크린샷 저장…
 Save the file	파일 저장
 Saved part {}	부품 {} 저장됨
 Saved the library {}	라이브러리 {}을(를) 저장했습니다
+Saves the sign-in securely for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	이 Windows 사용자의 로그인을 안전하게 저장합니다. OpenECraft, 명령줄 및 MCP가 사용합니다. 로그아웃하면 삭제됩니다.
 Saving favorites…	즐겨찾기를 저장하는 중…
 Saving {}…	{} 저장 중…
 Scale ×	배율 ×
@@ -139,6 +141,7 @@ Select a row, then click into the view to place it.	행을 선택한 후 보기�
 Server revision	서버 개정
 Show everything (Home)	모두 표시 (Home)
 Signing out…	로그아웃 중…
+Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	웹 브라우저에서 Cloudflare Access(으)로 로그인하고 이 Windows 사용자의 로그인을 저장합니다. OpenECraft, 명령줄, MCP가 이를 사용합니다. 로그아웃하면 삭제됩니다.
 Smallest conductor the clamp takes (0: not known)	단자가 받는 가장 작은 도체 (0: 알 수 없음)
 Stands on the floor of a room	방 바닥에 설치
 Stands on the floor of a room, like pumps, tanks and compressors	펌프, 탱크, 압축기처럼 방 바닥에 설치

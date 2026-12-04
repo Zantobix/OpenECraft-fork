@@ -1113,6 +1113,135 @@ Aucune des deux n'a de goulottes : chaque conducteur y est posé par le routage 
 sorte que les forts courants passent par les barres et que seul ce qui peut être
 courbé avec son rayon est un fil.
 
+## Armoires de comptage : l'assistant et les règles des gestionnaires de réseau
+
+*Fichier › Nouveau › Assistant d'armoire de comptage…* (aussi sur la page d'accueil)
+planifie une armoire de comptage et sa distribution à partir de quelques réponses et
+crée le projet. Il demande, étape par étape :
+
+- **Emplacement :** le pays, l'adresse du site et le gestionnaire de réseau. Le code
+  postal ou la ville suggère le gestionnaire, sinon celui qui dessert la plupart des
+  localités de la zone postale ; les règles applicables y sont affichées avec leurs
+  documents. Un gestionnaire absent de la liste est saisi par son nom : le projet reçoit
+  un profil propre pour lui avec les règles nationales.
+- **Bâtiment :** maison individuelle ou bifamiliale, immeuble collectif ou bâtiment
+  commercial, le nombre de logements, un compteur des services généraux, une pompe à
+  chaleur, des points de charge et une installation PV, chacun sur le compteur du
+  logement ou sur un compteur propre.
+- **Fabricants :** un par rôle : le système d'armoire avec ses panneaux (générique,
+  Hager univers Z, Striebel & John), les disjoncteurs de branchement sélectifs, les
+  disjoncteurs et interrupteurs différentiels, le parafoudre. Un rôle qu'un fabricant ne
+  peut pas remplir prend un article générique et le résumé l'indique.
+- **Armoire :** rangées, fixation du compteur, le calibre des disjoncteurs de
+  branchement sélectifs, un champ multimédia ; la face avant des armoires est dessinée
+  telle qu'elle est planifiée.
+- **Circuits et résumé :** les circuits monophasés d'un logement, les modules à garder
+  libres, les compteurs avec leurs articles et les remarques.
+
+L'assistant détermine d'abord ce dont l'installation a besoin sans fabricant : les
+emplacements de compteur et la fixation des compteurs, un disjoncteur de branchement
+sélectif avant chaque compteur, un interrupteur principal après lui là où les règles
+l'exigent, un comptage sur transformateurs au-delà de la limite du comptage direct, les
+circuits derrière des interrupteurs différentiels et les modules qu'ils occupent. Puis
+il cherche les articles dans les catalogues des fabricants choisis. Le projet reçoit une
+page de garde, le schéma unifilaire, l'alimentation principale avec les compteurs, une
+page par interrupteur différentiel, les armoires avec leurs panneaux de comptage, de
+distribution et multimédia (les disjoncteurs de branchement sélectifs sur le jeu de
+barres de l'espace de raccordement avant le compteur, les interrupteurs principaux sur
+le rail de l'espace de raccordement après lui, les appareils de la distribution sur les
+rails), la nomenclature et la liste des appareils.
+
+Les règles viennent de profils : un profil national (Allemagne : VDE-AR-N 4100 et la TAB
+2026) et un par gestionnaire de réseau par-dessus, avec leurs documents, le jour de leur
+dernière comparaison avec ceux-ci et l'indication s'ils ont été lus dans les documents
+mêmes. Le pays, le gestionnaire de réseau et le site d'un projet se trouvent dans
+*Propriétés du projet* (*Raccordement au réseau*). La vérification *Règles du
+gestionnaire de réseau* compare les armoires de comptage avec eux : fixations des
+compteurs, zone du point de raccordement (APZ), espace pour appareils supplémentaires
+(RfZ), câblage des compteurs, disjoncteurs de branchement sélectifs, interrupteurs
+principaux, parafoudre, comptage sur transformateurs, schéma de liaison à la terre et
+modules libres. Ses messages nomment le profil ; un profil non comparé à ses documents
+le signale. Les profils fournis sont un point de départ, pas un remplacement des
+documents du gestionnaire de réseau. L'assistant le dit à sa première et à sa dernière
+étape : vous êtes responsable de l'exactitude des règles, des gestionnaires proposés
+pour un code postal et des données d'articles ; vérifiez-les dans les documents actuels
+du gestionnaire de réseau et des fabricants.
+
+Une entreprise ajoute ses propres profils sous forme de fichiers JSON
+(`import_grid_profiles` ; un profil ou une liste, à la place d'un profil fourni de même
+identifiant) et les partage sur le serveur d'articles comme bibliothèque
+`grid_operators`. Commandes : `grid_settings` (avec `operator_name` pour un gestionnaire
+sans profil), `grid_operators` (aussi par code postal ou ville), `grid_requirements`,
+`import_grid_profiles`, `export_grid_profiles`, `module_fill`, `parts_company_forms
+--library grid_operators`, `plan_meter_cabinet`, `generate_meter_cabinet` ; la ligne de
+commande démarre un projet avec `new_project --wizard`.
+
+## Plans de montage
+
+En plus de sa plaque de montage, de sa porte et de ses parois, une armoire reçoit des
+**plans de montage** : des tôles à l'intérieur qui portent des appareils, des rails de
+montage, des goulottes, des jeux de barres et des découpes sur leurs deux côtés (*Espace de
+montage › Affichage › Plans de montage*, la section *Plans de montage* dans les
+propriétés de l'enveloppe, les commandes `add_mounting_plane`, `set_mounting_plane`,
+`remove_mounting_plane` et `list_mounting_planes`).
+
+- Une **plaque sur entretoises** se trouve devant la face à laquelle elle est parallèle
+  (la plaque de montage, un côté, la paroi arrière, le toit ou le fond), à la distance de
+  ses entretoises. Elles se trouvent près de ses coins et le long de ses bords, à 500 mm
+  au plus l'une de l'autre, et figurent dans la nomenclature : l'entretoise M6 du
+  catalogue de la longueur de la distance (`GEN.STANDOFF-M6X50`, de 10 à 200 mm) tant
+  qu'aucun autre article n'est défini. Leurs perçages M6 figurent dans le plan de perçage
+  de la face située dessous et dans celui de la plaque.
+- Une **séparation** est fixée aux parois qui l'entourent et divise l'armoire : une tôle
+  parallèle à un côté entre deux compartiments, ou une tablette parallèle au fond.
+- Un **cadre pivotant** est parallèle à la face avant et monté sur charnières à son bord
+  gauche ou droit. Le contrôle signale un cadre qui ne peut pas pivoter parce que son
+  bord libre, ou un appareil sur sa face arrière, heurterait le côté de l'armoire.
+  *Espace de montage › Afficher › Cadres pivotants sortis* fait pivoter les cadres hors
+  de l'armoire ouverte dans la vue 3D, avec ce qui y est monté et leurs fils jusqu'à la
+  charnière.
+- Les outils *Espace de montage › Dessiner › Plaque sur entretoises*, *Séparation* et
+  *Cadre pivotant* placent un plan à la souris : dans la vue 3D, un clic sur la plaque
+  de montage, une paroi, le toit ou le fond de l'armoire place le plan devant cette face
+  (son contour suit le pointeur) ; dans une vue de face, un clic le place parallèlement
+  à la face affichée. Un clic sur la tôle d'un plan dans la vue 3D le sélectionne et
+  affiche ses poignées : le carré en son milieu le déplace le long de la face à laquelle
+  il est parallèle, la poignée devant lui règle sa distance et les poignées sur ses
+  bords sa taille, par pas de la grille d'accrochage ; *Suppr* supprime le plan avec ce
+  qui est monté dessus.
+- Chaque côté d'un plan est une face à part entière avec sa vue de face, vue sur la tôle
+  comme la plaque de montage (*vu de face*, *vu de l'arrière*, *vu de la gauche*, …) ; en
+  ligne de commande, les côtés du premier plan sont `plane1a` et `plane1b`. Tout ce que
+  reçoit la plaque de montage y fonctionne : les appareils s'accrochent sur les rails,
+  les outils dessinent des rails, des goulottes, des jeux de barres et des découpes. Les
+  éléments gardent leur place sur la tôle quand le plan est déplacé ou redimensionné et
+  partent avec lui quand il est retiré. La vue de la face à laquelle un plan est
+  parallèle montre son contour en pointillés, avec son nom ; la vue d'un côté montre
+  les fils et les câbles qui passent de ce côté.
+- La tôle est dessinée dans la vue 3D et exportée avec l'armoire, ses découpes comme
+  ouvertures. C'est une tôle du plan de perçage et des données CN (`plane1`) : les
+  perçages et les découpes de ses deux côtés, ceux de sa face arrière en miroir.
+- Le contrôle signale un plan qui dépasse de l'armoire, des plans qui se traversent, un
+  élément d'une autre face qui pénètre dans une tôle, un appareil trop profond pour
+  l'espace devant son côté ou trop près du bord de la tôle, et un plan dans l'espace de
+  service d'un appareil de la plaque de montage.
+- **Les fils et les câbles** vers un appareil situé sur un plan sont routés en 3D de
+  point de connexion à point de connexion : autour du bord de la tôle ou par une découpe
+  dans celle-ci, jamais à travers la tôle ou une entretoise, et dans les goulottes du
+  plan, de la plaque de montage et des parois. Leurs longueurs sont celles de ces
+  chemins. Un fil ou un câble entre un cadre pivotant et l'armoire passe à côté de la
+  charnière du cadre et y reçoit une boucle de 150 mm ; s'il n'y a pas de place à côté de
+  la charnière, le routage le signale. Un fil de la porte vers un plan longe la porte
+  et passe par sa charnière comme tout fil de porte, puis traverse l'espace de la plaque
+  de montage jusqu'au plan. Les fils entre deux appareils de la plaque de montage sont
+  posés comme avant.
+
+Les plans sont parallèles à une face de l'armoire ; les salles et les ensembles de
+montage ouverts n'en ont pas. Un projet avec des plans de montage est écrit dans le
+format de fichier le plus récent, que les versions antérieures ne peuvent pas lire.
+L'exemple *Armoire avec une plaque sur entretoises* montre un relais sur une
+plaque devant la plaque de montage, avec les fils entre les deux niveaux.
+
 ## Baies 19 pouces
 
 Le système d'armoire *Baie 19 pouces* (`rack19`, *Espace de montage › Nouvelle
@@ -1137,6 +1266,15 @@ dans la vue de face et sur la page d'implantation.
   montage (ils ont besoin d'une étagère ou d'une plaque de montage). Le rapport *Plan
   d'occupation de baie 19 pouces* (et `list_racks`) liste les pièces de chaque baie à
   partir du haut avec leurs unités et leurs profondeurs, ainsi que les unités libres.
+- **Par l'arrière :** quand la paroi arrière de la baie est affichée (*Espace de
+  montage › Affichage › Parois › Paroi arrière*), *Insertion › Pièce 19 pouces*
+  monte la pièce sur les montants arrière (commande `mount_in_rack` avec `side`
+  `rear`) : sa face avant sur l'arrière des montants arrière, son corps vers l'avant. La
+  vue de la paroi arrière montre les montants arrière avec les unités. Les unités des
+  deux côtés sont occupées séparément ; les pièces des deux côtés qui se rencontrent
+  dans la profondeur de la baie sont des collisions, et le plan d'occupation liste
+  l'arrière après l'avant. Les rails de montage et les goulottes pour l'arrière se
+  placent sur la paroi arrière, sur les parois latérales ou sur un plan de montage.
 - Les baies se juxtaposent en rangées et se placent dans des salles comme les autres
   armoires.
 
@@ -1407,5 +1545,5 @@ cours, remplissage des goulottes, contrôles) et montre le projet une fois qu'il
 prêt.
 
 L'armoire routée est l'entrée des [assistants de câblage et de montage](workshop.md)
-et des exports 3D (glTF, STEP, IGES, IFC, JT, Parasolid ; voir
+et des exports 3D (glTF, STEP, IGES, IFC, JT, Parasolid, SolidCraft ; voir
 [sorties et échange de données](data-exchange.md)).

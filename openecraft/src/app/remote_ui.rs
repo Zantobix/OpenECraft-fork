@@ -168,7 +168,7 @@ impl App {
                 // Failures of the connection are told once, when its state changes.
                 Reply::Snapshot(_, Err(e)) if e.why == Failure::Refused => self.notify_error(ctx, self.remote.status.clone()),
                 Reply::Snapshot(_, Err(_)) | Reply::Status(_, Err(_)) | Reply::Reopened(_, Err(_)) => {}
-                Reply::List(_) | Reply::SignedOut(_) | Reply::Restored(..) | Reply::Access(_, Ok(_)) | Reply::Closed(_) => {}
+                Reply::List(_) | Reply::Info(_) | Reply::SignedOut(_) | Reply::Restored(..) | Reply::Access(_, Ok(_)) | Reply::Closed(_) => {}
                 // Taken by the draft (`Remote::take_draft`).
                 Reply::Properties(..) | Reply::PropertiesSaved(..) | Reply::Copied(..) => {}
             }
@@ -197,22 +197,41 @@ impl App {
 
     /// The server project of the start could not be opened: try again, sign in, choose
     /// another project or go on with the local copy (never shown as the shared project).
+    /// Without a user name (a browser opening a link for the first time) it asks for the
+    /// name the session opens with; the server refuses a session without one.
     pub(super) fn reconnect_window(&mut self, ctx: &egui::Context) {
         let Some(r) = &self.reconnect else { return };
         let ReconnectState::Failed(error) = &r.state else { return };
         let copy = self.recovery.as_ref() == Some(&r.project) && self.remote.shared.is_none();
+        let title = tr_fmt!("The project server {} could not open {}.", r.project.url, r.project.name);
+        let error = error.clone();
+        if !self.remote.named() {
+            if let Some(r) = &mut self.reconnect {
+                r.ask_name = true;
+            }
+        }
+        let ask_name = self.reconnect.as_ref().is_some_and(|r| r.ask_name);
+        let previous = (self.remote.url.clone(), self.remote.user.clone(), self.remote.token.clone());
         let mut answer = None;
         egui::Modal::new(egui::Id::unique("reconnect_project")).show(ctx, |ui| {
             ui.set_width(440.0);
-            ui.label(RichText::new(tr_fmt!("The project server {} could not open {}.", r.project.url, r.project.name)).strong());
+            ui.label(RichText::new(title).strong());
             ui.weak(error);
             if copy {
                 ui.add_space(4.0);
                 ui.label(tr("The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them."));
             }
+            if ask_name {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let label = ui.label(tr("User name"));
+                    ui.text_edit_singleline(&mut self.remote.user).labelled_by(label.id);
+                });
+            }
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                if icons::text_button(ui, Icon::Rotate, tr("Retry connection")).clicked() {
+                let named = self.remote.named();
+                if ui.add_enabled_ui(named, |ui| icons::text_button(ui, Icon::Rotate, tr("Retry connection"))).inner.clicked() {
                     answer = Some(0);
                 }
                 if ui.button(tr("Sign in…")).on_hover_text(tr("Sign in in the Project server pane; the project opens afterwards")).clicked() {
@@ -226,10 +245,22 @@ impl App {
                 }
             });
         });
-        let Some(answer) = answer else { return };
+        // As the pane does after its fields: a new user name is a new identity.
+        self.remote.credentials_edited(&previous.0, &previous.1, &previous.2);
+        if let Some(answer) = answer {
+            self.reconnect_answer(answer);
+        }
+    }
+
+    /// An answer of the reconnect dialog: 0 retry, 1 sign in, 2 another project, 3 the
+    /// local copy. Retry waits for a user name.
+    pub(super) fn reconnect_answer(&mut self, answer: u8) {
         let Some(r) = &mut self.reconnect else { return };
         match answer {
             0 => {
+                if !self.remote.named() {
+                    return;
+                }
                 // The unsaved changes were decided on before the first attempt.
                 r.state = ReconnectState::Connecting;
                 let name = r.project.name.clone();
@@ -350,7 +381,7 @@ impl App {
             .on_hover_text(tr("Finished changes of a project opened from the project server are saved to it by themselves; input under way is saved once it is finished. Locks are kept. Save (Ctrl+S) still saves at once."));
         ui.horizontal(|ui| {
             ui.label(tr("Interval"));
-            ui.add_enabled(s.enabled, egui::DragValue::new(&mut s.secs).range(MIN_SECS..=MAX_SECS).suffix(" s"))
+            ui.add_enabled(s.enabled, egui::DragValue::new(&mut s.secs).range(MIN_SECS..=MAX_SECS).clamp_existing_to_range(false).suffix(" s"))
                 .on_hover_text(tr("Seconds from a change to its automatic save (10 to 600)"));
         });
     }
@@ -467,6 +498,27 @@ impl App {
                     self.remote.use_saved_sign_in();
                 }
             });
+            if self.remote.cloudflare_shown() {
+                ui.horizontal_wrapped(|ui| {
+                    if self.remote.cloudflare_signed_in() {
+                        ui.label(tr("Signed in with Cloudflare Access"));
+                        if ui.add_enabled(!self.remote.busy(), egui::Button::new(tr("Sign out of Cloudflare Access"))).clicked() {
+                            self.remote.sign_out_cloudflare();
+                        }
+                    } else if self.remote.cloudflare.signing_in() {
+                        ui.spinner();
+                        ui.label(tr("Sign in with Cloudflare Access in the web browser…"));
+                        if ui.button(tr("Cancel")).clicked() {
+                            self.remote.cancel_cloudflare_sign_in();
+                        }
+                    } else if ui.add_enabled(!self.remote.busy(), egui::Button::new(tr("Sign in with Cloudflare Access")))
+                        .on_hover_text(tr("Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; signing out removes it."))
+                        .clicked()
+                    {
+                        self.remote.sign_in_cloudflare();
+                    }
+                });
+            }
             if !self.remote.sign_in.notice.is_empty() { ui.label(&self.remote.sign_in.notice); }
             if !self.remote.sign_in.preference_error.is_empty() { ui.colored_label(crate::style::error(), &self.remote.sign_in.preference_error); }
             ui.horizontal(|ui| {
@@ -497,7 +549,7 @@ impl App {
     }
 
     fn projects_section(&mut self, ui: &mut egui::Ui) {
-        let has_user = !self.remote.user.trim().is_empty();
+        let has_user = self.remote.named();
         if !has_user {
             ui.colored_label(crate::style::lock(), tr("Enter a user name: other users see it on your locks."));
         }
@@ -750,7 +802,7 @@ impl App {
         let connected = self.remote.shared.as_ref().is_some_and(|sh| sh.name == source);
         let unsaved = copy && connected && self.session.dirty();
         let recovery = copy && self.remote.shared.is_none() && self.recovery.as_ref().is_some_and(|r| r.url == self.remote.url && r.name == source);
-        let has_user = !self.remote.user.trim().is_empty();
+        let has_user = self.remote.named();
         let (title, salt) = if copy { (tr("Copy project"), "server_project_copy") } else { (tr("Server project properties"), "server_project_properties") };
         let (window, esc) = self.dialogs.window(ctx, title, salt, None);
         let mut open = !esc;

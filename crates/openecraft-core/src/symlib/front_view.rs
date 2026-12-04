@@ -59,7 +59,7 @@ fn fit(symbol: &UserSymbol, width: f32, height: f32) -> Option<Model2d> {
         let flat = g.flat();
         match &*flat {
             Prim::Curve { .. } => {}
-            Prim::Image { corners, .. } => corners.iter().copied().for_each(&mut include),
+            Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter().copied().for_each(&mut include),
             Prim::Line { a, b, .. } => {
                 include(*a);
                 include(*b);

@@ -202,3 +202,51 @@ fn zip_bombs_are_refused() {
     let err = crate::zip::read_zip_limited(&bytes, 1 << 20).unwrap_err();
     assert!(err.contains("more than"), "{err}");
 }
+
+#[test]
+fn a_file_of_a_newer_format_this_version_cannot_read_says_so() {
+    // A face a later version might know, on an item of a cabinet.
+    let mut prj = Project::default();
+    prj.layout.enclosures.push(crate::panel::Enclosure { id: 1, ..Default::default() });
+    prj.layout.enclosures[0].items.push(crate::panel::PanelItem { id: 2, face: crate::panel::Face::Door, ..Default::default() });
+    let text = prj.to_json().replace("\"Door\"", "{ \"Hatch\": [7, 0] }");
+    let newer = text.replacen(&format!("\"format\": {},", prj.file_format()), &format!("\"format\": {},", FORMAT + 1), 1);
+    let err = convert(&newer).unwrap_err();
+    assert!(err.contains("newer version") && err.contains(&format!("format {}", FORMAT + 1)) && err.contains("Hatch"), "{err}");
+    // In a file of a known format it is a broken file.
+    let err = convert(&text).unwrap_err();
+    assert!(!err.contains("newer version") && err.contains("Hatch"), "{err}");
+}
+
+#[test]
+fn a_project_with_mounting_planes_is_written_in_the_newest_format() {
+    let mut prj = Project::default();
+    prj.layout.enclosures.push(crate::panel::Enclosure { id: 1, ..Default::default() });
+    assert_eq!(prj.file_format(), BASE_FORMAT);
+    crate::panel::add_plane(&mut prj, 0, crate::panel::MountingPlane { w: 200.0, h: 200.0, distance: 50.0, ..Default::default() }).unwrap();
+    assert_eq!(prj.file_format(), FORMAT);
+    assert!(prj.to_json().contains(&format!("\"format\": {FORMAT},")));
+    // This version reads it back without a note.
+    let (back, conv) = convert(&prj.to_json()).unwrap();
+    assert_eq!(back.layout.enclosures[0].planes.len(), 1);
+    assert!(conv.message().is_none());
+}
+
+#[test]
+fn the_pdf_of_an_archive_has_the_reports_of_the_host() {
+    let mut prj = crate::model::Project::new_default();
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "2", "Contents", PageKind::Report(crate::model::ReportId::new("plugin_contents"))));
+    let mut reg = crate::ext::Registry::default();
+    reg.report("plugin_contents", "Contents", |_, _| {
+        let mut t = crate::table::Table::new(["Page"]);
+        t.push(vec!["Pump station".into()], Some((0, 0)));
+        Ok(t)
+    });
+    let opts = ArchiveOptions { pdf: true, ..Default::default() };
+    let pdf = |bytes: Vec<u8>| String::from_utf8(read_zip(&bytes).unwrap().into_iter().find(|f| f.0 == PDF_FILE).unwrap().1).unwrap();
+    let with = pdf(archive_with(&prj, &opts, crate::reports::builtin().into_iter().chain(reg.reports).collect()));
+    assert!(with.contains("(Pump station) Tj") && with.contains("/Subtype /Link"));
+    // Without the plugin the page says that its report is missing.
+    assert!(pdf(archive(&prj, &opts)).contains("is not available"));
+}

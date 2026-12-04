@@ -58,12 +58,14 @@ pub fn builtin() -> Vec<Check> {
         entry("field_wiring", tr_const!("Field wiring"), |_, an| an.field.issues.clone()),
         entry("buildings", tr_const!("Buildings, levels and shafts"), |prj, _| crate::panel::buildings::problems(prj)),
         entry("installation", tr_const!("Installation circuits"), |prj, an| crate::installation::problems(prj, &an.netlist, &an.connections, Some(&|k: &str| an.routing.routed_length(k)))),
+        entry("grid_operator", tr_const!("Grid operator rules"), |prj, _| crate::grid::problems(prj)),
         entry("routing_3d", tr_const!("3D routing"), |_, an| check_routing(&an.routing)),
         entry("structure", tr_const!("Structure identifiers"), |prj, _| {
             let mut v: Vec<Issue> = crate::structure::problems(prj).into_iter().map(|message| Issue::plain(Severity::Warning, message, None)).collect();
             v.extend(crate::structure_boxes::problems(prj));
             v
         }),
+        entry("letter_codes", tr_const!("Letter codes of the device tags"), |prj, _| crate::letter_codes::problems(prj)),
         entry("translations", tr_const!("Project languages"), |prj, _| check_translations(prj)),
         entry("harnesses", tr_const!("Harnesses"), check_harnesses),
         entry("open_wire_ends", tr_const!("Open wire ends"), |prj, _| check_open_wire_ends(prj)),

@@ -134,6 +134,10 @@ pub enum Icon {
     Front,
     Door,
     Wall,
+    Planes,
+    PlatePlane,
+    Partition,
+    SwingFrame,
     Accessory,
     Drill,
     Wiring,
@@ -170,6 +174,7 @@ pub enum Icon {
     TurnLeft,
     TurnRight,
     Bug,
+    Assistant,
     SplitRight,
     SplitDown,
     FullScreen,
@@ -182,7 +187,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 165] = [
+    pub const ALL: [Icon; 170] = [
         Icon::File, Icon::FileNew, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -196,7 +201,7 @@ impl Icon {
         Icon::Field, Icon::Marking, Icon::CrossRef, Icon::Check, Icon::Warning, Icon::Error, Icon::Clock, Icon::Compare,
         Icon::ChangeRequest, Icon::Languages, Icon::Configurator, Icon::Management, Icon::Calculator, Icon::Fluid, Icon::Integration,
         Icon::Plugin, Icon::SymbolEditor, Icon::Forms, Icon::Enclosure, Icon::Rail, Icon::Duct, Icon::Busbar, Icon::Cutout,
-        Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Front, Icon::Door, Icon::Wall, Icon::Accessory, Icon::Drill, Icon::Wiring,
+        Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
         Icon::Mounting, Icon::Tablet, Icon::Star, Icon::StarFilled, Icon::Pin, Icon::Close, Icon::Filter, Icon::Tree, Icon::List,
         Icon::Lock, Icon::Unlock, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::Float,
         Icon::Dot, Icon::Dots, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
@@ -208,6 +213,7 @@ impl Icon {
         Icon::TurnLeft,
         Icon::TurnRight,
         Icon::Bug,
+        Icon::Assistant,
         Icon::SplitRight,
         Icon::SplitDown,
         Icon::FullScreen,
@@ -236,6 +242,7 @@ impl Icon {
             Icon::SplitDown => "R 1.5 2.5 13 11 ; M 1.5 8 14.5 8",
             Icon::FullScreen => "M 1.5 5.5 1.5 1.5 5.5 1.5 ; M 10.5 1.5 14.5 1.5 14.5 5.5 ; M 14.5 10.5 14.5 14.5 10.5 14.5 ; M 5.5 14.5 1.5 14.5 1.5 10.5 ; M 1.5 1.5 6 6 ; M 14.5 1.5 10 6 ; M 14.5 14.5 10 10 ; M 1.5 14.5 6 10",
             Icon::Windows => "R 1.5 6 9 8 ; M 5.5 6 5.5 2 14.5 2 14.5 10 10.5 10",
+            Icon::Assistant => "P 2 2.5 14 2.5 14 11 8 11 4.5 14 4.5 11 2 11 ; F 8 3.8 8.8 6 11 6.8 8.8 7.6 8 9.8 7.2 7.6 5 6.8 7.2 6",
             Icon::Bug => "E 8 10 3.5 4.5 ; A 8 5.5 2.5 180 360 ; M 8 5.5 8 14.5 ; M 4.5 8 1.5 6.5 ; M 4.5 10.5 1.5 10.5 ; M 5 13 2 14.5 ; M 11.5 8 14.5 6.5 ; M 11.5 10.5 14.5 10.5 ; M 11 13 14 14.5 ; M 6.5 3.5 5 1.5 ; M 9.5 3.5 11 1.5",
             // The head of the Discord logo; its eyes are drawn by `discord_button`.
             Icon::Discord => "F 3.8 3 6.3 2.5 9.7 2.5 12.2 3 14 6 14.6 11.3 12.2 13.2 11.2 12 4.8 12 3.8 13.2 1.4 11.3 2 6",
@@ -352,6 +359,10 @@ impl Icon {
             Icon::Front => "R 2 2 12 12 ; R 4.5 4.5 3 3 ; R 9 4.5 3 3 ; M 4 11 12 11",
             Icon::Door => "R 3 1.5 10 13 ; M 13 1.5 8 3 8 15 13 14.5 ; D 9.5 8.5 0.8",
             Icon::Wall => "P 2 4 10 2 10 12 2 14 ; P 10 2 14 4 14 14 10 12",
+            Icon::Planes => "R 1.5 4.5 9 10 ; M 5.5 4.5 5.5 1.5 14.5 1.5 14.5 11.5 10.5 11.5 ; M 10.5 4.5 14.5 1.5",
+            Icon::PlatePlane => "R 1.5 3 13 3 ; M 1.5 13.5 14.5 13.5 ; M 4 6 4 13.5 ; M 12 6 12 13.5",
+            Icon::Partition => "R 1.5 1.5 13 13 ; M 7 1.5 7 14.5 ; M 9 1.5 9 14.5",
+            Icon::SwingFrame => "R 3 1.5 10.5 13 ; R 5.5 4 5.5 8 ; D 3 4.5 1.1 ; D 3 11.5 1.1",
             Icon::Accessory => "R 2 2 12 12 ; C 8 8 4 ; M 8 4 8 12 ; M 4 8 12 8",
             Icon::Drill => "M 8 1.5 8 10 ; M 5 4 11 4 ; P 6 10 10 10 8 14.5",
             Icon::Wiring => "M 2 4 3.5 5.5 6 2.5 ; M 8 4 14 4 ; M 2 9 3.5 10.5 6 7.5 ; M 8 9 14 9 ; R 2 12 3 3 ; M 8 13.5 14 13.5",

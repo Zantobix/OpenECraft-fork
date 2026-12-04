@@ -322,6 +322,12 @@ fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::R
 }
 
 impl App {
+    /// Makes the bitmap `file` the fallback image of the part picture selected in the
+    /// symbol editor (put in when its properties are next shown).
+    pub(in crate::app) fn symbol_picture_loaded(&mut self, file: openecraft_core::document::Document) {
+        self.symed.picture = Some(file);
+    }
+
     #[allow(clippy::too_many_lines)]
     pub(in crate::app) fn symbol_editor_pane(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
@@ -1031,6 +1037,9 @@ impl App {
                 self.library.asking = None;
             }
         }
+        if std::mem::take(&mut self.symed.pick_picture) {
+            self.io.open(ctx, Purpose::SymbolPicture);
+        }
         match action {
             Some(Action::Import) => {
                 self.symed.into_library = true;
@@ -1539,11 +1548,11 @@ fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: 
         ui.end_row();
         let (mut turn, mut size) = (ch.turn(), ch.size() * 100.0);
         ui.label(tr("Turned by"));
-        let t = ui.add(egui::DragValue::new(&mut turn).speed(1.0).range(-360.0..=360.0).suffix(" °")).changed();
+        let t = ui.add(egui::DragValue::new(&mut turn).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).suffix(" °")).changed();
         let turn_back = back(ui, turn.abs() > 1e-3);
         ui.end_row();
         ui.label(tr("Size"));
-        let z = ui.add(egui::DragValue::new(&mut size).speed(1.0).range(5.0..=1000.0).suffix(" %")).changed();
+        let z = ui.add(egui::DragValue::new(&mut size).speed(1.0).range(5.0..=1000.0).clamp_existing_to_range(false).suffix(" %")).changed();
         let size_back = back(ui, (size - 100.0).abs() > 1e-2);
         ui.end_row();
         if t || z || turn_back || size_back {
@@ -1558,7 +1567,7 @@ fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: 
                     st.width = if standard { 0.0 } else { 0.35 };
                 }
                 if !standard {
-                    ui.add(egui::DragValue::new(&mut st.width).speed(0.01).range(0.05..=5.0).suffix(" mm"));
+                    ui.add(egui::DragValue::new(&mut st.width).speed(0.01).range(0.05..=5.0).clamp_existing_to_range(false).suffix(" mm"));
                 }
             });
             if back(ui, st.width != base.width) {
@@ -1876,7 +1885,10 @@ fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), String
         }
         (_, Edit::CopyBuiltin(key)) => {
             if let Some(def) = symbols::library().iter().find(|d| d.key == key) {
-                let u = symlib::from_def(def, &prj.symbols);
+                let mut u = symlib::from_def(def, &prj.symbols);
+                if u.class.is_empty() {
+                    u.class = openecraft_core::letter_codes::class_of_symbol(def).unwrap_or_default().to_string();
+                }
                 se.doc = Doc::Symbol(u.key.clone());
                 se.row = Row::Base;
                 prj.symbols.push(u);

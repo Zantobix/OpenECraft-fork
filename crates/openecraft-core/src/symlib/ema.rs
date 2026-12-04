@@ -357,6 +357,7 @@ impl Reader<'_> {
         for g in &symbol.prims {
             let transformed = match g {
                 Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(pt) },
+                Prim::PartPicture { source, name, data, corners } => Prim::PartPicture { source: *source, name: name.clone(), data: data.clone(), corners: corners.map(pt) },
                 Prim::Line { a, b, dashed } => Prim::Line { a: pt(*a), b: pt(*b), dashed: *dashed },
                 Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(pt).collect(), closed: *closed, fill: *fill },
                 Prim::Curve { pts, handles, closed, fill, style } => Prim::Curve { pts: pts.iter().copied().map(pt).collect(), handles: handles.iter().map(|h| h.map(pt)).collect(), closed: *closed, fill: *fill, style: *style },

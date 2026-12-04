@@ -8,8 +8,6 @@
 3D model	Model 3D
 3D routing	Pozare 3D
 3D view	Vedere 3D
-A page named {} already exists	Există deja o pagină cu numele {}
-A page needs a name	O pagină are nevoie de un nume
 A routing path needs {} points at least	O cale de pozare necesită cel puțin {} puncte
 A section cannot be moved into itself	O secțiune nu poate fi mutată în ea însăși
 Above	Deasupra
@@ -31,6 +29,7 @@ Apply	Aplicare
 Approve	Avizare
 Approvers	Avizatori
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Ca la orice site web, serverul care livrează această pagină primește adresa IP a dispozitivului dvs. pentru a putea răspunde.
+Aspect	Aspect
 Automatic	Automat
 Automation	Automatizare
 Aux	Aux
@@ -39,6 +38,7 @@ Bill of materials	Listă de materiale
 Bold	Aldin
 Bottom	Bază
 Bottom with removable gland plate	Bază cu placă pentru presetupe detașabilă
+Brake	Frână
 Breaking capacity	Capacitate de rupere
 Breaking capacity of {} below the fault current at the origin	Capacitatea de rupere a {} sub curentul de defect la origine
 Bridge	Punte
@@ -61,6 +61,7 @@ Cannot write {}: {}	{} nu poate fi scris: {}
 Catalog	Catalog
 Catalog id	ID catalog
 Category	Categorie
+Category, e.g. Motors	Categorie, de ex. Motoare
 Centred	Centrat
 Certificates	Certificate
 Change	Modificare
@@ -70,6 +71,7 @@ Characteristic	Caracteristică
 Check settings	Setări de verificare
 Checks	Verificări
 Circuit	Circuit
+Circuit breaker	Întrerupător automat
 Circuits	Circuite
 Class	Clasă
 Classes	Clase
@@ -79,6 +81,7 @@ Clearance top	Distanță sus
 Clearances	Distanțe
 Client	Beneficiar
 Close	Închidere
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access cere autentificarea: folosiți Autentificare cu Cloudflare Access
 Code	Cod
 Coding: {}	Codificare: {}
 Coil voltage	Tensiunea bobinei
@@ -86,6 +89,7 @@ Collision class	Clasă de coliziune
 Colour	Culoare
 Comment	Comentariu
 Commercial data	Date comerciale
+Compacting the database…	Se compactează baza de date…
 Company	Companie
 Component	Componentă individuală
 Components (assembly)	Componente (ansamblu)
@@ -101,6 +105,7 @@ Connections	Conexiuni
 Connector	Conector
 Contact voltage UB (V)	Tensiune de atingere UB (V)
 Contactor	Contactor
+Content	Conținut
 Control	Comandă
 Control voltage	Tensiune de comandă
 Controller	Controler
@@ -111,7 +116,9 @@ Cores	Fire
 Corner	Colț
 Cost of running closer than the segregation distance	Costul trecerii mai aproape decât distanța de separare
 Count	Număr
+Cover sheet	Pagină de copertă
 Created by	Creat de
+Cross reference text	Textul referinței încrucișate
 Cross references	Referințe încrucișate
 Cross-section	Secțiune
 Crossing	Încrucișare
@@ -133,6 +140,7 @@ Deny	Refuzare
 Depth	Adâncime
 Descending	Descrescător
 Description	Descriere
+Description (page macros: default the page description)	Descriere (macro-uri de pagină: implicit descrierea paginii)
 Designation	Denumire
 Device	Dispozitiv
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Dispozitivul (generator fotovoltaic) căruia îi aparțin modulele; piesele lui le numără atunci în lista de materiale
@@ -146,11 +154,13 @@ Device {}	Dispozitiv {}
 Devices	Dispozitive
 Diameter (mm)	Diametru (mm)
 Dimensions	Dimensiuni
+Diode	Diodă
 Direction	Direcție
 Discard	Renunțare
 Discard changes	Renunță la modificări
+Disconnector, main switch	Separator, întrerupător principal
 Display	Afișare
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Tipul de document (&) al paginii, de ex. EFS (coduri: list_structure); gol: niciunul
+Document	Document
 Documentation	Documentație
 Documents	Documente
 Done	Terminat
@@ -206,6 +216,7 @@ Fluid netlist	Listă de rețele de fluid
 Format	Format
 Frequency converter	Convertizor de frecvență
 From	De la
+Full page name	Nume complet al paginii
 Function	Funcție
 Function (=)	Funcție (=)
 Function definition	Definiție de funcție
@@ -214,6 +225,7 @@ Function test	Probă de funcționare
 Function text	Text de funcție
 Functional safety	Siguranță funcțională
 Functions	Funcții
+Fuse	Siguranță fuzibilă
 General	General
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Cutie de joncțiune a generatorului (aparat) la care merg șirurile, de acolo un cablu principal CC la fiecare invertor; gol: niciuna
 Gives up a subproject: its pages are unlocked again	Renunță la un subproiect: paginile sale sunt deblocate din nou
@@ -227,6 +239,7 @@ Harness data	Date de cablaj
 Harness tag, e.g. -WH1	Identificatorul cablajului, de ex. -WH1
 Harness {} has no wires	Cablajul {} nu are conductoare
 Harnesses	Cablaje
+Heating	Încălzire
 Height	Înălțime
 Height above floor	Înălțime deasupra podelei
 Highest short-circuit current	Cel mai mare curent de scurtcircuit
@@ -258,6 +271,7 @@ Internal (bottom)	Intern (jos)
 Interruption point	Punct de întrerupere
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Nu este afiliat, aprobat sau sponsorizat de proprietarii acestor denumiri.
 Italic	Cursiv
+Item ids (default: the whole page as a page macro)	ID-uri elemente (implicit: întreaga pagină ca macro de pagină)
 Its MPP tracker (input), from 1	Urmăritorul său MPP (intrare), de la 1
 Job	Comandă de lucru
 Join the Discord server	Alătură-te serverului Discord
@@ -279,12 +293,15 @@ Legal and privacy	Informații legale și confidențialitate
 Legal notice	Informații legale
 Legal notice of the operator, disclaimer and privacy notice	Informații legale ale operatorului, declinarea răspunderii și notificarea de confidențialitate
 Length	Lungime
+Letter-code class	Clasa codului de litere
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Litere de la A la Z, alte coduri acceptate după | (QA|FC); gol: literele simbolurilor
 Level	Nivel
 Lifecycle	Ciclu de viață
 Light	Luminos
 Limit (%)	Limită (%)
 Limits	Limite
 Line	Linie
+Linear motor	Motor liniar
 Link	Legătură
 Linked	Legat
 Load	Consumator
@@ -298,6 +315,8 @@ Logo	Siglă
 Loop impedance Zs (Ω)	Impedanța buclei Zs (Ω)
 MTTFd (years)	MTTFd (ani)
 Machine	Mașină
+Macro name	Nume macro
+Macro of the library (default: its only macro)	Macro-ul bibliotecii (implicit: singurul ei macro)
 Main	Principal
 Main earthing busbar (device) it is connected to; empty: none	Bara principală de împământare (aparat) la care este conectată; gol: niciuna
 Main earthing terminal	Bornă principală de împământare
@@ -319,6 +338,7 @@ Module	Modul
 Modules	Module
 Modules in series	Module în serie
 Modules side by side in a row	Module unul lângă altul într-un rând
+Motor	Motor
 Motor protection switch	Întrerupător de protecție a motorului
 Mounted	Montat
 Mounting	Montaj
@@ -340,6 +360,7 @@ Never	Niciodată
 New group	Grup nou
 New installation	Instalație nouă
 New name	Nume nou
+Next	Următorul
 Next inspection	Următoarea inspecție
 Next page	Pagina următoare
 No	Nu
@@ -350,16 +371,18 @@ No circuits found	Nu s-au găsit circuite
 No connection point {}	Niciun punct de conectare {}
 No device {}	Niciun dispozitiv {}
 No enclosure {}	Nicio carcasă {}
+No item with id {}	Niciun element cu ID-ul {}
+No items to save in {}	Niciun element de salvat în {}
 No labeling scheme named {}	Nicio schemă de marcare cu numele {}
 No machine {}	Nu există mașina {}
+No macro named {}	Niciun macro cu numele {}
 No page named {}	Nicio pagină cu numele {}
-No page template named {}	Niciun șablon de pagină cu numele {}
 No page {}	Nu există pagina {}
 No part {}	Niciun articol {}
 No part {} in the project	Nicio piesă {} în proiect
 No parts found	Nu s-au găsit articole
-No plot frame named {}	Niciun chenar cu numele {}
 No plug {}	Niciun conector {}
+No project is open: use open_project or new_project first	Niciun proiect deschis: folosiți mai întâi open_project sau new_project
 No protective measure of its own	Fără măsură de protecție proprie
 No report block named {}	Niciun bloc de raport cu numele {}
 No segment {}	Nu există segmentul {}
@@ -371,6 +394,7 @@ No symbol with id {}	Niciun simbol cu ID-ul {}
 No terminal {} on strip {}	Nu există borna {} pe șirul {}
 No title block of the project named {}	Niciun cartuș al proiectului numit {}
 Nominal size	Diametru nominal
+None	Niciuna
 Not OK	Nu este OK
 Not a language code: {}	Nu este un cod de limbă: {}
 Not a macro file: {}	Nu este un fișier de macro-uri: {}
@@ -397,8 +421,10 @@ Operating pressure	Presiune de lucru
 Option {}: {} is not one of its choices	Opțiunea {}: {} nu este una dintre opțiunile sale de alegere
 Order number	Număr de comandă
 Other	Altele
+Other aspect	Alt aspect
 Outer diameter	Diametru exterior
 Output	Ieșire
+Output file; without it the content is returned	Fișier de ieșire; fără el, conținutul este returnat
 Output voltage (V)	Tensiune de ieșire (V)
 Overview	Prezentare generală
 Own item of the visual inspection	Punct propriu al examinării vizuale
@@ -420,6 +446,7 @@ Page names, separated by ','	Nume de pagini, separate prin ','
 Page properties	Proprietăți pagină
 Page templates	Șabloane de pagină
 Page type	Tip pagină
+Page {}	Pagina {}
 Page {} is locked	Pagina {} este blocată
 Page {} of {}	Pagina {} din {}
 Page {}: {}	Pagina {}: {}
@@ -430,7 +457,9 @@ Part	Articol
 Part data	Date articol
 Part number	Număr de articol
 Part number already exists	Numărul de articol există deja
+Part picture	Imaginea articolului
 Part {}	Articolul {}
+Partition	Perete despărțitor
 Parts	Articole
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Articole (CSV, JSON, BMEcat, XML EPLAN, EDZ, ZIP)
 Passed	Admis
@@ -438,6 +467,7 @@ Password	Parolă
 Phase sequence	Succesiunea fazelor
 Phases	Faze
 Phone	Telefon
+Photovoltaics	Fotovoltaic
 Picture	Imagine
 Pieces	Bucăți
 Pin	Pin
@@ -445,6 +475,8 @@ Pin layout: {}	Dispunerea pinilor: {}
 Pin side	Partea pinului
 Place	Loc
 Placement scheme	Schemă de plasare
+Plate on stand-offs	Placă pe distanțiere
+Plate standoff	Distanțier de placă
 Plinth	Soclu
 Plot	Teren
 Plot frame	Chenar
@@ -456,6 +488,7 @@ Polarity	Polaritate
 Poles	Poli
 Ports	Porturi
 Position	Poziție
+Position switch, proximity sensor	Limitator de cursă, senzor de proximitate
 Potential	Potențial
 Potential name	Nume potențial
 Potential overview	Prezentare potențiale
@@ -472,6 +505,7 @@ Price unit	Unitate de preț
 Privacy	Confidențialitate
 Problems	Probleme
 Process engineering	Inginerie de proces
+Product	Produs
 Product group	Grupă de produse
 Product subgroup	Subgrupă de produse
 Product top group	Grupă principală de produse
@@ -493,6 +527,7 @@ Protective device	Dispozitiv de protecție
 Protective measure	Măsură de protecție
 Pump	Pompă
 Push button	Buton
+Push button, switch	Buton, comutator
 Quantity	Cantitate
 Quantity (default 1)	Cantitate (implicit 1)
 Quantity unit	Unitate de cantitate
@@ -517,6 +552,7 @@ Register entry	Înregistrare în registru
 Reject	Respingere
 Relative humidity	Umiditate relativă
 Relay	Releu
+Relay, time relay, counter	Releu, releu de timp, contor
 Released	Aprobat
 Released pages cannot be moved	Paginile aprobate nu pot fi mutate
 Remark	Observație
@@ -526,6 +562,8 @@ Remove the boundary	Eliminați limita
 Remove the level	Elimină nivelul
 Remove the lightning protection system	Elimină protecția contra trăsnetului
 Remove the reference point	Eliminați punctul de referință
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Au fost eliminate {} intrări de istoric și {} fișiere; baza de date are {} MB în loc de {} MB
+Rename the devices whose letters do not fit the scheme	Redenumirea dispozitivelor ale căror litere nu corespund schemei
 Repair	Reparație
 Report	Raport
 Report blocks	Blocuri de raport
@@ -535,6 +573,7 @@ Reports	Rapoarte
 Represented by	Reprezentat de
 Required	Necesar
 Reserve	Rezervă
+Resistor	Rezistor
 Resolution	Rezoluție
 Responsible for the content	Responsabil pentru conținut
 Result	Rezultat
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Afișare logouri ale cataloagelor
 Show the row after the column	Afișare rând după coloană
 Side	Parte
 Sign in	Conectare
+Sign in with Cloudflare Access	Autentificare cu Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Autentificare cu Cloudflare Access în browserul web…
 Sign out	Deconectare
 Sign the report	Semnează raportul
+Signal lamp	Lampă de semnalizare
+Signal type	Tip de semnal
 Signed	Semnat
 Signed by {} on {}	Semnat de {} la {}
 Signed in as {}	Conectat ca {}
 Signed in as {} ({})	Conectat ca {} ({})
+Signed in with Cloudflare Access	Autentificat cu Cloudflare Access
 Signed out	Deconectat
 Signing in…	Se conectează…
 Single-line / multi-line	Monofilar / multifilar
@@ -603,6 +647,7 @@ Socket side	Partea mufei
 Solenoid not linked	Bobină nelegată
 Sort by	Sortare după
 Source	Sursă
+Stand-offs	Distanțiere
 Standard	Standard
 Start	Start
 Start page	Pagina de start
@@ -620,12 +665,14 @@ Summary	Rezumat
 Supplier	Furnizor
 Supply	Alimentare
 Supply system	Rețea de alimentare
+Swing frame	Cadru rabatabil
 Symbol	Simbol
 Symbol key	Cheie simbol
 Symbolic address	Adresă simbolică
 Symbols	Simboluri
 System	Sistem
 T-junction	Piesă T
+Table of contents	Cuprins
 Tables	Tabele
 Tag	Identificator
 Technical characteristics	Caracteristici tehnice
@@ -647,12 +694,15 @@ Texts	Texte
 The freestanding PV array {} stands outside the plot boundary	Câmpul PV la sol {} se află în afara limitei terenului
 The identifier must not be empty	Identificatorul nu poate fi gol
 The long side of the modules along the rows	Latura lungă a modulelor de-a lungul rândurilor
+The macro needs a name	Macro-ul are nevoie de un nume
 The page is released	Pagina este aprobată
 The project has no circuits fed from the mains	Proiectul nu are circuite alimentate din rețea
+The sign-in was cancelled	Autentificarea a fost anulată
 The template has no parameter {}	Șablonul nu are parametrul {}
 There is a connection symbol at this point already	Există deja un simbol de conexiune în acest punct
 Thermal	Termic
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Această pagină nu setează cookie-uri, nu folosește urmărire și nu încarcă nimic de pe alte servere.
+Thyristor, triac, transistor	Tiristor, triac, tranzistor
 Time	Timp
 Title block	Cartuș
 To	Către
@@ -680,6 +730,7 @@ Unknown option {}	Opțiune necunoscută {}
 Unknown parameter: {}	Parametru necunoscut: {}
 Unknown part: {}	Articol necunoscut: {}
 Unknown property: {}	Proprietate necunoscută: {}
+Unknown report scheme: {}	Schemă de raport necunoscută: {}
 Unknown report: {}	Raport necunoscut: {}
 Unknown scheme: {}	Schemă necunoscută: {}
 Unknown segment	Segment necunoscut
@@ -692,6 +743,7 @@ User name	Nume de utilizator
 Users	Utilizatori
 VAT ID	Cod de TVA
 Value	Valoare
+Variant of the macro (default: its first)	Varianta macro-ului (implicit: prima)
 Version	Versiune
 Viewer	Vizualizator
 Visual inspection	Examinare vizuală
@@ -713,6 +765,8 @@ Wire numbering	Numerotare conductoare
 Wired	Cablat
 Wires	Conductoare
 Wiring	Cablare
+X position in mm (window macros)	Poziția X în mm (macro-uri de fereastră)
+Y position in mm, downwards (window macros)	Poziția Y în mm, în jos (macro-uri de fereastră)
 Yes	Da
 Zs max (Ω)	Zs max (Ω)
 access denied	acces refuzat
@@ -740,6 +794,7 @@ the file exists already	fișierul există deja
 this is a folder	acesta este un folder
 yes	da
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} are deja un plan de montaj {}
 {} circuits	{} circuite
 {} does not stand on the floor: choose a part marked for floor mounting	{} nu stă pe pardoseală: alegeți un articol marcat pentru montaj pe pardoseală
 {} exists already	{} există deja

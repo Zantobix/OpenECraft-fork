@@ -8,8 +8,6 @@
 3D model	3D model
 3D routing	3D yönlendirme
 3D view	3B görünüm
-A page named {} already exists	{} adlı bir sayfa zaten var
-A page needs a name	Bir sayfanın adı olmalı
 A routing path needs {} points at least	Bir yönlendirme yolu en az {} nokta gerektirir
 A section cannot be moved into itself	Bir bölüm kendi içine taşınamaz
 Above	Üstte
@@ -31,6 +29,7 @@ Apply	Uygula
 Approve	Onayla
 Approvers	Onaylayıcılar
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Her web sitesinde olduğu gibi, bu sayfayı sunan sunucu yanıt verebilmek için cihazınızın IP adresini alır.
+Aspect	Yön
 Automatic	Otomatik
 Automation	Otomasyon
 Aux	Yrd.
@@ -39,6 +38,7 @@ Bill of materials	Malzeme listesi
 Bold	Kalın
 Bottom	Taban
 Bottom with removable gland plate	Sökülebilir rakor plakalı taban
+Brake	Fren
 Breaking capacity	Kesme kapasitesi
 Breaking capacity of {} below the fault current at the origin	{} kesme kapasitesi besleme noktasındaki arıza akımının altında
 Bridge	Köprü
@@ -61,6 +61,7 @@ Cannot write {}: {}	{} yazılamıyor: {}
 Catalog	Katalog
 Catalog id	Katalog kimliği
 Category	Kategori
+Category, e.g. Motors	Kategori, ör. Motorlar
 Centred	Ortalanmış
 Certificates	Sertifikalar
 Change	Değişiklik
@@ -70,6 +71,7 @@ Characteristic	Karakteristik
 Check settings	Kontrol ayarları
 Checks	Kontroller
 Circuit	Devre
+Circuit breaker	Minyatür devre kesici
 Circuits	Devreler
 Class	Sınıf
 Classes	Sınıflar
@@ -79,6 +81,7 @@ Clearance top	Üst mesafe
 Clearances	Mesafeler
 Client	Müşteri
 Close	Kapat
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access oturum açmayı istiyor: Cloudflare Access ile oturum aç düğmesini kullanın
 Code	Kod
 Coding: {}	Kodlama: {}
 Coil voltage	Bobin gerilimi
@@ -86,6 +89,7 @@ Collision class	Çakışma sınıfı
 Colour	Renk
 Comment	Açıklama
 Commercial data	Ticari veriler
+Compacting the database…	Veritabanı sıkıştırılıyor…
 Company	Şirket
 Component	Tekil parça
 Components (assembly)	Bileşenler (montaj grubu)
@@ -101,6 +105,7 @@ Connections	Bağlantılar
 Connector	Konnektör
 Contact voltage UB (V)	Dokunma gerilimi UB (V)
 Contactor	Kontaktör
+Content	İçerik
 Control	Kumanda
 Control voltage	Kumanda gerilimi
 Controller	Kontrolör
@@ -111,7 +116,9 @@ Cores	Damarlar
 Corner	Köşe
 Cost of running closer than the segregation distance	Ayırma mesafesinden daha yakın geçmenin maliyeti
 Count	Adet
+Cover sheet	Kapak sayfası
 Created by	Oluşturan
+Cross reference text	Çapraz referans metni
 Cross references	Çapraz referanslar
 Cross-section	Kesit
 Crossing	Kesişme
@@ -133,6 +140,7 @@ Deny	Reddet
 Depth	Derinlik
 Descending	Azalan
 Description	Açıklama
+Description (page macros: default the page description)	Açıklama (sayfa makroları: varsayılan sayfa açıklaması)
 Designation	Tanım
 Device	Cihaz
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Modüllerin ait olduğu cihaz (PV jeneratörü); parçaları onları malzeme listesinde sayar
@@ -146,11 +154,13 @@ Device {}	Cihaz {}
 Devices	Cihazlar
 Diameter (mm)	Çap (mm)
 Dimensions	Boyutlar
+Diode	Diyot
 Direction	Yön
 Discard	At
 Discard changes	Değişiklikleri at
+Disconnector, main switch	Ayırıcı, ana şalter
 Display	Görünüm
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sayfanın belge türü (&), ör. EFS (kodlar: list_structure); boş: yok
+Document	Belge
 Documentation	Dokümantasyon
 Documents	Belgeler
 Done	Tamamlandı
@@ -206,6 +216,7 @@ Fluid netlist	Akışkan ağ listesi
 Format	Format
 Frequency converter	Frekans konvertörü
 From	Başlangıç
+Full page name	Tam sayfa adı
 Function	Fonksiyon
 Function (=)	Fonksiyon (=)
 Function definition	Fonksiyon tanımı
@@ -214,6 +225,7 @@ Function test	Fonksiyon testi
 Function text	Fonksiyon metni
 Functional safety	Fonksiyonel güvenlik
 Functions	Fonksiyonlar
+Fuse	Sigorta
 General	Genel
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Dizilerin gittiği jeneratör bağlantı kutusu (cihaz), oradan her invertere bir DC ana kablo; boş: yok
 Gives up a subproject: its pages are unlocked again	Bir alt projeden vazgeçer: sayfalarının kilidi yeniden açılır
@@ -227,6 +239,7 @@ Harness data	Kablo demeti verileri
 Harness tag, e.g. -WH1	Kablo demeti etiketi, ör. -WH1
 Harness {} has no wires	Kablo demeti {} içinde tel yok
 Harnesses	Kablo demetleri
+Heating	Isıtma
 Height	Yükseklik
 Height above floor	Zeminden yükseklik
 Highest short-circuit current	En yüksek kısa devre akımı
@@ -258,6 +271,7 @@ Internal (bottom)	Dahili (alt)
 Interruption point	Kesinti noktası
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Bu adların sahipleriyle bağlantılı değildir, onlar tarafından onaylanmamış ve desteklenmemiştir.
 Italic	İtalik
+Item ids (default: the whole page as a page macro)	Öğe kimlikleri (varsayılan: sayfa makrosu olarak sayfanın tamamı)
 Its MPP tracker (input), from 1	MPP izleyicisi (giriş), 1'den itibaren
 Job	İş emri
 Join the Discord server	Discord sunucusuna katıl
@@ -279,12 +293,15 @@ Legal and privacy	Yasal bilgiler ve gizlilik
 Legal notice	Künye
 Legal notice of the operator, disclaimer and privacy notice	İşletmecinin künyesi, sorumluluk reddi ve gizlilik bildirimi
 Length	Uzunluk
+Letter-code class	Harf kodu sınıfı
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	A ile Z arasındaki harfler, kabul edilen diğer kodlar | işaretinden sonra (QA|FC); boş: sembollerin harfleri
 Level	Seviye
 Lifecycle	Yaşam döngüsü
 Light	Açık
 Limit (%)	Sınır (%)
 Limits	Sınırlar
 Line	Çizgi
+Linear motor	Lineer motor
 Link	Bağlantı
 Linked	İlişkilendirilmiş
 Load	Yük
@@ -298,6 +315,8 @@ Logo	Logo
 Loop impedance Zs (Ω)	Çevrim empedansı Zs (Ω)
 MTTFd (years)	MTTFd (yıl)
 Machine	Makine
+Macro name	Makro adı
+Macro of the library (default: its only macro)	Kütüphanenin makrosu (varsayılan: tek makrosu)
 Main	Ana
 Main earthing busbar (device) it is connected to; empty: none	Bağlı olduğu ana topraklama barası (cihaz); boş: yok
 Main earthing terminal	Ana topraklama barası
@@ -319,6 +338,7 @@ Module	Modül
 Modules	Modüller
 Modules in series	Seri bağlı modüller
 Modules side by side in a row	Bir sırada yan yana modüller
+Motor	Motor
 Motor protection switch	Motor koruma şalteri
 Mounted	Monte edildi
 Mounting	Montaj
@@ -340,6 +360,7 @@ Never	Hiçbir zaman
 New group	Yeni grup
 New installation	Yeni tesisat
 New name	Yeni ad
+Next	İleri
 Next inspection	Sonraki muayene
 Next page	Sonraki sayfa
 No	Hayır
@@ -350,16 +371,18 @@ No circuits found	Devre bulunamadı
 No connection point {}	{} bağlantı noktası yok
 No device {}	{} cihazı yok
 No enclosure {}	{} panosu yok
+No item with id {}	{} kimlikli öğe yok
+No items to save in {}	{} içinde kaydedilecek öğe yok
 No labeling scheme named {}	{} adlı etiketleme şeması yok
 No machine {}	{} makinesi yok
+No macro named {}	{} adlı makro yok
 No page named {}	{} adlı sayfa yok
-No page template named {}	{} adlı sayfa şablonu yok
 No page {}	{} sayfası yok
 No part {}	{} parçası yok
 No part {} in the project	Projede {} parçası yok
 No parts found	Parça bulunamadı
-No plot frame named {}	{} adlı çizim çerçevesi yok
 No plug {}	{} fişi yok
+No project is open: use open_project or new_project first	Açık proje yok: önce open_project veya new_project kullanın
 No protective measure of its own	Kendi koruma önlemi yok
 No report block named {}	{} adlı rapor bloğu yok
 No segment {}	{} segmenti yok
@@ -371,6 +394,7 @@ No symbol with id {}	{} kimlikli sembol yok
 No terminal {} on strip {}	{1} şeridinde {0} klemensi yok
 No title block of the project named {}	Projede {} adında antet yok
 Nominal size	Nominal çap
+None	Yok
 Not OK	Tamam değil
 Not a language code: {}	Dil kodu değil: {}
 Not a macro file: {}	Makro dosyası değil: {}
@@ -397,8 +421,10 @@ Operating pressure	Çalışma basıncı
 Option {}: {} is not one of its choices	Seçenek {}: {} geçerli bir seçim değil
 Order number	Sipariş numarası
 Other	Diğer
+Other aspect	Diğer yön
 Outer diameter	Dış çap
 Output	Çıkış
+Output file; without it the content is returned	Çıktı dosyası; verilmezse içerik döndürülür
 Output voltage (V)	Çıkış gerilimi (V)
 Overview	Genel bakış
 Own item of the visual inspection	Gözle muayenenin kendi maddesi
@@ -420,6 +446,7 @@ Page names, separated by ','	Sayfa adları, ',' ile ayrılmış
 Page properties	Sayfa özellikleri
 Page templates	Sayfa şablonları
 Page type	Sayfa tipi
+Page {}	Sayfa {}
 Page {} is locked	Sayfa {} kilitli
 Page {} of {}	Sayfa {} / {}
 Page {}: {}	Sayfa {}: {}
@@ -430,7 +457,9 @@ Part	Parça
 Part data	Parça verileri
 Part number	Parça numarası
 Part number already exists	Parça numarası zaten var
+Part picture	Parça resmi
 Part {}	Parça {}
+Partition	Ayırma plakası
 Parts	Parçalar
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Parçalar (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Geçti
@@ -438,6 +467,7 @@ Password	Parola
 Phase sequence	Faz sırası
 Phases	Fazlar
 Phone	Telefon
+Photovoltaics	Fotovoltaik
 Picture	Resim
 Pieces	Adet
 Pin	Pin
@@ -445,6 +475,8 @@ Pin layout: {}	Pin düzeni: {}
 Pin side	Pin tarafı
 Place	Yer
 Placement scheme	Yerleştirme şeması
+Plate on stand-offs	Mesafe parçalı plaka
+Plate standoff	Plaka mesafe parçası
 Plinth	Kaide
 Plot	Arsa
 Plot frame	Çizim çerçevesi
@@ -456,6 +488,7 @@ Polarity	Polarite
 Poles	Kutuplar
 Ports	Portlar
 Position	Konum
+Position switch, proximity sensor	Konum şalteri, yaklaşım sensörü
 Potential	Potansiyel
 Potential name	Potansiyel adı
 Potential overview	Potansiyel genel bakışı
@@ -472,6 +505,7 @@ Price unit	Fiyat birimi
 Privacy	Gizlilik
 Problems	Sorunlar
 Process engineering	Proses mühendisliği
+Product	Ürün
 Product group	Ürün grubu
 Product subgroup	Ürün alt grubu
 Product top group	Ürün ana grubu
@@ -493,6 +527,7 @@ Protective device	Koruma cihazı
 Protective measure	Koruma önlemi
 Pump	Pompa
 Push button	Buton
+Push button, switch	Buton, şalter
 Quantity	Miktar
 Quantity (default 1)	Miktar (varsayılan 1)
 Quantity unit	Miktar birimi
@@ -517,6 +552,7 @@ Register entry	Sicil kaydı
 Reject	Reddet
 Relative humidity	Bağıl nem
 Relay	Röle
+Relay, time relay, counter	Röle, zaman rölesi, sayaç
 Released	Yayımlanmış
 Released pages cannot be moved	Yayımlanmış sayfalar taşınamaz
 Remark	Not
@@ -526,6 +562,8 @@ Remove the boundary	Sınırı kaldır
 Remove the level	Seviyeyi kaldır
 Remove the lightning protection system	Yıldırımdan korunma sistemini kaldır
 Remove the reference point	Referans noktasını kaldır
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} geçmiş kaydı ve {} dosya kaldırıldı; veritabanı {} MB yerine {} MB
+Rename the devices whose letters do not fit the scheme	Harfleri düzene uymayan cihazları yeniden adlandır
 Repair	Onarım
 Report	Rapor
 Report blocks	Rapor blokları
@@ -535,6 +573,7 @@ Reports	Raporlar
 Represented by	Temsilci
 Required	Gerekli
 Reserve	Yedek
+Resistor	Direnç
 Resolution	Çözünürlük
 Responsible for the content	İçerikten sorumlu
 Result	Sonuç
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Katalogların logolarını göster
 Show the row after the column	Satırı sütundan sonra göster
 Side	Taraf
 Sign in	Oturum aç
+Sign in with Cloudflare Access	Cloudflare Access ile oturum aç
+Sign in with Cloudflare Access in the web browser…	Web tarayıcısında Cloudflare Access ile oturum açılıyor…
 Sign out	Oturumu kapat
 Sign the report	Raporu imzala
+Signal lamp	Sinyal lambası
+Signal type	Sinyal türü
 Signed	İmzalandı
 Signed by {} on {}	{} tarafından {} tarihinde imzalandı
 Signed in as {}	{} olarak oturum açıldı
 Signed in as {} ({})	{} ({}) olarak oturum açıldı
+Signed in with Cloudflare Access	Cloudflare Access ile oturum açıldı
 Signed out	Oturum kapatıldı
 Signing in…	Oturum açılıyor…
 Single-line / multi-line	Tek hatlı / çok hatlı
@@ -603,6 +647,7 @@ Socket side	Soket tarafı
 Solenoid not linked	Solenoid ilişkilendirilmemiş
 Sort by	Sıralama ölçütü
 Source	Kaynak
+Stand-offs	Mesafe parçaları
 Standard	Standart
 Start	Başlat
 Start page	Başlangıç sayfası
@@ -620,12 +665,14 @@ Summary	Özet
 Supplier	Tedarikçi
 Supply	Besleme
 Supply system	Besleme şebekesi
+Swing frame	Döner çerçeve
 Symbol	Sembol
 Symbol key	Sembol anahtarı
 Symbolic address	Sembolik adres
 Symbols	Semboller
 System	Sistem
 T-junction	T parçası
+Table of contents	İçindekiler
 Tables	Tablolar
 Tag	Etiket
 Technical characteristics	Teknik özellikler
@@ -647,12 +694,15 @@ Texts	Metinler
 The freestanding PV array {} stands outside the plot boundary	Arazi tipi PV dizisi {} arsa sınırının dışında duruyor
 The identifier must not be empty	Tanımlayıcı boş olamaz
 The long side of the modules along the rows	Modüllerin uzun kenarı sıralar boyunca
+The macro needs a name	Makronun bir ada ihtiyacı var
 The page is released	Sayfa yayımlanmış
 The project has no circuits fed from the mains	Projede şebekeden beslenen devre yok
+The sign-in was cancelled	Oturum açma iptal edildi
 The template has no parameter {}	Şablonda {} parametresi yok
 There is a connection symbol at this point already	Bu noktada zaten bir bağlantı sembolü var
 Thermal	Termik
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Bu sayfa çerez kullanmaz, izleme yapmaz ve başka sunuculardan hiçbir şey yüklemez.
+Thyristor, triac, transistor	Tristör, triyak, transistör
 Time	Zaman
 Title block	Antet
 To	Hedef
@@ -680,6 +730,7 @@ Unknown option {}	Bilinmeyen seçenek {}
 Unknown parameter: {}	Bilinmeyen parametre: {}
 Unknown part: {}	Bilinmeyen parça: {}
 Unknown property: {}	Bilinmeyen özellik: {}
+Unknown report scheme: {}	Bilinmeyen rapor düzeni: {}
 Unknown report: {}	Bilinmeyen rapor: {}
 Unknown scheme: {}	Bilinmeyen şema: {}
 Unknown segment	Bilinmeyen segment
@@ -692,6 +743,7 @@ User name	Kullanıcı adı
 Users	Kullanıcılar
 VAT ID	KDV numarası
 Value	Değer
+Variant of the macro (default: its first)	Makronun varyantı (varsayılan: ilki)
 Version	Sürüm
 Viewer	Görüntüleyici
 Visual inspection	Gözle muayene
@@ -713,6 +765,8 @@ Wire numbering	Tel numaralandırma
 Wired	Kablolandı
 Wires	Teller
 Wiring	Kablolama
+X position in mm (window macros)	mm cinsinden X konumu (pencere makroları)
+Y position in mm, downwards (window macros)	mm cinsinden Y konumu, aşağı doğru (pencere makroları)
 Yes	Evet
 Zs max (Ω)	Zs maks. (Ω)
 access denied	erişim reddedildi
@@ -740,6 +794,7 @@ the file exists already	dosya zaten var
 this is a folder	bu bir klasör
 yes	evet
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} içinde zaten bir {} montaj düzlemi var
 {} circuits	{} devre
 {} does not stand on the floor: choose a part marked for floor mounting	{} zemine konmaz: zemine montaj için işaretlenmiş bir parça seçin
 {} exists already	{} zaten var

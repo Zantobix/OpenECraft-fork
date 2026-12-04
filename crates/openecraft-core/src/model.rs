@@ -42,6 +42,7 @@ pub mod revision;
 pub mod compare;
 pub mod properties;
 pub mod electrical;
+pub mod grid;
 pub mod integration;
 pub mod field;
 pub mod plc_hw;
@@ -203,6 +204,10 @@ pub struct Project {
     /// Supply, installation conditions, safety functions and rule sets.
     #[serde(skip_serializing_if = "electrical::Electrical::is_default")]
     pub electrical: electrical::Electrical,
+    /// Country, grid operator and site of the grid connection and the profiles of
+    /// grid operators the project brings along (`crate::grid`).
+    #[serde(skip_serializing_if = "grid::Grid::is_default")]
+    pub grid: grid::Grid,
     /// User defined properties, function definitions and placement schemes.
     #[serde(skip_serializing_if = "properties::Library::is_empty")]
     pub property_db: properties::Library,
@@ -277,6 +282,7 @@ impl Default for Project {
             review: Default::default(),
             inspection: Default::default(),
             electrical: Default::default(),
+            grid: Default::default(),
             property_db: Default::default(),
             field: Default::default(),
             subprojects: Default::default(),
@@ -449,11 +455,18 @@ pub enum ReportKind {
     RackElevation,
     PvStrings,
     InstallationCircuits,
+    /// The identifiers and codes of the structure with their descriptions.
+    StructureOverview,
+    /// Cable lengths summed per cable type.
+    CableTotals,
+    /// Wiring ducts and mounting rails summed per part, with the stock bars needed.
+    DuctsRailsTotals,
 }
 
 impl ReportKind {
-    pub const ALL: [ReportKind; 48] = [
+    pub const ALL: [ReportKind; 51] = [
         ReportKind::TableOfContents,
+        ReportKind::StructureOverview,
         ReportKind::DeviceList,
         ReportKind::BillOfMaterials,
         ReportKind::TerminalDiagram,
@@ -468,12 +481,14 @@ impl ReportKind {
         ReportKind::PotentialList,
         ReportKind::PanelWiring,
         ReportKind::CableOverview,
+        ReportKind::CableTotals,
         ReportKind::CableDiagram,
         ReportKind::CableConnections,
         ReportKind::CableSizing,
         ReportKind::RevisionOverview,
         ReportKind::HarnessData,
         ReportKind::DuctFill,
+        ReportKind::DuctsRailsTotals,
         ReportKind::PanelLegend,
         ReportKind::DrillingPattern,
         ReportKind::Climate,
@@ -554,6 +569,9 @@ impl ReportKind {
             ReportKind::RackElevation => tr_const!("19-inch rack elevation"),
             ReportKind::PvStrings => tr_const!("PV strings"),
             ReportKind::InstallationCircuits => tr_const!("Installation circuits (cable lengths, voltage drop)"),
+            ReportKind::StructureOverview => tr_const!("Structure overview"),
+            ReportKind::CableTotals => tr_const!("Cable totals per type"),
+            ReportKind::DuctsRailsTotals => tr_const!("Duct and rail totals (stock bars)"),
         }
     }
 
@@ -613,6 +631,9 @@ impl ReportKind {
             ReportKind::RackElevation => "rack_elevation",
             ReportKind::PvStrings => "pv_strings",
             ReportKind::InstallationCircuits => "installation_circuits",
+            ReportKind::StructureOverview => "structure_overview",
+            ReportKind::CableTotals => "cable_totals",
+            ReportKind::DuctsRailsTotals => "ducts_rails_totals",
         }
     }
 
@@ -708,13 +729,17 @@ pub struct Page {
     /// section's number.
     #[serde(skip_serializing_if = "is_zero")]
     pub section: u64,
-    /// Structure of the page (IEC 81346) without prefix signs: function (`=`),
-    /// installation site (`++`), location (`+`) and higher-level product (`-`).
-    /// Devices placed on the page inherit it.
+    /// Structure of the page (IEC 81346) without prefix signs: functional assignment
+    /// (`==`), function (`=`), installation site (`++`), location (`+`), other aspect
+    /// (`#`) and higher-level product (`-`). Devices placed on the page inherit it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub assignment: String,
     pub function: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub installation: String,
     pub location: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub other: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub product: String,
     /// Page aspects of the page designation (key → code, e.g. `document` → `EFS`),
@@ -882,21 +907,26 @@ impl LegendAt {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TagParts {
+    pub assignment: bool,
     pub function: bool,
     pub installation: bool,
     pub location: bool,
+    pub other: bool,
     pub product: bool,
 }
 
 impl Default for TagParts {
     fn default() -> Self {
-        TagParts { function: true, installation: true, location: true, product: true }
+        TagParts { assignment: true, function: true, installation: true, location: true, other: true, product: true }
     }
 }
 
 impl TagParts {
+    /// Only the device name (no aspect shown).
+    pub const NONE: TagParts = TagParts { assignment: false, function: false, installation: false, location: false, other: false, product: false };
+
     const fn of(function: bool, installation: bool, location: bool, product: bool) -> TagParts {
-        TagParts { function, installation, location, product }
+        TagParts { assignment: function, function, installation, location, other: installation, product }
     }
 
     /// The usual choices: the full tag, location and device, function and device, the
@@ -923,9 +953,11 @@ impl TagParts {
 
     pub fn get_mut(&mut self, a: structure::Aspect) -> &mut bool {
         match a {
+            structure::Aspect::Assignment => &mut self.assignment,
             structure::Aspect::Function => &mut self.function,
             structure::Aspect::Installation => &mut self.installation,
             structure::Aspect::Location => &mut self.location,
+            structure::Aspect::Other => &mut self.other,
             structure::Aspect::Product => &mut self.product,
         }
     }
@@ -961,9 +993,11 @@ impl Page {
             name: name.into(),
             description: description.into(),
             section: 0,
+            assignment: String::new(),
             function: String::new(),
             installation: String::new(),
             location: String::new(),
+            other: String::new(),
             product: String::new(),
             designation: BTreeMap::new(),
             locked: false,
@@ -1040,6 +1074,14 @@ pub struct SymbolInst {
     /// Tag block placed by hand: position of its top-left corner relative to `pos`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tag_offset: Option<P>,
+    /// Place of the contact image of a coil or another main function; None: the one
+    /// of the project ([`CrossRefs::contact_image_place`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contact_image_place: Option<ContactImagePlace>,
+    /// Contact image placed by hand: middle of the contact of its first row relative
+    /// to `pos`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contact_image_offset: Option<P>,
     /// Connection point designations placed by hand, one per symbol pin (missing or
     /// default ones are placed automatically).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1246,6 +1288,8 @@ impl Default for SymbolInst {
             function_text: String::new(),
             pins: Vec::new(),
             tag_offset: None,
+            contact_image_place: None,
+            contact_image_offset: None,
             pin_placements: Vec::new(),
             text_side: TextSide::Auto,
             label_place: None,
@@ -1786,6 +1830,17 @@ pub enum XrefStructure {
     Never,
 }
 
+/// How a cross reference names the page it points to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum XrefPage {
+    /// The full page name (`/1.4.19.4`).
+    #[default]
+    Full,
+    /// Only the number within the section if the target is in the section of the
+    /// page the reference is on (`/19.4`), else the full name.
+    LocalInSection,
+}
+
 /// Which counterparts an interruption point refers to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum InterruptionMode {
@@ -1797,6 +1852,10 @@ pub enum InterruptionMode {
     Star,
     /// In schematic order, the 1st and 2nd, 3rd and 4th … refer to each other.
     Pairs,
+    /// From page to page: an outgoing point (arrow to the right or down) refers to the
+    /// incoming points of the next page with the name, an incoming point to the
+    /// outgoing points of the previous one (`+24V` running over many pages).
+    Chain,
 }
 
 /// How cross references are shown: `/3.4`, `/3.4.B`, `=A1/3.4` …
@@ -1813,16 +1872,75 @@ pub struct CrossRefs {
     #[serde(skip_serializing_if = "is_zero")]
     pub structure: XrefStructure,
     #[serde(skip_serializing_if = "is_zero")]
+    pub page: XrefPage,
+    #[serde(skip_serializing_if = "is_zero")]
     pub interruptions: InterruptionMode,
+    /// Text of the cross references of interruption points, with placeholders
+    /// (`{ref}`, `{device}:{pin}`, see [`crate::references::interruption_text`]);
+    /// a point may have its own ([`crate::references::TEXT_PROPERTY`]).
+    #[serde(skip_serializing_if = "is_default_interruption_text")]
+    pub interruption_text: String,
     /// Coils draw no contact image.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub hide_contact_image: bool,
+    /// Main functions without a contact image of their own (motor protection switches,
+    /// circuit breakers …) draw one too, listing their auxiliary contacts.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub contact_image_devices: bool,
+    /// Where contact images are drawn unless a symbol has its own place.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub contact_image_place: ContactImagePlace,
 }
 
 impl Default for CrossRefs {
     fn default() -> Self {
-        CrossRefs { prefix: "/".into(), separator: ".".into(), row: false, structure: XrefStructure::Different, interruptions: InterruptionMode::All, hide_contact_image: false }
+        CrossRefs {
+            prefix: "/".into(),
+            separator: ".".into(),
+            row: false,
+            structure: XrefStructure::Different,
+            page: XrefPage::Full,
+            interruptions: InterruptionMode::All,
+            interruption_text: DEFAULT_INTERRUPTION_TEXT.into(),
+            hide_contact_image: false,
+            contact_image_devices: false,
+            contact_image_place: ContactImagePlace::Symbol,
+        }
     }
+}
+
+/// Where the contact image of a coil or another main function is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ContactImagePlace {
+    /// Below the symbol, right of its connection points.
+    #[default]
+    Symbol,
+    /// At the bottom of the page, above the title block, in the column of the symbol.
+    PageBottom,
+}
+
+impl ContactImagePlace {
+    pub const ALL: [ContactImagePlace; 2] = [ContactImagePlace::Symbol, ContactImagePlace::PageBottom];
+
+    /// Name in the command line and MCP.
+    pub fn code(self) -> &'static str {
+        match self {
+            ContactImagePlace::Symbol => "symbol",
+            ContactImagePlace::PageBottom => "bottom",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<ContactImagePlace> {
+        Self::ALL.into_iter().find(|p| p.code() == code)
+    }
+}
+
+/// The cross reference text of interruption points unless the project sets another.
+pub const DEFAULT_INTERRUPTION_TEXT: &str = "{ref}";
+
+fn is_default_interruption_text(text: &String) -> bool {
+    text == DEFAULT_INTERRUPTION_TEXT
 }
 
 impl CrossRefs {
@@ -2593,10 +2711,16 @@ impl Project {
     }
 
     /// File format the project is written in: [`FORMAT`] once a page has page aspects
-    /// (older versions then warn that they lose data on saving), otherwise
-    /// [`BASE_FORMAT`].
+    /// or the project uses the functional assignment, the other aspect, letter codes or
+    /// letter-code classes of user symbols (older versions then warn that they lose data
+    /// on saving), otherwise [`BASE_FORMAT`].
     pub fn file_format(&self) -> u32 {
-        if self.pages.iter().any(|p| !p.designation.is_empty()) || !self.structures.page_aspects.is_empty() { FORMAT } else { BASE_FORMAT }
+        let newer = |dt: &structure::Dt| !dt.assignment.is_empty() || !dt.other.is_empty();
+        let pages = self.pages.iter().any(|p| !p.designation.is_empty() || !p.assignment.is_empty() || !p.other.is_empty() || p.structure_boxes.iter().any(|b| newer(&b.structure)));
+        let classes = self.symbols.iter().any(|u| !u.class.is_empty());
+        // Mounting planes too: versions before them cannot read the faces of their items.
+        let planes = self.layout.enclosures.iter().any(|e| !e.planes.is_empty());
+        if pages || classes || planes || !self.structures.page_aspects.is_empty() || self.structures.uses_newer_data() { FORMAT } else { BASE_FORMAT }
     }
 
     pub fn normalize(&mut self) {
@@ -2643,6 +2767,7 @@ impl Project {
             max = max.max(e.id);
             max = e.items.iter().map(|i| i.id).fold(max, u64::max);
             max = e.inner_walls.iter().map(|w| w.id).chain(e.paths.iter().map(|p| p.id)).fold(max, u64::max);
+            max = e.planes.iter().map(|p| p.id).fold(max, u64::max);
         }
         for b in &self.layout.buildings {
             max = [b.id].into_iter().chain(b.levels.iter().map(|l| l.id)).chain(b.shafts.iter().map(|s| s.id)).fold(max, u64::max);

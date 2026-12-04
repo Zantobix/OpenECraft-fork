@@ -132,7 +132,10 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path Beckhoff --part
   fichiers, les favoris et les utilisateurs (`parts_catalog_save`, `parts_attach`,
   `parts_favorites`, `parts_user_save`, …), comparent les articles du projet avec le
   serveur (`parts_check_updates`) et partagent les formulaires de l'entreprise
-  (`parts_company_forms` (`publish`)).
+  (`parts_company_forms` (`publish`)). Derrière Cloudflare Access,
+  `parts_sign_in_access` connecte dans le navigateur web et enregistre la connexion pour
+  l'utilisateur Windows, que les requêtes suivantes utilisent ; `parts_sign_out_access`
+  la supprime.
 - L'aide et les messages suivent `--lang` ou la langue du système ; le serveur MCP répond en
   anglais, sauf si `--lang` est donné.
 
@@ -198,6 +201,25 @@ Sans installation, le serveur existe sous forme de bundle MCP de la version publ
 l'installent d'un double-clic et demandent le dossier des projets
 (`OPENECRAFT_MCP_ROOT`) et les outils (`OPENECRAFT_MCP_TOOLS`). Chaque version inscrit ces
 bundles dans le MCP Registry officiel sous `io.github.nilres/openecraft`.
+
+Le serveur propose aussi les invites des plugins (`prompts/list`, `prompts/get` ; en ligne
+de commande `list_prompts` et `get_prompt`) : des tâches fréquentes comme `review_project`,
+`fix_errors`, `explain_page` et `draw_circuit`, rédigées pour le projet.
+
+Un agent peut aussi travailler sur le projet ouvert dans l'éditeur au lieu d'un fichier :
+*Paramètres › Assistant IA › Laisser les agents IA utiliser le projet ouvert* démarre un
+point d'accès MCP de l'éditeur sur cet ordinateur (`http://127.0.0.1:8767/mcp`, seulement
+pour les requêtes avec son jeton ; les paramètres affichent les lignes ci-dessous avec
+l'adresse et le jeton renseignés). Les modifications de l'agent attendent dans le volet
+*Assistant IA* que vous les autorisiez, sauf si *Exécuter les modifications des agents
+sans demander* est activé ; chacune est une étape d'annulation. `mcp --attach` transmet
+les messages d'un agent qui lance un programme (Claude Desktop) à l'éditeur ;
+`OPENECRAFT_EDITOR_URL` et `OPENECRAFT_EDITOR_TOKEN` peuvent remplacer ses options.
+
+```bash
+claude mcp add --transport http openecraft http://127.0.0.1:8767/mcp --header "Authorization: Bearer <token>"
+openecraft-cli mcp --attach http://127.0.0.1:8767/mcp --token <token>
+```
 
 L'agent peut lire et écrire tout fichier auquel le processus du serveur a accès ; démarrez-le
 dans un répertoire de travail (et avec un jeton du serveur d'articles) dont l'utilisation par

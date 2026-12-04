@@ -101,6 +101,8 @@ loads first; the Docker image takes the same settings from environment variables
 | `issues` | `OPENECRAFT_ISSUES_URL` | Where problems are reported | The issues of the repository |
 | `videos` | `OPENECRAFT_VIDEOS_URL` | The channel with the videos of the project (YouTube) | Hides the links |
 | `community` | `OPENECRAFT_COMMUNITY_URL` | The chat of the community (the Discord server of the project) | Hides the links |
+| `partsServer` | `OPENECRAFT_PARTS_SERVER_URL` | The parts server the web editor of the site starts with: an address or a path on this host (`/parts`) | The public parts server |
+| `projectServer` | `OPENECRAFT_PROJECT_SERVER_URL` | The project server the web editor of the site starts with | No project server |
 
 ### Legal notice
 
@@ -196,7 +198,8 @@ Every page the build writes names itself (`WebPage`, or `FAQPage` with its
 questions), the site it is part of and the way to it (`BreadcrumbList`: main page,
 section, for a symbol its category, the page), which a search result shows in place
 of the address; the page of a symbol names its drawing as a picture with its license
-(`ImageObject`), so that an image search can show it as free to use. The pages of
+and copyright notice (`ImageObject`, the notice is the copyright line of
+`LICENSE-MIT`), so that an image search can show it as free to use. The pages of
 the languages have the texts of their data in their language (`name`,
 `description`; `openecraft_i18n::page`).
 

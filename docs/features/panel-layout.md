@@ -956,6 +956,121 @@ measured ones, the coupling switches of the NA protection fed from busbar termin
 Neither has cable ducts: every conductor in them is laid by the 3D routing, so the
 high currents run over the bars and only what can be bent with its radius is a wire.
 
+## Meter cabinets: the wizard and the rules of the grid operators
+
+*File › New › Meter cabinet wizard…* (also on the start page) plans a meter cabinet and
+its distribution from a few answers and creates the project. It asks, step by step:
+
+- **Location:** the country, the address of the site and the grid operator. The postcode
+  or the town suggests the operator, else the one serving most places of the postcode's
+  region; the rules that apply there are shown with their documents. An operator missing
+  from the list is entered by name: the project gets a profile of its own for it with
+  the national rules.
+- **Building:** single- or two-family house, apartment or commercial building, the
+  number of units, a meter for the general supply, a heat pump, charging points and a PV
+  system, each on the household meter or on a meter of its own.
+- **Manufacturers:** one for each role: the cabinet system with its panels (generic,
+  Hager univers Z, Striebel & John), the selective main circuit breakers, the circuit
+  breakers and residual current devices, the surge arrester. A role a manufacturer
+  cannot fill takes a generic part and the summary lists it.
+- **Cabinet:** rows, meter mounting, the rating of the selective main circuit breakers,
+  a media field; the front of the cabinets is drawn as it is planned.
+- **Circuits and summary:** the single-phase circuits of a unit, the module spaces to
+  keep free, the meters with their parts and the notes.
+
+The wizard first works out what the installation needs without a manufacturer: the meter
+places and how the meters are mounted, a selective main circuit breaker before each
+meter, a main switch after it where the rules ask for one, transformer-rated metering
+above the limit of direct metering, the circuits behind residual current devices and the
+module spaces they take. Then it looks for the parts in the catalogs of the chosen
+manufacturers. The project gets a cover sheet, the single-line diagram, the main supply
+with the meters, a page per residual current device, the cabinets with their meter,
+distribution and media panels (the selective main circuit breakers on the busbar of the
+connection room before the meter, the main switches on the rail of the connection room
+after it, the distribution devices on the rails), bill of materials and device list.
+
+The rules come from profiles: a national one (Germany: VDE-AR-N 4100 and the TAB 2026)
+and one per grid operator on top of it, with their documents, the day they were last
+compared with them and whether they were read in the documents themselves. The country,
+the grid operator and the site of a project are in *Project properties* (*Grid
+connection*). The check *Grid operator rules* compares the meter cabinets with them:
+meter mountings, connection point zone (APZ), room for additional devices (RfZ), meter
+wiring, selective main circuit breakers, main switches, surge arrester,
+transformer-rated metering, network system and the free module spaces. Its messages name
+the profile; a profile not compared with its documents says so. The bundled profiles are
+a starting point, not a replacement for the documents of the grid operator. The wizard
+says so on its first and its last step: you are responsible for the correctness of the
+rules, of the operators suggested for a postcode and of the part data; check them
+against the current documents of the grid operator and of the manufacturers.
+
+A company adds its own profiles as JSON files (`import_grid_profiles`; one profile or a
+list, in the place of a bundled one of the same id) and shares them on the parts server
+as the library `grid_operators`. Commands: `grid_settings` (with `operator_name` for an
+operator without a profile), `grid_operators` (also by postcode or town),
+`grid_requirements`, `import_grid_profiles`, `export_grid_profiles`, `module_fill`,
+`parts_company_forms --library grid_operators`, `plan_meter_cabinet`,
+`generate_meter_cabinet`; the command line starts a project with `new_project --wizard`.
+
+## Mounting planes
+
+Beside its mounting plate, its door and its walls a cabinet takes **mounting planes**:
+sheets inside it that carry devices, mounting rails, cable ducts, busbars and cutouts on
+both of their sides (*Layout space › View › Mounting planes*, the section *Mounting
+planes* in the properties of the enclosure, commands `add_mounting_plane`,
+`set_mounting_plane`, `remove_mounting_plane` and `list_mounting_planes`).
+
+- A **plate on stand-offs** stands in front of the face it is parallel to (the mounting
+  plate, a side, the rear wall, the roof or the bottom) at the distance of its
+  stand-offs. They stand near its corners and along its edges no more than 500 mm
+  apart and are in the bill of materials: the M6 stand-off of the catalog as long as
+  the distance (`GEN.STANDOFF-M6X50`, 10 to 200 mm) unless another part is set. Their
+  M6 holes are in the drilling pattern of the face under them and in that of the plate.
+- A **partition** is fixed to the walls around it and divides the cabinet: a sheet
+  parallel to a side between two compartments, or a shelf parallel to the bottom.
+- A **swing frame** is parallel to the front and hinged at its left or its right edge.
+  The check reports a frame that cannot swing out because its free edge, or a device on
+  its back, would hit the side of the cabinet. *Layout space › Show › Swing frames out*
+  swings the frames out of the open cabinet in the 3D view, with what is mounted on
+  them and their wires up to the hinge.
+- The tools *Layout space › Draw › Plate on stand-offs*, *Partition* and *Swing frame*
+  place a plane with the mouse: in the 3D view a click on the mounting plate, a wall,
+  the roof or the bottom of the cabinet puts the plane in front of that face (its
+  outline follows the pointer), in a front view a click puts it parallel to the face
+  shown. A click on the sheet of a plane in the 3D view selects it and shows its
+  grips: the square in its middle moves it along the face it is parallel to, the grip
+  in front of it sets its distance and the grips on its edges its size, in steps of
+  the snap grid; *Del* removes the plane with what is mounted on it.
+- Each side of a plane is a face of its own with its front view, seen onto the sheet
+  like the mounting plate (*from the front*, *from behind*, *from the left*, …); on the
+  command line the sides of the first plane are `plane1a` and `plane1b`. Everything the
+  mounting plate takes works there: devices snap onto rails, the tools draw rails,
+  ducts, busbars and cutouts. The items keep their place on the sheet when the plane is
+  moved or resized and go with it when it is removed. The view of the face a plane is
+  parallel to shows its outline dashed, with its name; the view of a side shows the
+  wires and cables that run at that side.
+- The sheet is drawn in the 3D view and exported with the cabinet, its cutouts as
+  openings. It is one sheet of the drilling pattern and of the NC data (`plane1`): the
+  holes and cutouts of both of its sides, those of its back mirrored.
+- The check reports a plane that reaches outside the cabinet, planes that run into each
+  other, an item of another face that reaches into a sheet, a device too deep for the
+  room in front of its side or too close to the edge of the sheet, and a plane in the
+  service space of a device on the mounting plate.
+- **Wires and cables** to a device on a plane are routed in 3D from connection point to
+  connection point: round the edge of the sheet or through a cutout in it, never through
+  the sheet or a stand-off, and in the cable ducts of the plane, the mounting plate and
+  the walls. Their lengths are those of these ways. A wire or cable between a swing
+  frame and the cabinet is led past the hinge of the frame and gets a loop of 150 mm
+  there; where there is no room beside the hinge the routing says so. A wire from the
+  door to a plane runs along the door and over its hinge like every wire of the door,
+  and from the mounting plate on through the space to the plane. Wires between two
+  devices on the mounting plate are laid as before.
+
+Planes are parallel to a face of the cabinet; rooms and open mounting assemblies have
+none. A project with mounting planes is written in the newest file format, which
+versions before them cannot read. The example
+*Cabinet with a plate on stand-offs* shows a relay on a plate in front of the mounting
+plate with the wires between the two levels.
+
 ## 19-inch racks
 
 The enclosure system *19-inch rack* (`rack19`, *Layout space › New enclosure*, command
@@ -976,6 +1091,14 @@ bottom beside the rails in the front view and on the mounting layout page.
   and, as a hint, other parts on the mounting level (they need a shelf or a mounting
   plate). Report *19-inch rack elevation* (and `list_racks`) lists the parts of every
   rack from the top with their units and depths, and the free units.
+- **From the rear:** with the rear wall of the rack shown (*Layout space › View › Walls
+  › Rear wall*), *Insert › 19-inch part* mounts the part on the rear rails (command
+  `mount_in_rack` with `side` `rear`): its panel on the rear of the rear rails, its body
+  towards the front. The view of the rear wall shows the rear rails with the rack units.
+  The units of the two sides are taken apart; parts of both sides that meet in the
+  depth of the rack are collisions, and the rack elevation lists the rear after the
+  front. Mounting rails and cable ducts for the rear go on the rear wall, on the side
+  walls or on a mounting plane.
 - Racks bay into line-ups and stand in rooms like other cabinets.
 
 ## 3D routing
@@ -1201,5 +1324,5 @@ connections, panel wiring, 3D routing with the route it is at, duct fill, checks
 shows the project once it is ready.
 
 The routed panel is the input of the [wiring and mounting assistants](workshop.md) and of
-the 3D exports (glTF, STEP, IGES, IFC, JT, Parasolid; see
+the 3D exports (glTF, STEP, IGES, IFC, JT, Parasolid, SolidCraft; see
 [output and data exchange](data-exchange.md)).

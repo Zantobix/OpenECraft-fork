@@ -85,6 +85,11 @@ Als Container: `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   [Caddy](https://caddyserver.com/), das das Zertifikat holt:
   `caddy reverse-proxy --from projects.example.com --to 127.0.0.1:8091`. Der Editor
   verwendet dann `https://projects.example.com`.
+- Hinter einem Reverse-Proxy, der die ganze Adresse weitergibt, etwa einem Cloudflare
+  Tunnel mit `https://example.com/projects`, starten Sie den Server mit
+  `--base-path /projects` (`OPENECRAFT_PROJECT_BASE_PATH`, `base_path` in der
+  Konfigurationsdatei): Er antwortet unter dem Pfad und weiterhin unter der Wurzel; der
+  Editor verwendet dann `https://example.com/projects`.
 - **Benutzerkonten** (`users.json` im Datenverzeichnis, Argon2-Passwort-Hashes):
   Betrachter öffnen Projekte schreibgeschützt, Prüfer speichern außerdem Kommentare,
   Markierungen und Freigaben, Bearbeiter sperren, ändern, speichern und legen Projekte
@@ -152,6 +157,20 @@ Als Container: `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   der letzten Sitzung wiederhergestelltes oder auf dem Server geschlossenes Projekt
   erscheint als *Lokale Wiederherstellungskopie des Serverprojekts: …* und wird in
   einer lokalen Datei gespeichert.
+- **Ein Link auf ein Serverprojekt** (Web-Editor): `…/#server=<Adresse>&open=<Projekt>`
+  öffnet dieses Projekt auf diesem Server als gemeinsames Projekt, auch neben `#wiring`
+  (`https://editor.example.com/#wiring&server=/projects&open=1E62` für ein Tablet in der
+  Werkstatt). Die Adresse ist ein Pfad der eigenen Seite des Editors (`/projects`), nie eine
+  vollständige Adresse: ein Link von irgendwem darf den Editor nicht auf einen anderen
+  Server richten. Beide Teile werden bei Bedarf
+  prozentkodiert (`open=Schrank%20A`). Der Link tritt für diesen Start an die Stelle von
+  *Datei › Einstellungen › Beim Start*, ungespeicherte lokale Arbeit fragt zuerst, und
+  der Server wird der gemerkte. Öffnet der Server das Projekt nicht (nicht vorhanden,
+  nicht erreicht, abgelehnt), bietet der Dialog *Der Projektserver … konnte … nicht
+  öffnen.* *Verbindung erneut versuchen* an; hat der Browser noch keinen Benutzernamen,
+  fragt er dort danach und behält ihn für das nächste Mal. Neben einem Freigabecode
+  (`#project=…`) gewinnt das Serverprojekt. Der Editor liest die Adresse beim Start: einen
+  zweiten Link in einem neuen Tab öffnen oder die Seite neu laden.
 - **Automatisches Speichern:** Während ein gemeinsames Projekt geöffnet ist, werden
   seine abgeschlossenen Änderungen von selbst auf dem Server gespeichert, 30 Sekunden
   nach einer Änderung und dann alle 30 Sekunden, solange die Arbeit weitergeht

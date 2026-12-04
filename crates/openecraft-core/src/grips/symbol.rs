@@ -46,7 +46,7 @@ fn rect_frame(pts: &[P]) -> Option<Frame> {
 pub fn frame(prim: &Prim) -> Option<Frame> {
     match prim {
         Prim::Poly { pts, closed: true, .. } | Prim::Path { pts, closed: true, .. } => rect_frame(pts),
-        Prim::Image { corners, .. } => rect_frame(corners),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => rect_frame(corners),
         _ => None,
     }
 }
@@ -63,7 +63,7 @@ fn map_point(q: P, from: R, to: R, angle: f32) -> P {
 fn points_mut(prim: &mut Prim) -> Option<&mut [P]> {
     match prim {
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => Some(pts),
-        Prim::Image { corners, .. } => Some(corners),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => Some(corners),
         _ => None,
     }
 }
@@ -244,7 +244,7 @@ pub fn turn_handle(prim: &Prim) -> Option<(P, P)> {
             pts.iter().for_each(|q| r.extend(*q));
             r.is_valid().then(|| (r.center(), top(r)))
         }
-        Prim::Circle { .. } | Prim::Image { .. } => None,
+        Prim::Circle { .. } | Prim::Image { .. } | Prim::PartPicture { .. } => None,
         Prim::Text { .. } | Prim::Field { .. } => {
             let (m, size, angle) = text_middle(prim)?;
             Some((m, m + p(0.0, -1.5 * size.max(1.0)).turned(angle)))
@@ -296,7 +296,7 @@ pub fn turn(prim: &mut Prim, t: &Turning, deg: f32) {
         }
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
         Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = turn_about(t.pivot, *q, deg)),
-        Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = turn_about(t.pivot, *q, deg)),
         // A text turns about its middle: its place turns with it.
         Prim::Text { pos, angle, .. } | Prim::Field { pos, angle, .. } => {
             *pos = turn_about(t.pivot, *pos, deg);

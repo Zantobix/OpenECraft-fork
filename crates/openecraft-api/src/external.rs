@@ -10,7 +10,7 @@
 //! `{"error": "…"}` is an error. Not available in the browser (no processes).
 
 use crate::params::{Param, Text};
-use crate::{Effect, Export, Imported, Registry, Table};
+use crate::{Effect, Export, Imported, LetterScheme, Registry, Table};
 use crate::{Info, Plugin, API_VERSION};
 use openecraft_core::model::Project;
 use openecraft_core::issue::{Issue, Severity};
@@ -52,6 +52,20 @@ struct Description {
     reports: Vec<ReportDesc>,
     exporters: Vec<ExporterDesc>,
     importers: Vec<ImporterDesc>,
+    /// Data only: the codes of the object classes, no requests.
+    letter_schemes: Vec<LetterScheme>,
+    prompts: Vec<PromptDesc>,
+}
+
+#[derive(Deserialize)]
+struct PromptDesc {
+    name: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    help: String,
+    #[serde(default)]
+    params: Vec<Param>,
 }
 
 #[derive(Deserialize)]
@@ -220,6 +234,7 @@ pub const PROJECT_FEATURES: &[&str] = &[
     "explicit_panel_mounts",
     "individual_panel_terminals",
     "explicit_panel_geometry",
+    "mounting_planes",
     "cached_impossible_routes",
     "literal_part_quantities",
     "material_ownership",
@@ -242,10 +257,12 @@ pub const PROJECT_FEATURES: &[&str] = &[
     "form_customization",
 ];
 
-/// Sends a request; `{"error": …}` becomes an error.
+/// Sends a request; `{"error": …}` becomes an error. Every request names the
+/// language the host generates its texts in.
 fn ask(transport: &Transport, mut request: Value) -> Result<Value, String> {
     request["api"] = API_VERSION.into();
     request["project_features"] = json!(PROJECT_FEATURES);
+    request["lang"] = openecraft_i18n::lang().code().into();
     let answer = transport(&request)?;
     match answer.get("error") {
         Some(e) => Err(e.as_str().map(String::from).unwrap_or_else(|| e.to_string())),
@@ -263,6 +280,14 @@ fn decode<T: for<'a> Deserialize<'a>>(v: Value) -> Result<T, String> {
 
 fn text(s: String, name: &str) -> Text {
     Text::Owned(if s.is_empty() { name.to_string() } else { s })
+}
+
+/// Where a row of a report leads: a page (index in `pages`) and an item on it.
+#[derive(Deserialize)]
+struct TargetDesc {
+    page: usize,
+    #[serde(default)]
+    item: u64,
 }
 
 #[derive(Deserialize)]
@@ -320,11 +345,16 @@ impl Plugin for External {
                     headers: Vec<String>,
                     #[serde(default)]
                     rows: Vec<Vec<String>>,
+                    /// Per row; a page the project does not have leads nowhere.
+                    #[serde(default)]
+                    targets: Vec<Option<TargetDesc>>,
                 }
                 let a: Answer = decode(ask(&t, json!({ "method": "report", "name": name, "project": project_value(prj) }))?)?;
                 let mut table = Table::new(a.headers);
+                let mut targets = a.targets.into_iter();
                 for row in a.rows {
-                    table.push(row, None);
+                    let target = targets.next().flatten().filter(|t| t.page < prj.pages.len()).map(|t| (t.page, t.item));
+                    table.push(row, target);
                 }
                 Ok(table)
             })
@@ -365,6 +395,16 @@ impl Plugin for External {
                     Ok(a.notes)
                 });
             }
+        }
+        for s in desc.letter_schemes {
+            reg.letter_scheme(s);
+        }
+        for p in desc.prompts {
+            let (t, name) = (self.transport.clone(), p.name.clone());
+            reg.prompt(p.name.clone(), text(p.title, &p.name), text(p.help, &p.name), p.params, move |prj, args| {
+                let answer = ask(&t, json!({ "method": "prompt", "name": name, "params": args.0, "project": project_value(prj) }))?;
+                answer.get("text").and_then(Value::as_str).map(str::to_string).ok_or_else(|| tr_fmt!("Invalid answer of the plugin: {}", "text"))
+            });
         }
         Ok(())
     }

@@ -89,6 +89,61 @@ chevauchent sans que l'un soit à l'intérieur de l'autre, et les appareils à l
 d'un cadre dont le repère a une autre valeur pour un aspect que le cadre fixe.
 Commandes `add_structure_box`, `update_structure_box`, `list_structure_boxes`.
 
+**Aspects et niveaux.** Outre la fonction et l'emplacement, les pages et les cadres de
+structure peuvent porter une affectation fonctionnelle (`==`), un lieu d'installation
+(`++`), un autre aspect (`#`) et un produit de niveau supérieur (`-`), dans l'ordre
+d'un repère `==PRD=A1++HALL1+CAB1#S1-U1-K1` ; la *Gestion des identificateurs de
+structure* choisit ceux que les pages utilisent. Un identifiant peut avoir des niveaux
+séparés par un point (`=A1.P2`) : la gestion des identificateurs les montre en arbre,
+et le navigateur d'appareils regroupe les appareils par niveaux. Renommer un niveau
+renomme aussi les niveaux en dessous. Les projets qui utilisent ces aspects ou des
+codes lettres sont écrits au format de fichier 3. Des modèles
+commencent la structure d'une machine, d'une installation de procédé, d'une ligne de
+fabrication, d'un réseau d'alimentation électrique ou d'un bâtiment avec des
+identifiants d'exemple.
+
+**Codes lettres.** *Gestion des identificateurs de structure › Codes lettres* choisit
+comment s'écrivent les lettres des repères d'appareil : IEC 81346-2:2009 avec une
+lettre (`-K1` relais, `-Q1` contacteur) ou deux lettres (`-KF1`, `-QA1`), IEC
+81346-2:2019 (`-SJ1` bouton-poussoir) ou l'ancienne DIN 40719-2 (`-H1` témoin
+d'avertissement). Les nouveaux appareils reçoivent le code de leur classe (relais,
+contacteur, fusible, moteur …) : celle choisie dans la propriété *Classe des codes
+lettres* de l'appareil, sinon celle du symbole de sa fonction principale (un relais avec
+des contacts principaux est un contacteur ; un symbole utilisateur a la classe choisie
+dans l'éditeur de symboles), sinon celle du groupe de produits de son article. La
+vérification *Codes lettres des repères d'appareil* signale les repères qui ne
+conviennent pas et les classes que le projet ne connaît pas, et *Renommer les
+appareils* les renomme avec toutes leurs fonctions (un repère déjà pris reçoit le
+numéro suivant). Sans choix, les appareils reçoivent les lettres de leurs symboles et
+rien n'est vérifié. Les plugins ajoutent leurs propres schémas, aussi avec leurs
+propres classes.
+
+*Codes des classes* sous le choix liste chaque classe avec les lettres de ses symboles et
+son code, et les codes peuvent y être modifiés : le schéma devient alors celui du projet
+(*Codes lettres du projet*), en partant des codes du schéma choisi auparavant ; une
+classe sans code donne à ses appareils les lettres de leurs symboles. Un modèle de projet
+transmet les codes à chaque projet créé à partir de lui, ainsi une entreprise garde ses
+lettres (`-QA1` contacteur, `-KF1` relais, `-TB1` alimentation) dans son modèle. Les
+appareils déjà placés, et ceux copiés avec des pages ou des macros d'autres projets,
+gardent leur repère jusqu'à ce qu'ils soient renommés. Ligne de commande :
+`letter_schemes`, `list_letter_classes`, `list_letter_codes`, `set_letter_code`,
+`renumber_devices --letter_codes`.
+
+**Types.** L'aspect type de l'IEC 81346-1:2022 (`%`) est le type attribué dans la
+propriété *Désignation de type (%)* d'un appareil, sinon la référence de type de son
+article : le navigateur d'appareils regroupe les appareils d'après lui, et la liste des
+appareils le montre dès qu'un appareil a son propre type. Commande
+`list_type_designations`.
+
+**Autres désignations.** Un objet peut avoir plusieurs désignations de référence, une
+dans chaque structure à laquelle il appartient. Un appareil garde son repère et reçoit
+les autres dans sa propriété *Autres désignations de référence*, une par ligne
+(`=B2-K5`, ou `=B2` là où il garde son nom) : le navigateur d'appareils le montre aussi
+dans ces structures et le trouve par elles, la liste des appareils les montre, renommer
+un identificateur les renomme, et la vérification signale les identificateurs non
+définis qu'elles contiennent, les désignations mal formées et celles qui sont le repère
+d'un autre appareil.
+
 **Type de document (`&`, IEC 61355).** Les pages peuvent aussi porter un type de
 document, la quatrième partie de la désignation de page (`=F1+MC&EFS/3`) : il s'active
 avec *Type de document &* dans la gestion des identificateurs de structure, où l'on
@@ -115,11 +170,48 @@ Les contacts montrent où se trouve leur bobine (`/3.4`), les bobines montrent u
 image de contacts avec tous les contacts et leurs emplacements, les points d'interruption
 renvoient à leurs homologues sur d'autres pages. *Liaisons › Renvois…* règle le format
 (préfixe, séparateur, ligne : `/3.4`, `3-4`, `/3.4.B`), quand la structure de la page
-cible est montrée (quand elle diffère, toujours, jamais), ce à quoi les points
-d'interruption renvoient (tous les autres points, en étoile à partir du premier point, ou
-par paires dans l'ordre du schéma ; la vérification signale un point sans partenaire) et
-si les bobines dessinent une image de contacts. Commande :
-`set_cross_references`.
+cible est montrée (quand elle diffère, toujours, jamais), comment la page cible est nommée
+(son nom complet, ou seulement son numéro dans la section quand elle est dans la section
+de la page du renvoi : `/19.4` au lieu de `/1.4.19.4` sur la page `1.4.14`), ce à quoi les points d'interruption renvoient (tous les autres
+points, en étoile à partir du premier point, par paires dans l'ordre du schéma, ou en
+chaîne de page en page ; la vérification signale un point sans partenaire) et si les
+bobines dessinent une image de contacts. Commande : `set_cross_references`. Les listes
+d'emplacements (rapports, vue d'ensemble API, borniers) nomment toujours la page complète.
+Il en va de même d'un renvoi dont le nom court est aussi le nom complet d'une autre page
+(une page `19` hors section à côté de `1.4.19`). *Par défaut pour les nouveaux projets*
+sous le réglage de la page est un réglage utilisateur : le nom de page des projets créés
+avec *Nouveau projet* (un modèle de projet apporte le sien).
+
+Les bobines et les relais thermiques dessinent leur image de contacts sous le symbole, à
+droite de ses points de connexion, de sorte qu'elle laisse libres les conducteurs de tous
+les pôles. *Image de contacts des bobines et des relais thermiques* la désactive ; *Aussi
+pour les autres appareils à contacts auxiliaires* en donne une aussi aux
+disjoncteurs-moteurs, aux disjoncteurs et aux autres fonctions principales, qui liste
+leurs contacts. *Sous le symbole* ou *En bas de la page* règle où elle se trouve ; un
+symbole peut avoir son propre emplacement dans *Placement des propriétés*, et faire
+glisser l'image de contacts d'un symbole sélectionné la place manuellement
+(*Réinitialiser* la remet en place). Commandes :
+`set_cross_references --contact_image_place`, `place_contact_image`.
+
+En chaîne, un point d'interruption sortant (sa flèche pointe à droite ou vers le bas) ne
+renvoie qu'aux points entrants de la page suivante portant le même nom, un point entrant
+(flèche à gauche ou vers le haut) qu'aux points sortants de la page précédente : un `+24V`
+sur de nombreuses pages montre la page suivante et la précédente au lieu d'une longue
+liste. Si le conducteur arrive en plusieurs points de la page suivante, le point sortant
+les cite tous et chacun renvoie à lui. La première page renvoie à la suite, la dernière
+en arrière ; des points sur une seule page renvoient les uns aux autres.
+
+Le texte du renvoi est un modèle avec des espaces réservés, *Texte du renvoi* dans la
+même boîte de dialogue : `{ref}` le renvoi comme ci-dessus (par défaut), `{page}` et
+`{column}` de la contrepartie, `{label}` son nom, `{device}` le repère de l'appareil que
+le conducteur atteint d'abord depuis la contrepartie (une borne, une broche de
+connecteur ou un point de raccordement d'un appareil sur sa page), `{device.short}` ce
+repère sans la structure égale à celle du point, `{pin}` son point de raccordement
+(`A1`, la borne `3@2`, avec son point de raccordement `1:a`).
+`{device.short}:{pin} {ref}` affiche `-XD1:1:a /3.2`. Un espace réservé sans valeur
+emporte le texte jusqu'au suivant, de sorte qu'un point dont le conducteur n'atteint
+aucun appareil n'affiche que `/3.2`. Un point d'interruption peut avoir son propre texte
+dans sa propriété *Texte du renvoi*. Commande : `set_cross_references --interruption_text`.
 
 Le nom et le renvoi d'un point d'interruption suivent la flèche : pour les points
 horizontaux, le nom au-dessus et le renvoi au-dessous du conducteur, se terminant au

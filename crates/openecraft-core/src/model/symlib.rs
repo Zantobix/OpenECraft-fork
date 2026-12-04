@@ -47,8 +47,14 @@ pub struct UserSymbol {
     pub library: String,
     /// Identifying letter(s) for new device tags.
     pub letter: String,
+    /// Letter-code class of its devices (`crate::letter_codes`); empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub class: String,
     pub func: Func,
     pub domain: SymbolDomain,
+    /// Direction and signal of a PLC connection point without channels.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plc_point: Option<crate::symbols::PlcPoint>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plc_channel: Option<crate::symbols::PlcChannel>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

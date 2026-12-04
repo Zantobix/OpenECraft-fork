@@ -5,6 +5,8 @@
 10 · Pump room	10 · 펌프실
 12 · Connectors, pin-outs and ribbon cables	12 · 커넥터, 핀 배치와 리본 케이블
 16 · Office building with roof, stair and installation	16 · 지붕, 계단, 설비가 있는 사무실 건물
+18 · Cabinet with a plate on stand-offs	18 · 스페이서 위의 판이 있는 외함
+19-inch parts are mounted from the front or the rear of a rack, not on the {}	19인치 부품은 랙의 앞 또는 뒤에서 장착합니다. 다음 면에는 장착할 수 없습니다: {}
 2 · Relay with self-holding contact	2 · 자기 유지 접점 릴레이
 3 · Star-delta motor starter	3 · 스타-델타 기동기
 3/2 directional valve	3/2 방향 제어 밸브
@@ -17,6 +19,7 @@
 8 · Control cabinets in a line-up	8 · 나란히 배치된 제어반
 9 · Electrical room	9 · 전기실
 A device tag must not be empty	장치 태그는 비워 둘 수 없습니다
+A letter code has the letters A to Z only: {}	문자 코드에는 A부터 Z까지의 문자만 쓸 수 있습니다: {}
 A pipe run turns at right angles	배관 경로는 직각으로 꺾입니다
 A plot boundary has at least three corners	부지 경계에는 꼭짓점이 3개 이상 있어야 합니다
 A port cannot be connected to itself	포트는 자신에게 연결할 수 없습니다
@@ -96,9 +99,11 @@ Auxiliary switch	보조 스위치
 B10d	B10d
 Ball valve	볼 밸브
 Bare conductor	피복 벗긴 도체
+Bars needed	필요 수량
 Basis	근거
 Battery	배터리
 Battery capacity	배터리 용량
+Battery storage	배터리 저장
 Baud rate	전송 속도
 Baying kit	결합 키트
 Beacon, rotating	회전 경광등
@@ -115,7 +120,6 @@ Bonding conductor {} refers to the unknown bonding point {}	본딩 도체 {}이(
 Bonding conductor {} – {} has no cross-section	본딩 도체 {} – {}에 단면적이 없습니다
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	본딩 도체 {} – {}의 단면적은 {} mm²이며, 최소 {} mm²가 필요합니다
 Both ends	양쪽 끝
-Brake	브레이크
 Brake (electromagnetic)	브레이크(전자식)
 Brake torque	제동 토크
 Brake voltage	브레이크 전압
@@ -130,6 +134,8 @@ Bridge rectifier, form B	브리지 정류기, B형
 Bridge rectifier, form C	브리지 정류기, C형
 Bridge rectifier, form D	브리지 정류기, D형
 Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	시트의 평면도를 레이아웃 공간에 층과 방이 있는 건물로, 문과 장치와 함께 만듭니다. 이 시트는 해당 층의 설치 평면도 페이지가 됩니다
+Building (levels and rooms as locations)	건물(층과 방을 위치로)
+Building 1	건물 1
 Bundle	번들
 Bundle list	번들 목록
 Bundle Ø {} mm	번들 Ø {} mm
@@ -160,6 +166,7 @@ Cable route	케이블 경로
 Cable sizing	케이블 사이징
 Cable sizing (voltage drop)	케이블 선정(전압 강하)
 Cable ties	케이블 타이
+Cable totals per type	유형별 케이블 합계
 Cable tray	케이블 트레이
 Cable type	케이블 유형
 Cable weight	케이블 무게
@@ -224,9 +231,11 @@ Circuit breaker 4-pole	차단기 4극
 Circuit diagrams	회로도
 Circuits, protective devices, switches and terminals labelled	회로, 보호 장치, 스위치 및 단자 표시됨
 Circular milling	원형 밀링
+Classes of the edition of 2019 after the inherent function: -KF1 relay, -QA1 contactor, -SJ1 push button	고유 기능에 따른 2019년판 클래스: -KF1 릴레이, -QA1 접촉기, -SJ1 푸시 버튼
 Clip / snap-on	클립 / 스냅 장착
 Clockwise	시계 방향
 Cloud	구름
+Clutch	클러치
 Clutch (electromagnetic)	클러치(전자식)
 Coil and timing	코일 및 타이밍
 Coil voltage type	코일 전압 유형
@@ -236,6 +245,7 @@ Column Segment is missing	Segment 열이 없습니다
 Column {} cannot be changed	열 {}은(는) 변경할 수 없습니다
 Commissioning date	시운전 날짜
 Communication	통신
+Communication and data	통신 및 데이터
 Communication module	통신 모듈
 Compact enclosure (wall-mounted)	소형 외함(벽면 장착)
 Completed	완료됨
@@ -290,6 +300,7 @@ Control voltage type	제어 전압 유형
 Conventional touch voltage limit UL (V)	약정 접촉 전압 한계 UL (V)
 Converted from file format {} to {}: {}	파일 형식 {}에서 {}(으)로 변환됨: {}
 Conveyor	컨베이어
+Conveyors	컨베이어
 Coolant	냉각수
 Cooler	냉각기
 Cooling method	냉각 방식
@@ -304,6 +315,7 @@ Copper bar {}: {} mm are too thick for {}	동바 {}: {} mm는 {}에 비해 너�
 Copper bar {}: {} segments need {} bends	동바 {}: 구간 {}개에는 굽힘 {}개가 필요합니다
 Copper-bonded steel	동피복강
 Cores used	사용된 심선
+Cores × cross-section	심선 × 단면적
 Corner on page {} does not fit its wires: it needs one wire in each of its two directions and no connection point there	페이지 {}의 모서리가 연결선과 맞지 않습니다: 두 방향에 각각 하나의 연결선이 필요하며 그 지점에 접속점이 없어야 합니다
 Counter contact NC	카운터 접점 b접점
 Counter contact NC, cam operated	카운터 접점 b접점, 캠 작동
@@ -314,7 +326,6 @@ Counter switch NO	카운터 스위치 a접점
 Country of origin	원산지
 Cover	표지
 Cover and front matter	표지 및 앞부분
-Cover sheet	표지
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	표지, 단선 개요, 회로도 페이지, 부품 목록, 외함 공조 및 단락 보고서
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	표지, 목차, 기능 및 위치가 있는 회로도 페이지, 장치 목록, 부품 목록, 단자 및 케이블 다이어그램
 Create projects	프로젝트 만들기
@@ -349,7 +360,9 @@ DC -	DC -
 DC control circuits should be blue (IEC 60204-1, 13.2.4)	DC 제어 회로는 파란색이어야 합니다(IEC 60204-1, 13.2.4)
 DC control circuits should be blue (NFPA 79, 13.2.4)	DC 제어 회로는 파란색이어야 합니다(NFPA 79, 13.2.4)
 DC/DC converter	DC/DC 컨버터
+DIN 40719-2 / IEC 61346-2 (older schematics)	DIN 40719-2 / IEC 61346-2(이전 회로도)
 DWG export failed: {}	DWG 내보내기 실패: {}
+Data or antenna outlet	데이터 또는 안테나 콘센트
 Data outlet	데이터 콘센트
 Data sheet	데이터시트
 Date of the approval of the last revision	마지막 개정의 승인 날짜
@@ -396,7 +409,6 @@ Digital input / output module	디지털 입력 / 출력 모듈
 Digital input module	디지털 입력 모듈
 Digital output module	디지털 출력 모듈
 Dimmer (installation)	디머(옥내 배선)
-Diode	다이오드
 Directional valve	방향 밸브
 Disconnect switch 3-pole (NFPA)	단로 스위치 3극(NFPA)
 Disconnect terminal	단로 단자
@@ -414,7 +426,6 @@ Displacement	배제 용적
 Distribution board	분전반
 Distribution board (IEC 61439)	분전반(IEC 61439)
 Division by zero in the formula	수식에서 0으로 나누기
-Document	문서
 Document (embedded file)	문서(포함된 파일)
 Document A4 portrait	문서 A4 세로
 Document kind	문서 종류
@@ -444,6 +455,7 @@ Driven by	구동 장치
 Driven machine	피구동 기계
 Drives	드라이브
 Drop-out time	복귀 시간
+Duct and rail totals (stock bars)	덕트 및 레일 합계 (바 수량)
 Duct fill levels	덕트 충전율
 Duct frame with rails	레일이 있는 덕트 프레임
 Duty type	운전 방식
@@ -525,6 +537,8 @@ Fail-safe	페일 세이프
 Fan 1-phase	단상 팬
 Fan 3-phase	3상 팬
 Fan 3-phase, 6 terminals	3상 팬, 단자 6개
+Feeder 1	피더 1
+Feeder 2	피더 2
 Ferrule	페룰
 Ferrule from	시작 쪽 페룰
 Ferrule to	끝 쪽 페룰
@@ -546,6 +560,7 @@ Filter rating	여과 등급
 Fire barriers and protection against thermal effects	방화 구획 및 열적 영향에 대한 보호
 Firmware version	펌웨어 버전
 First end only	첫 번째 끝만
+First floor	2층
 Fitting	피팅
 Fittings	피팅
 Flame retardant	난연성
@@ -560,6 +575,7 @@ Floor-standing baying system	바닥 설치형 결합 외함 시스템
 Flow	유량
 Flow control valve, adjustable	유량 제어 밸브, 조정 가능
 Flow rate	유량
+Flow sensor	유량 센서
 Flow switch NC	유량 스위치 b접점
 Flow switch NO	유량 스위치 a접점
 Flow switch NO (NFPA)	유량 스위치 a접점(NFPA)
@@ -589,15 +605,16 @@ Frequency meter	주파수계
 From end	끝부터
 From start	시작부터
 Frozen route of {} is no longer possible and was routed again	{}의 고정된 경로가 더 이상 불가능하여 경로가 다시 지정되었습니다
-Full page name	전체 페이지 이름
 Full page name (=A1+CAB1&EFS/3)	전체 페이지 이름(=A1+CAB1&EFS/3)
 Fullest stretch (mm)	가장 많이 찬 구간(mm)
 Function and location	기능 및 위치
 Function category	기능 범주
 Function of the page	페이지 기능
 Function, installation site and location	기능, 설치 장소 및 위치
+Functional assignment	기능 할당
+Functional assignment (==)	기능 할당(==)
 Functional bonding	기능 등전위 본딩
-Fuse	퓨즈
+Further reference designations	추가 참조 지정
 Fuse (NFPA)	퓨즈(NFPA)
 Fuse (single-line)	퓨즈(단선)
 Fuse 2-pole	퓨즈 2극
@@ -649,6 +666,7 @@ Generic digital output module 8 channels	일반 디지털 출력 모듈 8채널
 Generic function	일반 기능
 Graphics A4 portrait	그래픽 A4 세로
 Greenline	그린라인
+Ground floor	1층
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	접지된 도체는 흰색 또는 회색이어야 합니다(NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	인쇄용 HTML 문서
@@ -661,9 +679,11 @@ Harness nailboard drawing to scale (SVG)	하네스 네일보드 도면, 실척(S
 Harness {}: connection {} – {} does not exist in the schematic	하네스 {}: 연결 {} – {}이(가) 회로도에 없습니다
 Hazardous area zone	위험 지역 구역
 Heat exchanger	열교환기
+Heater	히터
 Heating (W)	히터(W)
 Heating element	발열체
 Heating element three-phase	3상 발열체
+Heating, ventilation and air conditioning	난방, 환기 및 공조
 Higher-level product (-)	상위 제품 (-)
 Higher-level product of the page	페이지의 상위 제품
 Highest (°C)	최고(°C)
@@ -680,6 +700,7 @@ Horn (NFPA)	경음기(NFPA)
 Horn / buzzer	경음기 / 부저
 Horn / buzzer HA (GB)	경음기 / 부저 HA(GB)
 Horn / buzzer HA (GOST)	경음기 / 부저 HA(GOST)
+Horn, buzzer, bell	경음기, 부저, 벨
 Hose	호스
 Hose configuration	호스 구성
 Hose defaults	호스 기본값
@@ -705,6 +726,8 @@ I sc max (A)	I sc 최대 (A)
 IEC 60204-1 (machinery: phases BK, DC control BU)	IEC 60204-1(기계: 선도체 BK, DC 제어 BU)
 IEC 60445 (phases BN, BK, GY)	IEC 60445(선도체 BN, BK, GY)
 IEC 61131-3 (%IX0.0 / %QX0.0)	IEC 61131-3 (%IX0.0 / %QX0.0)
+IEC 81346-2:2009, one letter	IEC 81346-2:2009, 한 글자
+IEC 81346-2:2009, two letters	IEC 81346-2:2009, 두 글자
 IP address	IP 주소
 Id {} is used more than once	ID {}이(가) 두 번 이상 사용되었습니다
 Ik max (A)	Ik max (A)
@@ -728,6 +751,7 @@ Indicator lamp, flashing	표시등, 점멸
 Inductive sensor, 2-wire	유도형 센서, 2선식
 Inductive sensor, 3-wire	유도형 센서, 3선식
 Inductor	인덕터
+Inductor, choke	인덕터, 초크
 Industrial control panels for North America: listed components, AWG cross-sections, conductor colours	북미용 산업 제어반: 등록 부품, AWG 단면적, 도체 색상
 Info	정보
 Initial value	초기값
@@ -769,6 +793,7 @@ Invalid length {}	잘못된 길이 {}
 Invalid property key: {}	잘못된 속성 키: {}
 Inverter / charger	인버터 / 충전기
 Inverter DC/AC	인버터 DC/AC
+Inverter, DC/DC converter, charge controller	인버터, DC/DC 컨버터, 충전 컨트롤러
 Isolating and switching devices in the right places	분리 및 개폐 장치가 올바른 위치에 있음
 Item	항목
 Item ID	품목 ID
@@ -801,11 +826,16 @@ Legend plate text	명판 텍스트
 Length (m)	길이(m)
 Length (mm)	길이(mm)
 Length known (not calculated)	알려진 길이(계산하지 않음)
+Letter codes of the device tags	장치 태그의 문자 코드
+Letter codes of the project	프로젝트의 문자 코드
 Letter landscape	Letter 가로
 Letters (A, B, C)	문자(A, B, C)
+Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	IEC 81346 이전의 문자: -K1 릴레이 및 접촉기, -H1 표시등, -V1 다이오드, -Y1 솔레노이드 밸브
+Level sensor	레벨 센서
 Level switch	레벨 스위치
 Lifecycle state	수명 주기 상태
 Light source	광원
+Lighting	조명
 Lighting outlet	조명 인출구
 Limit switch NC (NFPA)	리밋 스위치 b접점(NFPA)
 Limit switch NO (NFPA)	리밋 스위치 a접점(NFPA)
@@ -818,6 +848,7 @@ Loads behind it: {}	하위 부하: {}
 Location of the page	페이지 위치
 Longest RCD trip time at 5 × IΔn (ms)	5 × IΔn에서 RCD 최장 동작 시간 (ms)
 Longest RCD trip time at IΔn (ms)	IΔn에서 RCD 최장 동작 시간 (ms)
+Low voltage main distribution	저압 주 배전
 Low-voltage switchgear assemblies: rated diversity, temperature rise, documentation	저압 개폐 장치 조립품: 정격 부등률, 온도 상승, 문서
 Lowest insulation resistance of the mains (MΩ)	전원 계통의 최소 절연 저항 (MΩ)
 Lubricant	윤활유
@@ -833,21 +864,25 @@ Machine (example identifiers)	기계(예제 식별자)
 Machine frame	기계 프레임
 Machine number	기계 번호
 Macro	매크로
+Macro {} has no variant {}	매크로 {}에 변형 {}이(가) 없습니다
 Magnetic sensor	자기 센서
 Magnetic trip current	순시 트립 전류
 Main bonding	주 등전위 본딩
+Main classes of the edition of 2009, as most schematics use them: -K1 relay, -Q1 contactor, -S1 push button	대부분의 회로도가 사용하는 2009년판 주 클래스: -K1 릴레이, -Q1 접촉기, -S1 푸시 버튼
 Main contact 1-pole	주접점 1극
 Main contacts 3-pole	주접점 3극
 Main contacts 3-pole (NFPA)	주접점 3극(NFPA)
 Main contacts 3-pole NC	주접점 3극 b접점
 Main contacts 3-pole, automatic tripping	주접점 3극, 자동 트립
 Main contacts 4-pole	주접점 4극
+Main distribution board	주 분전반
 Main function	주 기능
 Main function with contact image	접점 이미지가 있는 주 기능
 Main switch	주 스위치
 Main switch 1-pole	주 스위치 1극
 Main switch 2-pole	주 스위치 2극
 Main switch 3-pole	메인 스위치 3극
+Main switchboard	주 배전반
 Mains	전원
 Mains and delta contactor	주 접촉기 및 델타 접촉기
 Mains frequency	전원 주파수
@@ -863,6 +898,7 @@ Manual switch NO	수동 스위치 a접점
 Manual switch NO, latching	수동 스위치 a접점, 래칭
 Manual work	수작업
 Manufacturer's table	제조업체 표
+Manufacturing line (stations as levels)	제조 라인(스테이션을 레벨로)
 Marking (CSV)	마킹(CSV)
 Marking (Excel)	마킹(Excel)
 Mating faces	결합면
@@ -884,8 +920,11 @@ Measuring transducer	측정 변환기
 Mechanical data	기계 데이터
 Mechanical endurance (operating cycles)	기계적 수명(개폐 횟수)
 Medium temperature range	매체 온도 범위
+Medium voltage	중전압
+Medium voltage switchgear	중전압 개폐 장치
 Message levels	메시지 수준
 Metal cable carrier	금속 케이블 지지대
+Meter	계량기
 Minimum ambient temperature	최소 주위 온도
 Minimum bending radius	최소 굽힘 반경
 Minimum clearance	최소 이격 거리
@@ -896,8 +935,8 @@ Mirrored	대칭됨
 Mission time	사용 기간
 Moisture	습도
 Moment of inertia	관성 모멘트
+Monitoring and protection	감시 및 보호
 Motion detector	동작 감지기
-Motor	모터
 Motor (NFPA)	모터(NFPA)
 Motor (single-line)	모터(단선)
 Motor 1-phase	모터 단상
@@ -933,6 +972,7 @@ Mounting diameter	장착 직경
 Mounting layout	장착 레이아웃
 Mounting layout pages	패널 레이아웃 페이지
 Mounting marks	장착 표시
+Mounting plane	장착면
 Mounting position	장착 위치
 Mounting rails go on the walls and the ceiling	장착 레일은 벽과 천장에 설치합니다
 Mounting site	장착 장소
@@ -1048,6 +1088,7 @@ OpenDocument file	OpenDocument 파일
 Operating hours	운전 시간
 Operating range of the coil	코일 작동 범위
 Operator desk	조작 데스크
+Operator panel	조작 패널
 Option {} is inactive: its content is hidden	옵션 {}이(가) 비활성 상태입니다. 해당 내용이 숨겨져 있습니다
 Option {}: {}	옵션 {}: {}
 Option {}: {} assigned objects no longer exist	옵션 {}: 할당된 개체 {}개가 더 이상 존재하지 않습니다
@@ -1055,6 +1096,7 @@ Optocoupler	포토커플러
 Order numbers	주문 번호
 Order status	주문 상태
 Ordered	주문됨
+Other aspect (#)	기타 측면(#)
 Other bus device	기타 버스 장치
 Other module	기타 모듈
 Other properties	기타 속성
@@ -1133,19 +1175,22 @@ Page number	페이지 번호
 Page order	페이지 순서
 Page property of the property database (by key)	속성 데이터베이스의 페이지 속성(키 기준)
 Page structure (=A1+CAB1)	페이지 구조(=A1+CAB1)
-Page {}	페이지 {}
 Page {} has no single-line symbols	{} 페이지에 단선 심볼이 없습니다
+Page {} is released: unlock it to rename its devices	페이지 {}이(가) 릴리스되었습니다. 장치 이름을 바꾸려면 잠금을 해제하십시오
 Page {} shows an enclosure that no longer exists	{} 페이지에 더 이상 존재하지 않는 외함이 표시됩니다
 Page {}: its enclosure no longer exists	페이지 {}: 해당 외함이 더 이상 없습니다
 Page {}: mounting layout pages stay in the main project	{} 페이지: 패널 레이아웃 페이지는 주 프로젝트에 남습니다
 Page {}: unknown symbol {}	{} 페이지: 알 수 없는 심볼 {}
 Pages of subproject {} cannot be taken out again	하위 프로젝트 {}의 페이지는 다시 반출할 수 없습니다
 Pages: names and ranges, e.g. 1-3, 5 (default: all pages)	페이지: 이름 및 범위(예: 1-3, 5, 기본값: 모든 페이지)
+Panel 1	패널 1
+Panel 2	패널 2
 Panel layout in 3D (IFC)	3D 패널 레이아웃(IFC)
 Panel layout in 3D (IGES)	3D 패널 레이아웃(IGES)
 Panel layout in 3D (JT)	3D 패널 레이아웃(JT)
 Panel layout in 3D (Parasolid XT)	3D 패널 레이아웃(Parasolid XT)
 Panel layout in 3D (STEP)	3D 패널 레이아웃(STEP)
+Panel layout in 3D (SolidCraft)	3D 패널 레이아웃(SolidCraft)
 Panel layout in 3D (glTF)	3D 패널 레이아웃(glTF)
 Panel layout settings	패널 레이아웃 설정
 Panel legend	패널 범례
@@ -1158,6 +1203,7 @@ Part note	부품 메모
 Part numbers	부품 번호
 Part {} is {} in the PLM system (used by {})	부품 {}은(는) PLM 시스템에서 {} 상태입니다({}에서 사용)
 Partial	부분
+Partition {}	격벽 {}
 Parts need power-loss data for the temperature-rise verification (IEC 61439-1, 10.10)	온도 상승 검증을 위해 부품에 전력 손실 데이터가 필요합니다(IEC 61439-1, 10.10)
 Passing NO contact, both directions	순간 a접점, 양방향
 Passing NO contact, on actuation	순간 a접점, 작동 시
@@ -1193,12 +1239,14 @@ Plant number	플랜트 번호
 Plant structure after IEC 81346 (functions and locations), page sections, single-line diagram, a pump direct on line and one with frequency converter, PLC cards with digital and analog channels, a sensor plug and the PLC assignment.	IEC 81346에 따른 플랜트 구조(기능 및 위치), 페이지 구역, 단선도, 직입 기동 펌프와 주파수 변환기 펌프, 디지털 및 아날로그 채널이 있는 PLC 카드, 센서 플러그 및 PLC 할당.
 Plastic	플라스틱
 Plastic enclosure	플라스틱 외함
+Plate {}	판 {}
 Plug connectors with their parts: a sensor on M12 and a valve on M8, a fan and its thermostat on GX16 and GX12 aviation connectors, a buzzer on a D-sub 9 and an operator panel on a ribbon cable between two IDC sockets; the plugs window shows the pin-out of each plug on its mating faces with the wire and core colours.	부품이 지정된 커넥터: M12의 센서와 M8의 밸브, GX16 및 GX12 항공 커넥터의 팬과 온도 스위치, D-sub 9의 부저, 두 IDC 소켓 사이 리본 케이블의 조작 패널; 플러그 창은 각 플러그의 핀 배치를 결합면에 전선과 심선 색상으로 표시합니다.
 Plug data of {} without pins	핀이 없는 {}의 플러그 데이터
 Plug female socket	플러그 암 소켓
 Plug male pin	플러그 수 핀
 Plug pin and socket	플러그 핀 및 소켓
 Plug tag, e.g. -X10 (default: all plugs)	플러그 태그, 예: -X10 (기본값: 모든 플러그)
+Plug, socket outlet	플러그, 콘센트
 Plug-in jumper	플러그인 점퍼
 Plug: female socket	플러그: 암 소켓
 Plug: male pin	플러그: 수 핀
@@ -1246,6 +1294,7 @@ Power supply	전원 공급
 Power supply AC/DC	전원 공급 장치 AC/DC
 Power supply and transformers	전원 공급 장치 및 변압기
 Power supply load budget	전원 공급 장치 부하 예산
+Power supply system (feeders as levels)	전원 계통(피더를 레벨로)
 PowerPoint presentation	PowerPoint 프레젠테이션
 Pre-arcing energy	아크 전 에너지
 Preset counter, 1 stage	프리셋 카운터, 1단
@@ -1255,6 +1304,7 @@ Pressure gauge	압력계
 Pressure line	압력 라인
 Pressure regulator	압력 조절기
 Pressure relief valve	릴리프 밸브
+Pressure sensor	압력 센서
 Pressure switch	압력 스위치
 Pressure switch NC	압력 스위치 b접점
 Pressure switch NO	압력 스위치 a접점
@@ -1271,7 +1321,7 @@ Process range end	프로세스 범위 끝
 Process range start	프로세스 범위 시작
 Procurement	구매
 Procurement order list (CSV)	구매 주문 목록(CSV)
-Product	제품
+Production line 1	생산 라인 1
 Production of {}{} failed: {}	{}{}의 생산에 실패했습니다: {}
 Production wire list (CSV)	생산용 전선 목록(CSV)
 Project description	프로젝트 설명
@@ -1350,6 +1400,7 @@ Rated short-time withstand current	정격 단시간 내전류
 Rated speed	정격 속도
 Rated torque	정격 토크
 Rectangular punch	사각 펀치
+Rectifier	정류기
 Rectifier / inverter AC/DC, bidirectional	정류기 / 인버터 AC/DC, 양방향
 Redline	레드라인
 Redundancy	이중화
@@ -1377,13 +1428,13 @@ Remote I/O {} has no controller	원격 I/O {}에 컨트롤러가 없습니다
 Replace needs the text to find	바꾸기에는 찾을 텍스트가 필요합니다
 Replacement part number	대체 부품 번호
 Report pages	보고서 페이지
+Report {} is not available: the plugin that provides it is not loaded	보고서 {}을(를) 사용할 수 없습니다: 이를 제공하는 플러그인이 로드되지 않았습니다
 Residual current device	누전 차단기
 Residual current device 1-pole	누전 차단기 1극
 Residual current device 2-pole	누전 차단기 2극
 Residual current device 3-pole	누전 차단기 3극
 Residual current device 4-pole	누전 차단기 4극
 Residual current type	누전 유형
-Resistor	저항기
 Response time	응답 시간
 Return / exhaust line	리턴 / 배기 라인
 Revision overview (changes)	개정 개요(변경 내용)
@@ -1401,6 +1452,9 @@ RoHS compliant	RoHS 준수
 Rockwell (Local:1:I.Data.0)	Rockwell (Local:1:I.Data.0)
 Roller switch NC	롤러 스위치 b접점
 Roller switch NO	롤러 스위치 a접점
+Room 001	방 001
+Room 002	방 002
+Room 101	방 101
 Room floor	방 바닥
 Room {} stands outside the plot boundary	실 {}이(가) 부지 경계 밖에 있습니다
 Round punch	원형 펀치
@@ -1419,6 +1473,7 @@ SVG image (one page)	SVG 이미지(한 페이지)
 Saddle jumper	새들 점퍼
 Safe torque off (STO)	안전 토크 차단(STO)
 Safety	안전
+Safety and security	안전 및 보안
 Safety category	안전 범주
 Safety function {} has no subsystems	안전 기능 {}에 하위 시스템이 없습니다
 Safety function {} reaches PL {}, PL {} is required	안전 기능 {0}이(가) PL {1}에 도달함, PL {2}이(가) 필요함
@@ -1476,6 +1531,7 @@ Semiconductor contactor 3-pole	반도체 접촉기 3극
 Sensing distance	감지 거리
 Sensing principle	감지 원리
 Sensor and measurement	센서 및 측정
+Sensor, measuring transducer	센서, 측정 변환기
 Sensors	센서
 Sequential (1, 2, 3 …)	순차(1, 2, 3 …)
 Serial number	일련 번호
@@ -1506,7 +1562,6 @@ Signal and operating devices	신호 및 조작 장치
 Signal devices	신호 장치
 Signal name	신호 이름
 Signal range	신호 범위
-Signal type	신호 유형
 Signed by	서명자
 Signed on	서명일
 Silencer	소음기
@@ -1521,11 +1576,14 @@ Skipped	건너뜀
 Sliding to the left	왼쪽으로 미닫이
 Sliding to the right	오른쪽으로 미닫이
 Smoke alarm	연기 감지기
+Smoke detector	연기 감지기
 Socket outlet	콘센트
 Socket outlet three-phase	3상 콘센트
+Socket outlets and power	콘센트 및 동력
 Socket side (female)	소켓 측 (암)
 Soft starter	소프트 스타터
 Solar charge controller	태양광 충전 컨트롤러
+Solenoid	솔레노이드
 Solenoid (NFPA)	솔레노이드(NFPA)
 Solenoid actuator	솔레노이드 액추에이터
 Solenoid valve coil	솔레노이드 밸브 코일
@@ -1552,6 +1610,9 @@ Start date	시작일
 Starting current ratio	기동 전류비
 Starting torque	기동 토크
 State of the project: draft, in review, approved, released	프로젝트 상태: 초안, 검토 중, 승인됨, 릴리스됨
+Station 10: feeding	스테이션 10: 공급
+Station 20: assembly	스테이션 20: 조립
+Station 30: testing	스테이션 30: 시험
 Station name (PROFINET)	스테이션 이름(PROFINET)
 Station name {} is used {} times	스테이션 이름 {}이(가) {}번 사용됨
 Station {} is not connected to bus {}	스테이션 {0}이(가) 버스 {1}에 연결되어 있지 않습니다
@@ -1559,6 +1620,7 @@ Station {}: bus system {} does not exist	스테이션 {0}: 버스 시스템 {1}�
 Steam	증기
 Steel, hot-dip galvanised	용융 아연 도금강
 Stock	재고
+Stock length (mm)	재고 길이(mm)
 Stop category	정지 범주
 Storage temperature range	보관 온도 범위
 Straight	직선
@@ -1575,11 +1637,14 @@ Structure identifier {} contains the sign {} of a page aspect: page designations
 Structure identifier {} is not defined in the structure management	구조 식별자 {}이(가) 구조 관리에 정의되어 있지 않습니다
 Structure identifier {} must not contain blanks or the signs = + - & # / :	구조 식별자 {}에는 공백이나 기호 = + - & # / :를 사용할 수 없습니다
 Structure identifiers	구조 식별자
+Structure overview	구조 개요
+Subclasses of the edition of 2009: -KF1 relay, -QA1 contactor, -SF1 push button	2009년판 하위 클래스: -KF1 릴레이, -QA1 접촉기, -SF1 푸시 버튼
 Subnet mask	서브넷 마스크
 Subproject {} is already out	하위 프로젝트 {}은(는) 이미 반출되었습니다
 Subproject {} is being edited outside (since {})	하위 프로젝트 {}이(가) 외부에서 편집 중입니다({}부터)
 Subproject {} was not taken out of this project	하위 프로젝트 {}은(는) 이 프로젝트에서 반출되지 않았습니다
 Subproject {}: {} of its pages no longer exist	하위 프로젝트 {}: 해당 페이지 중 {}개가 더 이상 존재하지 않습니다
+Substation 1	변전소 1
 Substitute value	대체값
 Subsystem {} has no devices	하위 시스템 {}에 장치가 없습니다
 Suction line	흡입 라인
@@ -1589,6 +1654,7 @@ Supplementary bonding	보조 등전위 본딩
 Supplementary field	추가 필드
 Supplementary fields	추가 필드
 Suppliers	공급업체
+Supply and metering	수전 및 계량
 Supply network	배전 계통
 Supply voltage	공급 전압
 Supply {} V / 50 Hz, TN-S	전원 {} V / 50 Hz, TN-S
@@ -1598,6 +1664,7 @@ Surge protection type	서지 보호 유형
 Surge protection where required	필요한 곳의 서지 보호
 Surge protective device	서지 보호 장치
 Surge suppressor	서지 억제기
+Swing frame {}	회전 프레임 {}
 Switch, 1-pole (installation)	스위치, 단극(옥내 배선)
 Switch-disconnector (single-line)	부하 개폐기(단선)
 Switch-disconnector 1-pole	부하 개폐기 1극
@@ -1612,7 +1679,6 @@ Switching frequency	개폐 빈도
 Switching output	스위칭 출력
 Syntax error in the formula at {}	수식의 {}에 구문 오류가 있습니다
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	페이지 {}의 T분기점이 연결선과 맞지 않습니다: 그 방향으로 하나, 가로로 둘의 연결선이 필요하며 그 지점에 접속점이 없어야 합니다
-Table of contents	목차
 Tabloid landscape	Tabloid 가로
 Tachometer	회전계
 Tank	탱크
@@ -1624,6 +1690,7 @@ Target	대상
 Temperature	온도
 Temperature controller	온도 컨트롤러
 Temperature range	온도 범위
+Temperature sensor	온도 센서
 Temperature switch	온도 스위치
 Temperature switch NC	온도 스위치 b접점
 Temperature switch NO (NFPA)	온도 스위치 a접점(NFPA)
@@ -1657,6 +1724,7 @@ The archive was written by a newer version (archive version {})	이 아카이브
 The assembly manufacturer must be named (IEC 61439-1, 6.1)	조립품 제조업체를 명시해야 합니다(IEC 61439-1, 6.1)
 The cabinet line-up in its room: L-shaped floor plan, inner wall, door and window, the line-up at its place, a mounting rail with a socket outlet on a wall, a wall-mounted emergency light and a cable tray under the ceiling.	방 안의 외함 열: L자형 평면도, 내벽, 문과 창문, 제자리에 놓인 외함 열, 벽의 콘센트가 있는 레일, 벽에 설치된 비상등 및 천장 아래의 케이블 트레이.
 The cable of {} needs at least {} cores	{}의 케이블에는 최소 {}개의 심선이 필요합니다
+The codes set class by class for this project; a project template passes them on	이 프로젝트에서 클래스별로 설정한 코드. 프로젝트 템플릿이 이를 전달합니다
 The configuration is not a JSON object	구성이 JSON 개체가 아닙니다
 The conveyor after its first release: a released and locked revision, changes marked since, review comments with redlining, a change request, revision B in the approval workflow and a baseline to compare with.	첫 릴리스 이후의 컨베이어: 릴리스되어 잠긴 개정, 그 이후 표시된 변경 사항, 레드라인이 있는 검토 의견, 변경 요청, 승인 워크플로 중인 개정 B 및 비교할 기준선.
 The coordinates of the reference point must be numbers	기준점의 좌표는 숫자여야 합니다
@@ -1668,6 +1736,7 @@ The embedded document {} is damaged	포함된 문서 {}이(가) 손상되었습�
 The file is damaged or not a project of Elektroplanung	파일이 손상되었거나 Elektroplanung 프로젝트가 아닙니다
 The file is empty	파일이 비어 있습니다
 The file was written by a newer version (format {}): data this version does not know is lost when saving	이 파일은 최신 버전(형식 {})에서 작성되었습니다. 이 버전에서 알 수 없는 데이터는 저장할 때 손실됩니다
+The file was written by a newer version of OpenECraft (format {}) that this version cannot read. Update OpenECraft to open it. ({})	이 파일은 이 버전에서 읽을 수 없는 최신 버전의 OpenECraft(형식 {})로 작성되었습니다. 열려면 OpenECraft를 업데이트하십시오. ({})
 The first column must be Key	첫 번째 열은 Key여야 합니다
 The folder {} already holds the project {}: a split project needs a folder of its own	폴더 {}에 이미 프로젝트 {}이(가) 있습니다. 분할 프로젝트에는 전용 폴더가 필요합니다
 The formula ends too early	수식이 너무 일찍 끝납니다
@@ -1675,7 +1744,9 @@ The function definition needs a key and a name	기능 정의에는 키와 이름
 The item is no frame in an opening of a side wall	이 항목은 측벽 개구부에 있는 프레임이 아닙니다
 The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	평면도에서 {}(으)로 그려진 장치의 종류: 방에서는 장치 연결 상자로 배치됩니다
 The last page cannot be deleted	마지막 페이지는 삭제할 수 없습니다
+The letter code scheme needs a name	문자 코드 스키마에 이름이 필요합니다
 The levels of multi-level terminals: terminals with the same number were put on levels in their order	다단 단자의 단: 번호가 같은 단자를 순서대로 단에 배치했습니다
+The library holds {} macros; name one	라이브러리에 매크로가 {}개 있습니다. 하나를 지정하세요
 The macro box has no items left	매크로 박스에 남은 항목이 없습니다
 The next free id is already in use	다음 사용 가능한 ID가 이미 사용 중입니다
 The option needs a name	옵션에는 이름이 필요합니다
@@ -1689,6 +1760,7 @@ The project has no panel layout	프로젝트에 패널 레이아웃이 없습니
 The property needs a name	속성에는 이름이 필요합니다
 The protective measure is SELV, PELV, electrical separation or none, not {}	보호 조치는 SELV, PELV, 전기적 분리 또는 없음이어야 합니다. {}은(는) 아닙니다
 The pump station built into two bayed floor-standing enclosures: busbar system, rails and ducts, door devices and handles, filter fan, light, PE bar, cable glands, a cable passage, climate calculation, duct fill and 3D routing.	나란히 연결된 두 개의 자립형 외함에 설치된 펌프장: 부스바 시스템, 레일과 덕트, 도어 장치와 손잡이, 필터 팬, 조명, PE 바, 케이블 글랜드, 케이블 통로, 외함 기후 계산, 덕트 충전율 및 3D 라우팅.
+The relay circuit of level 2 built into a cabinet on two mounting levels: circuit breaker and terminal strip on the mounting plate, the relay on a plate on stand-offs in front of it with its own mounting rail and cable duct, push buttons and lamps in the door; the wires between the two levels are routed in 3D round the plate and give their lengths, the plate has its own drilling pattern and its stand-offs are drilled into the mounting plate.	레벨 2의 릴레이 회로를 장착 레벨이 두 개인 외함에 넣은 예: 장착 플레이트에 차단기와 단자대, 그 앞 스페이서 위의 판에 릴레이와 전용 장착 레일 및 케이블 덕트, 도어에 누름 버튼과 램프. 두 레벨 사이의 전선은 판을 돌아 3D로 배선되어 길이를 제공하고, 판에는 전용 드릴링 패턴이 있으며 스페이서는 장착 플레이트에 드릴링됩니다.
 The revision is already released	개정이 이미 릴리스되었습니다
 The revision is not approved	개정이 승인되지 않았습니다
 The revision is not in review	개정이 검토 중이 아닙니다
@@ -1745,12 +1817,14 @@ Timer relay coil, on-delay	타이머 릴레이 코일, 온 딜레이
 Title blocks and report forms	표제란 및 보고서 양식
 To order	주문 필요
 Total length (m)	총 길이(m)
+Total length (mm)	총 길이(mm)
 Total price	총 가격
 Total weight	총 중량
 Touch sensor, 2-wire	터치 센서, 2선식
 Touch sensor, 3-wire	터치 센서, 3선식
 Transformation ratio	변류비
 Transformer (single-line)	변압기(단선)
+Transformer 1	변압기 1
 Transformer 1-phase with screen	차폐 단상 변압기
 Transformer 1-phase, centre tap	단상 변압기, 중간 탭
 Transformer 1-phase, multiple taps	단상 변압기, 다중 탭
@@ -1789,7 +1863,9 @@ Twin ferrule {} mm² {}	이중 페룰 {} mm² {}
 Twin ferrules	이중 페룰
 Two connection symbols on page {} lie on the same point	페이지 {}의 두 연결 기호가 같은 지점에 있습니다
 Two-way switch (installation)	3로 스위치(옥내 배선)
+Type designation (%)	유형 지정(%)
 Type numbers	유형 번호
+Type of the part (%)	부품의 유형(%)
 U max (V)	U 최대 (V)
 U mean (V)	U 평균 (V)
 U min (V)	U 최소 (V)
@@ -1803,6 +1879,7 @@ Unknown cable {}	알 수 없는 케이블 {}
 Unknown device: {}	알 수 없는 장치: {}
 Unknown function {} in the formula	수식에 알 수 없는 함수 {}이(가) 있습니다
 Unknown job {}	알 수 없는 작업 {}
+Unknown letter-code class: {}	알 수 없는 문자 코드 클래스: {}
 Unknown macro	알 수 없는 매크로
 Unknown macro box	알 수 없는 매크로 박스
 Unknown name {} in the formula	수식에 알 수 없는 이름 {}이(가) 있습니다
@@ -1820,7 +1897,9 @@ Utilization category	사용 범주
 Vacuum	진공
 Valve function	밸브 기능
 Valve terminal	밸브 터미널
+Valve, solenoid valve	밸브, 솔레노이드 밸브
 Var-hour meter	무효 전력량계
+Variant {} is the macro itself; delete the macro instead	변형 {}은(는) 매크로 자체입니다. 대신 매크로를 삭제하세요
 Varistor	배리스터
 Varmeter	무효 전력계
 Vector group	벡터 그룹
@@ -1924,6 +2003,7 @@ equals	같음
 exhaust	배기
 file format version added	파일 형식 버전 추가됨
 filter fan {} m³/h	필터 팬 {} m³/h
+free on the rear	후면 여유
 frozen	고정됨
 gold	금색
 green	초록
@@ -1996,6 +2076,7 @@ white	흰색
 working	작동
 yellow	노랑
 {} (multi-line)	{}(복선)
+{} (rear)	{}(후면)
 {} (routed)	{}(배선 경로)
 {} (set on another wire of this connection)	{}(이 연결의 다른 전선에 설정됨)
 {} ({}) is not connected to the equipotential bonding	{}({})이(가) 등전위 본딩에 연결되어 있지 않습니다
@@ -2006,6 +2087,12 @@ yellow	노랑
 {} differences taken over	차이점 {}개 가져옴
 {} duplicate ids renumbered	중복 ID {}개의 번호를 다시 매겼습니다
 {} fits none of the parts of {}	{0}은(는) {1}의 어떤 부품에도 맞지 않습니다
+{} from above	{}(위에서)
+{} from behind	{}(후면에서)
+{} from below	{}(아래에서)
+{} from the front	{}(정면에서)
+{} from the left	{}(왼쪽에서)
+{} from the right	{}(오른쪽에서)
 {} frozen routes changed their length	고정된 경로 {}개의 길이가 변경됨
 {} has no MTTFd, B10d, PL or PFHd	{}에 MTTFd, B10d, PL 또는 PFHd가 없습니다
 {} has no door or window {}	{0}에 문 또는 창 {1}이(가) 없습니다
@@ -2018,6 +2105,7 @@ yellow	노랑
 {} is above the last step	{}이(가) 마지막 단계보다 큽니다
 {} is defined twice	{}이(가) 두 번 정의됨
 {} is neither the protective device nor a device of the circuit of {}	{}은(는) 보호 장치도 아니고 {} 회로의 장치도 아닙니다
+{} is no cabinet: only cabinets have mounting planes	{}은(는) 외함이 아님: 외함에만 장착면이 있음
 {} is no valid name: letters, digits and _, not starting with a digit	{}은(는) 올바른 이름이 아닙니다: 문자, 숫자 및 _만 사용할 수 있으며 숫자로 시작할 수 없습니다
 {} is not a busbar machine	{}은(는) 부스바 가공기가 아닙니다
 {} is not a number	{}은(는) 숫자가 아닙니다
@@ -2059,6 +2147,7 @@ yellow	노랑
 {} {} cannot be routed: no way that keeps half its thickness clear of everything and bends with its radius of {} mm. Move its ends or make room for it.	{} {}의 배선 경로를 지정할 수 없음: 모든 것에서 두께의 절반 간격을 유지하며 반경 {} mm로 굽는 경로 없음. 끝을 이동하거나 공간을 확보하십시오.
 {} {} enters through the bottom: no cable gland in the enclosure	{} {}이(가) 바닥을 통해 인입됨: 외함에 케이블 글랜드 없음
 {} {} enters through the roof: no cable gland on the roof, sides or rear	{} {}이(가) 지붕을 통해 인입됨: 지붕, 측면 또는 후면에 케이블 글랜드 없음
+{} {} finds no way over the hinge of swing frame {}: it is laid the shortest way and may be torn when the frame swings out. Leave room beside the hinge.	{} {}이(가) 회전 프레임 {}의 힌지를 지나는 경로를 찾지 못함: 가장 짧은 경로로 배선되며 프레임을 열 때 손상될 수 있습니다. 힌지 옆에 공간을 두십시오.
 {} {} is routed to the cable entries of its enclosures: they stand in no common room, the way between them is not part of the layout	{} {}은(는) 각 외함의 케이블 인입구까지 배선됨: 공통된 방에 있지 않아 그 사이의 경로는 배치에 포함되지 않음
 {} {} runs into itself through its control points. It is laid without its control points; move them.	{} {}이(가) 경유점 때문에 자기 자신과 교차함. 경유점 없이 배선됩니다. 경유점을 이동하십시오.
 {} {} runs to the door: it cannot be led through its control points. Remove them.	{} {}은(는) 도어로 연결됨: 경유점을 지나도록 배선할 수 없습니다. 경유점을 제거하십시오.
@@ -2131,6 +2220,9 @@ yellow	노랑
 {}: main function placed {} times	{}: 주 기능이 {}번 배치됨
 {}: making capacity {} kA below the peak short-circuit current {} kA	{}: 투입 용량 {} kA가 최대 단락 전류 {} kA보다 낮습니다
 {}: member of several device groups ({})	{}: 여러 장치 그룹의 구성원({})
+{}: mounting plane {} blocks the service space in front of {}	{}: 장착면 {}이(가) {} 앞의 서비스 공간을 막음
+{}: mounting plane {} reaches outside the enclosure	{}: 장착면 {}이(가) 외함 밖으로 나옴
+{}: mounting planes {} and {} run into each other	{}: 장착면 {}와(과) {}이(가) 서로 교차함
 {}: mounting problem {}: {}	{}: 장착 문제 {}: {}
 {}: no consumption data for {}	{0}: {1}의 소비 데이터 없음
 {}: no jumper part for jumper {} (tech data Jumper of the terminal part)	{0}: 점퍼 {1}에 대한 점퍼 부품 없음(단자 부품의 기술 데이터 Jumper)
@@ -2166,6 +2258,8 @@ yellow	노랑
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{0}: 태양광 어레이 {2}의 스트링 {1}이(가) {4} °C에서 {3} V에 도달하여 {6}의 허용치 {5} V를 초과합니다
 {}: string {} of PV array {}: {} has only {} MPP trackers	{0}: 태양광 어레이 {2}의 스트링 {1}: {3}의 MPP 트래커는 {4}개뿐입니다
 {}: string {} of PV array {}: {} is no device with PV input data	{0}: 태양광 어레이 {2}의 스트링 {1}: {3}은(는) 태양광 입력 데이터가 있는 장치가 아닙니다
+{}: swing frame {} cannot swing out: its free edge would hit the side of the cabinet	{}: 회전 프레임 {}을(를) 열 수 없음: 자유 가장자리가 외함의 측면과 충돌함
+{}: swing frame {} cannot swing out: {} on its back would hit the side of the cabinet	{}: 회전 프레임 {}을(를) 열 수 없음: 후면의 {}이(가) 외함의 측면과 충돌함
 {}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: 단자 {}이(가) 이미 있습니다. 그 단의 두 번째 기호는 같은 단자가 됩니다
 {}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: 단자 {}의 프로젝트 파일 단이 1에서 9가 아닙니다. 단이 없는 것으로 봅니다
 {}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: 단자 {}의 단은 단자대에서 옵니다. 그곳에서 바꾸거나(id 없는 set_terminal) 먼저 1로 하십시오
@@ -2175,11 +2269,14 @@ yellow	노랑
 {}: terminal {} uses {} levels, its part {} has {}	{}: 단자 {}은(는) {}단을 사용하지만 해당 부품 {}은(는) {}단입니다
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: 단자 {}이(가) 바닥에서 {} mm 높이에 있습니다. 최소 {} mm가 필요합니다
 {}: the busbar {} of earth electrode {} does not exist	{0}: 접지극 {2}의 부스바 {1}이(가) 없습니다
+{}: the class {} has the letter code {} in {}	{}: 클래스 {}의 문자 코드는 {}입니다({} 기준)
 {}: the cutout for {} reaches over the joint between the door leaves and is cut by hand	{}: {}의 컷아웃이 도어 날개 사이의 이음새에 걸쳐 있어 수작업으로 가공합니다
 {}: the device {} of PV array {} does not exist	{0}: 태양광 어레이 {2}의 장치 {1}이(가) 없습니다
 {}: the earthing busbar {} of PV array {} does not exist	{0}: 태양광 어레이 {2}의 접지 부스바 {1}이(가) 없습니다
 {}: the freestanding PV array {} stands on {}	{}: 지상형 태양광 어레이 {}이(가) {} 위에 있습니다
 {}: the freestanding PV arrays {} and {} stand on each other	{}: 지상형 태양광 어레이 {}와(과) {}이(가) 겹칩니다
+{}: the further designation {} is not a reference designation	{}: 추가 지정 {}은(는) 참조 지정이 아닙니다
+{}: the further designation {} is the tag of another device	{}: 추가 지정 {}은(는) 다른 장치의 태그입니다
 {}: the generator junction box {} of PV array {} does not exist	{0}: 태양광 어레이 {2}의 접속함 {1}이(가) 없습니다
 {}: the lightning protection has no earth electrode	{}: 피뢰에 접지극이 없습니다
 {}: the lightning protection has no walls to run along: the building has no rooms or roofs	{}: 피뢰가 따라갈 벽이 없습니다: 건물에 방이나 지붕이 없습니다
@@ -2188,6 +2285,7 @@ yellow	노랑
 {}: the strings of PV array {} connect {} modules, the array has {}	{}: 태양광 어레이 {}의 스트링이 모듈 {}개를 연결하지만 어레이에는 {}개가 있습니다
 {}: the {} ({} x {} mm) is larger than the working area of {}	{}: {}({} x {} mm)이(가) {}의 작업 영역보다 큽니다
 {}: the {} is {} mm thick, {} takes at most {} mm	{}: {}의 두께는 {} mm이며, {}은(는) 최대 {} mm까지 가공합니다
+{}: there is no letter-code class {}	{}: 문자 코드 클래스 {}이(가) 없습니다
 {}: voltage drop {} V ({} %) above {} %	{0}: 전압 강하 {1} V({2} %)가 {3} %를 초과함
 {}: wire colour {} differs from the potential definition ({})	{0}: 전선 색상 {1}이(가) 전위 정의({2})와 다릅니다
 {}: wire without core designation	{}: 심선 명칭 없는 전선
@@ -2204,6 +2302,7 @@ yellow	노랑
 {}: {} inputs used, the module has {}	{0}: 입력 {1}개 사용됨, 모듈의 입력은 {2}개
 {}: {} is a fluid device, not an electrical one	{0}: {1}은(는) 전기 장치가 아니라 유체 장치입니다
 {}: {} is closer than {} mm to a cable duct	{}: {}이(가) 케이블 덕트에 {} mm보다 가깝게 있습니다
+{}: {} is closer than {} mm to the edge of mounting plane {}	{0}: {1}이(가) 장착면 {3}의 가장자리에서 {2} mm보다 가까움
 {}: {} is closer than {} mm to the edge of the mounting plate	{}: {}이(가) 장착 플레이트 가장자리에 {} mm보다 가깝게 있습니다
 {}: {} is closer to {} than its mounting clearance of {} mm	{}: {}이(가) {}에 장착 이격 거리 {} mm보다 가깝게 있습니다
 {}: {} is higher than the ceiling	{}: {}이(가) 천장보다 높습니다
@@ -2224,6 +2323,7 @@ yellow	노랑
 {}: {} overhangs the end of its mounting rail	{}: {}이(가) 장착 레일의 끝을 벗어납니다
 {}: {} pins used, the plug parts have {}	{0}: 핀 {1}개 사용됨, 플러그 부품의 핀 수는 {2}개
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {}이(가) 해당 위치에서 약 {} °C에 도달합니다(허용 {} °C)
+{}: {} reaches into mounting plane {}	{}: {}이(가) 장착면 {} 안으로 들어감
 {}: {} reaches over the joint between the door leaves	{}: {}이(가) 도어 날개 사이의 이음새에 걸쳐 있습니다
 {}: {} rooms, {} doors, {} devices	{}: 방 {}개, 문 {}개, 장치 {}개
 {}: {} solenoid coils linked, the valve has {}	{0}: 솔레노이드 코일 {1}개 연결됨, 밸브의 솔레노이드는 {2}개

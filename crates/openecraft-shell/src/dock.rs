@@ -71,6 +71,8 @@ impl LeftTab {
 /// The tools of the editor that are panes (they were windows before).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ToolPane {
+    /// The start page of earlier versions, now File › Start: only read from stored
+    /// arrangements, which drop it (`from_json`, `PaneWindows::tidy`).
     Start,
     Help,
     Reports,
@@ -110,12 +112,12 @@ pub enum ToolPane {
     Vault,
     Plugins,
     PluginCommands,
+    Assistant,
 }
 
 impl ToolPane {
     #[cfg(test)]
     pub const ALL: [ToolPane; 39] = [
-        ToolPane::Start,
         ToolPane::Help,
         ToolPane::Reports,
         ToolPane::Tables,
@@ -154,18 +156,19 @@ impl ToolPane {
         ToolPane::Vault,
         ToolPane::Plugins,
         ToolPane::PluginCommands,
+        ToolPane::Assistant,
     ];
 
     /// Narrow tools open beside the navigators and the properties; the others are wide
     /// and open as tabs beside the page.
     pub fn is_side(self) -> bool {
-        matches!(self, ToolPane::Find | ToolPane::ProjectServer | ToolPane::Vault | ToolPane::Plugins)
+        matches!(self, ToolPane::Find | ToolPane::ProjectServer | ToolPane::Vault | ToolPane::Plugins | ToolPane::Assistant)
     }
 
     /// Tools open as floating windows, so that it is clear what a button opened; the
-    /// start page and the find results open docked.
+    /// find results and the AI assistant (beside the page it works on) open docked.
     pub fn floats(self) -> bool {
-        !matches!(self, ToolPane::Start | ToolPane::Find)
+        !matches!(self, ToolPane::Find | ToolPane::Assistant)
     }
 
     /// Size of the tool's window when it opens.
@@ -173,7 +176,7 @@ impl ToolPane {
         use ToolPane as T;
         match self {
             T::Reports | T::Tables | T::PlcHardware | T::Harnesses | T::FieldWiring | T::Buildings | T::Compare | T::Preplanning | T::SingleLine | T::Process | T::Electrical | T::Inspection | T::Integration | T::Projects | T::SymbolEditor | T::Forms | T::Parts | T::DataPortal => [960.0, 640.0],
-            T::Help | T::Potentials | T::Plugs | T::ProjectServer | T::Vault | T::Plugins => [480.0, 560.0],
+            T::Help | T::Potentials | T::Plugs | T::ProjectServer | T::Vault | T::Plugins | T::Assistant => [480.0, 560.0],
             _ => [720.0, 500.0],
         }
     }
@@ -266,10 +269,10 @@ pub fn menu_groups() -> Vec<(&'static str, Vec<Pane>)> {
             tr_const!("Project data"),
             tools(&[T::Reports, T::ReportBlocks, T::Tables, T::Revisions, T::Compare, T::ChangeRequests, T::Languages, T::Configurator, T::ProjectTemplate, T::Projects]),
         ),
-        (tr_const!("Tools"), tools(&[T::Electrical, T::Inspection, T::Process, T::Integration, T::ProjectServer, T::Vault])),
+        (tr_const!("Tools"), tools(&[T::Assistant, T::Electrical, T::Inspection, T::Process, T::Integration, T::ProjectServer, T::Vault])),
         (tr_const!("Master data"), tools(&[T::SymbolEditor, T::Forms, T::Macros, T::Parts, T::DataPortal, T::PropertyDatabase])),
         (tr_const!("Plugins"), tools(&[T::PluginCommands, T::Plugins])),
-        (tr_const!("Help"), tools(&[T::Start, T::Help])),
+        (tr_const!("Help"), tools(&[T::Help])),
     ]
 }
 
@@ -592,9 +595,13 @@ pub fn to_json(tree: &Tree<Pane>) -> String {
     serde_json::to_string(tree).unwrap_or_default()
 }
 
-/// A saved arrangement; `None` if it cannot be read, is empty or has a pane twice.
+/// A saved arrangement; `None` if it cannot be read, is empty or has a pane twice. The
+/// start page of earlier versions is dropped from it.
 pub fn from_json(text: &str) -> Option<Tree<Pane>> {
-    let tree: Tree<Pane> = serde_json::from_str(text).ok()?;
+    let mut tree: Tree<Pane> = serde_json::from_str(text).ok()?;
+    if let Some(id) = find(&tree, Pane::Tool(ToolPane::Start)) {
+        tree.remove_recursively(id);
+    }
     let root = tree.root()?;
     tree.tiles.get(root)?;
     let all: Vec<Pane> = tree.tiles.tiles().filter_map(|t| if let Tile::Pane(p) = t { Some(*p) } else { None }).collect();

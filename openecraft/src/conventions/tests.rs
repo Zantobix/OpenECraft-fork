@@ -133,6 +133,35 @@ fn ui_texts_are_translated() {
     );
 }
 
+/// A `DragValue` with a range clamps the value it shows into the range by default, also
+/// when nobody edits it: a stored value outside the range (an imported form, a value set
+/// by the command line) is changed by looking at it (#365). Every ranged one says how it
+/// treats existing values: `clamp_existing_to_range(false)` for data, `(true)` only for
+/// UI state that must stay in the range (e.g. an index).
+#[test]
+fn drag_values_keep_the_values_they_show() {
+    let mut violations = Vec::new();
+    for path in all_rust_files().into_iter().filter(|p| !is_test_file(p)) {
+        let text = std::fs::read_to_string(&path).unwrap();
+        for (line, methods) in drag_value_chains(&text) {
+            if methods.iter().any(|m| m == "range") && !methods.iter().any(|m| m == "clamp_existing_to_range") {
+                violations.push(format!("{}:{line}", display(&path)));
+            }
+        }
+    }
+    assert!(violations.is_empty(), "a DragValue with a range changes the value it shows: add `.clamp_existing_to_range(false)`:\n{}", violations.join("\n"));
+}
+
+#[test]
+fn drag_value_chains_are_read_across_lines() {
+    let text = "let a = ui.add(egui::DragValue::new(&mut v.x).speed(0.5));\n\
+        // ui.add(egui::DragValue::new(&mut old).range(0..=1));\n\
+        ui.add(egui::DragValue::new(&mut f(\"(\", ')'))\n    .range(lo..=hi.min(9))\n    // the unit\n    .suffix(\" mm)\"))\n\
+        .on_hover_text(tr(\"x\"));\n";
+    let chains = drag_value_chains(text);
+    assert_eq!(chains, vec![(1, vec!["speed".to_string()]), (3, vec!["range".to_string(), "suffix".to_string()])]);
+}
+
 /// Dependency rules inside `openecraft-core` (see `docs/architecture.md`): a module may
 /// refer only to the modules listed for it, which pins the current graph so that no new
 /// edge appears unnoticed. Remove an entry from a list when you take a dependency away;
@@ -161,7 +190,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     // 3 the project file format (data only)
     ("model", &["geom", "symbols", "symlib"]),
     // 4 evaluation of the model
-    ("index", &["frame", "geom", "model", "structure", "symbols"]),
+    ("index", &["frame", "geom", "model", "sections", "structure", "symbols"]),
     ("netlist", &["device_boxes", "geom", "harness", "issue", "model", "panel", "potentials", "strips", "symbols", "symlib", "wirenum"]),
     ("structure", &["geom", "model", "ops", "sections"]),
     ("sections", &["model"]),
@@ -183,7 +212,8 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("properties", &["families", "frame", "functions", "model", "parts", "props", "references", "sections", "sizing", "structure", "symbols"]),
     ("props", &["geom", "model", "properties", "symbols", "symlib"]),
     // 5 feature logic and page editing
-    ("ops", &["device_boxes", "electrofluid", "geom", "graphics", "harness", "model", "plc_hw", "sections", "structure", "symbols", "symlib", "text"]),
+    ("ops", &["device_boxes", "electrofluid", "geom", "graphics", "harness", "letter_codes", "model", "plc_hw", "sections", "structure", "symbols", "symlib", "text"]),
+    ("letter_codes", &["issue", "model", "ops", "parts", "structure", "symbols"]),
     ("panel", &["climate", "electrofluid", "geom", "harness", "issue", "model", "netlist", "parts", "production", "raster", "strips", "symbols", "wallscan"]),
     ("climate", &["model", "panel", "parts"]),
     ("manufacturing", &["geom", "model", "panel", "parts", "production"]),
@@ -197,13 +227,14 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("nailboard", &["analysis", "geom", "harness", "model", "render", "svg", "symbols"]),
     ("marking", &["index", "model", "netlist", "panel", "strips", "structure", "xlsx"]),
     ("fluid", &["issue", "model", "netlist", "panel", "symbols", "wirenum"]),
-    ("references", &["index", "model", "structure", "symbols"]),
+    ("references", &["frame", "index", "model", "netlist", "structure", "symbols"]),
     ("electrofluid", &["fluid", "index", "issue", "model", "references", "structure", "symbols"]),
     ("process", &["index", "model", "symbols"]),
     ("plc", &["frame", "model", "netlist", "plc_hw", "symbols", "symlib", "text"]),
     ("plc_hw", &["devdesc", "issue", "model", "ops", "parts", "plc"]),
     ("devdesc", &["model", "parts", "xml"]),
-    ("installation", &["electrical", "families", "frame", "geom", "issue", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "rules", "shortcircuit", "sizing", "symbols"]),
+    ("installation", &["electrical", "families", "frame", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "rules", "shortcircuit", "sizing", "symbols"]),
+    ("grid", &["issue", "model", "panel", "parts"]),
     ("electrical", &["model", "netlist", "parts", "potentials", "properties", "protection", "sizing"]),
     ("protection", &["electrical", "model", "parts", "sizing"]),
     ("sizing", &["issue", "model", "netlist", "parts", "potentials", "production", "rules", "symbols", "wirenum"]),
@@ -226,7 +257,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("review", &["geom", "model", "render", "structure", "symbols"]),
     ("compare", &["model", "panel", "revision", "structure"]),
     ("config", &["macros", "model"]),
-    ("macros", &["model", "ops", "symbols", "symlib"]),
+    ("macros", &["device_boxes", "model", "ops", "symbols", "symlib"]),
     ("page_templates", &["model", "ops", "structure"]),
     ("subproject", &["model", "options", "structure", "symlib"]),
     ("graphics", &["document", "geom", "model"]),
@@ -238,7 +269,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     // 6 derived data, checks, reports, registry
     ("analysis", &["ext", "field", "index", "issue", "model", "netlist", "panel", "parallel", "production", "revision", "routing3d", "table"]),
     ("cross_select", &["analysis", "model", "netlist", "panel", "symbols"]),
-    ("checks", &["analysis", "cabledef", "climate", "conndef", "device_boxes", "electrofluid", "emc", "ext", "fluid", "frame", "harness", "index", "installation", "integration", "issue", "loads", "model", "mounting", "netlist", "panel", "parts", "pinout", "plc", "plc_hw", "plugs", "potentials", "preplanning", "process", "production", "reports", "routing3d", "rules", "safety", "shortcircuit", "singleline", "sizing", "strips", "structure", "structure_boxes", "symbols", "translation", "wirenum", "wiring"]),
+    ("checks", &["analysis", "cabledef", "climate", "conndef", "device_boxes", "electrofluid", "emc", "ext", "fluid", "frame", "grid", "harness", "index", "installation", "integration", "issue", "letter_codes", "loads", "model", "mounting", "netlist", "panel", "parts", "pinout", "plc", "plc_hw", "plugs", "potentials", "preplanning", "process", "production", "reports", "routing3d", "rules", "safety", "shortcircuit", "singleline", "sizing", "strips", "structure", "structure_boxes", "symbols", "translation", "wirenum", "wiring"]),
     ("reports", &["analysis", "checks", "climate", "electrofluid", "ext", "field", "fluid", "frame", "geom", "harness", "index", "inspection", "installation", "issue", "loads", "marking", "model", "netlist", "page_tree", "panel", "params", "parts", "plc", "plc_hw", "plugs", "process", "production", "revision", "routing3d", "rules", "safety", "shortcircuit", "sizing", "strips", "structure", "symbols", "table", "text"]),
     ("ext", &["analysis", "issue", "model", "params", "table"]),
     ("exporters", &["aml", "analysis", "dwg", "dxf", "export3d", "ext", "freecad", "harness", "harness_export", "kbl", "kicad", "marking", "model", "nailboard", "page_select", "params", "pdf", "pinout", "plc", "plugs", "reports", "svg", "translation", "xlsx"]),
@@ -257,19 +288,21 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("epr", &["frame", "geom", "installation", "model", "panel", "structure", "symbols", "symlib"]),
     ("importers", &["epr", "ext", "params"]),
     ("dwg", &["analysis", "dxf", "dxf_import", "model", "panel", "production"]),
-    ("export3d", &["document", "model", "panel", "parts"]),
+    ("export3d", &["document", "model", "panel", "parts", "solidcraft"]),
     ("kbl", &["analysis", "harness", "model", "netlist", "parts", "plugs", "production", "routing3d", "xml", "zip"]),
     ("harness_export", &["analysis", "export3d", "harness", "model", "plugs", "production"]),
     ("aml", &["devdesc", "model", "netlist", "parts", "plc", "plc_hw", "xml"]),
     ("kicad", &["analysis", "device_boxes", "frame", "geom", "model", "netlist", "ops", "parts", "sexpr", "symbols", "symlib"]),
     ("freecad", &["export3d", "model", "panel", "xml", "zip"]),
+    ("solidcraft", &["zip"]),
     ("integration", &["analysis", "freecad", "issue", "kicad", "model", "netlist", "panel", "parts", "wiring"]),
     // 8 project files, sharing, verification
     ("collab", &["inspection", "model", "report_blocks", "review"]),
-    ("archive", &["document", "model", "pdf", "storage", "zip"]),
+    ("archive", &["analysis", "document", "ext", "model", "pdf", "reports", "storage", "zip"]),
     ("storage", &["archive", "document", "model", "parallel"]),
     ("projects", &["archive", "index", "issue", "model", "properties", "storage", "verify"]),
     ("share", &["archive", "model", "parts"]),
+    ("project_wizard", &["geom", "grid", "model", "panel", "parts", "potentials", "sample", "sections", "sizing", "structure"]),
     ("project_templates", &["config", "formula", "model", "parts", "potentials", "sample", "structure"]),
     ("verify", &["analysis", "issue", "model", "options", "properties", "structure", "symbols"]),
     ("sample", &["electrofluid", "geom", "harness", "model", "netlist", "ops", "panel", "parts", "pinout", "potentials", "review", "revision", "sections", "sizing", "structure", "symbols", "wirenum"]),
@@ -450,4 +483,26 @@ fn texts_of_the_program_cannot_be_marked_anywhere() {
         }
     }
     assert!(bad.is_empty(), "program texts made selectable in {bad:?}");
+}
+
+/// The servers a web editor starts with are set like the legal notice: in config.js
+/// beside the page, by the Docker images and in the documentation.
+#[test]
+fn the_servers_of_a_web_editor_are_set_the_same_way_everywhere() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}")).replace("\r\n", "\n");
+    let writer = read("installer/docker/website-config.sh");
+    let dockerfile = read("installer/docker/Dockerfile");
+    let editor_image = dockerfile.split("AS editor-web").nth(1).and_then(|rest| rest.split("\nFROM ").next()).expect("the image of the web editor");
+    let compose = read("installer/docker/compose.yaml");
+    let docs = read("docs/installation.md");
+    for (name, variable) in [("partsServer", "OPENECRAFT_PARTS_SERVER_URL"), ("projectServer", "OPENECRAFT_PROJECT_SERVER_URL")] {
+        for config in ["openecraft/config.js", "website/config.js"] {
+            let text = read(config);
+            assert!(text.contains(&format!("\n    {name}: \"")) && text.contains(variable), "{config}: {name}");
+        }
+        assert!(writer.contains(&format!("setting(\"    \", \"{name}\", \"{variable}\")")), "website-config.sh: {name}");
+        assert!(editor_image.contains(&format!("{variable}=")), "Dockerfile, editor-web: {variable}");
+        assert!(compose.contains(&format!("{variable}: ${{{variable}:-}}")), "compose.yaml: {variable}");
+        assert!(docs.contains(name) && docs.contains(variable), "docs/installation.md: {name}");
+    }
 }

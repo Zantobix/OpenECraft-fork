@@ -8,8 +8,6 @@
 3D model	3D-model
 3D routing	3D-føring
 3D view	3D-visning
-A page named {} already exists	Der findes allerede en side med navnet {}
-A page needs a name	En side skal have et navn
 A routing path needs {} points at least	En føringsvej kræver mindst {} punkter
 A section cannot be moved into itself	Et afsnit kan ikke flyttes ind i sig selv
 Above	Over
@@ -31,6 +29,7 @@ Apply	Anvend
 Approve	Godkend
 Approvers	Godkendere
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Som på alle websteder modtager serveren, der leverer denne side, din enheds IP-adresse for at kunne svare.
+Aspect	Aspekt
 Automatic	Automatisk
 Automation	Automatisering
 Aux	Hjælpe
@@ -39,6 +38,7 @@ Bill of materials	Stykliste
 Bold	Fed
 Bottom	Bund
 Bottom with removable gland plate	Bund med aftagelig flangeplade
+Brake	Bremse
 Breaking capacity	Brydeevne
 Breaking capacity of {} below the fault current at the origin	Brydeevne for {} under fejlstrømmen ved forsyningspunktet
 Bridge	Bro
@@ -61,6 +61,7 @@ Cannot write {}: {}	{} kan ikke skrives: {}
 Catalog	Katalog
 Catalog id	Katalog-id
 Category	Kategori
+Category, e.g. Motors	Kategori, f.eks. Motorer
 Centred	Centreret
 Certificates	Certifikater
 Change	Ændring
@@ -70,6 +71,7 @@ Characteristic	Karakteristik
 Check settings	Kontrolindstillinger
 Checks	Kontroller
 Circuit	Kreds
+Circuit breaker	Automatsikring
 Circuits	Kredse
 Class	Klasse
 Classes	Klasser
@@ -79,6 +81,7 @@ Clearance top	Afstand øverst
 Clearances	Afstande
 Client	Bygherre
 Close	Luk
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access kræver login: brug Log ind med Cloudflare Access
 Code	Kode
 Coding: {}	Kodning: {}
 Coil voltage	Spolespænding
@@ -86,6 +89,7 @@ Collision class	Kollisionsklasse
 Colour	Farve
 Comment	Kommentar
 Commercial data	Kommercielle data
+Compacting the database…	Komprimerer databasen…
 Company	Firma
 Component	Enkeltdel
 Components (assembly)	Komponenter (samling)
@@ -101,6 +105,7 @@ Connections	Forbindelser
 Connector	Stikforbinder
 Contact voltage UB (V)	Berøringsspænding UB (V)
 Contactor	Kontaktor
+Content	Indhold
 Control	Styring
 Control voltage	Styrespænding
 Controller	Controller
@@ -111,7 +116,9 @@ Cores	Ledere
 Corner	Hjørne
 Cost of running closer than the segregation distance	Omkostning ved at løbe tættere end adskillelsesafstanden
 Count	Antal
+Cover sheet	Forside
 Created by	Oprettet af
+Cross reference text	Krydsreferencetekst
 Cross references	Krydsreferencer
 Cross-section	Tværsnit
 Crossing	Krydsning
@@ -133,6 +140,7 @@ Deny	Afvis
 Depth	Dybde
 Descending	Faldende
 Description	Beskrivelse
+Description (page macros: default the page description)	Beskrivelse (sidemakroer: standard er sidebeskrivelsen)
 Designation	Betegnelse
 Device	Enhed
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Enhed (solcellegenerator), som modulerne hører til; dens dele tæller dem så i styklisten
@@ -146,11 +154,13 @@ Device {}	Enhed {}
 Devices	Enheder
 Diameter (mm)	Diameter (mm)
 Dimensions	Dimensioner
+Diode	Diode
 Direction	Retning
 Discard	Kassér
 Discard changes	Kassér ændringerne
+Disconnector, main switch	Adskiller, hovedafbryder
 Display	Visning
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sidens dokumenttype (&), f.eks. EFS (koder: list_structure); tom: ingen
+Document	Dokument
 Documentation	Dokumentation
 Documents	Dokumenter
 Done	Udført
@@ -206,6 +216,7 @@ Fluid netlist	Fluidnetliste
 Format	Format
 Frequency converter	Frekvensomformer
 From	Fra
+Full page name	Fuldt sidenavn
 Function	Funktion
 Function (=)	Funktion (=)
 Function definition	Funktionsdefinition
@@ -214,6 +225,7 @@ Function test	Funktionsafprøvning
 Function text	Funktionstekst
 Functional safety	Funktionel sikkerhed
 Functions	Funktioner
+Fuse	Sikring
 General	Generelt
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Generatortilslutningsboks (apparat), som strengene går til, derfra et DC-hovedkabel til hver inverter; tom: ingen
 Gives up a subproject: its pages are unlocked again	Opgiver et delprojekt: dets sider låses op igen
@@ -227,6 +239,7 @@ Harness data	Ledningsnetdata
 Harness tag, e.g. -WH1	Ledningsnettets betegnelse, f.eks. -WH1
 Harness {} has no wires	Ledningsnet {} har ingen ledninger
 Harnesses	Ledningsnet
+Heating	Opvarmning
 Height	Højde
 Height above floor	Højde over gulv
 Highest short-circuit current	Højeste kortslutningsstrøm
@@ -258,6 +271,7 @@ Internal (bottom)	Intern (nederst)
 Interruption point	Afbrydelsespunkt
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Det er ikke tilknyttet, godkendt af eller sponsoreret af ejerne af disse navne.
 Italic	Kursiv
+Item ids (default: the whole page as a page macro)	Element-id'er (standard: hele siden som sidemakro)
 Its MPP tracker (input), from 1	Dens MPP-tracker (indgang), fra 1
 Job	Ordre
 Join the Discord server	Bliv medlem af Discord-serveren
@@ -279,12 +293,15 @@ Legal and privacy	Juridisk information og privatliv
 Legal notice	Juridisk information
 Legal notice of the operator, disclaimer and privacy notice	Operatørens juridiske information, ansvarsfraskrivelse og privatlivsmeddelelse
 Length	Længde
+Letter-code class	Bogstavkodeklasse
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Bogstaverne A til Z, yderligere tilladte koder efter | (QA|FC); tom: symbolernes bogstaver
 Level	Niveau
 Lifecycle	Livscyklus
 Light	Lys
 Limit (%)	Grænse (%)
 Limits	Grænser
 Line	Linje
+Linear motor	Lineærmotor
 Link	Link
 Linked	Tilknyttet
 Load	Belastning
@@ -298,6 +315,8 @@ Logo	Logo
 Loop impedance Zs (Ω)	Sløjfeimpedans Zs (Ω)
 MTTFd (years)	MTTFd (år)
 Machine	Maskine
+Macro name	Makronavn
+Macro of the library (default: its only macro)	Bibliotekets makro (standard: dets eneste makro)
 Main	Hoved
 Main earthing busbar (device) it is connected to; empty: none	Hovedjordskinne (apparat), som den er tilsluttet; tom: ingen
 Main earthing terminal	Hovedjordskinne
@@ -319,6 +338,7 @@ Module	Modul
 Modules	Moduler
 Modules in series	Moduler i serie
 Modules side by side in a row	Moduler side om side i en række
+Motor	Motor
 Motor protection switch	Motorværn
 Mounted	Monteret
 Mounting	Montering
@@ -340,6 +360,7 @@ Never	Aldrig
 New group	Ny gruppe
 New installation	Ny installation
 New name	Nyt navn
+Next	Næste
 Next inspection	Næste inspektion
 Next page	Næste side
 No	Nej
@@ -350,16 +371,18 @@ No circuits found	Ingen kredse fundet
 No connection point {}	Intet tilslutningspunkt {}
 No device {}	Ingen enhed {}
 No enclosure {}	Ingen kapsling {}
+No item with id {}	Intet element med id {}
+No items to save in {}	Ingen elementer at gemme i {}
 No labeling scheme named {}	Intet mærkningsskema med navnet {}
 No machine {}	Ingen maskine {}
+No macro named {}	Ingen makro med navnet {}
 No page named {}	Ingen side med navnet {}
-No page template named {}	Ingen sideskabelon med navnet {}
 No page {}	Ingen side {}
 No part {}	Ingen artikel {}
 No part {} in the project	Ingen del {} i projektet
 No parts found	Ingen artikler fundet
-No plot frame named {}	Ingen plotramme med navnet {}
 No plug {}	Intet stik {}
+No project is open: use open_project or new_project first	Intet projekt er åbent: Brug først open_project eller new_project
 No protective measure of its own	Ingen egen beskyttelsesforanstaltning
 No report block named {}	Ingen rapportblok med navnet {}
 No segment {}	Intet segment {}
@@ -371,6 +394,7 @@ No symbol with id {}	Intet symbol med id {}
 No terminal {} on strip {}	Ingen klemme {} på klemrække {}
 No title block of the project named {}	Intet tegningshoved i projektet med navnet {}
 Nominal size	Nominel størrelse
+None	Ingen
 Not OK	Ikke OK
 Not a language code: {}	Ikke en sprogkode: {}
 Not a macro file: {}	Ikke en makrofil: {}
@@ -397,8 +421,10 @@ Operating pressure	Driftstryk
 Option {}: {} is not one of its choices	Indstillingen {}: {} er ikke en af dens valgmuligheder
 Order number	Bestillingsnummer
 Other	Andet
+Other aspect	Andet aspekt
 Outer diameter	Udvendig diameter
 Output	Udgang
+Output file; without it the content is returned	Outputfil; uden den returneres indholdet
 Output voltage (V)	Udgangsspænding (V)
 Overview	Oversigt
 Own item of the visual inspection	Eget punkt i den visuelle kontrol
@@ -420,6 +446,7 @@ Page names, separated by ','	Sidenavne adskilt af ','
 Page properties	Sideegenskaber
 Page templates	Sideskabeloner
 Page type	Sidetype
+Page {}	Side {}
 Page {} is locked	Side {} er låst
 Page {} of {}	Side {} af {}
 Page {}: {}	Side {}: {}
@@ -430,7 +457,9 @@ Part	Artikel
 Part data	Artikeldata
 Part number	Artikelnummer
 Part number already exists	Artikelnummeret findes allerede
+Part picture	Artikelbillede
 Part {}	Artikel {}
+Partition	Skillevæg
 Parts	Artikler
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikler (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Godkendt
@@ -438,6 +467,7 @@ Password	Adgangskode
 Phase sequence	Faserækkefølge
 Phases	Faser
 Phone	Telefon
+Photovoltaics	Solceller
 Picture	Billede
 Pieces	Stk.
 Pin	Ben
@@ -445,6 +475,8 @@ Pin layout: {}	Benplacering: {}
 Pin side	Benside
 Place	Plads
 Placement scheme	Placeringsskema
+Plate on stand-offs	Plade på afstandsbolte
+Plate standoff	Pladeafstandsbolt
 Plinth	Sokkel
 Plot	Grund
 Plot frame	Plotramme
@@ -456,6 +488,7 @@ Polarity	Polaritet
 Poles	Poler
 Ports	Porte
 Position	Position
+Position switch, proximity sensor	Positionsafbryder, nærhedsføler
 Potential	Potentiale
 Potential name	Potentialenavn
 Potential overview	Potentialeoversigt
@@ -472,6 +505,7 @@ Price unit	Prisenhed
 Privacy	Privatliv
 Problems	Problemer
 Process engineering	Procesteknik
+Product	Produkt
 Product group	Produktgruppe
 Product subgroup	Produktundergruppe
 Product top group	Produkthovedgruppe
@@ -493,6 +527,7 @@ Protective device	Beskyttelsesenhed
 Protective measure	Beskyttelsesforanstaltning
 Pump	Pumpe
 Push button	Trykknap
+Push button, switch	Trykknap, afbryder
 Quantity	Mængde
 Quantity (default 1)	Antal (standard 1)
 Quantity unit	Mængdeenhed
@@ -517,6 +552,7 @@ Register entry	Registrering
 Reject	Afvis
 Relative humidity	Relativ luftfugtighed
 Relay	Relæ
+Relay, time relay, counter	Relæ, tidsrelæ, tæller
 Released	Frigivet
 Released pages cannot be moved	Frigivne sider kan ikke flyttes
 Remark	Bemærkning
@@ -526,6 +562,8 @@ Remove the boundary	Fjern grænsen
 Remove the level	Fjern niveauet
 Remove the lightning protection system	Fjern lynbeskyttelsen
 Remove the reference point	Fjern referencepunktet
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Fjernede {} historikposter og {} filer; databasen fylder {} MB i stedet for {} MB
+Rename the devices whose letters do not fit the scheme	Omdøb de enheder, hvis bogstaver ikke passer til skemaet
 Repair	Reparation
 Report	Rapport
 Report blocks	Rapportblokke
@@ -535,6 +573,7 @@ Reports	Rapporter
 Represented by	Repræsenteret ved
 Required	Påkrævet
 Reserve	Reserve
+Resistor	Modstand
 Resolution	Opløsning
 Responsible for the content	Ansvarlig for indholdet
 Result	Resultat
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Vis katalogernes logoer
 Show the row after the column	Vis rækken efter kolonnen
 Side	Side
 Sign in	Log på
+Sign in with Cloudflare Access	Log ind med Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Login med Cloudflare Access i webbrowseren…
 Sign out	Log af
 Sign the report	Underskriv rapporten
+Signal lamp	Signallampe
+Signal type	Signaltype
 Signed	Underskrevet
 Signed by {} on {}	Underskrevet af {} den {}
 Signed in as {}	Logget på som {}
 Signed in as {} ({})	Logget på som {} ({})
+Signed in with Cloudflare Access	Logget ind med Cloudflare Access
 Signed out	Logget af
 Signing in…	Logger på…
 Single-line / multi-line	Enstreget / flerstreget
@@ -603,6 +647,7 @@ Socket side	Bøsningsside
 Solenoid not linked	Magnetspole ikke tilknyttet
 Sort by	Sortér efter
 Source	Kilde
+Stand-offs	Afstandsbolte
 Standard	Standard
 Start	Start
 Start page	Startside
@@ -620,12 +665,14 @@ Summary	Resumé
 Supplier	Leverandør
 Supply	Forsyning
 Supply system	Forsyningsnet
+Swing frame	Svingramme
 Symbol	Symbol
 Symbol key	Symbolnøgle
 Symbolic address	Symbolsk adresse
 Symbols	Symboler
 System	System
 T-junction	T-stykke
+Table of contents	Indholdsfortegnelse
 Tables	Tabeller
 Tag	Betegnelse
 Technical characteristics	Tekniske karakteristika
@@ -647,8 +694,10 @@ Texts	Tekster
 The freestanding PV array {} stands outside the plot boundary	Det jordmonterede solcellefelt {} står uden for grundgrænsen
 The identifier must not be empty	Betegnelsen må ikke være tom
 The long side of the modules along the rows	Modulernes lange side langs rækkerne
+The macro needs a name	Makroen skal have et navn
 The page is released	Siden er frigivet
 The project has no circuits fed from the mains	Projektet har ingen kredse forsynet fra nettet
+The sign-in was cancelled	Login blev annulleret
 The template has no parameter {}	Skabelonen har ingen parameter {}
 There is a connection symbol at this point already	Der er allerede et forbindelsessymbol i dette punkt
 Thermal	Termik
@@ -680,6 +729,7 @@ Unknown option {}	Ukendt indstilling {}
 Unknown parameter: {}	Ukendt parameter: {}
 Unknown part: {}	Ukendt artikel: {}
 Unknown property: {}	Ukendt egenskab: {}
+Unknown report scheme: {}	Ukendt rapportskema: {}
 Unknown report: {}	Ukendt rapport: {}
 Unknown scheme: {}	Ukendt skema: {}
 Unknown segment	Ukendt segment
@@ -692,6 +742,7 @@ User name	Brugernavn
 Users	Brugere
 VAT ID	Momsnummer
 Value	Værdi
+Variant of the macro (default: its first)	Makroens variant (standard: den første)
 Version	Version
 Viewer	Fremviser
 Visual inspection	Visuel kontrol
@@ -713,6 +764,8 @@ Wire numbering	Ledningsnummerering
 Wired	Trukket
 Wires	Ledninger
 Wiring	Ledningsføring
+X position in mm (window macros)	X-position i mm (vinduesmakroer)
+Y position in mm, downwards (window macros)	Y-position i mm, nedad (vinduesmakroer)
 Yes	Ja
 Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
@@ -740,6 +793,7 @@ the file exists already	filen findes allerede
 this is a folder	dette er en mappe
 yes	ja
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} har allerede et monteringsplan {}
 {} circuits	{} kredse
 {} does not stand on the floor: choose a part marked for floor mounting	{} står ikke på gulvet: vælg en artikel, der er markeret til gulvmontage
 {} exists already	{} findes allerede

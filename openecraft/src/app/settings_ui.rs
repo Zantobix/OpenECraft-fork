@@ -1,7 +1,7 @@
 //! The settings dialog: one window with a tree of the project settings (wire numbering,
 //! cross references, wire crossings, checks, marking, settings scheme, and the tools
 //! that keep further project settings) and the user settings (appearance, keys and
-//! gestures, ribbon, servers).
+//! gestures, ribbon, servers, AI assistant).
 
 use super::*;
 use crate::commands;
@@ -27,12 +27,19 @@ pub(super) enum Node {
     Shortcuts,
     Ribbon,
     Servers,
+    Assistant,
     Updates,
 }
 
 impl Node {
     const PROJECT: [Node; 7] = [Node::WireNumbering, Node::CrossReferences, Node::Wires, Node::Checks, Node::Marking, Node::Scheme, Node::ProjectTools];
-    const USER: [Node; 6] = [Node::Appearance, Node::Startup, Node::Shortcuts, Node::Ribbon, Node::Servers, Node::Updates];
+    const USER: [Node; 7] = [Node::Appearance, Node::Startup, Node::Shortcuts, Node::Ribbon, Node::Servers, Node::Assistant, Node::Updates];
+
+    /// The node shown: the settings of the project wait for one (greyed out while none
+    /// is open), the dialog shows the appearance instead.
+    fn shown(self, project_open: bool) -> Node {
+        if project_open || !Node::PROJECT.contains(&self) { self } else { Node::Appearance }
+    }
 
     fn title(self) -> &'static str {
         match self {
@@ -48,6 +55,7 @@ impl Node {
             Node::Shortcuts => tr("Keys and gestures"),
             Node::Ribbon => tr("Ribbon"),
             Node::Servers => tr("Servers"),
+            Node::Assistant => tr("AI assistant"),
             Node::Updates => tr("Updates"),
         }
     }
@@ -144,11 +152,13 @@ impl App {
         let size = egui::vec2(860.0f32.min(screen.width() - 40.0), 560.0f32.min(screen.height() - 120.0));
         let (window, esc) = self.dialogs.window(ctx, tr("Settings"), "settings", None);
         let mut open = !esc;
+        self.settings.node = self.settings.node.shown(!self.closed);
         window.open(&mut open).fixed_size(size).show(ctx, |ui| {
             egui::Panel::left("settings_tree").resizable(true).default_size(200.0).show(ui, |ui| {
                 ui.label(RichText::new(tr("Project")).strong());
                 for n in Node::PROJECT {
-                    if ui.selectable_label(self.settings.node == n, n.title()).clicked() {
+                    let r = ui.add_enabled(!self.closed, egui::Button::selectable(self.settings.node == n, n.title()));
+                    if r.on_disabled_hover_text(tr("Open or create a project first")).clicked() {
                         self.settings.node = n;
                     }
                 }
@@ -176,6 +186,7 @@ impl App {
                     Node::Shortcuts => self.input_settings(ui),
                     Node::Ribbon => self.ribbon_settings(ui),
                     Node::Servers => self.server_links(ui),
+                    Node::Assistant => self.assistant_settings(ui),
                     Node::Updates => self.update_settings(ui),
                 });
             });
@@ -337,7 +348,10 @@ impl App {
             ui.vertical(|ui| {
                 ui.checkbox(&mut self.shell.frame_stats, tr("Show the frame time and the frames per second"));
                 ui.checkbox(&mut self.shell.discord_button, tr("Show the button of the Discord server"));
-                if self.title_bar_choice() {
+                if self.title_bar_choice() && self.driver_frame {
+                    ui.add_enabled(false, egui::Checkbox::new(&mut true, tr("Use the title bar of the system")))
+                        .on_disabled_hover_text(tr("This graphics driver draws a window without the title bar of the system shifted against the mouse pointer: OpenECraft keeps it"));
+                } else if self.title_bar_choice() {
                     ui.checkbox(&mut self.shell.system_title_bar, tr("Use the title bar of the system"))
                         .on_hover_text(tr("Turn on when the window has a black edge and clicks land beside the mouse pointer: some graphics drivers draw a window without the title bar of the system shifted"));
                 }

@@ -8,6 +8,8 @@
 14 · Main low-voltage distribution of an industrial plant	14 · Hlavní rozvaděč nízkého napětí průmyslového závodu
 15 · Plant with buildings, levels and a shaft	15 · Zařízení s budovami, podlažími a šachtou
 16 · Office building with roof, stair and installation	16 · Kancelářská budova se střechou, schodištěm a instalací
+18 · Cabinet with a plate on stand-offs	18 · Rozváděč s deskou na distančních sloupcích
+19-inch parts are mounted from the front or the rear of a rack, not on the {}	19palcové díly se montují zepředu nebo zezadu racku, ne na: {}
 2 · Relay with self-holding contact	2 · Relé s přídržným kontaktem
 3 · Star-delta motor starter	3 · Spouštění hvězda-trojúhelník
 3/2 directional valve	Rozváděcí ventil 3/2
@@ -20,6 +22,7 @@
 8 · Control cabinets in a line-up	8 · Rozvaděče v řadě
 9 · Electrical room	9 · Elektrická místnost
 A device tag must not be empty	Označení zařízení nesmí být prázdné
+A letter code has the letters A to Z only: {}	Písmenný kód obsahuje jen písmena A až Z: {}
 A pipe run turns at right angles	Potrubní trasa se lomí v pravém úhlu
 A plot boundary has at least three corners	Hranice pozemku má alespoň tři rohy
 A port cannot be connected to itself	Port nelze připojit sám k sobě
@@ -100,9 +103,11 @@ Auxiliary switch	Pomocný spínač
 B10d	B10d
 Ball valve	Kulový kohout
 Bare conductor	Odizolovaný vodič
+Bars needed	Potřebné tyče
 Basis	Základ
 Battery	Baterie
 Battery capacity	Kapacita baterie
+Battery storage	Bateriové úložiště
 Baud rate	Přenosová rychlost
 Baying kit	Spojovací sada
 Beacon, rotating	Rotační maják
@@ -119,7 +124,6 @@ Bonding conductor {} refers to the unknown bonding point {}	Vodič pospojování
 Bonding conductor {} – {} has no cross-section	Vodič pospojování {} – {} nemá průřez
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Vodič pospojování {} – {} má {} mm², vyžaduje se alespoň {} mm²
 Both ends	Oba konce
-Brake	Brzda
 Brake (electromagnetic)	Brzda (elektromagnetická)
 Brake torque	Brzdný moment
 Brake voltage	Napětí brzdy
@@ -134,6 +138,8 @@ Bridge rectifier, form B	Můstkový usměrňovač, tvar B
 Bridge rectifier, form C	Můstkový usměrňovač, tvar C
 Bridge rectifier, form D	Můstkový usměrňovač, tvar D
 Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Sestavit půdorysy listů jako budovu s podlažími a místnostmi v montážním prostoru, s jejich dveřmi a přístroji; takový list se stane stránkou instalačního plánu svého podlaží
+Building (levels and rooms as locations)	Budova (podlaží a místnosti jako umístění)
+Building 1	Budova 1
 Buildings, levels and shafts	Budovy, podlaží a šachty
 Bundle	Svazek
 Bundle list	Seznam svazků
@@ -167,6 +173,7 @@ Cable route	Trasa kabelu
 Cable sizing	Dimenzování kabelů
 Cable sizing (voltage drop)	Dimenzování kabelů (úbytek napětí)
 Cable ties	Stahovací pásky
+Cable totals per type	Součty kabelů podle typu
 Cable tray	Kabelový žlab
 Cable trench	Kabelový výkop
 Cable type	Typ kabelu
@@ -233,9 +240,11 @@ Circuit breaker 4-pole	Jistič 4pólový
 Circuit diagrams	Schémata zapojení
 Circuits, protective devices, switches and terminals labelled	Obvody, jisticí přístroje, spínače a svorky označeny
 Circular milling	Kruhové frézování
+Classes of the edition of 2019 after the inherent function: -KF1 relay, -QA1 contactor, -SJ1 push button	Třídy vydání z roku 2019 podle vlastní funkce: -KF1 relé, -QA1 stykač, -SJ1 tlačítko
 Clip / snap-on	Svorka / nacvaknutí
 Clockwise	Chod vpravo
 Cloud	Oblak
+Clutch	Spojka
 Clutch (electromagnetic)	Spojka (elektromagnetická)
 Coil and timing	Cívka a časování
 Coil voltage type	Druh napětí cívky
@@ -245,6 +254,7 @@ Column Segment is missing	Chybí sloupec Segment
 Column {} cannot be changed	Sloupec {} nelze změnit
 Commissioning date	Datum uvedení do provozu
 Communication	Komunikace
+Communication and data	Komunikace a data
 Communication module	Komunikační modul
 Compact enclosure (wall-mounted)	Kompaktní skříň (montáž na stěnu)
 Completed	Dokončeno
@@ -299,6 +309,7 @@ Control voltage type	Druh řídicího napětí
 Conventional touch voltage limit UL (V)	Dohodnutá mez dotykového napětí UL (V)
 Converted from file format {} to {}: {}	Převedeno z formátu souboru {} na {}: {}
 Conveyor	Dopravník
+Conveyors	Dopravníky
 Coolant	Chladicí kapalina
 Cooler	Chladič
 Cooling method	Způsob chlazení
@@ -313,6 +324,7 @@ Copper bar {}: {} mm are too thick for {}	Měděná přípojnice {}: {} mm je p�
 Copper bar {}: {} segments need {} bends	Měděná přípojnice {}: {} úseků vyžaduje {} ohybů
 Copper-bonded steel	Poměděná ocel
 Cores used	Použité žíly
+Cores × cross-section	Žíly × průřez
 Corner on page {} does not fit its wires: it needs one wire in each of its two directions and no connection point there	Roh na straně {} neodpovídá svým vodičům: potřebuje jeden vodič v každém ze svých dvou směrů a žádný připojovací bod v místě
 Counter contact NC	Kontakt čítače, rozpínací
 Counter contact NC, cam operated	Kontakt čítače, rozpínací, ovládaný vačkou
@@ -323,7 +335,6 @@ Counter switch NO	Čítací spínač, spínací
 Country of origin	Země původu
 Cover	Titulní list
 Cover and front matter	Titulní list a úvodní část
-Cover sheet	Titulní list
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Titulní list, jednopólový přehled, stránky schématu, kusovník, výkazy klimatu skříně a zkratu
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Titulní list, obsah, stránky schématu s funkcí a umístěním, seznam přístrojů, kusovník, schémata svorek a kabelů
 Create projects	Vytvářet projekty
@@ -358,7 +369,9 @@ DC -	DC -
 DC control circuits should be blue (IEC 60204-1, 13.2.4)	Stejnosměrné řídicí obvody by měly být modré (IEC 60204-1, 13.2.4)
 DC control circuits should be blue (NFPA 79, 13.2.4)	Stejnosměrné řídicí obvody by měly být modré (NFPA 79, 13.2.4)
 DC/DC converter	Měnič DC/DC
+DIN 40719-2 / IEC 61346-2 (older schematics)	DIN 40719-2 / IEC 61346-2 (starší schémata)
 DWG export failed: {}	Export DWG selhal: {}
+Data or antenna outlet	Datová nebo anténní zásuvka
 Data outlet	Datová zásuvka
 Data sheet	Katalogový list
 Date of the approval of the last revision	Datum schválení poslední revize
@@ -405,7 +418,6 @@ Digital input / output module	Modul digitálních vstupů / výstupů
 Digital input module	Modul digitálních vstupů
 Digital output module	Modul digitálních výstupů
 Dimmer (installation)	Stmívač (instalace)
-Diode	Dioda
 Directional valve	Cestný ventil
 Disconnect switch 3-pole (NFPA)	Odpojovač 3pólový (NFPA)
 Disconnect terminal	Rozpojovací svorka
@@ -423,7 +435,6 @@ Displacement	Zdvihový objem
 Distribution board	Rozvodnice
 Distribution board (IEC 61439)	Rozvodnice (IEC 61439)
 Division by zero in the formula	Dělení nulou ve vzorci
-Document	Dokument
 Document (embedded file)	Dokument (vložený soubor)
 Document A4 portrait	Dokument A4 na výšku
 Document kind	Druh dokumentu
@@ -453,6 +464,7 @@ Driven by	Poháněno
 Driven machine	Poháněný stroj
 Drives	Pohony
 Drop-out time	Doba odpadu
+Duct and rail totals (stock bars)	Součty kanálů a lišt (tyče)
 Duct fill levels	Zaplnění kabelových kanálů
 Duct frame with rails	Rám kanálů s lištami
 Duty type	Druh zatížení
@@ -536,6 +548,8 @@ Fail-safe	Bezpečný při poruše
 Fan 1-phase	Ventilátor 1fázový
 Fan 3-phase	Ventilátor 3fázový
 Fan 3-phase, 6 terminals	Ventilátor 3fázový, 6 svorek
+Feeder 1	Vývod 1
+Feeder 2	Vývod 2
 Ferrule	Dutinka
 Ferrule from	Dutinka od
 Ferrule to	Dutinka do
@@ -557,6 +571,7 @@ Filter rating	Jemnost filtrace
 Fire barriers and protection against thermal effects	Protipožární přepážky a ochrana před tepelnými účinky
 Firmware version	Verze firmwaru
 First end only	Jen první konec
+First floor	1. patro
 Fitting	Šroubení
 Fittings	Šroubení
 Flame retardant	Nehořlavý
@@ -571,6 +586,7 @@ Floor-standing baying system	Stojanový systém řadových skříní
 Flow	Průtok
 Flow control valve, adjustable	Škrticí ventil, nastavitelný
 Flow rate	Průtok
+Flow sensor	Snímač průtoku
 Flow switch NC	Průtokový spínač, rozpínací
 Flow switch NO	Průtokový spínač, spínací
 Flow switch NO (NFPA)	Průtokový spínač, spínací (NFPA)
@@ -601,15 +617,16 @@ Frequency meter	Frekvenční měřič
 From end	Od konce
 From start	Od začátku
 Frozen route of {} is no longer possible and was routed again	Zmrazená trasa {} již není možná a byla vedena znovu
-Full page name	Úplný název stránky
 Full page name (=A1+CAB1&EFS/3)	Úplný název stránky (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Nejplnější úsek (mm)
 Function and location	Funkce a umístění
 Function category	Kategorie funkce
 Function of the page	Funkce stránky
 Function, installation site and location	Funkce, místo instalace a umístění
+Functional assignment	Funkční přiřazení
+Functional assignment (==)	Funkční přiřazení (==)
 Functional bonding	Funkční pospojování
-Fuse	Pojistka
+Further reference designations	Další referenční označení
 Fuse (NFPA)	Pojistka (NFPA)
 Fuse (single-line)	Pojistka (jednopólové zobrazení)
 Fuse 2-pole	Pojistka 2pólová
@@ -662,6 +679,7 @@ Generic function	Obecná funkce
 Graphics A4 portrait	Grafika A4 na výšku
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Relé ochrany sítě a zařízení (napětí a frekvence)
+Ground floor	Přízemí
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Uzemněné vodiče musí být bílé nebo šedé (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Dokument HTML pro tisk
@@ -672,11 +690,14 @@ Hand	Ruční
 Hardware version	Verze hardwaru
 Harness nailboard drawing to scale (SVG)	Výkres formovací desky kabelového svazku v měřítku (SVG)
 Harness {}: connection {} – {} does not exist in the schematic	Kabelový svazek {}: spojení {} – {} ve schématu neexistuje
+Harnesses in 3D (SolidCraft)	Svazky vodičů ve 3D (SolidCraft)
 Hazardous area zone	Zóna s nebezpečím výbuchu
 Heat exchanger	Výměník tepla
+Heater	Topné těleso
 Heating (W)	Topení (W)
 Heating element	Topné těleso
 Heating element three-phase	Topné těleso třífázové
+Heating, ventilation and air conditioning	Vytápění, větrání a klimatizace
 Higher-level product (-)	Nadřazený produkt (-)
 Higher-level product of the page	Nadřazený produkt stránky
 Highest (°C)	Nejvýše (°C)
@@ -693,6 +714,7 @@ Horn (NFPA)	Houkačka (NFPA)
 Horn / buzzer	Houkačka / bzučák
 Horn / buzzer HA (GB)	Houkačka / bzučák HA (GB)
 Horn / buzzer HA (GOST)	Houkačka / bzučák HA (GOST)
+Horn, buzzer, bell	Houkačka, bzučák, zvonek
 Hose	Hadice
 Hose configuration	Konfigurace hadic
 Hose defaults	Výchozí hodnoty hadic
@@ -718,6 +740,8 @@ I sc max (A)	I sc max (A)
 IEC 60204-1 (machinery: phases BK, DC control BU)	IEC 60204-1 (stroje: fázové vodiče BK, řízení DC BU)
 IEC 60445 (phases BN, BK, GY)	IEC 60445 (fázové vodiče BN, BK, GY)
 IEC 61131-3 (%IX0.0 / %QX0.0)	IEC 61131-3 (%IX0.0 / %QX0.0)
+IEC 81346-2:2009, one letter	IEC 81346-2:2009, jedno písmeno
+IEC 81346-2:2009, two letters	IEC 81346-2:2009, dvě písmena
 IP address	IP adresa
 Id {} is used more than once	ID {} je použito vícekrát
 Ik max (A)	Ik max (A)
@@ -741,6 +765,7 @@ Indicator lamp, flashing	Signálka, blikající
 Inductive sensor, 2-wire	Indukční senzor, 2vodičový
 Inductive sensor, 3-wire	Indukční senzor, 3vodičový
 Inductor	Tlumivka (indukčnost)
+Inductor, choke	Induktor, tlumivka
 Industrial control panels for North America: listed components, AWG cross-sections, conductor colours	Průmyslové řídicí rozváděče pro Severní Ameriku: certifikované komponenty, průřezy AWG, barvy vodičů
 Info	Informace
 Initial value	Počáteční hodnota
@@ -783,6 +808,7 @@ Invalid length {}	Neplatná délka {}
 Invalid property key: {}	Neplatný klíč vlastnosti: {}
 Inverter / charger	Střídač / nabíječka
 Inverter DC/AC	Střídač DC/AC
+Inverter, DC/DC converter, charge controller	Střídač, měnič DC/DC, regulátor nabíjení
 Isolating and switching devices in the right places	Odpojovací a spínací přístroje na správných místech
 Item	Prvek
 Item ID	ID položky
@@ -818,11 +844,16 @@ Legend plate text	Text štítku
 Length (m)	Délka (m)
 Length (mm)	Délka (mm)
 Length known (not calculated)	Délka známá (nepočítaná)
+Letter codes of the device tags	Písmenné kódy označení přístrojů
+Letter codes of the project	Písmenné kódy projektu
 Letter landscape	Letter na šířku
 Letters (A, B, C)	Písmena (A, B, C)
+Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Písmena před IEC 81346: -K1 relé a stykač, -H1 signálka, -V1 dioda, -Y1 elektromagnetický ventil
+Level sensor	Snímač hladiny
 Level switch	Hladinový spínač
 Lifecycle state	Stav životního cyklu
 Light source	Světelný zdroj
+Lighting	Osvětlení
 Lighting outlet	Světelný vývod
 Limit switch NC (NFPA)	Koncový spínač rozpínací (NFPA)
 Limit switch NO (NFPA)	Koncový spínač spínací (NFPA)
@@ -835,6 +866,7 @@ Loads behind it: {}	Následné spotřebiče: {}
 Location of the page	Umístění stránky
 Longest RCD trip time at 5 × IΔn (ms)	Nejdelší vybavovací doba chrániče při 5 × IΔn (ms)
 Longest RCD trip time at IΔn (ms)	Nejdelší vybavovací doba chrániče při IΔn (ms)
+Low voltage main distribution	Hlavní rozváděč nízkého napětí
 Low-voltage switchgear assemblies: rated diversity, temperature rise, documentation	Rozváděče nízkého napětí: jmenovitý součinitel soudobosti, oteplení, dokumentace
 Lowest insulation resistance of the mains (MΩ)	Nejmenší izolační odpor sítě (MΩ)
 Lubricant	Mazivo
@@ -850,21 +882,25 @@ Machine (example identifiers)	Stroj (ukázkové identifikátory)
 Machine frame	Rám stroje
 Machine number	Číslo stroje
 Macro	Makro
+Macro {} has no variant {}	Makro {} nemá variantu {}
 Magnetic sensor	Magnetický senzor
 Magnetic trip current	Magnetický vybavovací proud
 Main bonding	Hlavní ochranné pospojování
+Main classes of the edition of 2009, as most schematics use them: -K1 relay, -Q1 contactor, -S1 push button	Hlavní třídy vydání z roku 2009, jak je používá většina schémat: -K1 relé, -Q1 stykač, -S1 tlačítko
 Main contact 1-pole	Hlavní kontakt 1pólový
 Main contacts 3-pole	Hlavní kontakty 3pólové
 Main contacts 3-pole (NFPA)	Hlavní kontakty 3pólové (NFPA)
 Main contacts 3-pole NC	Hlavní kontakty 3pólové, rozpínací
 Main contacts 3-pole, automatic tripping	Hlavní kontakty 3pólové, samočinné vybavení
 Main contacts 4-pole	Hlavní kontakty 4pólové
+Main distribution board	Hlavní rozváděč
 Main function	Hlavní funkce
 Main function with contact image	Hlavní funkce se zrcadlem kontaktů
 Main switch	Hlavní vypínač
 Main switch 1-pole	Hlavní vypínač 1pólový
 Main switch 2-pole	Hlavní vypínač 2pólový
 Main switch 3-pole	Hlavní vypínač 3pólový
+Main switchboard	Hlavní rozvodna
 Mains	Síť
 Mains and delta contactor	Síťový a trojúhelníkový stykač
 Mains frequency	Síťová frekvence
@@ -880,6 +916,7 @@ Manual switch NO	Ruční spínač, spínací
 Manual switch NO, latching	Ruční spínač, spínací, s aretací
 Manual work	Ruční práce
 Manufacturer's table	Tabulka výrobce
+Manufacturing line (stations as levels)	Výrobní linka (stanice jako úrovně)
 Marking (CSV)	Popisování (CSV)
 Marking (Excel)	Popisování (Excel)
 Mating faces	Čelní strany
@@ -901,8 +938,11 @@ Measuring transducer	Převodník
 Mechanical data	Mechanické údaje
 Mechanical endurance (operating cycles)	Mechanická životnost (spínací cykly)
 Medium temperature range	Rozsah teploty média
+Medium voltage	Vysoké napětí
+Medium voltage switchgear	Rozváděč vysokého napětí
 Message levels	Úrovně hlášení
 Metal cable carrier	Kovová kabelová nosná konstrukce
+Meter	Elektroměr
 Minimum ambient temperature	Minimální okolní teplota
 Minimum bending radius	Minimální poloměr ohybu
 Minimum clearance	Minimální odstup
@@ -913,8 +953,8 @@ Mirrored	Zrcadleno
 Mission time	Doba mise
 Moisture	Vlhkost
 Moment of inertia	Moment setrvačnosti
+Monitoring and protection	Monitorování a ochrana
 Motion detector	Detektor pohybu
-Motor	Motor
 Motor (NFPA)	Motor (NFPA)
 Motor (single-line)	Motor (jednopólové zobrazení)
 Motor 1-phase	Motor 1fázový
@@ -951,6 +991,7 @@ Mounting diameter	Montážní průměr
 Mounting layout	Montážní plán
 Mounting layout pages	Stránky montážního plánu
 Mounting marks	Značky montáže
+Mounting plane	Montážní rovina
 Mounting position	Montážní poloha
 Mounting rails go on the walls and the ceiling	Montážní lišty patří na stěny a strop
 Mounting site	Místo montáže
@@ -1021,6 +1062,7 @@ Not a KiCad board file (.kicad_pcb)	Není soubor desky KiCad (.kicad_pcb)
 Not a KiCad netlist (in KiCad: File › Export › Netlist, format KiCad)	Není seznam sítí KiCad (v KiCadu: File › Export › Netlist, formát KiCad)
 Not a KiCad symbol library (.kicad_sym)	Není knihovna symbolů KiCad (.kicad_sym)
 Not a PDF file	Není soubor PDF
+Not a SolidCraft design (.sc)	Není návrh SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	Nejde o soubor požadavků na změnu: chybí sloupec \"Number\"
 Not a change request file: {}	Nejde o soubor požadavků na změnu: {}
 Not a check scheme: {}	Není schéma kontroly: {}
@@ -1071,6 +1113,7 @@ OpenDocument file	Soubor OpenDocument
 Operating hours	Provozní hodiny
 Operating range of the coil	Pracovní rozsah cívky
 Operator desk	Ovládací pult
+Operator panel	Ovládací panel
 Option {} is inactive: its content is hidden	Volba {} je neaktivní: její obsah je skrytý
 Option {}: {}	Volba {}: {}
 Option {}: {} assigned objects no longer exist	Volba {}: {} přiřazených objektů již neexistuje
@@ -1078,6 +1121,7 @@ Optocoupler	Optočlen
 Order numbers	Objednací čísla
 Order status	Stav objednávky
 Ordered	Objednáno
+Other aspect (#)	Jiný aspekt (#)
 Other bus device	Jiný účastník sběrnice
 Other module	Jiný modul
 Other properties	Další vlastnosti
@@ -1158,19 +1202,22 @@ Page number	Číslo stránky
 Page order	Pořadí stránek
 Page property of the property database (by key)	Vlastnost stránky z databáze vlastností (podle klíče)
 Page structure (=A1+CAB1)	Struktura stránky (=A1+CAB1)
-Page {}	Stránka {}
 Page {} has no single-line symbols	Stránka {} nemá žádné jednopólové symboly
+Page {} is released: unlock it to rename its devices	Stránka {} je uvolněna: odemkněte ji, abyste mohli přejmenovat její přístroje
 Page {} shows an enclosure that no longer exists	Stránka {} zobrazuje skříň, která již neexistuje
 Page {}: its enclosure no longer exists	Stránka {}: její skříň již neexistuje
 Page {}: mounting layout pages stay in the main project	Stránka {}: stránky montážního plánu zůstávají v hlavním projektu
 Page {}: unknown symbol {}	Stránka {}: neznámý symbol {}
 Pages of subproject {} cannot be taken out again	Stránky podprojektu {} nelze znovu vyčlenit
 Pages: names and ranges, e.g. 1-3, 5 (default: all pages)	Stránky: názvy a rozsahy, např. 1-3, 5 (výchozí: všechny stránky)
+Panel 1	Rozváděč 1
+Panel 2	Rozváděč 2
 Panel layout in 3D (IFC)	Rozvržení rozváděče ve 3D (IFC)
 Panel layout in 3D (IGES)	Rozvržení rozváděče ve 3D (IGES)
 Panel layout in 3D (JT)	Rozvržení rozváděče ve 3D (JT)
 Panel layout in 3D (Parasolid XT)	Rozvržení rozváděče ve 3D (Parasolid XT)
 Panel layout in 3D (STEP)	Rozvržení rozváděče ve 3D (STEP)
+Panel layout in 3D (SolidCraft)	Rozvržení rozváděče ve 3D (SolidCraft)
 Panel layout in 3D (glTF)	Rozvržení rozváděče ve 3D (glTF)
 Panel layout in 3D for FreeCAD (macro)	Rozvržení rozváděče ve 3D pro FreeCAD (makro)
 Panel layout settings	Nastavení rozvržení rozváděče
@@ -1184,6 +1231,7 @@ Part note	Poznámka k artiklu
 Part numbers	Čísla artiklů
 Part {} is {} in the PLM system (used by {})	Artikl {} je v systému PLM ve stavu {} (používá {})
 Partial	Částečně
+Partition {}	Přepážka {}
 Parts need power-loss data for the temperature-rise verification (IEC 61439-1, 10.10)	Artikly potřebují údaje o ztrátovém výkonu pro ověření oteplení (IEC 61439-1, 10.10)
 Passing NO contact, both directions	Průchozí spínací kontakt, v obou směrech
 Passing NO contact, on actuation	Průchozí spínací kontakt, při ovládání
@@ -1219,12 +1267,14 @@ Plant number	Číslo zařízení
 Plant structure after IEC 81346 (functions and locations), page sections, single-line diagram, a pump direct on line and one with frequency converter, PLC cards with digital and analog channels, a sensor plug and the PLC assignment.	Struktura zařízení podle IEC 81346 (funkce a umístění), oddíly stránek, jednopólové schéma, čerpadlo s přímým spouštěním a čerpadlo s frekvenčním měničem, karty PLC s digitálními a analogovými kanály, konektor snímače a přiřazení PLC.
 Plastic	Plast
 Plastic enclosure	Plastová skříň
+Plate {}	Deska {}
 Plug connectors with their parts: a sensor on M12 and a valve on M8, a fan and its thermostat on GX16 and GX12 aviation connectors, a buzzer on a D-sub 9 and an operator panel on a ribbon cable between two IDC sockets; the plugs window shows the pin-out of each plug on its mating faces with the wire and core colours.	Konektory s jejich díly: senzor na M12 a ventil na M8, ventilátor a jeho termostat na leteckých konektorech GX16 a GX12, bzučák na D-sub 9 a ovládací panel na plochém kabelu mezi dvěma konektory IDC; okno konektorů ukazuje zapojení každého konektoru na jeho čelních stranách s barvami vodičů a žil.
 Plug data of {} without pins	Data konektoru {} bez kolíků
 Plug female socket	Zdířka konektoru
 Plug male pin	Kolík konektoru
 Plug pin and socket	Kolík a zdířka konektoru
 Plug tag, e.g. -X10 (default: all plugs)	Označení konektoru, např. -X10 (výchozí: všechny konektory)
+Plug, socket outlet	Zástrčka, zásuvka
 Plug-in jumper	Zásuvná propojka
 Plug: female socket	Konektor: zdířka
 Plug: male pin	Konektor: kolík
@@ -1272,6 +1322,7 @@ Power supply	Napájení
 Power supply AC/DC	Napájecí zdroj AC/DC
 Power supply and transformers	Napájení a transformátory
 Power supply load budget	Bilance zatížení napájecích zdrojů
+Power supply system (feeders as levels)	Napájecí soustava (vývody jako úrovně)
 PowerPoint presentation	Prezentace PowerPoint
 Pre-arcing energy	Energie předoblouku
 Preset counter, 1 stage	Předvolbový čítač, 1stupňový
@@ -1281,6 +1332,7 @@ Pressure gauge	Manometr
 Pressure line	Tlakové vedení
 Pressure regulator	Redukční ventil
 Pressure relief valve	Pojistný ventil
+Pressure sensor	Snímač tlaku
 Pressure switch	Tlakový spínač
 Pressure switch NC	Tlakový spínač, rozpínací
 Pressure switch NO	Tlakový spínač spínací
@@ -1298,7 +1350,7 @@ Process range end	Konec procesního rozsahu
 Process range start	Začátek procesního rozsahu
 Procurement	Nákup
 Procurement order list (CSV)	Objednací seznam pro nákup (CSV)
-Product	Produkt
+Production line 1	Výrobní linka 1
 Production of {}{} failed: {}	Výroba {}{} selhala: {}
 Production wire list (CSV)	Výrobní seznam vodičů (CSV)
 Project description	Popis projektu
@@ -1377,6 +1429,7 @@ Rated short-time withstand current	Jmenovitý krátkodobý výdržný proud
 Rated speed	Jmenovité otáčky
 Rated torque	Jmenovitý moment
 Rectangular punch	Obdélníkový razník
+Rectifier	Usměrňovač
 Rectifier / inverter AC/DC, bidirectional	Usměrňovač / střídač AC/DC, obousměrný
 Redline	Redline
 Redundancy	Redundance
@@ -1404,13 +1457,13 @@ Remote I/O {} has no controller	Decentrální periferie {} nemá řídicí syst�
 Replace needs the text to find	Nahrazení potřebuje hledaný text
 Replacement part number	Číslo náhradního artiklu
 Report pages	Stránky výkazů
+Report {} is not available: the plugin that provides it is not loaded	Výkaz {} není k dispozici: zásuvný modul, který ho poskytuje, není načten
 Residual current device	Proudový chránič
 Residual current device 1-pole	Proudový chránič 1pólový
 Residual current device 2-pole	Proudový chránič 2pólový
 Residual current device 3-pole	Proudový chránič 3pólový
 Residual current device 4-pole	Proudový chránič 4pólový
 Residual current type	Typ reziduálního proudu
-Resistor	Rezistor
 Response time	Doba odezvy
 Return / exhaust line	Zpětné / odfukové vedení
 Revision overview (changes)	Přehled revizí (změny)
@@ -1429,6 +1482,9 @@ Rockwell (Local:1:I.Data.0)	Rockwell (Local:1:I.Data.0)
 Roller switch NC	Kladičkový spínač, rozpínací
 Roller switch NO	Kladičkový spínač, spínací
 Roof top	Střecha
+Room 001	Místnost 001
+Room 002	Místnost 002
+Room 101	Místnost 101
 Room floor	Podlaha místnosti
 Room {} stands outside the plot boundary	Místnost {} stojí mimo hranici pozemku
 Round punch	Kruhový razník
@@ -1447,6 +1503,7 @@ SVG image (one page)	Obrázek SVG (jedna stránka)
 Saddle jumper	Zásuvná propojka
 Safe torque off (STO)	Bezpečně vypnutý moment (STO)
 Safety	Bezpečnost
+Safety and security	Bezpečnost a ochrana
 Safety category	Bezpečnostní kategorie
 Safety function {} has no subsystems	Bezpečnostní funkce {} nemá žádné subsystémy
 Safety function {} reaches PL {}, PL {} is required	Bezpečnostní funkce {} dosahuje PL {}, požadováno je PL {}
@@ -1504,6 +1561,7 @@ Semiconductor contactor 3-pole	Polovodičový stykač 3pólový
 Sensing distance	Spínací vzdálenost
 Sensing principle	Princip snímání
 Sensor and measurement	Senzorika a měření
+Sensor, measuring transducer	Snímač, měřicí převodník
 Sensors	Senzory
 Sequential (1, 2, 3 …)	Průběžně (1, 2, 3 …)
 Serial number	Sériové číslo
@@ -1534,7 +1592,6 @@ Signal and operating devices	Signalizační a ovládací přístroje
 Signal devices	Signalizační přístroje
 Signal name	Název signálu
 Signal range	Rozsah signálu
-Signal type	Druh signálu
 Signed by	Podepsal
 Signed on	Podepsáno dne
 Silencer	Tlumič hluku
@@ -1549,11 +1606,14 @@ Skipped	Přeskočeno
 Sliding to the left	Posuvné doleva
 Sliding to the right	Posuvné doprava
 Smoke alarm	Hlásič kouře
+Smoke detector	Hlásič kouře
 Socket outlet	Zásuvka
 Socket outlet three-phase	Zásuvka třífázová
+Socket outlets and power	Zásuvky a silnoproud
 Socket side (female)	Strana zdířek (samice)
 Soft starter	Softstartér
 Solar charge controller	Solární regulátor nabíjení
+Solenoid	Elektromagnet
 Solenoid (NFPA)	Elektromagnet (NFPA)
 Solenoid actuator	Zdvihový elektromagnet
 Solenoid valve coil	Cívka elektromagnetického ventilu
@@ -1580,6 +1640,9 @@ Start date	Datum zahájení
 Starting current ratio	Poměr záběrného proudu
 Starting torque	Záběrný moment
 State of the project: draft, in review, approved, released	Stav projektu: návrh, v kontrole, schváleno, uvolněno
+Station 10: feeding	Stanice 10: podávání
+Station 20: assembly	Stanice 20: montáž
+Station 30: testing	Stanice 30: zkoušení
 Station name (PROFINET)	Název stanice (PROFINET)
 Station name {} is used {} times	Název stanice {} je použit {}krát
 Station {} is not connected to bus {}	Stanice {} není připojena ke sběrnici {}
@@ -1587,6 +1650,7 @@ Station {}: bus system {} does not exist	Stanice {}: sběrnicový systém {} nee
 Steam	Pára
 Steel, hot-dip galvanised	Ocel žárově zinkovaná
 Stock	Zásoba
+Stock length (mm)	Skladová délka (mm)
 Stop category	Kategorie zastavení
 Storage temperature range	Rozsah skladovací teploty
 Straight	Přímé
@@ -1603,11 +1667,14 @@ Structure identifier {} contains the sign {} of a page aspect: page designations
 Structure identifier {} is not defined in the structure management	Identifikátor struktury {} není definován ve správě struktury
 Structure identifier {} must not contain blanks or the signs = + - & # / :	Identifikátor struktury {} nesmí obsahovat mezery ani znaky = + - & # / :
 Structure identifiers	Identifikátory struktury
+Structure overview	Přehled struktury
+Subclasses of the edition of 2009: -KF1 relay, -QA1 contactor, -SF1 push button	Podtřídy vydání z roku 2009: -KF1 relé, -QA1 stykač, -SF1 tlačítko
 Subnet mask	Maska podsítě
 Subproject {} is already out	Podprojekt {} je již vyčleněn
 Subproject {} is being edited outside (since {})	Podprojekt {} se upravuje externě (od {})
 Subproject {} was not taken out of this project	Podprojekt {} nebyl vyčleněn z tohoto projektu
 Subproject {}: {} of its pages no longer exist	Podprojekt {}: {} jeho stránek již neexistuje
+Substation 1	Transformovna 1
 Substitute value	Náhradní hodnota
 Subsystem {} has no devices	Subsystém {} nemá žádné přístroje
 Suction line	Sací vedení
@@ -1617,6 +1684,7 @@ Supplementary bonding	Doplňující ochranné pospojování
 Supplementary field	Doplňkové pole
 Supplementary fields	Doplňková pole
 Suppliers	Dodavatelé
+Supply and metering	Napájení a měření
 Supply network	Typ sítě
 Supply voltage	Napájecí napětí
 Supply {} V / 50 Hz, TN-S	Napájení {} V / 50 Hz, TN-S
@@ -1626,6 +1694,7 @@ Surge protection type	Typ přepěťové ochrany
 Surge protection where required	Přepěťová ochrana, kde je požadována
 Surge protective device	Přepěťová ochrana
 Surge suppressor	Omezovač přepětí
+Swing frame {}	Výklopný rám {}
 Switch, 1-pole (installation)	Vypínač, jednopólový (instalace)
 Switch-disconnector (single-line)	Odpínač (jednopólový)
 Switch-disconnector 1-pole	Odpínač 1pólový
@@ -1640,7 +1709,6 @@ Switching frequency	Četnost spínání
 Switching output	Spínací výstup
 Syntax error in the formula at {}	Chyba syntaxe ve vzorci na místě {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	T-kus na straně {} neodpovídá svým vodičům: potřebuje jeden vodič ve svém směru, dva napříč a žádný připojovací bod v místě
-Table of contents	Obsah
 Tabloid landscape	Tabloid na šířku
 Tachometer	Otáčkoměr
 Tank	Nádrž
@@ -1652,6 +1720,7 @@ Target	Cíl
 Temperature	Teplota
 Temperature controller	Regulátor teploty
 Temperature range	Teplotní rozsah
+Temperature sensor	Snímač teploty
 Temperature switch	Teplotní spínač
 Temperature switch NC	Teplotní spínač rozpínací
 Temperature switch NO (NFPA)	Teplotní spínač, spínací (NFPA)
@@ -1678,6 +1747,9 @@ The DXF file contains nothing that can be imported	Soubor DXF neobsahuje nic, co
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	Dokument FreeCAD neobsahuje žádné přístroje z OpenECraft (objekty s vlastností OEC_Tag)
 The KiCad symbol library has no symbols	Knihovna symbolů KiCad neobsahuje žádné symboly
 The PDF has no pages that can be read	PDF nemá žádné čitelné stránky
+The SolidCraft design has no bodies	Návrh SolidCraft neobsahuje žádná tělesa
+The SolidCraft design is damaged	Návrh SolidCraft je poškozený
+The SolidCraft design was saved without its model: save it in SolidCraft with the model cache	Návrh SolidCraft byl uložen bez svého modelu: uložte ho v SolidCraft s mezipamětí modelu
 The answer is OK, Not OK or Not applicable, not {}	Odpověď je OK, Nevyhovuje nebo Nehodí se, ne {}
 The archive contains no project	Archiv neobsahuje žádný projekt
 The archive has no manifest	Archiv nemá manifest
@@ -1688,6 +1760,7 @@ The assembly manufacturer must be named (IEC 61439-1, 6.1)	Výrobce rozváděče
 The board has no outline on the layer Edge.Cuts	Deska nemá obrys ve vrstvě Edge.Cuts
 The cabinet line-up in its room: L-shaped floor plan, inner wall, door and window, the line-up at its place, a mounting rail with a socket outlet on a wall, a wall-mounted emergency light and a cable tray under the ceiling.	Řada rozvaděčů ve své místnosti: půdorys ve tvaru L, vnitřní stěna, dveře a okno, řada na svém místě, lišta se zásuvkou na stěně, nouzové svítidlo na stěně a kabelový žlab pod stropem.
 The cable of {} needs at least {} cores	Kabel {} potřebuje alespoň {} žil
+The codes set class by class for this project; a project template passes them on	Kódy nastavené třídu po třídě pro tento projekt; šablona projektu je předává dál
 The configuration is not a JSON object	Konfigurace není objekt JSON
 The conveyor after its first release: a released and locked revision, changes marked since, review comments with redlining, a change request, revision B in the approval workflow and a baseline to compare with.	Dopravník po prvním uvolnění: uvolněná a uzamčená revize, od té doby označené změny, komentáře z kontroly s červenými značkami, žádost o změnu, revize B ve schvalovacím procesu a základní stav k porovnání.
 The coordinates of the reference point must be numbers	Souřadnice referenčního bodu musí být čísla
@@ -1699,6 +1772,7 @@ The embedded document {} is damaged	Vložený dokument {} je poškozen
 The file is damaged or not a project of Elektroplanung	Soubor je poškozený nebo to není projekt programu Elektroplanung
 The file is empty	Soubor je prázdný
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Soubor byl zapsán novější verzí (formát {}): data, která tato verze nezná, se při uložení ztratí
+The file was written by a newer version of OpenECraft (format {}) that this version cannot read. Update OpenECraft to open it. ({})	Soubor byl zapsán novější verzí OpenECraft (formát {}), kterou tato verze neumí přečíst. Aktualizujte OpenECraft, abyste jej otevřeli. ({})
 The first column must be Key	První sloupec musí být Key
 The folder {} already holds the project {}: a split project needs a folder of its own	Složka {} již obsahuje projekt {}: rozdělený projekt potřebuje vlastní složku
 The folder {} holds files that belong to no project ({}): a split project needs a folder of its own	Složka {} obsahuje soubory, které nepatří k žádnému projektu ({}): rozdělený projekt potřebuje vlastní složku
@@ -1708,7 +1782,9 @@ The index of the project names no file layout: it was not written by OpenECraft	
 The item is no frame in an opening of a side wall	Prvek není rámeček v otvoru boční stěny
 The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Druh přístrojů nakreslených v půdorysech jako {}: stojí ve svých místnostech jako přípojné krabice přístrojů
 The last page cannot be deleted	Poslední stránku nelze odstranit
+The letter code scheme needs a name	Systém písmenných kódů potřebuje název
 The levels of multi-level terminals: terminals with the same number were put on levels in their order	Patra vícepatrových svorek: svorky se stejným číslem byly umístěny do pater v jejich pořadí
+The library holds {} macros; name one	Počet maker v knihovně: {}; zadejte název jednoho z nich
 The macro box has no items left	V rámečku makra nezůstaly žádné prvky
 The netlist has no component {} with connected pins	Seznam sítí neobsahuje součástku {} s připojenými piny
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Seznam sítí neobsahuje žádné konektory (reference J, P, X, CN, TB): uveďte součástky, jejichž piny jsou přípojkami desky
@@ -1727,6 +1803,7 @@ The project was written by a newer version (file layout {})	Projekt byl zapsán 
 The property needs a name	Vlastnost potřebuje název
 The protective measure is SELV, PELV, electrical separation or none, not {}	Ochranné opatření je SELV, PELV, elektrické oddělení nebo žádné, ne {}
 The pump station built into two bayed floor-standing enclosures: busbar system, rails and ducts, door devices and handles, filter fan, light, PE bar, cable glands, a cable passage, climate calculation, duct fill and 3D routing.	Čerpací stanice vestavěná do dvou řazených stojanových skříní: přípojnicový systém, lišty a kabelové žlaby, přístroje ve dveřích a rukojeti, ventilátor s filtrem, osvětlení, přípojnice PE, kabelové vývodky, kabelová průchodka, výpočet klimatizace, zaplnění žlabů a 3D trasování.
+The relay circuit of level 2 built into a cabinet on two mounting levels: circuit breaker and terminal strip on the mounting plate, the relay on a plate on stand-offs in front of it with its own mounting rail and cable duct, push buttons and lamps in the door; the wires between the two levels are routed in 3D round the plate and give their lengths, the plate has its own drilling pattern and its stand-offs are drilled into the mounting plate.	Reléový obvod z úrovně 2 zabudovaný do rozváděče na dvou montážních úrovních: jistič a svorkovnice na montážní desce, relé na desce na distančních sloupcích před ní s vlastní montážní lištou a kabelovým žlabem, tlačítka a signálky ve dveřích; vodiče mezi oběma úrovněmi se vedou ve 3D kolem desky a udávají své délky, deska má vlastní vrtací plán a její distanční sloupky se vrtají do montážní desky.
 The revision is already released	Revize je již uvolněna
 The revision is not approved	Revize není schválena
 The revision is not in review	Revize není v kontrole
@@ -1783,12 +1860,14 @@ Timer relay coil, on-delay	Cívka časového relé, zpožděný přítah
 Title blocks and report forms	Rohová razítka a formuláře výkazů
 To order	K objednání
 Total length (m)	Celková délka (m)
+Total length (mm)	Celková délka (mm)
 Total price	Celková cena
 Total weight	Celková hmotnost
 Touch sensor, 2-wire	Dotykový senzor, 2vodičový
 Touch sensor, 3-wire	Dotykový senzor, 3vodičový
 Transformation ratio	Převod
 Transformer (single-line)	Transformátor (jednopólové zobrazení)
+Transformer 1	Transformátor 1
 Transformer 1-phase with screen	Transformátor 1fázový se stíněním
 Transformer 1-phase, centre tap	Transformátor 1fázový, střední odbočka
 Transformer 1-phase, multiple taps	Transformátor 1fázový, více odboček
@@ -1827,7 +1906,9 @@ Twin ferrule {} mm² {}	Dvojitá dutinka {} mm² {}
 Twin ferrules	Dvojité dutinky
 Two connection symbols on page {} lie on the same point	Dva symboly spojení na straně {} leží v tomtéž bodě
 Two-way switch (installation)	Střídavý přepínač (instalace)
+Type designation (%)	Typové označení (%)
 Type numbers	Typová čísla
+Type of the part (%)	Typ artiklu (%)
 U max (V)	U max (V)
 U mean (V)	U stř. (V)
 U min (V)	U min (V)
@@ -1841,6 +1922,7 @@ Unknown cable {}	Neznámý kabel {}
 Unknown device: {}	Neznámý přístroj: {}
 Unknown function {} in the formula	Neznámá funkce {} ve vzorci
 Unknown job {}	Neznámá zakázka {}
+Unknown letter-code class: {}	Neznámá třída písmenného kódu: {}
 Unknown macro	Neznámé makro
 Unknown macro box	Neznámý rámeček makra
 Unknown name {} in the formula	Neznámý název {} ve vzorci
@@ -1858,7 +1940,9 @@ Utilization category	Kategorie užití
 Vacuum	Vakuum
 Valve function	Funkce ventilu
 Valve terminal	Ventilový terminál
+Valve, solenoid valve	Ventil, elektromagnetický ventil
 Var-hour meter	Elektroměr jalové energie
+Variant {} is the macro itself; delete the macro instead	Varianta {} je samotné makro; odstraňte místo toho makro
 Varistor	Varistor
 Varmeter	Varmetr
 Vector group	Hodinový úhel
@@ -1962,6 +2046,7 @@ equals	rovná se
 exhaust	odfuk
 file format version added	doplněna verze formátu souboru
 filter fan {} m³/h	filtrační ventilátor {} m³/h
+free on the rear	volné vzadu
 frozen	zmrazeno
 gold	zlatá
 green	zelená
@@ -2035,6 +2120,7 @@ white	bílá
 working	pracovní
 yellow	žlutá
 {} (multi-line)	{} (vícepólové)
+{} (rear)	{} (vzadu)
 {} (routed)	{} (vedeno)
 {} (set on another wire of this connection)	{} (nastaveno na jiném vodiči tohoto spojení)
 {} ({}) is not connected to the equipotential bonding	{} ({}) není připojeno k ochrannému pospojování
@@ -2045,6 +2131,12 @@ yellow	žlutá
 {} differences taken over	Převzato rozdílů: {}
 {} duplicate ids renumbered	Přečíslováno {} duplicitních ID
 {} fits none of the parts of {}	{} se nehodí k žádnému dílu {}
+{} from above	{} – pohled shora
+{} from behind	{} – pohled zezadu
+{} from below	{} – pohled zdola
+{} from the front	{} – pohled zepředu
+{} from the left	{} – pohled zleva
+{} from the right	{} – pohled zprava
 {} frozen routes changed their length	Zmrazené trasy se změněnou délkou: {}
 {} has no MTTFd, B10d, PL or PFHd	{} nemá MTTFd, B10d, PL ani PFHd
 {} has no door or window {}	{} nemá dveře ani okno {}
@@ -2058,6 +2150,7 @@ yellow	žlutá
 {} is above the last step	{} je nad posledním stupněm
 {} is defined twice	Název {} je definován dvakrát
 {} is neither the protective device nor a device of the circuit of {}	{} není ani ochranný přístroj, ani přístroj obvodu {}
+{} is no cabinet: only cabinets have mounting planes	{} není rozváděč: montážní roviny mají jen rozváděče
 {} is no valid name: letters, digits and _, not starting with a digit	{} není platný název: písmena, číslice a _, nesmí začínat číslicí
 {} is not a busbar machine	{} není stroj na zpracování přípojnic
 {} is not a number	{} není číslo
@@ -2100,6 +2193,7 @@ yellow	žlutá
 {} {} cannot be routed: no way that keeps half its thickness clear of everything and bends with its radius of {} mm. Move its ends or make room for it.	{} {} nelze vést: žádná cesta, která drží polovinu tloušťky od všeho a ohýbá se s poloměrem {} mm. Přesuňte konce nebo udělejte místo.
 {} {} enters through the bottom: no cable gland in the enclosure	{} {} vstupuje dnem: ve skříni není kabelová vývodka
 {} {} enters through the roof: no cable gland on the roof, sides or rear	{} {} vstupuje střechou: na střeše, bocích ani zadní stěně není kabelová vývodka
+{} {} finds no way over the hinge of swing frame {}: it is laid the shortest way and may be torn when the frame swings out. Leave room beside the hinge.	{} {} nenachází cestu přes závěs výklopného rámu {}: vede se nejkratší cestou a při vyklopení rámu se může utrhnout. Nechte místo vedle závěsu.
 {} {} is routed to the cable entries of its enclosures: they stand in no common room, the way between them is not part of the layout	{} {} je veden ke kabelovým vstupům svých skříní: nestojí ve společné místnosti, cesta mezi nimi není součástí rozvržení
 {} {} runs into itself through its control points. It is laid without its control points; move them.	{} {} se přes své průchozí body kříží sám se sebou. Vede se bez průchozích bodů; přesuňte je.
 {} {} runs to the door: it cannot be led through its control points. Remove them.	{} {} vede ke dveřím: nelze jej vést přes jeho průchozí body. Odstraňte je.
@@ -2172,6 +2266,9 @@ yellow	žlutá
 {}: main function placed {} times	{}: hlavní funkce umístěna {}krát
 {}: making capacity {} kA below the peak short-circuit current {} kA	{}: zapínací schopnost {} kA je nižší než nárazový zkratový proud {} kA
 {}: member of several device groups ({})	{}: člen několika skupin přístrojů ({})
+{}: mounting plane {} blocks the service space in front of {}	{}: montážní rovina {} blokuje servisní prostor před {}
+{}: mounting plane {} reaches outside the enclosure	{}: montážní rovina {} přesahuje ven ze skříně
+{}: mounting planes {} and {} run into each other	{}: montážní roviny {} a {} se prolínají
 {}: mounting problem {}: {}	{}: problém s montáží {}: {}
 {}: no consumption data for {}	{}: žádné údaje o spotřebě pro {}
 {}: no jumper part for jumper {} (tech data Jumper of the terminal part)	{}: žádný artikl propojky pro propojku {} (technické údaje Jumper artiklu svorky)
@@ -2207,6 +2304,8 @@ yellow	žlutá
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{}: string {} FV pole {} dosahuje {} V při {} °C, více než {} V, které snese {}
 {}: string {} of PV array {}: {} has only {} MPP trackers	{}: string {} FV pole {}: {} má jen {} MPP trackery
 {}: string {} of PV array {}: {} is no device with PV input data	{}: string {} FV pole {}: {} není zařízení s daty FV vstupu
+{}: swing frame {} cannot swing out: its free edge would hit the side of the cabinet	{}: výklopný rám {} se nemůže vyklopit: jeho volný okraj by narazil do boku rozváděče
+{}: swing frame {} cannot swing out: {} on its back would hit the side of the cabinet	{}: výklopný rám {} se nemůže vyklopit: {} na jeho zadní straně by narazil do boku rozváděče
 {}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: svorka {} už existuje; druhý symbol na tomto patře by byl tatáž svorka
 {}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: svorka {} má v souboru projektu patro mimo 1 až 9; platí jako žádné patro
 {}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: svorka {} má patro z lišty; změňte ho tam (set_terminal bez id) nebo ho nejdřív nastavte na 1
@@ -2217,11 +2316,14 @@ yellow	žlutá
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: svorky {} jsou {} mm nad podlahou, vyžaduje se alespoň {} mm
 {}: the busbar system with {} bars joins {} conductors ({}): short circuit	{}: přípojnicový systém s {} přípojnicemi spojuje {} vodiče ({}): zkrat
 {}: the busbar {} of earth electrode {} does not exist	{}: přípojnice {} zemniče {} neexistuje
+{}: the class {} has the letter code {} in {}	{}: třída {} má písmenný kód {} v {}
 {}: the cutout for {} reaches over the joint between the door leaves and is cut by hand	{}: výřez pro {} přesahuje spáru mezi křídly dveří a vyřezává se ručně
 {}: the device {} of PV array {} does not exist	{}: zařízení {} FV pole {} neexistuje
 {}: the earthing busbar {} of PV array {} does not exist	{}: uzemňovací přípojnice {} FV pole {} neexistuje
 {}: the freestanding PV array {} stands on {}	{}: pozemní FV pole {} stojí na {}
 {}: the freestanding PV arrays {} and {} stand on each other	{}: pozemní FV pole {} a {} se překrývají
+{}: the further designation {} is not a reference designation	{}: další označení {} není referenční označení
+{}: the further designation {} is the tag of another device	{}: další označení {} je označení jiného přístroje
 {}: the generator junction box {} of PV array {} does not exist	{}: generátorová přípojková skříň {} FV pole {} neexistuje
 {}: the lightning protection has no earth electrode	{}: ochrana před bleskem nemá zemnič
 {}: the lightning protection has no walls to run along: the building has no rooms or roofs	{}: ochrana před bleskem nemá zdi, podél kterých by vedla: budova nemá místnosti ani střechy
@@ -2230,6 +2332,7 @@ yellow	žlutá
 {}: the strings of PV array {} connect {} modules, the array has {}	{}: stringy FV pole {} spojují {} modulů, pole má {}
 {}: the {} ({} x {} mm) is larger than the working area of {}	{}: {} ({} x {} mm) je větší než pracovní prostor {}
 {}: the {} is {} mm thick, {} takes at most {} mm	{}: {} má tloušťku {} mm, {} zpracuje nejvýše {} mm
+{}: there is no letter-code class {}	{}: třída písmenného kódu {} neexistuje
 {}: voltage drop {} V ({} %) above {} %	{}: úbytek napětí {} V ({} %) nad {} %
 {}: wire colour {} differs from the potential definition ({})	{}: barva vodiče {} se liší od definice potenciálu ({})
 {}: wire without core designation	{}: vodič bez označení žíly
@@ -2246,6 +2349,7 @@ yellow	žlutá
 {}: {} inputs used, the module has {}	{}: použito vstupů: {}, modul jich má {}
 {}: {} is a fluid device, not an electrical one	{}: {} je tekutinový přístroj, ne elektrický
 {}: {} is closer than {} mm to a cable duct	{}: {} je blíže než {} mm ke kabelovému kanálu
+{}: {} is closer than {} mm to the edge of mounting plane {}	{}: {} je blíž než {} mm od okraje montážní roviny {}
 {}: {} is closer than {} mm to the edge of the mounting plate	{}: {} je blíže než {} mm k okraji montážní desky
 {}: {} is closer to {} than its mounting clearance of {} mm	{}: {} je blíže k {} než jeho montážní odstup {} mm
 {}: {} is higher than the ceiling	{}: {} je vyšší než strop
@@ -2268,6 +2372,7 @@ yellow	žlutá
 {}: {} overhangs the end of its mounting rail	{}: {} přesahuje konec své montážní lišty
 {}: {} pins used, the plug parts have {}	{}: obsazeno kolíků: {}, artikly konektoru mají {}
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} dosahuje na svém místě asi {} °C, povoleno {} °C
+{}: {} reaches into mounting plane {}	{}: {} zasahuje do montážní roviny {}
 {}: {} reaches over the joint between the door leaves	{}: {} přesahuje spáru mezi křídly dveří
 {}: {} reaches {} of the {} bars of its busbar system	{}: {} dosahuje na {} z {} přípojnic svého přípojnicového systému
 {}: {} rooms, {} doors, {} devices	{}: místnosti: {}, dveře: {}, přístroje: {}

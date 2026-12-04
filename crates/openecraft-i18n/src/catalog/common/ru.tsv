@@ -8,8 +8,6 @@
 3D model	3D-модель
 3D routing	3D-прокладка
 3D view	3D-вид
-A page named {} already exists	Лист с именем {} уже существует
-A page needs a name	Странице нужно имя
 A routing path needs {} points at least	Пути прокладки нужно не менее {} точек
 A section cannot be moved into itself	Раздел нельзя переместить в самого себя
 Above	Сверху
@@ -31,6 +29,7 @@ Apply	Применить
 Approve	Утвердить
 Approvers	Утверждающие
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Как и на любом сайте, сервер, отдающий эту страницу, получает IP-адрес вашего устройства, чтобы ответить.
+Aspect	Аспект
 Automatic	Автоматически
 Automation	Автоматизация
 Aux	Вспом.
@@ -39,6 +38,7 @@ Bill of materials	Спецификация
 Bold	Полужирный
 Bottom	Дно
 Bottom with removable gland plate	Дно со съёмной фланцевой панелью
+Brake	Тормоз
 Breaking capacity	Отключающая способность
 Breaking capacity of {} below the fault current at the origin	Отключающая способность {} ниже тока КЗ на вводе
 Bridge	Мост
@@ -61,6 +61,7 @@ Cannot write {}: {}	Не удаётся записать {}: {}
 Catalog	Каталог
 Catalog id	ID каталога
 Category	Категория
+Category, e.g. Motors	Категория, напр. Двигатели
 Centred	По центру
 Certificates	Сертификаты
 Change	Изменение
@@ -70,6 +71,7 @@ Characteristic	Характеристика
 Check settings	Настройки проверки
 Checks	Проверки
 Circuit	Цепь
+Circuit breaker	Автоматический выключатель
 Circuits	Цепи
 Class	Класс
 Classes	Классы
@@ -79,6 +81,7 @@ Clearance top	Зазор сверху
 Clearances	Зазоры
 Client	Заказчик
 Close	Закрыть
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access требует входа: используйте Войти через Cloudflare Access
 Code	Код
 Coding: {}	Кодировка: {}
 Coil voltage	Напряжение катушки
@@ -86,6 +89,7 @@ Collision class	Класс коллизий
 Colour	Цвет
 Comment	Комментарий
 Commercial data	Коммерческие данные
+Compacting the database…	Сжатие базы данных…
 Company	Организация
 Component	Деталь
 Components (assembly)	Компоненты (сборка)
@@ -101,6 +105,7 @@ Connections	Соединения
 Connector	Разъём
 Contact voltage UB (V)	Напряжение прикосновения UB (В)
 Contactor	Контактор
+Content	Содержимое
 Control	Управление
 Control voltage	Напряжение управления
 Controller	Контроллер
@@ -111,7 +116,9 @@ Cores	Жилы
 Corner	Угол
 Cost of running closer than the segregation distance	Штраф за прохождение ближе расстояния разделения
 Count	Количество
+Cover sheet	Титульный лист
 Created by	Создал
+Cross reference text	Текст перекрёстной ссылки
 Cross references	Перекрёстные ссылки
 Cross-section	Сечение
 Crossing	Пересечение
@@ -133,6 +140,7 @@ Deny	Запретить
 Depth	Глубина
 Descending	По убыванию
 Description	Описание
+Description (page macros: default the page description)	Описание (макросы листов: по умолчанию описание листа)
 Designation	Обозначение
 Device	Устройство
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Устройство (фотоэлектрический генератор), к которому относятся модули; его изделия тогда учитывают их в спецификации
@@ -146,11 +154,13 @@ Device {}	Устройство {}
 Devices	Устройства
 Diameter (mm)	Диаметр (мм)
 Dimensions	Размеры
+Diode	Диод
 Direction	Направление
 Discard	Отменить
 Discard changes	Отменить изменения
+Disconnector, main switch	Разъединитель, главный выключатель
 Display	Отображение
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Вид документа (&) листа, например EFS (коды: list_structure); пусто: нет
+Document	Документ
 Documentation	Документация
 Documents	Документы
 Done	Выполнено
@@ -206,6 +216,7 @@ Fluid netlist	Список цепей гидропневматики
 Format	Формат
 Frequency converter	Преобразователь частоты
 From	От
+Full page name	Полное имя листа
 Function	Функция
 Function (=)	Функциональное назначение (=)
 Function definition	Определение функции
@@ -214,6 +225,7 @@ Function test	Проверка функционирования
 Function text	Текст функции
 Functional safety	Функциональная безопасность
 Functions	Функции
+Fuse	Предохранитель
 General	Общие
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Генераторная соединительная коробка (устройство), к которой идут стринги, оттуда главный кабель DC к каждому инвертору; пусто: нет
 Gives up a subproject: its pages are unlocked again	Отменяет подпроект: его листы снова разблокируются
@@ -227,6 +239,7 @@ Harness data	Данные жгута
 Harness tag, e.g. -WH1	Обозначение жгута, например -WH1
 Harness {} has no wires	У жгута {} нет проводов
 Harnesses	Жгуты
+Heating	Обогрев
 Height	Высота
 Height above floor	Высота над полом
 Highest short-circuit current	Наибольший ток короткого замыкания
@@ -258,6 +271,7 @@ Internal (bottom)	Внутренняя (снизу)
 Interruption point	Точка разрыва
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Он не связан с владельцами этих названий, не одобрен и не спонсируется ими.
 Italic	Курсив
+Item ids (default: the whole page as a page macro)	ID элементов (по умолчанию: весь лист как макрос листа)
 Its MPP tracker (input), from 1	Его MPP-трекер (вход), с 1
 Job	Задание
 Join the Discord server	Присоединиться к серверу Discord
@@ -279,12 +293,15 @@ Legal and privacy	Правовая информация и конфиденци�
 Legal notice	Выходные данные
 Legal notice of the operator, disclaimer and privacy notice	Выходные данные оператора, отказ от ответственности и уведомление о конфиденциальности
 Length	Длина
+Letter-code class	Класс буквенного кода
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Буквы от A до Z, другие допустимые коды после | (QA|FC); пусто: буквы символов
 Level	Уровень
 Lifecycle	Жизненный цикл
 Light	Светлая
 Limit (%)	Предел (%)
 Limits	Пределы
 Line	Линия
+Linear motor	Линейный двигатель
 Link	Связь
 Linked	Связано
 Load	Нагрузка
@@ -298,6 +315,8 @@ Logo	Логотип
 Loop impedance Zs (Ω)	Сопротивление петли Zs (Ом)
 MTTFd (years)	MTTFd (лет)
 Machine	Машина
+Macro name	Имя макроса
+Macro of the library (default: its only macro)	Макрос библиотеки (по умолчанию: её единственный макрос)
 Main	Главн.
 Main earthing busbar (device) it is connected to; empty: none	Главная заземляющая шина (устройство), к которой он подключён; пусто: нет
 Main earthing terminal	Главная заземляющая шина
@@ -319,6 +338,7 @@ Module	Модуль
 Modules	Модули
 Modules in series	Модули последовательно
 Modules side by side in a row	Модули рядом в ряду
+Motor	Двигатель
 Motor protection switch	Автомат защиты двигателя
 Mounted	Смонтировано
 Mounting	Монтаж
@@ -340,6 +360,7 @@ Never	Никогда
 New group	Новая группа
 New installation	Новая установка
 New name	Новое имя
+Next	Далее
 Next inspection	Следующая проверка
 Next page	Следующий лист
 No	Нет
@@ -350,16 +371,18 @@ No circuits found	Цепи не найдены
 No connection point {}	Нет точки подключения {}
 No device {}	Нет устройства {}
 No enclosure {}	Нет корпуса {}
+No item with id {}	Нет элемента с ID {}
+No items to save in {}	Нет элементов для сохранения в {}
 No labeling scheme named {}	Нет схемы маркировки с именем {}
 No machine {}	Нет станка {}
+No macro named {}	Нет макроса с именем {}
 No page named {}	Нет листа с именем {}
-No page template named {}	Нет шаблона листа с именем {}
 No page {}	Нет листа {}
 No part {}	Нет изделия {}
 No part {} in the project	Нет изделия {} в проекте
 No parts found	Изделия не найдены
-No plot frame named {}	Нет рамки листа с именем {}
 No plug {}	Нет штекера {}
+No project is open: use open_project or new_project first	Проект не открыт: сначала используйте open_project или new_project
 No protective measure of its own	Без собственной меры защиты
 No report block named {}	Нет блока отчёта с именем {}
 No segment {}	Нет сегмента {}
@@ -371,6 +394,7 @@ No symbol with id {}	Нет символа с ID {}
 No terminal {} on strip {}	Нет клеммы {} на колодке {}
 No title block of the project named {}	Нет основной надписи проекта с именем {}
 Nominal size	Условный проход
+None	Нет
 Not OK	Не OK
 Not a language code: {}	Не код языка: {}
 Not a macro file: {}	Не файл макросов: {}
@@ -397,8 +421,10 @@ Operating pressure	Рабочее давление
 Option {}: {} is not one of its choices	Параметр {}: {} не входит в его варианты выбора
 Order number	Номер для заказа
 Other	Прочее
+Other aspect	Прочий аспект
 Outer diameter	Наружный диаметр
 Output	Выход
+Output file; without it the content is returned	Выходной файл; без него возвращается содержимое
 Output voltage (V)	Выходное напряжение (В)
 Overview	Обзор
 Own item of the visual inspection	Собственный пункт осмотра
@@ -420,6 +446,7 @@ Page names, separated by ','	Имена листов через ','
 Page properties	Свойства листа
 Page templates	Шаблоны листов
 Page type	Тип листа
+Page {}	Страница {}
 Page {} is locked	Лист {} заблокирован
 Page {} of {}	Страница {} из {}
 Page {}: {}	Лист {}: {}
@@ -430,7 +457,9 @@ Part	Изделие
 Part data	Данные изделия
 Part number	Номер изделия
 Part number already exists	Номер изделия уже существует
+Part picture	Изображение изделия
 Part {}	Изделие {}
+Partition	Разделительная пластина
 Parts	Изделия
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Изделия (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Пройдено
@@ -438,6 +467,7 @@ Password	Пароль
 Phase sequence	Чередование фаз
 Phases	Фазы
 Phone	Телефон
+Photovoltaics	Фотовольтаика
 Picture	Изображение
 Pieces	Штук
 Pin	Контакт разъёма
@@ -445,6 +475,8 @@ Pin layout: {}	Расположение контактов: {}
 Pin side	Сторона штырей
 Place	Место
 Placement scheme	Схема размещения
+Plate on stand-offs	Панель на стойках
+Plate standoff	Стойка панели
 Plinth	Цоколь
 Plot	Участок
 Plot frame	Рамка листа
@@ -456,6 +488,7 @@ Polarity	Полярность
 Poles	Полюсы
 Ports	Порты
 Position	Позиция
+Position switch, proximity sensor	Позиционный выключатель, бесконтактный датчик
 Potential	Потенциал
 Potential name	Имя потенциала
 Potential overview	Обзор потенциалов
@@ -472,6 +505,7 @@ Price unit	Единица цены
 Privacy	Конфиденциальность
 Problems	Проблемы
 Process engineering	Технология процессов
+Product	Продукт
 Product group	Группа продуктов
 Product subgroup	Подгруппа продуктов
 Product top group	Основная группа продуктов
@@ -493,6 +527,7 @@ Protective device	Защитное устройство
 Protective measure	Мера защиты
 Pump	Насос
 Push button	Кнопка
+Push button, switch	Кнопка, выключатель
 Quantity	Количество
 Quantity (default 1)	Количество (по умолчанию 1)
 Quantity unit	Единица количества
@@ -517,6 +552,7 @@ Register entry	Запись в реестре
 Reject	Отклонить
 Relative humidity	Относительная влажность
 Relay	Реле
+Relay, time relay, counter	Реле, реле времени, счётчик
 Released	Выпущено
 Released pages cannot be moved	Выпущенные листы нельзя перемещать
 Remark	Примечание
@@ -526,6 +562,8 @@ Remove the boundary	Удалить границу
 Remove the level	Удалить уровень
 Remove the lightning protection system	Удалить молниезащиту
 Remove the reference point	Удалить опорную точку
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Удалено записей истории: {}, файлов: {}; база данных занимает {} МБ вместо {} МБ
+Rename the devices whose letters do not fit the scheme	Переименовать устройства, буквы которых не соответствуют системе
 Repair	Ремонт
 Report	Отчёт
 Report blocks	Блоки отчётов
@@ -535,6 +573,7 @@ Reports	Отчёты
 Represented by	Представитель
 Required	Требуется
 Reserve	Резерв
+Resistor	Резистор
 Resolution	Разрешение
 Responsible for the content	Ответственный за содержание
 Result	Результат
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Показывать логотипы катал�
 Show the row after the column	Показывать строку после столбца
 Side	Сторона
 Sign in	Войти
+Sign in with Cloudflare Access	Войти через Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Вход через Cloudflare Access в веб-браузере…
 Sign out	Выйти
 Sign the report	Подписать протокол
+Signal lamp	Сигнальная лампа
+Signal type	Тип сигнала
 Signed	Подписано
 Signed by {} on {}	Подписал {} {}
 Signed in as {}	Вход выполнен как {}
 Signed in as {} ({})	Вход выполнен как {} ({})
+Signed in with Cloudflare Access	Выполнен вход через Cloudflare Access
 Signed out	Выход выполнен
 Signing in…	Вход…
 Single-line / multi-line	Однолинейная / многолинейная
@@ -603,6 +647,7 @@ Socket side	Сторона гнёзд
 Solenoid not linked	Катушка не связана
 Sort by	Сортировать по
 Source	Источник
+Stand-offs	Дистанционные стойки
 Standard	Стандарт
 Start	Начало
 Start page	Начальная страница
@@ -620,12 +665,14 @@ Summary	Краткое описание
 Supplier	Поставщик
 Supply	Снабжение
 Supply system	Питающая сеть
+Swing frame	Поворотная рама
 Symbol	Символ
 Symbol key	Ключ символа
 Symbolic address	Символьный адрес
 Symbols	Символы
 System	Система
 T-junction	Т-образный узел
+Table of contents	Содержание
 Tables	Таблицы
 Tag	Обозначение
 Technical characteristics	Технические характеристики
@@ -647,12 +694,15 @@ Texts	Тексты
 The freestanding PV array {} stands outside the plot boundary	Наземное фотоэлектрическое поле {} стоит за границей участка
 The identifier must not be empty	Идентификатор не может быть пустым
 The long side of the modules along the rows	Длинная сторона модулей вдоль рядов
+The macro needs a name	Макросу нужно имя
 The page is released	Лист выпущен
 The project has no circuits fed from the mains	В проекте нет цепей, питаемых от сети
+The sign-in was cancelled	Вход отменён
 The template has no parameter {}	У шаблона нет параметра {}
 There is a connection symbol at this point already	В этой точке уже есть символ соединения
 Thermal	Тепловой режим
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Эта страница не устанавливает файлы cookie, не использует отслеживание и ничего не загружает с других серверов.
+Thyristor, triac, transistor	Тиристор, симистор, транзистор
 Time	Время
 Title block	Основная надпись
 To	К
@@ -680,6 +730,7 @@ Unknown option {}	Неизвестный параметр {}
 Unknown parameter: {}	Неизвестный параметр: {}
 Unknown part: {}	Неизвестное изделие: {}
 Unknown property: {}	Неизвестное свойство: {}
+Unknown report scheme: {}	Неизвестная схема отчёта: {}
 Unknown report: {}	Неизвестный отчёт: {}
 Unknown scheme: {}	Неизвестная схема: {}
 Unknown segment	Неизвестный сегмент
@@ -692,6 +743,7 @@ User name	Имя пользователя
 Users	Пользователи
 VAT ID	Номер плательщика НДС
 Value	Значение
+Variant of the macro (default: its first)	Вариант макроса (по умолчанию: первый)
 Version	Версия
 Viewer	Наблюдатель
 Visual inspection	Визуальный осмотр
@@ -713,6 +765,8 @@ Wire numbering	Нумерация проводов
 Wired	Смонтирован
 Wires	Провода
 Wiring	Монтаж проводов
+X position in mm (window macros)	Положение по X в мм (макросы окон)
+Y position in mm, downwards (window macros)	Положение по Y в мм, вниз (макросы окон)
 Yes	Да
 Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ запрещён
@@ -740,6 +794,7 @@ the file exists already	файл уже существует
 this is a folder	это папка
 yes	да
 {} ({})	{} ({})
+{} already has a mounting plane {}	У {} уже есть монтажная плоскость {}
 {} circuits	Цепей: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} не устанавливается на пол: выберите изделие с отметкой напольного монтажа
 {} exists already	{} уже существует

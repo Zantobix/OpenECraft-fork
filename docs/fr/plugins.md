@@ -9,6 +9,7 @@ OpenECraft s'étend par la crate `openecraft-api`. Un plugin ajoute
 | Rapport | tableau généré à partir du projet | volet *Rapports*, pages de rapport et blocs de rapports | `report --kind <name>` |
 | Exportateur | fichier généré à partir du projet | *Fichier › Export* | `export --format <name>` |
 | Importateur | fichier de projet d'un autre programme, lu comme nouveau projet | *Fichier › Import › Importer le projet d'un autre programme…* et *Fichier › Ouvrir* | `import_project` |
+| Invite | tâche pour un assistant IA, rédigée à partir du projet et de ses paramètres | `/name` dans le volet *Assistant IA* | `list_prompts`, `get_prompt` ; MCP `prompts/list`, `prompts/get` |
 
 Un importateur lit les octets d'un fichier et répond par un projet à part entière et, en
 phrases, par ce que le fichier contient et que le projet ne contient pas
@@ -20,6 +21,11 @@ aussi dire ce qu'il faut savoir d'un fichier avant de l'importer (`Registry::not
 l'éditeur affiche ces phrases au-dessus des paramètres, la ligne de commande avec
 `import_project --inspect`. Le plugin intégré `project_imports` lit les projets
 d'Elektroplanung (`.epr`) et nomme les feuilles qui ne tiennent pas sur leur page.
+
+Une invite (`Registry::prompt`) est une tâche fréquente pour un assistant IA : son texte,
+destiné au modèle et en anglais, est rédigé à partir du projet et des paramètres donnés
+par l'utilisateur. Le plugin intégré `assistant_prompts` propose `review_project`,
+`fix_errors`, `explain_page`, `draw_circuit` et `suggest_parts`.
 
 Les noms sont en snake_case et uniques parmi tous les plugins ; les commandes ne doivent pas
 prendre le nom d'un outil intégré. Les modifications qu'une commande apporte au projet
@@ -93,6 +99,41 @@ arguments
 que `Issue::message()` rend dans la langue courante ; l'outil `check` donne le modèle
 comme `key` à côté du message.
 
+Un **schéma de codes lettres** dit comment s'écrivent les lettres des repères
+d'appareil : le code de chaque classe d'objets de
+`openecraft_core::letter_codes::CLASSES` (`relay`, `contactor`, `fuse`, `motor`,
+`cable`, …), d'autres codes acceptés après `|` :
+
+```rust
+use openecraft_api::LetterScheme;
+
+reg.letter_scheme(LetterScheme {
+    name: "company_x".into(),
+    title: "Company X".into(),
+    description: "Two letters, contactors as KM".into(),
+    codes: [("contactor".to_string(), "KM|QA".to_string()), ("relay".to_string(), "KA".to_string()), ("winch".to_string(), "MW".to_string())].into(),
+    classes: [("winch".to_string(), "Winch".to_string())].into(),
+    one_letter: false,
+});
+```
+
+Un projet qui choisit le schéma (*Gestion des identificateurs de structure › Codes
+lettres*, `letter_schemes`) l'enregistre avec ses codes, de sorte qu'il reste
+lisible sans le plugin : les nouveaux appareils reçoivent le premier code de leur
+classe, la vérification *Codes lettres des repères d'appareil* signale les repères dont
+les lettres ne correspondent à aucun des codes (un niveau plus grossier ou plus fin
+compte, `Q` et `QAA` conviennent à `QA`), et la conversion les renomme. Une classe sans
+code garde les lettres du symbole (seulement la première avec `one_letter`). Les
+schémas intégrés (IEC 81346-2:2009 à une ou deux lettres, IEC 81346-2:2019, DIN
+40719-2) sont des entrées du plugin `structure` ; `letter_schemes` avec `codes`
+liste les classes.
+
+Un schéma peut apporter ses propres classes (`classes`, clé → titre) avec leurs codes :
+les appareils les reçoivent comme les classes intégrées, par la classe qui leur est
+attribuée (propriété `device.letter_class`), par un symbole utilisateur ou par le groupe
+de produits de leur article ; la vérification signale un appareil d'une classe que le
+projet ne connaît pas.
+
 ## Plugins externes
 
 Un plugin externe est un programme dans n'importe quel langage, dans un dossier à lui :
@@ -125,7 +166,7 @@ Pour chaque requête, OpenECraft démarre le programme (`run`, dans le dossier d
 écrit un objet JSON sur son stdin et lit un objet JSON sur son stdout, tous deux en UTF-8
 (Python est démarré avec `PYTHONUTF8=1` et `PYTHONIOENCODING=utf-8` ; là où `python3` n'est
 pas installé, comme sous Windows, `python` est démarré à la place). Chaque requête
-a `"api": 1` et une `method`. Une réponse `{"error": "message"}` (ou un code de sortie non
+a `"api": 1`, une `method` et `lang`, le code de la langue dans laquelle l'hôte écrit ses textes (`en`, `de`, `fr`, …), pour les textes qu'un plugin écrit dans la langue de l'utilisateur. Une réponse `{"error": "message"}` (ou un code de sortie non
 nul, avec le message sur stderr) est une erreur. `project` est le projet tel qu'il est dans
 un fichier `.oec`. Un programme qui n'a pas répondu après 5 minutes est arrêté et la requête
 échoue. Les plugins s'exécutent avec les droits de l'utilisateur : ne chargez que des
@@ -142,13 +183,14 @@ fonctionnalités à un éditeur plus ancien.
 
 | Requête | Réponse |
 | --- | --- |
-| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}], "importers": [{"name", "title", "extensions": ["…"], "params", "notes"}]}` (toutes les listes sont facultatives, les `params` des exportateurs et les `keywords` des rapports aussi ; `notes` d'un importateur vaut `true` lorsque le plugin répond à `import_notes`) |
+| `{"method": "describe"}` | `{"commands": [{"name", "help", "params": [{"name", "kind", "required", "help"}], "effect"}], "checks": [{"name", "title"}], "reports": [{"name", "title", "keywords": ["…"]}], "exporters": [{"name", "title", "extension", "params"}], "importers": [{"name", "title", "extensions": ["…"], "params", "notes"}], "letter_schemes": [{"name", "title", "description", "codes": {"<class>": "QA\|FC"}, "classes": {"<class>": "<title>"}, "one_letter"}], "prompts": [{"name", "title", "help", "params"}]}` (toutes les listes sont facultatives, les `params` des exportateurs et les `keywords` des rapports aussi ; `notes` d'un importateur vaut `true` lorsque le plugin répond à `import_notes` ; les schémas de codes lettres ne sont que des données, aucune requête ne suit) |
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` seulement si la commande l'a modifié |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` facultatifs ; `page` seul désigne la page, une page que le projet n'a pas ne désigne rien |
-| `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]]}` |
+| `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]], "targets": [{"page": <page index>, "item": <item id>}]}` – `targets` facultatif, un par ligne (`null` : aucun) : où mène la ligne, un lien sur la page de rapport et dans le PDF ; `item` facultatif, une page que le projet n'a pas ne mène nulle part |
 | `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content"}` (texte ; `params` contient ce que l'interface a transmis : par convention `page`, le nom d'une page, et `file`, le nom du fichier) |
 | `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` est le contenu du fichier, encodé en base64 ; `left_out` (facultatif) dit en phrases ce que le fichier contient et que le projet ne contient pas |
 | `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – demandé seulement à un importateur décrit avec `"notes": true` : ce qu'il faut savoir du fichier avant de l'importer, en phrases ; une phrase peut être suivie de lignes de détails (après `\n`), que l'éditeur liste en dessous |
+| `{"method": "prompt", "name", "params": {…}, "project"}` | `{"text": "la requête pour le modèle"}` – demandé seulement pour une invite de `describe` |
 
 Types de paramètres : `str`, `int`, `num`, `bool`, `ids` (liste d'identifiants d'éléments),
 `points` (liste de `[x, y]` en mm), `object` (objet JSON). `required` vaut `true` par défaut.
@@ -162,6 +204,13 @@ qu'elle montre : `{"Report": "terminal_diagram"}` (un rapport par son nom dans
 `list_reports`, aussi celui d'un plugin), `{"Mounting": 12}` et `{"Drilling": 12}`
 (l'identifiant de l'enveloppe). Un projet qu'OpenECraft ne peut pas lire est refusé avec
 l'endroit de l'erreur (`pages[2].kind.Report: invalid type: unit variant, expected newtype variant`).
+
+Une page de rapport d'un rapport de plugin est calculée chaque fois qu'elle est dessinée :
+dans l'éditeur et dans chaque export (PDF, SVG, DXF, DWG, le PDF d'une archive) d'un hôte
+qui a chargé le plugin. Là où le plugin n'est pas chargé, la page montre sa table figée
+(`report.frozen` de la page) si elle en a une, sinon une note indiquant que le rapport
+n'est pas disponible. Une table figée garde dans `links` où mènent ses lignes : par ligne
+`[<page id>, <item id>]` (élément 0 : la page) ou `null`.
 
 Une commande qui construit une série de pages remplit la page de départ d'un nouveau
 projet (sa seule page, une page de schéma sans contenu ;
@@ -355,7 +404,7 @@ invalide ou non connectée n'a pas de chemin suivi.
 
 ### Voies complètes de modules d'automate
 
-La fonctionnalité de projet `multi_channel_plc` annonce `UserSymbol.plc_channels`, exposé aussi par `list_symbols`. Chaque définition de voie contient une `key` stable, un `index` directionnel à partir de zéro, une direction `input` facultative, `analog`, `data_type`, `designation`, des `pins` physiques à partir de zéro et une `signal_pin` facultative. Les métadonnées `plc_channel` existantes à une seule voie restent prises en charge.
+La fonctionnalité de projet `multi_channel_plc` annonce `UserSymbol.plc_channels`, exposé aussi par `list_symbols`. Chaque définition de voie contient une `key` stable, un `index` directionnel à partir de zéro, une direction `input` facultative, `analog`, `data_type`, `designation`, des `pins` physiques à partir de zéro et une `signal_pin` facultative. Les métadonnées `plc_channel` existantes à une seule voie restent prises en charge. Un point de connexion API seul sans voies (`plc_in`, `plc_out`, `plc_ai`, `plc_ao` et leurs copies) indique sa direction et son signal dans `UserSymbol.plc_point` : `digital_input`, `digital_output`, `analog_input` ou `analog_output`, exposé aussi par `list_symbols`.
 
 Les valeurs d'instance des voies utilisent les clés de propriété à partir de un `function.plc_address[1]`, `function.plc_symbol[1]`, `function.plc_comment[1]` et `function.plc_data_type[1]`. Les définitions de bibliothèque devraient laisser vides les adresses configurées et les noms de signaux. Les blocs de propriétés peuvent référencer ces clés pour afficher la configuration courante. `get_plc_points` renvoie une ligne par voie avec ses indices de broches physiques ; `set_plc_channel` modifie une voie à l'aide d'un identifiant de symbole et d'un indice de voie à partir de zéro. Les clés de ligne des tableaux d'automate utilisent `symbol_id:channel_index` pour les modules complets et conservent les identifiants de symbole numériques pour les anciens points uniques. Les voies vides et sans direction sont exclues des exports de variables d'automate.
 
@@ -380,6 +429,8 @@ Utilisez `add_enclosure` / `set_enclosure` avec `assembly:true`, `place_mounting
 La fonctionnalité `individual_panel_terminals` ajoute `PanelItem.terminal` : une désignation non vide lie une empreinte et son propre article à une borne d'un bornier. Vide conserve l'implantation du bornier entier. Les points physiques, les maillages, le câblage virtuel et les extrémités de câble 3D résolvent chaque borne séparément ; des placements répétés ambigus ne sélectionnent pas un élément arbitraire. Les articles sélectionnés propres à une fonction pilotent aussi l'implantation des borniers. `place_panel_device` crée un appareil ou une borne aux dimensions explicites ; `set_panel_item` peut modifier sa désignation de borne. `get_panel_points` expose les points physiques générés ou exacts par l'API commune.
 
 La fonctionnalité `explicit_panel_geometry` conserve `PanelItem.single_part` : l'empreinte ne représente que son propre article de catalogue, même sans désignation de borne. Des dimensions de catalogue manquantes peuvent générer des points de raccordement non exacts à l'aide de l'empreinte de l'instance, sans réécrire le catalogue. Plusieurs vues physiques ne se résolvent par l'article sélectionné que s'il est unique. `Enclosure.no_implicit_plate` supprime la plaque par défaut, tandis que `mounting_origin: [x,y,z]` donne une référence explicite de face de montage en coordonnées de l'enveloppe. Les ensembles ouverts prennent par défaut la référence zéro et toute l'étendue du canevas ; leurs espaces de cheminement n'ont pas de parois d'armoire. Les commandes d'ajout/de réglage d'enveloppe exposent `implicit_plate`, `mounting_origin` (objet avec x/y/z ; vide réinitialise) `mounting_size` (objet avec width/height pour une plaque qui n'est pas centrée ; vide réinitialise) et `door_hinge` (`left` ou `right`, le bord où la porte est articulée, vue de face), et les commandes de placement/de modification d'appareil exposent `single_part`. Les plaques explicites apportent leur propre article à la nomenclature.
+
+La fonctionnalité `mounting_planes` conserve `Enclosure.planes`, les plans de montage d'une armoire (`id`, `name`, `kind` `plate`, `partition` ou `swing_frame`, la face `base` à laquelle ils sont parallèles, `x`, `y`, `w`, `h`, `distance`, `thickness`, `part`, `standoff` (vide : l'entretoise du catalogue de la longueur de `distance`), `hinge`), et la valeur de face `{"Plane":[id, side]}` des éléments situés sur le côté 0 ou 1 d'un tel plan ; leurs coordonnées sont mesurées sur la tôle telle que ce côté est vu. Utilisez `add_mounting_plane`, `set_mounting_plane`, `remove_mounting_plane` et `list_mounting_planes`, ainsi que les clés de face `plane1a`, `plane1b`, … partout où une commande prend une `face` ; `mount_in_rack` prend `side` `rear` pour les montants arrière d'une baie 19 pouces. Un hôte sans cette fonctionnalité ne peut pas lire un projet qui utilise des plans de montage.
 
 
 La fonctionnalité `cached_impossible_routes` ajoute `layout.routing.reuse_failed_searches` (false par défaut), exposé aussi par la commande `routing_rules`. Un projet peut explicitement conserver les résultats de recherches anticipées impossibles après des changements de remplissage des goulottes, au lieu de répéter des recherches exhaustives. Les projets ordinaires gardent le comportement de nouvelle tentative existant. Les chemins réussis mis en cache exigent toujours les contrôles de capacité et de distance.
@@ -520,6 +571,15 @@ avant le collage ; les espaces réservés inconnus restent littéraux. Des valeu
 qui ne sont pas des chaînes échouent avant toute modification. Omettre le paramètre
 préserve le texte de modèle non résolu existant. Cette option est disponible par le
 registre commun dans chaque interface.
+
+`macro` peut aussi être une bibliothèque de macros (l'export JSON de l'éditeur) : `name`
+choisit la macro, qui peut être omise quand la bibliothèque n'en contient qu'une, et
+`variant` l'une de ses variantes (par défaut la première). Une macro de fenêtre est
+collée en `x` / `y` et enregistrée comme boîte de macro (`macro_box` de la réponse),
+comme lors de son placement dans l'éditeur ; une macro de page est insérée comme nouvelle
+page après `page` (`page` de la réponse). `make_macro` renvoie la macro d'éléments d'une
+page (`ids`) ou de la page entière avec les définitions de symboles, appareils, câbles et
+articles qu'elle utilise, sans modifier le projet.
 
 La fonctionnalité d'hôte `parallel_cable_cores` confirme que les consommateurs de
 connexions physiques conservent des chemins d'âmes parallèles distincts tels qu'ils ont été

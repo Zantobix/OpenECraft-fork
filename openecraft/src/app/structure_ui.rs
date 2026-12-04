@@ -1,14 +1,17 @@
 //! Structure management window (IEC 81346): aspects of the pages, templates, the
-//! defined and used identifiers with project-wide renaming, the codes of the page
-//! aspects (document kinds) in their order, the page tree and the work areas.
+//! letter codes of the device tags, the defined and used identifiers as a tree with
+//! project-wide renaming, the codes of the page aspects (document kinds) in their
+//! order, the page tree and the work areas.
 
 use openecraft_ui::icons::{self, Icon};
 use openecraft_i18n::{tr, tr_fmt};
 use super::App;
 use crate::io::Purpose;
+use openecraft_core::letter_codes::{self, LetterScheme};
 use openecraft_core::page_tree::{self, Level};
 use openecraft_core::structure::{self, Aspect, Dt, PageAspectKind, PageNumbers, WorkArea, PAGE_ASPECTS, TEMPLATES};
 use egui::RichText;
+use std::collections::BTreeSet;
 
 pub struct StructureUi {
     pub open: bool,
@@ -19,10 +22,15 @@ pub struct StructureUi {
     new_description: String,
     /// Identifier being renamed and the new name.
     renaming: Option<(Aspect, String, String)>,
+    /// Identifiers whose levels below are hidden.
+    collapsed: BTreeSet<(Aspect, String)>,
     /// Code of a page aspect being renamed and the new name.
     renaming_code: Option<(&'static PageAspectKind, String, String)>,
     new_code: String,
     new_code_description: String,
+    /// Letter-code class whose code is being typed and the text so far.
+    letter_code: Option<(String, String)>,
+    letter_filter: String,
 }
 
 impl Default for StructureUi {
@@ -35,9 +43,12 @@ impl Default for StructureUi {
             new_id: String::new(),
             new_description: String::new(),
             renaming: None,
+            collapsed: BTreeSet::new(),
             renaming_code: None,
             new_code: String::new(),
             new_code_description: String::new(),
+            letter_code: None,
+            letter_filter: String::new(),
         }
     }
 }
@@ -49,6 +60,10 @@ enum Action {
     DefineUsed,
     RemoveUnused,
     Rename(Aspect, String, String),
+    /// Chooses the letter codes (none: the letters of the symbols); `true` renames the devices.
+    Letters(Option<LetterScheme>, bool),
+    /// Sets the code of a letter-code class (empty: none).
+    LetterCode(String, String),
     RenameCode(&'static PageAspectKind, String, String),
     SortPages,
 }
@@ -59,7 +74,11 @@ impl App {
         let ctx = &ui.ctx().clone();
         let mut action = None;
         let rows = structure::overview(&self.session.prj);
+        let schemes: Vec<LetterScheme> = self.plugins.letter_schemes().cloned().collect();
+        // From the analysis, which the check keeps up to date (not recomputed every frame).
+        let not_fitting = self.session.analysis.issues.iter().filter(|i| i.check == "letter_codes").count();
         let codes = structure::code_overview(&self.session.prj);
+        let letter_rows = letter_codes::code_rows(&self.session.prj);
         let st = &mut self.structure_ui;
         let structures = &mut self.session.prj.structures;
         ui.scope(|ui| {
@@ -111,6 +130,38 @@ impl App {
                     }
                 }
             });
+            ui.horizontal_wrapped(|ui| {
+                ui.label(tr("Letter codes"));
+                let current = structures.letters.as_ref().map(letter_codes::resolve);
+                let shown = current.as_ref().map_or_else(|| tr("Letters of the symbols (not checked)").to_string(), letter_codes::title);
+                egui::ComboBox::from_id_salt("letter_scheme").selected_text(shown).width(260.0).show_ui(ui, |ui| {
+                    if ui.selectable_label(current.is_none(), tr("Letters of the symbols (not checked)")).clicked() && current.is_some() {
+                        action = Some(Action::Letters(None, false));
+                    }
+                    if let Some(c) = current.as_ref().filter(|c| !schemes.iter().any(|s| s.name == c.name)) {
+                        ui.selectable_label(true, letter_codes::title(c)).on_hover_text(letter_codes::description(c));
+                    }
+                    for s in &schemes {
+                        let on = current.as_ref().is_some_and(|c| c.name == s.name);
+                        if ui.selectable_label(on, letter_codes::title(s)).on_hover_text(letter_codes::description(s)).clicked() && !on {
+                            action = Some(Action::Letters(Some(s.clone()), false));
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(tr("New devices get the letters of the scheme; the check compares the tags with it"));
+                if let Some(c) = &current {
+                    if not_fitting > 0 {
+                        ui.colored_label(crate::style::lock(), tr_fmt!("{} devices do not fit", not_fitting));
+                        if icons::text_button(ui, Icon::Renumber, tr("Rename devices")).on_hover_text(tr("Gives the devices whose letters do not fit the code of their class (all their functions); a tag that is taken gets the next number")).clicked() {
+                            action = Some(Action::Letters(Some(c.clone()), true));
+                        }
+                    } else {
+                        ui.weak(tr("All devices fit"));
+                    }
+                }
+            });
+            letter_code_table(ui, st, &letter_rows, &mut action);
             ui.separator();
 
             ui.horizontal(|ui| {
@@ -132,20 +183,66 @@ impl App {
                     ui.strong(tr("Devices"));
                     ui.label("");
                     ui.end_row();
-                    for r in rows.iter().filter(|r| f.is_empty() || r.aspect.format(&r.id).to_lowercase().contains(&f) || r.description.to_lowercase().contains(&f)) {
-                        let ident = r.aspect.format(&r.id);
+                    // The identifiers as a tree of their levels (A1 › .P2); a filter lists the matches flat.
+                    let tree = structure::tree_rows(&rows);
+                    let mut hidden: Option<(Aspect, usize)> = None;
+                    for (i, (depth, aspect, id, own)) in tree.iter().enumerate() {
+                        let (aspect, depth) = (*aspect, *depth);
+                        let r = own.map(|k| &rows[k]);
+                        let ident = aspect.format(id);
+                        if !f.is_empty() {
+                            let desc = r.map_or("", |r| r.description.as_str());
+                            if !ident.to_lowercase().contains(&f) && !desc.to_lowercase().contains(&f) {
+                                continue;
+                            }
+                        } else {
+                            if let Some((a, d)) = hidden {
+                                if a == aspect && depth > d {
+                                    continue;
+                                }
+                                hidden = None;
+                            }
+                            if st.collapsed.contains(&(aspect, id.clone())) {
+                                hidden = Some((aspect, depth));
+                            }
+                        }
+                        let children = f.is_empty() && tree.get(i + 1).is_some_and(|n| n.1 == aspect && n.0 > depth);
+                        let depth = if f.is_empty() { depth } else { 0 };
                         match &mut st.renaming {
-                            Some((a, old, new)) if *a == r.aspect && *old == r.id => {
+                            Some((a, old, new)) if *a == aspect && old == id => {
                                 ui.horizontal(|ui| {
-                                    ui.label(r.aspect.prefix());
+                                    ui.label(aspect.prefix());
                                     ui.add(egui::TextEdit::singleline(new).desired_width(90.0));
                                 });
                             }
                             _ => {
-                                ui.label(RichText::new(&ident).monospace().strong()).on_hover_text(r.aspect.title());
+                                ui.horizontal(|ui| {
+                                    ui.add_space(depth as f32 * 14.0);
+                                    let key = (aspect, id.clone());
+                                    let closed = st.collapsed.contains(&key);
+                                    if children {
+                                        let (icon, tip) = if closed { (Icon::ChevronRight, tr("Show the levels below")) } else { (Icon::ChevronDown, tr("Hide the levels below")) };
+                                        if icons::button(ui, icon, tip).clicked() {
+                                            if closed {
+                                                st.collapsed.remove(&key);
+                                            } else {
+                                                st.collapsed.insert(key);
+                                            }
+                                        }
+                                    } else if f.is_empty() {
+                                        // In line with the identifiers that have a chevron.
+                                        ui.add_space(ui.spacing().interact_size.y + ui.spacing().item_spacing.x);
+                                    }
+                                    let levels = structure::levels(aspect, id);
+                                    let text = match levels.iter().rev().nth(1).filter(|_| depth > 0) {
+                                        Some(above) => id[above.len()..].to_string(),
+                                        None => ident.clone(),
+                                    };
+                                    ui.label(RichText::new(text).monospace().strong()).on_hover_text(format!("{ident}  {}", aspect.title()));
+                                });
                             }
                         }
-                        match structures.entries.iter_mut().find(|e| e.aspect == r.aspect && e.id == r.id) {
+                        match structures.entries.iter_mut().find(|e| e.aspect == aspect && e.id == *id) {
                             Some(e) => {
                                 ui.add(egui::TextEdit::singleline(&mut e.description).min_size(egui::vec2(220.0, 0.0)));
                             }
@@ -153,12 +250,12 @@ impl App {
                                 ui.colored_label(crate::style::lock(), tr("not defined"));
                             }
                         }
-                        ui.label(r.pages.to_string());
-                        ui.label(r.devices.to_string());
+                        ui.label(r.map(|r| r.pages.to_string()).unwrap_or_default());
+                        ui.label(r.map(|r| r.devices.to_string()).unwrap_or_default());
                         ui.horizontal(|ui| {
-                            let renaming = st.renaming.as_ref().is_some_and(|(a, old, _)| *a == r.aspect && *old == r.id);
+                            let renaming = st.renaming.as_ref().is_some_and(|(a, old, _)| *a == aspect && old == id);
                             if renaming {
-                                if ui.button(tr("Rename")).on_hover_text(tr("Renames the identifier on all pages and in all device tags")).clicked() {
+                                if ui.button(tr("Rename")).on_hover_text(tr("Renames the identifier and the levels below it on all pages and in all device tags")).clicked() {
                                     if let Some((a, old, new)) = st.renaming.take() {
                                         action = Some(Action::Rename(a, old, new));
                                     }
@@ -168,14 +265,14 @@ impl App {
                                 }
                             } else {
                                 if icons::button(ui, Icon::Markup, tr("Rename in the whole project")).clicked() {
-                                    st.renaming = Some((r.aspect, r.id.clone(), r.id.clone()));
+                                    st.renaming = Some((aspect, id.clone(), id.clone()));
                                 }
-                                if !r.defined {
+                                if structures.entry(aspect, id).is_none() {
                                     if icons::button(ui, Icon::Plus, tr("Define")).clicked() {
-                                        structures.define(r.aspect, &r.id, "");
+                                        structures.define(aspect, id, "");
                                     }
                                 } else if icons::button(ui, Icon::Delete, tr("Remove the definition (pages and devices keep the identifier)")).clicked() {
-                                    structures.remove(r.aspect, &r.id);
+                                    structures.remove(aspect, id);
                                 }
                             }
                         });
@@ -218,7 +315,7 @@ impl App {
             ui.label(RichText::new(tr("Work areas")).strong());
             ui.weak(tr("A work area limits the pages and devices in the navigator to a part of the project. Filters: empty = any, * = any characters; A1 also covers A1.2."));
             let mut delete = None;
-            egui::Grid::new("work_areas").num_columns(6).striped(true).show(ui, |ui| {
+            egui::Grid::new("work_areas").num_columns(Aspect::ALL.len() + 2).striped(true).show(ui, |ui| {
                 ui.strong(tr("Name"));
                 for a in Aspect::ALL {
                     ui.strong(format!("{} {}", a.title(), a.prefix()));
@@ -266,6 +363,17 @@ impl App {
                 Ok(n) => self.notify(ctx, tr_fmt!("{} renamed: {} pages and devices", a.format(&old), n)),
                 Err(e) => self.notify_error(ctx, e),
             },
+            Some(Action::Letters(None, _)) => self.session.prj.structures.letters = None,
+            Some(Action::Letters(Some(s), false)) => self.session.prj.structures.letters = Some(letter_codes::stored(&s)),
+            Some(Action::Letters(Some(s), true)) => match letter_codes::convert(&mut self.session.prj, &s) {
+                Ok(renamed) => self.notify(ctx, tr_fmt!("{} devices renamed", renamed.len())),
+                Err(e) => self.notify_error(ctx, e),
+            },
+            Some(Action::LetterCode(class, code)) => {
+                if let Err(e) = letter_codes::set_code(&mut self.session.prj, &class, Some(&code)) {
+                    self.notify_error(ctx, e);
+                }
+            }
             Some(Action::RenameCode(kind, old, new)) => match structure::check_code(kind, &new).and_then(|new| structure::rename_code(&mut self.session.prj, kind, &old, &new)) {
                 Ok(n) => self.notify(ctx, tr_fmt!("{} renamed: {} pages and devices", kind.format(&old), n)),
                 Err(e) => self.notify_error(ctx, e),
@@ -274,6 +382,40 @@ impl App {
             None => {}
         }
     }
+}
+
+/// The code of every letter-code class in the project's scheme, editable: a changed code
+/// makes the scheme the project's own.
+fn letter_code_table(ui: &mut egui::Ui, st: &mut StructureUi, rows: &[letter_codes::CodeRow], action: &mut Option<Action>) {
+    egui::CollapsingHeader::new(tr("Codes of the classes")).id_salt("letter_code_table").show(ui, |ui| {
+        ui.weak(tr("A changed code makes the scheme the project's own; a project template passes it on. Devices keep their tags until they are renamed."));
+        ui.add(egui::TextEdit::singleline(&mut st.letter_filter).hint_text(tr("Filter…")).desired_width(160.0));
+        let f = st.letter_filter.to_lowercase();
+        egui::ScrollArea::vertical().id_salt("letter_codes").max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
+            egui::Grid::new("letter_code_grid").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+                ui.strong(tr("Class"));
+                ui.strong(tr("Letters of the symbols"));
+                ui.strong(tr("Code"));
+                ui.end_row();
+                for r in rows.iter().filter(|r| f.is_empty() || r.title.to_lowercase().contains(&f) || r.class.contains(&f)) {
+                    ui.label(&r.title).on_hover_text(&r.class);
+                    ui.label(RichText::new(&r.symbols).monospace());
+                    let typing = st.letter_code.as_ref().filter(|(c, _)| *c == r.class).map(|(_, t)| t.clone());
+                    let mut text = typing.clone().unwrap_or_else(|| r.code.clone().unwrap_or_default());
+                    let resp = ui.add(egui::TextEdit::singleline(&mut text).font(egui::TextStyle::Monospace).desired_width(110.0).hint_text(tr("none")));
+                    let resp = resp.on_hover_text(tr("Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols"));
+                    if resp.changed() {
+                        st.letter_code = Some((r.class.clone(), text.clone()));
+                    }
+                    if resp.lost_focus() && typing.is_some() {
+                        st.letter_code = None;
+                        *action = Some(Action::LetterCode(r.class.clone(), text));
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+    });
 }
 
 /// The codes of a page aspect: defined ones in their order (the order of the pages),

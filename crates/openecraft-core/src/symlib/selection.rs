@@ -212,7 +212,7 @@ pub fn turn(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, deg: f32) {
                     }
                     Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = about(*q)),
                     Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = about(*q)),
-                    Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = about(*q)),
+                    Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = about(*q)),
                     Prim::Circle { c, .. } => *c = about(*c),
                     Prim::Text { pos, angle: a, .. } | Prim::Field { pos, angle: a, .. } => {
                         *pos = about(*pos);
@@ -239,7 +239,7 @@ pub fn key_points(prim: &Prim) -> Vec<P> {
     match prim {
         Prim::Line { a, b, .. } => vec![*a, *b],
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } | Prim::Curve { pts, .. } => pts.clone(),
-        Prim::Image { corners, .. } => corners.to_vec(),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.to_vec(),
         Prim::Circle { c, .. } => vec![*c],
         Prim::Text { pos, .. } | Prim::Field { pos, .. } => vec![*pos],
         Prim::PropertyBlock(b) => vec![b.pos],
@@ -309,7 +309,7 @@ pub fn scale(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, (sx, sy): (
                     }
                     Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = at(*q)),
                     Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = at(*q)),
-                    Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
+                    Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
                     Prim::Circle { c, r, .. } => {
                         *c = at(*c);
                         *r *= sx.abs().max(sy.abs());

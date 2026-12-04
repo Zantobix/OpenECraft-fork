@@ -8,8 +8,6 @@
 3D model	3D 모델
 3D routing	3D 배선 경로
 3D view	3D 보기
-A page named {} already exists	이름이 {}인 페이지가 이미 있습니다
-A page needs a name	페이지에는 이름이 필요합니다
 A routing path needs {} points at least	배선 경로에는 점이 {}개 이상 필요합니다
 A section cannot be moved into itself	구역을 자기 자신 안으로 이동할 수 없습니다
 Above	위
@@ -31,6 +29,7 @@ Apply	적용
 Approve	승인
 Approvers	승인자
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	모든 웹사이트와 마찬가지로, 이 페이지를 제공하는 서버는 응답하기 위해 사용자 기기의 IP 주소를 받습니다.
+Aspect	측면
 Automatic	자동
 Automation	자동화
 Aux	보조
@@ -39,6 +38,7 @@ Bill of materials	자재 명세서
 Bold	굵게
 Bottom	바닥
 Bottom with removable gland plate	분리형 글랜드 플레이트가 있는 바닥
+Brake	브레이크
 Breaking capacity	차단 용량
 Breaking capacity of {} below the fault current at the origin	{}의 차단 용량이 인입점의 고장 전류보다 낮음
 Bridge	브리지
@@ -59,6 +59,7 @@ Cannot write {}: {}	{0}을(를) 쓸 수 없음: {1}
 Catalog	카탈로그
 Catalog id	카탈로그 ID
 Category	범주
+Category, e.g. Motors	범주, 예: 모터
 Centred	가운데
 Certificates	인증서
 Change	변경
@@ -68,6 +69,7 @@ Characteristic	특성
 Check settings	검사 설정
 Checks	검사
 Circuit	회로
+Circuit breaker	차단기
 Circuits	회로
 Class	클래스
 Classes	클래스
@@ -84,6 +86,7 @@ Collision class	충돌 클래스
 Colour	색상
 Comment	주석
 Commercial data	상업 데이터
+Compacting the database…	데이터베이스를 압축하는 중…
 Company	회사
 Component	구성품
 Components (assembly)	구성 요소(어셈블리)
@@ -99,6 +102,7 @@ Connections	연결
 Connector	커넥터
 Contact voltage UB (V)	접촉 전압 UB (V)
 Contactor	접촉기
+Content	내용
 Control	제어
 Control voltage	제어 전압
 Controller	컨트롤러
@@ -109,7 +113,9 @@ Cores	심선
 Corner	모서리
 Cost of running closer than the segregation distance	분리 거리보다 가깝게 지나는 경우의 비용
 Count	개수
+Cover sheet	표지
 Created by	작성자
+Cross reference text	상호 참조 텍스트
 Cross references	상호 참조
 Cross-section	단면적
 Crossing	교차
@@ -131,6 +137,7 @@ Deny	거부
 Depth	깊이
 Descending	내림차순
 Description	설명
+Description (page macros: default the page description)	설명(페이지 매크로: 기본값은 페이지 설명)
 Designation	명칭
 Device	장치
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	모듈이 속한 장치(태양광 발전기); 그 부품이 자재 명세서에서 모듈을 셉니다
@@ -143,11 +150,13 @@ Device {}	장치 {}
 Devices	장치
 Diameter (mm)	직경(mm)
 Dimensions	치수
+Diode	다이오드
 Direction	방향
 Discard	폐기
 Discard changes	변경 내용 취소
+Disconnector, main switch	단로기, 주 스위치
 Display	표시
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	페이지의 문서 종류(&), 예: EFS(코드: list_structure), 비워 두면 없음
+Document	문서
 Documentation	문서
 Documents	문서
 Done	완료
@@ -203,6 +212,7 @@ Fluid netlist	유체 네트 목록
 Format	형식
 Frequency converter	주파수 변환기
 From	시작
+Full page name	전체 페이지 이름
 Function	기능
 Function (=)	기능 (=)
 Function definition	기능 정의
@@ -211,6 +221,7 @@ Function test	기능 시험
 Function text	기능 텍스트
 Functional safety	기능 안전
 Functions	기능
+Fuse	퓨즈
 General	일반
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	스트링이 연결되는 접속함 (장치), 거기서 각 인버터로 직류 간선이 갑니다; 비어 있음: 없음
 Gives up a subproject: its pages are unlocked again	하위 프로젝트를 포기합니다. 해당 페이지의 잠금이 다시 해제됩니다
@@ -224,6 +235,7 @@ Harness data	하네스 데이터
 Harness tag, e.g. -WH1	하네스 태그(예: -WH1)
 Harness {} has no wires	하네스 {}에 전선이 없습니다
 Harnesses	하네스
+Heating	히터
 Height	높이
 Height above floor	바닥으로부터의 높이
 Highest short-circuit current	최대 단락 전류
@@ -255,6 +267,7 @@ Internal (bottom)	내부(아래)
 Interruption point	중단점
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	이 이름들의 소유자와 제휴하지 않았으며 그들의 승인이나 후원을 받지 않았습니다.
 Italic	기울임꼴
+Item ids (default: the whole page as a page macro)	항목 ID(기본값: 페이지 전체를 페이지 매크로로)
 Its MPP tracker (input), from 1	해당 MPP 트래커 (입력), 1부터
 Job	작업
 Join the Discord server	Discord 서버 참여
@@ -276,12 +289,15 @@ Legal and privacy	법적 고지 및 개인정보 보호
 Legal notice	법적 고지
 Legal notice of the operator, disclaimer and privacy notice	운영자의 법적 고지, 면책 조항 및 개인정보 처리방침
 Length	길이
+Letter-code class	문자 코드 클래스
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	A부터 Z까지의 문자, 추가로 허용되는 코드는 | 뒤에(QA|FC). 비우면: 기호의 문자
 Level	레벨
 Lifecycle	수명 주기
 Light	밝게
 Limit (%)	한계(%)
 Limits	한계값
 Line	선
+Linear motor	리니어 모터
 Link	링크
 Linked	연결됨
 Load	부하
@@ -295,6 +311,8 @@ Logo	로고
 Loop impedance Zs (Ω)	루프 임피던스 Zs (Ω)
 MTTFd (years)	MTTFd(년)
 Machine	기계
+Macro name	매크로 이름
+Macro of the library (default: its only macro)	라이브러리의 매크로(기본값: 유일한 매크로)
 Main	주
 Main earthing busbar (device) it is connected to; empty: none	연결된 주 접지 부스바 (장치); 비어 있음: 없음
 Main earthing terminal	주 접지 단자
@@ -316,6 +334,7 @@ Module	모듈
 Modules	모듈
 Modules in series	직렬 모듈
 Modules side by side in a row	한 열에 나란히 놓인 모듈
+Motor	모터
 Motor protection switch	모터 보호 스위치
 Mounted	장착됨
 Mounting	장착
@@ -337,6 +356,7 @@ Never	안 함
 New group	새 그룹
 New installation	신규 설치
 New name	새 이름
+Next	다음
 Next inspection	다음 점검
 Next page	다음 페이지
 No	아니요
@@ -347,16 +367,18 @@ No circuits found	회로를 찾을 수 없음
 No connection point {}	연결 지점 {} 없음
 No device {}	장치 {} 없음
 No enclosure {}	외함 {} 없음
+No item with id {}	ID가 {}인 항목 없음
+No items to save in {}	{}에 저장할 항목이 없습니다
 No labeling scheme named {}	이름이 {}인 라벨링 스키마가 없습니다
 No machine {}	기계 {}이(가) 없습니다
+No macro named {}	이름이 {}인 매크로 없음
 No page named {}	이름이 {}인 페이지 없음
-No page template named {}	이름이 {}인 페이지 템플릿 없음
 No page {}	{} 페이지가 없습니다
 No part {}	부품 {} 없음
 No part {} in the project	프로젝트에 부품 {}이(가) 없습니다
 No parts found	부품을 찾을 수 없습니다
-No plot frame named {}	이름이 {}인 플롯 프레임 없음
 No plug {}	플러그 {} 없음
+No project is open: use open_project or new_project first	열린 프로젝트가 없습니다. 먼저 open_project 또는 new_project를 사용하세요
 No protective measure of its own	자체 보호 조치 없음
 No report block named {}	이름이 {}인 보고서 블록 없음
 No segment {}	세그먼트 {}이(가) 없습니다
@@ -368,6 +390,7 @@ No symbol with id {}	ID가 {}인 심볼 없음
 No terminal {} on strip {}	단자대 {1}에 단자 {0}이(가) 없습니다
 No title block of the project named {}	프로젝트에 이름이 {}인 표제란이 없습니다
 Nominal size	호칭경
+None	없음
 Not OK	OK 아님
 Not a language code: {}	언어 코드가 아님: {}
 Not a macro file: {}	매크로 파일이 아님: {}
@@ -394,8 +417,10 @@ Operating pressure	작동 압력
 Option {}: {} is not one of its choices	옵션 {0}: {1}은(는) 선택 항목에 없습니다
 Order number	주문 번호
 Other	기타
+Other aspect	기타 측면
 Outer diameter	외경
 Output	출력
+Output file; without it the content is returned	출력 파일. 지정하지 않으면 내용이 반환됩니다
 Output voltage (V)	출력 전압 (V)
 Overview	개요
 Own item of the visual inspection	외관 검사의 자체 항목
@@ -417,6 +442,7 @@ Page names, separated by ','	페이지 이름(','로 구분)
 Page properties	페이지 속성
 Page templates	페이지 템플릿
 Page type	페이지 유형
+Page {}	페이지 {}
 Page {} is locked	페이지 {}이(가) 잠겨 있습니다
 Page {} of {}	{}/{} 페이지
 Page {}: {}	{} 페이지: {}
@@ -427,7 +453,9 @@ Part	부품
 Part data	부품 데이터
 Part number	부품 번호
 Part number already exists	부품 번호가 이미 있습니다
+Part picture	부품 이미지
 Part {}	부품 {}
+Partition	격벽
 Parts	부품
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	부품(CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	합격
@@ -435,6 +463,7 @@ Password	암호
 Phase sequence	상순
 Phases	상
 Phone	전화
+Photovoltaics	태양광
 Picture	이미지
 Pieces	개수
 Pin	핀
@@ -442,6 +471,8 @@ Pin layout: {}	핀 배치: {}
 Pin side	핀 측
 Place	자리
 Placement scheme	배치 스키마
+Plate on stand-offs	스페이서 위의 판
+Plate standoff	판 스페이서
 Plinth	받침대
 Plot	부지
 Plot frame	플롯 프레임
@@ -453,6 +484,7 @@ Polarity	극성
 Poles	극수
 Ports	포트
 Position	위치
+Position switch, proximity sensor	위치 스위치, 근접 센서
 Potential	전위
 Potential name	전위 이름
 Potential overview	전위 개요
@@ -469,6 +501,7 @@ Price unit	가격 단위
 Privacy	개인정보 보호
 Problems	문제
 Process engineering	프로세스 엔지니어링
+Product	제품
 Product group	제품 그룹
 Product subgroup	제품 하위 그룹
 Product top group	제품 상위 그룹
@@ -490,6 +523,7 @@ Protective device	보호 장치
 Protective measure	보호 조치
 Pump	펌프
 Push button	푸시 버튼
+Push button, switch	푸시 버튼, 스위치
 Quantity	수량
 Quantity (default 1)	수량(기본값 1)
 Quantity unit	수량 단위
@@ -513,6 +547,7 @@ Register entry	등기
 Reject	거부
 Relative humidity	상대 습도
 Relay	릴레이
+Relay, time relay, counter	릴레이, 타이머 릴레이, 카운터
 Released	릴리스됨
 Released pages cannot be moved	릴리스된 페이지는 이동할 수 없습니다
 Remark	비고
@@ -522,6 +557,8 @@ Remove the boundary	경계 제거
 Remove the level	레벨 제거
 Remove the lightning protection system	피뢰 시스템 삭제
 Remove the reference point	기준점 제거
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	기록 항목 {}개와 파일 {}개를 제거했습니다. 데이터베이스 크기는 {} MB입니다(이전 {} MB)
+Rename the devices whose letters do not fit the scheme	문자가 스키마에 맞지 않는 장치 이름 바꾸기
 Repair	수리
 Report	보고서
 Report blocks	보고서 블록
@@ -531,6 +568,7 @@ Reports	보고서
 Represented by	대표자
 Required	필요
 Reserve	예비
+Resistor	저항기
 Resolution	분해능
 Responsible for the content	내용 책임자
 Result	결과
@@ -582,12 +620,17 @@ Show the logos of the catalogs	카탈로그 로고 표시
 Show the row after the column	열 다음에 행 표시
 Side	측
 Sign in	로그인
+Sign in with Cloudflare Access	Cloudflare Access(으)로 로그인
+Sign in with Cloudflare Access in the web browser…	웹 브라우저에서 Cloudflare Access(으)로 로그인 중…
 Sign out	로그아웃
 Sign the report	보고서 서명
+Signal lamp	표시등
+Signal type	신호 유형
 Signed	서명됨
 Signed by {} on {}	{}이(가) {}에 서명
 Signed in as {}	{}(으)로 로그인됨
 Signed in as {} ({})	{}({})(으)로 로그인됨
+Signed in with Cloudflare Access	Cloudflare Access(으)로 로그인했습니다
 Signed out	로그아웃됨
 Signing in…	로그인 중…
 Single-line / multi-line	단선 / 복선
@@ -599,6 +642,7 @@ Socket side	소켓 측
 Solenoid not linked	솔레노이드 연결되지 않음
 Sort by	정렬 기준
 Source	원본
+Stand-offs	스페이서
 Standard	표준
 Start	시작
 Start page	시작 페이지
@@ -616,12 +660,14 @@ Summary	요약
 Supplier	공급업체
 Supply	공급
 Supply system	전원 계통
+Swing frame	회전 프레임
 Symbol	심볼
 Symbol key	심볼 키
 Symbolic address	심볼릭 주소
 Symbols	심볼
 System	시스템
 T-junction	T분기점
+Table of contents	목차
 Tables	테이블
 Tag	태그
 Technical characteristics	기술 특성
@@ -643,12 +689,15 @@ Texts	텍스트
 The freestanding PV array {} stands outside the plot boundary	지상형 태양광 어레이 {}이(가) 부지 경계 밖에 있습니다
 The identifier must not be empty	식별자는 비워 둘 수 없습니다
 The long side of the modules along the rows	모듈의 긴 변을 열 방향으로
+The macro needs a name	매크로에 이름이 필요합니다
 The page is released	페이지가 릴리스되었습니다
 The project has no circuits fed from the mains	프로젝트에 전원에서 공급되는 회로가 없습니다
+The sign-in was cancelled	로그인이 취소되었습니다
 The template has no parameter {}	템플릿에 매개 변수 {}이(가) 없습니다
 There is a connection symbol at this point already	이 지점에는 이미 연결 기호가 있습니다
 Thermal	열
 This page sets no cookies, uses no tracking and loads nothing from other servers.	이 페이지는 쿠키를 설정하지 않고, 추적을 사용하지 않으며, 다른 서버에서 아무것도 불러오지 않습니다.
+Thyristor, triac, transistor	사이리스터, 트라이액, 트랜지스터
 Time	시간
 Title block	표제란
 To	끝
@@ -676,6 +725,7 @@ Unknown option {}	알 수 없는 옵션 {}
 Unknown parameter: {}	알 수 없는 매개 변수: {}
 Unknown part: {}	알 수 없는 부품: {}
 Unknown property: {}	알 수 없는 속성: {}
+Unknown report scheme: {}	알 수 없는 보고서 스키마: {}
 Unknown report: {}	알 수 없는 보고서: {}
 Unknown scheme: {}	알 수 없는 스키마: {}
 Unknown segment	알 수 없는 세그먼트
@@ -688,6 +738,7 @@ User name	사용자 이름
 Users	사용자
 VAT ID	부가가치세 번호
 Value	값
+Variant of the macro (default: its first)	매크로의 변형(기본값: 첫 번째)
 Version	버전
 Viewer	뷰어
 Visual inspection	외관 검사
@@ -709,6 +760,8 @@ Wire numbering	전선 번호 지정
 Wired	배선 완료
 Wires	전선
 Wiring	배선 작업
+X position in mm (window macros)	X 위치(mm, 창 매크로)
+Y position in mm, downwards (window macros)	Y 위치(mm, 아래쪽 방향, 창 매크로)
 Yes	예
 Zs max (Ω)	Zs 최대 (Ω)
 access denied	액세스가 거부되었습니다
@@ -735,6 +788,7 @@ the file exists already	파일이 이미 있습니다
 this is a folder	폴더입니다
 yes	예
 {} ({})	{}({})
+{} already has a mounting plane {}	{}에 이미 장착면 {}이(가) 있음
 {} circuits	회로 {}개
 {} does not stand on the floor: choose a part marked for floor mounting	{}은(는) 바닥 설치형이 아닙니다: 바닥 설치로 표시된 부품을 선택하십시오
 {} exists already	{}이(가) 이미 있습니다

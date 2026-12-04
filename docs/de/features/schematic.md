@@ -92,6 +92,60 @@ liegt, und Betriebsmittel in einem Kasten, deren Kennzeichen für einen Aspekt, 
 Kasten setzt, einen anderen Wert hat.
 Befehle `add_structure_box`, `update_structure_box`, `list_structure_boxes`.
 
+**Aspekte und Ebenen.** Neben Funktion und Ort können Seiten und Strukturkästen eine
+funktionale Zuordnung (`==`), einen Aufstellungsort (`++`), einen sonstigen Aspekt
+(`#`) und ein übergeordnetes Produkt (`-`) tragen, in der Reihenfolge eines
+Kennzeichens `==PRD=A1++HALL1+CAB1#S1-U1-K1`; die *Strukturkennzeichenverwaltung*
+legt fest, welche davon die Seiten verwenden. Ein Kennzeichen kann Ebenen haben, durch
+einen Punkt getrennt (`=A1.P2`): Die Strukturkennzeichenverwaltung zeigt die
+Kennzeichen als Baum, und der Betriebsmittelnavigator gruppiert die Betriebsmittel nach
+den Ebenen. Das Umbenennen einer Ebene benennt auch die Ebenen darunter um. Projekte,
+die diese Aspekte oder Kennbuchstaben verwenden, werden im Dateiformat 3 geschrieben. Vorlagen beginnen die Struktur einer Maschine, einer
+verfahrenstechnischen Anlage, einer Fertigungslinie, eines Energieversorgungssystems
+oder eines Gebäudes mit Beispielkennzeichen.
+
+**Kennbuchstaben.** *Strukturkennzeichenverwaltung › Kennbuchstaben* legt fest, wie die
+Buchstaben der Betriebsmittelkennzeichen geschrieben werden: IEC 81346-2:2009 mit einem
+Buchstaben (`-K1` Relais, `-Q1` Schütz) oder zwei Buchstaben (`-KF1`, `-QA1`), IEC
+81346-2:2019 (`-SJ1` Taster) oder die ältere DIN 40719-2 (`-H1` Meldeleuchte). Neue
+Betriebsmittel erhalten den Code ihrer Klasse (Relais, Schütz, Sicherung, Motor …): der
+in der Eigenschaft *Kennbuchstabenklasse* des Betriebsmittels gewählten, sonst der des
+Symbols seiner Hauptfunktion (ein Relais mit Hauptkontakten ist ein Schütz; ein
+Benutzersymbol hat die im Symboleditor gewählte Klasse), sonst der der Produktgruppe
+seines Artikels. Die Prüfung *Kennbuchstaben der Betriebsmittelkennzeichen* meldet
+Kennzeichen, die nicht passen, und Klassen, die das Projekt nicht kennt, und
+*Betriebsmittel umbenennen* benennt sie mit allen ihren Funktionen um (ein Kennzeichen,
+das vergeben ist, erhält die nächste Nummer). Ohne Auswahl erhalten die Betriebsmittel
+die Buchstaben ihrer Symbole, und nichts wird geprüft. Plugins fügen eigene Schemata
+hinzu, auch mit eigenen Klassen.
+
+*Kennbuchstaben der Klassen* unter der Auswahl listet jede Klasse mit den Buchstaben
+ihrer Symbole und ihrem Kennbuchstaben, und dort lassen sich die Kennbuchstaben ändern:
+Das Schema wird dann das eigene des Projekts (*Kennbuchstaben des Projekts*), ausgehend
+von den Kennbuchstaben des zuvor gewählten Schemas; eine Klasse ohne Kennbuchstaben gibt
+ihren Betriebsmitteln die Buchstaben ihrer Symbole. Eine Projektvorlage gibt die
+Kennbuchstaben an jedes daraus erstellte Projekt weiter, so behält ein Unternehmen seine
+Buchstaben (`-QA1` Schütz, `-KF1` Relais, `-TB1` Netzteil) in seiner Vorlage. Bereits
+platzierte Betriebsmittel und mit Seiten oder Makros aus anderen Projekten kopierte
+Betriebsmittel behalten ihre Kennzeichen, bis sie umbenannt werden. Kommandozeile:
+`letter_schemes`, `list_letter_classes`, `list_letter_codes`, `set_letter_code`,
+`renumber_devices --letter_codes`.
+
+**Typen.** Der Typaspekt der IEC 81346-1:2022 (`%`) ist der in der Eigenschaft
+*Typkennzeichen (%)* eines Betriebsmittels gesetzte Typ, sonst die Typnummer seines
+Artikels: Der Betriebsmittelnavigator gruppiert die Betriebsmittel danach, und die
+Betriebsmittelliste zeigt ihn, sobald ein Betriebsmittel einen eigenen Typ hat. Befehl
+`list_type_designations`.
+
+**Weitere Kennzeichen.** Ein Objekt kann mehrere Referenzkennzeichen haben, eines in
+jeder Struktur, zu der es gehört. Ein Betriebsmittel behält sein Kennzeichen und erhält
+die weiteren in seiner Eigenschaft *Weitere Referenzkennzeichen*, eines pro Zeile
+(`=B2-K5`, oder `=B2`, wo es seinen Namen behält): Der Betriebsmittelnavigator zeigt es
+auch in diesen Strukturen und findet es über sie, die Betriebsmittelliste zeigt sie,
+das Umbenennen eines Kennzeichens benennt sie mit um, und die Prüfung meldet nicht
+definierte Kennzeichen in ihnen, fehlerhafte Kennzeichen und solche, die das
+Kennzeichen eines anderen Betriebsmittels sind.
+
 **Dokumentart (`&`, IEC 61355).** Seiten können zusätzlich eine Dokumentart tragen, den
 vierten Teil der Seitenkennzeichnung (`=F1+MC&EFS/3`): eingeschaltet mit *Dokumentart &*
 in der Strukturkennzeichenverwaltung, wo auch ihre Codes festgelegt werden, eingegeben
@@ -117,11 +171,47 @@ Kontakte zeigen, wo ihre Spule ist (`/3.4`), Spulen zeigen einen
 Kontaktspiegel mit allen Kontakten und deren Orten, Unterbrechungspunkte verweisen auf
 ihre Gegenstücke auf anderen Seiten. *Verbindungen › Querverweise…* legt das Format fest
 (Präfix, Trennzeichen, Zeile: `/3.4`, `3-4`, `/3.4.B`), wann die Struktur der Zielseite
-gezeigt wird (wenn sie abweicht, immer, nie), worauf Unterbrechungspunkte verweisen (alle
-anderen Punkte, Stern vom ersten Punkt aus oder Paare in Schaltplanreihenfolge; die
-Prüfung meldet einen Punkt ohne Partner) und ob Spulen einen Kontaktspiegel zeichnen.
-Befehl:
-`set_cross_references`.
+gezeigt wird (wenn sie abweicht, immer, nie), wie die Zielseite genannt wird (mit vollem
+Namen oder nur mit ihrer Nummer im Abschnitt, wenn sie im Abschnitt der Seite mit dem
+Verweis liegt: `/19.4` statt `/1.4.19.4` auf Seite `1.4.14`), worauf Unterbrechungspunkte verweisen (alle anderen Punkte, Stern vom ersten
+Punkt aus, Paare in Schaltplanreihenfolge oder eine Kette von Seite zu Seite; die Prüfung
+meldet einen Punkt ohne Partner) und ob Spulen einen Kontaktspiegel zeichnen. Befehl:
+`set_cross_references`. Ortslisten (Auswertungen, die SPS-Übersicht, Klemmenleisten)
+nennen immer die volle Seite, ebenso ein Verweis, dessen kurzer Name auch der volle Name
+einer anderen Seite ist (eine Seite `19` ohne Abschnitt neben `1.4.19`). *Standard für
+neue Projekte* unter der Seiteneinstellung ist eine Benutzereinstellung: die
+Seitennennung der Projekte, die mit *Neues Projekt* angelegt werden (eine Projektvorlage
+bringt ihre eigene mit).
+
+Spulen und Motorschutzrelais zeichnen ihren Kontaktspiegel unter dem Symbol, rechts
+seiner Anschlusspunkte, so dass er die Leiter aller Pole frei lässt. *Kontaktspiegel von
+Spulen und Motorschutzrelais* schaltet ihn ab; *Auch für andere Geräte mit
+Hilfskontakten* gibt Motorschutzschaltern, Leistungsschaltern und den anderen
+Hauptfunktionen auch einen, der ihre Kontakte auflistet. *Unter dem Symbol* oder *Unten
+auf der Seite* legt fest, wo er steht; ein Symbol kann in der *Eigenschaftsplatzierung*
+einen eigenen Platz haben, und Ziehen am Kontaktspiegel eines markierten Symbols
+platziert ihn von Hand (*Zurücksetzen* bringt ihn zurück). Befehle:
+`set_cross_references --contact_image_place`, `place_contact_image`.
+
+In einer Kette verweist ein abgehender Unterbrechungspunkt (sein Pfeil zeigt nach rechts
+oder unten) nur auf die ankommenden Punkte der nächsten Seite mit demselben Namen, ein
+ankommender Punkt (Pfeil nach links oder oben) nur auf die abgehenden Punkte der vorigen
+solchen Seite: ein `+24V` über viele Seiten zeigt die nächste und die vorige Seite statt
+einer langen Liste. Kommt der Leiter auf der nächsten Seite an mehreren Punkten an, nennt
+der abgehende Punkt sie alle, und jeder verweist auf ihn zurück. Die erste Seite verweist
+weiter, die letzte zurück; Punkte auf nur einer Seite verweisen aufeinander.
+
+Der Text des Querverweises ist ein Muster mit Platzhaltern, *Querverweistext* im
+selben Dialog: `{ref}` der Querverweis wie oben (Standard), `{page}` und `{column}` des
+Gegenstücks, `{label}` sein Name, `{device}` das Kennzeichen des Betriebsmittels, das
+der Leiter vom Gegenstück aus zuerst erreicht (eine Klemme, ein Steckerpin oder ein
+Anschluss eines Betriebsmittels auf dessen Seite), `{device.short}` dieses Kennzeichen
+ohne die Struktur, die der des Punkts gleicht, `{pin}` sein Anschluss (`A1`, die Klemme
+`3@2`, mit ihrem Anschluss `1:a`). `{device.short}:{pin} {ref}` zeigt
+`-XD1:1:a /3.2`. Ein Platzhalter ohne Wert nimmt den Text bis zum nächsten mit, sodass
+ein Punkt, dessen Leiter kein Betriebsmittel erreicht, nur `/3.2` zeigt. Ein
+Unterbrechungspunkt kann in seiner Eigenschaft *Querverweistext* einen eigenen Text
+haben. Befehl: `set_cross_references --interruption_text`.
 
 Der Name und der Querverweis eines Unterbrechungspunkts folgen dem Pfeil: bei
 waagerechten Punkten der Name über und der Querverweis unter dem Leiter, am

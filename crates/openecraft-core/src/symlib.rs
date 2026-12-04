@@ -86,6 +86,7 @@ fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
         .iter()
         .map(|prim| match prim {
             Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(q) },
+            Prim::PartPicture { source, name, data, corners } => Prim::PartPicture { source: *source, name: name.clone(), data: data.clone(), corners: corners.map(q) },
             Prim::Line { a, b, dashed } => Prim::Line { a: q(*a), b: q(*b), dashed: *dashed },
             Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill },
             Prim::Curve { pts, handles, closed, fill, style } => Prim::Curve { pts: pts.iter().copied().map(q).collect(), handles: handles.iter().map(|h| h.map(q)).collect(), closed: *closed, fill: *fill, style: *style },
@@ -113,11 +114,13 @@ impl Default for UserSymbol {
             key: String::new(),
             ema_revision: None,
             source_data: None,
+            plc_point: None,
             plc_channel: None,
             plc_channels: Vec::new(),
             name: "New symbol".into(),
             library: "User".into(),
             letter: "A".into(),
+            class: String::new(),
             func: Func::Main { mirror: false },
             domain: SymbolDomain::Electrical,
             default_label: String::new(),
@@ -185,6 +188,7 @@ pub(crate) fn to_def(u: &UserSymbol) -> SymbolDef {
         library: intern(&u.library),
         letter: intern(&u.letter),
         func: u.func,
+        plc_point: u.plc_point.filter(|_| u.func == Func::Plc),
         plc_channel: u.plc_channel.clone(),
         plc_channels: u.plc_channels.clone(),
         prims: u.prims.clone(),
@@ -218,6 +222,12 @@ fn hash_prim(prim: &Prim, h: &mut impl Hasher) {
         }
         Prim::Image { name, data, corners } => {
             for q in corners { hash_point(*q, h); }
+            name.hash(h);
+            data.as_str().hash(h);
+        }
+        Prim::PartPicture { source, name, data, corners } => {
+            for q in corners { hash_point(*q, h); }
+            source.hash(h);
             name.hash(h);
             data.as_str().hash(h);
         }
@@ -296,6 +306,7 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
         if !u.default_function_text.is_empty() { ("default_function_text", &u.default_function_text).hash(&mut h); }
         if !u.default_values.is_empty() { ("default_values", &u.default_values).hash(&mut h); }
         if !u.plc_channels.is_empty() { ("plc_channels",&u.plc_channels).hash(&mut h); }
+        if let Some(point) = u.plc_point { ("plc_point", point).hash(&mut h); }
         format!("{:?}", u.func).hash(&mut h);
         std::mem::discriminant(&u.domain).hash(&mut h);
         if let Some(channel) = &u.plc_channel {
@@ -472,12 +483,14 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         name,
         library: "User".into(),
         letter: def.letter.into(),
+        class: existing.iter().find(|u| u.key == def.key).map(|u| u.class.clone()).unwrap_or_default(),
         func: def.func,
         domain: match def.category {
             Category::Fluid => SymbolDomain::Fluid,
             Category::Process => SymbolDomain::Process,
             _ => SymbolDomain::Electrical,
         },
+        plc_point: def.plc_point,
         plc_channel: def.plc_channel.clone(),
         plc_channels: def.plc_channels.clone(),
         default_label: def.default_label.into(),
@@ -559,7 +572,7 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
     }
     match prim {
         Prim::Curve { .. } => f32::INFINITY,
-        Prim::Image { corners, .. } => {
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => {
             if inside(corners, q) { 0.0 } else {
                 (0..4).map(|i| dist_to_segment(q, corners[i], corners[(i + 1) % 4])).fold(f32::INFINITY, f32::min)
             }
@@ -684,7 +697,7 @@ pub fn translate(prim: &mut Prim, d: P) {
                 *q = *q + d;
             }
         }
-        Prim::Image { corners, .. } => {
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => {
             for q in corners { *q = *q + d; }
         }
         Prim::Line { a, b, .. } => {

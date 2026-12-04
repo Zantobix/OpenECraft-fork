@@ -8,6 +8,8 @@
 14 · Main low-voltage distribution of an industrial plant	14 · Główna rozdzielnica niskiego napięcia zakładu przemysłowego
 15 · Plant with buildings, levels and a shaft	15 · Instalacja z budynkami, kondygnacjami i szybem
 16 · Office building with roof, stair and installation	16 · Budynek biurowy z dachem, schodami i instalacją
+18 · Cabinet with a plate on stand-offs	18 · Szafa z płytą na kołkach dystansowych
+19-inch parts are mounted from the front or the rear of a rack, not on the {}	Elementy 19-calowe montuje się od przodu lub od tyłu szafy rack, nie na: {}
 2 · Relay with self-holding contact	2 · Przekaźnik z podtrzymaniem
 3 · Star-delta motor starter	3 · Rozrusznik gwiazda-trójkąt
 3/2 directional valve	Zawór rozdzielający 3/2
@@ -20,6 +22,7 @@
 8 · Control cabinets in a line-up	8 · Szafy sterownicze w szeregu
 9 · Electrical room	9 · Pomieszczenie elektryczne
 A device tag must not be empty	Oznaczenie urządzenia nie może być puste
+A letter code has the letters A to Z only: {}	Kod literowy zawiera tylko litery od A do Z: {}
 A pipe run turns at right angles	Trasa rurociągu skręca pod kątem prostym
 A plot boundary has at least three corners	Granica działki ma co najmniej trzy narożniki
 A port cannot be connected to itself	Portu nie można połączyć z nim samym
@@ -100,9 +103,11 @@ Auxiliary switch	Łącznik pomocniczy
 B10d	B10d
 Ball valve	Zawór kulowy
 Bare conductor	Goły przewód
+Bars needed	Potrzebne sztangi
 Basis	Podstawa
 Battery	Akumulator
 Battery capacity	Pojemność akumulatora
+Battery storage	Akumulatorowy magazyn energii
 Baud rate	Szybkość transmisji
 Baying kit	Łącznik szeregowania
 Beacon, rotating	Lampa obrotowa
@@ -119,7 +124,6 @@ Bonding conductor {} refers to the unknown bonding point {}	Przewód wyrównawcz
 Bonding conductor {} – {} has no cross-section	Przewód wyrównawczy {} – {} nie ma przekroju
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Przewód wyrównawczy {} – {} ma {} mm², wymagane jest co najmniej {} mm²
 Both ends	Oba końce
-Brake	Hamulec
 Brake (electromagnetic)	Hamulec (elektromagnetyczny)
 Brake torque	Moment hamowania
 Brake voltage	Napięcie hamulca
@@ -134,6 +138,8 @@ Bridge rectifier, form B	Prostownik mostkowy, forma B
 Bridge rectifier, form C	Prostownik mostkowy, forma C
 Bridge rectifier, form D	Prostownik mostkowy, forma D
 Build the floor plans of the sheets as a building with levels and rooms in the layout, with their doors and devices; such a sheet becomes the installation plan page of its level	Zbuduj rzuty z arkuszy jako budynek z poziomami i pomieszczeniami w przestrzeni montażowej, z ich drzwiami i urządzeniami; taki arkusz staje się stroną planu instalacji swojego poziomu
+Building (levels and rooms as locations)	Budynek (kondygnacje i pomieszczenia jako miejsca montażu)
+Building 1	Budynek 1
 Buildings, levels and shafts	Budynki, kondygnacje i szyby
 Bundle	Wiązka
 Bundle list	Lista wiązek
@@ -167,6 +173,7 @@ Cable route	Trasa kabla
 Cable sizing	Dobór kabli
 Cable sizing (voltage drop)	Dobór kabli (spadek napięcia)
 Cable ties	Opaski kablowe
+Cable totals per type	Sumy kabli według typu
 Cable tray	Korytko kablowe
 Cable trench	Rów kablowy
 Cable type	Typ kabla
@@ -197,6 +204,7 @@ Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Temperatury o
 Centre horizontally	Wyśrodkuj w poziomie
 Centre vertically	Wyśrodkuj w pionie
 Centrifugal pump	Pompa odśrodkowa
+Change request {}: {}	Wniosek o zmianę {}: {}
 Changed in the project folder by another program and also in the open project: {}{}. Save the project under another name, or open it again and repeat the changes	Zmienione w folderze projektu przez inny program, a także w otwartym projekcie: {}{}. Zapisz projekt pod inną nazwą albo otwórz go ponownie i powtórz zmiany
 Changed since mounted	Zmienione od montażu
 Changed since wired	Zmienione od podłączenia
@@ -233,9 +241,11 @@ Circuit breaker 4-pole	Wyłącznik nadprądowy 4-biegunowy
 Circuit diagrams	Schematy obwodów
 Circuits, protective devices, switches and terminals labelled	Obwody, zabezpieczenia, łączniki i zaciski oznaczone
 Circular milling	Frezowanie po okręgu
+Classes of the edition of 2019 after the inherent function: -KF1 relay, -QA1 contactor, -SJ1 push button	Klasy wydania z 2019 roku według funkcji właściwej: -KF1 przekaźnik, -QA1 stycznik, -SJ1 przycisk
 Clip / snap-on	Zatrzask
 Clockwise	Obroty w prawo
 Cloud	Chmurka
+Clutch	Sprzęgło
 Clutch (electromagnetic)	Sprzęgło (elektromagnetyczne)
 Coil and timing	Cewka i charakterystyka czasowa
 Coil voltage type	Rodzaj napięcia cewki
@@ -245,6 +255,7 @@ Column Segment is missing	Brak kolumny Segment
 Column {} cannot be changed	Nie można zmienić kolumny {}
 Commissioning date	Data uruchomienia
 Communication	Komunikacja
+Communication and data	Komunikacja i dane
 Communication module	Moduł komunikacyjny
 Compact enclosure (wall-mounted)	Obudowa kompaktowa (naścienna)
 Completed	Zakończono
@@ -299,6 +310,7 @@ Control voltage type	Rodzaj napięcia sterowania
 Conventional touch voltage limit UL (V)	Umowne napięcie dotykowe dopuszczalne UL (V)
 Converted from file format {} to {}: {}	Przekonwertowano z formatu pliku {} na {}: {}
 Conveyor	Przenośnik
+Conveyors	Przenośniki
 Coolant	Chłodziwo
 Cooler	Chłodnica
 Cooling method	Sposób chłodzenia
@@ -313,6 +325,7 @@ Copper bar {}: {} mm are too thick for {}	Szyna miedziana {}: {} mm to zbyt duż
 Copper bar {}: {} segments need {} bends	Szyna miedziana {}: {} odcinków wymaga {} gięć
 Copper-bonded steel	Stal miedziowana
 Cores used	Użyte żyły
+Cores × cross-section	Żyły × przekrój
 Corner on page {} does not fit its wires: it needs one wire in each of its two directions and no connection point there	Narożnik na stronie {} nie pasuje do swoich przewodów: potrzebuje jednego przewodu w każdym ze swoich dwu kierunków i braku punktu przyłączenia w tym miejscu
 Counter contact NC	Styk licznika, rozwierny
 Counter contact NC, cam operated	Styk licznika, rozwierny, sterowany krzywką
@@ -323,7 +336,6 @@ Counter switch NO	Łącznik licznikowy, zwierny
 Country of origin	Kraj pochodzenia
 Cover	Strona tytułowa
 Cover and front matter	Strona tytułowa i część wstępna
-Cover sheet	Strona tytułowa
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate and short circuit reports	Strona tytułowa, przegląd jednokreskowy, strony schematu, zestawienie materiałów, raporty klimatyzacji obudowy i zwarć
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Strona tytułowa, spis treści, strony schematu z funkcją i miejscem montażu, lista urządzeń, zestawienie materiałów, schematy zacisków i kabli
 Create projects	Tworzenie projektów
@@ -358,7 +370,9 @@ DC -	DC -
 DC control circuits should be blue (IEC 60204-1, 13.2.4)	Obwody sterowania DC powinny być niebieskie (IEC 60204-1, 13.2.4)
 DC control circuits should be blue (NFPA 79, 13.2.4)	Obwody sterowania DC powinny być niebieskie (NFPA 79, 13.2.4)
 DC/DC converter	Przetwornica DC/DC
+DIN 40719-2 / IEC 61346-2 (older schematics)	DIN 40719-2 / IEC 61346-2 (starsze schematy)
 DWG export failed: {}	Eksport DWG nie powiódł się: {}
+Data or antenna outlet	Gniazdo danych lub antenowe
 Data outlet	Gniazdo danych
 Data sheet	Karta katalogowa
 Date of the approval of the last revision	Data zatwierdzenia ostatniej rewizji
@@ -405,7 +419,6 @@ Digital input / output module	Moduł wejść / wyjść cyfrowych
 Digital input module	Moduł wejść cyfrowych
 Digital output module	Moduł wyjść cyfrowych
 Dimmer (installation)	Ściemniacz (instalacyjny)
-Diode	Dioda
 Directional valve	Zawór rozdzielający
 Disconnect switch 3-pole (NFPA)	Rozłącznik 3-biegunowy (NFPA)
 Disconnect terminal	Zacisk rozłączalny
@@ -423,7 +436,6 @@ Displacement	Objętość robocza
 Distribution board	Rozdzielnica
 Distribution board (IEC 61439)	Rozdzielnica (IEC 61439)
 Division by zero in the formula	Dzielenie przez zero w formule
-Document	Dokument
 Document (embedded file)	Dokument (plik osadzony)
 Document A4 portrait	Dokument A4 pionowo
 Document kind	Rodzaj dokumentu
@@ -453,6 +465,7 @@ Driven by	Napędzany przez
 Driven machine	Maszyna napędzana
 Drives	Napędy
 Drop-out time	Czas odpadania
+Duct and rail totals (stock bars)	Sumy kanałów i szyn (sztangi)
 Duct fill levels	Stopnie wypełnienia kanałów kablowych
 Duct frame with rails	Rama kanałów z szynami
 Duty type	Rodzaj pracy
@@ -536,6 +549,8 @@ Fail-safe	Bezpieczny w razie awarii
 Fan 1-phase	Wentylator 1-fazowy
 Fan 3-phase	Wentylator 3-fazowy
 Fan 3-phase, 6 terminals	Wentylator 3-fazowy, 6 zacisków
+Feeder 1	Odpływ 1
+Feeder 2	Odpływ 2
 Ferrule	Tulejka kablowa
 Ferrule from	Tulejka kablowa od
 Ferrule to	Tulejka kablowa do
@@ -557,6 +572,7 @@ Filter rating	Dokładność filtracji
 Fire barriers and protection against thermal effects	Przegrody ogniowe i ochrona przed skutkami cieplnymi
 Firmware version	Wersja oprogramowania układowego
 First end only	Tylko pierwszy koniec
+First floor	Pierwsze piętro
 Fitting	Złączka
 Fittings	Złączki
 Flame retardant	Trudnopalny
@@ -571,6 +587,7 @@ Floor-standing baying system	System szaf szeregowych (stojących)
 Flow	Przepływ
 Flow control valve, adjustable	Zawór dławiący, regulowany
 Flow rate	Natężenie przepływu
+Flow sensor	Czujnik przepływu
 Flow switch NC	Czujnik przepływu, rozwierny
 Flow switch NO	Czujnik przepływu, zwierny
 Flow switch NO (NFPA)	Czujnik przepływu, zwierny (NFPA)
@@ -601,15 +618,16 @@ Frequency meter	Częstościomierz
 From end	Od końca
 From start	Od początku
 Frozen route of {} is no longer possible and was routed again	Zamrożona trasa {} nie jest już możliwa i została poprowadzona ponownie
-Full page name	Pełna nazwa strony
 Full page name (=A1+CAB1&EFS/3)	Pełna nazwa strony (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Najbardziej wypełniony odcinek (mm)
 Function and location	Funkcja i miejsce montażu
 Function category	Kategoria funkcji
 Function of the page	Funkcja strony
 Function, installation site and location	Funkcja, miejsce instalacji i miejsce montażu
+Functional assignment	Przyporządkowanie funkcjonalne
+Functional assignment (==)	Przyporządkowanie funkcjonalne (==)
 Functional bonding	Połączenia wyrównawcze funkcjonalne
-Fuse	Bezpiecznik
+Further reference designations	Dalsze oznaczenia referencyjne
 Fuse (NFPA)	Bezpiecznik (NFPA)
 Fuse (single-line)	Bezpiecznik (jednokreskowy)
 Fuse 2-pole	Bezpiecznik 2-biegunowy
@@ -662,6 +680,7 @@ Generic function	Funkcja ogólna
 Graphics A4 portrait	Grafika A4 pionowo
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Przekaźnik zabezpieczenia sieci i instalacji (napięcie i częstotliwość)
+Ground floor	Parter
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Przewody uziemione muszą być białe lub szare (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Dokument HTML do druku
@@ -672,11 +691,14 @@ Hand	Ręcznie
 Hardware version	Wersja sprzętu
 Harness nailboard drawing to scale (SVG)	Rysunek deski montażowej wiązki w skali (SVG)
 Harness {}: connection {} – {} does not exist in the schematic	Wiązka {}: połączenie {} – {} nie istnieje na schemacie
+Harnesses in 3D (SolidCraft)	Wiązki w 3D (SolidCraft)
 Hazardous area zone	Strefa zagrożenia wybuchem
 Heat exchanger	Wymiennik ciepła
+Heater	Grzałka
 Heating (W)	Ogrzewanie (W)
 Heating element	Element grzejny
 Heating element three-phase	Element grzejny trójfazowy
+Heating, ventilation and air conditioning	Ogrzewanie, wentylacja i klimatyzacja
 Higher-level product (-)	Produkt nadrzędny (-)
 Higher-level product of the page	Produkt nadrzędny strony
 Highest (°C)	Najwyższa (°C)
@@ -693,6 +715,7 @@ Horn (NFPA)	Syrena (NFPA)
 Horn / buzzer	Syrena / brzęczyk
 Horn / buzzer HA (GB)	Syrena / brzęczyk HA (GB)
 Horn / buzzer HA (GOST)	Syrena / brzęczyk HA (GOST)
+Horn, buzzer, bell	Syrena, brzęczyk, dzwonek
 Hose	Wąż
 Hose configuration	Konfiguracja węży
 Hose defaults	Wartości domyślne węży
@@ -718,6 +741,8 @@ I sc max (A)	I sc maks. (A)
 IEC 60204-1 (machinery: phases BK, DC control BU)	IEC 60204-1 (maszyny: przewody fazowe BK, sterowanie DC BU)
 IEC 60445 (phases BN, BK, GY)	IEC 60445 (przewody fazowe BN, BK, GY)
 IEC 61131-3 (%IX0.0 / %QX0.0)	IEC 61131-3 (%IX0.0 / %QX0.0)
+IEC 81346-2:2009, one letter	IEC 81346-2:2009, jedna litera
+IEC 81346-2:2009, two letters	IEC 81346-2:2009, dwie litery
 IP address	Adres IP
 Id {} is used more than once	Identyfikator {} jest używany więcej niż raz
 Ik max (A)	Ik max (A)
@@ -741,6 +766,7 @@ Indicator lamp, flashing	Lampka sygnalizacyjna, migająca
 Inductive sensor, 2-wire	Czujnik indukcyjny, 2-przewodowy
 Inductive sensor, 3-wire	Czujnik indukcyjny, 3-przewodowy
 Inductor	Cewka (indukcyjność)
+Inductor, choke	Cewka, dławik
 Industrial control panels for North America: listed components, AWG cross-sections, conductor colours	Przemysłowe szafy sterownicze dla Ameryki Północnej: komponenty z listy UL, przekroje AWG, kolory przewodów
 Info	Informacja
 Initial value	Wartość początkowa
@@ -783,6 +809,7 @@ Invalid length {}	Nieprawidłowa długość {}
 Invalid property key: {}	Nieprawidłowy klucz właściwości: {}
 Inverter / charger	Falownik / ładowarka
 Inverter DC/AC	Falownik DC/AC
+Inverter, DC/DC converter, charge controller	Falownik, przetwornica DC/DC, regulator ładowania
 Isolating and switching devices in the right places	Urządzenia odłączające i łączeniowe we właściwych miejscach
 Item	Element
 Item ID	Identyfikator pozycji
@@ -818,11 +845,16 @@ Legend plate text	Tekst tabliczki opisowej
 Length (m)	Długość (m)
 Length (mm)	Długość (mm)
 Length known (not calculated)	Długość znana (nie obliczona)
+Letter codes of the device tags	Kody literowe oznaczeń urządzeń
+Letter codes of the project	Kody literowe projektu
 Letter landscape	Letter poziomo
 Letters (A, B, C)	Litery (A, B, C)
+Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Litery sprzed IEC 81346: -K1 przekaźnik i stycznik, -H1 lampka sygnalizacyjna, -V1 dioda, -Y1 zawór elektromagnetyczny
+Level sensor	Czujnik poziomu
 Level switch	Łącznik poziomu
 Lifecycle state	Stan cyklu życia
 Light source	Źródło światła
+Lighting	Oświetlenie
 Lighting outlet	Wypust oświetleniowy
 Limit switch NC (NFPA)	Wyłącznik krańcowy NC (NFPA)
 Limit switch NO (NFPA)	Wyłącznik krańcowy NO (NFPA)
@@ -835,6 +867,7 @@ Loads behind it: {}	Odbiorniki za nim: {}
 Location of the page	Miejsce montażu strony
 Longest RCD trip time at 5 × IΔn (ms)	Najdłuższy czas zadziałania RCD przy 5 × IΔn (ms)
 Longest RCD trip time at IΔn (ms)	Najdłuższy czas zadziałania RCD przy IΔn (ms)
+Low voltage main distribution	Główna rozdzielnica niskiego napięcia
 Low-voltage switchgear assemblies: rated diversity, temperature rise, documentation	Rozdzielnice i sterownice niskonapięciowe: znamionowy współczynnik obciążenia, przyrost temperatury, dokumentacja
 Lowest insulation resistance of the mains (MΩ)	Najmniejsza rezystancja izolacji sieci (MΩ)
 Lubricant	Środek smarny
@@ -850,21 +883,25 @@ Machine (example identifiers)	Maszyna (przykładowe identyfikatory)
 Machine frame	Rama maszyny
 Machine number	Numer maszyny
 Macro	Makro
+Macro {} has no variant {}	Makro {} nie ma wariantu {}
 Magnetic sensor	Czujnik magnetyczny
 Magnetic trip current	Prąd wyzwalania elektromagnetycznego
 Main bonding	Połączenia wyrównawcze ochronne główne
+Main classes of the edition of 2009, as most schematics use them: -K1 relay, -Q1 contactor, -S1 push button	Klasy główne wydania z 2009 roku, jak używa ich większość schematów: -K1 przekaźnik, -Q1 stycznik, -S1 przycisk
 Main contact 1-pole	Styk główny 1-biegunowy
 Main contacts 3-pole	Styki główne 3-biegunowe
 Main contacts 3-pole (NFPA)	Styki główne 3-biegunowe (NFPA)
 Main contacts 3-pole NC	Styki główne 3-biegunowe, rozwierne
 Main contacts 3-pole, automatic tripping	Styki główne 3-biegunowe, wyzwalanie samoczynne
 Main contacts 4-pole	Styki główne 4-biegunowe
+Main distribution board	Rozdzielnica główna
 Main function	Funkcja główna
 Main function with contact image	Funkcja główna z obrazem styków
 Main switch	Wyłącznik główny
 Main switch 1-pole	Wyłącznik główny 1-biegunowy
 Main switch 2-pole	Wyłącznik główny 2-biegunowy
 Main switch 3-pole	Wyłącznik główny 3-biegunowy
+Main switchboard	Główna tablica rozdzielcza
 Mains	Sieć
 Mains and delta contactor	Stycznik sieciowy i stycznik trójkąta
 Mains frequency	Częstotliwość sieci
@@ -880,6 +917,7 @@ Manual switch NO	Łącznik ręczny, zwierny
 Manual switch NO, latching	Łącznik ręczny, zwierny, z zatrzaskiem
 Manual work	Praca ręczna
 Manufacturer's table	Tabela producenta
+Manufacturing line (stations as levels)	Linia produkcyjna (stacje jako poziomy)
 Marking (CSV)	Oznaczenia (CSV)
 Marking (Excel)	Oznaczenia (Excel)
 Mating faces	Strony styku
@@ -901,8 +939,11 @@ Measuring transducer	Przetwornik pomiarowy
 Mechanical data	Dane mechaniczne
 Mechanical endurance (operating cycles)	Trwałość mechaniczna (cykle łączeniowe)
 Medium temperature range	Zakres temperatury medium
+Medium voltage	Średnie napięcie
+Medium voltage switchgear	Rozdzielnica średniego napięcia
 Message levels	Poziomy komunikatów
 Metal cable carrier	Metalowy nośnik kabli
+Meter	Miernik
 Minimum ambient temperature	Minimalna temperatura otoczenia
 Minimum bending radius	Minimalny promień gięcia
 Minimum clearance	Minimalny odstęp
@@ -913,8 +954,8 @@ Mirrored	Odbite lustrzanie
 Mission time	Czas misji
 Moisture	Wilgotność
 Moment of inertia	Moment bezwładności
+Monitoring and protection	Monitorowanie i zabezpieczenia
 Motion detector	Czujnik ruchu
-Motor	Silnik
 Motor (NFPA)	Silnik (NFPA)
 Motor (single-line)	Silnik (jednokreskowy)
 Motor 1-phase	Silnik 1-fazowy
@@ -951,6 +992,7 @@ Mounting diameter	Średnica montażowa
 Mounting layout	Plan montażu
 Mounting layout pages	Strony planu montażowego
 Mounting marks	Znaczniki montażu
+Mounting plane	Płaszczyzna montażowa
 Mounting position	Położenie montażowe
 Mounting rails go on the walls and the ceiling	Szyny montażowe montuje się na ścianach i suficie
 Mounting site	Miejsce zamocowania
@@ -1021,6 +1063,7 @@ Not a KiCad board file (.kicad_pcb)	To nie jest plik płytki KiCad (.kicad_pcb)
 Not a KiCad netlist (in KiCad: File › Export › Netlist, format KiCad)	To nie jest lista połączeń KiCad (w KiCad: File › Export › Netlist, format KiCad)
 Not a KiCad symbol library (.kicad_sym)	To nie jest biblioteka symboli KiCad (.kicad_sym)
 Not a PDF file	To nie jest plik PDF
+Not a SolidCraft design (.sc)	To nie jest projekt SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	To nie jest plik wniosków o zmianę: brak kolumny \"Number\"
 Not a change request file: {}	To nie jest plik wniosków o zmianę: {}
 Not a check scheme: {}	To nie jest schemat kontroli: {}
@@ -1071,6 +1114,7 @@ OpenDocument file	Plik OpenDocument
 Operating hours	Godziny pracy
 Operating range of the coil	Zakres pracy cewki
 Operator desk	Pulpit operatorski
+Operator panel	Panel operatorski
 Option {} is inactive: its content is hidden	Opcja {} jest nieaktywna: jej zawartość jest ukryta
 Option {}: {}	Opcja {}: {}
 Option {}: {} assigned objects no longer exist	Opcja {}: przypisane obiekty, które już nie istnieją: {}
@@ -1078,6 +1122,7 @@ Optocoupler	Transoptor
 Order numbers	Numery zamówieniowe
 Order status	Status zamówienia
 Ordered	Zamówione
+Other aspect (#)	Inny aspekt (#)
 Other bus device	Inne urządzenie magistrali
 Other module	Inny moduł
 Other properties	Inne właściwości
@@ -1158,19 +1203,22 @@ Page number	Numer strony
 Page order	Kolejność stron
 Page property of the property database (by key)	Właściwość strony z bazy danych właściwości (według klucza)
 Page structure (=A1+CAB1)	Struktura strony (=A1+CAB1)
-Page {}	Strona {}
 Page {} has no single-line symbols	Strona {} nie zawiera symboli jednokreskowych
+Page {} is released: unlock it to rename its devices	Strona {} jest wydana: odblokuj ją, aby zmienić nazwy jej urządzeń
 Page {} shows an enclosure that no longer exists	Strona {} pokazuje obudowę, która już nie istnieje
 Page {}: its enclosure no longer exists	Strona {}: jej obudowa już nie istnieje
 Page {}: mounting layout pages stay in the main project	Strona {}: strony zabudowy szafy pozostają w projekcie głównym
 Page {}: unknown symbol {}	Strona {}: nieznany symbol {}
 Pages of subproject {} cannot be taken out again	Stron podprojektu {} nie można ponownie wydzielić
 Pages: names and ranges, e.g. 1-3, 5 (default: all pages)	Strony: nazwy i zakresy, np. 1-3, 5 (domyślnie: wszystkie strony)
+Panel 1	Szafa 1
+Panel 2	Szafa 2
 Panel layout in 3D (IFC)	Zabudowa szafy w 3D (IFC)
 Panel layout in 3D (IGES)	Zabudowa szafy w 3D (IGES)
 Panel layout in 3D (JT)	Zabudowa szafy w 3D (JT)
 Panel layout in 3D (Parasolid XT)	Zabudowa szafy w 3D (Parasolid XT)
 Panel layout in 3D (STEP)	Zabudowa szafy w 3D (STEP)
+Panel layout in 3D (SolidCraft)	Zabudowa szafy w 3D (SolidCraft)
 Panel layout in 3D (glTF)	Zabudowa szafy w 3D (glTF)
 Panel layout in 3D for FreeCAD (macro)	Zabudowa szafy w 3D dla FreeCAD (makro)
 Panel layout settings	Ustawienia zabudowy szafy
@@ -1184,6 +1232,7 @@ Part note	Uwaga do artykułu
 Part numbers	Numery artykułów
 Part {} is {} in the PLM system (used by {})	Artykuł {} ma w systemie PLM stan {} (używany przez {})
 Partial	Częściowa
+Partition {}	Przegroda {}
 Parts need power-loss data for the temperature-rise verification (IEC 61439-1, 10.10)	Artykuły wymagają danych o stratach mocy do weryfikacji przyrostu temperatury (IEC 61439-1, 10.10)
 Passing NO contact, both directions	Styk zwierny przelotowy, w obu kierunkach
 Passing NO contact, on actuation	Styk zwierny przelotowy, przy zadziałaniu
@@ -1219,12 +1268,14 @@ Plant number	Numer instalacji
 Plant structure after IEC 81346 (functions and locations), page sections, single-line diagram, a pump direct on line and one with frequency converter, PLC cards with digital and analog channels, a sensor plug and the PLC assignment.	Struktura instalacji według IEC 81346 (funkcje i lokalizacje), sekcje stron, schemat jednokreskowy, pompa z rozruchem bezpośrednim i pompa z przemiennikiem częstotliwości, karty PLC z kanałami cyfrowymi i analogowymi, wtyk czujnika i przydział PLC.
 Plastic	Tworzywo sztuczne
 Plastic enclosure	Obudowa z tworzywa sztucznego
+Plate {}	Płyta {}
 Plug connectors with their parts: a sensor on M12 and a valve on M8, a fan and its thermostat on GX16 and GX12 aviation connectors, a buzzer on a D-sub 9 and an operator panel on a ribbon cable between two IDC sockets; the plugs window shows the pin-out of each plug on its mating faces with the wire and core colours.	Złącza z ich częściami: czujnik na M12 i zawór na M8, wentylator i jego termostat na złączach lotniczych GX16 i GX12, brzęczyk na D-sub 9 oraz panel operatora na taśmie między dwoma złączami IDC; okno złączy pokazuje rozkład pinów każdego złącza na jego stronach styku z kolorami przewodów i żył.
 Plug data of {} without pins	Dane wtyku {} bez pinów
 Plug female socket	Gniazdo żeńskie wtyku
 Plug male pin	Pin męski wtyku
 Plug pin and socket	Pin i gniazdo wtyku
 Plug tag, e.g. -X10 (default: all plugs)	Oznaczenie złącza, np. -X10 (domyślnie: wszystkie złącza)
+Plug, socket outlet	Wtyczka, gniazdo wtyczkowe
 Plug-in jumper	Mostek wtykowy
 Plug: female socket	Wtyk: gniazdo żeńskie
 Plug: male pin	Wtyk: pin męski
@@ -1272,6 +1323,7 @@ Power supply	Zasilanie
 Power supply AC/DC	Zasilacz AC/DC
 Power supply and transformers	Zasilanie i transformatory
 Power supply load budget	Bilans obciążenia zasilaczy
+Power supply system (feeders as levels)	System zasilania (odpływy jako poziomy)
 PowerPoint presentation	Prezentacja programu PowerPoint
 Pre-arcing energy	Energia przedłukowa
 Preset counter, 1 stage	Licznik nastawny, 1-stopniowy
@@ -1281,6 +1333,7 @@ Pressure gauge	Manometr
 Pressure line	Przewód ciśnieniowy
 Pressure regulator	Zawór redukcyjny
 Pressure relief valve	Zawór przelewowy
+Pressure sensor	Czujnik ciśnienia
 Pressure switch	Presostat
 Pressure switch NC	Presostat, rozwierny
 Pressure switch NO	Presostat NO
@@ -1298,7 +1351,7 @@ Process range end	Koniec zakresu procesowego
 Process range start	Początek zakresu procesowego
 Procurement	Zaopatrzenie
 Procurement order list (CSV)	Lista zamówień zaopatrzenia (CSV)
-Product	Produkt
+Production line 1	Linia produkcyjna 1
 Production of {}{} failed: {}	Produkcja {}{} nie powiodła się: {}
 Production wire list (CSV)	Produkcyjna lista przewodów (CSV)
 Project description	Opis projektu
@@ -1377,6 +1430,7 @@ Rated short-time withstand current	Znamionowy prąd krótkotrwały wytrzymywany
 Rated speed	Prędkość znamionowa
 Rated torque	Moment znamionowy
 Rectangular punch	Stempel prostokątny
+Rectifier	Prostownik
 Rectifier / inverter AC/DC, bidirectional	Prostownik / falownik AC/DC, dwukierunkowy
 Redline	Redline
 Redundancy	Redundancja
@@ -1404,13 +1458,13 @@ Remote I/O {} has no controller	Rozproszone wejścia/wyjścia {} nie mają stero
 Replace needs the text to find	Zamiana wymaga tekstu do wyszukania
 Replacement part number	Numer artykułu zamiennego
 Report pages	Strony raportów
+Report {} is not available: the plugin that provides it is not loaded	Raport {} jest niedostępny: wtyczka, która go dostarcza, nie jest załadowana
 Residual current device	Wyłącznik różnicowoprądowy
 Residual current device 1-pole	Wyłącznik różnicowoprądowy 1-biegunowy
 Residual current device 2-pole	Wyłącznik różnicowoprądowy 2-biegunowy
 Residual current device 3-pole	Wyłącznik różnicowoprądowy 3-biegunowy
 Residual current device 4-pole	Wyłącznik różnicowoprądowy 4-biegunowy
 Residual current type	Typ wyłącznika różnicowoprądowego
-Resistor	Rezystor
 Response time	Czas reakcji
 Return / exhaust line	Przewód powrotny / odpowietrzający
 Revision overview (changes)	Przegląd rewizji (zmiany)
@@ -1429,6 +1483,9 @@ Rockwell (Local:1:I.Data.0)	Rockwell (Local:1:I.Data.0)
 Roller switch NC	Łącznik rolkowy, rozwierny
 Roller switch NO	Łącznik rolkowy, zwierny
 Roof top	Dach
+Room 001	Pomieszczenie 001
+Room 002	Pomieszczenie 002
+Room 101	Pomieszczenie 101
 Room floor	Podłoga pomieszczenia
 Room {} stands outside the plot boundary	Pomieszczenie {} stoi poza granicą działki
 Round punch	Stempel okrągły
@@ -1447,6 +1504,7 @@ SVG image (one page)	Obraz SVG (jedna strona)
 Saddle jumper	Mostek wtykowy
 Safe torque off (STO)	Bezpieczne wyłączenie momentu (STO)
 Safety	Bezpieczeństwo
+Safety and security	Bezpieczeństwo i ochrona
 Safety category	Kategoria bezpieczeństwa
 Safety function {} has no subsystems	Funkcja bezpieczeństwa {} nie ma podsystemów
 Safety function {} reaches PL {}, PL {} is required	Funkcja bezpieczeństwa {} osiąga PL {}, wymagany jest PL {}
@@ -1504,6 +1562,7 @@ Semiconductor contactor 3-pole	Stycznik półprzewodnikowy 3-biegunowy
 Sensing distance	Zasięg działania
 Sensing principle	Zasada detekcji
 Sensor and measurement	Czujniki i pomiary
+Sensor, measuring transducer	Czujnik, przetwornik pomiarowy
 Sensors	Czujniki
 Sequential (1, 2, 3 …)	Kolejno (1, 2, 3 …)
 Serial number	Numer seryjny
@@ -1536,7 +1595,6 @@ Signal and operating devices	Aparatura sygnalizacyjna i sterownicza
 Signal devices	Aparatura sygnalizacyjna
 Signal name	Nazwa sygnału
 Signal range	Zakres sygnału
-Signal type	Rodzaj sygnału
 Signed by	Podpisał
 Signed on	Data podpisu
 Silencer	Tłumik
@@ -1551,11 +1609,14 @@ Skipped	Pominięto
 Sliding to the left	Przesuwne w lewo
 Sliding to the right	Przesuwne w prawo
 Smoke alarm	Czujka dymu
+Smoke detector	Czujka dymu
 Socket outlet	Gniazdo wtyczkowe
 Socket outlet three-phase	Gniazdo wtyczkowe trójfazowe
+Socket outlets and power	Gniazda wtyczkowe i zasilanie
 Socket side (female)	Strona gniazd (żeńska)
 Soft starter	Układ łagodnego rozruchu
 Solar charge controller	Regulator ładowania solarnego
+Solenoid	Elektromagnes
 Solenoid (NFPA)	Elektromagnes (NFPA)
 Solenoid actuator	Elektromagnes
 Solenoid valve coil	Cewka zaworu elektromagnetycznego
@@ -1582,6 +1643,9 @@ Start date	Data rozpoczęcia
 Starting current ratio	Krotność prądu rozruchowego
 Starting torque	Moment rozruchowy
 State of the project: draft, in review, approved, released	Stan projektu: projekt, w przeglądzie, zatwierdzony, wydany
+Station 10: feeding	Stacja 10: podawanie
+Station 20: assembly	Stacja 20: montaż
+Station 30: testing	Stacja 30: testowanie
 Station name (PROFINET)	Nazwa urządzenia (PROFINET)
 Station name {} is used {} times	Nazwa stacji {} jest używana {} razy
 Station {} is not connected to bus {}	Stacja {} nie jest połączona z magistralą {}
@@ -1589,6 +1653,7 @@ Station {}: bus system {} does not exist	Stacja {}: system magistrali {} nie ist
 Steam	Para
 Steel, hot-dip galvanised	Stal ocynkowana ogniowo
 Stock	Stan magazynowy
+Stock length (mm)	Długość handlowa (mm)
 Stop category	Kategoria zatrzymania
 Storage temperature range	Zakres temperatury składowania
 Straight	Proste
@@ -1605,11 +1670,14 @@ Structure identifier {} contains the sign {} of a page aspect: page designations
 Structure identifier {} is not defined in the structure management	Identyfikator struktury {} nie jest zdefiniowany w zarządzaniu strukturą
 Structure identifier {} must not contain blanks or the signs = + - & # / :	Identyfikator struktury {} nie może zawierać spacji ani znaków = + - & # / :
 Structure identifiers	Identyfikatory struktury
+Structure overview	Przegląd struktury
+Subclasses of the edition of 2009: -KF1 relay, -QA1 contactor, -SF1 push button	Podklasy wydania z 2009 roku: -KF1 przekaźnik, -QA1 stycznik, -SF1 przycisk
 Subnet mask	Maska podsieci
 Subproject {} is already out	Podprojekt {} jest już wydzielony
 Subproject {} is being edited outside (since {})	Podprojekt {} jest edytowany zewnętrznie (od {})
 Subproject {} was not taken out of this project	Podprojekt {} nie został wydzielony z tego projektu
 Subproject {}: {} of its pages no longer exist	Podprojekt {}: strony, które już nie istnieją: {}
+Substation 1	Podstacja 1
 Substitute value	Wartość zastępcza
 Subsystem {} has no devices	Podsystem {} nie ma urządzeń
 Suction line	Przewód ssawny
@@ -1619,6 +1687,7 @@ Supplementary bonding	Połączenia wyrównawcze ochronne dodatkowe
 Supplementary field	Pole dodatkowe
 Supplementary fields	Pola dodatkowe
 Suppliers	Dostawcy
+Supply and metering	Zasilanie i pomiary
 Supply network	Układ sieci
 Supply voltage	Napięcie zasilania
 Supply {} V / 50 Hz, TN-S	Zasilanie {} V / 50 Hz, TN-S
@@ -1628,6 +1697,7 @@ Surge protection type	Typ ochrony przeciwprzepięciowej
 Surge protection where required	Ochrona przeciwprzepięciowa tam, gdzie jest wymagana
 Surge protective device	Ogranicznik przepięć
 Surge suppressor	Ogranicznik przepięć
+Swing frame {}	Rama uchylna {}
 Switch, 1-pole (installation)	Łącznik jednobiegunowy (instalacyjny)
 Switch-disconnector (single-line)	Rozłącznik (jednokreskowy)
 Switch-disconnector 1-pole	Rozłącznik 1-biegunowy
@@ -1642,7 +1712,6 @@ Switching frequency	Częstość łączeń
 Switching output	Wyjście łączeniowe
 Syntax error in the formula at {}	Błąd składni w formule w miejscu {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	Trójnik na stronie {} nie pasuje do swoich przewodów: potrzebuje jednego przewodu w swoim kierunku, dwóch poprzecznych i braku punktu przyłączenia w tym miejscu
-Table of contents	Spis treści
 Tabloid landscape	Tabloid poziomo
 Tachometer	Obrotomierz
 Tank	Zbiornik
@@ -1654,6 +1723,7 @@ Target	Cel
 Temperature	Temperatura
 Temperature controller	Regulator temperatury
 Temperature range	Zakres temperatury
+Temperature sensor	Czujnik temperatury
 Temperature switch	Termostat
 Temperature switch NC	Termostat NC
 Temperature switch NO (NFPA)	Termostat, zwierny (NFPA)
@@ -1680,6 +1750,9 @@ The DXF file contains nothing that can be imported	Plik DXF nie zawiera niczego,
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	Dokument FreeCAD nie zawiera urządzeń z OpenECraft (obiektów z właściwością OEC_Tag)
 The KiCad symbol library has no symbols	Biblioteka symboli KiCad nie zawiera symboli
 The PDF has no pages that can be read	Plik PDF nie zawiera stron, które można odczytać
+The SolidCraft design has no bodies	Projekt SolidCraft nie zawiera brył
+The SolidCraft design is damaged	Projekt SolidCraft jest uszkodzony
+The SolidCraft design was saved without its model: save it in SolidCraft with the model cache	Projekt SolidCraft zapisano bez modelu: zapisz go w SolidCraft z pamięcią podręczną modelu
 The answer is OK, Not OK or Not applicable, not {}	Odpowiedź to OK, Nie OK lub Nie dotyczy, nie {}
 The archive contains no project	Archiwum nie zawiera projektu
 The archive has no manifest	Archiwum nie ma manifestu
@@ -1690,6 +1763,7 @@ The assembly manufacturer must be named (IEC 61439-1, 6.1)	Należy podać produc
 The board has no outline on the layer Edge.Cuts	Płytka nie ma obrysu na warstwie Edge.Cuts
 The cabinet line-up in its room: L-shaped floor plan, inner wall, door and window, the line-up at its place, a mounting rail with a socket outlet on a wall, a wall-mounted emergency light and a cable tray under the ceiling.	Szereg szaf w swoim pomieszczeniu: rzut w kształcie litery L, ściana wewnętrzna, drzwi i okno, szereg szaf na swoim miejscu, szyna z gniazdem na ścianie, oprawa awaryjna montowana na ścianie i korytko kablowe pod sufitem.
 The cable of {} needs at least {} cores	Kabel {} wymaga co najmniej {} żył
+The codes set class by class for this project; a project template passes them on	Kody ustawione klasa po klasie dla tego projektu; szablon projektu przekazuje je dalej
 The configuration is not a JSON object	Konfiguracja nie jest obiektem JSON
 The conveyor after its first release: a released and locked revision, changes marked since, review comments with redlining, a change request, revision B in the approval workflow and a baseline to compare with.	Przenośnik po pierwszym wydaniu: wydana i zablokowana rewizja, zmiany oznaczone od tego czasu, komentarze z przeglądu z oznaczeniami na czerwono, wniosek o zmianę, rewizja B w procesie zatwierdzania i stan bazowy do porównania.
 The coordinates of the reference point must be numbers	Współrzędne punktu odniesienia muszą być liczbami
@@ -1701,6 +1775,7 @@ The embedded document {} is damaged	Osadzony dokument {} jest uszkodzony
 The file is damaged or not a project of Elektroplanung	Plik jest uszkodzony lub nie jest projektem programu Elektroplanung
 The file is empty	Plik jest pusty
 The file was written by a newer version (format {}): data this version does not know is lost when saving	Plik został zapisany przez nowszą wersję (format {}): dane nieznane tej wersji zostaną utracone podczas zapisywania
+The file was written by a newer version of OpenECraft (format {}) that this version cannot read. Update OpenECraft to open it. ({})	Plik został zapisany przez nowszą wersję OpenECraft (format {}), której ta wersja nie potrafi odczytać. Zaktualizuj OpenECraft, aby go otworzyć. ({})
 The first column must be Key	Pierwsza kolumna musi być Key
 The folder {} already holds the project {}: a split project needs a folder of its own	Folder {} zawiera już projekt {}: projekt podzielony wymaga własnego folderu
 The folder {} holds files that belong to no project ({}): a split project needs a folder of its own	Folder {} zawiera pliki, które nie należą do żadnego projektu ({}): projekt podzielony wymaga własnego folderu
@@ -1710,7 +1785,9 @@ The index of the project names no file layout: it was not written by OpenECraft	
 The item is no frame in an opening of a side wall	Element nie jest ramką w otworze ściany bocznej
 The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Rodzaj urządzeń narysowanych na rzutach jako {}: stoją w swoich pomieszczeniach jako puszki przyłączeniowe urządzeń
 The last page cannot be deleted	Nie można usunąć ostatniej strony
+The letter code scheme needs a name	System kodów literowych musi mieć nazwę
 The levels of multi-level terminals: terminals with the same number were put on levels in their order	Poziomy zacisków wielopoziomowych: zaciski o tym samym numerze umieszczono na poziomach w ich kolejności
+The library holds {} macros; name one	Liczba makr w bibliotece: {}; podaj nazwę jednego z nich
 The macro box has no items left	Ramka makra nie zawiera już żadnych elementów
 The netlist has no component {} with connected pins	Lista połączeń nie zawiera komponentu {} z podłączonymi pinami
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Lista połączeń nie zawiera złączy (oznaczenia J, P, X, CN, TB): podaj komponenty, których piny są przyłączami płytki
@@ -1729,6 +1806,7 @@ The project was written by a newer version (file layout {})	Projekt został zapi
 The property needs a name	Właściwość wymaga nazwy
 The protective measure is SELV, PELV, electrical separation or none, not {}	Środek ochrony to SELV, PELV, separacja elektryczna lub brak, nie {}
 The pump station built into two bayed floor-standing enclosures: busbar system, rails and ducts, door devices and handles, filter fan, light, PE bar, cable glands, a cable passage, climate calculation, duct fill and 3D routing.	Przepompownia zabudowana w dwóch szeregowanych szafach stojących: system szyn zbiorczych, szyny i korytka, urządzenia na drzwiach i uchwyty, wentylator z filtrem, oświetlenie, szyna PE, dławnice kablowe, przepust kablowy, obliczenia klimatyzacji, zapełnienie korytek i trasowanie 3D.
+The relay circuit of level 2 built into a cabinet on two mounting levels: circuit breaker and terminal strip on the mounting plate, the relay on a plate on stand-offs in front of it with its own mounting rail and cable duct, push buttons and lamps in the door; the wires between the two levels are routed in 3D round the plate and give their lengths, the plate has its own drilling pattern and its stand-offs are drilled into the mounting plate.	Układ przekaźnikowy z poziomu 2 zabudowany w szafie na dwóch poziomach montażowych: wyłącznik nadprądowy i listwa zaciskowa na płycie montażowej, przekaźnik na płycie na kołkach dystansowych przed nią z własną szyną montażową i korytkiem kablowym, przyciski i lampki w drzwiach; przewody między dwoma poziomami są prowadzone w 3D wokół płyty i podają swoje długości, płyta ma własny plan wierceń, a jej kołki dystansowe są wiercone w płycie montażowej.
 The revision is already released	Rewizja jest już wydana
 The revision is not approved	Rewizja nie jest zatwierdzona
 The revision is not in review	Rewizja nie jest w przeglądzie
@@ -1785,12 +1863,14 @@ Timer relay coil, on-delay	Cewka przekaźnika czasowego, opóźnione zadziałani
 Title blocks and report forms	Tabliczki rysunkowe i formularze raportów
 To order	Do zamówienia
 Total length (m)	Długość całkowita (m)
+Total length (mm)	Długość całkowita (mm)
 Total price	Cena całkowita
 Total weight	Masa całkowita
 Touch sensor, 2-wire	Czujnik dotykowy, 2-przewodowy
 Touch sensor, 3-wire	Czujnik dotykowy, 3-przewodowy
 Transformation ratio	Przekładnia
 Transformer (single-line)	Transformator (jednokreskowy)
+Transformer 1	Transformator 1
 Transformer 1-phase with screen	Transformator 1-fazowy z ekranem
 Transformer 1-phase, centre tap	Transformator 1-fazowy, odczep środkowy
 Transformer 1-phase, multiple taps	Transformator 1-fazowy, wiele odczepów
@@ -1829,7 +1909,9 @@ Twin ferrule {} mm² {}	Tulejka podwójna {} mm² {}
 Twin ferrules	Tulejki podwójne
 Two connection symbols on page {} lie on the same point	Dwa symbole połączeń na stronie {} leżą w tym samym punkcie
 Two-way switch (installation)	Łącznik schodowy (instalacyjny)
+Type designation (%)	Oznaczenie typu (%)
 Type numbers	Numery typów
+Type of the part (%)	Typ artykułu (%)
 U max (V)	U maks. (V)
 U mean (V)	U śr. (V)
 U min (V)	U min. (V)
@@ -1843,6 +1925,7 @@ Unknown cable {}	Nieznany kabel {}
 Unknown device: {}	Nieznane urządzenie: {}
 Unknown function {} in the formula	Nieznana funkcja {} w formule
 Unknown job {}	Nieznane zlecenie {}
+Unknown letter-code class: {}	Nieznana klasa kodu literowego: {}
 Unknown macro	Nieznane makro
 Unknown macro box	Nieznana ramka makra
 Unknown name {} in the formula	Nieznana nazwa {} w formule
@@ -1860,7 +1943,9 @@ Utilization category	Kategoria użytkowania
 Vacuum	Próżnia
 Valve function	Funkcja zaworu
 Valve terminal	Wyspa zaworowa
+Valve, solenoid valve	Zawór, zawór elektromagnetyczny
 Var-hour meter	Licznik energii biernej
+Variant {} is the macro itself; delete the macro instead	Wariant {} jest samym makrem; zamiast tego usuń makro
 Varistor	Warystor
 Varmeter	Waromierz
 Vector group	Grupa połączeń
@@ -1964,6 +2049,7 @@ equals	jest równe
 exhaust	odpowietrzenie
 file format version added	dodano wersję formatu pliku
 filter fan {} m³/h	wentylator z filtrem {} m³/h
+free on the rear	wolne z tyłu
 frozen	zamrożony
 gold	złoty
 green	zielony
@@ -2037,6 +2123,7 @@ white	biały
 working	robocze
 yellow	żółty
 {} (multi-line)	{} (wielokreskowy)
+{} (rear)	{} (tył)
 {} (routed)	{} (poprowadzony)
 {} (set on another wire of this connection)	{} (ustawione na innym przewodzie tego połączenia)
 {} ({}) is not connected to the equipotential bonding	{} ({}) nie jest przyłączone do połączeń wyrównawczych
@@ -2047,6 +2134,12 @@ yellow	żółty
 {} differences taken over	Przejęte różnice: {}
 {} duplicate ids renumbered	Przenumerowano zduplikowane identyfikatory: {}
 {} fits none of the parts of {}	{} nie pasuje do żadnej części {}
+{} from above	{} – widok z góry
+{} from behind	{} – widok z tyłu
+{} from below	{} – widok z dołu
+{} from the front	{} – widok z przodu
+{} from the left	{} – widok z lewej
+{} from the right	{} – widok z prawej
 {} frozen routes changed their length	Zamrożone trasy, które zmieniły długość: {}
 {} has no MTTFd, B10d, PL or PFHd	{} nie ma MTTFd, B10d, PL ani PFHd
 {} has no door or window {}	{} nie ma drzwi ani okna {}
@@ -2060,6 +2153,7 @@ yellow	żółty
 {} is above the last step	{} leży powyżej ostatniego progu
 {} is defined twice	{} zdefiniowano dwukrotnie
 {} is neither the protective device nor a device of the circuit of {}	{} nie jest ani urządzeniem zabezpieczającym, ani urządzeniem obwodu {}
+{} is no cabinet: only cabinets have mounting planes	{} nie jest szafą: tylko szafy mają płaszczyzny montażowe
 {} is no valid name: letters, digits and _, not starting with a digit	{} nie jest prawidłową nazwą: litery, cyfry i _, bez cyfry na początku
 {} is not a busbar machine	{} nie jest maszyną do obróbki szyn
 {} is not a number	{} nie jest liczbą
@@ -2102,6 +2196,7 @@ yellow	żółty
 {} {} cannot be routed: no way that keeps half its thickness clear of everything and bends with its radius of {} mm. Move its ends or make room for it.	{} {} nie może zostać poprowadzony: brak drogi, która zachowuje połowę grubości od wszystkiego i zagina się z promieniem {} mm. Przesuń końce lub zrób miejsce.
 {} {} enters through the bottom: no cable gland in the enclosure	{} {} wchodzi przez dno: brak dławika kablowego w obudowie
 {} {} enters through the roof: no cable gland on the roof, sides or rear	{} {} wchodzi przez dach: brak dławika kablowego na dachu, bokach lub tylnej ścianie
+{} {} finds no way over the hinge of swing frame {}: it is laid the shortest way and may be torn when the frame swings out. Leave room beside the hinge.	{} {} nie znajduje drogi przez zawias ramy uchylnej {}: jest prowadzony najkrótszą drogą i może zostać zerwany, gdy rama się wychyli. Zostaw miejsce obok zawiasu.
 {} {} is routed to the cable entries of its enclosures: they stand in no common room, the way between them is not part of the layout	{} {} jest poprowadzony do wejść kablowych swoich obudów: nie stoją we wspólnym pomieszczeniu, droga między nimi nie należy do układu
 {} {} runs into itself through its control points. It is laid without its control points; move them.	{} {} przecina sam siebie przez swoje punkty pośrednie. Jest prowadzony bez punktów pośrednich; przesuń je.
 {} {} runs to the door: it cannot be led through its control points. Remove them.	{} {} biegnie do drzwi: nie może przechodzić przez swoje punkty pośrednie. Usuń je.
@@ -2174,6 +2269,9 @@ yellow	żółty
 {}: main function placed {} times	{}: funkcja główna umieszczona {} razy
 {}: making capacity {} kA below the peak short-circuit current {} kA	{}: zdolność załączania {} kA poniżej prądu udarowego zwarciowego {} kA
 {}: member of several device groups ({})	{}: członek kilku grup urządzeń ({})
+{}: mounting plane {} blocks the service space in front of {}	{}: płaszczyzna montażowa {} blokuje przestrzeń serwisową przed {}
+{}: mounting plane {} reaches outside the enclosure	{}: płaszczyzna montażowa {} wystaje poza obudowę
+{}: mounting planes {} and {} run into each other	{}: płaszczyzny montażowe {} i {} przenikają się
 {}: mounting problem {}: {}	{}: problem montażowy {}: {}
 {}: no consumption data for {}	{}: brak danych o poborze dla {}
 {}: no jumper part for jumper {} (tech data Jumper of the terminal part)	{}: brak artykułu mostka dla mostka {} (dane techniczne Jumper artykułu zacisku)
@@ -2209,6 +2307,8 @@ yellow	żółty
 {}: string {} of PV array {} reaches {} V at {} °C, more than the {} V {} takes	{}: łańcuch {} instalacji PV {} osiąga {} V przy {} °C, więcej niż {} V, które przyjmuje {}
 {}: string {} of PV array {}: {} has only {} MPP trackers	{}: łańcuch {} instalacji PV {}: {} ma tylko {} trackery MPP
 {}: string {} of PV array {}: {} is no device with PV input data	{}: łańcuch {} instalacji PV {}: {} nie jest urządzeniem z danymi wejścia PV
+{}: swing frame {} cannot swing out: its free edge would hit the side of the cabinet	{}: rama uchylna {} nie może się wychylić: jej swobodna krawędź uderzyłaby w bok szafy
+{}: swing frame {} cannot swing out: {} on its back would hit the side of the cabinet	{}: rama uchylna {} nie może się wychylić: {} na jej tylnej stronie uderzyłby w bok szafy
 {}: terminal {} exists already; a second symbol on that level would be the same terminal	{}: zacisk {} już istnieje; drugi symbol na tym piętrze byłby tym samym zaciskiem
 {}: terminal {} has a level in the project file that is not 1 to 9; it counts as no level	{}: zacisk {} ma w pliku projektu piętro spoza 1 do 9; liczy się jako brak piętra
 {}: terminal {} has its level from the strip; change it there (set_terminal without id), or set it to 1 first	{}: zacisk {} ma piętro z listwy; zmień je tam (set_terminal bez id) albo najpierw ustaw 1
@@ -2219,11 +2319,14 @@ yellow	żółty
 {}: terminals {} are {} mm above the floor, at least {} mm required	{}: zaciski {} znajdują się {} mm nad podłogą, wymagane co najmniej {} mm
 {}: the busbar system with {} bars joins {} conductors ({}): short circuit	{}: system szyn zbiorczych z {} szynami łączy {} przewody ({}): zwarcie
 {}: the busbar {} of earth electrode {} does not exist	{}: szyna {} uziomu {} nie istnieje
+{}: the class {} has the letter code {} in {}	{}: klasa {} ma kod literowy {} w {}
 {}: the cutout for {} reaches over the joint between the door leaves and is cut by hand	{}: wycięcie dla {} wystaje poza szczelinę między skrzydłami drzwi i jest wykonywane ręcznie
 {}: the device {} of PV array {} does not exist	{}: urządzenie {} instalacji PV {} nie istnieje
 {}: the earthing busbar {} of PV array {} does not exist	{}: szyna uziemiająca {} pola PV {} nie istnieje
 {}: the freestanding PV array {} stands on {}	{}: naziemne pole PV {} stoi na {}
 {}: the freestanding PV arrays {} and {} stand on each other	{}: naziemne pola PV {} i {} nachodzą na siebie
+{}: the further designation {} is not a reference designation	{}: dalsze oznaczenie {} nie jest oznaczeniem referencyjnym
+{}: the further designation {} is the tag of another device	{}: dalsze oznaczenie {} jest oznaczeniem innego urządzenia
 {}: the generator junction box {} of PV array {} does not exist	{}: skrzynka przyłączeniowa generatora {} pola PV {} nie istnieje
 {}: the lightning protection has no earth electrode	{}: ochrona odgromowa nie ma uziomu
 {}: the lightning protection has no walls to run along: the building has no rooms or roofs	{}: ochrona odgromowa nie ma ścian, wzdłuż których biegnie: budynek nie ma pomieszczeń ani dachów
@@ -2232,6 +2335,7 @@ yellow	żółty
 {}: the strings of PV array {} connect {} modules, the array has {}	{}: łańcuchy instalacji PV {} łączą {} modułów, instalacja ma {}
 {}: the {} ({} x {} mm) is larger than the working area of {}	{}: {} ({} x {} mm) jest większa niż obszar roboczy {}
 {}: the {} is {} mm thick, {} takes at most {} mm	{}: {} ma grubość {} mm, {} przyjmuje maks. {} mm
+{}: there is no letter-code class {}	{}: nie ma klasy kodu literowego {}
 {}: voltage drop {} V ({} %) above {} %	{}: spadek napięcia {} V ({} %) powyżej {} %
 {}: wire colour {} differs from the potential definition ({})	{}: kolor przewodu {} różni się od definicji potencjału ({})
 {}: wire without core designation	{}: przewód bez oznaczenia żyły
@@ -2248,6 +2352,7 @@ yellow	żółty
 {}: {} inputs used, the module has {}	{}: użyte wejścia: {}, moduł ma {}
 {}: {} is a fluid device, not an electrical one	{}: {} jest urządzeniem płynowym, a nie elektrycznym
 {}: {} is closer than {} mm to a cable duct	{}: {} znajduje się bliżej niż {} mm od kanału kablowego
+{}: {} is closer than {} mm to the edge of mounting plane {}	{}: {} jest bliżej niż {} mm od krawędzi płaszczyzny montażowej {}
 {}: {} is closer than {} mm to the edge of the mounting plate	{}: {} znajduje się bliżej niż {} mm od krawędzi płyty montażowej
 {}: {} is closer to {} than its mounting clearance of {} mm	{}: {} znajduje się bliżej {} niż jego odstęp montażowy {} mm
 {}: {} is higher than the ceiling	{}: {} jest wyższy niż sufit
@@ -2270,6 +2375,7 @@ yellow	żółty
 {}: {} overhangs the end of its mounting rail	{}: {} wystaje poza koniec swojej szyny montażowej
 {}: {} pins used, the plug parts have {}	{}: zajęte piny: {}, artykuły wtyku mają {}
 {}: {} reaches about {} °C at its place, allowed {} °C	{}: {} osiąga w swoim miejscu ok. {} °C, dopuszczalne {} °C
+{}: {} reaches into mounting plane {}	{}: {} wchodzi w płaszczyznę montażową {}
 {}: {} reaches over the joint between the door leaves	{}: {} wystaje poza szczelinę między skrzydłami drzwi
 {}: {} reaches {} of the {} bars of its busbar system	{}: {} sięga {} z {} szyn swojego systemu szyn zbiorczych
 {}: {} rooms, {} doors, {} devices	{}: pomieszczenia: {}, drzwi: {}, urządzenia: {}

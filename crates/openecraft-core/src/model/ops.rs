@@ -13,10 +13,14 @@ pub struct Clip {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub anchor: Option<P>,
     /// Structure of the page the clip was copied from.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub assignment: String,
     pub function: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub installation: String,
     pub location: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub other: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub product: String,
     pub symbols: Vec<SymbolInst>,
@@ -33,6 +37,17 @@ pub struct Clip {
     /// Cable definitions owned by this clip, with their catalog references.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cables: Vec<Cable>,
+    /// Strip data of the copied terminals: their order, jumpers and levels.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub strips: BTreeMap<String, StripData>,
+    /// Pin order of the copied plug pins.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub plugs: BTreeMap<String, super::plugs::PlugData>,
+    /// Cards of the copied PLC points and the stations they are plugged into.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub plc_cards: BTreeMap<String, PlcCard>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub plc_stations: Vec<super::plc_hw::Station>,
     pub wires: Vec<Wire>,
     pub texts: Vec<TextItem>,
     pub shapes: Vec<Shape>,

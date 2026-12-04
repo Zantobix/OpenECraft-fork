@@ -4,7 +4,7 @@
 (no supplier)	(nincs szállító)
 2D front view	2D elölnézet
 2D front view (SVG)	2D elölnézet (SVG)
-3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT)	3D-modell (STL, OBJ, STEP, IGES, Parasolid, IFC, JT)
+3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)	3D-modell (STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)
 A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD models): its width and height become the size of the plate, centred in the enclosure	A szerelőlap külön modellje (például a Rittal CAD-modelljeinek CAD_MPL fájlja): szélessége és magassága lesz a lap mérete, a szekrény közepén
 A short title for the problem (optional)	Rövid cím a problémához (nem kötelező)
 Accessories of this part	A cikk tartozékai
@@ -109,6 +109,7 @@ Place by clicking into the view	Elhelyezés a nézetbe kattintással
 Placing	Elhelyezés
 Prices / other	Árak / egyéb
 Rear	Hátul
+Remember sign-in	Bejelentkezés megjegyzése
 Remove all	Összes eltávolítása
 Remove picture	Kép eltávolítása
 Remove screenshot	Képernyőkép eltávolítása
@@ -127,6 +128,7 @@ Save screenshot…	Képernyőkép mentése…
 Save the file	A fájl mentése
 Saved part {}	A(z) {} alkatrész mentve
 Saved the library {}	{} könyvtár mentve
+Saves the sign-in securely for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	Biztonságosan menti a bejelentkezést ehhez a Windows-felhasználóhoz; az OpenECraft, a parancssor és az MCP használja. A kijelentkezés törli.
 Saving favorites…	Kedvencek mentése…
 Saving {}…	{} mentése…
 Scale ×	Lépték ×
@@ -139,6 +141,7 @@ Select a row, then click into the view to place it.	Jelöljön ki egy sort, majd
 Server revision	Szerverrevízió
 Show everything (Home)	Minden megjelenítése (Home)
 Signing out…	Kijelentkezés…
+Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	Bejelentkezik a Cloudflare Access segítségével a webböngészőben, és menti a bejelentkezést ehhez a Windows-felhasználóhoz; az OpenECraft, a parancssor és az MCP ezt használja. A kijelentkezés eltávolítja.
 Smallest conductor the clamp takes (0: not known)	A kapocs által befogadott legkisebb vezető (0: ismeretlen)
 Stands on the floor of a room	Egy helyiség padlóján áll
 Stands on the floor of a room, like pumps, tanks and compressors	Egy helyiség padlóján áll, mint a szivattyúk, tartályok és kompresszorok

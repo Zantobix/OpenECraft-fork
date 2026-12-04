@@ -5,6 +5,7 @@ use openecraft_ui::icons::{self, Icon};
 use openecraft_i18n::{tr, tr_fmt};
 use super::App;
 use openecraft_core::functions::{self, FnCategory, FunctionDef};
+use openecraft_core::letter_codes;
 use crate::io::Purpose;
 use openecraft_core::model::*;
 use openecraft_core::parts::FnKind;
@@ -301,7 +302,7 @@ fn draft_editor(ui: &mut egui::Ui, prj: &Project, d: &mut PropDef, choices: &mut
         ui.add(egui::TextEdit::singleline(&mut d.unit).desired_width(60.0));
         ui.end_row();
         ui.label(tr("Indices"));
-        ui.add(egui::DragValue::new(&mut d.indices).range(0..=500)).on_hover_text(tr("0 = a single value; otherwise values [1] … [n]"));
+        ui.add(egui::DragValue::new(&mut d.indices).range(0..=500).clamp_existing_to_range(false)).on_hover_text(tr("0 = a single value; otherwise values [1] … [n]"));
         ui.label(tr("Default"));
         ui.text_edit_singleline(&mut d.default);
         ui.end_row();
@@ -541,7 +542,7 @@ fn schemes_tab(ui: &mut egui::Ui, prj: &mut Project, st: &mut PropertiesUi, acti
                 ui.label(&titles[i]).on_hover_text(&e.key);
                 ui.add(egui::DragValue::new(&mut e.offset.x).speed(0.5).prefix("x ").suffix(" mm"));
                 ui.add(egui::DragValue::new(&mut e.offset.y).speed(0.5).prefix("y ").suffix(" mm"));
-                ui.add(egui::DragValue::new(&mut e.size).range(1.0..=10.0).speed(0.1).suffix(" mm"));
+                ui.add(egui::DragValue::new(&mut e.size).range(1.0..=10.0).clamp_existing_to_range(false).speed(0.1).suffix(" mm"));
                 ui.horizontal(|ui| {
                     anchor_combo(ui, ("scheme_anchor", i), &mut e.anchor);
                     ui.checkbox(&mut e.name, tr("Name")).on_hover_text(tr("Shown as \"Name: value\""));
@@ -711,16 +712,25 @@ fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut Gri
     let mut commit = None;
     ui.horizontal(|ui| {
         ui.set_min_width(VALUE_WIDTH);
+        // The letter-code class is text (plugins add classes) chosen from the project's classes.
+        let classes = k == letter_codes::DEVICE_CLASS;
         match d.ty {
-            DataType::Bool | DataType::Choice => {
+            _ if classes || matches!(d.ty, DataType::Bool | DataType::Choice) => {
                 let mut v = own.clone();
-                let shown = if v.is_empty() { inherited.clone() } else { d.format(&v) };
-                let shown = if v.is_empty() && !shown.is_empty() { RichText::new(shown).weak() } else { RichText::new(shown) };
                 let options: Vec<(String, String)> = if d.ty == DataType::Bool {
                     vec![("true".into(), tr("Yes").into()), ("false".into(), tr("No").into())]
+                } else if classes {
+                    letter_codes::classes(prj)
                 } else {
                     d.choices.iter().map(|c| (c.clone(), c.clone())).collect()
                 };
+                // The class of a device without its own: the one of its symbol or part.
+                let inherited = match obj {
+                    Object::Device(tag) if classes => letter_codes::class_of_device(prj, tag).map(|c| letter_codes::class_title_in(prj, &c.class)).unwrap_or_default(),
+                    _ => inherited.clone(),
+                };
+                let shown = if v.is_empty() { inherited } else { options.iter().find(|o| o.0 == v).map_or_else(|| d.format(&v), |o| o.1.clone()) };
+                let shown = if v.is_empty() && !shown.is_empty() { RichText::new(shown).weak() } else { RichText::new(shown) };
                 egui::ComboBox::from_id_salt(("pval", k)).selected_text(shown).width(150.0).show_ui(ui, |ui| {
                     ui.selectable_value(&mut v, String::new(), "–");
                     for (value, title) in &options {
@@ -804,7 +814,7 @@ pub(super) fn key_picker(ui: &mut egui::Ui, prj: &Project, classes: &[ObjectClas
                     ui.horizontal(|ui| {
                         let iid = id.with(&d.key);
                         let mut i: u16 = ui.data_mut(|x| x.get_temp(iid)).unwrap_or(1);
-                        ui.add(egui::DragValue::new(&mut i).range(1..=d.indices));
+                        ui.add(egui::DragValue::new(&mut i).range(1..=d.indices).clamp_existing_to_range(true));
                         if ui.button(d.title()).on_hover_text(&d.key).clicked() {
                             picked = Some(format!("{}[{i}]", d.key));
                         }

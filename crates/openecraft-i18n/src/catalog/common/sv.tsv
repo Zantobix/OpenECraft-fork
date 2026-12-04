@@ -8,8 +8,6 @@
 3D model	3D-modell
 3D routing	3D-dragning
 3D view	3D-vy
-A page named {} already exists	Det finns redan en sida med namnet {}
-A page needs a name	En sida behöver ett namn
 A routing path needs {} points at least	En dragningsväg kräver minst {} punkter
 A section cannot be moved into itself	Ett avsnitt kan inte flyttas in i sig självt
 Above	Ovanför
@@ -31,6 +29,7 @@ Apply	Verkställ
 Approve	Godkänn
 Approvers	Godkännare
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Som på alla webbplatser får servern som levererar sidan din enhets IP-adress för att kunna svara.
+Aspect	Aspekt
 Automatic	Automatisk
 Automation	Automatisering
 Aux	Hjälp
@@ -39,6 +38,7 @@ Bill of materials	Stycklista
 Bold	Fet
 Bottom	Botten
 Bottom with removable gland plate	Botten med avtagbar genomföringsplåt
+Brake	Broms
 Breaking capacity	Brytförmåga
 Breaking capacity of {} below the fault current at the origin	Brytförmåga för {} under felströmmen vid matningspunkten
 Bridge	Brygga
@@ -61,6 +61,7 @@ Cannot write {}: {}	Det går inte att skriva {}: {}
 Catalog	Katalog
 Catalog id	Katalog-ID
 Category	Kategori
+Category, e.g. Motors	Kategori, t.ex. Motorer
 Centred	Centrerad
 Certificates	Certifikat
 Change	Ändring
@@ -70,6 +71,7 @@ Characteristic	Karakteristik
 Check settings	Kontrollinställningar
 Checks	Kontroller
 Circuit	Krets
+Circuit breaker	Dvärgbrytare
 Circuits	Kretsar
 Class	Klass
 Classes	Klasser
@@ -79,6 +81,7 @@ Clearance top	Avstånd uppåt
 Clearances	Avstånd
 Client	Beställare
 Close	Stäng
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access kräver inloggning: använd Logga in med Cloudflare Access
 Code	Kod
 Coding: {}	Kodning: {}
 Coil voltage	Spolspänning
@@ -86,6 +89,7 @@ Collision class	Kollisionsklass
 Colour	Färg
 Comment	Kommentar
 Commercial data	Kommersiella data
+Compacting the database…	Komprimerar databasen…
 Company	Företag
 Component	Enskild del
 Components (assembly)	Komponenter (byggrupp)
@@ -101,6 +105,7 @@ Connections	Förbindelser
 Connector	Kontaktdon
 Contact voltage UB (V)	Beröringsspänning UB (V)
 Contactor	Kontaktor
+Content	Innehåll
 Control	Styrning
 Control voltage	Manöverspänning
 Controller	Styrenhet
@@ -111,7 +116,9 @@ Cores	Ledare
 Corner	Hörn
 Cost of running closer than the segregation distance	Kostnad för att gå närmare än separationsavståndet
 Count	Antal
+Cover sheet	Försättsblad
 Created by	Skapad av
+Cross reference text	Korsreferenstext
 Cross references	Korsreferenser
 Cross-section	Tvärsnitt
 Crossing	Korsning
@@ -133,6 +140,7 @@ Deny	Neka
 Depth	Djup
 Descending	Fallande
 Description	Beskrivning
+Description (page macros: default the page description)	Beskrivning (sidmakron: standard är sidbeskrivningen)
 Designation	Beteckning
 Device	Apparat
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Enhet (solcellsgenerator) som modulerna tillhör; dess artiklar räknar dem då i materiallistan
@@ -146,11 +154,13 @@ Device {}	Apparat {}
 Devices	Apparater
 Diameter (mm)	Diameter (mm)
 Dimensions	Mått
+Diode	Diod
 Direction	Riktning
 Discard	Ignorera
 Discard changes	Släng ändringarna
+Disconnector, main switch	Frånskiljare, huvudbrytare
 Display	Visning
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sidans dokumentslag (&), t.ex. EFS (koder: list_structure); tomt: inget
+Document	Dokument
 Documentation	Dokumentation
 Documents	Dokument
 Done	Klar
@@ -206,6 +216,7 @@ Fluid netlist	Fluidnätlista
 Format	Format
 Frequency converter	Frekvensomriktare
 From	Från
+Full page name	Fullständigt sidnamn
 Function	Funktion
 Function (=)	Funktion (=)
 Function definition	Funktionsdefinition
@@ -214,6 +225,7 @@ Function test	Funktionsprov
 Function text	Funktionstext
 Functional safety	Funktionssäkerhet
 Functions	Funktioner
+Fuse	Säkring
 General	Allmänt
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Generatoranslutningslåda (apparat) som strängarna går till, därifrån en DC-huvudkabel till varje växelriktare; tom: ingen
 Gives up a subproject: its pages are unlocked again	Överger ett delprojekt: dess sidor låses upp igen
@@ -227,6 +239,7 @@ Harness data	Kabelstamsdata
 Harness tag, e.g. -WH1	Kabelstammens beteckning, t.ex. -WH1
 Harness {} has no wires	Kabelstam {} har inga ledningar
 Harnesses	Kabelstammar
+Heating	Värme
 Height	Höjd
 Height above floor	Höjd över golv
 Highest short-circuit current	Högsta kortslutningsström
@@ -258,6 +271,7 @@ Internal (bottom)	Intern (nedan)
 Interruption point	Avbrottspunkt
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Det är inte anslutet till, godkänt av eller sponsrat av ägarna till dessa namn.
 Italic	Kursiv
+Item ids (default: the whole page as a page macro)	Objekt-ID:n (standard: hela sidan som sidmakro)
 Its MPP tracker (input), from 1	Dess MPP-spårare (ingång), från 1
 Job	Order
 Join the Discord server	Gå med i Discord-servern
@@ -279,12 +293,15 @@ Legal and privacy	Juridisk information och integritet
 Legal notice	Juridisk information
 Legal notice of the operator, disclaimer and privacy notice	Operatörens juridiska information, ansvarsfriskrivning och integritetsmeddelande
 Length	Längd
+Letter-code class	Bokstavskodsklass
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Bokstäverna A till Z, fler godtagna koder efter | (QA|FC); tomt: symbolernas bokstäver
 Level	Nivå
 Lifecycle	Livscykel
 Light	Ljust
 Limit (%)	Gräns (%)
 Limits	Gränsvärden
 Line	Linje
+Linear motor	Linjärmotor
 Link	Länk
 Linked	Länkad
 Load	Last
@@ -298,6 +315,8 @@ Logo	Logotyp
 Loop impedance Zs (Ω)	Slingimpedans Zs (Ω)
 MTTFd (years)	MTTFd (år)
 Machine	Maskin
+Macro name	Makronamn
+Macro of the library (default: its only macro)	Bibliotekets makro (standard: dess enda makro)
 Main	Huvud
 Main earthing busbar (device) it is connected to; empty: none	Huvudjordningsskena (apparat) som det är anslutet till; tom: ingen
 Main earthing terminal	Huvudjordningsskena
@@ -319,6 +338,7 @@ Module	Modul
 Modules	Moduler
 Modules in series	Moduler i serie
 Modules side by side in a row	Moduler bredvid varandra i en rad
+Motor	Motor
 Motor protection switch	Motorskyddsbrytare
 Mounted	Monterad
 Mounting	Montering
@@ -340,6 +360,7 @@ Never	Aldrig
 New group	Ny grupp
 New installation	Ny installation
 New name	Nytt namn
+Next	Nästa
 Next inspection	Nästa besiktning
 Next page	Nästa sida
 No	Nej
@@ -350,16 +371,18 @@ No circuits found	Inga kretsar hittades
 No connection point {}	Ingen anslutningspunkt {}
 No device {}	Ingen apparat {}
 No enclosure {}	Ingen kapsling {}
+No item with id {}	Inget objekt med ID {}
+No items to save in {}	Inga objekt att spara i {}
 No labeling scheme named {}	Inget märkningsschema med namnet {}
 No machine {}	Ingen maskin {}
+No macro named {}	Inget makro med namnet {}
 No page named {}	Ingen sida med namnet {}
-No page template named {}	Ingen sidmall med namnet {}
 No page {}	Ingen sida {}
 No part {}	Ingen artikel {}
 No part {} in the project	Ingen artikel {} i projektet
 No parts found	Inga artiklar hittades
-No plot frame named {}	Ingen ritningsram med namnet {}
 No plug {}	Inget kontaktdon {}
+No project is open: use open_project or new_project first	Inget projekt är öppet: använd först open_project eller new_project
 No protective measure of its own	Ingen egen skyddsåtgärd
 No report block named {}	Inget rapportblock med namnet {}
 No segment {}	Inget segment {}
@@ -371,6 +394,7 @@ No symbol with id {}	Ingen symbol med ID {}
 No terminal {} on strip {}	Ingen plint {} på plintraden {}
 No title block of the project named {}	Ingen namnruta i projektet med namnet {}
 Nominal size	Nominell storlek
+None	Inga
 Not OK	Inte OK
 Not a language code: {}	Inte en språkkod: {}
 Not a macro file: {}	Inte en makrofil: {}
@@ -397,8 +421,10 @@ Operating pressure	Drifttryck
 Option {}: {} is not one of its choices	Alternativ {}: {} är inte ett av dess val
 Order number	Beställningsnummer
 Other	Övrigt
+Other aspect	Annan aspekt
 Outer diameter	Ytterdiameter
 Output	Utgång
+Output file; without it the content is returned	Utdatafil; utan den returneras innehållet
 Output voltage (V)	Utspänning (V)
 Overview	Översikt
 Own item of the visual inspection	Egen punkt i den okulära besiktningen
@@ -420,6 +446,7 @@ Page names, separated by ','	Sidnamn, åtskilda med ','
 Page properties	Sidegenskaper
 Page templates	Sidmallar
 Page type	Sidtyp
+Page {}	Sida {}
 Page {} is locked	Sida {} är låst
 Page {} of {}	Sida {} av {}
 Page {}: {}	Sida {}: {}
@@ -430,7 +457,9 @@ Part	Artikel
 Part data	Artikeldata
 Part number	Artikelnummer
 Part number already exists	Artikelnumret finns redan
+Part picture	Artikelbild
 Part {}	Artikel {}
+Partition	Skiljevägg
 Parts	Artiklar
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artiklar (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Godkänd
@@ -438,6 +467,7 @@ Password	Lösenord
 Phase sequence	Fasföljd
 Phases	Faser
 Phone	Telefon
+Photovoltaics	Solceller
 Picture	Bild
 Pieces	Antal
 Pin	Stift
@@ -445,6 +475,8 @@ Pin layout: {}	Stiftlayout: {}
 Pin side	Stiftsida
 Place	Plats
 Placement scheme	Placeringsschema
+Plate on stand-offs	Plåt på distanser
+Plate standoff	Plåtdistans
 Plinth	Sockel
 Plot	Tomt
 Plot frame	Ritningsram
@@ -456,6 +488,7 @@ Polarity	Polaritet
 Poles	Poler
 Ports	Portar
 Position	Position
+Position switch, proximity sensor	Lägesbrytare, närhetsgivare
 Potential	Potential
 Potential name	Potentialnamn
 Potential overview	Potentialöversikt
@@ -472,6 +505,7 @@ Price unit	Prisenhet
 Privacy	Integritet
 Problems	Problem
 Process engineering	Processteknik
+Product	Produkt
 Product group	Produktgrupp
 Product subgroup	Produktundergrupp
 Product top group	Produkthuvudgrupp
@@ -493,6 +527,7 @@ Protective device	Skyddsdon
 Protective measure	Skyddsåtgärd
 Pump	Pump
 Push button	Tryckknapp
+Push button, switch	Tryckknapp, brytare
 Quantity	Mängd
 Quantity (default 1)	Antal (standard 1)
 Quantity unit	Mängdenhet
@@ -517,6 +552,7 @@ Register entry	Registrering
 Reject	Avvisa
 Relative humidity	Relativ luftfuktighet
 Relay	Relä
+Relay, time relay, counter	Relä, tidrelä, räknare
 Released	Frisläppt
 Released pages cannot be moved	Frisläppta sidor kan inte flyttas
 Remark	Anmärkning
@@ -526,6 +562,8 @@ Remove the boundary	Ta bort gränsen
 Remove the level	Ta bort nivån
 Remove the lightning protection system	Ta bort åskskyddet
 Remove the reference point	Ta bort referenspunkten
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Tog bort {} historikposter och {} filer; databasen är {} MB i stället för {} MB
+Rename the devices whose letters do not fit the scheme	Döp om apparaterna vars bokstäver inte passar schemat
 Repair	Reparation
 Report	Rapport
 Report blocks	Rapportblock
@@ -535,6 +573,7 @@ Reports	Rapporter
 Represented by	Företrädd av
 Required	Krävs
 Reserve	Reserv
+Resistor	Motstånd
 Resolution	Upplösning
 Responsible for the content	Ansvarig för innehållet
 Result	Resultat
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Visa katalogernas logotyper
 Show the row after the column	Visa raden efter kolumnen
 Side	Sida
 Sign in	Logga in
+Sign in with Cloudflare Access	Logga in med Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Inloggning med Cloudflare Access i webbläsaren…
 Sign out	Logga ut
 Sign the report	Signera protokollet
+Signal lamp	Signallampa
+Signal type	Signaltyp
 Signed	Signerad
 Signed by {} on {}	Signerad av {} den {}
 Signed in as {}	Inloggad som {}
 Signed in as {} ({})	Inloggad som {} ({})
+Signed in with Cloudflare Access	Inloggad med Cloudflare Access
 Signed out	Utloggad
 Signing in…	Loggar in…
 Single-line / multi-line	Enlinje / flerlinje
@@ -603,6 +647,7 @@ Socket side	Hylssida
 Solenoid not linked	Magnetspole inte länkad
 Sort by	Sortera efter
 Source	Källa
+Stand-offs	Distanser
 Standard	Standard
 Start	Start
 Start page	Startsida
@@ -620,12 +665,14 @@ Summary	Sammanfattning
 Supplier	Leverantör
 Supply	Försörjning
 Supply system	Matningsnät
+Swing frame	Svängram
 Symbol	Symbol
 Symbol key	Symbolnyckel
 Symbolic address	Symbolisk adress
 Symbols	Symboler
 System	System
 T-junction	T-stycke
+Table of contents	Innehållsförteckning
 Tables	Tabeller
 Tag	Beteckning
 Technical characteristics	Tekniska egenskaper
@@ -647,12 +694,15 @@ Texts	Texter
 The freestanding PV array {} stands outside the plot boundary	Det markmonterade solcellsfältet {} står utanför tomtgränsen
 The identifier must not be empty	Beteckningen får inte vara tom
 The long side of the modules along the rows	Modulernas långsida längs raderna
+The macro needs a name	Makrot behöver ett namn
 The page is released	Sidan är frisläppt
 The project has no circuits fed from the mains	Projektet har inga kretsar som matas från nätet
+The sign-in was cancelled	Inloggningen avbröts
 The template has no parameter {}	Mallen har ingen parameter {}
 There is a connection symbol at this point already	Det finns redan en förbindelsesymbol i den här punkten
 Thermal	Termik
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Den här sidan sätter inga kakor, använder ingen spårning och läser inte in något från andra servrar.
+Thyristor, triac, transistor	Tyristor, triac, transistor
 Time	Tid
 Title block	Namnruta
 To	Till
@@ -680,6 +730,7 @@ Unknown option {}	Okänt alternativ {}
 Unknown parameter: {}	Okänd parameter: {}
 Unknown part: {}	Okänd artikel: {}
 Unknown property: {}	Okänd egenskap: {}
+Unknown report scheme: {}	Okänt rapportschema: {}
 Unknown report: {}	Okänd rapport: {}
 Unknown scheme: {}	Okänt schema: {}
 Unknown segment	Okänt segment
@@ -692,6 +743,7 @@ User name	Användarnamn
 Users	Användare
 VAT ID	Momsregistreringsnummer
 Value	Värde
+Variant of the macro (default: its first)	Makrots variant (standard: den första)
 Version	Version
 Viewer	Visare
 Visual inspection	Okulär besiktning
@@ -713,6 +765,8 @@ Wire numbering	Ledningsnumrering
 Wired	Inkopplad
 Wires	Ledningar
 Wiring	Inkoppling
+X position in mm (window macros)	X-position i mm (fönstermakron)
+Y position in mm, downwards (window macros)	Y-position i mm, nedåt (fönstermakron)
 Yes	Ja
 Zs max (Ω)	Zs max (Ω)
 access denied	åtkomst nekad
@@ -740,6 +794,7 @@ the file exists already	filen finns redan
 this is a folder	detta är en mapp
 yes	ja
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} har redan ett monteringsplan {}
 {} circuits	{} kretsar
 {} does not stand on the floor: choose a part marked for floor mounting	{} står inte på golvet: välj en artikel som är märkt för golvmontage
 {} exists already	{} finns redan

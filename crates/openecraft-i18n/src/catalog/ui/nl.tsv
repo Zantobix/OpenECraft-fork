@@ -4,7 +4,7 @@
 (no supplier)	(geen leverancier)
 2D front view	2D-vooraanzicht
 2D front view (SVG)	2D-vooraanzicht (SVG)
-3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT)	3D-model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT)
+3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)	3D-model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)
 A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD models): its width and height become the size of the plate, centred in the enclosure	Een apart model van de montageplaat (zoals het CAD_MPL-bestand van de CAD-modellen van Rittal): de breedte en hoogte ervan worden de maat van de plaat, gecentreerd in de behuizing
 A short title for the problem (optional)	Een korte titel voor het probleem (optioneel)
 Accessories of this part	Toebehoren van dit artikel
@@ -109,6 +109,7 @@ Place by clicking into the view	Plaatsen door in de weergave te klikken
 Placing	Plaatsing
 Prices / other	Prijzen / overig
 Rear	Achterkant
+Remember sign-in	Aanmelding onthouden
 Remove all	Alles verwijderen
 Remove picture	Afbeelding verwijderen
 Remove screenshot	Schermafbeelding verwijderen
@@ -127,6 +128,7 @@ Save screenshot…	Schermafbeelding opslaan…
 Save the file	Het bestand opslaan
 Saved part {}	Artikel {} opgeslagen
 Saved the library {}	Bibliotheek {} opgeslagen
+Saves the sign-in securely for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	Slaat de aanmelding veilig op voor deze Windows-gebruiker; OpenECraft, de opdrachtregel en MCP gebruiken haar. Afmelden verwijdert haar.
 Saving favorites…	Favorieten opslaan…
 Saving {}…	{} opslaan…
 Scale ×	Schaal ×
@@ -139,6 +141,7 @@ Select a row, then click into the view to place it.	Selecteer een rij en klik da
 Server revision	Serverrevisie
 Show everything (Home)	Alles tonen (Home)
 Signing out…	Afmelden…
+Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	Meldt aan met Cloudflare Access in de webbrowser en slaat de aanmelding op voor deze Windows-gebruiker; OpenECraft, de opdrachtregel en MCP gebruiken haar. Afmelden verwijdert haar.
 Smallest conductor the clamp takes (0: not known)	Kleinste geleider die de klem opneemt (0: onbekend)
 Stands on the floor of a room	Staat op de vloer van een ruimte
 Stands on the floor of a room, like pumps, tanks and compressors	Staat op de vloer van een ruimte, zoals pompen, tanks en compressoren

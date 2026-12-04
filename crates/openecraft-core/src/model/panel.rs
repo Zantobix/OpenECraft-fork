@@ -870,6 +870,10 @@ pub struct Enclosure {
     /// measured in the building's floor plan and the room stands on the level's floor.
     #[serde(skip_serializing_if = "is_zero")]
     pub level: u64,
+    /// Cabinets: mounting planes beside the mounting plate, the door and the walls
+    /// (see `crate::panel::planes`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub planes: Vec<MountingPlane>,
 }
 
 /// What an [`Enclosure`] is.
@@ -985,7 +989,8 @@ pub struct PanelItem {
     /// A panel of a cabinet's field grid shown without its plastic cover (taken off, as
     /// while it is wired).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub uncovered: bool,    /// Devices of the installation: family, option values and text at the symbol.
+    pub uncovered: bool,
+    /// Devices of the installation: family, option values and text at the symbol.
     #[serde(skip_serializing_if = "super::families::FamilyChoice::is_empty")]
     pub family: super::families::FamilyChoice,
 }
@@ -1265,6 +1270,65 @@ pub enum Face {
     /// The top of a room's ceiling (the roof of the building where no room is above),
     /// seen from above like the ceiling; `z` upwards.
     RoofTop,
+    /// Side 0 or 1 of the mounting plane of a cabinet with this id ([`MountingPlane`]),
+    /// seen onto that side (cabinets only, not in `Face::ALL`); `z` away from the sheet.
+    Plane(u64, u8),
+}
+
+/// A mounting plane inside a cabinet beside its own faces: a sheet parallel to one of
+/// them that carries devices, rails and cable ducts on both of its sides, e.g. a plate
+/// on stand-offs in front of the mounting plate, a partition between two walls or a
+/// swing frame behind the door.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MountingPlane {
+    pub id: u64,
+    pub name: String,
+    #[serde(skip_serializing_if = "PlaneKind::is_plate")]
+    pub kind: PlaneKind,
+    /// The face of the cabinet the sheet is parallel to (the mounting plate, a side,
+    /// the rear wall, the roof or the bottom); its rectangle and its distance are
+    /// measured on and from that face.
+    #[serde(skip_serializing_if = "is_plate")]
+    pub base: Face,
+    /// Left and top edge of the sheet in the coordinates of its base face, mm.
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    /// Distance of the sheet from the surface of its base face (the length of its
+    /// stand-offs), mm.
+    pub distance: f32,
+    pub thickness: f32,
+    /// Part of the sheet, empty for none (not in the bill of materials).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub part: String,
+    /// Part of the stand-offs that hold a plate; empty: the stand-off of the catalog as
+    /// long as `distance` (`crate::panel::standoff_part`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub standoff: String,
+    /// Swing frames: the edge the frame is hinged at, seen from the front.
+    #[serde(skip_serializing_if = "DoorHinge::is_left")]
+    pub hinge: DoorHinge,
+}
+
+/// What a [`MountingPlane`] is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlaneKind {
+    /// A plate held by stand-offs on its base face.
+    #[default]
+    Plate,
+    /// A sheet fixed to the walls around it, dividing the cabinet.
+    Partition,
+    /// A frame parallel to the front that swings out of the cabinet on its hinges.
+    SwingFrame,
+}
+
+impl PlaneKind {
+    pub fn is_plate(&self) -> bool {
+        *self == PlaneKind::Plate
+    }
 }
 
 /// A wall inside a room (partition): its centre line from `a` to `b` along x or z, as
@@ -1362,6 +1426,8 @@ pub struct PanelRules {
     pub min_profile: f32,
     /// Stock length of rails, ducts and busbars whose parts give none, mm.
     pub stock_length: f32,
+    /// The bars of the busbar systems are listed in the duct and rail totals too.
+    pub busbars_in_totals: bool,
     /// Distances between collision classes, and classes that may overlap.
     pub classes: Vec<ClassRule>,
 }

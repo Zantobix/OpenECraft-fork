@@ -4,7 +4,7 @@
 (no supplier)	(仕入先なし)
 2D front view	2D 正面図
 2D front view (SVG)	2D 正面図 (SVG)
-3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT)	3D モデル (STL、OBJ、STEP、IGES、Parasolid、IFC、JT)
+3D model (STL, OBJ, STEP, IGES, Parasolid, IFC, JT, SolidCraft)	3D モデル (STL、OBJ、STEP、IGES、Parasolid、IFC、JT、SolidCraft)
 A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD models): its width and height become the size of the plate, centred in the enclosure	取付板の個別モデル (Rittal の CAD モデルの CAD_MPL ファイルなど): その幅と高さが板のサイズになり、エンクロージャーの中央に配置されます
 A short title for the problem (optional)	問題の短いタイトル（任意）
 Accessories of this part	この部品のアクセサリ
@@ -109,6 +109,7 @@ Place by clicking into the view	ビュー内をクリックして配置
 Placing	配置
 Prices / other	価格 / その他
 Rear	背面
+Remember sign-in	サインインを保存
 Remove all	すべて削除
 Remove picture	画像を削除
 Remove screenshot	スクリーンショットを削除
@@ -127,6 +128,7 @@ Save screenshot…	スクリーンショットを保存…
 Save the file	ファイルを保存
 Saved part {}	部品 {} を保存しました
 Saved the library {}	ライブラリ {} を保存しました
+Saves the sign-in securely for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	この Windows ユーザーのサインインを安全に保存します。OpenECraft、コマンドライン、MCP が使用します。サインアウトすると削除されます。
 Saving favorites…	お気に入りを保存しています…
 Saving {}…	{} を保存中…
 Scale ×	尺度 ×
@@ -139,6 +141,7 @@ Select a row, then click into the view to place it.	行を選択し、ビュー�
 Server revision	サーバーのリビジョン
 Show everything (Home)	すべて表示 (Home)
 Signing out…	サインアウトしています…
+Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; OpenECraft, the command line and MCP use it. Signing out removes it.	Web ブラウザーで Cloudflare Access にサインインし、この Windows ユーザーのサインインを保存します。OpenECraft、コマンド ライン、MCP が使用します。サインアウトすると削除されます。
 Smallest conductor the clamp takes (0: not known)	端子が接続できる最小の導体（0：不明）
 Stands on the floor of a room	部屋の床に設置
 Stands on the floor of a room, like pumps, tanks and compressors	ポンプ、タンク、コンプレッサーなど、部屋の床に設置

@@ -8,8 +8,6 @@
 3D model	Model 3D
 3D routing	Prowadzenie 3D
 3D view	Widok 3D
-A page named {} already exists	Strona o nazwie {} już istnieje
-A page needs a name	Strona musi mieć nazwę
 A routing path needs {} points at least	Ścieżka prowadzenia wymaga co najmniej {} punktów
 A section cannot be moved into itself	Sekcji nie można przenieść do niej samej
 Above	Powyżej
@@ -31,6 +29,7 @@ Apply	Zastosuj
 Approve	Zatwierdź
 Approvers	Zatwierdzający
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Jak w przypadku każdej witryny, serwer dostarczający tę stronę otrzymuje adres IP Twojego urządzenia, aby móc odpowiedzieć.
+Aspect	Aspekt
 Automatic	Automatycznie
 Automation	Automatyzacja
 Aux	Pomocn.
@@ -39,6 +38,7 @@ Bill of materials	Zestawienie materiałów
 Bold	Pogrubienie
 Bottom	Dno
 Bottom with removable gland plate	Dno ze zdejmowaną płytą dławicową
+Brake	Hamulec
 Breaking capacity	Zdolność wyłączania
 Breaking capacity of {} below the fault current at the origin	Zdolność wyłączalna {} poniżej prądu zwarciowego w złączu
 Bridge	Mostek
@@ -61,6 +61,7 @@ Cannot write {}: {}	Nie można zapisać {}: {}
 Catalog	Katalog
 Catalog id	Identyfikator katalogu
 Category	Kategoria
+Category, e.g. Motors	Kategoria, np. Silniki
 Centred	Wyśrodkowane
 Certificates	Certyfikaty
 Change	Zmiana
@@ -70,6 +71,7 @@ Characteristic	Charakterystyka
 Check settings	Ustawienia kontroli
 Checks	Kontrole
 Circuit	Obwód
+Circuit breaker	Wyłącznik nadprądowy
 Circuits	Obwody
 Class	Klasa
 Classes	Klasy
@@ -79,6 +81,7 @@ Clearance top	Odstęp górny
 Clearances	Odstępy
 Client	Zleceniodawca
 Close	Zamknij
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access wymaga zalogowania: użyj Zaloguj przez Cloudflare Access
 Code	Kod
 Coding: {}	Kodowanie: {}
 Coil voltage	Napięcie cewki
@@ -86,6 +89,7 @@ Collision class	Klasa kolizji
 Colour	Kolor
 Comment	Komentarz
 Commercial data	Dane handlowe
+Compacting the database…	Kompaktowanie bazy danych…
 Company	Firma
 Component	Element pojedynczy
 Components (assembly)	Komponenty (zespół)
@@ -101,6 +105,7 @@ Connections	Połączenia
 Connector	Złącze
 Contact voltage UB (V)	Napięcie dotykowe UB (V)
 Contactor	Stycznik
+Content	Zawartość
 Control	Sterowanie
 Control voltage	Napięcie sterowania
 Controller	Sterownik
@@ -111,7 +116,9 @@ Cores	Żyły
 Corner	Narożnik
 Cost of running closer than the segregation distance	Koszt prowadzenia bliżej niż odległość separacji
 Count	Liczba
+Cover sheet	Strona tytułowa
 Created by	Utworzone przez
+Cross reference text	Tekst odsyłacza
 Cross references	Odsyłacze
 Cross-section	Przekrój
 Crossing	Skrzyżowanie
@@ -133,6 +140,7 @@ Deny	Odmów
 Depth	Głębokość
 Descending	Malejąco
 Description	Opis
+Description (page macros: default the page description)	Opis (makra stron: domyślnie opis strony)
 Designation	Oznaczenie
 Device	Urządzenie
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Urządzenie (generator PV), do którego należą moduły; jego części liczą je wtedy w zestawieniu materiałów
@@ -146,11 +154,13 @@ Device {}	Urządzenie {}
 Devices	Urządzenia
 Diameter (mm)	Średnica (mm)
 Dimensions	Wymiary
+Diode	Dioda
 Direction	Kierunek
 Discard	Odrzuć
 Discard changes	Odrzuć zmiany
+Disconnector, main switch	Odłącznik, wyłącznik główny
 Display	Wyświetlanie
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Rodzaj dokumentu (&) strony, np. EFS (kody: list_structure); puste: brak
+Document	Dokument
 Documentation	Dokumentacja
 Documents	Dokumenty
 Done	Wykonano
@@ -206,6 +216,7 @@ Fluid netlist	Lista sieci płynowych
 Format	Format
 Frequency converter	Przemiennik częstotliwości
 From	Od
+Full page name	Pełna nazwa strony
 Function	Funkcja
 Function (=)	Funkcja (=)
 Function definition	Definicja funkcji
@@ -214,6 +225,7 @@ Function test	Próba działania
 Function text	Tekst funkcji
 Functional safety	Bezpieczeństwo funkcjonalne
 Functions	Funkcje
+Fuse	Bezpiecznik
 General	Ogólne
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Skrzynka przyłączeniowa generatora (urządzenie), do której biegną stringi, stamtąd główny kabel DC do każdego falownika; puste: brak
 Gives up a subproject: its pages are unlocked again	Porzuca podprojekt: jego strony zostają ponownie odblokowane
@@ -227,6 +239,7 @@ Harness data	Dane wiązki
 Harness tag, e.g. -WH1	Oznaczenie wiązki, np. -WH1
 Harness {} has no wires	Wiązka {} nie ma przewodów
 Harnesses	Wiązki przewodów
+Heating	Ogrzewanie
 Height	Wysokość
 Height above floor	Wysokość nad podłogą
 Highest short-circuit current	Największy prąd zwarciowy
@@ -258,6 +271,7 @@ Internal (bottom)	Wewnętrzny (dół)
 Interruption point	Punkt przerwania
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Nie jest powiązany z właścicielami tych nazw ani przez nich zatwierdzony lub sponsorowany.
 Italic	Kursywa
+Item ids (default: the whole page as a page macro)	Identyfikatory elementów (domyślnie: cała strona jako makro strony)
 Its MPP tracker (input), from 1	Jego tracker MPP (wejście), od 1
 Job	Zlecenie
 Join the Discord server	Dołącz do serwera Discord
@@ -279,12 +293,15 @@ Legal and privacy	Informacje prawne i prywatność
 Legal notice	Nota prawna
 Legal notice of the operator, disclaimer and privacy notice	Nota prawna operatora, wyłączenie odpowiedzialności i informacja o ochronie prywatności
 Length	Długość
+Letter-code class	Klasa kodu literowego
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Litery od A do Z, dalsze dopuszczalne kody po | (QA|FC); puste: litery symboli
 Level	Poziom
 Lifecycle	Cykl życia
 Light	Jasny
 Limit (%)	Wartość graniczna (%)
 Limits	Wartości graniczne
 Line	Linia
+Linear motor	Silnik liniowy
 Link	Łącze
 Linked	Powiązane
 Load	Odbiornik
@@ -298,6 +315,8 @@ Logo	Logo
 Loop impedance Zs (Ω)	Impedancja pętli zwarcia Zs (Ω)
 MTTFd (years)	MTTFd (lata)
 Machine	Maszyna
+Macro name	Nazwa makra
+Macro of the library (default: its only macro)	Makro z biblioteki (domyślnie: jej jedyne makro)
 Main	Główny
 Main earthing busbar (device) it is connected to; empty: none	Główna szyna uziemiająca (urządzenie), do której jest podłączony; puste: brak
 Main earthing terminal	Główna szyna uziemiająca
@@ -319,6 +338,7 @@ Module	Moduł
 Modules	Moduły
 Modules in series	Moduły szeregowo
 Modules side by side in a row	Moduły obok siebie w rzędzie
+Motor	Silnik
 Motor protection switch	Wyłącznik silnikowy
 Mounted	Zamontowane
 Mounting	Montaż
@@ -340,6 +360,7 @@ Never	Nigdy
 New group	Nowa grupa
 New installation	Nowa instalacja
 New name	Nowa nazwa
+Next	Dalej
 Next inspection	Następna kontrola
 Next page	Następna strona
 No	Nie
@@ -350,16 +371,18 @@ No circuits found	Nie znaleziono obwodów
 No connection point {}	Brak punktu przyłączeniowego {}
 No device {}	Brak urządzenia {}
 No enclosure {}	Brak obudowy {}
+No item with id {}	Brak elementu o identyfikatorze {}
+No items to save in {}	Brak elementów do zapisania w {}
 No labeling scheme named {}	Brak schematu oznaczania o nazwie {}
 No machine {}	Brak maszyny {}
+No macro named {}	Brak makra o nazwie {}
 No page named {}	Brak strony o nazwie {}
-No page template named {}	Brak szablonu strony o nazwie {}
 No page {}	Brak strony {}
 No part {}	Brak artykułu {}
 No part {} in the project	Brak części {} w projekcie
 No parts found	Nie znaleziono artykułów
-No plot frame named {}	Brak ramki rysunku o nazwie {}
 No plug {}	Brak wtyku {}
+No project is open: use open_project or new_project first	Żaden projekt nie jest otwarty: najpierw użyj open_project lub new_project
 No protective measure of its own	Brak własnego środka ochrony
 No report block named {}	Brak bloku raportu o nazwie {}
 No segment {}	Brak segmentu {}
@@ -371,6 +394,7 @@ No symbol with id {}	Brak symbolu o identyfikatorze {}
 No terminal {} on strip {}	Brak zacisku {} na listwie {}
 No title block of the project named {}	Brak tabliczki rysunkowej projektu o nazwie {}
 Nominal size	Średnica nominalna
+None	Brak
 Not OK	Nie OK
 Not a language code: {}	To nie jest kod języka: {}
 Not a macro file: {}	To nie jest plik makr: {}
@@ -397,8 +421,10 @@ Operating pressure	Ciśnienie robocze
 Option {}: {} is not one of its choices	Opcja {}: {} nie jest jedną z jej wartości do wyboru
 Order number	Numer zamówieniowy
 Other	Inne
+Other aspect	Inny aspekt
 Outer diameter	Średnica zewnętrzna
 Output	Wyjście
+Output file; without it the content is returned	Plik wyjściowy; bez niego zwracana jest zawartość
 Output voltage (V)	Napięcie wyjściowe (V)
 Overview	Przegląd
 Own item of the visual inspection	Własny punkt oględzin
@@ -420,6 +446,7 @@ Page names, separated by ','	Nazwy stron, rozdzielone znakiem ','
 Page properties	Właściwości strony
 Page templates	Szablony stron
 Page type	Typ strony
+Page {}	Strona {}
 Page {} is locked	Strona {} jest zablokowana
 Page {} of {}	Strona {} z {}
 Page {}: {}	Strona {}: {}
@@ -430,7 +457,9 @@ Part	Artykuł
 Part data	Dane artykułu
 Part number	Numer artykułu
 Part number already exists	Numer artykułu już istnieje
+Part picture	Obraz artykułu
 Part {}	Artykuł {}
+Partition	Przegroda
 Parts	Artykuły
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artykuły (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Pozytywny
@@ -438,6 +467,7 @@ Password	Hasło
 Phase sequence	Kolejność faz
 Phases	Fazy
 Phone	Telefon
+Photovoltaics	Fotowoltaika
 Picture	Obraz
 Pieces	Sztuki
 Pin	Pin
@@ -445,6 +475,8 @@ Pin layout: {}	Układ pinów: {}
 Pin side	Strona pinu
 Place	Miejsce
 Placement scheme	Schemat rozmieszczenia
+Plate on stand-offs	Płyta na kołkach dystansowych
+Plate standoff	Kołek dystansowy płyty
 Plinth	Cokół
 Plot	Działka
 Plot frame	Ramka rysunku
@@ -456,6 +488,7 @@ Polarity	Biegunowość
 Poles	Bieguny
 Ports	Porty
 Position	Pozycja
+Position switch, proximity sensor	Łącznik pozycyjny, czujnik zbliżeniowy
 Potential	Potencjał
 Potential name	Nazwa potencjału
 Potential overview	Przegląd potencjałów
@@ -472,6 +505,7 @@ Price unit	Jednostka ceny
 Privacy	Prywatność
 Problems	Problemy
 Process engineering	Inżynieria procesowa
+Product	Produkt
 Product group	Grupa produktów
 Product subgroup	Podgrupa produktów
 Product top group	Grupa główna produktów
@@ -493,6 +527,7 @@ Protective device	Urządzenie zabezpieczające
 Protective measure	Środek ochrony
 Pump	Pompa
 Push button	Przycisk
+Push button, switch	Przycisk, łącznik
 Quantity	Ilość
 Quantity (default 1)	Ilość (domyślnie 1)
 Quantity unit	Jednostka ilości
@@ -517,6 +552,7 @@ Register entry	Wpis do rejestru
 Reject	Odrzuć
 Relative humidity	Wilgotność względna
 Relay	Przekaźnik
+Relay, time relay, counter	Przekaźnik, przekaźnik czasowy, licznik
 Released	Wydane
 Released pages cannot be moved	Nie można przenosić wydanych stron
 Remark	Uwaga
@@ -526,6 +562,8 @@ Remove the boundary	Usuń granicę
 Remove the level	Usuń poziom
 Remove the lightning protection system	Usuń ochronę odgromową
 Remove the reference point	Usuń punkt odniesienia
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Usunięto {} wpisów historii i {} plików; baza danych ma {} MB zamiast {} MB
+Rename the devices whose letters do not fit the scheme	Zmień nazwy urządzeń, których litery nie pasują do systemu
 Repair	Naprawa
 Report	Raport
 Report blocks	Bloki raportów
@@ -535,6 +573,7 @@ Reports	Raporty
 Represented by	Reprezentowany przez
 Required	Wymagany
 Reserve	Rezerwa
+Resistor	Rezystor
 Resolution	Rozdzielczość
 Responsible for the content	Odpowiedzialny za treść
 Result	Wynik
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Pokaż loga katalogów
 Show the row after the column	Pokaż wiersz po kolumnie
 Side	Strona
 Sign in	Zaloguj się
+Sign in with Cloudflare Access	Zaloguj przez Cloudflare Access
+Sign in with Cloudflare Access in the web browser…	Logowanie przez Cloudflare Access w przeglądarce…
 Sign out	Wyloguj się
 Sign the report	Podpisz protokół
+Signal lamp	Lampka sygnalizacyjna
+Signal type	Rodzaj sygnału
 Signed	Podpisany
 Signed by {} on {}	Podpisał {} dnia {}
 Signed in as {}	Zalogowano jako {}
 Signed in as {} ({})	Zalogowano jako {} ({})
+Signed in with Cloudflare Access	Zalogowano przez Cloudflare Access
 Signed out	Wylogowano
 Signing in…	Logowanie…
 Single-line / multi-line	Jednokreskowy / wielokreskowy
@@ -603,6 +647,7 @@ Socket side	Strona gniazda
 Solenoid not linked	Cewka niepowiązana
 Sort by	Sortuj według
 Source	Źródło
+Stand-offs	Kołki dystansowe
 Standard	Norma
 Start	Początek
 Start page	Strona startowa
@@ -620,12 +665,14 @@ Summary	Podsumowanie
 Supplier	Dostawca
 Supply	Zasilanie mediami
 Supply system	Sieć zasilająca
+Swing frame	Rama uchylna
 Symbol	Symbol
 Symbol key	Klucz symbolu
 Symbolic address	Adres symboliczny
 Symbols	Symbole
 System	System
 T-junction	Trójnik
+Table of contents	Spis treści
 Tables	Tabele
 Tag	Oznaczenie
 Technical characteristics	Charakterystyki techniczne
@@ -647,12 +694,15 @@ Texts	Teksty
 The freestanding PV array {} stands outside the plot boundary	Naziemne pole PV {} stoi poza granicą działki
 The identifier must not be empty	Identyfikator nie może być pusty
 The long side of the modules along the rows	Dłuższy bok modułów wzdłuż rzędów
+The macro needs a name	Makro wymaga nazwy
 The page is released	Strona jest wydana
 The project has no circuits fed from the mains	Projekt nie ma obwodów zasilanych z sieci
+The sign-in was cancelled	Logowanie zostało anulowane
 The template has no parameter {}	Szablon nie ma parametru {}
 There is a connection symbol at this point already	W tym punkcie jest już symbol połączenia
 Thermal	Termika
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Ta strona nie zapisuje plików cookie, nie stosuje śledzenia i nie ładuje niczego z innych serwerów.
+Thyristor, triac, transistor	Tyrystor, triak, tranzystor
 Time	Czas
 Title block	Tabliczka rysunkowa
 To	Do
@@ -680,6 +730,7 @@ Unknown option {}	Nieznana opcja {}
 Unknown parameter: {}	Nieznany parametr: {}
 Unknown part: {}	Nieznany artykuł: {}
 Unknown property: {}	Nieznana właściwość: {}
+Unknown report scheme: {}	Nieznany wzorzec raportu: {}
 Unknown report: {}	Nieznany raport: {}
 Unknown scheme: {}	Nieznany schemat: {}
 Unknown segment	Nieznany segment
@@ -692,6 +743,7 @@ User name	Nazwa użytkownika
 Users	Użytkownicy
 VAT ID	NIP UE
 Value	Wartość
+Variant of the macro (default: its first)	Wariant makra (domyślnie: pierwszy)
 Version	Wersja
 Viewer	Przeglądający
 Visual inspection	Oględziny
@@ -713,6 +765,8 @@ Wire numbering	Numeracja przewodów
 Wired	Podłączone
 Wires	Przewody
 Wiring	Okablowanie
+X position in mm (window macros)	Położenie X w mm (makra okien)
+Y position in mm, downwards (window macros)	Położenie Y w mm, w dół (makra okien)
 Yes	Tak
 Zs max (Ω)	Zs maks. (Ω)
 access denied	odmowa dostępu
@@ -740,6 +794,7 @@ the file exists already	plik już istnieje
 this is a folder	to jest folder
 yes	tak
 {} ({})	{} ({})
+{} already has a mounting plane {}	{} ma już płaszczyznę montażową {}
 {} circuits	Obwody: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} nie stoi na podłodze: wybierz artykuł oznaczony do montażu na podłodze
 {} exists already	{} już istnieje

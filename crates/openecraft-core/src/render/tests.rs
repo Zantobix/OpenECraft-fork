@@ -268,6 +268,7 @@ struct Rec {
     lines: Vec<Ink>,
     line_positions: Vec<(P,P)>,
     page_links: Vec<(P,P,usize)>,
+    images: Vec<(String, [P; 4])>,
 }
 
 impl Draw for Rec {
@@ -294,6 +295,92 @@ impl Draw for Rec {
         self.urls.push((min, max, url.into()));
     }
     fn link(&mut self, min:P, max:P, page:usize) { self.page_links.push((min,max,page)); }
+    fn image_quad(&mut self, img: &ImageItem, corners: &[P; 4]) {
+        self.images.push((img.file.name.clone(), *corners));
+    }
+}
+
+/// The start of a PNG of `w` × `h` pixels (as far as its size goes) in base64.
+fn png(w: u32, h: u32) -> String {
+    let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    bytes.extend(w.to_be_bytes());
+    bytes.extend(h.to_be_bytes());
+    bytes.extend([8, 2, 0, 0, 0]);
+    openecraft_parts::base64::encode(&bytes)
+}
+
+fn upright(min: P, max: P) -> [P; 4] {
+    [min, p(max.x, min.y), max, p(min.x, max.y)]
+}
+
+#[test]
+fn part_pictures_show_the_picture_of_the_chosen_part_fitted_into_their_area() {
+    use crate::symbols::PictureSource;
+    let mut prj = Project::default();
+    let area = upright(p(0., 0.), p(20., 10.));
+    for (key, source, fallback) in [("user:main", PictureSource::Part(1), false), ("user:second", PictureSource::Part(2), false),
+        ("user:function", PictureSource::Function, false), ("user:fallback", PictureSource::Part(1), true)] {
+        let (name, data) = if fallback { ("logo.png".to_string(), png(10, 10).into()) } else { (String::new(), Default::default()) };
+        prj.symbols.push(crate::symlib::UserSymbol { key: key.into(), show_tag: false,
+            prims: vec![Prim::PartPicture { source, corners: area, name, data }], ..Default::default() });
+    }
+    prj.parts.push(crate::model::Part { number: "WIDE".into(), picture: png(400, 100), ..Default::default() });
+    prj.parts.push(crate::model::Part { number: "TALL".into(), picture: png(100, 200), ..Default::default() });
+    prj.parts.push(crate::model::Part { number: "BARE".into(), ..Default::default() });
+    let part = |number: &str| crate::model::PartRef { number: number.into(), count: 1, total: false };
+    prj.devices.insert("-K1".into(), crate::model::DeviceData { parts: vec![part("WIDE"), part("TALL")], ..Default::default() });
+    prj.devices.insert("-K2".into(), crate::model::DeviceData { parts: vec![part("BARE")], ..Default::default() });
+    let place = |id, sym: &str, tag: &str, pos, rot| SymbolInst { id, sym: sym.into(), tag: tag.into(), pos, rot, ..Default::default() };
+    let symbols = &mut prj.pages[0].symbols;
+    symbols.push(place(1, "user:main", "-K1", p(40., 40.), 0));
+    symbols.push(place(2, "user:second", "-K1", p(100., 40.), 0));
+    symbols.push(SymbolInst { values: [("function.part_number".into(), "TALL".into())].into_iter().collect(), ..place(3, "user:function", "-K1", p(40., 100.), 0) });
+    // Turned with the symbol, the picture stays upright in the area it covers.
+    symbols.push(place(4, "user:main", "-K1", p(160., 40.), 1));
+    // Without a picture of the part: the fallback image or nothing.
+    symbols.push(place(5, "user:main", "-K2", p(40., 160.), 0));
+    symbols.push(place(6, "user:fallback", "-K2", p(100., 160.), 0));
+    let prj = Project::from_json(&prj.to_json()).unwrap();
+    let an = Analysis::with_builtin(&prj);
+    let mut draw = Rec::default();
+    draw_page(&mut draw, &prj, &an.index, &an, 0, &Opts::default());
+    let turned = R::from_points(p(160., 40.) + p(20., 10.).transform(1, false), p(160., 40.));
+    let mid = turned.center();
+    assert_eq!(draw.images, vec![
+        ("WIDE.png".to_string(), upright(p(40., 42.5), p(60., 47.5))),
+        ("TALL.png".to_string(), upright(p(107.5, 40.), p(112.5, 50.))),
+        ("TALL.png".to_string(), upright(p(47.5, 100.), p(52.5, 110.))),
+        ("WIDE.png".to_string(), upright(mid - p(5., 1.25), mid + p(5., 1.25))),
+        ("logo.png".to_string(), upright(p(105., 160.), p(115., 170.))),
+    ]);
+    // No frames of the placeholders on a page, only that of the page.
+    assert_eq!(draw.rects.len(), 1);
+    assert!(!draw.texts.iter().any(|(_, text, _, _)| text == "Part picture"));
+}
+
+#[test]
+fn part_pictures_show_their_frame_where_no_project_is_at_hand() {
+    use crate::symbols::PictureSource;
+    let prim = Prim::PartPicture { source: PictureSource::Function, corners: upright(p(0., 0.), p(20., 10.)), name: String::new(), data: Default::default() };
+    let mut draw = Rec::default();
+    draw_prims(&mut draw, std::slice::from_ref(&prim), &SymbolInst { pos: p(10., 10.), ..Default::default() }, Ink::Line);
+    assert_eq!(draw.rects, vec![(p(10., 10.), p(30., 20.))]);
+    assert!(draw.texts.iter().any(|(q, text, _, _)| text == "Part picture" && *q == p(20., 15.)));
+    assert!(draw.images.is_empty());
+    let saved = serde_json::to_string(&prim).unwrap();
+    assert!(!saved.contains("name") && !saved.contains("data"), "{saved}");
+    assert_eq!(serde_json::from_str::<Prim>(&saved).unwrap(), prim);
+}
+
+#[test]
+fn pictures_fill_as_much_of_their_area_as_their_aspect_ratio_allows() {
+    let area = R::from_points(p(0., 0.), p(40., 20.));
+    assert_eq!(part_picture::fit(area, Some([100, 100])), R::from_points(p(10., 0.), p(30., 20.)));
+    assert_eq!(part_picture::fit(area, Some([800, 100])), R::from_points(p(0., 7.5), p(40., 12.5)));
+    assert_eq!(part_picture::fit(area, None), area);
+    assert_eq!(part_picture::fit(area, Some([0, 10])), area);
+    assert_eq!(part_picture::pixels(&png(640, 480)), Some([640, 480]));
+    assert_eq!(part_picture::pixels("not a picture"), None);
 }
 
 #[test]
@@ -692,6 +779,96 @@ fn the_contact_image_of_a_turned_coil_stays_clear_of_its_pins() {
     assert!(image.iter().all(|t| t.0.y > b.max.y), "{image:?} {b:?}");
 }
 
+/// An overload relay F1 at (100, 100) with an auxiliary contact 95-96 on page 1.
+fn overload_relay() -> Project {
+    let mut prj = Project::default();
+    let sym = |id: u64, key: &str, pos: P, pins: &[&str]| SymbolInst { id, sym: key.into(), pos, tag: "-F1".into(), pins: pins.iter().map(|s| s.to_string()).collect(), ..Default::default() };
+    prj.pages[0].symbols.push(sym(1, "ol3", p(100.0, 100.0), &["1", "2", "3", "4", "5", "6"]));
+    prj.pages[0].symbols.push(sym(2, "nc", p(300.0, 60.0), &["95", "96"]));
+    prj
+}
+
+fn image_of(prj: &Project, id: u64) -> Option<ContactImage> {
+    let an = Analysis::with_builtin(prj);
+    let s = prj.pages[0].symbols.iter().find(|s| s.id == id).unwrap();
+    contact_image(prj, &an.index, 0, &prj.symbol(&s.sym).unwrap(), s)
+}
+
+#[test]
+fn the_contact_image_of_an_overload_relay_stays_clear_of_its_conductors() {
+    let prj = overload_relay();
+    let image = image_of(&prj, 1).unwrap();
+    assert_eq!(image.rows.len(), 1);
+    // The third pole runs down at x = 116; the image with its designations lies right of it.
+    assert!(image.bounds().min.x > 117.0, "{:?}", image.bounds());
+    assert!(image.origin.y > 104.0);
+}
+
+#[test]
+fn a_contact_image_placed_by_hand_is_drawn_there() {
+    let mut prj = overload_relay();
+    prj.pages[0].symbols[0].contact_image_offset = Some(p(-30.0, 20.0));
+    let image = image_of(&prj, 1).unwrap();
+    assert_eq!(image.origin, p(70.0, 120.0));
+    let an = Analysis::with_builtin(&prj);
+    let mut d = Rec::default();
+    draw_page(&mut d, &prj, &an.index, &an, 0, &Opts::default());
+    assert!(d.texts.iter().any(|t| t.1 == "95" && t.0 == p(70.0 - 3.6, 120.0)), "{:?}", d.texts);
+    assert!(image.bounds().contains(p(70.0, 120.0)));
+}
+
+#[test]
+fn contact_images_can_be_drawn_at_the_bottom_of_the_page() {
+    let mut prj = overload_relay();
+    let bottom = crate::frame::of_page(&prj, 0).area().max.y;
+    prj.xref.contact_image_place = ContactImagePlace::PageBottom;
+    let image = image_of(&prj, 1).unwrap();
+    assert!(image.bounds().max.y < bottom && image.bounds().max.y > bottom - 5.0, "{:?} {bottom}", image.bounds());
+    // A symbol keeps its own place.
+    prj.pages[0].symbols[0].contact_image_place = Some(ContactImagePlace::Symbol);
+    assert!(image_of(&prj, 1).unwrap().origin.y < 120.0);
+}
+
+#[test]
+fn other_main_functions_draw_a_contact_image_of_their_contacts_if_the_project_says_so() {
+    let mut prj = overload_relay();
+    prj.pages[0].symbols[0].sym = "mps3".into();
+    assert!(image_of(&prj, 1).is_none());
+    prj.xref.contact_image_devices = true;
+    let image = image_of(&prj, 1).unwrap();
+    assert_eq!((image.rows.len(), image.rows[0].left.as_str(), image.rows[0].kind), (1, "95", ContactKind::Nc));
+    prj.xref.hide_contact_image = true;
+    assert!(image_of(&prj, 1).is_none());
+}
+
+#[test]
+fn the_contact_image_of_a_coil_keeps_wide_designations_clear_of_its_outgoing_wire() {
+    // Issue #378: "1 3 5" of a 3-pole main contact ran over the wire leaving A2.
+    let mut prj = Project::default();
+    let sym = |id: u64, key: &str, pos: P, pins: &[&str]| SymbolInst {
+        id,
+        sym: key.into(),
+        pos,
+        tag: "-K1".into(),
+        pins: pins.iter().map(|s| s.to_string()).collect(),
+        ..Default::default()
+    };
+    prj.pages[0].symbols.push(sym(1, "coil", p(152.0, 120.0), &["A1", "A2"]));
+    prj.pages[0].symbols.push(sym(2, "main3", p(40.0, 60.0), &["1", "3", "5", "2", "4", "6"]));
+    prj.pages[0].symbols.push(sym(3, "no", p(80.0, 60.0), &["13", "14"]));
+    let an = Analysis::with_builtin(&prj);
+    let mut d = Rec::default();
+    draw_page(&mut d, &prj, &an.index, &an, 0, &Opts::default());
+    let b = prj.symbol("coil").unwrap().world_bounds(p(152.0, 120.0), 0, false);
+    let axis = b.center().x;
+    let left: Vec<_> = d.texts.iter().filter(|t| t.0.y > b.max.y && t.3 == Anchor::Right && (t.1 == "1 3 5" || t.1 == "13")).collect();
+    assert_eq!(left.len(), 2, "{:?}", d.texts);
+    for t in left {
+        let start = t.0.x - t.1.chars().count() as f32 * t.2 * 0.6;
+        assert!(start > axis, "{t:?} starts left of the wire at {axis}");
+    }
+}
+
 #[test]
 fn black_wires_are_drawn_black_not_in_the_wire_ink() {
     let mut prj = Project { wire_colors: true, ..Default::default() };
@@ -901,5 +1078,159 @@ fn a_text_of_a_symbol_stands_on_its_point_as_aligned() {
         let mut d = Rec::default();
         draw_prims(&mut d, &[text(a, None), text(a, Some(0.))], &SymbolInst::default(), Ink::Line);
         assert_eq!(d.vs, [v, v], "{a:?}");
+    }
+}
+
+#[test]
+fn report_pages_without_their_report_say_so() {
+    let mut prj = crate::sample::demo_project();
+    let at = prj.pages.len();
+    crate::ops::add_page(&mut prj, PageKind::Report(ReportId::new("plugin_contents")), at);
+    let an = Analysis::with_builtin(&prj);
+    let svg = crate::svg::page_svg_with(&prj, &an, at);
+    assert!(svg.contains("Report plugin_contents is not available: the plugin that provides it is not loaded"));
+    // A frozen table stands in for the report.
+    prj.pages[at].report = Some(crate::report_blocks::ReportPart { frozen: Some(crate::report_blocks::PageTable { title: "Frozen contents".into(), headers: vec!["Page".into()], ..Default::default() }), ..Default::default() });
+    let svg = crate::svg::page_svg_with(&prj, &an, at);
+    assert!(svg.contains("Frozen contents") && !svg.contains("is not available"));
+}
+
+/// Three wires leaving (100, 60) left, right and down, with a T-junction whose
+/// source is the stem (down), first target left and second target right.
+fn tee_page(dot: bool) -> Project {
+    let mut prj = Project::default();
+    let page = &mut prj.pages[0];
+    for (id, b) in [(1, p(60., 60.)), (2, p(140., 60.)), (3, p(100., 86.))] {
+        page.wires.push(Wire { id, a: p(100., 60.), b, ..Default::default() });
+    }
+    page.junctions.push(Junction { id: 4, pos: p(100., 60.), dir: TeeDir::Down, variant: 3, dot, ..Default::default() });
+    prj
+}
+
+/// The lines of the first page with their ink, `selected` items selected.
+fn drawn(prj: &Project, selected: &[u64]) -> Vec<(P, P, Ink)> {
+    let an = Analysis::with_builtin(prj);
+    let mut draw = Rec::default();
+    let opts = Opts { selected: selected.iter().copied().collect(), ..Default::default() };
+    draw_page(&mut draw, prj, &an.index, &an, 0, &opts);
+    draw.line_positions.into_iter().zip(draw.lines).map(|((a, b), ink)| (a, b, ink)).collect()
+}
+
+/// The inks of the lines from `a` to `b` (either way round).
+fn inks(lines: &[(P, P, Ink)], a: P, b: P) -> Vec<Ink> {
+    lines.iter().filter(|(x, y, _)| (x.same(a) && y.same(b)) || (x.same(b) && y.same(a))).map(|l| l.2).collect()
+}
+
+#[test]
+fn the_wire_to_the_second_target_of_a_t_junction_bends_into_its_diagonal() {
+    let lines = drawn(&tee_page(false), &[]);
+    // The branch leaves the stem at an angle, drawn once: by the wire.
+    assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), vec![Ink::Wire]);
+    assert_eq!(inks(&lines, p(102., 60.), p(140., 60.)), vec![Ink::Wire]);
+    assert!(inks(&lines, p(100., 60.), p(140., 60.)).is_empty());
+    // The first target lies straight on.
+    assert_eq!(inks(&lines, p(100., 60.), p(60., 60.)), vec![Ink::Wire]);
+    assert_eq!(inks(&lines, p(100., 60.), p(100., 86.)), vec![Ink::Wire]);
+}
+
+#[test]
+fn the_diagonal_takes_the_selection_of_its_wire_and_of_its_junction() {
+    // The selected wire draws its diagonal selected, the junction adds none.
+    let lines = drawn(&tee_page(false), &[2]);
+    assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), vec![Ink::Selected]);
+    assert_eq!(inks(&lines, p(102., 60.), p(140., 60.)), vec![Ink::Selected]);
+    // A selected junction draws its diagonal on top of the wire's.
+    let lines = drawn(&tee_page(false), &[4]);
+    assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), vec![Ink::Wire, Ink::Selected]);
+}
+
+#[test]
+fn the_diagonal_takes_the_colour_of_its_wire() {
+    let mut prj = tee_page(false);
+    prj.wire_colors = true;
+    prj.pages[0].wires[1].color = "GNYE".into();
+    let an = Analysis::with_builtin(&prj);
+    let colors = crate::potentials::wire_colors(&prj, &an.netlist, &an.open);
+    let parts = crate::potentials::color_parts(&colors[&2]);
+    assert_eq!(parts.len(), 2);
+    // Both colours of the green-yellow wire, the second dashed over the first.
+    let lines = drawn(&prj, &[]);
+    assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), parts.iter().map(|c| Ink::Color(*c)).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_t_junction_drawn_as_a_dot_keeps_its_wires_straight() {
+    let lines = drawn(&tee_page(true), &[]);
+    assert_eq!(inks(&lines, p(100., 60.), p(140., 60.)), vec![Ink::Wire]);
+    assert!(inks(&lines, p(100., 62.), p(102., 60.)).is_empty());
+}
+
+#[test]
+fn a_wire_running_through_a_t_junction_bends_into_its_diagonal_too() {
+    let mut prj = tee_page(false);
+    let page = &mut prj.pages[0];
+    page.wires.retain(|w| w.id == 3);
+    page.wires.push(Wire { id: 5, a: p(60., 60.), b: p(140., 60.), ..Default::default() });
+    let lines = drawn(&prj, &[]);
+    assert_eq!(inks(&lines, p(60., 60.), p(100., 60.)), vec![Ink::Wire]);
+    assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), vec![Ink::Wire]);
+    assert_eq!(inks(&lines, p(102., 60.), p(140., 60.)), vec![Ink::Wire]);
+}
+
+#[test]
+fn a_short_wire_between_two_t_junctions_bends_at_both_ends() {
+    // Two T-junctions on neighbouring grid points whose second targets face each
+    // other across a 4 mm wire, drawn either way round.
+    for (a, b) in [(p(100., 60.), p(104., 60.)), (p(104., 60.), p(100., 60.))] {
+        let mut prj = Project::default();
+        let page = &mut prj.pages[0];
+        for (id, (s, e)) in [(p(60., 60.), p(100., 60.)), (a, b), (p(104., 60.), p(140., 60.)), (p(100., 60.), p(100., 86.)), (p(104., 60.), p(104., 86.))].into_iter().enumerate() {
+            page.wires.push(Wire { id: id as u64 + 1, a: s, b: e, ..Default::default() });
+        }
+        page.junctions.push(Junction { id: 10, pos: p(100., 60.), dir: TeeDir::Down, variant: 3, ..Default::default() });
+        page.junctions.push(Junction { id: 11, pos: p(104., 60.), dir: TeeDir::Down, variant: 4, ..Default::default() });
+        let lines = drawn(&prj, &[]);
+        // Two diagonals that meet in the middle of the wire, each drawn once.
+        assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), vec![Ink::Wire]);
+        assert_eq!(inks(&lines, p(104., 62.), p(102., 60.)), vec![Ink::Wire]);
+        assert!(inks(&lines, p(100., 60.), p(104., 60.)).is_empty());
+    }
+}
+
+#[test]
+fn a_wire_too_short_to_bend_leaves_the_diagonal_to_the_junction_in_its_ink() {
+    let mut prj = tee_page(false);
+    prj.pages[0].wires[1].b = p(101., 60.);
+    let lines = drawn(&prj, &[2]);
+    assert_eq!(inks(&lines, p(100., 60.), p(101., 60.)), vec![Ink::Selected]);
+    assert_eq!(inks(&lines, p(100., 62.), p(102., 60.)), vec![Ink::Selected]);
+}
+
+#[test]
+fn crossings_and_bridges_keep_their_wires_straight() {
+    for kind in [JunctionKind::Crossing, JunctionKind::Bridge] {
+        let mut prj = Project::default();
+        let page = &mut prj.pages[0];
+        for (id, b) in [(1, p(60., 60.)), (2, p(140., 60.)), (3, p(100., 20.)), (4, p(100., 100.))] {
+            page.wires.push(Wire { id, a: p(100., 60.), b, ..Default::default() });
+        }
+        page.junctions.push(Junction { id: 5, ..Junction::new(kind, p(100., 60.)) });
+        let lines = drawn(&prj, &[]);
+        for b in [p(60., 60.), p(140., 60.), p(100., 20.), p(100., 100.)] {
+            assert_eq!(inks(&lines, p(100., 60.), b), vec![Ink::Wire], "{kind:?} to {b:?}");
+        }
+    }
+}
+
+#[test]
+fn the_arms_of_a_preview_start_where_the_wires_do() {
+    let j = Junction { pos: p(0., 0.), dir: TeeDir::Down, variant: 3, ..Default::default() };
+    let arms = junction_arms(&j, 8.);
+    assert!(arms.iter().any(|(a, b)| a.same(p(2., 0.)) && b.same(p(8., 0.))));
+    assert!(arms.iter().any(|(a, b)| a.same(p(0., 0.)) && b.same(p(-8., 0.))));
+    assert!(arms.iter().any(|(a, b)| a.same(p(0., 0.)) && b.same(p(0., 8.))));
+    // Corners, crossings and dots keep all arms at the point.
+    for j in [Junction { dot: true, ..j.clone() }, Junction::new(JunctionKind::Crossing, p(0., 0.)), Junction::new(JunctionKind::Corner, p(0., 0.))] {
+        assert!(junction_arms(&j, 8.).iter().all(|(a, _)| a.same(p(0., 0.))));
     }
 }

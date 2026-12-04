@@ -81,8 +81,13 @@ Check control valve	Çek valf
 Check flap	Çek klape
 Chimney	Baca
 Choose logo…	Logo seç…
-Circuit breaker	Minyatür devre kesici
 Closed	Kapatıldı
+Cloudflare Access did not issue a token ({})	Cloudflare Access belirteç vermedi ({})
+Cloudflare Access did not register OpenECraft ({})	Cloudflare Access OpenECraft'ı kaydetmedi ({})
+Cloudflare Access refused the sign-in: {}	Cloudflare Access oturum açmayı reddetti: {}
+Compact	Sıkıştır
+Compact database	Veritabanını sıkıştır
+Compact database…	Veritabanını sıkıştır…
 Complete power units	Komple güç üniteleri
 Components: {}	Bileşenler: {}
 Compressed air filters	Basınçlı hava filtreleri
@@ -295,7 +300,6 @@ New password	Yeni parola
 New role	Yeni rol
 New user	Yeni kullanıcı
 Newer version	Daha yeni sürüm
-Next	İleri
 Next circuit	Sonraki devre
 No 2D front view: a plain rectangle is drawn	2D ön görünüm yok: basit bir dikdörtgen çizilir
 No 3D model: a box of the mounting dimensions is drawn	3D model yok: montaj boyutlarında bir kutu çizilir
@@ -355,7 +359,6 @@ Part (target)	Parça (hedef)
 Part files (documents, images, models, macros)	Parça dosyaları (belgeler, görüntüler, modeller, makrolar)
 Part {} exists already	{} parçası zaten var
 Part {} not found	{} parçası bulunamadı
-Partition	Ayırma plakası
 Parts import failed: {}	Parça içe aktarma başarısız oldu: {}
 Parts per catalog	Kataloğa göre parçalar
 Parts per manufacturer	Üreticiye göre parçalar
@@ -409,7 +412,6 @@ Reader	Okuyucu
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	Okuyucular sık kullanılanları saklar, üreticiler kendi üreticilerine ait parçaları ve katalogları yönetir, düzenleyiciler tüm parçaları, yöneticiler ayrıca kullanıcıları da yönetir.
 Reading Vault items ({} of {})…	Vault öğeleri okunuyor ({} / {})…
 Rear / side panel	Arka / yan panel
-Rectifier	Doğrultucu
 Reducer	Redüksiyon
 Reducing plates	Redüksiyon plakaları
 Register	Kayıt ol
@@ -418,8 +420,10 @@ Registration	Kayıt
 Reject the registration of {}? The account is deleted.	{} kaydı reddedilsin mi? Hesap silinir.
 Remove logo	Logoyu kaldır
 Remove the file from the part	Dosyayı parçadan kaldır
+Remove the history entries beyond the limits of the server and compact the database? The removed versions cannot be restored; with a large database this takes a few minutes.	Sunucunun sınırlarını aşan geçmiş kayıtları kaldırılsın ve veritabanı sıkıştırılsın mı? Kaldırılan sürümler geri yüklenemez; büyük bir veritabanında bu birkaç dakika sürer.
 Remove the logo	Logoyu kaldır
 Removed from the server	Sunucudan kaldırıldı
+Removes the history entries beyond the limits of the server and the files nothing uses any more, and gives the free space back	Sunucunun sınırlarını aşan geçmiş kayıtlarını ve artık kullanılmayan dosyaları kaldırır, boş alanı geri verir
 Repeat password	Parolayı yinele
 Replace the roles and grants with those of the file?	Roller ve yetki atamaları dosyadakilerle değiştirilsin mi?
 Replaced by {}	{} ile değiştirildi
@@ -480,12 +484,13 @@ Sign out everywhere	Her yerde oturumu kapat
 Sign out {} on all devices?	{} kullanıcısının tüm cihazlardaki oturumu kapatılsın mı?
 Sign-in needed to read	Okumak için oturum açmak gerekir
 Sign-in needed to view	Görüntülemek için oturum açmak gerekir
+Sign-in with Cloudflare Access is not available on this system	Cloudflare Access ile oturum açma bu sistemde kullanılamıyor
 Signal device	Sinyal cihazı
 Signal device, acoustic	Sinyal cihazı, akustik
 Signal device, optical	Sinyal cihazı, optik
-Signal lamp	Sinyal lambası
 Signature	İmza
 Signed in	Oturum açmış
+Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Cloudflare Access ile oturum açıldı. Bu pencereyi kapatıp OpenECraft'a dönebilirsiniz.
 Silencers	Susturucular
 Silo	Silo
 Single-phase motor	Tek fazlı motor
@@ -527,6 +532,8 @@ The ZIP archive is no enclosure package: it has no bill of materials (bill-of-ma
 The access settings would leave nobody who manages users	Bu erişim ayarlarıyla kullanıcıları yönetebilecek kimse kalmaz
 The access token is only needed for changes; it is not stored.	Erişim belirteci yalnızca değişiklikler için gereklidir; saklanmaz.
 The address must start with ldap:// or ldaps://	Adres ldap:// veya ldaps:// ile başlamalıdır
+The answer does not belong to this sign-in	Yanıt bu oturum açmaya ait değil
+The answer of the sign-in has no code	Oturum açma yanıtında kod yok
 The bill of materials of the enclosure package lists no parts	Pano paketinin malzeme listesinde parça yok
 The catalogs with their manufacturer, version and description.	Üreticisi, sürümü ve açıklamasıyla kataloglar.
 The checksum of {} does not match: the download is damaged	{} sağlama toplamı eşleşmiyor: indirilen dosya bozuk
@@ -552,9 +559,15 @@ The roles given here apply to this project; deny takes the rights of the role aw
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	Roller, yetki atamaları, gruplar ve oturum açmadan erişim, sunucunun sürümüyle. Geri yükleme rolleri ve yetki atamalarını değiştirir ve grupları ekler; dizin hizmetleri sunucuda ayarlandığı gibi kalır.
 The server cannot be reached	Sunucuya ulaşılamıyor
 The server keeps the last {} ended sessions.	Sunucu sona eren son {} oturumu saklar.
+The server offers no sign-in with Cloudflare Access ({})	Sunucu Cloudflare Access ile oturum açma sunmuyor ({})
 The server records who changed a part and when (the history of the part).	Sunucu bir parçayı kimin ne zaman değiştirdiğini kaydeder (parçanın geçmişi).
 The server records who works on which project and when: the open sessions, the locked pages and the latest ended sessions with their saves. The other users of a project see who has locked a page; administrators see the sessions.	Sunucu kimin hangi proje üzerinde ne zaman çalıştığını kaydeder: açık oturumlar, kilitli sayfalar ve kaydetme işlemleriyle birlikte en son sona eren oturumlar. Bir projenin diğer kullanıcıları bir sayfayı kimin kilitlediğini görür; yöneticiler oturumları görür.
 The server sent no text	Sunucu metin göndermedi
+The sign-in in the web browser was not finished in time	Web tarayıcısında oturum açma zamanında tamamlanmadı
+The sign-in server of Cloudflare Access does not register clients	Cloudflare Access oturum açma sunucusu istemci kaydetmiyor
+The sign-in server of Cloudflare Access does not support PKCE (S256)	Cloudflare Access oturum açma sunucusu PKCE (S256) desteklemiyor
+The sign-in server of Cloudflare Access names an address that is not https: {}	Cloudflare Access oturum açma sunucusu https olmayan bir adres bildiriyor: {}
+The sign-in with Cloudflare Access cannot be saved for this server	Cloudflare Access ile oturum açma bu sunucu için kaydedilemiyor
 The test failed	Test başarısız oldu
 The test succeeded	Test başarılı oldu
 The upload is finished	Karşıya yükleme tamamlandı

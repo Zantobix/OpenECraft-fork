@@ -14,12 +14,14 @@ openecraft-parts ─┼─► openecraft-jt / openecraft-xt / openecraft-step / 
                            │                 ▲
 openecraft-client ─► openecraft-ui ──────────┘ (editor, parts-manager)
 openecraft-core ─► openecraft-view (read-only project views) ─► editor, project-server
+openecraft-core ─► openecraft-step (SolidCraft designs), openecraft-edz (ZIP packages)
 openecraft-ui ─► openecraft-shell (commands, ribbon, panes, keys, gestures, colours) ─┐
 openecraft-api ─► openecraft-session (project, undo, analysis) ─────────────────────────┼─► editor, website
 openecraft-shell, openecraft-core, openecraft-ui ─► openecraft-canvas (page editor, panel views) ─┘
 openecraft-auth (parts) ─► parts-server (parts, i18n), project-server (core, parts)
 openecraft-web (parts, i18n; the servers' web pages) ─► parts-server, project-server
 openecraft-api, openecraft-i18n ─► openecraft-site (the pages the build of the website writes) ─► website (its build and tests)
+openecraft-api ─► openecraft-assistant (AI providers, agent loop, tools for agents, MCP) ─► editor, cli
 ```
 
 - Library crates live under `crates/`; executables are `openecraft/` (editor),
@@ -42,6 +44,11 @@ openecraft-api, openecraft-i18n ─► openecraft-site (the pages the build of t
   ([website.md](website.md)) builds its live demos from them, with the plugins of
   `openecraft-api` for checks, reports, commands and exports; the editor binary adds
   the windows, files, servers and settings around them.
+- `openecraft-assistant` is the AI assistant without UI and without input / output of
+  its own: the wire formats of the AI services, the loop of a request with its
+  approvals, the tools a host offers agents (`Host`: the editor's open project, the
+  command line's project file) and the MCP protocol both serve. The editor sends its
+  requests and keeps keys and chats; the command line serves MCP on stdin / stdout.
 - `openecraft-site` writes the pages of the website that come from the library crates
   and the repository instead of from a hand: the symbol library, the example
   projects, the documentation, the release notes and the content files of
@@ -106,7 +113,7 @@ Layers, bottom up (a module may use its own layer and the layers below):
    `potentials`, `functions`, `properties`, `props`, `numbering` (device and page
    renumbering), `text` (free texts: lines,
    wrapping, rotation, path function texts).
-5. Feature logic and page editing: `ops`, `routing` (schematic wires: routes, wires that follow a move), `arrange` (align, distribute, multiple copy), `device_boxes` (freely drawn device boxes and their device connection points; `ops` uses it for new points), `grips` (the grips of a selected shape, image, dimension, structure or device box: what dragging one changes; turning shapes, images and texts; `grips::symbol`: the same for the elements of a symbol in the symbol editor), `panel`, `electrical`, `installation` (outlets, switches and lights in the rooms and the final circuits feeding them: cable lengths, voltage drops, spare protective devices), `fluid`, `plc`,
+5. Feature logic and page editing: `ops`, `letter_codes` (the letters of device tags after IEC 81346-2: object classes of devices from their own class, symbol or part, schemes with classes of their own, the letters of new devices, conversion), `routing` (schematic wires: routes, wires that follow a move), `arrange` (align, distribute, multiple copy), `device_boxes` (freely drawn device boxes and their device connection points; `ops` uses it for new points), `grips` (the grips of a selected shape, image, dimension, structure or device box: what dragging one changes; turning shapes, images and texts; `grips::symbol`: the same for the elements of a symbol in the symbol editor), `panel`, `electrical`, `installation` (outlets, switches and lights in the rooms and the final circuits feeding them: cable lengths, voltage drops, spare protective devices), `fluid`, `plc`,
    `plc_hw`, `field`, `routing3d`, `strips`, `plugs`, `pinout` (connector faces, flat cables), `harness`, `marking`, `forms`,
    `inspection` (the inspection and test report: its data, visual inspection and
    signature, the circuits with their limits and results, the verdicts; shared projects
@@ -120,7 +127,8 @@ Layers, bottom up (a module may use its own layer and the layers below):
    (the registry kinds), `cross_select` (what a selection on a page is in the panel layout
    and back: cross-select mode, Show in schematic).
 7. Output and exchange formats: `render`, `svg`, `pdf`, `dxf`, `dxf_import`, `dwg`,
-   `export3d`, `aml`, `integration`, `kbl` (harness data as KBL / VDA 4964),
+   `export3d`, `solidcraft` (designs of the CAD SolidCraft: read, the meshes of `export3d`
+   written), `aml`, `integration`, `kbl` (harness data as KBL / VDA 4964),
    `harness_export` (harness interface: JSON, wire processing list, 3D bundle), `kicad`
    (netlists, boards as devices and symbol libraries of KiCad), `freecad` (the panel
    layout as a FreeCAD macro, device positions from a FreeCAD document), `epr` (projects
@@ -135,7 +143,8 @@ Layers, bottom up (a module may use its own layer and the layers below):
    page builder of `sample`).
 
 Known upward edges (listed in `CORE_RULES`, to be removed): `structure`, `macros`,
-`page_templates` and `document` use `ops`; `field`, `document` and `review` draw with
+`page_templates` and `document` use `ops` (`macros` also `device_boxes`, for the points
+of a saved device box); `field`, `document` and `review` draw with
 `render` (and `field` with `svg`); `production` writes DXF; `panel` uses `analysis`
 (routed wiring), `plc_hw` uses `ops`; `model` and `symlib` refer to each other
 (`Project` carries the `symlib::SymbolCache` of its user symbols). `analysis` and `ext`

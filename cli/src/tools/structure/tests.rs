@@ -76,3 +76,66 @@ fn work_areas_limit_the_listed_pages() {
     run(&mut s, "delete_work_area", json!({ "name": "Field" })).unwrap();
     assert!(run(&mut s, "delete_work_area", json!({ "name": "Field" })).is_err());
 }
+
+#[test]
+fn letter_schemes_are_listed_chosen_and_converted() {
+    let mut s = new_session();
+    let v = run(&mut s, "letter_schemes", json!({ "codes": true })).unwrap();
+    let names: Vec<&str> = v["schemes"].as_array().unwrap().iter().map(|l| l["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["iec_81346_2009", "iec_81346_2009_two_letters", "iec_81346_2019", "din_40719"]);
+    assert_eq!(v["schemes"][2]["codes"]["contactor"], "QA");
+    assert!(v["classes"].as_array().unwrap().iter().any(|c| c["class"] == "relay"));
+    assert!(run(&mut s, "letter_schemes", json!({ "scheme": "klingon" })).unwrap_err().contains("Unknown letter code scheme"));
+
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "lamp", "x": 40, "y": 40, "tag": "-H1" })).unwrap();
+    let v = run(&mut s, "letter_schemes", json!({ "scheme": "iec_81346_2009" })).unwrap();
+    assert_eq!((v["not_fitting"].as_u64(), v["renamed"].as_array().map(Vec::len)), (Some(1), Some(0)));
+    let v = run(&mut s, "letter_schemes", json!({ "scheme": "iec_81346_2019", "convert": true })).unwrap();
+    assert_eq!(v["renamed"], json!([{ "from": "-H1", "to": "-PF1" }]));
+    assert_eq!(run(&mut s, "letter_schemes", json!({})).unwrap()["project"], "iec_81346_2019");
+    run(&mut s, "letter_schemes", json!({ "scheme": "none" })).unwrap();
+    assert_eq!(run(&mut s, "letter_schemes", json!({})).unwrap()["project"], Value::Null);
+}
+
+#[test]
+fn devices_are_listed_with_their_letter_classes() {
+    let mut s = new_session();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 40, "y": 40, "tag": "-K1" })).unwrap();
+    run(&mut s, "letter_schemes", json!({ "scheme": "iec_81346_2019" })).unwrap();
+    let v = run(&mut s, "list_letter_classes", json!({})).unwrap();
+    assert_eq!(v["scheme"], "iec_81346_2019");
+    assert_eq!(v["devices"][0], json!({ "tag": "-K1", "class": "relay", "title": "Relay, time relay, counter", "from": "symbol", "letters": "K", "code": "KF", "fits": true }));
+    run(&mut s, "set_properties", json!({ "object": "device:-K1", "values": { "device.letter_class": "contactor", "device.type_designation": "CON-1" } })).unwrap();
+    let v = run(&mut s, "list_letter_classes", json!({})).unwrap();
+    assert_eq!((v["devices"][0]["from"].as_str(), v["devices"][0]["fits"].as_bool()), (Some("device"), Some(false)));
+    let types = run(&mut s, "list_type_designations", json!({})).unwrap();
+    assert_eq!(types[0]["type"], "%CON-1");
+}
+
+#[test]
+fn letter_codes_are_set_class_by_class_and_devices_renamed() {
+    let mut s = new_session();
+    let v = run(&mut s, "list_letter_codes", json!({})).unwrap();
+    assert_eq!(v["scheme"], Value::Null);
+    let relay = v["classes"].as_array().unwrap().iter().find(|c| c["class"] == "relay").unwrap().clone();
+    assert_eq!(relay, json!({ "class": "relay", "title": "Relay, time relay, counter", "symbols": "K", "code": null }));
+
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 40, "y": 40 })).unwrap();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "main3", "x": 80, "y": 40, "tag": "-K1" })).unwrap();
+    let v = run(&mut s, "set_letter_code", json!({ "class": "contactor", "code": "qa" })).unwrap();
+    assert_eq!((v["code"].as_str(), v["scheme"]["name"].as_str(), v["not_fitting"].as_u64()), (Some("QA"), Some("project"), Some(1)));
+    let v = run(&mut s, "renumber_devices", json!({ "letter_codes": true, "format": "{page}{letter}{n}", "dry_run": true })).unwrap();
+    assert_eq!(v["letter_codes"], json!([{ "old": "-K1", "new": "-QA1" }]));
+    assert_eq!(v["renamed"], json!([{ "old": "-QA1", "new": "-1QA1" }]));
+    assert!(s.project().unwrap().pages[0].symbols.iter().all(|x| x.tag == "-K1"), "a dry run changes nothing");
+    run(&mut s, "renumber_devices", json!({ "letter_codes": true, "format": "{page}{letter}{n}" })).unwrap();
+    assert!(s.project().unwrap().pages[0].symbols.iter().all(|x| x.tag == "-1QA1"), "the coil and its main contacts");
+
+    let v = run(&mut s, "set_letter_code", json!({ "class": "relay", "code": "KF", "convert": true })).unwrap();
+    assert_eq!(v["renamed"], json!([]));
+    assert!(run(&mut s, "set_letter_code", json!({ "class": "dragon", "code": "D" })).unwrap_err().contains("Unknown letter-code class"));
+    run(&mut s, "set_letter_code", json!({ "class": "relay" })).unwrap();
+    run(&mut s, "set_letter_code", json!({ "class": "contactor", "code": "" })).unwrap();
+    assert_eq!(run(&mut s, "list_letter_codes", json!({})).unwrap()["scheme"], Value::Null);
+    assert!(run(&mut s, "renumber_devices", json!({ "letter_codes": true })).unwrap_err().contains("no letter codes"));
+}

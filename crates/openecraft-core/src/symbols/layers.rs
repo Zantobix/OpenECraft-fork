@@ -136,7 +136,7 @@ fn points_of(prim: &Prim) -> Vec<P> {
         Prim::Line { a, b, .. } => vec![*a, *b],
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.clone(),
         Prim::Curve { pts, handles, .. } => pts.iter().copied().chain(handles.iter().flatten().copied()).collect(),
-        Prim::Image { corners, .. } => corners.to_vec(),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.to_vec(),
         Prim::Circle { c, r, .. } => vec![*c, *c + P { x: *r, y: 0.0 }],
         Prim::Text { pos, size, angle, .. } | Prim::Field { pos, size, angle, .. } => vec![*pos, *pos + P { x: *size, y: 0.0 }.turned(angle.unwrap_or_default())],
         Prim::PropertyBlock(b) => vec![b.pos, b.pos + P { x: b.size, y: 0.0 }.turned(b.angle)],
@@ -188,7 +188,7 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
                 *style = s;
             }
         }
-        Prim::Image { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
         Prim::Circle { c: m, r, .. } => {
             *m = at(*m);
             *r *= scale;

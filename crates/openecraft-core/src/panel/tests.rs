@@ -250,6 +250,15 @@ fn cut_pieces_by_part_enclosure_and_length() {
 }
 
 #[test]
+fn bars_needed_first_fit_decreasing() {
+    assert_eq!(bars_needed(&[], 2000.0), 0);
+    assert_eq!(bars_needed(&[1200.0, 900.0, 700.0], 2000.0), 2);
+    assert_eq!(bars_needed(&[2000.0, 2000.0], 2000.0), 2, "pieces of the stock length");
+    assert_eq!(bars_needed(&[4500.0, 1500.0], 2000.0), 3, "two whole bars, the rest of 500 beside 1500");
+    assert_eq!(bars_needed(&[500.0], 0.0), 0);
+}
+
+#[test]
 fn labels_go_on_the_longest_free_stretch() {
     let mut e = Enclosure::default();
     let rail = PanelItem { id: 1, kind: ItemKind::Rail, x: 0.0, y: 100.0, w: 500.0, h: 35.0, d: 7.5, ..Default::default() };
@@ -1200,4 +1209,23 @@ fn wires_between_levels_of_one_designation_are_not_internal() {
     let ends: Vec<(&str, &str)> = open.iter().map(|w| (w.from.as_str(), w.to.as_str())).collect();
     // The second level is another terminal; the same terminal drawn twice is not.
     assert_eq!(ends, [("-X1:1", "-X1:1@2")]);
+}
+
+#[test]
+fn wiring_and_heights_follow_a_mounting_plate_that_is_not_at_the_usual_place() {
+    let e = Enclosure { mounting_origin: Some([60.0, 40.0, 35.0]), mounting_size: Some([400.0, 600.0]), elevation: Some(0.0), ..Default::default() };
+    assert_eq!(e.plate_point(p(10.0, 20.0), 5.0), [70.0, 60.0, 40.0]);
+    assert_eq!(e.over_plate([70.0, 60.0, 40.0]), (p(10.0, 20.0), 5.0));
+    // A device on the left wall, its front at 32 / 320 / 120 of the enclosure: 85 mm in
+    // front of that plate and 28 mm left of its edge.
+    let on_wall = PanelItem { face: Face::Left, x: 100.0, y: 300.0, w: 40.0, h: 40.0, d: 30.0, ..Default::default() };
+    let (end, length, _) = wiring_end(&e, &on_wall, None);
+    assert_eq!(end.pos, p(0.0, 280.0));
+    assert!((length - 113.0).abs() < 0.01, "{length}");
+    // A device on the plate 100 mm below its top edge, which is 40 mm below the roof.
+    let on_plate = PanelItem { x: 50.0, y: 100.0, w: 40.0, h: 50.0, d: 30.0, ..Default::default() };
+    assert_eq!(heights(&e, &on_plate), Some((610.0, 660.0)));
+    // The usual place: 25 mm inside the enclosure, 20 mm in front of the rear wall.
+    let usual = Enclosure::default();
+    assert_eq!(usual.plate_point(p(0.0, 0.0), 0.0), [PLATE_MARGIN, PLATE_MARGIN, PLATE_Z]);
 }

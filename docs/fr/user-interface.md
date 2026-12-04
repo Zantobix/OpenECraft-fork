@@ -3,7 +3,7 @@
 La disposition de l'éditeur ainsi que les commandes et les touches du travail quotidien. Les nouveaux utilisateurs commencent par le [tutoriel](tutorial.md).
 
 L'éditeur est organisé comme EPLAN : un **ruban** avec l'onglet Fichier (Backstage :
-nouveau, ouvrir, enregistrer, import, export, impression, paramètres) et les onglets
+départ, nouveau, ouvrir, enregistrer, import, export, impression, paramètres) et les onglets
 *Accueil*, *Insertion*, *Édition*, *Affichage*, *Appareils*, *Liaisons*, *Données de
 projet*, *Outils*, *Données de base*, *Plugins* et *Aide*, plus les onglets contextuels
 *Espace de montage* (implantation d'armoire) et *Câblage* (assistants) ; une **barre
@@ -13,7 +13,10 @@ sous Windows et Linux : la faire glisser déplace la fenêtre, un double-clic l'
 Réduire, Agrandir et Fermer sont à son extrémité droite et les bords de la fenêtre la
 redimensionnent (*Paramètres › Apparence › Utiliser la barre de titre du système* rend
 à la fenêtre la barre de titre du système ; l'option de ligne de commande
-`--system-title-bar` démarre l'éditeur avec elle et active le paramètre) ; des **panneaux** ancrables pour la page, les
+`--system-title-bar` démarre l'éditeur avec elle et active le paramètre ; avec un pilote
+graphique Intel jusqu'à la build 20.19, comme ceux des HD Graphics 4400 et 4600, la
+fenêtre la garde toujours, car ces pilotes dessinent une fenêtre sans elle décalée par
+rapport au pointeur de la souris) ; des **panneaux** ancrables pour la page, les
 navigateurs, le Centre d'insertion, les propriétés, les messages et chaque outil ; une
 **barre d'état** avec position, grille, calque, zoom, langue, résultats du contrôle et les
 messages de la session.
@@ -54,18 +57,18 @@ messages de la session.
 | Ruban | les groupes qui ne tiennent pas dans la fenêtre se replient depuis la droite en un bouton avec leurs commandes ; un double-clic sur un onglet ou la flèche à droite le réduit ; *Fichier › Paramètres › Ruban* masque des groupes, ajoute des groupes de commandes personnels et les exporte / importe |
 | Touches et gestes | *Fichier › Paramètres › Touches et gestes*, quatre sections. *Raccourcis clavier* : enregistrer, effacer ou réinitialiser les touches de chaque commande (aussi Suppr et les touches fléchées de la page, les touches qui déplacent dans la vue 3D) ; regroupés par onglet du ruban, un filtre cherche dans tous les groupes ; les conflits sont montrés là où les deux touches agissent (la page, l'implantation d'armoire), les touches sont conservées par l'application et montrées dans les info-bulles, les indications et l'aide ; `Esc` et les touches du presse-papiers restent fixes. *Touches de modification* : Shift, Ctrl, Alt ou désactivé pour ajouter à la sélection, ouvrir le lien d'un texte, saisir un seul élément d'un ensemble, inverser *Conserver les connexions* pour un déplacement, pivoter en sens inverse pendant le déplacement, se déplacer plus vite en 3D, défiler latéralement et zoomer par défilement. *Souris* : enregistrer ou ajouter le bouton (avec une touche de modification) qui déplace les vues planes, fait pivoter et déplace la vue 3D, annule un dessin, fait pivoter pendant le déplacement, et les double-clics qui terminent un dessin, ouvrent la sélection et tournent la vue 3D ; le bouton gauche seul reste celui qui sélectionne et dessine. *Molette et tactile* : ce que fait le défilement et sa direction, ce que font deux doigts (déplacer et zoomer ensemble, zoomer seulement, déplacer seulement ; sur les écrans tactiles et les pavés tactiles) et trois doigts sur un écran tactile (comme deux, ou l'un de ces choix). Les conflits sont montrés dans chaque section, chacune a sa réinitialisation |
 | Demandes de modification | *Données de projet › Demandes de modification* : demandes, import et export CSV / JSON |
-| Export | *Fichier › Export* : PDF, DXF / DWG (page / toutes), SVG, HTML, liste de fils pour la production, implantation d'armoire en 3D (glTF / STEP / IGES / IFC / JT / Parasolid) |
+| Export | *Fichier › Export* : PDF, DXF / DWG (page / toutes), SVG, HTML, liste de fils pour la production, implantation d'armoire en 3D (glTF / STEP / IGES / IFC / JT / Parasolid / SolidCraft) |
 | Importer d'anciens dessins | *Fichier › Import › Importer un DXF / DWG comme page…* |
 | Symboles personnels | *Données de base › Éditeur de symboles* ; ils apparaissent sous *Symboles utilisateur* dans le Centre d'insertion |
 | Cartouches / formulaires de rapport | *Données de base › Formulaires et cadres* ; par page dans les propriétés de la page |
 | Fabrication de l'armoire | onglet *Espace de montage* : *Barre de cuivre*, *Découpe*, *Données CN* (DXF / DWG / CSV) |
 | Appareils de porte | *Espace de montage › Porte (face avant)* pour les appareils de porte et les découpes, *Porte (face intérieure)* (en miroir) pour les goulottes et le câblage de la porte ; 3D : *Porte ouverte* dans la rangée de boutons en haut de la vue 3D et dans *Espace de montage › Afficher*, l'angle d'ouverture dans le menu du clic droit (90 … 180°, conservé comme les autres paramètres utilisateur) ; la rangée de boutons bascule les réglages de *Espace de montage › Afficher* (fils, goulottes ouvertes, murs devant, …), *Paramètres › Apparence › Boutons d'affichage* la masque |
-| Câbler l'armoire | espace de travail *Câblage* : choisir un fil dans la liste ou en 3D, *Câblé* / *Problème*, la flèche à droite du fil courant masque ses détails pour agrandir la vue 3D ; *Câblage › Mode tablette* pour les écrans tactiles ; `--wiring` (web : `#wiring`) démarre dans l'espace de travail Câblage avec le mode tablette pour cette session |
+| Câbler l'armoire | espace de travail *Câblage* : choisir un fil dans la liste ou en 3D, *Câblé* / *Problème*, la flèche à droite du fil courant masque ses détails pour agrandir la vue 3D ; *Câblage › Mode tablette* pour les écrans tactiles ; `--wiring` (web : `#wiring`) démarre dans l'espace de travail Câblage avec le mode tablette pour cette session, `#wiring&server=/projects&open=<projet>` avec ce projet du serveur de projets ([serveur de projets](project-server.md)) |
 | Textes du projet en plusieurs langues | *Données de projet › Langues du projet* : langues cibles, *Collecter les textes du projet*, traduire (ou CSV pour les traducteurs) ; *Données de projet › Exporter en PDF dans la langue* |
 | Rapport de vérification | *Outils › Rapport de vérification* (IEC 60364-6 / DIN VDE 0100-600, sans serveur de projets) : les données du rapport, les valeurs à l'origine et l'examen visuel avec des points personnels, les limites, *Signer le rapport*, une section par source TBTS / TBTP et par circuit (remplie à partir du schéma, *manquant* marqué, *Afficher dans le schéma*) ; les valeurs sont reprises quand un champ est quitté ; *Exporter en Excel* ; la page web du serveur de projets montre le même rapport sur une tablette |
 | Flexibles / boucles PCT | tracer des fils entre des orifices fluidiques / P&ID ; propriétés et configuration du flexible dans les propriétés du fil ; *Outils › Fluide et procédé* (flexibles, groupes d'appareils, liens électro-fluidiques et *Synchroniser*, boucles PCT) |
 | Faisceaux | *Liaisons › Faisceaux* ; sélectionner les fils entre deux appareils › *Affecter au faisceau*, ou par liaison dans les propriétés du fil ; topologie 3D, protections, fixations, traitement des extrémités, KBL, interface faisceau et export 3D dans le panneau |
-| Aide | `F1` ouvre le chapitre du tutoriel du panneau utilisé ; le panneau Aide contient le guide rapide (la première heure, avec des liens vers le tutoriel), le tutoriel, les raccourcis clavier ; *Aide › Tutoriel*, *Aide › Page d'accueil* (les 13 chapitres), *Aide › À propos d'OpenECraft*, *Aide › Historique des versions* (une page par version, regroupées par série ; au premier démarrage d'une nouvelle version, *Nouveautés d'OpenECraft* montre ses modifications), *Aide › Mentions légales et confidentialité* (la clause de non-responsabilité, la déclaration de confidentialité et, dans un éditeur web hébergé, les mentions légales de son exploitant) |
+| Aide | `F1` ouvre le chapitre du tutoriel du panneau utilisé ; le panneau Aide contient le guide rapide (la première heure, avec des liens vers le tutoriel), le tutoriel, les raccourcis clavier ; *Aide › Tutoriel*, *Aide › Page d'accueil* (*Fichier › Départ* avec les 13 chapitres), *Aide › À propos d'OpenECraft*, *Aide › Historique des versions* (une page par version, regroupées par série ; au premier démarrage d'une nouvelle version, *Nouveautés d'OpenECraft* montre ses modifications), *Aide › Mentions légales et confidentialité* (la clause de non-responsabilité, la déclaration de confidentialité et, dans un éditeur web hébergé, les mentions légales de son exploitant) |
 | Boîtes de dialogue | s'ouvrent centrées sur l'éditeur et gardent la place et la taille qu'on leur a données ; `Esc` ferme celle du dessus, *Annuler* abandonne ce qui a été saisi ; la recherche de commandes se ferme par un clic à l'extérieur |
 | Déplacer la vue / zoomer | glisser avec le bouton droit ou du milieu / molette (la molette horizontale et `Shift`+molette déplacent latéralement ; boutons et touches de modification dans *Paramètres › Touches et gestes*), `F` ajuste la page ; *Affichage › Zoom* : ajuster la page, zoom 100 %, zoom avant, zoom arrière |
 | Pavé tactile / écran tactile | dans chaque vue 2D et 3D : le pincement zoome, deux doigts déplacent (aussi en même temps que le pincement) ; sur un écran tactile, un doigt agit comme le bouton gauche de la souris. *Paramètres › Touches et gestes › Molette et tactile* : défilement *Automatique* (les pavés tactiles identifiés déplacent, les molettes identifiées zooment) ; *Source de défilement* : *Supposer un pavé tactile Windows* (par défaut) traite un défilement inconnu par points ou par fractions de ligne comme une entrée de pavé tactile, tandis que le défilement par lignes entières et par pages zoome ; *Strict* traite toute source inconnue comme une molette ; *Zoome (molette)* ou *Déplace (pavé tactile)*, la direction du déplacement par défilement inversée, deux doigts réglés sur zoomer seulement ou déplacer seulement, trois doigts sur leur propre choix |
@@ -77,3 +80,30 @@ messages de la session.
 ## Conducteurs courbes sur la feuille
 
 En mode sélection, faire glisser un conducteur avec Ctrl pour le courber entre ses extrémités fixes. Déplacer la poignée centrale de la courbe sélectionnée pour modifier sa forme sur la grille. Faire glisser le corps ailleurs pour le déplacer. Ramener la poignée sur la droite entre les extrémités pour redresser le conducteur. La touche est configurable dans les gestes de la souris. La courbe est conservée à l’impression et à l’exportation.
+
+## Assistant IA
+
+*Plugins › Assistant IA* (Ctrl+Alt+I) ouvre à côté de la page une discussion avec un
+modèle d'IA de votre choix. Dans *Paramètres › Assistant IA*, vous connectez des services
+avec votre propre clé : Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, un
+modèle sur cet ordinateur (Ollama, LM Studio) ou tout autre service doté de l'interface
+OpenAI ; *Charger les modèles* liste leurs modèles. Les clés sont conservées dans le
+gestionnaire d'identifiants de Windows, ailleurs jusqu'à la fermeture de l'éditeur ;
+jamais dans les paramètres ou le projet.
+
+- *Demander* répond à partir du projet et ne modifie rien ; *Agent* peut le modifier.
+  L'assistant utilise les commandes des plugins, le contrôle du projet, les rapports et
+  les exports : les outils du serveur MCP.
+- Une modification vous attend : *Autoriser*, *Autoriser dans cette discussion*,
+  *Toujours autoriser* ou *Ignorer*. Ce qui ne fait que lire s'exécute aussitôt.
+- Chaque requête est une étape d'annulation ; *Restaurer* sur une requête revient à
+  l'état d'avant, avec le projet et la discussion.
+- Les boutons au-dessus de la saisie choisissent ce qui accompagne une requête : la page
+  affichée, la sélection et les messages du contrôle. `#` désigne une page ou un
+  appareil, `/` lance une invite des plugins
+  (`/draw_circuit un démarreur moteur avec relais de surcharge`).
+- Les discussions sont conservées par projet (*Discussions*). *Demander à l'assistant IA*
+  dans le menu d'un message du contrôle et de la sélection sur la page les lui confie.
+- Les agents de cet ordinateur (Claude Code, VS Code, Cursor, Claude Desktop) peuvent
+  utiliser le projet ouvert par le point d'accès MCP de l'éditeur, configuré sur la même
+  page des paramètres.

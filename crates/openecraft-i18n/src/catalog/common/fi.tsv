@@ -8,8 +8,6 @@
 3D model	3D-malli
 3D routing	3D-reititys
 3D view	3D-näkymä
-A page named {} already exists	Sivu nimeltä {} on jo olemassa
-A page needs a name	Sivulla on oltava nimi
 A routing path needs {} points at least	Reitityspolku tarvitsee vähintään {} pistettä
 A section cannot be moved into itself	Osiota ei voi siirtää itsensä sisään
 Above	Yläpuolella
@@ -31,6 +29,7 @@ Apply	Käytä
 Approve	Hyväksy
 Approvers	Hyväksyjät
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Kuten kaikilla verkkosivustoilla, tämän sivun toimittava palvelin saa laitteesi IP-osoitteen voidakseen vastata.
+Aspect	Aspekti
 Automatic	Automaattinen
 Automation	Automaatio
 Aux	Apu
@@ -39,6 +38,7 @@ Bill of materials	Osaluettelo
 Bold	Lihavointi
 Bottom	Pohja
 Bottom with removable gland plate	Pohja irrotettavalla läpivientilevyllä
+Brake	Jarru
 Breaking capacity	Katkaisukyky
 Breaking capacity of {} below the fault current at the origin	Kohteen {} katkaisukyky alle liittymiskohdan vikavirran
 Bridge	Silta
@@ -61,6 +61,7 @@ Cannot write {}: {}	Ei voi kirjoittaa kohdetta {}: {}
 Catalog	Luettelo
 Catalog id	Luettelon ID
 Category	Luokka
+Category, e.g. Motors	Luokka, esim. Moottorit
 Centred	Keskitetty
 Certificates	Sertifikaatit
 Change	Muutos
@@ -70,6 +71,7 @@ Characteristic	Ominaiskäyrä
 Check settings	Tarkistusasetukset
 Checks	Tarkistukset
 Circuit	Virtapiiri
+Circuit breaker	Johdonsuojakatkaisija
 Circuits	Virtapiirit
 Class	Luokka
 Classes	Luokat
@@ -79,6 +81,7 @@ Clearance top	Etäisyys ylhäällä
 Clearances	Etäisyydet
 Client	Tilaaja
 Close	Sulje
+Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access vaatii kirjautumisen: käytä Kirjaudu Cloudflare Access-palvelulla
 Code	Koodi
 Coding: {}	Koodaus: {}
 Coil voltage	Kelan jännite
@@ -86,6 +89,7 @@ Collision class	Törmäysluokka
 Colour	Väri
 Comment	Kommentti
 Commercial data	Kaupalliset tiedot
+Compacting the database…	Tiivistetään tietokantaa…
 Company	Yritys
 Component	Yksittäisosa
 Components (assembly)	Komponentit (kokoonpano)
@@ -101,6 +105,7 @@ Connections	Yhteydet
 Connector	Liitin
 Contact voltage UB (V)	Kosketusjännite UB (V)
 Contactor	Kontaktori
+Content	Sisältö
 Control	Ohjaus
 Control voltage	Ohjausjännite
 Controller	Ohjain
@@ -111,7 +116,9 @@ Cores	Johtimet
 Corner	Kulma
 Cost of running closer than the segregation distance	Kustannus kulkemisesta erotteluetäisyyttä lähempänä
 Count	Lukumäärä
+Cover sheet	Kansilehti
 Created by	Luonut
+Cross reference text	Ristiviittauksen teksti
 Cross references	Ristiviittaukset
 Cross-section	Poikkipinta-ala
 Crossing	Risteys
@@ -133,6 +140,7 @@ Deny	Estä
 Depth	Syvyys
 Descending	Laskeva
 Description	Kuvaus
+Description (page macros: default the page description)	Kuvaus (sivumakrot: oletuksena sivun kuvaus)
 Designation	Nimitys
 Device	Laite
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Laite (aurinkosähkögeneraattori), johon moduulit kuuluvat; sen osat laskevat ne silloin osaluetteloon
@@ -146,11 +154,13 @@ Device {}	Laite {}
 Devices	Laitteet
 Diameter (mm)	Halkaisija (mm)
 Dimensions	Mitat
+Diode	Diodi
 Direction	Suunta
 Discard	Hylkää
 Discard changes	Hylkää muutokset
+Disconnector, main switch	Erotin, pääkytkin
 Display	Esitys
-Document kind (&) of the page, e.g. EFS (codes: list_structure); empty: none	Sivun dokumenttilaji (&), esim. EFS (koodit: list_structure); tyhjä: ei mitään
+Document	Dokumentti
 Documentation	Dokumentaatio
 Documents	Dokumentit
 Done	Valmis
@@ -206,6 +216,7 @@ Fluid netlist	Fluidiverkkoluettelo
 Format	Muoto
 Frequency converter	Taajuusmuuttaja
 From	Mistä
+Full page name	Sivun koko nimi
 Function	Toiminto
 Function (=)	Toiminto (=)
 Function definition	Toimintomäärittely
@@ -214,6 +225,7 @@ Function test	Toimintakoe
 Function text	Toimintoteksti
 Functional safety	Toiminnallinen turvallisuus
 Functions	Toiminnot
+Fuse	Sulake
 General	Yleiset
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Generaattorin liitäntäkotelo (laite), johon ketjut tulevat, sieltä DC-pääkaapeli kullekin vaihtosuuntaajalle; tyhjä: ei mitään
 Gives up a subproject: its pages are unlocked again	Hylkää aliprojektin: sen sivujen lukitus poistetaan
@@ -227,6 +239,7 @@ Harness data	Johtosarjan tiedot
 Harness tag, e.g. -WH1	Johtosarjan tunnus, esim. -WH1
 Harness {} has no wires	Johtosarjassa {} ei ole johtoja
 Harnesses	Johtosarjat
+Heating	Lämmitys
 Height	Korkeus
 Height above floor	Korkeus lattiasta
 Highest short-circuit current	Suurin oikosulkuvirta
@@ -258,6 +271,7 @@ Internal (bottom)	Sisäinen (alhaalla)
 Interruption point	Katkospiste
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Se ei ole näiden nimien omistajien yhteistyökumppani, hyväksymä eikä sponsoroima.
 Italic	Kursivointi
+Item ids (default: the whole page as a page macro)	Kohteiden tunnisteet (oletus: koko sivu sivumakrona)
 Its MPP tracker (input), from 1	Sen MPP-seurain (tulo), alkaen 1
 Job	Työ
 Join the Discord server	Liity Discord-palvelimelle
@@ -279,12 +293,15 @@ Legal and privacy	Oikeudelliset tiedot ja tietosuoja
 Legal notice	Oikeudelliset tiedot
 Legal notice of the operator, disclaimer and privacy notice	Ylläpitäjän oikeudelliset tiedot, vastuuvapauslauseke ja tietosuojaseloste
 Length	Pituus
+Letter-code class	Kirjaintunnuksen luokka
+Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Kirjaimet A:sta Z:aan, muut hyväksytyt tunnukset |-merkin jälkeen (QA|FC); tyhjä: symbolien kirjaimet
 Level	Pinnankorkeus
 Lifecycle	Elinkaari
 Light	Vaalea
 Limit (%)	Raja (%)
 Limits	Raja-arvot
 Line	Viiva
+Linear motor	Lineaarimoottori
 Link	Linkki
 Linked	Linkitetty
 Load	Kuorma
@@ -298,6 +315,8 @@ Logo	Logo
 Loop impedance Zs (Ω)	Silmukkaimpedanssi Zs (Ω)
 MTTFd (years)	MTTFd (vuotta)
 Machine	Kone
+Macro name	Makron nimi
+Macro of the library (default: its only macro)	Kirjaston makro (oletus: sen ainoa makro)
 Main	Pää
 Main earthing busbar (device) it is connected to; empty: none	Päämaadoituskisko (laite), johon se on liitetty; tyhjä: ei mitään
 Main earthing terminal	Päämaadoituskisko
@@ -319,6 +338,7 @@ Module	Moduuli
 Modules	Moduulit
 Modules in series	Moduulit sarjassa
 Modules side by side in a row	Moduulit vierekkäin rivissä
+Motor	Moottori
 Motor protection switch	Moottorinsuojakytkin
 Mounted	Asennettu
 Mounting	Asennus
@@ -340,6 +360,7 @@ Never	Ei koskaan
 New group	Uusi ryhmä
 New installation	Uusi asennus
 New name	Uusi nimi
+Next	Seuraava
 Next inspection	Seuraava tarkastus
 Next page	Seuraava sivu
 No	Ei
@@ -350,16 +371,18 @@ No circuits found	Virtapiirejä ei löytynyt
 No connection point {}	Ei liitäntäpistettä {}
 No device {}	Ei laitetta {}
 No enclosure {}	Ei koteloa {}
+No item with id {}	Ei kohdetta tunnisteella {}
+No items to save in {}	Ei tallennettavia kohteita kohteessa {}
 No labeling scheme named {}	Merkintäskeemaa nimeltä {} ei ole
 No machine {}	Konetta {} ei ole
+No macro named {}	Ei makroa nimeltä {}
 No page named {}	Ei sivua nimeltä {}
-No page template named {}	Ei sivumallia nimeltä {}
 No page {}	Sivua {} ei ole
 No part {}	Ei osaa {}
 No part {} in the project	Projektissa ei ole osaa {}
 No parts found	Osia ei löytynyt
-No plot frame named {}	Ei piirustuskehystä nimeltä {}
 No plug {}	Ei pistoliitintä {}
+No project is open: use open_project or new_project first	Projektia ei ole avattu: käytä ensin komentoa open_project tai new_project
 No protective measure of its own	Ei omaa suojausta
 No report block named {}	Ei raporttilohkoa nimeltä {}
 No segment {}	Segmenttiä {} ei ole
@@ -371,6 +394,7 @@ No symbol with id {}	Ei symbolia tunnisteella {}
 No terminal {} on strip {}	Riviliitintä {} ei ole rimassa {}
 No title block of the project named {}	Projektissa ei ole nimiötä {}
 Nominal size	Nimelliskoko
+None	Ei mitään
 Not OK	Ei OK
 Not a language code: {}	Ei kielikoodi: {}
 Not a macro file: {}	Ei makrotiedosto: {}
@@ -397,8 +421,10 @@ Operating pressure	Käyttöpaine
 Option {}: {} is not one of its choices	Vaihtoehto {}: {} ei ole sen valinnoissa
 Order number	Tilausnumero
 Other	Muu
+Other aspect	Muu aspekti
 Outer diameter	Ulkohalkaisija
 Output	Lähtö
+Output file; without it the content is returned	Tulostiedosto; ilman sitä sisältö palautetaan
 Output voltage (V)	Lähtöjännite (V)
 Overview	Yleiskatsaus
 Own item of the visual inspection	Oma silmämääräisen tarkastuksen kohta
@@ -420,6 +446,7 @@ Page names, separated by ','	Sivujen nimet merkillä ',' erotettuina
 Page properties	Sivun ominaisuudet
 Page templates	Sivumallit
 Page type	Sivutyyppi
+Page {}	Sivu {}
 Page {} is locked	Sivu {} on lukittu
 Page {} of {}	Sivu {} / {}
 Page {}: {}	Sivu {}: {}
@@ -430,7 +457,9 @@ Part	Osa
 Part data	Osan tiedot
 Part number	Osanumero
 Part number already exists	Osanumero on jo olemassa
+Part picture	Osan kuva
 Part {}	Osa {}
+Partition	Väliseinä
 Parts	Osat
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Osat (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Hyväksytty
@@ -438,6 +467,7 @@ Password	Salasana
 Phase sequence	Vaihejärjestys
 Phases	Vaiheet
 Phone	Puhelin
+Photovoltaics	Aurinkosähkö
 Picture	Kuva
 Pieces	Kappaleet
 Pin	Nasta
@@ -445,6 +475,8 @@ Pin layout: {}	Nastajärjestys: {}
 Pin side	Nastapuoli
 Place	Paikka
 Placement scheme	Sijoitteluskeema
+Plate on stand-offs	Levy välitapeilla
+Plate standoff	Levyn välitappi
 Plinth	Sokkeli
 Plot	Tontti
 Plot frame	Piirustuskehys
@@ -456,6 +488,7 @@ Polarity	Napaisuus
 Poles	Navat
 Ports	Portit
 Position	Paikka
+Position switch, proximity sensor	Asentokytkin, läheisyysanturi
 Potential	Potentiaali
 Potential name	Potentiaalin nimi
 Potential overview	Potentiaalien yleiskatsaus
@@ -472,6 +505,7 @@ Price unit	Hintayksikkö
 Privacy	Tietosuoja
 Problems	Ongelmat
 Process engineering	Prosessitekniikka
+Product	Tuote
 Product group	Tuoteryhmä
 Product subgroup	Tuotealaryhmä
 Product top group	Tuotepääryhmä
@@ -493,6 +527,7 @@ Protective device	Suojalaite
 Protective measure	Suojaus
 Pump	Pumppu
 Push button	Painike
+Push button, switch	Painike, kytkin
 Quantity	Määrä
 Quantity (default 1)	Määrä (oletus 1)
 Quantity unit	Määräyksikkö
@@ -517,6 +552,7 @@ Register entry	Rekisterimerkintä
 Reject	Hylkää
 Relative humidity	Suhteellinen kosteus
 Relay	Rele
+Relay, time relay, counter	Rele, aikarele, laskuri
 Released	Vapautettu
 Released pages cannot be moved	Vapautettuja sivuja ei voi siirtää
 Remark	Huomautus
@@ -526,6 +562,8 @@ Remove the boundary	Poista raja
 Remove the level	Poista taso
 Remove the lightning protection system	Poista ukkossuojaus
 Remove the reference point	Poista vertailupiste
+Removed {} history entries and {} files; the database has {} MB instead of {} MB	Poistettiin {} historiamerkintää ja {} tiedostoa; tietokanta on {} Mt eikä {} Mt
+Rename the devices whose letters do not fit the scheme	Nimeä uudelleen laitteet, joiden kirjaimet eivät sovi skeemaan
 Repair	Korjaus
 Report	Raportti
 Report blocks	Raporttilohkot
@@ -535,6 +573,7 @@ Reports	Raportit
 Represented by	Edustaja
 Required	Vaadittu
 Reserve	Varaus
+Resistor	Vastus
 Resolution	Erottelukyky
 Responsible for the content	Sisällöstä vastaa
 Result	Tulos
@@ -586,12 +625,17 @@ Show the logos of the catalogs	Näytä luetteloiden logot
 Show the row after the column	Näytä rivi sarakkeen jälkeen
 Side	Puoli
 Sign in	Kirjaudu sisään
+Sign in with Cloudflare Access	Kirjaudu Cloudflare Access-palvelulla
+Sign in with Cloudflare Access in the web browser…	Cloudflare Access-kirjautuminen verkkoselaimessa…
 Sign out	Kirjaudu ulos
 Sign the report	Allekirjoita pöytäkirja
+Signal lamp	Merkkivalo
+Signal type	Signaalityyppi
 Signed	Allekirjoitettu
 Signed by {} on {}	Allekirjoittanut {} {}
 Signed in as {}	Kirjautunut käyttäjänä {}
 Signed in as {} ({})	Kirjautunut käyttäjänä {} ({})
+Signed in with Cloudflare Access	Kirjauduttu Cloudflare Access-palvelulla
 Signed out	Kirjauduttu ulos
 Signing in…	Kirjaudutaan sisään…
 Single-line / multi-line	Yksinapainen / moninapainen
@@ -603,6 +647,7 @@ Socket side	Holkkipuoli
 Solenoid not linked	Magneettikelaa ei linkitetty
 Sort by	Lajitteluperuste
 Source	Lähde
+Stand-offs	Välitapit
 Standard	Standardi
 Start	Aloitus
 Start page	Aloitussivu
@@ -620,12 +665,14 @@ Summary	Yhteenveto
 Supplier	Toimittaja
 Supply	Syöttö
 Supply system	Syöttöverkko
+Swing frame	Kääntökehys
 Symbol	Symboli
 Symbol key	Symbolin avain
 Symbolic address	Symbolinen osoite
 Symbols	Symbolit
 System	Järjestelmä
 T-junction	T-haara
+Table of contents	Sisällysluettelo
 Tables	Taulukot
 Tag	Tunnus
 Technical characteristics	Tekniset ominaisuudet
@@ -647,12 +694,15 @@ Texts	Tekstit
 The freestanding PV array {} stands outside the plot boundary	Maa-asennettu aurinkopaneelikenttä {} on tontin rajan ulkopuolella
 The identifier must not be empty	Tunnus ei saa olla tyhjä
 The long side of the modules along the rows	Moduulien pitkä sivu rivien suuntaisesti
+The macro needs a name	Makro tarvitsee nimen
 The page is released	Sivu on vapautettu
 The project has no circuits fed from the mains	Projektissa ei ole verkosta syötettyjä virtapiirejä
+The sign-in was cancelled	Kirjautuminen peruttiin
 The template has no parameter {}	Mallissa ei ole parametria {}
 There is a connection symbol at this point already	Tässä pisteessä on jo liitossymboli
 Thermal	Lämpö
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Tämä sivu ei aseta evästeitä, ei käytä seurantaa eikä lataa mitään muilta palvelimilta.
+Thyristor, triac, transistor	Tyristori, triac, transistori
 Time	Aika
 Title block	Nimiö
 To	Mihin
@@ -668,6 +718,7 @@ Underline	Alleviivaus
 Undo	Kumoa
 Unexpected argument: {}	Odottamaton argumentti: {}
 Unit	Yksikkö
+Unknown	Tuntematon
 Unknown column: {}	Tuntematon sarake: {}
 Unknown connector: {}	Tuntematon konnektori: {}
 Unknown enclosure system: {}	Tuntematon kotelojärjestelmä: {}
@@ -680,6 +731,7 @@ Unknown option {}	Tuntematon vaihtoehto {}
 Unknown parameter: {}	Tuntematon parametri: {}
 Unknown part: {}	Tuntematon osa: {}
 Unknown property: {}	Tuntematon ominaisuus: {}
+Unknown report scheme: {}	Tuntematon raporttimalli: {}
 Unknown report: {}	Tuntematon raportti: {}
 Unknown scheme: {}	Tuntematon skeema: {}
 Unknown segment	Tuntematon segmentti
@@ -692,6 +744,7 @@ User name	Käyttäjänimi
 Users	Käyttäjät
 VAT ID	ALV-tunniste
 Value	Arvo
+Variant of the macro (default: its first)	Makron muunnelma (oletus: ensimmäinen)
 Version	Versio
 Viewer	Katselija
 Visual inspection	Silmämääräinen tarkastus
@@ -713,6 +766,8 @@ Wire numbering	Johtojen numerointi
 Wired	Johdotettu
 Wires	Johdot
 Wiring	Johdotus
+X position in mm (window macros)	X-sijainti millimetreinä (ikkunamakrot)
+Y position in mm, downwards (window macros)	Y-sijainti millimetreinä, alaspäin (ikkunamakrot)
 Yes	Kyllä
 Zs max (Ω)	Zs maks. (Ω)
 access denied	pääsy estetty
@@ -740,6 +795,7 @@ the file exists already	tiedosto on jo olemassa
 this is a folder	tämä on kansio
 yes	kyllä
 {} ({})	{} ({})
+{} already has a mounting plane {}	Kohteessa {} on jo asennustaso {}
 {} circuits	Virtapiirejä: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} ei seiso lattialla: valitse lattia-asennukseen merkitty osa
 {} exists already	{} on jo olemassa

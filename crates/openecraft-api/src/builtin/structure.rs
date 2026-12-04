@@ -1,5 +1,6 @@
 //! Structure commands (IEC 81346): structure management with the defined identifiers,
-//! project-wide renaming, templates, work areas and structure boxes.
+//! project-wide renaming, templates, work areas, structure boxes, document kinds and
+//! type designations; the built-in letter code schemes of device tags.
 
 use crate::builtin::common::{editable, page_index, xy, PAGE};
 use crate::params::{optional, param, Args, Kind, Param};
@@ -9,7 +10,7 @@ use openecraft_core::geom::{p, P};
 use openecraft_core::model::Project;
 use openecraft_core::page_tree::{self, Level};
 use openecraft_core::structure::{self, Aspect, BoxCorner, BoxLine, Dt, PageNumbers, StructureBox, WorkArea};
-use openecraft_core::structure_boxes;
+use openecraft_core::{letter_codes, structure_boxes};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
 
@@ -17,10 +18,13 @@ pub struct Structure;
 
 impl Plugin for Structure {
     fn info(&self) -> Info {
-        info("structure", tr_const!("Structure"), tr_const!("Structure identifiers, aspects and work areas"))
+        info("structure", tr_const!("Structure"), tr_const!("Structure identifiers, aspects, work areas and letter codes"))
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        for s in letter_codes::builtin() {
+            reg.letter_scheme(s);
+        }
         add_commands(reg, COMMANDS)
     }
 }
@@ -90,12 +94,42 @@ pub static COMMANDS: &[Spec] = &[
         help: tr_const!("Creates or changes a work area: only the pages and devices of its structure are shown"),
         params: &[
             param("name", Kind::Str, tr_const!("Name of the work area")),
+            optional("assignment", Kind::Str, tr_const!("Functional assignment filter (==)")),
             optional("function", Kind::Str, tr_const!("Function filter (= A1, A*; empty = any)")),
             optional("installation", Kind::Str, tr_const!("Installation site filter (++)")),
             optional("location", Kind::Str, tr_const!("Location filter (+)")),
+            optional("other", Kind::Str, tr_const!("Other aspect filter (#)")),
             optional("product", Kind::Str, tr_const!("Product filter (-)")),
         ],
         run: set_work_area,
+    },
+    Spec {
+        name: "list_type_designations",
+        help: tr_const!("Lists the devices by their type (%, the type aspect of IEC 81346-1): the type set for them (property device.type_designation), else the type number of their part"),
+        params: &[],
+        run: list_type_designations,
+    },
+    Spec {
+        name: "list_letter_classes",
+        help: tr_const!("Lists the devices with their letter-code class (set for the device in device.letter_class, from its symbol or from the product group of its part) and whether their letters fit the project's scheme"),
+        params: &[],
+        run: list_letter_classes,
+    },
+    Spec {
+        name: "list_letter_codes",
+        help: tr_const!("Lists the letter-code classes with the letters of their symbols and their code in the project's scheme"),
+        params: &[],
+        run: list_letter_codes,
+    },
+    Spec {
+        name: "set_letter_code",
+        help: tr_const!("Sets the code new devices of a letter-code class get (e.g. relay KF, contactor QA); the scheme becomes the project's own, starting with the codes of the one chosen before, and a project template passes it on"),
+        params: &[
+            param("class", Kind::Str, tr_const!("Letter-code class (list_letter_codes), e.g. relay")),
+            optional("code", Kind::Str, tr_const!("Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols")),
+            optional("convert", Kind::Bool, tr_const!("Rename the devices whose letters do not fit the scheme")),
+        ],
+        run: set_letter_code,
     },
     Spec {
         name: "delete_work_area",
@@ -118,9 +152,11 @@ pub static COMMANDS: &[Spec] = &[
             param("y1", Kind::Num, tr_const!("Y of one corner in mm (downwards)")),
             param("x2", Kind::Num, tr_const!("X of the opposite corner in mm")),
             param("y2", Kind::Num, tr_const!("Y of the opposite corner in mm")),
+            BOX_ASSIGNMENT,
             BOX_FUNCTION,
             BOX_INSTALLATION,
             BOX_LOCATION,
+            BOX_OTHER,
             BOX_PRODUCT,
             optional("description", Kind::Str, tr_const!("Description")),
             BOX_LABEL,
@@ -138,9 +174,11 @@ pub static COMMANDS: &[Spec] = &[
             optional("y1", Kind::Num, tr_const!("Y of one corner in mm (downwards)")),
             optional("x2", Kind::Num, tr_const!("X of the opposite corner in mm")),
             optional("y2", Kind::Num, tr_const!("Y of the opposite corner in mm")),
+            BOX_ASSIGNMENT,
             BOX_FUNCTION,
             BOX_INSTALLATION,
             BOX_LOCATION,
+            BOX_OTHER,
             BOX_PRODUCT,
             optional("description", Kind::Str, tr_const!("Description")),
             BOX_LABEL,
@@ -150,14 +188,16 @@ pub static COMMANDS: &[Spec] = &[
     },
 ];
 
+const BOX_ASSIGNMENT: Param = optional("assignment", Kind::Str, tr_const!("Functional assignment (==) the box sets; empty = inherited"));
 const BOX_FUNCTION: Param = optional("function", Kind::Str, tr_const!("Function (=) the box sets; empty = inherited"));
 const BOX_INSTALLATION: Param = optional("installation", Kind::Str, tr_const!("Installation site (++) the box sets; empty = inherited"));
 const BOX_LOCATION: Param = optional("location", Kind::Str, tr_const!("Location (+) the box sets; empty = inherited"));
+const BOX_OTHER: Param = optional("other", Kind::Str, tr_const!("Other aspect (#) the box sets; empty = inherited"));
 const BOX_PRODUCT: Param = optional("product", Kind::Str, tr_const!("Product (-) the box sets; empty = inherited"));
 const BOX_LABEL: Param = optional("label", Kind::Str, tr_const!("Corner of the identifiers: top_left, top_right, bottom_left or bottom_right"));
 const BOX_LINE: Param = optional("line", Kind::Str, tr_const!("Outline: dash_dot, dashed or solid"));
 
-const ASPECT: super::Param = param("aspect", Kind::Str, tr_const!("function (=), installation (++), location (+), product (-) or document (&)"));
+const ASPECT: super::Param = param("aspect", Kind::Str, tr_const!("assignment (==), function (=), installation (++), location (+), other (#), product (-) or document (&)"));
 
 fn aspect(a: &Args) -> Result<Aspect, String> {
     let s = a.req("aspect");
@@ -190,6 +230,7 @@ fn list_structure(prj: &mut Project, _: &Args) -> Result<Value, String> {
                 "aspect": u.aspect.key(),
                 "id": u.id,
                 "identifier": u.aspect.format(&u.id),
+                "level": structure::levels(u.aspect, &u.id).len(),
                 "description": u.description,
                 "defined": u.defined,
                 "pages": u.pages,
@@ -208,11 +249,54 @@ fn list_structure(prj: &mut Project, _: &Args) -> Result<Value, String> {
         "work_areas": prj.structures.work_areas.iter().map(work_area_json).collect::<Vec<_>>(),
         "page_tree": page_tree_json(prj),
     });
+    if let Some(s) = letter_codes::scheme(prj) {
+        v["letter_codes"] = json!({ "name": s.name, "title": letter_codes::title(&s) });
+    }
     if !codes.is_empty() || !schemes.is_empty() {
         v["codes"] = codes.into();
         v["schemes"] = schemes.into();
     }
     Ok(v)
+}
+
+fn list_type_designations(prj: &mut Project, _: &Args) -> Result<Value, String> {
+    let tags: Vec<String> = structure::device_tags(prj).into_iter().collect();
+    let groups: Vec<Value> = structure::type_groups(prj, &tags).into_iter().map(|(ty, tags)| json!({ "type": ty, "devices": tags })).collect();
+    Ok(Value::Array(groups))
+}
+
+fn list_letter_classes(prj: &mut Project, _: &Args) -> Result<Value, String> {
+    let scheme = letter_codes::scheme(prj);
+    let devices: Vec<Value> = letter_codes::device_classes(prj)
+        .into_iter()
+        .map(|(tag, c)| {
+            let letters = structure::letters_of(&Dt::parse(&tag).name).unwrap_or_default();
+            let code = scheme.as_ref().and_then(|s| letter_codes::code(s, &c.class)).map(str::to_string);
+            let fits = scheme.as_ref().and_then(|s| s.codes.get(&c.class)).map(|codes| letter_codes::fits(codes, &letters));
+            json!({ "tag": tag, "class": c.class, "title": letter_codes::class_title_in(prj, &c.class), "from": c.source.key(), "letters": letters, "code": code, "fits": fits })
+        })
+        .collect();
+    Ok(json!({ "scheme": scheme.map(|s| s.name), "devices": devices }))
+}
+
+fn letter_scheme_json(prj: &Project) -> Value {
+    letter_codes::scheme(prj).map_or(Value::Null, |s| json!({ "name": s.name, "title": letter_codes::title(&s) }))
+}
+
+fn list_letter_codes(prj: &mut Project, _: &Args) -> Result<Value, String> {
+    let rows: Vec<Value> = letter_codes::code_rows(prj).into_iter().map(|r| json!({ "class": r.class, "title": r.title, "symbols": r.symbols, "code": r.code })).collect();
+    Ok(json!({ "scheme": letter_scheme_json(prj), "classes": rows }))
+}
+
+fn set_letter_code(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let class = a.req("class").trim();
+    let code = letter_codes::set_code(prj, class, a.str("code"))?;
+    let renamed = match letter_codes::scheme(prj).filter(|_| a.flag("convert")) {
+        Some(s) => letter_codes::convert(prj, &s)?,
+        None => Vec::new(),
+    };
+    let renamed: Vec<Value> = renamed.into_iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
+    Ok(json!({ "class": class, "code": code, "scheme": letter_scheme_json(prj), "renamed": renamed, "not_fitting": letter_codes::problems(prj).len() }))
 }
 
 fn define_structure(prj: &mut Project, a: &Args) -> Result<Value, String> {
