@@ -623,6 +623,18 @@ et des liaisons.
   une fenêtre ou une traversée sélectionnée prend la couleur de la sélection. Les espaces
   extérieurs sont sous les pièces : un clic choisit d’abord une pièce, un jardin peut donc être
   dessiné par-dessus la maison et les appareils posés à l’intérieur y restent.
+- **La plume** (*Dessiner les murs*) : murs, façades vitrées et clôtures de jardin sont
+  des tracés de morceaux droits dessinés de la même façon, choisis dans la barre sous le
+  plan. Un clic pose le coin suivant, un clic sur le premier point ferme le tracé,
+  Entrée, un double-clic ou Échap le terminent ouvert et Retour arrière reprend le
+  dernier morceau ; à côté du pointeur la longueur, l'angle et les décalages du morceau
+  (*D*, *Angle*, *dX*, *dZ*). Une façade vitrée est un mur vitré sur sa longueur libre
+  depuis le sol ; une clôture de jardin (`add_fence`, `remove_fence`, 50 mm, 1,2 m de
+  haut, en 3D aussi) ne délimite aucune pièce. Avec *Sélectionner*, les coins des murs
+  apparaissent en petits carrés (points d'ancrage) : en faire glisser un déplace les
+  extrémités de tous les murs qui y sont (`move_wall_corner`), *Suppr* supprime un coin
+  sélectionné où deux murs se rejoignent, qui deviennent un seul mur
+  (`remove_wall_corner`).
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine

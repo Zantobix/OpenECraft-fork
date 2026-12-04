@@ -608,6 +608,17 @@ de tejado, y los enlaces.
   ventana o un pasamuros seleccionado toma el color de la selección. Las áreas exteriores quedan
   bajo las salas: un clic elige primero una sala, así un jardín puede dibujarse sobre la casa y
   los equipos puestos dentro se quedan dentro.
+- **La pluma** (*Dibujar paredes*): paredes, frentes acristalados y vallas de jardín son
+  trazados de tramos rectos que se dibujan igual, elegidos en la barra bajo la planta.
+  Un clic pone la esquina siguiente, un clic en el primer punto cierra el trazado,
+  Intro, un doble clic o Esc lo terminan abierto y Retroceso deshace el último tramo;
+  junto al puntero la longitud, el ángulo y los desplazamientos del tramo (*D*,
+  *Ángulo*, *dX*, *dZ*). Un frente acristalado es una pared acristalada en su longitud
+  libre desde el suelo; una valla de jardín (`add_fence`, `remove_fence`, 50 mm, 1,2 m de
+  alto, también en 3D) no delimita ninguna sala. Con *Seleccionar* las esquinas de las
+  paredes se ven como pequeños cuadrados (puntos de anclaje): arrastrar una mueve los
+  extremos de todas las paredes allí (`move_wall_corner`), *Supr* elimina una
+  seleccionada donde se unen dos paredes, que se convierten en una (`remove_wall_corner`).
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores

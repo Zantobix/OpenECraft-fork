@@ -325,3 +325,32 @@ fn walls_are_drawn_at_any_angle_and_in_steps_of_15_degrees_with_shift() {
     let b = aimed(p(0.0, 0.0), p(3000.0, 1004.0), &none, 10.0, true);
     assert!((b.y.atan2(b.x).to_degrees() - 15.0).abs() < 0.01, "{b:?}");
 }
+
+#[test]
+fn the_pen_shows_length_angle_and_offsets_and_picks_corners() {
+    let t = measure_label(p(0.0, 0.0), p(3000.0, 4000.0));
+    assert!(t.contains("5.000") && t.contains("53.1") && t.contains("3000") && t.contains("4000"), "{t}");
+    let corners = walls::anchors(&[wall(1, [0.0, 0.0], [4000.0, 0.0], 240.0), wall(2, [4000.0, 0.0], [4000.0, 3000.0], 240.0)]);
+    assert_eq!(corners.len(), 3);
+    assert_eq!(anchor_at(&corners, p(3990.0, 8.0), 20.0), Some(p(4000.0, 0.0)));
+    assert_eq!(anchor_at(&corners, p(2000.0, 0.0), 20.0), None);
+    assert_eq!(fence_at(&[wall(7, [0.0, -2000.0], [5000.0, -2000.0], 50.0)], p(2500.0, -1990.0), 20.0), Some(7));
+}
+
+#[test]
+fn a_window_front_is_glazed_over_its_free_length() {
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let pts = [[0.0, 0.0], [5000.0, 0.0], [5000.0, 4000.0], [0.0, 4000.0]];
+    let mut ids = Vec::new();
+    for k in 0..4 {
+        ids.push(walls::add_wall(&mut prj, level, pts[k], pts[(k + 1) % 4], 240.0).unwrap());
+    }
+    glaze(&mut prj, level, ids[0], p(0.0, 0.0), p(5000.0, 0.0)).unwrap();
+    let w = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.id == ids[0]).unwrap().clone();
+    assert_eq!(w.openings.len(), 1);
+    let o = &w.openings[0];
+    assert_eq!((o.opening, o.sill), (Opening::Window, 0.0));
+    assert!(o.width > 4000.0 && o.width < 5000.0 - 240.0, "{}", o.width);
+}

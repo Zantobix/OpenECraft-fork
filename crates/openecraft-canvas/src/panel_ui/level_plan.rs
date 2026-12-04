@@ -39,6 +39,91 @@ enum Dragged {
     Device { room: usize, item: u64 },
     /// A cabinet (the first of its line-up) in room `room`, from its place `x`, `z` (R10.4).
     Cabinet { room: usize, first: usize, x: f32, z: f32 },
+    /// A corner of the walls (an anchor point of their paths, R13.4), from where it was.
+    Anchor(P),
+}
+
+/// What the pen tool draws (R13.3): every kind is a path of straight pieces, drawn the
+/// same way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PenKind {
+    /// Walls in the thickness chosen.
+    Wall,
+    /// Walls glazed over their whole length (a window from the floor up).
+    WindowFront,
+    /// A garden fence (thin, low, bounding no room).
+    Fence,
+}
+
+impl PenKind {
+    pub const ALL: [PenKind; 3] = [PenKind::Wall, PenKind::WindowFront, PenKind::Fence];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            PenKind::Wall => tr_const!("Wall"),
+            PenKind::WindowFront => tr_const!("Window front"),
+            PenKind::Fence => tr_const!("Garden fence"),
+        }
+    }
+}
+
+/// The readout beside the pointer while a piece is drawn (as in vector drawing programs):
+/// its length, angle and the offsets along x and z.
+pub(super) fn measure_label(a: P, b: P) -> String {
+    let (dx, dz) = (b.x - a.x, b.y - a.y);
+    let d = dx.hypot(dz);
+    let angle = dz.atan2(dx).to_degrees();
+    tr_fmt!("D: {} m\nAngle: {}°\ndX: {} mm  dZ: {} mm", format!("{:.3}", d / 1000.0), format!("{angle:.1}"), format!("{dx:.0}"), format!("{dz:.0}"))
+}
+
+/// Point `a` is corner `c` (within a millimetre).
+fn same(a: [f32; 2], c: P) -> bool {
+    (a[0] - c.x).hypot(a[1] - c.y) <= 1.0
+}
+
+/// The anchor point of `anchors` within `tol` of `q`, the nearest.
+fn anchor_at(anchors: &[[f32; 2]], q: P, tol: f32) -> Option<P> {
+    anchors.iter().map(|a| (p(a[0], a[1]), (a[0] - q.x).hypot(a[1] - q.y))).filter(|a| a.1 <= tol).min_by(|a, b| a.1.total_cmp(&b.1)).map(|a| a.0)
+}
+
+/// The garden fence within `tol` of `q`.
+fn fence_at(fences: &[BuildingWall], q: P, tol: f32) -> Option<u64> {
+    fences
+        .iter()
+        .find(|f| {
+            let (d, len) = (f.dir(), f.length());
+            let rel = [q.x - f.a[0], q.y - f.a[1]];
+            let u = (rel[0] * d[0] + rel[1] * d[1]).clamp(0.0, len);
+            (rel[0] - d[0] * u).hypot(rel[1] - d[1] * u) <= f.thickness / 2.0 + tol
+        })
+        .map(|f| f.id)
+}
+
+/// Glazes the stretch of wall `id` of level `level` from `a` to `b` (a window front):
+/// one window over the free part of it, from the floor up.
+fn glaze(prj: &mut Project, level: u64, id: u64, a: P, b: P) -> Result<(), String> {
+    let lv = bld::level_by_id(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
+    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    let d = w.dir();
+    let u = |q: P| (q.x - w.a[0]) * d[0] + (q.y - w.a[1]) * d[1];
+    let (mut lo, mut hi) = (u(a).min(u(b)), u(a).max(u(b)));
+    // Off the walls joining it at its ends.
+    for (c0, c1) in walls::blocked_stretches(&lv.walls, &w) {
+        if c1 <= lo + 1.0 || c0 >= hi - 1.0 {
+            continue;
+        }
+        if (c0 + c1) / 2.0 < (lo + hi) / 2.0 {
+            lo = lo.max(c1);
+        } else {
+            hi = hi.min(c0);
+        }
+    }
+    let width = ((hi - lo - 100.0) / 10.0).floor() * 10.0;
+    if width < 300.0 {
+        return Err(tr("The window front is too short for a window").to_string());
+    }
+    let height = Opening::Door.size().1;
+    walls::add_opening(prj, level, id, Opening::Window, Some(lo + 50.0), Some((width, height)), Some(0.0), Swing::LeftIn, true).map(|_| ())
 }
 
 impl LevelDrag {
@@ -217,6 +302,8 @@ impl PanelUi {
         let plan = ptr.map(|s| self.s2w(rect, s));
         let pick = PICK / self.zoom;
         let hit_wall = plan.and_then(|q| wall_at(&lv.walls, q, pick));
+        // The corners of the walls: the anchor points of their paths (R13.4).
+        let corners = walls::anchors(&lv.walls);
         // The walls of the level below, shown faint: wall ends catch on them and on those of
         // this level (8 px).
         let below: Vec<BuildingWall> = level_below(prj, bi, level).map(|l| l.walls.clone()).unwrap_or_default();
@@ -250,11 +337,40 @@ impl PanelUi {
         if self.keys_active && !ui.ctx().egui_wants_keyboard_input() {
             let sc = crate::shortcuts::get(ui.ctx());
             let (esc, delete) = ui.input(|i| (i.key_pressed(Key::Escape), sc.cmd_pressed(i, Cmd::Delete)));
+            let (enter, back) = ui.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Backspace)));
             if esc {
                 if self.wall_points.is_empty() {
                     self.set_tool(Tool::Select);
                 } else {
-                    self.wall_points.clear();
+                    self.pen_end();
+                }
+            }
+            // The pen tool (R13.4): Enter ends the path open, Backspace takes its last piece
+            // back.
+            if matches!(self.tool, Tool::Walls | Tool::InnerWalls) && !self.wall_points.is_empty() {
+                if enter {
+                    self.pen_end();
+                } else if back {
+                    match self.pen_undo.pop() {
+                        Some((layout, from)) => {
+                            prj.layout = *layout;
+                            self.wall_points = vec![from];
+                        }
+                        None => self.pen_end(),
+                    }
+                }
+            }
+            if delete {
+                if let Some(at) = self.level_anchor.take() {
+                    self.status = match walls::remove_anchor(prj, level, [at.x, at.y]) {
+                        Ok(_) => tr("Corner removed: the two walls are one now").to_string(),
+                        Err(e) => e,
+                    };
+                } else if let Some(id) = self.level_fence.take() {
+                    self.status = match walls::remove_fence(prj, level, id) {
+                        Ok(()) => tr("Garden fence removed").to_string(),
+                        Err(e) => e,
+                    };
                 }
             }
             // (Taken only when Delete is pressed: the selection stays otherwise.)
@@ -275,16 +391,44 @@ impl PanelUi {
             Tool::Walls | Tool::InnerWalls => {
                 let thickness = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
                 if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
-                    self.wall_points.clear();
+                    self.pen_end();
                 } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
                     match self.wall_points.last().copied() {
-                        None => self.wall_points.push(self.catch_end(&guides, q, snap_tol).unwrap_or_else(|| p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol)))),
+                        None => {
+                            let start = self.catch_end(&guides, q, snap_tol).unwrap_or_else(|| p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol)));
+                            self.wall_points.push(start);
+                            (self.pen_first, self.pen_undo) = (Some(start), Vec::new());
+                        }
                         Some(a) => {
-                            let b = self.catch_end(&guides, q, snap_tol).unwrap_or_else(|| aimed(a, q, &guides, snap_tol, mods.shift));
-                            match walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness) {
-                                // The next wall starts where this one ends.
-                                Ok(id) => {
+                            // A click on the first point closes the path (R13.4).
+                            let close = self.pen_first.filter(|f| self.pen_undo.len() >= 2 && (f.x - q.x).hypot(f.y - q.y) <= 2.0 * snap_tol);
+                            let b = close.or_else(|| self.catch_end(&guides, q, snap_tol)).unwrap_or_else(|| aimed(a, q, &guides, snap_tol, mods.shift));
+                            let before = Box::new(prj.layout.clone());
+                            let made = match self.pen_kind {
+                                PenKind::Fence => walls::add_fence(prj, level, [a.x, a.y], [b.x, b.y]).map(|_| None),
+                                kind => walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness).and_then(|id| {
+                                    if kind == PenKind::WindowFront {
+                                        glaze(prj, level, id, a, b)?;
+                                    }
+                                    Ok(Some(id))
+                                }),
+                            };
+                            if made.is_ok() {
+                                self.pen_undo.push((before, a));
+                            }
+                            match made {
+                                Ok(None) => {
                                     self.wall_points = vec![b];
+                                    if close.is_some() {
+                                        self.pen_end();
+                                    }
+                                }
+                                // The next wall starts where this one ends.
+                                Ok(Some(id)) => {
+                                    self.wall_points = vec![b];
+                                    if close.is_some() {
+                                        self.pen_end();
+                                    }
                                     self.level_wall = Some(id);
                                     // An area the walls close in now is a room.
                                     match walls::close_areas(prj, level) {
@@ -336,6 +480,11 @@ impl PanelUi {
                     let device = at.and_then(|s| (0..placed.len()).map(|k| (k, shown.2[k].distance(s))).filter(|d| d.1 <= device_pick).min_by(|a, b| a.1.total_cmp(&b.1)));
                     let what = if let Some((k, _)) = device {
                         Some(Dragged::Device { room: placed[k].room, item: placed[k].item })
+                    } else if let Some(c) = pressed.and_then(|q| anchor_at(&corners, q, pick)) {
+                        // A corner of the walls (direct selection, R13.4).
+                        self.level_anchor = Some(c);
+                        (self.level_wall, self.level_opening) = (None, None);
+                        Some(Dragged::Anchor(c))
                     } else if let Some((id, wall, at)) = pressed.and_then(|q| door_at(&lv.walls, q)) {
                         self.level_opening = Some(id);
                         Some(Dragged::Opening { id, wall, at })
@@ -351,7 +500,7 @@ impl PanelUi {
                     } else {
                         None
                     };
-                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_)).then(|| Box::new(prj.layout.clone())) });
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_)).then(|| Box::new(prj.layout.clone())) });
                 }
                 let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
                 if let (Some(drag), Some(q)) = (&self.level_drag, pointer) {
@@ -411,6 +560,27 @@ impl PanelUi {
                             }
                         }
                         Dragged::Device { .. } => {}
+                        Dragged::Anchor(c) => {
+                            // From where it was, onto the end of another wall or the grid.
+                            if let Some(layout) = &drag.layout {
+                                prj.layout = (**layout).clone();
+                            }
+                            let others = Guides::of(drag.before.iter().filter(|w| !(same(w.a, c) || same(w.b, c))).chain(&below));
+                            let to = others.end_near(q, snap_tol).unwrap_or_else(|| p((q.x / SNAP).round() * SNAP, (q.y / SNAP).round() * SNAP));
+                            if (to.x - c.x).hypot(to.y - c.y) > 0.5 {
+                                match walls::move_anchor(prj, level, [c.x, c.y], [to.x, to.y]) {
+                                    Ok(_) => {
+                                        self.level_anchor = Some(to);
+                                        self.status = measure_label(c, to).replace('\n', ", ");
+                                    }
+                                    Err(e) => {
+                                        let _ = walls::sync(prj, level);
+                                        self.level_anchor = Some(c);
+                                        self.status = e;
+                                    }
+                                }
+                            }
+                        }
                         Dragged::Cabinet { room, first, x, z } => {
                             // In the room's own plan: moved by the drag there.
                             let (a, b) = (to_room(room, drag.start), to_room(room, q));
@@ -447,6 +617,16 @@ impl PanelUi {
                     self.select_item(placed[k].item);
                     (self.level_wall, self.level_opening) = (None, None);
                     self.plan_cabinet = None;
+                } else if let Some(c) = clicked_at.and_then(|q| anchor_at(&corners, q, pick)) {
+                    self.selection.clear();
+                    (self.level_wall, self.level_opening, self.level_fence) = (None, None, None);
+                    self.level_anchor = Some(c);
+                    self.status = tr("Corner selected: drag it to move the walls ending there, Del removes it (the two walls become one)").to_string();
+                } else if let Some(id) = clicked_at.filter(|q| wall_at(&lv.walls, *q, pick).is_none()).and_then(|q| fence_at(&lv.fences, q, pick)) {
+                    self.selection.clear();
+                    (self.level_wall, self.level_opening, self.level_anchor) = (None, None, None);
+                    self.level_fence = Some(id);
+                    self.status = tr("Garden fence selected: Del removes it").to_string();
                 } else if let Some((id, _, _)) = clicked_at.and_then(|q| door_at(&lv.walls, q)) {
                     // A door clicked on its leaf or swing (R10.5).
                     self.selection.clear();
@@ -460,6 +640,7 @@ impl PanelUi {
                 } else if resp.clicked_by(PointerButton::Primary) {
                     self.selection.clear();
                     self.plan_cabinet = None;
+                    (self.level_anchor, self.level_fence) = (None, None);
                     // A door or window clicked is selected, else the wall.
                     let opening = hit_wall.and_then(|(id, u, _)| opening_at(&lv.walls, id, u)).map(|o| o.0);
                     self.level_opening = opening;
@@ -566,9 +747,9 @@ impl PanelUi {
             }
         }
         // The walls of the level below, faint and dashed (to draw this one on them).
+        // (Its own outline, also of a slanted wall: not the box round it, R11.16.)
         for w in &below {
-            let (lo, hi) = w.rect();
-            let c = [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(to_screen);
+            let c = w.corners().map(to_screen);
             for i in 0..4 {
                 painter.extend(Shape::dashed_line(&[c[i], c[(i + 1) % 4]], Stroke::new(1.0, pal.ghost.gamma_multiply(0.8)), 6.0, 4.0));
             }
@@ -670,6 +851,31 @@ impl PanelUi {
                 }
             }
         }
+        // The garden fences: a thin line with posts every 2 m (R13.3).
+        for f in &lv.fences {
+            let chosen = self.level_fence == Some(f.id);
+            let ink = if chosen { pal.selected } else { pal.line };
+            let (a, b) = (to_screen(f.a), to_screen(f.b));
+            painter.line_segment([a, b], Stroke::new(if chosen { 3.0 } else { 1.5 }, ink));
+            let n = (f.length() / 2000.0).ceil().max(1.0) as usize;
+            for k in 0..=n {
+                painter.circle_filled(a + (b - a) * (k as f32 / n as f32), (f.thickness / 2.0 * zoom).max(2.0), ink);
+            }
+        }
+        // The corners of the walls (anchor points) while selecting: small squares, the
+        // selected one filled (R13.4).
+        if self.tool == Tool::Select {
+            for c in &corners {
+                let at = to_screen(*c);
+                let r = Rect::from_center_size(at, vec2(6.0, 6.0));
+                if self.level_anchor.is_some_and(|s| same(*c, s)) {
+                    painter.rect_filled(r.expand(1.0), 0.0, pal.selected);
+                } else {
+                    painter.rect_filled(r, 0.0, pal.canvas);
+                    painter.rect_stroke(r, 0.0, Stroke::new(1.0, pal.selected), egui::StrokeKind::Middle);
+                }
+            }
+        }
         // The devices of the installation on the level: their plan symbols turned to their
         // wall, those that would lie on each other side by side, with their tags.
         let items: Vec<_> = openecraft_core::installation::items_of_level(prj, &poses, level);
@@ -698,14 +904,21 @@ impl PanelUi {
         }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
-            let caught = self.catch_end(&guides, q, snap_tol);
+            let first = self.pen_first.filter(|f| self.pen_undo.len() >= 2 && (f.x - q.x).hypot(f.y - q.y) <= 2.0 * snap_tol);
+            let caught = first.or_else(|| self.catch_end(&guides, q, snap_tol));
             let b = caught.unwrap_or_else(|| aimed(a, q, &guides, snap_tol, ui.input(|i| i.modifiers.shift)));
             painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
             if caught.is_some() {
                 painter.rect_stroke(Rect::from_center_size(to_screen([b.x, b.y]), vec2(10.0, 10.0)), 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Middle);
             }
-            let length = (b.x - a.x).hypot(b.y - a.y);
-            painter.text(to_screen([b.x, b.y]) + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, format!("{:.2} m", length / 1000.0), egui::FontId::proportional(12.0), pal.selected);
+            // Back to the first point: it closes the path (R13.4).
+            if first.is_some() {
+                painter.circle_stroke(to_screen([b.x, b.y]), 7.0, Stroke::new(1.5, pal.selected));
+            }
+            let label = painter.layout_no_wrap(measure_label(a, b), egui::FontId::proportional(11.0), pal.text);
+            let at = to_screen([q.x, q.y]) + vec2(14.0, 14.0);
+            painter.rect_filled(Rect::from_min_size(at, label.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.9));
+            painter.galley(at, label, pal.text);
         }
         // Under the pointer: the wall with its length and thickness.
         if let Some((id, _, _)) = hit_wall.filter(|_| self.level_drag.is_none() && self.tool == Tool::Select) {
@@ -716,10 +929,10 @@ impl PanelUi {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a click shows its properties", prj.layout.enclosures[k].name));
         }
         let hint = match self.tool {
-            Tool::Walls | Tool::InnerWalls => tr("Walls: click the ends of the axis, one wall after the other, in the thickness chosen below; the ends catch on the walls of this level and of the level below (dashed); a double-click or Esc ends the chain."),
+            Tool::Walls | Tool::InnerWalls => tr("Pen: click the corners of the path (wall, window front or garden fence, chosen below), one piece after the other; a click on the first point closes it, Enter, a double-click or Esc ends it open, Backspace takes the last piece back; ends catch on the walls of this level and of the level below (dashed)."),
             Tool::Opening(_) => tr("Click on a wall where it goes, on the side it opens to; size and way of opening in the properties of the room."),
             Tool::Accessory(_) => tr("Click into a room near the wall the part goes on (into the middle for a ceiling light); Esc stops."),
-            _ => tr("Level drawn from walls: drag a wall to move it, double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw walls with Layout space › Draw walls."),
+            _ => tr("Level drawn from walls: drag a wall to move it, drag a corner (square) to move the walls ending there, Del removes a selected corner; double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw with Layout space › Draw walls (the pen)."),
         };
         let galley = painter.layout(hint.to_string(), egui::FontId::proportional(12.0), pal.text, (rect.width() - 16.0).max(80.0));
         let at = rect.left_top() + vec2(8.0, 8.0);
@@ -779,6 +992,13 @@ impl PanelUi {
     }
 
     /// The end of a wall the pointer at `q` catches on, unless catching is switched off.
+    /// Ends the path drawn with the pen tool (left open where it is).
+    fn pen_end(&mut self) {
+        self.wall_points.clear();
+        self.pen_first = None;
+        self.pen_undo.clear();
+    }
+
     fn catch_end(&self, guides: &Guides, q: P, tol: f32) -> Option<P> {
         (!self.ends_free).then(|| guides.end_near(q, tol)).flatten()
     }
@@ -792,10 +1012,19 @@ impl PanelUi {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::left_to_right(egui::Align::Center)));
         egui::Frame::popup(child.style()).show(&mut child, |ui| {
             ui.horizontal(|ui| {
+                // What the pen draws (R13.3).
+                egui::ComboBox::from_id_salt("penkind").selected_text(tr(self.pen_kind.title())).show_ui(ui, |ui| {
+                    for k in PenKind::ALL {
+                        ui.selectable_value(&mut self.pen_kind, k, tr(k.title()));
+                    }
+                });
+                ui.separator();
                 let mut t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
-                ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
-                if thickness_picker(ui, "newwall", &mut t) {
-                    self.wall_thickness = Some(t);
+                if self.pen_kind != PenKind::Fence {
+                    ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
+                    if thickness_picker(ui, "newwall", &mut t) {
+                        self.wall_thickness = Some(t);
+                    }
                 }
                 let mut catch = !self.ends_free;
                 if ui.checkbox(&mut catch, tr("Catch wall ends")).on_hover_text(tr("A wall drawn ends on the end of another wall near the pointer, at whatever angle")).changed() {
@@ -1004,9 +1233,8 @@ impl PanelUi {
 /// one of the usual ones from the arrow in the same frame. Changed: `true`.
 pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
     let mut changed = false;
-    let frame = egui::Frame::new().stroke(ui.visuals().widgets.inactive.bg_stroke).corner_radius(3.0).fill(ui.visuals().extreme_bg_color).inner_margin(egui::Margin::symmetric(4, 1));
-    frame.show(ui, |ui| {
-        ui.spacing_mut().item_spacing.x = 0.0;
+    // A value field like the others, with the usual thicknesses by name beside it (R11.14).
+    {
         ui.horizontal(|ui| {
             // Dragged larger or smaller like the other values, or typed (R10.14).
             let mut v = *t;
@@ -1016,7 +1244,8 @@ pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
                 changed = true;
             }
             // The arrow of the list of usual thicknesses, in the same frame.
-            egui::ComboBox::from_id_salt(("thickness", id)).selected_text("").width(0.0).show_ui(ui, |ui| {
+            let usual = THICKNESSES.iter().find(|(_, v)| (*t - v).abs() < 0.5).map_or_else(String::new, |(name, _)| tr(name).to_string());
+            egui::ComboBox::from_id_salt(("thickness", id)).selected_text(usual).width(150.0).show_ui(ui, |ui| {
                 for (name, v) in THICKNESSES {
                     if ui.selectable_label((*t - v).abs() < 0.5, tr(name)).clicked() {
                         *t = v;
@@ -1027,7 +1256,7 @@ pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
             .response
             .on_hover_text(tr("Usual thicknesses"));
         });
-    });
+    }
     changed
 }
 

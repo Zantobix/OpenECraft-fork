@@ -674,6 +674,16 @@ pub struct PanelUi {
     wall_thickness: Option<f32>,
     /// Walls being drawn do not catch on the ends of other walls (R10.18).
     ends_free: bool,
+    /// What the pen tool draws (R13.3): walls, window fronts or garden fences.
+    pen_kind: level_plan::PenKind,
+    /// The first point of the path being drawn with the pen tool, and the layout before
+    /// each of its segments with the point it started from (Backspace takes it back).
+    pen_first: Option<P>,
+    pen_undo: Vec<(Box<openecraft_core::model::panel::Layout>, P)>,
+    /// Corner of the walls (an anchor point of their paths) selected in the floor plan of
+    /// a level, and the garden fence selected there.
+    level_anchor: Option<P>,
+    level_fence: Option<u64>,
     /// The next wall by dimension while walls are drawn (R7.6): its length (mm) and its
     /// angle (degrees from x, towards z).
     wall_dim: (f32, f32),
@@ -903,6 +913,11 @@ impl Default for PanelUi {
             level_open: None,
             wall_thickness: None,
             ends_free: false,
+            pen_kind: level_plan::PenKind::Wall,
+            pen_first: None,
+            pen_undo: Vec::new(),
+            level_anchor: None,
+            level_fence: None,
             wall_dim: (3000.0, 0.0),
             menu_face: None,
             nav_level: None,

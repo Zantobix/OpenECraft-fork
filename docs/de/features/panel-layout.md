@@ -610,6 +610,17 @@ und der Verbindungen.
   erscheint in der Farbe der Auswahl. Außenbereiche liegen unter den Räumen: ein Klick wählt
   zuerst einen Raum, so darf ein Garten über das Haus gezeichnet sein, und innen gesetzte
   Geräte bleiben innen.
+- **Der Zeichenstift** (*Wände zeichnen*): Wände, Fensterfronten und Gartenzäune sind
+  Pfade aus geraden Stücken, die gleich gezeichnet werden, gewählt in der Leiste unter
+  dem Grundriss. Ein Klick setzt die nächste Ecke, ein Klick auf den ersten Punkt
+  schließt den Pfad, Enter, Doppelklick oder Esc beenden ihn offen, die Rücktaste nimmt
+  das letzte Stück zurück; neben dem Mauszeiger Länge, Winkel und Versatz des Stücks
+  (*D*, *Winkel*, *dX*, *dZ*). Eine Fensterfront ist eine Wand, über ihre freie Länge vom
+  Boden an verglast; ein Gartenzaun (`add_fence`, `remove_fence`, 50 mm, 1,2 m hoch, auch
+  in 3D) begrenzt keinen Raum. Mit *Auswählen* zeigen sich die Ecken der Wände als kleine
+  Quadrate (Ankerpunkte): eine ziehen verschiebt die Enden aller Wände dort
+  (`move_wall_corner`), *Entf* entfernt eine gewählte, an der zwei Wände zusammentreffen,
+  die dann eine Wand werden (`remove_wall_corner`).
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,

@@ -538,6 +538,16 @@ hips dashed) with their roof windows, and the links.
   window or penetration selected is drawn in the colour of the selection. Outdoor areas lie
   under the rooms: a click picks a room first, so a garden may be drawn over the house and
   devices set inside stay inside.
+- **The pen** (*Draw walls*): walls, window fronts and garden fences are paths of
+  straight pieces drawn the same way, chosen in the bar below the plan. A click sets the
+  next corner, a click on the first point closes the path, Enter, a double-click or Esc
+  end it open and Backspace takes the last piece back; beside the pointer the length, the
+  angle and the offsets of the piece (*D*, *Angle*, *dX*, *dZ*). A window front is a wall
+  glazed over its free length from the floor up; a garden fence (`add_fence`,
+  `remove_fence`, 50 mm, 1.2 m high, in 3D too) bounds no room. With *Select* the corners
+  of the walls show as small squares (anchor points): dragging one moves the ends of all
+  walls there (`move_wall_corner`), *Del* removes a selected one where two walls meet,
+  which become one wall (`remove_wall_corner`).
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from

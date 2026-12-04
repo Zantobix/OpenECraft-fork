@@ -386,24 +386,9 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
             .enumerate()
             .map(|(idx, i)| if texts[idx].is_empty() { Vec::new() } else { tag_places(at[idx], i.facing.map(|f| p(f[0], f[1])), sym, (printed_width(&texts[idx], size), size)) })
             .collect();
-        let spots: Vec<Vec<labels::Spot>> = places
-            .iter()
-            .enumerate()
-            .map(|(idx, list)| {
-                let wh = (printed_width(&texts[idx], size), size);
-                let f = items[idx].facing.map_or(p(0.0, 0.0), |f| p(f[0], f[1]));
-                let home = region(p(at[idx].x + f.x * sym, at[idx].y + f.y * sym));
-                list.iter()
-                    .enumerate()
-                    .map(|(rank, &(q, h, a))| {
-                        let rect = tag_rect(q, h, a, wh);
-                        let mid = p((rect.0.x + rect.1.x) / 2.0, (rect.0.y + rect.1.y) / 2.0);
-                        let away = if region(mid) == home { 0.0 } else { labels::ROOM };
-                        labels::Spot { rect: r2(rect), energy: labels::energy(r2(rect), rank, &walls, &symbols, idx, &names) + away }
-                    })
-                    .collect()
-            })
-            .collect();
+        let sizes: Vec<(f32, f32)> = texts.iter().map(|t| (printed_width(t, size), size)).collect();
+        let homes: Vec<Option<usize>> = items.iter().enumerate().map(|(idx, i)| { let f = i.facing.map_or(p(0.0, 0.0), |f| p(f[0], f[1])); region(p(at[idx].x + f.x * sym, at[idx].y + f.y * sym)) }).collect();
+        let spots = tag_spots(&places, &sizes, &homes, &region, (&walls, &symbols, &names));
         for (idx, k) in labels::solve(&spots).into_iter().enumerate() {
             let Some(&(q, h, angle)) = places[idx].get(k) else { continue };
             if angle == 0.0 {
@@ -584,6 +569,29 @@ fn wall_boxes(prj: &Project, walls: &[crate::model::panel::BuildingWall], buildi
         }
     }
     out
+}
+
+/// The places of the tags of a page with their energy ([`labels::energy`]): `homes` the
+/// room each symbol is in (`region` of a point), `obstacles` the walls, the symbols and
+/// the names of the rooms.
+fn tag_spots(places: &[Vec<(P, Anchor, f32)>], sizes: &[(f32, f32)], homes: &[Option<usize>], region: &dyn Fn(P) -> Option<usize>, obstacles: (&[labels::Rect2], &[labels::Rect2], &[labels::Rect2])) -> Vec<Vec<labels::Spot>> {
+    let (walls, symbols, names) = obstacles;
+    let r2 = |r: (P, P)| ([r.0.x, r.0.y], [r.1.x, r.1.y]);
+    places
+        .iter()
+        .enumerate()
+        .map(|(idx, list)| {
+            list.iter()
+                .enumerate()
+                .map(|(rank, &(q, h, a))| {
+                    let rect = tag_rect(q, h, a, sizes[idx]);
+                    let mid = p((rect.0.x + rect.1.x) / 2.0, (rect.0.y + rect.1.y) / 2.0);
+                    let away = if region(mid) == homes[idx] { 0.0 } else { labels::ROOM };
+                    labels::Spot { rect: r2(rect), energy: labels::energy(r2(rect), rank, walls, symbols, idx, names) + away }
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// The area of a tag written at `at` with anchor `h`, turned by `angle` degrees (0 or
