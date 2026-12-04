@@ -140,7 +140,6 @@ pub enum Cmd {
     Panes,
     WorkspaceSchematic,
     WorkspacePanel,
-    WorkspaceBuildings,
     WorkspaceWiring,
     WorkspaceMounting,
     WorkspaceReview,
@@ -647,9 +646,6 @@ pub static ALL: &[Def] = &[
     d(C::Panes, "panes", tr_const!("Panes"), I::Panes).menu().tip(tr_const!("Show or hide panes; drag a tab to dock it elsewhere")),
     d(C::WorkspaceSchematic, "workspace_schematic", tr_const!("Schematic"), I::File).toggle(),
     d(C::WorkspacePanel, "workspace_panel", tr_const!("Panel layout"), I::Enclosure).toggle(),
-    d(C::WorkspaceBuildings, "workspace_buildings", tr_const!("Buildings"), I::Building)
-        .toggle()
-        .tip(tr_const!("Buildings, levels and rooms, the installation in them and the installation plan pages")),
     d(C::WorkspaceWiring, "workspace_wiring", tr_const!("Wiring"), I::Wiring)
         .toggle()
         .tip(tr_const!("Wiring assistant: checklist of the wires with 3D view and progress (tablet: open the web app with #wiring)")),

@@ -1040,7 +1040,7 @@ longitudes de sus cables son las del tendido 3D.
   `cabinet_scale`) se ajustan por página.
   La página es un informe dibujado a partir del edificio: en ella no se cambia nada.
   Los equipos, puertas, ventanas y paredes se mueven en la planta del edificio
-  (espacio de trabajo *Edificios*, planta de un nivel), la página lo sigue; la lista
+  (panel *Edificios*, planta de un nivel), la página lo sigue; la lista
   de páginas la llama *Informe: Plano de instalación*.
   *Vista* (`set_page projection=…`) elige lo que muestra la página: el *Plano* (`floor`), solo
   lo que está en los *Techos* (`ceiling`), el *Plano de cotas* (`dimensions`, un tipo de página propio,

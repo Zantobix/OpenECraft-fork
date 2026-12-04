@@ -919,7 +919,7 @@ lengths of their cables are those of the 3D routing.
   cabinet symbols (in %, `symbol_scale`, `cabinet_scale`) are set per page.
   The page is a report drawn from the building: nothing is changed on it. Devices,
   doors, windows and walls are moved in the floor plan of the building (*Buildings*
-  workspace, floor plan of a level), the page follows; the page list names it
+  pane, floor plan of a level), the page follows; the page list names it
   *Report: Installation plan*.
   *View* (`set_page projection=…`) chooses what the page shows: the *Floor plan* (`floor`), only
   what is on the *Ceilings* (`ceiling`), the *Dimension plan* (`dimensions`, a page type of its

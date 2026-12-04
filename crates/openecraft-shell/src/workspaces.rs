@@ -14,8 +14,6 @@ pub const STORAGE_KEY: &str = "workspaces";
 pub enum Workspace {
     Schematic,
     Panel,
-    /// Buildings, rooms and the installation in them, with the installation plan pages.
-    Buildings,
     /// Wiring assistant for the workshop.
     Wiring,
     /// Mounting assistant for the workshop.
@@ -25,13 +23,12 @@ pub enum Workspace {
 }
 
 impl Workspace {
-    pub const ALL: [Workspace; 7] = [Workspace::Schematic, Workspace::Panel, Workspace::Buildings, Workspace::Wiring, Workspace::Mounting, Workspace::Review, Workspace::Preplanning];
+    pub const ALL: [Workspace; 6] = [Workspace::Schematic, Workspace::Panel, Workspace::Wiring, Workspace::Mounting, Workspace::Review, Workspace::Preplanning];
 
     pub fn key(self) -> &'static str {
         match self {
             Workspace::Schematic => "schematic",
             Workspace::Panel => "panel",
-            Workspace::Buildings => "buildings",
             Workspace::Wiring => "wiring",
             Workspace::Mounting => "mounting",
             Workspace::Review => "review",
@@ -47,7 +44,6 @@ impl Workspace {
         match self {
             Workspace::Schematic => tr_const!("Schematic"),
             Workspace::Panel => tr_const!("Panel layout"),
-            Workspace::Buildings => tr_const!("Buildings"),
             Workspace::Wiring => tr_const!("Wiring"),
             Workspace::Mounting => tr_const!("Mounting"),
             Workspace::Review => tr_const!("Review"),

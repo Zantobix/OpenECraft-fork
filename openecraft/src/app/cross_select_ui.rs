@@ -80,7 +80,7 @@ impl App {
     /// own), otherwise in the panel layout workspace.
     pub(super) fn bring_layout_view(&mut self) {
         if crate::dock::find(&self.dock, Pane::LayoutView).is_none() && self.shell.windows.find(Pane::LayoutView).is_none() {
-            self.set_workspace(self.layout_workspace());
+            self.set_workspace(Workspace::Panel);
         }
         self.show_pane(Pane::LayoutView);
     }

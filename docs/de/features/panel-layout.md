@@ -1036,7 +1036,7 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   eingestellt.
   Die Seite ist ein Bericht, der aus dem Gebäude gezeichnet wird: Auf ihr wird nichts
   geändert. Geräte, Türen, Fenster und Wände werden im Grundriss des Gebäudes
-  verschoben (Arbeitsbereich *Gebäude*, Grundriss einer Ebene), die Seite folgt; die
+  verschoben (Fenster *Gebäude*, Grundriss einer Ebene), die Seite folgt; die
   Seitenliste nennt sie *Bericht: Installationsplan*.
   *Ansicht* (`set_page projection=…`) wählt, was die Seite zeigt: den *Grundriss* (`floor`), nur
   was an den *Decken* ist (`ceiling`), den *Bemaßungsplan* (`dimensions`, ein eigener Seitentyp,

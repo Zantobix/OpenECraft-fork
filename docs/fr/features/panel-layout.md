@@ -1062,8 +1062,8 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   `legend_size`) ainsi que les tailles des symboles d'appareils et d'armoires (en %,
   `symbol_scale`, `cabinet_scale`) se règlent par page.
   La page est un rapport dessiné à partir du bâtiment : rien n'y est modifié. Les
-  appareils, portes, fenêtres et murs se déplacent dans le plan du bâtiment (espace de
-  travail *Bâtiments*, plan d'un niveau), la page suit ; la liste des pages la nomme
+  appareils, portes, fenêtres et murs se déplacent dans le plan du bâtiment (volet
+  *Bâtiments*, plan d'un niveau), la page suit ; la liste des pages la nomme
   *Rapport : Plan d'installation*.
   *Vue* (`set_page projection=…`) choisit ce que montre la page : le *Plan* (`floor`), seulement ce
   qui est aux *Plafonds* (`ceiling`), le *Plan de cotation* (`dimensions`, un type de page à part,

@@ -1133,12 +1133,6 @@ impl App {
     }
 
     /// Switches the workspace: its own arrangement of the panes comes back.
-    /// The workspace that shows the layout: the buildings one while it is chosen, the
-    /// panel layout otherwise.
-    pub(super) fn layout_workspace(&self) -> Workspace {
-        if self.workspace == Workspace::Buildings { Workspace::Buildings } else { Workspace::Panel }
-    }
-
     pub(super) fn set_workspace(&mut self, w: Workspace) {
         // While the panes are drawn the tree of the workspace is not in `dock`.
         if self.in_dock {

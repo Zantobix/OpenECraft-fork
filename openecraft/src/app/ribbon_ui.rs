@@ -33,7 +33,7 @@ impl RibbonUi {
     /// The context tab of a workspace comes to the front, a hidden one goes.
     pub fn follow_workspace(&mut self, w: Workspace) {
         match w {
-            Workspace::Panel | Workspace::Buildings => self.tab = TabId::LayoutSpace,
+            Workspace::Panel => self.tab = TabId::LayoutSpace,
             Workspace::Wiring | Workspace::Mounting => self.tab = TabId::Wiring,
             _ if ribbon::tab(self.tab).context => self.tab = TabId::Home,
             _ => {}
@@ -50,7 +50,7 @@ impl App {
     /// tab while the assistants are open.
     fn tab_visible(&self, id: TabId) -> bool {
         match id {
-            TabId::LayoutSpace => matches!(self.workspace, Workspace::Panel | Workspace::Buildings) || [Pane::LayoutView, Pane::LayoutSpaces].iter().any(|p| self.pane_shown(*p)),
+            TabId::LayoutSpace => self.workspace == Workspace::Panel || [Pane::LayoutView, Pane::LayoutSpaces].iter().any(|p| self.pane_shown(*p)),
             TabId::Wiring => self.workspace.is_workshop() || [Pane::WiringChecklist, Pane::WiringWorkbench].iter().any(|p| self.pane_shown(*p)),
             _ => true,
         }
