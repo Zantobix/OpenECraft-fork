@@ -739,6 +739,10 @@ struct InstallationPick {
     breaker: Option<String>,
     /// Text at the symbol of the parts placed.
     text: String,
+    /// The device family, variant and options the part was chosen by: a part can be in
+    /// several families (a family of the user built from the parts of another), so the
+    /// family is kept, not looked up from the part again.
+    family: Option<openecraft_core::model::families::FamilyChoice>,
 }
 
 /// The parts of the catalogs shipped with OpenECraft, read once.
@@ -3816,6 +3820,9 @@ impl PanelUi {
             }
             prj.parts.push(p.clone());
         }
+        if self.installation.focus != p.number {
+            self.installation.family = None;
+        }
         self.installation.focus.clone_from(&p.number);
         self.set_tool(Tool::Accessory(p.number));
         self.status = if self.view == View::ThreeD {
@@ -3824,6 +3831,30 @@ impl PanelUi {
             self.view = View::Front;
             tr("Click on the wall: the part goes there at its mounting height").to_string()
         };
+    }
+
+    /// Starts placing a device of family `choice` (its variant and options; from the
+    /// Insert center) in the room shown, as [`Self::place_installation_part`] its part.
+    pub fn place_installation_family(&mut self, prj: &mut Project, db: &PartsDb, choice: openecraft_core::model::families::FamilyChoice) {
+        let Ok(r) = openecraft_core::families::resolve(prj, &choice.family, &choice.variant, &choice.options) else { return };
+        if installation_part(prj, db, &r.part).is_none() {
+            openecraft_core::installation::take_part(prj, &r.part);
+        }
+        self.place_installation_part(prj, db, &r.part);
+        if self.installation.focus == r.part {
+            self.installation.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, text: String::new(), ..choice });
+        }
+    }
+
+    /// The family, variant and options of the part being placed: those it was chosen by,
+    /// else those of the part.
+    fn pick_family(&self, prj: &Project) -> Option<openecraft_core::model::families::FamilyChoice> {
+        let part = &self.installation.focus;
+        self.installation
+            .family
+            .clone()
+            .filter(|c| openecraft_core::families::resolve(prj, &c.family, &c.variant, &c.options).is_ok_and(|r| &r.part == part))
+            .or_else(|| openecraft_core::families::of_part(prj, part))
     }
 
     /// The part of the Insert center for the room shown: the protective device the parts
@@ -3844,8 +3875,13 @@ impl PanelUi {
         let mut refocus = None;
         ui.horizontal_top(|ui| {
             let size = vec2(96.0, 72.0);
+            // The same picture as on the cards of the family in the symbol editor.
             match p.model_3d.as_ref() {
-                Some(mesh) => openecraft_ui::part_editor::mesh_preview(ui, mesh, size),
+                Some(mesh) => {
+                    if mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("insert_center_part", p.number.as_str()))).is_none() {
+                        openecraft_ui::part_editor::mesh_picture(ui, mesh, size);
+                    }
+                }
                 None => openecraft_ui::part_editor::model_2d_preview(ui, prj.symbol_cache.front_view(&p).as_deref(), size),
             }
             ui.vertical(|ui| {
@@ -3857,20 +3893,15 @@ impl PanelUi {
             });
         });
         // The variants of its device family: another value picks another part.
-        let family = openecraft_core::families::of_part(prj, &p.number);
+        let family = self.pick_family(prj);
         if let Some(c) = &family {
             if let Some(next) = family_ui::choice_buttons(ui, prj, c) {
-                if let Ok(r) = openecraft_core::families::resolve(prj, &next.family, &next.variant, &next.options) {
-                    refocus = Some(r.part);
-                }
+                refocus = Some(next);
             }
         }
         family_ui::text_field(ui, prj, family.as_ref().map_or("", |c| c.family.as_str()), &mut self.installation.text);
-        if let Some(part) = refocus {
-            if installation_part(prj, db, &part).is_none() {
-                openecraft_core::installation::take_part(prj, &part);
-            }
-            self.place_installation_part(prj, db, &part);
+        if let Some(next) = refocus {
+            self.place_installation_family(prj, db, next);
         }
     }
 

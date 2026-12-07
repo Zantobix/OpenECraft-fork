@@ -141,8 +141,11 @@ impl App {
                 order.push(root);
                 order.extend(all.iter().filter(|f| f.parent == root.key));
             }
+            // A base family without variants (the plain socket outlet) only groups the
+            // families built on it: it is not placed.
             let fams: Vec<Entry> = order
                 .into_iter()
+                .filter(|f| openecraft_core::families::placeable(&self.session.prj, &f.key) || openecraft_core::families::placeable(&self.library.prj, &f.key))
                 .filter(|f| !searching || self.insert_center.matches(&[&openecraft_core::families::title(f), &f.key, &f.name]))
                 .map(|f| Entry::Family(f.key.clone()))
                 .collect();
@@ -498,21 +501,17 @@ impl App {
     /// Starts placing an entry in the room shown: a device family as the part of its
     /// first variant, a part as it is; others as in the schematic.
     fn insert_in_room(&mut self, e: Entry) {
-        let number = match &e {
+        match &e {
             Entry::Family(k) => {
                 if openecraft_core::families::get(&self.session.prj, k).is_none() {
                     openecraft_core::families::library::adopt(&mut self.session.prj, &self.library.prj, k);
                 }
-                let Ok(r) = openecraft_core::families::resolve(&self.session.prj, k, "", &[]) else { return };
-                if openecraft_canvas::panel_ui::installation_part(&self.session.prj, &self.parts_db, &r.part).is_none() {
-                    openecraft_core::installation::take_part(&mut self.session.prj, &r.part);
-                }
-                r.part
+                let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                self.panel_ui.place_installation_family(&mut self.session.prj, &self.parts_db, choice);
             }
-            Entry::Part(n) => n.clone(),
+            Entry::Part(n) => self.panel_ui.place_installation_part(&mut self.session.prj, &self.parts_db, n),
             _ => return self.insert_entry(e),
-        };
-        self.panel_ui.place_installation_part(&mut self.session.prj, &self.parts_db, &number);
+        }
         self.insert_center.used(&e);
     }
 

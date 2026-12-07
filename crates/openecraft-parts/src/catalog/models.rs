@@ -172,8 +172,9 @@ const OPAL: [u8; 3] = [248, 246, 236];
 /// What is in the frame of a room outlet.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Outlet {
-    /// Socket outlets side by side, with hinged lids, with USB ports.
-    Socket { gangs: usize, lid: bool, usb: bool },
+    /// Socket outlets side by side, with hinged lids, with USB ports; with a surge
+    /// protection module in the last of the `gangs` positions.
+    Socket { gangs: usize, lid: bool, usb: bool, spd: bool },
     /// Data outlet with its ports.
     Data(usize),
     /// Antenna outlet with its coaxial sockets.
@@ -248,7 +249,7 @@ fn kind_of(p: &Part) -> Option<Kind> {
             conductors: p.tech_value("Conductors").and_then(|v| v.trim().parse().ok()).unwrap_or(2usize).clamp(1, 8),
             lever: has("lever"),
         },
-        "Socket outlet" if p.wall_mountable() => Kind::Outlet(Outlet::Socket { gangs: ((p.width / 75.0).round() as usize).max(1), lid: has("lid"), usb: has("usb") }),
+        "Socket outlet" if p.wall_mountable() => Kind::Outlet(Outlet::Socket { gangs: ((p.width / 75.0).round() as usize).max(1), lid: has("lid"), usb: has("usb"), spd: has("surge") }),
         "Socket outlet" => Kind::RailSocket,
         "Enclosure heater" => Kind::CabinetHeater { fan: has("fan") },
         "Temperature switch" => Kind::RailThermostat { cooling: !p.functions.iter().any(|f| f.kind == crate::FnKind::SensorNc) },
@@ -1107,6 +1108,15 @@ fn outlet(m: &mut Mesh3d, prims: &mut Vec<Prim2d>, kind: Outlet, [w, h, d]: [f32
         let s = 0.94 * s;
         let inner = |m: &mut Mesh3d, z0: f32, z1: f32, c: [u8; 3]| m.add_painted_box([cx - s / 2.0, cy - s / 2.0, z0], [cx + s / 2.0, cy + s / 2.0, z1], c);
         match kind {
+            Outlet::Socket { spd: true, gangs: n, .. } if g + 1 == n => {
+                // The surge protection module: a plate with its indicator window and the
+                // green lamp that shows it is still working.
+                inner(m, 0.36 * d, 0.6 * d, [230, 232, 234]);
+                m.add_painted_box([cx - 0.22 * s, cy + 0.08 * s, 0.6 * d], [cx + 0.22 * s, cy + 0.3 * s, 0.66 * d], [60, 64, 70]);
+                m.add_cylinder([cx, cy + 0.19 * s, 0.66 * d], 2, 0.05 * s, 0.04 * d, 10, [40, 170, 70]);
+                m.add_painted_box([cx - 0.3 * s, cy - 0.3 * s, 0.6 * d], [cx + 0.3 * s, cy - 0.22 * s, 0.63 * d], [200, 204, 210]);
+                prims.push(Prim2d::Rect { min: [cx - 0.22 * s, h - (cy + 0.3 * s)], max: [cx + 0.22 * s, h - (cy + 0.08 * s)], fill: false });
+            }
             Outlet::Socket { lid, usb, .. } => {
                 // The central plate with the round socket in it: its white rim, the darker
                 // floor of the well with the two contact holes and the earthing clips at

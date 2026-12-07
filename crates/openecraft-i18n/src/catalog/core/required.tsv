@@ -2457,6 +2457,7 @@ working	Arbeit	travail	trabajo
 yellow	gelb	jaune	amarillo
 {} % of the module spaces of the distribution are free, {} % are to be kept free	{} % der Teilungseinheiten der Verteilung sind frei, {} % sollen frei bleiben	{} % des modules de la distribution sont libres, {} % doivent rester libres	El {} % de los módulos de la distribución están libres, el {} % debe quedar libre
 {} (multi-line)	{} (allpolig)	{} (multifilaire)	{} (multifilar)
+{} (own)	{} (eigene)	{} (propre)	{} (propia)
 {} (rear)	{} (hinten)	{} (arrière)	{} (detrás)
 {} (routed)	{} (verlegt)	{} (routé)	{} (tendido)
 {} (set on another wire of this connection)	{} (an einem anderen Draht dieser Verbindung gesetzt)	{} (défini sur un autre fil de cette liaison)	{} (definido en otro hilo de esta conexión)

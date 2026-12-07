@@ -660,6 +660,7 @@ Summary	摘要
 Supplier	供应商
 Supply	供给
 Supply system	供电系统
+Surge protection	浪涌保护
 Swing frame	旋转框架
 Symbol	符号
 Symbol key	符号键
@@ -788,6 +789,7 @@ the disk is full	磁盘已满
 the file exists already	文件已存在
 this is a folder	这是一个文件夹
 yes	是
+{} (copy)	{}（副本）
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} 已有安装平面 {}
 {} circuits	{} 个回路

@@ -665,6 +665,7 @@ Summary	Özet
 Supplier	Tedarikçi
 Supply	Besleme
 Supply system	Besleme şebekesi
+Surge protection	Aşırı gerilim koruması
 Swing frame	Döner çerçeve
 Symbol	Sembol
 Symbol key	Sembol anahtarı
@@ -794,6 +795,7 @@ the disk is full	disk dolu
 the file exists already	dosya zaten var
 this is a folder	bu bir klasör
 yes	evet
+{} (copy)	{} (kopya)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} içinde zaten bir {} montaj düzlemi var
 {} circuits	{} devre

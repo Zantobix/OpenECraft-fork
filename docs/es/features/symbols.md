@@ -70,6 +70,15 @@ Comandos: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
 toma `family`, `variant`, `options` y `text`.
 
+La toma tipo F tiene su tapa abatible (IP44), su cargador USB y su protección contra
+sobretensiones (un módulo propio, una posición más) como opciones de cada variante,
+en el plano de instalación y en 3D. Una familia base como *Toma de corriente* solo contiene lo que
+comparten las familias que se basan en ella: no tiene variante propia, no se ofrece en
+el Centro de inserción y aparece bajo *Familias base* en el editor de símbolos. Allí se
+crea una familia nueva vacía, como *Copia de esta familia de aparatos* o como
+*Familia de aparatos basada en esta*; *Eliminar* quita una familia propia tras
+preguntar, una incorporada se restablece a su estado incorporado.
+
 El **centro de inserción** lista las familias como árbol (cada familia y después las que
 se basan en ella) y las coloca en el esquema; con la vista del edificio activa en una
 sala es también el centro de inserción de la sala: las familias y los artículos que van

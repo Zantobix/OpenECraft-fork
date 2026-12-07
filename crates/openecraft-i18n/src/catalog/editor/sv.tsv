@@ -2310,7 +2310,6 @@ Subsystem {}	Delsystem {}
 Suggested texts	Föreslagna texter
 Sums the column in a row below the last row of the report	Summerar kolumnen i en rad under rapportens sista rad
 Supply and conditions	Matning och förhållanden
-Surge protection	Överspänningsskydd
 Swing frames out	Svängramar utsvängda
 Swing the enclosure door open or shut (door devices and their wires move with it)	Sväng upp eller stäng kapslingsdörren (dörrapparater och deras ledningar följer med)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Sväng skåpsdörren öppen eller stängd (dörrapparater och deras ledare följer med); vinkeln finns i högerklicksmenyn
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (arkiv)
 {} (built-in)	{} (inbyggd)
 {} (class {})	{} (klass {})
-{} (copy)	{} (kopia)
 {} (default)	{} (standard)
 {} (first column)	{} (första kolumnen)
 {} (in development)	{} (under utveckling)

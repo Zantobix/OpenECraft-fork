@@ -665,6 +665,7 @@ Summary	Rezumat
 Supplier	Furnizor
 Supply	Alimentare
 Supply system	Rețea de alimentare
+Surge protection	Protecție la supratensiune
 Swing frame	Cadru rabatabil
 Symbol	Simbol
 Symbol key	Cheie simbol
@@ -794,6 +795,7 @@ the disk is full	discul este plin
 the file exists already	fișierul există deja
 this is a folder	acesta este un folder
 yes	da
+{} (copy)	{} (copie)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} are deja un plan de montaj {}
 {} circuits	{} circuite

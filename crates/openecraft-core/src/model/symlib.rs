@@ -72,7 +72,7 @@ pub struct UserSymbol {
     /// Names of the elements of `prims`, one each (`e1`, `e2`, …): an option of a device
     /// family hides or changes an element by its name (`symbols::layers::Element`), so
     /// that deleting or reordering elements keeps what it refers to. Empty: not named
-    /// yet (`symbols::layers::name_elements`).
+    /// yet (`UserSymbol::name_elements`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ids: Vec<String>,
     pub pins: Vec<UserPin>,
@@ -101,6 +101,14 @@ pub struct UserPin {
     /// Internal bridge attachment rather than a physical device connection point.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub internal: bool,
+}
+
+impl UserSymbol {
+    /// Names the elements of the symbol and points its option layers at them by name
+    /// ([`crate::symbols::layers::name_elements`]).
+    pub fn name_elements(&mut self) {
+        crate::symbols::layers::name_elements(&mut self.ids, self.prims.len(), &mut self.layers);
+    }
 }
 
 impl super::Project {

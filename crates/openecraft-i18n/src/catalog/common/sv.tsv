@@ -665,6 +665,7 @@ Summary	Sammanfattning
 Supplier	Leverantör
 Supply	Försörjning
 Supply system	Matningsnät
+Surge protection	Överspänningsskydd
 Swing frame	Svängram
 Symbol	Symbol
 Symbol key	Symbolnyckel
@@ -794,6 +795,7 @@ the disk is full	disken är full
 the file exists already	filen finns redan
 this is a folder	detta är en mapp
 yes	ja
+{} (copy)	{} (kopia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} har redan ett monteringsplan {}
 {} circuits	{} kretsar

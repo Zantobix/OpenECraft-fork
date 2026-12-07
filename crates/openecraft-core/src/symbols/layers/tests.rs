@@ -260,39 +260,39 @@ fn elements_have_names_and_options_point_at_them_by_name() {
     // Saved by an earlier version: by index only.
     u.layers[5].hides = vec![Element { layer: "2".into(), id: String::new(), index: 1 }];
     u.layers[5].changes = vec![Change { element: Element { layer: String::new(), id: String::new(), index: 1 }, shift: p(1.0, 0.0), ..Default::default() }];
-    name_elements(&mut u);
+    u.name_elements();
     assert_eq!(u.ids, ["e1", "e2"]);
     assert_eq!(u.layers.iter().map(|l| l.ids.len()).sum::<usize>(), 7);
     assert_eq!((u.layers[0].ids.clone(), u.layers[1].ids.clone()), (vec!["e3".to_string()], vec!["e4".to_string(), "e5".to_string()]));
     assert_eq!((u.layers[5].hides[0].id.as_str(), u.layers[5].changes[0].element.id.as_str()), ("e5", "e2"));
     // Named again: nothing changes; a new element gets the next name.
     let before = u.clone();
-    name_elements(&mut u);
+    u.name_elements();
     assert_eq!(u, before);
     u.prims.push(line(0.7));
-    name_elements(&mut u);
+    u.name_elements();
     assert_eq!(u.ids, ["e1", "e2", "e10"]);
     // The common graphics reordered: the change follows its element.
     let sel = selection::restack(&mut u, &[Hit::Prim(1)], false);
     assert_eq!((sel, u.ids.clone()), (vec![Hit::Prim(0)], vec!["e2".to_string(), "e1".to_string(), "e10".to_string()]));
-    name_elements(&mut u);
+    u.name_elements();
     assert_eq!(u.layers[5].changes[0].element.index, 0);
     assert_eq!(element(&u.prims, &u.layers, &u.layers[5].changes[0].element), Some(&line(0.5)));
     // An element deleted before it: still the same element.
     selection::delete(&mut u, &[Hit::Prim(1)]);
     deleted(&mut u.layers, "", 1);
-    name_elements(&mut u);
+    u.name_elements();
     assert_eq!((u.ids.clone(), u.layers[5].changes[0].element.index), (vec!["e2".to_string(), "e10".to_string()], 0));
     // Its element deleted: the change goes.
     selection::delete(&mut u, &[Hit::Prim(0)]);
-    name_elements(&mut u);
+    u.name_elements();
     assert!(u.layers[5].changes.is_empty());
     // The lid still hides the 2.5 of variant 2.
     assert_eq!(xs(&u.prims, &u.layers, "2", &["lid"]), [0.7, 1.0, 2.0, 20.0]);
     // Doubled names (a copied layer) are made unique.
     u.layers[2].ids = u.layers[1].ids.clone();
     u.layers[2].prims.push(line(3.5));
-    name_elements(&mut u);
+    u.name_elements();
     let all: Vec<&String> = u.ids.iter().chain(u.layers.iter().flat_map(|l| l.ids.iter())).collect();
     assert_eq!(all.len(), all.iter().collect::<std::collections::HashSet<_>>().len(), "{all:?}");
 }

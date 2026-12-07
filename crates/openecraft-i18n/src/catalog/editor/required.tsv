@@ -104,6 +104,8 @@ A meter cabinet and its distribution from a few answers: site and grid operator,
 A mounting plane on stand-offs: click the mounting plate or a wall of the cabinet in the 3D view (or the face shown) to put it in front of it, then drag its grips to move it	Montageebene auf Abstandsbolzen: in der 3D-Ansicht auf die Montageplatte oder eine Wand des Schranks klicken (oder auf die gezeigte Fläche), um sie davor zu setzen; danach an ihren Griffen ziehen, um sie zu verschieben	Plan de montage sur entretoises : cliquez sur la plaque de montage ou une paroi de l'armoire dans la vue 3D (ou sur la face affichée) pour le placer devant, puis faites glisser ses poignées pour le déplacer	Plano de montaje sobre separadores: haga clic en la placa de montaje o en una pared del armario en la vista 3D (o en la cara mostrada) para colocarlo delante y arrastre después sus tiradores para moverlo
 A new enclosure of the same part, bayed at this frame	Ein neues Gehäuse desselben Artikels, an diesem Rahmen angereiht	Une nouvelle enveloppe du même article, juxtaposée à ce cadre	Una nueva envolvente del mismo artículo, alineada en este marco
 A new enclosure standing in this room	Ein neues Gehäuse, das in diesem Raum steht	Une nouvelle enveloppe placée dans cette pièce	Una nueva envolvente situada en esta sala
+A new family that inherits the variants, options and drawings of this one and adds its own	Eine neue Familie, die Varianten, Optionen und Zeichnungen dieser erbt und eigene hinzufügt	Une nouvelle famille qui hérite des variantes, options et dessins de celle-ci et ajoute les siens	Una nueva familia que hereda las variantes, opciones y dibujos de esta y añade los suyos
+A new family with the variants, options, drawings and values of this one, to change	Eine neue Familie mit den Varianten, Optionen, Zeichnungen und Werten dieser, zum Ändern	Une nouvelle famille avec les variantes, options, dessins et valeurs de celle-ci, à modifier	Una nueva familia con las variantes, opciones, dibujos y valores de esta, para modificar
 A new project	Ein neues Projekt	Un nouveau projet	Un proyecto nuevo
 A new release is downloaded in the background and installed when you close OpenECraft.	Eine neue Version wird im Hintergrund heruntergeladen und beim Schließen von OpenECraft installiert.	Une nouvelle version est téléchargée en arrière-plan et installée à la fermeture d'OpenECraft.	Una nueva versión se descarga en segundo plano y se instala al cerrar OpenECraft.
 A new release is downloaded in the background and replaces this installation; it is used from the next start.	Eine neue Version wird im Hintergrund heruntergeladen und ersetzt diese Installation; sie gilt ab dem nächsten Start.	Une nouvelle version est téléchargée en arrière-plan et remplace cette installation ; elle est utilisée dès le prochain démarrage.	Una nueva versión se descarga en segundo plano y sustituye esta instalación; se usa a partir del próximo inicio.
@@ -331,6 +333,7 @@ Back-up up to (kA)	Back-up bis (kA)	Accompagnement jusqu'à (kA)	Respaldo hasta 
 Background	Hintergrund	Arrière-plan	Fondo
 Ballast	Ballast	Lest	Lastre
 Ballast per module	Ballast je Modul	Lest par module	Lastre por módulo
+Base families	Grundfamilien	Familles de base	Familias base
 Base family	Basisfamilie	Famille de base	Familia base
 Baseline {}	Baseline {}	Référence {}	Línea base {}
 Baseline {} created	Baseline {} angelegt	Référence {} créée	Línea base {} creada
@@ -687,6 +690,7 @@ Copy / cut / paste (devices get new tags)	Kopieren / Ausschneiden / Einfügen (B
 Copy as new	Als neu kopieren	Copier comme nouveau	Copiar como nuevo
 Copy built-in…	Eingebautes kopieren…	Copier un élément intégré…	Copiar incorporado…
 Copy of	Kopie von	Copie de	Copia de
+Copy of this device family	Kopie dieser Gerätefamilie	Copie de cette famille d'appareils	Copia de esta familia de aparatos
 Copy project	Projekt kopieren	Copier le projet	Copiar proyecto
 Copy project…	Projekt kopieren…	Copier le projet…	Copiar proyecto…
 Copy share link	Freigabelink kopieren	Copier le lien de partage	Copiar enlace para compartir
@@ -805,6 +809,7 @@ Delete the workspace {}?	Arbeitsbereich {} löschen?	Supprimer l'espace de trava
 Delete this workspace	Diesen Arbeitsbereich löschen	Supprimer cet espace de travail	Eliminar este espacio de trabajo
 Delete variant	Variante löschen	Supprimer la variante	Eliminar variante
 Delete zone	Zone löschen	Supprimer la zone	Eliminar zona
+Delete {}?	{} löschen?	Supprimer {} ?	¿Eliminar {}?
 Deleted completely: {} items of the layout, {} functions on the pages	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas
 Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten; {} Funktionen bleiben auf Seiten, die nicht bearbeitet werden können	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages ; {} fonctions restent sur des pages qui ne peuvent pas être modifiées	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas; {} funciones quedan en páginas que no se pueden editar
 Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted	Löscht die Familie oder das Symbol aus der Bibliothek (Strg+Z nimmt es zurück); eine eingebaute Familie lässt sich nicht löschen	Supprime la famille ou le symbole de la bibliothèque (Ctrl+Z l'annule) ; une famille intégrée ne peut pas être supprimée	Elimina la familia o el símbolo de la biblioteca (Ctrl+Z lo deshace); una familia integrada no se puede eliminar
@@ -837,6 +842,7 @@ Device families	Gerätefamilien	Familles d'appareils	Familias de dispositivos
 Device families ({})	Gerätefamilien ({})	Familles d’appareils ({})	Familias de aparatos ({})
 Device families with their variants, options, drawings, properties and products are edited in the symbol editor.	Gerätefamilien mit ihren Varianten, Optionen, Zeichnungen, Eigenschaften und Produkten werden im Symboleditor bearbeitet.	Les familles d’appareils avec leurs variantes, options, dessins, propriétés et produits se modifient dans l’éditeur de symboles.	Las familias de aparatos con sus variantes, opciones, dibujos, propiedades y productos se editan en el editor de símbolos.
 Device family	Gerätefamilie	Famille d'appareils	Familia de dispositivos
+Device family built on this one	Gerätefamilie, die auf dieser aufbaut	Famille d'appareils basée sur celle-ci	Familia de aparatos basada en esta
 Device family or symbol	Gerätefamilie oder Symbol	Famille d’appareils ou symbole	Familia de aparatos o símbolo
 Device groups	Gerätegruppen	Groupes d'appareils	Grupos de dispositivos
 Device markers	Betriebsmittelschilder	Repères d'appareils	Marcadores de equipos
@@ -1107,6 +1113,7 @@ Extent of the floor plan; change it by its walls	Ausdehnung des Grundrisses; üb
 Extras	Extras	Extras	Extras
 FOR APPROVAL	ZUR FREIGABE	POUR APPROBATION	PARA APROBACIÓN
 Facing	Ausrichtung	Orientation	Orientación
+Families others build on: they hold what those share and are not placed themselves	Familien, auf denen andere aufbauen: sie enthalten das Gemeinsame und werden selbst nicht gesetzt	Familles sur lesquelles d'autres s'appuient : elles contiennent ce qui est commun et ne sont pas placées elles-mêmes	Familias en las que se basan otras: contienen lo común y no se colocan por sí mismas
 Fans, filters, cable glands, lights, handles: choose one, then click where it goes	Lüfter, Filter, Kabelverschraubungen, Leuchten, Griffe: eins wählen, dann an die Einbaustelle klicken	Ventilateurs, filtres, presse-étoupes, éclairages, poignées : en choisir un, puis cliquer à son emplacement	Ventiladores, filtros, prensaestopas, luces, manetas: elija uno y haga clic donde va
 Fastening hardware in the bill of materials	Befestigungsmaterial in der Stückliste	Visserie de fixation dans la nomenclature	Tornillería de fijación en la lista de materiales
 Favorite	Favorit	Favori	Favorito
@@ -2431,6 +2438,7 @@ Reset the ribbon	Menüband zurücksetzen	Réinitialiser le ruban	Restablecer la 
 Reset to automatic placement	Auf automatische Platzierung zurücksetzen	Revenir au placement automatique	Volver a la colocación automática
 Reset to built-in	Auf eingebaute zurücksetzen	Revenir à la famille intégrée	Volver a la integrada
 Reset to standard	Auf Standard zurücksetzen	Rétablir la valeur standard	Restablecer al estándar
+Reset {} to the built-in one?	{} auf die eingebaute zurücksetzen?	Réinitialiser {} à la version intégrée ?	¿Restablecer {} a la integrada?
 Restart and update	Neu starten und aktualisieren	Redémarrer et mettre à jour	Reiniciar y actualizar
 Restore	Wiederherstellen	Restaurer	Restaurar
 Restore down	Verkleinern	Restaurer	Restaurar
@@ -2844,7 +2852,6 @@ Subsystem {}	Teilsystem {}	Sous-système {}	Subsistema {}
 Suggested texts	Vorgeschlagene Texte	Textes suggérés	Textos sugeridos
 Sums the column in a row below the last row of the report	Summiert die Spalte in einer Zeile unter der letzten Zeile der Auswertung	Additionne la colonne dans une ligne sous la dernière ligne du rapport	Suma la columna en una fila bajo la última fila del informe
 Supply and conditions	Einspeisung und Bedingungen	Alimentation et conditions	Alimentación y condiciones
-Surge protection	Überspannungsschutz	Protection contre les surtensions	Protección contra sobretensiones
 Swing frames out	Schwenkrahmen ausgeschwenkt	Cadres pivotants sortis	Bastidores pivotantes fuera
 Swing the enclosure door open or shut (door devices and their wires move with it)	Gehäusetür auf- oder zuschwenken (Türgeräte und ihre Drähte schwenken mit)	Ouvrir ou fermer la porte de l'armoire (les appareils de porte et leurs fils pivotent avec elle)	Abrir o cerrar la puerta del armario (los equipos de la puerta y sus cables giran con ella)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Die Schranktür auf- oder zuschwenken (Türgeräte und ihre Drähte bewegen sich mit); der Winkel steht im Menü eines Rechtsklicks	Ouvrir ou fermer la porte de l'armoire (les appareils de porte et leurs fils suivent) ; l'angle est dans le menu du clic droit	Abrir o cerrar la puerta del armario (los aparatos de la puerta y sus hilos se mueven con ella); el ángulo está en el menú del clic derecho
@@ -3472,7 +3479,6 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} (archive)	{} (Archiv)	{} (archive)	{} (archivo comprimido)
 {} (built-in)	{} (eingebaut)	{} (intégré)	{} (integrado)
 {} (class {})	{} (Klasse {})	{} (classe {})	{} (clase {})
-{} (copy)	{} (Kopie)	{} (copie)	{} (copia)
 {} (default)	{} (Standard)	{} (par défaut)	{} (predeterminado)
 {} (first column)	{} (erste Spalte)	{} (première colonne)	{} (primera columna)
 {} (generic)	{} (generisch)	{} (générique)	{} (genérico)

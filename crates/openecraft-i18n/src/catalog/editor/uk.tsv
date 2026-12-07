@@ -2309,7 +2309,6 @@ Subsystem {}	Підсистема {}
 Suggested texts	Запропоновані тексти
 Sums the column in a row below the last row of the report	Підсумовує стовпець у рядку під останнім рядком звіту
 Supply and conditions	Живлення та умови
-Surge protection	Захист від перенапруг
 Swing frames out	Поворотні рами висунуто
 Swing the enclosure door open or shut (door devices and their wires move with it)	Відчинити або зачинити двері корпусу (пристрої на дверях і їхні проводи рухаються разом із ними)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Відчинити або зачинити двері шафи (пристрої на дверях і їхні дроти рухаються разом із ними); кут — у меню правого клацання
@@ -2795,7 +2794,6 @@ x y	x y
 {} (archive)	{} (архів)
 {} (built-in)	{} (вбудований)
 {} (class {})	{} (клас {})
-{} (copy)	{} (копія)
 {} (default)	{} (за замовчуванням)
 {} (first column)	{} (перший стовпець)
 {} (in development)	{} (у розробці)

@@ -660,6 +660,7 @@ Summary	概要
 Supplier	仕入先
 Supply	供給
 Supply system	電源系統
+Surge protection	サージ保護
 Swing frame	スイングフレーム
 Symbol	シンボル
 Symbol key	シンボルキー
@@ -787,6 +788,7 @@ the disk is full	ディスクがいっぱいです
 the file exists already	ファイルは既に存在します
 this is a folder	これはフォルダーです
 yes	はい
+{} (copy)	{} (コピー)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} にはすでに取付面 {} があります
 {} circuits	{} 回路

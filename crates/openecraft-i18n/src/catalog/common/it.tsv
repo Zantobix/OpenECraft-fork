@@ -665,6 +665,7 @@ Summary	Riepilogo
 Supplier	Fornitore
 Supply	Approvvigionamento
 Supply system	Sistema di alimentazione
+Surge protection	Protezione contro le sovratensioni
 Swing frame	Telaio girevole
 Symbol	Simbolo
 Symbol key	Chiave del simbolo
@@ -794,6 +795,7 @@ the disk is full	il disco è pieno
 the file exists already	il file esiste già
 this is a folder	è una cartella
 yes	sì
+{} (copy)	{} (copia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} ha già un piano di montaggio {}
 {} circuits	{} circuiti

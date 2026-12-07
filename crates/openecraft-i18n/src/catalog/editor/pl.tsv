@@ -2311,7 +2311,6 @@ Subsystem {}	Podsystem {}
 Suggested texts	Proponowane teksty
 Sums the column in a row below the last row of the report	Sumuje kolumnę w wierszu pod ostatnim wierszem raportu
 Supply and conditions	Zasilanie i warunki
-Surge protection	Ochrona przeciwprzepięciowa
 Swing frames out	Ramy uchylne wychylone
 Swing the enclosure door open or shut (door devices and their wires move with it)	Otwórz lub zamknij drzwi obudowy (urządzenia na drzwiach i ich przewody obracają się razem z nimi)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Otwórz lub zamknij drzwi szafy (urządzenia na drzwiach i ich przewody poruszają się razem z nimi); kąt jest w menu prawego kliknięcia
@@ -2798,7 +2797,6 @@ x y	x y
 {} (archive)	{} (archiwum)
 {} (built-in)	{} (wbudowany)
 {} (class {})	{} (klasa {})
-{} (copy)	{} (kopia)
 {} (default)	{} (domyślnie)
 {} (first column)	{} (pierwsza kolumna)
 {} (in development)	{} (w przygotowaniu)

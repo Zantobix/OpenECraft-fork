@@ -665,6 +665,7 @@ Summary	Samenvatting
 Supplier	Leverancier
 Supply	Voorziening
 Supply system	Voedingsnet
+Surge protection	Overspanningsbeveiliging
 Swing frame	Zwenkframe
 Symbol	Symbool
 Symbol key	Symboolsleutel
@@ -793,6 +794,7 @@ the disk is full	de schijf is vol
 the file exists already	het bestand bestaat al
 this is a folder	dit is een map
 yes	ja
+{} (copy)	{} (kopie)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} heeft al een montagevlak {}
 {} circuits	{} stroomkringen

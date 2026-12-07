@@ -100,7 +100,7 @@ fn a_draft_changes_nothing_until_it_is_made() {
     let before = prj.clone();
     let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(u.key, "user:family:socket.schuko:schematic");
-    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 2);
+    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 3);
     assert_eq!(prj, before);
     ensure(&mut prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap(), prj.symbols[0]);
@@ -195,16 +195,16 @@ fn options_are_moved_and_their_layers_follow() {
     ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
     move_option(&mut prj, "socket.schuko", "lid", true).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["usb", "lid"]);
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["usb", "lid", "spd"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
-    assert_eq!(order, ["usb", "lid"]);
+    assert_eq!(order, ["usb", "lid", "spd"]);
     // Dragged onto the place of another, as in the list of the editor.
     move_option_to(&mut prj, "socket.schuko", "lid", 0).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "usb"]);
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "usb", "spd"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
-    assert_eq!(order, ["lid", "usb"]);
+    assert_eq!(order, ["lid", "usb", "spd"]);
     assert!(move_option_to(&mut prj, "socket.schuko", "none", 0).is_err());
 }

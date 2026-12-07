@@ -2310,7 +2310,6 @@ Subsystem {}	Delsystem {}
 Suggested texts	Foreslåede tekster
 Sums the column in a row below the last row of the report	Summerer kolonnen i en række under rapportens sidste række
 Supply and conditions	Forsyning og forhold
-Surge protection	Overspændingsbeskyttelse
 Swing frames out	Svingrammer svinget ud
 Swing the enclosure door open or shut (door devices and their wires move with it)	Sving kapslingsdøren op eller i (dørenheder og deres ledninger følger med)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Sving tavledøren åben eller lukket (dørapparater og deres ledninger følger med); vinklen findes i højrekliksmenuen
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (arkiv)
 {} (built-in)	{} (indbygget)
 {} (class {})	{} (klasse {})
-{} (copy)	{} (kopi)
 {} (default)	{} (standard)
 {} (first column)	{} (første kolonne)
 {} (in development)	{} (under udvikling)

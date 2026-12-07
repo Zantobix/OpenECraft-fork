@@ -665,6 +665,7 @@ Summary	Shrnutí
 Supplier	Dodavatel
 Supply	Zásobování
 Supply system	Napájecí síť
+Surge protection	Přepěťová ochrana
 Swing frame	Výklopný rám
 Symbol	Symbol
 Symbol key	Klíč symbolu
@@ -794,6 +795,7 @@ the disk is full	disk je plný
 the file exists already	soubor již existuje
 this is a folder	toto je složka
 yes	ano
+{} (copy)	{} (kopie)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} už má montážní rovinu {}
 {} circuits	Obvody: {}

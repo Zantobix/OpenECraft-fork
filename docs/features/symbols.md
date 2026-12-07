@@ -61,6 +61,15 @@ Commands: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
 takes `family`, `variant`, `options` and `text`.
 
+The socket outlet type F has its hinged lid (IP44), its USB charger and its surge
+protection (a module of its own, one position more) as options of every variant, in
+the installation plan and in 3D. A base family such as *Socket outlet* only holds what
+the families built on it share: it has no variant of its own, is not offered in the
+Insert center and is listed under *Base families* in the symbol editor. There a new
+family is created empty, as a *Copy of this device family* or as a *Device family
+built on this one*; *Delete* removes an own family after asking, a built-in one is
+reset to how it is built in.
+
 The **Insert center** lists the families as a tree (each family, then those built on
 it) and places them in the schematic; with the building view active in a room it is
 the Insert center of the room too: the families and the parts that go on its walls

@@ -71,6 +71,16 @@ Commandes : `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series` ; `place_installation`
 prend `family`, `variant`, `options` et `text`.
 
+La prise de type F a son couvercle à clapet (IP44), son chargeur USB et sa protection
+contre les surtensions (un module à part, une position de plus) comme options de
+chaque variante, dans le plan d'installation et en 3D. Une famille de base comme
+*Prise de courant* ne contient que ce que partagent les familles qui reposent sur elle : elle n'a
+pas de variante propre, n'est pas proposée dans le Centre d'insertion et figure sous
+*Familles de base* dans l'éditeur de symboles. On y crée une nouvelle famille vide,
+comme *Copie de cette famille d'appareils* ou comme *Famille d'appareils basée sur
+celle-ci* ; *Supprimer* retire une famille propre après confirmation, une famille
+intégrée est remise à son état intégré.
+
 Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
 reposent sur elle) et les place dans le schéma ; quand la vue du bâtiment est active
 dans une salle, c'est aussi le centre d'insertion de la salle : les familles et les

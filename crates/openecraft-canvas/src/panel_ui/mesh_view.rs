@@ -121,17 +121,11 @@ pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
             s
         }
     };
-    let dark = ui.visuals().dark_mode;
-    let background = if dark {
-        Color32::from_rgb(30, 32, 36)
-    } else {
-        Color32::from_rgb(232, 235, 240)
-    };
     let frame = Frame {
         camera: camera(mesh, (yaw, pitch, zoom), size),
         opacity: 1.0,
         hide_front: false,
-        background,
+        background: background(ui.visuals().dark_mode),
     };
     painter.add(gpu.shape(ui.ctx(), resp.rect, scene, frame));
     true
@@ -162,10 +156,16 @@ pub fn mesh_picture(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, id: egui
         camera: camera(mesh, (VIEW.0, VIEW.1, 1.0), size),
         opacity: 1.0,
         hide_front: false,
-        background: ui.visuals().extreme_bg_color,
+        background: background(ui.visuals().dark_mode),
     };
     ui.painter().add(gpu.shape(ui.ctx(), rect, scene, frame));
     Some(resp)
+}
+
+/// The background of a model, the same as that of the drawings beside it (and of the
+/// pictures drawn without the graphics card).
+pub fn background(dark: bool) -> Color32 {
+    if dark { Color32::from_rgb(30, 32, 36) } else { Color32::from_rgb(232, 235, 240) }
 }
 
 /// Tells models apart cheaply: their size and some of their points.

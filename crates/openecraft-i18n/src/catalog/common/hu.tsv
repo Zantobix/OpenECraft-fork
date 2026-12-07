@@ -665,6 +665,7 @@ Summary	Összefoglalás
 Supplier	Szállító
 Supply	Ellátás
 Supply system	Tápláló hálózat
+Surge protection	Túlfeszültség-védelem
 Swing frame	Lengőkeret
 Symbol	Szimbólum
 Symbol key	Szimbólumkulcs
@@ -794,6 +795,7 @@ the disk is full	a lemez megtelt
 the file exists already	a fájl már létezik
 this is a folder	ez egy mappa
 yes	igen
+{} (copy)	{} (másolat)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} már tartalmaz {} szerelősíkot
 {} circuits	{} áramkör

@@ -67,18 +67,30 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     assert_eq!(resolve(&prj, "socket.schuko", "4", &[]).unwrap().part, "GEN.SOCKET-F-4X-UP");
     let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid"])).unwrap();
     assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-LID-UP", vec!["IP44".to_string()]));
-    // The lid does not fit a double socket outlet.
-    assert!(resolve(&prj, "socket.schuko", "2", &opts(&["lid"])).is_err());
+    // Lid, USB charger and surge protection fit every variant: the order number pattern
+    // names the part of each combination.
+    assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["lid"])).unwrap().part, "GEN.SOCKET-F-LID-2X-UP");
+    let all = resolve(&prj, "socket.schuko", "3", &opts(&["lid", "usb", "spd"])).unwrap();
+    assert_eq!((all.part.as_str(), all.marks.clone(), all.accessories.len()), ("GEN.SOCKET-F-LID-USB-SPD-3X-UP", vec!["IP44".to_string(), "USB".to_string(), "SPD".to_string()], 0));
+    for v in ["1", "2", "3", "4"] {
+        for o in [&[][..], &["lid"], &["usb"], &["spd"], &["lid", "usb"], &["lid", "spd"], &["usb", "spd"], &["lid", "usb", "spd"]] {
+            let r = resolve(&prj, "socket.schuko", v, &opts(o)).unwrap();
+            assert!(crate::parts::catalog().iter().any(|p| p.number == r.part), "{v} {o:?}: {}", r.part);
+            // Back from the part to the variant and options.
+            let c = of_part(&prj, &r.part).unwrap();
+            assert_eq!((c.family.as_str(), c.variant.as_str(), c.options.clone()), ("socket.schuko", v, opts(o)));
+        }
+    }
     assert!(resolve(&prj, "socket.schuko", "1", &opts(&["nope"])).is_err());
     assert!(resolve(&prj, "socket.schuko", "9", &[]).is_err());
     assert!(resolve(&prj, "nope", "", &[]).is_err());
     // An option without a combination: the variant's part and the option's accessory.
     let mut prj = Project::default();
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
-    f.options.push(FamilyOption { key: "spd".into(), name: "SPD".into(), mark: "SPD".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default(), group: String::new() });
+    f.options.push(FamilyOption { key: "box".into(), name: "Box".into(), mark: "BOX".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default(), group: String::new() });
     let key = f.key.clone();
     define(&mut prj, f).unwrap();
-    let r = resolve(&prj, &key, "2", &opts(&["spd"])).unwrap();
+    let r = resolve(&prj, &key, "2", &opts(&["box"])).unwrap();
     assert_eq!((r.part.as_str(), r.accessories.clone()), ("GEN.SOCKET-F-2X-UP", vec!["GEN.JBOX-UP".to_string()]));
 }
 
@@ -308,13 +320,13 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     define(&mut prj, f).unwrap();
     let ps = parameters(&prj, "user.socket");
     let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
-    assert_eq!(keys, ["variant", "lid", "usb", "colour"]);
+    assert_eq!(keys, ["variant", "lid", "usb", "spd", "colour"]);
     match &ps[0].kind {
         ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4"]),
         k => panic!("{k:?}"),
     }
     assert_eq!((ps[0].default.as_str(), &ps[1].kind, ps[1].default.as_str()), ("1", &ParamKind::Bool, "false"));
-    match &ps[3].kind {
+    match &ps[4].kind {
         ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "white", "black"]),
         k => panic!("{k:?}"),
     }
@@ -322,7 +334,7 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     let values = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>();
     let c = choice_from_values(&prj, "user.socket", &values(&[("variant", "1"), ("usb", "yes"), ("colour", "black")])).unwrap();
     assert_eq!((c.variant.as_str(), c.options.clone()), ("1", opts(&["usb", "black"])));
-    assert_eq!(values_of(&prj, &c), values(&[("variant", "1"), ("lid", "false"), ("usb", "true"), ("colour", "black")]));
+    assert_eq!(values_of(&prj, &c), values(&[("variant", "1"), ("lid", "false"), ("usb", "true"), ("spd", "false"), ("colour", "black")]));
     // Set by name, the others stay; another colour replaces the one before.
     let c = with_values(&prj, &FamilyChoice { text: "Cooker".into(), ..c }, &values(&[("colour", "white"), ("usb", "false")])).unwrap();
     assert_eq!((c.options.clone(), c.text.as_str()), (opts(&["white"]), "Cooker"));
@@ -334,3 +346,25 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     assert!(choice_from_values(&prj, "user.socket", &values(&[("usb", "maybe")])).is_err());
     assert!(choice_from_values(&prj, "nope", &values(&[])).is_err());
 }
+
+#[test]
+fn a_base_family_is_not_placed_and_new_families_come_from_others() {
+    let mut prj = Project::default();
+    // The plain socket outlet groups the socket outlets: no variant, not placed.
+    assert!(is_base(&prj, "socket") && !placeable(&prj, "socket"));
+    assert!(placeable(&prj, "socket.schuko") && !is_base(&prj, "socket.schuko"));
+    // A copy has everything of its original, named apart.
+    let copy = new_from(&mut prj, "socket.schuko", false).unwrap();
+    let f = get(&prj, &copy).unwrap();
+    assert!(!f.builtin && f.parent == "socket" && f.options.len() == 3 && f.name.contains("(copy)"), "{f:?}");
+    assert_eq!(resolve(&prj, &copy, "2", &opts(&["usb"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
+    // One built on it inherits its variants and options, and makes it a base family.
+    let child = new_from(&mut prj, "socket.schuko", true).unwrap();
+    assert_ne!(child, copy);
+    let f = get(&prj, &child).unwrap();
+    assert!(f.variants.is_empty() && f.parent == "socket.schuko");
+    assert_eq!(variants(&prj, &child).len(), 4);
+    assert!(is_base(&prj, "socket.schuko") && placeable(&prj, "socket.schuko"));
+    assert!(new_from(&mut prj, "nope", true).is_err());
+}
+

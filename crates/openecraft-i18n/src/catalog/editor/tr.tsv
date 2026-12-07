@@ -2310,7 +2310,6 @@ Subsystem {}	Alt sistem {}
 Suggested texts	Önerilen metinler
 Sums the column in a row below the last row of the report	Sütunu raporun son satırının altındaki bir satırda toplar
 Supply and conditions	Besleme ve koşullar
-Surge protection	Aşırı gerilim koruması
 Swing frames out	Döner çerçeveler dışarıda
 Swing the enclosure door open or shut (door devices and their wires move with it)	Pano kapısını aç veya kapat (kapı cihazları ve telleri onunla birlikte döner)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Pano kapısını açar veya kapatır (kapı cihazları ve kabloları onunla birlikte hareket eder); açı sağ tıklama menüsündedir
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (arşiv)
 {} (built-in)	{} (yerleşik)
 {} (class {})	{} (sınıf {})
-{} (copy)	{} (kopya)
 {} (default)	{} (varsayılan)
 {} (first column)	{} (ilk sütun)
 {} (in development)	{} (geliştiriliyor)

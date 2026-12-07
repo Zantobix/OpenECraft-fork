@@ -2271,7 +2271,6 @@ Subsystem {}	子系统 {}
 Suggested texts	建议文字
 Sums the column in a row below the last row of the report	在报表最后一行下方的一行中对该列求和
 Supply and conditions	电源进线和条件
-Surge protection	浪涌保护
 Swing frames out	转出旋转框架
 Swing the enclosure door open or shut (door devices and their wires move with it)	打开或关闭机柜柜门（柜门设备及其导线随之摆动）
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	打开或关闭机柜门（门上设备及其导线随之移动）；角度在右键菜单中
@@ -2748,7 +2747,6 @@ x y	x y
 {} (archive)	{}（归档）
 {} (built-in)	{}（内置）
 {} (class {})	{}（类别 {}）
-{} (copy)	{}（副本）
 {} (default)	{}（默认）
 {} (first column)	{}（第一列）
 {} (in development)	{}（开发中）

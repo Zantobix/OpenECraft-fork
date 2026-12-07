@@ -65,6 +65,15 @@ Befehle: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
 nimmt `family`, `variant`, `options` und `text`.
 
+Die Steckdose Typ F hat Klappdeckel (IP44), USB-Ladegerät und Überspannungsschutz
+(ein eigenes Modul, eine Stelle mehr) als Optionen jeder Variante, im
+Installationsplan und in 3D. Eine Basisfamilie wie *Steckdose* hält nur, was die auf
+ihr aufbauenden Familien teilen: Sie hat keine eigene Variante, wird im
+Einfügezentrum nicht angeboten und steht im Symboleditor unter *Grundfamilien*. Dort
+wird eine neue Familie leer, als *Kopie dieser Gerätefamilie* oder als *Gerätefamilie,
+die auf dieser aufbaut* angelegt; *Löschen* entfernt eine eigene Familie nach Rückfrage, eine
+eingebaute wird auf ihren eingebauten Stand zurückgesetzt.
+
 Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
 aufbauenden) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum
 aktiv, ist es auch das Einfügezentrum des Raums: die Familien und die Artikel, die an

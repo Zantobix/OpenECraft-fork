@@ -665,6 +665,7 @@ Summary	Yhteenveto
 Supplier	Toimittaja
 Supply	Syöttö
 Supply system	Syöttöverkko
+Surge protection	Ylijännitesuojaus
 Swing frame	Kääntökehys
 Symbol	Symboli
 Symbol key	Symbolin avain
@@ -795,6 +796,7 @@ the disk is full	levy on täynnä
 the file exists already	tiedosto on jo olemassa
 this is a folder	tämä on kansio
 yes	kyllä
+{} (copy)	{} (kopio)
 {} ({})	{} ({})
 {} already has a mounting plane {}	Kohteessa {} on jo asennustaso {}
 {} circuits	Virtapiirejä: {}

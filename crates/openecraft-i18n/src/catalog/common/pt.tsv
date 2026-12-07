@@ -665,6 +665,7 @@ Summary	Resumo
 Supplier	Fornecedor
 Supply	Abastecimento
 Supply system	Rede de alimentação
+Surge protection	Proteção contra surtos
 Swing frame	Quadro basculante
 Symbol	Símbolo
 Symbol key	Chave do símbolo
@@ -794,6 +795,7 @@ the disk is full	o disco está cheio
 the file exists already	o arquivo já existe
 this is a folder	isto é uma pasta
 yes	sim
+{} (copy)	{} (cópia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} já tem um plano de montagem {}
 {} circuits	{} circuitos

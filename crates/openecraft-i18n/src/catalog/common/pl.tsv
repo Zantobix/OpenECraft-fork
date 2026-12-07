@@ -665,6 +665,7 @@ Summary	Podsumowanie
 Supplier	Dostawca
 Supply	Zasilanie mediami
 Supply system	Sieć zasilająca
+Surge protection	Ochrona przeciwprzepięciowa
 Swing frame	Rama uchylna
 Symbol	Symbol
 Symbol key	Klucz symbolu
@@ -794,6 +795,7 @@ the disk is full	dysk jest pełny
 the file exists already	plik już istnieje
 this is a folder	to jest folder
 yes	tak
+{} (copy)	{} (kopia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} ma już płaszczyznę montażową {}
 {} circuits	Obwody: {}

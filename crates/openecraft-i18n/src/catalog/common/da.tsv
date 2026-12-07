@@ -665,6 +665,7 @@ Summary	Resumé
 Supplier	Leverandør
 Supply	Forsyning
 Supply system	Forsyningsnet
+Surge protection	Overspændingsbeskyttelse
 Swing frame	Svingramme
 Symbol	Symbol
 Symbol key	Symbolnøgle
@@ -793,6 +794,7 @@ the disk is full	disken er fuld
 the file exists already	filen findes allerede
 this is a folder	dette er en mappe
 yes	ja
+{} (copy)	{} (kopi)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} har allerede et monteringsplan {}
 {} circuits	{} kredse

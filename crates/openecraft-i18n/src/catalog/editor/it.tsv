@@ -2310,7 +2310,6 @@ Subsystem {}	Sottosistema {}
 Suggested texts	Testi suggeriti
 Sums the column in a row below the last row of the report	Somma la colonna in una riga sotto l'ultima riga del report
 Supply and conditions	Alimentazione e condizioni
-Surge protection	Protezione contro le sovratensioni
 Swing frames out	Telai girevoli aperti
 Swing the enclosure door open or shut (door devices and their wires move with it)	Apri o chiudi la porta dell'armadio (i dispositivi sulla porta e i loro conduttori si muovono con essa)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Aprire o chiudere la porta dell'armadio (i dispositivi sulla porta e i loro fili si muovono con essa); l'angolo è nel menu del clic destro
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (archivio)
 {} (built-in)	{} (integrato)
 {} (class {})	{} (classe {})
-{} (copy)	{} (copia)
 {} (default)	{} (predefinito)
 {} (first column)	{} (prima colonna)
 {} (in development)	{} (in sviluppo)

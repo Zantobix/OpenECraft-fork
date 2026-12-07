@@ -660,6 +660,7 @@ Summary	요약
 Supplier	공급업체
 Supply	공급
 Supply system	전원 계통
+Surge protection	서지 보호
 Swing frame	회전 프레임
 Symbol	심볼
 Symbol key	심볼 키
@@ -788,6 +789,7 @@ the disk is full	디스크가 가득 찼습니다
 the file exists already	파일이 이미 있습니다
 this is a folder	폴더입니다
 yes	예
+{} (copy)	{}(복사본)
 {} ({})	{}({})
 {} already has a mounting plane {}	{}에 이미 장착면 {}이(가) 있음
 {} circuits	회로 {}개

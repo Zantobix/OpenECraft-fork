@@ -2271,7 +2271,6 @@ Subsystem {}	サブシステム {}
 Suggested texts	推奨テキスト
 Sums the column in a row below the last row of the report	レポートの最終行の下の行で列を合計します
 Supply and conditions	電源供給と条件
-Surge protection	サージ保護
 Swing frames out	スイングフレームを開く
 Swing the enclosure door open or shut (door devices and their wires move with it)	エンクロージャーの扉を開閉します (扉取付機器とその電線も一緒に動きます)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	盤の扉を開閉します（扉の機器とその電線も一緒に動きます）。角度は右クリックのメニューにあります
@@ -2749,7 +2748,6 @@ x y	x y
 {} (archive)	{} (アーカイブ)
 {} (built-in)	{} (組み込み)
 {} (class {})	{} (クラス {})
-{} (copy)	{} (コピー)
 {} (default)	{} (既定)
 {} (first column)	{} (最初の列)
 {} (in development)	{}（開発中）

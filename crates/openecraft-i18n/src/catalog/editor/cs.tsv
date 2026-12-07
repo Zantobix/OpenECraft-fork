@@ -2310,7 +2310,6 @@ Subsystem {}	Subsystém {}
 Suggested texts	Navržené texty
 Sums the column in a row below the last row of the report	Sečte sloupec v řádku pod posledním řádkem sestavy
 Supply and conditions	Napájení a podmínky
-Surge protection	Přepěťová ochrana
 Swing frames out	Výklopné rámy vyklopené
 Swing the enclosure door open or shut (door devices and their wires move with it)	Otevřít nebo zavřít dveře skříně (přístroje ve dveřích a jejich vodiče se otáčejí s nimi)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Otevřít nebo zavřít dveře rozvaděče (přístroje na dveřích a jejich vodiče se pohybují s nimi); úhel je v nabídce pravého kliknutí
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (archiv)
 {} (built-in)	{} (vestavěné)
 {} (class {})	{} (třída {})
-{} (copy)	{} (kopie)
 {} (default)	{} (výchozí)
 {} (first column)	{} (první sloupec)
 {} (in development)	{} (ve vývoji)

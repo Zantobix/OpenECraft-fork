@@ -2309,7 +2309,6 @@ Subsystem {}	Подсистема {}
 Suggested texts	Предлагаемые тексты
 Sums the column in a row below the last row of the report	Суммирует столбец в строке под последней строкой отчёта
 Supply and conditions	Питание и условия
-Surge protection	Защита от перенапряжений
 Swing frames out	Поворотные рамы выдвинуты
 Swing the enclosure door open or shut (door devices and their wires move with it)	Открыть или закрыть дверь корпуса (устройства на двери и их провода поворачиваются вместе с ней)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Открыть или закрыть дверь шкафа (устройства на двери и их провода движутся вместе с ней); угол — в меню правого щелчка
@@ -2795,7 +2794,6 @@ x y	x y
 {} (archive)	{} (архив)
 {} (built-in)	{} (встроенный)
 {} (class {})	{} (класс {})
-{} (copy)	{} (копия)
 {} (default)	{} (по умолчанию)
 {} (first column)	{} (первый столбец)
 {} (in development)	{} (в разработке)

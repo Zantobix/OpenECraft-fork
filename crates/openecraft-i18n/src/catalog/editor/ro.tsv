@@ -2310,7 +2310,6 @@ Subsystem {}	Subsistemul {}
 Suggested texts	Texte sugerate
 Sums the column in a row below the last row of the report	Însumează coloana într-un rând sub ultimul rând al raportului
 Supply and conditions	Alimentare și condiții
-Surge protection	Protecție la supratensiune
 Swing frames out	Cadre rabatabile scoase
 Swing the enclosure door open or shut (door devices and their wires move with it)	Deschiderea sau închiderea ușii carcasei (dispozitivele de pe ușă și conductoarele lor se rotesc odată cu ea)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Deschide sau închide ușa dulapului (aparatele de pe ușă și firele lor se mișcă odată cu ea); unghiul este în meniul clicului dreapta
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (arhivă)
 {} (built-in)	{} (integrat)
 {} (class {})	{} (clasa {})
-{} (copy)	{} (copie)
 {} (default)	{} (implicit)
 {} (first column)	{} (prima coloană)
 {} (in development)	{} (în dezvoltare)

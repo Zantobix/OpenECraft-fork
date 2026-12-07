@@ -18,6 +18,11 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   variant and options are its parameters, typed (the variant and each option group a
   choice, any other option yes or no): `device_family` lists them, `set_device_variant`
   sets a device by them (`values`).
+  The socket outlet type F takes a hinged lid, a USB charger and surge protection (one
+  position more) on every variant, in the plan and in 3D, with their parts in the
+  catalog. Base families are not placed: the Insert center hides them and the symbol
+  editor lists them under *Base families*; a new family starts empty, as a copy or
+  built on another, and deleting one asks first (a built-in one is only reset).
 - **Symbol editor for families and symbols**: the user's library in a window of its
   own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
   panes of the main window, variants and options reordered by dragging, drawing tools

@@ -2310,7 +2310,6 @@ Subsystem {}	{} alrendszer
 Suggested texts	Javasolt szövegek
 Sums the column in a row below the last row of the report	Összegzi az oszlopot a jelentés utolsó sora alatti sorban
 Supply and conditions	Betáplálás és feltételek
-Surge protection	Túlfeszültség-védelem
 Swing frames out	Lengőkeretek kifordítva
 Swing the enclosure door open or shut (door devices and their wires move with it)	A szekrényajtó kinyitása vagy becsukása (az ajtókészülékek és vezetékeik vele együtt mozognak)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	A szekrényajtó kinyitása vagy becsukása (az ajtón lévő készülékek és vezetékeik vele mozognak); a szög a jobb kattintás menüjében van
@@ -2796,7 +2795,6 @@ x y	x y
 {} (archive)	{} (archívum)
 {} (built-in)	{} (beépített)
 {} (class {})	{} ({} osztály)
-{} (copy)	{} (másolat)
 {} (default)	{} (alapértelmezett)
 {} (first column)	{} (első oszlop)
 {} (in development)	{} (fejlesztés alatt)

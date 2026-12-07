@@ -390,7 +390,9 @@ fn enclosure_heater_thermostat_and_rail_socket_get_their_models() {
     cooling.functions = vec![FunctionTemplate::new(FnKind::Sensor, "13 14")];
     assert!(model(&cooling).unwrap().1.colors.contains(&BLUE_CAP));
     // Room socket outlets keep their frames.
-    assert_eq!(kind_of(get("GEN.SOCKET-F-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false, spd: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-LID-USB-SPD-2X-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 3, lid: true, usb: true, spd: true })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-LID-4X-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 4, lid: true, usb: false, spd: false })));
 }
 
 #[test]

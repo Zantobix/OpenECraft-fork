@@ -319,6 +319,8 @@ enum Edit {
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
     NewFamily,
+    /// A new family from the one shown: a copy (`false`) or one built on it.
+    NewFamilyFrom(bool),
     NewSymbol,
     CopyBuiltin(&'static str),
     Duplicate,
@@ -590,7 +592,20 @@ impl App {
                     };
                     let mut pick = None;
                     egui::ComboBox::from_id_salt("symed_doc").selected_text(title).width(260.0).height(500.0).show_ui(ui, |ui| {
-                        for f in families::all(prj) {
+                        // The families placed as devices, then under a heading the base
+                        // families they build on (the plain socket outlet).
+                        let (bases, devices): (Vec<&DeviceFamily>, Vec<&DeviceFamily>) = families::all(prj).into_iter().partition(|f| families::is_base(prj, &f.key) && !families::placeable(prj, &f.key));
+                        for f in devices {
+                            let doc = Doc::Family(f.key.clone());
+                            if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
+                                pick = Some(doc);
+                            }
+                        }
+                        if !bases.is_empty() {
+                            ui.separator();
+                            ui.label(RichText::new(tr("Base families")).weak()).on_hover_text(tr("Families others build on: they hold what those share and are not placed themselves"));
+                        }
+                        for f in bases {
                             let doc = Doc::Family(f.key.clone());
                             if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
                                 pick = Some(doc);
@@ -625,6 +640,20 @@ impl App {
                                 edits.push(Edit::NewFamily);
                                 ui.close();
                             }
+                            // From the family shown: a copy, or one built on it.
+                            let current = match &se.doc {
+                                Doc::Family(k) => families::get(prj, k).map(families::title),
+                                _ => None,
+                            };
+                            if ui.add_enabled(current.is_some(), egui::Button::new(tr("Copy of this device family"))).on_hover_text(tr("A new family with the variants, options, drawings and values of this one, to change")).clicked() {
+                                edits.push(Edit::NewFamilyFrom(false));
+                                ui.close();
+                            }
+                            if ui.add_enabled(current.is_some(), egui::Button::new(tr("Device family built on this one"))).on_hover_text(tr("A new family that inherits the variants, options and drawings of this one and adds its own")).clicked() {
+                                edits.push(Edit::NewFamilyFrom(true));
+                                ui.close();
+                            }
+                            ui.separator();
                             if ui.button(tr("Symbol")).clicked() {
                                 edits.push(Edit::NewSymbol);
                                 ui.close();
@@ -652,9 +681,29 @@ impl App {
                             Doc::Symbol(_) => (tr("Delete"), true),
                             Doc::None => (tr("Delete"), false),
                         };
-                        if ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Delete, label)).inner.on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted")).clicked() {
-                            edits.push(Edit::Delete);
-                        }
+                        // Asked once more in its menu, so that a click by mistake deletes nothing.
+                        ui.add_enabled_ui(can, |ui| {
+                            ui.menu_button(label, |ui| {
+                                let what = match &se.doc {
+                                    Doc::Family(k) => families::get(prj, k).map(families::title).unwrap_or_default(),
+                                    Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).map(|u| u.name.clone()).unwrap_or_default(),
+                                    Doc::None => String::new(),
+                                };
+                                let reset = matches!(&se.doc, Doc::Family(k) if families::overrides_builtin(prj, k));
+                                ui.label(if reset { tr_fmt!("Reset {} to the built-in one?", what) } else { tr_fmt!("Delete {}?", what) });
+                                ui.horizontal(|ui| {
+                                    if icons::text_button(ui, Icon::Delete, label).clicked() {
+                                        edits.push(Edit::Delete);
+                                        ui.close();
+                                    }
+                                    if ui.button(tr("Cancel")).clicked() {
+                                        ui.close();
+                                    }
+                                });
+                            })
+                            .response
+                            .on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted"));
+                        });
 
                     });
                 });
@@ -844,7 +893,7 @@ impl App {
                         };
                         // Every element has a name, and what the options hide or change
                         // points at it (also after elements were reordered).
-                        lay::name_elements(u);
+                        u.name_elements();
                         let around = lay::around_of(&u.prims, &u.layers, layer, &variants, &shown_now);
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
@@ -2132,6 +2181,13 @@ fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), String
             se.row = Row::Variant("1".into());
             se.props = true;
         }
+        (Doc::Family(k), Edit::NewFamilyFrom(child)) => {
+            let key = families::new_from(prj, k, child)?;
+            se.doc = Doc::Family(key);
+            se.row = Row::Base;
+            se.props = true;
+        }
+        (_, Edit::NewFamilyFrom(_)) => {}
         (_, Edit::NewSymbol) => {
             let mut u = UserSymbol::default();
             u.key = symlib::new_key(&prj.symbols, &u.name);

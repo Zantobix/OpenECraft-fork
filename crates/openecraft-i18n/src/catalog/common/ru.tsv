@@ -665,6 +665,7 @@ Summary	Краткое описание
 Supplier	Поставщик
 Supply	Снабжение
 Supply system	Питающая сеть
+Surge protection	Защита от перенапряжений
 Swing frame	Поворотная рама
 Symbol	Символ
 Symbol key	Ключ символа
@@ -794,6 +795,7 @@ the disk is full	диск заполнен
 the file exists already	файл уже существует
 this is a folder	это папка
 yes	да
+{} (copy)	{} (копия)
 {} ({})	{} ({})
 {} already has a mounting plane {}	У {} уже есть монтажная плоскость {}
 {} circuits	Цепей: {}

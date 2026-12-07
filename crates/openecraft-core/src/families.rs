@@ -10,7 +10,7 @@
 //! installation; projects add their own or change the built-in ones (also through
 //! property library files).
 
-use crate::model::families::{Combination, DeviceFamily, FamilyChoice, FamilyOption, ProductSeries, Variant};
+use crate::model::families::{DeviceFamily, FamilyChoice, FamilyOption, ProductSeries, Variant};
 use crate::model::panel::PanelItem;
 use crate::model::Project;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
@@ -32,8 +32,9 @@ fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption 
     FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default(), group: String::new() }
 }
 
-fn combination(variant: &str, options: &[&str], part: &str) -> Combination {
-    Combination { variant: variant.into(), options: options.iter().map(|o| o.to_string()).collect(), part: part.into() }
+#[cfg(test)]
+fn combination(variant: &str, options: &[&str], part: &str) -> crate::model::families::Combination {
+    crate::model::families::Combination { variant: variant.into(), options: options.iter().map(|o| o.to_string()).collect(), part: part.into() }
 }
 
 fn family(key: &str, name: &str, parent: &str) -> DeviceFamily {
@@ -100,10 +101,18 @@ fn builtin_families() -> Vec<DeviceFamily> {
         variant("3", tr_const!("Triple"), "GEN.SOCKET-F-3X-UP", "inst_socket3"),
         variant("4", tr_const!("Quadruple"), "GEN.SOCKET-F-4X-UP", "inst_socket4"),
     ];
-    schuko.options = vec![option("lid", tr_const!("Hinged lid, IP44"), "IP44", &["1"]), option("usb", tr_const!("USB charger"), "USB", &["1"])];
-    schuko.combinations = vec![combination("1", &["lid"], "GEN.SOCKET-F-LID-UP"), combination("1", &["usb"], "GEN.SOCKET-F-USB-UP")];
+    // Every option fits every variant: the hinged lids cover every outlet, the USB
+    // charger and the surge protection module (in a position of its own) come in one
+    // frame with them; the order number pattern names the part of each combination.
+    schuko.options = vec![
+        option("lid", tr_const!("Hinged lid, IP44"), "IP44", &[]),
+        option("usb", tr_const!("USB charger"), "USB", &[]),
+        option("spd", tr_const!("Surge protection"), "SPD", &[]),
+    ];
+    let pattern = "GEN.SOCKET-F-{lid?=LID-}{usb?=USB-}{spd?=SPD-}{variant:1=UP,2=2X-UP,3=3X-UP,4=4X-UP}";
+    schuko.pattern = pattern.into();
     // A product series as example of an order number pattern: the generic catalog.
-    schuko.series = vec![product_series("generic", tr_const!("Generic range"), "GEN.SOCKET-F-{lid?=LID-}{usb?=USB-}{variant:1=UP,2=2X-UP,3=3X-UP,4=4X-UP}")];
+    schuko.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
     v.push(schuko);
 
     let mut cee = family("socket.cee", tr_const!("CEE socket outlet, three-phase"), "socket");
@@ -192,6 +201,48 @@ pub fn title(f: &DeviceFamily) -> String {
 /// The name of a variant or an option of family `f` in the language shown.
 pub fn name_of(f: &DeviceFamily, name: &str) -> String {
     if f.builtin { translated(name) } else { name.to_string() }
+}
+
+/// Whether family `key` is the base of another family (a base family groups the
+/// families built on it; one without variants of its own or inherited is not placed).
+pub fn is_base(prj: &Project, key: &str) -> bool {
+    all(prj).iter().any(|f| f.parent == key && f.key != key)
+}
+
+/// Whether a device can be placed from family `key`: it has a variant (its own or one
+/// of a base family). A base family like the plain socket outlet has none.
+pub fn placeable(prj: &Project, key: &str) -> bool {
+    !variants(prj, key).is_empty()
+}
+
+/// A new family of the project from family `key`: a copy with all its variants,
+/// options, drawings and values (`child` false), or one built on it that inherits them
+/// (`child` true). Returns the key of the new family.
+pub fn new_from(prj: &mut Project, key: &str, child: bool) -> Result<String, String> {
+    let f = get(prj, key).cloned().ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    let name = title(&f);
+    let mut g = derive(prj, &f);
+    if child {
+        g = DeviceFamily { key: g.key, name: tr_fmt!("{} (own)", name), parent: f.key.clone(), ..Default::default() };
+    } else {
+        g.name = tr_fmt!("{} (copy)", name);
+        // The copy draws with copies of the drawings, not with those of the original.
+        for which in drawings::Drawing::ALL {
+            let sym = match which {
+                drawings::Drawing::Schematic => &mut g.schematic,
+                drawings::Drawing::Plan => &mut g.plan,
+            };
+            if let Some(mut u) = prj.symbols.iter().find(|u| !sym.is_empty() && u.key == *sym).cloned() {
+                u.key = drawings::symbol_key(&g.key, which);
+                sym.clone_from(&u.key);
+                prj.symbols.retain(|x| x.key != u.key);
+                prj.symbols.push(u);
+            }
+        }
+    }
+    let k = g.key.clone();
+    define(prj, g)?;
+    Ok(k)
 }
 
 /// Family `key` and its base families, the family first; stops before a family met
@@ -366,7 +417,8 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
     let made = number.as_ref().filter(|n| crate::parts::lookup(prj, None, n).is_some() || crate::parts::catalog().iter().any(|p| &p.number == *n));
     let (part, accessories) = match (combo, made) {
         (Some(c), _) => (c.part.clone(), Vec::new()),
-        (None, Some(n)) => (n.clone(), Vec::new()),
+        // The number names the options of the pattern; the others bring their accessory.
+        (None, Some(n)) => (n.clone(), on.iter().filter(|o| !o.accessory.is_empty() && !pattern.contains(&format!("{{{}?=", o.key))).map(|o| o.accessory.clone()).collect()),
         (None, None) => (v.part.clone(), on.iter().filter(|o| !o.accessory.is_empty()).map(|o| o.accessory.clone()).collect()),
     };
     Ok(Resolved {
@@ -641,6 +693,30 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
         }
         if let Some(v) = f.variants.iter().find(|v| v.part == part) {
             return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: Vec::new(), text: String::new() });
+        }
+    }
+    // Then a part numbered by the order number pattern of a family.
+    order.iter().find_map(|f| by_pattern(prj, f, part))
+}
+
+/// The variant and options of family `f` whose number by its order number pattern is
+/// `part` (options that exclude each other or do not fit the variant are not tried).
+fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoice> {
+    let pattern = lineage(prj, &f.key).into_iter().map(|x| x.pattern.as_str()).find(|p| !p.is_empty())?;
+    let opts: Vec<&FamilyOption> = options(prj, &f.key).into_iter().map(|(_, o)| o).collect();
+    if opts.len() > 12 {
+        return None;
+    }
+    for (_, v) in variants(prj, &f.key) {
+        for mask in 0u32..1 << opts.len() {
+            let on: Vec<&FamilyOption> = opts.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| *o).collect();
+            if on.iter().any(|o| !fits(o, &v.key)) || on.iter().enumerate().any(|(i, o)| !o.group.is_empty() && on[i + 1..].iter().any(|x| x.group == o.group)) {
+                continue;
+            }
+            let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
+            if product_number(pattern, &v.key, &keys) == part {
+                return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: keys, text: String::new() });
+            }
         }
     }
     None

@@ -257,11 +257,13 @@ impl PanelUi {
     /// the menu goes to its symbol.
     pub(super) fn apply_pick_text(&mut self, prj: &mut Project, id: u64) {
         let text = self.installation.text.trim().to_string();
-        if text.is_empty() {
+        let Some(it) = panel_item(prj, id) else { return };
+        // The family the part was chosen by goes with it (a part can be in several).
+        let chosen = self.installation.family.clone().filter(|c| families::resolve(prj, &c.family, &c.variant, &c.options).is_ok_and(|r| r.part == it.part));
+        if text.is_empty() && chosen.as_ref().is_none_or(|c| families::of_part(prj, &it.part).is_some_and(|o| o.family == c.family)) {
             return;
         }
-        let Some(it) = panel_item(prj, id) else { return };
-        let mut c = families::of_part(prj, &it.part).unwrap_or_default();
+        let mut c = chosen.or_else(|| families::of_part(prj, &it.part)).unwrap_or_default();
         c.text = text;
         if let Err(e) = inst::set_family(prj, id, c) {
             self.status = e;

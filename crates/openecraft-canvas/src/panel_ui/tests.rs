@@ -2361,6 +2361,42 @@ fn the_insert_center_places_the_parts_of_a_room_from_every_catalog() {
 }
 
 #[test]
+fn the_insert_center_keeps_the_family_a_part_was_chosen_by() {
+    use openecraft_core::model::families::{DeviceFamily, FamilyChoice, Variant};
+    // A family of the user built from parts of the socket outlet type F (as the test
+    // project's outdoor socket outlet): its double socket outlet is the built-in one's.
+    let (mut prj, _) = house();
+    let db = PartsDb::default();
+    let own = DeviceFamily {
+        key: "user.outdoor".into(),
+        name: "Outdoor".into(),
+        parent: "socket".into(),
+        variants: vec![
+            Variant { key: "1".into(), name: "Single with lid".into(), part: "GEN.SOCKET-F-LID-UP".into(), ..Default::default() },
+            Variant { key: "2".into(), name: "Double".into(), part: "GEN.SOCKET-F-2X-UP".into(), ..Default::default() },
+        ],
+        ..Default::default()
+    };
+    openecraft_core::families::define(&mut prj, own).unwrap();
+    assert_eq!(openecraft_core::families::of_part(&prj, "GEN.SOCKET-F-2X-UP").unwrap().family, "user.outdoor");
+    // The double socket outlet chosen in the socket outlet type F stays that family's.
+    let mut ui = PanelUi { in_room: true, ..Default::default() };
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-UP");
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-2X-UP");
+    let c = ui.pick_family(&prj).unwrap();
+    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "2"));
+    // With a lid on both outlets.
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), options: vec!["lid".into()], ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-LID-2X-UP");
+    assert_eq!(ui.pick_family(&prj).unwrap().options, ["lid"]);
+    // A part picked as a part: the family of the part.
+    ui.place_installation_part(&mut prj, &db, "GEN.SOCKET-F-2X-UP");
+    assert_eq!(ui.pick_family(&prj).unwrap().family, "user.outdoor");
+}
+
+#[test]
 fn freestanding_arrays_and_the_roofs_to_pick_are_in_the_site_view() {
     let (mut prj, attic) = house();
     let id = panel::solar::add_ground_array(&mut prj, None).unwrap();

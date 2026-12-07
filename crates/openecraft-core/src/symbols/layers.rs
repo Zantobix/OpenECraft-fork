@@ -321,9 +321,10 @@ fn id_number(id: &str) -> Option<u64> {
 /// (`e1`, `e2`, …, unique in the symbol; names there are kept) and points what the option
 /// layers hide or change at their elements by name: an element known by its index only
 /// (saved by an earlier version) takes the name of the element there, one known by name
-/// takes the index of that element now, one whose element is gone is dropped.
-pub fn name_elements(u: &mut crate::model::symlib::UserSymbol) {
-    let mut next = u.ids.iter().chain(u.layers.iter().flat_map(|l| l.ids.iter())).filter_map(|i| id_number(i)).max().unwrap_or(0) + 1;
+/// takes the index of that element now, one whose element is gone is dropped. `ids` are the
+/// names of the `count` elements of the common graphics (`UserSymbol::name_elements`).
+pub fn name_elements(ids: &mut Vec<String>, count: usize, layers: &mut [SymbolLayer]) {
+    let mut next = ids.iter().chain(layers.iter().flat_map(|l| l.ids.iter())).filter_map(|i| id_number(i)).max().unwrap_or(0) + 1;
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut name = |ids: &mut Vec<String>, n: usize| {
         ids.truncate(n);
@@ -341,14 +342,14 @@ pub fn name_elements(u: &mut crate::model::symlib::UserSymbol) {
             ids.push(id);
         }
     };
-    name(&mut u.ids, u.prims.len());
-    for l in &mut u.layers {
+    name(ids, count);
+    for l in layers.iter_mut() {
         name(&mut l.ids, l.prims.len());
     }
     // The names of the elements where options can point: the common graphics, the variants.
     let mut places: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
-    places.insert(String::new(), u.ids.clone());
-    for l in u.layers.iter().filter(|l| l.role == LayerRole::Variant) {
+    places.insert(String::new(), ids.clone());
+    for l in layers.iter().filter(|l| l.role == LayerRole::Variant) {
         places.entry(l.key.clone()).or_insert_with(|| l.ids.clone());
     }
     let fix = |e: &mut Element| -> bool {
@@ -367,7 +368,7 @@ pub fn name_elements(u: &mut crate::model::symlib::UserSymbol) {
             None => false,
         }
     };
-    for l in &mut u.layers {
+    for l in layers.iter_mut() {
         l.hides.retain_mut(|e| fix(e));
         l.changes.retain_mut(|c| fix(&mut c.element));
     }

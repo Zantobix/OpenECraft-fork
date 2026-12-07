@@ -116,7 +116,7 @@ impl Library {
             self.prj = lib.to_project();
             // Arcs saved as polylines of short pieces are curves (with handles) now.
             openecraft_core::symlib::round_arcs(&mut self.prj.symbols);
-            self.prj.symbols.iter_mut().for_each(openecraft_core::symbols::layers::name_elements);
+            self.prj.symbols.iter_mut().for_each(|u| u.name_elements());
             self.saved = self.prj.clone();
             self.last = self.prj.clone();
             if migrate {
@@ -213,7 +213,7 @@ impl Library {
     }
 
     fn write(&mut self) {
-        self.prj.symbols.iter_mut().for_each(openecraft_core::symbols::layers::name_elements);
+        self.prj.symbols.iter_mut().for_each(|u| u.name_elements());
         let lib = FamilyLibrary::of_project(&self.prj);
         // The index last (always, so that `written` can tell): it lists only files
         // written before it.

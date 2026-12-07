@@ -2338,7 +2338,6 @@ Subsystem {}	Osajärjestelmä {}
 Suggested texts	Ehdotetut tekstit
 Sums the column in a row below the last row of the report	Laskee sarakkeen summan raportin viimeisen rivin alle
 Supply and conditions	Syöttö ja olosuhteet
-Surge protection	Ylijännitesuojaus
 Swing frames out	Kääntökehykset käännetty ulos
 Swing the enclosure door open or shut (door devices and their wires move with it)	Avaa tai sulje kotelon ovi (ovilaitteet ja niiden johdot liikkuvat mukana)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Käännä kotelon ovi auki tai kiinni (oven laitteet ja niiden johtimet liikkuvat mukana); kulma on hiiren oikean painikkeen valikossa
@@ -2838,7 +2837,6 @@ x y	x y
 {} (archive)	{} (arkisto)
 {} (built-in)	{} (sisäinen)
 {} (class {})	{} (luokka {})
-{} (copy)	{} (kopio)
 {} (default)	{} (oletus)
 {} (first column)	{} (ensimmäinen sarake)
 {} (in development)	{} (kehitteillä)
