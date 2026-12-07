@@ -94,6 +94,15 @@ Variante. *Bibliothek speichern* behält die Änderungen; Schließen mit ungespe
 Speichern von Familien, die das offene Projekt benutzt, fragt, ob sie dort ersetzt
 werden sollen.
 
+Als **Parameter** besteht eine Familie aus der Variante (Auswahl unter den Schlüsseln
+der Varianten) und jeder Option (ja oder nein), wobei eine Optionsgruppe eine Auswahl
+ist (keine oder eine ihrer Optionen): `device_family` listet sie mit ihren Werten und
+Vorgaben, `set_device_variant` nimmt sie als `values` (`{"variant": "2", "usb": true}`).
+Die Bibliothek des Benutzers hält je Familie und je Symbol eine lesbare JSON-Datei
+(`library/families/<key>.json`, `library/symbols/<key>.json`, ihre Reihenfolge in
+`library/index.json`); eine Bibliothek einer früheren Version wird beim ersten Start
+übernommen.
+
 ## Symboleditor und Bibliotheken
 
 Neben den IEC-Symbolen gibt es NFPA- / JIC-Symbole

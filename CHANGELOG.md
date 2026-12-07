@@ -14,7 +14,10 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   building. Built-in families for the generic installation parts, breakers, fuses and
   residual current devices; commands `list_device_families`, `device_family`,
   `define_device_family`, `remove_device_family`, `set_device_variant`,
-  `set_product_series` ([docs](docs/features/symbols.md#device-families)).
+  `set_product_series` ([docs](docs/features/symbols.md#device-families)). A family's
+  variant and options are its parameters, typed (the variant and each option group a
+  choice, any other option yes or no): `device_family` lists them, `set_device_variant`
+  sets a device by them (`values`).
 - **Symbol editor for families and symbols**: the user's library in a window of its
   own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
   panes of the main window, variants and options reordered by dragging, drawing tools

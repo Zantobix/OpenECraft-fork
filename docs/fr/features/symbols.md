@@ -100,6 +100,15 @@ conserve les modifications ; fermer avec des modifications non enregistrées dem
 d'enregistrer, d'abandonner ou de rester, et enregistrer des familles utilisées par le
 projet ouvert demande s'il faut les y remplacer.
 
+En **paramètres**, une famille est la variante (un choix parmi les clés des variantes)
+et chaque option (oui ou non), un groupe d'options étant un seul choix (aucune ou une de
+ses options) : `device_family` les liste avec leurs valeurs et valeurs par défaut,
+`set_device_variant` les prend comme `values` (`{"variant": "2", "usb": true}`). La
+bibliothèque de l'utilisateur garde un fichier JSON lisible par famille et par symbole
+(`library/families/<key>.json`, `library/symbols/<key>.json`, leur ordre dans
+`library/index.json`) ; une bibliothèque d'une version antérieure est reprise au premier
+démarrage.
+
 ## Éditeur de symboles et bibliothèques
 
 Outre les symboles IEC, il existe des symboles NFPA / JIC

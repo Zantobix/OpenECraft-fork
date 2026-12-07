@@ -354,6 +354,15 @@ fn devices_are_placed_and_changed_by_their_family() {
     // Only the text.
     let c = run(&mut s, "set_device_variant", json!({ "device": tag, "text": "Freezer" })).unwrap();
     assert_eq!((c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-3X-UP"), Some("Freezer")));
+    // The family's parameters, and a device set by them.
+    let ps = &fam["parameters"];
+    assert_eq!(ps[0]["key"], "variant");
+    assert_eq!(ps[0]["kind"]["type"], "choice");
+    assert!(ps.as_array().unwrap().iter().any(|p| p["key"] == "usb" && p["kind"]["type"] == "bool"), "{ps}");
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "variant": "1", "usb": true } })).unwrap();
+    assert_eq!((c["part"].as_str(), c["options"].clone(), c["text"].as_str()), (Some("GEN.SOCKET-F-USB-UP"), json!(["usb"]), Some("Freezer")), "{c}");
+    assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "size": "2" } })).is_err());
+    assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "values": "variant=2" })).is_err());
 }
 
 #[test]

@@ -97,6 +97,15 @@ variantes. *Guardar biblioteca* conserva los cambios; cerrar con cambios sin gua
 pregunta si guardar, descartar o quedarse, y guardar familias que usa el proyecto
 abierto pregunta si sustituirlas allí.
 
+Como **parámetros**, una familia es la variante (una elección entre las claves de las
+variantes) y cada opción (sí o no), siendo un grupo de opciones una sola elección
+(ninguna o una de sus opciones): `device_family` los lista con sus valores y valores
+predeterminados, `set_device_variant` los toma como `values`
+(`{"variant": "2", "usb": true}`). La biblioteca del usuario guarda un archivo JSON legible por familia y por
+símbolo (`library/families/<key>.json`, `library/symbols/<key>.json`, su orden en
+`library/index.json`); una biblioteca de una versión anterior se adopta en el primer
+inicio.
+
 ## Editor de símbolos y bibliotecas
 
 Además de los símbolos IEC hay símbolos NFPA / JIC

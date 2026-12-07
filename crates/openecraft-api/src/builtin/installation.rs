@@ -35,6 +35,7 @@ const ROOM: &str = tr_const!("Room (location, e.g. +ROOM1)");
 const X: &str = tr_const!("x in the plant in mm");
 const FAMILY: &str = tr_const!("Device family key, e.g. socket.schuko");
 const VARIANT: &str = tr_const!("Variant key, e.g. 2 for a double socket outlet (default: the first)");
+const VALUES: &str = tr_const!("Parameter values as JSON, e.g. {\"variant\": \"2\", \"usb\": true}: the variant and each option or group of options (see device_family); over variant and options");
 const OPTIONS: &str = tr_const!("Option keys separated by commas, e.g. usb or lid,usb; empty: none");
 const TEXT: &str = tr_const!("Text shown at the symbol, e.g. what is connected");
 const Z: &str = tr_const!("z in the plant (towards the front) in mm");
@@ -69,7 +70,7 @@ pub static COMMANDS: &[Spec] = &[
     },
     Spec {
         name: "device_family",
-        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations and suggested texts; with a variant and options the part, symbols and marks they come to"),
+        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations, suggested texts and parameters (the variant and each option or group of options as a typed value); with a variant and options the part, symbols and marks they come to"),
         params: &[param("family", Kind::Str, FAMILY), optional("variant", Kind::Str, VARIANT), optional("options", Kind::Str, OPTIONS)],
         run: device_family,
     },
@@ -94,6 +95,7 @@ pub static COMMANDS: &[Spec] = &[
             optional("variant", Kind::Str, VARIANT),
             optional("options", Kind::Str, OPTIONS),
             optional("text", Kind::Str, TEXT),
+            optional("values", Kind::Object, VALUES),
         ],
         run: set_device_variant,
     },
@@ -355,6 +357,14 @@ fn options_arg(a: &Args) -> Option<Vec<String>> {
     a.str("options").map(|o| o.split([',', ' ']).map(str::trim).filter(|k| !k.is_empty()).map(String::from).collect())
 }
 
+/// The parameter values given (`values`, a JSON object; `true`/`false` and numbers as
+/// text).
+fn values_arg(a: &Args) -> Result<Option<std::collections::BTreeMap<String, String>>, String> {
+    let Some(v) = a.value("values") else { return Ok(None) };
+    let map = v.as_object().ok_or_else(|| tr("The values need to be a JSON object").to_string())?;
+    Ok(Some(map.iter().map(|(k, v)| (k.clone(), v.as_str().map(String::from).unwrap_or_else(|| v.to_string()))).collect()))
+}
+
 /// The family, variant, options and text given (`None`: none of them).
 fn family_choice(prj: &Project, a: &Args) -> Result<Option<FamilyChoice>, String> {
     let family = a.str("family").map(|f| f.trim().to_string());
@@ -410,6 +420,7 @@ fn device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
     out["options"] = json!(options);
     out["combinations"] = json!(combinations);
     out["texts"] = json!(families::texts(prj, key));
+    out["parameters"] = json!(families::parameters(prj, key));
     let variant = a.str("variant").unwrap_or_default().trim().to_string();
     out["resolved"] = match families::resolve(prj, key, &variant, &options_arg(a).unwrap_or_default()) {
         Ok(r) => json!({ "variant": r.variant, "options": r.options, "part": r.part, "accessories": r.accessories, "plan_symbol": r.plan_symbol, "schematic_symbol": r.schematic_symbol, "marks": r.marks }),
@@ -462,6 +473,12 @@ fn set_device_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(t) = a.str("text") {
         choice.text = t.trim().to_string();
     }
+    if let Some(values) = values_arg(a)? {
+        if choice.family.is_empty() {
+            return Err(tr("A variant or options need a device family").to_string());
+        }
+        choice = families::with_values(prj, &choice, &values)?;
+    }
     if choice.family.is_empty() && (!choice.variant.is_empty() || !choice.options.is_empty()) {
         return Err(tr("A variant or options need a device family").to_string());
     }
@@ -481,6 +498,9 @@ fn set_device_family(prj: &mut Project, tag: &str, a: &Args) -> Result<Value, St
     }
     if let Some(o) = options_arg(a) {
         choice.options = o;
+    }
+    if let Some(values) = values_arg(a)? {
+        choice = families::with_values(prj, &choice, &values)?;
     }
     let n = families::set_device(prj, tag, choice)?;
     let c = families::of_device(prj, tag);

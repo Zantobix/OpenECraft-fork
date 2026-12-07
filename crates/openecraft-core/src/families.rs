@@ -518,6 +518,113 @@ pub fn switch_option(prj: &Project, key: &str, chosen: &[String], option: &str, 
     out
 }
 
+/// The key of the parameter that chooses the variant of a family.
+pub const VARIANT_PARAMETER: &str = "variant";
+
+/// A parameter of a family as a typed value (what a component class of the
+/// configuration layer will have): the variant is a choice, a group of options that
+/// exclude each other a choice (none or one of them), any other option yes or no.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct Parameter {
+    pub key: String,
+    pub name: String,
+    pub kind: ParamKind,
+    /// The value of a device that chose nothing: the first variant, no option.
+    pub default: String,
+}
+
+/// The type of a [`Parameter`] with the values it can take.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ParamKind {
+    /// One of the values (key, name); an empty key: none.
+    Choice { values: Vec<(String, String)> },
+    /// `true` or `false`.
+    Bool,
+}
+
+/// The parameters of family `key` (with its base families), in the order of the family:
+/// the variant, then the options (a group where its first option is).
+pub fn parameters(prj: &Project, key: &str) -> Vec<Parameter> {
+    let mut out = Vec::new();
+    let vs = variants(prj, key);
+    if let Some((_, first)) = vs.first() {
+        out.push(Parameter {
+            key: VARIANT_PARAMETER.into(),
+            name: tr("Variant").into(),
+            kind: ParamKind::Choice { values: vs.iter().map(|(of, v)| (v.key.clone(), name_of(of, &v.name))).collect() },
+            default: first.key.clone(),
+        });
+    }
+    let os = options(prj, key);
+    for (of, o) in &os {
+        if o.group.is_empty() {
+            out.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: ParamKind::Bool, default: "false".into() });
+        } else if !out.iter().any(|p| p.key == o.group) {
+            let mut values = vec![(String::new(), tr("None").to_string())];
+            values.extend(os.iter().filter(|(_, x)| x.group == o.group).map(|(of, x)| (x.key.clone(), name_of(of, &x.name))));
+            out.push(Parameter { key: o.group.clone(), name: o.group.clone(), kind: ParamKind::Choice { values }, default: String::new() });
+        }
+    }
+    out
+}
+
+/// The values of the parameters of `choice` (see [`parameters`]): every parameter of its
+/// family, the variant given or the default one.
+pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTreeMap<String, String> {
+    parameters(prj, &choice.family)
+        .into_iter()
+        .map(|p| {
+            let v = match &p.kind {
+                ParamKind::Choice { .. } if p.key == VARIANT_PARAMETER => Some(choice.variant.clone()).filter(|v| !v.is_empty()).unwrap_or(p.default),
+                ParamKind::Choice { values } => values.iter().find(|(k, _)| !k.is_empty() && choice.options.contains(k)).map(|(k, _)| k.clone()).unwrap_or_default(),
+                ParamKind::Bool => choice.options.contains(&p.key).to_string(),
+            };
+            (p.key, v)
+        })
+        .collect()
+}
+
+/// `choice` with the parameters `values` set (by key, see [`parameters`]); parameters not
+/// given keep their value. Unknown parameters and values are refused; whether the options
+/// fit the variant is [`resolve`]'s to check.
+pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collections::BTreeMap<String, String>) -> Result<FamilyChoice, String> {
+    let params = parameters(prj, &choice.family);
+    let mut now = values_of(prj, choice);
+    for (k, v) in values {
+        let p = params.iter().find(|p| &p.key == k).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
+        let v = v.trim();
+        let v = match &p.kind {
+            ParamKind::Choice { values } => values.iter().find(|(x, _)| x == v).map(|(x, _)| x.clone()).ok_or_else(|| tr_fmt!("{} is not a value of parameter {}", v, k))?,
+            ParamKind::Bool => match v.to_ascii_lowercase().as_str() {
+                "true" | "yes" | "1" | "on" => "true".into(),
+                "false" | "no" | "0" | "off" | "" => "false".into(),
+                _ => return Err(tr_fmt!("{} is not a value of parameter {}", v, k)),
+            },
+        };
+        now.insert(k.clone(), v);
+    }
+    let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), ..Default::default() };
+    out.variant = now.get(VARIANT_PARAMETER).cloned().unwrap_or_default();
+    // The options in the order of the family.
+    for (_, o) in options(prj, &choice.family) {
+        let on = if o.group.is_empty() { now.get(&o.key).is_some_and(|v| v == "true") } else { now.get(&o.group) == Some(&o.key) };
+        if on {
+            out.options.push(o.key.clone());
+        }
+    }
+    Ok(out)
+}
+
+/// The variant and options of family `key` the parameter values `values` give (the
+/// others at their defaults).
+pub fn choice_from_values(prj: &Project, key: &str, values: &std::collections::BTreeMap<String, String>) -> Result<FamilyChoice, String> {
+    if get(prj, key).is_none() {
+        return Err(tr_fmt!("Unknown device family {}", key));
+    }
+    with_values(prj, &FamilyChoice { family: key.into(), ..Default::default() }, values)
+}
+
 /// The family, variant and options a part is (the project's families first; within a
 /// family a combination before a variant), the text empty.
 pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {

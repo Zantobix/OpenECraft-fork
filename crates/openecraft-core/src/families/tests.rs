@@ -296,3 +296,41 @@ fn every_family_is_a_closed_entry_stable_under_a_repeated_save() {
         assert_eq!(serde_json::to_string_pretty(&back).unwrap(), json, "{}", f.key);
     }
 }
+
+#[test]
+fn a_family_has_its_variant_and_options_as_typed_parameters() {
+    let mut prj = Project::default();
+    // A family of its own with a group of options that exclude each other.
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.key = "user.socket".into();
+    f.options.push(FamilyOption { key: "white".into(), name: "White".into(), group: "colour".into(), ..Default::default() });
+    f.options.push(FamilyOption { key: "black".into(), name: "Black".into(), group: "colour".into(), ..Default::default() });
+    define(&mut prj, f).unwrap();
+    let ps = parameters(&prj, "user.socket");
+    let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
+    assert_eq!(keys, ["variant", "lid", "usb", "colour"]);
+    match &ps[0].kind {
+        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4"]),
+        k => panic!("{k:?}"),
+    }
+    assert_eq!((ps[0].default.as_str(), &ps[1].kind, ps[1].default.as_str()), ("1", &ParamKind::Bool, "false"));
+    match &ps[3].kind {
+        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "white", "black"]),
+        k => panic!("{k:?}"),
+    }
+    // Values to a choice and back.
+    let values = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>();
+    let c = choice_from_values(&prj, "user.socket", &values(&[("variant", "1"), ("usb", "yes"), ("colour", "black")])).unwrap();
+    assert_eq!((c.variant.as_str(), c.options.clone()), ("1", opts(&["usb", "black"])));
+    assert_eq!(values_of(&prj, &c), values(&[("variant", "1"), ("lid", "false"), ("usb", "true"), ("colour", "black")]));
+    // Set by name, the others stay; another colour replaces the one before.
+    let c = with_values(&prj, &FamilyChoice { text: "Cooker".into(), ..c }, &values(&[("colour", "white"), ("usb", "false")])).unwrap();
+    assert_eq!((c.options.clone(), c.text.as_str()), (opts(&["white"]), "Cooker"));
+    // Nothing chosen: the defaults.
+    assert_eq!(values_of(&prj, &FamilyChoice { family: "user.socket".into(), ..Default::default() })["variant"], "1");
+    // Unknown parameters and values are refused.
+    assert!(choice_from_values(&prj, "user.socket", &values(&[("size", "2")])).is_err());
+    assert!(choice_from_values(&prj, "user.socket", &values(&[("variant", "9")])).is_err());
+    assert!(choice_from_values(&prj, "user.socket", &values(&[("usb", "maybe")])).is_err());
+    assert!(choice_from_values(&prj, "nope", &values(&[])).is_err());
+}

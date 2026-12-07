@@ -2560,7 +2560,6 @@ Values (KEY=value; …)	Valori (KEY=valore; …)
 Values separated by commas	Valori separati da virgole
 Values without a property definition (free project properties, removed definitions)	Valori senza definizione di proprietà (proprietà di progetto libere, definizioni rimosse)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Isole di valvole, gruppi trattamento aria e collettori: i loro dispositivi fluidici nell'ordine dei posti, separati da spazi.
-Variant	Variante
 Variant {} of macro {} replaced	Variante {} della macro {} sostituita
 Variant {} of macro {} saved	Variante {} della macro {} salvata
 Vault	Vault

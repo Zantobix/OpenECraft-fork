@@ -2514,7 +2514,6 @@ Values (KEY=value; …)	값(KEY=값; …)
 Values separated by commas	쉼표로 구분된 값
 Values without a property definition (free project properties, removed definitions)	속성 정의가 없는 값(자유 프로젝트 속성, 제거된 정의)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	밸브 터미널, 서비스 유닛 및 매니폴드: 해당 유체 장치를 자리 순서대로 공백으로 구분.
-Variant	변형
 Variant {} of macro {} replaced	매크로 {1}의 변형 {0} 교체됨
 Variant {} of macro {} saved	매크로 {1}의 변형 {0} 저장됨
 Vault	Vault

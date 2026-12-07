@@ -2559,7 +2559,6 @@ Values (KEY=value; …)	Значения (KEY=значение; …)
 Values separated by commas	Значения через запятую
 Values without a property definition (free project properties, removed definitions)	Значения без определения свойства (свободные свойства проекта, удалённые определения)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Пневмоострова, блоки подготовки воздуха и распределительные плиты: их устройства гидропневматики в порядке мест через пробел.
-Variant	Вариант
 Variant {} of macro {} replaced	Вариант {} макроса {} заменён
 Variant {} of macro {} saved	Вариант {} макроса {} сохранён
 Vault	Vault

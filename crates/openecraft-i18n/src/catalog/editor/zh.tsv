@@ -2518,7 +2518,6 @@ Values (KEY=value; …)	值（KEY=值; …）
 Values separated by commas	值以逗号分隔
 Values without a property definition (free project properties, removed definitions)	无属性定义的值（自由项目属性、已删除的定义）
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	阀岛、气源处理单元和汇流板：其流体设备按位置顺序排列，以空格分隔。
-Variant	变体
 Variant {} of macro {} replaced	已替换宏 {1} 的变体 {0}
 Variant {} of macro {} saved	已保存宏 {1} 的变体 {0}
 Vault	Vault

@@ -2518,7 +2518,6 @@ Values (KEY=value; …)	値 (KEY=値; …)
 Values separated by commas	カンマ区切りの値
 Values without a property definition (free project properties, removed definitions)	プロパティ定義のない値 (フリーのプロジェクトプロパティ、削除された定義)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	バルブターミナル、エアサービスユニット、マニホールド: 流体デバイスを位置順にスペース区切りで指定します。
-Variant	バリアント
 Variant {} of macro {} replaced	マクロ {1} のバリアント {0} を置換しました
 Variant {} of macro {} saved	マクロ {1} のバリアント {0} を保存しました
 Vault	Vault

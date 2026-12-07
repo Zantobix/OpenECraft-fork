@@ -2560,7 +2560,6 @@ Values (KEY=value; …)	Waarden (KEY=waarde; …)
 Values separated by commas	Waarden, gescheiden door komma's
 Values without a property definition (free project properties, removed definitions)	Waarden zonder eigenschapsdefinitie (vrije projecteigenschappen, verwijderde definities)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Ventieleilanden, verzorgingseenheden en verdeelblokken: hun vloeistoftechnische apparaten in plaatsvolgorde, gescheiden door spaties.
-Variant	Variant
 Variant {} of macro {} replaced	Variant {} van macro {} vervangen
 Variant {} of macro {} saved	Variant {} van macro {} opgeslagen
 Vault	Vault

@@ -2601,7 +2601,6 @@ Values (KEY=value; …)	Arvot (KEY=arvo; …)
 Values separated by commas	Arvot pilkuilla erotettuina
 Values without a property definition (free project properties, removed definitions)	Arvot ilman ominaisuusmäärittelyä (vapaat projektiominaisuudet, poistetut määrittelyt)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Venttiiliterminaalit, huoltoyksiköt ja jakotukit: niiden fluidilaitteet paikkajärjestyksessä välilyönneillä erotettuina.
-Variant	Muunnelma
 Variant {} of macro {} replaced	Makron {1} muunnelma {0} korvattu
 Variant {} of macro {} saved	Makron {1} muunnelma {0} tallennettu
 Vault	Vault

@@ -2560,7 +2560,6 @@ Values (KEY=value; …)	Értékek (KEY=érték; …)
 Values separated by commas	Vesszővel elválasztott értékek
 Values without a property definition (free project properties, removed definitions)	Tulajdonságdefiníció nélküli értékek (szabad projekttulajdonságok, eltávolított definíciók)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Szelepszigetek, levegő-előkészítő egységek és elosztóblokkok: fluidkészülékeik helysorrendben, szóközzel elválasztva.
-Variant	Változat
 Variant {} of macro {} replaced	A(z) {1} makró {0} változata lecserélve
 Variant {} of macro {} saved	A(z) {1} makró {0} változata mentve
 Vault	Vault

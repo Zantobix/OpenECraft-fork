@@ -2560,7 +2560,6 @@ Values (KEY=value; …)	Değerler (KEY=değer; …)
 Values separated by commas	Virgülle ayrılmış değerler
 Values without a property definition (free project properties, removed definitions)	Özellik tanımı olmayan değerler (serbest proje özellikleri, kaldırılmış tanımlar)
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Valf adaları, şartlandırıcılar ve manifoldlar: yer sırasına göre, boşlukla ayrılmış akışkan cihazları.
-Variant	Varyant
 Variant {} of macro {} replaced	{1} makrosunun {0} varyantı değiştirildi
 Variant {} of macro {} saved	{1} makrosunun {0} varyantı kaydedildi
 Vault	Vault

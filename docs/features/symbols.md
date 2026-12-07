@@ -86,6 +86,14 @@ it over such a variant. *Save library* keeps the changes; closing with unsaved c
 asks to save, discard or stay, and saving families the open project uses asks whether
 to replace them there.
 
+As **parameters**, a family is the variant (a choice of the variant keys) and each
+option (yes or no), an option group being one choice (none or one of its options):
+`device_family` lists them with their values and defaults, `set_device_variant` takes
+them as `values` (`{"variant": "2", "usb": true}`). The user's library keeps one
+readable JSON file per family and per symbol (`library/families/<key>.json`,
+`library/symbols/<key>.json`, their order in `library/index.json`); a library of an
+earlier version is taken over at the first start.
+
 ## Symbol editor and libraries
 
 Besides the IEC symbols there are NFPA / JIC
