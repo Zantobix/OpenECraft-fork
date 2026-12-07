@@ -17,7 +17,8 @@ Several requests ask for the same thing in different words:
 - EPLAN's move from symbols to symbol macros ([E-05-027](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/05-symbols.md)):
   users insert a macro that wraps the symbol, and the symbol library stays underneath.
 - Residential installations ([#277](https://github.com/nilres/OpenECraft/issues/277), where they are called device families): one device with variants, options and drawings that can still
-  be changed after placing.
+  be changed after placing; options that change the drawing of a variant, bring accessories and values, and fit only
+  some variants; families built on a base family; manufacturer series whose order numbers follow a pattern.
 - Component classes with parameters, rules and generation ([ADR 0010](0010-configuration-layer.md),
   [configuration.md](../architecture/configuration.md)), already accepted.
 - Typicals in other trades: a motor starter, an instrumentation loop, a utility bay.
@@ -90,6 +91,28 @@ instance underneath.
 13. **Project options are out of scope.** The other half of AG-05, how the content of a switched-off option is kept,
     stays open in [D-AG05](../roadmap/decisions.md#d-ag05); this ADR neither depends on nor decides it.
 
+14. **Changes, not only conditions.** Besides showing or hiding an element, a value may draw an element of the symbol
+    changed: moved, turned, sized or with another line style, relative to the element, so a later change of the base
+    drawing carries over. Changes address elements by their key (point 8). When several values change the same element,
+    the order of the parameters in the macro decides, the later one drawn over the earlier; the macro editor sets the
+    order by dragging.
+15. **What a value brings.** A choice value or a yes/no parameter may carry accessory parts (added to the device's
+    parts, not replacing its part), property values (IP rating) and a short mark drawn beside the symbol (`IP44`), and
+    may be limited to some values of another parameter (a feature offered only for some variants). These are bindings and rules
+    of point 3 and 4 with a fixed, simple form that the macro editor shows as fields, so a residential macro needs no
+    expressions.
+16. **Values follow a chain.** A property of a placed device resolves from the base macro, the macro, the chosen value
+    of each choice parameter, each yes/no parameter that is on (in their order), and the device itself, each
+    overriding the one before. This is the default; a binding is only needed for anything else.
+17. **Series and order numbers.** A macro may name manufacturer series (manufacturer, name, an order number pattern over
+    its parameters, e.g. `0188{outlets:1=03,2=10}{usb?=U}`). The series is a choice parameter of the device, and its
+    part is the part whose number the pattern gives; the combinations table is only needed where no pattern fits.
+18. **Mounting type** (flush, surface, built-in) is a standard choice parameter of installation devices; it selects the
+    part, the 3D model and the default mounting height.
+19. **Names in the user interface.** A placed thing is a *macro*. Its yes/no parameters are shown as *features*
+    (German *Ausstattung*), since *option* already names the project options of AG-05; a choice parameter keeps its
+    own name (*Variant*, *Series*, *Mounting*).
+
 ## Consequences
 
 - Positive: one concept to place, learn, document, import, check and report, from one device to a whole plant. No limit
@@ -120,11 +143,11 @@ instance underneath.
 | Agree this ADR with the maintainer and [#277](https://github.com/nilres/OpenECraft/issues/277) | – |
 | Add `component_class` (shown as macro) to the library kinds of 3.4 | 3.4 |
 | Symbol inputs and element conditions ([2.48](../roadmap/phase-2-object-model.md#2-48)) | 2.7, 3.4 |
-| Macros with parameters, bindings, combinations and presets; placing makes an instance ([2.49](../roadmap/phase-2-object-model.md#2-49)) | 2.3, 2.7, 2.48, 3.4 |
+| Macros with parameters, bindings, combinations and presets, single inheritance (`extends`, a base macro shares symbols, parameters and values), changes, accessories, value chains and series (points 14 to 18); placing makes an instance ([2.49](../roadmap/phase-2-object-model.md#2-49)) | 2.3, 2.7, 2.48, 3.4 |
 | Re-resolve on value change, stable keys, refused point removal | the step before |
 | Insert center presets, bare symbols as smallest macros, parameter fields in Properties | the step before |
 | EPLAN macro import onto classes; migrate today's macros and the macros of [#277](https://github.com/nilres/OpenECraft/issues/277) | the step before |
-| Inheritance, slots and generation of pages (rest of ADR 0010, [2.24](../roadmap/phase-2-object-model.md#2-24)) | the step before |
+| Abstract classes, interfaces, slots and generation of pages (rest of ADR 0010, [2.24](../roadmap/phase-2-object-model.md#2-24)) | the step before |
 
 ## Links
 
