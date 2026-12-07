@@ -104,7 +104,9 @@ predeterminados, `set_device_variant` los toma como `values`
 (`{"variant": "2", "usb": true}`). La biblioteca del usuario guarda un archivo JSON legible por familia y por
 símbolo (`library/families/<key>.json`, `library/symbols/<key>.json`, su orden en
 `library/index.json`); una biblioteca de una versión anterior se adopta en el primer
-inicio.
+inicio. Cada elemento dibujado de un símbolo tiene un nombre (`e1`, `e2`, …): lo que una
+opción oculta o cambia se refiere a él por ese nombre y sigue siendo correcto cuando se
+reordenan o eliminan elementos.
 
 ## Editor de símbolos y bibliotecas
 

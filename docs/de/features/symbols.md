@@ -101,7 +101,9 @@ Vorgaben, `set_device_variant` nimmt sie als `values` (`{"variant": "2", "usb": 
 Die Bibliothek des Benutzers hält je Familie und je Symbol eine lesbare JSON-Datei
 (`library/families/<key>.json`, `library/symbols/<key>.json`, ihre Reihenfolge in
 `library/index.json`); eine Bibliothek einer früheren Version wird beim ersten Start
-übernommen.
+übernommen. Jedes gezeichnete Element eines Symbols hat einen Namen (`e1`, `e2`, …):
+was eine Option ausblendet oder ändert, verweist über diesen Namen darauf und bleibt
+richtig, wenn Elemente umsortiert oder gelöscht werden.
 
 ## Symboleditor und Bibliotheken
 

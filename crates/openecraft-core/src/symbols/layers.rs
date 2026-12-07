@@ -55,6 +55,9 @@ pub struct SymbolLayer {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pins: Vec<LayerPin>,
     pub prims: Vec<Prim>,
+    /// Names of the elements of `prims`, one each (see `UserSymbol::ids`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
     /// Option layers: elements of the common graphics or of variant layers not drawn
     /// while the option is chosen (taken away, or drawn changed on the option's layer).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -289,13 +292,85 @@ pub fn fit(original: &Prim, edited: &Prim) -> Option<Change> {
 }
 
 /// An element of a symbol with layers: element `index` of the common graphics (`layer`
-/// empty) or of the variant layer `layer`.
+/// empty) or of the variant layer `layer`, named `id` there (`UserSymbol::ids`). The name
+/// is what lasts: [`name_elements`] sets the index from it after elements were deleted or
+/// reordered; the index is what drawing uses.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Element {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub layer: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub id: String,
     pub index: usize,
+}
+
+impl Element {
+    /// The same place: layer and index (the name aside, see [`name_elements`]).
+    pub fn same(&self, o: &Element) -> bool {
+        self.layer == o.layer && self.index == o.index
+    }
+}
+
+/// The number of a name `e<n>`.
+fn id_number(id: &str) -> Option<u64> {
+    id.strip_prefix('e')?.parse().ok()
+}
+
+/// Gives every element of the common graphics and of the layers of `u` a name of its own
+/// (`e1`, `e2`, …, unique in the symbol; names there are kept) and points what the option
+/// layers hide or change at their elements by name: an element known by its index only
+/// (saved by an earlier version) takes the name of the element there, one known by name
+/// takes the index of that element now, one whose element is gone is dropped.
+pub fn name_elements(u: &mut crate::model::symlib::UserSymbol) {
+    let mut next = u.ids.iter().chain(u.layers.iter().flat_map(|l| l.ids.iter())).filter_map(|i| id_number(i)).max().unwrap_or(0) + 1;
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut name = |ids: &mut Vec<String>, n: usize| {
+        ids.truncate(n);
+        for id in ids.iter_mut() {
+            if id.is_empty() || !seen.insert(id.clone()) {
+                *id = format!("e{next}");
+                next += 1;
+                seen.insert(id.clone());
+            }
+        }
+        while ids.len() < n {
+            let id = format!("e{next}");
+            next += 1;
+            seen.insert(id.clone());
+            ids.push(id);
+        }
+    };
+    name(&mut u.ids, u.prims.len());
+    for l in &mut u.layers {
+        name(&mut l.ids, l.prims.len());
+    }
+    // The names of the elements where options can point: the common graphics, the variants.
+    let mut places: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+    places.insert(String::new(), u.ids.clone());
+    for l in u.layers.iter().filter(|l| l.role == LayerRole::Variant) {
+        places.entry(l.key.clone()).or_insert_with(|| l.ids.clone());
+    }
+    let fix = |e: &mut Element| -> bool {
+        let Some(ids) = places.get(&e.layer) else { return false };
+        if e.id.is_empty() {
+            match ids.get(e.index) {
+                Some(id) => e.id.clone_from(id),
+                None => return false,
+            }
+        }
+        match ids.iter().position(|i| *i == e.id) {
+            Some(i) => {
+                e.index = i;
+                true
+            }
+            None => false,
+        }
+    };
+    for l in &mut u.layers {
+        l.hides.retain_mut(|e| fix(e));
+        l.changes.retain_mut(|c| fix(&mut c.element));
+    }
 }
 
 /// The variant shown for `variant`: the layer of that key, otherwise the first variant layer.
@@ -354,9 +429,9 @@ fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also
     // What the edited option changes is drawn on its layer while it is edited.
     let edited: Vec<&Element> = also.filter(|i| layers[*i].role == LayerRole::Option).map(|i| layers[i].changes.iter().map(|c| &c.element).collect()).unwrap_or_default();
     let changes: Vec<&Change> = shown.iter().filter(|i| layers[**i].role == LayerRole::Option).flat_map(|i| layers[*i].changes.iter()).collect();
-    let keep = |e: &Element| !hidden.contains(&e) && !edited.contains(&e);
+    let keep = |e: &Element| !hidden.iter().any(|h| h.same(e)) && !edited.iter().any(|h| h.same(e));
     let draw = |e: &Option<Element>, q: &'a Prim| -> Cow<'a, Prim> {
-        let mine: Vec<&Change> = e.as_ref().map(|e| changes.iter().copied().filter(|c| c.element == *e).collect()).unwrap_or_default();
+        let mine: Vec<&Change> = e.as_ref().map(|e| changes.iter().copied().filter(|c| c.element.same(e)).collect()).unwrap_or_default();
         match mine.as_slice() {
             [] => Cow::Borrowed(q),
             [c] => Cow::Owned(apply(q, c)),
@@ -365,7 +440,7 @@ fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also
     };
     let mut out: Vec<(Option<Element>, Cow<'a, Prim>)> = Vec::new();
     for (index, q) in base.iter().enumerate() {
-        let at = Some(Element { layer: String::new(), index });
+        let at = Some(Element { layer: String::new(), id: String::new(), index });
         if at.as_ref().is_none_or(keep) {
             let d = draw(&at, q);
             out.push((at, d));
@@ -374,7 +449,7 @@ fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also
     for &i in shown {
         let l = &layers[i];
         for (index, q) in l.prims.iter().enumerate() {
-            let at = (l.role == LayerRole::Variant).then(|| Element { layer: l.key.clone(), index });
+            let at = (l.role == LayerRole::Variant).then(|| Element { layer: l.key.clone(), id: l.ids.get(index).cloned().unwrap_or_default(), index });
             if at.as_ref().is_none_or(keep) {
                 let d = draw(&at, q);
                 out.push((at, d));
@@ -443,12 +518,20 @@ pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) ->
 }
 
 /// The connection point designations of a symbol changed from `old` to `new` (another
-/// variant): a connection point at the same place keeps its designation in `labels`,
-/// the others get those of `new`.
+/// variant): a connection point keeps its designation in `labels` when the old symbol
+/// has one of its name (`L`, `N`, `PE`), else when one is at the same place; the others
+/// get those of `new`.
 pub fn repin(old: &super::SymbolDef, new: &super::SymbolDef, labels: &[String]) -> Vec<String> {
+    let by_name = |pin: &super::PinDef| {
+        let mut same = old.pins.iter().enumerate().filter(|(_, o)| !pin.label.is_empty() && o.label == pin.label);
+        match (same.next(), same.next()) {
+            (Some((i, _)), None) => Some(i),
+            _ => None,
+        }
+    };
     new.pins
         .iter()
-        .map(|pin| old.pins.iter().position(|o| o.pos.same(pin.pos)).and_then(|i| labels.get(i)).cloned().unwrap_or_else(|| pin.label.to_string()))
+        .map(|pin| by_name(pin).or_else(|| old.pins.iter().position(|o| o.pos.same(pin.pos))).and_then(|i| labels.get(i)).cloned().unwrap_or_else(|| pin.label.to_string()))
         .collect()
 }
 

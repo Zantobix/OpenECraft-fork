@@ -92,7 +92,9 @@ option (yes or no), an option group being one choice (none or one of its options
 them as `values` (`{"variant": "2", "usb": true}`). The user's library keeps one
 readable JSON file per family and per symbol (`library/families/<key>.json`,
 `library/symbols/<key>.json`, their order in `library/index.json`); a library of an
-earlier version is taken over at the first start.
+earlier version is taken over at the first start. Every drawn element of a symbol
+has a name (`e1`, `e2`, …): what an option hides or changes points at it by that name,
+so it stays right when elements are reordered or deleted.
 
 ## Symbol editor and libraries
 

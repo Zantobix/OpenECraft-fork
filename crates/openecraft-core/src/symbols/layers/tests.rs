@@ -155,14 +155,14 @@ fn an_option_hides_elements_of_the_variants_and_the_common_graphics() {
     let base = [line(0.0)];
     let mut l = socket();
     // The lid takes away the line of variant 2 and the common one.
-    l[5].hides = vec![Element { layer: "2".into(), index: 0 }, Element { layer: String::new(), index: 0 }];
+    l[5].hides = vec![Element { layer: "2".into(), id: String::new(), index: 0 }, Element { layer: String::new(), id: String::new(), index: 0 }];
     assert_eq!(xs(&base, &l, "2", &["lid"]), [1.0, 20.0]);
     assert_eq!(xs(&base, &l, "2", &[]), [0.0, 1.0, 2.0]);
     // Seen while the lid is edited over all variants: each element once, with its place.
     let all = around_of(&base, &l, Some(5), &["1", "2", "3"], &[]);
     let at: Vec<Option<Element>> = all.iter().map(|(e, _)| e.clone()).collect();
-    assert_eq!(at, [Some(Element { layer: "1".into(), index: 0 }), Some(Element { layer: "3".into(), index: 0 })]);
-    assert_eq!(element(&base, &l, &Element { layer: "3".into(), index: 0 }), Some(&line(3.0)));
+    assert_eq!(at, [Some(Element { layer: "1".into(), id: String::new(), index: 0 }), Some(Element { layer: "3".into(), id: String::new(), index: 0 })]);
+    assert_eq!(element(&base, &l, &Element { layer: "3".into(), id: String::new(), index: 0 }), Some(&line(3.0)));
     // Renaming and removing the variant follow it; deleting an element moves the others.
     rename_variant(&mut l, "2", "double");
     assert_eq!(l[5].hides[0].layer, "double");
@@ -181,7 +181,7 @@ fn an_option_changes_an_element_relative_to_it() {
     let turned = Prim::Line { a: p(1.5, 0.5), b: p(2.5, 0.5), dashed: false };
     let mut ch = fit(&original, &turned).unwrap();
     assert!(ch.moves());
-    ch.element = Element { layer: "2".into(), index: 0 };
+    ch.element = Element { layer: "2".into(), id: String::new(), index: 0 };
     assert_eq!(apply(&original, &ch), turned);
     l[5].changes = vec![ch];
     let with_lid = prims(&base, &l, "2", &["lid".into()]).into_owned();
@@ -193,7 +193,7 @@ fn an_option_changes_an_element_relative_to_it() {
     assert!(prims(&base, &l, "2", &["lid".into()]).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
     // While the lid is edited the changed element is not drawn grey (it is on its layer).
     let grey = around_of(&base, &l, Some(5), &["2"], &[]);
-    assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), index: 0 })));
+    assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), id: String::new(), index: 0 })));
     // The picture of the lid draws the changed line as its own.
     assert!(own(&base, &l, 5).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
     // An element of another kind is no change of it.
@@ -249,4 +249,61 @@ fn two_options_changing_one_element_combine_and_the_later_wins_a_property() {
     assert_eq!(merged(&line, &[&dotted, &dashed]).style.map(|s| s.dash), Some(Dash::Dashed));
     let move_ = Change { shift: p(1.0, 0.0), ..Default::default() };
     assert_eq!(merged(&line, &[&turn, &move_]).shift, p(1.0, 0.0));
+}
+
+#[test]
+fn elements_have_names_and_options_point_at_them_by_name() {
+    use crate::model::symlib::UserSymbol;
+    use crate::symlib::{selection, Hit};
+    let mut u = UserSymbol { prims: vec![line(0.0), line(0.5)], layers: socket(), ..Default::default() };
+    u.layers[1].prims.push(line(2.5));
+    // Saved by an earlier version: by index only.
+    u.layers[5].hides = vec![Element { layer: "2".into(), id: String::new(), index: 1 }];
+    u.layers[5].changes = vec![Change { element: Element { layer: String::new(), id: String::new(), index: 1 }, shift: p(1.0, 0.0), ..Default::default() }];
+    name_elements(&mut u);
+    assert_eq!(u.ids, ["e1", "e2"]);
+    assert_eq!(u.layers.iter().map(|l| l.ids.len()).sum::<usize>(), 7);
+    assert_eq!((u.layers[0].ids.clone(), u.layers[1].ids.clone()), (vec!["e3".to_string()], vec!["e4".to_string(), "e5".to_string()]));
+    assert_eq!((u.layers[5].hides[0].id.as_str(), u.layers[5].changes[0].element.id.as_str()), ("e5", "e2"));
+    // Named again: nothing changes; a new element gets the next name.
+    let before = u.clone();
+    name_elements(&mut u);
+    assert_eq!(u, before);
+    u.prims.push(line(0.7));
+    name_elements(&mut u);
+    assert_eq!(u.ids, ["e1", "e2", "e10"]);
+    // The common graphics reordered: the change follows its element.
+    let sel = selection::restack(&mut u, &[Hit::Prim(1)], false);
+    assert_eq!((sel, u.ids.clone()), (vec![Hit::Prim(0)], vec!["e2".to_string(), "e1".to_string(), "e10".to_string()]));
+    name_elements(&mut u);
+    assert_eq!(u.layers[5].changes[0].element.index, 0);
+    assert_eq!(element(&u.prims, &u.layers, &u.layers[5].changes[0].element), Some(&line(0.5)));
+    // An element deleted before it: still the same element.
+    selection::delete(&mut u, &[Hit::Prim(1)]);
+    deleted(&mut u.layers, "", 1);
+    name_elements(&mut u);
+    assert_eq!((u.ids.clone(), u.layers[5].changes[0].element.index), (vec!["e2".to_string(), "e10".to_string()], 0));
+    // Its element deleted: the change goes.
+    selection::delete(&mut u, &[Hit::Prim(0)]);
+    name_elements(&mut u);
+    assert!(u.layers[5].changes.is_empty());
+    // The lid still hides the 2.5 of variant 2.
+    assert_eq!(xs(&u.prims, &u.layers, "2", &["lid"]), [0.7, 1.0, 2.0, 20.0]);
+    // Doubled names (a copied layer) are made unique.
+    u.layers[2].ids = u.layers[1].ids.clone();
+    u.layers[2].prims.push(line(3.5));
+    name_elements(&mut u);
+    let all: Vec<&String> = u.ids.iter().chain(u.layers.iter().flat_map(|l| l.ids.iter())).collect();
+    assert_eq!(all.len(), all.iter().collect::<std::collections::HashSet<_>>().len(), "{all:?}");
+}
+
+#[test]
+fn a_connection_point_keeps_its_designation_by_name_else_by_place() {
+    let pin = |x: f32, label: &'static str| super::super::PinDef { pos: p(x, 0.0), label, internal: false };
+    let def = |pins: Vec<super::super::PinDef>| super::super::SymbolDef { pins, ..crate::symbols::builtin("inst_socket").unwrap().clone() };
+    let old = def(vec![pin(0.0, "L"), pin(1.0, "N"), pin(2.0, "")]);
+    // N moved, a PE added, the unnamed one at its place.
+    let new = def(vec![pin(0.0, "L"), pin(5.0, "N"), pin(2.0, ""), pin(3.0, "PE")]);
+    let labels: Vec<String> = ["L1", "N1", "X"].iter().map(|s| s.to_string()).collect();
+    assert_eq!(repin(&old, &new, &labels), ["L1", "N1", "X", "PE"]);
 }

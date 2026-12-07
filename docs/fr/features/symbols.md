@@ -107,7 +107,9 @@ ses options) : `device_family` les liste avec leurs valeurs et valeurs par défa
 bibliothèque de l'utilisateur garde un fichier JSON lisible par famille et par symbole
 (`library/families/<key>.json`, `library/symbols/<key>.json`, leur ordre dans
 `library/index.json`) ; une bibliothèque d'une version antérieure est reprise au premier
-démarrage.
+démarrage. Chaque élément dessiné d'un symbole a un nom (`e1`, `e2`, …) : ce qu'une
+option masque ou modifie y renvoie par ce nom et reste juste quand des éléments sont
+réordonnés ou supprimés.
 
 ## Éditeur de symboles et bibliothèques
 

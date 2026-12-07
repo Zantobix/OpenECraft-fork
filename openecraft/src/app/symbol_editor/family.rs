@@ -388,11 +388,13 @@ fn layer_of(u: &UserSymbol, row: &Row, look: &str) -> Option<usize> {
 fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut UserSymbol) -> R) -> R {
     let Some(i) = layer.filter(|i| *i < u.layers.len()) else { return f(u) };
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
+    std::mem::swap(&mut u.ids, &mut u.layers[i].ids);
     let own: Vec<UserPin> = u.layers[i].pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }).collect();
     let common = std::mem::replace(&mut u.pins, own);
     let out = f(u);
     u.layers[i].pins = std::mem::replace(&mut u.pins, common).into_iter().map(|x| lay::LayerPin { pos: x.pos, label: x.label, internal: x.internal }).collect();
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
+    std::mem::swap(&mut u.ids, &mut u.layers[i].ids);
     out
 }
 
@@ -840,6 +842,9 @@ impl App {
                             (_, true) => keys.iter().map(String::as_str).filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == k))).collect(),
                             (_, false) => vec![look.as_str()],
                         };
+                        // Every element has a name, and what the options hide or change
+                        // points at it (also after elements were reordered).
+                        lay::name_elements(u);
                         let around = lay::around_of(&u.prims, &u.layers, layer, &variants, &shown_now);
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
@@ -879,13 +884,13 @@ impl App {
                         // An element of a variant hidden or changed in the option.
                         if let (Some((e, change)), Some(i)) = (asked, option) {
                             if change {
-                                if !u.layers[i].changes.iter().any(|c| c.element == e) {
+                                if !u.layers[i].changes.iter().any(|c| c.element.same(&e)) {
                                     u.layers[i].changes.push(lay::Change { element: e, ..Default::default() });
                                 }
                                 // Chosen at once, to be moved or turned.
                                 let k = u.layers[i].prims.len() + u.layers[i].changes.len() - 1;
                                 se.set_selection(vec![Hit::Prim(k)]);
-                            } else if !u.layers[i].hides.contains(&e) {
+                            } else if !u.layers[i].hides.iter().any(|h| h.same(&e)) {
                                 u.layers[i].hides.push(e);
                             }
                         }
@@ -1447,7 +1452,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 // Other options changing the same element: the upper one wins a property.
                 let e = u.layers[i].changes[j].element.clone();
                 let others = |range: std::ops::Range<usize>| -> Vec<String> {
-                    u.layers[range].iter().filter(|l| l.role == LayerRole::Option && l.changes.iter().any(|c| c.element == e)).map(|l| os.iter().find(|o| o.key == l.key).map_or(l.key.clone(), |o| o.name.clone())).collect()
+                    u.layers[range].iter().filter(|l| l.role == LayerRole::Option && l.changes.iter().any(|c| c.element.same(&e))).map(|l| os.iter().find(|o| o.key == l.key).map_or(l.key.clone(), |o| o.name.clone())).collect()
                 };
                 let (below, above) = (others(0..i), others(i + 1..u.layers.len()));
                 change_properties(ui, &mut u.layers[i], j, &from, original.as_ref());

@@ -69,6 +69,12 @@ pub struct UserSymbol {
     pub show_tag: bool,
     pub show_pin_labels: bool,
     pub prims: Vec<Prim>,
+    /// Names of the elements of `prims`, one each (`e1`, `e2`, …): an option of a device
+    /// family hides or changes an element by its name (`symbols::layers::Element`), so
+    /// that deleting or reordering elements keeps what it refers to. Empty: not named
+    /// yet (`symbols::layers::name_elements`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
     pub pins: Vec<UserPin>,
     /// Explicit fluid port functions by zero-based pin index; absent = infer from designation.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]

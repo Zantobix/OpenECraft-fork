@@ -105,6 +105,10 @@ pub fn delete(u: &mut UserSymbol, sel: &[Hit]) {
     let n = u.prims.len();
     for i in prims.into_iter().rev().filter(|i| *i < n) {
         u.prims.remove(i);
+        // The names of the elements stay with them.
+        if i < u.ids.len() {
+            u.ids.remove(i);
+        }
     }
     for i in pins.into_iter().rev() {
         remove_pin(u, i);
@@ -158,12 +162,21 @@ pub fn restack(u: &mut UserSymbol, sel: &[Hit], front: bool) -> Vec<Hit> {
     picked.sort_unstable();
     picked.dedup();
     let moved: Vec<Prim> = picked.iter().map(|i| u.prims[*i].clone()).collect();
+    // The names of the elements go with them (when every element has one).
+    let named = u.ids.len() == u.prims.len();
+    let moved_ids: Vec<String> = if named { picked.iter().map(|i| u.ids[*i].clone()).collect() } else { Vec::new() };
     for i in picked.iter().rev() {
         u.prims.remove(*i);
+        if named {
+            u.ids.remove(*i);
+        }
     }
     let n = moved.len();
     let at = if front { u.prims.len() } else { 0 };
     u.prims.splice(at..at, moved);
+    if named {
+        u.ids.splice(at..at, moved_ids);
+    }
     let mut out: Vec<Hit> = (at..at + n).map(Hit::Prim).collect();
     out.extend(sel.iter().filter(|h| matches!(h, Hit::Pin(_))).copied());
     out
