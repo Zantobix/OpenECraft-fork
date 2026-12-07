@@ -76,6 +76,20 @@ fn the_store_keeps_values_by_key() {
 }
 
 #[test]
+fn a_key_with_slashes_is_a_file_in_subfolders_of_the_store() {
+    let dir = std::env::temp_dir().join(format!("openecraft-ui-store-folders-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let store = Store::at(dir.display().to_string());
+    store.store("library/families/socket.schuko.json", b"{}".to_vec());
+    assert_eq!(std::fs::read(dir.join("library").join("families").join("socket.schuko.json")).unwrap(), b"{}");
+    // No key leaves the store.
+    assert_eq!(store.path("../x"), dir.join("_.").join("x"));
+    assert_eq!(store.path("a/../.b"), dir.join("a").join("_.").join("_b"));
+    assert_eq!(store.path("project"), dir.join("project"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_print_script_goes_before_the_end_of_the_body() {
     let html = with_print_script("<html><body><p>x</p></body></html>");
     assert!(html.contains("window.print()"));

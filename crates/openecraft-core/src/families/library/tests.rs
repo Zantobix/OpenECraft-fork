@@ -28,6 +28,36 @@ fn the_library_is_kept_as_a_file_and_edited_as_a_project() {
 }
 
 #[test]
+fn the_library_is_kept_as_one_file_per_family_and_symbol() {
+    let (_, mut now) = library();
+    crate::families::define(&mut now, DeviceFamily { key: "user/outdoor x".into(), name: "Outdoor".into(), parent: "socket.schuko".into(), ..Default::default() }).unwrap();
+    let lib = FamilyLibrary::of_project(&now);
+    let files = lib.to_files();
+    let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["families/socket.schuko.json", "families/user_outdoor_x.json", "symbols/user_family_socket.schuko_plan.json", INDEX]);
+    let read = |name: &str| files.iter().find(|(n, _)| n == name).map(|(_, c)| c.clone());
+    let back = FamilyLibrary::from_files(&read(INDEX).unwrap(), read).unwrap();
+    assert_eq!(back, lib);
+    // Stable under a repeated save.
+    assert_eq!(back.to_files(), files);
+    assert_eq!(FamilyLibrary::files_of(&read(INDEX).unwrap()).unwrap().len(), 3);
+    // A missing file leaves its item out; a broken one is an error.
+    let without = FamilyLibrary::from_files(&read(INDEX).unwrap(), |n| read(n).filter(|_| !n.starts_with("symbols/"))).unwrap();
+    assert!(without.symbols.is_empty() && without.families.len() == 2);
+    assert!(FamilyLibrary::from_files(&read(INDEX).unwrap(), |_| Some("{".into())).is_err());
+}
+
+#[test]
+fn keys_alike_as_file_names_get_files_of_their_own() {
+    let lib = FamilyLibrary {
+        families: vec![DeviceFamily { key: "a b".into(), ..Default::default() }, DeviceFamily { key: "a_b".into(), ..Default::default() }, DeviceFamily { key: ".x".into(), ..Default::default() }],
+        symbols: Vec::new(),
+    };
+    let names: Vec<String> = lib.to_files().into_iter().map(|(n, _)| n).collect();
+    assert_eq!(names, ["families/a_b.json", "families/a_b-2.json", "families/_.x.json", INDEX]);
+}
+
+#[test]
 fn a_project_takes_along_what_it_uses_of_the_library() {
     let (_, mut lib) = library();
     crate::families::define(&mut lib, DeviceFamily { key: "user.outdoor".into(), name: "Outdoor".into(), parent: "socket.schuko".into(), ..Default::default() }).unwrap();

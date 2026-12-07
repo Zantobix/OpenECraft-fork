@@ -710,7 +710,8 @@ impl Store {
         while let Some((key, value)) = self.next_pending() {
             let path = self.path(&key);
             let tmp = path.with_extension("tmp");
-            let result = std::fs::create_dir_all(&self.place).and_then(|()| std::fs::write(&tmp, &value)).and_then(|()| std::fs::rename(&tmp, &path));
+            let folder = path.parent().map(std::path::Path::to_path_buf).unwrap_or_else(|| self.place.clone().into());
+            let result = std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&tmp, &value)).and_then(|()| std::fs::rename(&tmp, &path));
             if let Err(e) = &result {
                 log::error!("Could not write {}: {e}", path.display());
             }
@@ -730,9 +731,16 @@ impl Store {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
+    /// The file of `key`: a key with `/` is a path in subfolders (`library/index.json`);
+    /// in each part characters other than letters, digits, `_`, `-` and a `.` not at the
+    /// start are replaced, so that a key never leaves the store.
     fn path(&self, key: &str) -> std::path::PathBuf {
-        let name: String = key.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
-        std::path::Path::new(&self.place).join(name)
+        let mut path = std::path::PathBuf::from(&self.place);
+        for part in key.split('/').filter(|s| !s.is_empty()) {
+            let name: String = part.chars().enumerate().map(|(i, c)| if c.is_ascii_alphanumeric() || c == '_' || c == '-' || (c == '.' && i > 0) { c } else { '_' }).collect();
+            path.push(name);
+        }
+        path
     }
 }
 

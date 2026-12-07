@@ -19,7 +19,10 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
   panes of the main window, variants and options reordered by dragging, drawing tools
   like a drawing program (selection frame, direct selection of points, curves, ellipse,
-  texts), undo back to the last save.
+  texts), undo back to the last save. The library is kept as one readable JSON file
+  per family and per symbol (`library/families/<key>.json`, `library/symbols/<key>.json`
+  with an `index.json` in the app's store); a library of an earlier version is taken
+  over at the first start.
 - **One Insert center for the schematic and the building**: in a room it places the
   device families and the outlets, switches, lights, heating parts and boxes on the
   walls; *Insert › Outlets, switches, heating* opens it.
