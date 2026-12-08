@@ -76,10 +76,20 @@ eingebaute wird auf ihren eingebauten Stand zurückgesetzt. Ist die eingebaute F
 als die Fassung des Nutzers, sagt es der Symboleditor und bietet *Eingebaute übernehmen*
 oder *Meine behalten* an.
 
-Steckdosen sind Unterputz oder Aufputz (Optionsgruppe *Montageart*). Die
-*Schutzkontakt-Steckdose, außen / Feuchtraum* ist eine auf Typ F aufbauende Familie: ihre Geräte sind
-immer Aufputz mit Klappdeckeln (IP55), grau, mit eigenen Bestellnummern; Optionen, die
-eine Familie festlegt (*Jedes Gerät hat sie (fest)*), werden nicht zur Wahl angeboten.
+Steckdosen sind Unterputz oder Aufputz (Optionsgruppe *Montageart*), mit oder ohne
+Klappdeckel, IP44 oder IP55 (Optionsgruppe *Schutzart*; IP55-Gehäuse sind grau). Ein
+**Preset** ist eine benannte Kombination aus Variante und Optionen einer Familie: die
+*Steckdose außen* von Typ F und Typ E ist Aufputz mit Klappdeckel, IP55. Das
+Einfügezentrum listet jedes Preset unter seiner Familie, und die Eigenschaften eines
+Geräts bieten die Presets seiner Familie an; Presets entstehen auf der *Hauptseite* einer
+Familie im Symboleditor, neben Name, Basisfamilie, vorgeschlagenen Texten, Werten,
+Produktserien und Produkten. Geräte der früheren Familie *Schutzkontakt-Steckdose, außen
+/ Feuchtraum* werden als Typ F mit diesen Optionen gelesen. Ein Gerät kann eine andere
+Produktserie nehmen als die, die das Projekt für seine Familie gewählt hat
+(*Produktserie* in seinen Eigenschaften): sein Artikel und die Stückliste folgen ihr.
+*Neu › Basisfamilie* legt eine Familie ohne Varianten an, auf der andere aufbauen (auf
+deren Hauptseite als *Basisfamilie* wählen); eine eingebaute Familie gehört zum
+Programm: sie kann nicht gelöscht, nach einer Änderung nur zurückgesetzt werden.
 Die *Steckdose Typ E (FR/BE)* steht neben Typ F, mit Erdungsstift statt
 Schutzkontaktbügeln; die Installationsplansymbole nach IEC 60617 zeichnen beide gleich.
 Der Symboleditor zeigt, woher eine Familie kommt (eingebaut, deine Bibliothek, das

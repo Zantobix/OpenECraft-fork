@@ -71,11 +71,20 @@ built on this one*; *Delete* removes an own family after asking, a built-in one 
 reset to how it is built in. When the built-in family is newer than the user's version
 of it, the symbol editor says so and offers *Take over built-in* or *Keep mine*.
 
-Socket outlets are flush- or surface-mounted (option group *Mounting style*). The
-*Socket outlet type F, outdoor / damp room* is a family built on type F: its devices
-are always surface-mounted with hinged lids (IP55), grey, with order numbers of their
-own; options a family fixes (*Every device has it (fixed)*) are not offered for
-choosing. The *Socket outlet type E (FR/BE)* stands beside type F, with an earth pin
+Socket outlets are flush- or surface-mounted (option group *Mounting style*), with or
+without a hinged lid, IP44 or IP55 (option group *Degree of protection*; IP55 housings
+are grey). A **preset** is a named combination of a variant and options of a family: the
+*Outdoor socket outlet* of type F and type E is surface-mounted with a hinged lid, IP55.
+The Insert center lists each preset under its family, and the properties of a device
+offer the presets of its family; presets are made on the *Main page* of a family in the
+symbol editor, beside its name, base family, suggested texts, values, product series and
+products. Devices of the earlier family *Socket outlet type F, outdoor / damp room* are
+read as type F with these options. A device can take another product series than the
+one the project chose for its family (*Product series* in its properties): its part and
+the parts list follow it. *New › Base family* makes a family without variants for others
+to build on (choose it as their *Base family* on their main page); a built-in family is
+part of the program: it cannot be deleted, only reset after it was changed.
+The *Socket outlet type E (FR/BE)* stands beside type F, with an earth pin
 instead of earthing clips; the installation plan symbols of IEC 60617 draw both alike.
 The symbol editor shows where a family comes from (built in, your library, the open
 project) and, in its 3D view, what the part is mounted on with the origin of its

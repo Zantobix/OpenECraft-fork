@@ -83,11 +83,22 @@ intégrée est remise à son état intégré. Si la famille intégrée est plus 
 version de l'utilisateur, l'éditeur de symboles le signale et propose *Reprendre la
 version intégrée* ou *Garder la mienne*.
 
-Les prises sont encastrées ou en saillie (groupe d'options *Mode de pose*). La *Prise de
-type F, extérieur / local humide* est une famille bâtie sur le type F : ses appareils
-sont toujours en saillie avec couvercles à charnière (IP55), gris, avec leurs propres
-références ; les options qu'une famille fixe (*Chaque appareil l'a (fixe)*) ne sont pas
-proposées au choix. La *Prise type E (FR/BE)* se trouve à côté du type F, avec une
+Les prises sont encastrées ou en saillie (groupe d'options *Mode de pose*), avec ou
+sans couvercle à charnière, IP44 ou IP55 (groupe d'options *Indice de protection* ; les
+boîtiers IP55 sont gris). Un **préréglage** est une combinaison nommée d'une variante et
+d'options d'une famille : la *Prise extérieure* des types F et E est en saillie avec
+couvercle à charnière, IP55. Le centre d'insertion liste chaque préréglage sous sa
+famille, et les propriétés d'un appareil proposent les préréglages de sa famille ; ils se
+créent sur la *Page principale* d'une famille dans l'éditeur de symboles, à côté de son
+nom, de sa famille de base, des textes proposés, des valeurs, des séries de produits et
+des produits. Les appareils de l'ancienne famille *Prise de type F, extérieur / local
+humide* sont lus comme type F avec ces options. Un appareil peut prendre une autre série
+de produits que celle choisie par le projet pour sa famille (*Série de produits* dans ses
+propriétés) : son article et la nomenclature la suivent. *Nouveau › Famille de base* crée
+une famille sans variantes sur laquelle d'autres s'appuient (à choisir comme *Famille de
+base* sur leur page principale) ; une famille intégrée fait partie du programme : elle ne
+peut pas être supprimée, seulement réinitialisée après une modification.
+La *Prise type E (FR/BE)* se trouve à côté du type F, avec une
 broche de terre au lieu des contacts de terre latéraux ; les symboles de plan
 d'installation de la CEI 60617 les dessinent de la même façon. L'éditeur de symboles
 montre d'où vient une famille (intégrée, votre bibliothèque, le projet ouvert) et, dans

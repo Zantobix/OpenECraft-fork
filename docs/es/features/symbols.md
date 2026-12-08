@@ -81,11 +81,21 @@ preguntar, una incorporada se restablece a su estado incorporado. Si la familia
 incorporada es más reciente que la versión del usuario, el editor de símbolos lo indica
 y ofrece *Adoptar la integrada* o *Conservar la mía*.
 
-Las tomas son empotradas o en superficie (grupo de opciones *Tipo de instalación*). La
-*Toma tipo F, exterior / local húmedo* es una familia basada en el tipo F: sus equipos
-son siempre en superficie con tapas abatibles (IP55), grises, con referencias propias;
-las opciones que una familia fija (*Todos los equipos la tienen (fija)*) no se ofrecen
-para elegir. La *Toma tipo E (FR/BE)* está junto al tipo F, con una espiga de tierra en
+Las tomas son empotradas o en superficie (grupo de opciones *Tipo de instalación*), con
+o sin tapa abatible, IP44 o IP55 (grupo de opciones *Grado de protección*; las cajas IP55
+son grises). Un **preajuste** es una combinación con nombre de una variante y opciones de
+una familia: la *Toma de corriente exterior* de los tipos F y E es de superficie con tapa
+abatible, IP55. El centro de inserción lista cada preajuste bajo su familia, y las
+propiedades de un equipo ofrecen los preajustes de su familia; se crean en la *Página
+principal* de una familia en el editor de símbolos, junto a su nombre, familia base,
+textos sugeridos, valores, series de productos y productos. Los equipos de la antigua
+familia *Toma tipo F, exterior / local húmedo* se leen como tipo F con estas opciones. Un
+equipo puede tomar otra serie de productos que la que el proyecto eligió para su familia
+(*Serie de productos* en sus propiedades): su artículo y la lista de materiales la
+siguen. *Nuevo › Familia base* crea una familia sin variantes en la que otras se basan
+(elíjala como su *Familia base* en su página principal); una familia integrada forma
+parte del programa: no se puede eliminar, solo restablecer tras un cambio.
+La *Toma tipo E (FR/BE)* está junto al tipo F, con una espiga de tierra en
 lugar de los contactos laterales; los símbolos de plano de instalación de IEC 60617
 dibujan ambas igual. El editor de símbolos muestra de dónde viene una familia
 (integrada, su biblioteca, el proyecto abierto) y, en su vista 3D, sobre qué se monta
