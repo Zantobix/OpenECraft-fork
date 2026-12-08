@@ -104,6 +104,9 @@ pub enum Entry {
     /// A device family (its key): placed as a device of its first variant, whose
     /// variant and options are chosen in its properties.
     Family(String),
+    /// A preset of a device family (family key, preset key): placed as a device of the
+    /// family with the variant and options of the preset.
+    Preset(String, String),
 }
 
 impl Entry {
@@ -113,6 +116,7 @@ impl Entry {
             Entry::Macro(n) => format!("macro:{n}"),
             Entry::Part(n) => format!("part:{n}"),
             Entry::Family(k) => format!("family:{k}"),
+            Entry::Preset(k, p) => format!("preset:{k}/{p}"),
         }
     }
 
@@ -126,6 +130,10 @@ impl Entry {
             "macro" => Entry::Macro(name.into()),
             "part" => Entry::Part(name.into()),
             "family" => Entry::Family(name.into()),
+            "preset" => {
+                let (k, p) = name.split_once('/')?;
+                Entry::Preset(k.into(), p.into())
+            }
             _ => return None,
         })
     }

@@ -108,7 +108,7 @@ fn card_variants_form_one_loose_entry_or_one_catalog_device() {
 
 #[test]
 fn keys_round_trip() {
-    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Part("3RT2016:1BB41".into())] {
+    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Part("3RT2016:1BB41".into()), Entry::Family("socket.schuko".into()), Entry::Preset("socket.schuko".into(), "outdoor".into())] {
         assert_eq!(Entry::from_key(&e.key()), Some(e));
     }
     assert_eq!(Entry::from_key("symbol:"), None);

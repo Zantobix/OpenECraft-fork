@@ -10,7 +10,7 @@
 //! installation; projects add their own or change the built-in ones (also through
 //! property library files).
 
-use crate::model::families::{DeviceFamily, FamilyChoice, FamilyOption, ProductSeries, Variant};
+use crate::model::families::{DeviceFamily, FamilyChoice, FamilyOption, Preset, ProductSeries, Variant};
 use crate::model::panel::PanelItem;
 use crate::model::Project;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
@@ -54,7 +54,7 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         let v = builtin_families();
         let mut texts: Vec<&'static str> = Vec::new();
         for f in &v {
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name));
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(f.presets.iter().map(|p| &p.name));
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));
@@ -77,16 +77,30 @@ fn product_series(key: &str, name: &str, pattern: &str) -> ProductSeries {
     ProductSeries { key: key.into(), name: name.into(), manufacturer: String::new(), pattern: pattern.into() }
 }
 
-/// The options of a socket outlet: a hinged lid (with the degree of protection `ip` it
-/// gives), a USB charger, surge protection and how it is mounted.
-fn socket_options(ip: &str, lid_name: &str) -> Vec<FamilyOption> {
-    let mut lid = option("lid", lid_name, ip, &[]);
-    lid.values.insert("device.ip".into(), ip.into());
-    let mut flush = option("flush", tr_const!("Flush-mounted"), "", &[]);
-    flush.group = tr_const!("Mounting style").into();
-    let mut surface = option("surface", tr_const!("Surface-mounted"), "", &[]);
-    surface.group = tr_const!("Mounting style").into();
-    vec![lid, option("usb", tr_const!("USB charger"), "USB", &[]), option("spd", tr_const!("Surge protection"), "SPD", &[]), flush, surface]
+/// The options of a socket outlet: a hinged lid, the degree of protection (IP44 or IP55,
+/// excluding each other; IP55 housings are grey), a USB charger, surge protection and
+/// how it is mounted.
+fn socket_options() -> Vec<FamilyOption> {
+    let grouped = |key: &str, name: &str, mark: &str, group: &str| FamilyOption { group: group.into(), ..option(key, name, mark, &[]) };
+    let mut ip44 = grouped("ip44", "IP44", "IP44", tr_const!("Degree of protection"));
+    ip44.values.insert("device.ip".into(), "IP44".into());
+    let mut ip55 = grouped("ip55", "IP55", "IP55", tr_const!("Degree of protection"));
+    ip55.values.insert("device.ip".into(), "IP55".into());
+    ip55.values.insert("device.housing_colour".into(), "Grey".into());
+    vec![
+        option("lid", tr_const!("Hinged lid"), "", &[]),
+        ip44,
+        ip55,
+        option("usb", tr_const!("USB charger"), "USB", &[]),
+        option("spd", tr_const!("Surge protection"), "SPD", &[]),
+        grouped("flush", tr_const!("Flush-mounted"), "", tr_const!("Mounting style")),
+        grouped("surface", tr_const!("Surface-mounted"), "", tr_const!("Mounting style")),
+    ]
+}
+
+/// The preset of an outdoor socket outlet: surface-mounted, with a hinged lid, IP55.
+fn outdoor_preset() -> Preset {
+    Preset { key: "outdoor".into(), name: tr_const!("Outdoor socket outlet").into(), variant: String::new(), options: ["lid", "ip55", "surface"].map(String::from).to_vec() }
 }
 
 fn builtin_families() -> Vec<DeviceFamily> {
@@ -118,27 +132,15 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // Every option fits every variant: the hinged lids cover every outlet, the USB
     // charger and the surge protection module (in a position of its own) come in one
     // frame with them; the order number pattern names the part of each combination. A
-    // device is flush-mounted unless it is surface-mounted.
-    schuko.options = socket_options("IP44", tr_const!("Hinged lid, IP44"));
-    let pattern = "GEN.SOCKET-F-{lid?=LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
+    // device is flush-mounted unless it is surface-mounted. Outdoors and in damp rooms:
+    // the preset of a surface-mounted one with a hinged lid, IP55.
+    schuko.options = socket_options();
+    schuko.presets = vec![outdoor_preset()];
+    let pattern = "GEN.SOCKET-F-{ip44?=IP44-}{ip55?=IP55-}{lid?=LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
     schuko.pattern = pattern.into();
     // A product series as example of an order number pattern: the generic catalog.
     schuko.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
     v.push(schuko);
-
-    // Outdoors and in damp rooms: a type F socket outlet always surface-mounted, with a
-    // hinged lid that makes it IP55, in grey; a family of its own built on type F with
-    // its own order numbers.
-    let mut outdoor = family("socket.outdoor", tr_const!("Socket outlet type F, outdoor / damp room"), "socket.schuko");
-    outdoor.fixed = vec!["surface".into(), "lid".into()];
-    let mut lid = option("lid", tr_const!("Hinged lid, IP55"), "IP55", &[]);
-    lid.values.insert("device.ip".into(), "IP55".into());
-    outdoor.options = vec![lid];
-    outdoor.values.insert("device.housing_colour".into(), "Grey".into());
-    let pattern = "GEN.SOCKET-F-IP55-{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}AP";
-    outdoor.pattern = pattern.into();
-    outdoor.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
-    v.push(outdoor);
 
     // Type E (France, Belgium): an earth pin instead of earthing clips; drawn with the
     // same installation plan symbols, which do not tell the types apart.
@@ -149,8 +151,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
         variant("3", tr_const!("Triple"), "GEN.SOCKET-E-3X-UP", "inst_socket3"),
         variant("4", tr_const!("Quadruple"), "GEN.SOCKET-E-4X-UP", "inst_socket4"),
     ];
-    type_e.options = socket_options("IP44", tr_const!("Hinged lid, IP44")).into_iter().filter(|o| o.key == "lid" || !o.group.is_empty()).collect();
-    let pattern = "GEN.SOCKET-E-{lid?=LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
+    type_e.options = socket_options().into_iter().filter(|o| o.key != "usb" && o.key != "spd").collect();
+    type_e.presets = vec![outdoor_preset()];
+    let pattern = "GEN.SOCKET-E-{ip44?=IP44-}{ip55?=IP55-}{lid?=LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
     type_e.pattern = pattern.into();
     type_e.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
     v.push(type_e);
@@ -348,41 +351,44 @@ pub fn options<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a Fa
     inherited(prj, key, |f| &f.options, |o| &o.key)
 }
 
-/// The options every device of family `key` has (`DeviceFamily::fixed`, those of its base
-/// families too).
-pub fn fixed(prj: &Project, key: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for f in lineage(prj, key).into_iter().rev() {
-        for k in &f.fixed {
-            if !out.contains(k) {
-                out.push(k.clone());
+/// The presets of family `key` (those of its base families too).
+pub fn presets<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a Preset)> {
+    inherited(prj, key, |f| &f.presets, |p| &p.key)
+}
+
+/// The variant and options preset `preset` of family `key` gives a device that has
+/// chosen `from` (its variant stays where the preset names none).
+pub fn apply_preset(prj: &Project, key: &str, preset: &str, from: &FamilyChoice) -> Option<FamilyChoice> {
+    let (_, p) = presets(prj, key).into_iter().find(|(_, p)| p.key == preset)?;
+    let variant = if p.variant.is_empty() { from.variant.clone() } else { p.variant.clone() };
+    // In the order of the family.
+    let options = options(prj, key).into_iter().map(|(_, o)| o.key.clone()).filter(|k| p.options.contains(k)).collect();
+    Some(FamilyChoice { family: key.to_string(), variant, options, text: from.text.clone(), series: from.series.clone() })
+}
+
+/// The preset of family `key` whose options (and variant, if it names one) are exactly
+/// those of `choice`.
+pub fn preset_of<'a>(prj: &'a Project, choice: &FamilyChoice) -> Option<(&'a DeviceFamily, &'a Preset)> {
+    let same = |a: &[String], b: &[String]| a.len() == b.len() && a.iter().all(|k| b.contains(k));
+    presets(prj, &choice.family).into_iter().find(|(_, p)| same(&p.options, &choice.options) && (p.variant.is_empty() || p.variant == choice.variant))
+}
+
+/// A choice made while outdoor socket outlets were a family of their own built on type F
+/// as it is now: type F with the options of the preset (surface-mounted, hinged lid, IP55).
+pub fn upgraded(prj: &Project, c: &FamilyChoice) -> FamilyChoice {
+    let mut out = c.clone();
+    if c.family == "socket.outdoor" && get(prj, "socket.outdoor").is_none() {
+        out.family = "socket.schuko".into();
+        for k in ["lid", "ip55", "surface"] {
+            if !out.options.iter().any(|o| o == k) {
+                out.options.push(k.into());
             }
         }
+    } else {
+        return out;
     }
-    out
-}
-
-/// Whether option `option` of family `key` is not for choosing: it is fixed, or another
-/// option of its group is.
-pub fn locked(prj: &Project, key: &str, option: &str) -> bool {
-    let fx = fixed(prj, key);
-    if fx.iter().any(|k| k == option) {
-        return true;
-    }
-    let os = options(prj, key);
-    let group = |k: &str| os.iter().find(|(_, o)| o.key == k).map(|(_, o)| o.group.clone()).unwrap_or_default();
-    let g = group(option);
-    !g.is_empty() && fx.iter().any(|k| group(k) == g)
-}
-
-/// Options `chosen` of family `key` with its fixed ones (those a fixed one excludes go).
-pub fn with_fixed(prj: &Project, key: &str, chosen: &[String]) -> Vec<String> {
-    let fx = fixed(prj, key);
-    if fx.is_empty() {
-        return chosen.to_vec();
-    }
-    let mut out: Vec<String> = chosen.iter().filter(|c| !locked(prj, key, c)).cloned().collect();
-    out.extend(fx);
+    let os = options(prj, &out.family);
+    out.options = os.iter().map(|(_, o)| o.key.clone()).filter(|k| out.options.contains(k)).collect();
     out
 }
 
@@ -423,7 +429,7 @@ pub fn values(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> std
         put(&v.values, ValueFrom::Variant(v.key.clone()));
     }
     let os = options(prj, key);
-    for o in &with_fixed(prj, key, chosen) {
+    for o in chosen {
         if let Some((_, x)) = os.iter().find(|(_, x)| x.key == *o) {
             put(&x.values, ValueFrom::Option(x.key.clone()));
         }
@@ -485,6 +491,16 @@ pub struct Resolved {
 /// the variant's part with the accessories of the options. Unknown variants and
 /// options, and options that do not fit the variant, are refused.
 pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Result<Resolved, String> {
+    resolve_in(prj, key, variant, chosen, "")
+}
+
+/// What choice `c` comes to ([`resolve`]): in its own product series, if it names one.
+pub fn resolve_choice(prj: &Project, c: &FamilyChoice) -> Result<Resolved, String> {
+    resolve_in(prj, &c.family, &c.variant, &c.options, &c.series)
+}
+
+/// [`resolve`] in product series `series` of the family (empty: the project's).
+pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], series: &str) -> Result<Resolved, String> {
     if get(prj, key).is_none() {
         return Err(tr_fmt!("Unknown device family {}", key));
     }
@@ -494,7 +510,6 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
         k => vs.iter().find(|(_, v)| v.key == k).map(|(_, v)| *v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, k))?,
     };
     let opts = options(prj, key);
-    let chosen = &with_fixed(prj, key, chosen);
     for c in chosen {
         let Some((_, o)) = opts.iter().find(|(_, o)| &o.key == c) else {
             return Err(tr_fmt!("Device family {} has no option {}", key, c));
@@ -514,7 +529,8 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
     // A part made for the combination, then one of the family's order number pattern, then
     // the variant's part with the accessories of the options.
     // The pattern of the product series the project took for the family, else the family's.
-    let pattern = chosen_series(prj, key).map(|s| s.pattern.as_str()).filter(|p| !p.is_empty()).or_else(|| lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty())).unwrap_or_default();
+    let own = (!series.is_empty()).then(|| self::series(prj, key).into_iter().find(|s| s.key == series)).flatten();
+    let pattern = own.or_else(|| chosen_series(prj, key)).map(|s| s.pattern.as_str()).filter(|p| !p.is_empty()).or_else(|| lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty())).unwrap_or_default();
     let number = (!pattern.is_empty()).then(|| product_number(pattern, &v.key, &keys));
     let made = number.as_ref().filter(|n| crate::parts::lookup(prj, None, n).is_some() || crate::parts::catalog().iter().any(|p| &p.number == *n));
     let (part, accessories) = match (combo, made) {
@@ -611,9 +627,12 @@ pub fn products(prj: &Project, key: &str) -> Vec<ProductRow> {
     let opts = options(prj, key);
     let mut rows = Vec::new();
     for (_, v) in variants(prj, key) {
-        let fx = fixed(prj, key);
-        let mut sets: Vec<Vec<String>> = vec![fx.clone()];
-        sets.extend(opts.iter().filter(|(_, o)| fits(o, &v.key) && !locked(prj, key, &o.key)).map(|(_, o)| fx.iter().cloned().chain([o.key.clone()]).collect()));
+        let mut sets: Vec<Vec<String>> = vec![Vec::new()];
+        sets.extend(opts.iter().filter(|(_, o)| fits(o, &v.key)).map(|(_, o)| vec![o.key.clone()]));
+        // Then the presets for the variant.
+        for (_, p) in presets(prj, key).into_iter().filter(|(_, p)| p.variant.is_empty() || p.variant == v.key) {
+            sets.push(opts.iter().map(|(_, o)| o.key.clone()).filter(|k| p.options.contains(k)).collect());
+        }
         for chosen in sets {
             let combo = lineage(prj, key).into_iter().flat_map(|f| f.combinations.iter()).find(|c| c.variant == v.key && c.options.len() == chosen.len() && chosen.iter().all(|k| c.options.contains(k)));
             let generic = combo.map_or_else(|| v.part.clone(), |c| c.part.clone());
@@ -664,9 +683,6 @@ pub fn product_number(pattern: &str, variant: &str, chosen: &[String]) -> String
 /// The options chosen after `option` is switched on (`on`) or off: switched on, the other
 /// options of its group go.
 pub fn switch_option(prj: &Project, key: &str, chosen: &[String], option: &str, on: bool) -> Vec<String> {
-    if locked(prj, key, option) {
-        return with_fixed(prj, key, chosen);
-    }
     let os = options(prj, key);
     let group = os.iter().find(|(_, o)| o.key == option).map(|(_, o)| o.group.clone()).unwrap_or_default();
     let mut out: Vec<String> = chosen.iter().filter(|c| *c != option).filter(|c| !on || group.is_empty() || os.iter().find(|(_, o)| &o.key == *c).is_none_or(|(_, o)| o.group != group)).cloned().collect();
@@ -715,7 +731,7 @@ pub fn parameters(prj: &Project, key: &str) -> Vec<Parameter> {
         });
     }
     let os = options(prj, key);
-    for (of, o) in os.iter().filter(|(_, o)| !locked(prj, key, &o.key)) {
+    for (of, o) in &os {
         if o.group.is_empty() {
             out.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: ParamKind::Bool, default: "false".into() });
         } else if !out.iter().any(|p| p.key == o.group) {
@@ -762,7 +778,7 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
         };
         now.insert(k.clone(), v);
     }
-    let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), ..Default::default() };
+    let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: choice.series.clone(), ..Default::default() };
     out.variant = now.get(VARIANT_PARAMETER).cloned().unwrap_or_default();
     // The options in the order of the family.
     for (_, o) in options(prj, &choice.family) {
@@ -795,10 +811,10 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
     // Family by family (the project's first): a combination of it, else a variant of it.
     for f in &order {
         if let Some(c) = f.combinations.iter().find(|c| c.part == part) {
-            return Some(FamilyChoice { family: f.key.clone(), variant: c.variant.clone(), options: c.options.clone(), text: String::new() });
+            return Some(FamilyChoice { family: f.key.clone(), variant: c.variant.clone(), options: c.options.clone(), text: String::new(), series: String::new() });
         }
         if let Some(v) = f.variants.iter().find(|v| v.part == part) {
-            return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: Vec::new(), text: String::new() });
+            return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: Vec::new(), text: String::new(), series: String::new() });
         }
     }
     // Then a part numbered by the order number pattern of a family.
@@ -809,8 +825,7 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
 /// `part` (options that exclude each other or do not fit the variant are not tried).
 fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoice> {
     let pattern = lineage(prj, &f.key).into_iter().map(|x| x.pattern.as_str()).find(|p| !p.is_empty())?;
-    let opts: Vec<&FamilyOption> = options(prj, &f.key).into_iter().map(|(_, o)| o).filter(|o| !locked(prj, &f.key, &o.key)).collect();
-    let fx = fixed(prj, &f.key);
+    let opts: Vec<&FamilyOption> = options(prj, &f.key).into_iter().map(|(_, o)| o).collect();
     if opts.len() > 12 {
         return None;
     }
@@ -820,9 +835,9 @@ fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoic
             if on.iter().any(|o| !fits(o, &v.key)) || on.iter().enumerate().any(|(i, o)| !o.group.is_empty() && on[i + 1..].iter().any(|x| x.group == o.group)) {
                 continue;
             }
-            let keys: Vec<String> = on.iter().map(|o| o.key.clone()).chain(fx.iter().cloned()).collect();
+            let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
             if product_number(pattern, &v.key, &keys) == part {
-                return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: keys, text: String::new() });
+                return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: keys, text: String::new(), series: String::new() });
             }
         }
     }
@@ -832,8 +847,9 @@ fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoic
 /// The family, variant, options and text of an item of a room: those chosen for it,
 /// else those of its part.
 pub fn of_item(prj: &Project, it: &PanelItem) -> FamilyChoice {
-    if !it.family.family.is_empty() && get(prj, &it.family.family).is_some() {
-        return it.family.clone();
+    let c = upgraded(prj, &it.family);
+    if !c.family.is_empty() && get(prj, &c.family).is_some() {
+        return c;
     }
     let mut c = of_part(prj, &it.part).unwrap_or_default();
     c.text.clone_from(&it.family.text);
@@ -884,8 +900,16 @@ pub fn validate(prj: &Project, f: &DeviceFamily) -> Result<(), String> {
             return Err(tr_fmt!("Device family {} has no variant {}", f.key, v));
         }
     }
-    if let Some(k) = f.fixed.iter().find(|k| option(k).is_none()) {
-        return Err(tr_fmt!("Device family {} has no option {}", f.key, k));
+    for (i, p) in f.presets.iter().enumerate() {
+        if p.key.trim().is_empty() || f.presets[..i].iter().any(|x| x.key == p.key) {
+            return Err(tr("Every preset needs a key of its own").into());
+        }
+        if !p.variant.is_empty() && !has_variant(&p.variant) {
+            return Err(tr_fmt!("Device family {} has no variant {}", f.key, p.variant));
+        }
+        if let Some(k) = p.options.iter().find(|k| option(k).is_none()) {
+            return Err(tr_fmt!("Device family {} has no option {}", f.key, k));
+        }
     }
     for c in &f.combinations {
         if !has_variant(&c.variant) {
@@ -948,6 +972,9 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
         }
         for s in &mut out.series {
             s.name = translated(&s.name);
+        }
+        for p in &mut out.presets {
+            p.name = translated(&p.name);
         }
         out.texts = f.texts.iter().map(|t| translated(t)).collect();
         out.origin = mark(f);
@@ -1036,7 +1063,7 @@ pub fn derive(prj: &Project, from: &DeviceFamily) -> DeviceFamily {
 pub fn of_device(prj: &Project, tag: &str) -> FamilyChoice {
     let Some(d) = prj.devices.get(tag) else { return FamilyChoice::default() };
     if !d.family.family.is_empty() {
-        return d.family.clone();
+        return upgraded(prj, &d.family);
     }
     d.parts.iter().find_map(|p| of_part(prj, &p.number)).unwrap_or_default()
 }
@@ -1064,8 +1091,8 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
         return Err(tr_fmt!("Unknown device {}", tag));
     }
     let before = of_device(prj, tag);
-    let r = resolve(prj, &choice.family, &choice.variant, &choice.options)?;
-    let old = resolve(prj, &before.family, &before.variant, &before.options).ok();
+    let r = resolve_choice(prj, &choice)?;
+    let old = resolve_choice(prj, &before).ok();
     if r.part.trim().is_empty() {
         return Err(tr_fmt!("Variant {} of device family {} has no part yet", r.variant, choice.family));
     }
@@ -1100,7 +1127,7 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
         for a in &r.accessories {
             d.parts.push(crate::parts::PartRef { number: a.clone(), ..Default::default() });
         }
-        d.family = FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text: choice.text.clone() };
+        d.family = FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text: choice.text.clone(), series: choice.series.clone() };
     }
     // Symbols: those drawing the family become the variant's.
     let ours = schematic_symbols(prj, &choice.family);

@@ -562,11 +562,12 @@ fn devices_show_the_marks_of_their_options_and_their_text() {
     let choice = crate::model::families::FamilyChoice {
         family: "socket.schuko".into(),
         variant: "1".into(),
-        options: vec!["lid".into()],
+        options: vec!["lid".into(), "ip44".into()],
         text: "Washing machine".into(),
+        series: String::new(),
     };
     let change = installation::set_family(&mut prj, socket.item, choice).unwrap();
-    assert_eq!((change.old_part.as_str(), change.part.as_str()), ("GIRA.418803", "GEN.SOCKET-F-LID-UP"));
+    assert_eq!((change.old_part.as_str(), change.part.as_str()), ("GIRA.418803", "GEN.SOCKET-F-IP44-LID-UP"));
     let rec = draw(&prj);
     assert!(rec.texts.iter().any(|t| t == "IP44"), "mark of the hinged lid");
     assert!(rec.texts.iter().any(|t| t == "Washing machine"), "text at the symbol");

@@ -243,7 +243,7 @@ fn place_installation(prj: &mut Project, a: &Args) -> Result<Value, String> {
     };
     let choice = family_choice(prj, a)?;
     let resolved = match &choice {
-        Some(c) if !c.family.is_empty() => Some(families::resolve(prj, &c.family, &c.variant, &c.options)?.part),
+        Some(c) if !c.family.is_empty() => Some(families::resolve_choice(prj, c)?.part),
         _ => None,
     };
     let part = match (a.str("part").map(str::trim).filter(|p| !p.is_empty()), resolved) {
@@ -381,7 +381,7 @@ fn family_choice(prj: &Project, a: &Args) -> Result<Option<FamilyChoice>, String
     if !family.is_empty() && families::get(prj, &family).is_none() {
         return Err(tr_fmt!("Unknown device family {}", family));
     }
-    Ok(Some(FamilyChoice { family, variant: variant.unwrap_or_default(), options: options.unwrap_or_default(), text: text.unwrap_or_default() }))
+    Ok(Some(FamilyChoice { family, variant: variant.unwrap_or_default(), options: options.unwrap_or_default(), text: text.unwrap_or_default(), series: String::new() }))
 }
 
 fn family_json(prj: &Project, f: &DeviceFamily) -> Value {

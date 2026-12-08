@@ -1775,22 +1775,26 @@ fn build_library() -> Vec<SymbolDef> {
         b.l(0.0, 0.0, 0.0, -0.9);
     };
 
-    // The options of the socket outlets of type F (device family `socket.schuko`) as
-    // layers over the outlets at `xs`: the hinged lid as the mark IP44 under them, the USB
-    // charger in a position of its own at the right, the surge protection module in one
-    // at the left (a box with the arrow of a surge arrester).
+    // The options of the socket outlets (device families `socket.schuko`, `socket.type_e`)
+    // as layers over the outlets at `xs`: the hinged lid as a bar over the cups, the
+    // degree of protection as its mark above it, the USB charger and the surge protection
+    // module as small framed texts above the mark (right and left), clear of the outlets.
     let socket_options = |xs: &[f32]| -> Vec<SymbolLayer> {
         let (first, last) = (xs[0] - 2.4, xs[xs.len() - 1] + 2.4);
+        let mid = (first + last) / 2.0;
         let mut o = B::new();
         let layer = |key: &str, o: &mut B| SymbolLayer { key: key.into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() };
-        o.text((first + last) / 2.0, 4.2, "IP44", 1.6, Anchor::Center);
+        o.l(first, 3.0, last, 3.0);
         let lid = layer("lid", &mut o);
-        o.l(last, -0.9, last + 0.8, -0.9).rect(last + 0.8, -0.9, last + 4.6, 2.1, false).text(last + 2.7, 0.6, "USB", 1.1, Anchor::Center);
+        o.text(mid, 4.4, "IP44", 1.6, Anchor::Center);
+        let ip44 = layer("ip44", &mut o);
+        o.text(mid, 4.4, "IP55", 1.6, Anchor::Center);
+        let ip55 = layer("ip55", &mut o);
+        o.rect(mid + 0.3, 5.8, mid + 4.5, 7.8, false).text(mid + 2.4, 6.8, "USB", 1.1, Anchor::Center);
         let usb = layer("usb", &mut o);
-        let x = first - 0.8;
-        o.l(first, -0.9, x, -0.9).rect(x - 3.8, -0.9, x, 2.1, false).poly(&[(x - 2.6, 1.7), (x - 1.4, 0.7), (x - 2.4, 0.5), (x - 1.2, -0.5)], false, false).poly(&[(x - 1.2, -0.5), (x - 1.9, -0.3), (x - 1.4, 0.1)], true, true);
+        o.rect(mid - 4.5, 5.8, mid - 0.3, 7.8, false).text(mid - 2.4, 6.8, "SPD", 1.1, Anchor::Center);
         let spd = layer("spd", &mut o);
-        vec![lid, usb, spd]
+        vec![lid, ip44, ip55, usb, spd]
     };
 
     // Double socket outlet with protective contact: two cups side by side.

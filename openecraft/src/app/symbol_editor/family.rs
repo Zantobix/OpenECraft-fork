@@ -227,6 +227,9 @@ impl View {
 /// A row of the lists on the right.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Row {
+    /// The main page of a family: its name, base, product series, presets, values and
+    /// products.
+    Family,
     #[default]
     Base,
     Variant(String),
@@ -319,6 +322,8 @@ enum Edit {
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
     NewFamily,
+    /// A new base family: no variants of its own, for other families to build on.
+    NewBaseFamily,
     /// A new family from the one shown: a copy (`false`) or one built on it.
     NewFamilyFrom(bool),
     NewSymbol,
@@ -383,7 +388,7 @@ fn drawing(prj: &Project, doc: &Doc, view: View) -> Option<(UserSymbol, bool)> {
 /// its layer for the variant looked at, if it has one.
 fn layer_of(u: &UserSymbol, row: &Row, look: &str) -> Option<usize> {
     match row {
-        Row::Base => None,
+        Row::Family | Row::Base => None,
         Row::Variant(k) => u.layers.iter().position(|l| l.role == LayerRole::Variant && &l.key == k),
         Row::Option(k) => {
             let own = u.layers.iter().position(|l| l.role == LayerRole::Option && &l.key == k && l.variant == look);
@@ -427,7 +432,21 @@ fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[
 /// over from under it (`ghost`) is grey, what it draws itself (`own`) black: so the
 /// pictures show what is inherited without saying it.
 fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String)], on: bool, tip: &str) -> egui::Response {
-    let size = vec2(58.0, 42.0);
+    thumb_sized(ui, (ghost, own), pins, on, vec2(58.0, 42.0)).on_hover_text(tip)
+}
+
+/// The picture of family `family` in drawing `view` (schematic or installation plan) as
+/// a device with `variant` and `options` has it, `size` large: the preview of the
+/// Insert center while the device is placed.
+pub(in crate::app) fn family_picture(ui: &mut egui::Ui, prj: &Project, family: &str, view: View, variant: &str, options: &[String], size: egui::Vec2) -> Option<egui::Response> {
+    let (u, _) = drawing(prj, &Doc::Family(family.to_string()), view)?;
+    let prims = lay::prims(&u.prims, &u.layers, variant, options).into_owned();
+    let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
+    pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
+    Some(thumb_sized(ui, (&[], &prims), &pins, false, size))
+}
+
+fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String)], on: bool, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
     let pal = Palette::new(ui.visuals().dark_mode);
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
@@ -442,7 +461,7 @@ fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String
         b.extend(*q + p(0.0, 0.6));
     }
     if b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0) {
-        let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0);
+        let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0 * (size.x / 58.0).max(1.0));
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
         let painter = painter.with_clip_rect(resp.rect);
         let mut g = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
@@ -455,7 +474,7 @@ fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String
             d.text(*q + p(1.0, -0.9), label, 2.2, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
         }
     }
-    resp.on_hover_text(tip)
+    resp
 }
 
 /// A card of the lists (a variant, an option, the common graphics): clicked anywhere on
@@ -512,6 +531,18 @@ fn name_field(ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, name: &str, c
 }
 
 /// The 3D cell of a row: a small picture of the part's model, or that there is none.
+/// The part whose 3D model shows option `o` of the family of `doc` over variant
+/// `variant`: the part the variant with the option comes to (a combination, by the order
+/// number pattern), else the accessory of the option.
+fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> String {
+    let Doc::Family(k) = doc else { return o.part.clone() };
+    let alone = families::resolve(prj, k, variant, &[]).map(|r| r.part).unwrap_or_default();
+    match families::resolve(prj, k, variant, std::slice::from_ref(&o.key)) {
+        Ok(r) if r.part != alone || o.part.is_empty() => r.part,
+        _ => o.part.clone(),
+    }
+}
+
 fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::Response {
     let size = vec2(58.0, 42.0);
     let found = installation::find_part(prj, part);
@@ -639,8 +670,9 @@ impl App {
                         ui.label(RichText::new(o.describe()).weak().small()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
                     }
                     if let Some(doc) = pick {
+                        // A family opens on its main page.
+                        se.row = if matches!(doc, Doc::Family(_)) { Row::Family } else { Row::Base };
                         se.doc = doc;
-                        se.row = Row::Base;
                         se.look.clear();
                         se.shown.clear();
                         se.hit = None;
@@ -648,9 +680,19 @@ impl App {
                     }
 
                     ui.horizontal(|ui| {
+                        if let Doc::Family(_) = &se.doc {
+                            if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Main page"))).on_hover_text(tr("The main page of the device family: name, base family, presets, values, product series and products")).clicked() {
+                                se.row = Row::Family;
+                                se.hit = None;
+                            }
+                        }
                         ui.menu_button(tr("New"), |ui| {
                             if ui.button(tr("Device family")).clicked() {
                                 edits.push(Edit::NewFamily);
+                                ui.close();
+                            }
+                            if ui.button(tr("Base family")).on_hover_text(tr("A family without variants of its own that other families build on (choose it as their base family on their main page)")).clicked() {
+                                edits.push(Edit::NewBaseFamily);
                                 ui.close();
                             }
                             // From the family shown: a copy, or one built on it.
@@ -839,6 +881,7 @@ impl App {
         }
         se.shown.retain(|o| os.iter().any(|x| &x.key == o));
         let valid_row = match &se.row {
+            Row::Family => family,
             Row::Base => true,
             Row::Variant(k) => vs.iter().any(|v| &v.key == k),
             Row::Option(k) => os.iter().any(|o| &o.key == k),
@@ -884,6 +927,12 @@ impl App {
             ui.vertical(|ui| {
                 ui.set_width(left);
                 match (&mut edited, se.view) {
+                    // The main page of the family instead of a drawing.
+                    _ if se.row == Row::Family => {
+                        if let Doc::Family(k) = &se.doc {
+                            family_page(ui, prj, project, k, (&vs, &os), &mut edits);
+                        }
+                    }
                     (Some(u), View::Plan | View::Schematic) => {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
@@ -979,8 +1028,8 @@ impl App {
                         ui.label(RichText::new(se.view.title()).strong());
                         let part = match &se.row {
                             Row::Variant(k) => vs.iter().find(|v| &v.key == k).map(|v| v.part.clone()),
-                            Row::Option(k) => os.iter().find(|o| &o.key == k).map(|o| o.part.clone()),
-                            Row::Base => None,
+                            Row::Option(k) => os.iter().find(|o| &o.key == k).map(|o| option_part(prj, &se.doc, o, &look)),
+                            Row::Family | Row::Base => None,
                         }
                         .unwrap_or_default();
                         let found = installation::find_part(prj, &part);
@@ -1024,7 +1073,7 @@ impl App {
                                 ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, why, egui::FontId::proportional(14.0), ui.visuals().weak_text_color());
                             }
                         }
-                        ui.weak(tr("The 3D model is that of the part of the variant (of the accessory of an option): choose the part in the properties. Without a model the part is drawn as a box of its size."));
+                        ui.weak(tr("The 3D model is that of the part of the variant; of an option that of the part the variant with the option comes to (else of its accessory). It cannot be changed per option here yet: choose the parts in the properties. Without a model the part is drawn as a box of its size."));
                     }
                     _ => {
                         ui.weak(tr("Choose a device family or a symbol, or make a new one."));
@@ -1150,7 +1199,8 @@ impl App {
                                 });
                             });
                             let over = if offered(&os, &o.key, &look) { look.clone() } else { vs.iter().find(|v| offered(&os, &o.key, &v.key)).map_or_else(|| look.clone(), |v| v.key.clone()) };
-                            pictures(ui, se, row.clone(), &o.part, &over, std::slice::from_ref(&o.key), &edited);
+                            let part = option_part(prj, &se.doc, o, &over);
+                            pictures(ui, se, row.clone(), &part, &over, std::slice::from_ref(&o.key), &edited);
                         });
                         if chosen && se.row != row {
                             se.row = row.clone();
@@ -1586,33 +1636,8 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             let Some(f) = families::get(prj, k) else { return };
             let before = families::editable(f);
             let mut f = before.clone();
-            ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("What holds for every variant and option of the family: its name, suggested texts and properties"));
-            egui::Grid::new("symed_family").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-                ui.label(tr("Key"));
-                ui.label(&f.key);
-                ui.end_row();
-                ui.label(tr("Name"));
-                ui.text_edit_singleline(&mut f.name);
-                ui.end_row();
-                if !f.parent.is_empty() {
-                    ui.label(tr("Base family"));
-                    ui.label(families::get(prj, &f.parent).map(families::title).unwrap_or_else(|| f.parent.clone()));
-                    ui.end_row();
-                }
-                ui.label(tr("Suggested texts")).on_hover_text(tr("Texts offered at the symbol, one per line"));
-                let mut texts = f.texts.join("\n");
-                if ui.text_edit_multiline(&mut texts).changed() {
-                    f.texts = texts.lines().map(str::to_string).collect();
-                }
-                ui.end_row();
-            });
-            // The properties of the family hold for all its variants and options: shown
-            // whatever row is edited.
-            let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
-            values_section(ui, prj, &mut f.values, &above, (k, "family"));
-            if se.row == Row::Base {
-                section(ui);
-                products_section(ui, prj, &mut f, k, vs, os);
+            if matches!(se.row, Row::Family | Row::Base) {
+                ui.weak(tr("The settings of the device family (name, base, product series, presets, values, products) are on its main page: the button Main page under its name."));
             }
             section(ui);
             let row = se.row.clone();
@@ -1732,26 +1757,8 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     } else if os.iter().any(|x| &x.key == o) {
                         ui.weak(tr("This option belongs to the base family."));
                     }
-                    // Fixed: every device of the family has it (an outdoor socket outlet its
-                    // hinged lid), also an option of a base family.
-                    if os.iter().any(|x| &x.key == o) {
-                        section(ui);
-                        let own = f.fixed.contains(o);
-                        let inherited = !own && families::fixed(prj, k).contains(o);
-                        let mut on = own || inherited;
-                        if ui.add_enabled(!inherited, egui::Checkbox::new(&mut on, tr("Every device has it (fixed)")))
-                            .on_hover_text(tr("The option is not offered for choosing: every device of this family has it, and other options of its group none"))
-                            .on_disabled_hover_text(tr("Fixed by the base family"))
-                            .changed()
-                        {
-                            f.fixed.retain(|x| x != o);
-                            if on {
-                                f.fixed.push(o.clone());
-                            }
-                        }
-                    }
                 }
-                Row::Base => {}
+                Row::Family | Row::Base => {}
             }
             if f != before {
                 edits.push(Edit::Family(Box::new(f)));
@@ -2051,6 +2058,122 @@ fn help_window(ctx: &egui::Context, open: &mut bool) {
 
 /// The products of family `f`: the order number pattern, what each variant is in the
 /// parts list, and the parts made for combinations of a variant with options.
+/// The main page of family `k`: its name, base family, suggested texts, presets, values
+/// and products (order numbers, product series, overview); `project` is the open project
+/// (for where the family comes from).
+#[allow(clippy::too_many_arguments)]
+fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str, (vs, os): (&[Member], &[Member]), edits: &mut Vec<Edit>) {
+    let Some(f) = families::get(prj, k) else { return };
+    let before = families::editable(f);
+    let mut f = before.clone();
+    egui::ScrollArea::vertical().id_salt("symed_family_page").auto_shrink([false, false]).show(ui, |ui| {
+        ui.heading(families::title(families::get(prj, k).unwrap_or(&f)));
+        ui.weak(families::library::origin(prj, project, k).describe());
+        section(ui);
+        ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("What holds for every variant and option of the family: its name, base family and suggested texts"));
+        egui::Grid::new("symed_family").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+            ui.label(tr("Key"));
+            ui.label(&f.key);
+            ui.end_row();
+            ui.label(tr("Name"));
+            ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(320.0));
+            ui.end_row();
+            ui.label(tr("Base family")).on_hover_text(tr("The family this one builds on: its variants, options, presets, drawings and values are this one's too, unless this one has its own of the same key"));
+            // Any family but this one and those built on it.
+            let shown = if f.parent.is_empty() { tr("None").to_string() } else { families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title) };
+            egui::ComboBox::from_id_salt("symed_family_base").selected_text(shown).width(320.0).show_ui(ui, |ui| {
+                ui.selectable_value(&mut f.parent, String::new(), tr("None"));
+                for b in families::tree_order(&families::all(prj)) {
+                    if b.key == k || families::lineage(prj, &b.key).iter().any(|x| x.key == k) {
+                        continue;
+                    }
+                    let what = if families::placeable(prj, &b.key) { families::title(b) } else { tr_fmt!("{} (base family)", families::title(b)) };
+                    ui.selectable_value(&mut f.parent, b.key.clone(), what);
+                }
+            });
+            ui.end_row();
+            ui.label(tr("Suggested texts")).on_hover_text(tr("Texts offered at the symbol, one per line"));
+            let mut texts = f.texts.join("\n");
+            if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
+                f.texts = texts.lines().map(str::to_string).collect();
+            }
+            ui.end_row();
+        });
+        if !families::placeable(prj, k) {
+            ui.weak(tr("A base family: it has no variants of its own and is not placed; the families built on it take over what it holds."));
+        }
+        section(ui);
+        presets_section(ui, prj, &mut f, k, vs, os);
+        section(ui);
+        let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
+        values_section(ui, prj, &mut f.values, &above, (k, "family"));
+        section(ui);
+        products_section(ui, prj, &mut f, k, vs, os);
+        section(ui);
+        // A built-in family cannot be deleted: it is part of the program. The project's
+        // own version of it goes back to it.
+        let builtin = families::get(prj, k).is_some_and(|x| x.builtin);
+        if families::overrides_builtin(prj, k) {
+            if ui.button(tr("Reset to built-in")).on_hover_text(tr("A built-in family is part of the program and cannot be deleted: your changes go and it is as built in again")).clicked() {
+                edits.push(Edit::Delete);
+            }
+        } else if builtin {
+            ui.add_enabled(false, egui::Button::new(tr("Delete device family"))).on_disabled_hover_text(tr("A built-in family is part of the program and cannot be deleted. Changed, it can be reset; make a new family or base family (New) for your own."));
+        } else if ui.button(tr("Delete device family")).clicked() {
+            edits.push(Edit::Delete);
+        }
+    });
+    if f != before {
+        edits.push(Edit::Family(Box::new(f)));
+    }
+}
+
+/// The presets of family `f` (key `key`): named combinations of a variant and options,
+/// offered in the Insert center under the family; those of base families shown grey.
+fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
+    ui.label(RichText::new(tr("Presets")).strong()).on_hover_text(tr("Named combinations of a variant and options (an outdoor socket outlet: surface-mounted, hinged lid, IP55); the Insert center offers each under the family"));
+    for (of, p) in families::presets(prj, key).into_iter().filter(|(of, _)| of.key != key) {
+        let names: Vec<String> = p.options.iter().map(|o| os.iter().find(|x| &x.key == o).map_or(o.clone(), |x| x.name.clone())).collect();
+        ui.weak(format!("{} ({}): {}", families::name_of(of, &p.name), families::title(of), names.join(", ")));
+    }
+    let mut drop = None;
+    for (n, p) in f.presets.iter_mut().enumerate() {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut p.name).desired_width(220.0));
+                let shown = if p.variant.is_empty() { tr("Any variant").to_string() } else { vs.iter().find(|v| v.key == p.variant).map_or(p.variant.clone(), |v| v.name.clone()) };
+                egui::ComboBox::from_id_salt(("symed_preset_variant", n)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut p.variant, String::new(), tr("Any variant")).on_hover_text(tr("The variant chosen stays; only the options are set"));
+                    for v in vs {
+                        ui.selectable_value(&mut p.variant, v.key.clone(), &v.name);
+                    }
+                });
+                if icons::button(ui, Icon::Delete, tr("Remove the preset")).clicked() {
+                    drop = Some(n);
+                }
+            });
+            ui.horizontal_wrapped(|ui| {
+                for o in os {
+                    let mut on = p.options.contains(&o.key);
+                    if ui.checkbox(&mut on, &o.name).changed() {
+                        p.options.retain(|x| *x != o.key);
+                        if on {
+                            p.options.push(o.key.clone());
+                        }
+                    }
+                }
+            });
+        });
+    }
+    if let Some(n) = drop {
+        f.presets.remove(n);
+    }
+    if icons::text_button(ui, Icon::Plus, tr("Preset")).clicked() {
+        let n = (1..).find(|n| !f.presets.iter().any(|p| p.key == format!("preset{n}"))).unwrap_or(1);
+        f.presets.push(openecraft_core::model::families::Preset { key: format!("preset{n}"), name: tr_fmt!("Preset {}", n), ..Default::default() });
+    }
+}
+
 fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
     ui.label(RichText::new(tr("Products")).strong()).on_hover_text(tr("What a device of the family is in the parts list: a part made for its combination, else one named by the order number pattern, else the part of its variant with the accessories of its options (generic)"));
     egui::Grid::new("symed_products").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
@@ -2147,7 +2270,6 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     }
     // What is made and what is missing: every variant alone and with each option.
     let rows = families::products(prj, key);
-    let fixed = families::fixed(prj, key);
     let names: Vec<String> = families::series_names(prj, key).into_iter().map(|(_, n)| n).collect();
     if !rows.is_empty() {
         ui.add_space(6.0);
@@ -2163,7 +2285,7 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
                 for r in &rows {
                     let v = vs.iter().find(|v| v.key == r.variant).map_or(r.variant.clone(), |v| v.name.clone());
                     // The options every device has are not named in every line.
-                    let o: Vec<String> = r.options.iter().filter(|k| !fixed.contains(k)).map(|k| os.iter().find(|o| &o.key == k).map_or(k.clone(), |o| o.name.clone())).collect();
+                    let o: Vec<String> = r.options.iter().map(|k| os.iter().find(|o| &o.key == k).map_or(k.clone(), |o| o.name.clone())).collect();
                     ui.label(if o.is_empty() { v } else { format!("{v} + {}", o.join(", ")) });
                     ui.label(RichText::new(&r.generic).monospace());
                     for (number, made) in &r.series {
@@ -2260,6 +2382,12 @@ fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), String
             se.row = Row::Variant("1".into());
             se.props = true;
         }
+        (_, Edit::NewBaseFamily) => {
+            let key = (1..).map(|n| format!("user.base{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default();
+            families::define(prj, DeviceFamily { key: key.clone(), name: tr("New base family").to_string(), ..Default::default() })?;
+            se.doc = Doc::Family(key);
+            se.row = Row::Family;
+        }
         (Doc::Family(k), Edit::NewFamilyFrom(child)) => {
             let key = families::new_from(prj, k, child)?;
             se.doc = Doc::Family(key);
@@ -2340,7 +2468,7 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             match row {
                 Row::Variant(v) => f.variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.name.clone_from(&name)),
                 Row::Option(o) => f.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name)),
-                Row::Base => {}
+                Row::Family | Row::Base => {}
             }
             drawings::sync(prj, k)?;
         }
@@ -2419,7 +2547,7 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             while let Some(i) = layers.iter().position(|l| match &row {
                 Row::Variant(v) => l.role == LayerRole::Variant && &l.key == v,
                 Row::Option(o) => l.role == LayerRole::Option && &l.key == o,
-                Row::Base => false,
+                Row::Family | Row::Base => false,
             }) {
                 lay::remove(layers, i);
             }
@@ -2470,7 +2598,7 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             let (role, key) = match row {
                 Row::Variant(v) => (LayerRole::Variant, v),
                 Row::Option(o) => (LayerRole::Option, o),
-                Row::Base => return Ok(()),
+                Row::Family | Row::Base => return Ok(()),
             };
             layers.iter_mut().filter(|l| l.role == role && l.key == key).for_each(|l| l.name.clone_from(&name));
         }

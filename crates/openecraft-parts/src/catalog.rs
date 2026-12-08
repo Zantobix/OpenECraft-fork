@@ -84,43 +84,40 @@ fn room_installation(c: &mut C) {
         p.tech_data = if extra.is_empty() { format!("Mounting height: {height:.0} mm") } else { format!("Mounting height: {height:.0} mm\n{extra}") };
     };
     // Socket outlets type F, single to quadruple, each with or without a hinged lid on
-    // every outlet, a USB charger and a surge protection module in a position of its own
-    // beside the outlets, flush- or surface-mounted; numbered by the pattern of the device
-    // family `socket.schuko`. The outdoor ones (`socket.outdoor`) always surface-mounted
-    // with hinged lids, IP55, in grey; type E (`socket.type_e`) with or without lids.
+    // every outlet, IP44 or IP55 (grey) or neither, a USB charger and a surge protection
+    // module in a position of its own beside the outlets, flush- or surface-mounted;
+    // numbered by the pattern of the device family `socket.schuko`. Type E
+    // (`socket.type_e`) likewise without USB charger and surge protection.
     #[derive(Clone, Copy, PartialEq)]
     enum Kind {
         F,
-        Outdoor,
         E,
     }
-    let mut kinds: Vec<(Kind, bool, bool, bool, bool)> = Vec::new();
+    let mut kinds: Vec<(Kind, &str, bool, bool, bool, bool)> = Vec::new();
     for surface in [false, true] {
-        for (lid, usb, spd) in [(false, false, false), (true, false, false), (false, true, false), (false, false, true), (true, true, false), (true, false, true), (false, true, true), (true, true, true)] {
-            kinds.push((Kind::F, lid, usb, spd, surface));
+        for ip in ["", "IP44", "IP55"] {
+            for (lid, usb, spd) in [(false, false, false), (true, false, false), (false, true, false), (false, false, true), (true, true, false), (true, false, true), (false, true, true), (true, true, true)] {
+                kinds.push((Kind::F, ip, lid, usb, spd, surface));
+            }
+            kinds.push((Kind::E, ip, false, false, false, surface));
+            kinds.push((Kind::E, ip, true, false, false, surface));
         }
-        kinds.push((Kind::E, false, false, false, surface));
-        kinds.push((Kind::E, true, false, false, surface));
     }
-    for (usb, spd) in [(false, false), (true, false), (false, true), (true, true)] {
-        kinds.push((Kind::Outdoor, true, usb, spd, true));
-    }
-    for (kind, lid, usb, spd, surface) in kinds {
+    for (kind, ip, lid, usb, spd, surface) in kinds {
         for gangs in 1..=4usize {
             let positions = gangs + usize::from(spd);
             let w = 80.0 + 71.0 * (positions - 1) as f32;
             let size = ["", "2X-", "3X-", "4X-"][gangs - 1];
             let mount = if surface { "AP" } else { "UP" };
+            let ip_part = if ip.is_empty() { String::new() } else { format!("{ip}-") };
             let number = match kind {
-                Kind::F => format!("GEN.SOCKET-F-{}{}{}{size}{mount}", if lid { "LID-" } else { "" }, if usb { "USB-" } else { "" }, if spd { "SPD-" } else { "" }),
-                Kind::Outdoor => format!("GEN.SOCKET-F-IP55-{}{}{size}AP", if usb { "USB-" } else { "" }, if spd { "SPD-" } else { "" }),
-                Kind::E => format!("GEN.SOCKET-E-{}{size}{mount}", if lid { "LID-" } else { "" }),
+                Kind::F => format!("GEN.SOCKET-F-{ip_part}{}{}{}{size}{mount}", if lid { "LID-" } else { "" }, if usb { "USB-" } else { "" }, if spd { "SPD-" } else { "" }),
+                Kind::E => format!("GEN.SOCKET-E-{ip_part}{}{size}{mount}", if lid { "LID-" } else { "" }),
             };
-            let ip = if kind == Kind::Outdoor { "IP55" } else { "IP44" };
             let count = ["", "Double ", "Triple ", "Quadruple "][gangs - 1];
             let mut with: Vec<String> = Vec::new();
             if lid {
-                with.push(format!("{}, {ip}", if gangs == 1 { "hinged lid" } else { "hinged lids" }));
+                with.push((if gangs == 1 { "hinged lid" } else { "hinged lids" }).to_string());
             }
             if usb {
                 with.push("USB charger A + C 3 A".into());
@@ -134,12 +131,13 @@ fn room_installation(c: &mut C) {
                 Kind::E => "type E (earth pin) 16 A 250 V",
                 _ => "type F (Schuko) 16 A 250 V",
             };
-            let colour = if kind == Kind::Outdoor { ", grey" } else { "" };
+            let colour = if ip == "IP55" { ", grey" } else { "" };
+            let protection = if ip.is_empty() { String::new() } else { format!(", {ip}") };
             let mounted = if surface { format!("surface-mounted{colour}, with housing {w:.0} x 80 mm") } else { format!("flush-mounted{child}, with frame {w:.0} x 80 mm") };
             let mounted = if surface { format!("{mounted}{child}") } else { mounted };
-            let desc = format!("{count}{}ocket outlet {what}{with}, {mounted}", if count.is_empty() { "S" } else { "s" });
+            let desc = format!("{count}{}ocket outlet {what}{protection}{with}, {mounted}", if count.is_empty() { "S" } else { "s" });
             let mut extra: Vec<String> = Vec::new();
-            if lid {
+            if !ip.is_empty() {
                 extra.push(format!("Protection: {ip}"));
             }
             if usb {
@@ -148,7 +146,7 @@ fn room_installation(c: &mut C) {
             if spd {
                 extra.push("Surge protection: type 3, with indicator".into());
             }
-            let price = 9.5 * gangs as f32 + if lid { 6.0 * gangs as f32 } else { 0.0 } + if usb { 18.0 } else { 0.0 } + if spd { 35.0 } else { 0.0 } + if surface { 4.0 * gangs as f32 } else { 0.0 };
+            let price = 9.5 * gangs as f32 + if lid { 6.0 * gangs as f32 } else { 0.0 } + if ip == "IP55" { 5.0 * gangs as f32 } else { 0.0 } + if usb { 18.0 } else { 0.0 } + if spd { 35.0 } else { 0.0 } + if surface { 4.0 * gangs as f32 } else { 0.0 };
             // A surface-mounted housing stands 40 mm off the wall, lids add to it.
             let depth = if surface { 40.0 } else { 12.0 } + if lid { 18.0 } else { 0.0 };
             let p = c.add(&number, &desc, inst, "Socket outlet", "XD", price, (w, 80.0, depth, 0.08 * positions as f32 + if surface { 0.05 } else { 0.0 }), &[(SocketOutlet, "L N PE")]);

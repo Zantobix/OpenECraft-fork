@@ -21,11 +21,10 @@ pub struct DeviceFamily {
     /// What a device can be fitted with: any of them, or none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<FamilyOption>,
-    /// Options (keys, its own or of a base family) every device of the family has: it
-    /// cannot be without them (an outdoor socket outlet always surface-mounted with a
-    /// hinged lid), so they are not offered for choosing.
+    /// Named combinations of a variant and options (an outdoor socket outlet: surface-
+    /// mounted, with a hinged lid, IP55), offered for placing like a family of their own.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub fixed: Vec<String>,
+    pub presets: Vec<Preset>,
     /// Parts of a variant with options that are a part of their own (a socket outlet
     /// with a USB charger built in).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -124,6 +123,19 @@ pub struct FamilyOption {
     pub group: String,
 }
 
+/// A named combination of a variant and options of a family: what is placed from it is a
+/// device of the family with these, changed afterwards like any other.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Preset {
+    pub key: String,
+    pub name: String,
+    /// Key of the variant; empty: the one chosen (the first).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    pub options: Vec<String>,
+}
+
 /// A variant with options that is a part of its own.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -147,10 +159,14 @@ pub struct FamilyChoice {
     /// Text shown at the symbol (e.g. what is connected: cooker, washing machine).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
+    /// Product series of the device (key), over the one the project chose for the
+    /// family; empty: the project's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub series: String,
 }
 
 impl FamilyChoice {
     pub fn is_empty(&self) -> bool {
-        self.family.is_empty() && self.variant.is_empty() && self.options.is_empty() && self.text.is_empty()
+        self.family.is_empty() && self.variant.is_empty() && self.options.is_empty() && self.text.is_empty() && self.series.is_empty()
     }
 }

@@ -18,7 +18,7 @@ use openecraft_core::symlib::{self, Hit, SymbolLibrary, UserPin, UserSymbol};
 use crate::handles::{Handle, Handles, Turn};
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 
-mod family;
+pub(in crate::app) mod family;
 mod library;
 pub use family::{Doc, Row, View};
 pub use library::Library;
@@ -201,7 +201,7 @@ impl SymbolEditor {
     pub fn edit_family(&mut self, key: &str) {
         self.open = true;
         self.doc = Doc::Family(key.to_string());
-        self.row = Row::Base;
+        self.row = Row::Family;
     }
 
     /// True while a drag is running (the symbol is registered when it ends).

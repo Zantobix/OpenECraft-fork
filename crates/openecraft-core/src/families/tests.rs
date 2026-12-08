@@ -66,12 +66,14 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     assert_eq!((r.variant.as_str(), r.part.as_str(), r.marks.len()), ("1", "GEN.SOCKET-F-UP", 0));
     assert_eq!(resolve(&prj, "socket.schuko", "4", &[]).unwrap().part, "GEN.SOCKET-F-4X-UP");
     let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid"])).unwrap();
-    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-LID-UP", vec!["IP44".to_string()]));
+    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-LID-UP", Vec::<String>::new()));
+    let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid", "ip44"])).unwrap();
+    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-IP44-LID-UP", vec!["IP44".to_string()]));
     // Lid, USB charger and surge protection fit every variant: the order number pattern
     // names the part of each combination.
     assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["lid"])).unwrap().part, "GEN.SOCKET-F-LID-2X-UP");
     let all = resolve(&prj, "socket.schuko", "3", &opts(&["lid", "usb", "spd"])).unwrap();
-    assert_eq!((all.part.as_str(), all.marks.clone(), all.accessories.len()), ("GEN.SOCKET-F-LID-USB-SPD-3X-UP", vec!["IP44".to_string(), "USB".to_string(), "SPD".to_string()], 0));
+    assert_eq!((all.part.as_str(), all.marks.clone(), all.accessories.len()), ("GEN.SOCKET-F-LID-USB-SPD-3X-UP", vec!["USB".to_string(), "SPD".to_string()], 0));
     for v in ["1", "2", "3", "4"] {
         for o in [&[][..], &["lid"], &["usb"], &["spd"], &["lid", "usb"], &["lid", "spd"], &["usb", "spd"], &["lid", "usb", "spd"]] {
             let r = resolve(&prj, "socket.schuko", v, &opts(o)).unwrap();
@@ -320,17 +322,17 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     define(&mut prj, f).unwrap();
     let ps = parameters(&prj, "user.socket");
     let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
-    assert_eq!(keys, ["variant", "lid", "usb", "spd", "Mounting style", "colour"]);
+    assert_eq!(keys, ["variant", "lid", "Degree of protection", "usb", "spd", "Mounting style", "colour"]);
     match &ps[0].kind {
         ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4"]),
         k => panic!("{k:?}"),
     }
     assert_eq!((ps[0].default.as_str(), &ps[1].kind, ps[1].default.as_str()), ("1", &ParamKind::Bool, "false"));
-    match &ps[4].kind {
+    match &ps[5].kind {
         ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "flush", "surface"]),
         k => panic!("{k:?}"),
     }
-    match &ps[5].kind {
+    match &ps[6].kind {
         ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "white", "black"]),
         k => panic!("{k:?}"),
     }
@@ -338,7 +340,7 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     let values = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>();
     let c = choice_from_values(&prj, "user.socket", &values(&[("variant", "1"), ("usb", "yes"), ("colour", "black")])).unwrap();
     assert_eq!((c.variant.as_str(), c.options.clone()), ("1", opts(&["usb", "black"])));
-    assert_eq!(values_of(&prj, &c), values(&[("variant", "1"), ("lid", "false"), ("usb", "true"), ("spd", "false"), ("Mounting style", ""), ("colour", "black")]));
+    assert_eq!(values_of(&prj, &c), values(&[("variant", "1"), ("lid", "false"), ("Degree of protection", ""), ("usb", "true"), ("spd", "false"), ("Mounting style", ""), ("colour", "black")]));
     // Set by name, the others stay; another colour replaces the one before.
     let c = with_values(&prj, &FamilyChoice { text: "Cooker".into(), ..c }, &values(&[("colour", "white"), ("usb", "false")])).unwrap();
     assert_eq!((c.options.clone(), c.text.as_str()), (opts(&["white"]), "Cooker"));
@@ -356,13 +358,13 @@ fn a_base_family_is_not_placed_and_new_families_come_from_others() {
     let mut prj = Project::default();
     // The plain socket outlet groups the socket outlets: no variant, not placed.
     assert!(is_base(&prj, "socket") && !placeable(&prj, "socket"));
-    // Type F is placed and is the base of the outdoor socket outlet; type E is no base.
-    assert!(placeable(&prj, "socket.schuko") && is_base(&prj, "socket.schuko"));
+    // Type F and type E are placed and are no base.
+    assert!(placeable(&prj, "socket.schuko") && !is_base(&prj, "socket.schuko"));
     assert!(placeable(&prj, "socket.type_e") && !is_base(&prj, "socket.type_e"));
     // A copy has everything of its original, named apart.
     let copy = new_from(&mut prj, "socket.schuko", false).unwrap();
     let f = get(&prj, &copy).unwrap();
-    assert!(!f.builtin && f.parent == "socket" && f.options.len() == 5 && f.name.contains("(copy)"), "{f:?}");
+    assert!(!f.builtin && f.parent == "socket" && f.options.len() == 7 && f.name.contains("(copy)"), "{f:?}");
     assert_eq!(resolve(&prj, &copy, "2", &opts(&["usb"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
     // One built on it inherits its variants and options, and makes it a base family.
     let child = new_from(&mut prj, "socket.schuko", true).unwrap();
@@ -398,6 +400,7 @@ fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
     let mut old = editable(builtin_family("socket.schuko").unwrap());
     old.origin.clear();
     old.options.truncate(1);
+    old.presets.clear();
     old.options[0].variants = vec!["1".into()];
     define(&mut prj, old).unwrap();
     let sym = drawings::ensure(&mut prj, "socket.schuko", drawings::Drawing::Plan, &installation::current_drawing_of(drawings::Drawing::Plan)).unwrap();
@@ -412,7 +415,7 @@ fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
     take_builtin(&mut prj, "socket.schuko", &|which, p, v| installation::current_drawing(p, which, v)).unwrap();
     assert!(!builtin_newer(&prj, "socket.schuko"));
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.len(), 5);
+    assert_eq!(f.options.len(), 7);
     assert_eq!(f.plan, sym);
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
     assert!(u.layers.iter().any(|l| l.key == "spd" && l.variant == "4" && !l.prims.is_empty()));
@@ -426,45 +429,65 @@ fn a_built_in_family_made_editable_keeps_its_product_series_in_the_language_of_t
 }
 
 #[test]
-fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_always_has_its_lid() {
+fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset() {
     let prj = Project::default();
     // Type F: flush-mounted unless surface-mounted, numbered as before.
     assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["usb"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
     assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["usb", "flush"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
     assert_eq!(resolve(&prj, "socket.schuko", "1", &opts(&["lid", "surface"])).unwrap().part, "GEN.SOCKET-F-LID-AP");
     assert!(resolve(&prj, "socket.schuko", "1", &opts(&["flush", "surface"])).is_err());
-    // The outdoor one is built on type F: always surface-mounted with its lid (IP55),
-    // grey, with its own numbers; its fixed options are not offered for choosing.
-    assert_eq!(lineage(&prj, "socket.outdoor").iter().map(|f| f.key.as_str()).collect::<Vec<_>>(), ["socket.outdoor", "socket.schuko", "socket"]);
-    let r = resolve(&prj, "socket.outdoor", "2", &opts(&["usb"])).unwrap();
-    assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-IP55-USB-2X-AP", vec!["IP55".to_string(), "USB".to_string()]));
-    assert!(r.options.contains(&"lid".to_string()) && r.options.contains(&"surface".to_string()));
-    // Asked for flush-mounted or without the lid, it stays as it is made.
-    assert_eq!(resolve(&prj, "socket.outdoor", "1", &opts(&["flush"])).unwrap().part, "GEN.SOCKET-F-IP55-AP");
-    assert_eq!(switch_option(&prj, "socket.outdoor", &opts(&["lid", "surface"]), "lid", false), opts(&["surface", "lid"]));
-    assert!(locked(&prj, "socket.outdoor", "flush") && !locked(&prj, "socket.outdoor", "usb"));
-    let keys: Vec<String> = parameters(&prj, "socket.outdoor").into_iter().map(|p| p.key).collect();
-    assert_eq!(keys, ["variant", "usb", "spd"]);
-    let v = values(&prj, "socket.outdoor", "1", &[]);
+    // The degree of protection is an option group of its own: IP44 or IP55, not both.
+    assert!(resolve(&prj, "socket.schuko", "1", &opts(&["ip44", "ip55"])).is_err());
+    assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid", "ip44"]), "ip55", true), opts(&["lid", "ip55"]));
+    let keys: Vec<String> = parameters(&prj, "socket.schuko").into_iter().map(|p| p.key).collect();
+    assert_eq!(keys, ["variant", "lid", "Degree of protection", "usb", "spd", "Mounting style"]);
+    // The outdoor socket outlet is a preset of type F: surface-mounted with a hinged lid,
+    // IP55, grey.
+    let c = apply_preset(&prj, "socket.schuko", "outdoor", &FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() }).unwrap();
+    assert_eq!((c.variant.as_str(), c.options.clone()), ("2", opts(&["lid", "ip55", "surface"])));
+    assert_eq!(preset_of(&prj, &c).map(|(_, p)| p.key.as_str()), Some("outdoor"));
+    let r = resolve(&prj, "socket.schuko", "2", &opts(&["lid", "ip55", "usb", "surface"])).unwrap();
+    assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-IP55-LID-USB-2X-AP", vec!["IP55".to_string(), "USB".to_string()]));
+    let v = values(&prj, "socket.schuko", "1", &c.options);
     assert_eq!((v["device.ip"].0.as_str(), v["device.housing_colour"].0.as_str()), ("IP55", "Grey"));
-    assert_eq!(values(&prj, "socket.schuko", "1", &opts(&["lid"]))["device.ip"].0, "IP44");
+    assert_eq!(values(&prj, "socket.schuko", "1", &opts(&["lid", "ip44"]))["device.ip"].0, "IP44");
     // Every product of it is a part of the catalog, and its parts are found back.
-    assert!(products(&prj, "socket.outdoor").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)));
-    let c = of_part(&prj, "GEN.SOCKET-F-IP55-SPD-3X-AP").unwrap();
-    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.outdoor", "3"));
-    assert!(c.options.contains(&"spd".to_string()));
-    // Type E beside type F: the same plan symbols, its own parts.
+    let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-SPD-3X-AP").unwrap();
+    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "3"));
+    assert_eq!(c.options, opts(&["lid", "ip55", "spd", "surface"]));
+    // Type E beside type F: the same plan symbols, its own parts, the same preset.
     let r = resolve(&prj, "socket.type_e", "1", &opts(&["lid", "surface"])).unwrap();
     assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-LID-AP", "inst_socket"));
-    assert!(products(&prj, "socket.type_e").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)));
-    assert!(products(&prj, "socket.schuko").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)));
+    assert_eq!(presets(&prj, "socket.type_e").len(), 1);
+    for k in ["socket.schuko", "socket.type_e"] {
+        let missing: Vec<String> = products(&prj, k).into_iter().flat_map(|r| r.series).filter(|(_, ok)| !ok).map(|(n, _)| n).collect();
+        assert!(missing.is_empty(), "{k}: {missing:?}");
+    }
 }
 
 #[test]
-fn a_fixed_option_must_be_one_of_the_family() {
+fn choices_of_the_former_outdoor_family_are_read_as_type_f_with_its_preset() {
+    let prj = Project::default();
+    let old = FamilyChoice { family: "socket.outdoor".into(), variant: "2".into(), options: opts(&["usb"]), text: "Garden".into(), series: String::new() };
+    let c = upgraded(&prj, &old);
+    assert_eq!((c.family.as_str(), c.variant.as_str(), c.text.as_str()), ("socket.schuko", "2", "Garden"));
+    assert_eq!(c.options, opts(&["lid", "ip55", "usb", "surface"]));
+    let now = FamilyChoice { family: "socket.schuko".into(), variant: "1".into(), options: opts(&["lid", "ip55"]), text: String::new(), series: String::new() };
+    assert_eq!(upgraded(&prj, &now), now);
+}
+
+#[test]
+fn a_preset_names_options_and_a_variant_of_the_family() {
     let mut prj = Project::default();
-    let mut f = derive(&prj, builtin_family("socket.outdoor").unwrap());
-    f.fixed.push("nope".into());
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.presets.push(Preset { key: "x".into(), name: "X".into(), variant: String::new(), options: opts(&["nope"]) });
+    assert!(define(&mut prj, f.clone()).is_err());
+    f.presets.last_mut().unwrap().options = opts(&["usb"]);
+    f.presets.last_mut().unwrap().variant = "9".into();
+    assert!(define(&mut prj, f.clone()).is_err());
+    f.presets.last_mut().unwrap().variant = "2".into();
+    assert!(define(&mut prj, f.clone()).is_ok());
+    f.presets.push(f.presets[0].clone());
     assert!(define(&mut prj, f).is_err());
 }
 
@@ -480,6 +503,26 @@ fn families_are_listed_as_a_tree_at_any_depth() {
     let prj = Project::default();
     let keys: Vec<String> = tree_order(&all(&prj)).into_iter().map(|f| f.key.clone()).collect();
     let at = |k: &str| keys.iter().position(|x| x == k).unwrap_or_else(|| panic!("{k} missing in {keys:?}"));
-    assert!(at("socket") < at("socket.schuko") && at("socket.schuko") < at("socket.outdoor") && at("socket.outdoor") < at("socket.type_e"));
+    assert!(at("socket") < at("socket.schuko") && at("socket.schuko") < at("socket.type_e"));
+    // A family built on one built on another comes under it.
+    let mut prj = prj;
+    let child = new_from(&mut prj, "socket.schuko", true).unwrap();
+    let grandchild = new_from(&mut prj, &child, true).unwrap();
+    let keys: Vec<String> = tree_order(&all(&prj)).into_iter().map(|f| f.key.clone()).collect();
+    let at = |k: &str| keys.iter().position(|x| x == k).unwrap();
+    assert!(at("socket.schuko") < at(&child) && at(&child) < at(&grandchild) && at(&grandchild) < at("socket.type_e"), "{keys:?}");
     assert_eq!(keys.len(), all(&prj).len());
+}
+
+#[test]
+fn a_device_can_take_another_product_series_than_the_project() {
+    let mut prj = Project::default();
+    let mut f = editable(builtin_family("socket.schuko").unwrap());
+    f.series.push(ProductSeries { key: "other".into(), name: "Other".into(), manufacturer: String::new(), pattern: "OTHER-{variant}".into() });
+    define(&mut prj, f).unwrap();
+    set_series(&mut prj, "socket.schuko", "generic").unwrap();
+    let c = FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() };
+    assert_eq!(resolve_choice(&prj, &c).unwrap().number.as_deref(), Some("GEN.SOCKET-F-2X-UP"));
+    let own = FamilyChoice { series: "other".into(), ..c };
+    assert_eq!(resolve_choice(&prj, &own).unwrap().number.as_deref(), Some("OTHER-2"));
 }

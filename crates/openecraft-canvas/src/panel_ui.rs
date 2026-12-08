@@ -3836,7 +3836,7 @@ impl PanelUi {
     /// Starts placing a device of family `choice` (its variant and options; from the
     /// Insert center) in the room shown, as [`Self::place_installation_part`] its part.
     pub fn place_installation_family(&mut self, prj: &mut Project, db: &PartsDb, choice: openecraft_core::model::families::FamilyChoice) {
-        let Ok(r) = openecraft_core::families::resolve(prj, &choice.family, &choice.variant, &choice.options) else { return };
+        let Ok(r) = openecraft_core::families::resolve_choice(prj, &choice) else { return };
         if installation_part(prj, db, &r.part).is_none() {
             openecraft_core::installation::take_part(prj, &r.part);
         }
@@ -3853,7 +3853,7 @@ impl PanelUi {
         self.installation
             .family
             .clone()
-            .filter(|c| openecraft_core::families::resolve(prj, &c.family, &c.variant, &c.options).is_ok_and(|r| &r.part == part))
+            .filter(|c| openecraft_core::families::resolve_choice(prj, c).is_ok_and(|r| &r.part == part))
             .or_else(|| openecraft_core::families::of_part(prj, part))
     }
 

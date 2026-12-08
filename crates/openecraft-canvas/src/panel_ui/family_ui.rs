@@ -30,19 +30,74 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
             }
         });
     }
+    // The product series of the device: the project's (chosen for the family) or one of
+    // its own, whose order numbers its part then follows.
+    let series = families::series_names(prj, &c.family);
+    if !series.is_empty() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(tr("Product series")).weak()).on_hover_text(tr("The project chooses a product series per family (property database); a device can take another one: its part follows that series, and so does the parts list"));
+            let project = families::chosen_series(prj, &c.family).map(|s| s.key.clone());
+            let name_of = |k: &str| series.iter().find(|(x, _)| x == k).map(|(_, n)| n.clone()).unwrap_or_else(|| k.to_string());
+            let of_project = match &project {
+                Some(k) => tr_fmt!("As in the project ({})", name_of(k)),
+                None => tr("As in the project (generic)").to_string(),
+            };
+            let shown = if c.series.is_empty() { of_project.clone() } else { name_of(&c.series) };
+            egui::ComboBox::from_id_salt(("device_series", &c.family)).selected_text(shown).show_ui(ui, |ui| {
+                if ui.selectable_label(c.series.is_empty(), &of_project).clicked() && !c.series.is_empty() {
+                    out = Some(FamilyChoice { variant: current.clone(), series: String::new(), ..c.clone() });
+                }
+                for (k, n) in &series {
+                    if ui.selectable_label(c.series == *k, n).clicked() && c.series != *k {
+                        out = Some(FamilyChoice { variant: current.clone(), series: k.clone(), ..c.clone() });
+                    }
+                }
+            });
+        });
+    }
+    // The presets (the outdoor socket outlet): one click sets their options.
+    let presets = families::presets(prj, &c.family);
+    if !presets.is_empty() {
+        let now = families::preset_of(prj, &FamilyChoice { variant: current.clone(), ..c.clone() }).map(|(_, p)| p.key.clone());
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(tr("Presets")).weak()).on_hover_text(tr("Named combinations of options of the family: a click sets them"));
+            for (of, p) in &presets {
+                if ui.add(egui::Button::selectable(now.as_deref() == Some(p.key.as_str()), families::name_of(of, &p.name))).clicked() {
+                    out = families::apply_preset(prj, &c.family, &p.key, &FamilyChoice { variant: current.clone(), ..c.clone() });
+                }
+            }
+        });
+    }
     let options = families::options(prj, &c.family);
-    if !options.is_empty() {
+    // Options of no group as check boxes, each group on a line of its own, its options
+    // excluding each other (clicked again: none).
+    let loose: Vec<_> = options.iter().filter(|(_, o)| o.group.is_empty()).collect();
+    if !loose.is_empty() {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr("Options")).weak());
-            for (of, o) in &options {
-                // A fixed option is always there (and others of its group never).
-                let locked = families::locked(prj, &c.family, &o.key);
-                let mut on = families::with_fixed(prj, &c.family, &c.options).contains(&o.key);
-                let r = ui.add_enabled(families::fits(o, &current) && !locked, egui::Checkbox::new(&mut on, families::name_of(of, &o.name)));
-                let r = if locked { r.on_disabled_hover_text(tr("Every device of this family has it so")) } else { r };
-                if r.changed() {
-                    // An option of a group takes the others of it off.
+            for (of, o) in loose {
+                let mut on = c.options.contains(&o.key);
+                if ui.add_enabled(families::fits(o, &current), egui::Checkbox::new(&mut on, families::name_of(of, &o.name))).changed() {
                     let chosen = families::switch_option(prj, &c.family, &c.options, &o.key, on);
+                    out = Some(FamilyChoice { variant: current.clone(), options: chosen, ..c.clone() });
+                }
+            }
+        });
+    }
+    let mut groups: Vec<&str> = Vec::new();
+    for (_, o) in &options {
+        if !o.group.is_empty() && !groups.contains(&o.group.as_str()) {
+            groups.push(&o.group);
+        }
+    }
+    for g in groups {
+        ui.horizontal_wrapped(|ui| {
+            let of = options.iter().find(|(_, o)| o.group == g).map(|(f, _)| *f);
+            ui.label(RichText::new(of.map_or_else(|| g.to_string(), |f| families::name_of(f, g))).weak());
+            for (of, o) in options.iter().filter(|(_, o)| o.group == g) {
+                let on = c.options.contains(&o.key);
+                if ui.add_enabled(families::fits(o, &current), egui::Button::selectable(on, families::name_of(of, &o.name))).clicked() {
+                    let chosen = families::switch_option(prj, &c.family, &c.options, &o.key, !on);
                     out = Some(FamilyChoice { variant: current.clone(), options: chosen, ..c.clone() });
                 }
             }
@@ -226,13 +281,24 @@ fn choice_menu(ui: &mut egui::Ui, prj: &Project, current: &FamilyChoice, texts: 
                 }
             });
         }
+        let presets = families::presets(prj, &current.family);
+        if !presets.is_empty() {
+            ui.menu_button(tr("Presets"), |ui| {
+                let now = families::preset_of(prj, current).map(|(_, p)| p.key.clone());
+                for (of, p) in &presets {
+                    if ui.add(egui::Button::selectable(now.as_deref() == Some(p.key.as_str()), families::name_of(of, &p.name))).clicked() {
+                        next = families::apply_preset(prj, &current.family, &p.key, &FamilyChoice { variant: cur.clone(), ..current.clone() });
+                        ui.close();
+                    }
+                }
+            });
+        }
         let options = families::options(prj, &current.family);
         if !options.is_empty() {
             ui.menu_button(tr("Options"), |ui| {
                 for (of, o) in &options {
-                    let locked = families::locked(prj, &current.family, &o.key);
-                    let mut on = families::with_fixed(prj, &current.family, &current.options).contains(&o.key);
-                    if ui.add_enabled(families::fits(o, &cur) && !locked, egui::Checkbox::new(&mut on, families::name_of(of, &o.name))).changed() {
+                    let mut on = current.options.contains(&o.key);
+                    if ui.add_enabled(families::fits(o, &cur), egui::Checkbox::new(&mut on, families::name_of(of, &o.name))).changed() {
                         let chosen = families::switch_option(prj, &current.family, &current.options, &o.key, on);
                         next = Some(FamilyChoice { variant: cur.clone(), options: chosen, ..current.clone() });
                         ui.close();
@@ -305,7 +371,7 @@ impl PanelUi {
         let text = self.installation.text.trim().to_string();
         let Some(it) = panel_item(prj, id) else { return };
         // The family the part was chosen by goes with it (a part can be in several).
-        let chosen = self.installation.family.clone().filter(|c| families::resolve(prj, &c.family, &c.variant, &c.options).is_ok_and(|r| r.part == it.part));
+        let chosen = self.installation.family.clone().filter(|c| families::resolve_choice(prj, c).is_ok_and(|r| r.part == it.part));
         if text.is_empty() && chosen.as_ref().is_none_or(|c| families::of_part(prj, &it.part).is_some_and(|o| o.family == c.family)) {
             return;
         }

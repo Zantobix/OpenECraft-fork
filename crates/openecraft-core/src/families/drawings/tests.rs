@@ -100,7 +100,7 @@ fn a_draft_changes_nothing_until_it_is_made() {
     let before = prj.clone();
     let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(u.key, "user:family:socket.schuko:schematic");
-    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 5);
+    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 7);
     assert_eq!(prj, before);
     ensure(&mut prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap(), prj.symbols[0]);
@@ -195,21 +195,21 @@ fn options_are_moved_and_their_layers_follow() {
     ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
     move_option(&mut prj, "socket.schuko", "lid", true).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["usb", "lid", "spd", "flush", "surface"]);
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["ip44", "lid", "ip55", "usb", "spd", "flush", "surface"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     // The layers of an option (for all variants and for each) stay together.
     let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
     order.dedup();
-    assert_eq!(order, ["usb", "lid", "spd", "flush", "surface"]);
+    assert_eq!(order, ["ip44", "lid", "ip55", "usb", "spd", "flush", "surface"]);
     // Dragged onto the place of another, as in the list of the editor.
     move_option_to(&mut prj, "socket.schuko", "lid", 0).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "usb", "spd", "flush", "surface"]);
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "ip44", "ip55", "usb", "spd", "flush", "surface"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     // The layers of an option (for all variants and for each) stay together.
     let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
     order.dedup();
-    assert_eq!(order, ["lid", "usb", "spd", "flush", "surface"]);
+    assert_eq!(order, ["lid", "ip44", "ip55", "usb", "spd", "flush", "surface"]);
     assert!(move_option_to(&mut prj, "socket.schuko", "none", 0).is_err());
 }
 

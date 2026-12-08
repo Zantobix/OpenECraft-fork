@@ -632,6 +632,7 @@ Equipment accessible for operation, inspection and maintenance	Betriebsmittel f�
 Equipment and protective measures suit the external influences	Betriebsmittel und Schutzmaßnahmen passend zu den äußeren Einflüssen	Matériel et mesures de protection adaptés aux influences externes	Equipos y medidas de protección adecuados a las influencias externas
 Equipment grounding conductors must be green (NFPA 79, 13.2.2)	Schutzleiter müssen grün sein (NFPA 79, 13.2.2)	Les conducteurs de mise à la terre doivent être verts (NFPA 79, 13.2.2)	Los conductores de puesta a tierra deben ser verdes (NFPA 79, 13.2.2)
 Every option needs a key of its own	Jede Option braucht einen eigenen Schlüssel	Chaque option a besoin de sa propre clé	Cada opción necesita su propia clave
+Every preset needs a key of its own	Jedes Preset braucht einen eigenen Schlüssel	Chaque préréglage a besoin de sa propre clé	Cada preajuste necesita una clave propia
 Every variant needs a key of its own	Jede Variante braucht einen eigenen Schlüssel	Chaque variante a besoin de sa propre clé	Cada variante necesita su propia clave
 Every variant needs a part	Jede Variante braucht einen Artikel	Chaque variante a besoin d'un article	Cada variante necesita un artículo
 Excel workbook	Excel-Arbeitsmappe	Classeur Excel	Libro de Excel
@@ -844,8 +845,7 @@ Highest voltage of SELV and PELV, AC (V)	Höchste Spannung von SELV und PELV, AC
 Highest voltage of SELV and PELV, DC (V)	Höchste Spannung von SELV und PELV, DC (V)	Tension maximale TBTS et TBTP, CC (V)	Tensión máxima MBTS y MBTP, CC (V)
 Hinged left, opens inwards	Anschlag links, öffnet nach innen	Paumelles à gauche, ouvre vers l'intérieur	Bisagras a la izquierda, abre hacia dentro
 Hinged left, opens outwards	Anschlag links, öffnet nach außen	Paumelles à gauche, ouvre vers l'extérieur	Bisagras a la izquierda, abre hacia fuera
-Hinged lid, IP44	Klappdeckel, IP44	Couvercle à charnière, IP44	Tapa abatible, IP44
-Hinged lid, IP55	Klappdeckel, IP55	Couvercle à charnière, IP55	Tapa abatible, IP55
+Hinged lid	Klappdeckel	Couvercle à charnière	Tapa abatible
 Hinged right, opens inwards	Anschlag rechts, öffnet nach innen	Paumelles à droite, ouvre vers l'intérieur	Bisagras a la derecha, abre hacia dentro
 Hinged right, opens outwards	Anschlag rechts, öffnet nach außen	Paumelles à droite, ouvre vers l'extérieur	Bisagras a la derecha, abre hacia fuera
 Hip roof	Walmdach	Toit à quatre pans	Cubierta a cuatro aguas
@@ -1344,6 +1344,7 @@ Other bus device	Sonstiger Busteilnehmer	Autre appareil de bus	Otro dispositivo 
 Other module	Sonstige Baugruppe	Autre module	Otro módulo
 Other properties	Weitere Eigenschaften	Autres propriétés	Otras propiedades
 Outdoor area	Außenbereich	Zone extérieure	Zona exterior
+Outdoor socket outlet	Steckdose außen	Prise extérieure	Toma de corriente exterior
 Outdoors	Außen	Extérieur	Exterior
 Outgoing circuits	Abgänge	Départs	Salidas
 Output current	Ausgangsstrom	Courant de sortie	Corriente de salida
@@ -1871,7 +1872,6 @@ Socket outlet	Steckdose	Prise de courant	Toma de corriente
 Socket outlet three-phase	Steckdose dreiphasig	Prise de courant triphasée	Toma de corriente trifásica
 Socket outlet type E (FR/BE)	Steckdose Typ E (FR/BE)	Prise type E (FR/BE)	Toma tipo E (FR/BE)
 Socket outlet type F	Schutzkontakt-Steckdose	Prise de type F	Toma tipo F
-Socket outlet type F, outdoor / damp room	Schutzkontakt-Steckdose, außen / Feuchtraum	Prise de type F, extérieur / local humide	Toma tipo F, exterior / local húmedo
 Socket outlet with PE	Steckdose mit Schutzkontakt	Prise avec terre	Toma con tierra
 Socket outlet with switch	Steckdose mit Schalter	Prise avec interrupteur	Toma con interruptor
 Socket outlet, splash-proof	Steckdose, spritzwassergeschützt	Prise étanche aux projections	Toma protegida contra salpicaduras

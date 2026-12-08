@@ -312,7 +312,7 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
     let choice = crate::families::of_item(prj, it);
     let (mut marks, mut variant, mut options) = (Vec::new(), String::new(), Vec::new());
     if !choice.family.is_empty() {
-        if let Ok(r) = crate::families::resolve(prj, &choice.family, &choice.variant, &choice.options) {
+        if let Ok(r) = crate::families::resolve_choice(prj, &choice) {
             if !r.plan_symbol.is_empty() && prj.symbol(&r.plan_symbol).is_some() {
                 symbol = r.plan_symbol;
             }
@@ -1295,13 +1295,13 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
         }
         return Ok(FamilyChange { old_part: it.part.clone(), part: it.part, item: id, ..Default::default() });
     }
-    let r = crate::families::resolve(prj, &choice.family, &choice.variant, &choice.options)?;
+    let r = crate::families::resolve_choice(prj, &choice)?;
     for a in &r.accessories {
         find_part(prj, a).ok_or_else(|| tr_fmt!("Unknown part: {}", a))?;
     }
     // The accessories of the options the device has now (they go when the options do).
     let before = crate::families::of_item(prj, &it);
-    let old_accessories = crate::families::resolve(prj, &before.family, &before.variant, &before.options).map(|x| x.accessories).unwrap_or_default();
+    let old_accessories = crate::families::resolve_choice(prj, &before).map(|x| x.accessories).unwrap_or_default();
     if r.part.trim().is_empty() {
         return Err(tr_fmt!("Variant {} of device family {} has no part yet", r.variant, choice.family));
     }
@@ -1310,7 +1310,7 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     if !r.schematic_symbol.is_empty() && prj.symbol(&r.schematic_symbol).is_none() {
         return Err(tr_fmt!("Unknown symbol {}", r.schematic_symbol));
     }
-    let family = crate::model::families::FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text };
+    let family = crate::model::families::FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text, series: choice.series.clone() };
     // The schematic symbol of the variant and the installation pages it is drawn on
     // again (with their protective device); checked before anything changes.
     let sym = match r.schematic_symbol.as_str() {
