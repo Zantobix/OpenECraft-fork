@@ -223,7 +223,7 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
         let c = map.at(i.at);
         let up = i.facing.map(|f| p(-f[0], -f[1]));
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
-        symbol_layered(d, prj, (&i.symbol, &i.variant, &i.options), c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
+        symbol_filled(d, prj, (&i.symbol, &i.variant, &i.options), &i.values, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
         let lines = device_lines(view, i);
         if !lines.is_empty() {
             let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
@@ -664,8 +664,26 @@ pub fn symbol_sized(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option
 }
 
 /// [`symbol_sized`] with the layers of a variant and options of a device family.
-pub fn symbol_layered(d: &mut dyn Draw, prj: &Project, (key, variant, options): (&str, &str, &[String]), c: P, up: Option<P>, ink: Ink, size: f32) {
+pub fn symbol_layered(d: &mut dyn Draw, prj: &Project, symbol: (&str, &str, &[String]), c: P, up: Option<P>, ink: Ink, size: f32) {
+    symbol_filled(d, prj, symbol, &Default::default(), c, up, ink, size);
+}
+
+/// [`symbol_layered`] with the placeholders of its texts filled in from `values`.
+#[allow(clippy::too_many_arguments)]
+pub fn symbol_filled(d: &mut dyn Draw, prj: &Project, (key, variant, options): (&str, &str, &[String]), values: &std::collections::BTreeMap<String, String>, c: P, up: Option<P>, ink: Ink, size: f32) {
     let Some(def) = prj.symbol(key).or_else(|| prj.symbol("inst_junction")) else { return };
+    let filled;
+    let def: &crate::symbols::SymbolDef = if values.is_empty() {
+        &def
+    } else {
+        let mut x = (*def).clone();
+        crate::symbols::layers::fill_texts(&mut x.prims, values);
+        for l in &mut x.layers {
+            crate::symbols::layers::fill_texts(&mut l.prims, values);
+        }
+        filled = x;
+        &filled
+    };
     let u = up.unwrap_or(p(0.0, -1.0));
     // Quarter turns clockwise that bring the top of the symbol (-y) to `u`.
     let rot = if u.y.abs() >= u.x.abs() { if u.y < 0.0 { 0 } else { 2 } } else if u.x > 0.0 { 1 } else { 3 };
@@ -675,7 +693,7 @@ pub fn symbol_layered(d: &mut dyn Draw, prj: &Project, (key, variant, options): 
         None => c,
     };
     let inst = SymbolInst { sym: key.to_string(), pos: p(0.0, 0.0), rot, variant: variant.into(), options: options.to_vec(), ..Default::default() };
-    draw_symbol(&mut Scaled { d, o, k }, &def, &inst, ink);
+    draw_symbol(&mut Scaled { d, o, k }, def, &inst, ink);
 }
 
 #[cfg(test)]

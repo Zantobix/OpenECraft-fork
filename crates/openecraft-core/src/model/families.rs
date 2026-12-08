@@ -63,6 +63,10 @@ pub struct DeviceFamily {
     /// none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub required: Vec<String>,
+    /// Groups of options that are only a folder of the layers (R31.4): their options do
+    /// not exclude each other, each is yes or no.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub together: Vec<String>,
     /// Of the project's own version of a built-in family: the mark of the built-in
     /// family it was made from (`families::mark`); another mark than the built-in one's
     /// now means the built-in family changed since. Empty: made before marks were kept.

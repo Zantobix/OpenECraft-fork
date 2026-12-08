@@ -541,6 +541,7 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
         k => vs.iter().find(|(_, v)| v.key == k).map(|(_, v)| *v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, k))?,
     };
     let opts = options(prj, key);
+    let together = together_groups(prj, key);
     for c in chosen {
         let Some((_, o)) = opts.iter().find(|(_, o)| &o.key == c) else {
             return Err(tr_fmt!("Device family {} has no option {}", key, c));
@@ -548,7 +549,7 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
         if !fits(o, &v.key) {
             return Err(tr_fmt!("Option {} does not fit variant {}", c, v.key));
         }
-        if let Some((_, other)) = opts.iter().find(|(_, x)| !o.group.is_empty() && x.group == o.group && x.key != o.key && chosen.contains(&x.key)) {
+        if let Some((_, other)) = opts.iter().find(|(_, x)| !exclusive(o, &together).is_empty() && x.group == o.group && x.key != o.key && chosen.contains(&x.key)) {
             return Err(tr_fmt!("Options {} and {} exclude each other", o.key, other.key));
         }
     }
@@ -721,7 +722,8 @@ pub fn product_number(pattern: &str, variant: &str, chosen: &[String]) -> String
 /// options of its group go.
 pub fn switch_option(prj: &Project, key: &str, chosen: &[String], option: &str, on: bool) -> Vec<String> {
     let os = options(prj, key);
-    let group = os.iter().find(|(_, o)| o.key == option).map(|(_, o)| o.group.clone()).unwrap_or_default();
+    let together = together_groups(prj, key);
+    let group = os.iter().find(|(_, o)| o.key == option).map(|(_, o)| exclusive(o, &together).to_string()).unwrap_or_default();
     let mut out: Vec<String> = chosen.iter().filter(|c| *c != option).filter(|c| !on || group.is_empty() || os.iter().find(|(_, o)| &o.key == *c).is_none_or(|(_, o)| o.group != group)).cloned().collect();
     if on {
         out.push(option.to_string());
@@ -742,6 +744,22 @@ pub fn count_of(prj: &Project, key: &str) -> Option<(String, u32)> {
     let (of, c) = lineage(prj, key).into_iter().find_map(|f| f.count.as_ref().map(|c| (f, c)))?;
     let n = variants(prj, key).len() as u32;
     Some((name_of(of, &c.name), if c.max == 0 { n } else { c.max.min(n.max(1)) }))
+}
+
+/// The groups of options of family `key` whose options do not exclude each other (a
+/// folder of the layers only).
+pub fn together_groups(prj: &Project, key: &str) -> Vec<String> {
+    lineage(prj, key).into_iter().flat_map(|f| f.together.iter().cloned()).collect()
+}
+
+/// The group in which option `o` excludes the others (empty: none), with the groups
+/// `together` that are folders only.
+fn exclusive<'a>(o: &'a FamilyOption, together: &[String]) -> &'a str {
+    if together.contains(&o.group) {
+        ""
+    } else {
+        &o.group
+    }
 }
 
 /// The groups of options of family `key` of which one is always chosen.
@@ -790,9 +808,10 @@ pub fn parameters(prj: &Project, key: &str) -> Vec<Parameter> {
         });
     }
     let required = required_groups(prj, key);
+    let together = together_groups(prj, key);
     let os = options(prj, key);
     for (of, o) in &os {
-        if o.group.is_empty() {
+        if exclusive(o, &together).is_empty() {
             out.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: ParamKind::Bool, default: "false".into() });
         } else if !out.iter().any(|p| p.key == o.group) {
             let must = required.contains(&o.group);
@@ -829,6 +848,25 @@ pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTre
         .collect()
 }
 
+/// The values of the parameters of `choice` as a device shows them, by key and by name
+/// of the parameter (placeholders `{…}` in the texts of its symbols): the number, the
+/// name of the value chosen, the name of an option that is on (empty when off).
+pub fn shown_values(prj: &Project, choice: &FamilyChoice) -> std::collections::BTreeMap<String, String> {
+    let now = values_of(prj, choice);
+    let mut out = std::collections::BTreeMap::new();
+    for p in parameters(prj, &choice.family) {
+        let v = now.get(&p.key).cloned().unwrap_or_default();
+        let shown = match &p.kind {
+            ParamKind::Count { .. } => v,
+            ParamKind::Bool => if v == "true" { p.name.clone() } else { String::new() },
+            ParamKind::Choice { values } => values.iter().find(|(k, _)| k == &v && !k.is_empty()).map(|(_, n)| n.clone()).unwrap_or_default(),
+        };
+        out.insert(p.name.clone(), shown.clone());
+        out.insert(p.key, shown);
+    }
+    out
+}
+
 /// `choice` with the parameters `values` set (by key, see [`parameters`]); parameters not
 /// given keep their value. Unknown parameters and values are refused; whether the options
 /// fit the variant is [`resolve`]'s to check.
@@ -860,12 +898,13 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
     // stays unnamed (it is what a device without one of them has).
     let required = required_groups(prj, &choice.family);
     let os = options(prj, &choice.family);
+    let together = together_groups(prj, &choice.family);
     let first_of = |g: &str| os.iter().find(|(_, x)| x.group == g).map(|(_, x)| x.key.as_str());
     for (_, o) in &os {
         if required.contains(&o.group) && first_of(&o.group) == Some(o.key.as_str()) {
             continue;
         }
-        let on = if o.group.is_empty() { now.get(&o.key).is_some_and(|v| v == "true") } else { now.get(&o.group) == Some(&o.key) };
+        let on = if exclusive(o, &together).is_empty() { now.get(&o.key).is_some_and(|v| v == "true") } else { now.get(&o.group) == Some(&o.key) };
         if on {
             out.options.push(o.key.clone());
         }
@@ -917,7 +956,7 @@ fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoic
         return None;
     }
     let vs = variants(prj, &f.key);
-    let (variant, options) = pattern_index(pattern, &vs.iter().map(|(_, v)| *v).collect::<Vec<_>>(), &opts).get(part)?.clone();
+    let (variant, options) = pattern_index(pattern, &vs.iter().map(|(_, v)| *v).collect::<Vec<_>>(), &opts, &together_groups(prj, &f.key)).get(part)?.clone();
     Some(FamilyChoice { family: f.key.clone(), variant, options, text: String::new(), series: String::new() })
 }
 
@@ -930,7 +969,7 @@ thread_local! {
 /// The variant and options of every combination by the order number `pattern` gives it,
 /// kept for the pattern, variants and options (asked for every part of a list, each frame
 /// the Insert center is shown: numbering all combinations each time made placing lag).
-fn pattern_index(pattern: &str, vs: &[&Variant], opts: &[&FamilyOption]) -> std::sync::Arc<std::collections::HashMap<String, (String, Vec<String>)>> {
+fn pattern_index(pattern: &str, vs: &[&Variant], opts: &[&FamilyOption], together: &[String]) -> std::sync::Arc<std::collections::HashMap<String, (String, Vec<String>)>> {
     use std::hash::{Hash, Hasher};
     type Index = std::sync::Arc<std::collections::HashMap<String, (String, Vec<String>)>>;
     thread_local! {
@@ -942,7 +981,7 @@ fn pattern_index(pattern: &str, vs: &[&Variant], opts: &[&FamilyOption]) -> std:
         v.key.hash(&mut h);
     }
     for o in opts {
-        (&o.key, &o.group, &o.variants).hash(&mut h);
+        (&o.key, exclusive(o, together), &o.variants).hash(&mut h);
     }
     let key = h.finish();
     if let Some(found) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
@@ -954,7 +993,7 @@ fn pattern_index(pattern: &str, vs: &[&Variant], opts: &[&FamilyOption]) -> std:
     for v in vs {
         for mask in 0u32..1 << opts.len() {
             let on: Vec<&FamilyOption> = opts.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| *o).collect();
-            if on.iter().any(|o| !fits(o, &v.key)) || on.iter().enumerate().any(|(i, o)| !o.group.is_empty() && on[i + 1..].iter().any(|x| x.group == o.group)) {
+            if on.iter().any(|o| !fits(o, &v.key)) || on.iter().enumerate().any(|(i, o)| !exclusive(o, together).is_empty() && on[i + 1..].iter().any(|x| x.group == o.group)) {
                 continue;
             }
             let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
@@ -1103,6 +1142,13 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
             if !o.group.is_empty() {
                 o.group = translated(&o.group);
             }
+        }
+        // The groups always chosen or only a folder are named by their group.
+        for g in out.required.iter_mut().chain(out.together.iter_mut()) {
+            *g = translated(g);
+        }
+        if let Some(c) = &mut out.count {
+            c.name = translated(&c.name);
         }
         for s in &mut out.series {
             s.name = translated(&s.name);

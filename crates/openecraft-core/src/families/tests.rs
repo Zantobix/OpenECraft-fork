@@ -569,3 +569,46 @@ fn the_family_of_a_part_is_found_without_numbering_the_combinations_again() {
     assert_eq!(PATTERN_INDEX_BUILDS.with(|b| b.get()), built, "numbered again");
     assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
 }
+
+#[test]
+fn a_group_of_options_that_is_a_folder_only_lets_its_options_be_chosen_together() {
+    // R31.4: a folder of the layers with options that do not exclude each other.
+    let mut prj = Project::default();
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.key = "user.socket".into();
+    for o in f.options.iter_mut().filter(|o| o.key == "usb" || o.key == "spd") {
+        o.group = "Inserts".into();
+    }
+    define(&mut prj, f.clone()).unwrap();
+    assert!(resolve(&prj, "user.socket", "1", &opts(&["usb", "spd"])).is_err());
+    assert_eq!(switch_option(&prj, "user.socket", &opts(&["usb"]), "spd", true), opts(&["spd"]));
+    f.together.push("Inserts".into());
+    define(&mut prj, f).unwrap();
+    assert_eq!(resolve(&prj, "user.socket", "1", &opts(&["usb", "spd"])).unwrap().part, "GEN.SOCKET-F-USB-SPD-UP");
+    assert_eq!(switch_option(&prj, "user.socket", &opts(&["usb"]), "spd", true), opts(&["usb", "spd"]));
+    // Each of them is yes or no.
+    let kinds: Vec<(String, ParamKind)> = parameters(&prj, "user.socket").into_iter().map(|p| (p.key, p.kind)).collect();
+    assert!(kinds.contains(&("usb".to_string(), ParamKind::Bool)) && kinds.contains(&("spd".to_string(), ParamKind::Bool)));
+    assert_eq!(of_part(&prj, "GEN.SOCKET-F-USB-SPD-UP").filter(|c| c.family == "user.socket").map(|c| c.options), Some(opts(&["usb", "spd"])));
+}
+
+#[test]
+fn a_built_in_family_made_editable_keeps_its_required_group_in_the_language_shown() {
+    let prj = Project::default();
+    let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || editable(builtin_family("socket.schuko").unwrap()));
+    let g = &f.options.iter().find(|o| o.key == "surface").unwrap().group.clone();
+    assert_eq!(&f.required, &[g.clone()]);
+    let mut prj = prj;
+    define(&mut prj, f).unwrap();
+    assert_eq!(parameters(&prj, "socket.schuko").iter().find(|p| &p.key == g).map(|p| p.default.as_str()), Some("flush"));
+}
+
+#[test]
+fn the_values_of_a_device_are_shown_by_the_name_of_their_value() {
+    // Placeholders of the texts of a symbol: `{count}`, `{Degree of protection}`.
+    let prj = Project::default();
+    let c = FamilyChoice { family: "socket.schuko".into(), variant: "3".into(), options: opts(&["ip55", "usb"]), ..Default::default() };
+    let v = shown_values(&prj, &c);
+    assert_eq!((v["count"].as_str(), v["Degree of protection"].as_str(), v["usb"].as_str(), v["spd"].as_str()), ("3", "IP55 with hinged lid", "USB charger", ""));
+    assert_eq!(v["Mounting style"], "Flush-mounted");
+}

@@ -248,6 +248,9 @@ struct Member {
     change: bool,
     /// Options: the variants it is available for (empty: every one).
     fits: Vec<String>,
+    /// Options: the parameter it is a value of (the folder of its layers); empty: an
+    /// option of its own, yes or no.
+    group: String,
 }
 
 /// What is dragged to reorder the options (not taken for a variant).
@@ -343,11 +346,11 @@ fn members(prj: &Project, doc: &Doc) -> (Vec<Member>, Vec<Member>) {
             let own = |f: &DeviceFamily| f.key != *k;
             let vs = families::variants(prj, k)
                 .into_iter()
-                .map(|(f, v)| Member { key: v.key.clone(), name: families::name_of(f, &v.name), part: v.part.clone(), inherited: own(f), change: false, fits: Vec::new() })
+                .map(|(f, v)| Member { key: v.key.clone(), name: families::name_of(f, &v.name), part: v.part.clone(), inherited: own(f), change: false, fits: Vec::new(), group: String::new() })
                 .collect();
             let os = families::options(prj, k)
                 .into_iter()
-                .map(|(f, o)| Member { key: o.key.clone(), name: families::name_of(f, &o.name), part: o.accessory.clone(), inherited: own(f), change: o.change, fits: o.variants.clone() })
+                .map(|(f, o)| Member { key: o.key.clone(), name: families::name_of(f, &o.name), part: o.accessory.clone(), inherited: own(f), change: o.change, fits: o.variants.clone(), group: o.group.clone() })
                 .collect();
             (vs, os)
         }
@@ -1157,10 +1160,56 @@ impl App {
                         ui.weak(tr("No options: what a device can be fitted with (USB, surge protection …), shown over every variant."));
                     }
                     // As the variants: the top one last, drawn over the others; where two
-                    // change the same property of an element, it wins.
-                    for (n, o) in os.iter().enumerate().rev() {
+                    // change the same property of an element, it wins. The values of a
+                    // parameter are layers in its folder (R31.4), dragged only inside it.
+                    let mut order: Vec<usize> = Vec::new();
+                    for n in (0..os.len()).rev() {
+                        if order.contains(&n) {
+                            continue;
+                        }
+                        let g = &os[n].group;
+                        order.extend((0..=n).rev().filter(|m| *m == n || (!g.is_empty() && &os[*m].group == g)));
+                    }
+                    let family_key = match &se.doc {
+                        Doc::Family(k) => Some(k.clone()),
+                        _ => None,
+                    };
+                    let mut folder = String::new();
+                    for n in order {
+                        let o = &os[n];
+                        if o.group != folder {
+                            folder.clone_from(&o.group);
+                            if !folder.is_empty() {
+                                let id = ui.make_persistent_id(("symed_folder", &folder));
+                                let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
+                                ui.horizontal(|ui| {
+                                    if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
+                                        ui.data_mut(|d| d.insert_temp(id, !open));
+                                    }
+                                    ui.strong(&folder);
+                                    if let Some(f) = family_key.as_deref().and_then(|k| families::get(prj, k)) {
+                                        let mut only_one = !families::together_groups(prj, &f.key).contains(&folder);
+                                        let own = !o.inherited;
+                                        if ui.add_enabled(own, egui::Checkbox::new(&mut only_one, tr("Exclude each other"))).on_hover_text(tr("Only one value of the parameter at a time (a choice); off: each value is yes or no")).changed() {
+                                            let mut f = families::editable(f);
+                                            f.together.retain(|g| g != &folder);
+                                            if !only_one {
+                                                f.together.push(folder.clone());
+                                            }
+                                            edits.push(Edit::Family(Box::new(f)));
+                                        }
+                                    }
+                                });
+                                if !open {
+                                    continue;
+                                }
+                            }
+                        } else if !folder.is_empty() && !ui.data(|d| d.get_temp::<bool>(ui.make_persistent_id(("symed_folder", &folder)))).unwrap_or(true) {
+                            continue;
+                        }
                         let row = Row::Option(o.key.clone());
-                        let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE, |ui| {
+                        let indent = if o.group.is_empty() { 0 } else { 14 };
+                        let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE.inner_margin(egui::Margin { left: indent, ..Default::default() }), |ui| {
                         let (chosen, ()) = card(ui, se.row == row, side - 16.0, |ui| {
                             ui.horizontal(|ui| {
                                 if !o.inherited {
@@ -1207,7 +1256,9 @@ impl App {
                             se.hit = None;
                         }
                         });
-                        if let Some(k) = dropped.filter(|k| k.0 != o.key) {
+                        // Only inside its folder: a value of another parameter stays where it is.
+                        let same_folder = |k: &str| os.iter().find(|x| x.key == k).is_some_and(|x| x.group == o.group);
+                        if let Some(k) = dropped.filter(|k| k.0 != o.key && same_folder(&k.0)) {
                             edits.push(Edit::MoveOptionTo(k.0.clone(), n));
                         }
                     }
@@ -1568,6 +1619,28 @@ impl App {
 /// The window with the properties of the family or symbol, of the edited row, of the
 /// drawing and of its selected element.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+/// The settings of layer `l` for families with a number: repeated per outlet with the
+/// distance between two, growing with the number.
+fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
+    ui.label(RichText::new(tr("Per number")).strong()).on_hover_text(tr("For device families with a number (socket outlets with several outlets)"));
+    let row = |ui: &mut egui::Ui, value: &mut Option<P>, label: String, hint: String| {
+        ui.horizontal(|ui| {
+            let mut on = value.is_some();
+            if ui.checkbox(&mut on, label).on_hover_text(hint).changed() {
+                *value = on.then_some(P { x: 5.0, y: 0.0 });
+            }
+            if let Some(v) = value.as_mut() {
+                ui.label("x");
+                ui.add(egui::DragValue::new(&mut v.x).speed(0.1));
+                ui.label("y");
+                ui.add(egui::DragValue::new(&mut v.y).speed(0.1));
+            }
+        });
+    };
+    row(ui, &mut l.repeat, tr("Repeat for each").to_string(), tr("The layer is drawn once for each of the number, each copy moved by this distance").to_string());
+    row(ui, &mut l.grow, tr("Grows with the number").to_string(), tr("Points right of (above) the origin of the symbol move by this distance for each one more").to_string());
+}
+
 fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // A grey element of a variant picked while an option is edited: what the option
     // can do with it.
@@ -1618,6 +1691,13 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             }
         }
         section(ui);
+    }
+    // A layer drawn once per outlet or growing with the number (R31.5).
+    if let Some(u) = edited.as_mut() {
+        if let Some(i) = layer_of(u, &se.row, look).filter(|_| matches!(se.row, Row::Variant(_) | Row::Option(_))) {
+            per_number(ui, &mut u.layers[i]);
+            section(ui);
+        }
     }
     // The key of a variant or option is changed when it is typed out (Enter or leaving the field).
     let key_field = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, key: &str, edits: &mut Vec<Edit>| {

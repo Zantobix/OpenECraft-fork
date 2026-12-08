@@ -67,6 +67,15 @@ pub struct SymbolLayer {
     /// element as it is: a change of the element carries over.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<Change>,
+    /// Drawn once for each of the number of the device (a family with a number, R31.5),
+    /// each copy moved by this much more than the one before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<P>,
+    /// Grows with the number of the device: the points right of the origin of the symbol
+    /// move by `x`, those above it by `y`, for each one more than one (a frame around
+    /// all outlets).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grow: Option<P>,
 }
 
 /// How an option changes an element of a variant: moved by `shift` and turned and sized
@@ -393,6 +402,23 @@ pub fn count(variant: &str) -> Option<u32> {
     variant.parse().ok()
 }
 
+/// The texts of `prims` with the placeholders `{key}` of `values` filled in (the values
+/// of the parameters of a device family: `{Degree of protection}`, `{count}`).
+pub fn fill_texts(prims: &mut [Prim], values: &std::collections::BTreeMap<String, String>) {
+    for q in prims {
+        if let Prim::Text { text, .. } = q {
+            if text.contains('{') {
+                for (k, v) in values {
+                    let place = format!("{{{k}}}");
+                    if text.contains(&place) {
+                        *text = text.replace(&place, v);
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Indices of the layers drawn for a variant and options, bottom first.
 pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<usize> {
     let mut on = vec![false; layers.len()];
@@ -431,6 +457,43 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
     (0..layers.len()).filter(|i| on[*i]).collect()
 }
 
+/// `prim` with each of its points `f` of the point (moved, not turned or sized).
+pub fn map_points(prim: &Prim, f: &dyn Fn(P) -> P) -> Prim {
+    let mut n = prim.clone();
+    match &mut n {
+        Prim::Line { a, b, .. } => {
+            *a = f(*a);
+            *b = f(*b);
+        }
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = f(*q)),
+        Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = f(*q)),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = f(*q)),
+        Prim::Circle { c, .. } => *c = f(*c),
+        Prim::Text { pos, .. } | Prim::Field { pos, .. } => *pos = f(*pos),
+        Prim::PropertyBlock(bl) => bl.pos = f(bl.pos),
+    }
+    n
+}
+
+/// Layer `l` as drawn for a device of number `n`: grown, and repeated (the copies after
+/// its own elements, so that what options hide or change of it keeps its place).
+pub fn per_count(l: &SymbolLayer, n: u32) -> SymbolLayer {
+    let mut out = l.clone();
+    let more = n.saturating_sub(1) as f32;
+    if let Some(g) = l.grow {
+        let grow = |q: P| P { x: if q.x > 1e-4 { q.x + g.x * more } else { q.x }, y: if q.y > 1e-4 { q.y + g.y * more } else { q.y } };
+        out.prims = out.prims.iter().map(|q| map_points(q, &grow)).collect();
+    }
+    if let Some(step) = l.repeat {
+        let one = out.prims.clone();
+        for i in 1..n {
+            let by = P { x: step.x * i as f32, y: step.y * i as f32 };
+            out.prims.extend(one.iter().map(|q| map_points(q, &|x| x + by)));
+        }
+    }
+    out
+}
+
 /// The graphics drawn for a variant and options: the common ones and the visible layers,
 /// without what the chosen options hide.
 pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, options: &[String]) -> Cow<'a, [Prim]> {
@@ -438,6 +501,15 @@ pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, option
     if shown.is_empty() {
         return Cow::Borrowed(base);
     }
+    // Layers repeated or grown by the number.
+    let expanded: Vec<SymbolLayer>;
+    let layers = match count(variant) {
+        Some(n) if n > 1 && layers.iter().any(|l| l.repeat.is_some() || l.grow.is_some()) => {
+            expanded = layers.iter().map(|l| per_count(l, n)).collect();
+            &expanded[..]
+        }
+        _ => layers,
+    };
     let n = count(variant).map(|n| n.to_string());
     Cow::Owned(
         gather(base, layers, &shown, None)

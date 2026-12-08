@@ -324,3 +324,27 @@ fn a_layer_of_the_number_is_drawn_from_two_on_with_the_number_in_its_texts() {
     // Not by a variant that is no number, nor by an option of that name.
     assert_eq!(xs(&[], &l, "", &["count>1"]), [1.0]);
 }
+
+#[test]
+fn a_layer_is_repeated_and_grows_with_the_number() {
+    // R31.5: the parts of one outlet drawn once per outlet, a frame around all of them.
+    let mut cup = layer("1", LayerRole::Variant, "", "", 0.0);
+    cup.repeat = Some(p(5.0, 0.0));
+    let mut frame = layer("frame", LayerRole::Option, "", "", 2.0);
+    frame.grow = Some(p(5.0, 0.0));
+    let l = vec![cup, frame];
+    assert_eq!(xs(&[], &l, "1", &["frame"]), [0.0, 2.0]);
+    assert_eq!(xs(&[], &l, "3", &["frame"]), [0.0, 5.0, 10.0, 12.0]);
+    // A variant that is no number: drawn as it is.
+    assert_eq!(xs(&[], &l, "", &["frame"]), [0.0, 2.0]);
+    let moved = map_points(&Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None }, &|q| q + p(1.0, 0.0));
+    assert_eq!(moved, Prim::Circle { c: p(2.0, 1.0), r: 2.0, fill: false, color: None });
+}
+
+#[test]
+fn the_placeholders_of_texts_are_filled_with_values() {
+    let mut q = vec![Prim::Text { pos: p(0.0, 0.0), text: "{Degree of protection} {count}x".into(), size: 1.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() }];
+    let values = [("Degree of protection".to_string(), "IP44".to_string()), ("count".to_string(), "2".to_string())].into_iter().collect();
+    fill_texts(&mut q, &values);
+    assert!(matches!(&q[0], Prim::Text { text, .. } if text == "IP44 2x"));
+}

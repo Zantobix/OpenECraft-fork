@@ -1139,6 +1139,7 @@ Example: {}	Beispiel: {}	Exemple : {}	Ejemplo: {}
 Exchange log	Austauschprotokoll	Journal des échanges	Registro de intercambios
 Exchange parts with a global parts database (openecraft-parts-server) or read the EPLAN Data Portal	Artikel mit einer globalen Artikeldatenbank (openecraft-parts-server) austauschen oder das EPLAN Data Portal lesen	Échanger des articles avec une base d'articles globale (openecraft-parts-server) ou lire l'EPLAN Data Portal	Intercambiar artículos con una base de datos global (openecraft-parts-server) o leer el EPLAN Data Portal
 Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Austausch mit ERP, PDM, PLM, ECAD, MCAD, Einkauf und Drahtkonfektionierautomaten	Échange avec ERP, PDM, PLM, ECAD, CAO mécanique, achats et machines de câblage	Intercambio con ERP, PDM, PLM, ECAD, MCAD, compras y máquinas de cableado
+Exclude each other	Schließen sich aus	S'excluent mutuellement	Se excluyen entre sí
 Explain the selected items and how they are connected.	Erkläre die ausgewählten Objekte und wie sie verbunden sind.	Explique les éléments sélectionnés et comment ils sont connectés.	Explica los elementos seleccionados y cómo están conectados.
 Explain this message of the project check and how to fix it: {}	Erkläre diese Meldung der Projektprüfung und wie sie sich beheben lässt: {}	Explique ce message du contrôle du projet et comment le corriger : {}	Explica este mensaje de la comprobación del proyecto y cómo corregirlo: {}
 Explain this message of the project check on page {} and how to fix it: {}	Erkläre diese Meldung der Projektprüfung auf Seite {} und wie sie sich beheben lässt: {}	Explique ce message du contrôle du projet sur la page {} et comment le corriger : {}	Explica este mensaje de la comprobación del proyecto en la página {} y cómo corregirlo: {}
@@ -1250,6 +1251,7 @@ Font	Schrift	Police	Fuente
 Font sizes	Schriftgrößen	Tailles de police	Tamaños de fuente
 Foot	Antritt	Départ	Arranque
 For	Für	Pour	Para
+For device families with a number (socket outlets with several outlets)	Für Gerätefamilien mit Anzahl (Steckdosen mit mehreren Steckplätzen)	Pour les familles d'appareils avec un nombre (prises multiples)	Para familias de aparatos con número (tomas múltiples)
 For pages that choose none; before the plot frame's title block and the project default.	Für Seiten, die keines wählen; vor dem Schriftfeld des Zeichnungsrahmens und dem Projektstandard.	Pour les pages qui n'en choisissent pas ; avant le cartouche du cadre de dessin et celui par défaut du projet.	Para las páginas que no eligen ninguno; antes del cajetín del marco de dibujo y del predeterminado del proyecto.
 For parts without Stock length; longer profiles have to be joined	Für Artikel ohne Stock length; längere Profile müssen gestoßen werden	Pour les articles sans Stock length ; les profilés plus longs doivent être raboutés	Para artículos sin Stock length; los perfiles más largos deben empalmarse
 For parts without temperature data (Max temperature, Operating temperature); 0: not checked	Für Artikel ohne Temperaturangaben (Max temperature, Operating temperature); 0: nicht geprüft	Pour les articles sans données de température (Max temperature, Operating temperature) ; 0 : non contrôlé	Para artículos sin datos de temperatura (Max temperature, Operating temperature); 0: no se comprueba
@@ -1355,6 +1357,7 @@ Group in the symbol list, e.g. your company	Gruppe in der Symbolliste, z. B. Ihr
 Group the devices by their type (%, the type number of their part)	Betriebsmittel nach ihrem Typ gruppieren (%, die Typnummer ihres Artikels)	Grouper les appareils par type (%, la référence de type de leur article)	Agrupar los dispositivos por su tipo (%, el número de tipo de su pieza)
 Groups shown	Angezeigte Gruppen	Groupes affichés	Grupos mostrados
 Groups shown (none ticked: all)	Angezeigte Gruppen (keine angehakt: alle)	Groupes affichés (aucun coché : tous)	Grupos mostrados (ninguno marcado: todos)
+Grows with the number	Wächst mit der Anzahl	Grandit avec le nombre	Crece con el número
 HEATER=yes	HEIZUNG=ja	CHAUFFAGE=oui	CALEFACCION=si
 Halfway up the front or right slope; move it to its place	Auf halber Höhe der vorderen oder rechten Dachfläche; an seinen Platz verschieben	À mi-hauteur du versant avant ou droit ; déplacez-la à sa place	A media altura del faldón delantero o derecho; muévala a su lugar
 Hardware configuration and PLC tags for TIA Portal and other PLC tools	Hardwarekonfiguration und SPS-Variablen für TIA Portal und andere SPS-Werkzeuge	Configuration matérielle et variables automate pour TIA Portal et d'autres outils automate	Configuración de hardware y variables PLC para TIA Portal y otras herramientas PLC
@@ -2065,6 +2068,7 @@ Only devices on the current page	Nur Betriebsmittel auf der aktuellen Seite	Seul
 Only frames no page uses can be deleted	Nur Rahmen, die keine Seite verwendet, sind löschbar	Seuls les cadres qu'aucune page n'utilise peuvent être supprimés	Solo se pueden eliminar marcos que ninguna página usa
 Only messages of the current page	Nur Meldungen der aktuellen Seite	Seulement les messages de la page courante	Solo los mensajes de la página actual
 Only on pages of these types (none ticked: on all)	Nur auf Seiten dieser Typen (keiner angehakt: auf allen)	Uniquement sur les pages de ces types (aucun coché : sur toutes)	Solo en páginas de estos tipos (ninguno marcado: en todas)
+Only one value of the parameter at a time (a choice); off: each value is yes or no	Nur ein Wert des Parameters zugleich (eine Auswahl); aus: jeder Wert ist ja oder nein	Une seule valeur du paramètre à la fois (un choix) ; désactivé : chaque valeur est oui ou non	Solo un valor del parámetro a la vez (una elección); desactivado: cada valor es sí o no
 Only parts whose function template provides the device's main function	Nur Artikel, deren Funktionsvorlage die Hauptfunktion des Betriebsmittels bietet	Uniquement les articles dont le modèle de fonction fournit la fonction principale de l'appareil	Solo artículos cuya plantilla de función ofrece la función principal del dispositivo
 Only rows that pass all filters are shown	Nur Zeilen, die alle Filter erfüllen, werden angezeigt	Seules les lignes qui passent tous les filtres sont affichées	Solo se muestran las filas que cumplen todos los filtros
 Only the devices wired directly (with cable and core)	Nur direkt verdrahtete Betriebsmittel (mit Kabel und Ader)	Seulement les appareils câblés directement (avec câble et conducteur)	Solo los dispositivos cableados directamente (con cable y conductor)
@@ -2277,6 +2281,7 @@ Pattern	Muster	Motif	Patrón
 Pattern…	Muster…	Motif…	Patrón…
 Pause	Pause	Pause	Pausa
 Peak power	Spitzenleistung	Puissance crête	Potencia pico
+Per number	Je Anzahl	Par nombre	Por número
 Persistent sign-in is available on Windows. Browser and other desktop sessions stay signed in only while the app is open.	Dauerhaftes Anmelden ist unter Windows verfügbar. Im Browser und auf anderen Desktop-Systemen bleibt die Anmeldung nur bestehen, solange die Anwendung geöffnet ist.	La connexion persistante est disponible sous Windows. Dans le navigateur et sur les autres systèmes de bureau, la connexion reste active uniquement tant que l'application est ouverte.	El inicio de sesión persistente está disponible en Windows. En el navegador y en otros sistemas de escritorio, la sesión solo permanece iniciada mientras la aplicación está abierta.
 Pick	Wählen	Choisir	Elegir
 Picture of	Bild von	Image de	Imagen de
@@ -2349,6 +2354,7 @@ Plugins add commands, checks, reports and exports. External plugins are loaded f
 Plus and minus leads from the modules to the inverter	Plus- und Minusleitung von den Modulen zum Wechselrichter	Câbles plus et moins des modules à l'onduleur	Cables positivo y negativo de los módulos al inversor
 Points	Punkte	Points	Puntos
 Points line up with the ends, corners and centres of the other elements	Punkte richten sich an Enden, Ecken und Mittelpunkten der anderen Elemente aus	Les points s'alignent sur les extrémités, coins et centres des autres éléments	Los puntos se alinean con los extremos, esquinas y centros de los demás elementos
+Points right of (above) the origin of the symbol move by this distance for each one more	Punkte rechts (oberhalb) vom Ursprung des Symbols wandern je Stück mehr um diesen Abstand	Les points à droite (au-dessus) de l'origine du symbole se déplacent de cette distance pour chaque unité de plus	Los puntos a la derecha (encima) del origen del símbolo se desplazan esta distancia por cada uno más
 Polygon	Polygon	Polygone	Polígono
 Polyline	Polylinie	Polyligne	Polilínea
 Polyline / rectangle	Polylinie / Rechteck	Polyligne / rectangle	Polilínea / rectángulo
@@ -2573,6 +2579,7 @@ Renumber pages	Seiten neu nummerieren	Renuméroter les pages	Renumerar páginas
 Renumber pages…	Seiten neu nummerieren…	Renuméroter les pages…	Renumerar páginas…
 Reopen last project	Letztes Projekt wieder öffnen	Rouvrir le dernier projet	Volver a abrir el último proyecto
 Repair {} findings	{} Befunde reparieren	Réparer {} constats	Reparar {} hallazgos
+Repeat for each	Je Stück wiederholen	Répéter pour chacun	Repetir para cada uno
 Replace	Ersetzen	Remplacer	Reemplazar
 Replace all	Alle ersetzen	Tout remplacer	Reemplazar todo
 Replace in the project	Im Projekt ersetzen	Remplacer dans le projet	Reemplazar en el proyecto
@@ -2907,6 +2914,7 @@ Show in the schematic	Im Schaltplan zeigen	Afficher dans le schéma	Mostrar en e
 Show on the page; the right mouse button puts a fault into the device	Auf der Seite zeigen; mit der rechten Maustaste wird ein Fehler in das Betriebsmittel gelegt	Afficher sur la page ; le bouton droit de la souris place un défaut dans le matériel	Mostrar en la página; el botón derecho del ratón pone un defecto en el aparato
 Show on the pages	Auf den Seiten zeigen	Afficher sur les pages	Mostrar en las páginas
 Show or hide panes; drag a tab to dock it elsewhere	Fenster ein- oder ausblenden; eine Registerkarte ziehen, um sie woanders anzudocken	Afficher ou masquer des panneaux ; faire glisser un onglet pour l'ancrer ailleurs	Mostrar u ocultar paneles; arrastre una pestaña para acoplarla en otro lugar
+Show or hide the values of the parameter	Werte des Parameters ein- oder ausblenden	Afficher ou masquer les valeurs du paramètre	Mostrar u ocultar los valores del parámetro
 Show the button of the Discord server	Schaltfläche des Discord-Servers anzeigen	Afficher le bouton du serveur Discord	Mostrar el botón del servidor de Discord
 Show the details, the buttons and the note	Die Einzelheiten, die Schaltflächen und die Notiz zeigen	Afficher les détails, les boutons et la note	Mostrar los detalles, los botones y la nota
 Show the enclosures bayed to this one as well	Auch die an diesen angereihten Schränke zeigen	Afficher aussi les armoires juxtaposées à celle-ci	Mostrar también los armarios alineados con este
@@ -3220,6 +3228,7 @@ The items selected on the page go along with the request	Die auf der Seite ausge
 The last save failed: the changes are not saved on the project server	Das letzte Speichern ist fehlgeschlagen: Die Änderungen sind nicht auf dem Projektserver gespeichert	Le dernier enregistrement a échoué : les modifications ne sont pas enregistrées sur le serveur de projets	El último guardado falló: los cambios no están guardados en el servidor de proyectos
 The last save failed: {}. Your changes are not saved on the project server.	Das letzte Speichern ist fehlgeschlagen: {}. Ihre Änderungen sind nicht auf dem Projektserver gespeichert.	Le dernier enregistrement a échoué : {}. Vos modifications ne sont pas enregistrées sur le serveur de projets.	El último guardado falló: {}. Sus cambios no están guardados en el servidor de proyectos.
 The last save failed: {}. Your changes are not saved on the project server; the automatic save tries again.	Die letzte Speicherung ist fehlgeschlagen: {}. Ihre Änderungen sind nicht auf dem Projektserver gespeichert; die automatische Speicherung versucht es erneut.	Le dernier enregistrement a échoué : {}. Vos modifications ne sont pas enregistrées sur le serveur de projets ; l'enregistrement automatique réessaie.	El último guardado ha fallado: {}. Sus cambios no están guardados en el servidor de proyectos; el guardado automático lo intenta de nuevo.
+The layer is drawn once for each of the number, each copy moved by this distance	Die Ebene wird je Stück einmal gezeichnet, jede Kopie um diesen Abstand verschoben	Le calque est dessiné une fois pour chacun, chaque copie décalée de cette distance	La capa se dibuja una vez por cada uno, cada copia desplazada esta distancia
 The level of a building the room is on (Layout space › Buildings); it moves with the building and its level	Die Ebene eines Gebäudes, auf der der Raum liegt (Layoutraum › Gebäude); er bewegt sich mit dem Gebäude und seiner Ebene	Le niveau d'un bâtiment sur lequel se trouve la pièce (Espace de montage › Bâtiments) ; elle suit le bâtiment et son niveau	El nivel de un edificio en el que está la sala (Espacio de montaje › Edificios); se mueve con el edificio y su nivel
 The levels at which a value may be set: for the project, in a function definition, for a single object	Die Ebenen, auf denen ein Wert gesetzt werden darf: für das Projekt, in einer Funktionsdefinition, für ein einzelnes Objekt	Les niveaux auxquels une valeur peut être définie : pour le projet, dans une définition de fonction, pour un objet unique	Los niveles en los que se puede fijar un valor: para el proyecto, en una definición de función, para un objeto individual
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Die Ebenen der nach Struktur gruppierten Seiten: Navigator, PDF-Lesezeichen, Inhaltsverzeichnis und Sortierung. Ohne Ebenen werden die Seiten nach ihrer ganzen Kennzeichnung gruppiert.	Les niveaux des pages groupées par structure : navigateur, signets PDF, table des matières et tri. Sans niveaux, les pages sont groupées par leur désignation entière.	Los niveles de las páginas agrupadas por estructura: navegador, marcadores PDF, índice y ordenación. Sin niveles, las páginas se agrupan por su designación completa.

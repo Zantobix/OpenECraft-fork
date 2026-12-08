@@ -277,6 +277,9 @@ pub struct Placed {
     /// Variant and options of its device family drawn by a symbol with layers.
     pub variant: String,
     pub options: Vec<String>,
+    /// The values of the parameters of its device family for the placeholders of the
+    /// texts of its symbol (`families::shown_values`).
+    pub values: std::collections::BTreeMap<String, String>,
 }
 
 /// Height of the floor of a room above the ground (the level it is on).
@@ -311,7 +314,9 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
     let mut symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, p, kind));
     let choice = crate::families::of_item(prj, it);
     let (mut marks, mut variant, mut options) = (Vec::new(), String::new(), Vec::new());
+    let mut values = std::collections::BTreeMap::new();
     if !choice.family.is_empty() {
+        values = crate::families::shown_values(prj, &choice);
         if let Ok(r) = crate::families::resolve_choice(prj, &choice) {
             if !r.plan_symbol.is_empty() && prj.symbol(&r.plan_symbol).is_some() {
                 symbol = r.plan_symbol;
@@ -322,7 +327,7 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
         }
     }
     let text = choice.text.trim().to_string();
-    Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol, marks, text, variant, options })
+    Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol, marks, text, variant, options, values })
 }
 
 /// Every item of the installation in the rooms.
