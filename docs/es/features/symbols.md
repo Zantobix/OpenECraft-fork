@@ -72,12 +72,14 @@ toma `family`, `variant`, `options` y `text`.
 
 La toma tipo F tiene su tapa abatible (IP44), su cargador USB y su protección contra
 sobretensiones (un módulo propio, una posición más) como opciones de cada variante,
-en el plano de instalación y en 3D. Una familia base como *Toma de corriente* solo contiene lo que
+en el plano de instalación, en los dibujos del editor de símbolos y en 3D. Una familia base como *Toma de corriente* solo contiene lo que
 comparten las familias que se basan en ella: no tiene variante propia, no se ofrece en
 el Centro de inserción y aparece bajo *Familias base* en el editor de símbolos. Allí se
 crea una familia nueva vacía, como *Copia de esta familia de aparatos* o como
 *Familia de aparatos basada en esta*; *Eliminar* quita una familia propia tras
-preguntar, una incorporada se restablece a su estado incorporado.
+preguntar, una incorporada se restablece a su estado incorporado. Si la familia
+incorporada es más reciente que la versión del usuario, el editor de símbolos lo indica
+y ofrece *Adoptar la integrada* o *Conservar la mía*.
 
 El **centro de inserción** lista las familias como árbol (cada familia y después las que
 se basan en ella) y las coloca en el esquema; con la vista del edificio activa en una
@@ -85,7 +87,9 @@ sala es también el centro de inserción de la sala: las familias y los artícul
 en sus paredes (tomas, interruptores, luminarias, calefacción, cajas), el dispositivo de
 protección para el que los artículos pasan al esquema, la variante y las opciones del
 artículo que se está colocando y el texto en su símbolo; un clic en la pared lo coloca a
-su altura de montaje (*Insertar › Tomas, interruptores, calefacción* lo abre).
+su altura de montaje (*Insertar › Tomas, interruptores, calefacción* lo abre). También en el esquema, una familia que se está colocando muestra el modelo 3D
+de su artículo, su variante y sus opciones antes del clic; *Edición* abre la familia en
+el editor de símbolos.
 
 El **editor de símbolos** (*Datos maestros › Editor de símbolos*, o *Editar en el editor
 de símbolos* en la base de propiedades) edita las familias y los símbolos de la

@@ -918,6 +918,14 @@ impl Def {
     }
 }
 
+/// Symbol `d` with the layers `layers` of a device family; its bounds take them in.
+fn with_layers(mut d: SymbolDef, layers: Vec<SymbolLayer>) -> SymbolDef {
+    let all: Vec<Prim> = d.prims.iter().chain(layers.iter().flat_map(|l| l.prims.iter())).cloned().collect();
+    d.bounds = bounds_of(&all, d.pins.iter().map(|x| x.pos));
+    d.layers = layers;
+    d
+}
+
 /// Bounding box of a symbol's graphics and pins (texts are not included).
 pub fn bounds_of(prims: &[Prim], pins: impl Iterator<Item = P>) -> R {
     let mut bounds = R::nothing();
@@ -1767,11 +1775,30 @@ fn build_library() -> Vec<SymbolDef> {
         b.l(0.0, 0.0, 0.0, -0.9);
     };
 
+    // The options of the socket outlets of type F (device family `socket.schuko`) as
+    // layers over the outlets at `xs`: the hinged lid as the mark IP44 under them, the USB
+    // charger in a position of its own at the right, the surge protection module in one
+    // at the left (a box with the arrow of a surge arrester).
+    let socket_options = |xs: &[f32]| -> Vec<SymbolLayer> {
+        let (first, last) = (xs[0] - 2.4, xs[xs.len() - 1] + 2.4);
+        let mut o = B::new();
+        let layer = |key: &str, o: &mut B| SymbolLayer { key: key.into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() };
+        o.text((first + last) / 2.0, 4.2, "IP44", 1.6, Anchor::Center);
+        let lid = layer("lid", &mut o);
+        o.l(last, -0.9, last + 0.8, -0.9).rect(last + 0.8, -0.9, last + 4.6, 2.1, false).text(last + 2.7, 0.6, "USB", 1.1, Anchor::Center);
+        let usb = layer("usb", &mut o);
+        let x = first - 0.8;
+        o.l(first, -0.9, x, -0.9).rect(x - 3.8, -0.9, x, 2.1, false).poly(&[(x - 2.6, 1.7), (x - 1.4, 0.7), (x - 2.4, 0.5), (x - 1.2, -0.5)], false, false).poly(&[(x - 1.2, -0.5), (x - 1.9, -0.3), (x - 1.4, 0.1)], true, true);
+        let spd = layer("spd", &mut o);
+        vec![lid, usb, spd]
+    };
+
     // Double socket outlet with protective contact: two cups side by side.
     feed(&mut b, -0.9);
     cups(&mut b, &[-2.6, 2.6]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket2", "Double socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket2", "Double socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[-2.6, 2.6])));
 
     feed(&mut b, -1.2);
     b.circle(0.0, 0.0, 1.2, true);
@@ -1793,17 +1820,20 @@ fn build_library() -> Vec<SymbolDef> {
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket", "Socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket", "Socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[0.0])));
 
     feed(&mut b, -0.9);
     cups(&mut b, &[-5.2, 0.0, 5.2]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket3", "Triple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket3", "Triple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[-5.2, 0.0, 5.2])));
 
     feed(&mut b, -0.9);
     cups(&mut b, &[-7.8, -2.6, 2.6, 7.8]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket4", "Quadruple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket4", "Quadruple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[-7.8, -2.6, 2.6, 7.8])));
 
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);

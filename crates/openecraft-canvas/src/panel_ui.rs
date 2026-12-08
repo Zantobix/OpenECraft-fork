@@ -3861,48 +3861,26 @@ impl PanelUi {
     /// placed go into the schematic for, the part being placed with its model and data,
     /// the variant and options of its device family (another one places another part)
     /// and the text at its symbol.
-    pub fn insert_center_room(&mut self, ui: &mut egui::Ui, prj: &mut Project, db: &PartsDb) {
+    pub fn insert_center_room(&mut self, ui: &mut egui::Ui, prj: &mut Project, db: &PartsDb) -> Option<String> {
         if !self.in_room {
             ui.weak(tr("Choose a room first: outlets, switches and heating circuit manifolds go on its walls."));
-            return;
+            return None;
         }
         self.breaker_choice(ui, prj);
         let placing = matches!(&self.tool, Tool::Accessory(n) if *n == self.installation.focus);
         let Some(p) = installation_part(prj, db, &self.installation.focus).filter(|_| placing).cloned() else {
             ui.weak(tr("Click an entry, then on the wall: it goes there at its mounting height."));
-            return;
+            return None;
         };
-        let mut refocus = None;
-        ui.horizontal_top(|ui| {
-            let size = vec2(96.0, 72.0);
-            // The same picture as on the cards of the family in the symbol editor.
-            match p.model_3d.as_ref() {
-                Some(mesh) => {
-                    if mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("insert_center_part", p.number.as_str()))).is_none() {
-                        openecraft_ui::part_editor::mesh_picture(ui, mesh, size);
-                    }
-                }
-                None => openecraft_ui::part_editor::model_2d_preview(ui, prj.symbol_cache.front_view(&p).as_deref(), size),
-            }
-            ui.vertical(|ui| {
-                ui.label(RichText::new(p.number.as_str()).strong());
-                ui.add(egui::Label::new(p.description.as_str()).wrap());
-                if let Some(h) = p.tech_value("Mounting height") {
-                    ui.weak(tr_fmt!("Mounting height: {}", h.trim()));
-                }
-            });
-        });
-        // The variants of its device family: another value picks another part.
         let family = self.pick_family(prj);
-        if let Some(c) = &family {
-            if let Some(next) = family_ui::choice_buttons(ui, prj, c) {
-                refocus = Some(next);
-            }
-        }
-        family_ui::text_field(ui, prj, family.as_ref().map_or("", |c| c.family.as_str()), &mut self.installation.text);
-        if let Some(next) = refocus {
+        let edit = family.as_ref().is_some_and(|c| family_ui::family_header(ui, prj, &c.family));
+        family_ui::part_card(ui, prj, &p);
+        // The variants of its device family: another value picks another part.
+        if let Some(next) = family.as_ref().and_then(|c| family_ui::choice_buttons(ui, prj, c)) {
             self.place_installation_family(prj, db, next);
         }
+        family_ui::text_field(ui, prj, family.as_ref().map_or("", |c| c.family.as_str()), &mut self.installation.text);
+        family.filter(|_| edit).map(|c| c.family)
     }
 
     /// A generic heating circuit manifold of any number of circuits (Insert center in a

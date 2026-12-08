@@ -73,13 +73,15 @@ prend `family`, `variant`, `options` et `text`.
 
 La prise de type F a son couvercle à clapet (IP44), son chargeur USB et sa protection
 contre les surtensions (un module à part, une position de plus) comme options de
-chaque variante, dans le plan d'installation et en 3D. Une famille de base comme
+chaque variante, dans le plan d'installation, dans les dessins de l'éditeur de symboles et en 3D. Une famille de base comme
 *Prise de courant* ne contient que ce que partagent les familles qui reposent sur elle : elle n'a
 pas de variante propre, n'est pas proposée dans le Centre d'insertion et figure sous
 *Familles de base* dans l'éditeur de symboles. On y crée une nouvelle famille vide,
 comme *Copie de cette famille d'appareils* ou comme *Famille d'appareils basée sur
 celle-ci* ; *Supprimer* retire une famille propre après confirmation, une famille
-intégrée est remise à son état intégré.
+intégrée est remise à son état intégré. Si la famille intégrée est plus récente que la
+version de l'utilisateur, l'éditeur de symboles le signale et propose *Reprendre la
+version intégrée* ou *Garder la mienne*.
 
 Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
 reposent sur elle) et les place dans le schéma ; quand la vue du bâtiment est active
@@ -88,7 +90,9 @@ articles qui vont sur ses murs (prises, interrupteurs, luminaires, chauffage, bo
 l'appareil de protection pour lequel les articles vont dans le schéma, la variante et
 les options de l'article en cours de placement et le texte à son symbole ; un clic sur
 le mur le place à sa hauteur de pose (*Insertion › Prises, interrupteurs, chauffage*
-l'ouvre).
+l'ouvre). Dans le schéma aussi, une famille en cours de placement montre le modèle 3D
+de son article, sa variante et ses options avant le clic ; *Édition* ouvre la famille
+dans l'éditeur de symboles.
 
 L'**éditeur de symboles** (*Données de base › Éditeur de symboles*, ou *Modifier dans
 l’éditeur de symboles* dans la base de propriétés) modifie les familles et les symboles

@@ -325,6 +325,10 @@ enum Edit {
     CopyBuiltin(&'static str),
     Duplicate,
     Delete,
+    /// The library's version of a built-in family is replaced by the built-in one.
+    TakeBuiltin,
+    /// The library's version of a built-in family is kept although the built-in changed.
+    KeepOwn,
 }
 
 /// The variants and options of the edited family or symbol.
@@ -358,18 +362,21 @@ fn members(prj: &Project, doc: &Doc) -> (Vec<Member>, Vec<Member>) {
 }
 
 /// The edited drawing: the family's (as it would be made, see `drawings::draft`) or the
-/// symbol; and whether the project has it already.
+/// symbol; and whether the project has it already. Its elements are named as the
+/// editor names them, so that only looking at it changes nothing (no "not saved").
 fn drawing(prj: &Project, doc: &Doc, view: View) -> Option<(UserSymbol, bool)> {
-    match doc {
+    let (mut u, have) = match doc {
         Doc::Family(k) => {
             let which = view.drawing()?;
             let u = drawings::draft(prj, k, which, &installation::current_drawing_of(which)).ok()?;
             let have = prj.symbols.iter().any(|x| x.key == u.key);
-            Some((u, have))
+            (u, have)
         }
-        Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).map(|u| (u.clone(), true)),
-        Doc::None => None,
-    }
+        Doc::Symbol(k) => (prj.symbols.iter().find(|u| &u.key == k)?.clone(), true),
+        Doc::None => return None,
+    };
+    u.name_elements();
+    Some((u, have))
 }
 
 /// The layer of the edited row in `u` (none: the common graphics); an option is edited in
@@ -803,6 +810,23 @@ impl App {
                 });
             });
         }));
+        // The library's version of a built-in family was made from an earlier one: the
+        // built-in family may draw and offer more (taken over or kept, asked once).
+        if let Doc::Family(k) = &se.doc {
+            if families::builtin_newer(prj, k) {
+                egui::Panel::top("symed_newer").resizable(false).show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.colored_label(crate::style::lock(), tr("The built-in version of this device family is newer than the one in your library."));
+                        if ui.button(tr("Take over built-in")).on_hover_text(tr("Replaces your version by the built-in family as it is now (its drawings are drawn anew; Ctrl+Z takes it back)")).clicked() {
+                            edits.push(Edit::TakeBuiltin);
+                        }
+                        if ui.button(tr("Keep mine")).on_hover_text(tr("Keeps your version and does not ask again until the built-in family changes")).clicked() {
+                            edits.push(Edit::KeepOwn);
+                        }
+                    });
+                });
+            }
+        }
         let (vs, os) = members(prj, &se.doc);
         if !se.look.is_empty() && !vs.iter().any(|v| v.key == se.look) {
             se.look.clear();
@@ -2044,23 +2068,30 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     ui.add_space(6.0);
     ui.label(RichText::new(tr("Product series")).strong()).on_hover_text(tr("Ranges of manufacturers, each with the order number pattern of its products; a project chooses one for the family and its devices get those parts"));
     let mut drop = None;
-    egui::Grid::new("symed_series").num_columns(4).spacing([6.0, 4.0]).show(ui, |ui| {
-        if !f.series.is_empty() {
-            ui.weak(tr("Name"));
-            ui.weak(tr("Manufacturer"));
-            ui.weak(tr("Order number pattern"));
-            ui.end_row();
-        }
-        for (n, s) in f.series.iter_mut().enumerate() {
-            ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(90.0));
-            ui.add(egui::TextEdit::singleline(&mut s.manufacturer).desired_width(80.0));
-            ui.add(egui::TextEdit::singleline(&mut s.pattern).hint_text(PATTERN_EXAMPLE).desired_width(200.0));
-            if icons::button(ui, Icon::Delete, tr("Remove the product series")).clicked() {
-                drop = Some(n);
-            }
-            ui.end_row();
-        }
-    });
+    // Each series in a block of its own, so that the fields have the width of the panel
+    // (names and patterns are long).
+    for (n, s) in f.series.iter_mut().enumerate() {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            let w = ui.available_width();
+            egui::Grid::new(("symed_series", n)).num_columns(2).spacing([6.0, 4.0]).show(ui, |ui| {
+                let field = (w - 110.0).max(160.0);
+                ui.weak(tr("Name"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(field - 30.0));
+                    if icons::button(ui, Icon::Delete, tr("Remove the product series")).clicked() {
+                        drop = Some(n);
+                    }
+                });
+                ui.end_row();
+                ui.weak(tr("Manufacturer"));
+                ui.add(egui::TextEdit::singleline(&mut s.manufacturer).desired_width(field));
+                ui.end_row();
+                ui.weak(tr("Order number pattern"));
+                ui.add(egui::TextEdit::singleline(&mut s.pattern).hint_text(PATTERN_EXAMPLE).desired_width(field));
+                ui.end_row();
+            });
+        });
+    }
     if let Some(n) = drop {
         f.series.remove(n);
     }
@@ -2286,6 +2317,11 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
                 }
             }
         }
+        Edit::TakeBuiltin => {
+            families::take_builtin(prj, k)?;
+            se.row = Row::Base;
+        }
+        Edit::KeepOwn => families::keep_own(prj, k),
         Edit::Delete => {
             // Its drawings go with it.
             let drawings: Vec<String> = prj.property_db.families.iter().filter(|f| f.key == k).flat_map(|f| [f.schematic.clone(), f.plan.clone()]).filter(|d| !d.is_empty()).collect();
@@ -2401,3 +2437,6 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

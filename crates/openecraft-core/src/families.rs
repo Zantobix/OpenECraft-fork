@@ -186,11 +186,12 @@ pub fn get<'a>(prj: &'a Project, key: &str) -> Option<&'a DeviceFamily> {
     prj.property_db.families.iter().find(|f| f.key == key).or_else(|| builtin_family(key))
 }
 
-/// All families: the built-in ones (unless the project has its own under the key), then
-/// the project's.
+/// All families: the built-in ones (the project's own version in the place of one it
+/// changed, so that a changed family keeps its place), then the project's others.
 pub fn all(prj: &Project) -> Vec<&DeviceFamily> {
     let own = &prj.property_db.families;
-    builtin().iter().filter(|b| !own.iter().any(|f| f.key == b.key)).chain(own.iter()).collect()
+    let mine = |key: &str| own.iter().find(|f| f.key == key);
+    builtin().iter().map(|b| mine(&b.key).unwrap_or(b)).chain(own.iter().filter(|f| builtin_family(&f.key).is_none())).collect()
 }
 
 /// The name of a family in the language shown (built-in names are translated).
@@ -834,9 +835,67 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
             o.name = translated(&o.name);
         }
         out.texts = f.texts.iter().map(|t| translated(t)).collect();
+        out.origin = mark(f);
     }
     out.builtin = false;
     out
+}
+
+/// A mark of family `f` as it is (a hash of its data): a built-in family that changes
+/// with a new version gets another one.
+pub fn mark(f: &DeviceFamily) -> String {
+    let text = serde_json::to_string(f).unwrap_or_default();
+    // FNV-1a, the same on every machine and version.
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    format!("{hash:016x}")
+}
+
+/// Whether the project's own version of built-in family `key` was made from an earlier
+/// version of the built-in family (or before that was known): the built-in one may draw
+/// and offer more than the project's.
+pub fn builtin_newer(prj: &Project, key: &str) -> bool {
+    match (builtin_family(key), prj.property_db.families.iter().find(|f| f.key == key)) {
+        (Some(b), Some(own)) => own.origin != mark(b),
+        _ => false,
+    }
+}
+
+/// The project's own version of built-in family `key` stays as it is: it counts as made
+/// from the built-in family as it is now ([`builtin_newer`] is false).
+pub fn keep_own(prj: &mut Project, key: &str) {
+    if let (Some(b), Some(own)) = (builtin_family(key), prj.property_db.families.iter_mut().find(|f| f.key == key)) {
+        own.origin = mark(b);
+    }
+}
+
+/// The project's own version of built-in family `key` is replaced by the built-in family
+/// as it is now; its drawings are drawn anew from the symbols of the built-in variants
+/// under the keys they had, so that the devices drawn with them follow.
+pub fn take_builtin(prj: &mut Project, key: &str) -> Result<(), String> {
+    let b = builtin_family(key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    let Some(i) = prj.property_db.families.iter().position(|f| f.key == key) else { return Ok(()) };
+    let old = prj.property_db.families.remove(i);
+    let mut fresh = editable(b);
+    for which in drawings::Drawing::ALL {
+        let sym = match which {
+            drawings::Drawing::Schematic => &old.schematic,
+            drawings::Drawing::Plan => &old.plan,
+        };
+        if sym.is_empty() || !prj.symbols.iter().any(|u| &u.key == sym) {
+            continue;
+        }
+        let mut u = drawings::draft(prj, key, which, &crate::installation::current_drawing_of(which))?;
+        u.key.clone_from(sym);
+        if let Some(x) = prj.symbols.iter_mut().find(|x| &x.key == sym) {
+            *x = u;
+        }
+        match which {
+            drawings::Drawing::Schematic => fresh.schematic.clone_from(sym),
+            drawings::Drawing::Plan => fresh.plan.clone_from(sym),
+        }
+    }
+    prj.property_db.families.insert(i, fresh);
+    Ok(())
 }
 
 /// Whether the project has its own version of built-in family `key`.
@@ -853,7 +912,7 @@ pub fn derive(prj: &Project, from: &DeviceFamily) -> DeviceFamily {
         n += 1;
         key = format!("{base}{n}");
     }
-    DeviceFamily { key, ..editable(from) }
+    DeviceFamily { key, origin: String::new(), ..editable(from) }
 }
 
 /// The family, variant and options of device `tag`: those chosen for it, else those of

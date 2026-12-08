@@ -368,3 +368,47 @@ fn a_base_family_is_not_placed_and_new_families_come_from_others() {
     assert!(new_from(&mut prj, "nope", true).is_err());
 }
 
+
+#[test]
+fn a_changed_built_in_family_keeps_its_place_in_the_list() {
+    let mut prj = Project::default();
+    let before: Vec<String> = all(&prj).iter().map(|f| f.key.clone()).collect();
+    let mut f = editable(builtin_family("socket.schuko").unwrap());
+    f.name = "Mine".into();
+    define(&mut prj, f).unwrap();
+    let after: Vec<String> = all(&prj).iter().map(|f| f.key.clone()).collect();
+    assert_eq!(before, after);
+    assert_eq!(all(&prj).iter().find(|f| f.key == "socket.schuko").unwrap().name, "Mine");
+}
+
+#[test]
+fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
+    // R29.1: a library made before the socket outlet got its options shows them after
+    // taking over the built-in family; a version made from it as it is now does not ask.
+    let mut prj = Project::default();
+    define(&mut prj, editable(builtin_family("socket.schuko").unwrap())).unwrap();
+    assert!(!builtin_newer(&prj, "socket.schuko"));
+    // An older version: only the lid, for the single outlet, and no mark.
+    let mut old = editable(builtin_family("socket.schuko").unwrap());
+    old.origin.clear();
+    old.options.truncate(1);
+    old.options[0].variants = vec!["1".into()];
+    define(&mut prj, old).unwrap();
+    let sym = drawings::ensure(&mut prj, "socket.schuko", drawings::Drawing::Plan, &installation::current_drawing_of(drawings::Drawing::Plan)).unwrap();
+    prj.symbols.iter_mut().find(|u| u.key == sym).unwrap().layers.retain(|l| l.role == crate::symbols::LayerRole::Variant);
+    assert!(builtin_newer(&prj, "socket.schuko"));
+    // Kept: not asked again.
+    let mut kept = prj.clone();
+    keep_own(&mut kept, "socket.schuko");
+    assert!(!builtin_newer(&kept, "socket.schuko"));
+    assert_eq!(get(&kept, "socket.schuko").unwrap().options.len(), 1);
+    // Taken over: the options of the built-in family, the drawing under its key anew.
+    take_builtin(&mut prj, "socket.schuko").unwrap();
+    assert!(!builtin_newer(&prj, "socket.schuko"));
+    let f = get(&prj, "socket.schuko").unwrap();
+    assert_eq!(f.options.len(), 3);
+    assert_eq!(f.plan, sym);
+    let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
+    assert!(u.layers.iter().any(|l| l.key == "spd" && l.variant == "4" && !l.prims.is_empty()));
+    assert_eq!(prj.symbols.iter().filter(|u| u.key == sym).count(), 1);
+}

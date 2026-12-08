@@ -197,14 +197,40 @@ fn options_are_moved_and_their_layers_follow() {
     let f = get(&prj, "socket.schuko").unwrap();
     assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["usb", "lid", "spd"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
-    let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    // The layers of an option (for all variants and for each) stay together.
+    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    order.dedup();
     assert_eq!(order, ["usb", "lid", "spd"]);
     // Dragged onto the place of another, as in the list of the editor.
     move_option_to(&mut prj, "socket.schuko", "lid", 0).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
     assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "usb", "spd"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
-    let order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    // The layers of an option (for all variants and for each) stay together.
+    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    order.dedup();
     assert_eq!(order, ["lid", "usb", "spd"]);
     assert!(move_option_to(&mut prj, "socket.schuko", "none", 0).is_err());
+}
+
+#[test]
+fn the_options_of_the_socket_outlet_are_drawn_in_its_drawings_for_every_variant() {
+    // R29.1: the hinged lid, the USB charger and the surge protection of the built-in
+    // socket outlet of type F show in the family editor, as on the plan.
+    let prj = Project::default();
+    for which in Drawing::ALL {
+        let u = draft(&prj, "socket.schuko", which, &crate::installation::current_drawing_of(which)).unwrap();
+        let def = crate::symlib::to_def(&u);
+        for v in ["1", "2", "3", "4"] {
+            let plain = def.visible_prims(v, &[]).len();
+            for o in ["lid", "usb", "spd"] {
+                if which == Drawing::Plan {
+                    assert!(u.layers.iter().any(|l| l.role == LayerRole::Option && l.key == o && l.variant == v && !l.prims.is_empty()), "{o} of variant {v}");
+                    assert!(def.visible_prims(v, &[o.to_string()]).len() > plain, "{o} of variant {v} draws nothing");
+                } else {
+                    assert!(u.layers.iter().any(|l| l.role == LayerRole::Option && l.key == o), "{which:?}: no layer for {o}");
+                }
+            }
+        }
+    }
 }

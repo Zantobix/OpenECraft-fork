@@ -63,12 +63,13 @@ takes `family`, `variant`, `options` and `text`.
 
 The socket outlet type F has its hinged lid (IP44), its USB charger and its surge
 protection (a module of its own, one position more) as options of every variant, in
-the installation plan and in 3D. A base family such as *Socket outlet* only holds what
+the installation plan, in the drawings of the symbol editor and in 3D. A base family such as *Socket outlet* only holds what
 the families built on it share: it has no variant of its own, is not offered in the
 Insert center and is listed under *Base families* in the symbol editor. There a new
 family is created empty, as a *Copy of this device family* or as a *Device family
 built on this one*; *Delete* removes an own family after asking, a built-in one is
-reset to how it is built in.
+reset to how it is built in. When the built-in family is newer than the user's version
+of it, the symbol editor says so and offers *Take over built-in* or *Keep mine*.
 
 The **Insert center** lists the families as a tree (each family, then those built on
 it) and places them in the schematic; with the building view active in a room it is
@@ -76,7 +77,9 @@ the Insert center of the room too: the families and the parts that go on its wal
 (outlets, switches, lights, heating, boxes), the protective device the parts go into
 the schematic for, the variant and options of the part being placed and the text at its
 symbol; a click on the wall places it at its mounting height (*Insert › Outlets,
-switches, heating* opens it).
+switches, heating* opens it). In the schematic too, a family being placed shows the 3D
+model of its part and its variant and options before the click; *Edit* opens the family
+in the symbol editor.
 
 The **symbol editor** (*Master data › Symbol editor*, or *Edit in the symbol editor* in
 the property database) edits the families and symbols of the user's library and takes

@@ -49,6 +49,11 @@ pub struct DeviceFamily {
     /// chooses one (`Library::series`) and its devices get the parts of that series.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub series: Vec<ProductSeries>,
+    /// Of the project's own version of a built-in family: the mark of the built-in
+    /// family it was made from (`families::mark`); another mark than the built-in one's
+    /// now means the built-in family changed since. Empty: made before marks were kept.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub origin: String,
     #[serde(skip)]
     pub builtin: bool,
 }

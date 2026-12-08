@@ -133,6 +133,13 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         };
         u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, pins, prims, ..Default::default() });
     }
+    // The graphics the symbol of a variant has for an option (a built-in socket outlet
+    // for its hinged lid) are the option's layer for that variant.
+    for (v, d) in vs.iter().zip(&defs) {
+        for l in d.iter().flat_map(|d| d.layers.iter()).filter(|l| l.role == LayerRole::Option && os.iter().any(|o| o.key == l.key)) {
+            u.layers.push(SymbolLayer { key: l.key.clone(), role: LayerRole::Option, variant: v.key.clone(), prims: l.prims.clone(), pins: l.pins.clone(), ..Default::default() });
+        }
+    }
     // Arcs drawn as polylines of many short pieces are drawn as curves with round points,
     // so that their handles can be pulled.
     let round = |prims: &mut Vec<Prim>| prims.iter_mut().for_each(|q| *q = crate::symbols::curves::rounded(q).unwrap_or_else(|| q.clone()));

@@ -143,6 +143,9 @@ pub struct InsertCenter {
     pub query: String,
     #[serde(skip)]
     pub variant_part: Option<String>,
+    /// The device family being placed in the schematic with its variant and options.
+    #[serde(skip)]
+    pub family: Option<openecraft_core::model::families::FamilyChoice>,
 }
 
 impl InsertCenter {

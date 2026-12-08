@@ -48,6 +48,42 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
     out
 }
 
+/// The family chosen in the Insert center, with a button that opens it in the symbol
+/// editor (true when clicked).
+pub fn family_header(ui: &mut egui::Ui, prj: &Project, family: &str) -> bool {
+    let name = families::get(prj, family).map(families::title).unwrap_or_default();
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(tr("Device family")).weak());
+        ui.label(RichText::new(name).strong());
+        openecraft_ui::icons::text_button(ui, openecraft_ui::icons::Icon::SymbolEditor, tr("Edit")).on_hover_text(tr("Opens the device family in the symbol editor: its variants, options, drawings and products")).clicked()
+    })
+    .inner
+}
+
+/// The picture and data of part `p` being placed from the Insert center: its 3D model as
+/// on the cards of the family in the symbol editor (else its front view), its number,
+/// description and mounting height.
+pub fn part_card(ui: &mut egui::Ui, prj: &Project, p: &openecraft_core::parts::Part) {
+    ui.horizontal_top(|ui| {
+        let size = egui::vec2(128.0, 96.0);
+        match p.model_3d.as_ref() {
+            Some(mesh) => {
+                if super::mesh_view::mesh_picture(ui, mesh, size, egui::Id::new(("insert_center_part", p.number.as_str()))).is_none() {
+                    openecraft_ui::part_editor::mesh_picture(ui, mesh, size);
+                }
+            }
+            None => openecraft_ui::part_editor::model_2d_preview(ui, prj.symbol_cache.front_view(p).as_deref(), size),
+        }
+        ui.vertical(|ui| {
+            ui.label(RichText::new(p.number.as_str()).strong());
+            ui.add(egui::Label::new(p.description.as_str()).wrap());
+            if let Some(h) = p.tech_value("Mounting height") {
+                ui.weak(tr_fmt!("Mounting height: {}", h.trim()));
+            }
+        });
+    });
+}
+
 /// A text field for the text at the symbol with the suggested texts of family `family`
 /// beside it; whether `text` changed and is to be taken (Enter, leaving the field or a
 /// suggestion clicked).

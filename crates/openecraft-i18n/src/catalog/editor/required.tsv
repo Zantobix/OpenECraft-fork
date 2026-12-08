@@ -1463,11 +1463,13 @@ Keep	Behalten	Conserver	Conservar
 Keep as family copies	Als Familienkopien speichern	Garder comme copies de familles	Guardar como copias de familias
 Keep connections	Verbindungen halten	Conserver les connexions	Mantener conexiones
 Keep me signed in	Angemeldet bleiben	Rester connecté	Mantener la sesión iniciada
+Keep mine	Meine behalten	Garder la mienne	Conservar la mía
 Keep sub-pages (3.a, 3.1) with the page before	Unterseiten (3.a, 3.1) bei der vorherigen Seite lassen	Garder les sous-pages (3.a, 3.1) avec la page précédente	Mantener las subpáginas (3.a, 3.1) con la página anterior
 Keep the degree of protection	Schutzart erhalten	Conserver l'indice de protection	Mantener el grado de protección
 Keep the key in the credential store of the system; otherwise it lasts until the editor closes	Schlüssel in der Anmeldeinformationsverwaltung des Systems behalten; sonst gilt er, bis der Editor schließt	Conserver la clé dans le gestionnaire d'identifiants du système ; sinon elle est valable jusqu'à la fermeture de l'éditeur	Conservar la clave en el almacén de credenciales del sistema; si no, dura hasta que se cierre el editor
 Keep this route when recalculating, as long as it is still possible	Diese Verlegung beim Neuberechnen beibehalten, solange sie möglich ist	Conserver ce tracé lors du recalcul tant qu'il reste possible	Mantener este recorrido al recalcular mientras siga siendo posible
 Keep working on a local copy	Mit einer lokalen Kopie weiterarbeiten	Continuer sur une copie locale	Seguir trabajando en una copia local
+Keeps your version and does not ask again until the built-in family changes	Behält deine Fassung und fragt erst wieder, wenn sich die eingebaute Familie ändert	Garde votre version et ne redemande que lorsque la famille intégrée change	Conserva su versión y no vuelve a preguntar hasta que cambie la familia integrada
 Kept changes	Aufbewahrte Änderungen	Modifications conservées	Cambios conservados
 Key tips of the ribbon	Zugriffstasten des Menübands	Touches d'accès du ruban	Teclas de acceso de la cinta
 Key: {}	Schlüssel: {}	Clé : {}	Clave: {}
@@ -1997,6 +1999,7 @@ Opening the project	Projekt wird geöffnet	Ouverture du projet	Abriendo el proye
 Opening {}…	{} wird geöffnet…	Ouverture de {}…	Abriendo {}…
 Opens	Öffnet	Ouverture	Apertura
 Opens its properties (in the 3D view: turns the view to it)	Öffnet seine Eigenschaften (in der 3D-Ansicht: dreht die Ansicht dorthin)	Ouvre ses propriétés (dans la vue 3D : tourne la vue vers lui)	Abre sus propiedades (en la vista 3D: gira la vista hacia él)
+Opens the device family in the symbol editor: its variants, options, drawings and products	Öffnet die Gerätefamilie im Symboleditor: ihre Varianten, Optionen, Zeichnungen und Produkte	Ouvre la famille d’appareils dans l’éditeur de symboles : ses variantes, options, dessins et produits	Abre la familia de aparatos en el editor de símbolos: sus variantes, opciones, dibujos y productos
 Opens the page of the release	Öffnet die Seite der Version	Ouvre la page de la version	Abre la página de la versión
 Opens the pages for printing in the browser with its print dialog	Öffnet die Seiten zum Drucken im Browser mit dessen Druckdialog	Ouvre les pages pour l'impression dans le navigateur avec sa boîte de dialogue d'impression	Abre las páginas para imprimir en el navegador con su diálogo de impresión
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Öffnet die Projektdatei eines anderen Programms, etwa von Elektroplanung (.epr), als neues Projekt	Ouvre le fichier de projet d'un autre programme, par exemple Elektroplanung (.epr), comme nouveau projet	Abre el archivo de proyecto de otro programa, como Elektroplanung (.epr), como proyecto nuevo
@@ -2155,7 +2158,7 @@ Place text	Text platzieren	Placer un texte	Colocar texto
 Place the georeferenced point everything is measured from	Den georeferenzierten Punkt setzen, von dem aus alles gemessen wird	Placer le point géoréférencé à partir duquel tout est mesuré	Colocar el punto georreferenciado desde el que se mide todo
 Place the georeferenced point of the plant in the site plan; its coordinates go into the Buildings pane, every point is then measured from it	Den georeferenzierten Punkt der Anlage im Lageplan setzen; seine Koordinaten kommen in den Bereich Gebäude, jeder Punkt wird dann von ihm aus gemessen	Placer le point géoréférencé de l'installation sur le plan de masse ; ses coordonnées se saisissent dans le volet Bâtiments, chaque point est alors mesuré depuis lui	Colocar el punto georreferenciado de la instalación en el plano de situación; sus coordenadas se introducen en el panel Edificios y cada punto se mide desde él
 Placed	Platziert	Placé	Colocado
-Placed as a device of the first variant; variant and options in its properties, the installation symbol in the building.	Wird als Gerät der ersten Variante gesetzt; Variante und Optionen in seinen Eigenschaften, das Installationssymbol im Gebäude.	Placé comme appareil de la première variante ; variante et options dans ses propriétés, le symbole d’installation dans le bâtiment.	Se coloca como aparato de la primera variante; variante y opciones en sus propiedades, el símbolo de instalación en el edificio.
+Placed as a device of its first variant; variant and options above, before the click into the page; the installation symbol in the building.	Wird als Gerät der ersten Variante gesetzt; Variante und Optionen oben, vor dem Klick in die Seite; das Installationssymbol im Gebäude.	Placé comme appareil de sa première variante ; variante et options ci-dessus, avant le clic dans la page ; le symbole d’installation dans le bâtiment.	Se coloca como aparato de su primera variante; variante y opciones arriba, antes del clic en la página; el símbolo de instalación en el edificio.
 Placed by hand	Von Hand platziert	Placé à la main	Colocado a mano
 Placed by hand; choosing a side places them anew.	Von Hand platziert; die Wahl einer Lage platziert sie neu.	Placés manuellement ; choisir un côté les replace.	Colocados a mano; elegir un lado los vuelve a colocar.
 Placed here: {}	Hier platziert: {}	Placé ici : {}	Colocado aquí: {}
@@ -2414,6 +2417,7 @@ Replaces the company library with the project's own title blocks, report schemes
 Replaces the content of the macro boxes whose macro changed in the library	Ersetzt den Inhalt der Makrokästen, deren Makro sich in der Bibliothek geändert hat	Remplace le contenu des boîtes de macro dont la macro a changé dans la bibliothèque	Sustituye el contenido de las cajas de macro cuya macro cambió en la biblioteca
 Replaces the current version with yours as a change you can undo; the next save stores it	Ersetzt die aktuelle Fassung durch Ihre, als Änderung, die Sie rückgängig machen können; das nächste Speichern sichert sie	Remplace la version actuelle par la vôtre, comme une modification annulable ; le prochain enregistrement la conserve	Reemplaza la versión actual por la suya como un cambio que se puede deshacer; el próximo guardado la almacena
 Replaces the pages of this block	Ersetzt die Seiten dieses Blocks	Remplace les pages de ce bloc	Reemplaza las páginas de este bloque
+Replaces your version by the built-in family as it is now (its drawings are drawn anew; Ctrl+Z takes it back)	Ersetzt deine Fassung durch die eingebaute Familie in ihrem jetzigen Stand (ihre Zeichnungen werden neu gezeichnet; Strg+Z nimmt es zurück)	Remplace votre version par la famille intégrée telle qu’elle est maintenant (ses dessins sont redessinés ; Ctrl+Z annule)	Sustituye su versión por la familia integrada tal como es ahora (sus dibujos se vuelven a dibujar; Ctrl+Z lo deshace)
 Reply	Antworten	Répondre	Responder
 Reply…	Antworten…	Répondre…	Responder…
 Report a bug	Fehler melden	Signaler un bogue	Informar de un error
@@ -2892,6 +2896,7 @@ Take out a subproject	Teilprojekt auslagern	Extraire un sous-projet	Extraer un s
 Take out of the building	Aus dem Gebäude nehmen	Retirer du bâtiment	Sacar del edificio
 Take out {} pages…	{} Seiten auslagern…	Extraire {} pages…	Extraer {} páginas…
 Take over again	Wieder übernehmen	Reprendre	Volver a adoptar
+Take over built-in	Eingebaute übernehmen	Reprendre la version intégrée	Adoptar la integrada
 Take over cut lengths	Schnittlängen übernehmen	Reprendre les longueurs de coupe	Adoptar longitudes de corte
 Take over selected ({})	Ausgewählte übernehmen ({})	Reprendre la sélection ({})	Adoptar seleccionadas ({})
 Take over {} changes	{} Änderungen übernehmen	Reprendre {} modifications	Aplicar {} cambios
@@ -2946,6 +2951,7 @@ The assistant uses the AI service you connect, with your own key. Keys are kept 
 The assistant wants to change the project: {}	Der Assistent möchte das Projekt ändern: {}	L'assistant veut modifier le projet : {}	El asistente quiere cambiar el proyecto: {}
 The building view is active: a device family or a part clicked goes on a wall of the room shown	Die Gebäudeansicht ist aktiv: eine angeklickte Gerätefamilie oder ein Teil kommt an eine Wand des gezeigten Raums	La vue du bâtiment est active : une famille d’appareils ou une pièce cliquée va sur un mur de la pièce affichée	La vista del edificio está activa: una familia de dispositivos o una pieza pulsada va a una pared de la habitación mostrada
 The building with its levels, shafts and stairs	Das Gebäude mit seinen Ebenen, Schächten und Treppen	Le bâtiment avec ses niveaux, gaines et escaliers	El edificio con sus niveles, patinillos y escaleras
+The built-in version of this device family is newer than the one in your library.	Die eingebaute Fassung dieser Gerätefamilie ist neuer als die in deiner Bibliothek.	La version intégrée de cette famille d’appareils est plus récente que celle de votre bibliothèque.	La versión integrada de esta familia de aparatos es más reciente que la de su biblioteca.
 The bundle with protections, fixings and connectors in 3D	Das Bündel mit Schutz, Befestigungen und Steckverbindern in 3D	Le faisceau avec protections, fixations et connecteurs en 3D	El mazo con protecciones, fijaciones y conectores en 3D
 The cable changed while this dialog was open. Reopen it to rename the cable.	Das Kabel wurde bei geöffnetem Dialog geändert. Öffnen Sie den Dialog erneut.	Le câble a changé pendant que cette boîte de dialogue était ouverte. Rouvrez-la pour le renommer.	El cable cambió mientras este diálogo estaba abierto. Vuelva a abrirlo para renombrarlo.
 The changes are written in English.	Die Änderungen sind auf Englisch geschrieben.	Les modifications sont rédigées en anglais.	Los cambios están escritos en inglés.

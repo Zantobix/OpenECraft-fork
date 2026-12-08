@@ -67,12 +67,14 @@ nimmt `family`, `variant`, `options` und `text`.
 
 Die Steckdose Typ F hat Klappdeckel (IP44), USB-Ladegerät und Überspannungsschutz
 (ein eigenes Modul, eine Stelle mehr) als Optionen jeder Variante, im
-Installationsplan und in 3D. Eine Basisfamilie wie *Steckdose* hält nur, was die auf
+Installationsplan, in den Zeichnungen des Symboleditors und in 3D. Eine Basisfamilie wie *Steckdose* hält nur, was die auf
 ihr aufbauenden Familien teilen: Sie hat keine eigene Variante, wird im
 Einfügezentrum nicht angeboten und steht im Symboleditor unter *Grundfamilien*. Dort
 wird eine neue Familie leer, als *Kopie dieser Gerätefamilie* oder als *Gerätefamilie,
 die auf dieser aufbaut* angelegt; *Löschen* entfernt eine eigene Familie nach Rückfrage, eine
-eingebaute wird auf ihren eingebauten Stand zurückgesetzt.
+eingebaute wird auf ihren eingebauten Stand zurückgesetzt. Ist die eingebaute Familie neuer
+als die Fassung des Nutzers, sagt es der Symboleditor und bietet *Eingebaute übernehmen*
+oder *Meine behalten* an.
 
 Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
 aufbauenden) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum
@@ -81,7 +83,9 @@ seine Wände kommen (Dosen, Schalter, Leuchten, Heizung, Abzweigdosen), die
 Schutzeinrichtung, für die die Artikel in den Schaltplan kommen, Variante und Optionen
 des Artikels, der gerade platziert wird, und der Text an seinem Symbol; ein Klick auf
 die Wand platziert ihn in seiner Montagehöhe (*Einfügen › Dosen, Schalter, Heizung*
-öffnet es).
+öffnet es). Auch im Schaltplan zeigt eine Familie, die gerade platziert wird, das
+3D-Modell ihres Artikels und Variante und Optionen vor dem Klick; *Bearbeiten* öffnet
+die Familie im Symboleditor.
 
 Der **Symboleditor** (*Stammdaten › Symboleditor* oder *Im Symboleditor bearbeiten* in
 der Eigenschaftsdatenbank) bearbeitet die Familien und Symbole der Bibliothek des

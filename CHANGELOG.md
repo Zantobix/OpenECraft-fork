@@ -20,9 +20,12 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   sets a device by them (`values`).
   The socket outlet type F takes a hinged lid, a USB charger and surge protection (one
   position more) on every variant, in the plan and in 3D, with their parts in the
-  catalog. Base families are not placed: the Insert center hides them and the symbol
-  editor lists them under *Base families*; a new family starts empty, as a copy or
-  built on another, and deleting one asks first (a built-in one is only reset).
+  catalog, and in the symbol editor as layers of its drawings. Base families are not
+  placed: the Insert center hides them and the symbol editor lists them under *Base
+  families*; a new family starts empty, as a copy or built on another, and deleting one
+  asks first (a built-in one is only reset). A changed built-in family keeps its place
+  in the lists; when the built-in one is newer than the user's version, the symbol
+  editor offers to take it over or keep the user's.
 - **Symbol editor for families and symbols**: the user's library in a window of its
   own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
   panes of the main window, variants and options reordered by dragging, drawing tools
@@ -36,7 +39,9 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   by its name.
 - **One Insert center for the schematic and the building**: in a room it places the
   device families and the outlets, switches, lights, heating parts and boxes on the
-  walls; *Insert › Outlets, switches, heating* opens it.
+  walls; *Insert › Outlets, switches, heating* opens it. A device family being placed
+  shows the 3D model of its part, its variant and options to choose before the click,
+  in the schematic as in a room, and *Edit* opens it in the symbol editor.
 - **Macros of EPLAN catalogs in folders below**: a parts XML file that lists the
   parts of several folders (such as a vendor's catalog of a product family next to the
   folders of its products) finds the macros and pictures it names in those folders by

@@ -112,7 +112,12 @@ impl App {
         let room = self.active_doc == Pane::LayoutView && self.panel_ui.in_room;
         if room {
             ui.label(RichText::new(tr("Into the room")).strong()).on_hover_text(tr("The building view is active: a device family or a part clicked goes on a wall of the room shown"));
-            self.panel_ui.insert_center_room(ui, &mut self.session.prj, &self.parts_db);
+            if let Some(k) = self.panel_ui.insert_center_room(ui, &mut self.session.prj, &self.parts_db) {
+                self.symed.edit_family(&k);
+            }
+            ui.separator();
+        } else if self.family_being_placed().is_some() {
+            self.insert_center_family(ui);
             ui.separator();
         }
         let searching = !self.insert_center.query.trim().is_empty();
@@ -153,7 +158,7 @@ impl App {
                 if room {
                     ui.weak(tr("Placed in the room as the part of its first variant; variant and options above, before the click on the wall."));
                 } else {
-                    ui.weak(tr("Placed as a device of the first variant; variant and options in its properties, the installation symbol in the building."));
+                    ui.weak(tr("Placed as a device of its first variant; variant and options above, before the click into the page; the installation symbol in the building."));
                 }
                 self.entry_rows(ui, &fams, &mut pick);
             });
@@ -488,14 +493,49 @@ impl App {
                     openecraft_core::families::library::adopt(&mut self.session.prj, &self.library.prj, k);
                 }
                 // The part of its first variant: the device placed belongs to the family.
-                let Ok(r) = openecraft_core::families::resolve(&self.session.prj, k, "", &[]) else { return };
-                if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
-                    openecraft_core::installation::take_part(&mut self.session.prj, &r.part);
-                }
-                self.arm_part(&r.part, None);
+                let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                self.arm_family(choice);
             }
         }
         self.insert_center.used(&e);
+    }
+
+    /// Starts placing a device of a family in the schematic: the part of the variant and
+    /// options chosen (the device placed belongs to the family by it); the Insert center
+    /// shows its model and the choice above its lists.
+    fn arm_family(&mut self, choice: openecraft_core::model::families::FamilyChoice) {
+        let Ok(r) = openecraft_core::families::resolve(&self.session.prj, &choice.family, &choice.variant, &choice.options) else { return };
+        if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
+            openecraft_core::installation::take_part(&mut self.session.prj, &r.part);
+        }
+        self.arm_part(&r.part, None);
+        self.insert_center.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, ..choice });
+    }
+
+    /// The family chosen in the Insert center while its part is being placed in the
+    /// schematic.
+    fn family_being_placed(&self) -> Option<&openecraft_core::model::families::FamilyChoice> {
+        let c = self.insert_center.family.as_ref()?;
+        let r = openecraft_core::families::resolve(&self.session.prj, &c.family, &c.variant, &c.options).ok()?;
+        (matches!(self.editor.tool, Tool::Place(_)) && self.editor.place_part.as_deref() == Some(r.part.as_str())).then_some(c)
+    }
+
+    /// The device family being placed in the schematic, as in a room of the building: the
+    /// family with its button to the symbol editor, the 3D model of the part, the variant
+    /// and the options (another choice places another part).
+    fn insert_center_family(&mut self, ui: &mut egui::Ui) {
+        let Some(c) = self.family_being_placed().cloned() else { return };
+        let prj = &self.session.prj;
+        if openecraft_canvas::panel_ui::family_ui::family_header(ui, prj, &c.family) {
+            self.symed.edit_family(&c.family);
+        }
+        let Ok(r) = openecraft_core::families::resolve(prj, &c.family, &c.variant, &c.options) else { return };
+        if let Some(p) = parts::lookup(prj, Some(&self.parts_db), &r.part) {
+            openecraft_canvas::panel_ui::family_ui::part_card(ui, prj, p);
+        }
+        if let Some(next) = openecraft_canvas::panel_ui::family_ui::choice_buttons(ui, prj, &c) {
+            self.arm_family(next);
+        }
     }
 
     /// Starts placing an entry in the room shown: a device family as the part of its
