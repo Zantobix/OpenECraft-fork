@@ -81,7 +81,7 @@ Klappdeckel, IP44 oder IP55 (Optionsgruppe *Schutzart*; IP55-Gehäuse sind grau)
 **Preset** ist eine benannte Kombination aus Variante und Optionen einer Familie: die
 *Steckdose außen* von Typ F und Typ E ist Aufputz mit Klappdeckel, IP55. Das
 Einfügezentrum listet jedes Preset unter seiner Familie, und die Eigenschaften eines
-Geräts bieten die Presets seiner Familie an; Presets entstehen auf der *Hauptseite* einer
+Geräts bieten die Presets seiner Familie an; Presets entstehen in der *Übersicht* einer
 Familie im Symboleditor, neben Name, Basisfamilie, vorgeschlagenen Texten, Werten,
 Produktserien und Produkten. Geräte der früheren Familie *Schutzkontakt-Steckdose, außen
 / Feuchtraum* werden als Typ F mit diesen Optionen gelesen. Ein Gerät kann eine andere
@@ -96,6 +96,27 @@ Der Symboleditor zeigt, woher eine Familie kommt (eingebaut, deine Bibliothek, d
 geöffnete Projekt), und in seiner 3D-Ansicht, worauf das Teil montiert wird, mit dem
 Ursprung seines Modells: die Tragschiene TS35, wo der Schaltschrankaufbau es aufsetzt,
 die Unterputzdose in der Wand oder die Wand.
+
+**Parameter.** Eine Familie hat Parameter mit Typ: eine Anzahl (die Steckplätze einer
+Steckdose, 1 bis 4: ab zwei zeigt ihr Installationsplan-Symbol einen Strich und die Zahl),
+Auswahlen mit genau einem Wert (*Montageart*: Unterputz oder Aufputz, immer eine;
+*Schutzart*: keine, IP44 mit Klappdeckel, IP55 mit Klappdeckel), Optionen mit ja oder nein
+(USB-Ladegerät, Überspannungsschutz) und zuletzt die Produktserie. Einfügezentrum und
+Eigenschaften zeigen sie als scrollbare Liste (Zahlenfeld, Häkchen, Auswahl), das
+Kontextmenü *Gerätefamilie* hat ein Untermenü je Parameter. Im Symboleditor sind die
+Optionen eines Parameters ein Ordner von Ebenen, sortiert durch Ziehen innerhalb des
+Ordners; bei einem Ordner, dessen Optionen kombinierbar sind, ist *Schließen sich aus*
+ausgeschaltet. Eine Ebene kann je Steckplatz wiederholt werden und mit der Anzahl wachsen,
+und Texte eines Symbols übernehmen die Werte des Geräts: `{count}`, `{Degree of protection}`.
+Geräte älterer Projekte mit eigenem Klappdeckel werden als IP44 mit Klappdeckel gelesen.
+Auch das 3D-Modell einer Familie sind Daten: Körper (Quader, Zylinder, Umrisse) ab dem
+Montagebezug, jeder mit einer Bedingung auf die Parameter, wiederholt oder mit der Anzahl
+wachsend; die Steckdosen sind daraus gebaut, und die 3D-Ansicht des Symboleditors listet
+die Körper einer Familie zum Hinzufügen, Duplizieren, Löschen, Sortieren und Einstellen.
+Der Editor öffnet mit der Startseite *Bibliothek*, alle Familien als Baum; der Pfad über
+der Zeichnung (*Bibliothek › Steckdose › Schutzkontakt-Steckdose*) führt zurück, *Ansicht der
+Familie* wechselt zwischen *Übersicht*, *2D* und *3D*, und das Menüband zeigt *Zeichnen*
+nur in 2D und *3D* nur in 3D.
 
 Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
 aufbauenden) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum

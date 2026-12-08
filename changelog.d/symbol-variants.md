@@ -20,8 +20,10 @@
   asks first (a built-in one is only reset). A changed built-in family keeps its place
   in the lists; when the built-in one is newer than the user's version, the symbol
   editor offers to take it over or keep the user's.
-  Socket outlets are flush- or surface-mounted (option group *Mounting style*), with or
-  without a hinged lid, IP44 or IP55 (option group *Degree of protection*); type E
+  Socket outlets have a number of outlets (1 to 4; from two the plan symbol has a
+  stroke and the number), are flush- or surface-mounted (*Mounting style*, always one)
+  and have no degree of protection, IP44 or IP55, each with a hinged lid (*Degree of
+  protection*; a hinged lid alone of earlier projects is read as IP44); type E
   (FR/BE) with its earth pin stands beside type F. Presets of a family (named
   combinations of a variant and options, such as the outdoor socket outlet: surface-
   mounted, hinged lid, IP55) are listed in the Insert center under their family and
@@ -33,6 +35,19 @@
   in, the user's library, the project); the 3D view of the symbol editor shows what the
   part is mounted on (mounting rail TS35 as in the panel layout, flush box, wall) and the
   origin of its model. The product overview of a family is written in the normal size.
+- **Parameters of device families**: a number, choices and yes/no options, the
+  product series last, listed in the Insert center and the properties as a scrollable
+  list and in the context menu as a submenu each; in the symbol editor the options of
+  a parameter are a folder of layers (dragged only inside it, *Exclude each other*
+  switched off for options that combine), layers repeat once per number or grow with
+  it, texts take the values of the device (`{count}`). The 3D models of families are
+  bodies as data (boxes, cylinders, outlines with conditions, repetition and growth
+  with the number), edited in the 3D view of the symbol editor; the socket outlets are
+  built from them. The symbol editor opens on its *Library* page with all families as
+  a tree, shows the path *Library › … › family*, switches between *Overview*, *2D* and
+  *3D*, and shows the tabs *Draw* and *3D* of its ribbon only in their view. The
+  family of a part is found without numbering its combinations each frame: placing
+  no longer lags.
 - **Symbol editor for families and symbols**: the user's library in a window of its
   own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
   panes of the main window, variants and options reordered by dragging, drawing tools

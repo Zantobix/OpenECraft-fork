@@ -102,6 +102,27 @@ dibujan ambas igual. El editor de símbolos muestra de dónde viene una familia
 la pieza con el origen de su modelo: el carril de montaje TS35 donde el diseño del
 armario la coloca, la caja de empotrar en la pared o la pared.
 
+**Parámetros.** Una familia tiene parámetros con tipo: un número (las tomas de una toma
+múltiple, 1 a 4: desde dos su símbolo del plano de instalación lleva un trazo y el número),
+elecciones de las que se toma un solo valor (*Tipo de instalación*: empotrado o de superficie,
+siempre uno; *Grado de protección*: ninguno, IP44 con tapa abatible, IP55 con tapa
+abatible), opciones de sí o no (cargador USB, protección contra sobretensiones) y, al
+final, la serie de productos. El centro de inserción y las propiedades los muestran en una
+lista desplazable (campo numérico, casilla, elección), el menú contextual *Familia de
+aparatos* tiene un submenú por parámetro. En el editor de símbolos las opciones de un
+parámetro son una carpeta de capas, ordenada arrastrando dentro de ella; una carpeta cuyas
+opciones se combinan tiene *Se excluyen entre sí* desactivado. Una capa puede repetirse por
+toma y crecer con el número, y los textos de un símbolo toman los valores del aparato:
+`{count}`, `{Degree of protection}`. Los aparatos de proyectos anteriores con una tapa
+abatible sola se leen como IP44 con tapa abatible. El modelo 3D de una familia también son
+datos: cuerpos (prismas, cilindros, contornos) colocados desde la referencia de montaje,
+cada uno con una condición sobre los parámetros, repetido o creciendo con el número; las
+tomas se construyen con ellos, y la vista 3D del editor de símbolos lista los cuerpos de
+una familia para añadir, duplicar, eliminar, ordenar y ajustar. El editor se abre en su
+página de inicio *Biblioteca* con todas las familias como árbol; la ruta sobre el dibujo
+(*Biblioteca › Toma › Toma tipo F*) lleva de vuelta, *Vista de la familia* cambia entre
+*Vista general*, *2D* y *3D*, y la cinta muestra *Dibujar* solo en 2D y *3D* solo en 3D.
+
 El **centro de inserción** lista las familias como árbol (cada familia y después las que
 se basan en ella) y las coloca en el esquema; con la vista del edificio activa en una
 sala es también el centro de inserción de la sala: las familias y los artículos que van

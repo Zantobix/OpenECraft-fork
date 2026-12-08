@@ -611,7 +611,8 @@ impl App {
         let valid = match &se.doc {
             Doc::Family(k) => families::get(prj, k).is_some(),
             Doc::Symbol(k) => prj.symbols.iter().any(|u| &u.key == k),
-            Doc::None => false,
+            // The start page: the library as a tree (R31.12).
+            Doc::None => true,
         };
         if !valid {
             se.doc = prj.symbols.iter().find(|u| !drawings::is_drawing(&u.key)).map_or(Doc::None, |u| Doc::Symbol(u.key.clone()));
@@ -623,72 +624,41 @@ impl App {
             se.view = View::Schematic;
         }
         // ------------------------------------------------ ribbon (as the main window's)
-        egui::Panel::top("symed_ribbon").resizable(false).show(ui, |ui| ui.horizontal_top(|ui| {
+        // Tabs of the ribbon (R31.13): Start always, Draw in a 2D drawing, 3D in the 3D view.
+        let tab_id = egui::Id::unique("symed_ribbon_tab");
+        let in_2d = se.doc != Doc::None && se.view != View::Model && se.row != Row::Family;
+        let in_3d = family && se.view == View::Model && se.row != Row::Family;
+        let mut tab: u8 = ui.data(|d| d.get_temp(tab_id)).unwrap_or(0);
+        if (tab == 1 && !in_2d) || (tab == 2 && !in_3d) {
+            tab = 0;
+        }
+        egui::Panel::top("symed_ribbon").resizable(false).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut tab, 0, tr("Start"));
+                if in_2d {
+                    ui.selectable_value(&mut tab, 1, tr("Draw"));
+                }
+                if in_3d {
+                    ui.selectable_value(&mut tab, 2, tr("3D"));
+                }
+            });
+            ui.horizontal_top(|ui| {
+            if tab == 0 {
             ribbon_group(ui, tr("Device family or symbol"), |ui| {
                 ui.vertical(|ui| {
+                    // Chosen on the start page (Library) and by the path above the drawing.
                     let title = match &se.doc {
                         Doc::Family(k) => families::get(prj, k).map(families::title).unwrap_or_default(),
                         Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).map(|u| u.name.clone()).unwrap_or_default(),
-                        Doc::None => tr("Choose a device family or a symbol").to_string(),
+                        Doc::None => tr("Library").to_string(),
                     };
-                    let mut pick = None;
-                    egui::ComboBox::from_id_salt("symed_doc").selected_text(title).width(260.0).height(500.0).show_ui(ui, |ui| {
-                        // The families placed as devices, then under a heading the base
-                        // families they build on (the plain socket outlet).
-                        let (bases, devices): (Vec<&DeviceFamily>, Vec<&DeviceFamily>) = families::all(prj).into_iter().partition(|f| families::is_base(prj, &f.key) && !families::placeable(prj, &f.key));
-                        // Each with where it comes from: built in, the library, the project.
-                        let named = |f: &DeviceFamily| format!("{}  ({})", families::title(f), families::library::origin(prj, project, &f.key).short());
-                        for f in devices {
-                            let doc = Doc::Family(f.key.clone());
-                            if ui.selectable_label(se.doc == doc, named(f)).on_hover_text(families::library::origin(prj, project, &f.key).describe()).clicked() {
-                                pick = Some(doc);
-                            }
-                        }
-                        if !bases.is_empty() {
-                            ui.separator();
-                            ui.label(RichText::new(tr("Base families")).weak()).on_hover_text(tr("Families others build on: they hold what those share and are not placed themselves"));
-                        }
-                        for f in bases {
-                            let doc = Doc::Family(f.key.clone());
-                            if ui.selectable_label(se.doc == doc, named(f)).on_hover_text(families::library::origin(prj, project, &f.key).describe()).clicked() {
-                                pick = Some(doc);
-                            }
-                        }
-                        // The user's symbols without a family, below a line.
-                        let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)).collect();
-                        if !own.is_empty() {
-                            ui.separator();
-                        }
-                        for u in own {
-                            let doc = Doc::Symbol(u.key.clone());
-                            let n = symlib::usage(prj, &u.key);
-                            let text = if n > 0 { format!("{}  ({n}×)", u.name) } else { u.name.clone() };
-                            if ui.selectable_label(se.doc == doc, text).clicked() {
-                                pick = Some(doc);
-                            }
-                        }
-                    });
+                    ui.strong(title);
                     if let Doc::Family(k) = &se.doc {
                         let o = families::library::origin(prj, project, k);
                         ui.label(RichText::new(o.describe()).weak().small()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
                     }
-                    if let Some(doc) = pick {
-                        // A family opens on its main page.
-                        se.row = if matches!(doc, Doc::Family(_)) { Row::Family } else { Row::Base };
-                        se.doc = doc;
-                        se.look.clear();
-                        se.shown.clear();
-                        se.hit = None;
-                        se.start = None;
-                    }
 
                     ui.horizontal(|ui| {
-                        if let Doc::Family(_) = &se.doc {
-                            if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Main page"))).on_hover_text(tr("The main page of the device family: name, base family, presets, values, product series and products")).clicked() {
-                                se.row = Row::Family;
-                                se.hit = None;
-                            }
-                        }
                         ui.menu_button(tr("New"), |ui| {
                             if ui.button(tr("Device family")).clicked() {
                                 edits.push(Edit::NewFamily);
@@ -792,6 +762,36 @@ impl App {
                     });
                 });
             });
+            // Which view of a family: its overview (main page), a drawing, the 3D model.
+            if family {
+                ribbon_group(ui, tr("View of the family"), |ui| {
+                    ui.vertical(|ui| {
+                        if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Overview"))).on_hover_text(tr("Name, base family, presets, values, product series and products")).clicked() {
+                            se.row = Row::Family;
+                            se.hit = None;
+                        }
+                        if ui.add(egui::Button::selectable(se.row != Row::Family && se.view != View::Model, tr("2D"))).on_hover_text(tr("The installation plan symbol and the schematic symbol")).clicked() {
+                            if se.row == Row::Family {
+                                se.row = Row::Base;
+                            }
+                            if se.view == View::Model {
+                                se.view = View::Plan;
+                            }
+                            tab = 1;
+                        }
+                        if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == View::Model, tr("3D"))).on_hover_text(tr("The 3D model and its bodies")).clicked() {
+                            if matches!(se.row, Row::Family | Row::Base) {
+                                se.row = match &se.doc {
+                                    Doc::Family(k) => families::variants(prj, k).first().map_or(Row::Base, |(_, v)| Row::Variant(v.key.clone())),
+                                    _ => Row::Base,
+                                };
+                            }
+                            se.view = View::Model;
+                            tab = 2;
+                        }
+                    });
+                });
+            }
             ribbon_group(ui, tr("Edit"), |ui| {
                 if super::super::ribbon_ui::large_widget(ui, Icon::Undo, tr("Undo"), false, can_undo, false).on_hover_text(tr("Undo (Ctrl+Z)")).clicked() && can_undo {
                     action = Some(Action::Undo);
@@ -800,8 +800,17 @@ impl App {
                     action = Some(Action::Redo);
                 }
             });
+            }
             // The drawing tools (in the 3D view there is nothing to draw).
             let drawing_view = se.view != View::Model && se.doc != Doc::None;
+            if tab == 2 {
+                ribbon_group(ui, tr("3D model"), |ui| {
+                    ui.vertical(|ui| {
+                        ui.weak(tr("The bodies of the family are listed beside the model: new box or cylinder, duplicate, delete, order and their settings."));
+                    });
+                });
+            }
+            if tab == 1 {
             ribbon_group(ui, tr("Draw"), |ui| {
                 for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large()) {
                     let tip = match t.key() {
@@ -821,6 +830,8 @@ impl App {
                     grid_menu(ui, se);
                 });
             });
+            }
+            if tab == 0 {
             ribbon_group(ui, tr("View"), |ui| {
                 let shown = side_shows(se, SidePane::Settings);
                 if super::super::ribbon_ui::large_widget(ui, Icon::Properties, tr("Settings"), shown, true, false).on_hover_text(tr("Properties of the family, of the chosen variant or option, of the symbol and of its selected element")).clicked() {
@@ -860,7 +871,42 @@ impl App {
 
                 });
             });
-        }));
+            }
+            });
+        });
+        ui.data_mut(|d| d.insert_temp(tab_id, tab));
+        // Where the editor is (R31.14): Library › base family › family; a click on the
+        // library goes back to the start page.
+        egui::Panel::top("symed_breadcrumb").resizable(false).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                if ui.link(tr("Library")).on_hover_text(tr("Back to the start page: all families and symbols")).clicked() {
+                    se.doc = Doc::None;
+                    se.row = Row::Base;
+                    se.hit = None;
+                }
+                let mut trail: Vec<(Doc, String)> = Vec::new();
+                match &se.doc {
+                    Doc::Family(k) => {
+                        for f in families::lineage(prj, k).into_iter().rev() {
+                            trail.push((Doc::Family(f.key.clone()), families::title(f)));
+                        }
+                    }
+                    Doc::Symbol(k) => trail.extend(prj.symbols.iter().find(|u| &u.key == k).map(|u| (se.doc.clone(), u.name.clone()))),
+                    Doc::None => {}
+                }
+                let n = trail.len();
+                for (i, (doc, name)) in trail.into_iter().enumerate() {
+                    ui.label("›");
+                    if i + 1 == n {
+                        ui.strong(name);
+                    } else if ui.link(name).clicked() {
+                        se.doc = doc;
+                        se.row = Row::Family;
+                        se.hit = None;
+                    }
+                }
+            });
+        });
         // The library's version of a built-in family was made from an earlier one: the
         // built-in family may draw and offer more (taken over or kept, asked once).
         if let Doc::Family(k) = &se.doc {
@@ -1094,7 +1140,7 @@ impl App {
                         ui.weak(tr("The 3D model is that of the part of the variant; of an option that of the part the variant with the option comes to (else of its accessory). It cannot be changed per option here yet: choose the parts in the properties. Without a model the part is drawn as a box of its size."));
                     }
                     _ => {
-                        ui.weak(tr("Choose a device family or a symbol, or make a new one."));
+                        library_page(ui, prj, project, se, &mut edits);
                     }
                 }
             });
@@ -1732,7 +1778,7 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             let before = families::editable(f);
             let mut f = before.clone();
             if matches!(se.row, Row::Family | Row::Base) {
-                ui.weak(tr("The settings of the device family (name, base, product series, presets, values, products) are on its main page: the button Main page under its name."));
+                ui.weak(tr("The settings of the device family (name, base, product series, presets, values, products) are in its overview: View of the family › Overview."));
             }
             section(ui);
             let row = se.row.clone();
@@ -2400,6 +2446,73 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
 
 /// A group of the editor's ribbon: its buttons side by side, its title below, a line
 /// after it – as the groups of the main window's ribbon.
+/// The start page of the editor (R31.12): every family as a tree of the families it
+/// builds on, the symbols without a family below; opened by a click, made, copied or
+/// deleted by the buttons of a row.
+fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mut SymbolEditor, edits: &mut Vec<Edit>) {
+    ui.label(RichText::new(tr("Library")).strong());
+    ui.horizontal(|ui| {
+        if icons::text_button(ui, Icon::Plus, tr("Device family")).clicked() {
+            edits.push(Edit::NewFamily);
+        }
+        if ui.button(tr("Base family")).clicked() {
+            edits.push(Edit::NewBaseFamily);
+        }
+        if ui.button(tr("Symbol")).clicked() {
+            edits.push(Edit::NewSymbol);
+        }
+    });
+    ui.separator();
+    let mut open = None;
+    egui::ScrollArea::vertical().id_salt("symed_library").auto_shrink([false, false]).show(ui, |ui| {
+        for f in families::tree_order(&families::all(prj)) {
+            let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
+            ui.horizontal(|ui| {
+                ui.add_space(18.0 * depth as f32);
+                let origin = families::library::origin(prj, project, &f.key);
+                if ui.selectable_label(false, format!("{}  ({})", families::title(f), origin.short())).on_hover_text(origin.describe()).clicked() {
+                    open = Some((Doc::Family(f.key.clone()), None));
+                }
+                if ui.small_button(tr("Duplicate")).on_hover_text(tr("A new family with the variants, options, drawings and values of this one, to change")).clicked() {
+                    open = Some((Doc::Family(f.key.clone()), Some(Edit::NewFamilyFrom(false))));
+                }
+                if ui.small_button(tr("Build on it")).on_hover_text(tr("A new family that inherits the variants, options and drawings of this one and adds its own")).clicked() {
+                    open = Some((Doc::Family(f.key.clone()), Some(Edit::NewFamilyFrom(true))));
+                }
+                if !f.builtin && ui.small_button(tr("Delete")).clicked() {
+                    open = Some((Doc::Family(f.key.clone()), Some(Edit::Delete)));
+                }
+            });
+        }
+        let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)).collect();
+        if !own.is_empty() {
+            ui.separator();
+            ui.label(RichText::new(tr("Symbols")).weak());
+        }
+        for u in own {
+            ui.horizontal(|ui| {
+                if ui.selectable_label(false, &u.name).clicked() {
+                    open = Some((Doc::Symbol(u.key.clone()), None));
+                }
+                if ui.small_button(tr("Duplicate")).clicked() {
+                    open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Duplicate)));
+                }
+                if ui.small_button(tr("Delete")).clicked() {
+                    open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Delete)));
+                }
+            });
+        }
+    });
+    if let Some((doc, edit)) = open {
+        se.row = if matches!(doc, Doc::Family(_)) { Row::Family } else { Row::Base };
+        se.doc = doc;
+        se.look.clear();
+        se.shown.clear();
+        se.hit = None;
+        edits.extend(edit);
+    }
+}
+
 fn ribbon_group(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
     let group = ui.vertical(|ui| {
         let row = ui.horizontal_top(|ui| {

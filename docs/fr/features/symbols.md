@@ -106,6 +106,29 @@ sa vue 3D, sur quoi la pièce est montée avec l'origine de son modèle : le rai
 montage TS35 là où l'implantation d'armoire la pose, la boîte d'encastrement dans le
 mur ou le mur.
 
+**Paramètres.** Une famille a des paramètres typés : un nombre (les prises d'une prise
+multiple, 1 à 4 : à partir de deux, son symbole de plan d'installation porte un trait et le
+nombre), des choix dont une seule valeur est prise (*Mode de pose* : encastré ou en
+saillie, toujours un ; *Indice de protection* : aucun, IP44 avec couvercle à clapet, IP55
+avec couvercle à clapet), des options oui ou non (chargeur USB, protection contre les
+surtensions) et, en dernier, la série de produits. Le centre d'insertion et les propriétés
+les montrent dans une liste défilante (champ numérique, case à cocher, choix), le menu
+contextuel *Famille d'appareils* a un sous-menu par paramètre. Dans l'éditeur de symboles,
+les options d'un paramètre forment un dossier de calques, ordonné en glissant à
+l'intérieur ; un dossier dont les options se combinent a *S'excluent mutuellement*
+désactivé. Un calque peut être répété pour chaque prise et grandir avec le nombre, et les
+textes d'un symbole reprennent les valeurs de l'appareil : `{count}`, `{Degree of protection}`.
+Les appareils des projets antérieurs avec un couvercle à clapet seul sont lus comme IP44
+avec couvercle à clapet. Le modèle 3D d'une famille est aussi une donnée : des corps
+(pavés, cylindres, contours) placés depuis la référence de montage, chacun avec une
+condition sur les paramètres, répété ou grandissant avec le nombre ; les prises en sont
+faites, et la vue 3D de l'éditeur de symboles liste les corps d'une famille pour les
+ajouter, dupliquer, supprimer, ordonner et régler. L'éditeur s'ouvre sur sa page d'accueil
+*Bibliothèque* avec toutes les familles en arbre ; le chemin au-dessus du dessin
+(*Bibliothèque › Prise › Prise de type F*) y ramène, *Vue de la famille* passe de
+*Vue d'ensemble* à *2D* et *3D*, et le ruban montre *Dessiner* seulement en 2D et *3D*
+seulement en 3D.
+
 Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
 reposent sur elle) et les place dans le schéma ; quand la vue du bâtiment est active
 dans une salle, c'est aussi le centre d'insertion de la salle : les familles et les

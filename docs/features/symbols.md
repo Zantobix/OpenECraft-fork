@@ -76,7 +76,7 @@ without a hinged lid, IP44 or IP55 (option group *Degree of protection*; IP55 ho
 are grey). A **preset** is a named combination of a variant and options of a family: the
 *Outdoor socket outlet* of type F and type E is surface-mounted with a hinged lid, IP55.
 The Insert center lists each preset under its family, and the properties of a device
-offer the presets of its family; presets are made on the *Main page* of a family in the
+offer the presets of its family; presets are made in the *Overview* of a family in the
 symbol editor, beside its name, base family, suggested texts, values, product series and
 products. Devices of the earlier family *Socket outlet type F, outdoor / damp room* are
 read as type F with these options. A device can take another product series than the
@@ -90,6 +90,26 @@ The symbol editor shows where a family comes from (built in, your library, the o
 project) and, in its 3D view, what the part is mounted on with the origin of its
 model: the mounting rail TS35 where the panel layout seats it, the flush box in the
 wall or the wall.
+
+**Parameters.** A family has typed parameters: a number (the outlets of a socket
+outlet, 1 to 4: from two on its installation plan symbol has a stroke and the number),
+choices of which one value is taken (*Mounting style*: flush or surface-mounted, always
+one; *Degree of protection*: none, IP44 with hinged lid, IP55 with hinged lid), options
+that are yes or no (USB charger, surge protection) and, last, the product series. The
+Insert center and the properties list them in a scrollable list (number field, check box,
+choice), the context menu *Device family* has a submenu per parameter. In the symbol
+editor the options of a parameter are a folder of layers, ordered by dragging inside it;
+a folder whose options may be combined has *Exclude each other* switched off. A layer can
+be repeated once per outlet and grow with the number, and texts of a symbol take the
+values of the device: `{count}`, `{Degree of protection}`. Devices of projects made
+before, with a hinged lid on its own, are read as IP44 with hinged lid. The 3D model of a
+family is data too: bodies (boxes, cylinders, outlines) placed from the mounting
+reference, each with a condition on the parameters, repeated or growing with the number;
+the socket outlets are built from them, and the 3D view of the symbol editor lists the
+bodies of a family to add, duplicate, delete, reorder and set. The editor opens on its
+start page *Library* with every family as a tree; the path above the drawing (*Library ›
+Socket outlet › Socket outlet type F*) leads back, *View of the family* switches between
+*Overview*, *2D* and *3D*, and the ribbon shows *Draw* only in 2D and *3D* only in 3D.
 
 The **Insert center** lists the families as a tree (each family, then those built on
 it) and places them in the schematic; with the building view active in a room it is
