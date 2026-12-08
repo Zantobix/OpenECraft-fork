@@ -76,8 +76,8 @@ eingebaute wird auf ihren eingebauten Stand zurückgesetzt. Ist die eingebaute F
 als die Fassung des Nutzers, sagt es der Symboleditor und bietet *Eingebaute übernehmen*
 oder *Meine behalten* an.
 
-Steckdosen sind Unterputz oder Aufputz (Optionsgruppe *Montageart*). Die *Steckdose
-Typ F, außen / Feuchtraum* ist eine auf Typ F aufbauende Familie: ihre Geräte sind
+Steckdosen sind Unterputz oder Aufputz (Optionsgruppe *Montageart*). Die
+*Schutzkontakt-Steckdose, außen / Feuchtraum* ist eine auf Typ F aufbauende Familie: ihre Geräte sind
 immer Aufputz mit Klappdeckeln (IP55), grau, mit eigenen Bestellnummern; Optionen, die
 eine Familie festlegt (*Jedes Gerät hat sie (fest)*), werden nicht zur Wahl angeboten.
 Die *Steckdose Typ E (FR/BE)* steht neben Typ F, mit Erdungsstift statt

@@ -353,6 +353,18 @@ pub fn take_part(prj: &mut Project, number: &str) -> Option<Part> {
     Some(p)
 }
 
+/// Part `number` into the project's own parts (from the generic or a bundled catalog),
+/// so that what looks up only the project's parts and the parts database finds it (the
+/// part placed in the schematic from a device family). False when there is no such part.
+pub fn part_into_project(prj: &mut Project, number: &str) -> bool {
+    if prj.parts.iter().any(|p| p.number == number) {
+        return true;
+    }
+    let Some(p) = find_part(prj, number).cloned() else { return false };
+    prj.parts.push(p);
+    true
+}
+
 /// Puts a socket outlet, switch or light (part `part`) into room `ri` at point `at` of
 /// the plant (x, z, mm): a light made for the ceiling on the ceiling there, anything
 /// else on the wall nearest to the point (within [`WALL_REACH`]) at its mounting

@@ -83,7 +83,7 @@ intégrée est remise à son état intégré. Si la famille intégrée est plus 
 version de l'utilisateur, l'éditeur de symboles le signale et propose *Reprendre la
 version intégrée* ou *Garder la mienne*.
 
-Les prises sont encastrées ou en saillie (groupe d'options *Mode de pose*). La *Prise
+Les prises sont encastrées ou en saillie (groupe d'options *Mode de pose*). La *Prise de
 type F, extérieur / local humide* est une famille bâtie sur le type F : ses appareils
 sont toujours en saillie avec couvercles à charnière (IP55), gris, avec leurs propres
 références ; les options qu'une famille fixe (*Chaque appareil l'a (fixe)*) ne sont pas

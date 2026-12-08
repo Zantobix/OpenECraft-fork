@@ -504,8 +504,10 @@ impl App {
     /// shows its model and the choice above its lists.
     fn arm_family(&mut self, choice: openecraft_core::model::families::FamilyChoice) {
         let Ok(r) = openecraft_core::families::resolve(&self.session.prj, &choice.family, &choice.variant, &choice.options) else { return };
+        // A part of the catalog the project has not used yet goes into it (the surface-
+        // mounted socket outlet chosen by its option).
         if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
-            openecraft_core::installation::take_part(&mut self.session.prj, &r.part);
+            openecraft_core::installation::part_into_project(&mut self.session.prj, &r.part);
         }
         self.arm_part(&r.part, None);
         self.insert_center.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, ..choice });

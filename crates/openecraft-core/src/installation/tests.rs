@@ -1153,3 +1153,14 @@ fn the_symbols_of_the_families_are_known() {
         assert!(used.iter().any(|u| u == k), "{k} not in {used:?}");
     }
 }
+
+#[test]
+fn a_catalog_part_chosen_by_a_family_goes_into_the_project() {
+    let mut prj = Project::default();
+    assert!(crate::parts::lookup(&prj, None, "GEN.SOCKET-F-IP55-AP").is_none());
+    assert!(part_into_project(&mut prj, "GEN.SOCKET-F-IP55-AP"));
+    assert!(crate::parts::lookup(&prj, None, "GEN.SOCKET-F-IP55-AP").is_some());
+    assert!(part_into_project(&mut prj, "GEN.SOCKET-F-IP55-AP"));
+    assert_eq!(prj.parts.iter().filter(|p| p.number == "GEN.SOCKET-F-IP55-AP").count(), 1);
+    assert!(!part_into_project(&mut prj, "NOPE"));
+}
