@@ -135,6 +135,7 @@ Current (A)	Ström (A)
 Custom	Anpassad
 Cutout	Urtag
 Cutouts	Urtag
+Cylinder	Cylinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-ritning
 DXF drawing	DXF-ritning
@@ -666,6 +667,7 @@ Single-line diagram	Enlinjeschema
 Site	Tomt
 Site plan	Situationsplan
 Size	Storlek
+Size (mm)	Storlek (mm)
 Socket side	Hylssida
 Solenoid not linked	Magnetspole inte länkad
 Sort by	Sortera efter

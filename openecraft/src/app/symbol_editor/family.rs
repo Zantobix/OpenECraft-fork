@@ -1051,9 +1051,24 @@ impl App {
                                 ui.data_mut(|d| d.insert_temp(shown_id, shown));
                             }
                         }
+                        // A family's own model: its bodies, edited beside the picture.
+                        let made = match &se.doc {
+                            Doc::Family(k) => {
+                                let mut made = None;
+                                ui.horizontal_top(|ui| {
+                                    ui.vertical(|ui| {
+                                        ui.set_width(340.0_f32.min(left / 2.0));
+                                        let options: Vec<String> = se.shown.clone();
+                                        made = bodies::panel(ui, prj, k, (&look, &options), &mut edits);
+                                    });
+                                });
+                                made
+                            }
+                            _ => None,
+                        };
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
-                        match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
+                        match made.as_ref().or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
                             Some(mesh) => {
                                 let with = match (found, reference) {
                                     (Some(p), Some(r)) if shown => Some(openecraft_core::parts::reference::with_reference(p, mesh, r)),
@@ -2693,6 +2708,8 @@ fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
     }
     Ok(())
 }
+
+mod bodies;
 
 #[cfg(test)]
 mod tests;

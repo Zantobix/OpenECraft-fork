@@ -612,3 +612,27 @@ fn the_values_of_a_device_are_shown_by_the_name_of_their_value() {
     assert_eq!((v["count"].as_str(), v["Degree of protection"].as_str(), v["usb"].as_str(), v["spd"].as_str()), ("3", "IP55 with hinged lid", "USB charger", ""));
     assert_eq!(v["Mounting style"], "Flush-mounted");
 }
+
+#[test]
+fn the_3d_model_of_a_family_is_made_of_its_bodies() {
+    // R31.2: no code per device: the socket outlets' bodies are data of their base family.
+    let mut prj = Project::default();
+    let c = |v: &str, o: &[&str]| FamilyChoice { family: "socket.type_e".into(), variant: v.into(), options: opts(o), ..Default::default() };
+    let v = body_values(&prj, &c("3", &["ip44"]));
+    assert_eq!((v["count"], v["ip44"], v["pin"]), (3.0, 1.0, 1.0));
+    assert!(!bodies_of(&prj, "socket.schuko").is_empty() && bodies_of(&prj, "switch").is_empty());
+    let width = |m: &openecraft_parts::Mesh3d| m.vertices.iter().map(|q| q[0]).fold(0.0f32, f32::max);
+    let one = model(&prj, &c("1", &[]), [80.0, 80.0, 40.0]).unwrap().1;
+    let three = model(&prj, &c("3", &[]), [222.0, 80.0, 40.0]).unwrap().1;
+    assert!(width(&three) > 2.5 * width(&one), "{} {}", width(&three), width(&one));
+    assert!(model(&prj, &FamilyChoice { family: "switch".into(), ..Default::default() }, [80.0; 3]).is_none());
+    // A family of its own with a body: its own model; read back from JSON as it was.
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.key = "user.box".into();
+    f.bodies = openecraft_parts::bodies::from_json(r#"[{"name":"box","shape":"box","size":[10,20,30],"grow":"count-1","step":[10,0,0]}]"#).unwrap();
+    define(&mut prj, f).unwrap();
+    let m = model(&prj, &FamilyChoice { family: "user.box".into(), variant: "2".into(), ..Default::default() }, [20.0, 20.0, 30.0]).unwrap().1;
+    assert!((width(&m) - 20.0).abs() < 0.01, "{}", width(&m));
+    let back: crate::model::families::DeviceFamily = serde_json::from_str(&serde_json::to_string(get(&prj, "user.box").unwrap()).unwrap()).unwrap();
+    assert_eq!(back.bodies.len(), 1);
+}

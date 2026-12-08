@@ -135,6 +135,7 @@ Current (A)	Струм (A)
 Custom	Власний
 Cutout	Виріз
 Cutouts	Вирізи
+Cylinder	Циліндр
 DCavg (%)	DCavg (%)
 DWG drawing	Креслення DWG
 DXF drawing	Креслення DXF
@@ -666,6 +667,7 @@ Single-line diagram	Однолінійна схема
 Site	Ділянка
 Site plan	Генплан
 Size	Розмір
+Size (mm)	Розмір (мм)
 Socket side	Сторона гнізд
 Solenoid not linked	Котушку не пов’язано
 Sort by	Сортувати за

@@ -135,6 +135,7 @@ Current (A)	Virta (A)
 Custom	Mukautettu
 Cutout	Aukko
 Cutouts	Aukot
+Cylinder	Sylinteri
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-piirustus
 DXF drawing	DXF-piirustus
@@ -666,6 +667,7 @@ Single-line diagram	Yksinapainen kaavio
 Site	Tontti
 Site plan	Asemapiirros
 Size	Koko
+Size (mm)	Koko (mm)
 Socket side	Holkkipuoli
 Solenoid not linked	Magneettikelaa ei linkitetty
 Sort by	Lajitteluperuste

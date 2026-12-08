@@ -135,6 +135,7 @@ Current (A)	Corrente (A)
 Custom	Personalizzato
 Cutout	Apertura
 Cutouts	Forature
+Cylinder	Cilindro
 DCavg (%)	DCavg (%)
 DWG drawing	Disegno DWG
 DXF drawing	Disegno DXF
@@ -666,6 +667,7 @@ Single-line diagram	Schema unifilare
 Site	Lotto
 Site plan	Planimetria
 Size	Dimensione
+Size (mm)	Dimensione (mm)
 Socket side	Lato femmina
 Solenoid not linked	Bobina non collegata
 Sort by	Ordina per

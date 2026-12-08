@@ -782,31 +782,25 @@ fn build(p: &Part) -> Option<(Model2d, Mesh3d, Option<Shaft>, Vec<Nozzle>)> {
             prims.push(Prim2d::Rect { min: [0.02 * w, 0.3 * h], max: [0.98 * w, 0.7 * h], fill: false });
             prims.push(Prim2d::Rect { min: [0.08 * w, 0.0], max: [0.2 * w, h], fill: false });
         }
-        Kind::Outlet(kind @ Outlet::Socket { surface, grey, .. }) if surface || grey => {
-            // The housing on the wall, the front of a flush-mounted one on it; grey
-            // instead of white.
-            let front = if surface { d.min(if d > 40.0 { 30.0 } else { 12.0 }) } else { d };
-            let back = d - front;
-            let mut f = Mesh3d::default();
-            outlet(&mut f, &mut prims, kind, [w, h, front]);
-            if back > 0.0 {
-                let r = 0.06 * w.min(h);
-                m.add_painted_box([0.0, 0.0, 0.0], [w, h, back - r.min(back) / 2.0], WHITE);
-                m.add_painted_box([r / 2.0, r / 2.0, back - r.min(back) / 2.0], [w - r / 2.0, h - r / 2.0, back], WHITE);
-            }
-            let base = m.vertices.len() as u32;
-            m.vertices.extend(f.vertices.iter().map(|v| [v[0], v[1], v[2] + back]));
-            m.triangles.extend(f.triangles.iter().map(|t| [t[0] + base, t[1] + base, t[2] + base]));
-            m.colors.extend(f.colors.iter().copied());
-            if grey {
-                // Light neutral colours (white plastic) become grey.
-                for c in &mut m.colors[..] {
-                    let (lo, hi) = (c[0].min(c[1]).min(c[2]), c[0].max(c[1]).max(c[2]));
-                    if lo > 180 && hi - lo < 24 {
-                        *c = c.map(|x| (f32::from(x) * 0.6) as u8);
-                    }
-                }
-            }
+        Kind::Outlet(Outlet::Socket { gangs, lid, usb, spd, surface, grey, pin }) => {
+            // Socket outlets are data: the bodies of `bodies/socket_outlet.json`, as the
+            // device families of socket outlets have them (review R31.2).
+            let flag = |on: bool| if on { 1.0 } else { 0.0 };
+            let values: crate::bodies::Values = [
+                ("count", gangs.saturating_sub(usize::from(spd)).max(1) as f32),
+                ("lid", flag(lid && !grey)),
+                ("ip55", flag(grey)),
+                ("usb", flag(usb)),
+                ("spd", flag(spd)),
+                ("surface", flag(surface)),
+                ("pin", flag(pin)),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+            let (front, mesh) = crate::bodies::part_model(crate::bodies::socket_outlet(), &values, [w, h, d]);
+            m = mesh;
+            prims.extend(front.prims);
         }
         Kind::Outlet(kind) => outlet(&mut m, &mut prims, kind, [w, h, d]),
         Kind::HeatingManifold(n) => {
@@ -1143,49 +1137,8 @@ fn outlet(m: &mut Mesh3d, prims: &mut Vec<Prim2d>, kind: Outlet, [w, h, d]: [f32
         let s = 0.94 * s;
         let inner = |m: &mut Mesh3d, z0: f32, z1: f32, c: [u8; 3]| m.add_painted_box([cx - s / 2.0, cy - s / 2.0, z0], [cx + s / 2.0, cy + s / 2.0, z1], c);
         match kind {
-            Outlet::Socket { spd: true, gangs: n, .. } if g + 1 == n => {
-                // The surge protection module: a plate with its indicator window and the
-                // green lamp that shows it is still working.
-                inner(m, 0.36 * d, 0.6 * d, [230, 232, 234]);
-                m.add_painted_box([cx - 0.22 * s, cy + 0.08 * s, 0.6 * d], [cx + 0.22 * s, cy + 0.3 * s, 0.66 * d], [60, 64, 70]);
-                m.add_cylinder([cx, cy + 0.19 * s, 0.66 * d], 2, 0.05 * s, 0.04 * d, 10, [40, 170, 70]);
-                m.add_painted_box([cx - 0.3 * s, cy - 0.3 * s, 0.6 * d], [cx + 0.3 * s, cy - 0.22 * s, 0.63 * d], [200, 204, 210]);
-                prims.push(Prim2d::Rect { min: [cx - 0.22 * s, h - (cy + 0.3 * s)], max: [cx + 0.22 * s, h - (cy + 0.08 * s)], fill: false });
-            }
-            Outlet::Socket { lid, usb, pin, .. } => {
-                // The central plate with the round socket in it: its white rim, the darker
-                // floor of the well with the two contact holes and the earthing clips at
-                // the top and bottom.
-                inner(m, 0.36 * d, 0.45 * d, [230, 232, 234]);
-                let r = 0.36 * s;
-                let top = if lid { 0.62 * d } else { 0.82 * d };
-                m.add_cylinder([cx, cy, 0.45 * d], 2, r, top - 0.45 * d, ROUND + 8, [238, 240, 242]);
-                m.add_cylinder([cx, cy, top], 2, 0.86 * r, 0.02 * d, ROUND + 8, [190, 193, 198]);
-                for dx in [-0.4 * r, 0.4 * r] {
-                    m.add_cylinder([cx + dx, cy, top], 2, 0.085 * r, 0.03 * d, 10, BLACK);
-                }
-                if pin {
-                    // Type E: the earth pin standing out of the well above the holes.
-                    m.add_cylinder([cx, cy + 0.42 * r, top], 2, 0.1 * r, 0.12 * d, 10, STEEL);
-                } else {
-                    for sy in [-1.0, 1.0] {
-                        let y = cy + sy * 0.78 * r;
-                        m.add_painted_box([cx - 0.2 * r, y - 0.07 * r, top], [cx + 0.2 * r, y + 0.07 * r, top + 0.04 * d], STEEL);
-                    }
-                }
-                if usb {
-                    m.add_painted_box([cx - 0.14 * s, cy - 0.47 * s, 0.45 * d], [cx + 0.14 * s, cy - 0.41 * s, 0.55 * d], BLACK);
-                }
-                if lid {
-                    // The hinged lid over it, with its grip at the bottom.
-                    m.add_painted_box([cx - 0.47 * s, cy - 0.47 * s, 0.7 * d], [cx + 0.47 * s, cy + 0.47 * s, 0.96 * d], [224, 226, 228]);
-                    m.add_painted_box([cx - 0.2 * s, cy - 0.47 * s, 0.96 * d], [cx + 0.2 * s, cy - 0.4 * s, d], [214, 216, 220]);
-                } else {
-                    // The child protection shutter and the fixing screw over the well.
-                    m.add_cylinder([cx, cy + 0.6 * r, 0.82 * d], 2, 0.05 * s, 0.18 * d, 8, [210, 212, 215]);
-                }
-                prims.push(Prim2d::Circle { c: [cx, cy], r, fill: false });
-            }
+            // Built from data in `build`.
+            Outlet::Socket { .. } => {}
             Outlet::Data(ports) => {
                 // The cover with the ports, their label fields above them.
                 inner(m, 0.36 * d, 0.85 * d, [230, 232, 234]);

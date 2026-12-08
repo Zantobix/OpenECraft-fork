@@ -132,6 +132,7 @@ Current (A)	電流 (A)
 Custom	カスタム
 Cutout	切り欠き
 Cutouts	切り欠き
+Cylinder	シリンダー
 DCavg (%)	DCavg (%)
 DWG drawing	DWG 図面
 DXF drawing	DXF 図面
@@ -661,6 +662,7 @@ Single-line diagram	単線結線図
 Site	敷地
 Site plan	敷地図
 Size	サイズ
+Size (mm)	サイズ (mm)
 Socket side	ソケット側
 Solenoid not linked	ソレノイド未リンク
 Sort by	並べ替え

@@ -143,6 +143,7 @@ Current (A)	Strom (A)	Courant (A)	Corriente (A)
 Custom	Benutzerdefiniert	Personnalisé	Personalizado
 Cutout	Ausschnitt	Découpe	Recorte
 Cutouts	Ausschnitte	Découpes	Recortes
+Cylinder	Zylinder	Vérin	Cilindro
 DCavg (%)	DCavg (%)	DCavg (%)	DCavg (%)
 DWG drawing	DWG-Zeichnung	Dessin DWG	Dibujo DWG
 DXF drawing	DXF-Zeichnung	Dessin DXF	Dibujo DXF
@@ -154,6 +155,7 @@ Default value	Vorgabewert	Valeur par défaut	Valor por defecto
 Delete	Löschen	Supprimer	Eliminar
 Deny	Verweigern	Refuser	Denegar
 Depth	Tiefe	Profondeur	Profundidad
+Depth (mm)	Tiefe (mm)	Profondeur (mm)	Fondo (mm)
 Descending	Absteigend	Décroissant	Descendente
 Description	Beschreibung	Description	Descripción
 Description (page macros: default the page description)	Beschreibung (Seitenmakros: Standard die Seitenbeschreibung)	Description (macros de page : par défaut la description de la page)	Descripción (macros de página: por defecto la descripción de la página)
@@ -717,6 +719,7 @@ Single-line diagram	Übersichtsschaltplan	Schéma unifilaire	Esquema unifilar
 Site	Grundstück	Terrain	Parcela
 Site plan	Lageplan	Plan de masse	Plano de situación
 Size	Größe	Taille	Tamaño
+Size (mm)	Größe (mm)	Taille (mm)	Tamaño (mm)
 Smallest and largest value as min..max, either side may be left out	Kleinster und größter Wert als min..max, eine Seite darf fehlen	Plus petite et plus grande valeur sous la forme min..max, un côté peut manquer	Valor mínimo y máximo como min..max; puede omitirse un lado
 Socket side	Buchsenseite	Côté douille	Lado hembra
 Solenoid not linked	Magnetspule nicht verknüpft	Bobine non liée	Bobina no vinculada

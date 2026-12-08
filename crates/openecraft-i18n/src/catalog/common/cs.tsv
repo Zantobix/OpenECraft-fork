@@ -135,6 +135,7 @@ Current (A)	Proud (A)
 Custom	Vlastní
 Cutout	Výřez
 Cutouts	Výřezy
+Cylinder	Válec
 DCavg (%)	DCavg (%)
 DWG drawing	Výkres DWG
 DXF drawing	Výkres DXF
@@ -666,6 +667,7 @@ Single-line diagram	Jednopólové schéma
 Site	Pozemek
 Site plan	Situační plán
 Size	Velikost
+Size (mm)	Velikost (mm)
 Socket side	Strana zdířek
 Solenoid not linked	Cívka není propojena
 Sort by	Seřadit podle

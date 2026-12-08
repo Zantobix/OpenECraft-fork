@@ -467,7 +467,6 @@ Customs tariff number	Zolltarifnummer	Numéro de tarif douanier	Número de aranc
 Cut length (m)	Schnittlänge (m)	Longueur de coupe (m)	Longitud de corte (m)
 Cut length (mm)	Ablänglänge (mm)	Longueur de coupe (mm)	Longitud de corte (mm)
 Cut length {} mm	Ablänglänge {} mm	Longueur de coupe {} mm	Longitud de corte {} mm
-Cylinder	Zylinder	Vérin	Cilindro
 Cylinder, double-acting	Zylinder, doppeltwirkend	Vérin double effet	Cilindro de doble efecto
 Cylinder, single-acting	Zylinder, einfachwirkend	Vérin simple effet	Cilindro de simple efecto
 DC +	DC +	CC +	CC +
@@ -495,7 +494,6 @@ Delta	Dreieck	Triangle	Triángulo
 Demand (diversity factor {})	Bedarf (Gleichzeitigkeitsfaktor {})	Demande (facteur de simultanéité {})	Demanda (factor de simultaneidad {})
 Demand {} A above the usable {} A of the supply	Bedarf {} A über den nutzbaren {} A der Einspeisung	Demande {} A supérieure aux {} A utilisables de l'alimentation	Demanda {} A superior a los {} A utilizables de la alimentación
 Density	Dichte	Densité	Densidad
-Depth (mm)	Tiefe (mm)	Profondeur (mm)	Fondo (mm)
 Description (since last revision)	Beschreibung (seit der letzten Revision)	Description (depuis la dernière révision)	Descripción (desde la última revisión)
 Description and part	Beschreibung und Artikel	Description et article	Descripción y artículo
 Description of the last revision	Beschreibung der letzten Revision	Description de la dernière révision	Descripción de la última revisión
@@ -2007,7 +2005,6 @@ Single-line / overview	Einpolig / Übersicht	Unifilaire / vue d'ensemble	Unifila
 Single-pole switching devices in the line conductors	Einpolige Schaltgeräte in den Außenleitern	Appareils de commande unipolaires dans les conducteurs de phase	Aparatos de maniobra unipolares en los conductores de línea
 Siren	Sirene	Sirène	Sirena
 Site address	Adresse des Aufstellorts	Adresse du site	Dirección del emplazamiento
-Size (mm)	Größe (mm)	Taille (mm)	Tamaño (mm)
 Skipped	Übersprungen	Ignoré	Omitido
 Sliding to the left	Schiebend nach links	Coulissant vers la gauche	Corredera hacia la izquierda
 Sliding to the right	Schiebend nach rechts	Coulissant vers la droite	Corredera hacia la derecha

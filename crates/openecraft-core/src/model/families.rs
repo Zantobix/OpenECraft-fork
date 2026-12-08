@@ -67,6 +67,15 @@ pub struct DeviceFamily {
     /// not exclude each other, each is yes or no.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub together: Vec<String>,
+    /// The 3D model of its devices as data (R31.2): bodies placed from the mounting
+    /// reference, each with a condition on the parameters, repeated or growing with the
+    /// number (`openecraft_parts::bodies`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bodies: Vec<openecraft_parts::bodies::Body>,
+    /// Values the conditions of its bodies see beside the parameters (`pin` = 1: the
+    /// earth pin of type E).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub constants: std::collections::BTreeMap<String, f32>,
     /// Of the project's own version of a built-in family: the mark of the built-in
     /// family it was made from (`families::mark`); another mark than the built-in one's
     /// now means the built-in family changed since. Empty: made before marks were kept.

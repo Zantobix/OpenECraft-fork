@@ -400,7 +400,7 @@ fn surface_mounted_outdoor_and_type_e_socket_outlets_get_their_housings_and_pins
     let parts = default_catalog();
     let get = |n: &str| parts.iter().find(|p| p.number == n).unwrap_or_else(|| panic!("{n}"));
     assert_eq!(kind_of(get("GEN.SOCKET-F-AP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false, spd: false, surface: true, grey: false, pin: false })));
-    assert_eq!(kind_of(get("GEN.SOCKET-F-IP55-2X-AP")), Some(Kind::Outlet(Outlet::Socket { gangs: 2, lid: true, usb: false, spd: false, surface: true, grey: true, pin: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-IP55-LID-2X-AP")), Some(Kind::Outlet(Outlet::Socket { gangs: 2, lid: true, usb: false, spd: false, surface: true, grey: true, pin: false })));
     assert_eq!(kind_of(get("GEN.SOCKET-E-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false, spd: false, surface: false, grey: false, pin: true })));
     // The housing stands out of the wall as deep as the part, the front on it.
     let flush = model(get("GEN.SOCKET-F-UP")).unwrap().1;

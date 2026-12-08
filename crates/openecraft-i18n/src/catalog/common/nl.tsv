@@ -135,6 +135,7 @@ Current (A)	Stroom (A)
 Custom	Aangepast
 Cutout	Uitsparing
 Cutouts	Uitsparingen
+Cylinder	Cilinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-tekening
 DXF drawing	DXF-tekening
@@ -666,6 +667,7 @@ Single-line diagram	Eenlijnschema
 Site	Terrein
 Site plan	Situatietekening
 Size	Grootte
+Size (mm)	Grootte (mm)
 Socket side	Buszijde
 Solenoid not linked	Magneetspoel niet gekoppeld
 Sort by	Sorteren op

@@ -135,6 +135,7 @@ Current (A)	Akım (A)
 Custom	Özel
 Cutout	Kesim
 Cutouts	Kesimler
+Cylinder	Silindir
 DCavg (%)	DCavg (%)
 DWG drawing	DWG çizimi
 DXF drawing	DXF çizimi
@@ -666,6 +667,7 @@ Single-line diagram	Tek hat şeması
 Site	Arsa
 Site plan	Vaziyet planı
 Size	Boyut
+Size (mm)	Boyut (mm)
 Socket side	Soket tarafı
 Solenoid not linked	Solenoid ilişkilendirilmemiş
 Sort by	Sıralama ölçütü

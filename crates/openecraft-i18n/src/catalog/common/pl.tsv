@@ -135,6 +135,7 @@ Current (A)	Prąd (A)
 Custom	Niestandardowy
 Cutout	Wycięcie
 Cutouts	Wycięcia
+Cylinder	Siłownik
 DCavg (%)	DCavg (%)
 DWG drawing	Rysunek DWG
 DXF drawing	Rysunek DXF
@@ -666,6 +667,7 @@ Single-line diagram	Schemat jednokreskowy
 Site	Działka
 Site plan	Plan sytuacyjny
 Size	Rozmiar
+Size (mm)	Rozmiar (mm)
 Socket side	Strona gniazda
 Solenoid not linked	Cewka niepowiązana
 Sort by	Sortuj według

@@ -135,6 +135,7 @@ Current (A)	Curent (A)
 Custom	Personalizat
 Cutout	Decupaj
 Cutouts	Decupaje
+Cylinder	Cilindru
 DCavg (%)	DCavg (%)
 DWG drawing	Desen DWG
 DXF drawing	Desen DXF
@@ -666,6 +667,7 @@ Single-line diagram	Schemă monofilară
 Site	Teren
 Site plan	Plan de situație
 Size	Dimensiune
+Size (mm)	Dimensiune (mm)
 Socket side	Partea mufei
 Solenoid not linked	Bobină nelegată
 Sort by	Sortare după

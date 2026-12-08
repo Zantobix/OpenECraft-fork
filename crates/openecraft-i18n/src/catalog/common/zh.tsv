@@ -132,6 +132,7 @@ Current (A)	电流 (A)
 Custom	自定义
 Cutout	开孔
 Cutouts	开孔
+Cylinder	气缸
 DCavg (%)	DCavg (%)
 DWG drawing	DWG 图纸
 DXF drawing	DXF 图纸
@@ -661,6 +662,7 @@ Single-line diagram	单线图
 Site	场地
 Site plan	场地平面图
 Size	大小
+Size (mm)	大小 (mm)
 Socket side	插孔侧
 Solenoid not linked	电磁线圈未关联
 Sort by	排序方式

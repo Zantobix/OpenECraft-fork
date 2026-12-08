@@ -135,6 +135,7 @@ Current (A)	Ток (A)
 Custom	Пользовательский
 Cutout	Вырез
 Cutouts	Вырезы
+Cylinder	Цилиндр
 DCavg (%)	DCavg (%)
 DWG drawing	Чертёж DWG
 DXF drawing	Чертёж DXF
@@ -666,6 +667,7 @@ Single-line diagram	Однолинейная схема
 Site	Участок
 Site plan	Генплан
 Size	Размер
+Size (mm)	Размер (мм)
 Socket side	Сторона гнёзд
 Solenoid not linked	Катушка не связана
 Sort by	Сортировать по

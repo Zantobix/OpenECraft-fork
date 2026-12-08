@@ -135,6 +135,7 @@ Current (A)	Strøm (A)
 Custom	Brugerdefineret
 Cutout	Udskæring
 Cutouts	Udskæringer
+Cylinder	Cylinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-tegning
 DXF drawing	DXF-tegning
@@ -666,6 +667,7 @@ Single-line diagram	Enstregsdiagram
 Site	Grund
 Site plan	Situationsplan
 Size	Størrelse
+Size (mm)	Størrelse (mm)
 Socket side	Bøsningsside
 Solenoid not linked	Magnetspole ikke tilknyttet
 Sort by	Sortér efter

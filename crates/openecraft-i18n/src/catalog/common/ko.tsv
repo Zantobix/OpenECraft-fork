@@ -132,6 +132,7 @@ Current (A)	전류(A)
 Custom	사용자 지정
 Cutout	컷아웃
 Cutouts	컷아웃
+Cylinder	실린더
 DCavg (%)	DCavg (%)
 DWG drawing	DWG 도면
 DXF drawing	DXF 도면
@@ -661,6 +662,7 @@ Single-line diagram	단선도
 Site	부지
 Site plan	부지 계획
 Size	크기
+Size (mm)	크기(mm)
 Socket side	소켓 측
 Solenoid not linked	솔레노이드 연결되지 않음
 Sort by	정렬 기준

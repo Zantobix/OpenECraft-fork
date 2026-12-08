@@ -135,6 +135,7 @@ Current (A)	Corrente (A)
 Custom	Personalizado
 Cutout	Recorte
 Cutouts	Recortes
+Cylinder	Cilindro
 DCavg (%)	DCavg (%)
 DWG drawing	Desenho DWG
 DXF drawing	Desenho DXF
@@ -666,6 +667,7 @@ Single-line diagram	Diagrama unifilar
 Site	Terreno
 Site plan	Planta de situação
 Size	Tamanho
+Size (mm)	Tamanho (mm)
 Socket side	Lado do soquete
 Solenoid not linked	Solenoide não vinculado
 Sort by	Classificar por

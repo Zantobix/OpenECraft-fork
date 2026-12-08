@@ -1344,6 +1344,17 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     if !prj.parts.iter().any(|x| x.number == r.part) {
         prj.parts.push(new.clone());
     }
+    // A family of the project or the library with bodies of its own: the part's models
+    // are made from them (R31.2), the same for every device of that part.
+    if crate::families::get(prj, &choice.family).is_some_and(|f| !f.builtin) {
+        let full = crate::model::families::FamilyChoice { variant: r.variant.clone(), options: r.options.clone(), ..choice.clone() };
+        if let Some((front, mesh)) = crate::families::model(prj, &full, [new.width, new.height, new.depth]) {
+            if let Some(x) = prj.parts.iter_mut().find(|x| x.number == r.part) {
+                x.model_2d = Some(openecraft_parts::Shared::new(front));
+                x.model_3d = Some(openecraft_parts::Shared::new(mesh));
+            }
+        }
+    }
     if it.part != r.part {
         let moves = (it.face == Face::Roof) != on_ceiling(&new);
         if moves {

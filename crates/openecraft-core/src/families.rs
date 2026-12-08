@@ -133,6 +133,8 @@ fn builtin_families() -> Vec<DeviceFamily> {
     ]
     .map(String::from)
     .to_vec();
+    // The 3D model of every socket outlet as data: frame, inserts, lids, housing.
+    socket.bodies = openecraft_parts::bodies::socket_outlet().to_vec();
     v.push(socket);
 
     // Type F (Schuko), the socket outlet of most of Europe; its key stays from the time it
@@ -162,6 +164,7 @@ fn builtin_families() -> Vec<DeviceFamily> {
     type_e.required = vec![tr_const!("Mounting style").into()];
     type_e.options = socket_options().into_iter().filter(|o| o.key != "usb" && o.key != "spd").collect();
     type_e.presets = vec![outdoor_preset()];
+    type_e.constants.insert("pin".into(), 1.0);
     let pattern = "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
     type_e.pattern = pattern.into();
     type_e.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
@@ -846,6 +849,33 @@ pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTre
             (p.key, v)
         })
         .collect()
+}
+
+/// The bodies of the 3D model of family `key` (of it or the nearest base family that
+/// has some).
+pub fn bodies_of<'a>(prj: &'a Project, key: &str) -> &'a [openecraft_parts::bodies::Body] {
+    lineage(prj, key).into_iter().map(|f| f.bodies.as_slice()).find(|b| !b.is_empty()).unwrap_or_default()
+}
+
+/// What the conditions and numbers of the bodies of `choice` see: `count` (the number),
+/// each option chosen as 1, the constants of the family and its bases.
+pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bodies::Values {
+    let mut out = openecraft_parts::bodies::Values::new();
+    for f in lineage(prj, &choice.family).into_iter().rev() {
+        out.extend(f.constants.iter().map(|(k, v)| (k.clone(), *v)));
+    }
+    out.insert(COUNT_PARAMETER.into(), choice.variant.parse::<f32>().unwrap_or(1.0));
+    for o in &choice.options {
+        out.insert(o.clone(), 1.0);
+    }
+    out
+}
+
+/// The front view and 3D model of a device of `choice` made from the bodies of its
+/// family, for a part of `size` (mm); `None` when the family has no bodies.
+pub fn model(prj: &Project, choice: &FamilyChoice, size: [f32; 3]) -> Option<(openecraft_parts::Model2d, openecraft_parts::Mesh3d)> {
+    let bodies = bodies_of(prj, &choice.family);
+    (!bodies.is_empty()).then(|| openecraft_parts::bodies::part_model(bodies, &body_values(prj, choice), size))
 }
 
 /// The values of the parameters of `choice` as a device shows them, by key and by name
