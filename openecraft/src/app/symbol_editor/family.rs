@@ -1701,7 +1701,6 @@ impl App {
 
 /// The window with the properties of the family or symbol, of the edited row, of the
 /// drawing and of its selected element.
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 /// The settings of layer `l` for families with a number: repeated per outlet with the
 /// distance between two, growing with the number.
 fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
@@ -1724,6 +1723,7 @@ fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
     row(ui, &mut l.grow, tr("Grows with the number").to_string(), tr("Points right of (above) the origin of the symbol move by this distance for each one more").to_string());
 }
 
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // A grey element of a variant picked while an option is edited: what the option
     // can do with it.

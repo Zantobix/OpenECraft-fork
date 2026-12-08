@@ -597,7 +597,7 @@ fn a_built_in_family_made_editable_keeps_its_required_group_in_the_language_show
     let prj = Project::default();
     let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || editable(builtin_family("socket.schuko").unwrap()));
     let g = &f.options.iter().find(|o| o.key == "surface").unwrap().group.clone();
-    assert_eq!(&f.required, &[g.clone()]);
+    assert_eq!(&f.required, std::slice::from_ref(g));
     let mut prj = prj;
     define(&mut prj, f).unwrap();
     assert_eq!(parameters(&prj, "socket.schuko").iter().find(|p| &p.key == g).map(|p| p.default.as_str()), Some("flush"));

@@ -174,8 +174,11 @@ enum Piece {
 }
 
 /// The pieces of `bodies` for `values`: repeated, moved, grown and joined.
-fn pieces(bodies: &[Body], values: &Values) -> Vec<(Piece, Option<(Shape, [f32; 3])>)> {
-    let mut out: Vec<(Piece, Option<(Shape, [f32; 3])>)> = Vec::new();
+/// A piece of a model with the shape and place it was made from (not for cut ones).
+type Made = (Piece, Option<(Shape, [f32; 3])>);
+
+fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
+    let mut out: Vec<Made> = Vec::new();
     for b in bodies.iter().filter(|b| holds(&b.when, values)) {
         let copies = if b.repeat.trim().is_empty() { 1 } else { number(&b.repeat, values).max(0.0).round() as usize };
         let shift = number(&b.shift, values);
