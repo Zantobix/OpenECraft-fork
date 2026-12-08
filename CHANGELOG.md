@@ -26,6 +26,14 @@ its GitHub release ([docs/releasing.md](docs/releasing.md)).
   asks first (a built-in one is only reset). A changed built-in family keeps its place
   in the lists; when the built-in one is newer than the user's version, the symbol
   editor offers to take it over or keep the user's.
+  Socket outlets are flush- or surface-mounted (option group *Mounting style*); the
+  outdoor / damp room socket outlet is a family built on type F, always surface-mounted
+  with hinged lids (IP55), grey, with its own order numbers and parts (options a family
+  fixes are not offered for choosing); type E (FR/BE) with its earth pin stands beside
+  type F. The symbol editor and the Insert center show where a family comes from (built
+  in, the user's library, the project); the 3D view of the symbol editor shows what the
+  part is mounted on (mounting rail TS35 as in the panel layout, flush box, wall) and the
+  origin of its model. The product overview of a family is written in the normal size.
 - **Symbol editor for families and symbols**: the user's library in a window of its
   own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
   panes of the main window, variants and options reordered by dragging, drawing tools

@@ -83,6 +83,18 @@ intégrée est remise à son état intégré. Si la famille intégrée est plus 
 version de l'utilisateur, l'éditeur de symboles le signale et propose *Reprendre la
 version intégrée* ou *Garder la mienne*.
 
+Les prises sont encastrées ou en saillie (groupe d'options *Mode de pose*). La *Prise
+type F, extérieur / local humide* est une famille bâtie sur le type F : ses appareils
+sont toujours en saillie avec couvercles à charnière (IP55), gris, avec leurs propres
+références ; les options qu'une famille fixe (*Chaque appareil l'a (fixe)*) ne sont pas
+proposées au choix. La *Prise type E (FR/BE)* se trouve à côté du type F, avec une
+broche de terre au lieu des contacts de terre latéraux ; les symboles de plan
+d'installation de la CEI 60617 les dessinent de la même façon. L'éditeur de symboles
+montre d'où vient une famille (intégrée, votre bibliothèque, le projet ouvert) et, dans
+sa vue 3D, sur quoi la pièce est montée avec l'origine de son modèle : le rail de
+montage TS35 là où l'implantation d'armoire la pose, la boîte d'encastrement dans le
+mur ou le mur.
+
 Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
 reposent sur elle) et les place dans le schéma ; quand la vue du bâtiment est active
 dans une salle, c'est aussi le centre d'insertion de la salle : les familles et les

@@ -81,6 +81,17 @@ preguntar, una incorporada se restablece a su estado incorporado. Si la familia
 incorporada es más reciente que la versión del usuario, el editor de símbolos lo indica
 y ofrece *Adoptar la integrada* o *Conservar la mía*.
 
+Las tomas son empotradas o en superficie (grupo de opciones *Tipo de instalación*). La
+*Toma tipo F, exterior / local húmedo* es una familia basada en el tipo F: sus equipos
+son siempre en superficie con tapas abatibles (IP55), grises, con referencias propias;
+las opciones que una familia fija (*Todos los equipos la tienen (fija)*) no se ofrecen
+para elegir. La *Toma tipo E (FR/BE)* está junto al tipo F, con una espiga de tierra en
+lugar de los contactos laterales; los símbolos de plano de instalación de IEC 60617
+dibujan ambas igual. El editor de símbolos muestra de dónde viene una familia
+(integrada, su biblioteca, el proyecto abierto) y, en su vista 3D, sobre qué se monta
+la pieza con el origen de su modelo: el carril de montaje TS35 donde el diseño del
+armario la coloca, la caja de empotrar en la pared o la pared.
+
 El **centro de inserción** lista las familias como árbol (cada familia y después las que
 se basan en ella) y las coloca en el esquema; con la vista del edificio activa en una
 sala es también el centro de inserción de la sala: las familias y los artículos que van

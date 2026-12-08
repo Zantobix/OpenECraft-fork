@@ -16,6 +16,7 @@ use super::{builtin_family, derive, lineage};
 use crate::model::families::DeviceFamily;
 use crate::model::symlib::UserSymbol;
 use crate::model::Project;
+use openecraft_i18n::{tr, tr_const};
 use serde::{Deserialize, Serialize};
 
 /// The index of the library's files.
@@ -149,6 +150,58 @@ pub fn adopt(prj: &mut Project, lib: &Project, key: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// Where a family comes from, as the family editor and the Insert center show it: built
+/// in, kept in the user's library, held by the open project (a family of the library
+/// a project uses is copied into it), or several of these.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Origin {
+    pub builtin: bool,
+    pub library: bool,
+    pub project: bool,
+    /// The project's version differs from the library's.
+    pub differs: bool,
+}
+
+/// Where family `key` comes from: the built-in families, the library `lib`, the project
+/// `prj`.
+pub fn origin(lib: &Project, prj: &Project, key: &str) -> Origin {
+    let mine = lib.property_db.families.iter().find(|f| f.key == key);
+    let theirs = prj.property_db.families.iter().find(|f| f.key == key);
+    Origin { builtin: builtin_family(key).is_some(), library: mine.is_some(), project: theirs.is_some(), differs: matches!((mine, theirs), (Some(a), Some(b)) if a != b) }
+}
+
+impl Origin {
+    /// A word for the lists: built-in, changed, library, project.
+    pub fn short(&self) -> String {
+        let t = match (self.builtin, self.library, self.project) {
+            (true, false, false) => tr_const!("built-in"),
+            (true, _, _) => tr_const!("built-in, changed"),
+            (false, true, true) => tr_const!("library + project"),
+            (false, true, false) => tr_const!("library"),
+            (false, false, true) => tr_const!("project only"),
+            (false, false, false) => return String::new(),
+        };
+        tr(t).to_string()
+    }
+
+    /// The sentence that says where the family comes from and where it is changed.
+    pub fn describe(&self) -> String {
+        let t = match (self.builtin, self.library, self.project, self.differs) {
+            (true, false, false, _) => tr_const!("Built-in device family, unchanged"),
+            (true, true, false, _) => tr_const!("Built-in device family, changed in your library"),
+            (true, false, true, _) => tr_const!("Built-in device family, changed in the open project only"),
+            (true, true, true, false) => tr_const!("Built-in device family, changed in your library and used so by the open project"),
+            (true, true, true, true) => tr_const!("Built-in device family, changed in your library; the open project has another version"),
+            (false, true, true, false) => tr_const!("Device family of your library, used by the open project"),
+            (false, true, true, true) => tr_const!("Device family of your library; the open project has another version"),
+            (false, true, false, _) => tr_const!("Device family of your library, not in the open project"),
+            (false, false, true, _) => tr_const!("Device family of the open project only, not in your library"),
+            (false, false, false, _) => return String::new(),
+        };
+        tr(t).to_string()
+    }
 }
 
 /// Whether project `prj` uses family `key`: has its own version of it or an item of a

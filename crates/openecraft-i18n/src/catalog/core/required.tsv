@@ -186,6 +186,11 @@ Building entries go into the outer walls of a room	Hauseinführungen kommen in d
 Building the netlists	Netzlisten werden erstellt	Construction des listes de réseaux	Creando las listas de redes
 Building {} is defined more than once	Gebäude {} ist mehrfach definiert	Le bâtiment {} est défini plusieurs fois	El edificio {} está definido más de una vez
 Buildings, levels and shafts	Gebäude, Ebenen und Schächte	Bâtiments, niveaux et gaines	Edificios, niveles y patinillos
+Built-in device family, changed in the open project only	Eingebaute Gerätefamilie, nur im geöffneten Projekt geändert	Famille d'appareils intégrée, modifiée seulement dans le projet ouvert	Familia de equipos integrada, modificada solo en el proyecto abierto
+Built-in device family, changed in your library	Eingebaute Gerätefamilie, in deiner Bibliothek geändert	Famille d'appareils intégrée, modifiée dans votre bibliothèque	Familia de equipos integrada, modificada en su biblioteca
+Built-in device family, changed in your library and used so by the open project	Eingebaute Gerätefamilie, in deiner Bibliothek geändert und so im geöffneten Projekt verwendet	Famille d'appareils intégrée, modifiée dans votre bibliothèque et utilisée ainsi par le projet ouvert	Familia de equipos integrada, modificada en su biblioteca y usada así por el proyecto abierto
+Built-in device family, changed in your library; the open project has another version	Eingebaute Gerätefamilie, in deiner Bibliothek geändert; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils intégrée, modifiée dans votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos integrada, modificada en su biblioteca; el proyecto abierto tiene otra versión
+Built-in device family, unchanged	Eingebaute Gerätefamilie, unverändert	Famille d'appareils intégrée, inchangée	Familia de equipos integrada, sin cambios
 Bundle	Bündel	Faisceau	Haz
 Bundle list	Bündelliste	Liste des faisceaux	Lista de haces
 Bundle Ø {} mm	Bündel-Ø {} mm	Ø du faisceau {} mm	Ø del mazo {} mm
@@ -465,6 +470,10 @@ Device connection diagram	Geräteanschlussplan	Plan de raccordement des appareil
 Device connection outlet	Geräteanschlussdose	Boîte de raccordement d'appareil	Caja de conexión de aparato
 Device data of {} without symbol or panel item	Gerätedaten von {} ohne Symbol oder Aufbauelement	Données d'appareil de {} sans symbole ni élément d'implantation	Datos de dispositivo de {} sin símbolo ni elemento de montaje
 Device description file	Gerätebeschreibungsdatei	Fichier de description d'appareil	Archivo de descripción del equipo
+Device family of the open project only, not in your library	Gerätefamilie nur des geöffneten Projekts, nicht in deiner Bibliothek	Famille d'appareils du projet ouvert seulement, absente de votre bibliothèque	Familia de equipos solo del proyecto abierto, no está en su biblioteca
+Device family of your library, not in the open project	Gerätefamilie deiner Bibliothek, nicht im geöffneten Projekt	Famille d'appareils de votre bibliothèque, absente du projet ouvert	Familia de equipos de su biblioteca, no está en el proyecto abierto
+Device family of your library, used by the open project	Gerätefamilie deiner Bibliothek, im geöffneten Projekt verwendet	Famille d'appareils de votre bibliothèque, utilisée par le projet ouvert	Familia de equipos de su biblioteca, usada por el proyecto abierto
+Device family of your library; the open project has another version	Gerätefamilie deiner Bibliothek; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils de votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos de su biblioteca; el proyecto abierto tiene otra versión
 Device family {}	Gerätefamilie {}	Famille d'appareils {}	Familia de aparatos {}
 Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
 Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
@@ -697,6 +706,7 @@ Fluid power (ISO 1219)	Fluidtechnik (ISO 1219)	Hydraulique et pneumatique (ISO 1
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluidtechnik und Elektrik in einem Projekt: Pneumatikschaltplan mit Wartungseinheit, Ventilinsel, 5/2-Wegeventilen, Drosselrückschlagventilen und Zylindern; Magnetspulen und Positionsschalter sind mit Ventilen und Zylindern verknüpft.	Fluidique et électricité dans un seul projet : schéma pneumatique avec unité de conditionnement, îlot de distribution, distributeurs 5/2, régleurs de débit et vérins ; les bobines et les interrupteurs de position sont liés aux distributeurs et aux vérins.	Fluídica y electricidad en un solo proyecto: esquema neumático con unidad de mantenimiento, terminal de válvulas, válvulas 5/2, reguladores de caudal y cilindros; las bobinas y los finales de carrera están vinculados a las válvulas y los cilindros.
 Fluid power and process	Fluidtechnik und Verfahrenstechnik	Fluidique et procédé	Fluídica y proceso
 Fluid power settings	Fluidtechnik-Einstellungen	Paramètres de fluidique	Ajustes de fluídica
+Flush-mounted	Unterputz	Encastré	Empotrado
 Flush-mounted in the floor	Unterputz im Fußboden	Encastré dans le sol	Empotrado en el suelo
 Flush-mounted in the wall	Unterputz in der Wand	Encastré dans le mur	Empotrado en la pared
 Foot switch NC	Fußschalter Öffner	Interrupteur à pédale NF	Interruptor de pedal NC
@@ -835,6 +845,7 @@ Highest voltage of SELV and PELV, DC (V)	Höchste Spannung von SELV und PELV, DC
 Hinged left, opens inwards	Anschlag links, öffnet nach innen	Paumelles à gauche, ouvre vers l'intérieur	Bisagras a la izquierda, abre hacia dentro
 Hinged left, opens outwards	Anschlag links, öffnet nach außen	Paumelles à gauche, ouvre vers l'extérieur	Bisagras a la izquierda, abre hacia fuera
 Hinged lid, IP44	Klappdeckel, IP44	Couvercle à charnière, IP44	Tapa abatible, IP44
+Hinged lid, IP55	Klappdeckel, IP55	Couvercle à charnière, IP55	Tapa abatible, IP55
 Hinged right, opens inwards	Anschlag rechts, öffnet nach innen	Paumelles à droite, ouvre vers l'intérieur	Bisagras a la derecha, abre hacia dentro
 Hinged right, opens outwards	Anschlag rechts, öffnet nach außen	Paumelles à droite, ouvre vers l'extérieur	Bisagras a la derecha, abre hacia fuera
 Hip roof	Walmdach	Toit à quatre pans	Cubierta a cuatro aguas
@@ -1166,6 +1177,7 @@ Mounting plates, rails, ducts and busbars	Montageplatten, Schienen, Kanäle und 
 Mounting position	Einbaulage	Position de montage	Posición de montaje
 Mounting rails go on the walls and the ceiling	Tragschienen kommen an die Wände und die Decke	Les rails de montage vont sur les murs et le plafond	Los carriles de montaje van en las paredes y el techo
 Mounting site	Montageort	Lieu de montage	Lugar de montaje
+Mounting style	Montageart	Mode de pose	Tipo de instalación
 Mounting type	Befestigungsart	Type de fixation	Tipo de montaje
 Multi-line text	Mehrzeiliger Text	Texte multiligne	Texto de varias líneas
 N terminal	N-Klemme	Borne N	Borne N
@@ -1857,7 +1869,9 @@ Smoke alarm	Rauchwarnmelder	Détecteur de fumée	Detector de humo
 Smoke detector	Rauchmelder	Détecteur de fumée	Detector de humo
 Socket outlet	Steckdose	Prise de courant	Toma de corriente
 Socket outlet three-phase	Steckdose dreiphasig	Prise de courant triphasée	Toma de corriente trifásica
+Socket outlet type E (FR/BE)	Steckdose Typ E (FR/BE)	Prise type E (FR/BE)	Toma tipo E (FR/BE)
 Socket outlet type F	Schutzkontakt-Steckdose	Prise de type F	Toma tipo F
+Socket outlet type F, outdoor / damp room	Steckdose Typ F, außen / Feuchtraum	Prise type F, extérieur / local humide	Toma tipo F, exterior / local húmedo
 Socket outlet with PE	Steckdose mit Schutzkontakt	Prise avec terre	Toma con tierra
 Socket outlet with switch	Steckdose mit Schalter	Prise avec interrupteur	Toma con interruptor
 Socket outlet, splash-proof	Steckdose, spritzwassergeschützt	Prise étanche aux projections	Toma protegida contra salpicaduras
@@ -2361,6 +2375,7 @@ black	schwarz	noir	negro
 blue	blau	bleu	azul
 break off at {}	ausbrechen bei {}	à casser en {}	romper en {}
 brown	braun	marron	marrón
+built-in, changed	eingebaut, geändert	intégrée, modifiée	integrada, modificada
 changed	geändert	modifié	cambiado
 closed	geschlossen	clôturée	cerrada
 coding key	Kodiernase	détrompeur	clave de codificación
@@ -2407,6 +2422,8 @@ is not empty	ist nicht leer	n'est pas vide	no está vacío
 is one of	ist eines von	est l'un de	es uno de
 ivory	elfenbein	ivoire	marfil
 leakage	Leck	fuite	fuga
+library	Bibliothek	bibliothèque	biblioteca
+library + project	Bibliothek + Projekt	bibliothèque + projet	biblioteca + proyecto
 light blue	hellblau	bleu clair	azul claro
 low	niedrig	basse	baja
 measuring	Mess	mesure	medición
@@ -2434,6 +2451,7 @@ pigtail {} mm	Pigtail {} mm	queue de cochon {} mm	coleta {} mm
 pilot	Steuer	pilotage	pilotaje
 pink	rosa	rose	rosa
 pressure	Druck	pression	presión
+project only	nur Projekt	projet seul	solo proyecto
 red	rot	rouge	rojo
 released	freigegeben	diffusée	liberada
 removed	entfernt	supprimé	eliminado

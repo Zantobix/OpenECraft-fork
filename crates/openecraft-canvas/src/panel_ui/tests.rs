@@ -2352,11 +2352,11 @@ fn the_insert_center_places_the_parts_of_a_room_from_every_catalog() {
     assert_eq!(ui.installation.focus, shipped);
     // The room's part of the Insert center shows it, without a room a hint only.
     let ctx = egui::Context::default();
-    ctx.run_ui(egui::RawInput::default(), |u| { ui.insert_center_room(u, &mut prj, &db); }).textures_delta.clear();
+    ctx.run_ui(egui::RawInput::default(), |u| { ui.insert_center_room(u, &mut prj, &db, &Project::default()); }).textures_delta.clear();
     assert!(ui.installation.breaker.is_some());
     ui.in_room = false;
     ui.installation.breaker = None;
-    ctx.run_ui(egui::RawInput::default(), |u| { ui.insert_center_room(u, &mut prj, &db); }).textures_delta.clear();
+    ctx.run_ui(egui::RawInput::default(), |u| { ui.insert_center_room(u, &mut prj, &db, &Project::default()); }).textures_delta.clear();
     assert!(ui.installation.breaker.is_none());
 }
 

@@ -86,3 +86,29 @@ fn a_change_replaces_or_is_kept_as_a_copy() {
     assert_eq!(now.symbols[0].layers[0].prims, vec![line(1.0)]);
     assert!(changed(&before, &now).is_empty());
 }
+
+#[test]
+fn a_family_says_whether_it_is_built_in_of_the_library_or_of_the_project_only() {
+    let mut lib = Project::default();
+    let mut prj = Project::default();
+    assert_eq!(origin(&lib, &prj, "socket.schuko"), Origin { builtin: true, ..Default::default() });
+    assert_eq!(origin(&lib, &prj, "socket.schuko").short(), "built-in");
+    // Changed in the library, then taken into the project: the same version.
+    let mut f = crate::families::editable(builtin_family("socket.schuko").unwrap());
+    f.name = "Mine".into();
+    lib.property_db.families.push(f.clone());
+    assert_eq!(origin(&lib, &prj, "socket.schuko").short(), "built-in, changed");
+    adopt(&mut prj, &lib, "socket.schuko");
+    let o = origin(&lib, &prj, "socket.schuko");
+    assert!(o.builtin && o.library && o.project && !o.differs);
+    // The project changes it on its own: another version.
+    prj.property_db.families[0].name = "Theirs".into();
+    assert!(origin(&lib, &prj, "socket.schuko").differs);
+    // A family of the project only, taken into the library.
+    prj.property_db.families.push(DeviceFamily { key: "user.x".into(), name: "X".into(), ..Default::default() });
+    assert_eq!(origin(&lib, &prj, "user.x"), Origin { project: true, ..Default::default() });
+    assert_eq!(origin(&lib, &prj, "user.x").short(), "project only");
+    adopt(&mut lib, &prj, "user.x");
+    assert_eq!(origin(&lib, &prj, "user.x").short(), "library + project");
+    assert!(origin(&lib, &prj, "nope").describe().is_empty());
+}

@@ -21,6 +21,11 @@ pub struct DeviceFamily {
     /// What a device can be fitted with: any of them, or none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<FamilyOption>,
+    /// Options (keys, its own or of a base family) every device of the family has: it
+    /// cannot be without them (an outdoor socket outlet always surface-mounted with a
+    /// hinged lid), so they are not offered for choosing.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fixed: Vec<String>,
     /// Parts of a variant with options that are a part of their own (a socket outlet
     /// with a USB charger built in).
     #[serde(skip_serializing_if = "Vec::is_empty")]

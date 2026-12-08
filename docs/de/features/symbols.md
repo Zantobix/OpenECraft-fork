@@ -76,6 +76,17 @@ eingebaute wird auf ihren eingebauten Stand zurückgesetzt. Ist die eingebaute F
 als die Fassung des Nutzers, sagt es der Symboleditor und bietet *Eingebaute übernehmen*
 oder *Meine behalten* an.
 
+Steckdosen sind Unterputz oder Aufputz (Optionsgruppe *Montageart*). Die *Steckdose
+Typ F, außen / Feuchtraum* ist eine auf Typ F aufbauende Familie: ihre Geräte sind
+immer Aufputz mit Klappdeckeln (IP55), grau, mit eigenen Bestellnummern; Optionen, die
+eine Familie festlegt (*Jedes Gerät hat sie (fest)*), werden nicht zur Wahl angeboten.
+Die *Steckdose Typ E (FR/BE)* steht neben Typ F, mit Erdungsstift statt
+Schutzkontaktbügeln; die Installationsplansymbole nach IEC 60617 zeichnen beide gleich.
+Der Symboleditor zeigt, woher eine Familie kommt (eingebaut, deine Bibliothek, das
+geöffnete Projekt), und in seiner 3D-Ansicht, worauf das Teil montiert wird, mit dem
+Ursprung seines Modells: die Tragschiene TS35, wo der Schaltschrankaufbau es aufsetzt,
+die Unterputzdose in der Wand oder die Wand.
+
 Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
 aufbauenden) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum
 aktiv, ist es auch das Einfügezentrum des Raums: die Familien und die Artikel, die an

@@ -70,6 +70,9 @@ impl App {
                     Some(base) if base.key != f.key => format!("{} › {}", openecraft_core::families::title(base), openecraft_core::families::title(f)),
                     _ => openecraft_core::families::title(f),
                 };
+                // Where it comes from, unless it is built in as it is.
+                let origin = openecraft_core::families::library::origin(&self.library.prj, &self.session.prj, k);
+                let title = if origin == (openecraft_core::families::library::Origin { builtin: true, ..Default::default() }) { title } else { format!("{title}  ({})", origin.short()) };
                 (title, variants.join(", "), Icon::Device)
             }),
         }
@@ -112,7 +115,7 @@ impl App {
         let room = self.active_doc == Pane::LayoutView && self.panel_ui.in_room;
         if room {
             ui.label(RichText::new(tr("Into the room")).strong()).on_hover_text(tr("The building view is active: a device family or a part clicked goes on a wall of the room shown"));
-            if let Some(k) = self.panel_ui.insert_center_room(ui, &mut self.session.prj, &self.parts_db) {
+            if let Some(k) = self.panel_ui.insert_center_room(ui, &mut self.session.prj, &self.parts_db, &self.library.prj) {
                 self.symed.edit_family(&k);
             }
             ui.separator();
@@ -526,7 +529,7 @@ impl App {
     fn insert_center_family(&mut self, ui: &mut egui::Ui) {
         let Some(c) = self.family_being_placed().cloned() else { return };
         let prj = &self.session.prj;
-        if openecraft_canvas::panel_ui::family_ui::family_header(ui, prj, &c.family) {
+        if openecraft_canvas::panel_ui::family_ui::family_header(ui, prj, &self.library.prj, &c.family) {
             self.symed.edit_family(&c.family);
         }
         let Ok(r) = openecraft_core::families::resolve(prj, &c.family, &c.variant, &c.options) else { return };

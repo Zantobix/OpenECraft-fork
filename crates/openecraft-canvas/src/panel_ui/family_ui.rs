@@ -35,8 +35,11 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr("Options")).weak());
             for (of, o) in &options {
-                let mut on = c.options.contains(&o.key);
-                let r = ui.add_enabled(families::fits(o, &current), egui::Checkbox::new(&mut on, families::name_of(of, &o.name)));
+                // A fixed option is always there (and others of its group never).
+                let locked = families::locked(prj, &c.family, &o.key);
+                let mut on = families::with_fixed(prj, &c.family, &c.options).contains(&o.key);
+                let r = ui.add_enabled(families::fits(o, &current) && !locked, egui::Checkbox::new(&mut on, families::name_of(of, &o.name)));
+                let r = if locked { r.on_disabled_hover_text(tr("Every device of this family has it so")) } else { r };
                 if r.changed() {
                     // An option of a group takes the others of it off.
                     let chosen = families::switch_option(prj, &c.family, &c.options, &o.key, on);
@@ -48,13 +51,16 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
     out
 }
 
-/// The family chosen in the Insert center, with a button that opens it in the symbol
-/// editor (true when clicked).
-pub fn family_header(ui: &mut egui::Ui, prj: &Project, family: &str) -> bool {
+/// The family chosen in the Insert center, where it comes from (built in, the user's
+/// library `lib`, the project), with a button that opens it in the symbol editor (true
+/// when clicked).
+pub fn family_header(ui: &mut egui::Ui, prj: &Project, lib: &Project, family: &str) -> bool {
     let name = families::get(prj, family).map(families::title).unwrap_or_default();
+    let origin = families::library::origin(lib, prj, family);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Device family")).weak());
         ui.label(RichText::new(name).strong());
+        ui.label(RichText::new(format!("({})", origin.short())).weak()).on_hover_text(origin.describe());
         openecraft_ui::icons::text_button(ui, openecraft_ui::icons::Icon::SymbolEditor, tr("Edit")).on_hover_text(tr("Opens the device family in the symbol editor: its variants, options, drawings and products")).clicked()
     })
     .inner
@@ -224,8 +230,9 @@ fn choice_menu(ui: &mut egui::Ui, prj: &Project, current: &FamilyChoice, texts: 
         if !options.is_empty() {
             ui.menu_button(tr("Options"), |ui| {
                 for (of, o) in &options {
-                    let mut on = current.options.contains(&o.key);
-                    if ui.add_enabled(families::fits(o, &cur), egui::Checkbox::new(&mut on, families::name_of(of, &o.name))).changed() {
+                    let locked = families::locked(prj, &current.family, &o.key);
+                    let mut on = families::with_fixed(prj, &current.family, &current.options).contains(&o.key);
+                    if ui.add_enabled(families::fits(o, &cur) && !locked, egui::Checkbox::new(&mut on, families::name_of(of, &o.name))).changed() {
                         let chosen = families::switch_option(prj, &current.family, &current.options, &o.key, on);
                         next = Some(FamilyChoice { variant: cur.clone(), options: chosen, ..current.clone() });
                         ui.close();

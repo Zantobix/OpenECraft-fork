@@ -602,9 +602,11 @@ impl App {
                         // The families placed as devices, then under a heading the base
                         // families they build on (the plain socket outlet).
                         let (bases, devices): (Vec<&DeviceFamily>, Vec<&DeviceFamily>) = families::all(prj).into_iter().partition(|f| families::is_base(prj, &f.key) && !families::placeable(prj, &f.key));
+                        // Each with where it comes from: built in, the library, the project.
+                        let named = |f: &DeviceFamily| format!("{}  ({})", families::title(f), families::library::origin(prj, project, &f.key).short());
                         for f in devices {
                             let doc = Doc::Family(f.key.clone());
-                            if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
+                            if ui.selectable_label(se.doc == doc, named(f)).on_hover_text(families::library::origin(prj, project, &f.key).describe()).clicked() {
                                 pick = Some(doc);
                             }
                         }
@@ -614,7 +616,7 @@ impl App {
                         }
                         for f in bases {
                             let doc = Doc::Family(f.key.clone());
-                            if ui.selectable_label(se.doc == doc, families::title(f)).clicked() {
+                            if ui.selectable_label(se.doc == doc, named(f)).on_hover_text(families::library::origin(prj, project, &f.key).describe()).clicked() {
                                 pick = Some(doc);
                             }
                         }
@@ -632,6 +634,10 @@ impl App {
                             }
                         }
                     });
+                    if let Doc::Family(k) = &se.doc {
+                        let o = families::library::origin(prj, project, k);
+                        ui.label(RichText::new(o.describe()).weak().small()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
+                    }
                     if let Some(doc) = pick {
                         se.doc = doc;
                         se.row = Row::Base;
@@ -978,10 +984,30 @@ impl App {
                         }
                         .unwrap_or_default();
                         let found = installation::find_part(prj, &part);
+                        // What the part is mounted on (rail, flush box, wall), shown with it
+                        // and its origin, to be switched off.
+                        let reference = found.and_then(openecraft_core::parts::reference::reference);
+                        let shown_id = egui::Id::unique("symed_mounting_reference");
+                        let mut shown = ui.data(|d| d.get_temp::<bool>(shown_id)).unwrap_or(true);
+                        if let Some(r) = reference {
+                            let what = match r {
+                                openecraft_core::parts::reference::Reference::Rail => tr("Mounting rail TS35, as in the panel layout"),
+                                openecraft_core::parts::reference::Reference::FlushBox => tr("Flush box in the wall"),
+                                openecraft_core::parts::reference::Reference::Wall => tr("Wall (surface-mounted)"),
+                            };
+                            if ui.checkbox(&mut shown, tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("Shows what the part is mounted on and the origin of its model (red x, green y, blue z): the point by which it is placed")).changed() {
+                                ui.data_mut(|d| d.insert_temp(shown_id, shown));
+                            }
+                        }
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
                             Some(mesh) => {
+                                let with = match (found, reference) {
+                                    (Some(p), Some(r)) if shown => Some(openecraft_core::parts::reference::with_reference(p, mesh, r)),
+                                    _ => None,
+                                };
+                                let mesh = with.as_ref().unwrap_or(mesh);
                                 if !openecraft_canvas::panel_ui::mesh_view::mesh_view(ui, mesh, size) {
                                     openecraft_ui::part_editor::mesh_preview(ui, mesh, size);
                                 }
@@ -1706,6 +1732,24 @@ fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     } else if os.iter().any(|x| &x.key == o) {
                         ui.weak(tr("This option belongs to the base family."));
                     }
+                    // Fixed: every device of the family has it (an outdoor socket outlet its
+                    // hinged lid), also an option of a base family.
+                    if os.iter().any(|x| &x.key == o) {
+                        section(ui);
+                        let own = f.fixed.contains(o);
+                        let inherited = !own && families::fixed(prj, k).contains(o);
+                        let mut on = own || inherited;
+                        if ui.add_enabled(!inherited, egui::Checkbox::new(&mut on, tr("Every device has it (fixed)")))
+                            .on_hover_text(tr("The option is not offered for choosing: every device of this family has it, and other options of its group none"))
+                            .on_disabled_hover_text(tr("Fixed by the base family"))
+                            .changed()
+                        {
+                            f.fixed.retain(|x| x != o);
+                            if on {
+                                f.fixed.push(o.clone());
+                            }
+                        }
+                    }
                 }
                 Row::Base => {}
             }
@@ -2103,6 +2147,7 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     }
     // What is made and what is missing: every variant alone and with each option.
     let rows = families::products(prj, key);
+    let fixed = families::fixed(prj, key);
     let names: Vec<String> = families::series_names(prj, key).into_iter().map(|(_, n)| n).collect();
     if !rows.is_empty() {
         ui.add_space(6.0);
@@ -2117,11 +2162,12 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
                 ui.end_row();
                 for r in &rows {
                     let v = vs.iter().find(|v| v.key == r.variant).map_or(r.variant.clone(), |v| v.name.clone());
-                    let o: Vec<String> = r.options.iter().map(|k| os.iter().find(|o| &o.key == k).map_or(k.clone(), |o| o.name.clone())).collect();
+                    // The options every device has are not named in every line.
+                    let o: Vec<String> = r.options.iter().filter(|k| !fixed.contains(k)).map(|k| os.iter().find(|o| &o.key == k).map_or(k.clone(), |o| o.name.clone())).collect();
                     ui.label(if o.is_empty() { v } else { format!("{v} + {}", o.join(", ")) });
-                    ui.label(RichText::new(&r.generic).monospace().small());
+                    ui.label(RichText::new(&r.generic).monospace());
                     for (number, made) in &r.series {
-                        let t = RichText::new(number).monospace().small();
+                        let t = RichText::new(number).monospace();
                         if *made {
                             ui.label(t).on_hover_text(tr("A part with this number exists"));
                         } else {

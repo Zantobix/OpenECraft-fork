@@ -3861,7 +3861,7 @@ impl PanelUi {
     /// placed go into the schematic for, the part being placed with its model and data,
     /// the variant and options of its device family (another one places another part)
     /// and the text at its symbol.
-    pub fn insert_center_room(&mut self, ui: &mut egui::Ui, prj: &mut Project, db: &PartsDb) -> Option<String> {
+    pub fn insert_center_room(&mut self, ui: &mut egui::Ui, prj: &mut Project, db: &PartsDb, lib: &Project) -> Option<String> {
         if !self.in_room {
             ui.weak(tr("Choose a room first: outlets, switches and heating circuit manifolds go on its walls."));
             return None;
@@ -3873,7 +3873,7 @@ impl PanelUi {
             return None;
         };
         let family = self.pick_family(prj);
-        let edit = family.as_ref().is_some_and(|c| family_ui::family_header(ui, prj, &c.family));
+        let edit = family.as_ref().is_some_and(|c| family_ui::family_header(ui, prj, lib, &c.family));
         family_ui::part_card(ui, prj, &p);
         // The variants of its device family: another value picks another part.
         if let Some(next) = family.as_ref().and_then(|c| family_ui::choice_buttons(ui, prj, c)) {

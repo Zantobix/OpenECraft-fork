@@ -71,6 +71,17 @@ built on this one*; *Delete* removes an own family after asking, a built-in one 
 reset to how it is built in. When the built-in family is newer than the user's version
 of it, the symbol editor says so and offers *Take over built-in* or *Keep mine*.
 
+Socket outlets are flush- or surface-mounted (option group *Mounting style*). The
+*Socket outlet type F, outdoor / damp room* is a family built on type F: its devices
+are always surface-mounted with hinged lids (IP55), grey, with order numbers of their
+own; options a family fixes (*Every device has it (fixed)*) are not offered for
+choosing. The *Socket outlet type E (FR/BE)* stands beside type F, with an earth pin
+instead of earthing clips; the installation plan symbols of IEC 60617 draw both alike.
+The symbol editor shows where a family comes from (built in, your library, the open
+project) and, in its 3D view, what the part is mounted on with the origin of its
+model: the mounting rail TS35 where the panel layout seats it, the flush box in the
+wall or the wall.
+
 The **Insert center** lists the families as a tree (each family, then those built on
 it) and places them in the schematic; with the building view active in a room it is
 the Insert center of the room too: the families and the parts that go on its walls
