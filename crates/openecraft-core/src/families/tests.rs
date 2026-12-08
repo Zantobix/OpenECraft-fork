@@ -474,3 +474,12 @@ fn the_group_of_options_of_a_built_in_family_is_named_in_the_language_of_the_use
     let name = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || parameters(&prj, "socket.schuko").into_iter().find(|p| p.key == "Mounting style").unwrap().name);
     assert_eq!(name, "Montageart");
 }
+
+#[test]
+fn families_are_listed_as_a_tree_at_any_depth() {
+    let prj = Project::default();
+    let keys: Vec<String> = tree_order(&all(&prj)).into_iter().map(|f| f.key.clone()).collect();
+    let at = |k: &str| keys.iter().position(|x| x == k).unwrap_or_else(|| panic!("{k} missing in {keys:?}"));
+    assert!(at("socket") < at("socket.schuko") && at("socket.schuko") < at("socket.outdoor") && at("socket.outdoor") < at("socket.type_e"));
+    assert_eq!(keys.len(), all(&prj).len());
+}

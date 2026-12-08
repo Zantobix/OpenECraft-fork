@@ -234,6 +234,28 @@ pub fn all(prj: &Project) -> Vec<&DeviceFamily> {
     builtin().iter().map(|b| mine(&b.key).unwrap_or(b)).chain(own.iter().filter(|f| builtin_family(&f.key).is_none())).collect()
 }
 
+/// Families `all` as a tree: each family without a base among them, then those built on
+/// it, then those built on these, at any depth (the outdoor socket outlet under type F
+/// under the plain socket outlet).
+pub fn tree_order<'a>(all: &[&'a DeviceFamily]) -> Vec<&'a DeviceFamily> {
+    fn below<'a>(all: &[&'a DeviceFamily], key: &str, out: &mut Vec<&'a DeviceFamily>) {
+        for f in all.iter().filter(|f| f.parent == key && f.key != key) {
+            if !out.iter().any(|x| x.key == f.key) {
+                out.push(f);
+                below(all, &f.key, out);
+            }
+        }
+    }
+    let mut out: Vec<&DeviceFamily> = Vec::new();
+    for root in all.iter().filter(|f| f.parent.is_empty() || !all.iter().any(|x| x.key == f.parent)) {
+        if !out.iter().any(|x| x.key == root.key) {
+            out.push(root);
+            below(all, &root.key, &mut out);
+        }
+    }
+    out
+}
+
 /// The name of a family in the language shown (built-in names are translated).
 pub fn title(f: &DeviceFamily) -> String {
     if f.builtin { translated(&f.name) } else { f.name.clone() }

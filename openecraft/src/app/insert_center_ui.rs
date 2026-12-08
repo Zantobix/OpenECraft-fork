@@ -144,11 +144,7 @@ impl App {
             // library too (taken into the project when placed).
             let mut all = openecraft_core::families::all(&self.session.prj);
             all.extend(self.library.prj.property_db.families.iter().filter(|f| openecraft_core::families::get(&self.session.prj, &f.key).is_none()));
-            let mut order: Vec<&openecraft_core::model::families::DeviceFamily> = Vec::new();
-            for root in all.iter().filter(|f| f.parent.is_empty() || !all.iter().any(|x| x.key == f.parent)) {
-                order.push(root);
-                order.extend(all.iter().filter(|f| f.parent == root.key));
-            }
+            let order = openecraft_core::families::tree_order(&all);
             // A base family without variants (the plain socket outlet) only groups the
             // families built on it: it is not placed.
             let fams: Vec<Entry> = order
