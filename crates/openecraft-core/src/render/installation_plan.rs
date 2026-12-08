@@ -237,6 +237,22 @@ pub fn page_map(prj: &Project, an: &Analysis, page_i: usize) -> Option<Map> {
     arrange(prj, an, page, level, &frame).ok().map(|a| a.map)
 }
 
+/// What lies under the rooms of level `lv` on the page laid out by `map`: its reference
+/// drawings (with `refs`; only the printed layers with `Some(true)`) and, drawn from
+/// walls, its walls once (its rooms are drawn without walls of their own).
+fn draw_under(d: &mut dyn Draw, prj: &Project, lv: &crate::model::panel::Level, map: &Map, refs: Option<bool>) {
+    if let Some(print) = refs {
+        let n = map.n;
+        let to_page = super::ref_drawing::building_to_plant(prj, lv.id).then(&super::ref_drawing::Affine::scaled(1.0 / n, p(map.origin.x - map.lo[0] / n, map.origin.y - map.lo[1] / n)));
+        for r in &lv.ref_drawings {
+            super::ref_drawing::draw(d, r, &super::ref_drawing::Affine::of(r).then(&to_page), print);
+        }
+    }
+    if let Some(bp) = prj.layout.buildings.iter().find(|b| b.levels.iter().any(|l| l.id == lv.id)).map(panel::buildings::building_pose) {
+        draw_walls(d, &lv.walls, &bp, map);
+    }
+}
+
 /// The page is a dimension plan ([`PageKind::DimensionPlan`]; an installation plan page
 /// with the dimension view of before too).
 fn is_dimension_plan(page: &Page) -> bool {
@@ -271,16 +287,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     // What lies outside the drawing area (other rooms, a large scale) is cut off.
     let mut clip = Clip { d: &mut *d, lo: p(x0, y0), hi: p(x1, y1) };
     let d: &mut dyn Draw = &mut clip;
-    if let Some(print) = refs {
-        let to_page = super::ref_drawing::building_to_plant(prj, lv.id).then(&super::ref_drawing::Affine::scaled(1.0 / n, p(map.origin.x - map.lo[0] / n, map.origin.y - map.lo[1] / n)));
-        for r in &lv.ref_drawings {
-            super::ref_drawing::draw(d, r, &super::ref_drawing::Affine::of(r).then(&to_page), print);
-        }
-    }
-    // A level drawn from walls: its walls once, its rooms without walls of their own.
-    if let Some(bp) = layout.buildings.iter().find(|b| b.levels.iter().any(|l| l.id == level)).map(panel::buildings::building_pose) {
-        draw_walls(d, &lv.walls, &bp, &map);
-    }
+    draw_under(d, prj, lv, &map, refs);
     for &ri in rooms.iter().filter(|&&ri| layout.enclosures[ri].space == 0 || layout.enclosures[ri].outdoor) {
         draw_room(d, prj, ri, &poses[ri], &map);
     }
