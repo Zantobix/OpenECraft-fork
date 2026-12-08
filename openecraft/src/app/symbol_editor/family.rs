@@ -933,7 +933,7 @@ impl App {
             Row::Family => family,
             Row::Base => true,
             Row::Variant(k) => vs.iter().any(|v| &v.key == k),
-            Row::Option(k) => os.iter().any(|o| &o.key == k),
+            Row::Option(k) => os.iter().any(|o| &o.key == k) || k.starts_with(lay::COUNT_ABOVE),
         };
         if !valid_row {
             se.row = Row::Base;
@@ -1324,6 +1324,28 @@ impl App {
                         }
                     }
                 });
+                // The layers drawn by the number (R31.4, R31.7): a folder of their own.
+                if let Some(u) = edited.as_ref() {
+                    let counted: Vec<(String, String)> = u.layers.iter().filter(|l| drawings::is_count_layer(l) && l.variant.is_empty()).map(|l| (l.key.clone(), l.name.clone())).collect();
+                    if !counted.is_empty() {
+                        let name = match &se.doc {
+                            Doc::Family(k) => families::count_of(prj, k).map(|(n, _)| n),
+                            _ => None,
+                        };
+                        ui.strong(name.unwrap_or_else(|| tr("Number of pieces").to_string())).on_hover_text(tr("Layers drawn by the number of the device: count>1 from two on"));
+                        for (key, name) in counted {
+                            let row = Row::Option(key.clone());
+                            ui.horizontal(|ui| {
+                                ui.add_space(14.0);
+                                if ui.selectable_label(se.row == row, format!("{name}  ({key})")).clicked() {
+                                    se.row = row.clone();
+                                    se.look = vs.iter().find(|v| v.key.parse::<u32>().is_ok_and(|n| n > 1)).map_or_else(|| se.look.clone(), |v| v.key.clone());
+                                    se.hit = None;
+                                }
+                            });
+                        }
+                    }
+                }
                 ui.horizontal(|ui| {
                     if icons::text_button(ui, Icon::Plus, tr("New option")).clicked() {
                         edits.push(Edit::AddOption);
@@ -2238,6 +2260,20 @@ fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str, (vs
             if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
                 f.texts = texts.lines().map(str::to_string).collect();
             }
+            ui.end_row();
+            // A number instead of variants (R31.7): its name and the largest one.
+            ui.label(tr("Number of pieces")).on_hover_text(tr("The variants are the numbers 1, 2, … (the outlets of a socket outlet); the plan symbol shows the number from two on"));
+            ui.horizontal(|ui| {
+                let mut on = f.count.is_some();
+                if ui.checkbox(&mut on, "").changed() {
+                    f.count = on.then(|| openecraft_core::model::families::Count { name: tr("Number of pieces").into(), max: 0 });
+                }
+                if let Some(c) = f.count.as_mut() {
+                    ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(160.0));
+                    ui.label(tr("Largest number")).on_hover_text(tr("0: as many as the family has variants"));
+                    ui.add(egui::DragValue::new(&mut c.max).range(0..=99).clamp_existing_to_range(false));
+                }
+            });
             ui.end_row();
         });
         if !families::placeable(prj, k) {

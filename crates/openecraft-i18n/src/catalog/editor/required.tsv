@@ -37,6 +37,7 @@
 0 = not limited	0 = unbegrenzt	0 = illimité	0 = sin límite
 0 = rated diversity factor of IEC 61439-1, table 101	0 = Bemessungsbelastungsfaktor nach IEC 61439-1, Tabelle 101	0 = facteur de diversité assigné de l'IEC 61439-1, tableau 101	0 = factor de diversidad asignado de IEC 61439-1, tabla 101
 0 = typical value of the rated power	0 = typischer Wert der Bemessungsleistung	0 = valeur typique de la puissance assignée	0 = valor típico de la potencia asignada
+0: as many as the family has variants	0: so viele, wie die Familie Varianten hat	0 : autant que la famille a de variantes	0: tantos como variantes tenga la familia
 0: no wrapping	0: kein Umbruch	0 : pas de retour à la ligne	0: sin ajuste
 0: the length of the centre curve	0: die Länge der Mittellinie	0 : la longueur de la ligne médiane	0: la longitud de la línea central
 1 cable duct	1 Kabelkanal	1 goulotte	1 canaleta
@@ -1602,6 +1603,7 @@ Language-neutral	Sprachneutral	Neutre quant à la langue	Neutro en idioma
 Large dot	Großer Punkt	Gros point	Punto grande
 Larger texts and buttons for a touch screen at the workbench	Größere Texte und Schaltflächen für einen Touchscreen an der Werkbank	Textes et boutons plus grands pour un écran tactile à l'établi	Textos y botones más grandes para una pantalla táctil en el banco de trabajo
 Largest mesh	Größte Masche	Plus grande maille	Malla más grande
+Largest number	Größte Anzahl	Nombre maximal	Número máximo
 Last save confirmed by the project server: {}	Letzte vom Projektserver bestätigte Speicherung: {}	Dernier enregistrement confirmé par le serveur de projets : {}	Último guardado confirmado por el servidor de proyectos: {}
 Last {} s	Letzte {} s	Dernières {} s	Últimos {} s
 Later in the order of the pages	Später in der Reihenfolge der Seiten	Plus tard dans l'ordre des pages	Después en el orden de las páginas
@@ -1609,6 +1611,7 @@ Latitude, longitude	Breite, Länge	Latitude, longitude	Latitud, longitud
 Layer {}	Ebene {}	Calque {}	Capa {}
 Layer: {}	Ebene: {}	Calque : {}	Capa: {}
 Layers and inheritance	Ebenen und Vererbung	Calques et héritage	Capas y herencia
+Layers drawn by the number of the device: count>1 from two on	Ebenen, die nach der Anzahl des Geräts gezeichnet werden: count>1 ab zwei	Calques dessinés selon le nombre de l'appareil : count>1 à partir de deux	Capas dibujadas según el número del aparato: count>1 desde dos
 Layers of graphics, texts, dimensions and images	Ebenen für Grafik, Texte, Bemaßungen und Bilder	Calques des graphiques, textes, cotes et images	Capas de gráficos, textos, cotas e imágenes
 Laying in rooms	Verlegeart in Räumen	Pose dans les salles	Tendido en las salas
 Laying out the wires, cables and tubes…	Drähte, Kabel und Schläuche werden verlegt…	Disposition des fils, câbles et tuyaux…	Colocando cables, mangueras y tubos…
@@ -2057,6 +2060,7 @@ Now {}	Jetzt {}	Maintenant {}	Ahora {}
 Number contacts automatically (13/14, 21/22 …)	Kontakte automatisch nummerieren (13/14, 21/22 …)	Numéroter les contacts automatiquement (13/14, 21/22 …)	Numerar los contactos automáticamente (13/14, 21/22 …)
 Number cores	Adern nummerieren	Numéroter les conducteurs	Numerar conductores
 Number devices	Betriebsmittel nummerieren	Numéroter les appareils	Numerar dispositivos
+Number of pieces	Anzahl	Nombre de pièces	Número de piezas
 Number prefix	Nummernpräfix	Préfixe de numéro	Prefijo de número
 Number wires	Leitungen nummerieren	Numéroter les fils	Numerar hilos
 Number within the section if the target is in the same section	Nummer im Abschnitt, wenn das Ziel im selben Abschnitt liegt	Numéro dans la section si la cible est dans la même section	Número dentro de la sección si el destino está en la misma sección
@@ -3369,6 +3373,7 @@ The tutorial in 13 chapters, from the first project to the automation	Das Tutori
 The update failed	Das Update ist fehlgeschlagen	La mise à jour a échoué	La actualización ha fallado
 The usual width of symbol lines	Die übliche Breite der Symbollinien	La largeur habituelle des lignes de symbole	El grosor habitual de las líneas de símbolo
 The variant chosen stays; only the options are set	Die gewählte Variante bleibt; nur die Optionen werden gesetzt	La variante choisie reste ; seules les options sont définies	La variante elegida se mantiene; solo se fijan las opciones
+The variants are the numbers 1, 2, … (the outlets of a socket outlet); the plan symbol shows the number from two on	Die Varianten sind die Zahlen 1, 2, … (die Steckplätze einer Steckdose); das Planzeichen zeigt die Zahl ab zwei	Les variantes sont les nombres 1, 2, … (les prises d'une prise multiple) ; le symbole du plan montre le nombre à partir de deux	Las variantes son los números 1, 2, … (las tomas de una toma múltiple); el símbolo del plano muestra el número desde dos
 The variants of a device, each a part with its schematic symbol, plan symbol and 3D model, and the options it can be fitted with	Die Varianten eines Geräts, jede ein Artikel mit Schaltplansymbol, Plansymbol und 3D-Modell, und die Optionen, mit denen es ausgestattet werden kann	Les variantes d'un appareil, chacune un article avec symbole de schéma, symbole de plan et modèle 3D, et les options dont il peut être équipé	Las variantes de un dispositivo, cada una un artículo con símbolo de esquema, símbolo de plano y modelo 3D, y las opciones con las que puede equiparse
 The variants the option is offered with: a device of another variant cannot have it	Die Varianten, bei denen die Option angeboten wird: ein Gerät einer anderen Variante kann sie nicht haben	Les variantes avec lesquelles l’option est proposée : un appareil d’une autre variante ne peut pas l’avoir	Las variantes con las que se ofrece la opción: un aparato de otra variante no puede tenerla
 The variants under this one whose drawing it takes over and adds to, for each drawing on its own; none ticked: only the common graphics	Die Varianten unter dieser, deren Zeichnung sie übernimmt und ergänzt, für jede Zeichnung einzeln; keine angekreuzt: nur die gemeinsame Grafik	Les variantes sous celle-ci dont elle reprend et complète le dessin, pour chaque dessin séparément ; aucune cochée : seulement le graphisme commun	Las variantes bajo esta cuyo dibujo toma y completa, para cada dibujo por separado; ninguna marcada: solo los gráficos comunes
