@@ -2,7 +2,6 @@
 20 languages, switched while working: menus, generated reports and check messages follow at once.	Çalışırken değiştirilebilen 20 dil: menüler, üretilen raporlar ve kontrol mesajları hemen değişir.
 2009, one letter	2009, tek harf
 2009, two letters	2009, iki harf
-3D	3D
 3D models	3B modeller
 A click in a room puts them on the nearest wall at their mounting height or on the ceiling, drawn with the symbols of installation plans after IEC 60617-11.	Bir odaya tıklamak onları en yakın duvara montaj yüksekliklerinde veya tavana yerleştirir; IEC 60617-11'e göre tesisat planı sembolleriyle çizilirler.
 A code has up to three letters: the main class, a subclass and a class below it, as in B, BG and BGB for a position switch. A tag may use the level that is precise enough.	Bir kod en fazla üç harften oluşur: ana sınıf, alt sınıf ve onun altındaki sınıf; örneğin bir konum şalteri için B, BG ve BGB. Bir etiket yeterince kesin olan seviyeyi kullanabilir.
@@ -343,7 +342,6 @@ Project check	Proje kontrolü
 Projects of other electrical CAD programs cannot be imported yet; a project is drawn anew in OpenECraft.	Diğer elektrik CAD programlarının projeleri henüz içe aktarılamaz; proje OpenECraft'ta yeniden çizilir.
 Projects: projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported yet; a project is drawn anew in OpenECraft.	Projeler: EPLAN Electric P8 ve AutoCAD Electrical projeleri henüz içe aktarılamıyor; bir proje OpenECraft'ta yeniden çizilir.
 Public	Herkese açık
-Push button	Buton
 QElectroTech is the name of an independent open source project. OpenECraft is not affiliated with it.	QElectroTech, bağımsız bir açık kaynak projesinin adıdır. OpenECraft'ın onunla bir bağlantısı yoktur.
 Questions and answers about OpenECraft	OpenECraft hakkında sorular ve yanıtlar
 Read about the designations	Tanımlamalar hakkında okuyun

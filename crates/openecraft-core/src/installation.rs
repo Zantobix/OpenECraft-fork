@@ -174,6 +174,24 @@ pub fn kind_of(part: &Part) -> Option<Kind> {
     }
 }
 
+/// The symbols the variants of the device families draw with (their installation plan
+/// and schematic symbols): they are placed through their family, not as loose symbols.
+pub fn family_symbols(prj: &Project) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in crate::families::all(prj) {
+        for (_, v) in crate::families::variants(prj, &f.key) {
+            let part = find_part(prj, &v.part);
+            let plan = if v.plan_symbol.is_empty() { part.and_then(|p| kind_of(p).map(|k| plan_symbol(prj, p, k))).unwrap_or_default() } else { v.plan_symbol.clone() };
+            for k in [plan, v.schematic_symbol.clone()] {
+                if !k.is_empty() && !out.contains(&k) {
+                    out.push(k);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The symbol of a part of kind `kind` on installation plans: its own plan symbol when
 /// the library has it, else the one of its kind and subgroup ([`default_plan_symbol`]).
 pub fn plan_symbol(prj: &Project, part: &Part, kind: Kind) -> String {
@@ -199,6 +217,7 @@ pub fn default_plan_symbol(kind: Kind, part: Option<&Part>) -> &'static str {
         })
     };
     match kind {
+        Kind::Socket if has(&["quadruple", "4-fold", "4x"]) => "inst_socket4",
         Kind::Socket if has(&["triple", "3-fold", "3x"]) => "inst_socket3",
         Kind::Socket if has(&["double", "2-fold", "2x"]) => "inst_socket2",
         Kind::Socket if has(&["cee", "5p"]) => "inst_socket_cee",
@@ -248,8 +267,16 @@ pub struct Placed {
     /// Into the room from the wall it is on (x, z of the plant); `None` on the ceiling
     /// or the floor.
     pub facing: Option<[f32; 2]>,
-    /// Its symbol on installation plans ([`plan_symbol`]).
+    /// Its symbol on installation plans ([`plan_symbol`], or that of the variant of its
+    /// device family).
     pub symbol: String,
+    /// Marks of the option values of its device family shown beside the symbol (`IP44`).
+    pub marks: Vec<String>,
+    /// Text shown at its symbol (what is connected to it).
+    pub text: String,
+    /// Variant and options of its device family drawn by a symbol with layers.
+    pub variant: String,
+    pub options: Vec<String>,
 }
 
 /// Height of the floor of a room above the ground (the level it is on).
@@ -281,8 +308,21 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
         let v = poses.get(ri)?.turn([w.normal[0], 0.0, w.normal[1]]);
         Some([v[0], v[2]])
     });
-    let symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, p, kind));
-    Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol })
+    let mut symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, p, kind));
+    let choice = crate::families::of_item(prj, it);
+    let (mut marks, mut variant, mut options) = (Vec::new(), String::new(), Vec::new());
+    if !choice.family.is_empty() {
+        if let Ok(r) = crate::families::resolve_choice(prj, &choice) {
+            if !r.plan_symbol.is_empty() && prj.symbol(&r.plan_symbol).is_some() {
+                symbol = r.plan_symbol;
+            }
+            marks = r.marks;
+            variant = r.variant;
+            options = r.options;
+        }
+    }
+    let text = choice.text.trim().to_string();
+    Some(Placed { room: ri, item: it.id, part: it.part.clone(), tag: it.tag.clone(), kind, at, height, floor: floor_of(prj, ri), ceiling: e.height, level: e.level, facing, symbol, marks, text, variant, options })
 }
 
 /// Every item of the installation in the rooms.
@@ -311,6 +351,18 @@ pub fn take_part(prj: &mut Project, number: &str) -> Option<Part> {
     let p = bundled_parts().iter().find(|p| p.number == number)?.clone();
     prj.parts.push(p.clone());
     Some(p)
+}
+
+/// Part `number` into the project's own parts (from the generic or a bundled catalog),
+/// so that what looks up only the project's parts and the parts database finds it (the
+/// part placed in the schematic from a device family). False when there is no such part.
+pub fn part_into_project(prj: &mut Project, number: &str) -> bool {
+    if prj.parts.iter().any(|p| p.number == number) {
+        return true;
+    }
+    let Some(p) = find_part(prj, number).cloned() else { return false };
+    prj.parts.push(p);
+    true
 }
 
 /// Puts a socket outlet, switch or light (part `part`) into room `ri` at point `at` of
@@ -1206,6 +1258,216 @@ pub fn name_item(prj: &mut Project, item: u64, tag: &str) -> Result<(), String> 
     adopt(prj, tag, item, None)
 }
 
+/// What [`set_family`] changed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FamilyChange {
+    /// The item's part before and after.
+    pub old_part: String,
+    pub part: String,
+    /// The item, taken off the wall or the ceiling and put up again (a light that goes
+    /// from the ceiling to the wall): its new id.
+    pub item: u64,
+    /// Installation pages drawn again with the variant's symbol.
+    pub symbols: usize,
+}
+
+/// Sets the device family, the option values and the text at the symbol of item `id`
+/// of a room: the item becomes the part of the variant the values stand for (its size
+/// follows; a light going from the ceiling to a wall or back is put up again at its
+/// place), the device of its tag gets the part, and its installation pages are drawn
+/// again with the variant's symbol and wiring (a three-phase variant needs a
+/// three-phase protective device). An empty family only sets the text. Nothing changes
+/// when anything is wrong.
+pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::FamilyChoice) -> Result<FamilyChange, String> {
+    let ri = panel::rooms(&prj.layout).into_iter().find(|&ri| prj.layout.enclosures[ri].item(id).is_some()).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
+    let it = prj.layout.enclosures[ri].item(id).cloned().ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
+    if !matches!(it.kind, ItemKind::Device | ItemKind::Accessory) || find_part(prj, &it.part).and_then(kind_of).is_none() {
+        return Err(tr_fmt!("No socket outlet, switch or light {}", id));
+    }
+    let text = choice.text.trim().to_string();
+    if choice.family.is_empty() {
+        let e = &mut prj.layout.enclosures[ri];
+        if let Some(x) = e.items.iter_mut().find(|i| i.id == id) {
+            x.family = crate::model::families::FamilyChoice { text: text.clone(), ..Default::default() };
+        }
+        if !it.tag.is_empty() {
+            text_to_schematic(prj, &it.tag, &it.family.text, &text);
+        }
+        return Ok(FamilyChange { old_part: it.part.clone(), part: it.part, item: id, ..Default::default() });
+    }
+    let r = crate::families::resolve_choice(prj, &choice)?;
+    for a in &r.accessories {
+        find_part(prj, a).ok_or_else(|| tr_fmt!("Unknown part: {}", a))?;
+    }
+    // The accessories of the options the device has now (they go when the options do).
+    let before = crate::families::of_item(prj, &it);
+    let old_accessories = crate::families::resolve_choice(prj, &before).map(|x| x.accessories).unwrap_or_default();
+    if r.part.trim().is_empty() {
+        return Err(tr_fmt!("Variant {} of device family {} has no part yet", r.variant, choice.family));
+    }
+    let new = find_part(prj, &r.part).cloned().ok_or_else(|| tr_fmt!("Unknown part: {}", r.part))?;
+    let kind = kind_of(&new).ok_or_else(|| tr_fmt!("{} is no socket outlet, switch or light", r.part))?;
+    if !r.schematic_symbol.is_empty() && prj.symbol(&r.schematic_symbol).is_none() {
+        return Err(tr_fmt!("Unknown symbol {}", r.schematic_symbol));
+    }
+    let family = crate::model::families::FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text, series: choice.series.clone() };
+    // The schematic symbol of the variant and the installation pages it is drawn on
+    // again (with their protective device); checked before anything changes.
+    let sym = match r.schematic_symbol.as_str() {
+        "" => symbol_for(prj, kind, Some(&new)),
+        s => prj.symbol(s).map(|d| {
+            let labels = d.pins.iter().map(|x| x.label.to_string()).collect();
+            (d, labels)
+        }),
+    };
+    let mut redraw: Vec<(usize, String)> = Vec::new();
+    if let (false, Some((_, pins))) = (it.tag.is_empty(), &sym) {
+        let nl = Netlist::build(prj, true);
+        let finals = finals(prj, &nl);
+        let breakers: Vec<String> = electrical::circuits(prj, &nl).into_iter().filter(|c| c.is_final()).map(|c| c.device).collect();
+        for k in (0..prj.pages.len()).filter(|&k| prj.layout.installation_pages.contains(&prj.pages[k].id) && prj.pages[k].symbols.iter().any(|s| s.tag == it.tag)) {
+            let Some(b) = breakers.iter().find(|b| pages_of(prj, &finals, b).contains(&k)) else { continue };
+            if three_phase(pins) && page_labels(prj, k).len() < 5 {
+                return Err(tr_fmt!("{} has three phases: it needs a three-phase protective device", r.part));
+            }
+            redraw.push((k, b.clone()));
+        }
+    }
+    let mut change = FamilyChange { old_part: it.part.clone(), part: r.part.clone(), item: id, ..Default::default() };
+    take_part(prj, &r.part);
+    // Into the project parts like the part of a device placed (also one of the generic catalog).
+    if !prj.parts.iter().any(|x| x.number == r.part) {
+        prj.parts.push(new.clone());
+    }
+    if it.part != r.part {
+        let moves = (it.face == Face::Roof) != on_ceiling(&new);
+        if moves {
+            // Taken down and put up again at its place in the plant, keeping its id.
+            let poses = panel::site_poses(prj);
+            let at = placed(prj, &poses, ri, &it).map(|pl| pl.at).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
+            let before = prj.layout.enclosures[ri].items.clone();
+            prj.layout.enclosures[ri].items.retain(|i| i.id != id);
+            let fresh = match mount(prj, ri, &r.part, at, None) {
+                Ok(fresh) => fresh,
+                Err(e) => {
+                    prj.layout.enclosures[ri].items = before;
+                    return Err(e);
+                }
+            };
+            if let Some(x) = prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == fresh) {
+                x.id = id;
+                x.tag.clone_from(&it.tag);
+            }
+        } else {
+            let [w, h, d] = new.size().unwrap_or([it.w, it.h, it.d]);
+            if let Some(x) = prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id) {
+                let (cx, cy) = (x.x + x.w / 2.0, x.y + x.h / 2.0);
+                x.x = cx - w / 2.0;
+                x.y = cy - h / 2.0;
+                x.w = w;
+                x.h = h;
+                x.d = d;
+                x.part.clone_from(&r.part);
+            }
+        }
+        crate::parts::replace_device_part(prj, &it.tag, &it.part, &r.part);
+    }
+    if let Some(x) = prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id) {
+        x.family = family;
+    }
+    // The accessories of the options on the device of the schematic.
+    if !it.tag.is_empty() && old_accessories != r.accessories {
+        for a in &r.accessories {
+            if !prj.parts.iter().any(|x| &x.number == a) {
+                if let Some(p) = find_part(prj, a).cloned() {
+                    prj.parts.push(p);
+                }
+            }
+        }
+        if let Some(d) = prj.devices.get_mut(&it.tag) {
+            for a in &old_accessories {
+                if let Some(k) = d.parts.iter().position(|p| &p.number == a) {
+                    d.parts.remove(k);
+                }
+            }
+            for a in &r.accessories {
+                d.parts.push(crate::parts::PartRef { number: a.clone(), ..Default::default() });
+            }
+        }
+    }
+    // The installation pages of the device drawn again with the variant's symbol
+    // (the wiring follows: another number of conductors, travellers of a two-way switch).
+    if let Some((def, labels)) = sym {
+        // The kind of device (how it is wired on the page) is that of the symbol of its
+        // part, also when a drawing of a device family draws it.
+        let plain = symbol_for(prj, kind, Some(&new)).map_or_else(|| def.key.to_string(), |(d, _)| d.key.to_string());
+        let look = if is_family_drawing(def.key) { plain.as_str() } else { def.key };
+        for (k, breaker) in redraw {
+            let mut drawn = drawn_on(prj, k);
+            let mut changed = false;
+            for d in drawn.iter_mut().filter(|d| d.tag == it.tag && d.sym != def.key) {
+                d.sym = def.key.to_string();
+                d.pins.clone_from(&labels);
+                d.kind = drawn_kind(look);
+                d.travel = travel_of(look, Some(&new));
+                changed = true;
+            }
+            if changed {
+                let ls = page_labels(prj, k);
+                draw(prj, k, &drawn, &breaker, &ls);
+                change.symbols += 1;
+            }
+        }
+    }
+    if !it.tag.is_empty() {
+        change.symbols += show_variant(prj, &it.tag, &r.variant, &r.options);
+        text_to_schematic(prj, &it.tag, &before.text, &family_text(prj, id));
+    }
+    Ok(change)
+}
+
+fn family_text(prj: &Project, id: u64) -> String {
+    prj.layout.enclosures.iter().find_map(|e| e.item(id)).map(|i| i.family.text.clone()).unwrap_or_default()
+}
+
+/// The text at a device in a room (what is connected: fridge) is its function text in
+/// the schematic too, unless one of its own was written there.
+fn text_to_schematic(prj: &mut Project, tag: &str, old: &str, new: &str) {
+    for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
+        if s.function_text.is_empty() || s.function_text == old {
+            s.function_text = new.to_string();
+        }
+    }
+}
+
+/// The symbols of device `tag` whose symbol has layers of variants and options
+/// (`symbols::layers`) draw `variant` and `options`; when the layers add connection
+/// points, the symbol becomes that of the variant (`key#variant+options`) with as many
+/// connection points. Gives how many changed.
+pub fn show_variant(prj: &mut Project, tag: &str, variant: &str, options: &[String]) -> usize {
+    use crate::symbols::layers;
+    let table = prj.symbol_table();
+    let mut n = 0;
+    for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
+        let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
+        let Some(def) = table.get(&base).filter(|d| !d.layers.is_empty()) else { continue };
+        let sym = if layers::has_pins(&def.layers) { layers::variant_key(&base, variant, options) } else { base };
+        if s.sym == sym && s.variant == variant && s.options == options {
+            continue;
+        }
+        if s.sym != sym {
+            if let (Some(old), Some(new)) = (table.get(&s.sym), table.get(&sym)) {
+                s.pins = crate::symbols::layers::repin(&old, &new, &s.pins);
+            }
+            s.sym = sym;
+        }
+        s.variant = variant.to_string();
+        s.options = options.to_vec();
+        n += 1;
+    }
+    n
+}
+
 /// Device tag `t` is used: a device, a symbol or an item of the layout has it.
 fn tag_used(prj: &Project, t: &str) -> bool {
     prj.devices.contains_key(t) || prj.pages.iter().any(|pg| pg.symbols.iter().any(|s| s.tag == t)) || prj.layout.find_device(t).is_some()
@@ -1324,6 +1586,36 @@ fn three_phase(pins: &[String]) -> bool {
     pins.iter().any(|l| l.eq_ignore_ascii_case("L2") || l.eq_ignore_ascii_case("L3"))
 }
 
+/// The schematic symbol a device with part `part` is drawn with on installation pages
+/// (`None` for parts that are no part of the installation).
+/// The symbol variant `v` of a device family is drawn with now in drawing `which`: its
+/// own, else the one of its part (`families::drawings::ensure` starts the layers so).
+pub fn current_drawing(prj: &Project, which: crate::families::drawings::Drawing, v: &crate::model::families::Variant) -> Option<String> {
+    use crate::families::drawings::Drawing;
+    let own = match which {
+        Drawing::Schematic => &v.schematic_symbol,
+        Drawing::Plan => &v.plan_symbol,
+    };
+    if !own.is_empty() {
+        return Some(own.clone());
+    }
+    let part = find_part(prj, &v.part)?;
+    match which {
+        Drawing::Schematic => schematic_symbol(prj, part),
+        Drawing::Plan => kind_of(part).map(|k| plan_symbol(prj, part, k)),
+    }
+}
+
+/// [`current_drawing`] for `families::drawings::ensure` and `draft`.
+pub fn current_drawing_of(which: crate::families::drawings::Drawing) -> impl Fn(&Project, &crate::model::families::Variant) -> Option<String> {
+    move |prj, v| current_drawing(prj, which, v)
+}
+
+pub fn schematic_symbol(prj: &Project, part: &Part) -> Option<String> {
+    let kind = kind_of(part)?;
+    symbol_for(prj, kind, Some(part)).map(|(d, _)| d.key.to_string())
+}
+
 /// The symbol of a new device of kind `kind` with part `part`: one of the symbols of the
 /// kind of the part's function with as many connection points, a symbol of the
 /// installation's kind otherwise; and the designations of its connection points (the
@@ -1394,6 +1686,22 @@ fn travellers_free(drawn: &[Drawn], from: &[String], tag: &str) -> bool {
 }
 
 /// The kind of a device drawn on an installation page, by its symbol.
+/// Whether symbol `key` is a drawing of a device family (or a variant of one).
+fn is_family_drawing(key: &str) -> bool {
+    let base = crate::symbols::layers::parse_variant_key(key).map_or(key, |(b, _, _)| b);
+    crate::families::drawings::is_drawing(base)
+}
+
+/// The symbol device `tag` is wired as: `sym`, or for a drawing of a device family the
+/// symbol of its part (a socket outlet, a two-way switch …).
+fn plain_symbol(prj: &Project, sym: &str, tag: &str) -> String {
+    if !is_family_drawing(sym) {
+        return sym.to_string();
+    }
+    let part = part_of_device(prj, tag);
+    part.and_then(kind_of).and_then(|k| symbol_for(prj, k, part)).map_or_else(|| sym.to_string(), |(d, _)| d.key.to_string())
+}
+
 fn drawn_kind(sym: &str) -> Kind {
     match sym {
         "socket" | "socket3" => Kind::Socket,
@@ -1678,8 +1986,10 @@ fn drawn_on(prj: &Project, page: usize) -> Vec<Drawn> {
         let own = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|t| *t == s.tag)).map(|c| c.tag.clone());
         let cable = own.or_else(|| at.iter().find_map(|q| pg.wires.iter().find(|w| !w.cable.is_empty() && (w.a.same(*q) || w.b.same(*q)))).map(|w| w.cable.clone())).unwrap_or_default();
         let from = prj.cables.iter().find(|c| !cable.is_empty() && c.tag == cable).and_then(|c| c.values.get("cable.source")).cloned().unwrap_or_default();
-        let travel = travel_of(&s.sym, part_of_device(prj, &s.tag));
-        out.push((s.pos.x, Drawn { tag: s.tag.clone(), sym: s.sym.clone(), pins: s.pins.clone(), text: s.function_text.clone(), kind: drawn_kind(&s.sym), cable, from, travel }));
+        // A device drawn with the drawing of a device family: wired as the symbol of its part.
+        let look = plain_symbol(prj, &s.sym, &s.tag);
+        let travel = travel_of(&look, part_of_device(prj, &s.tag));
+        out.push((s.pos.x, Drawn { tag: s.tag.clone(), sym: s.sym.clone(), pins: s.pins.clone(), text: s.function_text.clone(), kind: drawn_kind(&look), cable, from, travel }));
     }
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
     out.into_iter().map(|d| d.1).collect()
@@ -2474,6 +2784,84 @@ pub fn plan_move(prj: &mut Project, hit: PlanHit, to: [f32; 2]) -> Result<(), St
             Ok(())
         }
     }
+}
+
+/// A device of the open project that a changed device family of the library touches:
+/// its tag and, when the number of its connection points changes, how many it has
+/// before and after (fewer: connections there lose their point).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Affected {
+    pub tag: String,
+    pub pins: Option<(usize, usize)>,
+}
+
+/// The devices of `prj` (in rooms and elsewhere) of family `key`.
+fn family_members(prj: &Project, key: &str) -> (Vec<u64>, Vec<String>) {
+    let mut items = Vec::new();
+    let mut in_rooms = Vec::new();
+    for ri in panel::rooms(&prj.layout) {
+        for it in &prj.layout.enclosures[ri].items {
+            if crate::families::of_item(prj, it).family == key {
+                items.push(it.id);
+                if !it.tag.is_empty() {
+                    in_rooms.push(it.tag.clone());
+                }
+            }
+        }
+    }
+    let tags = prj.devices.keys().filter(|t| !in_rooms.contains(t) && crate::families::of_device(prj, t).family == key).cloned().collect();
+    (items, tags)
+}
+
+/// The devices of `prj` that taking family `key` of the library `lib` changes, with the
+/// change of their connection points (see [`replace_family`]).
+pub fn affected(prj: &Project, lib: &Project, key: &str) -> Vec<Affected> {
+    let (items, tags) = family_members(prj, key);
+    let mut all: Vec<String> = tags;
+    for ri in panel::rooms(&prj.layout) {
+        for it in prj.layout.enclosures[ri].items.iter().filter(|it| items.contains(&it.id) && !it.tag.is_empty()) {
+            if !all.contains(&it.tag) {
+                all.push(it.tag.clone());
+            }
+        }
+    }
+    if all.is_empty() {
+        return Vec::new();
+    }
+    let mut after = prj.clone();
+    replace_family(&mut after, lib, key);
+    let pins = |p: &Project, tag: &str| -> usize {
+        let table = p.symbol_table();
+        p.pages.iter().flat_map(|pg| pg.symbols.iter()).filter(|s| s.tag == tag).map(|s| table.get(&s.sym).map_or(0, |d| d.pins.len())).sum()
+    };
+    all.sort();
+    all.into_iter()
+        .map(|tag| {
+            let (a, b) = (pins(prj, &tag), pins(&after, &tag));
+            Affected { pins: (a != b).then_some((a, b)), tag }
+        })
+        .collect()
+}
+
+/// Takes family `key` with its drawings from the library `lib` into `prj` and redraws its
+/// devices with it: those in rooms take their variant again, the others (devices of
+/// distribution boards) the symbols of their variant in the schematic. Gives how many
+/// devices changed.
+pub fn replace_family(prj: &mut Project, lib: &Project, key: &str) -> usize {
+    crate::families::library::adopt(prj, lib, key);
+    let (items, tags) = family_members(prj, key);
+    let mut n = 0;
+    for id in items {
+        let choice = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(id).map(|it| crate::families::of_item(prj, it)));
+        if let Some(c) = choice {
+            n += usize::from(set_family(prj, id, c).is_ok());
+        }
+    }
+    for tag in tags {
+        let c = crate::families::of_device(prj, &tag);
+        n += usize::from(crate::families::set_device(prj, &tag, c).is_ok());
+    }
+    n
 }
 
 #[cfg(test)]

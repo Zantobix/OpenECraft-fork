@@ -49,3 +49,32 @@ fn scrolling_preserves_widget_identity_and_row_pitch() {
         assert!((pair[1].2 - pair[0].2 - 29.0).abs() < 0.1);
     }
 }
+
+/// The editor with an empty project.
+fn app() -> App {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx));
+    app.session = crate::session::Session::new(Project::default(), None);
+    app.closed = false;
+    app
+}
+
+#[test]
+fn every_variant_and_preset_of_a_family_is_placed_and_stays_shown() {
+    // R30.5: the fourth variant chosen, the family vanished from the Insert center.
+    let mut app = app();
+    app.insert_entry(Entry::Family("socket.schuko".into()));
+    for v in ["1", "2", "3", "4", "1"] {
+        let c = app.family_being_placed().cloned().unwrap_or_else(|| panic!("before variant {v}"));
+        app.arm_family(openecraft_core::model::families::FamilyChoice { variant: v.into(), ..c });
+        let now = app.family_being_placed().unwrap_or_else(|| panic!("variant {v} not shown"));
+        assert_eq!(now.variant, v);
+    }
+    // With options, and from a preset.
+    let c = app.family_being_placed().cloned().unwrap();
+    app.arm_family(openecraft_core::model::families::FamilyChoice { variant: "4".into(), options: vec!["lid".into(), "ip55".into(), "usb".into(), "surface".into()], ..c });
+    assert_eq!(app.editor.place_part.as_deref(), Some("GEN.SOCKET-F-IP55-LID-USB-4X-AP"));
+    app.insert_entry(Entry::Preset("socket.schuko".into(), "outdoor".into()));
+    let c = app.family_being_placed().unwrap();
+    assert_eq!(c.options, ["lid", "ip55", "surface"]);
+}

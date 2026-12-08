@@ -121,7 +121,7 @@ fn definition(d: &Drawing, name: &str, scale: f32) -> UserSymbol {
         .map(|g| match g {
             Geo::Line(a, b, dashed) => Prim::Line { a: local(a), b: local(b), dashed },
             Geo::Text { pos, text, height, angle, align } => {
-                Prim::Text { pos: local(pos), text, size: (height * scale).max(1.0), anchor: align, angle: Some(-angle).filter(|a| *a != 0.0), color: None }
+                Prim::Text { valign: Default::default(), pos: local(pos), text, size: (height * scale).max(1.0), anchor: align, angle: Some(-angle).filter(|a| *a != 0.0), color: None }
             }
         })
         .collect();

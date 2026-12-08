@@ -170,7 +170,7 @@ fn hit_test_prefers_pins_and_moves_elements() {
     assert_eq!(hit(&u, p(20.0, 20.0), 0.5), None);
     translate(&mut u.prims[1], p(2.0, 0.0));
     assert_eq!(u.prims[1], Prim::Line { a: p(2.0, -8.0), b: p(2.0, -4.0), dashed: false });
-    let text = Prim::Text { pos: p(0.0, 0.0), text: "ABC".into(), size: 2.0, anchor: Anchor::Left, angle: None, color:None };
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "ABC".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle };
     assert_eq!(prim_distance(&text, p(1.0, 0.0)), 0.0);
     assert!(prim_distance(&text, p(-3.0, 0.0)) > 2.9);
 }
@@ -259,7 +259,7 @@ fn scaled_project() -> Project {
         prims: vec![
             Prim::Line { a: p(0.0, -8.0), b: p(0.0, 8.0), dashed: false },
             Prim::Circle { c: p(0.0, 0.0), r: 4.0, fill: false, color: None },
-            Prim::Text { pos: p(6.0, 0.0), text: "M".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None },
+            Prim::Text { pos: p(6.0, 0.0), text: "M".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle },
         ],
         pins: vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false }],
         ..Default::default()
@@ -315,4 +315,66 @@ fn dragging_a_factor_keeps_few_scaled_symbols() {
         assert!(table.get(&scaled_key("user:imported", 1.0 + i as f32 / 100.0)).is_some());
     }
     assert!(table.scaled.lock().unwrap().len() <= MAX_SCALED);
+}
+
+#[test]
+fn layers_of_a_user_symbol_are_drawn_scaled_bounded_and_saved() {
+    use crate::symbols::{LayerRole, SymbolLayer};
+    let mut prj = crate::model::Project::default();
+    let mut u = box_symbol("user:layered");
+    let line = |x: f32| Prim::Line { a: p(x, -2.0), b: p(x, 2.0), dashed: false };
+    u.layers = vec![
+        SymbolLayer { key: "1".into(), name: "Single".into(), prims: vec![line(1.0)], ..Default::default() },
+        SymbolLayer { key: "2".into(), name: "Double".into(), base: "1".into(), prims: vec![line(12.0)], ..Default::default() },
+        SymbolLayer { key: "usb".into(), name: "USB".into(), role: LayerRole::Option, prims: vec![line(3.0)], ..Default::default() },
+    ];
+    prj.symbols.push(u.clone());
+    let before = prj.symbol_table();
+    let def = prj.symbol("user:layered").expect("found");
+    assert_eq!(def.visible_prims("", &[]).len(), 2);
+    assert_eq!(def.visible_prims("2", &["usb".into()]).len(), 4);
+    // The frame of the symbol holds every layer.
+    assert!(def.bounds.max.x >= 12.0);
+    let big = scale_def(&def, 2.0, "user:layered@2");
+    assert_eq!(big.layers[1].prims, vec![Prim::Line { a: p(24.0, -4.0), b: p(24.0, 4.0), dashed: false }]);
+    // Editing a layer is a new definition; layers survive saving.
+    prj.symbols[0].layers[2].prims.push(line(4.0));
+    assert!(!before.same_snapshot(&prj.symbol_table()));
+    let back: UserSymbol = serde_json::from_str(&serde_json::to_string(&u).unwrap()).unwrap();
+    assert_eq!(back.layers, u.layers);
+    let plain = serde_json::to_string(&box_symbol("user:plain")).unwrap();
+    assert!(!plain.contains("layers"));
+    // The instance remembers its variant and options.
+    let s = SymbolInst { sym: "user:layered".into(), variant: "2".into(), options: vec!["usb".into()], ..Default::default() };
+    let back: SymbolInst = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!((back.variant.as_str(), back.options.as_slice()), ("2", ["usb".to_string()].as_slice()));
+    assert!(!serde_json::to_string(&SymbolInst::default()).unwrap().contains("variant"));
+}
+
+#[test]
+fn a_filled_area_is_hit_inside_also_when_open() {
+    let square = vec![p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    let open_filled = Prim::Poly { pts: square.clone(), closed: false, fill: true };
+    assert_eq!(prim_distance(&open_filled, p(5.0, 5.0)), 0.0);
+    let curve = Prim::Curve { pts: square.clone(), handles: square.iter().map(|q| [*q; 2]).collect(), closed: true, fill: true, style: Default::default() };
+    assert_eq!(prim_distance(&curve, p(5.0, 5.0)), 0.0);
+    // Not filled: only the outline.
+    assert!(prim_distance(&Prim::Poly { pts: square, closed: true, fill: false }, p(5.0, 5.0)) > 4.0);
+}
+
+#[test]
+fn capitals_are_wider_than_small_letters() {
+    assert!(text_width("USB", 2.5) > text_width("usb", 2.5));
+    assert!(text_width("ill", 2.5) < text_width("mmm", 2.5));
+    // Three capitals of 2.5 mm take about three times their size, as the font draws them.
+    let w = text_width("USB", 2.5);
+    assert!((5.5..8.0).contains(&w), "{w}");
+}
+
+#[test]
+fn arcs_of_short_pieces_become_curves() {
+    let pts: Vec<P> = (0..=12).map(|k| { let a = std::f32::consts::PI * k as f32 / 12.0; p(10.0 * a.cos(), 10.0 * a.sin()) }).collect();
+    let mut syms = vec![UserSymbol { prims: vec![Prim::Poly { pts, closed: false, fill: false }, Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ..Default::default() }];
+    assert_eq!(round_arcs(&mut syms), 1);
+    assert!(matches!(syms[0].prims[0], Prim::Curve { .. }) && matches!(syms[0].prims[1], Prim::Line { .. }));
 }

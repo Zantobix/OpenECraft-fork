@@ -9,7 +9,9 @@ use crate::params::{optional, param, Args, Kind};
 use crate::{Ctx, Info, Plugin, Registry};
 use super::{add_commands, add_ctx_commands, info, CtxSpec, Spec};
 use openecraft_core::analysis::Analysis;
+use openecraft_core::families;
 use openecraft_core::installation as inst;
+use openecraft_core::model::families::{DeviceFamily, FamilyChoice};
 use openecraft_core::model::Project;
 use openecraft_core::netlist::Netlist;
 use openecraft_core::panel;
@@ -32,6 +34,11 @@ impl Plugin for Installation {
 const BREAKER: &str = tr_const!("Device tag of its protective device (circuit breaker, RCBO, fuse) in the schematic");
 const ROOM: &str = tr_const!("Room (location, e.g. +ROOM1)");
 const X: &str = tr_const!("x in the plant in mm");
+const FAMILY: &str = tr_const!("Device family key, e.g. socket.schuko");
+const VARIANT: &str = tr_const!("Variant key, e.g. 2 for a double socket outlet (default: the first)");
+const VALUES: &str = tr_const!("Parameter values as JSON, e.g. {\"variant\": \"2\", \"usb\": true}: the variant and each option or group of options (see device_family); over variant and options");
+const OPTIONS: &str = tr_const!("Option keys separated by commas, e.g. usb or lid,usb; empty: none");
+const TEXT: &str = tr_const!("Text shown at the symbol, e.g. what is connected");
 const Z: &str = tr_const!("z in the plant (towards the front) in mm");
 
 pub static COMMANDS: &[Spec] = &[
@@ -46,6 +53,52 @@ pub static COMMANDS: &[Spec] = &[
         help: tr_const!("Lists the protective devices of the mains for final circuits (up to 32 A): rated current, characteristic, phases, residual current protection and whether spare"),
         params: &[optional("spare", Kind::Bool, tr_const!("Only the spare ones (feeding nothing yet)"))],
         run: list_breakers,
+    },
+    Spec {
+        name: "list_device_families",
+        help: tr_const!("Lists the device families of socket outlets, switches, lights and boxes: their variants, each a part with its schematic symbol, plan symbol and 3D model, and the options they can be fitted with; with their base family"),
+        params: &[optional("query", Kind::Str, tr_const!("Text in the key or name"))],
+        run: list_device_families,
+    },
+    Spec {
+        name: "device_family",
+        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations, suggested texts and parameters (the variant and each option or group of options as a typed value); with a variant and options the part, symbols and marks they come to"),
+        params: &[param("family", Kind::Str, FAMILY), optional("variant", Kind::Str, VARIANT), optional("options", Kind::Str, OPTIONS)],
+        run: device_family,
+    },
+    Spec {
+        name: "define_device_family",
+        help: tr_const!("Defines a device family of the project or changes it (a built-in key gives the project's own version): key, name, base family, variants with part and symbols, options with mark, accessory and the variants they fit, combinations, suggested texts"),
+        params: &[param("family", Kind::Object, tr_const!("The family as JSON: key, name, parent, variants [{key, name, part, plan_symbol, schematic_symbol, values}], options [{key, name, mark, accessory, variants, change, values}], combinations [{variant, options, part}], texts, values ({property key: value}, what every device of the family has unless its variant, an option or the device sets its own), schematic and plan (keys of user symbols with the layers of its variants and options, see define_user_symbol)"))],
+        run: define_device_family,
+    },
+    Spec {
+        name: "remove_device_family",
+        help: tr_const!("Removes a device family of the project (a built-in one comes back as it was)"),
+        params: &[param("family", Kind::Str, FAMILY)],
+        run: remove_device_family,
+    },
+    Spec {
+        name: "set_device_variant",
+        help: tr_const!("Sets the variant, options and text at the symbol of a socket outlet, switch, light or box in a room: it becomes the part they come to, the device in the schematic gets it with the accessories of the options, and its installation page is drawn again with the variant's symbol"),
+        params: &[
+            optional("item", Kind::Int, tr_const!("Id of the item in the room")),
+            optional("device", Kind::Str, tr_const!("Device tag instead of the item id")),
+            optional("variant", Kind::Str, VARIANT),
+            optional("options", Kind::Str, OPTIONS),
+            optional("text", Kind::Str, TEXT),
+            optional("values", Kind::Object, VALUES),
+        ],
+        run: set_device_variant,
+    },
+    Spec {
+        name: "set_product_series",
+        help: tr_const!("Chooses the product series (a manufacturer's range with its order number pattern) the project takes for a device family; its devices get the parts of the series where they exist. Without a series: the generic parts. Answers the products of the family per series"),
+        params: &[
+            param("family", Kind::Str, tr_const!("Key of the device family")),
+            optional("series", Kind::Str, tr_const!("Key of the product series; empty: none")),
+        ],
+        run: set_product_series,
     },
     Spec {
         name: "list_circuits",
@@ -67,7 +120,11 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         params: &[
             optional("breaker", Kind::Str, BREAKER),
             param("room", Kind::Str, ROOM),
-            param("part", Kind::Str, tr_const!("Part number, e.g. GEN.SOCKET-F-UP, GEN.SW-ONOFF-UP, GEN.LAMP-CEILING-LED, GEN.JBOX-UP, GEN.SOCKET-CEE-16-5P")),
+            optional("part", Kind::Str, tr_const!("Part number, e.g. GEN.SOCKET-F-UP, GEN.SW-ONOFF-UP, GEN.LAMP-CEILING-LED, GEN.JBOX-UP, GEN.SOCKET-CEE-16-5P")),
+            optional("family", Kind::Str, tr_const!("Device family instead of the part: the part of its variant and options")),
+            optional("variant", Kind::Str, VARIANT),
+            optional("options", Kind::Str, OPTIONS),
+            optional("text", Kind::Str, TEXT),
             param("x", Kind::Num, X),
             param("z", Kind::Num, Z),
             optional("from", Kind::Str, tr_const!("Device or junction box of the circuit the cable comes from (default: the device before it)")),
@@ -190,12 +247,26 @@ fn place_installation(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             length: num_in(a, "length", 0.0, 100_000.0)?,
             height: num_in(a, "height", 0.0, 100_000.0)?,
         };
-        let part = a.req("part").trim();
+        let choice = family_choice(prj, a)?;
+        let resolved = match &choice {
+            Some(c) if !c.family.is_empty() => Some(families::resolve_choice(prj, c)?.part),
+            _ => None,
+        };
+        let part = match (a.str("part").map(str::trim).filter(|p| !p.is_empty()), resolved) {
+            (Some(p), Some(r)) if p != r => return Err(tr_fmt!("Part {} is not the part {} of the variant and options", p, r)),
+            (_, Some(r)) => r,
+            (Some(p), None) => p.to_string(),
+            (None, None) => return Err(tr("Give a part or a device family").to_string()),
+        };
+        let part = part.as_str();
         let Some(breaker) = text("breaker") else {
             // Only into the room, with the device tag given.
             let id = inst::place_at(prj, ri, part, at, opts.height)?;
             if let Some(tag) = &opts.tag {
                 inst::name_item(prj, id, tag).inspect_err(|_| prj.layout.enclosures[ri].items.retain(|i| i.id != id))?;
+            }
+            if let Some(c) = choice {
+                inst::set_family(prj, id, c).inspect_err(|_| prj.layout.enclosures[ri].items.retain(|i| i.id != id))?;
             }
             let e = &prj.layout.enclosures[ri];
             let it = e.item(id).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
@@ -203,6 +274,11 @@ fn place_installation(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             return Ok(json!({ "id": id, "device": device, "part": it.part, "room": e.name, "face": panel::room_face_key(e, it.face), "x": it.x, "y": it.y }));
         };
         let tag = inst::add_device(prj, &breaker, part, ri, at, &opts)?;
+        if let Some(c) = choice {
+            if let Some(id) = prj.layout.enclosures.get(ri).and_then(|e| e.items.iter().find(|i| i.tag == tag)).map(|i| i.id) {
+                inst::set_family(prj, id, c)?;
+            }
+        }
         let mut out = placed_json(prj, &tag)?;
         let page = prj.pages.iter().find(|pg| prj.layout.installation_pages.contains(&pg.id) && pg.symbols.iter().any(|s| s.tag == tag)).map(|pg| pg.name.clone());
         let cable = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|t| *t == tag));
@@ -289,6 +365,177 @@ fn set_plan_symbol(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let shown = inst::kind_of(&part).map(|k| inst::plan_symbol(prj, &part, k));
         Ok(json!({ "part": part.number, "plan_symbol": part.plan_symbol, "shown": shown }))
     })
+}
+
+/// The option keys of argument `options` (`None`: not given; empty: none).
+fn options_arg(a: &Args) -> Option<Vec<String>> {
+    a.str("options").map(|o| o.split([',', ' ']).map(str::trim).filter(|k| !k.is_empty()).map(String::from).collect())
+}
+
+/// The parameter values given (`values`, a JSON object; `true`/`false` and numbers as
+/// text).
+fn values_arg(a: &Args) -> Result<Option<std::collections::BTreeMap<String, String>>, String> {
+    let Some(v) = a.value("values") else { return Ok(None) };
+    let map = v.as_object().ok_or_else(|| tr("The values need to be a JSON object").to_string())?;
+    Ok(Some(map.iter().map(|(k, v)| (k.clone(), v.as_str().map(String::from).unwrap_or_else(|| v.to_string()))).collect()))
+}
+
+/// The family, variant, options and text given (`None`: none of them).
+fn family_choice(prj: &Project, a: &Args) -> Result<Option<FamilyChoice>, String> {
+    let family = a.str("family").map(|f| f.trim().to_string());
+    let variant = a.str("variant").map(|v| v.trim().to_string());
+    let options = options_arg(a);
+    let text = a.str("text").map(|t| t.trim().to_string());
+    if family.is_none() && variant.is_none() && options.is_none() && text.is_none() {
+        return Ok(None);
+    }
+    let family = family.unwrap_or_default();
+    if family.is_empty() && (variant.as_ref().is_some_and(|v| !v.is_empty()) || options.as_ref().is_some_and(|o| !o.is_empty())) {
+        return Err(tr("A variant or options need a device family").to_string());
+    }
+    if !family.is_empty() && families::get(prj, &family).is_none() {
+        return Err(tr_fmt!("Unknown device family {}", family));
+    }
+    Ok(Some(FamilyChoice { family, variant: variant.unwrap_or_default(), options: options.unwrap_or_default(), text: text.unwrap_or_default(), series: String::new() }))
+}
+
+fn family_json(prj: &Project, f: &DeviceFamily) -> Value {
+    let base = families::get(prj, &f.parent);
+    json!({
+        "key": f.key,
+        "name": families::title(f),
+        "parent": if f.parent.is_empty() { Value::Null } else { json!(f.parent) },
+        "parent_name": base.map(families::title),
+        "builtin": f.builtin,
+        "variants": families::variants(prj, &f.key).len(),
+        "options": families::options(prj, &f.key).len(),
+    })
+}
+
+fn list_device_families(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let q = a.str("query").unwrap_or_default().to_lowercase();
+    let list: Vec<Value> = families::all(prj).into_iter().filter(|f| q.is_empty() || f.key.to_lowercase().contains(&q) || families::title(f).to_lowercase().contains(&q)).map(|f| family_json(prj, f)).collect();
+    Ok(json!(list))
+}
+
+fn device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = a.req("family").trim();
+    let f = families::get(prj, key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    let variants: Vec<Value> = families::variants(prj, key)
+        .into_iter()
+        .map(|(of, v)| json!({ "key": v.key, "name": families::name_of(of, &v.name), "from": of.key, "part": v.part, "plan_symbol": v.plan_symbol, "schematic_symbol": v.schematic_symbol }))
+        .collect();
+    let options: Vec<Value> = families::options(prj, key)
+        .into_iter()
+        .map(|(of, o)| json!({ "key": o.key, "name": families::name_of(of, &o.name), "from": of.key, "mark": o.mark, "accessory": o.accessory, "variants": o.variants }))
+        .collect();
+    let combinations: Vec<Value> = families::lineage(prj, key).iter().flat_map(|x| x.combinations.iter()).map(|c| json!({ "variant": c.variant, "options": c.options, "part": c.part })).collect();
+    let mut out = family_json(prj, f);
+    out["variants"] = json!(variants);
+    out["options"] = json!(options);
+    out["combinations"] = json!(combinations);
+    out["texts"] = json!(families::texts(prj, key));
+    out["parameters"] = json!(families::parameters(prj, key));
+    let variant = a.str("variant").unwrap_or_default().trim().to_string();
+    out["resolved"] = match families::resolve(prj, key, &variant, &options_arg(a).unwrap_or_default()) {
+        Ok(r) => json!({ "variant": r.variant, "options": r.options, "part": r.part, "accessories": r.accessories, "plan_symbol": r.plan_symbol, "schematic_symbol": r.schematic_symbol, "marks": r.marks }),
+        Err(e) => json!({ "error": e }),
+    };
+    Ok(out)
+}
+
+fn define_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let v = a.value("family").cloned().unwrap_or(Value::Null);
+    let f: DeviceFamily = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid device family: {}", e))?;
+    let key = f.key.clone();
+    families::define(prj, f)?;
+    let f = families::get(prj, &key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    Ok(family_json(prj, f))
+}
+
+fn remove_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = a.req("family").trim();
+    let removed = families::remove(prj, key)?;
+    if !removed && families::builtin_family(key).is_none() {
+        return Err(tr_fmt!("Unknown device family {}", key));
+    }
+    Ok(json!({ "removed": removed }))
+}
+
+fn set_device_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let id = match (a.int("item"), a.str("device").map(str::trim).filter(|t| !t.is_empty())) {
+        (Some(id), None) => id as u64,
+        (None, Some(tag)) => match panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].items.iter().find(|i| i.tag == tag).map(|i| i.id)) {
+            Some(id) => id,
+            // A device of a family elsewhere (a circuit breaker of a distribution board).
+            None if !families::of_device(prj, tag).family.is_empty() => return set_device_family(prj, tag, a),
+            None => return Err(tr_fmt!("Device {} is in no room", tag)),
+        },
+        _ => return Err(tr("Give either the item or the device").to_string()),
+    };
+    let item = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(id).cloned()).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
+    let current = families::of_item(prj, &item);
+    // What is not given stays: another variant keeps the options that fit it.
+    let mut choice = current.clone();
+    if let Some(v) = a.str("variant").map(str::trim) {
+        choice.variant = v.to_string();
+        let fitting = |k: &String| families::options(prj, &current.family).iter().any(|(_, o)| &o.key == k && families::fits(o, v));
+        choice.options.retain(fitting);
+    }
+    if let Some(o) = options_arg(a) {
+        choice.options = o;
+    }
+    if let Some(t) = a.str("text") {
+        choice.text = t.trim().to_string();
+    }
+    if let Some(values) = values_arg(a)? {
+        if choice.family.is_empty() {
+            return Err(tr("A variant or options need a device family").to_string());
+        }
+        choice = families::with_values(prj, &choice, &values)?;
+    }
+    if choice.family.is_empty() && (!choice.variant.is_empty() || !choice.options.is_empty()) {
+        return Err(tr("A variant or options need a device family").to_string());
+    }
+    let c = inst::set_family(prj, id, choice)?;
+    let item = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(c.item).cloned()).unwrap_or_default();
+    Ok(json!({ "item": c.item, "device": item.tag, "old_part": c.old_part, "part": c.part, "family": item.family.family, "variant": item.family.variant, "options": item.family.options, "text": item.family.text, "schematic_pages": c.symbols }))
+}
+
+/// `set_device_variant` for device `tag` without an item in a room.
+fn set_device_family(prj: &mut Project, tag: &str, a: &Args) -> Result<Value, String> {
+    let current = families::of_device(prj, tag);
+    let mut choice = current.clone();
+    if let Some(v) = a.str("variant").map(str::trim) {
+        choice.variant = v.to_string();
+        let fitting = |k: &String| families::options(prj, &current.family).iter().any(|(_, o)| &o.key == k && families::fits(o, v));
+        choice.options.retain(fitting);
+    }
+    if let Some(o) = options_arg(a) {
+        choice.options = o;
+    }
+    if let Some(values) = values_arg(a)? {
+        choice = families::with_values(prj, &choice, &values)?;
+    }
+    let n = families::set_device(prj, tag, choice)?;
+    let c = families::of_device(prj, tag);
+    let parts: Vec<&str> = prj.devices.get(tag).map(|d| d.parts.iter().map(|p| p.number.as_str()).collect()).unwrap_or_default();
+    Ok(json!({ "device": tag, "family": c.family, "variant": c.variant, "options": c.options, "parts": parts, "symbols": n }))
+}
+
+fn set_product_series(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let family = a.str("family").unwrap_or_default().trim().to_string();
+    if families::get(prj, &family).is_none() {
+        return Err(tr_fmt!("Unknown device family {}", family));
+    }
+    let series = a.str("series").unwrap_or_default().trim().to_string();
+    let n = families::set_series(prj, &family, &series)?;
+    let names: Vec<String> = families::series(prj, &family).iter().map(|s| s.key.clone()).collect();
+    let products: Vec<Value> = families::products(prj, &family)
+        .iter()
+        .map(|r| json!({ "variant": r.variant, "options": r.options, "generic": r.generic, "series": names.iter().zip(&r.series).map(|(k, (n, made))| json!({ "series": k, "number": n, "exists": made })).collect::<Vec<_>>() }))
+        .collect();
+    Ok(json!({ "family": family, "series": series, "changed": n, "products": products }))
 }
 
 #[cfg(test)]

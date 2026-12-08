@@ -11,9 +11,12 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 
 mod iec;
+pub mod curves;
+pub mod layers;
 mod national;
 pub use iec::kind as iec_kind;
 pub use national::iec_equivalent;
+pub use layers::{LayerRole, SymbolLayer};
 
 /// A hand-operated switch that stays in its position until it is operated again
 /// (detent, turning or a key to reset it); a push button returns when it is let go.
@@ -270,6 +273,113 @@ pub enum Anchor {
     Right,
 }
 
+/// Where a text stands from its point, up and down: its middle (as before), its top or
+/// its bottom on the point.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VAlign {
+    #[default]
+    Middle,
+    Top,
+    Bottom,
+}
+
+impl VAlign {
+    pub fn is_middle(&self) -> bool {
+        *self == VAlign::Middle
+    }
+
+    /// How far the middle of a text of `size` lies below its point (y down).
+    pub fn below(self, size: f32) -> f32 {
+        match self {
+            VAlign::Middle => 0.0,
+            VAlign::Top => size / 2.0,
+            VAlign::Bottom => -size / 2.0,
+        }
+    }
+}
+
+/// The kind of a drawn line: solid, dashed, dotted or dash-dotted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Dash {
+    #[default]
+    Solid,
+    Dashed,
+    Dotted,
+    DashDot,
+}
+
+impl Dash {
+    pub const ALL: [Dash; 4] = [Dash::Solid, Dash::Dashed, Dash::Dotted, Dash::DashDot];
+
+    /// Lengths of the strokes and gaps of the pattern, in mm (none: solid).
+    pub fn pattern(self) -> &'static [f32] {
+        match self {
+            Dash::Solid => &[],
+            Dash::Dashed => &[1.5, 0.8],
+            Dash::Dotted => &[0.2, 0.6],
+            Dash::DashDot => &[2.0, 0.6, 0.2, 0.6],
+        }
+    }
+}
+
+/// How a curve is drawn: its line width (0: the usual width of symbols) and kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LineStyle {
+    pub width: f32,
+    pub dash: Dash,
+}
+
+impl LineStyle {
+    pub fn is_default(&self) -> bool {
+        *self == LineStyle::default()
+    }
+}
+
+/// The pieces of the polyline `pts` that are drawn with the pattern of `dash` (solid:
+/// the polyline itself, as one piece).
+pub fn dash_pieces(pts: &[P], closed: bool, dash: Dash) -> Vec<Vec<P>> {
+    let mut line: Vec<P> = pts.to_vec();
+    if closed && pts.len() > 2 {
+        line.push(pts[0]);
+    }
+    let pattern = dash.pattern();
+    if pattern.is_empty() || line.len() < 2 {
+        return vec![line];
+    }
+    let (mut out, mut piece) = (Vec::new(), vec![line[0]]);
+    let (mut k, mut left, mut on) = (0usize, pattern[0], true);
+    for w in line.windows(2) {
+        let (mut a, b) = (w[0], w[1]);
+        let mut len = a.dist(b);
+        while len > 1e-6 {
+            let step = left.min(len);
+            let q = a + (b - a) * (step / len);
+            if on {
+                piece.push(q);
+            }
+            len -= step;
+            left -= step;
+            a = q;
+            if left <= 1e-6 {
+                if on && piece.len() > 1 {
+                    out.push(std::mem::take(&mut piece));
+                }
+                k = (k + 1) % pattern.len();
+                left = pattern[k];
+                on = k % 2 == 0;
+                piece = if on { vec![a] } else { Vec::new() };
+            }
+        }
+    }
+    if on && piece.len() > 1 {
+        out.push(piece);
+    }
+    out
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum FieldKind {
     Label,
@@ -359,10 +469,13 @@ pub enum Prim {
     },
     Line { a: P, b: P, dashed: bool },
     Poly { pts: Vec<P>, closed: bool, fill: bool },
+    /// Curve through the points `pts` (cubic Bézier): `handles[i]` are the handles of
+    /// point `i`, the one towards the point before and the one towards the next.
+    Curve { pts: Vec<P>, handles: Vec<[P; 2]>, closed: bool, fill: bool, #[serde(default, skip_serializing_if = "LineStyle::is_default")] style: LineStyle },
     /// Vector path with an explicit stroke from a symbol library.
     Path { pts: Vec<P>, closed: bool, fill: bool, color: Option<[u8;3]>, width: f32, dashed: bool },
     Circle { c: P, r: f32, fill: bool, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]> },
-    Text { pos: P, text: String, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32>, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]> },
+    Text { pos: P, text: String, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32>, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default, skip_serializing_if = "VAlign::is_middle")] valign: VAlign },
     /// Instance property drawn at this position (stays horizontal when rotated).
     Field { kind: FieldKind, pos: P, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32> },
     PropertyBlock(PropertyBlock),
@@ -497,9 +610,51 @@ pub struct SymbolDef {
     pub show_tag: bool,
     pub show_pin_labels: bool,
     pub bounds: R,
+    /// Graphics of the variants and options of a device family over `prims` ([`layers`]).
+    pub layers: Vec<SymbolLayer>,
+}
+
+/// The points of a Bézier curve (see `Prim::Curve`) as a polyline, `per` points a
+/// piece.
+pub fn curve_points(pts: &[P], handles: &[[P; 2]], closed: bool, per: usize) -> Vec<P> {
+    let n = pts.len();
+    if n < 2 {
+        return pts.to_vec();
+    }
+    let h = |i: usize, k: usize| handles.get(i).map_or(pts[i], |x| x[k]);
+    let pieces = if closed { n } else { n - 1 };
+    let mut out = vec![pts[0]];
+    for i in 0..pieces {
+        let j = (i + 1) % n;
+        let (a, b, c, d) = (pts[i], h(i, 1), h(j, 0), pts[j]);
+        for s in 1..=per {
+            let t = s as f32 / per as f32;
+            let u = 1.0 - t;
+            out.push(a * (u * u * u) + b * (3.0 * u * u * t) + c * (3.0 * u * t * t) + d * (t * t * t));
+        }
+    }
+    if closed {
+        out.pop();
+    }
+    out
+}
+
+impl Prim {
+    /// A curve as the polyline it is drawn with; other elements as they are.
+    pub fn flat(&self) -> std::borrow::Cow<'_, Prim> {
+        match self {
+            Prim::Curve { pts, handles, closed, fill, .. } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill }),
+            other => std::borrow::Cow::Borrowed(other),
+        }
+    }
 }
 
 impl SymbolDef {
+    /// The graphics drawn for a variant and options of a device family.
+    pub fn visible_prims(&self, variant: &str, options: &[String]) -> std::borrow::Cow<'_, [Prim]> {
+        layers::prims(&self.prims, &self.layers, variant, options)
+    }
+
     /// The connection points of a terminal on its external (top, `false`) or internal
     /// (bottom, `true`) side, by their place in the symbol: a terminal can have more
     /// than one on a side.
@@ -639,7 +794,7 @@ impl B {
         self
     }
     fn text(&mut self, x: f32, y: f32, t: &str, size: f32, anchor: Anchor) -> &mut Self {
-        self.prims.push(Prim::Text { pos: p(x, y), text: t.into(), size, anchor, angle: None, color: None });
+        self.prims.push(Prim::Text { pos: p(x, y), text: t.into(), size, anchor, angle: None, color: None, valign: VAlign::Middle });
         self
     }
     fn field(&mut self, kind: FieldKind, x: f32, y: f32, size: f32, anchor: Anchor) -> &mut Self {
@@ -772,8 +927,17 @@ impl Def {
             show_tag: self.show_tag,
             show_pin_labels: self.show_pin_labels,
             bounds,
+            layers: Vec::new(),
         }
     }
+}
+
+/// Symbol `d` with the layers `layers` of a device family; its bounds take them in.
+fn with_layers(mut d: SymbolDef, layers: Vec<SymbolLayer>) -> SymbolDef {
+    let all: Vec<Prim> = d.prims.iter().chain(layers.iter().flat_map(|l| l.prims.iter())).cloned().collect();
+    d.bounds = bounds_of(&all, d.pins.iter().map(|x| x.pos));
+    d.layers = layers;
+    d
 }
 
 /// Bounding box of a symbol's graphics and pins (texts are not included).
@@ -781,6 +945,7 @@ pub fn bounds_of(prims: &[Prim], pins: impl Iterator<Item = P>) -> R {
     let mut bounds = R::nothing();
     for prim in prims {
         match prim {
+            Prim::Curve { pts, handles, closed, .. } => curve_points(pts, handles, *closed, 16).into_iter().for_each(|q| bounds.extend(q)),
             Prim::Line { a, b, .. } => {
                 bounds.extend(*a);
                 bounds.extend(*b);
@@ -965,15 +1130,22 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1").pin(0.0, 4.0, "2");
     v.push(def("fuse", "Fuse", C::Protection, "F", MAIN).build(&mut b));
 
-    b.no(0.0).breaker_x(0.0).dl(-0.9, 0.0, -5.0, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false);
-    b.text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 1);
     b.pin(0.0, -4.0, "1").pin(0.0, 4.0, "2");
     v.push(def("cb1", "Circuit breaker 1-pole", C::Protection, "F", MAIN).build(&mut b));
 
-    for x in [0.0, 8.0, 16.0] {
-        b.no(x).breaker_x(x);
+    // The poles of circuit breakers one after the other: the first with the release, each
+    // further one with its piece of the coupling line, so that a breaker of more poles
+    // holds the one of fewer (device families build their variants on each other).
+    fn poles(b: &mut B, n: usize) {
+        b.no(0.0).breaker_x(0.0).dl(-0.9, 0.0, -5.0, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false);
+        b.text(-7.0, 0.0, "I>", 1.6, Center);
+        for k in 1..n {
+            let x = 8.0 * k as f32;
+            b.no(x).breaker_x(x).dl(x - 8.9, 0.0, x - 0.9, 0.0);
+        }
     }
-    b.dl(-5.0, 0.0, 15.1, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false).text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 3);
     b.pin(0.0, -4.0, "1").pin(8.0, -4.0, "3").pin(16.0, -4.0, "5");
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4").pin(16.0, 4.0, "6");
     v.push(def("cb3", "Circuit breaker 3-pole", C::Protection, "Q", MAIN).build(&mut b));
@@ -995,18 +1167,12 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4").pin(16.0, 4.0, "6");
     v.push(def("ol3", "Thermal overload relay", C::Protection, "F", MAIN_MIRROR).build(&mut b));
 
-    for x in [0.0, 8.0] {
-        b.no(x).breaker_x(x);
-    }
-    b.dl(-5.0, 0.0, 7.1, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false).text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 2);
     b.pin(0.0, -4.0, "1").pin(8.0, -4.0, "3");
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4");
     v.push(def("cb2", "Circuit breaker 2-pole", C::Protection, "F", MAIN).build(&mut b));
 
-    for x in [0.0, 8.0, 16.0, 24.0] {
-        b.no(x).breaker_x(x);
-    }
-    b.dl(-5.0, 0.0, 23.1, 0.0).rect(-9.0, -1.5, -5.0, 1.5, false).text(-7.0, 0.0, "I>", 1.6, Center);
+    poles(&mut b, 4);
     b.pin(0.0, -4.0, "1").pin(8.0, -4.0, "3").pin(16.0, -4.0, "5").pin(24.0, -4.0, "7");
     b.pin(0.0, 4.0, "2").pin(8.0, 4.0, "4").pin(16.0, 4.0, "6").pin(24.0, 4.0, "8");
     v.push(def("cb4", "Circuit breaker 4-pole", C::Protection, "Q", MAIN).build(&mut b));
@@ -1618,14 +1784,49 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1");
     v.push(def("inst_luminaire", "Luminaire, fluorescent", C::Installation, "E", MAIN).build(&mut b));
 
+    // Socket outlets: a cup (half circle away from the wall) with the bar of the
+    // protective contact on the wall side; several cups side by side. The bar is drawn
+    // in a piece per cup and the pieces between them, so that the outlet of three cups
+    // holds the one of one and that of four the one of two (device families build their
+    // variants on each other).
+    let cups = |b: &mut B, xs: &[f32]| {
+        for (i, &x) in xs.iter().enumerate() {
+            b.arc(x, 0.0, 2.4, 0.0, 180.0).l(x - 2.4, 0.0, x + 2.4, 0.0).l(x - 2.4, -0.9, x + 2.4, -0.9);
+            if i > 0 {
+                b.l(xs[i - 1] + 2.4, -0.9, x - 2.4, -0.9);
+            }
+        }
+        b.l(0.0, 0.0, 0.0, -0.9);
+    };
+
+    // The options of the socket outlets (device families `socket.schuko`, `socket.type_e`)
+    // as layers over the outlets at `xs`: the hinged lid as a bar over the cups, the
+    // degree of protection as its mark above it, the USB charger and the surge protection
+    // module as small framed texts above the mark (right and left), clear of the outlets.
+    let socket_options = |xs: &[f32]| -> Vec<SymbolLayer> {
+        let (first, last) = (xs[0] - 2.4, xs[xs.len() - 1] + 2.4);
+        let mid = (first + last) / 2.0;
+        let mut o = B::new();
+        let layer = |key: &str, o: &mut B| SymbolLayer { key: key.into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() };
+        o.l(first, 3.0, last, 3.0);
+        let lid = layer("lid", &mut o);
+        o.text(mid, 4.4, "IP44", 1.6, Anchor::Center);
+        let ip44 = layer("ip44", &mut o);
+        o.text(mid, 4.4, "IP55", 1.6, Anchor::Center);
+        let ip55 = layer("ip55", &mut o);
+        o.rect(mid + 0.3, 5.8, mid + 4.5, 7.8, false).text(mid + 2.4, 6.8, "USB", 1.1, Anchor::Center);
+        let usb = layer("usb", &mut o);
+        o.rect(mid - 4.5, 5.8, mid - 0.3, 7.8, false).text(mid - 2.4, 6.8, "SPD", 1.1, Anchor::Center);
+        let spd = layer("spd", &mut o);
+        vec![lid, ip44, ip55, usb, spd]
+    };
+
     // Double socket outlet with protective contact: two cups side by side.
-    feed(&mut b, 0.0);
-    for x in [-2.6, 2.6] {
-        b.arc(x, 0.0, 2.4, 0.0, 180.0).l(x - 2.4, 0.0, x + 2.4, 0.0);
-    }
-    b.l(-5.0, -0.9, 5.0, -0.9).l(0.0, 0.0, 0.0, -0.9);
+    feed(&mut b, -0.9);
+    cups(&mut b, &[-2.6, 2.6]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket2", "Double socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket2", "Double socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[-2.6, 2.6])));
 
     feed(&mut b, -1.2);
     b.circle(0.0, 0.0, 1.2, true);
@@ -1644,24 +1845,23 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1");
     v.push(def("inst_board", "Distribution board", C::Installation, "A", MAIN).build(&mut b));
 
-    // Socket outlets: a cup (half circle away from the wall) with the bar of the
-    // protective contact on the wall side; several cups side by side.
-    let cups = |b: &mut B, xs: &[f32]| {
-        for &x in xs {
-            b.arc(x, 0.0, 2.4, 0.0, 180.0).l(x - 2.4, 0.0, x + 2.4, 0.0);
-        }
-        let (l, r) = (xs[0] - 2.4, xs[xs.len() - 1] + 2.4);
-        b.l(l, -0.9, r, -0.9).l(0.0, 0.0, 0.0, -0.9);
-    };
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket", "Socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket", "Socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[0.0])));
 
     feed(&mut b, -0.9);
     cups(&mut b, &[-5.2, 0.0, 5.2]);
     b.pin(0.0, -4.0, "1");
-    v.push(def("inst_socket3", "Triple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b));
+    let d = def("inst_socket3", "Triple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[-5.2, 0.0, 5.2])));
+
+    feed(&mut b, -0.9);
+    cups(&mut b, &[-7.8, -2.6, 2.6, 7.8]);
+    b.pin(0.0, -4.0, "1");
+    let d = def("inst_socket4", "Quadruple socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
+    v.push(with_layers(d, socket_options(&[-7.8, -2.6, 2.6, 7.8])));
 
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);

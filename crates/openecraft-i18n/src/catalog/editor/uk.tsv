@@ -386,12 +386,10 @@ Class {}	Клас {}
 Classification	Класифікація
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor та інші агенти можуть працювати з проєктом, відкритим у редакторі, через Model Context Protocol. Доступ мають лише програми на цьому комп'ютері, що мають токен.
 Clear	Очистити
-Clear the search	Очистити пошук
 Clearance	Відступ
 Click	Клацання
 Click a text or a cross reference: follow its link	Клацання по тексту або перехресному посиланню: перейти за його посиланням
 Click an element in the drawing to edit it.	Клацніть елемент на кресленні, щоб редагувати його.
-Click centre, then a point on the circle	Клацніть центр, потім точку на колі
 Click in a room to place {}	Клацніть у приміщенні, щоб розмістити {}
 Click in the panel layout: a single item of an assembly	Клацання в компонуванні шафи: окремий елемент збірки
 Click into the page to place the image	Клацніть на сторінці, щоб розмістити зображення
@@ -413,7 +411,6 @@ Click to add to the selected text.	Клацніть, щоб додати до в
 Click to insert · Esc cancel	Клацніть, щоб вставити · Esc – скасувати
 Click to place a comment	Клацніть, щоб розмістити коментар
 Click to place the markup text	Клацніть, щоб розмістити текст розмітки
-Click to place the text from the field below	Клацніть, щоб розмістити текст із поля нижче
 Click to put new rooms on this level; drop rooms onto it to move them here	Клацніть, щоб нові приміщення створювалися на цьому поверсі; відпустіть тут приміщення, щоб перемістити їх сюди
 Click to show	Клацніть, щоб показати
 Click to show the building in the site plan; right-click for new levels	Клацніть, щоб показати будівлю на ситуаційному плані; правий клац — нові поверхи
@@ -1502,7 +1499,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Макро�
 No modules: plug in PLC cards of the schematic.	Немає модулів: встановіть плати ПЛК зі схеми.
 No numbers for	Без номерів для
 No panel items: place the devices in the panel layout.	Немає елементів компонування: розмістіть пристрої в компонуванні шафи.
-No part matches.	Немає відповідних виробів.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Ще немає виробів із позначкою монтажу на підлогу. Позначте виріб у керуванні виробами: редактор виробів › Дані монтажу › Монтаж на підлогу.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Ще немає виробів із позначкою настінного монтажу. Позначте виріб у керуванні виробами: редактор виробів › Дані монтажу › Настінний монтаж.
 No parts of the product group Cables in the parts database.	У базі даних виробів немає виробів групи продуктів «Кабелі».
@@ -1758,7 +1754,6 @@ Pattern	Масив
 Pattern…	Масив…
 Pause	Пауза
 Peak power	Пікова потужність
-Pick a part in the list.	Виберіть виріб у списку.
 Picture of	Зображення з
 Pin-out	Розпіновка
 Pipe run	Траса трубопроводу
@@ -2171,7 +2166,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Прокручування масштабує, навіть там, де воно зсуває
 Search (* and ? as placeholders)…	Пошук (* і ? як символи підстановки)…
 Search below this folder	Шукати в цій папці та вкладених
-Search number, description, maker	Пошук номера, опису, виробника
 Search the enclosures of the parts database and the catalogs for a new one	Знайти новий корпус у базі виробів і каталогах
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Шукати на сервері виробів за каталогом, групою продуктів і технічними даними, додавати вироби та перевіряти базу даних на оновлення
 Search…	Пошук…
@@ -2200,7 +2194,6 @@ Select a wire in the list or in the 3D view.	Виберіть провід у с
 Select all	Вибрати все
 Select an element in the list or the drawing.	Виберіть елемент у списку або на кресленні.
 Select an item in the list or in the 3D view.	Виберіть елемент у списку або у 3D-вигляді.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Вибирайте й перетягуйте елементи; маркери вибраного змінюють його розмір, круглий маркер повертає його; Del видаляє
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Вибирайте й перетягуйте вузли та контури, кути вибраного контуру та його круглий маркер; перетягніть фон для панорамування, прокручуйте для масштабування
 Select assembly	Вибрати збірку
 Select device	Вибрати пристрій
@@ -2383,7 +2376,6 @@ Subsystem {}	Підсистема {}
 Suggested texts	Запропоновані тексти
 Sums the column in a row below the last row of the report	Підсумовує стовпець у рядку під останнім рядком звіту
 Supply and conditions	Живлення та умови
-Surge protection	Захист від перенапруг
 Swing frames out	Поворотні рами висунуто
 Swing the enclosure door open or shut (door devices and their wires move with it)	Відчинити або зачинити двері корпусу (пристрої на дверях і їхні проводи рухаються разом із ними)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Відчинити або зачинити двері шафи (пристрої на дверях і їхні дроти рухаються разом із ними); кут — у меню правого клацання
@@ -2653,7 +2645,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Клапанні острови, блоки підготовки повітря та розподільні плити: їхні гідропневматичні пристрої в порядку місць, розділені пробілами.
 Variable	Змінна
 Variable of the program	Змінна програми
-Variant	Варіант
 Variant {} of macro {} replaced	Варіант {} макросу {} замінено
 Variant {} of macro {} saved	Варіант {} макросу {} збережено
 Vault	Vault
@@ -2701,7 +2692,6 @@ What's new in OpenECraft {}	Що нового в OpenECraft {}
 Wheel and touch	Коліщатко та дотик
 Wheel: zoom · drag: move · click on a room: its floor plan	Коліщатко: масштаб · перетягування: зсув · клац по приміщенню: його план
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Коліщатко: масштаб · перетягування: зсув · клацання по приміщенню: його план · перетягніть кут межі ділянки
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Коліщатко: масштаб · правий клік: скасувати · графіка прив’язується до 0,5 мм, точки підключення – до сітки 4 мм
 When it differs from the page	Якщо відрізняється від сторінки
 Where	Положення
 Where it is on its way; drag to put it there by hand	Положення на шляху; перетягніть, щоб задати його вручну
@@ -2795,7 +2785,6 @@ along z	уздовж z
 always	завжди
 any	будь-яке
 both ends	обидва кінці
-built-in	вбудований
 by hand	вручну
 changed in the library	змінено в бібліотеці
 computed	обчислено
@@ -2898,7 +2887,6 @@ x y	x y
 {} (archive)	{} (архів)
 {} (built-in)	{} (вбудований)
 {} (class {})	{} (клас {})
-{} (copy)	{} (копія)
 {} (default)	{} (за замовчуванням)
 {} (first column)	{} (перший стовпець)
 {} (in development)	{} (у розробці)
@@ -3026,7 +3014,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	Показано записів: {} з {}; скористайтеся пошуком, щоб звузити список
 {} of {} items	{} з {} елементів
 {} of {} pages locked	Заблоковано {} з {} сторінок
-{} of {} parts · double-click: place	{} з {} виробів · подвійне клацання: розмістити
 {} of {} pins used	Зайнято {} з {} штирів
 {} of {} rows	{} з {} рядків
 {} of {} wires	{} з {} проводів
@@ -3119,7 +3106,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: проводів – {}, усього {} м проводу
 — Line	— Лінія
 • Connection point	• Точка підключення
-○ Circle	○ Коло
 ☐ Rect	☐ Прямокутник
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Конфлікти: змінено в проєкті та в іншій системі після останнього експорту; позначені конфлікти буде перезаписано
 ⚠ Problem	⚠ Проблема

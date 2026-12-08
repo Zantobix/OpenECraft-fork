@@ -66,6 +66,14 @@ static SYSTEM: OnceLock<Vec<(String, Arc<FontData>)>> = OnceLock::new();
 pub fn install(ctx: &egui::Context, system: &[(String, Vec<u8>)]) {
     let system = SYSTEM.get_or_init(|| system.iter().map(|(p, b)| (p.clone(), Arc::new(FontData::from_owned(b.clone())))).collect());
     ctx.set_fonts(definitions(openecraft_i18n::lang(), system));
+    program_texts(ctx);
+}
+
+/// The texts of the program (labels, headings, hints) are not marked when the pointer is
+/// dragged over them or they are clicked, as in a desktop program; text fields stay
+/// editable. Every app sets it up through [`install`].
+pub fn program_texts(ctx: &egui::Context) {
+    ctx.all_styles_mut(|s| s.interaction.selectable_labels = false);
 }
 
 /// Puts the bundled font of the current language first (after a language change).

@@ -40,6 +40,7 @@ pub mod document;
 pub mod forms;
 pub mod freecad;
 pub mod functions;
+pub mod families;
 pub mod frame;
 pub mod graphics;
 pub mod grid;

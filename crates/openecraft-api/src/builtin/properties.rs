@@ -472,6 +472,7 @@ fn origin_key(o: Origin) -> &'static str {
         Origin::None => "none",
         Origin::Stored => "set",
         Origin::Model => "model",
+        Origin::Family => "device_family",
         Origin::FunctionDefinition => "function_definition",
         Origin::Device => "device",
         Origin::Part => "part",

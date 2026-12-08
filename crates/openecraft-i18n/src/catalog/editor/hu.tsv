@@ -386,12 +386,10 @@ Class {}	{}. osztály
 Classification	Osztályozás
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	A Claude Code, a Claude Desktop, a VS Code, a Cursor és más ügynökök a Model Context Protocolon keresztül használhatják a szerkesztőben megnyitott projektet. Csak az ezen a számítógépen futó, tokennel rendelkező programok érik el.
 Clear	Törlés
-Clear the search	Keresés törlése
 Clearance	Szabad tér
 Click	Kattintás
 Click a text or a cross reference: follow its link	Kattintás egy szövegre vagy kereszthivatkozásra: hivatkozásának követése
 Click an element in the drawing to edit it.	Kattintson a rajz egy elemére a szerkesztéséhez.
-Click centre, then a point on the circle	Kattintson a középpontra, majd a kör egy pontjára
 Click in a room to place {}	Kattintson egy helyiségbe {} elhelyezéséhez
 Click in the panel layout: a single item of an assembly	Kattintás a szekrényelrendezésben: egy szerelvény egyetlen eleme
 Click into the page to place the image	Kattintson az oldalra a kép elhelyezéséhez
@@ -413,7 +411,6 @@ Click to add to the selected text.	Kattintson a kijelölt szöveghez való hozz�
 Click to insert · Esc cancel	Kattintás: beszúrás · Esc: mégse
 Click to place a comment	Kattintson egy megjegyzés elhelyezéséhez
 Click to place the markup text	Kattintson a korrektúraszöveg elhelyezéséhez
-Click to place the text from the field below	Kattintson az alábbi mező szövegének elhelyezéséhez
 Click to put new rooms on this level; drop rooms onto it to move them here	Kattintson, hogy az új helyiségek erre a szintre kerüljenek; ejtsen ide helyiségeket, hogy áthelyezze őket
 Click to show	Kattintson a megjelenítéshez
 Click to show the building in the site plan; right-click for new levels	Kattintson az épület megjelenítéséhez a helyszínrajzon; jobb kattintás új szintekhez
@@ -1503,7 +1500,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Még nincse
 No modules: plug in PLC cards of the schematic.	Nincsenek modulok: helyezze be a kapcsolási rajz PLC-kártyáit.
 No numbers for	Nincs szám ezekhez:
 No panel items: place the devices in the panel layout.	Nincsenek elrendezési elemek: helyezze el a készülékeket a szekrényelrendezésben.
-No part matches.	Nincs egyező alkatrész.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Még nincs padlóra szerelésre jelölt alkatrész. Jelöljön meg egyet az alkatrészkezelésben: alkatrész-szerkesztő › Szerelési adatok › Padlóra szerelés.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Még nincs falra szerelésre jelölt alkatrész. Jelöljön meg egyet az alkatrészkezelésben: alkatrész-szerkesztő › Szerelési adatok › Falra szerelés.
 No parts of the product group Cables in the parts database.	A Kábelek termékcsoportnak nincs alkatrésze az alkatrész-adatbázisban.
@@ -1759,7 +1755,6 @@ Pattern	Minta
 Pattern…	Minta…
 Pause	Szünet
 Peak power	Csúcsteljesítmény
-Pick a part in the list.	Válasszon alkatrészt a listából.
 Picture of	Kép forrása
 Pin-out	Lábkiosztás
 Pipe run	Csővezeték-nyomvonal
@@ -2172,7 +2167,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	A görgetés nagyít, ott is, ahol mozgatna
 Search (* and ? as placeholders)…	Keresés (* és ? helyettesítő karakterként)…
 Search below this folder	Keresés ebben a mappában és alatta
-Search number, description, maker	Szám, leírás, gyártó keresése
 Search the enclosures of the parts database and the catalogs for a new one	Új szekrény keresése az alkatrész-adatbázisban és a katalógusokban
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Keresés az alkatrészszerveren katalógus, termékcsoport és műszaki adatok szerint, alkatrészek hozzáadása és az adatbázis frissítéseinek ellenőrzése
 Search…	Keresés…
@@ -2201,7 +2195,6 @@ Select a wire in the list or in the 3D view.	Jelöljön ki egy vezetéket a list
 Select all	Az összes kijelölése
 Select an element in the list or the drawing.	Jelöljön ki egy elemet a listában vagy a rajzon.
 Select an item in the list or in the 3D view.	Válasszon ki egy elemet a listában vagy a 3D-nézetben.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Elemek kijelölése és húzása; a kijelölt elem fogantyúi a méretét változtatják, a kerek fogantyú elforgatja; a Del töröl
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Csomópontok és körvonalak kijelölése és húzása, a kijelölt körvonal sarkai és kerek fogantyúja; a háttér húzásával mozgatás, görgetéssel nagyítás
 Select assembly	Szerelvény kijelölése
 Select device	Készülék kiválasztása
@@ -2384,7 +2377,6 @@ Subsystem {}	{} alrendszer
 Suggested texts	Javasolt szövegek
 Sums the column in a row below the last row of the report	Összegzi az oszlopot a jelentés utolsó sora alatti sorban
 Supply and conditions	Betáplálás és feltételek
-Surge protection	Túlfeszültség-védelem
 Swing frames out	Lengőkeretek kifordítva
 Swing the enclosure door open or shut (door devices and their wires move with it)	A szekrényajtó kinyitása vagy becsukása (az ajtókészülékek és vezetékeik vele együtt mozognak)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	A szekrényajtó kinyitása vagy becsukása (az ajtón lévő készülékek és vezetékeik vele mozognak); a szög a jobb kattintás menüjében van
@@ -2654,7 +2646,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Szelepszigetek, levegő-előkészítő egységek és elosztóblokkok: fluidkészülékeik helysorrendben, szóközzel elválasztva.
 Variable	Változó
 Variable of the program	A program változója
-Variant	Változat
 Variant {} of macro {} replaced	A(z) {1} makró {0} változata lecserélve
 Variant {} of macro {} saved	A(z) {1} makró {0} változata mentve
 Vault	Vault
@@ -2702,7 +2693,6 @@ What's new in OpenECraft {}	Az OpenECraft {} újdonságai
 Wheel and touch	Görgő és érintés
 Wheel: zoom · drag: move · click on a room: its floor plan	Görgő: nagyítás · húzás: mozgatás · kattintás egy helyiségre: alaprajza
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Görgő: nagyítás · húzás: mozgatás · kattintás egy helyiségre: alaprajza · a telekhatár sarkának húzása
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Görgő: nagyítás · jobb kattintás: mégse · a grafika 0,5 mm-re, a csatlakozási pontok a 4 mm-es rácsra illeszkednek
 When it differs from the page	Ha eltér az oldaltól
 Where	Hely
 Where it is on its way; drag to put it there by hand	Hol tart az útján; húzással kézzel oda állítható
@@ -2796,7 +2786,6 @@ along z	z mentén
 always	mindig
 any	bármennyi
 both ends	mindkét vég
-built-in	beépített
 by hand	kézzel
 changed in the library	módosult a könyvtárban
 computed	számított
@@ -2899,7 +2888,6 @@ x y	x y
 {} (archive)	{} (archívum)
 {} (built-in)	{} (beépített)
 {} (class {})	{} ({} osztály)
-{} (copy)	{} (másolat)
 {} (default)	{} (alapértelmezett)
 {} (first column)	{} (első oszlop)
 {} (in development)	{} (fejlesztés alatt)
@@ -3027,7 +3015,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} / {} bejegyzés látható: a lista szűkítéséhez keressen
 {} of {} items	{} / {} elem
 {} of {} pages locked	{} / {} oldal zárolva
-{} of {} parts · double-click: place	{} / {} alkatrész · dupla kattintás: elhelyezés
 {} of {} pins used	{} / {} érintkezőtű foglalt
 {} of {} rows	{} / {} sor
 {} of {} wires	{} / {} vezeték
@@ -3120,7 +3107,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} vezeték, összesen {} m vezeték
 — Line	— Vonal
 • Connection point	• Csatlakozási pont
-○ Circle	○ Kör
 ☐ Rect	☐ Téglalap
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Ütközések: a legutóbbi export óta a projektben és a másik rendszerben is módosultak; a bejelölt ütközések felülíródnak
 ⚠ Problem	⚠ Probléma

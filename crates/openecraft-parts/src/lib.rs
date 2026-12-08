@@ -43,6 +43,7 @@ mod mounting;
 mod part;
 pub mod portal;
 pub mod productgroups;
+pub mod reference;
 mod shared;
 mod text;
 pub mod vec3;

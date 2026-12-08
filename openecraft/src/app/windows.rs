@@ -535,11 +535,14 @@ impl App {
         self.macro_properties_dialog(ctx);
         self.save_template_window(ctx);
         self.plugins_windows(ctx);
-        self.properties_float_window(ctx);
         self.settings_window(ctx);
         self.command_search_window(ctx);
         self.command_menu_window(ctx);
-        self.floating_panes(ctx);
+        // The panes of the project wait while the symbol editor takes the window.
+        if !self.symed.open {
+            self.properties_float_window(ctx);
+            self.floating_panes(ctx);
+        }
     }
 
     /// The parts management (database and project parts) as a pane.

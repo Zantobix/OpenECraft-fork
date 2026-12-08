@@ -932,8 +932,7 @@ pub static ALL: &[Def] = &[
         .menu()
         .tip(tr_const!("Parts marked for wall mounting (inverters, charge controllers, …): choose one, then click where it goes on the wall of the room")),
     d(C::LayoutInstallation, "layout_installation", tr_const!("Outlets, switches, heating"), I::Device)
-        .menu()
-        .tip(tr_const!("Socket outlets, data and antenna outlets, switches, push buttons and room thermostats, heating circuit manifolds and control boxes: generic ones or from the catalogs (Gira, MDT, COSMO, …); choose one, then click on the wall: it goes at its mounting height")),
+        .tip(tr_const!("The Insert center for the room shown: device families, socket outlets, switches, lights, heating and boxes, generic ones or from the catalogs (Gira, MDT, COSMO, …); click one, then on the wall: it goes at its mounting height")),
     d(C::LayoutFloorPart, "layout_floor_part", tr_const!("Floor-standing part"), I::Cube)
         .menu()
         .tip(tr_const!("Parts marked for floor mounting (pumps, tanks, compressors): choose one, then click where it stands on the floor of the room")),
@@ -1075,7 +1074,7 @@ pub fn acts_in_layout_view(cmd: Cmd) -> bool {
 /// Menu commands whose menu stays open while it is used (its tabs, filters and
 /// fields are clicked); it closes when a choice is made or on a click outside it.
 pub fn stays_open(cmd: Cmd) -> bool {
-    matches!(cmd, Cmd::LayoutInstallation | Cmd::LayoutEarthing)
+    matches!(cmd, Cmd::LayoutEarthing)
 }
 
 /// The definition of a command.

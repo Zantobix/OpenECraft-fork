@@ -382,7 +382,7 @@ pub fn builtin() -> &'static [PropDef] {
 
 impl Library {
     pub fn is_empty(&self) -> bool {
-        self.properties.is_empty() && self.functions.is_empty() && self.schemes.is_empty() && self.symbol_schemes.is_empty() && self.project_defaults.is_empty() && self.replacements.is_empty() && self.project_replacements.is_empty()
+        self.families.is_empty() && self.properties.is_empty() && self.functions.is_empty() && self.schemes.is_empty() && self.symbol_schemes.is_empty() && self.project_defaults.is_empty() && self.replacements.is_empty() && self.project_replacements.is_empty()
     }
 
     /// The library as a file shared between projects: what is the project's own (the
@@ -505,6 +505,13 @@ impl Library {
             match self.functions.iter_mut().find(|x| x.key == f.key) {
                 Some(x) => *x = f,
                 None => self.functions.push(f),
+            }
+            n += 1;
+        }
+        for f in other.families {
+            match self.families.iter_mut().find(|x| x.key == f.key) {
+                Some(x) => *x = f,
+                None => self.families.push(f),
             }
             n += 1;
         }
@@ -1127,6 +1134,8 @@ enum Level {
     Model,
     /// Set for the object.
     Own,
+    /// The device family of the object's device: its own value, its variant's or an option's.
+    Family,
     /// The device of a function.
     Device,
     /// Default of the function definition.
@@ -1145,11 +1154,12 @@ enum Level {
 /// of the region (2.37) is added when regions exist. The symbol stays before the part,
 /// as the function definition's defaults always were. No built-in property reads the
 /// device or the page level yet.
-const CHAIN: [Level; 7] = [Level::Own, Level::Device, Level::Symbol, Level::Part, Level::Page, Level::Project, Level::Default];
+const CHAIN: [Level; 8] = [Level::Own, Level::Family, Level::Device, Level::Symbol, Level::Part, Level::Page, Level::Project, Level::Default];
 
 fn provide(level: Level, prj: &Project, obj: &Object, d: &PropDef, key: &str) -> Option<String> {
     match level {
         Level::Own => stored(prj, obj, key).map(|v| v.into_owned()),
+        Level::Family => family_value(prj, obj, key).map(|(v, _, _)| v),
         Level::Symbol => function_def(prj, obj).and_then(|f| f.defaults.get(key)).filter(|v| !v.is_empty()).cloned(),
         Level::Part if !d.fallback.is_empty() => Some(get(prj, obj, &d.fallback)).filter(|v| !v.is_empty()),
         Level::Project => prj.property_db.project_defaults.get(key).filter(|v| !v.is_empty()).cloned(),
@@ -1249,6 +1259,8 @@ pub enum Origin {
     Stored,
     /// From the model (computed or a field).
     Model,
+    /// From the device family: its own value, its variant's or an option's.
+    Family,
     /// From the default of the function definition (the symbol level).
     FunctionDefinition,
     /// From the device of the object.
@@ -1263,6 +1275,21 @@ pub enum Origin {
     Default,
 }
 
+/// The device a device or function object belongs to (its tag).
+fn device_tag<'a>(prj: &'a Project, obj: &'a Object) -> Option<&'a str> {
+    match obj {
+        Object::Device(tag) => Some(tag),
+        Object::Function(id) => find_symbol(prj, *id).map(|(_, s)| s.tag.as_str()).filter(|t| !t.is_empty()),
+        _ => None,
+    }
+}
+
+/// The value of `key` a device or function takes from the family of its device: the
+/// value, where it comes from and the family's key.
+pub fn family_value(prj: &Project, obj: &Object, key: &str) -> Option<(String, crate::families::ValueFrom, String)> {
+    crate::families::device_value(prj, device_tag(prj, obj)?, key)
+}
+
 pub fn origin(prj: &Project, obj: &Object, key: &str) -> Origin {
     let (value, level) = resolve(prj, obj, key);
     if value.is_empty() {
@@ -1271,6 +1298,7 @@ pub fn origin(prj: &Project, obj: &Object, key: &str) -> Origin {
     match level {
         Level::Model => Origin::Model,
         Level::Own => Origin::Stored,
+        Level::Family => Origin::Family,
         Level::Device => Origin::Device,
         Level::Symbol => Origin::FunctionDefinition,
         Level::Part => Origin::Part,

@@ -40,7 +40,6 @@ At least {} characters	Mindestens {} Zeichen	Au moins {} caractères	Al menos {}
 Attachment nut	Steckaufsatz	Embout	Artículo de conexión
 Auxiliary block	Hilfsblock	Bloc auxiliaire	Bloque auxiliar
 Auxiliary contact block	Hilfsschalterblock	Bloc de contacts auxiliaires	Bloque de contactos auxiliares
-Auxiliary switch	Hilfsschalter	Contact auxiliaire	Interruptor auxiliar
 Awaiting approval	Wartet auf Freigabe	En attente d'approbation	Pendiente de aprobación
 Awaiting approval: {}	Warten auf Freigabe: {}	En attente d'approbation : {}	Pendientes de aprobación: {}
 Back to the part	Zurück zum Artikel	Retour à l'article	Volver al artículo
@@ -659,7 +658,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// oder ldaps
 needed for changes	für Änderungen erforderlich	nécessaire pour les modifications	necesario para los cambios
 new part, not saved	neuer Artikel, nicht gespeichert	nouvel article, non enregistré	artículo nuevo, sin guardar
 read-only server	schreibgeschützter Server	serveur en lecture seule	servidor de solo lectura
-saved	gespeichert	enregistré	guardado
 separated by commas	durch Kommas getrennt	séparés par des virgules	separados por comas
 the address is not a valid URL (e.g. http://server:8090)	die Adresse ist keine gültige URL (z. B. http://server:8090)	l'adresse n'est pas une URL valide (p. ex. http://server:8090)	la dirección no es una URL válida (p. ej. http://server:8090)
 the server does not answer in time	der Server antwortet nicht rechtzeitig	le serveur ne répond pas à temps	el servidor no responde a tiempo

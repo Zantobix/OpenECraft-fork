@@ -502,6 +502,7 @@ pub const PLAN_SYMBOLS: &[(&str, &str)] = &[
     ("inst_socket", "Socket outlet with PE"),
     ("inst_socket2", "Double socket outlet with PE"),
     ("inst_socket3", "Triple socket outlet with PE"),
+    ("inst_socket4", "Quadruple socket outlet with PE"),
     ("inst_socket_switched", "Socket outlet with switch"),
     ("inst_socket_ip44", "Socket outlet, splash-proof"),
     ("inst_socket_cee", "CEE socket outlet, three-phase"),
@@ -596,6 +597,17 @@ impl Default for Part {
 }
 
 impl Part {
+    /// A box of the part's size for a part without 3D model (width along x, height
+    /// along y, depth along z, from the origin); none without a size.
+    pub fn size_box(&self) -> Option<Mesh3d> {
+        if self.width <= 0.0 || self.height <= 0.0 || self.depth <= 0.0 {
+            return None;
+        }
+        let mut m = Mesh3d::default();
+        m.add_box([0.0; 3], [self.width, self.height, self.depth]);
+        Some(m)
+    }
+
     /// Source values take precedence. The supplied Beckhoff XML uses zero even
     /// for housings with a documented off-center clip. Drawings 0000000304,
     /// 0000000305 and 0000004049 place the rail axis 63.8 mm below the top.

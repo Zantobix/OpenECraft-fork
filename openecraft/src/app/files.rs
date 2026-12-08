@@ -536,14 +536,7 @@ impl App {
             }
             Purpose::Macros => self.import_macros(ctx, &loaded.text()),
             Purpose::Symbols if openecraft_core::kicad::is_kind(&loaded.text(), "kicad_symbol_lib") => self.import_kicad_symbols(ctx, &loaded),
-            Purpose::Symbols => match openecraft_core::symlib::SymbolLibrary::from_json(&loaded.text()) {
-                Ok(lib) => {
-                    let (added, replaced) = openecraft_core::symlib::merge(&mut self.session.prj.legacy_mut().symbols, lib);
-                    self.symed.open = true;
-                    self.notify(ctx, tr_fmt!("{} symbols added, {} replaced", added, replaced));
-                }
-                Err(e) => self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
-            },
+            Purpose::Symbols => self.merge_symbols(ctx, &loaded.text()),
             Purpose::Forms => self.import_forms(ctx, &loaded.text()),
             Purpose::ImportProject => self.import_project(ctx, &loaded),
             Purpose::Drawing => self.import_drawing(ctx, &loaded),
@@ -871,6 +864,20 @@ impl App {
             }
             Err(e) if is_dwg => self.notify_error(ctx, tr_fmt!("DWG import failed: {}", e)),
             Err(e) => self.notify_error(ctx, tr_fmt!("DXF import failed: {}", e)),
+        }
+    }
+
+    /// A symbol library file into the project, or into the user's library when the symbol
+    /// editor asked for it.
+    fn merge_symbols(&mut self, ctx: &egui::Context, text: &str) {
+        match openecraft_core::symlib::SymbolLibrary::from_json(text) {
+            Ok(lib) => {
+                let into = if std::mem::take(&mut self.symed.into_library) { &mut self.library.prj.symbols } else { &mut self.session.prj.legacy_mut().symbols };
+                let (added, replaced) = openecraft_core::symlib::merge(into, lib);
+                self.symed.open = true;
+                self.notify(ctx, tr_fmt!("{} symbols added, {} replaced", added, replaced));
+            }
+            Err(e) => self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
         }
     }
 

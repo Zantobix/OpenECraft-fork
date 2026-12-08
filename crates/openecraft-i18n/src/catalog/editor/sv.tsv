@@ -386,12 +386,10 @@ Class {}	Klass {}
 Classification	Klassificering
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor och andra agenter kan använda projektet som är öppet i redigeraren via Model Context Protocol. Bara program på den här datorn som har token når det.
 Clear	Rensa
-Clear the search	Rensa sökningen
 Clearance	Frigång
 Click	Klick
 Click a text or a cross reference: follow its link	Klick på en text eller en korsreferens: följ dess länk
 Click an element in the drawing to edit it.	Klicka på ett element i ritningen för att redigera det.
-Click centre, then a point on the circle	Klicka på mittpunkten och sedan på en punkt på cirkeln
 Click in a room to place {}	Klicka i ett rum för att placera {}
 Click in the panel layout: a single item of an assembly	Klick i skåplayouten: en enskild del av en sammansättning
 Click into the page to place the image	Klicka på sidan för att placera bilden
@@ -413,7 +411,6 @@ Click to add to the selected text.	Klicka för att lägga till i den markerade t
 Click to insert · Esc cancel	Klicka för att infoga · Esc avbryter
 Click to place a comment	Klicka för att placera en kommentar
 Click to place the markup text	Klicka för att placera markeringstexten
-Click to place the text from the field below	Klicka för att placera texten från fältet nedan
 Click to put new rooms on this level; drop rooms onto it to move them here	Klicka för att lägga nya rum på denna våning; släpp rum på den för att flytta hit dem
 Click to show	Klicka för att visa
 Click to show the building in the site plan; right-click for new levels	Klicka för att visa byggnaden i situationsplanen; högerklicka för nya våningar
@@ -1503,7 +1500,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Inga makron
 No modules: plug in PLC cards of the schematic.	Inga moduler: sätt i PLC-kort från schemat.
 No numbers for	Inga nummer för
 No panel items: place the devices in the panel layout.	Inga layoutobjekt: placera apparaterna i skåplayouten.
-No part matches.	Ingen artikel matchar.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Inga artiklar är märkta för golvmontage ännu. Märk en i artikelhanteringen: artikelredigeraren › Monteringsdata › Golvmontage.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Inga artiklar är märkta för väggmontage ännu. Märk en i artikelhanteringen: artikelredigeraren › Monteringsdata › Väggmontage.
 No parts of the product group Cables in the parts database.	Inga artiklar i produktgruppen Kablar i artikeldatabasen.
@@ -1759,7 +1755,6 @@ Pattern	Mönster
 Pattern…	Mönster…
 Pause	Paus
 Peak power	Toppeffekt
-Pick a part in the list.	Välj en artikel i listan.
 Picture of	Bild av
 Pin-out	Stiftbeläggning
 Pipe run	Rörgata
@@ -2172,7 +2167,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Rullning zoomar, även där den panorerar
 Search (* and ? as placeholders)…	Sök (* och ? som jokertecken)…
 Search below this folder	Sök under den här mappen
-Search number, description, maker	Sök nummer, beskrivning, tillverkare
 Search the enclosures of the parts database and the catalogs for a new one	Sök en ny kapsling i artikeldatabasen och katalogerna
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Sök på artikelservern efter katalog, produktgrupp och tekniska data, lägg till artiklar och kontrollera om databasen har uppdateringar
 Search…	Sök…
@@ -2201,7 +2195,6 @@ Select a wire in the list or in the 3D view.	Välj en ledning i listan eller i 3
 Select all	Markera alla
 Select an element in the list or the drawing.	Välj ett element i listan eller i ritningen.
 Select an item in the list or in the 3D view.	Välj ett objekt i listan eller i 3D-vyn.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Markera och dra element; greppen på det markerade ändrar dess storlek, det runda greppet vrider det; Del tar bort
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Markera och dra noder och konturer, hörnen på en markerad kontur och dess runda grepp; dra i bakgrunden för att panorera, rulla för att zooma
 Select assembly	Välj byggrupp
 Select device	Välj apparat
@@ -2384,7 +2377,6 @@ Subsystem {}	Delsystem {}
 Suggested texts	Föreslagna texter
 Sums the column in a row below the last row of the report	Summerar kolumnen i en rad under rapportens sista rad
 Supply and conditions	Matning och förhållanden
-Surge protection	Överspänningsskydd
 Swing frames out	Svängramar utsvängda
 Swing the enclosure door open or shut (door devices and their wires move with it)	Sväng upp eller stäng kapslingsdörren (dörrapparater och deras ledningar följer med)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Sväng skåpsdörren öppen eller stängd (dörrapparater och deras ledare följer med); vinkeln finns i högerklicksmenyn
@@ -2654,7 +2646,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Ventilterminaler, luftberedningsaggregat och fördelarblock: deras fluidapparater i platsordning, åtskilda med blanksteg.
 Variable	Variabel
 Variable of the program	Variabel i programmet
-Variant	Variant
 Variant {} of macro {} replaced	Variant {} av makro {} ersatt
 Variant {} of macro {} saved	Variant {} av makro {} sparad
 Vault	Vault
@@ -2702,7 +2693,6 @@ What's new in OpenECraft {}	Nyheter i OpenECraft {}
 Wheel and touch	Hjul och pekskärm
 Wheel: zoom · drag: move · click on a room: its floor plan	Hjul: zoom · dra: flytta · klicka på ett rum: dess planritning
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Hjul: zooma · dra: flytta · klicka på ett rum: dess planritning · dra ett hörn av tomtgränsen
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Hjul: zooma · högerklick: avbryt · grafik fäster mot 0,5 mm, anslutningspunkter mot 4 mm-rutnätet
 When it differs from the page	När den skiljer sig från sidan
 Where	Läge
 Where it is on its way; drag to put it there by hand	Var den befinner sig på sträckan; dra för att ställa den där manuellt
@@ -2796,7 +2786,6 @@ along z	längs z
 always	alltid
 any	valfritt
 both ends	båda ändarna
-built-in	inbyggd
 by hand	manuellt
 changed in the library	ändrat i biblioteket
 computed	beräknad
@@ -2899,7 +2888,6 @@ x y	x y
 {} (archive)	{} (arkiv)
 {} (built-in)	{} (inbyggd)
 {} (class {})	{} (klass {})
-{} (copy)	{} (kopia)
 {} (default)	{} (standard)
 {} (first column)	{} (första kolumnen)
 {} (in development)	{} (under utveckling)
@@ -3027,7 +3015,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} av {} poster visas: sök för att begränsa listan
 {} of {} items	{} av {} objekt
 {} of {} pages locked	{} av {} sidor låsta
-{} of {} parts · double-click: place	{} av {} artiklar · dubbelklick: placera
 {} of {} pins used	{} av {} stift använda
 {} of {} rows	{} av {} rader
 {} of {} wires	{} av {} ledningar
@@ -3120,7 +3107,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} ledningar, totalt {} m ledning
 — Line	— Linje
 • Connection point	• Anslutningspunkt
-○ Circle	○ Cirkel
 ☐ Rect	☐ Rektangel
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikter: ändrade i projektet och i det andra systemet sedan den senaste exporten; markerade konflikter skrivs över
 ⚠ Problem	⚠ Problem

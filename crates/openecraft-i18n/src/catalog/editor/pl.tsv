@@ -386,12 +386,10 @@ Class {}	Klasa {}
 Classification	Klasyfikacja
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor i inni agenci mogą korzystać z projektu otwartego w edytorze przez Model Context Protocol. Dostęp mają tylko programy na tym komputerze, które mają token.
 Clear	Wyczyść
-Clear the search	Wyczyść wyszukiwanie
 Clearance	Odstęp
 Click	Kliknięcie
 Click a text or a cross reference: follow its link	Kliknięcie tekstu lub odsyłacza: przejście do jego łącza
 Click an element in the drawing to edit it.	Kliknij element na rysunku, aby go edytować.
-Click centre, then a point on the circle	Kliknij środek, a następnie punkt na okręgu
 Click in a room to place {}	Kliknij w pomieszczeniu, aby umieścić {}
 Click in the panel layout: a single item of an assembly	Kliknięcie w zabudowie szafy: pojedynczy element zespołu
 Click into the page to place the image	Kliknij na stronie, aby umieścić obraz
@@ -413,7 +411,6 @@ Click to add to the selected text.	Kliknij, aby dodać do zaznaczonego tekstu.
 Click to insert · Esc cancel	Kliknij, aby wstawić · Esc anuluje
 Click to place a comment	Kliknij, aby umieścić komentarz
 Click to place the markup text	Kliknij, aby umieścić tekst adnotacji
-Click to place the text from the field below	Kliknij, aby umieścić tekst z pola poniżej
 Click to put new rooms on this level; drop rooms onto it to move them here	Kliknij, aby nowe pomieszczenia trafiały na tę kondygnację; upuść tu pomieszczenia, aby je przenieść
 Click to show	Kliknij, aby wyświetlić
 Click to show the building in the site plan; right-click for new levels	Kliknij, aby pokazać budynek na planie sytuacyjnym; prawy przycisk dla nowych kondygnacji
@@ -1504,7 +1501,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Brak makr. 
 No modules: plug in PLC cards of the schematic.	Brak modułów: wstaw karty PLC ze schematu.
 No numbers for	Bez numerów dla
 No panel items: place the devices in the panel layout.	Brak elementów zabudowy: umieść urządzenia w zabudowie szafy.
-No part matches.	Żadna część nie pasuje.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Brak artykułów oznaczonych do montażu na podłodze. Oznacz artykuł w zarządzaniu artykułami: edytor artykułów › Dane montażowe › Montaż na podłodze.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Brak artykułów oznaczonych do montażu naściennego. Oznacz artykuł w zarządzaniu artykułami: edytor artykułów › Dane montażowe › Montaż naścienny.
 No parts of the product group Cables in the parts database.	Brak artykułów z grupy produktów Kable w bazie danych artykułów.
@@ -1760,7 +1756,6 @@ Pattern	Wzór
 Pattern…	Wzór…
 Pause	Pauza
 Peak power	Moc szczytowa
-Pick a part in the list.	Wybierz część z listy.
 Picture of	Obraz z
 Pin-out	Rozkład pinów
 Pipe run	Trasa rurociągu
@@ -2173,7 +2168,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Przewijanie powiększa, także tam, gdzie przesuwa
 Search (* and ? as placeholders)…	Szukaj (* i ? jako symbole wieloznaczne)…
 Search below this folder	Szukaj poniżej tego folderu
-Search number, description, maker	Szukaj numeru, opisu, producenta
 Search the enclosures of the parts database and the catalogs for a new one	Wyszukaj nową obudowę w bazie części i katalogach
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Przeszukaj serwer artykułów według katalogu, grupy produktów i danych technicznych, dodaj artykuły i sprawdź bazę danych pod kątem aktualizacji
 Search…	Szukaj…
@@ -2202,7 +2196,6 @@ Select a wire in the list or in the 3D view.	Wybierz przewód na liście lub w w
 Select all	Zaznacz wszystko
 Select an element in the list or the drawing.	Wybierz element na liście lub na rysunku.
 Select an item in the list or in the 3D view.	Wybierz element na liście lub w widoku 3D.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Zaznaczaj i przeciągaj elementy; uchwyty zaznaczonego zmieniają jego rozmiar, okrągły uchwyt go obraca; Del usuwa
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Zaznaczaj i przeciągaj węzły i obrysy, narożniki zaznaczonego obrysu i jego okrągły uchwyt; przeciągnij tło, aby przesunąć widok, przewiń, aby powiększyć
 Select assembly	Zaznacz zespół
 Select device	Wybierz urządzenie
@@ -2385,7 +2378,6 @@ Subsystem {}	Podsystem {}
 Suggested texts	Proponowane teksty
 Sums the column in a row below the last row of the report	Sumuje kolumnę w wierszu pod ostatnim wierszem raportu
 Supply and conditions	Zasilanie i warunki
-Surge protection	Ochrona przeciwprzepięciowa
 Swing frames out	Ramy uchylne wychylone
 Swing the enclosure door open or shut (door devices and their wires move with it)	Otwórz lub zamknij drzwi obudowy (urządzenia na drzwiach i ich przewody obracają się razem z nimi)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Otwórz lub zamknij drzwi szafy (urządzenia na drzwiach i ich przewody poruszają się razem z nimi); kąt jest w menu prawego kliknięcia
@@ -2656,7 +2648,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Wyspy zaworowe, zespoły przygotowania powietrza i bloki rozdzielcze: ich urządzenia płynowe w kolejności miejsc, oddzielone spacjami.
 Variable	Zmienna
 Variable of the program	Zmienna programu
-Variant	Wariant
 Variant {} of macro {} replaced	Zastąpiono wariant {} makra {}
 Variant {} of macro {} saved	Zapisano wariant {} makra {}
 Vault	Vault
@@ -2704,7 +2695,6 @@ What's new in OpenECraft {}	Nowości w OpenECraft {}
 Wheel and touch	Kółko i dotyk
 Wheel: zoom · drag: move · click on a room: its floor plan	Kółko: powiększenie · przeciągnij: przesuń · kliknij pomieszczenie: jego rzut
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Kółko: zoom · przeciągnij: przesuń · kliknij pomieszczenie: jego rzut · przeciągnij narożnik granicy działki
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Kółko myszy: powiększenie · prawy przycisk: anuluj · grafika przyciąga do 0,5 mm, punkty połączeń do siatki 4 mm
 When it differs from the page	Gdy różni się od strony
 Where	Położenie
 Where it is on its way; drag to put it there by hand	Gdzie znajduje się na swojej drodze; przeciągnij, aby ustawić go tam ręcznie
@@ -2798,7 +2788,6 @@ along z	wzdłuż z
 always	zawsze
 any	dowolnie
 both ends	oba końce
-built-in	wbudowany
 by hand	ręcznie
 changed in the library	zmienione w bibliotece
 computed	obliczone
@@ -2901,7 +2890,6 @@ x y	x y
 {} (archive)	{} (archiwum)
 {} (built-in)	{} (wbudowany)
 {} (class {})	{} (klasa {})
-{} (copy)	{} (kopia)
 {} (default)	{} (domyślnie)
 {} (first column)	{} (pierwsza kolumna)
 {} (in development)	{} (w przygotowaniu)
@@ -3029,7 +3017,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	Wyświetlono {} z {} wpisów: wyszukaj, aby zawęzić listę
 {} of {} items	{} z {} elementów
 {} of {} pages locked	Zablokowano {} z {} stron
-{} of {} parts · double-click: place	{} z {} części · dwuklik: umieść
 {} of {} pins used	Zajęte piny: {} z {}
 {} of {} rows	{} z {} wierszy
 {} of {} wires	{} z {} przewodów
@@ -3122,7 +3109,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: przewody: {}, łącznie {} m przewodu
 — Line	— Linia
 • Connection point	• Punkt połączenia
-○ Circle	○ Okrąg
 ☐ Rect	☐ Prostokąt
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikty: zmienione w projekcie i w innym systemie od ostatniego eksportu; zaznaczone konflikty zostaną nadpisane
 ⚠ Problem	⚠ Problem

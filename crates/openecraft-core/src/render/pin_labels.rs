@@ -110,7 +110,9 @@ impl Obstacles {
         let mut o = Obstacles::default();
         let w = |q: P| s.pos + q.transform(s.rot, s.mirror);
         for prim in &def.prims {
-            match prim {
+            let flat = prim.flat();
+            match &*flat {
+                Prim::Curve { .. } => {}
                 Prim::Line { a, b, .. } => o.segments.push((w(*a), w(*b))),
                 Prim::Poly { pts, closed, .. } | Prim::Path { pts, closed, .. } => {
                     o.segments.extend(pts.windows(2).map(|ab| (w(ab[0]), w(ab[1]))));

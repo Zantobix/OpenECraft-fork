@@ -398,6 +398,13 @@ impl App {
         if self.focus_pane == Some(pane) {
             ui.painter().rect_stroke(ui.max_rect().shrink(1.0), 2.0, ui.visuals().selection.stroke, egui::StrokeKind::Inside);
         }
+        // The project is locked while the symbol editor is open; in a window of its own
+        // the editor stays in front and the main window takes no clicks
+        // (`lock_for_editor`), docked the other panes take none.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        if self.symed.open && pane != editor && self.shell.windows.find(editor).is_none() {
+            ui.disable();
+        }
         match pane {
             Pane::Page | Pane::Project(_) => self.page_pane(ui, idx),
             Pane::LayoutView => self.layout_view_pane(ui),
@@ -837,9 +844,22 @@ impl App {
                 self.cmd_button(ui, Cmd::RenameCable);
                 ui.separator();
             }
-            if self.selected_tag().is_some() {
+            if let Some(tag) = self.selected_tag() {
                 for c in [Cmd::Properties, Cmd::RenameDevice, Cmd::PartSelection].into_iter().filter(|c| shown(*c)) {
                     self.cmd_button(ui, c);
+                }
+                // A socket outlet, switch, light or box in a room: its variant and text.
+                if let Some(id) = openecraft_canvas::panel_ui::family_ui::item_of_device(&self.session.prj, &tag).filter(|_| editable) {
+                    if let Some(status) = openecraft_canvas::panel_ui::family_ui::family_menu(ui, self.session.prj.legacy_mut(), id) {
+                        let ctx = ui.ctx().clone();
+                        self.notify(&ctx, status);
+                    }
+                } else if editable {
+                    // A device of a family elsewhere (a circuit breaker of a distribution board).
+                    if let Some(status) = openecraft_canvas::panel_ui::family_ui::device_family_menu(ui, self.session.prj.legacy_mut(), &tag) {
+                        let ctx = ui.ctx().clone();
+                        self.notify(&ctx, status);
+                    }
                 }
                 // A device placed in a cabinet or room: there in the layout or in 3D.
                 let placed: Vec<Cmd> = [Cmd::ShowInLayout, Cmd::ShowIn3d].into_iter().filter(|c| self.cmd_enabled(*c)).collect();

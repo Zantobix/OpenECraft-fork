@@ -40,7 +40,6 @@ At least {} characters	Co najmniej {} znaków
 Attachment nut	Nakładka wtykowa
 Auxiliary block	Blok pomocniczy
 Auxiliary contact block	Blok styków pomocniczych
-Auxiliary switch	Łącznik pomocniczy
 Awaiting approval	Oczekuje na zatwierdzenie
 Awaiting approval: {}	Oczekuje na zatwierdzenie: {}
 Back to the part	Wróć do artykułu
@@ -646,7 +645,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// lub ldaps:
 needed for changes	wymagany do zmian
 new part, not saved	nowy artykuł, nie zapisano
 read-only server	serwer tylko do odczytu
-saved	zapisano
 separated by commas	rozdzielone przecinkami
 the address is not a valid URL (e.g. http://server:8090)	adres nie jest prawidłowym URL (np. http://server:8090)
 the server does not answer in time	serwer nie odpowiada na czas

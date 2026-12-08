@@ -4,6 +4,7 @@
 (no structure)	(ingen struktur)
 (optional)	(valfritt)
 --json needs a JSON object	--json kräver ett JSON-objekt
+3D	3D
 3D model	3D-modell
 3D routing	3D-dragning
 3D view	3D-vy
@@ -544,6 +545,7 @@ Protective conductor (Ω)	Skyddsledare (Ω)
 Protective device	Skyddsdon
 Protective measure	Skyddsåtgärd
 Pump	Pump
+Push button	Tryckknapp
 Push button, switch	Tryckknapp, brytare
 Quantity	Mängd
 Quantity (default 1)	Antal (standard 1)
@@ -686,6 +688,7 @@ Summary	Sammanfattning
 Supplier	Leverantör
 Supply	Försörjning
 Supply system	Matningsnät
+Surge protection	Överspänningsskydd
 Swing frame	Svängram
 Symbol	Symbol
 Symbol key	Symbolnyckel
@@ -766,6 +769,7 @@ User name	Användarnamn
 Users	Användare
 VAT ID	Momsregistreringsnummer
 Value	Värde
+Variant	Variant
 Variant of the macro (default: its first)	Makrots variant (standard: den första)
 Version	Version
 Viewer	Visare
@@ -795,6 +799,7 @@ Zs max (Ω)	Zs max (Ω)
 access denied	åtkomst nekad
 approved	godkänd
 bonded	ansluten
+built-in	inbyggd
 file or folder not found	filen eller mappen hittades inte
 landscape	liggande
 left	vänster
@@ -809,12 +814,14 @@ pcs	st.
 portrait	stående
 rejected	avvisad
 right	höger
+saved	sparad
 spare	reserv
 strip {} mm, {}	skala {} mm, {}
 the disk is full	disken är full
 the file exists already	filen finns redan
 this is a folder	detta är en mapp
 yes	ja
+{} (copy)	{} (kopia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} har redan ett monteringsplan {}
 {} cannot be operated by hand	{} kan inte manövreras manuellt

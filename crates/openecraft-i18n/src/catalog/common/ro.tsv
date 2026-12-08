@@ -4,6 +4,7 @@
 (no structure)	(fără structură)
 (optional)	(opțional)
 --json needs a JSON object	--json necesită un obiect JSON
+3D	3D
 3D model	Model 3D
 3D routing	Pozare 3D
 3D view	Vedere 3D
@@ -544,6 +545,7 @@ Protective conductor (Ω)	Conductor de protecție (Ω)
 Protective device	Dispozitiv de protecție
 Protective measure	Măsură de protecție
 Pump	Pompă
+Push button	Buton
 Push button, switch	Buton, comutator
 Quantity	Cantitate
 Quantity (default 1)	Cantitate (implicit 1)
@@ -686,6 +688,7 @@ Summary	Rezumat
 Supplier	Furnizor
 Supply	Alimentare
 Supply system	Rețea de alimentare
+Surge protection	Protecție la supratensiune
 Swing frame	Cadru rabatabil
 Symbol	Simbol
 Symbol key	Cheie simbol
@@ -766,6 +769,7 @@ User name	Nume de utilizator
 Users	Utilizatori
 VAT ID	Cod de TVA
 Value	Valoare
+Variant	Variantă
 Variant of the macro (default: its first)	Varianta macro-ului (implicit: prima)
 Version	Versiune
 Viewer	Vizualizator
@@ -795,6 +799,7 @@ Zs max (Ω)	Zs max (Ω)
 access denied	acces refuzat
 approved	avizat
 bonded	legat
+built-in	integrat
 file or folder not found	fișierul sau folderul nu a fost găsit
 landscape	vedere
 left	spre stânga
@@ -809,12 +814,14 @@ pcs	buc.
 portrait	portret
 rejected	respins
 right	spre dreapta
+saved	salvat
 spare	rezervă
 strip {} mm, {}	dezizolare {} mm, {}
 the disk is full	discul este plin
 the file exists already	fișierul există deja
 this is a folder	acesta este un folder
 yes	da
+{} (copy)	{} (copie)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} are deja un plan de montaj {}
 {} cannot be operated by hand	{} nu poate fi acționat manual

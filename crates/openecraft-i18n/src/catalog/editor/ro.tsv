@@ -386,12 +386,10 @@ Class {}	Clasa {}
 Classification	Clasificare
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor și alți agenți pot folosi proiectul deschis în editor prin Model Context Protocol. Doar programele de pe acest computer care au tokenul ajung la el.
 Clear	Golire
-Clear the search	Șterge căutarea
 Clearance	Distanță
 Click	Clic
 Click a text or a cross reference: follow its link	Clic pe un text sau o referință încrucișată: urmarea legăturii lui
 Click an element in the drawing to edit it.	Faceți clic pe un element din desen pentru a-l edita.
-Click centre, then a point on the circle	Faceți clic pe centru, apoi pe un punct al cercului
 Click in a room to place {}	Faceți clic într-o încăpere pentru a plasa {}
 Click in the panel layout: a single item of an assembly	Clic în amplasarea în tablou: un singur element al unui ansamblu
 Click into the page to place the image	Faceți clic în pagină pentru a plasa imaginea
@@ -413,7 +411,6 @@ Click to add to the selected text.	Faceți clic pentru a adăuga la textul selec
 Click to insert · Esc cancel	Clic pentru inserare · Esc anulează
 Click to place a comment	Faceți clic pentru a plasa un comentariu
 Click to place the markup text	Faceți clic pentru a plasa textul adnotării
-Click to place the text from the field below	Faceți clic pentru a plasa textul din câmpul de mai jos
 Click to put new rooms on this level; drop rooms onto it to move them here	Faceți clic pentru a pune încăperile noi la acest nivel; plasați încăperi pe el pentru a le muta aici
 Click to show	Clic pentru afișare
 Click to show the building in the site plan; right-click for new levels	Clic pentru a afișa clădirea în planul de situație; clic dreapta pentru niveluri noi
@@ -1503,7 +1500,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Încă nu e
 No modules: plug in PLC cards of the schematic.	Nu există module: inserați carduri PLC din schemă.
 No numbers for	Fără numere pentru
 No panel items: place the devices in the panel layout.	Niciun element de tablou: plasați dispozitivele în amplasarea în tablou.
-No part matches.	Niciun articol nu corespunde.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Încă niciun articol marcat pentru montaj pe pardoseală. Marcați unul în gestionarea articolelor: editorul de articole › Date de montaj › Montaj pe pardoseală.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Încă niciun articol marcat pentru montaj pe perete. Marcați unul în gestionarea articolelor: editorul de articole › Date de montaj › Montaj pe perete.
 No parts of the product group Cables in the parts database.	Nu există articole din grupa de produse Cabluri în baza de date de articole.
@@ -1759,7 +1755,6 @@ Pattern	Model de repetare
 Pattern…	Model de repetare…
 Pause	Pauză
 Peak power	Putere de vârf
-Pick a part in the list.	Alegeți un articol din listă.
 Picture of	Imaginea din
 Pin-out	Configurația pinilor
 Pipe run	Traseu de conducte
@@ -2172,7 +2167,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Derularea mărește, și acolo unde deplasează
 Search (* and ? as placeholders)…	Căutare (* și ? ca metacaractere)…
 Search below this folder	Căutare sub acest folder
-Search number, description, maker	Caută număr, descriere, producător
 Search the enclosures of the parts database and the catalogs for a new one	Căutați o carcasă nouă în baza de date a pieselor și în cataloage
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Căutați în serverul de articole după catalog, grupă de produse și date tehnice, adăugați articole și verificați baza de date pentru actualizări
 Search…	Căutare…
@@ -2201,7 +2195,6 @@ Select a wire in the list or in the 3D view.	Selectați un conductor din listă 
 Select all	Selectare totală
 Select an element in the list or the drawing.	Selectați un element din listă sau din desen.
 Select an item in the list or in the 3D view.	Selectați un element din listă sau din vederea 3D.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Selectați și glisați elemente; mânerele celui selectat îi schimbă dimensiunea, mânerul rotund îl rotește; Del șterge
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Selectați și trageți nodurile și contururile, colțurile unui contur selectat și mânerul lui rotund; trageți fundalul pentru deplasare, derulați pentru zoom
 Select assembly	Selectare ansamblu
 Select device	Selectare dispozitiv
@@ -2384,7 +2377,6 @@ Subsystem {}	Subsistemul {}
 Suggested texts	Texte sugerate
 Sums the column in a row below the last row of the report	Însumează coloana într-un rând sub ultimul rând al raportului
 Supply and conditions	Alimentare și condiții
-Surge protection	Protecție la supratensiune
 Swing frames out	Cadre rabatabile scoase
 Swing the enclosure door open or shut (door devices and their wires move with it)	Deschiderea sau închiderea ușii carcasei (dispozitivele de pe ușă și conductoarele lor se rotesc odată cu ea)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Deschide sau închide ușa dulapului (aparatele de pe ușă și firele lor se mișcă odată cu ea); unghiul este în meniul clicului dreapta
@@ -2654,7 +2646,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Insule de ventile, unități de preparare a aerului și blocuri distribuitoare: dispozitivele lor de fluid în ordinea locurilor, separate prin spații.
 Variable	Variabilă
 Variable of the program	Variabilă a programului
-Variant	Variantă
 Variant {} of macro {} replaced	Varianta {} a macro-ului {} a fost înlocuită
 Variant {} of macro {} saved	Varianta {} a macro-ului {} a fost salvată
 Vault	Vault
@@ -2702,7 +2693,6 @@ What's new in OpenECraft {}	Noutăți în OpenECraft {}
 Wheel and touch	Rotiță și atingere
 Wheel: zoom · drag: move · click on a room: its floor plan	Rotiță: zoom · tragere: mutare · clic pe o încăpere: planul ei
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Rotiță: zoom · glisare: mutare · clic pe o încăpere: planul ei · glisați un colț al limitei terenului
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Rotiță: zoom · clic dreapta: anulare · grafica se aliniază la 0,5 mm, punctele de conexiune la grila de 4 mm
 When it differs from the page	Când diferă de pagină
 Where	Poziție
 Where it is on its way; drag to put it there by hand	Unde se află pe cursa ei; trageți pentru a o așeza acolo manual
@@ -2796,7 +2786,6 @@ along z	de-a lungul z
 always	întotdeauna
 any	oricât
 both ends	ambele capete
-built-in	integrat
 by hand	manual
 changed in the library	modificat în bibliotecă
 computed	calculat
@@ -2899,7 +2888,6 @@ x y	x y
 {} (archive)	{} (arhivă)
 {} (built-in)	{} (integrat)
 {} (class {})	{} (clasa {})
-{} (copy)	{} (copie)
 {} (default)	{} (implicit)
 {} (first column)	{} (prima coloană)
 {} (in development)	{} (în dezvoltare)
@@ -3027,7 +3015,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} din {} intrări afișate: căutați pentru a restrânge lista
 {} of {} items	{} din {} elemente
 {} of {} pages locked	{} din {} pagini blocate
-{} of {} parts · double-click: place	{} din {} articole · dublu clic: plasează
 {} of {} pins used	{} din {} pini utilizați
 {} of {} rows	{} din {} rânduri
 {} of {} wires	{} din {} conductoare
@@ -3120,7 +3107,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} conductoare, în total {} m de conductor
 — Line	— Linie
 • Connection point	• Punct de conexiune
-○ Circle	○ Cerc
 ☐ Rect	☐ Dreptunghi
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Conflicte: modificate în proiect și în celălalt sistem de la ultimul export; conflictele bifate sunt suprascrise
 ⚠ Problem	⚠ Problemă

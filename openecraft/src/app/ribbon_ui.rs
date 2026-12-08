@@ -352,23 +352,7 @@ impl App {
 
     /// A large button: the icon above the title.
     fn large_widget(&self, ui: &mut egui::Ui, icon: Icon, title: &str, on: bool, enabled: bool, menu: bool) -> egui::Response {
-        let font = egui::TextStyle::Small.resolve(ui.style());
-        // Lines break between words only: a long word widens the button.
-        let longest = title.split_whitespace().map(|w| ui.painter().layout_no_wrap(w.to_string(), font.clone(), ui.visuals().text_color()).size().x).fold(0.0, f32::max);
-        let galley = ui.painter().layout(title.to_string(), font, ui.visuals().text_color(), (LARGE_W + 16.0).max(longest + 1.0));
-        let w = (galley.size().x + 8.0).max(LARGE_W);
-        let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, ROW * 3.0), egui::Sense::click());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, title));
-        self.paint_cmd_frame(ui, &resp, rect, on, enabled);
-        let color = if enabled { ui.visuals().text_color() } else { ui.visuals().weak_text_color() };
-        let icon_rect = egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.min.y + 15.0), egui::Vec2::splat(24.0));
-        icons::paint(ui.painter(), icon_rect, icon, color);
-        let text_pos = egui::pos2(rect.center().x - galley.size().x / 2.0, rect.min.y + 31.0);
-        ui.painter().galley_with_override_text_color(text_pos, galley, color);
-        if menu {
-            icons::paint(ui.painter(), egui::Rect::from_center_size(egui::pos2(rect.max.x - 6.0, rect.min.y + 6.0), egui::Vec2::splat(8.0)), Icon::ChevronDown, color);
-        }
-        resp
+        large_widget(ui, icon, title, on, enabled, menu)
     }
 
     fn small_button(&mut self, ui: &mut egui::Ui, cmd: Cmd, tip: Option<char>) {
@@ -398,13 +382,7 @@ impl App {
     }
 
     fn paint_cmd_frame(&self, ui: &egui::Ui, resp: &egui::Response, rect: egui::Rect, on: bool, enabled: bool) {
-        let v = ui.visuals();
-        if on {
-            ui.painter().rect_filled(rect, 3.0, v.selection.bg_fill.gamma_multiply(0.6));
-        }
-        if enabled && (resp.hovered() || resp.has_focus()) {
-            ui.painter().rect_stroke(rect, 3.0, v.widgets.hovered.bg_stroke, egui::StrokeKind::Inside);
-        }
+        paint_cmd_frame(ui, resp, rect, on, enabled);
     }
 
     /// Tooltip with shortcut, click runs the command or opens its menu.
@@ -616,8 +594,40 @@ impl App {
     }
 }
 
+/// A large button of a ribbon: the icon above the title (also the symbol editor's).
+pub(super) fn large_widget(ui: &mut egui::Ui, icon: Icon, title: &str, on: bool, enabled: bool, menu: bool) -> egui::Response {
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    // Lines break between words only: a long word widens the button.
+    let longest = title.split_whitespace().map(|w| ui.painter().layout_no_wrap(w.to_string(), font.clone(), ui.visuals().text_color()).size().x).fold(0.0, f32::max);
+    let galley = ui.painter().layout(title.to_string(), font, ui.visuals().text_color(), (LARGE_W + 16.0).max(longest + 1.0));
+    let w = (galley.size().x + 8.0).max(LARGE_W);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, ROW * 3.0), egui::Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, title));
+    paint_cmd_frame(ui, &resp, rect, on, enabled);
+    let color = if enabled { ui.visuals().text_color() } else { ui.visuals().weak_text_color() };
+    let icon_rect = egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.min.y + 15.0), egui::Vec2::splat(24.0));
+    icons::paint(ui.painter(), icon_rect, icon, color);
+    let text_pos = egui::pos2(rect.center().x - galley.size().x / 2.0, rect.min.y + 31.0);
+    ui.painter().galley_with_override_text_color(text_pos, galley, color);
+    if menu {
+        icons::paint(ui.painter(), egui::Rect::from_center_size(egui::pos2(rect.max.x - 6.0, rect.min.y + 6.0), egui::Vec2::splat(8.0)), Icon::ChevronDown, color);
+    }
+    resp
+}
+
+/// The frame of a ribbon button: filled when on, outlined under the pointer.
+pub(super) fn paint_cmd_frame(ui: &egui::Ui, resp: &egui::Response, rect: egui::Rect, on: bool, enabled: bool) {
+    let v = ui.visuals();
+    if on {
+        ui.painter().rect_filled(rect, 3.0, v.selection.bg_fill.gamma_multiply(0.6));
+    }
+    if enabled && (resp.hovered() || resp.has_focus()) {
+        ui.painter().rect_stroke(rect, 3.0, v.widgets.hovered.bg_stroke, egui::StrokeKind::Inside);
+    }
+}
+
 /// The title below a group, as wide as the group.
-fn group_title(ui: &mut egui::Ui, title: &str, width: f32) {
+pub(super) fn group_title(ui: &mut egui::Ui, title: &str, width: f32) {
     // A title longer than its group widens the group instead of being cut off.
     let text = RichText::new(title).small().weak();
     let width = width.max(32.0).max(egui::WidgetText::from(text.clone()).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Small).size().x);

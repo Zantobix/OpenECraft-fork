@@ -33,6 +33,112 @@ einem Anschlusspunkt für das Kabel oben. Installationsplan-Seiten zeichnen ein
 Betriebsmittel mit dem Plansymbol seines Artikels (*Plansymbol* in den Montagedaten des
 Artikels, Befehl `set_plan_symbol`, Liste `plan_symbols`) oder dem seiner Art.
 
+## Gerätefamilien
+
+Eine **Gerätefamilie** hält ein Betriebsmittel einer Installation mit allem zusammen,
+in dem es vorkommt: eine *Schutzkontakt-Steckdose*, einen *Installationsschalter*, einen
+*Leitungsschutzschalter*. Sie hat
+
+- **Varianten**, die Formen des Geräts (einfache, doppelte, dreifache Steckdose; 1- bis
+  4-poliger Leitungsschutzschalter), genau eine davon gewählt, jede ein eigener Artikel;
+- **Optionen**, womit es ausgestattet sein kann (Klappdeckel IP44, USB-Ladegerät,
+  Hilfsschalter), beliebig viele davon: ein Zeichen neben dem Plansymbol, ein
+  Zubehörartikel, Werte von Eigenschaften, für alle Varianten oder für einige
+  erhältlich (*Erhältlich für*); Optionen einer Gruppe schließen sich gegenseitig aus;
+- **Zeichnungen**: ein Schaltplansymbol und ein Installationsplansymbol mit der
+  gemeinsamen Grafik und einer Ebene je Variante und Option, und das 3D-Modell des
+  Artikels jeder Variante;
+- **Produktserien** (Hersteller, Muster der Bestellnummer wie `{variant}` oder
+  `{usb?=U|N}`), je Projekt gewählt, und Eigenschaftswerte, die ihre Betriebsmittel
+  annehmen.
+
+Eine Familie kann auf einer Basisfamilie aufbauen und übernimmt deren Varianten,
+Optionen und vorgeschlagene Texte. Die eingebauten Familien decken die generischen
+Installationsartikel ab (Steckdosen, CEE, Schalter, Leuchten, Anschlussdosen,
+Leitungsschutzschalter, Sicherungen, Fehlerstromschutzschalter); eigene werden in der
+Bibliothek des Benutzers und, wenn sie benutzt werden, im Projekt gehalten
+(Eigenschaftsdatenbank, Dateien von Eigenschaftsbibliotheken). Ein aus einer Familie
+platziertes Betriebsmittel ist eines ihrer ersten Variante; seine Variante und Optionen
+werden in seinen Eigenschaften oder seinem Kontextmenü (*Gerätefamilie*) geändert, im
+Schaltplan wie im Gebäude: Artikel, Zubehör, Symbole und Anschlusspunkte folgen.
+Befehle: `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
+nimmt `family`, `variant`, `options` und `text`.
+
+Die Steckdose Typ F hat Klappdeckel (IP44), USB-Ladegerät und Überspannungsschutz
+(ein eigenes Modul, eine Stelle mehr) als Optionen jeder Variante, im
+Installationsplan, in den Zeichnungen des Symboleditors und in 3D. Eine Basisfamilie wie *Steckdose* hält nur, was die auf
+ihr aufbauenden Familien teilen: Sie hat keine eigene Variante, wird im
+Einfügezentrum nicht angeboten und steht im Symboleditor unter *Grundfamilien*. Dort
+wird eine neue Familie leer, als *Kopie dieser Gerätefamilie* oder als *Gerätefamilie,
+die auf dieser aufbaut* angelegt; *Löschen* entfernt eine eigene Familie nach Rückfrage, eine
+eingebaute wird auf ihren eingebauten Stand zurückgesetzt. Ist die eingebaute Familie neuer
+als die Fassung des Nutzers, sagt es der Symboleditor und bietet *Eingebaute übernehmen*
+oder *Meine behalten* an.
+
+Steckdosen sind Unterputz oder Aufputz (Optionsgruppe *Montageart*), mit oder ohne
+Klappdeckel, IP44 oder IP55 (Optionsgruppe *Schutzart*; IP55-Gehäuse sind grau). Ein
+**Preset** ist eine benannte Kombination aus Variante und Optionen einer Familie: die
+*Steckdose außen* von Typ F und Typ E ist Aufputz mit Klappdeckel, IP55. Das
+Einfügezentrum listet jedes Preset unter seiner Familie, und die Eigenschaften eines
+Geräts bieten die Presets seiner Familie an; Presets entstehen auf der *Hauptseite* einer
+Familie im Symboleditor, neben Name, Basisfamilie, vorgeschlagenen Texten, Werten,
+Produktserien und Produkten. Geräte der früheren Familie *Schutzkontakt-Steckdose, außen
+/ Feuchtraum* werden als Typ F mit diesen Optionen gelesen. Ein Gerät kann eine andere
+Produktserie nehmen als die, die das Projekt für seine Familie gewählt hat
+(*Produktserie* in seinen Eigenschaften): sein Artikel und die Stückliste folgen ihr.
+*Neu › Basisfamilie* legt eine Familie ohne Varianten an, auf der andere aufbauen (auf
+deren Hauptseite als *Basisfamilie* wählen); eine eingebaute Familie gehört zum
+Programm: sie kann nicht gelöscht, nach einer Änderung nur zurückgesetzt werden.
+Die *Steckdose Typ E (FR/BE)* steht neben Typ F, mit Erdungsstift statt
+Schutzkontaktbügeln; die Installationsplansymbole nach IEC 60617 zeichnen beide gleich.
+Der Symboleditor zeigt, woher eine Familie kommt (eingebaut, deine Bibliothek, das
+geöffnete Projekt), und in seiner 3D-Ansicht, worauf das Teil montiert wird, mit dem
+Ursprung seines Modells: die Tragschiene TS35, wo der Schaltschrankaufbau es aufsetzt,
+die Unterputzdose in der Wand oder die Wand.
+
+Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
+aufbauenden) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum
+aktiv, ist es auch das Einfügezentrum des Raums: die Familien und die Artikel, die an
+seine Wände kommen (Dosen, Schalter, Leuchten, Heizung, Abzweigdosen), die
+Schutzeinrichtung, für die die Artikel in den Schaltplan kommen, Variante und Optionen
+des Artikels, der gerade platziert wird, und der Text an seinem Symbol; ein Klick auf
+die Wand platziert ihn in seiner Montagehöhe (*Einfügen › Dosen, Schalter, Heizung*
+öffnet es). Auch im Schaltplan zeigt eine Familie, die gerade platziert wird, das
+3D-Modell ihres Artikels und Variante und Optionen vor dem Klick; *Bearbeiten* öffnet
+die Familie im Symboleditor.
+
+Der **Symboleditor** (*Stammdaten › Symboleditor* oder *Im Symboleditor bearbeiten* in
+der Eigenschaftsdatenbank) bearbeitet die Familien und Symbole der Bibliothek des
+Benutzers und nimmt das ganze Fenster ein, solange er offen ist; das Projekt wartet. Er
+hat ein Menüband wie das Hauptfenster (*Gerätefamilie*, *Bibliothek*, *Bearbeiten*,
+*Zeichnen*, *Ansicht*), die Zeichnung in der Mitte und rechts die Bereiche *Optionen und
+Varianten* (die Optionen oben, die Varianten unten, jede eine Karte mit ihrem 3D-Modell,
+Installationsplan- und Schaltplansymbol, von der Grafikkarte gezeichnet) und
+*Einstellungen*. Die Bereiche sind Registerkarten wie die des Hauptfensters: an einen
+anderen Platz gezogen, geteilt, als Fenster im Editor schwebend (Bereichsmenü *…*) und
+wieder angedockt; *Einstellungen* schließt mit dem Kreuz seiner Registerkarte und öffnet
+wieder aus dem Menüband, ein Doppelklick auf ein Element holt es nach vorn. Varianten
+und Optionen werden durch Ziehen an ihrem Griff umsortiert: eine Variante baut auf den
+Varianten unter ihr auf, eine obere Option gewinnt, wo zwei dieselbe Eigenschaft eines
+Elements ändern. Eine Option wird nur über den Varianten gezeichnet, für die sie
+erhältlich ist; während sie bearbeitet wird, zeigt die Zeichnung sie über einer solchen
+Variante. *Bibliothek speichern* behält die Änderungen; Schließen mit ungespeicherten
+Änderungen fragt, ob gespeichert, verworfen oder weitergearbeitet werden soll, und das
+Speichern von Familien, die das offene Projekt benutzt, fragt, ob sie dort ersetzt
+werden sollen.
+
+Als **Parameter** besteht eine Familie aus der Variante (Auswahl unter den Schlüsseln
+der Varianten) und jeder Option (ja oder nein), wobei eine Optionsgruppe eine Auswahl
+ist (keine oder eine ihrer Optionen): `device_family` listet sie mit ihren Werten und
+Vorgaben, `set_device_variant` nimmt sie als `values` (`{"variant": "2", "usb": true}`).
+Die Bibliothek des Benutzers hält je Familie und je Symbol eine lesbare JSON-Datei
+(`library/families/<key>.json`, `library/symbols/<key>.json`, ihre Reihenfolge in
+`library/index.json`); eine Bibliothek einer früheren Version wird beim ersten Start
+übernommen. Jedes gezeichnete Element eines Symbols hat einen Namen (`e1`, `e2`, …):
+was eine Option ausblendet oder ändert, verweist über diesen Namen darauf und bleibt
+richtig, wenn Elemente umsortiert oder gelöscht werden.
+
 ## Symboleditor und Bibliotheken
 
 Neben den IEC-Symbolen gibt es NFPA- / JIC-Symbole

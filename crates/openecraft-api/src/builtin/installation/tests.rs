@@ -320,6 +320,121 @@ fn a_wrong_plan_option_leaves_the_page_as_it_was() {
 }
 
 #[test]
+fn devices_are_placed_and_changed_by_their_family() {
+    let (mut s, room, at) = room_session();
+    let breakers = run(&mut s, "list_breakers", json!({})).unwrap();
+    let f2 = breakers.as_array().unwrap().iter().find(|b| b["breaker"].as_str().unwrap().ends_with("-F2")).unwrap()["breaker"].clone();
+    let fams = run(&mut s, "list_device_families", json!({ "query": "socket" })).unwrap();
+    assert!(fams.as_array().unwrap().iter().any(|f| f["key"] == "socket.schuko" && f["parent"] == "socket" && f["variants"] == 4), "{fams}");
+    let fam = run(&mut s, "device_family", json!({ "family": "socket.schuko", "variant": "2" })).unwrap();
+    assert_eq!(fam["resolved"]["part"], "GEN.SOCKET-F-2X-UP");
+    assert!(fam["texts"].as_array().unwrap().iter().any(|t| t == "Fridge"), "{fam}");
+    let usb = run(&mut s, "device_family", json!({ "family": "socket.schuko", "variant": "1", "options": "usb" })).unwrap();
+    assert_eq!((usb["resolved"]["part"].as_str(), usb["resolved"]["marks"].clone()), (Some("GEN.SOCKET-F-USB-UP"), json!([])));
+    // Placed by family, variant and text.
+    let q = at(s.project().unwrap(), 0.02, 0.5);
+    let placed = run(&mut s, "place_installation", json!({ "breaker": f2, "room": room, "family": "socket.schuko", "variant": "2", "text": "Fridge", "x": q[0], "z": q[1] })).unwrap();
+    assert_eq!(placed["part"], "GEN.SOCKET-F-2X-UP", "{placed}");
+    let tag = placed["device"].as_str().unwrap().to_string();
+    // Part and family that disagree are refused.
+    assert!(run(&mut s, "place_installation", json!({ "room": room, "part": "GEN.SOCKET-F-UP", "family": "socket.schuko", "variant": "2", "x": q[0], "z": q[1] })).is_err());
+    // Another variant with an option: another part, in the room and for the device of the schematic.
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "1", "options": "lid" })).unwrap();
+    assert_eq!((c["old_part"].as_str(), c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-2X-UP"), Some("GEN.SOCKET-F-LID-UP"), Some("Fridge")), "{c}");
+    let prj = s.project().unwrap();
+    assert!(prj.devices[&tag].parts.iter().any(|p| p.number == "GEN.SOCKET-F-LID-UP"));
+    // An unknown option: nothing changes.
+    let before = s.project().unwrap().clone();
+    assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "options": "colour" })).is_err());
+    assert!(*s.project().unwrap() == before);
+    // Another variant alone keeps the options that fit it: the lid fits every variant.
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "3" })).unwrap();
+    assert_eq!((c["part"].as_str(), c["options"].clone()), (Some("GEN.SOCKET-F-LID-3X-UP"), json!(["lid"])), "{c}");
+    // Only the text.
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "text": "Freezer" })).unwrap();
+    assert_eq!((c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-LID-3X-UP"), Some("Freezer")));
+    // The family's parameters, and a device set by them.
+    let ps = &fam["parameters"];
+    assert_eq!(ps[0]["key"], "variant");
+    assert_eq!(ps[0]["kind"]["type"], "choice");
+    assert!(ps.as_array().unwrap().iter().any(|p| p["key"] == "usb" && p["kind"]["type"] == "bool"), "{ps}");
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "variant": "1", "usb": true } })).unwrap();
+    assert_eq!((c["part"].as_str(), c["options"].clone(), c["text"].as_str()), (Some("GEN.SOCKET-F-LID-USB-UP"), json!(["lid", "usb"]), Some("Freezer")), "{c}");
+    assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "size": "2" } })).is_err());
+    assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "values": "variant=2" })).is_err());
+}
+
+#[test]
+fn a_switch_is_drawn_again_with_the_symbol_of_its_variant() {
+    let (mut s, room, at) = room_session();
+    let breakers = run(&mut s, "list_breakers", json!({})).unwrap();
+    let f2 = breakers.as_array().unwrap().iter().find(|b| b["breaker"].as_str().unwrap().ends_with("-F2")).unwrap()["breaker"].clone();
+    let q = at(s.project().unwrap(), 0.02, 0.3);
+    let sw = run(&mut s, "place_installation", json!({ "breaker": f2, "room": room, "part": "GEN.SW-ONOFF-UP", "x": q[0], "z": q[1] })).unwrap();
+    let tag = sw["device"].as_str().unwrap().to_string();
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "intermediate" })).unwrap();
+    assert_eq!((c["family"].as_str(), c["part"].as_str()), (Some("switch"), Some("GEN.SW-INTER-UP")), "{c}");
+    // Its installation page is drawn again with the intermediate switch's symbol.
+    assert_eq!(c["schematic_pages"], 1, "{c}");
+    let prj = s.project().unwrap();
+    assert!(prj.pages.iter().flat_map(|p| &p.symbols).any(|x| x.tag == tag && x.sym == "co_inter"), "intermediate switch drawn");
+    // The part of the variant goes into the project parts, as that of a device placed.
+    assert!(prj.parts.iter().any(|p| p.number == "GEN.SW-INTER-UP"));
+    let an = openecraft_analysis::builtin_analysis(prj);
+    assert!(!an.issues.iter().any(|i| i.message().contains("is not in the project parts")), "{:?}", an.issues.iter().map(|i| i.message()).collect::<Vec<_>>());
+}
+
+#[test]
+fn project_device_families_are_defined_and_removed() {
+    let (mut s, room, at) = room_session();
+    let fam = json!({ "key": "user.outdoor", "name": "Outdoor socket", "parent": "socket",
+        "variants": [{ "key": "lid", "name": "With lid", "part": "GEN.SOCKET-F-LID-UP" }],
+        "options": [{ "key": "spd", "name": "Surge protection", "mark": "SPD", "accessory": "GEN.JBOX-UP" }],
+        "texts": ["Terrace"] });
+    let d = run(&mut s, "define_device_family", json!({ "family": fam })).unwrap();
+    assert_eq!((d["key"].as_str(), d["builtin"].as_bool()), (Some("user.outdoor"), Some(false)));
+    assert!(run(&mut s, "define_device_family", json!({ "family": { "key": "user.bad", "name": "Bad", "parent": "nope" } })).is_err());
+    let f = run(&mut s, "device_family", json!({ "family": "user.outdoor", "options": "spd" })).unwrap();
+    assert_eq!((f["resolved"]["marks"].clone(), f["resolved"]["accessories"].clone()), (json!(["SPD"]), json!(["GEN.JBOX-UP"])), "{f}");
+    assert!(f["texts"].as_array().unwrap().iter().any(|t| t == "Terrace") && f["texts"].as_array().unwrap().iter().any(|t| t == "Fridge"));
+    // Placed in a circuit with the option: the device gets the accessory as a part.
+    let breakers = run(&mut s, "list_breakers", json!({})).unwrap();
+    let f2 = breakers.as_array().unwrap().iter().find(|b| b["breaker"].as_str().unwrap().ends_with("-F2")).unwrap()["breaker"].clone();
+    let q = at(s.project().unwrap(), 0.02, 0.6);
+    let p = run(&mut s, "place_installation", json!({ "breaker": f2, "room": room, "family": "user.outdoor", "options": "spd", "x": q[0], "z": q[1] })).unwrap();
+    assert_eq!(p["part"], "GEN.SOCKET-F-LID-UP");
+    let tag = p["device"].as_str().unwrap().to_string();
+    let numbers = |s: &Session| s.project().unwrap().devices[&tag].parts.iter().map(|p| p.number.clone()).collect::<Vec<_>>();
+    assert_eq!(numbers(&s), ["GEN.SOCKET-F-LID-UP", "GEN.JBOX-UP"]);
+    // Without the option the accessory goes again.
+    run(&mut s, "set_device_variant", json!({ "device": tag, "options": "" })).unwrap();
+    assert_eq!(numbers(&s), ["GEN.SOCKET-F-LID-UP"]);
+    assert_eq!(run(&mut s, "remove_device_family", json!({ "family": "user.outdoor" })).unwrap()["removed"], true);
+    assert!(run(&mut s, "remove_device_family", json!({ "family": "user.outdoor" })).is_err());
+}
+
+#[test]
+fn a_device_connection_box_turned_three_phase_is_drawn_with_five_conductors() {
+    let mut s = house();
+    // 230 V on the three-phase circuit, then 400 V 3N: the symbol and the wiring follow.
+    let one = run(&mut s, "place_installation", json!({ "breaker": "-F2", "room": "+ROOM1", "family": "connection_box", "variant": "1", "x": 4990, "z": 2000 })).unwrap();
+    let tag = one["device"].as_str().unwrap().to_string();
+    let sym_of = |s: &Session| s.project().unwrap().pages.iter().flat_map(|p| &p.symbols).find(|x| x.tag == tag).map(|x| (x.sym.clone(), x.pins.len())).unwrap();
+    let (before, pins) = sym_of(&s);
+    assert_eq!(pins, 3, "{before}");
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "3" })).unwrap();
+    assert_eq!((c["part"].as_str(), c["schematic_pages"].as_u64()), (Some("GEN.CONN-BOX-COOKER-UP"), Some(1)), "{c}");
+    let (after, pins) = sym_of(&s);
+    assert!(after != before && pins == 5, "{after} {pins}");
+    // On a single-phase circuit a three-phase variant is refused and nothing changes.
+    let q = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "family": "connection_box", "x": 10, "z": 1000 })).unwrap();
+    let before = s.project().unwrap().clone();
+    let e = run(&mut s, "set_device_variant", json!({ "device": q["device"], "variant": "3" })).unwrap_err();
+    assert!(e.contains("three-phase"), "{e}");
+    assert!(*s.project().unwrap() == before);
+}
+
+#[test]
 fn the_levels_of_the_buildings_get_their_plan_pages() {
     // The office building of the examples: levels with rooms and no plan pages yet.
     let mut s = with_project(openecraft_core::sample::example("office_building").unwrap());
@@ -335,6 +450,31 @@ fn the_levels_of_the_buildings_get_their_plan_pages() {
     // Again nothing is missing; a building that is not there is refused.
     assert!(run(&mut s, "add_installation_plan_pages", json!({})).unwrap()["pages"].as_array().unwrap().len() + pages.len() == levels.len());
     assert!(run(&mut s, "add_installation_plan_pages", json!({ "building": "+NONE" })).is_err());
+}
+
+#[test]
+fn a_circuit_breaker_of_a_distribution_board_changes_its_poles() {
+    let mut s = new_session();
+    run(&mut s, "place_part", json!({"page":"1","part":"GEN.MCB-1P-B16","x":40,"y":40,"tag":"-F7"})).unwrap();
+    let out = run(&mut s, "set_device_variant", json!({"device":"-F7","variant":"3p","options":"aux"})).unwrap();
+    assert_eq!((out["family"].clone(), out["variant"].clone()), (json!("mcb"), json!("3p")));
+    assert_eq!(out["parts"], json!(["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]));
+    let prj = s.project().unwrap();
+    let sym = prj.pages[0].symbols.iter().find(|x| x.tag == "-F7").unwrap();
+    assert_eq!(sym.sym, "cb3");
+    assert!(run(&mut s, "set_device_variant", json!({"device":"-F7","variant":"9p"})).is_err());
+}
+
+#[test]
+fn a_product_series_is_chosen_for_a_family() {
+    let (mut s, _, _) = room_session();
+    let r = run(&mut s, "set_product_series", json!({ "family": "socket.schuko", "series": "generic" })).unwrap();
+    assert_eq!(r["series"], "generic");
+    let lid = r["products"].as_array().unwrap().iter().find(|p| p["variant"] == "1" && p["options"] == json!(["lid"])).unwrap();
+    assert_eq!(lid["series"][0]["number"], "GEN.SOCKET-F-LID-UP");
+    assert_eq!(lid["series"][0]["exists"], true);
+    assert!(run(&mut s, "set_product_series", json!({ "family": "socket.schuko", "series": "none" })).is_err());
+    assert!(run(&mut s, "set_product_series", json!({ "family": "nope" })).is_err());
 }
 
 #[test]

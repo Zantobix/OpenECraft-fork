@@ -386,12 +386,10 @@ Class {}	Класс {}
 Classification	Классификация
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor и другие агенты могут работать с проектом, открытым в редакторе, через Model Context Protocol. Доступ есть только у программ на этом компьютере, у которых есть маркер.
 Clear	Очистить
-Clear the search	Очистить поиск
 Clearance	Зазор
 Click	Щелчок
 Click a text or a cross reference: follow its link	Щелчок по тексту или перекрёстной ссылке: перейти по его ссылке
 Click an element in the drawing to edit it.	Щёлкните элемент на чертеже, чтобы изменить его.
-Click centre, then a point on the circle	Щёлкните центр, затем точку на окружности
 Click in a room to place {}	Щёлкните в помещении, чтобы разместить {}
 Click in the panel layout: a single item of an assembly	Щелчок в компоновке шкафа: отдельный элемент сборки
 Click into the page to place the image	Щёлкните на листе, чтобы разместить изображение
@@ -413,7 +411,6 @@ Click to add to the selected text.	Щёлкните, чтобы добавить
 Click to insert · Esc cancel	Щелчок – вставить · Esc – отмена
 Click to place a comment	Щёлкните, чтобы разместить комментарий
 Click to place the markup text	Щёлкните, чтобы разместить текст пометки
-Click to place the text from the field below	Щёлкните, чтобы разместить текст из поля ниже
 Click to put new rooms on this level; drop rooms onto it to move them here	Щёлкните, чтобы новые помещения создавались на этом уровне; отпустите здесь помещения, чтобы переместить их на него
 Click to show	Щёлкните, чтобы показать
 Click to show the building in the site plan; right-click for new levels	Щёлкните, чтобы показать здание на ситуационном плане; правый щелчок — новые этажи
@@ -1502,7 +1499,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Макро�
 No modules: plug in PLC cards of the schematic.	Модулей нет: установите платы ПЛК со схемы.
 No numbers for	Без номеров для
 No panel items: place the devices in the panel layout.	Нет элементов компоновки: разместите устройства в компоновке шкафа.
-No part matches.	Нет подходящих изделий.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Пока нет изделий с отметкой напольного монтажа. Отметьте изделие в управлении изделиями: редактор изделий › Монтажные данные › Напольный монтаж.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Пока нет изделий с отметкой настенного монтажа. Отметьте изделие в управлении изделиями: редактор изделий › Монтажные данные › Настенный монтаж.
 No parts of the product group Cables in the parts database.	В базе данных изделий нет изделий группы продуктов «Кабели».
@@ -1758,7 +1754,6 @@ Pattern	Массив
 Pattern…	Массив…
 Pause	Пауза
 Peak power	Пиковая мощность
-Pick a part in the list.	Выберите изделие в списке.
 Picture of	Изображение из
 Pin-out	Распиновка
 Pipe run	Трасса трубопровода
@@ -2171,7 +2166,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Прокрутка масштабирует, даже там, где она сдвигает
 Search (* and ? as placeholders)…	Поиск (* и ? как подстановочные знаки)…
 Search below this folder	Искать в этой папке и ниже
-Search number, description, maker	Поиск номера, описания, производителя
 Search the enclosures of the parts database and the catalogs for a new one	Найти новый корпус в базе изделий и каталогах
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Поиск на сервере изделий по каталогу, группе продуктов и техническим данным, добавление изделий и проверка базы данных на наличие обновлений
 Search…	Поиск…
@@ -2200,7 +2194,6 @@ Select a wire in the list or in the 3D view.	Выберите провод в с
 Select all	Выделить все
 Select an element in the list or the drawing.	Выберите элемент в списке или на чертеже.
 Select an item in the list or in the 3D view.	Выберите элемент в списке или в 3D-виде.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Выбирайте и перетаскивайте элементы; маркеры выбранного меняют его размер, круглый маркер поворачивает его; Del удаляет
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Выбирайте и перетаскивайте узлы и контуры, углы выбранного контура и его круглый маркер; перетаскивайте фон для прокрутки, колесо мыши – для масштабирования
 Select assembly	Выбрать сборку
 Select device	Выбрать устройство
@@ -2383,7 +2376,6 @@ Subsystem {}	Подсистема {}
 Suggested texts	Предлагаемые тексты
 Sums the column in a row below the last row of the report	Суммирует столбец в строке под последней строкой отчёта
 Supply and conditions	Питание и условия
-Surge protection	Защита от перенапряжений
 Swing frames out	Поворотные рамы выдвинуты
 Swing the enclosure door open or shut (door devices and their wires move with it)	Открыть или закрыть дверь корпуса (устройства на двери и их провода поворачиваются вместе с ней)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Открыть или закрыть дверь шкафа (устройства на двери и их провода движутся вместе с ней); угол — в меню правого щелчка
@@ -2653,7 +2645,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Пневмоострова, блоки подготовки воздуха и распределительные плиты: их устройства гидропневматики в порядке мест через пробел.
 Variable	Переменная
 Variable of the program	Переменная программы
-Variant	Вариант
 Variant {} of macro {} replaced	Вариант {} макроса {} заменён
 Variant {} of macro {} saved	Вариант {} макроса {} сохранён
 Vault	Vault
@@ -2701,7 +2692,6 @@ What's new in OpenECraft {}	Что нового в OpenECraft {}
 Wheel and touch	Колесо и касание
 Wheel: zoom · drag: move · click on a room: its floor plan	Колесо: масштаб · перетаскивание: сдвиг · щелчок по помещению: его план
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Колесо: масштаб · перетаскивание: сдвиг · щелчок по помещению: его план · перетащите угол границы участка
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Колесо: масштаб · правый щелчок: отмена · графика привязывается к 0,5 мм, точки подключения – к сетке 4 мм
 When it differs from the page	Если отличается от листа
 Where	Положение
 Where it is on its way; drag to put it there by hand	Положение на пути; перетащите, чтобы задать его вручную
@@ -2795,7 +2785,6 @@ along z	вдоль z
 always	всегда
 any	любое
 both ends	оба конца
-built-in	встроенное
 by hand	вручную
 changed in the library	изменён в библиотеке
 computed	вычислено
@@ -2898,7 +2887,6 @@ x y	x y
 {} (archive)	{} (архив)
 {} (built-in)	{} (встроенный)
 {} (class {})	{} (класс {})
-{} (copy)	{} (копия)
 {} (default)	{} (по умолчанию)
 {} (first column)	{} (первый столбец)
 {} (in development)	{} (в разработке)
@@ -3026,7 +3014,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	Показано записей: {} из {}; используйте поиск, чтобы сузить список
 {} of {} items	{} из {} элементов
 {} of {} pages locked	Заблокировано листов: {} из {}
-{} of {} parts · double-click: place	{} из {} изделий · двойной щелчок: разместить
 {} of {} pins used	Занято контактов: {} из {}
 {} of {} rows	{} из {} строк
 {} of {} wires	{} из {} проводов
@@ -3119,7 +3106,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: проводов – {}, всего {} м провода
 — Line	— Линия
 • Connection point	• Точка подключения
-○ Circle	○ Окружность
 ☐ Rect	☐ Прямоуг.
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Конфликты: изменено в проекте и в другой системе после последнего экспорта; отмеченные конфликты будут перезаписаны
 ⚠ Problem	⚠ Проблема

@@ -10,9 +10,9 @@
 //! large as all others.
 
 use openecraft_i18n::{tr, tr_fmt};
-use crate::geom::{dist_to_segment, p, P, GRID};
+use crate::geom::{dist_to_segment, p, P, R, GRID};
 use crate::model::Project;
-use crate::symbols::{self, Anchor, Category, FieldKind, Func, PinDef, Prim, SymbolDef, SymbolRef, SymbolDomain};
+use crate::symbols::{self, Anchor, Category, FieldKind, Func, PinDef, Prim, SymbolDef, SymbolRef, SymbolDomain, SymbolLayer};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub use crate::model::symlib::{UserPin, UserSymbol};
 pub mod ema;
 mod front_view;
+pub mod selection;
 
 /// Keys of user symbols start with this prefix.
 pub const PREFIX: &str = "user:";
@@ -59,26 +60,52 @@ pub fn scale_of(key: &str) -> (&str, f32) {
 /// A symbol drawn `factor` times its size under the key `key`: the graphics, the
 /// connection points and the places of its texts scale, the texts keep their size.
 pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
+    let prims = scale_prims(&def.prims, factor);
+    let layers: Vec<SymbolLayer> = def
+        .layers
+        .iter()
+        .map(|l| SymbolLayer { prims: scale_prims(&l.prims, factor), pins: l.pins.iter().map(|x| symbols::layers::LayerPin { pos: x.pos * factor, ..x.clone() }).collect(), ..l.clone() })
+        .collect();
+    let pins: Vec<PinDef> = def.pins.iter().map(|x| PinDef { pos: x.pos * factor, ..x.clone() }).collect();
+    SymbolDef { key: intern(key), bounds: bounds_with_layers(&prims, &layers, pins.iter().map(|x| x.pos)), prims, pins, layers, ..def.clone() }
+}
+
+/// Symbol `def` as `variant` with `options` under the key `key`: the graphics and the
+/// connection points of its visible layers, with no layers of its own (see
+/// `symbols::layers::variant_key`).
+pub fn variant_def(def: &SymbolDef, key: &str, variant: &str, options: &[String]) -> SymbolDef {
+    let prims = def.visible_prims(variant, options).into_owned();
+    let mut pins = def.pins.clone();
+    pins.extend(symbols::layers::pins(&def.layers, variant, options).into_iter().map(|x| PinDef { pos: x.pos, label: intern(&x.label), internal: x.internal }));
+    SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, layers: Vec::new(), ..def.clone() }
+}
+
+fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
     let q = |v: P| v * factor;
-    let prims: Vec<Prim> = def
-        .prims
+    prims
         .iter()
         .map(|prim| match prim {
             Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(q) },
             Prim::PartPicture { source, name, data, corners } => Prim::PartPicture { source: *source, name: name.clone(), data: data.clone(), corners: corners.map(q) },
             Prim::Line { a, b, dashed } => Prim::Line { a: q(*a), b: q(*b), dashed: *dashed },
             Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill },
+            Prim::Curve { pts, handles, closed, fill, style } => Prim::Curve { pts: pts.iter().copied().map(q).collect(), handles: handles.iter().map(|h| h.map(q)).collect(), closed: *closed, fill: *fill, style: *style },
             Prim::Path { pts, closed, fill, color, width, dashed } => {
                 Prim::Path { pts: pts.iter().copied().map(q).collect(), closed: *closed, fill: *fill, color: *color, width: *width, dashed: *dashed }
             }
             Prim::Circle { c, r, fill, color } => Prim::Circle { c: q(*c), r: r * factor, fill: *fill, color: *color },
-            Prim::Text { pos, text, size, anchor, angle, color } => Prim::Text { pos: q(*pos), text: text.clone(), size: *size, anchor: *anchor, angle: *angle, color: *color },
+            Prim::Text { pos, text, size, anchor, angle, color, valign } => Prim::Text { pos: q(*pos), text: text.clone(), size: *size, anchor: *anchor, angle: *angle, color: *color, valign: *valign },
             Prim::Field { kind, pos, size, anchor, angle } => Prim::Field { kind: *kind, pos: q(*pos), size: *size, anchor: *anchor, angle: *angle },
             Prim::PropertyBlock(block) => Prim::PropertyBlock(symbols::PropertyBlock { pos: q(block.pos), ..block.clone() }),
         })
-        .collect();
-    let pins: Vec<PinDef> = def.pins.iter().map(|x| PinDef { pos: q(x.pos), ..x.clone() }).collect();
-    SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, ..def.clone() }
+        .collect()
+}
+
+/// Bounding box of the common graphics, all layers and the pins of a symbol.
+fn bounds_with_layers(prims: &[Prim], layers: &[SymbolLayer], pins: impl Iterator<Item = P>) -> R {
+    let all: Vec<Prim> = prims.iter().chain(layers.iter().flat_map(|l| &l.prims)).cloned().collect();
+    let pins = pins.chain(layers.iter().flat_map(|l| l.pins.iter().map(|x| x.pos)));
+    symbols::bounds_of(if layers.is_empty() { prims } else { &all }, pins)
 }
 
 impl Default for UserSymbol {
@@ -103,11 +130,13 @@ impl Default for UserSymbol {
             show_tag: true,
             show_pin_labels: true,
             prims: Vec::new(),
+            ids: Vec::new(),
             pins: Vec::new(),
             fluid_ports: Default::default(),
             pin_directions: Default::default(),
             directed_junction: false,
             bridges: Vec::new(),
+            layers: Vec::new(),
         }
     }
 }
@@ -173,7 +202,8 @@ pub(crate) fn to_def(u: &UserSymbol) -> SymbolDef {
         auto_number: u.auto_number,
         show_tag: u.show_tag && u.func.has_tag(),
         show_pin_labels: u.show_pin_labels,
-        bounds: symbols::bounds_of(&u.prims, u.pins.iter().map(|x| x.pos)),
+        bounds: bounds_with_layers(&u.prims, &u.layers, u.pins.iter().map(|x| x.pos)),
+        layers: u.layers.clone(),
     }
 }
 
@@ -185,6 +215,12 @@ fn hash_point(q: P, h: &mut impl Hasher) {
 fn hash_prim(prim: &Prim, h: &mut impl Hasher) {
     std::mem::discriminant(prim).hash(h);
     match prim {
+        Prim::Curve { pts, handles, closed, fill, style } => {
+            for q in pts.iter().chain(handles.iter().flatten()) {
+                hash_point(*q, h);
+            }
+            (closed, fill, style.width.to_bits(), style.dash).hash(h);
+        }
         Prim::Image { name, data, corners } => {
             for q in corners { hash_point(*q, h); }
             name.hash(h);
@@ -217,8 +253,9 @@ fn hash_prim(prim: &Prim, h: &mut impl Hasher) {
             for point in pts {hash_point(*point,h);}
             (closed,fill,color,width.to_bits(),dashed).hash(h);
         }
-        Prim::Text { pos, text, size, anchor, angle, color } => {
+        Prim::Text { pos, text, size, anchor, angle, color, valign } => {
             color.hash(h);
+            valign.hash(h);
             angle.map(f32::to_bits).hash(h);
             hash_point(*pos, h);
             text.hash(h);
@@ -295,6 +332,16 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
         }
         if !u.pin_directions.is_empty() {("pin_directions",&u.pin_directions).hash(&mut h);}
         if u.directed_junction { "directed_junction".hash(&mut h); }
+        for l in &u.layers {
+            ("layer", &l.key, &l.name, l.role as u8, &l.variant, &l.base, &l.more, l.replaces).hash(&mut h);
+            for pin in &l.pins {
+                hash_point(pin.pos, &mut h);
+                (&pin.label, pin.internal).hash(&mut h);
+            }
+            for p in &l.prims {
+                hash_prim(p, &mut h);
+            }
+        }
     }
     h.finish()
 }
@@ -372,6 +419,16 @@ impl Symbols {
         if let Some(d) = user.get(key) {
             return Some(SymbolRef::User(d.clone()));
         }
+        // A variant of a symbol whose layers add connection points.
+        if let Some((base, variant, options)) = symbols::layers::parse_variant_key(key) {
+            let def = user.get(base)?;
+            let mut made = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
+            if made.len() >= MAX_SCALED && !made.contains_key(key) {
+                made.clear();
+            }
+            let d = made.entry(key.to_string()).or_insert_with(|| Arc::new(variant_def(def, key, variant, &options)));
+            return Some(SymbolRef::User(d.clone()));
+        }
         let (base, factor) = scale_of(key);
         let def = user.get(base)?;
         let mut scaled = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
@@ -444,11 +501,13 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         show_tag: def.show_tag,
         show_pin_labels: def.show_pin_labels,
         prims: def.prims.clone(),
+        ids: Vec::new(),
         pins: def.pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect(),
         fluid_ports: def.fluid_ports.clone(),
         pin_directions: def.pin_directions.clone(),
         directed_junction: def.directed_junction,
         bridges: def.bridges.clone(),
+        layers: def.layers.clone(),
     }
 }
 
@@ -510,7 +569,11 @@ pub enum Hit {
 
 /// Distance from `q` to a graphic primitive.
 pub fn prim_distance(prim: &Prim, q: P) -> f32 {
+    if let Prim::Curve { .. } = prim {
+        return prim_distance(&prim.flat(), q);
+    }
     match prim {
+        Prim::Curve { .. } => f32::INFINITY,
         Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => {
             if inside(corners, q) { 0.0 } else {
                 (0..4).map(|i| dist_to_segment(q, corners[i], corners[(i + 1) % 4])).fold(f32::INFINITY, f32::min)
@@ -521,9 +584,10 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
             let mut d = pts.windows(2).map(|s| dist_to_segment(q, s[0], s[1])).fold(f32::INFINITY, f32::min);
             if *closed && pts.len() > 2 {
                 d = d.min(dist_to_segment(q, pts[pts.len() - 1], pts[0]));
-                if *fill && inside(pts, q) {
-                    d = 0.0;
-                }
+            }
+            // A filled area is drawn filled even when it is open: all of it is hit.
+            if *fill && pts.len() > 2 && inside(pts, q) {
+                d = 0.0;
             }
             d
         }
@@ -531,7 +595,10 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
             let d = (q.dist(*c) - r).abs();
             if *fill && q.dist(*c) <= *r { 0.0 } else { d }
         }
-        Prim::Text { pos, text, size, anchor, angle, .. } => {
+        Prim::Text { pos, text, size, anchor, angle, valign, .. } => {
+            // Measured from the line through its middle (below or above its point when
+            // it hangs from it or stands on it).
+            let pos = &(*pos + p(0.0, valign.below(*size)).turned(angle.unwrap_or_default()));
             let (s,c) = angle.unwrap_or_default().to_radians().sin_cos();
             let d = q - *pos;
             text_distance(*pos,text,*size,*anchor,*pos + p(c*d.x-s*d.y,s*d.x+c*d.y))
@@ -553,15 +620,32 @@ pub fn prim_distance(prim: &Prim, q: P) -> f32 {
     }
 }
 
+/// The width a text of `size` is drawn with: by the widths of its letters (capitals and
+/// digits wide, `i`, `l`, punctuation narrow), as the font of the editor draws them.
+pub fn text_width(text: &str, size: f32) -> f32 {
+    let em: f32 = text
+        .chars()
+        .map(|c| match c {
+            'i' | 'l' | 'j' | 'I' | '.' | ',' | ':' | ';' | '\'' | '|' | '!' => 0.3,
+            ' ' => 0.32,
+            'm' | 'w' | 'M' | 'W' => 1.0,
+            c if c.is_uppercase() => 0.8,
+            c if c.is_ascii_digit() => 0.68,
+            _ => 0.62,
+        })
+        .sum();
+    em.max(0.6) * size * 1.08
+}
+
 fn text_distance(pos: P, text: &str, size: f32, anchor: Anchor, q: P) -> f32 {
-    let w = text.chars().count().max(1) as f32 * size * 0.62;
+    let w = text_width(text, size);
     let x0 = match anchor {
         Anchor::Left => pos.x,
         Anchor::Center => pos.x - w / 2.0,
         Anchor::Right => pos.x - w,
     };
     let dx = (x0 - q.x).max(q.x - (x0 + w)).max(0.0);
-    let dy = ((q.y - pos.y).abs() - size * 0.6).max(0.0);
+    let dy = ((q.y - pos.y).abs() - size * 0.625).max(0.0);
     (dx * dx + dy * dy).sqrt()
 }
 
@@ -592,9 +676,29 @@ pub fn hit(u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
         .map(|(i, _)| Hit::Prim(i))
 }
 
+/// The arcs of user symbols drawn as polylines of short pieces (in the common graphics
+/// and on every layer) become curves with round points; gives how many.
+pub fn round_arcs(symbols: &mut [UserSymbol]) -> usize {
+    let mut n = 0;
+    for u in symbols {
+        for q in u.prims.iter_mut().chain(u.layers.iter_mut().flat_map(|l| l.prims.iter_mut())) {
+            if let Some(c) = crate::symbols::curves::rounded(q) {
+                *q = c;
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
 /// Moves a primitive by `d`.
 pub fn translate(prim: &mut Prim, d: P) {
     match prim {
+        Prim::Curve { pts, handles, .. } => {
+            for q in pts.iter_mut().chain(handles.iter_mut().flatten()) {
+                *q = *q + d;
+            }
+        }
         Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => {
             for q in corners { *q = *q + d; }
         }

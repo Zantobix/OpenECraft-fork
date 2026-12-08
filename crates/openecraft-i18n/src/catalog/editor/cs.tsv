@@ -386,12 +386,10 @@ Class {}	Třída {}
 Classification	Klasifikace
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor a další agenti mohou používat projekt otevřený v editoru přes Model Context Protocol. Přístup mají jen programy na tomto počítači, které mají token.
 Clear	Vymazat
-Clear the search	Vymazat hledání
 Clearance	Odstup
 Click	Klepnutí
 Click a text or a cross reference: follow its link	Klepnutí na text nebo křížový odkaz: přejít na jeho odkaz
 Click an element in the drawing to edit it.	Klikněte na prvek ve výkresu, chcete-li jej upravit.
-Click centre, then a point on the circle	Klikněte na střed, pak na bod kružnice
 Click in a room to place {}	Klikněte do místnosti pro umístění {}
 Click in the panel layout: a single item of an assembly	Klepnutí v rozvržení rozváděče: jediná položka sestavy
 Click into the page to place the image	Kliknutím do stránky umístíte obrázek
@@ -413,7 +411,6 @@ Click to add to the selected text.	Kliknutím přidáte k vybranému textu.
 Click to insert · Esc cancel	Kliknutím vložíte · Esc zruší
 Click to place a comment	Kliknutím umístíte komentář
 Click to place the markup text	Kliknutím umístíte text značky
-Click to place the text from the field below	Kliknutím umístíte text z pole níže
 Click to put new rooms on this level; drop rooms onto it to move them here	Klepnutím budou nové místnosti vznikat v tomto podlaží; pusťte sem místnosti a přesunete je do tohoto podlaží
 Click to show	Kliknutím zobrazit
 Click to show the building in the site plan; right-click for new levels	Kliknutím zobrazíte budovu v situačním plánu; pravým tlačítkem nová podlaží
@@ -1503,7 +1500,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Zatím žá
 No modules: plug in PLC cards of the schematic.	Žádné moduly: zasuňte karty PLC ze schématu.
 No numbers for	Bez čísel pro
 No panel items: place the devices in the panel layout.	Žádné prvky rozváděče: umístěte přístroje v rozvržení rozváděče.
-No part matches.	Žádný díl neodpovídá.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Zatím žádné artikly označené pro montáž na podlahu. Označte artikl ve správě artiklů: editor artiklů › Montážní data › Montáž na podlahu.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Zatím žádné artikly označené pro montáž na stěnu. Označte artikl ve správě artiklů: editor artiklů › Montážní data › Montáž na stěnu.
 No parts of the product group Cables in the parts database.	V databázi artiklů nejsou žádné artikly skupiny produktů Kabely.
@@ -1759,7 +1755,6 @@ Pattern	Vzor
 Pattern…	Vzor…
 Pause	Pozastavit
 Peak power	Špičkový výkon
-Pick a part in the list.	Vyberte díl ze seznamu.
 Picture of	Obrázek z
 Pin-out	Zapojení pinů
 Pipe run	Potrubní trasa
@@ -2172,7 +2167,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Posouvání přibližuje, i tam, kde jinak posouvá
 Search (* and ? as placeholders)…	Hledat (* a ? jako zástupné znaky)…
 Search below this folder	Hledat pod touto složkou
-Search number, description, maker	Hledat číslo, popis, výrobce
 Search the enclosures of the parts database and the catalogs for a new one	Vyhledat novou skříň v databázi dílů a v katalozích
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Prohledávat server artiklů podle katalogu, skupiny produktů a technických údajů, přidávat artikly a kontrolovat aktualizace databáze
 Search…	Hledat…
@@ -2201,7 +2195,6 @@ Select a wire in the list or in the 3D view.	Vyberte vodič v seznamu nebo ve 3D
 Select all	Vybrat vše
 Select an element in the list or the drawing.	Vyberte prvek v seznamu nebo ve výkresu.
 Select an item in the list or in the 3D view.	Vyberte prvek v seznamu nebo ve 3D zobrazení.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Vyberte a přetáhněte prvky; úchyty vybraného mění jeho velikost, kulatý úchyt jím otáčí; Del odstraní
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Vyberte a přetáhněte uzly a obrysy, rohy vybraného obrysu a jeho kulatý úchyt; tažením pozadí posunete zobrazení, kolečkem myši změníte měřítko
 Select assembly	Vybrat sestavu
 Select device	Vybrat přístroj
@@ -2384,7 +2377,6 @@ Subsystem {}	Subsystém {}
 Suggested texts	Navržené texty
 Sums the column in a row below the last row of the report	Sečte sloupec v řádku pod posledním řádkem sestavy
 Supply and conditions	Napájení a podmínky
-Surge protection	Přepěťová ochrana
 Swing frames out	Výklopné rámy vyklopené
 Swing the enclosure door open or shut (door devices and their wires move with it)	Otevřít nebo zavřít dveře skříně (přístroje ve dveřích a jejich vodiče se otáčejí s nimi)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Otevřít nebo zavřít dveře rozvaděče (přístroje na dveřích a jejich vodiče se pohybují s nimi); úhel je v nabídce pravého kliknutí
@@ -2654,7 +2646,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Ventilové terminály, jednotky úpravy vzduchu a rozvodové bloky: jejich tekutinové přístroje v pořadí míst, oddělené mezerami.
 Variable	Proměnná
 Variable of the program	Proměnná programu
-Variant	Varianta
 Variant {} of macro {} replaced	Varianta {} makra {} nahrazena
 Variant {} of macro {} saved	Varianta {} makra {} uložena
 Vault	Vault
@@ -2702,7 +2693,6 @@ What's new in OpenECraft {}	Novinky v OpenECraft {}
 Wheel and touch	Kolečko a dotyk
 Wheel: zoom · drag: move · click on a room: its floor plan	Kolečko: zoom · tažení: posun · klik na místnost: její půdorys
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Kolečko: zoom · tažení: posun · klik na místnost: její půdorys · tažení rohu hranice pozemku
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Kolečko: zoom · pravé tlačítko: zrušit · grafika se přichytává na 0,5 mm, přípojné body na rastr 4 mm
 When it differs from the page	Pokud se liší od stránky
 Where	Poloha
 Where it is on its way; drag to put it there by hand	Kde se na své dráze nachází; tažením jej tam nastavíte ručně
@@ -2796,7 +2786,6 @@ along z	podél z
 always	vždy
 any	libovolně
 both ends	oba konce
-built-in	vestavěné
 by hand	ručně
 changed in the library	změněno v knihovně
 computed	vypočteno
@@ -2899,7 +2888,6 @@ x y	x y
 {} (archive)	{} (archiv)
 {} (built-in)	{} (vestavěné)
 {} (class {})	{} (třída {})
-{} (copy)	{} (kopie)
 {} (default)	{} (výchozí)
 {} (first column)	{} (první sloupec)
 {} (in development)	{} (ve vývoji)
@@ -3027,7 +3015,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	Zobrazeno {} z {} položek: zúžte seznam hledáním
 {} of {} items	{} z {} prvků
 {} of {} pages locked	Uzamčeno {} z {} stránek
-{} of {} parts · double-click: place	{} z {} dílů · dvojklik: umístit
 {} of {} pins used	Obsazeno {} z {} kolíků
 {} of {} rows	{} z {} řádků
 {} of {} wires	{} z {} vodičů
@@ -3120,7 +3107,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: vodiče: {}, celkem {} m vodiče
 — Line	— Čára
 • Connection point	• Přípojný bod
-○ Circle	○ Kružnice
 ☐ Rect	☐ Obdélník
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikty: od posledního exportu změněno v projektu i v jiném systému; zaškrtnuté konflikty se přepíšou
 ⚠ Problem	⚠ Problém

@@ -380,12 +380,10 @@ Class {}	등급 {}
 Classification	분류
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor 및 기타 에이전트는 Model Context Protocol을 통해 편집기에 열린 프로젝트를 사용할 수 있습니다. 토큰이 있는 이 컴퓨터의 프로그램만 접근할 수 있습니다.
 Clear	지우기
-Clear the search	검색 지우기
 Clearance	이격 거리
 Click	클릭
 Click a text or a cross reference: follow its link	텍스트 또는 상호 참조 클릭: 링크 열기
 Click an element in the drawing to edit it.	도면의 요소를 클릭하여 편집하세요.
-Click centre, then a point on the circle	중심을 클릭한 후 원 위의 점을 클릭하세요
 Click in a room to place {}	방을 클릭하여 {} 배치
 Click in the panel layout: a single item of an assembly	패널 레이아웃에서 클릭: 어셈블리의 단일 항목
 Click into the page to place the image	페이지를 클릭하여 이미지를 배치하세요
@@ -406,7 +404,6 @@ Click to add to the selected text.	선택한 텍스트에 추가하려면 클릭
 Click to insert · Esc cancel	클릭하여 삽입 · Esc 취소
 Click to place a comment	클릭하여 주석 배치
 Click to place the markup text	클릭하여 마크업 텍스트 배치
-Click to place the text from the field below	클릭하여 아래 필드의 텍스트 배치
 Click to put new rooms on this level; drop rooms onto it to move them here	클릭하면 새 방이 이 층에 만들어집니다. 방을 여기에 놓으면 이 층으로 이동합니다
 Click to show	클릭하여 표시
 Click to show the building in the site plan; right-click for new levels	클릭하면 배치도에 건물을 표시하고, 오른쪽 클릭으로 새 층을 추가합니다
@@ -1476,7 +1473,6 @@ No macros yet. Select items in a schematic and save them as a macro.	아직 매�
 No modules: plug in PLC cards of the schematic.	모듈이 없습니다. 회로도의 PLC 카드를 장착하세요.
 No numbers for	번호를 붙이지 않을 대상
 No panel items: place the devices in the panel layout.	패널 항목이 없습니다. 패널 레이아웃에 장치를 배치하세요.
-No part matches.	일치하는 부품이 없습니다.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	아직 바닥 설치로 표시된 부품이 없습니다. 부품 관리에서 표시하십시오: 부품 편집기 › 장착 데이터 › 바닥 설치.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	아직 벽 설치로 표시된 부품이 없습니다. 부품 관리에서 표시하십시오: 부품 편집기 › 장착 데이터 › 벽 설치.
 No parts of the product group Cables in the parts database.	부품 데이터베이스에 제품 그룹 케이블의 부품이 없습니다.
@@ -1730,7 +1726,6 @@ Pattern	패턴
 Pattern…	패턴…
 Pause	일시 정지
 Peak power	피크 전력
-Pick a part in the list.	목록에서 부품을 선택하세요.
 Picture of	이미지 출처
 Pin-out	핀 배치
 Pipe run	배관 경로
@@ -2135,7 +2130,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	스크롤로 확대/축소(이동하는 곳에서도)
 Search (* and ? as placeholders)…	검색 (* 와 ? 는 와일드카드)…
 Search below this folder	이 폴더 아래에서 검색
-Search number, description, maker	번호, 설명, 제조업체 검색
 Search the enclosures of the parts database and the catalogs for a new one	부품 데이터베이스와 카탈로그에서 새 외함 검색
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	카탈로그, 제품 그룹 및 기술 데이터로 부품 서버를 검색하고, 부품을 추가하며, 데이터베이스의 업데이트를 확인합니다
 Search…	검색…
@@ -2164,7 +2158,6 @@ Select a wire in the list or in the 3D view.	목록이나 3D 보기에서 전선
 Select all	모두 선택
 Select an element in the list or the drawing.	목록이나 도면에서 요소를 선택하세요.
 Select an item in the list or in the 3D view.	목록 또는 3D 보기에서 항목을 선택하세요.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	요소를 선택하고 끌기. 선택한 요소의 그립으로 크기를 바꾸고 원형 그립으로 회전. Del로 삭제
 Select assembly	어셈블리 선택
 Select device	장치 선택
 Select none	선택 안 함
@@ -2342,7 +2335,6 @@ Subsystem {}	하위 시스템 {}
 Suggested texts	추천 텍스트
 Sums the column in a row below the last row of the report	보고서 마지막 행 아래 행에 열의 합계를 표시합니다
 Supply and conditions	전원 공급 및 조건
-Surge protection	서지 보호
 Swing frames out	회전 프레임 열기
 Swing the enclosure door open or shut (door devices and their wires move with it)	외함 도어를 열거나 닫습니다(도어 장치와 해당 전선이 함께 움직임)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	외함 도어를 열거나 닫습니다(도어 기기와 전선이 함께 움직임). 각도는 마우스 오른쪽 클릭 메뉴에 있습니다
@@ -2608,7 +2600,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	밸브 터미널, 서비스 유닛 및 매니폴드: 해당 유체 장치를 자리 순서대로 공백으로 구분.
 Variable	변수
 Variable of the program	프로그램의 변수
-Variant	변형
 Variant {} of macro {} replaced	매크로 {1}의 변형 {0} 교체됨
 Variant {} of macro {} saved	매크로 {1}의 변형 {0} 저장됨
 Vault	Vault
@@ -2656,7 +2647,6 @@ What's new in OpenECraft {}	OpenECraft {}의 새로운 기능
 Wheel and touch	휠 및 터치
 Wheel: zoom · drag: move · click on a room: its floor plan	휠: 확대/축소 · 끌기: 이동 · 실 클릭: 평면도
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	휠: 확대/축소 · 드래그: 이동 · 실 클릭: 평면도 · 부지 경계의 꼭짓점 드래그
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	휠: 확대/축소 · 오른쪽 클릭: 취소 · 그래픽은 0.5mm, 연결 지점은 4mm 그리드에 맞춰짐
 When it differs from the page	페이지와 다를 때
 Where	위치
 Where it is on its way; drag to put it there by hand	이동 경로상의 현재 위치. 끌어서 수동으로 해당 위치에 놓을 수 있습니다
@@ -2750,7 +2740,6 @@ along z	z 방향
 always	항상
 any	제한 없음
 both ends	양쪽 끝
-built-in	기본 제공
 by hand	수동
 changed in the library	라이브러리에서 변경됨
 computed	계산됨
@@ -2848,7 +2837,6 @@ x y	x y
 {} (archive)	{}(아카이브)
 {} (built-in)	{}(기본 제공)
 {} (class {})	{}(클래스 {})
-{} (copy)	{}(복사본)
 {} (default)	{}(기본값)
 {} (first column)	{}(첫 번째 열)
 {} (in development)	{} (개발 중)
@@ -2974,7 +2962,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	항목 {}/{}개 표시됨. 목록을 좁히려면 검색하세요
 {} of {} items	항목 {}/{}개
 {} of {} pages locked	페이지 {1}개 중 {0}개 잠김
-{} of {} parts · double-click: place	{} / {}개 부품 · 두 번 클릭: 배치
 {} of {} pins used	핀 {1}개 중 {0}개 사용됨
 {} of {} rows	행 {1}개 중 {0}개
 {} of {} wires	전선 {1}개 중 {0}개
@@ -3065,7 +3052,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: 전선 {}개, 전선 총 {} m
 — Line	— 선
 • Connection point	• 연결 지점
-○ Circle	○ 원
 ☐ Rect	☐ 사각형
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ 충돌: 마지막 내보내기 이후 프로젝트와 다른 시스템 양쪽에서 변경되었습니다. 선택한 충돌은 덮어씁니다
 ⚠ Problem	⚠ 문제

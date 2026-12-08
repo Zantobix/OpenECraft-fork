@@ -911,7 +911,7 @@ impl App {
         // Device data
         if def.func.has_tag() && !edited.tag.is_empty() {
             let mut data = self.session.prj.devices.get(&edited.tag).cloned().unwrap_or_default();
-            let before = data.clone();
+            let mut before = data.clone();
             if tab == PropTab::Device {
                 ui.separator();
                 ui.label(RichText::new(tr_fmt!("Device {}", edited.tag)).strong());
@@ -919,6 +919,15 @@ impl App {
                     ui.label(tr("Description"));
                     ui.text_edit_singleline(&mut data.description);
                 });
+                // Variant and options of a device of a family, here as in the building.
+                if let Some(status) = openecraft_canvas::panel_ui::family_ui::device_section(ui, self.session.prj.legacy_mut(), &edited.tag) {
+                    if !status.is_empty() {
+                        let ctx = ui.ctx().clone();
+                        self.notify(&ctx, status);
+                    }
+                    data = self.session.prj.devices.get(&edited.tag).cloned().unwrap_or_default();
+                    before = data.clone();
+                }
             }
             // Part assignment (several parts per device, e.g. contactor + auxiliary block)
             if tab == PropTab::Parts {

@@ -381,12 +381,10 @@ Class {}	クラス {}
 Classification	分類
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code、Claude Desktop、VS Code、Cursor などのエージェントは、Model Context Protocol を通じてエディターで開いているプロジェクトを使用できます。アクセスできるのは、トークンを持つこのコンピューター上のプログラムだけです。
 Clear	クリア
-Clear the search	検索をクリア
 Clearance	クリアランス
 Click	クリック
 Click a text or a cross reference: follow its link	テキストまたは相互参照をクリック：リンクを開く
 Click an element in the drawing to edit it.	図面内の要素をクリックして編集します。
-Click centre, then a point on the circle	中心をクリックし、次に円周上の点をクリックします
 Click in a room to place {}	部屋をクリックして {} を配置
 Click in the panel layout: a single item of an assembly	盤レイアウトでクリック：アセンブリの単一の項目
 Click into the page to place the image	ページ内をクリックして画像を配置します
@@ -408,7 +406,6 @@ Click to add to the selected text.	クリックして選択したテキストに
 Click to insert · Esc cancel	クリックで挿入 · Esc でキャンセル
 Click to place a comment	クリックしてコメントを配置します
 Click to place the markup text	クリックしてマークアップテキストを配置します
-Click to place the text from the field below	クリックして下のフィールドのテキストを配置します
 Click to put new rooms on this level; drop rooms onto it to move them here	クリックすると新しい部屋をこのフロアに作成します。部屋をここにドロップするとこのフロアに移動します
 Click to show	クリックして表示
 Click to show the building in the site plan; right-click for new levels	クリックで配置図に建物を表示、右クリックで新しい階
@@ -1478,7 +1475,6 @@ No macros yet. Select items in a schematic and save them as a macro.	マクロ�
 No modules: plug in PLC cards of the schematic.	モジュールがありません: 回路図の PLC カードを装着してください。
 No numbers for	番号を付けない対象
 No panel items: place the devices in the panel layout.	盤アイテムがありません。盤レイアウトにデバイスを配置してください。
-No part matches.	一致する部品はありません。
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	床置きとしてマークされた部品はまだありません。部品管理でマークしてください: 部品エディター › 取付データ › 床置き。
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	壁取付としてマークされた部品はまだありません。部品管理でマークしてください: 部品エディター › 取付データ › 壁取付。
 No parts of the product group Cables in the parts database.	部品データベースに製品グループ「ケーブル」の部品がありません。
@@ -1732,7 +1728,6 @@ Pattern	パターン
 Pattern…	パターン…
 Pause	一時停止
 Peak power	ピーク出力
-Pick a part in the list.	リストから部品を選択してください。
 Picture of	画像の元
 Pin-out	ピン配置
 Pipe run	配管ルート
@@ -2138,7 +2133,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	スクロールでズーム（パンする場所でも）
 Search (* and ? as placeholders)…	検索 (* と ? はワイルドカード)…
 Search below this folder	このフォルダーの下を検索
-Search number, description, maker	番号、説明、メーカーを検索
 Search the enclosures of the parts database and the catalogs for a new one	部品データベースとカタログから新しいエンクロージャーを検索
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	カタログ、製品グループ、技術データで部品サーバーを検索し、部品を追加して、データベースの更新を確認します
 Search…	検索…
@@ -2167,7 +2161,6 @@ Select a wire in the list or in the 3D view.	リストまたは 3D ビューで�
 Select all	すべて選択
 Select an element in the list or the drawing.	リストまたは図面で要素を選択してください。
 Select an item in the list or in the 3D view.	リストまたは 3D ビューでアイテムを選択してください。
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	要素を選択してドラッグ。選択した要素のグリップでサイズを変更し、丸いハンドルで回転。Del で削除
 Select assembly	アセンブリを選択
 Select device	デバイスを選択
 Select none	選択を解除
@@ -2345,7 +2338,6 @@ Subsystem {}	サブシステム {}
 Suggested texts	推奨テキスト
 Sums the column in a row below the last row of the report	レポートの最終行の下の行で列を合計します
 Supply and conditions	電源供給と条件
-Surge protection	サージ保護
 Swing frames out	スイングフレームを開く
 Swing the enclosure door open or shut (door devices and their wires move with it)	エンクロージャーの扉を開閉します (扉取付機器とその電線も一緒に動きます)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	盤の扉を開閉します（扉の機器とその電線も一緒に動きます）。角度は右クリックのメニューにあります
@@ -2612,7 +2604,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	バルブターミナル、エアサービスユニット、マニホールド: 流体デバイスを位置順にスペース区切りで指定します。
 Variable	変数
 Variable of the program	プログラムの変数
-Variant	バリアント
 Variant {} of macro {} replaced	マクロ {1} のバリアント {0} を置換しました
 Variant {} of macro {} saved	マクロ {1} のバリアント {0} を保存しました
 Vault	Vault
@@ -2660,7 +2651,6 @@ What's new in OpenECraft {}	OpenECraft {} の新機能
 Wheel and touch	ホイールとタッチ
 Wheel: zoom · drag: move · click on a room: its floor plan	ホイール：ズーム · ドラッグ：移動 · 部屋をクリック：その平面図
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	ホイール：ズーム · ドラッグ：移動 · 部屋をクリック：平面図 · 敷地境界の頂点をドラッグ
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	ホイール: ズーム · 右クリック: キャンセル · 図形は 0.5 mm、接続ポイントは 4 mm グリッドにスナップ
 When it differs from the page	ページと異なる場合
 Where	位置
 Where it is on its way; drag to put it there by hand	行程上の現在位置。ドラッグすると手動でその位置に移動できます
@@ -2754,7 +2744,6 @@ along z	z 方向
 always	常に
 any	任意
 both ends	両端
-built-in	組み込み
 by hand	手動
 changed in the library	ライブラリで変更済み
 computed	計算値
@@ -2852,7 +2841,6 @@ x y	x y
 {} (archive)	{} (アーカイブ)
 {} (built-in)	{} (組み込み)
 {} (class {})	{} (クラス {})
-{} (copy)	{} (コピー)
 {} (default)	{} (既定)
 {} (first column)	{} (最初の列)
 {} (in development)	{}（開発中）
@@ -2979,7 +2967,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} / {} 件のエントリを表示中: 検索して一覧を絞り込んでください
 {} of {} items	{} / {} 個のアイテム
 {} of {} pages locked	{} / {} ページをロック済み
-{} of {} parts · double-click: place	{} / {} 部品 · ダブルクリック: 配置
 {} of {} pins used	{} / {} ピン使用
 {} of {} rows	{} / {} 行
 {} of {} wires	{} / {} 本の電線
@@ -3070,7 +3057,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: 電線 {} 本、合計 {} m
 — Line	— 線
 • Connection point	• 接続ポイント
-○ Circle	○ 円
 ☐ Rect	☐ 四角形
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ 競合: 前回のエクスポート以降にプロジェクトと相手システムの両方で変更されています。選択した競合は上書きされます
 ⚠ Problem	⚠ 問題

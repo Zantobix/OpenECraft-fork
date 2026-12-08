@@ -378,15 +378,15 @@ Eigenschaften des Raums (Befehle `set_room_outline`, `set_room_wall`).
 - **Dosen, Schalter und Heizung** (*Einfügen › Dosen, Schalter, Heizung*): Steckdosen,
   Daten- und Antennendosen, Schalter, Taster, Dimmer, Raumthermostate,
   Heizkreisverteiler und Einzelraumregelboxen (RTL / TH), in der 3D-Ansicht mit ihren
-  Modellen gezeichnet. Das Menü hat je eine Registerkarte für Dosen, Schalter und
-  Heizung, eine Suche, Filter nach Hersteller und Typ, die Liste und den gewählten
-  Artikel mit seinem 3D-Modell (Ziehen dreht es), seiner Größe und Montagehöhe (*An
-  die Wand setzen* oder ein Doppelklick platziert
-  ihn). Es listet
+  Modellen gezeichnet. Sie werden im Einfügezentrum gewählt, das in einem Raum die
+  Gerätefamilien und je Art einen Abschnitt zeigt (Dosen, Schalter, Leuchten, Heizung,
+  Abzweigdosen) mit der Suche, den Favoriten und den zuletzt benutzten Einträgen;
+  die Artikel einer Gerätefamilie sind ein Eintrag, ihre Variante und Optionen werden
+  oben im Einfügezentrum vor dem Klick auf die Wand gewählt. Es listet
   die generischen Artikel des Katalogs (`GEN.SOCKET-F-UP`, `GEN.SW-2WAY-UP`, …,
-  Verteiler `GEN.HCM-2` … `GEN.HCM-12`, die Anzahl der Kreise im Menü gewählt,
-  `GEN.RTL-BOX`) und die der Artikeldatenbank und der mitgelieferten Kataloge `gira`
-  (System 55), `mdt` (KNX-Taster, Glastaster, Raumtemperaturregler) und `cosmo`
+  Verteiler `GEN.HCM-2` … `GEN.HCM-12`, die Anzahl der Kreise im Abschnitt *Heizung*
+  gewählt, `GEN.RTL-BOX`) und die der Artikeldatenbank und der mitgelieferten Kataloge
+  `gira` (System 55), `mdt` (KNX-Taster, Glastaster, Raumtemperaturregler) und `cosmo`
   (Verteiler Standard und Balance, Regelboxen); ein Artikel eines mitgelieferten
   Katalogs kommt in das Projekt, wenn er gewählt wird. Ein Artikel mit einer
   *Montagehöhe* in seinen technischen Daten kommt in dieser Höhe an die Wand (seine
@@ -907,12 +907,11 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   die Schutzeinrichtungen in den Verteiler, den die Stromkreise für ihre Längen
   brauchen.
 - **In der 3D-Ansicht und den Wandansichten** (*Einfügen › Dosen, Schalter, Heizung*):
-  Das Menü wählt oben die Schutzeinrichtung (oder *Keins: nicht in den Schaltplan*);
-  der gewählte Artikel wird mit einem Klick auf eine Wand oder die Decke des Raums in
-  der 3D-Ansicht platziert (an einer Wand in seiner Montagehöhe; Esc beendet) oder auf
-  der Wand in einer Wandansicht und kommt wie mit *Einsetzen* in den Schaltplan. Die
-  Liste des Menüs ist so hoch wie ihre Artikel, mindestens wie der daneben gezeigte
-  Artikel, höchstens etwas mehr als das halbe Fenster.
+  Das Einfügezentrum wählt oben die Schutzeinrichtung (oder *Keins: nicht in den
+  Schaltplan*); der angeklickte Artikel wird mit einem Klick auf eine Wand oder die
+  Decke des Raums in der 3D-Ansicht platziert (an einer Wand in seiner Montagehöhe; Esc
+  beendet) oder auf der Wand in einer Wandansicht und kommt wie mit *Einsetzen* in den
+  Schaltplan.
 - **Der Lageplan** zeichnet die Betriebsmittel mit den Symbolen von Installationsplänen
   (IEC 60617-11) in der Farbe ihres Stromkreises und die Verbindungen der Stromkreise;
   in 3D sind es die Modelle der Artikel (erzeugte für die generischen Artikel und
@@ -920,8 +919,7 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   Deckenleuchten mit gewölbtem Diffusor, Einbaustrahler mit Flansch und Diffusor,
   rechteckige Wand-, Panel- und Lichtleisten-Leuchten, Notleuchten mit ihrem Zeichen,
   Wandkonvektoren mit Gitter und Thermostat, Handtuchheizkörper mit ihren Sprossen,
-  Infrarot-Heizpaneele). Das 3D-Menü *Einfügen › Dosen, Schalter, Heizung* hat auch
-  eine Registerkarte *Leuchten*.
+  Infrarot-Heizpaneele). Das Einfügezentrum hat auch einen Abschnitt *Leuchten*.
 - **Installationsplan-Seiten** (*Neue Installationsplan-Seite* in der Registerkarte
   *Elektroinstallation* des Bereichs *Gebäude*, ein Seitentyp in den
   *Seiteneigenschaften*; Befehl `add_page kind=installation_plan building=… level=…`;
@@ -975,7 +973,7 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   (`GEN.HEATER-IR-600`) an der Decke; Artikel der Untergruppen *Raumheizgerät*,
   *Handtuchheizkörper*, *Infrarot-Heizpaneel* oder mit einer Heizgerätefunktion für
   Wände oder Decken (Schaltschrankheizungen sind keine) (*Einfügen › Dosen, Schalter,
-  Heizung*, Registerkarte *Heizung*).
+  Heizung*, Abschnitt *Heizung*).
 - **Stromkreise des Schaltplans** (nur lesend; Befehl `list_circuits`, Auswertung
   *Installationsstromkreise*): jede Schutzeinrichtung des Netzes bis 32 A mit den
   Steckdosen, Schaltern, Leuchten und Heizgeräten dahinter: an den Netzen hinter der

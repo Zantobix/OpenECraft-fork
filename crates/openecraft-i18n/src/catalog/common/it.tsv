@@ -4,6 +4,7 @@
 (no structure)	(nessuna struttura)
 (optional)	(facoltativo)
 --json needs a JSON object	--json richiede un oggetto JSON
+3D	3D
 3D model	Modello 3D
 3D routing	Instradamento 3D
 3D view	Vista 3D
@@ -544,6 +545,7 @@ Protective conductor (Ω)	Conduttore di protezione (Ω)
 Protective device	Dispositivo di protezione
 Protective measure	Misura di protezione
 Pump	Pompa
+Push button	Pulsante
 Push button, switch	Pulsante, interruttore
 Quantity	Quantità
 Quantity (default 1)	Quantità (predefinito 1)
@@ -686,6 +688,7 @@ Summary	Riepilogo
 Supplier	Fornitore
 Supply	Approvvigionamento
 Supply system	Sistema di alimentazione
+Surge protection	Protezione contro le sovratensioni
 Swing frame	Telaio girevole
 Symbol	Simbolo
 Symbol key	Chiave del simbolo
@@ -766,6 +769,7 @@ User name	Nome utente
 Users	Utenti
 VAT ID	Partita IVA
 Value	Valore
+Variant	Variante
 Variant of the macro (default: its first)	Variante della macro (predefinito: la prima)
 Version	Versione
 Viewer	Visualizzatore
@@ -795,6 +799,7 @@ Zs max (Ω)	Zs max (Ω)
 access denied	accesso negato
 approved	approvato
 bonded	collegato
+built-in	integrato
 file or folder not found	file o cartella non trovati
 landscape	orizzontale
 left	verso sinistra
@@ -809,12 +814,14 @@ pcs	pz.
 portrait	verticale
 rejected	rifiutato
 right	verso destra
+saved	salvato
 spare	riserva
 strip {} mm, {}	spelare {} mm, {}
 the disk is full	il disco è pieno
 the file exists already	il file esiste già
 this is a folder	è una cartella
 yes	sì
+{} (copy)	{} (copia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} ha già un piano di montaggio {}
 {} cannot be operated by hand	{} non può essere azionato a mano

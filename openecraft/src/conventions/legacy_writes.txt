@@ -23,12 +23,12 @@ crates/openecraft-api/src/builtin/check_settings.rs 1
 crates/openecraft-api/src/builtin/config.rs 2
 crates/openecraft-api/src/builtin/device_boxes.rs 1
 crates/openecraft-api/src/builtin/devices.rs 3
-crates/openecraft-api/src/builtin/drawing.rs 37
+crates/openecraft-api/src/builtin/drawing.rs 38
 crates/openecraft-api/src/builtin/electrical.rs 5
 crates/openecraft-api/src/builtin/engineering.rs 1
 crates/openecraft-api/src/builtin/grid.rs 6
 crates/openecraft-api/src/builtin/harnesses.rs 5
-crates/openecraft-api/src/builtin/installation.rs 3
+crates/openecraft-api/src/builtin/installation.rs 10
 crates/openecraft-api/src/builtin/integration.rs 3
 crates/openecraft-api/src/builtin/languages.rs 2
 crates/openecraft-api/src/builtin/management.rs 3
@@ -57,9 +57,10 @@ crates/openecraft-api/src/host.rs 3
 crates/openecraft-api/src/output.rs 12
 crates/openecraft-assistant/src/host.rs 3
 crates/openecraft-canvas/src/editor.rs 13
-crates/openecraft-canvas/src/panel_ui.rs 36
+crates/openecraft-canvas/src/panel_ui.rs 38
 crates/openecraft-canvas/src/panel_ui/accessory_drop.rs 3
 crates/openecraft-canvas/src/panel_ui/cross.rs 2
+crates/openecraft-canvas/src/panel_ui/family_ui.rs 5
 crates/openecraft-canvas/src/panel_ui/grips_ui.rs 1
 crates/openecraft-canvas/src/panel_ui/new_enclosure.rs 5
 crates/openecraft-canvas/src/panel_ui/plan.rs 2
@@ -88,6 +89,9 @@ crates/openecraft-core/src/engine/op.rs 3
 crates/openecraft-core/src/engine/tables.rs 2
 crates/openecraft-core/src/epr/convert.rs 2
 crates/openecraft-core/src/ext.rs 2
+crates/openecraft-core/src/families.rs 7
+crates/openecraft-core/src/families/drawings.rs 15
+crates/openecraft-core/src/families/library.rs 2
 crates/openecraft-core/src/field.rs 1
 crates/openecraft-core/src/forms.rs 2
 crates/openecraft-core/src/frame.rs 1
@@ -99,7 +103,7 @@ crates/openecraft-core/src/harness.rs 1
 crates/openecraft-core/src/harness/topology.rs 2
 crates/openecraft-core/src/history.rs 5
 crates/openecraft-core/src/inspection.rs 4
-crates/openecraft-core/src/installation.rs 23
+crates/openecraft-core/src/installation.rs 28
 crates/openecraft-core/src/integration.rs 4
 crates/openecraft-core/src/kicad/board.rs 1
 crates/openecraft-core/src/letter_codes.rs 2
@@ -207,10 +211,10 @@ openecraft/src/app/buildings_ui.rs 18
 openecraft/src/app/cables_ui.rs 3
 openecraft/src/app/check_ui.rs 5
 openecraft/src/app/command_search.rs 2
-openecraft/src/app/commands_ui.rs 22
+openecraft/src/app/commands_ui.rs 21
 openecraft/src/app/config_ui.rs 2
 openecraft/src/app/cross_select_ui.rs 3
-openecraft/src/app/dock_ui.rs 3
+openecraft/src/app/dock_ui.rs 5
 openecraft/src/app/drawing_ui.rs 23
 openecraft/src/app/electrical_ui.rs 13
 openecraft/src/app/engineering.rs 15
@@ -219,7 +223,7 @@ openecraft/src/app/files.rs 22
 openecraft/src/app/floor_plan_ui.rs 4
 openecraft/src/app/forms_ui.rs 8
 openecraft/src/app/harness_ui.rs 8
-openecraft/src/app/insert_center_ui.rs 4
+openecraft/src/app/insert_center_ui.rs 13
 openecraft/src/app/installation_ui.rs 4
 openecraft/src/app/integration_ui.rs 5
 openecraft/src/app/layout_panes.rs 8
@@ -230,8 +234,8 @@ openecraft/src/app/plc_ui.rs 18
 openecraft/src/app/preplanning_ui.rs 8
 openecraft/src/app/process_ui.rs 14
 openecraft/src/app/projects_ui.rs 13
-openecraft/src/app/properties_panel.rs 32
-openecraft/src/app/properties_ui.rs 11
+openecraft/src/app/properties_panel.rs 33
+openecraft/src/app/properties_ui.rs 12
 openecraft/src/app/released_ui.rs 2
 openecraft/src/app/remote_ui.rs 5
 openecraft/src/app/report_blocks_ui.rs 1
@@ -239,7 +243,7 @@ openecraft/src/app/report_page_ui.rs 2
 openecraft/src/app/review_ui.rs 4
 openecraft/src/app/sections_ui.rs 3
 openecraft/src/app/structure_ui.rs 5
-openecraft/src/app/symbol_editor.rs 3
+openecraft/src/app/symbol_editor/family.rs 7
 openecraft/src/app/tables_ui.rs 1
 openecraft/src/app/templates_ui.rs 1
 openecraft/src/app/vault_ui.rs 2

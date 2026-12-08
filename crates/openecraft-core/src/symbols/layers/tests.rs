@@ -1,0 +1,309 @@
+use super::*;
+use crate::geom::p;
+
+fn line(x: f32) -> Prim {
+    Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: false }
+}
+
+fn layer(key: &str, role: LayerRole, variant: &str, base: &str, x: f32) -> SymbolLayer {
+    SymbolLayer { key: key.into(), name: key.into(), role, variant: variant.into(), base: base.into(), prims: vec![line(x)], ..Default::default() }
+}
+
+fn socket() -> Vec<SymbolLayer> {
+    vec![
+        layer("1", LayerRole::Variant, "", "", 1.0),
+        layer("2", LayerRole::Variant, "", "1", 2.0),
+        layer("3", LayerRole::Variant, "", "2", 3.0),
+        layer("usb", LayerRole::Option, "", "", 10.0),
+        layer("usb", LayerRole::Option, "3", "", 13.0),
+        layer("lid", LayerRole::Option, "", "", 20.0),
+    ]
+}
+
+fn xs(base: &[Prim], layers: &[SymbolLayer], variant: &str, options: &[&str]) -> Vec<f32> {
+    let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+    prims(base, layers, variant, &options)
+        .iter()
+        .map(|prim| match prim {
+            Prim::Line { a, .. } => a.x,
+            _ => -1.0,
+        })
+        .collect()
+}
+
+#[test]
+fn variants_build_on_lower_layers() {
+    let base = [line(0.0)];
+    let l = socket();
+    assert_eq!(xs(&base, &l, "1", &[]), [0.0, 1.0]);
+    assert_eq!(xs(&base, &l, "3", &[]), [0.0, 1.0, 2.0, 3.0]);
+    // No or an unknown variant: the first one.
+    assert_eq!(xs(&base, &l, "", &[]), [0.0, 1.0]);
+    assert_eq!(xs(&base, &l, "9", &[]), [0.0, 1.0]);
+}
+
+#[test]
+fn an_option_is_drawn_for_every_variant_unless_a_variant_has_its_own() {
+    let base = [line(0.0)];
+    let l = socket();
+    assert_eq!(xs(&base, &l, "2", &["usb"]), [0.0, 1.0, 2.0, 10.0]);
+    assert_eq!(xs(&base, &l, "3", &["usb", "lid"]), [0.0, 1.0, 2.0, 3.0, 13.0, 20.0]);
+    assert_eq!(xs(&base, &l, "1", &["nothing"]), [0.0, 1.0]);
+}
+
+#[test]
+fn the_order_of_the_list_is_the_order_of_drawing() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    let lid = l.remove(5);
+    l.insert(0, lid);
+    assert_eq!(xs(&base, &l, "2", &["lid"]), [0.0, 20.0, 1.0, 2.0]);
+}
+
+#[test]
+fn a_cycle_of_variants_ends() {
+    let l = vec![layer("a", LayerRole::Variant, "", "b", 1.0), layer("b", LayerRole::Variant, "", "a", 2.0)];
+    assert_eq!(xs(&[], &l, "a", &[]), [1.0, 2.0]);
+}
+
+#[test]
+fn without_layers_the_common_graphics_are_borrowed() {
+    let base = [line(0.0)];
+    assert!(matches!(prims(&base, &[], "1", &["usb".into()]), Cow::Borrowed(_)));
+    assert_eq!(keys(&socket(), LayerRole::Option), ["usb", "lid"]);
+    assert_eq!(keys(&socket(), LayerRole::Variant), ["1", "2", "3"]);
+}
+
+#[test]
+fn a_layer_is_edited_over_what_shows_with_it() {
+    let base = [line(0.0)];
+    let l = socket();
+    assert_eq!(context(&l, 1), ("2".to_string(), vec![]));
+    assert_eq!(context(&l, 3), ("1".to_string(), vec!["usb".to_string()]));
+    assert_eq!(context(&l, 4), ("3".to_string(), vec!["usb".to_string()]));
+    let x = |prims: Vec<Prim>| prims.iter().map(|prim| if let Prim::Line { a, .. } = prim { a.x } else { -1.0 }).collect::<Vec<_>>();
+    assert_eq!(x(under(&base, &l, 2)), [0.0, 1.0, 2.0]);
+    // The option layer of variant 3 sees variant 3, not the general USB layer.
+    assert_eq!(x(under(&base, &l, 4)), [0.0, 1.0, 2.0, 3.0]);
+}
+
+#[test]
+fn keys_follow_renames_and_removals() {
+    let mut l = socket();
+    assert_eq!(new_key(&l, LayerRole::Variant), "4");
+    assert_eq!(new_key(&l, LayerRole::Option), "option1");
+    rename_variant(&mut l, "3", "triple");
+    assert_eq!((l[2].key.as_str(), l[4].variant.as_str()), ("triple", "triple"));
+    rename_variant(&mut l, "2", "double");
+    assert_eq!(l[2].base, "double");
+    // Removing variant 2: 3 builds on 1; removing 3 takes its own USB layer with it.
+    remove(&mut l, 1);
+    assert_eq!(l[1].base, "1");
+    remove(&mut l, 1);
+    assert_eq!(keys(&l, LayerRole::Option), ["usb", "lid"]);
+    assert_eq!(l.len(), 3);
+}
+
+#[test]
+fn a_change_is_drawn_instead_of_the_variant_layer() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    l.push(SymbolLayer { replaces: true, ..layer("spd", LayerRole::Option, "", "", 30.0) });
+    assert_eq!(xs(&base, &l, "2", &["spd"]), [0.0, 1.0, 30.0]);
+    assert_eq!(xs(&base, &l, "2", &["spd", "usb"]), [0.0, 1.0, 10.0, 30.0]);
+    assert_eq!(xs(&base, &l, "2", &[]), [0.0, 1.0, 2.0]);
+}
+
+#[test]
+fn around_the_edited_layer_the_shown_ones_are_grey() {
+    let base = [line(0.0)];
+    let l = socket();
+    let x = |prims: Vec<Prim>| prims.iter().map(|prim| if let Prim::Line { a, .. } = prim { a.x } else { -1.0 }).collect::<Vec<_>>();
+    // Editing variant 2 with USB on: the common graphics, variant 1 and USB.
+    assert_eq!(x(around(&base, &l, Some(1), "2", &["usb".into()])), [0.0, 1.0, 10.0]);
+    // Editing the common graphics: the layers of the variant and options looked at.
+    assert_eq!(x(around(&base, &l, None, "3", &["usb".into()])), [1.0, 2.0, 3.0, 13.0]);
+    // Editing a layer not shown with the variant (USB of variant 3 while 2 is looked at).
+    assert_eq!(x(around(&base, &l, Some(4), "2", &[])), [0.0, 1.0, 2.0]);
+}
+
+#[test]
+fn a_variant_can_be_drawn_over_several_and_cycles_are_refused() {
+    let base = [line(0.0)];
+    // Socket outlets: triple over single, quadruple over double, double alone.
+    let mut l = vec![layer("1", LayerRole::Variant, "", "", 1.0), layer("2", LayerRole::Variant, "", "", 2.0), layer("3", LayerRole::Variant, "", "1", 3.0), layer("4", LayerRole::Variant, "", "2", 4.0)];
+    assert_eq!(xs(&base, &l, "3", &[]), [0.0, 1.0, 3.0]);
+    assert_eq!(xs(&base, &l, "4", &[]), [0.0, 2.0, 4.0]);
+    // Several bases: drawn over both, each once.
+    set_bases(&mut l, 3, &["2".into(), "3".into()]);
+    assert_eq!(bases(&l[3]), ["2", "3"]);
+    assert_eq!(xs(&base, &l, "4", &[]), [0.0, 1.0, 2.0, 3.0, 4.0]);
+    // Only variants under it: 1 (the lowest) inherits from none, 3 not from 4.
+    set_bases(&mut l, 0, &["4".into(), "2".into(), "9".into()]);
+    assert!(bases(&l[0]).is_empty());
+    set_bases(&mut l, 2, &["4".into(), "1".into()]);
+    assert_eq!(bases(&l[2]), ["1"]);
+    // Renaming and removing follow the further bases.
+    rename_variant(&mut l, "3", "triple");
+    assert_eq!(l[3].more, ["triple"]);
+    remove(&mut l, 2);
+    assert_eq!(bases(&l[2]), ["2", "1"]);
+}
+
+#[test]
+fn an_option_hides_elements_of_the_variants_and_the_common_graphics() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    // The lid takes away the line of variant 2 and the common one.
+    l[5].hides = vec![Element { layer: "2".into(), id: String::new(), index: 0 }, Element { layer: String::new(), id: String::new(), index: 0 }];
+    assert_eq!(xs(&base, &l, "2", &["lid"]), [1.0, 20.0]);
+    assert_eq!(xs(&base, &l, "2", &[]), [0.0, 1.0, 2.0]);
+    // Seen while the lid is edited over all variants: each element once, with its place.
+    let all = around_of(&base, &l, Some(5), &["1", "2", "3"], &[]);
+    let at: Vec<Option<Element>> = all.iter().map(|(e, _)| e.clone()).collect();
+    assert_eq!(at, [Some(Element { layer: "1".into(), id: String::new(), index: 0 }), Some(Element { layer: "3".into(), id: String::new(), index: 0 })]);
+    assert_eq!(element(&base, &l, &Element { layer: "3".into(), id: String::new(), index: 0 }), Some(&line(3.0)));
+    // Renaming and removing the variant follow it; deleting an element moves the others.
+    rename_variant(&mut l, "2", "double");
+    assert_eq!(l[5].hides[0].layer, "double");
+    deleted(&mut l, "", 0);
+    assert_eq!(l[5].hides.len(), 1);
+    remove(&mut l, 1);
+    assert!(l.iter().all(|x| x.hides.is_empty()));
+}
+
+#[test]
+fn an_option_changes_an_element_relative_to_it() {
+    let base = [line(0.0)];
+    let mut l = socket();
+    // The line of variant 2 (x = 2, from y 0 to 1) turned a quarter and moved in the lid.
+    let original = l[1].prims[0].clone();
+    let turned = Prim::Line { a: p(1.5, 0.5), b: p(2.5, 0.5), dashed: false };
+    let mut ch = fit(&original, &turned).unwrap();
+    assert!(ch.moves());
+    ch.element = Element { layer: "2".into(), id: String::new(), index: 0 };
+    assert_eq!(apply(&original, &ch), turned);
+    l[5].changes = vec![ch];
+    let with_lid = prims(&base, &l, "2", &["lid".into()]).into_owned();
+    assert!(with_lid.contains(&turned) && !with_lid.contains(&original));
+    // Without the lid the line is as it was.
+    assert!(prims(&base, &l, "2", &[]).contains(&original));
+    // The original moved: the changed line goes along.
+    l[1].prims[0] = Prim::Line { a: p(12.0, 0.0), b: p(12.0, 1.0), dashed: false };
+    assert!(prims(&base, &l, "2", &["lid".into()]).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
+    // While the lid is edited the changed element is not drawn grey (it is on its layer).
+    let grey = around_of(&base, &l, Some(5), &["2"], &[]);
+    assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), id: String::new(), index: 0 })));
+    // The picture of the lid draws the changed line as its own.
+    assert!(own(&base, &l, 5).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
+    // An element of another kind is no change of it.
+    assert!(fit(&original, &Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }).is_none());
+}
+
+#[test]
+fn an_option_gives_a_line_of_a_variant_another_kind_of_line() {
+    use super::super::{Dash, LineStyle};
+    let original = line(2.0);
+    let dotted = LineStyle { width: 0.0, dash: Dash::Dotted };
+    let edited = Prim::Curve { pts: vec![p(2.0, 0.0), p(2.0, 1.0)], handles: vec![[p(2.0, 0.0); 2], [p(2.0, 1.0); 2]], closed: false, fill: false, style: dotted };
+    let ch = fit(&original, &edited).unwrap();
+    assert!(!ch.moves() && ch.style == Some(dotted));
+    assert_eq!(apply(&original, &ch), edited);
+}
+
+#[test]
+fn a_change_is_set_by_its_parts_each_on_its_own() {
+    let mut ch = Change::default();
+    ch.set_turn_size(90.0, 2.0);
+    assert!((ch.turn() - 90.0).abs() < 1e-3 && (ch.size() - 2.0).abs() < 1e-3);
+    // The line from (0,0) to (2,0) turned a quarter and doubled about its middle (1,0).
+    let turned = apply(&Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false }, &ch);
+    let Prim::Line { a, b, .. } = turned else { panic!() };
+    // Still about its middle, twice as long and upright.
+    assert!(p((a.x + b.x) / 2.0, (a.y + b.y) / 2.0).dist(p(1.0, 0.0)) < 1e-3, "{a:?} {b:?}");
+    assert!((a.dist(b) - 4.0).abs() < 1e-3 && (a.x - b.x).abs() < 1e-3);
+    // Back to the variant's place: nothing is changed.
+    ch.set_turn_size(0.0, 1.0);
+    assert!(ch.is_empty());
+    // A fill of its own.
+    ch.fill = Some(true);
+    let square = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: false };
+    assert!(matches!(apply(&square, &ch), Prim::Poly { fill: true, .. }));
+    let filled = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: true };
+    assert_eq!(fit(&square, &filled).unwrap().fill, Some(true));
+}
+
+#[test]
+fn two_options_changing_one_element_combine_and_the_later_wins_a_property() {
+    use super::super::{Dash, LineStyle};
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false };
+    let mut turn = Change::default();
+    turn.set_turn_size(90.0, 1.0);
+    let dashed = Change { style: Some(LineStyle { width: 0.0, dash: Dash::Dashed }), ..Default::default() };
+    // Different properties: both.
+    let m = merged(&line, &[&turn, &dashed]);
+    assert!(m.moves() && m.style.map(|s| s.dash) == Some(Dash::Dashed));
+    // The same property: the later one.
+    let dotted = Change { style: Some(LineStyle { width: 0.0, dash: Dash::Dotted }), ..Default::default() };
+    assert_eq!(merged(&line, &[&dashed, &dotted]).style.map(|s| s.dash), Some(Dash::Dotted));
+    assert_eq!(merged(&line, &[&dotted, &dashed]).style.map(|s| s.dash), Some(Dash::Dashed));
+    let move_ = Change { shift: p(1.0, 0.0), ..Default::default() };
+    assert_eq!(merged(&line, &[&turn, &move_]).shift, p(1.0, 0.0));
+}
+
+#[test]
+fn elements_have_names_and_options_point_at_them_by_name() {
+    use crate::model::symlib::UserSymbol;
+    use crate::symlib::{selection, Hit};
+    let mut u = UserSymbol { prims: vec![line(0.0), line(0.5)], layers: socket(), ..Default::default() };
+    u.layers[1].prims.push(line(2.5));
+    // Saved by an earlier version: by index only.
+    u.layers[5].hides = vec![Element { layer: "2".into(), id: String::new(), index: 1 }];
+    u.layers[5].changes = vec![Change { element: Element { layer: String::new(), id: String::new(), index: 1 }, shift: p(1.0, 0.0), ..Default::default() }];
+    u.name_elements();
+    assert_eq!(u.ids, ["e1", "e2"]);
+    assert_eq!(u.layers.iter().map(|l| l.ids.len()).sum::<usize>(), 7);
+    assert_eq!((u.layers[0].ids.clone(), u.layers[1].ids.clone()), (vec!["e3".to_string()], vec!["e4".to_string(), "e5".to_string()]));
+    assert_eq!((u.layers[5].hides[0].id.as_str(), u.layers[5].changes[0].element.id.as_str()), ("e5", "e2"));
+    // Named again: nothing changes; a new element gets the next name.
+    let before = u.clone();
+    u.name_elements();
+    assert_eq!(u, before);
+    u.prims.push(line(0.7));
+    u.name_elements();
+    assert_eq!(u.ids, ["e1", "e2", "e10"]);
+    // The common graphics reordered: the change follows its element.
+    let sel = selection::restack(&mut u, &[Hit::Prim(1)], false);
+    assert_eq!((sel, u.ids.clone()), (vec![Hit::Prim(0)], vec!["e2".to_string(), "e1".to_string(), "e10".to_string()]));
+    u.name_elements();
+    assert_eq!(u.layers[5].changes[0].element.index, 0);
+    assert_eq!(element(&u.prims, &u.layers, &u.layers[5].changes[0].element), Some(&line(0.5)));
+    // An element deleted before it: still the same element.
+    selection::delete(&mut u, &[Hit::Prim(1)]);
+    deleted(&mut u.layers, "", 1);
+    u.name_elements();
+    assert_eq!((u.ids.clone(), u.layers[5].changes[0].element.index), (vec!["e2".to_string(), "e10".to_string()], 0));
+    // Its element deleted: the change goes.
+    selection::delete(&mut u, &[Hit::Prim(0)]);
+    u.name_elements();
+    assert!(u.layers[5].changes.is_empty());
+    // The lid still hides the 2.5 of variant 2.
+    assert_eq!(xs(&u.prims, &u.layers, "2", &["lid"]), [0.7, 1.0, 2.0, 20.0]);
+    // Doubled names (a copied layer) are made unique.
+    u.layers[2].ids = u.layers[1].ids.clone();
+    u.layers[2].prims.push(line(3.5));
+    u.name_elements();
+    let all: Vec<&String> = u.ids.iter().chain(u.layers.iter().flat_map(|l| l.ids.iter())).collect();
+    assert_eq!(all.len(), all.iter().collect::<std::collections::HashSet<_>>().len(), "{all:?}");
+}
+
+#[test]
+fn a_connection_point_keeps_its_designation_by_name_else_by_place() {
+    let pin = |x: f32, label: &'static str| super::super::PinDef { pos: p(x, 0.0), label, internal: false };
+    let def = |pins: Vec<super::super::PinDef>| super::super::SymbolDef { pins, ..crate::symbols::builtin("inst_socket").unwrap().clone() };
+    let old = def(vec![pin(0.0, "L"), pin(1.0, "N"), pin(2.0, "")]);
+    // N moved, a PE added, the unnamed one at its place.
+    let new = def(vec![pin(0.0, "L"), pin(5.0, "N"), pin(2.0, ""), pin(3.0, "PE")]);
+    let labels: Vec<String> = ["L1", "N1", "X"].iter().map(|s| s.to_string()).collect();
+    assert_eq!(repin(&old, &new, &labels), ["L1", "N1", "X", "PE"]);
+}

@@ -996,3 +996,162 @@ fn the_walls_of_rooms_that_share_a_wall_move_together() {
     assert!(plan_move(&mut prj, hit, plant(1000.0, 9000.0)).is_err());
     assert_eq!(prj.layout.enclosures[rooms[0]].depth, 3400.0);
 }
+
+#[test]
+fn the_variant_of_a_device_shows_on_its_layered_symbols_only() {
+    use crate::model::{Page, PageKind, SymbolInst};
+    use crate::symbols::{LayerRole, Prim, SymbolLayer};
+    use crate::symlib::UserSymbol;
+    let mut prj = Project::default();
+    let line = |x: f32| Prim::Line { a: crate::geom::p(x, 0.0), b: crate::geom::p(x, 1.0), dashed: false };
+    prj.symbols.push(UserSymbol {
+        key: "user:socket".into(),
+        prims: vec![line(0.0)],
+        layers: vec![
+            SymbolLayer { key: "1".into(), prims: vec![line(1.0)], ..Default::default() },
+            SymbolLayer { key: "2".into(), base: "1".into(), prims: vec![line(2.0)], ..Default::default() },
+            SymbolLayer { key: "usb".into(), role: LayerRole::Option, prims: vec![line(3.0)], ..Default::default() },
+        ],
+        ..Default::default()
+    });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "user:socket".into(), tag: "-X1".into(), ..Default::default() });
+    page.symbols.push(SymbolInst { id: 2, sym: "coil".into(), tag: "-X1".into(), ..Default::default() });
+    page.symbols.push(SymbolInst { id: 3, sym: "user:socket".into(), tag: "-X2".into(), ..Default::default() });
+    prj.pages.push(page);
+    let usb = vec!["usb".to_string()];
+    assert_eq!(show_variant(&mut prj, "-X1", "2", &usb), 1);
+    let s = &prj.pages.last().unwrap().symbols;
+    assert_eq!((s[0].variant.as_str(), s[0].options.as_slice()), ("2", usb.as_slice()));
+    assert!(s[1].variant.is_empty() && s[2].variant.is_empty());
+    let def = prj.symbol("user:socket").unwrap();
+    assert_eq!(def.visible_prims(&s[0].variant, &s[0].options).len(), 4);
+    // Nothing to change the second time.
+    assert_eq!(show_variant(&mut prj, "-X1", "2", &usb), 0);
+}
+
+#[test]
+fn the_drawing_of_a_variant_starts_as_the_symbols_it_has() {
+    use crate::families::drawings::{ensure, Drawing};
+    let mut prj = Project::default();
+    let v = crate::families::variants(&prj, "socket.schuko")[1].1.clone();
+    assert_eq!(current_drawing(&prj, Drawing::Plan, &v).as_deref(), Some("inst_socket2"));
+    assert!(current_drawing(&prj, Drawing::Schematic, &v).is_some());
+    let sym = ensure(&mut prj, "socket.schuko", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
+    let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
+    assert!(!u.pins.is_empty());
+    // Every variant draws something (the same schematic symbol: the others build on the first).
+    assert!(["1", "2", "3", "4"].iter().all(|v| !crate::symbols::layers::prims(&u.prims, &u.layers, v, &[]).is_empty()));
+}
+
+#[test]
+fn a_variant_with_more_connection_points_is_a_symbol_of_its_own() {
+    use crate::model::{Page, PageKind, SymbolInst};
+    use crate::symbols::layers::LayerPin;
+    use crate::symbols::{Prim, SymbolLayer};
+    use crate::symlib::{UserPin, UserSymbol};
+    let mut prj = Project::default();
+    let line = |x: f32| Prim::Line { a: crate::geom::p(x, 0.0), b: crate::geom::p(x, 8.0), dashed: false };
+    let pin = |x: f32, l: &str| LayerPin { pos: crate::geom::p(x, 0.0), label: l.into(), internal: false };
+    // A circuit breaker: one pole, three poles over it.
+    prj.symbols.push(UserSymbol {
+        key: "user:mcb".into(),
+        pins: vec![UserPin { pos: crate::geom::p(0.0, 0.0), label: "1".into(), internal: false }],
+        layers: vec![
+            SymbolLayer { key: "1p".into(), prims: vec![line(0.0)], ..Default::default() },
+            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.0), line(8.0)], pins: vec![pin(4.0, "3"), pin(8.0, "5")], ..Default::default() },
+        ],
+        ..Default::default()
+    });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "user:mcb".into(), tag: "-F1".into(), pins: vec!["1".into()], ..Default::default() });
+    prj.pages.push(page);
+    assert_eq!(show_variant(&mut prj, "-F1", "3p", &[]), 1);
+    let s = prj.pages.last().unwrap().symbols[0].clone();
+    assert_eq!((s.sym.as_str(), s.pins.clone()), ("user:mcb#3p", vec!["1".to_string(), "3".into(), "5".into()]));
+    let def = prj.symbol(&s.sym).unwrap();
+    assert_eq!((def.pins.len(), def.prims.len(), def.layers.len()), (3, 3, 0));
+    // Back to one pole: one connection point again.
+    show_variant(&mut prj, "-F1", "1p", &[]);
+    let s = &prj.pages.last().unwrap().symbols[0];
+    assert_eq!((s.sym.as_str(), s.pins.len()), ("user:mcb#1p", 1));
+    assert_eq!(prj.symbol("user:mcb#1p").unwrap().pins.len(), 1);
+}
+
+#[test]
+fn replacing_a_family_redraws_its_devices_and_tells_which() {
+    use crate::families::drawings::{ensure, Drawing};
+    use crate::model::{DeviceData, Page, PageKind, SymbolInst};
+    use crate::model::families::FamilyChoice;
+    let mut prj = Project::default();
+    prj.parts.push(crate::parts::catalog().iter().find(|p| p.number == "GEN.MCB-3P-B16").unwrap().clone());
+    prj.devices.insert("-F1".into(), DeviceData { parts: vec![crate::parts::PartRef { number: "GEN.MCB-3P-B16".into(), ..Default::default() }], family: FamilyChoice { family: "mcb".into(), variant: "3p".into(), ..Default::default() }, ..Default::default() });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "cb3".into(), tag: "-F1".into(), pins: vec!["1".into(); 6], ..Default::default() });
+    prj.pages.push(page);
+    // The library: the breaker's drawing, its 3-pole variant without its third pole's points.
+    let mut lib = Project::default();
+    let sym = ensure(&mut lib, "mcb", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
+    let u = lib.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.layers.iter_mut().find(|l| l.key == "3p").unwrap().pins.clear();
+    // Nothing of another family is touched.
+    assert!(affected(&prj, &lib, "fuse").is_empty());
+    let a = affected(&prj, &lib, "mcb");
+    assert_eq!(a, [Affected { tag: "-F1".into(), pins: Some((6, 4)) }]);
+    assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "cb3", "asking changes nothing");
+    // Replacing takes the drawing into the project and draws the device with it.
+    assert_eq!(replace_family(&mut prj, &lib, "mcb"), 1);
+    assert!(prj.pages.last().unwrap().symbols[0].sym.starts_with(&sym), "{}", prj.pages.last().unwrap().symbols[0].sym);
+}
+
+
+#[test]
+fn a_family_replaced_in_the_project_keeps_its_devices_wired() {
+    use crate::families::drawings::{ensure, Drawing};
+    let (mut prj, ..) = with_devices();
+    // The connections between pins (by their designations) and the open wire ends.
+    let issues = |prj: &Project| -> Vec<String> {
+        let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
+        let pin = |p| crate::netlist::pin_designation(prj, p);
+        let mut v: Vec<String> = crate::netlist::connections(prj, &nl, &open).into_iter().map(|c| format!("{} {}", pin(c.a), pin(c.b))).collect();
+        v.extend(prj.pages.iter().map(|pg| format!("open {}", crate::netlist::open_wire_ends(prj, pg).len())));
+        v.sort();
+        v
+    };
+    let before = issues(&prj);
+    let place = |prj: &Project| -> Vec<(String, P, u8)> {
+        let mut v: Vec<(String, P, u8)> = prj.pages.iter().flat_map(|pg| pg.symbols.iter()).filter(|s| !s.tag.is_empty()).map(|s| (s.tag.clone(), s.pos, s.rot)).collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    let where_before = place(&prj);
+    let mut lib = Project::default();
+    let sym = ensure(&mut lib, "socket.schuko", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
+    assert!(replace_family(&mut prj, &lib, "socket.schuko") >= 2);
+    // The socket outlets are drawn with the family's drawing, where they were and wired
+    // as before (the other socket outlet on the page too, redrawn after the first).
+    assert!(prj.pages.iter().flat_map(|pg| pg.symbols.iter()).filter(|s| s.sym.starts_with(&sym)).count() >= 2);
+    assert_eq!(place(&prj), where_before);
+    assert_eq!(issues(&prj), before);
+}
+
+#[test]
+fn the_symbols_of_the_families_are_known() {
+    let prj = Project::default();
+    let used = family_symbols(&prj);
+    // Socket outlets and switches are placed through their families.
+    for k in ["inst_socket", "inst_socket2", "inst_switch", "inst_switch2", "inst_dimmer"] {
+        assert!(used.iter().any(|u| u == k), "{k} not in {used:?}");
+    }
+}
+
+#[test]
+fn a_catalog_part_chosen_by_a_family_goes_into_the_project() {
+    let mut prj = Project::default();
+    assert!(crate::parts::lookup(&prj, None, "GEN.SOCKET-F-IP55-AP").is_none());
+    assert!(part_into_project(&mut prj, "GEN.SOCKET-F-IP55-AP"));
+    assert!(crate::parts::lookup(&prj, None, "GEN.SOCKET-F-IP55-AP").is_some());
+    assert!(part_into_project(&mut prj, "GEN.SOCKET-F-IP55-AP"));
+    assert_eq!(prj.parts.iter().filter(|p| p.number == "GEN.SOCKET-F-IP55-AP").count(), 1);
+    assert!(!part_into_project(&mut prj, "NOPE"));
+}

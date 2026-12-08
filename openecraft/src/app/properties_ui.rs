@@ -21,6 +21,7 @@ enum Tab {
     #[default]
     Definitions,
     Functions,
+    Families,
     Schemes,
     Values,
 }
@@ -84,6 +85,7 @@ enum Action {
     Reapply(String),
     Removed(usize),
     Error(String),
+    EditFamily(String),
 }
 
 impl App {
@@ -95,6 +97,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut st.tab, Tab::Definitions, tr("Property definitions"));
                 ui.selectable_value(&mut st.tab, Tab::Functions, tr("Function definitions"));
+                ui.selectable_value(&mut st.tab, Tab::Families, tr("Device families"));
                 ui.selectable_value(&mut st.tab, Tab::Schemes, tr("Placement schemes"));
                 ui.selectable_value(&mut st.tab, Tab::Values, tr("Values"));
                 ui.separator();
@@ -110,6 +113,7 @@ impl App {
             match st.tab {
                 Tab::Definitions => definitions_tab(ui, prj, st, &mut action),
                 Tab::Functions => functions_tab(ui, prj, st, &mut action),
+                Tab::Families => families_tab(ui, prj, &mut action),
                 Tab::Schemes => schemes_tab(ui, prj, st, &mut action),
                 Tab::Values => values_tab(ui, prj, st),
             }
@@ -127,6 +131,7 @@ impl App {
             }
             Some(Action::Removed(n)) => self.notify(ctx, tr_fmt!("Property removed with {} values", n)),
             Some(Action::Error(e)) => self.notify(ctx, e),
+            Some(Action::EditFamily(key)) => self.symed.edit_family(&key),
             None => {}
         }
     }
@@ -143,6 +148,51 @@ impl App {
 }
 
 // ------------------------------------------------------------------ definitions
+
+/// Device families are edited in the symbol editor: the tab lists them, each with a
+/// button that opens it there, and the product series the project takes for it.
+fn families_tab(ui: &mut egui::Ui, prj: &mut Project, action: &mut Option<Action>) {
+    use openecraft_core::families;
+    ui.weak(tr("Device families with their variants, options, drawings, properties and products are edited in the symbol editor."));
+    ui.add_space(4.0);
+    let list: Vec<(String, String, bool)> = families::all(prj).into_iter().map(|f| (f.key.clone(), families::title(f), f.builtin)).collect();
+    egui::ScrollArea::vertical().id_salt("family_list").auto_shrink([false, false]).show(ui, |ui| {
+        egui::Grid::new("families").striped(true).num_columns(3).show(ui, |ui| {
+            for (key, title, builtin) in &list {
+                ui.label(if *builtin { RichText::new(title) } else { RichText::new(title).strong() }).on_hover_text(key);
+                if icons::text_button(ui, Icon::Symbol, tr("Edit in the symbol editor")).clicked() {
+                    *action = Some(Action::EditFamily(key.clone()));
+                }
+                // The product series of the project: its devices get the parts of it.
+                let series = families::series_names(prj, key);
+                if series.is_empty() {
+                    ui.add_space(0.0);
+                } else {
+                    let current = families::chosen_series(prj, key).map(|s| s.key.clone()).unwrap_or_default();
+                    let shown = series.iter().find(|(k, _)| *k == current).map_or_else(|| tr("Generic").to_string(), |(_, n)| n.clone());
+                    let mut pick = None;
+                    egui::ComboBox::from_id_salt(("family_series", key)).selected_text(tr_fmt!("Series: {}", shown)).show_ui(ui, |ui| {
+                        if ui.selectable_label(current.is_empty(), tr("Generic")).clicked() {
+                            pick = Some(String::new());
+                        }
+                        for (k, n) in &series {
+                            if ui.selectable_label(*k == current, n).clicked() {
+                                pick = Some(k.clone());
+                            }
+                        }
+                    });
+                    if let Some(k) = pick.filter(|k| *k != current) {
+                        *action = Some(match families::set_series(prj, key, &k) {
+                            Ok(n) => Action::Error(tr_fmt!("{} devices got the parts of the series", n)),
+                            Err(e) => Action::Error(e),
+                        });
+                    }
+                }
+                ui.end_row();
+            }
+        });
+    });
+}
 
 fn definitions_tab(ui: &mut egui::Ui, prj: &mut Project, st: &mut PropertiesUi, action: &mut Option<Action>) {
     ui.horizontal_wrapped(|ui| {
@@ -864,6 +914,10 @@ fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut Gri
                 };
                 let r = ui.add(edit.hint_text(hint).desired_width(150.0));
                 let r = match origin {
+                    Origin::Family => {
+                        let from = properties::family_value(prj, obj, k).map(|(_, from, family)| from.describe(prj, &family)).unwrap_or_default();
+                        r.on_hover_text(tr_fmt!("From the device family: {}", from))
+                    }
                     Origin::FunctionDefinition => r.on_hover_text(tr("From the function definition")),
                     Origin::Part => r.on_hover_text(tr("From the part data")),
                     Origin::Project => r.on_hover_text(tr("Set for the project")),

@@ -108,7 +108,7 @@ fn card_variants_form_one_loose_entry_or_one_catalog_device() {
 
 #[test]
 fn keys_round_trip() {
-    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Part("3RT2016:1BB41".into())] {
+    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Part("3RT2016:1BB41".into()), Entry::Family("socket.schuko".into()), Entry::Preset("socket.schuko".into(), "outdoor".into())] {
         assert_eq!(Entry::from_key(&e.key()), Some(e));
     }
     assert_eq!(Entry::from_key("symbol:"), None);
@@ -168,4 +168,12 @@ fn search_finds_abbreviations_and_synonyms() {
     ic.query = "RCD".into();
     let groups = symbol_groups(&Project::default(), &PartsDb { parts: vec![] }, &ic);
     assert!(groups.iter().flat_map(|g| &g.entries).any(|e| *e == Entry::Symbol("rcd4".into())));
+}
+
+#[test]
+fn drawings_of_device_families_are_no_loose_symbols() {
+    let mut p = Project::default();
+    openecraft_core::families::drawings::ensure(&mut p, "socket.schuko", openecraft_core::families::drawings::Drawing::Schematic, &|_, _| None).unwrap();
+    assert!(!p.symbols.is_empty());
+    assert!(listed_user_symbols(&p, &PartsDb { parts: vec![] }).is_empty());
 }

@@ -386,12 +386,10 @@ Class {}	Sınıf {}
 Classification	Sınıflandırma
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor ve diğer ajanlar, düzenleyicide açık olan projeyi Model Context Protocol üzerinden kullanabilir. Ona yalnızca bu bilgisayarda belirtece sahip programlar erişir.
 Clear	Temizle
-Clear the search	Aramayı temizle
 Clearance	Açıklık mesafesi
 Click	Tıklama
 Click a text or a cross reference: follow its link	Bir metne veya çapraz referansa tıklama: bağlantısını izle
 Click an element in the drawing to edit it.	Düzenlemek için çizimdeki bir öğeye tıklayın.
-Click centre, then a point on the circle	Merkeze, ardından dairenin üzerindeki bir noktaya tıklayın
 Click in a room to place {}	{} yerleştirmek için bir odaya tıklayın
 Click in the panel layout: a single item of an assembly	Pano yerleşiminde tıklama: bir montajın tek öğesi
 Click into the page to place the image	Görüntüyü yerleştirmek için sayfaya tıklayın
@@ -413,7 +411,6 @@ Click to add to the selected text.	Seçili metne eklemek için tıklayın.
 Click to insert · Esc cancel	Eklemek için tıklayın · Esc iptal
 Click to place a comment	Yorum yerleştirmek için tıklayın
 Click to place the markup text	Düzeltme metnini yerleştirmek için tıklayın
-Click to place the text from the field below	Aşağıdaki alandaki metni yerleştirmek için tıklayın
 Click to put new rooms on this level; drop rooms onto it to move them here	Yeni odaları bu kata koymak için tıklayın; odaları buraya taşımak için üzerine bırakın
 Click to show	Göstermek için tıklayın
 Click to show the building in the site plan; right-click for new levels	Binayı vaziyet planında göstermek için tıklayın; yeni katlar için sağ tıklayın
@@ -1503,7 +1500,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Henüz makr
 No modules: plug in PLC cards of the schematic.	Modül yok: şemadaki PLC kartlarını takın.
 No numbers for	Numara verilmeyecekler
 No panel items: place the devices in the panel layout.	Pano öğesi yok: cihazları pano yerleşimine yerleştirin.
-No part matches.	Eşleşen parça yok.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Henüz zemine montaj için işaretlenmiş parça yok. Parça yönetiminde bir parça işaretleyin: parça düzenleyici › Montaj verileri › Zemine montaj.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Henüz duvara montaj için işaretlenmiş parça yok. Parça yönetiminde bir parça işaretleyin: parça düzenleyici › Montaj verileri › Duvara montaj.
 No parts of the product group Cables in the parts database.	Parça veritabanında Kablolar ürün grubuna ait parça yok.
@@ -1759,7 +1755,6 @@ Pattern	Desen
 Pattern…	Desen…
 Pause	Duraklat
 Peak power	Tepe gücü
-Pick a part in the list.	Listeden bir parça seçin.
 Picture of	Resmin kaynağı
 Pin-out	Pin dizilimi
 Pipe run	Boru güzergâhı
@@ -2172,7 +2167,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Kaydırma, kaydırdığı yerde de yakınlaştırır
 Search (* and ? as placeholders)…	Ara (* ve ? joker karakter olarak)…
 Search below this folder	Bu klasörün altında ara
-Search number, description, maker	Numara, açıklama, üretici ara
 Search the enclosures of the parts database and the catalogs for a new one	Parça veritabanında ve kataloglarda yeni bir pano arayın
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Parça sunucusunda katalog, ürün grubu ve teknik verilere göre arayın, parça ekleyin ve veritabanında güncellemeleri kontrol edin
 Search…	Ara…
@@ -2201,7 +2195,6 @@ Select a wire in the list or in the 3D view.	Listede veya 3D görünümde bir te
 Select all	Tümünü seç
 Select an element in the list or the drawing.	Listede veya çizimde bir öğe seçin.
 Select an item in the list or in the 3D view.	Listede veya 3D görünümde bir öğe seçin.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Öğeleri seçin ve sürükleyin; seçilenin tutamaçları boyutunu değiştirir, yuvarlak tutamaç onu döndürür; Del siler
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Düğümleri ve dış hatları seçin ve sürükleyin, seçili dış hattın köşelerini ve yuvarlak tutamacını; kaydırmak için arka planı sürükleyin, yakınlaştırmak için fare tekerleğini kullanın
 Select assembly	Montaj grubunu seç
 Select device	Cihaz seç
@@ -2384,7 +2377,6 @@ Subsystem {}	Alt sistem {}
 Suggested texts	Önerilen metinler
 Sums the column in a row below the last row of the report	Sütunu raporun son satırının altındaki bir satırda toplar
 Supply and conditions	Besleme ve koşullar
-Surge protection	Aşırı gerilim koruması
 Swing frames out	Döner çerçeveler dışarıda
 Swing the enclosure door open or shut (door devices and their wires move with it)	Pano kapısını aç veya kapat (kapı cihazları ve telleri onunla birlikte döner)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Pano kapısını açar veya kapatır (kapı cihazları ve kabloları onunla birlikte hareket eder); açı sağ tıklama menüsündedir
@@ -2654,7 +2646,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Valf adaları, şartlandırıcılar ve manifoldlar: yer sırasına göre, boşlukla ayrılmış akışkan cihazları.
 Variable	Değişken
 Variable of the program	Programın değişkeni
-Variant	Varyant
 Variant {} of macro {} replaced	{1} makrosunun {0} varyantı değiştirildi
 Variant {} of macro {} saved	{1} makrosunun {0} varyantı kaydedildi
 Vault	Vault
@@ -2702,7 +2693,6 @@ What's new in OpenECraft {}	OpenECraft {} sürümündeki yenilikler
 Wheel and touch	Tekerlek ve dokunma
 Wheel: zoom · drag: move · click on a room: its floor plan	Tekerlek: yakınlaştır · sürükle: kaydır · odaya tıkla: kat planı
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Tekerlek: yakınlaştır · sürükle: taşı · odaya tıkla: kat planı · arsa sınırının köşesini sürükle
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Tekerlek: yakınlaştır · sağ tık: iptal · grafikler 0,5 mm'ye, bağlantı noktaları 4 mm ızgaraya yaslanır
 When it differs from the page	Sayfadan farklı olduğunda
 Where	Konum
 Where it is on its way; drag to put it there by hand	Yolu üzerinde bulunduğu yer; elle oraya getirmek için sürükleyin
@@ -2796,7 +2786,6 @@ along z	z boyunca
 always	her zaman
 any	herhangi
 both ends	her iki uç
-built-in	yerleşik
 by hand	elle
 changed in the library	kütüphanede değişti
 computed	hesaplanan
@@ -2899,7 +2888,6 @@ x y	x y
 {} (archive)	{} (arşiv)
 {} (built-in)	{} (yerleşik)
 {} (class {})	{} (sınıf {})
-{} (copy)	{} (kopya)
 {} (default)	{} (varsayılan)
 {} (first column)	{} (ilk sütun)
 {} (in development)	{} (geliştiriliyor)
@@ -3027,7 +3015,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{1} girişten {0} tanesi gösteriliyor: listeyi daraltmak için arayın
 {} of {} items	{} / {} öğe
 {} of {} pages locked	{} / {} sayfa kilitli
-{} of {} parts · double-click: place	{} / {} parça · çift tıklama: yerleştir
 {} of {} pins used	{} / {} pin kullanılıyor
 {} of {} rows	{} / {} satır
 {} of {} wires	{} / {} tel
@@ -3120,7 +3107,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} tel, toplam {} m tel
 — Line	— Çizgi
 • Connection point	• Bağlantı noktası
-○ Circle	○ Daire
 ☐ Rect	☐ Dikdörtgen
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Çakışmalar: son dışa aktarımdan bu yana hem projede hem diğer sistemde değiştirildi; işaretlenen çakışmaların üzerine yazılır
 ⚠ Problem	⚠ Sorun

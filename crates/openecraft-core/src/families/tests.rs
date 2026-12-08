@@ -1,0 +1,528 @@
+use super::*;
+use crate::installation;
+
+fn opts(o: &[&str]) -> Vec<String> {
+    o.iter().map(|s| s.to_string()).collect()
+}
+
+#[test]
+fn built_in_variants_are_installation_parts_with_symbols() {
+    let prj = Project::default();
+    for f in builtin() {
+        validate(&prj, f).unwrap_or_else(|e| panic!("{}: {e}", f.key));
+        let parts = f.variants.iter().map(|v| (&v.part, &v.plan_symbol)).chain(f.combinations.iter().map(|c| (&c.part, &c.part)));
+        for (part, sym) in parts {
+            let p = installation::find_part(&prj, part).unwrap_or_else(|| panic!("{part} of {} missing", f.key));
+            if sym != part && !sym.is_empty() {
+                assert!(prj.symbol(sym).is_some(), "{sym} of {}", f.key);
+            }
+            // A family of the installation (with plan symbols) is one of installation parts.
+            if f.variants.iter().any(|v| !v.plan_symbol.is_empty()) {
+                assert!(installation::kind_of(p).is_some(), "{part} is no installation part");
+            }
+        }
+        for v in f.variants.iter().filter(|v| !v.schematic_symbol.is_empty()) {
+            assert!(prj.symbol(&v.schematic_symbol).is_some(), "{} of {}", v.schematic_symbol, f.key);
+        }
+        // Every variant is reached by itself, every combination by its options.
+        for v in &f.variants {
+            assert_eq!(resolve(&prj, &f.key, &v.key, &[]).map(|r| r.part), Ok(v.part.clone()), "{}", f.key);
+        }
+        for c in &f.combinations {
+            assert_eq!(resolve(&prj, &f.key, &c.variant, &c.options).map(|r| r.part), Ok(c.part.clone()), "{}", f.key);
+        }
+    }
+}
+
+#[test]
+fn a_family_takes_over_the_texts_variants_and_options_of_its_base() {
+    let prj = Project::default();
+    assert_eq!(lineage(&prj, "socket.schuko").iter().map(|f| f.key.as_str()).collect::<Vec<_>>(), ["socket.schuko", "socket"]);
+    assert!(texts(&prj, "socket.cee").contains(&"Fridge".to_string()));
+    let mut prj = Project::default();
+    let base = DeviceFamily {
+        key: "user.base".into(),
+        name: "Base".into(),
+        variants: vec![variant("a", "A", "GEN.SOCKET-F-UP", "")],
+        options: vec![option("spd", "Surge protection", "SPD", &[])],
+        ..Default::default()
+    };
+    define(&mut prj, base).unwrap();
+    // The child adds a variant and replaces the base's one of the same key.
+    let child = DeviceFamily { key: "user.child".into(), name: "Child".into(), parent: "user.base".into(), variants: vec![variant("a", "A2", "GEN.SOCKET-F-2X-UP", ""), variant("b", "B", "GEN.SOCKET-F-USB-UP", "")], ..Default::default() };
+    define(&mut prj, child).unwrap();
+    assert_eq!(variants(&prj, "user.child").len(), 2);
+    assert_eq!(resolve(&prj, "user.child", "a", &[]).unwrap().part, "GEN.SOCKET-F-2X-UP");
+    let r = resolve(&prj, "user.child", "b", &opts(&["spd"])).unwrap();
+    assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-USB-UP", vec!["SPD".to_string()]));
+    // A base cannot go while a family builds on it.
+    assert!(remove(&mut prj, "user.base").is_err());
+}
+
+#[test]
+fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
+    let prj = Project::default();
+    let r = resolve(&prj, "socket.schuko", "", &[]).unwrap();
+    assert_eq!((r.variant.as_str(), r.part.as_str(), r.marks.len()), ("1", "GEN.SOCKET-F-UP", 0));
+    assert_eq!(resolve(&prj, "socket.schuko", "4", &[]).unwrap().part, "GEN.SOCKET-F-4X-UP");
+    let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid"])).unwrap();
+    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-LID-UP", Vec::<String>::new()));
+    let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid", "ip44"])).unwrap();
+    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-IP44-LID-UP", Vec::<String>::new()));
+    // Lid, USB charger and surge protection fit every variant: the order number pattern
+    // names the part of each combination.
+    assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["lid"])).unwrap().part, "GEN.SOCKET-F-LID-2X-UP");
+    let all = resolve(&prj, "socket.schuko", "3", &opts(&["lid", "usb", "spd"])).unwrap();
+    assert_eq!((all.part.as_str(), all.marks.clone(), all.accessories.len()), ("GEN.SOCKET-F-LID-USB-SPD-3X-UP", Vec::<String>::new(), 0));
+    for v in ["1", "2", "3", "4"] {
+        for o in [&[][..], &["lid"], &["usb"], &["spd"], &["lid", "usb"], &["lid", "spd"], &["usb", "spd"], &["lid", "usb", "spd"]] {
+            let r = resolve(&prj, "socket.schuko", v, &opts(o)).unwrap();
+            assert!(crate::parts::catalog().iter().any(|p| p.number == r.part), "{v} {o:?}: {}", r.part);
+            // Back from the part to the variant and options.
+            let c = of_part(&prj, &r.part).unwrap();
+            assert_eq!((c.family.as_str(), c.variant.as_str(), c.options.clone()), ("socket.schuko", v, opts(o)));
+        }
+    }
+    assert!(resolve(&prj, "socket.schuko", "1", &opts(&["nope"])).is_err());
+    assert!(resolve(&prj, "socket.schuko", "9", &[]).is_err());
+    assert!(resolve(&prj, "nope", "", &[]).is_err());
+    // An option without a combination: the variant's part and the option's accessory.
+    let mut prj = Project::default();
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.options.push(FamilyOption { key: "box".into(), name: "Box".into(), mark: "BOX".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default(), group: String::new() });
+    let key = f.key.clone();
+    define(&mut prj, f).unwrap();
+    let r = resolve(&prj, &key, "2", &opts(&["box"])).unwrap();
+    assert_eq!((r.part.as_str(), r.accessories.clone()), ("GEN.SOCKET-F-2X-UP", vec!["GEN.JBOX-UP".to_string()]));
+}
+
+#[test]
+fn a_part_knows_its_family() {
+    let prj = Project::default();
+    let c = of_part(&prj, "GEN.SW-2WAY-UP").unwrap();
+    assert_eq!((c.family.as_str(), c.variant.as_str()), ("switch", "two_way"));
+    let c = of_part(&prj, "GEN.SOCKET-F-USB-UP").unwrap();
+    assert_eq!((c.variant.as_str(), c.options.clone()), ("1", vec!["usb".to_string()]));
+    assert!(of_part(&prj, "GEN.JBOX-UP").is_none());
+    // A project family that has a part as a variant comes before a built-in family that
+    // has it as a combination (one row per family in the installation menu).
+    let mut prj = Project::default();
+    let own = DeviceFamily { key: "user.outdoor".into(), name: "Outdoor".into(), variants: vec![variant("1", "1", "GEN.SOCKET-F-LID-UP", "")], ..Default::default() };
+    define(&mut prj, own).unwrap();
+    assert_eq!(of_part(&prj, "GEN.SOCKET-F-LID-UP").map(|c| c.family), Some("user.outdoor".to_string()));
+    assert!(of_part(&prj, "").is_none());
+}
+
+#[test]
+fn wrong_definitions_are_refused() {
+    let mut prj = Project::default();
+    let ok = DeviceFamily { key: "user.a".into(), name: "A".into(), variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "")], options: vec![option("x", "X", "", &["1"])], ..Default::default() };
+    define(&mut prj, ok.clone()).unwrap();
+    for bad in [
+        DeviceFamily { key: String::new(), ..ok.clone() },
+        DeviceFamily { parent: "user.a".into(), ..ok.clone() },
+        DeviceFamily { parent: "nope".into(), ..ok.clone() },
+        DeviceFamily { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", ""), variant("1", "2", "GEN.SOCKET-F-UP", "")], ..ok.clone() },
+        DeviceFamily { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "nope")], ..ok.clone() },
+        DeviceFamily { options: vec![option("x", "X", "", &["9"])], ..ok.clone() },
+        DeviceFamily { options: vec![option("x", "X", "", &[]), option("x", "Y", "", &[])], ..ok.clone() },
+        DeviceFamily { combinations: vec![combination("9", &[], "GEN.SOCKET-F-UP")], ..ok.clone() },
+        DeviceFamily { combinations: vec![combination("1", &["y"], "GEN.SOCKET-F-UP")], ..ok.clone() },
+        DeviceFamily { combinations: vec![combination("1", &["x"], "")], ..ok.clone() },
+    ] {
+        assert!(define(&mut prj, bad.clone()).is_err(), "{bad:?}");
+    }
+    // A base that leads back to the family.
+    define(&mut prj, DeviceFamily { key: "user.b".into(), parent: "user.a".into(), ..ok.clone() }).unwrap();
+    assert!(define(&mut prj, DeviceFamily { parent: "user.b".into(), ..ok.clone() }).is_err());
+    assert_eq!(prj.property_db.families.len(), 2);
+    // A variant without a part yet is a drawing of the family; it cannot be placed.
+    define(&mut prj, DeviceFamily { key: "user.c".into(), variants: vec![variant("1", "1", "", "")], ..ok.clone() }).unwrap();
+    assert_eq!(resolve(&prj, "user.c", "1", &[]).unwrap().part, "");
+}
+
+#[test]
+fn project_families_go_into_property_libraries() {
+    let mut prj = Project::default();
+    let light = derive(&prj, builtin_family("light").unwrap());
+    define(&mut prj, light).unwrap();
+    let json = prj.property_db.to_json();
+    let mut other = Project::default();
+    assert_eq!(other.property_db.merge(crate::model::properties::Library::from_json(&json).unwrap(), 0), 1);
+    assert_eq!(other.property_db.families[0].key, "user.light");
+    assert!(get(&other, "user.light").is_some_and(|f| !f.builtin));
+    // An item without a choice writes nothing.
+    let it = PanelItem::default();
+    assert!(!serde_json::to_string(&it).unwrap().contains("family"));
+}
+
+#[test]
+fn a_derived_or_changed_built_in_family_takes_the_names_in_the_language_shown() {
+    let mut prj = Project::default();
+    let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || derive(&prj, builtin_family("socket.schuko").unwrap()));
+    assert_eq!(f.variants[1].name, "Zweifach");
+    assert!(!f.builtin);
+    // Its names are its own now: shown as they are in any language.
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::Fr, || name_of(&f, &f.variants[1].name)), "Zweifach");
+    // A built-in family changed in the project keeps its key and can be reset.
+    let mut own = editable(builtin_family("light").unwrap());
+    own.variants.pop();
+    define(&mut prj, own).unwrap();
+    assert!(overrides_builtin(&prj, "light"));
+    assert_eq!(variants(&prj, "light").len(), 2);
+    assert_eq!(remove(&mut prj, "light"), Ok(true));
+    assert_eq!(variants(&prj, "light").len(), 3);
+}
+
+#[test]
+fn a_device_of_a_distribution_board_changes_its_variant() {
+    use crate::model::{DeviceData, Page, PageKind, SymbolInst};
+    let mut prj = Project::default();
+    prj.parts.push(crate::parts::catalog().iter().find(|p| p.number == "GEN.MCB-1P-B16").unwrap().clone());
+    prj.devices.insert("-F1".into(), DeviceData { parts: vec![crate::parts::PartRef { number: "GEN.MCB-1P-B16".into(), ..Default::default() }], ..Default::default() });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "cb1".into(), tag: "-F1".into(), pins: vec!["L1".into(), "L1'".into()], ..Default::default() });
+    page.symbols.push(SymbolInst { id: 2, sym: "coil".into(), tag: "-F1".into(), ..Default::default() });
+    prj.pages.push(page);
+    assert_eq!(of_device(&prj, "-F1").family, "mcb");
+    let n = set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "3p".into(), options: vec!["aux".into()], ..Default::default() }).unwrap();
+    assert_eq!(n, 1);
+    let d = &prj.devices["-F1"];
+    assert_eq!(d.parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]);
+    assert_eq!((d.family.variant.as_str(), of_device(&prj, "-F1").variant.as_str()), ("3p", "3p"));
+    let s = &prj.pages.last().unwrap().symbols;
+    assert_eq!(s[0].sym, "cb3");
+    assert_eq!(s[0].pins.len(), prj.symbol("cb3").unwrap().pins.len());
+    assert_eq!(s[1].sym, "coil", "a symbol of another kind stays");
+    // Back to one pole without the auxiliary switch.
+    set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "1p".into(), ..Default::default() }).unwrap();
+    assert_eq!(prj.devices["-F1"].parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-1P-B16"]);
+    assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "cb1");
+    assert!(set_device(&mut prj, "-F9", FamilyChoice { family: "mcb".into(), ..Default::default() }).is_err());
+}
+
+#[test]
+fn values_go_down_from_the_family_to_its_variants_options_and_devices() {
+    use crate::model::DeviceData;
+    use crate::properties::{self, Object, Origin};
+    let mut prj = Project::default();
+    let mut f = editable(get(&prj, "mcb").unwrap());
+    f.values.insert("device.rated_voltage".into(), "230 V".into());
+    f.values.insert("device.manufacturer_note".into(), "generic".into());
+    f.variants.iter_mut().find(|v| v.key == "3p").unwrap().values.insert("device.rated_voltage".into(), "400 V".into());
+    f.options.iter_mut().find(|o| o.key == "aux").unwrap().values.insert("device.manufacturer_note".into(), "with auxiliary switch".into());
+    define(&mut prj, f).unwrap();
+    // The family's own, then the variant's over it, then the options'.
+    let v = values(&prj, "mcb", "1p", &[]);
+    assert_eq!(v["device.rated_voltage"], ("230 V".to_string(), ValueFrom::Family("mcb".into())));
+    let v = values(&prj, "mcb", "3p", &opts(&["aux"]));
+    assert_eq!(v["device.rated_voltage"], ("400 V".to_string(), ValueFrom::Variant("3p".into())));
+    assert_eq!(v["device.manufacturer_note"].1, ValueFrom::Option("aux".into()));
+    assert_eq!(ValueFrom::Variant("3p".into()).describe(&prj, "mcb"), "Variant 3-pole");
+    // A device of the family takes them, unless it sets its own.
+    prj.devices.insert("-F1".into(), DeviceData { family: FamilyChoice { family: "mcb".into(), variant: "3p".into(), ..Default::default() }, ..Default::default() });
+    let dev = Object::Device("-F1".into());
+    assert_eq!(properties::get(&prj, &dev, "device.rated_voltage"), "400 V");
+    assert_eq!(properties::origin(&prj, &dev, "device.rated_voltage"), Origin::Family);
+    properties::set(&mut prj, &dev, "device.rated_voltage", "24").unwrap();
+    assert_eq!(properties::get(&prj, &dev, "device.rated_voltage"), "24");
+    assert_eq!(properties::origin(&prj, &dev, "device.rated_voltage"), Origin::Stored);
+    // A device without a family is as before.
+    assert_eq!(device_value(&prj, "-F9", "device.rated_voltage"), None);
+}
+
+#[test]
+fn an_order_number_pattern_names_the_product_of_a_combination() {
+    let p = "0188{variant:1=03,2=10}{usb?=U}{lid?=-IP44|}";
+    assert_eq!(product_number(p, "1", &[]), "018803");
+    assert_eq!(product_number(p, "2", &opts(&["usb", "lid"])), "018810U-IP44");
+    assert_eq!(product_number("X{variant}-{nope", "3", &[]), "X3-{nope");
+    // The family's pattern names a part the project has: that part is the product.
+    let mut prj = Project::default();
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    f.pattern = "GIRA-0188{variant:1=03,2=10}{usb?=U}".into();
+    f.options.iter_mut().for_each(|o| o.variants.clear());
+    define(&mut prj, f).unwrap();
+    let base = crate::parts::catalog().iter().find(|x| x.number == "GEN.SOCKET-F-2X-UP").unwrap().clone();
+    prj.parts.push(crate::parts::Part { number: "GIRA-018810U".into(), ..base });
+    let r = resolve(&prj, "socket.schuko", "2", &opts(&["usb"])).unwrap();
+    assert_eq!((r.part.as_str(), r.number.as_deref()), ("GIRA-018810U", Some("GIRA-018810U")));
+    assert!(r.accessories.is_empty(), "the product has the option");
+    // No part of that number yet: the generic part, the number told.
+    let r = resolve(&prj, "socket.schuko", "1", &[]).unwrap();
+    assert_eq!((r.part.as_str(), r.number.as_deref()), ("GEN.SOCKET-F-UP", Some("GIRA-018803")));
+}
+
+#[test]
+fn options_of_a_group_exclude_each_other() {
+    let mut prj = Project::default();
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    for o in f.options.iter_mut() {
+        o.group = "cover".into();
+        o.variants.clear();
+    }
+    define(&mut prj, f).unwrap();
+    assert!(resolve(&prj, "socket.schuko", "1", &opts(&["lid", "usb"])).is_err());
+    // Switching one on takes the other of its group off.
+    assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid"]), "usb", true), opts(&["usb"]));
+    assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid"]), "lid", false), Vec::<String>::new());
+}
+
+#[test]
+fn a_product_series_chosen_for_the_project_names_the_parts_of_its_devices() {
+    let mut prj = Project::default();
+    // The overview: every variant alone and with each option that fits, per series.
+    let rows = products(&prj, "socket.schuko");
+    let single = rows.iter().find(|r| r.variant == "1" && r.options.is_empty()).unwrap();
+    assert_eq!(single.generic, "GEN.SOCKET-F-UP");
+    assert_eq!(single.series, vec![("GEN.SOCKET-F-UP".to_string(), true)]);
+    let lid = rows.iter().find(|r| r.variant == "1" && r.options == ["lid"]).unwrap();
+    assert_eq!(lid.series[0], ("GEN.SOCKET-F-LID-UP".to_string(), true));
+    // A series of the project's own: its numbers have no parts yet.
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    f.series.push(ProductSeries { key: "x".into(), name: "X".into(), manufacturer: "Maker".into(), pattern: "X-{variant}".into() });
+    prj.property_db.families.push(f);
+    let rows = products(&prj, "socket.schuko");
+    assert_eq!(rows[0].series[1], ("X-1".to_string(), false));
+    assert!(set_series(&mut prj, "socket.schuko", "nope").is_err());
+    assert_eq!(set_series(&mut prj, "socket.schuko", "generic"), Ok(0));
+    assert_eq!(chosen_series(&prj, "socket.schuko").map(|s| s.key.as_str()), Some("generic"));
+    // Built-in series are named in the language shown.
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || series_names(&prj, "switch")), vec![("generic".to_string(), "Generische Serie".to_string())]);
+    // The switch's series gives the generic parts of every variant.
+    assert!(products(&prj, "switch").iter().all(|r| r.series.iter().all(|(_, ok)| *ok)), "{:?}", products(&prj, "switch"));
+}
+
+#[test]
+fn every_family_is_a_closed_entry_stable_under_a_repeated_save() {
+    // Each family on its own (variants, options, series and drawings by key) reads back
+    // as it was, and a second save writes the same text: ready to become one library
+    // file per entry.
+    let mut prj = Project::default();
+    let light = derive(&prj, builtin_family("light").unwrap());
+    define(&mut prj, light).unwrap();
+    for f in builtin().iter().chain(prj.property_db.families.iter()) {
+        let json = serde_json::to_string_pretty(f).unwrap();
+        let mut back: crate::model::families::DeviceFamily = serde_json::from_str(&json).unwrap();
+        // Built-in or not is known by the program, not stored.
+        back.builtin = f.builtin;
+        assert_eq!(&back, f, "{}", f.key);
+        assert_eq!(serde_json::to_string_pretty(&back).unwrap(), json, "{}", f.key);
+    }
+}
+
+#[test]
+fn a_family_has_its_variant_and_options_as_typed_parameters() {
+    let mut prj = Project::default();
+    // A family of its own with a group of options that exclude each other.
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.key = "user.socket".into();
+    f.options.push(FamilyOption { key: "white".into(), name: "White".into(), group: "colour".into(), ..Default::default() });
+    f.options.push(FamilyOption { key: "black".into(), name: "Black".into(), group: "colour".into(), ..Default::default() });
+    define(&mut prj, f).unwrap();
+    let ps = parameters(&prj, "user.socket");
+    let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
+    assert_eq!(keys, ["variant", "lid", "Degree of protection", "usb", "spd", "Mounting style", "colour"]);
+    match &ps[0].kind {
+        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4"]),
+        k => panic!("{k:?}"),
+    }
+    assert_eq!((ps[0].default.as_str(), &ps[1].kind, ps[1].default.as_str()), ("1", &ParamKind::Bool, "false"));
+    match &ps[5].kind {
+        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "flush", "surface"]),
+        k => panic!("{k:?}"),
+    }
+    match &ps[6].kind {
+        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "white", "black"]),
+        k => panic!("{k:?}"),
+    }
+    // Values to a choice and back.
+    let values = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>();
+    let c = choice_from_values(&prj, "user.socket", &values(&[("variant", "1"), ("usb", "yes"), ("colour", "black")])).unwrap();
+    assert_eq!((c.variant.as_str(), c.options.clone()), ("1", opts(&["usb", "black"])));
+    assert_eq!(values_of(&prj, &c), values(&[("variant", "1"), ("lid", "false"), ("Degree of protection", ""), ("usb", "true"), ("spd", "false"), ("Mounting style", ""), ("colour", "black")]));
+    // Set by name, the others stay; another colour replaces the one before.
+    let c = with_values(&prj, &FamilyChoice { text: "Cooker".into(), ..c }, &values(&[("colour", "white"), ("usb", "false")])).unwrap();
+    assert_eq!((c.options.clone(), c.text.as_str()), (opts(&["white"]), "Cooker"));
+    // Nothing chosen: the defaults.
+    assert_eq!(values_of(&prj, &FamilyChoice { family: "user.socket".into(), ..Default::default() })["variant"], "1");
+    // Unknown parameters and values are refused.
+    assert!(choice_from_values(&prj, "user.socket", &values(&[("size", "2")])).is_err());
+    assert!(choice_from_values(&prj, "user.socket", &values(&[("variant", "9")])).is_err());
+    assert!(choice_from_values(&prj, "user.socket", &values(&[("usb", "maybe")])).is_err());
+    assert!(choice_from_values(&prj, "nope", &values(&[])).is_err());
+}
+
+#[test]
+fn a_base_family_is_not_placed_and_new_families_come_from_others() {
+    let mut prj = Project::default();
+    // The plain socket outlet groups the socket outlets: no variant, not placed.
+    assert!(is_base(&prj, "socket") && !placeable(&prj, "socket"));
+    // Type F and type E are placed and are no base.
+    assert!(placeable(&prj, "socket.schuko") && !is_base(&prj, "socket.schuko"));
+    assert!(placeable(&prj, "socket.type_e") && !is_base(&prj, "socket.type_e"));
+    // A copy has everything of its original, named apart.
+    let copy = new_from(&mut prj, "socket.schuko", false).unwrap();
+    let f = get(&prj, &copy).unwrap();
+    assert!(!f.builtin && f.parent == "socket" && f.options.len() == 7 && f.name.contains("(copy)"), "{f:?}");
+    assert_eq!(resolve(&prj, &copy, "2", &opts(&["usb"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
+    // One built on it inherits its variants and options, and makes it a base family.
+    let child = new_from(&mut prj, "socket.schuko", true).unwrap();
+    assert_ne!(child, copy);
+    let f = get(&prj, &child).unwrap();
+    assert!(f.variants.is_empty() && f.parent == "socket.schuko");
+    assert_eq!(variants(&prj, &child).len(), 4);
+    assert!(is_base(&prj, "socket.schuko") && placeable(&prj, "socket.schuko"));
+    assert!(new_from(&mut prj, "nope", true).is_err());
+}
+
+
+#[test]
+fn a_changed_built_in_family_keeps_its_place_in_the_list() {
+    let mut prj = Project::default();
+    let before: Vec<String> = all(&prj).iter().map(|f| f.key.clone()).collect();
+    let mut f = editable(builtin_family("socket.schuko").unwrap());
+    f.name = "Mine".into();
+    define(&mut prj, f).unwrap();
+    let after: Vec<String> = all(&prj).iter().map(|f| f.key.clone()).collect();
+    assert_eq!(before, after);
+    assert_eq!(all(&prj).iter().find(|f| f.key == "socket.schuko").unwrap().name, "Mine");
+}
+
+#[test]
+fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
+    // R29.1: a library made before the socket outlet got its options shows them after
+    // taking over the built-in family; a version made from it as it is now does not ask.
+    let mut prj = Project::default();
+    define(&mut prj, editable(builtin_family("socket.schuko").unwrap())).unwrap();
+    assert!(!builtin_newer(&prj, "socket.schuko"));
+    // An older version: only the lid, for the single outlet, and no mark.
+    let mut old = editable(builtin_family("socket.schuko").unwrap());
+    old.origin.clear();
+    old.options.truncate(1);
+    old.presets.clear();
+    old.options[0].variants = vec!["1".into()];
+    define(&mut prj, old).unwrap();
+    let sym = drawings::ensure(&mut prj, "socket.schuko", drawings::Drawing::Plan, &installation::current_drawing_of(drawings::Drawing::Plan)).unwrap();
+    prj.symbols.iter_mut().find(|u| u.key == sym).unwrap().layers.retain(|l| l.role == crate::symbols::LayerRole::Variant);
+    assert!(builtin_newer(&prj, "socket.schuko"));
+    // Kept: not asked again.
+    let mut kept = prj.clone();
+    keep_own(&mut kept, "socket.schuko");
+    assert!(!builtin_newer(&kept, "socket.schuko"));
+    assert_eq!(get(&kept, "socket.schuko").unwrap().options.len(), 1);
+    // Taken over: the options of the built-in family, the drawing under its key anew.
+    take_builtin(&mut prj, "socket.schuko", &|which, p, v| installation::current_drawing(p, which, v)).unwrap();
+    assert!(!builtin_newer(&prj, "socket.schuko"));
+    let f = get(&prj, "socket.schuko").unwrap();
+    assert_eq!(f.options.len(), 7);
+    assert_eq!(f.plan, sym);
+    let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
+    assert!(u.layers.iter().any(|l| l.key == "spd" && l.variant == "4" && !l.prims.is_empty()));
+    assert_eq!(prj.symbols.iter().filter(|u| u.key == sym).count(), 1);
+}
+
+#[test]
+fn a_built_in_family_made_editable_keeps_its_product_series_in_the_language_of_the_user() {
+    let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || editable(builtin_family("socket.schuko").unwrap()));
+    assert_eq!(f.series[0].name, "Generische Serie");
+}
+
+#[test]
+fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset() {
+    let prj = Project::default();
+    // Type F: flush-mounted unless surface-mounted, numbered as before.
+    assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["usb"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
+    assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["usb", "flush"])).unwrap().part, "GEN.SOCKET-F-USB-2X-UP");
+    assert_eq!(resolve(&prj, "socket.schuko", "1", &opts(&["lid", "surface"])).unwrap().part, "GEN.SOCKET-F-LID-AP");
+    assert!(resolve(&prj, "socket.schuko", "1", &opts(&["flush", "surface"])).is_err());
+    // The degree of protection is an option group of its own: IP44 or IP55, not both.
+    assert!(resolve(&prj, "socket.schuko", "1", &opts(&["ip44", "ip55"])).is_err());
+    assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["lid", "ip44"]), "ip55", true), opts(&["lid", "ip55"]));
+    let keys: Vec<String> = parameters(&prj, "socket.schuko").into_iter().map(|p| p.key).collect();
+    assert_eq!(keys, ["variant", "lid", "Degree of protection", "usb", "spd", "Mounting style"]);
+    // The outdoor socket outlet is a preset of type F: surface-mounted with a hinged lid,
+    // IP55, grey.
+    let c = apply_preset(&prj, "socket.schuko", "outdoor", &FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() }).unwrap();
+    assert_eq!((c.variant.as_str(), c.options.clone()), ("2", opts(&["lid", "ip55", "surface"])));
+    assert_eq!(preset_of(&prj, &c).map(|(_, p)| p.key.as_str()), Some("outdoor"));
+    let r = resolve(&prj, "socket.schuko", "2", &opts(&["lid", "ip55", "usb", "surface"])).unwrap();
+    assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-IP55-LID-USB-2X-AP", Vec::<String>::new()));
+    let v = values(&prj, "socket.schuko", "1", &c.options);
+    assert_eq!((v["device.ip"].0.as_str(), v["device.housing_colour"].0.as_str()), ("IP55", "Grey"));
+    assert_eq!(values(&prj, "socket.schuko", "1", &opts(&["lid", "ip44"]))["device.ip"].0, "IP44");
+    // Every product of it is a part of the catalog, and its parts are found back.
+    let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-SPD-3X-AP").unwrap();
+    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "3"));
+    assert_eq!(c.options, opts(&["lid", "ip55", "spd", "surface"]));
+    // Type E beside type F: the same plan symbols, its own parts, the same preset.
+    let r = resolve(&prj, "socket.type_e", "1", &opts(&["lid", "surface"])).unwrap();
+    assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-LID-AP", "inst_socket"));
+    assert_eq!(presets(&prj, "socket.type_e").len(), 1);
+    for k in ["socket.schuko", "socket.type_e"] {
+        let missing: Vec<String> = products(&prj, k).into_iter().flat_map(|r| r.series).filter(|(_, ok)| !ok).map(|(n, _)| n).collect();
+        assert!(missing.is_empty(), "{k}: {missing:?}");
+    }
+}
+
+#[test]
+fn choices_of_the_former_outdoor_family_are_read_as_type_f_with_its_preset() {
+    let prj = Project::default();
+    let old = FamilyChoice { family: "socket.outdoor".into(), variant: "2".into(), options: opts(&["usb"]), text: "Garden".into(), series: String::new() };
+    let c = upgraded(&prj, &old);
+    assert_eq!((c.family.as_str(), c.variant.as_str(), c.text.as_str()), ("socket.schuko", "2", "Garden"));
+    assert_eq!(c.options, opts(&["lid", "ip55", "usb", "surface"]));
+    let now = FamilyChoice { family: "socket.schuko".into(), variant: "1".into(), options: opts(&["lid", "ip55"]), text: String::new(), series: String::new() };
+    assert_eq!(upgraded(&prj, &now), now);
+}
+
+#[test]
+fn a_preset_names_options_and_a_variant_of_the_family() {
+    let mut prj = Project::default();
+    let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
+    f.presets.push(Preset { key: "x".into(), name: "X".into(), variant: String::new(), options: opts(&["nope"]) });
+    assert!(define(&mut prj, f.clone()).is_err());
+    f.presets.last_mut().unwrap().options = opts(&["usb"]);
+    f.presets.last_mut().unwrap().variant = "9".into();
+    assert!(define(&mut prj, f.clone()).is_err());
+    f.presets.last_mut().unwrap().variant = "2".into();
+    assert!(define(&mut prj, f.clone()).is_ok());
+    f.presets.push(f.presets[0].clone());
+    assert!(define(&mut prj, f).is_err());
+}
+
+#[test]
+fn the_group_of_options_of_a_built_in_family_is_named_in_the_language_of_the_user() {
+    let prj = Project::default();
+    let name = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || parameters(&prj, "socket.schuko").into_iter().find(|p| p.key == "Mounting style").unwrap().name);
+    assert_eq!(name, "Montageart");
+}
+
+#[test]
+fn families_are_listed_as_a_tree_at_any_depth() {
+    let prj = Project::default();
+    let keys: Vec<String> = tree_order(&all(&prj)).into_iter().map(|f| f.key.clone()).collect();
+    let at = |k: &str| keys.iter().position(|x| x == k).unwrap_or_else(|| panic!("{k} missing in {keys:?}"));
+    assert!(at("socket") < at("socket.schuko") && at("socket.schuko") < at("socket.type_e"));
+    // A family built on one built on another comes under it.
+    let mut prj = prj;
+    let child = new_from(&mut prj, "socket.schuko", true).unwrap();
+    let grandchild = new_from(&mut prj, &child, true).unwrap();
+    let keys: Vec<String> = tree_order(&all(&prj)).into_iter().map(|f| f.key.clone()).collect();
+    let at = |k: &str| keys.iter().position(|x| x == k).unwrap();
+    assert!(at("socket.schuko") < at(&child) && at(&child) < at(&grandchild) && at(&grandchild) < at("socket.type_e"), "{keys:?}");
+    assert_eq!(keys.len(), all(&prj).len());
+}
+
+#[test]
+fn a_device_can_take_another_product_series_than_the_project() {
+    let mut prj = Project::default();
+    let mut f = editable(builtin_family("socket.schuko").unwrap());
+    f.series.push(ProductSeries { key: "other".into(), name: "Other".into(), manufacturer: String::new(), pattern: "OTHER-{variant}".into() });
+    define(&mut prj, f).unwrap();
+    set_series(&mut prj, "socket.schuko", "generic").unwrap();
+    let c = FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() };
+    assert_eq!(resolve_choice(&prj, &c).unwrap().number.as_deref(), Some("GEN.SOCKET-F-2X-UP"));
+    let own = FamilyChoice { series: "other".into(), ..c };
+    assert_eq!(resolve_choice(&prj, &own).unwrap().number.as_deref(), Some("OTHER-2"));
+}

@@ -4,6 +4,7 @@
 (no structure)	（无结构）
 (optional)	（可选）
 --json needs a JSON object	--json 需要一个 JSON 对象
+3D	3D
 3D model	3D 模型
 3D routing	3D 布线
 3D view	3D 视图
@@ -540,6 +541,7 @@ Protective conductor (Ω)	保护导体 (Ω)
 Protective device	保护设备
 Protective measure	保护措施
 Pump	泵
+Push button	按钮
 Push button, switch	按钮、开关
 Quantity	数量
 Quantity (default 1)	数量（默认 1）
@@ -681,6 +683,7 @@ Summary	摘要
 Supplier	供应商
 Supply	供给
 Supply system	供电系统
+Surge protection	浪涌保护
 Swing frame	旋转框架
 Symbol	符号
 Symbol key	符号键
@@ -761,6 +764,7 @@ User name	用户名
 Users	用户
 VAT ID	增值税号
 Value	值
+Variant	变体
 Variant of the macro (default: its first)	宏的变体（默认：第一个）
 Version	版本
 Viewer	查看者
@@ -790,6 +794,7 @@ Zs max (Ω)	Zs 最大值 (Ω)
 access denied	拒绝访问
 approved	已批准
 bonded	已联结
+built-in	内置
 file or folder not found	未找到文件或文件夹
 landscape	横向
 left	向左
@@ -803,12 +808,14 @@ pcs	件
 portrait	纵向
 rejected	已拒绝
 right	向右
+saved	已保存
 spare	备用
 strip {} mm, {}	剥线 {} mm，{}
 the disk is full	磁盘已满
 the file exists already	文件已存在
 this is a folder	这是一个文件夹
 yes	是
+{} (copy)	{}（副本）
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} 已有安装平面 {}
 {} cannot be operated by hand	{} 无法手动操作

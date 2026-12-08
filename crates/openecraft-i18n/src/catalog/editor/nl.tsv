@@ -386,12 +386,10 @@ Class {}	Klasse {}
 Classification	Classificatie
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor en andere agents kunnen het in de editor geopende project gebruiken via het Model Context Protocol. Alleen programma's op deze computer met het token bereiken het.
 Clear	Wissen
-Clear the search	Zoekopdracht wissen
 Clearance	Vrije ruimte
 Click	Klik
 Click a text or a cross reference: follow its link	Klik op een tekst of een kruisverwijzing: de koppeling volgen
 Click an element in the drawing to edit it.	Klik op een element in de tekening om het te bewerken.
-Click centre, then a point on the circle	Klik op het middelpunt en daarna op een punt van de cirkel
 Click in a room to place {}	Klik in een ruimte om {} te plaatsen
 Click in the panel layout: a single item of an assembly	Klik in de kastlay-out: één onderdeel van een samenstelling
 Click into the page to place the image	Klik in de pagina om de afbeelding te plaatsen
@@ -413,7 +411,6 @@ Click to add to the selected text.	Klik om aan de geselecteerde tekst toe te voe
 Click to insert · Esc cancel	Klik om in te voegen · Esc annuleert
 Click to place a comment	Klik om een opmerking te plaatsen
 Click to place the markup text	Klik om de markeringstekst te plaatsen
-Click to place the text from the field below	Klik om de tekst uit het veld hieronder te plaatsen
 Click to put new rooms on this level; drop rooms onto it to move them here	Klik om nieuwe ruimtes op deze verdieping te zetten; zet ruimtes hierop neer om ze hierheen te verplaatsen
 Click to show	Klik om weer te geven
 Click to show the building in the site plan; right-click for new levels	Klik om het gebouw in de situatietekening te tonen; rechtsklik voor nieuwe verdiepingen
@@ -1503,7 +1500,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Nog geen ma
 No modules: plug in PLC cards of the schematic.	Geen modules: plaats PLC-kaarten uit het schema.
 No numbers for	Geen nummers voor
 No panel items: place the devices in the panel layout.	Geen elementen: plaats de apparaten in de kastlay-out.
-No part matches.	Geen artikel komt overeen.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Nog geen artikelen gemarkeerd voor vloermontage. Markeer er een in het artikelbeheer: artikeleditor › Montagegegevens › Vloermontage.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Nog geen artikelen gemarkeerd voor wandmontage. Markeer er een in het artikelbeheer: artikeleditor › Montagegegevens › Wandmontage.
 No parts of the product group Cables in the parts database.	Geen artikelen van de productgroep Kabels in de artikeldatabase.
@@ -1759,7 +1755,6 @@ Pattern	Patroon
 Pattern…	Patroon…
 Pause	Pauze
 Peak power	Piekvermogen
-Pick a part in the list.	Kies een artikel in de lijst.
 Picture of	Afbeelding van
 Pin-out	Pinbezetting
 Pipe run	Leidingtracé
@@ -2172,7 +2167,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Scrollen zoomt, ook waar het anders verschuift
 Search (* and ? as placeholders)…	Zoeken (* en ? als jokertekens)…
 Search below this folder	Zoeken onder deze map
-Search number, description, maker	Nummer, beschrijving, fabrikant zoeken
 Search the enclosures of the parts database and the catalogs for a new one	Zoek een nieuwe behuizing in de artikeldatabase en de catalogi
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	De artikelserver doorzoeken op catalogus, productgroep en technische gegevens, artikelen toevoegen en de database controleren op updates
 Search…	Zoeken…
@@ -2201,7 +2195,6 @@ Select a wire in the list or in the 3D view.	Selecteer een draad in de lijst of 
 Select all	Alles selecteren
 Select an element in the list or the drawing.	Selecteer een element in de lijst of de tekening.
 Select an item in the list or in the 3D view.	Selecteer een element in de lijst of in de 3D-weergave.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Elementen selecteren en slepen; de grepen van het geselecteerde wijzigen de grootte, de ronde greep draait het; Del verwijdert
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Knooppunten en omtrekken selecteren en slepen, de hoeken van een geselecteerde omtrek en de ronde greep; sleep de achtergrond om te pannen, scroll om te zoomen
 Select assembly	Samenstel selecteren
 Select device	Apparaat selecteren
@@ -2384,7 +2377,6 @@ Subsystem {}	Subsysteem {}
 Suggested texts	Voorgestelde teksten
 Sums the column in a row below the last row of the report	Telt de kolom op in een rij onder de laatste rij van het rapport
 Supply and conditions	Voeding en omstandigheden
-Surge protection	Overspanningsbeveiliging
 Swing frames out	Zwenkframes uitgezwenkt
 Swing the enclosure door open or shut (door devices and their wires move with it)	De kastdeur open- of dichtzwaaien (deurapparaten en hun draden zwaaien mee)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	De kastdeur open- of dichtzwaaien (deurapparaten en hun draden bewegen mee); de hoek staat in het menu van een rechtsklik
@@ -2654,7 +2646,6 @@ Values without a property definition (free project properties, removed definitio
 Valve terminals, service units and manifolds: their fluid devices in slot order, separated by blanks.	Ventieleilanden, verzorgingseenheden en verdeelblokken: hun vloeistoftechnische apparaten in plaatsvolgorde, gescheiden door spaties.
 Variable	Variabele
 Variable of the program	Variabele van het programma
-Variant	Variant
 Variant {} of macro {} replaced	Variant {} van macro {} vervangen
 Variant {} of macro {} saved	Variant {} van macro {} opgeslagen
 Vault	Vault
@@ -2702,7 +2693,6 @@ What's new in OpenECraft {}	Nieuw in OpenECraft {}
 Wheel and touch	Wiel en aanraking
 Wheel: zoom · drag: move · click on a room: its floor plan	Wiel: zoomen · slepen: verplaatsen · klik op een ruimte: de plattegrond
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Wiel: zoomen · slepen: verschuiven · klik op een ruimte: de plattegrond · sleep een hoek van de perceelgrens
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Muiswiel: zoomen · rechtsklik: annuleren · grafiek springt naar 0,5 mm, aansluitpunten naar het raster van 4 mm
 When it differs from the page	Wanneer deze afwijkt van de pagina
 Where	Plaats
 Where it is on its way; drag to put it there by hand	De plaats op de weg; sleep om deze handmatig in te stellen
@@ -2796,7 +2786,6 @@ along z	langs z
 always	altijd
 any	willekeurig
 both ends	beide einden
-built-in	ingebouwd
 by hand	handmatig
 changed in the library	gewijzigd in de bibliotheek
 computed	berekend
@@ -2899,7 +2888,6 @@ x y	x y
 {} (archive)	{} (archief)
 {} (built-in)	{} (ingebouwd)
 {} (class {})	{} (klasse {})
-{} (copy)	{} (kopie)
 {} (default)	{} (standaard)
 {} (first column)	{} (eerste kolom)
 {} (in development)	{} (in ontwikkeling)
@@ -3027,7 +3015,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} van {} items weergegeven: zoek om de lijst te verkleinen
 {} of {} items	{} van {} elementen
 {} of {} pages locked	{} van {} pagina's vergrendeld
-{} of {} parts · double-click: place	{} van {} artikelen · dubbelklik: plaatsen
 {} of {} pins used	{} van {} pennen gebruikt
 {} of {} rows	{} van {} rijen
 {} of {} wires	{} van {} draden
@@ -3120,7 +3107,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} draden, in totaal {} m draad
 — Line	— Lijn
 • Connection point	• Aansluitpunt
-○ Circle	○ Cirkel
 ☐ Rect	☐ Rechthoek
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Conflicten: sinds de laatste export gewijzigd in het project en in het andere systeem; aangevinkte conflicten worden overschreven
 ⚠ Problem	⚠ Probleem

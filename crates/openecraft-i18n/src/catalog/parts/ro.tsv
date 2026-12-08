@@ -40,7 +40,6 @@ At least {} characters	Cel puțin {} caractere
 Attachment nut	Piuliță de atașare
 Auxiliary block	Bloc auxiliar
 Auxiliary contact block	Bloc de contacte auxiliare
-Auxiliary switch	Comutator auxiliar
 Awaiting approval	Așteaptă aprobarea
 Awaiting approval: {}	Așteaptă aprobarea: {}
 Back to the part	Înapoi la articol
@@ -646,7 +645,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// sau ldaps:
 needed for changes	necesar pentru modificări
 new part, not saved	articol nou, nesalvat
 read-only server	server doar în citire
-saved	salvat
 separated by commas	separate prin virgule
 the address is not a valid URL (e.g. http://server:8090)	adresa nu este un URL valid (de ex. http://server:8090)
 the server does not answer in time	serverul nu răspunde la timp

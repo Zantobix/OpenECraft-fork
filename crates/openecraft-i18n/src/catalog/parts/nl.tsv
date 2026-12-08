@@ -40,7 +40,6 @@ At least {} characters	Minstens {} tekens
 Attachment nut	Opsteekmoer
 Auxiliary block	Hulpcontactblok
 Auxiliary contact block	Hulpcontactblok
-Auxiliary switch	Hulpschakelaar
 Awaiting approval	Wacht op goedkeuring
 Awaiting approval: {}	Wachten op goedkeuring: {}
 Back to the part	Terug naar het artikel
@@ -646,7 +645,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// of ldaps:/
 needed for changes	nodig voor wijzigingen
 new part, not saved	nieuw artikel, niet opgeslagen
 read-only server	alleen-lezenserver
-saved	opgeslagen
 separated by commas	gescheiden door komma's
 the address is not a valid URL (e.g. http://server:8090)	het adres is geen geldige URL (bijv. http://server:8090)
 the server does not answer in time	de server antwoordt niet op tijd

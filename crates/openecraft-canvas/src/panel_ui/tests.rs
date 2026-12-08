@@ -2334,33 +2334,66 @@ fn cut_items_leave_the_layout_and_devices_go_back_to_place() {
 }
 
 #[test]
-fn the_installation_menu_keeps_its_size_on_every_tab() {
-    // Opened from a button like the ribbon's menus (a justified menu popup), frame after
-    // frame while the pointer moves over it: it does not grow with what it shows.
+fn the_insert_center_places_the_parts_of_a_room_from_every_catalog() {
+    // The parts that go on the walls, by kind, from the shipped catalogs too.
     let (mut prj, _) = house();
+    let db = PartsDb::default();
+    let kinds = installation_parts(&prj, &db);
+    assert_eq!(kinds.len(), INSTALLATION.len());
+    assert!(kinds.iter().all(|(_, _, parts)| !parts.is_empty()), "{:?}", kinds.iter().map(|k| (k.0, k.2.len())).collect::<Vec<_>>());
+    assert!(kinds.iter().filter(|k| is_heating_kind(k.0)).count() == 1);
+    let shipped = bundled_parts().iter().find(|p| p.wall_mountable() && !prj.parts.iter().any(|x| x.number == p.number)).unwrap().number.clone();
+    assert!(installation_part(&prj, &db, &shipped).is_some());
+    // Chosen there, it comes into the project and the wall tool is armed.
     let mut ui = PanelUi { in_room: true, ..Default::default() };
-    let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 1000.0));
-    for tab in 0..INSTALLATION.len() {
-        let ctx = egui::Context::default();
-        ui.installation.tab = tab;
-        let mut sizes = Vec::new();
-        for frame in 0..16 {
-            let pos = egui::pos2(60.0 + 40.0 * frame as f32, 120.0 + 25.0 * frame as f32);
-            let input = egui::RawInput { screen_rect: Some(screen), time: Some(frame as f64 * 0.05), events: vec![egui::Event::PointerMoved(pos)], ..Default::default() };
-            let mut size = egui::Vec2::ZERO;
-            ctx.run_ui(input, |ui_| {
-                let button = ui_.button("menu");
-                let shown = egui::Popup::menu(&button).open(true).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|menu| ui.installation_menu(menu, &mut prj, &PartsDb::default()));
-                size = shown.map_or(egui::Vec2::ZERO, |r| r.response.rect.size());
-            })
-            .textures_delta
-            .clear();
-            sizes.push(size);
-        }
-        let last = sizes[sizes.len() - 1];
-        assert!(last.x > 700.0 && last.x < 800.0 && last.y < 1000.0, "tab {tab}: {sizes:?}");
-        assert!(sizes[3..].iter().all(|s| (s.x - last.x).abs() < 1.0 && (s.y - last.y).abs() < 1.0), "tab {tab}: {sizes:?}");
-    }
+    ui.place_installation_part(&mut prj, &db, &shipped);
+    assert!(prj.parts.iter().any(|p| p.number == shipped));
+    assert_eq!(ui.tool, Tool::Accessory(shipped.clone()));
+    assert_eq!(ui.installation.focus, shipped);
+    // The room's part of the Insert center shows it, without a room a hint only.
+    let ctx = egui::Context::default();
+    ctx.run_ui(egui::RawInput::default(), |u| { ui.insert_center_room(u, &mut prj, &db, &Project::default()); }).textures_delta.clear();
+    assert!(ui.installation.breaker.is_some());
+    ui.in_room = false;
+    ui.installation.breaker = None;
+    ctx.run_ui(egui::RawInput::default(), |u| { ui.insert_center_room(u, &mut prj, &db, &Project::default()); }).textures_delta.clear();
+    assert!(ui.installation.breaker.is_none());
+}
+
+#[test]
+fn the_insert_center_keeps_the_family_a_part_was_chosen_by() {
+    use openecraft_core::model::families::{DeviceFamily, FamilyChoice, Variant};
+    // A family of the user built from parts of the socket outlet type F (as the test
+    // project's outdoor socket outlet): its double socket outlet is the built-in one's.
+    let (mut prj, _) = house();
+    let db = PartsDb::default();
+    let own = DeviceFamily {
+        key: "user.outdoor".into(),
+        name: "Outdoor".into(),
+        parent: "socket".into(),
+        variants: vec![
+            Variant { key: "1".into(), name: "Single with lid".into(), part: "GEN.SOCKET-F-LID-UP".into(), ..Default::default() },
+            Variant { key: "2".into(), name: "Double".into(), part: "GEN.SOCKET-F-2X-UP".into(), ..Default::default() },
+        ],
+        ..Default::default()
+    };
+    openecraft_core::families::define(&mut prj, own).unwrap();
+    assert_eq!(openecraft_core::families::of_part(&prj, "GEN.SOCKET-F-2X-UP").unwrap().family, "user.outdoor");
+    // The double socket outlet chosen in the socket outlet type F stays that family's.
+    let mut ui = PanelUi { in_room: true, ..Default::default() };
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-UP");
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-2X-UP");
+    let c = ui.pick_family(&prj).unwrap();
+    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "2"));
+    // With a lid on both outlets.
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), options: vec!["lid".into()], ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-LID-2X-UP");
+    assert_eq!(ui.pick_family(&prj).unwrap().options, ["lid"]);
+    // A part picked as a part: the family of the part.
+    ui.place_installation_part(&mut prj, &db, "GEN.SOCKET-F-2X-UP");
+    assert_eq!(ui.pick_family(&prj).unwrap().family, "user.outdoor");
 }
 
 #[test]
