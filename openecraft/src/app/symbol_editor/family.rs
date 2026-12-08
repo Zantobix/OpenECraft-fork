@@ -2318,7 +2318,7 @@ fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> R
             }
         }
         Edit::TakeBuiltin => {
-            families::take_builtin(prj, k)?;
+            families::take_builtin(prj, k, &|which, p, v| installation::current_drawing(p, which, v))?;
             se.row = Row::Base;
         }
         Edit::KeepOwn => families::keep_own(prj, k),

@@ -870,8 +870,9 @@ pub fn keep_own(prj: &mut Project, key: &str) {
 
 /// The project's own version of built-in family `key` is replaced by the built-in family
 /// as it is now; its drawings are drawn anew from the symbols of the built-in variants
-/// under the keys they had, so that the devices drawn with them follow.
-pub fn take_builtin(prj: &mut Project, key: &str) -> Result<(), String> {
+/// under the keys they had (`current` gives the symbol of a variant, as for
+/// `drawings::ensure`), so that the devices drawn with them follow.
+pub fn take_builtin(prj: &mut Project, key: &str, current: &dyn Fn(drawings::Drawing, &Project, &Variant) -> Option<String>) -> Result<(), String> {
     let b = builtin_family(key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
     let Some(i) = prj.property_db.families.iter().position(|f| f.key == key) else { return Ok(()) };
     let old = prj.property_db.families.remove(i);
@@ -884,7 +885,7 @@ pub fn take_builtin(prj: &mut Project, key: &str) -> Result<(), String> {
         if sym.is_empty() || !prj.symbols.iter().any(|u| &u.key == sym) {
             continue;
         }
-        let mut u = drawings::draft(prj, key, which, &crate::installation::current_drawing_of(which))?;
+        let mut u = drawings::draft(prj, key, which, &|p, v| current(which, p, v))?;
         u.key.clone_from(sym);
         if let Some(x) = prj.symbols.iter_mut().find(|x| &x.key == sym) {
             *x = u;

@@ -403,7 +403,7 @@ fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
     assert!(!builtin_newer(&kept, "socket.schuko"));
     assert_eq!(get(&kept, "socket.schuko").unwrap().options.len(), 1);
     // Taken over: the options of the built-in family, the drawing under its key anew.
-    take_builtin(&mut prj, "socket.schuko").unwrap();
+    take_builtin(&mut prj, "socket.schuko", &|which, p, v| installation::current_drawing(p, which, v)).unwrap();
     assert!(!builtin_newer(&prj, "socket.schuko"));
     let f = get(&prj, "socket.schuko").unwrap();
     assert_eq!(f.options.len(), 3);
