@@ -842,8 +842,7 @@ impl PanelUi {
         }
         // The corner pieces of walls meeting at an angle (R7.6): filled, their outline where
         // no wall covers it.
-        for j in lv.walls.len()..shapes.len() {
-            let c = shapes[j];
+        for (j, &c) in shapes.iter().enumerate().skip(lv.walls.len()) {
             painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), opaque(pal.canvas, pal.line, 0.55), Stroke::NONE));
             for e in 0..4 {
                 for (s0, s1) in walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
@@ -1034,8 +1033,8 @@ impl PanelUi {
                 if let Some(&from) = self.wall_points.last() {
                     ui.separator();
                     ui.label(tr("Next wall")).on_hover_text(tr("Its length and its angle (0° along x, 90° along z); walls are drawn at any angle, along x or z when close to them; Shift while clicking draws in steps of 15°"));
-                    ui.add(egui::DragValue::new(&mut self.wall_dim.0).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm"));
-                    ui.add(egui::DragValue::new(&mut self.wall_dim.1).speed(1.0).range(-360.0..=360.0).suffix(" °"));
+                    ui.add(egui::DragValue::new(&mut self.wall_dim.0).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm"));
+                    ui.add(egui::DragValue::new(&mut self.wall_dim.1).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).suffix(" °"));
                     if ui.button(tr("Set wall")).clicked() {
                         let r = self.wall_dim.1.to_radians();
                         let to = p(from.x + self.wall_dim.0 * r.cos(), from.y + self.wall_dim.0 * r.sin());
@@ -1085,10 +1084,10 @@ impl PanelUi {
             // Length and angle by dimension (R7.6): its end moves, its start stays.
             let (mut len, mut angle) = (w.length(), (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]).to_degrees());
             ui.label(tr("Length"));
-            let l = ui.add(egui::DragValue::new(&mut len).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm").update_while_editing(false)).changed();
+            let l = ui.add(egui::DragValue::new(&mut len).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed();
             ui.end_row();
             ui.label(tr("Angle")).on_hover_text(tr("0° along x, 90° along z; its end turns about its start"));
-            let g = ui.add(egui::DragValue::new(&mut angle).speed(1.0).range(-360.0..=360.0).max_decimals(1).suffix(" °").update_while_editing(false)).changed();
+            let g = ui.add(egui::DragValue::new(&mut angle).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).max_decimals(1).suffix(" °").update_while_editing(false)).changed();
             ui.end_row();
             if l || g {
                 let r = angle.to_radians();
@@ -1110,7 +1109,7 @@ impl PanelUi {
                 let Some(clear) = clear else { continue };
                 ui.label(side(dir)).on_hover_text(tr("From the face of this wall to the face of the next wall parallel to it; type a width to move the wall there"));
                 let mut v = clear;
-                if ui.add(egui::DragValue::new(&mut v).speed(10.0).range(0.0..=100_000.0).suffix(" mm").update_while_editing(false)).changed() {
+                if ui.add(egui::DragValue::new(&mut v).speed(10.0).range(0.0..=100_000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed() {
                     let want = (v / 10.0).round() * 10.0;
                     self.status = match walls::move_wall(prj, level, w.id, sign * (clear - want)) {
                         Ok(done) if (done - sign * (clear - want)).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
@@ -1191,17 +1190,17 @@ impl PanelUi {
         let mut changed = false;
         egui::Grid::new("levelopening").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
             ui.label(tr("Width"));
-            changed |= ui.add(egui::DragValue::new(&mut width).speed(10.0).range(100.0..=w.length()).suffix(" mm")).changed();
+            changed |= ui.add(egui::DragValue::new(&mut width).speed(10.0).range(100.0..=w.length()).clamp_existing_to_range(false).suffix(" mm")).changed();
             ui.end_row();
             ui.label(tr("Height"));
-            changed |= ui.add(egui::DragValue::new(&mut height).speed(10.0).range(100.0..=4000.0).suffix(" mm")).changed();
+            changed |= ui.add(egui::DragValue::new(&mut height).speed(10.0).range(100.0..=4000.0).clamp_existing_to_range(false).suffix(" mm")).changed();
             ui.end_row();
             ui.label(tr("From the start of the wall")).on_hover_text(tr("Its left edge, mm from the first end of its wall"));
-            changed |= ui.add(egui::DragValue::new(&mut at).speed(10.0).range(0.0..=w.length()).suffix(" mm").update_while_editing(false)).changed();
+            changed |= ui.add(egui::DragValue::new(&mut at).speed(10.0).range(0.0..=w.length()).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed();
             ui.end_row();
             if o.opening != Opening::Door {
                 ui.label(tr("Sill"));
-                changed |= ui.add(egui::DragValue::new(&mut sill).speed(10.0).range(0.0..=4000.0).suffix(" mm")).changed();
+                changed |= ui.add(egui::DragValue::new(&mut sill).speed(10.0).range(0.0..=4000.0).clamp_existing_to_range(false).suffix(" mm")).changed();
                 ui.end_row();
             } else {
                 ui.label(tr("Opens"));
@@ -1238,7 +1237,7 @@ pub fn thickness_picker(ui: &mut egui::Ui, id: &str, t: &mut f32) -> bool {
         ui.horizontal(|ui| {
             // Dragged larger or smaller like the other values, or typed (R10.14).
             let mut v = *t;
-            let r = ui.add(egui::DragValue::new(&mut v).range(10.0..=walls::MAX_THICKNESS).speed(5.0).max_decimals(0).suffix(" mm").update_while_editing(false)).on_hover_text(tr(THICKNESS_TIP));
+            let r = ui.add(egui::DragValue::new(&mut v).range(10.0..=walls::MAX_THICKNESS).clamp_existing_to_range(false).speed(5.0).max_decimals(0).suffix(" mm").update_while_editing(false)).on_hover_text(tr(THICKNESS_TIP));
             if r.changed() && (v - *t).abs() > 0.01 {
                 *t = v;
                 changed = true;

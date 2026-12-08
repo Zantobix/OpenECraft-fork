@@ -821,8 +821,7 @@ fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp:
         }
     }
     // The corner pieces of walls meeting at an angle: filled, outlined where free.
-    for j in walls.len()..shapes.len() {
-        let c = shapes[j];
+    for (j, &c) in shapes.iter().enumerate().skip(walls.len()) {
         d.poly(&c.map(page), true, THIN, Ink::Fill, true);
         for e in 0..4 {
             for (s0, s1) in panel::walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {

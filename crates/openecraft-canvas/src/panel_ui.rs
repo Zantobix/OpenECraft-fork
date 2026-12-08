@@ -2681,7 +2681,7 @@ impl PanelUi {
                 match f {
                     Face::Wall(n) => {
                         let mut length = walls[n as usize].length();
-                        let r = ui.add(egui::DragValue::new(&mut length).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm").update_while_editing(false));
+                        let r = ui.add(egui::DragValue::new(&mut length).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false));
                         if r.on_hover_text(tr("Length of the wall; its end moves, the next wall with it")).changed() {
                             // A room of a level drawn from walls: the wall of the level moves.
                             if e.space != 0 {
@@ -5387,7 +5387,7 @@ fn face_summary(items: &[&PanelItem]) -> String {
 /// The rows of a room's height and whether it is an outdoor area in its properties.
 fn height_rows(ui: &mut egui::Ui, e: &mut Enclosure) {
     ui.label(tr("Height"));
-    ui.add(egui::DragValue::new(&mut e.height).speed(10.0).range(500.0..=20_000.0).suffix(" mm"));
+    ui.add(egui::DragValue::new(&mut e.height).speed(10.0).range(500.0..=20_000.0).clamp_existing_to_range(false).suffix(" mm"));
     ui.end_row();
     ui.label(tr("Outdoor area"));
     ui.checkbox(&mut e.outdoor, "").on_hover_text(tr("An area outside the building (terrace, garden, carport) without walls and ceiling: devices on the facade in front of it and in it belong to it"));
@@ -5402,7 +5402,7 @@ fn mounting_height_row(ui: &mut egui::Ui, room: bool, it: &mut PanelItem, room_h
     }
     ui.label(tr("Height above the floor"));
     let mut h = room_height - (it.y + it.h / 2.0);
-    if ui.add(egui::DragValue::new(&mut h).speed(5.0).range(0.0..=room_height).suffix(" mm")).on_hover_text(tr("Mounting height of its middle above the floor of the room")).changed() {
+    if ui.add(egui::DragValue::new(&mut h).speed(5.0).range(0.0..=room_height).clamp_existing_to_range(false).suffix(" mm")).on_hover_text(tr("Mounting height of its middle above the floor of the room")).changed() {
         it.y = room_height - h - it.h / 2.0;
     }
     ui.end_row();

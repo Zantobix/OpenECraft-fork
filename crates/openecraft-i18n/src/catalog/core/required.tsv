@@ -854,10 +854,9 @@ Generic digital output module 8 channels	Generische Digitalausgabebaugruppe 8 Ka
 Generic function	Allgemeine Funktion	Fonction générique	Función genérica
 Generic parts where the chosen manufacturer has none: {}	Generische Artikel, wo der gewählte Hersteller keinen hat: {}	Articles génériques là où le fabricant choisi n'en a pas : {}	Artículos genéricos donde el fabricante elegido no tiene ninguno: {}
 Geometry	Geometrie	Géométrie	Geometría
+Give a point inside the walls or the corners of the area	Einen Punkt innerhalb der Wände oder die Ecken der Fläche angeben	Indiquez un point à l'intérieur des murs ou les coins de la zone	Indique un punto dentro de las paredes o las esquinas de la zona
 Give the property to compare	Die zu vergleichende Eigenschaft angeben	Indiquez la propriété à comparer	Indique la propiedad que se va a comparar
 Gram	Gramm	Gramme	Gramo
-Give a point inside the walls or the corners of the area	Einen Punkt innerhalb der Wände oder die Ecken der Fläche angeben	Indiquez un point à l'intérieur des murs ou les coins de la zone	Indique un punto dentro de las paredes o las esquinas de la zona
-Graphic	Grafik	Graphique	Gráfico
 Graphic (no electrical function)	Grafik (ohne elektrische Funktion)	Graphique (sans fonction électrique)	Gráfico (sin función eléctrica)
 Graphics A4 portrait	Grafik A4 hoch	Graphique A4 portrait	Gráfico A4 vertical
 Greenline	Greenline	Greenline	Greenline
@@ -1337,9 +1336,9 @@ No device box with this id on the page	Keine Gerätebox mit dieser ID auf der Se
 No device connection point with this id on the page	Kein Geräteanschlusspunkt mit dieser ID auf der Seite	Aucun point de connexion d'appareil avec cet ID sur la page	No hay ningún punto de conexión del dispositivo con este ID en la página
 No devices to add to the single-line diagram	Keine Geräte, die in den Übersichtsschaltplan aufzunehmen sind	Aucun appareil à ajouter au schéma unifilaire	No hay equipos que añadir al esquema unifilar
 No document embedded - choose a file in the page properties	Kein Dokument eingebettet - Datei in den Seiteneigenschaften wählen	Aucun document intégré - choisissez un fichier dans les propriétés de la page	Ningún documento incrustado - elija un archivo en las propiedades de la página
-No enclosure: an open assembly	Kein Gehäuse: eine offene Schaltgerätekombination	Pas d'enveloppe : un ensemble ouvert	Sin envolvente: un conjunto abierto
 No door or window there	Dort ist keine Tür und kein Fenster	Pas de porte ni de fenêtre ici	No hay puerta ni ventana ahí
 No door or window {}	Keine Tür und kein Fenster {}	Aucune porte ni fenêtre {}	No hay puerta ni ventana {}
+No enclosure: an open assembly	Kein Gehäuse: eine offene Schaltgerätekombination	Pas d'enveloppe : un ensemble ouvert	Sin envolvente: un conjunto abierto
 No fence {}	Kein Zaun {}	Pas de clôture {}	No hay valla {}
 No ferrule for {} at {} (wire to {})	Keine Aderendhülse für {} an {} (Leitung nach {})	Aucun embout pour {} en {} (fil vers {})	Ninguna puntera para {} en {} (cable hacia {})
 No free place for a cable gland on the faces the cable can leave through: make room or add a cable entry flange	Kein freier Platz für eine Kabelverschraubung auf den Flächen, durch die das Kabel austreten kann: Platz schaffen oder einen Kabeleinführungsflansch ergänzen	Pas de place libre pour un presse-étoupe sur les faces par lesquelles le câble peut sortir : faites de la place ou ajoutez une bride d'entrée de câbles	No hay sitio libre para un prensaestopas en las caras por las que puede salir el cable: haga sitio o añada una brida de entrada de cables
@@ -1360,7 +1359,6 @@ No plugs	Keine Stecker	Aucun connecteur	Sin conectores
 No profile of the grid operator {} is known	Kein Profil des Netzbetreibers {} ist bekannt	Aucun profil du gestionnaire de réseau {} n'est connu	No se conoce ningún perfil de la distribuidora {}
 No reference drawing {} on the page	Keine Referenzzeichnung {} auf der Seite	Aucun dessin de référence {} sur la page	Ningún dibujo de referencia {} en la página
 No replacement table {}	Keine Ersetzungstabelle {}	Aucune table de remplacement {}	Ninguna tabla de sustitución {}
-No report block {}	Kein Auswertungsblock {}	Aucun bloc de rapports {}	Ningún bloque de informes {}
 No room {}	Kein Raum {}	Aucune pièce {}	No hay sala {}
 No rooms found in the floor plan	Keine Räume im Grundriss erkannt	Aucune pièce détectée dans le plan	No se detectaron salas en el plano
 No rooms on this level	Keine Räume auf dieser Ebene	Aucune salle à ce niveau	No hay salas en este nivel
@@ -1374,14 +1372,13 @@ No such object: {}	Kein solches Objekt: {}	Objet inexistant : {}	No existe el ob
 No such page or level	Keine solche Seite oder keine solche Etage	Page ou niveau introuvable	No existe esa página o nivel
 No such reference drawing on the page	Keine solche Referenzzeichnung auf der Seite	Aucun dessin de référence de ce type sur la page	No existe ese dibujo de referencia en la página
 No such roof	Kein solches Dach	Toit introuvable	No existe esa cubierta
-No surge arrester in the main supply ({})	Kein Überspannungsableiter in der Hauptstromversorgung ({})	Pas de parafoudre dans l'alimentation principale ({})	Ningún descargador de sobretensiones en la alimentación principal ({})
 No such room	Kein solcher Raum	Pièce introuvable	No existe esa sala
+No surge arrester in the main supply ({})	Kein Überspannungsableiter in der Hauptstromversorgung ({})	Pas de parafoudre dans l'alimentation principale ({})	Ningún descargador de sobretensiones en la alimentación principal ({})
 No surge protective device at the supply (IEC 60364-4-44)	Kein Überspannungsschutz an der Einspeisung (IEC 60364-4-44)	Pas de parafoudre à l'alimentation (IEC 60364-4-44)	Sin protector contra sobretensiones en la alimentación (IEC 60364-4-44)
 No symbol libraries in the EPLAN project export	Keine Symbolbibliotheken im EPLAN-Projektexport	Aucune bibliothèque de symboles dans l'export de projet EPLAN	No hay bibliotecas de símbolos en la exportación de proyecto de EPLAN
 No template of the user is named {}	Keine Vorlage des Benutzers heißt {}	Aucun modèle de l'utilisateur ne s'appelle {}	Ninguna plantilla del usuario se llama {}
 No terminal {}	Keine Klemme {}	Aucune borne {}	No hay borne {}
 No twin ferrule for {} at {} (wire to {})	Keine Zwillingsaderendhülse für {} an {} (Leitung nach {})	Aucun embout double pour {} en {} (fil vers {})	Ninguna puntera doble para {} en {} (cable hacia {})
-No user defined property {}	Keine benutzerdefinierte Eigenschaft {}	Aucune propriété utilisateur {}	No hay propiedad de usuario {}
 No wall across it to split it at	Keine Querwand, an der sie getrennt werden kann	Aucun mur transversal où le séparer	Ninguna pared transversal donde separarla
 No wall ends there	Dort endet keine Wand	Aucun mur ne finit là	Ninguna pared termina allí
 No wall near the point	Keine Wand in der Nähe des Punkts	Aucun mur près du point	No hay ninguna pared cerca del punto
@@ -1430,8 +1427,8 @@ Not an image	Kein Bild	Pas une image	No es una imagen
 Not bounds as min..max: {}	Keine Grenzen als min..max: {}	Pas des bornes de la forme min..max : {}	No son límites como min..max: {}
 Not connected	Nicht aufgelegt	Non raccordé	No conectado
 Not in the single-line diagram	Nicht im Übersichtsschaltplan	Absent du schéma unifilaire	No está en el esquema unifilar
-Nothing to show in this model view	Diese Modellansicht zeigt nichts	Rien à afficher dans cette vue du modèle	Esta vista del modelo no muestra nada
 Nothing to show - choose a wall or a side of the building in the page properties	Nichts darzustellen – in den Seiteneigenschaften eine Wand oder eine Seite des Gebäudes wählen	Rien à afficher – choisissez un mur ou un côté du bâtiment dans les propriétés de la page	Nada que mostrar: elija una pared o un lado del edificio en las propiedades de la página
+Nothing to show in this model view	Diese Modellansicht zeigt nichts	Rien à afficher dans cette vue du modèle	Esta vista del modelo no muestra nada
 Number of NC contacts	Anzahl Öffner	Nombre de contacts à ouverture	Número de contactos NC
 Number of NO contacts	Anzahl Schließer	Nombre de contacts à fermeture	Número de contactos NA
 Number of changeover contacts	Anzahl Wechsler	Nombre de contacts inverseurs	Número de contactos conmutados
@@ -2342,8 +2339,8 @@ The plant of level 15 with an office building: the office on the ground level an
 The plot boundary crosses itself	Die Grundstücksgrenze kreuzt sich selbst	La limite du terrain se croise elle-même	El límite de la parcela se cruza consigo mismo
 The plot boundary encloses no area	Die Grundstücksgrenze umschließt keine Fläche	La limite du terrain n'entoure aucune surface	El límite de la parcela no encierra ninguna superficie
 The plot boundary is no polygon: it crosses itself or has fewer than three corners	Die Grundstücksgrenze ist kein Polygon: Sie kreuzt sich selbst oder hat weniger als drei Ecken	La limite du terrain n'est pas un polygone : elle se croise ou a moins de trois sommets	El límite de la parcela no es un polígono: se cruza consigo mismo o tiene menos de tres esquinas
-The profile {} has no id or no country	Das Profil {} hat keine ID oder kein Land	Le profil {} n'a pas d'identifiant ou pas de pays	El perfil {} no tiene id o no tiene país
 The point is in a wall: click inside a room	Der Punkt liegt in einer Wand: in einen Raum klicken	Le point est dans un mur : cliquez dans une pièce	El punto está en una pared: haga clic dentro de una sala
+The profile {} has no id or no country	Das Profil {} hat keine ID oder kein Land	Le profil {} n'a pas d'identifiant ou pas de pays	El perfil {} no tiene id o no tiene país
 The project cannot be written as files: {}	Das Projekt kann nicht als Dateien geschrieben werden: {}	Le projet ne peut pas être écrit sous forme de fichiers : {}	El proyecto no se puede escribir como archivos: {}
 The project file {} is missing	Die Projektdatei {} fehlt	Le fichier de projet {} est manquant	Falta el archivo de proyecto {}
 The project folder holds a backup of {}: {}	Der Projektordner enthält eine Sicherung vom {}: {}	Le dossier du projet contient une sauvegarde du {} : {}	La carpeta del proyecto contiene una copia de seguridad del {}: {}
@@ -2693,11 +2690,11 @@ green-yellow	grün-gelb	vert-jaune	verde-amarillo
 grey	grau	gris	gris
 h = {} m	h = {} m	h = {} m	h = {} m
 heat exchanger {} W/K	Wärmetauscher {} W/K	échangeur thermique {} W/K	intercambiador de calor {} W/K
+heights above the floor	Höhen über Fußboden	hauteurs au-dessus du plancher	alturas sobre el suelo
+heights above the ground (±0.00)	Höhen über Gelände (±0,00)	hauteurs au-dessus du sol (±0,00)	alturas sobre el terreno (±0,00)
 hidden ids added to {} devices	Versteckte IDs wurden {} Geräten hinzugefügt	identifiants cachés ajoutés à {} appareils	identificadores ocultos añadidos a {} aparatos
 hidden ids added to {} structure identifiers	Versteckte IDs wurden {} Strukturkennzeichen hinzugefügt	identifiants cachés ajoutés à {} identifiants de structure	identificadores ocultos añadidos a {} identificadores de estructura
 hidden ids added to {} user properties	Versteckte IDs wurden {} benutzerdefinierten Eigenschaften hinzugefügt	identifiants cachés ajoutés à {} propriétés personnalisées	identificadores ocultos añadidos a {} propiedades definidas por el usuario
-heights above the floor	Höhen über Fußboden	hauteurs au-dessus du plancher	alturas sobre el suelo
-heights above the ground (±0.00)	Höhen über Gelände (±0,00)	hauteurs au-dessus du sol (±0,00)	alturas sobre el terreno (±0,00)
 high	hoch	haute	alta
 implemented	umgesetzt	réalisée	implementada
 in progress	in Arbeit	en cours	en curso
@@ -2849,9 +2846,9 @@ yellow	gelb	jaune	amarillo
 {} is device {} already	{} ist schon das Betriebsmittel {}	{} est déjà l'appareil {}	{} ya es el dispositivo {}
 {} is inside the structure box {} but has another structure	{} liegt im Strukturkasten {}, hat aber eine andere Struktur	{} se trouve dans le cadre de structure {} mais a une autre structure	{} está dentro del recuadro de estructura {} pero tiene otra estructura
 {} is larger than {} MiB	{} ist größer als {} MiB	{} dépasse {} Mio	{} ocupa más de {} MiB
-{} is more decimals than a number has	{} sind mehr Dezimalstellen, als eine Zahl hat	{} est plus de décimales qu'un nombre n'en a	{} son más decimales de los que tiene un número
 {} is made for a wall: place it on a wall of the room	{} ist für eine Wand gemacht: an eine Wand des Raums setzen	{} est fait pour un mur : placez-le sur un mur de la pièce	{} está hecho para una pared: colóquelo en una pared de la estancia
 {} is made for the ceiling: place it on the ceiling of the room	{} ist für die Decke gemacht: an die Decke des Raums setzen	{} est fait pour le plafond : placez-le au plafond de la pièce	{} está hecho para el techo: colóquelo en el techo de la estancia
+{} is more decimals than a number has	{} sind mehr Dezimalstellen, als eine Zahl hat	{} est plus de décimales qu'un nombre n'en a	{} son más decimales de los que tiene un número
 {} is neither the protective device nor a device of the circuit of {}	{} ist weder das Schutzorgan noch ein Betriebsmittel des Stromkreises von {}	{} n'est ni l'appareil de protection ni un appareil du circuit de {}	{} no es ni el dispositivo de protección ni un equipo del circuito de {}
 {} is no 19-inch part ({} mm wide)	{} ist kein 19-Zoll-Teil ({} mm breit)	{} n'est pas une pièce 19 pouces ({} mm de large)	{} no es una pieza de 19 pulgadas ({} mm de ancho)
 {} is no cabinet: only cabinets have a form of internal separation	{} ist kein Schaltschrank: Nur Schaltschränke haben eine Form der inneren Unterteilung	{} n’est pas une armoire : seules les armoires ont une forme de séparation interne	{} no es un armario: solo los armarios tienen una forma de separación interna

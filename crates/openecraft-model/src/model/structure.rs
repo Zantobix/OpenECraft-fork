@@ -624,7 +624,9 @@ pub fn tag_segments(tag: &str) -> Vec<(Aspect, &str)> {
     let mut i = 0;
     while i < b.len() {
         let sign = match b[i] {
+            b'=' if b.get(i + 1) == Some(&b'=') => Some((Aspect::Assignment, 2)),
             b'=' => Some((Aspect::Function, 1)),
+            b'#' => Some((Aspect::Other, 1)),
             b'+' if b.get(i + 1) == Some(&b'+') => Some((Aspect::Installation, 2)),
             b'+' => Some((Aspect::Location, 1)),
             b'-' => Some((Aspect::Product, 1)),
@@ -632,7 +634,7 @@ pub fn tag_segments(tag: &str) -> Vec<(Aspect, &str)> {
         };
         // A sign right after another one belongs to the identifier (`--1`).
         match sign {
-            Some((a, len)) if i == 0 || i > start + aspect.map_or(0, |a| if a == Aspect::Installation { 2 } else { 1 }) => {
+            Some((a, len)) if i == 0 || i > start + aspect.map_or(0, |a| if matches!(a, Aspect::Installation | Aspect::Assignment) { 2 } else { 1 }) => {
                 if i > start {
                     out.push((aspect.unwrap_or(Aspect::Product), &tag[start..i]));
                 }

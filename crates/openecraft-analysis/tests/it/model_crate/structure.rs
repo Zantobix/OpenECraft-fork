@@ -724,5 +724,6 @@ fn tag_segments_keep_the_written_order() {
     assert_eq!(seg("=A1++H1+C1-U1-K1").len(), 5);
     assert_eq!(seg("++H1-K1")[0], ("installation", "++H1".into()));
     assert_eq!(seg("K1"), [("product", "K1".into())]);
+    assert_eq!(seg("==PRD=A1#S1-K1"), [("assignment", "==PRD".into()), ("function", "=A1".into()), ("other", "#S1".into()), ("product", "-K1".into())]);
     assert!(seg("").is_empty());
 }

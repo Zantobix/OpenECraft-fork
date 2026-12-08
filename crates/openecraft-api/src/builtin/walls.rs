@@ -5,7 +5,7 @@
 
 use crate::params::{optional, param, Args, Kind};
 use crate::{Info, Plugin, Registry};
-use super::{add_commands, info, Spec};
+use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_core::model::Project;
 use openecraft_core::panel::buildings as bld;
 use openecraft_core::panel::{self, walls, Opening, OpeningExt, Swing};
@@ -20,7 +20,7 @@ impl Plugin for Walls {
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
-        add_commands(reg, COMMANDS)
+        add_ctx_commands(reg, COMMANDS)
     }
 }
 
@@ -31,14 +31,14 @@ const X: &str = tr_const!("x in the floor plan of the building in mm");
 const Z: &str = tr_const!("z in the floor plan of the building (towards the front) in mm");
 const WALL: &str = tr_const!("Id of the wall (as listed by list_walls)");
 
-pub static COMMANDS: &[Spec] = &[
-    Spec {
+pub static COMMANDS: &[CtxSpec] = &[
+    CtxSpec {
         name: "list_walls",
         help: tr_const!("Lists the walls of a level with their axis, thickness and the doors and windows in them, and its spaces (rooms and outdoor areas)"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
-        run: list_walls,
+        run: |c, a| list_walls(c.project(), a),
     },
-    Spec {
+    CtxSpec {
         name: "add_wall",
         help: tr_const!("Adds a wall to a level: its axis from x1 / z1 to x2 / z2 (at any angle) and its thickness; the rooms of the level follow"),
         params: &[
@@ -50,9 +50,9 @@ pub static COMMANDS: &[Spec] = &[
             param("z2", Kind::Num, Z),
             optional("thickness", Kind::Num, tr_const!("Thickness in mm (default: 365, an outer wall)")),
         ],
-        run: add_wall,
+        run: |c, a| c.edit(|prj| add_wall(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "set_wall",
         help: tr_const!("Moves the ends of a wall, changes its thickness or removes it with its doors and windows; the rooms of the level follow"),
         params: &[
@@ -66,9 +66,9 @@ pub static COMMANDS: &[Spec] = &[
             optional("thickness", Kind::Num, tr_const!("Thickness in mm")),
             optional("remove", Kind::Bool, tr_const!("Remove the wall")),
         ],
-        run: set_wall,
+        run: |c, a| c.edit(|prj| set_wall(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "add_wall_door",
         help: tr_const!("Adds a door, window, wall penetration or building entry to a wall of a level: it is there once for the rooms on both sides"),
         params: &[
@@ -83,27 +83,27 @@ pub static COMMANDS: &[Spec] = &[
             optional("opens", Kind::Str, OPENS),
             optional("side", Kind::Str, tr_const!("The side of the wall the way of opening is seen from: left (default, to the left looking from its start to its end) or right")),
         ],
-        run: add_wall_door,
+        run: |c, a| c.edit(|prj| add_wall_door(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "remove_wall_door",
         help: tr_const!("Removes a door, window, wall penetration or building entry from the walls of a level"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)"))],
-        run: remove_wall_door,
+        run: |c, a| c.edit(|prj| remove_wall_door(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "move_wall_door",
         help: tr_const!("Moves a door, window, wall penetration or building entry along its wall: its start mm from the start of the wall"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)")), param("at", Kind::Num, tr_const!("Start of the opening along the wall, mm from its first end"))],
-        run: move_wall_door,
+        run: |c, a| c.edit(|prj| move_wall_door(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "split_wall",
         help: tr_const!("Splits a wall where walls across it end at it or cross it; the parts stay apart, not joined in line again"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("wall", Kind::Int, WALL)],
-        run: split_wall,
+        run: |c, a| c.edit(|prj| split_wall(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "set_wall_door",
         help: tr_const!("Changes a door, window, wall penetration or building entry: its place along the wall, width, height, sill, way of opening and side; what is not given stays"),
         params: &[
@@ -117,9 +117,9 @@ pub static COMMANDS: &[Spec] = &[
             optional("opens", Kind::Str, OPENS),
             optional("side", Kind::Str, tr_const!("The side of the wall the way of opening is seen from: left (default, to the left looking from its start to its end) or right")),
         ],
-        run: set_wall_door,
+        run: |c, a| c.edit(|prj| set_wall_door(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "add_space",
         help: tr_const!("Makes a room or an outdoor area of a level: the area the walls close in round a point (it follows them when they move), or a polygon of corners"),
         params: &[
@@ -131,27 +131,27 @@ pub static COMMANDS: &[Spec] = &[
             optional("corners", Kind::Str, tr_const!("Corners as x,z pairs in mm separated by semicolons (instead of x and z)")),
             optional("outdoor", Kind::Bool, tr_const!("An outdoor area (terrace, garden, carport): no walls, no ceiling")),
         ],
-        run: add_space,
+        run: |c, a| c.edit(|prj| add_space(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "remove_space",
         help: tr_const!("Removes a room or outdoor area made from walls, with what is in it"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("name", Kind::Str, tr_const!("Location identifier, e.g. +KIT"))],
-        run: remove_space,
+        run: |c, a| c.edit(|prj| remove_space(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "walls_from_rooms",
         help: tr_const!("Turns the rooms of a level that have outlines of their own into walls and spaces: one wall between neighbouring rooms, outer walls outside, the doors and windows into the walls (a door entered in both rooms once); devices and cabinets stay"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
-        run: walls_from_rooms,
+        run: |c, a| c.edit(|prj| walls_from_rooms(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "close_areas",
         help: tr_const!("Makes a room of every area of a level that its walls close in and no room covers yet (named +ROOM…, following the walls)"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL)],
-        run: close_areas,
+        run: |c, a| c.edit(|prj| close_areas(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "move_wall_corner",
         help: tr_const!("Moves a corner of the walls of a level (the end point of the walls ending there, an anchor point of the pen tool) to x2 / z2: those walls get that end there; the rooms follow"),
         params: &[
@@ -162,15 +162,15 @@ pub static COMMANDS: &[Spec] = &[
             param("x2", Kind::Num, X),
             param("z2", Kind::Num, Z),
         ],
-        run: move_wall_corner,
+        run: |c, a| c.edit(|prj| move_wall_corner(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "remove_wall_corner",
         help: tr_const!("Removes the corner at x / z where two walls meet: they become one wall between their other ends, with their doors and windows where they fit"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("x", Kind::Num, X), param("z", Kind::Num, Z)],
-        run: remove_wall_corner,
+        run: |c, a| c.edit(|prj| remove_wall_corner(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "add_fence",
         help: tr_const!("Adds a garden fence to a level from x1 / z1 to x2 / z2 (50 mm thick, 1.2 m high); a fence bounds no room"),
         params: &[
@@ -181,13 +181,13 @@ pub static COMMANDS: &[Spec] = &[
             param("x2", Kind::Num, X),
             param("z2", Kind::Num, Z),
         ],
-        run: add_fence,
+        run: |c, a| c.edit(|prj| add_fence(prj, a)),
     },
-    Spec {
+    CtxSpec {
         name: "remove_fence",
         help: tr_const!("Removes a garden fence of a level"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("fence", Kind::Int, tr_const!("Id of the fence (as listed by list_walls)"))],
-        run: remove_fence,
+        run: |c, a| c.edit(|prj| remove_fence(prj, a)),
     },
 ];
 
@@ -219,7 +219,7 @@ fn walls_json(prj: &Project, level: u64) -> Value {
     json!({ "walls": walls, "fences": fences, "spaces": spaces })
 }
 
-fn list_walls(prj: &mut Project, a: &Args) -> Result<Value, String> {
+fn list_walls(prj: &Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     Ok(walls_json(prj, level))
 }
