@@ -65,9 +65,9 @@ pub fn family_header(ui: &mut egui::Ui, prj: &Project, family: &str) -> bool {
 /// description and mounting height.
 pub fn part_card(ui: &mut egui::Ui, prj: &Project, p: &openecraft_core::parts::Part) {
     ui.horizontal_top(|ui| {
-        // As large as the pane allows (up to 256 x 192), so that a hinged lid or a USB
+        // As large as the pane allows (up to 480 x 360), so that a hinged lid or a USB
         // charger can be made out.
-        let w = (ui.available_width() * 0.45).clamp(128.0, 256.0);
+        let w = (ui.available_width() * 0.55).clamp(128.0, 480.0);
         let size = egui::vec2(w, 0.75 * w);
         match p.model_3d.as_ref() {
             Some(mesh) => {
