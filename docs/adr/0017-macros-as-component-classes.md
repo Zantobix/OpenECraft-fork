@@ -18,7 +18,8 @@ Several requests ask for the same thing in different words:
   users insert a macro that wraps the symbol, and the symbol library stays underneath.
 - Residential installations ([#277](https://github.com/nilres/OpenECraft/issues/277), where they are called device families): one device with variants, options and drawings that can still
   be changed after placing; options that change the drawing of a variant, bring accessories and values, and fit only
-  some variants; families built on a base family; manufacturer series whose order numbers follow a pattern.
+  some variants; families built on a base family; manufacturer series whose order numbers follow a pattern; 3D
+  models that follow the values and sit on a reference of their mounting type.
 - Component classes with parameters, rules and generation ([ADR 0010](0010-configuration-layer.md),
   [configuration.md](../architecture/configuration.md)), already accepted.
 - Typicals in other trades: a motor starter, an instrumentation loop, a utility bay.
@@ -112,6 +113,19 @@ instance underneath.
 19. **Names in the user interface.** A placed thing is a *macro*. Its yes/no parameters are shown as *features*
     (German *Ausstattung*), since *option* already names the project options of AG-05; a choice parameter keeps its
     own name (*Variant*, *Series*, *Mounting*).
+20. **Drawing by value, not by formula.** The symbol editor shows a layer for each value of a choice parameter and for
+    each yes/no parameter, so the author draws what a value adds or changes and sees it at once; a layer may build on
+    another (a triple outlet on the single one). The editor writes the conditions of point 5 from the layers; authors
+    who prefer it may edit the expressions directly. A preview of every allowed combination shows the result.
+21. **3D by parameters, with a mounting reference.** The 3D model is a representation type like the others: its parts
+    (frame, insert, lid, an extra position) carry conditions too, so the model follows the values. Each mounting type
+    gives the model a reference to place its origin on: a top hat rail for rail devices, the box and wall surface for
+    flush mounting, the wall for surface mounting. The macro editor shows that reference in its 3D preview, and the 3D
+    layout places the device by it.
+22. **Where a macro lives.** A macro is built in, in the user's library or only in a project, and the editor always
+    shows which. A copy can be taken from a project into the library and back. When a built-in macro is newer than the
+    user's copy of it, an unchanged copy follows it, a changed one keeps the user's version and offers the update with
+    the diff of point 11.
 
 ## Consequences
 
@@ -142,8 +156,8 @@ instance underneath.
 | --- | --- |
 | Agree this ADR with the maintainer and [#277](https://github.com/nilres/OpenECraft/issues/277) | – |
 | Add `component_class` (shown as macro) to the library kinds of 3.4 | 3.4 |
-| Symbol inputs and element conditions ([2.48](../roadmap/phase-2-object-model.md#2-48)) | 2.7, 3.4 |
-| Macros with parameters, bindings, combinations and presets, single inheritance (`extends`, a base macro shares symbols, parameters and values), changes, accessories, value chains and series (points 14 to 18); placing makes an instance ([2.49](../roadmap/phase-2-object-model.md#2-49)) | 2.3, 2.7, 2.48, 3.4 |
+| Symbol inputs and element conditions, drawn as layers per value (point 20) ([2.48](../roadmap/phase-2-object-model.md#2-48)) | 2.7, 3.4 |
+| Macros with parameters, bindings, combinations and presets, single inheritance (`extends`, a base macro shares symbols, parameters and values), changes, accessories, value chains, series, mounting references and the place of a macro (points 14 to 22); placing makes an instance ([2.49](../roadmap/phase-2-object-model.md#2-49)) | 2.3, 2.7, 2.48, 3.4 |
 | Re-resolve on value change, stable keys, refused point removal | the step before |
 | Insert center presets, bare symbols as smallest macros, parameter fields in Properties | the step before |
 | EPLAN macro import onto classes; migrate today's macros and the macros of [#277](https://github.com/nilres/OpenECraft/issues/277) | the step before |
