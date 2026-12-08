@@ -140,6 +140,13 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
             u.layers.push(SymbolLayer { key: l.key.clone(), role: LayerRole::Option, variant: v.key.clone(), prims: l.prims.clone(), pins: l.pins.clone(), ..Default::default() });
         }
     }
+    // Layers shown by the number (`count>1`: the stroke and the number of a socket outlet
+    // with more than one outlet) are taken once, for all variants.
+    for l in defs.iter().flatten().flat_map(|d| d.layers.iter()).filter(|l| is_count_layer(l)) {
+        if !u.layers.iter().any(|x| x.role == LayerRole::Option && x.key == l.key) {
+            u.layers.push(SymbolLayer { key: l.key.clone(), name: l.name.clone(), role: LayerRole::Option, prims: l.prims.clone(), pins: l.pins.clone(), ..Default::default() });
+        }
+    }
     // Arcs drawn as polylines of many short pieces are drawn as curves with round points,
     // so that their handles can be pulled.
     let round = |prims: &mut Vec<Prim>| prims.iter_mut().for_each(|q| *q = crate::symbols::curves::rounded(q).unwrap_or_else(|| q.clone()));
@@ -235,6 +242,14 @@ pub fn sync_layers(layers: &mut Vec<SymbolLayer>, vs: &[Variant], os: &[FamilyOp
         }
         layers.extend(own);
     }
+    // The layers shown by the number stay as they are.
+    layers.extend(old.into_iter().filter(is_count_layer));
+}
+
+/// Whether layer `l` is shown by the number of a family (`count>1`, see
+/// `symbols::layers::COUNT_ABOVE`) rather than by an option.
+pub fn is_count_layer(l: &SymbolLayer) -> bool {
+    l.role == LayerRole::Option && l.key.starts_with(crate::symbols::layers::COUNT_ABOVE)
 }
 
 /// The drawing of family `key` itself (not one of its base family).

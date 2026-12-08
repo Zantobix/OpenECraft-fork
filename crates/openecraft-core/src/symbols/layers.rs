@@ -381,6 +381,18 @@ pub fn variant_of<'a>(layers: &'a [SymbolLayer], variant: &str) -> Option<&'a Sy
     list.find(|l| l.key == variant).or(first)
 }
 
+/// The key of an option layer drawn by a condition on the number of the device (the
+/// variant of a family with a number): `count>1` is drawn from two on.
+pub const COUNT_ABOVE: &str = "count>";
+
+/// The placeholder of the number of the device in the texts of a symbol.
+pub const COUNT_TEXT: &str = "{count}";
+
+/// The number a variant is (families with a number: the variants `1`, `2`, …).
+pub fn count(variant: &str) -> Option<u32> {
+    variant.parse().ok()
+}
+
 /// Indices of the layers drawn for a variant and options, bottom first.
 pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<usize> {
     let mut on = vec![false; layers.len()];
@@ -396,7 +408,14 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
         todo.push(&layers[i].base);
         todo.extend(layers[i].more.iter().map(String::as_str));
     }
-    for option in options {
+    // Layers shown by a condition on the number (`count>1`: from two outlets on).
+    let n = count(variant);
+    for (i, l) in layers.iter().enumerate() {
+        if let Some(min) = l.key.strip_prefix(COUNT_ABOVE).and_then(|m| m.trim().parse::<u32>().ok()) {
+            on[i] = l.role == LayerRole::Option && n.is_some_and(|n| n > min);
+        }
+    }
+    for option in options.iter().filter(|o| !o.starts_with(COUNT_ABOVE)) {
         let own = layers.iter().position(|l| l.role == LayerRole::Option && &l.key == option && !l.variant.is_empty() && l.variant == chosen);
         let general = || layers.iter().position(|l| l.role == LayerRole::Option && &l.key == option && l.variant.is_empty());
         if let Some(i) = own.or_else(general) {
@@ -419,7 +438,23 @@ pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, option
     if shown.is_empty() {
         return Cow::Borrowed(base);
     }
-    Cow::Owned(gather(base, layers, &shown, None).into_iter().map(|(_, q)| q.into_owned()).collect())
+    let n = count(variant).map(|n| n.to_string());
+    Cow::Owned(
+        gather(base, layers, &shown, None)
+            .into_iter()
+            .map(|(_, q)| match (q.as_ref(), &n) {
+                // The number of the device in its texts.
+                (Prim::Text { text, .. }, Some(n)) if text.contains(COUNT_TEXT) => {
+                    let mut q = q.into_owned();
+                    if let Prim::Text { text, .. } = &mut q {
+                        *text = text.replace(COUNT_TEXT, n);
+                    }
+                    q
+                }
+                _ => q.into_owned(),
+            })
+            .collect(),
+    )
 }
 
 /// The elements of the common graphics and of the layers `shown` with where each is (the

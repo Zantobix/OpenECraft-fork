@@ -72,9 +72,9 @@ fn every_variant_and_preset_of_a_family_is_placed_and_stays_shown() {
     }
     // With options, and from a preset.
     let c = app.family_being_placed().cloned().unwrap();
-    app.arm_family(openecraft_core::model::families::FamilyChoice { variant: "4".into(), options: vec!["lid".into(), "ip55".into(), "usb".into(), "surface".into()], ..c });
+    app.arm_family(openecraft_core::model::families::FamilyChoice { variant: "4".into(), options: vec!["ip55".into(), "usb".into(), "surface".into()], ..c });
     assert_eq!(app.editor.place_part.as_deref(), Some("GEN.SOCKET-F-IP55-LID-USB-4X-AP"));
     app.insert_entry(Entry::Preset("socket.schuko".into(), "outdoor".into()));
     let c = app.family_being_placed().unwrap();
-    assert_eq!(c.options, ["lid", "ip55", "surface"]);
+    assert_eq!(c.options, ["ip55", "surface"]);
 }

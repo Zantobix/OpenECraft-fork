@@ -1810,9 +1810,10 @@ fn build_library() -> Vec<SymbolDef> {
         let layer = |key: &str, o: &mut B| SymbolLayer { key: key.into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() };
         o.l(first, 3.0, last, 3.0);
         let lid = layer("lid", &mut o);
-        o.text(mid, 4.4, "IP44", 1.6, Anchor::Center);
+        // IP44 and IP55 come with hinged lids: their bar and their mark.
+        o.l(first, 3.0, last, 3.0).text(mid, 4.4, "IP44", 1.6, Anchor::Center);
         let ip44 = layer("ip44", &mut o);
-        o.text(mid, 4.4, "IP55", 1.6, Anchor::Center);
+        o.l(first, 3.0, last, 3.0).text(mid, 4.4, "IP55", 1.6, Anchor::Center);
         let ip55 = layer("ip55", &mut o);
         o.rect(mid + 0.3, 5.8, mid + 4.5, 7.8, false).text(mid + 2.4, 6.8, "USB", 1.1, Anchor::Center);
         let usb = layer("usb", &mut o);
@@ -1845,11 +1846,17 @@ fn build_library() -> Vec<SymbolDef> {
     b.pin(0.0, -4.0, "1");
     v.push(def("inst_board", "Distribution board", C::Installation, "A", MAIN).build(&mut b));
 
+    // A socket outlet of one or more outlets (IEC 60617-11): from two on a stroke across
+    // its feed with the number beside it, drawn by the layer `count>1`.
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);
     b.pin(0.0, -4.0, "1");
     let d = def("inst_socket", "Socket outlet with PE", C::Installation, "X", MAIN).build(&mut b);
-    v.push(with_layers(d, socket_options(&[0.0])));
+    let mut layers = socket_options(&[0.0]);
+    let mut o = B::new();
+    o.l(-0.9, -2.0, 0.9, -3.2).text(1.3, -2.6, layers::COUNT_TEXT, 1.6, Anchor::Left);
+    layers.insert(0, SymbolLayer { key: format!("{}1", layers::COUNT_ABOVE), name: "count > 1".into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() });
+    v.push(with_layers(d, layers));
 
     feed(&mut b, -0.9);
     cups(&mut b, &[-5.2, 0.0, 5.2]);

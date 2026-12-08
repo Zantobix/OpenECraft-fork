@@ -54,7 +54,7 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         let v = builtin_families();
         let mut texts: Vec<&'static str> = Vec::new();
         for f in &v {
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(f.presets.iter().map(|p| &p.name));
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(f.presets.iter().map(|p| &p.name)).chain(f.count.iter().map(|c| &c.name));
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));
@@ -77,19 +77,20 @@ fn product_series(key: &str, name: &str, pattern: &str) -> ProductSeries {
     ProductSeries { key: key.into(), name: name.into(), manufacturer: String::new(), pattern: pattern.into() }
 }
 
-/// The options of a socket outlet: a hinged lid, the degree of protection (IP44 or IP55,
-/// excluding each other; IP55 housings are grey), a USB charger, surge protection and
-/// how it is mounted. The plan symbol draws the marks of all of them itself, so none
+/// The options of a socket outlet: the degree of protection (none, IP44 or IP55 with
+/// hinged lids, excluding each other; IP55 housings are grey), a USB charger, surge
+/// protection and how it is mounted (flush unless surface-mounted). The plan symbol draws the marks of all of them itself, so none
 /// is written beside it.
 fn socket_options() -> Vec<FamilyOption> {
     let grouped = |key: &str, name: &str, mark: &str, group: &str| FamilyOption { group: group.into(), ..option(key, name, mark, &[]) };
-    let mut ip44 = grouped("ip44", "IP44", "", tr_const!("Degree of protection"));
+    // The hinged lid is what makes a socket outlet splash-proof: it is part of the
+    // degree of protection (none, IP44 or IP55 with hinged lid), not an option of its own.
+    let mut ip44 = grouped("ip44", tr_const!("IP44 with hinged lid"), "", tr_const!("Degree of protection"));
     ip44.values.insert("device.ip".into(), "IP44".into());
-    let mut ip55 = grouped("ip55", "IP55", "", tr_const!("Degree of protection"));
+    let mut ip55 = grouped("ip55", tr_const!("IP55 with hinged lid"), "", tr_const!("Degree of protection"));
     ip55.values.insert("device.ip".into(), "IP55".into());
     ip55.values.insert("device.housing_colour".into(), "Grey".into());
     vec![
-        option("lid", tr_const!("Hinged lid"), "", &[]),
         ip44,
         ip55,
         option("usb", tr_const!("USB charger"), "", &[]),
@@ -99,9 +100,22 @@ fn socket_options() -> Vec<FamilyOption> {
     ]
 }
 
-/// The preset of an outdoor socket outlet: surface-mounted, with a hinged lid, IP55.
+/// The number of outlets of a socket outlet type F or E: one to four, each a part; one
+/// plan symbol for all, with a stroke and the number from two on.
+fn socket_counts(kind: &str) -> Vec<Variant> {
+    [("1", tr_const!("Single"), ""), ("2", tr_const!("Double"), "2X-"), ("3", tr_const!("Triple"), "3X-"), ("4", tr_const!("Quadruple"), "4X-")]
+        .into_iter()
+        .map(|(k, n, size)| variant(k, n, &format!("GEN.SOCKET-{kind}-{size}UP"), "inst_socket"))
+        .collect()
+}
+
+fn outlets() -> crate::model::families::Count {
+    crate::model::families::Count { name: tr_const!("Number of outlets").into(), max: 4 }
+}
+
+/// The preset of an outdoor socket outlet: surface-mounted, IP55 with hinged lid.
 fn outdoor_preset() -> Preset {
-    Preset { key: "outdoor".into(), name: tr_const!("Outdoor socket outlet").into(), variant: String::new(), options: ["lid", "ip55", "surface"].map(String::from).to_vec() }
+    Preset { key: "outdoor".into(), name: tr_const!("Outdoor socket outlet").into(), variant: String::new(), options: ["ip55", "surface"].map(String::from).to_vec() }
 }
 
 fn builtin_families() -> Vec<DeviceFamily> {
@@ -124,12 +138,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // Type F (Schuko), the socket outlet of most of Europe; its key stays from the time it
     // was the only one, so that projects of then keep their devices.
     let mut schuko = family("socket.schuko", tr_const!("Socket outlet type F"), "socket");
-    schuko.variants = vec![
-        variant("1", tr_const!("Single"), "GEN.SOCKET-F-UP", "inst_socket"),
-        variant("2", tr_const!("Double"), "GEN.SOCKET-F-2X-UP", "inst_socket2"),
-        variant("3", tr_const!("Triple"), "GEN.SOCKET-F-3X-UP", "inst_socket3"),
-        variant("4", tr_const!("Quadruple"), "GEN.SOCKET-F-4X-UP", "inst_socket4"),
-    ];
+    schuko.variants = socket_counts("F");
+    schuko.count = Some(outlets());
+    schuko.required = vec![tr_const!("Mounting style").into()];
     // Every option fits every variant: the hinged lids cover every outlet, the USB
     // charger and the surge protection module (in a position of its own) come in one
     // frame with them; the order number pattern names the part of each combination. A
@@ -137,7 +148,7 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // the preset of a surface-mounted one with a hinged lid, IP55.
     schuko.options = socket_options();
     schuko.presets = vec![outdoor_preset()];
-    let pattern = "GEN.SOCKET-F-{ip44?=IP44-}{ip55?=IP55-}{lid?=LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
+    let pattern = "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
     schuko.pattern = pattern.into();
     // A product series as example of an order number pattern: the generic catalog.
     schuko.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
@@ -146,15 +157,12 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // Type E (France, Belgium): an earth pin instead of earthing clips; drawn with the
     // same installation plan symbols, which do not tell the types apart.
     let mut type_e = family("socket.type_e", tr_const!("Socket outlet type E (FR/BE)"), "socket");
-    type_e.variants = vec![
-        variant("1", tr_const!("Single"), "GEN.SOCKET-E-UP", "inst_socket"),
-        variant("2", tr_const!("Double"), "GEN.SOCKET-E-2X-UP", "inst_socket2"),
-        variant("3", tr_const!("Triple"), "GEN.SOCKET-E-3X-UP", "inst_socket3"),
-        variant("4", tr_const!("Quadruple"), "GEN.SOCKET-E-4X-UP", "inst_socket4"),
-    ];
+    type_e.variants = socket_counts("E");
+    type_e.count = Some(outlets());
+    type_e.required = vec![tr_const!("Mounting style").into()];
     type_e.options = socket_options().into_iter().filter(|o| o.key != "usb" && o.key != "spd").collect();
     type_e.presets = vec![outdoor_preset()];
-    let pattern = "GEN.SOCKET-E-{ip44?=IP44-}{ip55?=IP55-}{lid?=LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
+    let pattern = "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
     type_e.pattern = pattern.into();
     type_e.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
     v.push(type_e);
@@ -377,6 +385,28 @@ pub fn preset_of<'a>(prj: &'a Project, choice: &FamilyChoice) -> Option<(&'a Dev
 /// A choice made while outdoor socket outlets were a family of their own built on type F
 /// as it is now: type F with the options of the preset (surface-mounted, hinged lid, IP55).
 pub fn upgraded(prj: &Project, c: &FamilyChoice) -> FamilyChoice {
+    let out = upgraded_family(prj, c);
+    upgraded_lid(prj, out)
+}
+
+/// A choice made while the hinged lid was an option of its own beside the degree of
+/// protection (review R31.8): the lid is part of IP44 or IP55 now; a lid alone becomes
+/// IP44 with hinged lid.
+fn upgraded_lid(prj: &Project, mut c: FamilyChoice) -> FamilyChoice {
+    let os = options(prj, &c.family);
+    let has = |k: &str| os.iter().any(|(_, o)| o.key == k);
+    if !c.options.iter().any(|o| o == "lid") || has("lid") || !has("ip44") {
+        return c;
+    }
+    c.options.retain(|o| o != "lid");
+    if !c.options.iter().any(|o| o == "ip44" || o == "ip55") {
+        c.options.push("ip44".into());
+    }
+    c.options = os.iter().map(|(_, o)| o.key.clone()).filter(|k| c.options.contains(k)).collect();
+    c
+}
+
+fn upgraded_family(prj: &Project, c: &FamilyChoice) -> FamilyChoice {
     let mut out = c.clone();
     if c.family == "socket.outdoor" && get(prj, "socket.outdoor").is_none() {
         out.family = "socket.schuko".into();
@@ -701,6 +731,23 @@ pub fn switch_option(prj: &Project, key: &str, chosen: &[String], option: &str, 
 
 /// The key of the parameter that chooses the variant of a family.
 pub const VARIANT_PARAMETER: &str = "variant";
+/// The key of the number parameter of a family with a count (its variants are the numbers).
+pub const COUNT_PARAMETER: &str = "count";
+/// The key of the parameter that chooses the product series of a device (shown last).
+pub const PRODUCT_PARAMETER: &str = "product";
+
+/// The number parameter of family `key` (of it or a base family): its name and the
+/// largest number.
+pub fn count_of(prj: &Project, key: &str) -> Option<(String, u32)> {
+    let (of, c) = lineage(prj, key).into_iter().find_map(|f| f.count.as_ref().map(|c| (f, c)))?;
+    let n = variants(prj, key).len() as u32;
+    Some((name_of(of, &c.name), if c.max == 0 { n } else { c.max.min(n.max(1)) }))
+}
+
+/// The groups of options of family `key` of which one is always chosen.
+pub fn required_groups(prj: &Project, key: &str) -> Vec<String> {
+    lineage(prj, key).into_iter().flat_map(|f| f.required.iter().cloned()).collect()
+}
 
 /// A parameter of a family as a typed value (what a component class of the
 /// configuration layer will have): the variant is a choice, a group of options that
@@ -722,14 +769,19 @@ pub enum ParamKind {
     Choice { values: Vec<(String, String)> },
     /// `true` or `false`.
     Bool,
+    /// A number from 1 to `max`.
+    Count { max: u32 },
 }
 
 /// The parameters of family `key` (with its base families), in the order of the family:
-/// the variant, then the options (a group where its first option is).
+/// the number (or the variant), then the options (a group where its first option is),
+/// the product series last.
 pub fn parameters(prj: &Project, key: &str) -> Vec<Parameter> {
     let mut out = Vec::new();
     let vs = variants(prj, key);
-    if let Some((_, first)) = vs.first() {
+    if let Some((name, max)) = count_of(prj, key) {
+        out.push(Parameter { key: COUNT_PARAMETER.into(), name, kind: ParamKind::Count { max }, default: vs.first().map(|(_, v)| v.key.clone()).unwrap_or_else(|| "1".into()) });
+    } else if let Some((_, first)) = vs.first() {
         out.push(Parameter {
             key: VARIANT_PARAMETER.into(),
             name: tr("Variant").into(),
@@ -737,15 +789,24 @@ pub fn parameters(prj: &Project, key: &str) -> Vec<Parameter> {
             default: first.key.clone(),
         });
     }
+    let required = required_groups(prj, key);
     let os = options(prj, key);
     for (of, o) in &os {
         if o.group.is_empty() {
             out.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: ParamKind::Bool, default: "false".into() });
         } else if !out.iter().any(|p| p.key == o.group) {
-            let mut values = vec![(String::new(), tr("None").to_string())];
+            let must = required.contains(&o.group);
+            let mut values = if must { Vec::new() } else { vec![(String::new(), tr("None").to_string())] };
             values.extend(os.iter().filter(|(_, x)| x.group == o.group).map(|(of, x)| (x.key.clone(), name_of(of, &x.name))));
-            out.push(Parameter { key: o.group.clone(), name: name_of(of, &o.group), kind: ParamKind::Choice { values }, default: String::new() });
+            let default = if must { o.key.clone() } else { String::new() };
+            out.push(Parameter { key: o.group.clone(), name: name_of(of, &o.group), kind: ParamKind::Choice { values }, default });
         }
+    }
+    let series = series_names(prj, key);
+    if !series.is_empty() {
+        let mut values = vec![(String::new(), tr("As in the project").to_string())];
+        values.extend(series);
+        out.push(Parameter { key: PRODUCT_PARAMETER.into(), name: tr("Product series").into(), kind: ParamKind::Choice { values }, default: String::new() });
     }
     out
 }
@@ -757,9 +818,11 @@ pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTre
         .into_iter()
         .map(|p| {
             let v = match &p.kind {
-                ParamKind::Choice { .. } if p.key == VARIANT_PARAMETER => Some(choice.variant.clone()).filter(|v| !v.is_empty()).unwrap_or(p.default),
-                ParamKind::Choice { values } => values.iter().find(|(k, _)| !k.is_empty() && choice.options.contains(k)).map(|(k, _)| k.clone()).unwrap_or_default(),
+                ParamKind::Choice { .. } | ParamKind::Count { .. } if p.key == VARIANT_PARAMETER || p.key == COUNT_PARAMETER => Some(choice.variant.clone()).filter(|v| !v.is_empty()).unwrap_or(p.default),
+                ParamKind::Choice { .. } if p.key == PRODUCT_PARAMETER => choice.series.clone(),
+                ParamKind::Choice { values } => values.iter().find(|(k, _)| !k.is_empty() && choice.options.contains(k)).map(|(k, _)| k.clone()).unwrap_or(p.default),
                 ParamKind::Bool => choice.options.contains(&p.key).to_string(),
+                ParamKind::Count { .. } => p.default,
             };
             (p.key, v)
         })
@@ -773,6 +836,8 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
     let params = parameters(prj, &choice.family);
     let mut now = values_of(prj, choice);
     for (k, v) in values {
+        // The variant of a family with a number is that number (names of before).
+        let k = if (k == VARIANT_PARAMETER || k == "variant") && params.iter().any(|p| p.key == COUNT_PARAMETER) { &COUNT_PARAMETER.to_string() } else { k };
         let p = params.iter().find(|p| &p.key == k).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
         let v = v.trim();
         let v = match &p.kind {
@@ -782,13 +847,24 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
                 "false" | "no" | "0" | "off" | "" => "false".into(),
                 _ => return Err(tr_fmt!("{} is not a value of parameter {}", v, k)),
             },
+            ParamKind::Count { max } => match v.parse::<u32>() {
+                Ok(n) if (1..=*max).contains(&n) && variants(prj, &choice.family).iter().any(|(_, x)| x.key == n.to_string()) => n.to_string(),
+                _ => return Err(tr_fmt!("{} is not a value of parameter {}", v, k)),
+            },
         };
         now.insert(k.clone(), v);
     }
-    let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: choice.series.clone(), ..Default::default() };
-    out.variant = now.get(VARIANT_PARAMETER).cloned().unwrap_or_default();
-    // The options in the order of the family.
-    for (_, o) in options(prj, &choice.family) {
+    let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: now.get(PRODUCT_PARAMETER).cloned().unwrap_or_default(), ..Default::default() };
+    out.variant = now.get(VARIANT_PARAMETER).or_else(|| now.get(COUNT_PARAMETER)).cloned().unwrap_or_default();
+    // The options in the order of the family; the first of a group that is always chosen
+    // stays unnamed (it is what a device without one of them has).
+    let required = required_groups(prj, &choice.family);
+    let os = options(prj, &choice.family);
+    let first_of = |g: &str| os.iter().find(|(_, x)| x.group == g).map(|(_, x)| x.key.as_str());
+    for (_, o) in &os {
+        if required.contains(&o.group) && first_of(&o.group) == Some(o.key.as_str()) {
+            continue;
+        }
         let on = if o.group.is_empty() { now.get(&o.key).is_some_and(|v| v == "true") } else { now.get(&o.group) == Some(&o.key) };
         if on {
             out.options.push(o.key.clone());
@@ -845,9 +921,9 @@ fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoic
     Some(FamilyChoice { family: f.key.clone(), variant, options, text: String::new(), series: String::new() })
 }
 
-/// How many times [`pattern_index`] numbered the combinations of a family (tests).
 #[cfg(test)]
 thread_local! {
+    /// How many times [`pattern_index`] numbered the combinations of a family (tests).
     pub(crate) static PATTERN_INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -940,6 +1016,12 @@ pub fn validate(prj: &Project, f: &DeviceFamily) -> Result<(), String> {
     for (i, o) in f.options.iter().enumerate() {
         if o.key.trim().is_empty() || f.options[..i].iter().any(|x| x.key == o.key) {
             return Err(tr("Every option needs a key of its own").into());
+        }
+    }
+    // The variants of a family with a number are the numbers.
+    if f.count.is_some() {
+        if let Some(v) = f.variants.iter().find(|v| v.key.parse::<u32>().map_or(true, |n| n == 0)) {
+            return Err(tr_fmt!("The variants of a device family with a number are numbered from 1: {}", v.key));
         }
     }
     // The variants and options of the bases as they are with this definition.

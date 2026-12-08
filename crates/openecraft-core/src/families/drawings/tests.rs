@@ -82,7 +82,10 @@ fn a_built_in_family_takes_its_symbols_into_layers() {
     let sym = ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| Some(v.plan_symbol.clone())).unwrap();
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
     assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Variant).count(), 4);
-    assert!(u.layers.iter().filter(|l| l.role == LayerRole::Variant).all(|l| !l.prims.is_empty()));
+    // One symbol for every number of outlets: the single one draws it, the stroke and the
+    // number are the layer shown from two outlets on (R31.13).
+    assert!(!u.layers[0].prims.is_empty());
+    assert!(u.layers.iter().any(|l| is_count_layer(l) && l.key == "count>1" && !l.prims.is_empty()));
     // The project has its own version of the family now, which draws with the symbol.
     assert!(prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.plan == sym));
     let r = super::super::resolve(&prj, "socket.schuko", "2", &[]).unwrap();
@@ -100,7 +103,7 @@ fn a_draft_changes_nothing_until_it_is_made() {
     let before = prj.clone();
     let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(u.key, "user:family:socket.schuko:schematic");
-    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option).count(), 7);
+    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Option && !is_count_layer(l)).count(), 6);
     assert_eq!(prj, before);
     ensure(&mut prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap(), prj.symbols[0]);
@@ -130,11 +133,9 @@ fn a_built_in_family_builds_its_variants_on_each_other() {
     let prj = Project::default();
     let plan = |_: &Project, v: &Variant| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone());
     let schematic = |_: &Project, v: &Variant| (!v.schematic_symbol.is_empty()).then(|| v.schematic_symbol.clone());
-    // Socket outlets: the triple one is the single one with two cups more, the quadruple
-    // one the double one with two more; what all have is the common graphics.
+    // Socket outlets: one symbol for every number, each number over the one before.
     let u = draft(&prj, "socket.schuko", Drawing::Plan, &plan).unwrap();
-    assert_eq!(bases(&u), [("1", ""), ("2", ""), ("3", "1"), ("4", "2")].map(|(a, b)| (a.to_string(), b.to_string())));
-    assert!(!u.prims.is_empty(), "the feed is common");
+    assert_eq!(bases(&u), [("1", ""), ("2", "1"), ("3", "2"), ("4", "3")].map(|(a, b)| (a.to_string(), b.to_string())));
     // Circuit breakers: each pole more builds on the breaker of one pole less.
     let u = draft(&prj, "mcb", Drawing::Schematic, &schematic).unwrap();
     assert_eq!(bases(&u), [("1p", ""), ("2p", "1p"), ("3p", "2p"), ("4p", "3p")].map(|(a, b)| (a.to_string(), b.to_string())));
@@ -193,29 +194,29 @@ fn a_variant_drawing_nothing_of_its_own_builds_on_the_one_before() {
 fn options_are_moved_and_their_layers_follow() {
     let mut prj = Project::default();
     ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
-    move_option(&mut prj, "socket.schuko", "lid", true).unwrap();
+    move_option(&mut prj, "socket.schuko", "usb", true).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["ip44", "lid", "ip55", "usb", "spd", "flush", "surface"]);
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["ip44", "ip55", "spd", "usb", "flush", "surface"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     // The layers of an option (for all variants and for each) stay together.
-    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option && !is_count_layer(l)).map(|l| l.key.as_str()).collect();
     order.dedup();
-    assert_eq!(order, ["ip44", "lid", "ip55", "usb", "spd", "flush", "surface"]);
+    assert_eq!(order, ["ip44", "ip55", "spd", "usb", "flush", "surface"]);
     // Dragged onto the place of another, as in the list of the editor.
-    move_option_to(&mut prj, "socket.schuko", "lid", 0).unwrap();
+    move_option_to(&mut prj, "socket.schuko", "spd", 0).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["lid", "ip44", "ip55", "usb", "spd", "flush", "surface"]);
+    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["spd", "ip44", "ip55", "usb", "flush", "surface"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     // The layers of an option (for all variants and for each) stay together.
-    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option).map(|l| l.key.as_str()).collect();
+    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option && !is_count_layer(l)).map(|l| l.key.as_str()).collect();
     order.dedup();
-    assert_eq!(order, ["lid", "ip44", "ip55", "usb", "spd", "flush", "surface"]);
+    assert_eq!(order, ["spd", "ip44", "ip55", "usb", "flush", "surface"]);
     assert!(move_option_to(&mut prj, "socket.schuko", "none", 0).is_err());
 }
 
 #[test]
 fn the_options_of_the_socket_outlet_are_drawn_in_its_drawings_for_every_variant() {
-    // R29.1: the hinged lid, the USB charger and the surge protection of the built-in
+    // R29.1: the hinged lid (with the degree of protection), the USB charger and the surge protection of the built-in
     // socket outlet of type F show in the family editor, as on the plan.
     let prj = Project::default();
     for which in Drawing::ALL {
@@ -223,7 +224,7 @@ fn the_options_of_the_socket_outlet_are_drawn_in_its_drawings_for_every_variant(
         let def = crate::symlib::to_def(&u);
         for v in ["1", "2", "3", "4"] {
             let plain = def.visible_prims(v, &[]).len();
-            for o in ["lid", "usb", "spd"] {
+            for o in ["ip44", "ip55", "usb", "spd"] {
                 if which == Drawing::Plan {
                     assert!(u.layers.iter().any(|l| l.role == LayerRole::Option && l.key == o && l.variant == v && !l.prims.is_empty()), "{o} of variant {v}");
                     assert!(def.visible_prims(v, &[o.to_string()]).len() > plain, "{o} of variant {v} draws nothing");

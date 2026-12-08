@@ -339,27 +339,30 @@ fn devices_are_placed_and_changed_by_their_family() {
     // Part and family that disagree are refused.
     assert!(run(&mut s, "place_installation", json!({ "room": room, "part": "GEN.SOCKET-F-UP", "family": "socket.schuko", "variant": "2", "x": q[0], "z": q[1] })).is_err());
     // Another variant with an option: another part, in the room and for the device of the schematic.
-    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "1", "options": "lid" })).unwrap();
-    assert_eq!((c["old_part"].as_str(), c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-2X-UP"), Some("GEN.SOCKET-F-LID-UP"), Some("Fridge")), "{c}");
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "1", "options": "ip44" })).unwrap();
+    assert_eq!((c["old_part"].as_str(), c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-2X-UP"), Some("GEN.SOCKET-F-IP44-LID-UP"), Some("Fridge")), "{c}");
     let prj = s.project().unwrap();
-    assert!(prj.devices[&tag].parts.iter().any(|p| p.number == "GEN.SOCKET-F-LID-UP"));
+    assert!(prj.devices[&tag].parts.iter().any(|p| p.number == "GEN.SOCKET-F-IP44-LID-UP"));
     // An unknown option: nothing changes.
     let before = s.project().unwrap().clone();
     assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "options": "colour" })).is_err());
     assert!(*s.project().unwrap() == before);
-    // Another variant alone keeps the options that fit it: the lid fits every variant.
+    // Another number alone keeps the options that fit it: IP44 fits every number.
     let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "3" })).unwrap();
-    assert_eq!((c["part"].as_str(), c["options"].clone()), (Some("GEN.SOCKET-F-LID-3X-UP"), json!(["lid"])), "{c}");
+    assert_eq!((c["part"].as_str(), c["options"].clone()), (Some("GEN.SOCKET-F-IP44-LID-3X-UP"), json!(["ip44"])), "{c}");
     // Only the text.
     let c = run(&mut s, "set_device_variant", json!({ "device": tag, "text": "Freezer" })).unwrap();
-    assert_eq!((c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-LID-3X-UP"), Some("Freezer")));
+    assert_eq!((c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-IP44-LID-3X-UP"), Some("Freezer")));
     // The family's parameters, and a device set by them.
     let ps = &fam["parameters"];
-    assert_eq!(ps[0]["key"], "variant");
-    assert_eq!(ps[0]["kind"]["type"], "choice");
+    assert_eq!((ps[0]["key"].as_str(), ps[0]["kind"]["type"].as_str(), ps[0]["kind"]["max"].as_u64()), (Some("count"), Some("count"), Some(4)), "{ps}");
+    assert_eq!(ps.as_array().unwrap().last().unwrap()["key"], "product");
     assert!(ps.as_array().unwrap().iter().any(|p| p["key"] == "usb" && p["kind"]["type"] == "bool"), "{ps}");
-    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "variant": "1", "usb": true } })).unwrap();
-    assert_eq!((c["part"].as_str(), c["options"].clone(), c["text"].as_str()), (Some("GEN.SOCKET-F-LID-USB-UP"), json!(["lid", "usb"]), Some("Freezer")), "{c}");
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "count": "1", "usb": true } })).unwrap();
+    assert_eq!((c["part"].as_str(), c["options"].clone(), c["text"].as_str()), (Some("GEN.SOCKET-F-IP44-LID-USB-UP"), json!(["ip44", "usb"]), Some("Freezer")), "{c}");
+    // The name of before still sets the number.
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "variant": "2" } })).unwrap();
+    assert_eq!(c["part"].as_str(), Some("GEN.SOCKET-F-IP44-LID-USB-2X-UP"), "{c}");
     assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "size": "2" } })).is_err());
     assert!(run(&mut s, "set_device_variant", json!({ "device": tag, "values": "variant=2" })).is_err());
 }
@@ -470,8 +473,8 @@ fn a_product_series_is_chosen_for_a_family() {
     let (mut s, _, _) = room_session();
     let r = run(&mut s, "set_product_series", json!({ "family": "socket.schuko", "series": "generic" })).unwrap();
     assert_eq!(r["series"], "generic");
-    let lid = r["products"].as_array().unwrap().iter().find(|p| p["variant"] == "1" && p["options"] == json!(["lid"])).unwrap();
-    assert_eq!(lid["series"][0]["number"], "GEN.SOCKET-F-LID-UP");
+    let lid = r["products"].as_array().unwrap().iter().find(|p| p["variant"] == "1" && p["options"] == json!(["ip44"])).unwrap();
+    assert_eq!(lid["series"][0]["number"], "GEN.SOCKET-F-IP44-LID-UP");
     assert_eq!(lid["series"][0]["exists"], true);
     assert!(run(&mut s, "set_product_series", json!({ "family": "socket.schuko", "series": "none" })).is_err());
     assert!(run(&mut s, "set_product_series", json!({ "family": "nope" })).is_err());

@@ -562,7 +562,7 @@ fn devices_show_the_marks_of_their_options_and_their_text() {
     let choice = crate::model::families::FamilyChoice {
         family: "socket.schuko".into(),
         variant: "1".into(),
-        options: vec!["lid".into(), "ip44".into()],
+        options: vec!["ip44".into()],
         text: "Washing machine".into(),
         series: String::new(),
     };

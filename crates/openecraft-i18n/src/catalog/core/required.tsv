@@ -127,6 +127,7 @@ Approvals	Zulassungen	Homologations	Homologaciones
 Approved by	Freigegeben von	Approuvé par	Aprobado por
 Arc fault detection device	Brandschutzschalter (AFDD)	Détecteur d'arc électrique (DDA)	Detector de arco eléctrico (AFDD)
 Arms {} and {}	Arme {} und {}	Bras {} et {}	Brazos {} y {}
+As in the project	Wie im Projekt	Comme dans le projet	Como en el proyecto
 Asset number	Anlagennummer	Numéro d'inventaire	Número de activo
 Assigned part position	Position des zugeordneten Artikels	Position de la pièce affectée	Posición de la pieza asignada
 Assigned part position {} does not exist on this device	Die Position {} des zugeordneten Artikels ist an diesem Gerät nicht vorhanden	La position {} de pièce affectée n’existe pas sur cet appareil	La posición {} de pieza asignada no existe en este dispositivo
@@ -939,6 +940,8 @@ IEC 81346-2:2009, one letter	IEC 81346-2:2009, ein Buchstabe	IEC 81346-2:2009, u
 IEC 81346-2:2009, two letters	IEC 81346-2:2009, zwei Buchstaben	IEC 81346-2:2009, deux lettres	IEC 81346-2:2009, dos letras
 IEC 81346-2:2019	IEC 81346-2:2019	IEC 81346-2:2019	IEC 81346-2:2019
 IP address	IP-Adresse	Adresse IP	Dirección IP
+IP44 with hinged lid	IP44 mit Klappdeckel	IP44 avec couvercle à clapet	IP44 con tapa abatible
+IP55 with hinged lid	IP55 mit Klappdeckel	IP55 avec couvercle à clapet	IP55 con tapa abatible
 Id {} is used more than once	Die ID {} wird mehrfach verwendet	L'ID {} est utilisé plusieurs fois	El ID {} se usa más de una vez
 Ik max (A)	Ik max (A)	Ik max (A)	Ik máx (A)
 Ik max (kA)	Ik max (kA)	Ik max (kA)	Ik máx (kA)
@@ -1395,6 +1398,7 @@ Number of cores	Anzahl Adern	Nombre de conducteurs	Número de conductores
 Number of devices	Anzahl Geräte	Nombre d'appareils	Número de equipos
 Number of functions	Anzahl Funktionen	Nombre de fonctions	Número de funciones
 Number of motor poles	Polzahl des Motors	Nombre de pôles du moteur	Número de polos del motor
+Number of outlets	Anzahl der Steckdosen	Nombre de prises	Número de tomas
 Number of pages	Seitenanzahl	Nombre de pages	Número de páginas
 Number of parts	Anzahl Artikel	Nombre d'articles	Número de artículos
 Number of phases	Anzahl Phasen	Nombre de phases	Número de fases
@@ -2313,6 +2317,7 @@ The table must be a list of pairs	Die Tabelle muss eine Liste von Paaren sein	La
 The table must be the name of a table or a list of pairs	Die Tabelle muss der Name einer Tabelle oder eine Liste von Paaren sein	La table doit être le nom d'une table ou une liste de paires	La tabla debe ser el nombre de una tabla o una lista de pares
 The value is longer than {} characters	Der Wert ist länger als {} Zeichen	La valeur est plus longue que {} caractères	El valor es más largo que {} caracteres
 The value {} is in the replacement table {} twice	Der Wert {} steht zweimal in der Ersetzungstabelle {}	La valeur {} figure deux fois dans la table de remplacement {}	El valor {} aparece dos veces en la tabla de sustitución {}
+The variants of a device family with a number are numbered from 1: {}	Die Varianten einer Gerätefamilie mit Anzahl werden ab 1 durchnummeriert: {}	Les variantes d'une famille d'appareils avec un nombre sont numérotées à partir de 1 : {}	Las variantes de una familia de aparatos con número se numeran desde 1: {}
 The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de feuille	El libro no tiene ninguna hoja
 There is no device box at this point: give the device tag	An diesem Punkt ist keine Gerätebox: Betriebsmittelkennzeichen angeben	Il n'y a pas de boîte d'appareil à ce point : indiquez le repère d'appareil	En este punto no hay ninguna caja de dispositivo: indique el identificador del equipo
 There is no free place for another connection point on the outline of this box	Auf dem Umriss dieser Box ist kein Platz für einen weiteren Anschlusspunkt	Il n'y a plus de place libre pour un autre point de connexion sur le contour de cette boîte	No queda sitio libre para otro punto de conexión en el contorno de esta caja

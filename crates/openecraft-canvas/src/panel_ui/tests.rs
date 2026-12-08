@@ -2387,10 +2387,10 @@ fn the_insert_center_keeps_the_family_a_part_was_chosen_by() {
     assert_eq!(ui.installation.focus, "GEN.SOCKET-F-2X-UP");
     let c = ui.pick_family(&prj).unwrap();
     assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "2"));
-    // With a lid on both outlets.
-    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), options: vec!["lid".into()], ..Default::default() });
-    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-LID-2X-UP");
-    assert_eq!(ui.pick_family(&prj).unwrap().options, ["lid"]);
+    // IP44 with a hinged lid on both outlets.
+    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), options: vec!["ip44".into()], ..Default::default() });
+    assert_eq!(ui.installation.focus, "GEN.SOCKET-F-IP44-LID-2X-UP");
+    assert_eq!(ui.pick_family(&prj).unwrap().options, ["ip44"]);
     // A part picked as a part: the family of the part.
     ui.place_installation_part(&mut prj, &db, "GEN.SOCKET-F-2X-UP");
     assert_eq!(ui.pick_family(&prj).unwrap().family, "user.outdoor");

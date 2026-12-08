@@ -307,3 +307,20 @@ fn a_connection_point_keeps_its_designation_by_name_else_by_place() {
     let labels: Vec<String> = ["L1", "N1", "X"].iter().map(|s| s.to_string()).collect();
     assert_eq!(repin(&old, &new, &labels), ["L1", "N1", "X", "PE"]);
 }
+
+#[test]
+fn a_layer_of_the_number_is_drawn_from_two_on_with_the_number_in_its_texts() {
+    // R31.13: the plan symbol of a socket outlet with more than one outlet has a stroke
+    // and the number beside it.
+    let text = Prim::Text { pos: p(1.0, 1.0), text: COUNT_TEXT.into(), size: 1.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let mut count = layer(&format!("{COUNT_ABOVE}1"), LayerRole::Option, "", "", 5.0);
+    count.prims.push(text);
+    let l = vec![layer("1", LayerRole::Variant, "", "", 1.0), layer("2", LayerRole::Variant, "", "1", 2.0), count];
+    assert_eq!(xs(&[], &l, "1", &[]), [1.0]);
+    assert_eq!(xs(&[], &l, "2", &[]), [1.0, 2.0, 5.0, -1.0]);
+    let texts = |v: &str| prims(&[], &l, v, &[]).iter().filter_map(|q| if let Prim::Text { text, .. } = q { Some(text.clone()) } else { None }).collect::<Vec<_>>();
+    assert_eq!(texts("3"), ["3"]);
+    assert!(texts("1").is_empty());
+    // Not by a variant that is no number, nor by an option of that name.
+    assert_eq!(xs(&[], &l, "", &["count>1"]), [1.0]);
+}

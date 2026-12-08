@@ -1035,7 +1035,7 @@ fn the_drawing_of_a_variant_starts_as_the_symbols_it_has() {
     use crate::families::drawings::{ensure, Drawing};
     let mut prj = Project::default();
     let v = crate::families::variants(&prj, "socket.schuko")[1].1.clone();
-    assert_eq!(current_drawing(&prj, Drawing::Plan, &v).as_deref(), Some("inst_socket2"));
+    assert_eq!(current_drawing(&prj, Drawing::Plan, &v).as_deref(), Some("inst_socket"));
     assert!(current_drawing(&prj, Drawing::Schematic, &v).is_some());
     let sym = ensure(&mut prj, "socket.schuko", Drawing::Schematic, &current_drawing_of(Drawing::Schematic)).unwrap();
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
@@ -1140,7 +1140,7 @@ fn the_symbols_of_the_families_are_known() {
     let prj = Project::default();
     let used = family_symbols(&prj);
     // Socket outlets and switches are placed through their families.
-    for k in ["inst_socket", "inst_socket2", "inst_switch", "inst_switch2", "inst_dimmer"] {
+    for k in ["inst_socket", "inst_switch", "inst_switch2", "inst_dimmer"] {
         assert!(used.iter().any(|u| u == k), "{k} not in {used:?}");
     }
 }

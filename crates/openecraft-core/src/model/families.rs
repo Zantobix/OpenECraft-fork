@@ -53,6 +53,16 @@ pub struct DeviceFamily {
     /// chooses one (`Library::series`) and its devices get the parts of that series.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub series: Vec<ProductSeries>,
+    /// The number of the device as a parameter (the outlets of a socket outlet: one to
+    /// `max`): its variants are the numbers (keys `1`, `2`, …), each with its part;
+    /// `None`: the variants are a choice of their own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<Count>,
+    /// Groups of options (choices) of which one is always chosen: a device without one of
+    /// them has the first (mounted flush unless surface-mounted). The others may have
+    /// none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub required: Vec<String>,
     /// Of the project's own version of a built-in family: the mark of the built-in
     /// family it was made from (`families::mark`); another mark than the built-in one's
     /// now means the built-in family changed since. Empty: made before marks were kept.
@@ -60,6 +70,17 @@ pub struct DeviceFamily {
     pub origin: String,
     #[serde(skip)]
     pub builtin: bool,
+}
+
+/// The number parameter of a family (ADR 0017: a number from 1 to a maximum set in
+/// the family's settings; it replaces single, double, triple … as variants).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Count {
+    /// Its name (English for a built-in family), e.g. `Number of outlets`.
+    pub name: String,
+    /// The largest number a device can have; 0: as many as the family has variants.
+    pub max: u32,
 }
 
 /// A product series of a family (a manufacturer's range): the order number of each
