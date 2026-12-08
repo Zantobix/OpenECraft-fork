@@ -533,7 +533,7 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
     let own = (!series.is_empty()).then(|| self::series(prj, key).into_iter().find(|s| s.key == series)).flatten();
     let pattern = own.or_else(|| chosen_series(prj, key)).map(|s| s.pattern.as_str()).filter(|p| !p.is_empty()).or_else(|| lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty())).unwrap_or_default();
     let number = (!pattern.is_empty()).then(|| product_number(pattern, &v.key, &keys));
-    let made = number.as_ref().filter(|n| crate::parts::lookup(prj, None, n).is_some() || crate::parts::catalog().iter().any(|p| &p.number == *n));
+    let made = number.as_ref().filter(|n| crate::parts::lookup(prj, None, n).is_some() || in_catalog(n));
     let (part, accessories) = match (combo, made) {
         (Some(c), _) => (c.part.clone(), Vec::new()),
         // The number names the options of the pattern; the others bring their accessory.
@@ -551,6 +551,12 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
         number,
     })
+}
+
+/// Part `number` is in the built-in catalog (looked up by a set: asked each frame).
+fn in_catalog(number: &str) -> bool {
+    static NUMBERS: OnceLock<std::collections::HashSet<&'static str>> = OnceLock::new();
+    NUMBERS.get_or_init(|| crate::parts::catalog().iter().map(|p| p.number.as_str()).collect()).contains(number)
 }
 
 /// The product series of family `key` and of its base families.
@@ -826,23 +832,68 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
 /// `part` (options that exclude each other or do not fit the variant are not tried).
 fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoice> {
     let pattern = lineage(prj, &f.key).into_iter().map(|x| x.pattern.as_str()).find(|p| !p.is_empty())?;
+    // The text before the first place: a part without it is none of the family's.
+    if !part.starts_with(pattern.split('{').next().unwrap_or_default()) {
+        return None;
+    }
     let opts: Vec<&FamilyOption> = options(prj, &f.key).into_iter().map(|(_, o)| o).collect();
     if opts.len() > 12 {
         return None;
     }
-    for (_, v) in variants(prj, &f.key) {
+    let vs = variants(prj, &f.key);
+    let (variant, options) = pattern_index(pattern, &vs.iter().map(|(_, v)| *v).collect::<Vec<_>>(), &opts).get(part)?.clone();
+    Some(FamilyChoice { family: f.key.clone(), variant, options, text: String::new(), series: String::new() })
+}
+
+/// How many times [`pattern_index`] numbered the combinations of a family (tests).
+#[cfg(test)]
+thread_local! {
+    pub(crate) static PATTERN_INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The variant and options of every combination by the order number `pattern` gives it,
+/// kept for the pattern, variants and options (asked for every part of a list, each frame
+/// the Insert center is shown: numbering all combinations each time made placing lag).
+fn pattern_index(pattern: &str, vs: &[&Variant], opts: &[&FamilyOption]) -> std::sync::Arc<std::collections::HashMap<String, (String, Vec<String>)>> {
+    use std::hash::{Hash, Hasher};
+    type Index = std::sync::Arc<std::collections::HashMap<String, (String, Vec<String>)>>;
+    thread_local! {
+        static CACHE: std::cell::RefCell<std::collections::HashMap<u64, Index>> = Default::default();
+    }
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    pattern.hash(&mut h);
+    for v in vs {
+        v.key.hash(&mut h);
+    }
+    for o in opts {
+        (&o.key, &o.group, &o.variants).hash(&mut h);
+    }
+    let key = h.finish();
+    if let Some(found) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return found;
+    }
+    #[cfg(test)]
+    PATTERN_INDEX_BUILDS.with(|b| b.set(b.get() + 1));
+    let mut index = std::collections::HashMap::new();
+    for v in vs {
         for mask in 0u32..1 << opts.len() {
             let on: Vec<&FamilyOption> = opts.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| *o).collect();
             if on.iter().any(|o| !fits(o, &v.key)) || on.iter().enumerate().any(|(i, o)| !o.group.is_empty() && on[i + 1..].iter().any(|x| x.group == o.group)) {
                 continue;
             }
             let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
-            if product_number(pattern, &v.key, &keys) == part {
-                return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: keys, text: String::new(), series: String::new() });
-            }
+            index.entry(product_number(pattern, &v.key, &keys)).or_insert_with(|| (v.key.clone(), keys));
         }
     }
-    None
+    let index: Index = std::sync::Arc::new(index);
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() > 64 {
+            c.clear();
+        }
+        c.insert(key, index.clone());
+    });
+    index
 }
 
 /// The family, variant, options and text of an item of a room: those chosen for it,

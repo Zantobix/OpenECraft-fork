@@ -526,3 +526,22 @@ fn a_device_can_take_another_product_series_than_the_project() {
     let own = FamilyChoice { series: "other".into(), ..c };
     assert_eq!(resolve_choice(&prj, &own).unwrap().number.as_deref(), Some("OTHER-2"));
 }
+
+/// Review R31.11: the Insert center asks the family of every part of its list each
+/// frame; the combinations of a family's order number pattern are numbered once, and a
+/// part of no family is refused by the text before the first place of the pattern.
+#[test]
+fn the_family_of_a_part_is_found_without_numbering_the_combinations_again() {
+    let prj = Project::default();
+    let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-USB-2X-AP").unwrap();
+    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "2"));
+    let built = PATTERN_INDEX_BUILDS.with(|b| b.get());
+    let started = std::time::Instant::now();
+    for _ in 0..200 {
+        assert_eq!(of_part(&prj, "GEN.SOCKET-F-IP55-LID-USB-2X-AP").unwrap(), c);
+        assert!(of_part(&prj, "GEN.LAMP-CEILING-LED").is_some_and(|c| c.family == "light"));
+        assert!(of_part(&prj, "GEN.DATA-RJ45-2X-UP").is_none());
+    }
+    assert_eq!(PATTERN_INDEX_BUILDS.with(|b| b.get()), built, "numbered again");
+    assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
+}
