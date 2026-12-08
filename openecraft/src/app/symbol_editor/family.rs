@@ -566,7 +566,7 @@ fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::R
     let tip = match found {
         None if part.is_empty() => tr("No part yet").to_string(),
         None => tr_fmt!("Unknown part: {}", part),
-        Some(p) if p.model_3d.is_some() => tr_fmt!("3D model of {}", part),
+        Some(p) if p.model_3d.is_some() => tr_fmt!("3D model of {}: it comes from the part and cannot be edited per option yet", part),
         Some(_) if boxed.is_some() => tr_fmt!("{} has no 3D model: a box of its size", part),
         Some(_) => tr_fmt!("{} has no 3D model", part),
     };

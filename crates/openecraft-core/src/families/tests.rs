@@ -68,12 +68,12 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid"])).unwrap();
     assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-LID-UP", Vec::<String>::new()));
     let lid = resolve(&prj, "socket.schuko", "1", &opts(&["lid", "ip44"])).unwrap();
-    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-IP44-LID-UP", vec!["IP44".to_string()]));
+    assert_eq!((lid.part.as_str(), lid.marks.clone()), ("GEN.SOCKET-F-IP44-LID-UP", Vec::<String>::new()));
     // Lid, USB charger and surge protection fit every variant: the order number pattern
     // names the part of each combination.
     assert_eq!(resolve(&prj, "socket.schuko", "2", &opts(&["lid"])).unwrap().part, "GEN.SOCKET-F-LID-2X-UP");
     let all = resolve(&prj, "socket.schuko", "3", &opts(&["lid", "usb", "spd"])).unwrap();
-    assert_eq!((all.part.as_str(), all.marks.clone(), all.accessories.len()), ("GEN.SOCKET-F-LID-USB-SPD-3X-UP", vec!["USB".to_string(), "SPD".to_string()], 0));
+    assert_eq!((all.part.as_str(), all.marks.clone(), all.accessories.len()), ("GEN.SOCKET-F-LID-USB-SPD-3X-UP", Vec::<String>::new(), 0));
     for v in ["1", "2", "3", "4"] {
         for o in [&[][..], &["lid"], &["usb"], &["spd"], &["lid", "usb"], &["lid", "spd"], &["usb", "spd"], &["lid", "usb", "spd"]] {
             let r = resolve(&prj, "socket.schuko", v, &opts(o)).unwrap();
@@ -447,7 +447,7 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
     assert_eq!((c.variant.as_str(), c.options.clone()), ("2", opts(&["lid", "ip55", "surface"])));
     assert_eq!(preset_of(&prj, &c).map(|(_, p)| p.key.as_str()), Some("outdoor"));
     let r = resolve(&prj, "socket.schuko", "2", &opts(&["lid", "ip55", "usb", "surface"])).unwrap();
-    assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-IP55-LID-USB-2X-AP", vec!["IP55".to_string(), "USB".to_string()]));
+    assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-IP55-LID-USB-2X-AP", Vec::<String>::new()));
     let v = values(&prj, "socket.schuko", "1", &c.options);
     assert_eq!((v["device.ip"].0.as_str(), v["device.housing_colour"].0.as_str()), ("IP55", "Grey"));
     assert_eq!(values(&prj, "socket.schuko", "1", &opts(&["lid", "ip44"]))["device.ip"].0, "IP44");

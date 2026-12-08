@@ -79,20 +79,21 @@ fn product_series(key: &str, name: &str, pattern: &str) -> ProductSeries {
 
 /// The options of a socket outlet: a hinged lid, the degree of protection (IP44 or IP55,
 /// excluding each other; IP55 housings are grey), a USB charger, surge protection and
-/// how it is mounted.
+/// how it is mounted. The plan symbol draws the marks of all of them itself, so none
+/// is written beside it.
 fn socket_options() -> Vec<FamilyOption> {
     let grouped = |key: &str, name: &str, mark: &str, group: &str| FamilyOption { group: group.into(), ..option(key, name, mark, &[]) };
-    let mut ip44 = grouped("ip44", "IP44", "IP44", tr_const!("Degree of protection"));
+    let mut ip44 = grouped("ip44", "IP44", "", tr_const!("Degree of protection"));
     ip44.values.insert("device.ip".into(), "IP44".into());
-    let mut ip55 = grouped("ip55", "IP55", "IP55", tr_const!("Degree of protection"));
+    let mut ip55 = grouped("ip55", "IP55", "", tr_const!("Degree of protection"));
     ip55.values.insert("device.ip".into(), "IP55".into());
     ip55.values.insert("device.housing_colour".into(), "Grey".into());
     vec![
         option("lid", tr_const!("Hinged lid"), "", &[]),
         ip44,
         ip55,
-        option("usb", tr_const!("USB charger"), "USB", &[]),
-        option("spd", tr_const!("Surge protection"), "SPD", &[]),
+        option("usb", tr_const!("USB charger"), "", &[]),
+        option("spd", tr_const!("Surge protection"), "", &[]),
         grouped("flush", tr_const!("Flush-mounted"), "", tr_const!("Mounting style")),
         grouped("surface", tr_const!("Surface-mounted"), "", tr_const!("Mounting style")),
     ]

@@ -553,13 +553,20 @@ impl App {
             self.symed.edit_family(&c.family);
         }
         let Ok(r) = openecraft_core::families::resolve_choice(prj, &c) else { return };
-        // In the schematic its schematic symbol as the variant and options draw it, with
-        // the part beside it (the 3D model in the building).
+        // In the schematic its schematic symbol as the variant and options draw it, on an
+        // installation plan its plan symbol, with the part beside it (the 3D model in the
+        // building).
+        let plan = prj.pages.get(self.session.page).is_some_and(|pg| matches!(pg.kind, openecraft_core::model::PageKind::InstallationPlan(_)));
+        let (view, tip) = if plan {
+            (super::symbol_editor::family::View::Plan, tr("Plan symbol of the variant with its options"))
+        } else {
+            (super::symbol_editor::family::View::Schematic, tr("Schematic symbol of the variant with its options"))
+        };
         if let Some(p) = parts::lookup(prj, Some(&self.parts_db), &r.part) {
             ui.horizontal_top(|ui| {
                 let w = (ui.available_width() * 0.45).clamp(120.0, 320.0);
-                super::symbol_editor::family::family_picture(ui, prj, &c.family, super::symbol_editor::family::View::Schematic, &r.variant, &r.options, egui::vec2(w, 0.75 * w))
-                    .map(|resp| resp.on_hover_text(tr("Schematic symbol of the variant with its options")));
+                super::symbol_editor::family::family_picture(ui, prj, &c.family, view, &r.variant, &r.options, egui::vec2(w, 0.75 * w))
+                    .map(|resp| resp.on_hover_text(tip));
                 ui.vertical(|ui| {
                     ui.label(RichText::new(p.number.as_str()).strong());
                     ui.add(egui::Label::new(p.description.as_str()).wrap());

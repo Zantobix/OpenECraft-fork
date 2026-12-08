@@ -330,7 +330,7 @@ fn devices_are_placed_and_changed_by_their_family() {
     assert_eq!(fam["resolved"]["part"], "GEN.SOCKET-F-2X-UP");
     assert!(fam["texts"].as_array().unwrap().iter().any(|t| t == "Fridge"), "{fam}");
     let usb = run(&mut s, "device_family", json!({ "family": "socket.schuko", "variant": "1", "options": "usb" })).unwrap();
-    assert_eq!((usb["resolved"]["part"].as_str(), usb["resolved"]["marks"].clone()), (Some("GEN.SOCKET-F-USB-UP"), json!(["USB"])));
+    assert_eq!((usb["resolved"]["part"].as_str(), usb["resolved"]["marks"].clone()), (Some("GEN.SOCKET-F-USB-UP"), json!([])));
     // Placed by family, variant and text.
     let q = at(s.project().unwrap(), 0.02, 0.5);
     let placed = run(&mut s, "place_installation", json!({ "breaker": f2, "room": room, "family": "socket.schuko", "variant": "2", "text": "Fridge", "x": q[0], "z": q[1] })).unwrap();
