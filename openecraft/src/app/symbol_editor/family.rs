@@ -2072,9 +2072,11 @@ fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key:
     // (names and patterns are long).
     for (n, s) in f.series.iter_mut().enumerate() {
         egui::Frame::group(ui.style()).show(ui, |ui| {
+            // The fields take what the widest label leaves of the panel.
+            let label = [tr("Name"), tr("Manufacturer"), tr("Order number pattern")].iter().map(|t| ui.painter().layout_no_wrap(t.to_string(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x).fold(0.0, f32::max);
             let w = ui.available_width();
             egui::Grid::new(("symed_series", n)).num_columns(2).spacing([6.0, 4.0]).show(ui, |ui| {
-                let field = (w - 110.0).max(160.0);
+                let field = (w - label - 12.0).max(160.0);
                 ui.weak(tr("Name"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(field - 30.0));
