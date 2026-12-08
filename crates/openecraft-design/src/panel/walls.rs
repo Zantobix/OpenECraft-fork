@@ -19,6 +19,7 @@ use crate::model::Project;
 use openecraft_i18n::{tr, tr_fmt};
 
 pub mod anchors;
+mod nodes;
 pub use anchors::{add_fence, anchors, move_anchor, remove_anchor, remove_fence, FENCE, FENCE_HEIGHT};
 
 /// Thickness of a new outer wall and of a new inner wall, mm.
@@ -164,18 +165,22 @@ fn on_axis(w: &BuildingWall, q: [f32; 2]) -> bool {
     (rel[0] * n[0] + rel[1] * n[1]).abs() < 1.0 && u > -0.5 && u < w.length() + 0.5
 }
 
-/// Point `q` is inside one of `rects` but the one at `skip` (1 mm inside its edges count).
-fn covered(q: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: &[usize]) -> bool {
-    rects.iter().enumerate().any(|(k, (lo, hi))| !skip.contains(&k) && q[0] >= lo[0] - 0.5 && q[0] <= hi[0] + 0.5 && q[1] >= lo[1] - 0.5 && q[1] <= hi[1] + 0.5)
+/// Point `q` lies in a wall of `walls` but those at `skip` (half a millimetre outside
+/// counts).
+fn covered(q: [f32; 2], walls: &[BuildingWall], skip: &[usize]) -> bool {
+    walls.iter().enumerate().any(|(k, w)| !skip.contains(&k) && w.contains(q, -0.5))
 }
 
-/// The rectangle from `lo` to `hi` is covered by `rects` but those at `skip` (tested on a
-/// grid of points in it).
-fn rect_covered(lo: [f32; 2], hi: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: &[usize]) -> bool {
-    (0..=6).all(|i| (0..=6).all(|j| {
-        let q = [lo[0] + 1.0 + (hi[0] - lo[0] - 2.0).max(0.0) * i as f32 / 6.0, lo[1] + 1.0 + (hi[1] - lo[1] - 2.0).max(0.0) * j as f32 / 6.0];
-        covered(q, rects, skip)
-    }))
+/// The stretch of wall `w` from `u0` to `u1` along it (its whole thickness) lies in walls of
+/// `walls` but those at `skip` (R15.1: their footprints, not the rectangles round them, which
+/// for a slanted wall take in the walls beside it).
+fn band_covered(walls: &[BuildingWall], w: &BuildingWall, u0: f32, u1: f32, skip: &[usize]) -> bool {
+    let h = w.thickness / 2.0;
+    let n = (((u1 - u0) / 50.0).ceil() as usize).clamp(6, 2000);
+    (0..=n).all(|i| {
+        let u = u0 + 1.0 + (u1 - u0 - 2.0).max(0.0) * i as f32 / n as f32;
+        (0..=6).all(|j| covered(w.at(u, -h + 1.0 + (2.0 * h - 2.0).max(0.0) * j as f32 / 6.0), walls, skip))
+    })
 }
 
 /// Tidies the walls of a level: walls in line with each other, as thick and touching
@@ -183,7 +188,6 @@ fn rect_covered(lo: [f32; 2], hi: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip
 /// with the openings of both; a wall without openings lying wholly in other walls goes.
 pub fn tidy(walls: &mut Vec<BuildingWall>) {
     'again: loop {
-        let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(BuildingWall::rect).collect();
         for i in 0..walls.len() {
             for j in 0..walls.len() {
                 let (wi, wj) = (&walls[i], &walls[j]);
@@ -192,19 +196,17 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
                 }
                 let (d, n) = (wi.dir(), wi.left());
                 let u = |q: [f32; 2]| (q[0] - wi.a[0]) * d[0] + (q[1] - wi.a[1]) * d[1];
-                if ((wj.a[0] - wi.a[0]) * n[0] + (wj.a[1] - wi.a[1]) * n[1]).abs() > 1.0 {
+                // Both its ends on the axis of the other (R15.1: not two walls at a slight
+                // angle, the corner between them would go).
+                if [wj.a, wj.b].iter().any(|q| ((q[0] - wi.a[0]) * n[0] + (q[1] - wi.a[1]) * n[1]).abs() > 1.0) {
                     continue;
                 }
                 let (j0, j1) = (u(wj.a).min(u(wj.b)), u(wj.a).max(u(wj.b)));
                 let (i0, i1) = (0.0, wi.length());
                 // The stretch between both, if any, has to be in other walls.
                 let (g0, g1) = if j0 >= i1 { (i1, j0) } else if j1 <= i0 { (j1, i0) } else { (0.0, 0.0) };
-                if g1 - g0 > 0.5 {
-                    let h = wi.thickness / 2.0;
-                    let (lo, hi) = bounds(&[wi.at(g0, h), wi.at(g1, -h)]);
-                    if !rect_covered(lo, hi, &rects, &[i, j]) {
-                        continue;
-                    }
+                if g1 - g0 > 0.5 && !band_covered(walls, wi, g0, g1, &[i, j]) {
+                    continue;
                 }
                 let (lo, hi) = (j0.min(i0), j1.max(i1));
                 let same = wj.left()[0] * n[0] + wj.left()[1] * n[1] > 0.0;
@@ -221,8 +223,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
         }
         // A piece lying wholly in other walls.
         for k in 0..walls.len() {
-            let (lo, hi) = rects[k];
-            if walls[k].openings.is_empty() && rect_covered(lo, hi, &rects, &[k]) {
+            if walls[k].openings.is_empty() && band_covered(walls, &walls[k], 0.0, walls[k].length(), &[k]) {
                 walls.remove(k);
                 continue 'again;
             }
@@ -338,11 +339,10 @@ pub fn close_areas(prj: &mut Project, level: u64) -> Result<Vec<usize>, String> 
     let mut made = Vec::new();
     loop {
         let lv = level_of(prj, level)?;
-        let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
         let free = lv.walls.iter().flat_map(|w| {
             let h = w.thickness / 2.0 + 30.0;
             [0.25, 0.5, 0.75].into_iter().flat_map(move |f| [w.at(w.length() * f, h), w.at(w.length() * f, -h)])
-        }).find(|&q| !covered(q, &rects, &[]) && !lv.spaces.iter().any(|s| super::inside_outline(&s.outline, q)) && area_at(&lv.walls, q).is_ok());
+        }).find(|&q| !covered(q, &lv.walls, &[]) && !lv.spaces.iter().any(|s| super::inside_outline(&s.outline, q)) && area_at(&lv.walls, q).is_ok());
         let Some(q) = free else { return Ok(made) };
         let name = super::free_name(&prj.layout, "+ROOM");
         made.push(add_space(prj, level, &name, Some(q), None, false)?);
@@ -380,6 +380,7 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
         return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
     }
     let lv = level_mut(prj, level)?;
+    let (joints, walls_before, spaces) = (nodes::nodes(&lv.walls), lv.walls.clone(), lv.spaces.clone());
     // Thicker or thinner: the walls ending at its faces end at them still (R8.1).
     if (nt - w.thickness).abs() > 0.01 && na == w.a && nb == w.b {
         let (d, n, len) = (w.dir(), w.left(), w.length());
@@ -397,7 +398,7 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     }
     // Turned or moved at one end: the walls joining it follow along themselves (R10.19).
     if na != w.a || nb != w.b {
-        follow_axis(&mut lv.walls, &w, na, nb);
+        follow_axis(&mut lv.walls, &w, na, nb, &joints);
     }
     if let Some(x) = lv.walls.iter_mut().find(|x| x.id == id) {
         (x.a, x.b, x.thickness) = (na, nb, nt);
@@ -405,7 +406,17 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
             x.apart = false;
         }
     }
+    // The walls stay joined and the rooms closed (R15.1).
+    nodes::rejoin(&joints, &mut lv.walls, &[(id, true), (id, false)]);
+    if !nodes::joined(&joints, &lv.walls) || !nodes::rooms_closed(&spaces, &walls_before, &lv.walls) {
+        lv.walls = walls_before;
+        return Err(tr("The walls would come apart there").to_string());
+    }
     tidy(&mut lv.walls);
+    if nodes::loose_ends(&lv.walls, Some(id)) > nodes::loose_ends(&walls_before, Some(id)) || !nodes::rooms_closed(&spaces, &walls_before, &lv.walls) {
+        lv.walls = walls_before;
+        return Err(tr("The walls would come apart there").to_string());
+    }
     sync(prj, level)
 }
 
@@ -417,7 +428,7 @@ const ACROSS: f32 = 0.2;
 /// its new axis from `na` to `nb`: each end there slides along its own wall onto that
 /// axis, so that each keeps its angle and only gets longer or shorter (R10.19: a wall of a
 /// room turned). An end that would pass the other end of its wall stays.
-fn follow_axis(walls: &mut [BuildingWall], w: &BuildingWall, na: [f32; 2], nb: [f32; 2]) {
+fn follow_axis(walls: &mut [BuildingWall], w: &BuildingWall, na: [f32; 2], nb: [f32; 2], joints: &[nodes::Node]) {
     let (d, n, len) = (w.dir(), w.left(), w.length());
     let nl = (nb[0] - na[0]).hypot(nb[1] - na[1]).max(1e-6);
     let nd = [(nb[0] - na[0]) / nl, (nb[1] - na[1]) / nl];
@@ -429,7 +440,12 @@ fn follow_axis(walls: &mut [BuildingWall], w: &BuildingWall, na: [f32; 2], nb: [
             continue;
         }
         let reach = w.thickness / 2.0 + o.thickness / 2.0 + 1.0;
-        let near = |q: [f32; 2]| {
+        // (Only an end joined to it: not one of a wall beside it, R15.1.)
+        let oid = o.id;
+        let near = |q: [f32; 2], a: bool| {
+            if !nodes::linked(joints, (oid, a), w.id) {
+                return false;
+            }
             let rel = [q[0] - w.a[0], q[1] - w.a[1]];
             let u = rel[0] * d[0] + rel[1] * d[1];
             u >= -reach && u <= len + reach && (rel[0] * n[0] + rel[1] * n[1]).abs() <= reach
@@ -447,13 +463,13 @@ fn follow_axis(walls: &mut [BuildingWall], w: &BuildingWall, na: [f32; 2], nb: [
             ((w.a[0] - o.a[0]) * n[0] + (w.a[1] - o.a[1]) * n[1]) / k
         };
         let shift = s_new - s_old;
-        if near(o.a) && olen - shift >= MIN_WALL {
+        if near(o.a, true) && olen - shift >= MIN_WALL {
             o.a = [o.a[0] + od[0] * shift, o.a[1] + od[1] * shift];
             // Its doors and windows keep their place in the building.
             for op in &mut o.openings {
                 op.at = (op.at - shift).clamp(0.0, (olen - shift - op.width).max(0.0));
             }
-        } else if near(o.b) && olen + shift >= MIN_WALL {
+        } else if near(o.b, false) && olen + shift >= MIN_WALL {
             o.b = [o.b[0] + od[0] * shift, o.b[1] + od[1] * shift];
             for op in &mut o.openings {
                 op.at = op.at.clamp(0.0, (olen + shift - op.width).max(0.0));
@@ -477,21 +493,36 @@ pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<
     let offset = offset_limit(&lv.walls, &w, offset);
     let mut offset = clear_of_openings(&lv.walls, &w, offset);
     // Back off to the largest offset at which no wall gets too short or turns over (R11.2:
-    // a slanted neighbour sliding past its other end, a wall shrinking to nothing).
-    let mut walls = moved_walls(&lv.walls, &w, offset);
-    if !sound(&lv.walls, &walls) {
-        let (mut ok, mut bad) = (0.0, offset);
-        for _ in 0..24 {
-            let mid = (ok + bad) / 2.0;
-            if sound(&lv.walls, &moved_walls(&lv.walls, &w, mid)) {
-                ok = mid;
-            } else {
-                bad = mid;
-            }
+    // a slanted neighbour sliding past its other end, a wall shrinking to nothing) and the
+    // walls stay joined (R15.1).
+    let joints = nodes::nodes(&lv.walls);
+    let tried = |by: f32| {
+        let mut after = moved_walls(&lv.walls, &w, by);
+        // (Its ends slide along its axis too: none of them stays where it is.)
+        nodes::rejoin(&joints, &mut after, &[]);
+        if !(sound(&lv.walls, &after) && nodes::joined(&joints, &after) && nodes::rooms_closed(&lv.spaces, &lv.walls, &after)) {
+            return None;
         }
-        offset = ok;
-        walls = moved_walls(&lv.walls, &w, offset);
-    }
+        let mut tidied = after.clone();
+        tidy(&mut tidied);
+        (nodes::loose_ends(&tidied, None) <= nodes::loose_ends(&lv.walls, None) && nodes::rooms_closed(&lv.spaces, &lv.walls, &tidied)).then_some(after)
+    };
+    let mut walls = match tried(offset) {
+        Some(walls) => walls,
+        None => {
+            let (mut ok, mut bad) = (0.0, offset);
+            for _ in 0..24 {
+                let mid = (ok + bad) / 2.0;
+                if tried(mid).is_some() {
+                    ok = mid;
+                } else {
+                    bad = mid;
+                }
+            }
+            offset = ok;
+            tried(offset).unwrap_or_else(|| lv.walls.clone())
+        }
+    };
     let (d, len) = (w.dir(), w.length());
     for o in &walls {
         check_wall(o.a, o.b, o.thickness)?;
@@ -587,7 +618,9 @@ fn moved_walls(walls_before: &[BuildingWall], w: &BuildingWall, offset: f32) -> 
         }
         for (end, was, now) in [(0, before.a, o.a), (0, before.b, o.b), (1, before.a, o.a), (1, before.b, o.b)] {
             let e = if end == 0 { w.a } else { w.b };
-            if was != now && at_corner(was, e) {
+            // (Where it got onto the new axis: not where another wall held it, R15.1.)
+            let on_new = ((now[0] - e[0]) * n[0] + (now[1] - e[1]) * n[1] - offset).abs() < 1.0;
+            if was != now && at_corner(was, e) && on_new {
                 corners[end] = Some(now);
             }
         }
@@ -1140,12 +1173,21 @@ pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
             for (j, o) in walls.iter().enumerate().filter(|(j, _)| *j != i) {
                 let (d, f) = (w.dir(), o.dir());
                 let sin = d[0] * f[1] - d[1] * f[0];
-                if sin.abs() < 0.1 {
-                    continue;
-                }
                 // Its end at an end of the other (the pair once) or on its axis inside it.
                 let shared = [o.a, o.b].iter().any(|q| (q[0] - e[0]).hypot(q[1] - e[1]) < 1.0);
+                // (Ends together at any angle but in line, R15.1: the wedge between them closed.)
+                if sin.abs() < if shared { 1e-3 } else { 0.1 } {
+                    continue;
+                }
                 if if shared { j < i } else { !o.contains(e, -1.0) } {
+                    continue;
+                }
+                if shared {
+                    out.extend(mitre(w, e, o));
+                    continue;
+                }
+                // (At a small angle its end lies along the faces of the other: nothing to fill.)
+                if sin.abs() < 0.5 {
                     continue;
                 }
                 // The corners of the parallelogram both strips share: on w's line at
@@ -1158,7 +1200,13 @@ pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
                     [p[0] + d[0] * t, p[1] + d[1] * t]
                 };
                 let (hw, ho) = (w.thickness / 2.0, o.thickness / 2.0);
-                let mut c = [cross(hw, ho), cross(hw, -ho), cross(-hw, -ho), cross(-hw, ho)];
+                // From its end on to the far face of the other wall (R15.1: not the whole
+                // crossing of both, long where they meet at a small angle).
+                let out_dir = if (w.a[0] - e[0]).hypot(w.a[1] - e[1]) < 1.0 { [-d[0], -d[1]] } else { d };
+                // (Half a millimetre short of it: not along its face, where both would not
+                // quite be one line.)
+                let far = if out_dir[0] * no[0] + out_dir[1] * no[1] >= 0.0 { ho - 0.5 } else { 0.5 - ho };
+                let mut c = [[e[0] + nw[0] * hw, e[1] + nw[1] * hw], cross(hw, far), cross(-hw, far), [e[0] - nw[0] * hw, e[1] - nw[1] * hw]];
                 // Turning the way round the corners of walls do.
                 if area2(&c) * area2(&w.corners()) < 0.0 {
                     c.reverse();
@@ -1168,6 +1216,52 @@ pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
         }
     }
     out
+}
+
+/// Farthest the outer corner of a mitre goes from the corner of the axes, in half wall
+/// thicknesses: beyond it (walls meeting at less than 60°) the mitre is cut off square to
+/// the corner (R15.1: no spikes).
+const MITRE_LIMIT: f32 = 2.0;
+
+/// The piece filling the outer corner where walls `w` and `o` end at point `e`: the mitre
+/// of their outer faces, cut off at [`MITRE_LIMIT`] (then two pieces).
+fn mitre(w: &BuildingWall, e: [f32; 2], o: &BuildingWall) -> Vec<[[f32; 2]; 4]> {
+    // Into each wall from the corner, and each outer side: away from the other wall.
+    let into = |x: &BuildingWall| { let d = x.dir(); if (x.a[0] - e[0]).hypot(x.a[1] - e[1]) < 1.0 { d } else { [-d[0], -d[1]] } };
+    let (u, v) = (into(w), into(o));
+    let side = |u: [f32; 2], v: [f32; 2]| { let n = [-u[1], u[0]]; if n[0] * v[0] + n[1] * v[1] > 0.0 { [-n[0], -n[1]] } else { n } };
+    let (hw, ho) = (w.thickness / 2.0, o.thickness / 2.0);
+    let (nw, no) = (side(u, v), side(v, u));
+    let pw = [e[0] + nw[0] * hw, e[1] + nw[1] * hw];
+    let po = [e[0] + no[0] * ho, e[1] + no[1] * ho];
+    // Where the outer faces meet: pw + u s = po + v t.
+    let den = u[0] * v[1] - u[1] * v[0];
+    if den.abs() < 1e-6 {
+        return Vec::new();
+    }
+    let s = ((po[0] - pw[0]) * v[1] - (po[1] - pw[1]) * v[0]) / den;
+    let m = [pw[0] + u[0] * s, pw[1] + u[1] * s];
+    let orient = |mut c: [[f32; 2]; 4]| {
+        if area2(&c) * area2(&w.corners()) < 0.0 {
+            c.reverse();
+        }
+        c
+    };
+    let h = hw.max(ho);
+    let reach = (m[0] - e[0]).hypot(m[1] - e[1]);
+    if reach <= MITRE_LIMIT * h {
+        return vec![orient([e, pw, m, po])];
+    }
+    // Cut off square to the line from the corner to the mitre's tip.
+    let b = [(m[0] - e[0]) / reach, (m[1] - e[1]) / reach];
+    let cut = |p: [f32; 2], d: [f32; 2]| {
+        let k = d[0] * b[0] + d[1] * b[1];
+        let t = (MITRE_LIMIT * h - ((p[0] - e[0]) * b[0] + (p[1] - e[1]) * b[1])) / k;
+        [p[0] + d[0] * t, p[1] + d[1] * t]
+    };
+    let (x1, x2) = (cut(pw, u), cut(po, v));
+    let mid = [(x1[0] + x2[0]) / 2.0, (x1[1] + x2[1]) / 2.0];
+    vec![orient([e, pw, x1, mid]), orient([e, mid, x2, po])]
 }
 
 /// Twice the signed area of quadrilateral `c`.
@@ -1230,8 +1324,11 @@ fn area_at_any(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, Str
     if walls.is_empty() {
         return Err(tr("No walls round the point").to_string());
     }
-    let in_wall = |p: [f32; 2]| walls.iter().any(|w| w.contains(p, 0.0));
-    let segs: Vec<([f32; 2], [f32; 2])> = walls.iter().flat_map(|w| { let c = w.corners(); (0..4).map(move |k| (c[k], c[(k + 1) % 4])) }).collect();
+    // The pieces at the corners count as wall too (R15.1: else the wedge between the ends
+    // of two walls at a slight angle is a slit of the room).
+    let pieces_at = joints(walls);
+    let in_wall = |p: [f32; 2]| walls.iter().any(|w| w.contains(p, 0.0)) || pieces_at.iter().any(|c| in_quad(c, p, 0.01));
+    let segs: Vec<([f32; 2], [f32; 2])> = walls.iter().map(BuildingWall::corners).chain(pieces_at.iter().copied()).flat_map(|c| (0..4).map(move |k| (c[k], c[(k + 1) % 4]))).collect();
     // Every edge cut where another one crosses or touches it.
     let mut pieces: Vec<([f32; 2], [f32; 2])> = Vec::new();
     for (i, &(a, b)) in segs.iter().enumerate() {
@@ -1271,7 +1368,8 @@ fn area_at_any(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, Str
         }
     }
     // Between wall and free space, the free space on the left.
-    let key = |p: [f32; 2]| ((p[0] * 20.0).round() as i64, (p[1] * 20.0).round() as i64);
+    // (Near, not on one grid: points either side of a step of a grid would part, R15.1.)
+    let near = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).abs() < 0.1 && (p[1] - q[1]).abs() < 0.1;
     let mut edges: Vec<([f32; 2], [f32; 2])> = Vec::new();
     for (a, b) in pieces {
         let l = (b[0] - a[0]).hypot(b[1] - a[1]);
@@ -1283,7 +1381,7 @@ fn area_at_any(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, Str
             (true, false) => (b, a),
             _ => continue,
         };
-        if !edges.iter().any(|x| key(x.0) == key(e.0) && key(x.1) == key(e.1)) {
+        if !edges.iter().any(|x| near(x.0, e.0) && near(x.1, e.1)) {
             edges.push(e);
         }
     }
@@ -1301,13 +1399,16 @@ fn area_at_any(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, Str
         let mut closed = false;
         for _ in 0..edges.len() {
             let (a, b) = edges[cur];
-            if key(b) == key(edges[s].0) {
+            // Back at a point of the loop: closed there (a spur before it left out, R15.1:
+            // slivers where walls meet at a slight angle).
+            if let Some(k) = ring.iter().position(|&r| near(r, b)) {
+                ring.drain(..k);
                 closed = true;
                 break;
             }
             ring.push(b);
             let din = [b[0] - a[0], b[1] - a[1]];
-            let next = (0..edges.len()).filter(|&k| !used[k] && key(edges[k].0) == key(b)).max_by(|&x, &y| {
+            let next = (0..edges.len()).filter(|&k| !used[k] && near(edges[k].0, b)).max_by(|&x, &y| {
                 let turn = |k: usize| { let d = [edges[k].1[0] - b[0], edges[k].1[1] - b[1]]; (din[0] * d[1] - din[1] * d[0]).atan2(din[0] * d[0] + din[1] * d[1]) };
                 // (Left of travel is the side n = (dz, -dx): a turn that way is negative here.)
                 (-turn(x)).total_cmp(&(-turn(y)))
@@ -1572,9 +1673,11 @@ fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32;
     // outline).
     let mut spaces = lv.spaces.clone();
     for s in &mut spaces {
-        if let Some(q) = s.seed {
+        // A point left outside its room by the walls moved: another one inside where the
+        // room was (R15.1).
+        if let Some(q) = nodes::seed_after(s, &lv.spaces, &lv.walls) {
             if let Ok(o) = area_at(&lv.walls, q) {
-                s.outline = o;
+                (s.seed, s.outline) = (Some(q), o);
             }
         }
     }

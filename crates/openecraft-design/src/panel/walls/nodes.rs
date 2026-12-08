@@ -1,0 +1,280 @@
+//! The joints of the walls of a level as nodes (R15.1): before an edit the ends of the
+//! walls that meet – at a corner (their ends together) or at a T-joint (an end on the
+//! axis of another wall) – are noted; after it, ends that came apart are brought together
+//! again (each sliding along its own wall where it can), and an edit that would still
+//! leave a joint open or a room no longer closed is not done.
+
+use super::*;
+
+/// An end of a wall: its id and `true` for end `a`.
+type End = (u64, bool);
+
+/// How the walls of a level meet.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Node {
+    /// Ends of walls at one corner.
+    Corner(Vec<End>),
+    /// An end on the axis of another wall (its id), between that one's ends.
+    Tee(End, u64),
+}
+
+fn end_of(w: &BuildingWall, a: bool) -> [f32; 2] {
+    if a { w.a } else { w.b }
+}
+
+fn dist(p: [f32; 2], q: [f32; 2]) -> f32 {
+    (p[0] - q[0]).hypot(p[1] - q[1])
+}
+
+/// Two ends meeting: as near as the walls are thick (as where a wall ends at the outer
+/// face of the other).
+fn meet(w: &BuildingWall, p: [f32; 2], o: &BuildingWall, q: [f32; 2]) -> bool {
+    dist(p, q) <= w.thickness.hypot(o.thickness) / 2.0 + 1.0
+}
+
+/// The nodes of walls `walls`.
+pub(crate) fn nodes(walls: &[BuildingWall]) -> Vec<Node> {
+    let mut out = Vec::new();
+    let mut seen: Vec<End> = Vec::new();
+    for (i, w) in walls.iter().enumerate() {
+        for a in [true, false] {
+            if seen.contains(&(w.id, a)) {
+                continue;
+            }
+            let p = end_of(w, a);
+            let mut ends = vec![(w.id, a)];
+            // (Not an end nearer to the end of another wall than to this one: the other end
+            // of a short wall there.)
+            let all = || walls.iter().flat_map(|x| [(x.id, x.a), (x.id, x.b)]);
+            let nearer = |id: u64, q: [f32; 2]| all().any(|(k, r)| k != id && dist(r, p) > 1.0 && dist(r, q) < dist(p, q) - 1.0);
+            for o in walls.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, o)| o) {
+                for b in [true, false] {
+                    if meet(w, p, o, end_of(o, b)) && !ends.iter().any(|e| e.0 == o.id) && !nearer(o.id, end_of(o, b)) {
+                        ends.push((o.id, b));
+                    }
+                }
+            }
+            seen.extend(ends.iter().copied());
+            if ends.len() > 1 {
+                out.push(Node::Corner(ends));
+            } else if let Some(h) = walls.iter().find(|o| o.id != w.id && o.contains(p, -1.0)) {
+                out.push(Node::Tee((w.id, a), h.id));
+            }
+        }
+    }
+    out
+}
+
+/// Whether the walls still meet at `node` (walls no longer there count as meeting).
+fn holds(walls: &[BuildingWall], node: &Node) -> bool {
+    let get = |id: u64| walls.iter().find(|w| w.id == id);
+    match node {
+        Node::Corner(ends) => {
+            let pts: Vec<(&BuildingWall, [f32; 2])> = ends.iter().filter_map(|&(id, a)| get(id).map(|w| (w, end_of(w, a)))).collect();
+            // All ends linked: two at each other or one in the other's wall (a wall set to
+            // stand out beyond the corner, the other ending in it).
+            let link = |k: usize, l: usize| {
+                let ((w, p), (o, q)) = (pts[k], pts[l]);
+                meet(w, p, o, q) || o.contains(p, -1.0) || w.contains(q, -1.0)
+            };
+            let mut reached = vec![false; pts.len()];
+            let mut todo = vec![0];
+            while let Some(k) = todo.pop() {
+                if std::mem::replace(&mut reached[k], true) {
+                    continue;
+                }
+                todo.extend((0..pts.len()).filter(|&l| !reached[l] && link(k, l)));
+            }
+            pts.is_empty() || reached.iter().all(|&r| r)
+        }
+        Node::Tee((id, a), h) => match (get(*id), get(*h)) {
+            (Some(w), Some(h)) => {
+                let p = end_of(w, *a);
+                h.contains(p, -1.0) || [h.a, h.b].iter().any(|&q| meet(w, p, h, q))
+            }
+            _ => true,
+        },
+    }
+}
+
+/// Where the line through `p` along `d` crosses the axis line of `h`, as a distance along
+/// `d`; `None` for lines nearly in line.
+fn cross(p: [f32; 2], d: [f32; 2], h: &BuildingWall) -> Option<f32> {
+    let f = h.dir();
+    let den = d[0] * f[1] - d[1] * f[0];
+    (den.abs() >= 0.05).then(|| ((h.a[0] - p[0]) * f[1] - (h.a[1] - p[1]) * f[0]) / den)
+}
+
+/// Sets end `a` of wall `w` to `to`, unless the wall would get shorter than
+/// [`MIN_WALL`] or turn over; its doors and windows keep their place in the building.
+fn set_end(w: &mut BuildingWall, a: bool, to: [f32; 2]) -> bool {
+    let (fixed, d0) = (end_of(w, !a), w.dir());
+    let len = dist(fixed, to);
+    let d1 = if a { [(fixed[0] - to[0]) / len.max(1e-6), (fixed[1] - to[1]) / len.max(1e-6)] } else { [(to[0] - fixed[0]) / len.max(1e-6), (to[1] - fixed[1]) / len.max(1e-6)] };
+    if len < MIN_WALL - 0.01 || d0[0] * d1[0] + d0[1] * d1[1] < 0.5 {
+        return false;
+    }
+    if a {
+        let shift = (w.a[0] - to[0]) * d1[0] + (w.a[1] - to[1]) * d1[1];
+        for o in &mut w.openings {
+            o.at += shift;
+        }
+        w.a = to;
+    } else {
+        w.b = to;
+    }
+    true
+}
+
+/// Brings the ends of `walls` together again at each node of `before` (from [`nodes`] of
+/// the walls before an edit) where they came apart. `pinned` are the ends the edit put
+/// where they are: the others go to them. Each end slides along its own wall where it
+/// can, so that the walls keep their angles.
+pub(crate) fn rejoin(before: &[Node], walls: &mut [BuildingWall], pinned: &[End]) {
+    let idx = |walls: &[BuildingWall], id: u64| walls.iter().position(|w| w.id == id);
+    for node in before {
+        if holds(walls, node) {
+            continue;
+        }
+        match node {
+            Node::Corner(ends) => {
+                let live: Vec<(usize, bool)> = ends.iter().filter_map(|&(id, a)| idx(walls, id).map(|i| (i, a))).collect();
+                if live.len() < 2 {
+                    continue;
+                }
+                // An end an edit put where it is stays; the others go to it, along themselves
+                // onto its wall where they cross it between its ends.
+                if let Some((pi, pa)) = live.iter().find(|&&(i, a)| pinned.contains(&(walls[i].id, a))).copied() {
+                    let (host, target) = (walls[pi].clone(), end_of(&walls[pi], pa));
+                    let (f, len) = (host.dir(), host.length());
+                    let free: Vec<(usize, bool)> = live.iter().copied().filter(|&(i, a)| !pinned.contains(&(walls[i].id, a))).collect();
+                    for (i, a) in free {
+                        let (p, d) = (end_of(&walls[i], a), walls[i].dir());
+                        let along = cross(p, d, &host).map(|t| [p[0] + d[0] * t, p[1] + d[1] * t]);
+                        let u = |q: [f32; 2]| (q[0] - host.a[0]) * f[0] + (q[1] - host.a[1]) * f[1];
+                        let to = along.filter(|&q| (0.0..=len).contains(&u(q))).unwrap_or(target);
+                        set_end(&mut walls[i], a, to);
+                    }
+                    continue;
+                }
+                // Else where the axes of the two walls most across each other cross.
+                let target = {
+                    let mut best: Option<(f32, [f32; 2])> = None;
+                    for (k, &(i, a)) in live.iter().enumerate() {
+                        for &(j, _) in &live[k + 1..] {
+                            let (w, h) = (&walls[i], &walls[j]);
+                            let (d, f) = (w.dir(), h.dir());
+                            let sin = (d[0] * f[1] - d[1] * f[0]).abs();
+                            if let Some(t) = cross(end_of(w, a), d, h) {
+                                let p = end_of(w, a);
+                                if best.is_none_or(|b| sin > b.0) {
+                                    best = Some((sin, [p[0] + d[0] * t, p[1] + d[1] * t]));
+                                }
+                            }
+                        }
+                    }
+                    best.map_or_else(
+                        || {
+                            let n = live.len() as f32;
+                            let s = live.iter().fold([0.0, 0.0], |s, &(i, a)| { let p = end_of(&walls[i], a); [s[0] + p[0], s[1] + p[1]] });
+                            [s[0] / n, s[1] / n]
+                        },
+                        |b| b.1,
+                    )
+                };
+                for &(i, a) in &live {
+                    if dist(end_of(&walls[i], a), target) > 0.01 {
+                        set_end(&mut walls[i], a, target);
+                    }
+                }
+            }
+            Node::Tee((id, a), h) => {
+                let (Some(i), Some(j)) = (idx(walls, *id), idx(walls, *h)) else { continue };
+                let (w, host) = (walls[i].clone(), walls[j].clone());
+                let p = end_of(&w, *a);
+                let d = w.dir();
+                let (f, len) = (host.dir(), host.length());
+                // Along itself onto the axis of the other wall, else onto the nearest point
+                // of that axis.
+                let along = cross(p, d, &host).map(|t| [p[0] + d[0] * t, p[1] + d[1] * t]);
+                let u = |q: [f32; 2]| (q[0] - host.a[0]) * f[0] + (q[1] - host.a[1]) * f[1];
+                let to = along.filter(|&q| (0.0..=len).contains(&u(q))).unwrap_or_else(|| {
+                    let k = u(p).clamp(0.0, len);
+                    [host.a[0] + f[0] * k, host.a[1] + f[1] * k]
+                });
+                set_end(&mut walls[i], *a, to);
+            }
+        }
+    }
+}
+
+/// Whether end `end` is joined to wall `to` at a node of `nodes`.
+pub(crate) fn linked(nodes: &[Node], end: End, to: u64) -> bool {
+    nodes.iter().any(|n| match n {
+        Node::Corner(ends) => ends.contains(&end) && ends.iter().any(|e| e.0 == to),
+        Node::Tee(e, h) => *e == end && *h == to,
+    })
+}
+
+/// How many ends of walls `walls` meet no other wall (neither its ends nor its footprint),
+/// those of wall `but` not counted.
+pub(crate) fn loose_ends(walls: &[BuildingWall], but: Option<u64>) -> usize {
+    walls
+        .iter()
+        .filter(|w| Some(w.id) != but)
+        .flat_map(|w| [w.a, w.b].map(|p| (w, p)))
+        .filter(|&(w, p)| !walls.iter().any(|o| o.id != w.id && (o.contains(p, -1.0) || [o.a, o.b].iter().any(|&q| meet(w, p, o, q)))))
+        .count()
+}
+
+/// Whether every node of `before` still holds in `walls`.
+pub(crate) fn joined(before: &[Node], walls: &[BuildingWall]) -> bool {
+    before.iter().all(|n| holds(walls, n))
+}
+
+/// The point of space `s` with walls `walls`: its own where it is still in a closed area
+/// inside where the space was, else the nearest such point inside its old outline; `None`
+/// where there is none (or the space has no point). A new point is none in the area of
+/// another of `spaces` (by its point).
+pub(crate) fn seed_after(s: &Space, spaces: &[Space], walls: &[BuildingWall]) -> Option<[f32; 2]> {
+    let q = s.seed?;
+    let old = &s.outline;
+    let within = |p: [f32; 2]| old.len() < 3 || crate::panel::inside_outline(old, p);
+    let own = |p: [f32; 2]| {
+        area_at(walls, p).is_ok_and(|a| !spaces.iter().any(|o| o.id != s.id && o.seed.is_some_and(|r| crate::panel::inside_outline(&a, r))))
+    };
+    if old.len() < 3 {
+        return (area_at(walls, q).is_ok()).then_some(q);
+    }
+    let (lo, hi) = crate::panel::bounds(old);
+    // Its own point stays where its area has no other room, or takes in nearly all of where
+    // the room was (a wall between it and another one gone: one room); not where a wall
+    // moved over it took the point into the room beside it.
+    if within(q) {
+        if let Ok(a) = area_at(walls, q) {
+            let samples: Vec<[f32; 2]> = (1..10)
+                .flat_map(|i| (1..10).map(move |k| [lo[0] + (hi[0] - lo[0]) * i as f32 / 10.0, lo[1] + (hi[1] - lo[1]) * k as f32 / 10.0]))
+                .filter(|&p| within(p) && !walls.iter().any(|w| w.contains(p, -1.0)))
+                .collect();
+            let kept = samples.iter().filter(|&&p| crate::panel::inside_outline(&a, p)).count();
+            if own(q) || kept * 10 >= samples.len() * 9 {
+                return Some(q);
+            }
+        }
+    }
+    let mut tries: Vec<[f32; 2]> = (1..16)
+        .flat_map(|i| (1..16).map(move |k| [lo[0] + (hi[0] - lo[0]) * i as f32 / 16.0, lo[1] + (hi[1] - lo[1]) * k as f32 / 16.0]))
+        .filter(|&p| within(p) && !walls.iter().any(|w| w.contains(p, -1.0)))
+        .collect();
+    tries.sort_by(|a, b| dist(*a, q).total_cmp(&dist(*b, q)));
+    tries.into_iter().find(|&p| own(p))
+}
+
+/// Whether the rooms of `spaces` closed by walls `before` are closed by walls `after` too.
+pub(crate) fn rooms_closed(spaces: &[Space], before: &[BuildingWall], after: &[BuildingWall]) -> bool {
+    // (A point a wall moved over goes with it, beyond it.)
+    spaces.iter().filter(|s| s.seed.is_some_and(|q| area_at(before, q).is_ok())).all(|s| seed_after(s, spaces, after).is_some() || s.seed.is_some_and(|q| after.iter().any(|w| w.contains(q, 0.0))))
+}
+
+#[cfg(test)]
+mod tests;

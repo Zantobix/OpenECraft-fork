@@ -24,8 +24,11 @@ fn a_corner_dragged_takes_both_walls_with_it() {
     assert_eq!(w.iter().filter(|x| same(x.a, [5000.0, 3500.0]) || same(x.b, [5000.0, 3500.0])).count(), 2);
     // The room follows: still one room, now with a slanted wall.
     assert_eq!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len(), 1);
-    // Not onto the other end of a wall.
-    assert!(move_anchor(&mut prj, level, [5000.0, 3500.0], [4000.0, 0.0]).is_err());
+    // Not onto the other end of a wall: it stops before (R15.1: as far as it goes).
+    let _ = move_anchor(&mut prj, level, [5000.0, 3500.0], [4000.0, 0.0]);
+    let w = walls(&prj, level);
+    assert!(w.iter().all(|x| x.length() >= crate::panel::rooms::MIN_WALL - 0.01), "{w:?}");
+    assert_eq!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len(), 1);
     assert!(move_anchor(&mut prj, level, [123.0, 456.0], [0.0, 0.0]).is_err());
 }
 
@@ -94,4 +97,72 @@ fn a_wall_ending_at_a_moved_corner_wall_stays_joined() {
     let end = if w.a[0] > w.b[0] { w.a } else { w.b };
     assert!((end[0] - 4500.0).abs() < 1.0 && (end[1] - 1500.0).abs() < 1.0, "{end:?}");
     assert_eq!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len(), rooms);
+}
+
+/// A level for [`walls_dragged_at_random_stay_joined_and_closed`]: five walls round a room,
+/// one of them slanted (`inner` false), or a house of three rooms with walls inside
+/// ending at others (T-joints).
+fn random_plan(inner: bool) -> (Project, u64) {
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    if inner {
+        for (a, z, t) in [([0.0, 0.0], [8000.0, 0.0], 365.0), ([8000.0, 0.0], [8000.0, 6000.0], 365.0), ([8000.0, 6000.0], [0.0, 6000.0], 365.0), ([0.0, 6000.0], [0.0, 0.0], 365.0), ([4000.0, 0.0], [4000.0, 6000.0], 115.0), ([0.0, 3000.0], [4000.0, 3000.0], 115.0)] {
+            add_wall(&mut prj, level, a, z, t).unwrap();
+        }
+        for (name, q) in [("+A", [2000.0, 1500.0]), ("+B", [2000.0, 4500.0]), ("+C", [6000.0, 3000.0])] {
+            add_space(&mut prj, level, name, Some(q), None, false).unwrap();
+        }
+    } else {
+        let pts = [[0.0, 0.0], [6000.0, 0.0], [6000.0, 3000.0], [2000.0, 5000.0], [0.0, 5000.0]];
+        for k in 0..5 {
+            add_wall(&mut prj, level, pts[k], pts[(k + 1) % 5], 240.0).unwrap();
+        }
+        add_space(&mut prj, level, "+R1", Some([2000.0, 2000.0]), None, false).unwrap();
+    }
+    (prj, level)
+}
+
+#[test]
+fn walls_dragged_at_random_stay_joined_and_closed() {
+    // R15.1: walls and corners dragged about, slanted ones among them: no end of a wall
+    // comes loose, no room opens or goes, no corner piece stands out as a spike.
+    let mut seed: u64 = 12345;
+    let mut rnd = move || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((seed >> 33) as f32) / (1u64 << 31) as f32
+    };
+    for run in 0..60 {
+        let (mut prj, level) = random_plan(run % 2 == 1);
+        let rooms = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len();
+        let mut done = Vec::new();
+        for _ in 0..10 {
+            let ws = walls(&prj, level);
+            if rnd() < 0.5 {
+                let w = &ws[(rnd() * ws.len() as f32) as usize % ws.len()];
+                let off = (rnd() - 0.5) * 3000.0;
+                done.push(format!("move_wall {:?} {:?} by {off}", w.a, w.b));
+                let _ = move_wall(&mut prj, level, w.id, off);
+            } else {
+                let an = anchors(&ws);
+                let at = an[(rnd() * an.len() as f32) as usize % an.len()];
+                let to = [at[0] + (rnd() - 0.5) * 3000.0, at[1] + (rnd() - 0.5) * 3000.0];
+                done.push(format!("move_anchor {at:?} to {to:?}"));
+                let _ = move_anchor(&mut prj, level, at, to);
+            }
+            let ws = walls(&prj, level);
+            let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+            assert_eq!(super::nodes::loose_ends(&ws, None), 0, "run {run}: {done:?} {ws:?}");
+            assert_eq!(lv.spaces.len(), rooms, "run {run}: {done:?} {ws:?}");
+            for s in &lv.spaces {
+                assert!(s.seed.is_some_and(|q| area_at(&ws, q).is_ok()), "run {run}: {done:?} {ws:?} {s:?}");
+            }
+            // A corner piece reaches no further from its corner than twice the walls' thickness.
+            let t = ws.iter().map(|w| w.thickness).fold(0.0, f32::max);
+            for c in joints(&ws) {
+                let reach = c.iter().map(|p| c.iter().map(|q| (p[0] - q[0]).hypot(p[1] - q[1])).fold(0.0, f32::max)).fold(0.0, f32::max);
+                assert!(reach <= 2.5 * t, "run {run}: {done:?} {c:?}");
+            }
+        }
+    }
 }

@@ -31,8 +31,10 @@ fn corner(walls: &[BuildingWall], at: [f32; 2]) -> Vec<(usize, bool)> {
         return Vec::new();
     };
     let mut out = vec![(i, ia)];
+    // (Not an end at the other end of a short wall there: nearer to that than to this, R15.1.)
+    let nearer = |j: usize, q: [f32; 2]| ends().any(|(k, _, r)| k != j && !same(r, p) && (r[0] - q[0]).hypot(r[1] - q[1]) < (p[0] - q[0]).hypot(p[1] - q[1]) - SAME);
     for (j, ja, q) in ends() {
-        if joined(walls, (i, p), (j, q)) && !out.iter().any(|o| o.0 == j) {
+        if joined(walls, (i, p), (j, q)) && !out.iter().any(|o| o.0 == j) && !nearer(j, q) {
             out.push((j, ja));
         }
     }
@@ -61,14 +63,44 @@ pub fn anchors(walls: &[BuildingWall]) -> Vec<[f32; 2]> {
 /// many walls moved.
 pub fn move_anchor(prj: &mut Project, level: u64, at: [f32; 2], to: [f32; 2]) -> Result<usize, String> {
     let lv = level_of(prj, level)?;
-    let mut walls = lv.walls.clone();
-    let ends = corner(&walls, at);
+    let ends = corner(&lv.walls, at);
     if ends.is_empty() {
         return Err(tr("No wall ends there").to_string());
     }
     let off = [to[0] - at[0], to[1] - at[1]];
+    let walls = match anchor_moved(&lv.walls, &lv.spaces, &ends, off) {
+        Ok(w) => w,
+        Err(e) => {
+            // As far as the walls stay joined and the rooms closed (R15.1), when that is
+            // a step at all.
+            let (mut ok, mut bad) = (0.0f32, 1.0f32);
+            for _ in 0..20 {
+                let mid = (ok + bad) / 2.0;
+                if anchor_moved(&lv.walls, &lv.spaces, &ends, [off[0] * mid, off[1] * mid]).is_ok() {
+                    ok = mid;
+                } else {
+                    bad = mid;
+                }
+            }
+            if ok * off[0].hypot(off[1]) < 1.0 {
+                return Err(e);
+            }
+            anchor_moved(&lv.walls, &lv.spaces, &ends, [off[0] * ok, off[1] * ok])?
+        }
+    };
+    level_mut(prj, level)?.walls = walls;
+    sync(prj, level)?;
+    Ok(ends.len())
+}
+
+/// The walls `before` with the ends `ends` of a corner moved by `off` ([`move_anchor`]),
+/// tidied; refused where a wall would get too short, a door or window would come beyond
+/// the end of its wall, the walls would come apart or a room of `spaces` would open.
+fn anchor_moved(before: &[BuildingWall], spaces: &[Space], ends: &[(usize, bool)], off: [f32; 2]) -> Result<Vec<BuildingWall>, String> {
+    let joints = nodes::nodes(before);
+    let mut walls = before.to_vec();
     let mut moved = Vec::new();
-    for &(i, end_a) in &ends {
+    for &(i, end_a) in ends {
         let w = &mut walls[i];
         let before = w.clone();
         moved.push((before.clone(), i));
@@ -93,17 +125,26 @@ pub fn move_anchor(prj: &mut Project, level: u64, at: [f32; 2], to: [f32; 2]) ->
     let ids: Vec<u64> = moved.iter().map(|m| m.0.id).collect();
     let mut rest: Vec<BuildingWall> = walls.iter().filter(|w| !ids.contains(&w.id)).cloned().collect();
     for (before, i) in &moved {
-        follow_axis(&mut rest, before, walls[*i].a, walls[*i].b);
+        follow_axis(&mut rest, before, walls[*i].a, walls[*i].b, &joints);
     }
     for r in rest {
         if let Some(w) = walls.iter_mut().find(|w| w.id == r.id) {
             *w = r;
         }
     }
+    let pinned: Vec<(u64, bool)> = ends.iter().map(|&(i, a)| (walls[i].id, a)).collect();
+    nodes::rejoin(&joints, &mut walls, &pinned);
+    if !nodes::joined(&joints, &walls) || !nodes::rooms_closed(spaces, before, &walls) {
+        return Err(tr("The walls would come apart there").to_string());
+    }
+    for w in &walls {
+        check_wall(w.a, w.b, w.thickness)?;
+    }
     tidy(&mut walls);
-    level_mut(prj, level)?.walls = walls;
-    sync(prj, level)?;
-    Ok(ends.len())
+    if nodes::loose_ends(&walls, None) > nodes::loose_ends(before, None) || !nodes::rooms_closed(spaces, before, &walls) {
+        return Err(tr("The walls would come apart there").to_string());
+    }
+    Ok(walls)
 }
 
 /// Removes anchor point `at` where exactly two walls meet: they become one wall from the
@@ -164,3 +205,4 @@ pub fn remove_fence(prj: &mut Project, level: u64, id: u64) -> Result<(), String
 
 #[cfg(test)]
 mod tests;
+
