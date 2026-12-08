@@ -834,6 +834,9 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
         for o in &mut out.options {
             o.name = translated(&o.name);
         }
+        for s in &mut out.series {
+            s.name = translated(&s.name);
+        }
         out.texts = f.texts.iter().map(|t| translated(t)).collect();
         out.origin = mark(f);
     }

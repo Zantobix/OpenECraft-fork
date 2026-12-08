@@ -412,3 +412,9 @@ fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
     assert!(u.layers.iter().any(|l| l.key == "spd" && l.variant == "4" && !l.prims.is_empty()));
     assert_eq!(prj.symbols.iter().filter(|u| u.key == sym).count(), 1);
 }
+
+#[test]
+fn a_built_in_family_made_editable_keeps_its_product_series_in_the_language_of_the_user() {
+    let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || editable(builtin_family("socket.schuko").unwrap()));
+    assert_eq!(f.series[0].name, "Generische Serie");
+}
