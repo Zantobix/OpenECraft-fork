@@ -104,12 +104,18 @@ instance underneath.
     expressions.
 16. **Values follow a chain.** A property of a placed device resolves from the base macro, the macro, the chosen value
     of each choice parameter, each yes/no parameter that is on (in their order), and the device itself, each
-    overriding the one before. This is the default; a binding is only needed for anything else.
+    overriding the one before. This is the default; a binding is only needed for anything else. Inheritance of
+    properties is strict: a property of the base macro exists in every macro, value and device below it and shows
+    whether its value is the generic one, inherited or overridden; it can be overridden there, never removed.
 17. **Series and order numbers.** A macro may name manufacturer series (manufacturer, name, an order number pattern over
     its parameters, e.g. `0188{outlets:1=03,2=10}{usb?=U}`). The series is a choice parameter of the device, and its
     part is the part whose number the pattern gives; the combinations table is only needed where no pattern fits.
+    The project chooses a series per macro, a device may choose another; the bill of materials lists the resulting
+    parts.
 18. **Mounting type** (flush, surface, built-in) is a standard choice parameter of installation devices; it selects the
-    part, the 3D model and the default mounting height.
+    part, the 3D model and the default mounting height. With mounting type and protection degree as parameters, a
+    device such as an outdoor socket outlet (surface, hinged lid, IP55) is a preset of the socket outlet macro, not a
+    macro of its own.
 19. **Names in the user interface.** A placed thing is a *macro*. Its yes/no parameters are shown as *features*
     (German *Ausstattung*), since *option* already names the project options of AG-05; a choice parameter keeps its
     own name (*Variant*, *Series*, *Mounting*).
@@ -118,7 +124,10 @@ instance underneath.
     another (a triple outlet on the single one). The editor writes the conditions of point 5 from the layers; authors
     who prefer it may edit the expressions directly. A preview of every allowed combination shows the result.
 21. **3D by parameters, with a mounting reference.** The 3D model is a representation type like the others: its parts
-    (frame, insert, lid, an extra position) carry conditions too, so the model follows the values. Each mounting type
+    (frame, insert, lid, an extra position) carry conditions too, so the model follows the values. As in 2D, a value
+    may add a body, cut one away or keep only the intersection (union, difference, intersection) of the bodies of the
+    variant. All of this is data of the macro, edited in a small 3D editor of the macro editor, never code written
+    for one device. Each mounting type
     gives the model a reference to place its origin on: a top hat rail for rail devices, the box and wall surface for
     flush mounting, the wall for surface mounting. The macro editor shows that reference in its 3D preview, and the 3D
     layout places the device by it.
