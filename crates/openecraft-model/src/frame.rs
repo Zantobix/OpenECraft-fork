@@ -214,7 +214,7 @@ impl PlotFrame {
 
 /// Page kinds with column / row strips.
 pub fn has_strips(kind: PageKind) -> bool {
-    matches!(kind, PageKind::Schematic | PageKind::Overview | PageKind::InstallationPlan(_))
+    matches!(kind, PageKind::Schematic | PageKind::Overview | PageKind::InstallationPlan(_) | PageKind::DimensionPlan(_))
 }
 
 /// The built-in frames.

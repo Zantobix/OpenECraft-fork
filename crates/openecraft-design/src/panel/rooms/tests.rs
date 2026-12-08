@@ -90,8 +90,10 @@ fn outlines_are_cleaned_up_and_checked() {
     let drawn = [[0.0, 0.0], [2000.0, 0.0], [2000.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [0.0, 3000.0], [0.0, 0.0]];
     assert_eq!(normalize_outline(&drawn).unwrap(), vec![[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [0.0, 3000.0]]);
     assert!(normalize_outline(&L_SHAPE).is_ok());
-    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0]]).unwrap_err().contains("four"));
-    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [100.0, 2000.0]]).unwrap_err().contains("right angle"));
+    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0]]).unwrap_err().contains("four"));
+    // Walls at an angle (R7.6): a triangle and a slanted side are rooms.
+    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0]]).is_ok());
+    assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 3000.0], [100.0, 2000.0]]).is_ok());
     assert!(check_outline(&[[0.0, 0.0], [4000.0, 0.0], [4000.0, 20.0], [0.0, 20.0]]).unwrap_err().contains("shorter"));
     // A figure eight: walls 1 and 5 cross.
     let eight = [[0.0, 0.0], [2000.0, 0.0], [2000.0, 2000.0], [1000.0, 2000.0], [1000.0, -1000.0], [0.0, -1000.0]];
@@ -535,4 +537,66 @@ fn doors_open_either_way_or_slide() {
     let d = room.item(door).unwrap();
     assert_eq!((d.x, d.w, opening_sill(room, d), d.swing), (500.0, 900.0, 0.0, Swing::SlideRight));
     assert!(set_opening(&mut prj, r, 999_999, Some(Swing::LeftIn), None, None, None).is_err());
+}
+
+#[test]
+fn the_face_under_a_point_is_found() {
+    let (prj, r, _) = project();
+    let room = &prj.layout.enclosures[r];
+    // 4000 × 3000 × 2800: wall 1 along z = 0 (as its walls list it).
+    let w = walls(room);
+    let mid = |n: usize, off: f32| {
+        let w = w[n];
+        [(w.a[0] + w.b[0]) / 2.0 + w.normal[0] * off, 1200.0, (w.a[1] + w.b[1]) / 2.0 + w.normal[1] * off]
+    };
+    for n in 0..4 {
+        assert_eq!(face_at(room, mid(n, 5.0), 50.0), Some(Face::Wall(n as u16)));
+        let t = room.outer.get(n).copied().unwrap_or_else(|| room.wall());
+        assert_eq!(face_at(room, mid(n, -t - 5.0), 50.0), Some(Face::Outside(n as u16)));
+    }
+    assert_eq!(face_at(room, [2000.0, 2790.0, 1500.0], 50.0), Some(Face::Roof));
+    assert_eq!(face_at(room, [2000.0, 10.0, 1500.0], 50.0), Some(Face::Bottom));
+    assert_eq!(face_at(room, [2000.0, 1400.0, 1500.0], 50.0), None, "in the middle of the room");
+}
+
+#[test]
+fn installation_parts_go_only_where_they_are_made_for() {
+    let (mut prj, r, _) = project();
+    // A ceiling light not on a wall, a socket outlet not on the ceiling.
+    let e = mount_on_wall(&mut prj, r, "GEN.LAMP-CEILING-LED", Face::Wall(0), p(500.0, 500.0)).unwrap_err();
+    assert!(e.contains("ceiling"), "{e}");
+    let e = mount_on_wall(&mut prj, r, "GEN.SOCKET-F-UP", Face::Roof, p(500.0, 500.0)).unwrap_err();
+    assert!(e.contains("wall"), "{e}");
+    assert!(prj.layout.enclosures[r].items.iter().all(|i| i.part != "GEN.LAMP-CEILING-LED" && i.part != "GEN.SOCKET-F-UP"), "nothing left behind");
+    mount_on_wall(&mut prj, r, "GEN.LAMP-CEILING-LED", Face::Roof, p(500.0, 500.0)).unwrap();
+    mount_on_wall(&mut prj, r, "GEN.SOCKET-F-UP", Face::Wall(0), p(500.0, 500.0)).unwrap();
+    // A wall light on a wall and the outside.
+    mount_on_wall(&mut prj, r, "GEN.LAMP-WALL-LED", Face::Outside(1), p(500.0, 500.0)).unwrap();
+}
+
+#[test]
+fn a_wall_mounted_cabinet_dragged_goes_back_onto_the_nearest_wall() {
+    // R11.3: room 4000 × 3000, cabinet 600 wide, 400 deep.
+    let (mut prj, r, c) = project();
+    set_room(&mut prj, c, Some(r), None).unwrap();
+    assert!(wall_mounted(&prj.layout.enclosures[c]));
+    let near = |q: [f32; 2], v: f32, k: usize| (q[k] - v).abs() < 1.0;
+    for (place, wall) in [
+        // Dragged into the room near the right wall (x 4000), near the front (z 3000),
+        // near the left one, past the end of the rear one.
+        (SitePlace { x: 3300.0, z: 1200.0, angle: 0.0 }, (0, 4000.0)),
+        (SitePlace { x: 1500.0, z: 2500.0, angle: 0.0 }, (1, 3000.0)),
+        (SitePlace { x: 150.0, z: 1500.0, angle: 0.0 }, (0, 0.0)),
+        (SitePlace { x: 3600.0, z: -200.0, angle: 0.0 }, (1, 0.0)),
+    ] {
+        let p = against_wall(&prj, r, c, place);
+        set_room(&mut prj, c, Some(r), Some(p)).unwrap();
+        let f = footprint(&prj, r, c);
+        // Its rear on that wall, all of it inside the room.
+        assert!(near(f[0], wall.1, wall.0) && near(f[1], wall.1, wall.0), "{place:?} -> {p:?}: {f:?}");
+        assert!(f.iter().all(|q| q[0] > -1.0 && q[0] < 4001.0 && q[1] > -1.0 && q[1] < 3001.0), "{p:?}: {f:?}");
+    }
+    // A cabinet on a plinth stands anywhere.
+    prj.layout.enclosures[c].build.plinth = 100.0;
+    assert!(!wall_mounted(&prj.layout.enclosures[c]));
 }

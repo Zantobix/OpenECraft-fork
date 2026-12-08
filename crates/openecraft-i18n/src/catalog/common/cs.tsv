@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Volba {}: {} není jednou z jejích mož
 Order number	Objednací číslo
 Other	Ostatní
 Other aspect	Jiný aspekt
+Outdoor area	Venkovní prostor
 Outer diameter	Vnější průměr
 Output	Výstup
 Output file; without it the content is returned	Výstupní soubor; bez něj se obsah vrátí
@@ -622,6 +623,7 @@ Right	Vpravo
 Right side	Pravá strana
 Role	Role
 Roof	Střecha
+Room {} exists already	Místnost {} již existuje
 Rooms	Místnosti
 Rotation	Otočení
 Round	Kruhový
@@ -801,6 +803,7 @@ Voltage (V)	Napětí (V)
 Voltage drop	Úbytek napětí
 Voltage drop (%)	Úbytek napětí (%)
 Wall	Stěna
+Walls	Stěny
 Warning	Upozornění
 Warnings	Upozornění
 Weight	Hmotnost

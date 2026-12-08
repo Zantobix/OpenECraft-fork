@@ -177,6 +177,12 @@ impl App {
         });
     }
 
+    /// A command left out of the ribbon where it has no meaning: the inner walls of a room
+    /// on a level drawn from walls, whose walls are the inner walls.
+    fn cmd_out_of_place(&self, c: Cmd) -> bool {
+        c == Cmd::LayoutInnerWalls && self.panel_ui.on_wall_level(&self.session.prj)
+    }
+
     /// The commands of the active tab: built-in groups, the user's groups, plugin groups.
     /// Groups wider than `available` collapse from the right (`ribbon::collapsed`); the
     /// widths are measured when a group is drawn and kept for the next frames.
@@ -186,7 +192,7 @@ impl App {
             .groups
             .iter()
             .filter(|g| !self.ribbon.custom.is_hidden(tab, g))
-            .map(|g| (tr(g.title).to_string(), g.items.to_vec(), g.icon))
+            .map(|g| (tr(g.title).to_string(), g.items.iter().copied().filter(|i| !self.cmd_out_of_place(i.cmd())).collect(), g.icon))
             .collect();
         for (_, g, cmds) in self.ribbon.custom.groups_of(tab) {
             groups.push((g.title.clone(), cmds.into_iter().map(Item::Small).collect(), None));

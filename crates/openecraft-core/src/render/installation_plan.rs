@@ -4,10 +4,15 @@
 //! at a drawing scale (that of the page or the largest that fits), centred on the rooms
 //! chosen and cut off at the edge of the drawing area.
 
-use crate::panel::EnclosureExt;
 use super::*;
+use crate::panel::EnclosureExt;
 use crate::installation::{self, Placed};
 use crate::model::panel::Opening;
+
+mod dimensions;
+mod elevation;
+pub mod labels;
+pub use elevation::{facade_faces, facade_picture, FacadePicture};
 
 /// Size of a symbol (radius, mm on the page).
 const SYMBOL: f32 = 2.4;
@@ -61,55 +66,60 @@ pub fn symbol_radius(page: &Page) -> f32 {
     SYMBOL * page.plan.symbol_scale.clamp(10.0, 1000.0) / 100.0
 }
 
-/// A drawing nobody looks at: a page is laid out by drawing it.
-struct Unseen;
-
-impl Draw for Unseen {
-    fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
-    fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
-    fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
-    fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
-    fn image(&mut self, _: &ImageItem) {}
-}
-
-/// How an installation plan page lays the floor plan of its level out: to find the
-/// point of the plant under a point of the page. Nothing for another page and for a
-/// page without rooms.
-pub fn page_map(prj: &Project, an: &Analysis, page_i: usize) -> Option<Map> {
-    let page = prj.pages.get(page_i)?;
-    let PageKind::InstallationPlan(level) = page.kind else { return None };
-    let frame = crate::frame::of_page(prj, page_i);
-    draw(&mut Unseen, prj, an, page, level, &frame, None)
-}
-
-/// `refs`: the reference drawings of the level are drawn (only the printed layers with
-/// `Some(true)`).
-pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame, refs: Option<bool>) {
-    draw(d, prj, an, page, level, frame, refs);
-}
-
 /// A point of a room (x, z of the room) in the plant.
 fn plant(pose: &panel::SitePose, q: [f32; 2]) -> [f32; 2] {
     let v = pose.apply([q[0], 0.0, q[1]]);
     [v[0], v[2]]
 }
 
-/// Draws the page and says how it laid the floor plan out.
-fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame, refs: Option<bool>) -> Option<Map> {
-    let a = frame.area();
+/// How an installation plan page is laid out: the rooms of its level, those it is about,
+/// the circuits and the installation devices on the level, the area of the plan and the
+/// box of the legend, and where the plant lies on the page.
+struct Arranged<'a> {
+    building: &'a crate::model::panel::Building,
+    level: &'a crate::model::panel::Level,
+    rooms: Vec<usize>,
+    poses: Vec<panel::SitePose>,
+    circuits: Vec<installation::Circuit>,
+    items: Vec<Placed>,
+    shown: Vec<usize>,
+    lbox: Option<(P, usize, f32)>,
+    bottom: f32,
+    area: (P, P),
+    map: Map,
+    fixed: bool,
+}
+
+/// What a page of level `level` shows instead of a plan.
+enum Empty {
+    NoLevel,
+    NoRooms,
+}
+
+fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame) -> Result<Arranged<'a>, Empty> {
     let layout = &prj.layout;
-    let Some((building, lv)) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l))) else {
-        let msg = tr("Level not found - choose another one in the page properties");
-        d.text(a.min + p(15.0, 25.0), msg, 4.0, Anchor::Left, VAnchor::Middle, Ink::Error);
-        return None;
-    };
-    let rooms = panel::buildings::rooms_on(layout, level);
-    if rooms.is_empty() {
-        d.text(a.min + p(15.0, 25.0), tr("No rooms on this level"), 4.0, Anchor::Left, VAnchor::Middle, Ink::Text);
-        return None;
-    }
-    let poses = panel::site_poses(prj);
+    let (building, lv) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l))).ok_or(Empty::NoLevel)?;
     let view = &page.plan;
+    let dims = is_dimension_plan(page);
+    let mut rooms = panel::buildings::rooms_with_outdoor(layout, level);
+    let poses = panel::site_poses(prj);
+    // The outdoor areas of the site: only those at the building (within 2 m of its
+    // rooms), none on a dimension plan.
+    let own: Vec<[f32; 2]> = panel::buildings::rooms_on(layout, level).into_iter().filter(|&ri| !layout.enclosures[ri].outdoor).flat_map(|ri| panel::outline(&layout.enclosures[ri]).into_iter().map(move |q| (ri, q))).map(|(ri, q)| plant(&poses[ri], q)).collect();
+    let near = |ri: usize| {
+        let e = &layout.enclosures[ri];
+        if own.is_empty() || e.level == level {
+            return true;
+        }
+        let (a, b) = panel::bounds(&panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect::<Vec<_>>());
+        let (c, d) = panel::bounds(&own);
+        a[0] < d[0] + 2000.0 && b[0] > c[0] - 2000.0 && a[1] < d[1] + 2000.0 && b[1] > c[1] - 2000.0
+    };
+    // (One chosen for the page is on it wherever it is, R10.10: only the garden.)
+    rooms.retain(|&ri| !layout.enclosures[ri].outdoor || (!dims && (near(ri) || view.rooms.contains(&layout.enclosures[ri].name))));
+    if rooms.is_empty() {
+        return Err(Empty::NoRooms);
+    }
     // The rooms the page is about (all of the level when none of them is chosen).
     let chosen: Vec<usize> = rooms.iter().copied().filter(|&ri| view.rooms.contains(&layout.enclosures[ri].name)).collect();
     let about = if chosen.is_empty() { rooms.clone() } else { chosen };
@@ -124,25 +134,73 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
             }
         }
     }
+    // The walls of a level drawn from walls, with their thickness: all of them for the
+    // whole level, else as thick as those round the rooms chosen (the rest is cut off).
+    let bp = panel::buildings::building_pose(building);
+    let corners = |w: &crate::model::panel::BuildingWall| {
+        let (wlo, whi) = w.rect();
+        [wlo, [wlo[0], whi[1]], whi, [whi[0], wlo[1]]].map(|q| { let v = bp.apply([q[0], 0.0, q[1]]); [v[0], v[2]] })
+    };
+    let focus = about.len() < rooms.len() && !pts.is_empty();
+    if focus {
+        let (rlo, rhi) = panel::bounds(&pts);
+        // (The walls touching them.)
+        let touch = |w: &&crate::model::panel::BuildingWall| { let (a, b) = panel::bounds(&corners(w)); a[0] < rhi[0] + 1.0 && b[0] > rlo[0] - 1.0 && a[1] < rhi[1] + 1.0 && b[1] > rlo[1] - 1.0 };
+        let t = lv.walls.iter().filter(touch).map(|w| w.thickness).fold(0.0f32, f32::max).min(600.0);
+        pts.push([rlo[0] - t, rlo[1] - t]);
+        pts.push([rhi[0] + t, rhi[1] + t]);
+    } else {
+        pts.extend(lv.walls.iter().flat_map(corners));
+    }
     let (lo, hi) = panel::bounds(&pts);
     let circuits: Vec<installation::Circuit> = installation::circuits(prj, &an.netlist, &an.connections, None);
-    let items: Vec<Placed> = installation::items(prj, &poses).into_iter().filter(|i| i.level == level).collect();
-    let circuit_of = |item: u64| circuits.iter().position(|c| c.has_item(item));
+    // The ceiling view: only what is mounted on the ceilings.
+    let ceiling = view.projection == crate::model::PlanProjection::Ceiling;
+    let on_ceiling = |i: &Placed| layout.enclosures[i.room].item(i.item).is_some_and(|it| it.face == Face::Roof);
+    // The dimension plan: no devices, room round the drawing for the dimension lines.
+    let items: Vec<Placed> = installation::items_of_level(prj, &poses, level).into_iter().filter(|i| !dims && (!ceiling || on_ceiling(i))).collect();
     let shown: Vec<usize> = (0..circuits.len()).filter(|k| items.iter().any(|i| about.contains(&i.room) && circuits[*k].has_item(i.item))).collect();
-    // The drawing area, beside or above / below the legend.
+    let (lbox, bottom, (mut x0, mut y0, mut x1, mut y1)) = legend_layout(view, &circuits, &shown, frame);
+    if dims {
+        let m = dimensions::MARGIN;
+        (x0, y0, x1, y1) = (x0 + m, y0 + m, x1 - m, y1 - m);
+    }
+    let real = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));
+    let fixed = page.scale > 1.0;
+    let n = if fixed { page.scale } else { fit_scale(real, (x1 - x0, y1 - y0)) };
+    let origin = p(x0 + ((x1 - x0) - real.0 / n) / 2.0, y0 + ((y1 - y0) - real.1 / n) / 2.0);
+    let map = Map { lo, origin, n };
+    // Rooms chosen: what lies round them is cut off at their walls.
+    let area = if focus {
+        let (a, b) = (map.at([lo[0], lo[1]]), map.at([hi[0], hi[1]]));
+        (p(x0.max(a.x.min(b.x)), y0.max(a.y.min(b.y))), p(x1.min(a.x.max(b.x)), y1.min(a.y.max(b.y))))
+    } else {
+        (p(x0, y0), p(x1, y1))
+    };
+    // (The dimension lines lie round it.)
+    let area = if dims { let m = dimensions::MARGIN; (p(area.0.x - m, area.0.y - m), p(area.1.x + m, area.1.y + m)) } else { area };
+    Ok(Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area, map, fixed })
+}
+
+/// The legend of the circuits `shown` on a page: its box (top left, columns, column
+/// width) and its lowest line, and the drawing area left beside or above / below it.
+#[allow(clippy::type_complexity)]
+fn legend_layout(view: &PlanView, circuits: &[installation::Circuit], shown: &[usize], frame: &crate::frame::PlotFrame) -> (Option<(P, usize, f32)>, f32, (f32, f32, f32, f32)) {
+    let a = frame.area();
     let legend = view.legend && !shown.is_empty();
     let ls = pt_to_mm(view.legend_size) / 2.2;
     let lw = LEGEND * ls;
     let (mut x0, mut y0, mut x1, mut y1) = (a.min.x + 10.0, a.min.y + 10.0, a.max.x - 10.0, a.max.y - 16.0);
-    let band = |cols: usize| 4.0 * ls + legend_rows(view, &circuits, &shown, cols, lw).iter().sum::<f32>() + 4.0;
+    let band = |cols: usize| 4.0 * ls + legend_rows(view, circuits, shown, cols, lw).iter().sum::<f32>() + 4.0;
     let cols = (((a.max.x - a.min.x) - 16.0) / lw).floor().max(1.0) as usize;
     // A band above or below keeps at least half of the area for the plan; what does not
     // fit into it is noted in the legend.
     let band_max = ((a.max.y - a.min.y) - 26.0) / 2.0;
+    let mut bottom = 0.0;
     let lbox = if !legend {
         None
     } else {
-        Some(match view.legend_at {
+        let (at, cols, b) = match view.legend_at {
             LegendAt::Right => {
                 x1 = a.max.x - lw - 2.0;
                 (p(x1 + 4.0, a.min.y + 10.0), 1, a.max.y - 12.0)
@@ -159,51 +217,87 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
                 y1 = a.max.y - 14.0 - band(cols).min(band_max);
                 (p(a.min.x + 8.0, y1 + 4.0), cols, a.max.y - 12.0)
             }
-        })
+        };
+        bottom = b;
+        Some((at, cols, lw))
     };
-    let real = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));
-    let fixed = page.scale > 1.0;
-    let n = if fixed { page.scale } else { fit_scale(real, (x1 - x0, y1 - y0)) };
-    let origin = p(x0 + ((x1 - x0) - real.0 / n) / 2.0, y0 + ((y1 - y0) - real.1 / n) / 2.0);
-    let map = Map { lo, origin, n };
+    (lbox, bottom, (x0, y0, x1, y1))
+}
+
+/// How an installation plan page lays the floor plan of its level out: to find the
+/// point of the plant under a point of the page. Nothing for another page, for a page
+/// without rooms and for a wall view or a façade.
+pub fn page_map(prj: &Project, an: &Analysis, page_i: usize) -> Option<Map> {
+    let page = prj.pages.get(page_i)?;
+    let level = page.kind.plan_level()?;
+    if page.plan.projection.is_elevation() {
+        return None;
+    }
+    let frame = crate::frame::of_page(prj, page_i);
+    arrange(prj, an, page, level, &frame).ok().map(|a| a.map)
+}
+
+/// The page is a dimension plan ([`PageKind::DimensionPlan`]; an installation plan page
+/// with the dimension view of before too).
+fn is_dimension_plan(page: &Page) -> bool {
+    matches!(page.kind, PageKind::DimensionPlan(_)) || page.plan.projection == crate::model::PlanProjection::Dimensions
+}
+
+/// `refs`: the reference drawings of the level are drawn (only the printed layers with
+/// `Some(true)`).
+pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64, frame: &crate::frame::PlotFrame, refs: Option<bool>) {
+    if page.plan.projection.is_elevation() {
+        return elevation::draw_page(d, prj, an, page, level, frame);
+    }
+    let a = frame.area();
+    let layout = &prj.layout;
+    let ar = match arrange(prj, an, page, level, frame) {
+        Ok(ar) => ar,
+        Err(Empty::NoLevel) => {
+            let msg = tr("Level not found - choose another one in the page properties");
+            d.text(a.min + p(15.0, 25.0), msg, 4.0, Anchor::Left, VAnchor::Middle, Ink::Error);
+            return;
+        }
+        Err(Empty::NoRooms) => {
+            d.text(a.min + p(15.0, 25.0), tr("No rooms on this level"), 4.0, Anchor::Left, VAnchor::Middle, Ink::Text);
+            return;
+        }
+    };
+    let Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area: (lo_area, hi_area), map, fixed } = ar;
+    let view = &page.plan;
+    let circuit_of = |item: u64| circuits.iter().position(|c| c.has_item(item));
+    let n = map.n;
+    let (x0, y0, x1, y1) = (lo_area.x, lo_area.y, hi_area.x, hi_area.y);
     // What lies outside the drawing area (other rooms, a large scale) is cut off.
     let mut clip = Clip { d: &mut *d, lo: p(x0, y0), hi: p(x1, y1) };
     let d: &mut dyn Draw = &mut clip;
     if let Some(print) = refs {
-        let to_page = super::ref_drawing::building_to_plant(prj, lv.id).then(&super::ref_drawing::Affine::scaled(1.0 / n, p(origin.x - lo[0] / n, origin.y - lo[1] / n)));
+        let to_page = super::ref_drawing::building_to_plant(prj, lv.id).then(&super::ref_drawing::Affine::scaled(1.0 / n, p(map.origin.x - map.lo[0] / n, map.origin.y - map.lo[1] / n)));
         for r in &lv.ref_drawings {
             super::ref_drawing::draw(d, r, &super::ref_drawing::Affine::of(r).then(&to_page), print);
         }
     }
-    for &ri in &rooms {
+    // A level drawn from walls: its walls once, its rooms without walls of their own.
+    if let Some(bp) = layout.buildings.iter().find(|b| b.levels.iter().any(|l| l.id == level)).map(panel::buildings::building_pose) {
+        draw_walls(d, &lv.walls, &bp, &map);
+    }
+    for &ri in rooms.iter().filter(|&&ri| layout.enclosures[ri].space == 0 || layout.enclosures[ri].outdoor) {
         draw_room(d, prj, ri, &poses[ri], &map);
+    }
+    // The dimension plan: the dimensions instead of devices, cabinets and legend.
+    if is_dimension_plan(page) {
+        let bp = panel::buildings::building_pose(building);
+        dimensions::draw(d, prj, (lv, &bp), &rooms, &poses, &map, pt_to_mm(view.room_size).min(pt_to_mm(view.tag_size) * 1.2));
+        let d = clip.d;
+        let n_text = crate::graphics::scale_text(n);
+        let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
+        let caption = format!("{} {}  -  {}  -  {}", building.name, lv.name, tr("Dimension plan"), scale);
+        d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
+        return;
     }
     for &ri in &rooms {
         for ci in panel::cabinets_in(layout, ri) {
             cabinet(d, prj, ri, ci, &poses[ri], &map, (pt_to_mm(view.tag_size), view.cabinet_scale.clamp(10.0, 1000.0) / 100.0));
-        }
-    }
-    if view.room_names || view.room_descriptions {
-        let rs = pt_to_mm(view.room_size);
-        for &ri in &rooms {
-            let e = &layout.enclosures[ri];
-            let description = room_description(prj, ri).filter(|_| view.room_descriptions);
-            let lines: Vec<&str> = [view.room_names.then_some(e.name.as_str()), description].into_iter().flatten().collect();
-            if lines.is_empty() {
-                continue;
-            }
-            let outline: Vec<[f32; 2]> = panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect();
-            let c = outline.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / outline.len() as f32);
-            let mut at = map.at(c);
-            // Above a symbol in the middle of the room (a ceiling light).
-            let tall = rs * 1.3 * lines.len() as f32;
-            if items.iter().any(|i| { let q = map.at(i.at); (q.x - at.x).abs() < SYMBOL + rs && (q.y - at.y).abs() < SYMBOL + tall / 2.0 + rs }) {
-                at.y -= SYMBOL + tall / 2.0 + rs / 2.0;
-            }
-            for (k, text) in lines.iter().enumerate() {
-                let y = at.y + (k as f32 - (lines.len() - 1) as f32 / 2.0) * rs * 1.3;
-                d.text(p(at.x, y), text, rs, Anchor::Center, VAnchor::Middle, Ink::Text);
-            }
         }
     }
     let ink_of = |k: Option<usize>| match k {
@@ -227,33 +321,296 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
         }
     }
     let sym = symbol_radius(page);
-    for i in &items {
+    // Symbols that would lie on each other (a switch above a socket outlet) are drawn
+    // one in front of the other out from their wall, as seen from above.
+    let mut at: Vec<P> = items.iter().map(|i| map.at(i.at)).collect();
+    let into: Vec<Option<P>> = items.iter().map(|i| i.facing.map(|f| p(f[0], f[1]))).collect();
+    let heights: Vec<f32> = items.iter().map(|i| i.height).collect();
+    stack_close(&mut at, &into, &heights, sym);
+    // The names of the rooms: in the middle of the room, else the nearest place in it free
+    // of the symbols (R8.10); their places are taken for the tags then.
+    let mut names: Vec<(P, P)> = Vec::new();
+    if view.room_names || view.room_descriptions {
+        let rs = pt_to_mm(view.room_size);
+        let symbols: Vec<(P, P)> = at.iter().map(|c| (p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym))).collect();
+        for &ri in &rooms {
+            let e = &layout.enclosures[ri];
+            let description = room_description(prj, ri).filter(|_| view.room_descriptions);
+            let lines: Vec<&str> = [view.room_names.then_some(e.name.as_str()), description].into_iter().flatten().collect();
+            if lines.is_empty() {
+                continue;
+            }
+            let outline: Vec<[f32; 2]> = panel::outline(e).into_iter().map(|q| plant(&poses[ri], q)).collect();
+            // (An outdoor area's out of the buildings, R11.22.)
+            let c = panel::buildings::name_point(prj, &poses, ri);
+            let (olo, ohi) = panel::bounds(&outline.iter().map(|&q| { let v = map.at(q); [v.x, v.y] }).collect::<Vec<_>>());
+            let mid = map.at(c);
+            let tall = rs * 1.3 * lines.len() as f32;
+            let wide = lines.iter().map(|l| printed_width(l, rs)).fold(0.0f32, f32::max);
+            let block = |q: P| (p(q.x - wide / 2.0 - 0.5, q.y - tall / 2.0 - 0.3), p(q.x + wide / 2.0 + 0.5, q.y + tall / 2.0 + 0.3));
+            let inside = |b: &(P, P)| b.0.x >= olo[0] && b.0.y >= olo[1] && b.1.x <= ohi[0] && b.1.y <= ohi[1];
+            let free = |b: &(P, P)| !symbols.iter().chain(&names).any(|s| overlaps(*s, *b));
+            let step = (tall / 2.0 + sym).max(1.0);
+            let tries = std::iter::once(mid).chain((1..=8).flat_map(|k| {
+                let r = k as f32 * step;
+                [p(mid.x, mid.y - r), p(mid.x, mid.y + r), p(mid.x - r * 1.5, mid.y), p(mid.x + r * 1.5, mid.y)]
+            }));
+            let place = tries.into_iter().find(|&q| { let b = block(q); inside(&b) && free(&b) }).unwrap_or(mid);
+            names.push(block(place));
+            for (k, text) in lines.iter().enumerate() {
+                let y = place.y + (k as f32 - (lines.len() - 1) as f32 / 2.0) * rs * 1.3;
+                d.text(p(place.x, y), text, rs, Anchor::Center, VAnchor::Middle, Ink::Text);
+            }
+        }
+    }
+    for (idx, i) in items.iter().enumerate() {
         let k = circuit_of(i.item);
-        let c = map.at(i.at);
+        let c = at[idx];
         let up = i.facing.map(|f| p(-f[0], -f[1]));
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
         symbol_sized(d, prj, &i.symbol, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
-        if view.tags && !i.tag.is_empty() {
-            let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
-            let reach = if up.is_some() { 2.0 * sym + 1.8 } else { sym + 1.8 };
-            let at = p(c.x + into.x * reach, c.y + into.y * reach);
-            let h = if into.x > 0.5 { Anchor::Left } else if into.x < -0.5 { Anchor::Right } else { Anchor::Center };
-            let tag = view.tag_parts.apply(&i.tag);
-            d.text(at, &tag, pt_to_mm(view.tag_size), h, VAnchor::Middle, Ink::Text);
-        }
         if let Some(page) = k.and_then(|k| circuits[k].page) {
             d.link(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym), page);
         }
     }
+    // The tags, all placed together (R12.6): each beside its symbol where it covers least –
+    // no wall, no other room, no symbol, no name of a room, no other tag.
+    if view.tags {
+        let size = pt_to_mm(view.tag_size);
+        let r2 = |r: (P, P)| ([r.0.x, r.0.y], [r.1.x, r.1.y]);
+        let symbols: Vec<labels::Rect2> = at.iter().map(|c| r2((p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym)))).collect();
+        let walls: Vec<labels::Rect2> = wall_boxes(prj, &lv.walls, building, &rooms, &poses, &map).into_iter().map(r2).collect();
+        let names: Vec<labels::Rect2> = names.into_iter().map(r2).collect();
+        // The rooms on the page: a tag stays in the room of its symbol (or out of the
+        // rooms with a symbol outside).
+        let outlines: Vec<Vec<[f32; 2]>> = rooms
+            .iter()
+            .filter(|&&ri| !layout.enclosures[ri].outdoor)
+            .map(|&ri| panel::outline(&layout.enclosures[ri]).into_iter().map(|q| { let v = map.at(plant(&poses[ri], q)); [v.x, v.y] }).collect())
+            .collect();
+        let region = |q: P| outlines.iter().position(|o| panel::inside_outline(o, [q.x, q.y]));
+        let texts: Vec<String> = items.iter().map(|i| if i.tag.is_empty() { String::new() } else { view.tag_parts.apply(&i.tag) }).collect();
+        let places: Vec<Vec<(P, Anchor, f32)>> = items
+            .iter()
+            .enumerate()
+            .map(|(idx, i)| if texts[idx].is_empty() { Vec::new() } else { tag_places(at[idx], i.facing.map(|f| p(f[0], f[1])), sym, (printed_width(&texts[idx], size), size)) })
+            .collect();
+        let sizes: Vec<(f32, f32)> = texts.iter().map(|t| (printed_width(t, size), size)).collect();
+        let homes: Vec<Option<usize>> = items.iter().enumerate().map(|(idx, i)| { let f = i.facing.map_or(p(0.0, 0.0), |f| p(f[0], f[1])); region(p(at[idx].x + f.x * sym, at[idx].y + f.y * sym)) }).collect();
+        let spots = tag_spots(&places, &sizes, &homes, &region, (&walls, &symbols, &names));
+        for (idx, k) in labels::solve(&spots).into_iter().enumerate() {
+            let Some(&(q, h, angle)) = places[idx].get(k) else { continue };
+            if angle == 0.0 {
+                d.text(q, &texts[idx], size, h, VAnchor::Middle, Ink::Text);
+            } else {
+                d.styled_text(q, &texts[idx], &TextStyle { angle, ..TextStyle::plain(size, h, VAnchor::Middle) }, Ink::Text);
+            }
+        }
+    }
     let d = clip.d;
-    if let Some((at, cols, bottom)) = lbox {
-        draw_legend(d, view, &circuits, &shown, (at, cols, lw), bottom);
+    if let Some(lb) = lbox {
+        draw_legend(d, view, &circuits, &shown, lb, bottom);
     }
     let n_text = crate::graphics::scale_text(n);
     let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
     let caption = format!("{} {}  -  {}", building.name, lv.name, scale);
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
-    Some(map)
+}
+
+/// Symbols of size `sym` at `at` that would overlap are moved apart: a group of
+/// overlapping ones on a wall (`into`: from the wall into the room) as a row out from the
+/// wall – the lowest (by `height`) at the wall, the next in front of it, as seen from
+/// above –, a group on the ceiling or the floor side by side along x, about its middle.
+pub fn stack_close(at: &mut [P], into: &[Option<P>], height: &[f32], sym: f32) {
+    let n = at.len();
+    let mut group: Vec<usize> = (0..n).collect();
+    let root = |g: &[usize], mut k: usize| {
+        while g[k] != k {
+            k = g[k];
+        }
+        k
+    };
+    // Only symbols facing the same way: two on both sides of a wall stay apart (R12.5).
+    let same = |a: Option<P>, b: Option<P>| match (a, b) {
+        (Some(a), Some(b)) => a.x * b.x + a.y * b.y > 0.9 * a.x.hypot(a.y) * b.x.hypot(b.y),
+        (None, None) => true,
+        _ => false,
+    };
+    for i in 0..n {
+        for j in i + 1..n {
+            if at[i].dist(at[j]) < 1.8 * sym && same(into[i], into[j]) {
+                let (a, b) = (root(&group, i), root(&group, j));
+                group[a.max(b)] = a.min(b);
+            }
+        }
+    }
+    let mut members: std::collections::BTreeMap<usize, Vec<usize>> = Default::default();
+    for k in 0..n {
+        members.entry(root(&group, k)).or_default().push(k);
+    }
+    let step = 2.2 * sym;
+    for list in members.values().filter(|l| l.len() > 1) {
+        let mid = list.iter().fold(p(0.0, 0.0), |s, &k| p(s.x + at[k].x, s.y + at[k].y));
+        let mid = p(mid.x / list.len() as f32, mid.y / list.len() as f32);
+        let mut order = list.clone();
+        match into[list[0]] {
+            Some(f) => {
+                let len = f.x.hypot(f.y).max(1e-6);
+                let f = p(f.x / len, f.y / len);
+                let out = |q: P| (q.x - mid.x) * f.x + (q.y - mid.y) * f.y;
+                // At the wall: where the one nearest to it is; along it: their middle.
+                let wall = list.iter().map(|&k| out(at[k])).fold(f32::MAX, f32::min);
+                let base = p(mid.x + f.x * wall, mid.y + f.y * wall);
+                order.sort_by(|&a, &b| height.get(a).copied().unwrap_or(0.0).total_cmp(&height.get(b).copied().unwrap_or(0.0)).then(a.cmp(&b)));
+                for (r, &k) in order.iter().enumerate() {
+                    at[k] = p(base.x + f.x * r as f32 * step, base.y + f.y * r as f32 * step);
+                }
+            }
+            None => {
+                order.sort_by(|&a, &b| at[a].x.total_cmp(&at[b].x).then(a.cmp(&b)));
+                for (r, &k) in order.iter().enumerate() {
+                    let off = (r as f32 - (order.len() - 1) as f32 / 2.0) * step;
+                    at[k] = p(mid.x + off, mid.y);
+                }
+            }
+        }
+    }
+}
+
+/// The area a text `size` (width, height mm) written at `at` with anchor `h` takes
+/// (vertically centred), with a small margin.
+fn tag_box(at: P, h: Anchor, (w, t): (f32, f32)) -> (P, P) {
+    let x0 = match h {
+        Anchor::Left => at.x,
+        Anchor::Right => at.x - w,
+        Anchor::Center => at.x - w / 2.0,
+    };
+    let m = t * 0.15;
+    (p(x0 - m, at.y - t / 2.0 - m), p(x0 + w + m, at.y + t / 2.0 + m))
+}
+
+fn overlaps(a: (P, P), b: (P, P)) -> bool {
+    a.0.x < b.1.x && b.0.x < a.1.x && a.0.y < b.1.y && b.0.y < a.1.y
+}
+
+/// The places for the tag (`size`: width, height mm) of a symbol at `c` of size `sym`, in
+/// order of preference, each as point, anchor and angle: beside the symbol, never away
+/// from it. On a wall (`into`: from the wall into the room) in front of it; on a wall
+/// running up the page turned to run along the wall (R12.4: read from the right, as
+/// drawings are read from below or from the right) in front of it or beside it along the
+/// wall, level only after these; on the ceiling or the floor right, left, below, above.
+fn tag_places(c: P, into: Option<P>, sym: f32, size: (f32, f32)) -> Vec<(P, Anchor, f32)> {
+    let (w, t) = size;
+    let gap = 0.6;
+    let at = |d: P, r: f32| p(c.x + d.x * r, c.y + d.y * r);
+    match into {
+        Some(f) => {
+            let reach = 2.0 * sym + gap;
+            let along = p(-f.y, f.x);
+            let back = p(-along.x, -along.y);
+            if f.x.abs() > 0.5 {
+                let h = if f.x > 0.0 { Anchor::Left } else { Anchor::Right };
+                let mut v = vec![
+                    (at(f, reach + t / 2.0 - gap), Anchor::Center, 90.0),
+                    (at(along, sym + gap + w / 2.0), Anchor::Center, 90.0),
+                    (at(back, sym + gap + w / 2.0), Anchor::Center, 90.0),
+                    (at(f, reach), h, 0.0),
+                    (p(c.x + f.x * reach, c.y - sym - t / 2.0), h, 0.0),
+                    (p(c.x + f.x * reach, c.y + sym + t / 2.0), h, 0.0),
+                    (at(along, sym + gap + t / 2.0), Anchor::Center, 0.0),
+                    (at(back, sym + gap + t / 2.0), Anchor::Center, 0.0),
+                ];
+                // Further out into the room, step by step (never into the wall).
+                v.extend((1..=4).map(|k| (at(f, reach + t / 2.0 - gap + k as f32 * (t + gap)), Anchor::Center, 90.0)));
+                v
+            } else {
+                vec![
+                    (at(f, reach + t / 2.0), Anchor::Center, 0.0),
+                    (at(p(1.0, 0.0), sym + gap), Anchor::Left, 0.0),
+                    (at(p(-1.0, 0.0), sym + gap), Anchor::Right, 0.0),
+                    (p(c.x + sym + gap, c.y + f.y * (sym + t / 2.0)), Anchor::Left, 0.0),
+                    (p(c.x - sym - gap, c.y + f.y * (sym + t / 2.0)), Anchor::Right, 0.0),
+                ]
+                .into_iter()
+                .chain((1..=4).map(|k| (at(f, reach + t / 2.0 + k as f32 * (t + gap)), Anchor::Center, 0.0)))
+                .collect()
+            }
+        }
+        None => vec![
+            (at(p(1.0, 0.0), sym + gap), Anchor::Left, 0.0),
+            (at(p(-1.0, 0.0), sym + gap), Anchor::Right, 0.0),
+            (at(p(0.0, 1.0), sym + gap + t / 2.0), Anchor::Center, 0.0),
+            (at(p(0.0, -1.0), sym + gap + t / 2.0), Anchor::Center, 0.0),
+            (p(c.x + sym + gap, c.y - sym - t / 2.0), Anchor::Left, 0.0),
+            (p(c.x + sym + gap, c.y + sym + t / 2.0), Anchor::Left, 0.0),
+            (p(c.x - sym - gap, c.y - sym - t / 2.0), Anchor::Right, 0.0),
+            (p(c.x - sym - gap, c.y + sym + t / 2.0), Anchor::Right, 0.0),
+        ],
+    }
+}
+
+/// The walls of the rooms of a level on the page (boxes): those of a level drawn from
+/// walls and those of rooms with outlines of their own.
+fn wall_boxes(prj: &Project, walls: &[crate::model::panel::BuildingWall], building: &crate::model::panel::Building, rooms: &[usize], poses: &[panel::SitePose], map: &Map) -> Vec<(P, P)> {
+    let bp = panel::buildings::building_pose(building);
+    let page_box = |pts: &[[f32; 2]]| {
+        let q: Vec<P> = pts.iter().map(|&q| map.at(q)).collect();
+        let (mut lo, mut hi) = (q[0], q[0]);
+        for v in &q {
+            (lo.x, lo.y, hi.x, hi.y) = (lo.x.min(v.x), lo.y.min(v.y), hi.x.max(v.x), hi.y.max(v.y));
+        }
+        (lo, hi)
+    };
+    let mut out: Vec<(P, P)> = walls
+        .iter()
+        .map(|w| {
+            let (a, b) = w.rect();
+            let c = [a, [a[0], b[1]], b, [b[0], a[1]]].map(|q| { let v = bp.apply([q[0], 0.0, q[1]]); [v[0], v[2]] });
+            page_box(&c)
+        })
+        .collect();
+    for &ri in rooms.iter().filter(|&&ri| prj.layout.enclosures[ri].space == 0 && !prj.layout.enclosures[ri].outdoor) {
+        let e = &prj.layout.enclosures[ri];
+        let t = e.wall();
+        for w in panel::walls(e) {
+            let o = |q: [f32; 2]| plant(&poses[ri], [q[0] - w.normal[0] * t, q[1] - w.normal[1] * t]);
+            out.push(page_box(&[plant(&poses[ri], w.a), plant(&poses[ri], w.b), o(w.a), o(w.b)]));
+        }
+    }
+    out
+}
+
+/// The places of the tags of a page with their energy ([`labels::energy`]): `homes` the
+/// room each symbol is in (`region` of a point), `obstacles` the walls, the symbols and
+/// the names of the rooms.
+fn tag_spots(places: &[Vec<(P, Anchor, f32)>], sizes: &[(f32, f32)], homes: &[Option<usize>], region: &dyn Fn(P) -> Option<usize>, obstacles: (&[labels::Rect2], &[labels::Rect2], &[labels::Rect2])) -> Vec<Vec<labels::Spot>> {
+    let (walls, symbols, names) = obstacles;
+    let r2 = |r: (P, P)| ([r.0.x, r.0.y], [r.1.x, r.1.y]);
+    places
+        .iter()
+        .enumerate()
+        .map(|(idx, list)| {
+            list.iter()
+                .enumerate()
+                .map(|(rank, &(q, h, a))| {
+                    let rect = tag_rect(q, h, a, sizes[idx]);
+                    let mid = p((rect.0.x + rect.1.x) / 2.0, (rect.0.y + rect.1.y) / 2.0);
+                    let away = if region(mid) == homes[idx] { 0.0 } else { labels::ROOM };
+                    labels::Spot { rect: r2(rect), energy: labels::energy(r2(rect), rank, walls, symbols, idx, names) + away }
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// The area of a tag written at `at` with anchor `h`, turned by `angle` degrees (0 or
+/// 90, then about its middle).
+fn tag_rect(at: P, h: Anchor, angle: f32, (w, t): (f32, f32)) -> (P, P) {
+    if angle == 0.0 {
+        return tag_box(at, h, (w, t));
+    }
+    let m = t * 0.15;
+    (p(at.x - t / 2.0 - m, at.y - w / 2.0 - m), p(at.x + t / 2.0 + m, at.y + w / 2.0 + m))
 }
 
 /// The text of the legend line of circuit `c`: its protective device and function text.
@@ -356,6 +713,14 @@ fn draw_legend(d: &mut dyn Draw, view: &PlanView, circuits: &[installation::Circ
 /// and the panes of the windows, and its inner walls.
 fn draw_room(d: &mut dyn Draw, prj: &Project, ri: usize, pose: &panel::SitePose, map: &Map) {
     let e = &prj.layout.enclosures[ri];
+    // An outdoor area: its boundary dashed, no walls.
+    if e.outdoor {
+        let c: Vec<P> = panel::outline(e).into_iter().map(|q| map.at(plant(pose, q))).collect();
+        for k in 0..c.len() {
+            d.line(c[k], c[(k + 1) % c.len()], THIN, Ink::Line, true);
+        }
+        return;
+    }
     // Rooms carry thin walls of their own; on paper a wall is at least a line pair.
     let t = e.wall().max(WALL * map.n);
     let to_page = |q: [f32; 2]| map.at(plant(pose, q));
@@ -393,6 +758,113 @@ fn draw_room(d: &mut dyn Draw, prj: &Project, ri: usize, pose: &panel::SitePose,
     }
 }
 
+/// The walls of a level (building floor plan, `bp` the building's place in the plant):
+/// each with its thickness, filled, open where its doors and windows are; an edge of a
+/// wall inside another one (a corner, a T-joint) is not drawn, so that joining walls read
+/// as one; the leaf and swing of every door and the panes of every window once.
+fn draw_walls(d: &mut dyn Draw, walls: &[crate::model::panel::BuildingWall], bp: &panel::SitePose, map: &Map) {
+    let page = |q: [f32; 2]| {
+        let v = bp.apply([q[0], 0.0, q[1]]);
+        map.at([v[0], v[2]])
+    };
+    let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(|w| w.rect()).collect();
+    let any_slanted = walls.iter().any(crate::model::panel::BuildingWall::slanted);
+    let shapes = if any_slanted { panel::walls::footprints(walls) } else { Vec::new() };
+    for (k, w) in walls.iter().enumerate() {
+        let (len, h) = (w.length(), w.thickness / 2.0);
+        // The pieces of wall between the doors and windows (penetrations go through).
+        let mut gaps: Vec<&crate::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
+        gaps.sort_by(|a, b| a.at.total_cmp(&b.at));
+        let mut pieces = Vec::new();
+        let mut from = 0.0;
+        for g in &gaps {
+            pieces.push((from, g.at.max(from)));
+            from = from.max(g.at + g.width);
+        }
+        pieces.push((from, len));
+        // (Not a piece left inside a joint beside a door or window: no spike, R12.14.)
+        let joints = if gaps.is_empty() { Vec::new() } else { panel::walls::joined_stretches(walls, w) };
+        let spike = |u0: f32, u1: f32| joints.iter().any(|&(c0, c1)| u0 >= c0 - 0.5 && u1 <= c1 + 0.5);
+        for (u0, u1) in pieces.into_iter().filter(|&(a, b)| b - a > 0.5 && !spike(a, b)) {
+            let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
+            d.poly(&c.map(page), true, THIN, Ink::Fill, true);
+            // Its outline where no other wall covers it.
+            for e in 0..4 {
+                let (a, b) = (c[e], c[(e + 1) % 4]);
+                // (Walls at an angle: by their true footprints.)
+                let parts = if any_slanted { panel::walls::uncovered_by(a, b, &shapes, k) } else { uncovered(a, b, &rects, k) };
+                for (s0, s1) in parts {
+                    d.line(page(s0), page(s1), THIN, Ink::Line, false);
+                }
+            }
+        }
+        for g in gaps {
+            // Seen from the side the way of opening is given for: along the wall to the
+            // right seen from there, the face of that side at 0, the other one at -t.
+            let side = if g.left { w.left() } else { [-w.left()[0], -w.left()[1]] };
+            let right = [side[1], -side[0]];
+            let d0 = w.dir();
+            let forward = right[0] * d0[0] + right[1] * d0[1] > 0.0;
+            let (start, x) = if forward { (w.at(0.0, 0.0), g.at) } else { (w.at(len, 0.0), len - g.at - g.width) };
+            let along = |u: f32, into: f32| page([start[0] + right[0] * u + side[0] * (h + into), start[1] + right[1] * u + side[1] * (h + into)]);
+            match g.opening {
+                Opening::Window => {
+                    for into in [0.0, -h, -2.0 * h] {
+                        d.line(along(x, into), along(x + g.width, into), THIN, Ink::Line, false);
+                    }
+                }
+                _ => {
+                    let it = PanelItem { x, w: g.width, swing: g.swing, opening: g.opening, ..Default::default() };
+                    door(d, &along, &it, 2.0 * h);
+                }
+            }
+        }
+    }
+    // The corner pieces of walls meeting at an angle: filled, outlined where free.
+    for j in walls.len()..shapes.len() {
+        let c = shapes[j];
+        d.poly(&c.map(page), true, THIN, Ink::Fill, true);
+        for e in 0..4 {
+            for (s0, s1) in panel::walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
+                d.line(page(s0), page(s1), THIN, Ink::Line, false);
+            }
+        }
+    }
+}
+
+/// The parts of the segment from `a` to `b` (along x or z) not strictly inside one of
+/// `rects` but the one at `skip`.
+fn uncovered(a: [f32; 2], b: [f32; 2], rects: &[([f32; 2], [f32; 2])], skip: usize) -> Vec<([f32; 2], [f32; 2])> {
+    let k = if (b[0] - a[0]).abs() > (b[1] - a[1]).abs() { 0 } else { 1 };
+    let c = 1 - k;
+    let (lo, hi) = (a[k].min(b[k]), a[k].max(b[k]));
+    let mut cuts: Vec<(f32, f32)> = rects
+        .iter()
+        .enumerate()
+        .filter(|(j, (rlo, rhi))| *j != skip && a[c] > rlo[c] + 0.5 && a[c] < rhi[c] - 0.5)
+        .map(|(_, (rlo, rhi))| (rlo[k].max(lo), rhi[k].min(hi)))
+        .filter(|(x0, x1)| x1 > x0)
+        .collect();
+    cuts.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let mut out = Vec::new();
+    let mut from = lo;
+    let pt = |v: f32| {
+        let mut q = a;
+        q[k] = v;
+        q
+    };
+    for (x0, x1) in cuts {
+        if x0 > from + 0.01 {
+            out.push((pt(from), pt(x0)));
+        }
+        from = from.max(x1);
+    }
+    if hi > from + 0.01 {
+        out.push((pt(from), pt(hi)));
+    }
+    out
+}
+
 /// A cabinet or distribution board standing in a room: its footprint as the symbol of a
 /// distribution board (IEC 60617-11: a box, the half behind the diagonal filled) with its
 /// name.
@@ -428,19 +900,21 @@ fn door(d: &mut dyn Draw, along: &dyn Fn(f32, f32) -> P, g: &PanelItem, t: f32) 
         d.line(along(u0 + off, 60.0), along(u1 + off, 60.0), 0.35, Ink::Line, false);
         return;
     }
-    let (hinge, free) = if g.swing.right() { (u1, u0) } else { (u0, u1) };
     let (face, sign) = if g.swing.outward() { (-t, -1.0) } else { (0.0, 1.0) };
-    let width = g.w;
-    let leaf = along(hinge, face + sign * width);
-    d.line(along(hinge, face), leaf, 0.35, Ink::Line, false);
-    let arc: Vec<P> = (0..=12)
-        .map(|k| {
-            let a = std::f32::consts::FRAC_PI_2 * k as f32 / 12.0;
-            let u = hinge + (free - hinge) * a.sin();
-            along(u, face + sign * width * a.cos())
-        })
-        .collect();
-    d.poly(&arc, false, THIN, Ink::Line, false);
+    let _ = (u0, u1);
+    for (hinge, free) in g.swing.leaves(g.x, g.w) {
+        let width = (free - hinge).abs();
+        let leaf = along(hinge, face + sign * width);
+        d.line(along(hinge, face), leaf, 0.35, Ink::Line, false);
+        let arc: Vec<P> = (0..=12)
+            .map(|k| {
+                let a = std::f32::consts::FRAC_PI_2 * k as f32 / 12.0;
+                let u = hinge + (free - hinge) * a.sin();
+                along(u, face + sign * width * a.cos())
+            })
+            .collect();
+        d.poly(&arc, false, THIN, Ink::Line, false);
+    }
 }
 
 /// The usual drawing scales a fitted page chooses from, fine enough to fill the page.
@@ -578,6 +1052,12 @@ impl Draw for Clip<'_> {
             self.d.text(pos, text, size, h, v, ink);
         }
     }
+    // (Its angle with it: tags turned along a wall.)
+    fn styled_text(&mut self, pos: P, text: &str, style: &TextStyle, ink: Ink) {
+        if self.inside(pos) {
+            self.d.styled_text(pos, text, style, ink);
+        }
+    }
     fn link(&mut self, min: P, max: P, page: usize) {
         let (a, b) = (p(min.x.max(self.lo.x), min.y.max(self.lo.y)), p(max.x.min(self.hi.x), max.y.min(self.hi.y)));
         if a.x < b.x && a.y < b.y {
@@ -648,5 +1128,39 @@ pub fn symbol_sized(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option
     draw_symbol(&mut Scaled { d, o, k }, &def, &inst, ink);
 }
 
+
+/// The description of an installation plan or dimension plan page of `kind` showing
+/// `plan`, made from what it shows (R10.11): the kind of plan, the building and level
+/// (a wall of a room, a facade of the building) and the rooms or levels chosen. `None`
+/// for other pages and for a level that is gone.
+pub fn page_description(layout: &crate::model::panel::Layout, kind: PageKind, plan: &PlanView) -> Option<String> {
+    let level = kind.plan_level()?;
+    let (b, l) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l)))?;
+    let place = format!("{} {}", b.name, l.name);
+    let dims = matches!(kind, PageKind::DimensionPlan(_)) || plan.projection == PlanProjection::Dimensions;
+    let mut text = match &plan.projection {
+        PlanProjection::Ceiling if !dims => tr_fmt!("Ceiling plan {}", place),
+        PlanProjection::Wall { room, face } => {
+            let title = crate::panel::buildings::rooms_on(layout, level)
+                .into_iter()
+                .map(|ri| &layout.enclosures[ri])
+                .find(|e| e.name == *room)
+                .and_then(|e| crate::panel::room_face_from_key(e, face).map(|f| crate::panel::room_face_title(e, f)))
+                .unwrap_or_else(|| face.clone());
+            let view = tr_fmt!("Wall view {} {}", room, title);
+            // (A dimension plan of it, R11.1.)
+            return Some(if dims { tr_fmt!("Dimension plan {}", view) } else { view });
+        }
+        PlanProjection::Facade(side) if dims => tr_fmt!("Dimension plan {}", tr_fmt!("Facade {} {}", tr(side.title()), b.name)),
+        PlanProjection::Facade(side) => tr_fmt!("Facade {} {}", tr(side.title()), b.name),
+        _ if dims => tr_fmt!("Dimension plan {}", place),
+        _ => tr_fmt!("Installation plan {}", place),
+    };
+    let chosen = if matches!(plan.projection, PlanProjection::Facade(_)) { &plan.levels } else { &plan.rooms };
+    if !chosen.is_empty() {
+        text = format!("{text} ({})", chosen.join(", "));
+    }
+    Some(text)
+}
 #[cfg(test)]
 mod tests;

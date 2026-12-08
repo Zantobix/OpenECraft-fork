@@ -220,8 +220,9 @@ fn outlets_and_alarms_without_a_circuit_and_devices_outside() {
     // Outside the room: on the outside of its nearest wall, in the schematic.
     let out = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "part": "GEN.SOCKET-F-LID-UP", "x": 2500, "z": 4300 })).unwrap();
     assert!(out["face"].as_str().unwrap().starts_with("outside"), "{out}");
-    let light = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "part": "GEN.LAMP-CEILING-LED", "x": -300, "z": 2000 })).unwrap();
-    assert!(light["face"].as_str().unwrap().starts_with("outside"), "{light}");
+    // A ceiling light not on the outside of a wall (only on a ceiling, R1.9).
+    let light = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "part": "GEN.LAMP-CEILING-LED", "x": -300, "z": 2000 })).unwrap_err();
+    assert!(light.contains("ceiling"), "{light}");
 }
 
 #[test]
@@ -361,4 +362,54 @@ fn the_installation_commands_make_typed_steps_that_undo() {
     let prj = s.project().unwrap().clone();
     let building = openecraft_core::installation::plan_levels(&prj)[0].building.clone();
     step(&p, &prj, "add_installation_plan_pages", json!({ "building": building }), true, &[]);
+}
+
+#[test]
+fn devices_of_the_installation_move_and_are_taken_out() {
+    let (mut s, room, at) = room_session();
+    let breakers = run(&mut s, "list_breakers", json!({})).unwrap();
+    let f2 = breakers.as_array().unwrap().iter().find(|b| b["breaker"].as_str().unwrap().ends_with("-F2")).unwrap()["breaker"].clone();
+    let q = at(s.project().unwrap(), 0.02, 0.5);
+    let socket = run(&mut s, "place_installation", json!({ "breaker": f2, "room": room, "part": "GEN.SOCKET-F-UP", "x": q[0], "z": q[1] })).unwrap();
+    let tag = socket["device"].as_str().unwrap().to_string();
+    // To the opposite wall: the same device, by its tag.
+    let q = at(s.project().unwrap(), 0.98, 0.5);
+    let moved = run(&mut s, "move_installation", json!({ "item": tag, "x": q[0], "z": q[1] })).unwrap();
+    assert_eq!((moved["id"].clone(), moved["device"].as_str()), (socket["id"].clone(), Some(tag.as_str())));
+    assert_ne!(moved["face"], socket["face"], "on another wall: {moved}");
+    let c = run(&mut s, "list_circuits", json!({ "breaker": f2, "estimate": true })).unwrap();
+    assert!(c[0]["devices"].as_array().unwrap().iter().any(|d| d["device"] == tag.as_str() && d["room"] == room.as_str()), "{c}");
+    // Taken out by its id: still in the schematic, not placed.
+    let id = moved["id"].as_u64().unwrap().to_string();
+    let out = run(&mut s, "remove_installation", json!({ "item": id })).unwrap();
+    assert_eq!(out["device"], tag.as_str());
+    let c = run(&mut s, "list_circuits", json!({ "breaker": f2, "estimate": true })).unwrap();
+    assert!(c[0]["devices"].as_array().unwrap().iter().any(|d| d["device"] == tag.as_str() && d["room"].is_null()), "{c}");
+    assert!(run(&mut s, "remove_installation", json!({ "item": "-NOPE" })).is_err());
+}
+
+#[test]
+fn plan_pages_show_walls_ceilings_and_facades() {
+    let (mut s, room, _) = room_session();
+    let prj = s.project_mut().unwrap();
+    let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).unwrap();
+    let b = panel::buildings::add_building(prj, "+B9").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    prj.layout.enclosures[ri].level = level;
+    let id = prj.new_id();
+    prj.pages.push(openecraft_core::model::Page::new(id, "IP9", "", openecraft_core::model::PageKind::InstallationPlan(level)));
+    for view in ["ceiling", "facade:rear", &format!("wall:{room}:wall1"), &format!("wall:{room}:outside2"), "floor"] {
+        run(&mut s, "set_page", json!({ "page": "IP9", "projection": view })).unwrap_or_else(|e| panic!("{view}: {e}"));
+    }
+    assert!(run(&mut s, "set_page", json!({ "page": "IP9", "projection": "facade:up" })).is_err());
+    assert!(run(&mut s, "set_page", json!({ "page": "IP9", "projection": "wall:+NOPE:wall1" })).is_err());
+    assert!(run(&mut s, "set_page", json!({ "page": "IP9", "projection": format!("wall:{room}:wall99") })).is_err());
+    // The dimension view makes it a dimension plan page (R10.1), another view an
+    // installation plan again; its description follows (R10.11).
+    run(&mut s, "set_page", json!({ "page": "IP9", "projection": "dimensions" })).unwrap();
+    let pg = s.project().unwrap().pages.iter().find(|p| p.name == "IP9").unwrap();
+    assert_eq!(pg.kind, openecraft_core::model::PageKind::DimensionPlan(level));
+    assert!(pg.description.starts_with(openecraft_i18n::tr_fmt!("Dimension plan {}", "").trim()), "{}", pg.description);
+    run(&mut s, "set_page", json!({ "page": "IP9", "projection": "floor" })).unwrap();
+    assert_eq!(s.project().unwrap().pages.iter().find(|p| p.name == "IP9").unwrap().kind, openecraft_core::model::PageKind::InstallationPlan(level));
 }

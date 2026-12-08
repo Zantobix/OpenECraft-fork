@@ -922,7 +922,6 @@ Right side bayed (no side panel)	Prawa strona szeregowana (bez ściany bocznej)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Otokowy: głębokość pod terenem, pionowy: głębokość górnego końca, mm (domyślnie 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Uziom pionowy: jego średnica (domyślnie 20), fundamentowy i otokowy: drutu okrągłego, 0 dla bednarki, mm
 Roof: its name; without building and roof: a freestanding array on the plot	Dach: jego nazwa; bez budynku i dachu: naziemne pole na działce
-Room {} exists already	Pomieszczenie {} już istnieje
 Rotation in degrees clockwise: 0, 90, 180 or 270	Obrót w stopniach zgodnie z ruchem wskazówek zegara: 0, 90, 180 lub 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Obrót w stopniach, przeciwnie do ruchu wskazówek zegara (90 czyta się od dołu do góry)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Prowadź połączenia przesuniętych elementów na nowo: najkrótsza droga z najmniejszą liczbą załamań i skrzyżowań

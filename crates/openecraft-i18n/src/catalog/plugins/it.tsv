@@ -921,7 +921,6 @@ Right side bayed (no side panel)	Lato destro affiancato (senza parete laterale)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Anello: profondità sotto il terreno, picchetto: profondità della sommità, mm (predefinita 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Picchetto: il suo diametro (predefinito 20), fondazione e anello: quello di un tondino, 0 per una bandella, mm
 Roof: its name; without building and roof: a freestanding array on the plot	Tetto: il suo nome; senza edificio e tetto: un campo a terra sul lotto
-Room {} exists already	Il locale {} esiste già
 Rotation in degrees clockwise: 0, 90, 180 or 270	Rotazione in gradi in senso orario: 0, 90, 180 o 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Rotazione in gradi, in senso antiorario (90 si legge dal basso verso l'alto)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Ritracciare i collegamenti degli elementi spostati: il percorso più breve con il minor numero di curve e incroci

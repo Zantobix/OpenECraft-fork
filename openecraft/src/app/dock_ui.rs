@@ -31,7 +31,7 @@ impl App {
         let windows = self.shell.windows.ids();
         let was = self.in_dock;
         self.in_dock = true;
-        let mut behavior = Docked { app: self, idx, request: None, documents, compact: Vec::new(), host, windows };
+        let mut behavior = Docked { app: self, idx, request: None, documents, compact: Vec::new(), room: 0.0, host, windows };
         tree.ui(&mut behavior, ui);
         let request = behavior.request.take();
         self.in_dock = was;
@@ -705,8 +705,11 @@ pub struct Docked<'a> {
     pub idx: &'a Index,
     pub request: Option<PaneRequest>,
     pub documents: usize,
-    /// Tabs of bars too narrow for their titles: icons with tooltips instead.
+    /// Tabs of bars too narrow for their titles: their titles shortened, in full as
+    /// tooltips (R12.11).
     pub compact: Vec<egui_tiles::TileId>,
+    /// The width a shortened title may take, points.
+    pub room: f32,
     /// The window of panes drawn (`None`: the main window).
     pub host: Option<u32>,
     /// The windows of panes there are.
@@ -744,28 +747,36 @@ impl egui_tiles::Behavior<Pane> for Docked<'_> {
         tiles.get_pane(&tile).is_some_and(|p| p.has_close_button() && (!p.is_document() || self.documents > 1))
     }
 
-    /// Tabs of a bar too narrow for their titles show their icon (the title on hover).
+    /// Tabs of a bar too narrow for their titles show them shortened (in full on hover).
     fn tab_ui(&mut self, tiles: &mut egui_tiles::Tiles<Pane>, ui: &mut egui::Ui, id: egui::Id, tile: egui_tiles::TileId, state: &egui_tiles::TabState) -> egui::Response {
         let title = self.tab_title_for_tile(tiles, tile);
         let compact = self.compact.contains(&tile);
         let pane = tiles.get_pane(&tile).copied();
         match pane {
-            Some(pane) if compact => {
-                // Blanks as wide as the icon painted over them.
-                let mut plain = PlainTab("    ".into(), 2.0);
+            Some(_) if compact => {
+                // Text, not icons (R12.11): the title as far as it fits, then an ellipsis.
+                let font = egui::TextStyle::Button.resolve(ui.style());
+                let full = title.text().to_string();
+                let fits = |t: &str| ui.painter().layout_no_wrap(t.to_string(), font.clone(), egui::Color32::WHITE).size().x <= self.room;
+                let mut short = full.clone();
+                if !fits(&short) {
+                    let chars: Vec<char> = full.chars().collect();
+                    let mut n = chars.len();
+                    while n > 1 && !fits(&format!("{}…", chars[..n].iter().collect::<String>().trim_end())) {
+                        n -= 1;
+                    }
+                    short = format!("{}…", chars[..n].iter().collect::<String>().trim_end());
+                }
                 let compact_state = egui_tiles::TabState { closable: false, ..state.clone() };
-                let r = plain.tab_ui(tiles, ui, id, tile, &compact_state);
-                let color = if state.active { ui.visuals().strong_text_color() } else { ui.visuals().text_color() };
-                icons::paint(ui.painter(), egui::Rect::from_center_size(r.rect.center(), egui::Vec2::splat(13.0)), pane_icon(pane), color);
-                r.on_hover_text(title.text())
+                PlainTab(short.into(), 6.0).tab_ui(tiles, ui, id, tile, &compact_state).on_hover_text(full)
             }
             _ => PlainTab(title, 8.0).tab_ui(tiles, ui, id, tile, state),
         }
     }
 
-    fn top_bar_right_ui(&mut self, tiles: &egui_tiles::Tiles<Pane>, ui: &mut egui::Ui, _tile: egui_tiles::TileId, tabs: &egui_tiles::Tabs, _scroll: &mut f32) {
+    fn top_bar_right_ui(&mut self, tiles: &egui_tiles::Tiles<Pane>, ui: &mut egui::Ui, tile: egui_tiles::TileId, tabs: &egui_tiles::Tabs, _scroll: &mut f32) {
         let Some(pane) = tabs.active.and_then(|id| tiles.get_pane(&id)).copied() else { return };
-        // Titles that do not fit: icons, and a list of all tabs of the bar.
+        // Titles that do not fit: shortened, and a list of all tabs of the bar.
         let font = egui::TextStyle::Button.resolve(ui.style());
         let needed: f32 = tabs
             .children
@@ -852,6 +863,9 @@ impl egui_tiles::Behavior<Pane> for Docked<'_> {
         });
         if compact {
             self.compact.extend(tabs.children.iter().copied());
+            // Each tab an equal share of the bar, beside the two buttons at its end.
+            let bar = tiles.rect(tile).map_or(ui.available_width(), |r| r.width());
+            self.room = ((bar - 60.0) / tabs.children.len() as f32 - 14.0).max(12.0);
             let r = icons::button(ui, Icon::ChevronDown, tr("All tabs"));
             egui::Popup::menu(&r).show(|ui| {
                 for c in &tabs.children {

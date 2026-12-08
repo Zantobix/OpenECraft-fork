@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Alternativ {}: {} är inte ett av dess v
 Order number	Beställningsnummer
 Other	Övrigt
 Other aspect	Annan aspekt
+Outdoor area	Utomhusområde
 Outer diameter	Ytterdiameter
 Output	Utgång
 Output file; without it the content is returned	Utdatafil; utan den returneras innehållet
@@ -622,6 +623,7 @@ Right	Höger
 Right side	Höger sida
 Role	Roll
 Roof	Tak
+Room {} exists already	Rummet {} finns redan
 Rooms	Rum
 Rotation	Vridning
 Round	Rund
@@ -801,6 +803,7 @@ Voltage (V)	Spänning (V)
 Voltage drop	Spänningsfall
 Voltage drop (%)	Spänningsfall (%)
 Wall	Vägg
+Walls	Väggar
 Warning	Varning
 Warnings	Varningar
 Weight	Vikt

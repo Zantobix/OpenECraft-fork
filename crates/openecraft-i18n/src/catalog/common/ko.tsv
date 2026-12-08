@@ -448,6 +448,7 @@ Option {}: {} is not one of its choices	옵션 {0}: {1}은(는) 선택 항목에
 Order number	주문 번호
 Other	기타
 Other aspect	기타 측면
+Outdoor area	옥외 영역
 Outer diameter	외경
 Output	출력
 Output file; without it the content is returned	출력 파일. 지정하지 않으면 내용이 반환됩니다
@@ -615,6 +616,7 @@ Right	오른쪽
 Right side	오른쪽 측면
 Role	역할
 Roof	지붕
+Room {} exists already	방 {}이(가) 이미 있습니다
 Rooms	방
 Rotation	회전
 Round	원형
@@ -794,6 +796,7 @@ Voltage (V)	전압(V)
 Voltage drop	전압 강하
 Voltage drop (%)	전압 강하(%)
 Wall	벽
+Walls	벽면
 Warning	경고
 Warnings	경고
 Weight	무게

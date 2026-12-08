@@ -390,6 +390,10 @@ or Enter), walls are dragged to move them (a corner moves the two walls meeting 
   of the wall the opening sign (its tip at the hinges, dashed when the leaf opens away
   from the viewer) or an arrow. The check keeps the swing of an inward door and the way
   of a sliding door in front of the wall free of cabinets.
+- **Outdoor areas:** a room marked *Outdoor area* in its properties (`set_room outdoor=true`)
+  is a terrace, garden or carport: it has no walls and no ceiling, installation plan pages
+  draw its boundary dashed, and a device on the facade in front of it belongs to it (its
+  location identifier goes into the device tag).
 - **Cabinets** (their line-ups) stand in it at a place of the floor plan, dragged there
   in the floor plan (R turns the selected one about its centre), and move with the
   room. A cabinet outside the room, across a wall, in an inner wall or in the swing
@@ -540,6 +544,84 @@ hips dashed) with their roof windows, and the links.
   unselects it); the context menu of a level and of its rooms has *New room on this
   level*, that of a room in a building *Take out of the building*. Removing a level or
   a building leaves its rooms where they stand in the plant.
+- **Levels drawn from walls** (plugin `walls`): a level can be drawn from **walls** instead
+  of rooms with outlines of their own (`add_wall`, `set_wall`, `list_walls`): an axis at any
+  angle in the building's floor plan and a thickness of its own (365 mm outer wall,
+  115 mm inner wall by default). Doors, windows, wall penetrations and building entries
+  belong to their wall (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): a door between two rooms is
+  there once, for the rooms on both sides. The rooms are **spaces**
+  (`add_space`, `remove_space`): the area the walls close in round a point – it follows
+  the walls when they move – or a polygon of corners, with its location identifier.
+  Every space is a room of the level as before (the devices, cabinets, routes and checks
+  of rooms work on it), with the doors and windows of the walls round it; installation
+  plan pages draw the walls with their thickness, joined at corners and T-joints, every
+  door once, and the 3D view draws them as solids with lintels and parapets.
+  `walls_from_rooms` turns the rooms of a level with outlines of their own into walls and
+  spaces: one wall between neighbouring rooms up to 500 mm apart, outer walls outside,
+  a door entered in both rooms once; devices and cabinets stay in their rooms.
+  In the *Buildings* pane the tab *Walls and rooms* draws walls with two clicks in the site
+  plan (along x or z, on a 50 mm grid, chained), puts doors, windows and wall penetrations
+  into a wall with a click and makes rooms and outdoor areas with a click inside the walls;
+  *Walls from rooms* turns the rooms of the level into walls.
+  The floor plan of a room on such a level (*Floor plan* of the layout view) shows the whole
+  level from its walls: drag a wall to move it (the walls ending at it and the rooms follow),
+  draw walls and put doors and windows into them with the tools of *Layout space › Draw*,
+  double-click into an area closed by walls to make it a room and on a wall to see that side
+  in the wall view; the devices are drawn with their plan symbols, those at one place side by
+  side. On a level of rooms with outlines of their own the floor plan has the button *Draw
+  this level from walls*.
+  Walls in line with each other and as thick are one wall, an area the walls close in
+  becomes a room as soon as it is closed (`close_areas`, named +ROOM…: rename it in its
+  properties). A wall clicked in the floor plan stays selected: its properties (beside the plan) show its
+  length, thickness (dragged or typed, or one of the usual ones on the arrow beside it), the *Clear
+  width* to the next wall parallel to it on either side (typed to move the wall there) and
+  *Remove wall* (Del); while walls are drawn the bar below the plan sets the thickness of the
+  new ones. A dragged wall catches with its axis or a face on the walls of the level and the
+  one below, and stops before an end of it would come into a door or window. A door or window
+  clicked shows in the properties its width, height, sill (windows), the way it opens (also double-leaf),
+  *Other side* and *Remove*; dragged along its wall it keeps off the walls that join it; the
+  devices beside it stay where they were, step aside out of its gap and go back to their place once it
+  has moved on. A wall moved takes the doors and windows of its stretch along
+  in proportion (not beyond an inner wall); devices on walls keep their place in the
+  building when a wall goes or rooms join, never in the gap of a door. A device is dragged at
+  its symbol as drawn, on a wall too. The walls of the level below are shown dashed; the ends of
+  walls being drawn catch on them and on the walls of the level. A part chosen in the
+  installation menu is placed with a click into a room near its wall (into the middle for a
+  ceiling light), into the schematic as in the 3D view. A door or window dragged onto
+  another wall goes over to it. A device clicked is selected with its properties (its
+  mounting height); the symbols are drawn in the colours of their circuits. An *Outdoor
+  area* (`add_space outdoor=true`) belongs to the site, not to a building: the ground level
+  of every building reaches it, and the navigator lists it under *Outdoor areas and rooms of the
+  site*. *Split at the walls across* (`split_wall`) cuts a wall where walls across it end or
+  cross; the parts stay apart until *Join in line* joins a wall with those in line with it again. A wall made thicker or thinner keeps the walls ending at it
+  joined; a wall moved stops before it would stand in a door or window of a wall it ends at or
+  crosses. Devices never hang in a door or window (above or below one they may), devices on the
+  outside of a wall sit on its outer face, cabinets keep out of moved walls. A device selected
+  shows how its cables are laid (as the project, surface, flush in the wall, in the floor). *Draw the level
+  in the floor plan* (tab *Walls and rooms*) opens an empty level there to draw it from
+  scratch. **Slanted walls**: a wall being drawn runs at any angle (10 mm lengths),
+  along x or z when within 3° of them; with Shift held in steps of 15°; *Next wall* in the bar below the plan takes a length and an angle
+  (degrees from x, towards z) and *Set wall* adds that wall from the last point; *Length*
+  and *Angle* in the properties of a wall move its end. Walls meeting at an angle are
+  mitred at their corners (floor plan, installation plan, 3D), and a room closed by a
+  slanted wall has that side as one of its walls. The symbols and tags grow with the zoom; a tag without a free place beside its
+  symbol is left out until zoomed in. Walls being drawn catch on the ends of the other walls at
+  any angle (*Catch wall ends* in the bar below the plan, on by default). The walls ending at a
+  wall moved or turned keep their angle and only get longer or shorter. A cabinet is selected
+  and dragged in the floor plan like a device; a door is picked by its leaf and swing; a
+  window or penetration selected is drawn in the colour of the selection. Outdoor areas lie
+  under the rooms: a click picks a room first, so a garden may be drawn over the house and
+  devices set inside stay inside.
+- **The pen** (*Draw walls*): walls, window fronts and garden fences are paths of
+  straight pieces drawn the same way, chosen in the bar below the plan. A click sets the
+  next corner, a click on the first point closes the path, Enter, a double-click or Esc
+  end it open and Backspace takes the last piece back; beside the pointer the length, the
+  angle and the offsets of the piece (*D*, *Angle*, *dX*, *dZ*). A window front is a wall
+  glazed over its free length from the floor up; a garden fence (`add_fence`,
+  `remove_fence`, 50 mm, 1.2 m high, in 3D too) bounds no room. With *Select* the corners
+  of the walls show as small squares (anchor points): dragging one moves the ends of all
+  walls there (`move_wall_corner`), *Del* removes a selected one where two walls meet,
+  which become one wall (`remove_wall_corner`).
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from
@@ -909,7 +991,9 @@ lengths of their cables are those of the 3D routing.
   with `tags`, `circuit_colors`, `connections`, `room_names`), and the tags shortened to
   some of their aspects (*Tags shown as*: full tag, location and device, function and
   device, device only, or custom; `tag_parts`: only the product aspect shows `-X1.6` of
-  `=SD1+F1-X1.6`).
+  `=SD1+F1-X1.6`). The aspects stay in the order they are written in (`-X1.6+F1` keeps its
+  location behind), and a tag that would cover a symbol or another tag takes another
+  place right beside its symbol (turned along a wall running up the page if need be).
   The legend can be switched off or placed at the right, the left, the top or the bottom
   (`legend`, `legend_at`); a room shows its location identifier and the description of
   that identifier from the structure management, e.g. *Kitchen* (*Description* in the
@@ -917,16 +1001,39 @@ lengths of their cables are those of the 3D routing.
   (`room_names`, `room_descriptions`), and the font sizes of tags, rooms and legend
   (in pt, `tag_size`, `room_size`, `legend_size`) and the sizes of the device and
   cabinet symbols (in %, `symbol_scale`, `cabinet_scale`) are set per page.
-  With the select tool the page is also where the rooms are changed: a device is
-  dragged along the walls of its room (onto the nearest one) or across its ceiling, a
-  door or window along its wall and a wall of a room across itself, in steps of 10 mm.
-  What lies under the pointer is marked, what was clicked stays marked, a door on all
-  that is drawn of it.
-  A door is grabbed at its gap, its leaf or the line of its swing, also where a device
-  lies in the swing. Rooms that share a wall each have a wall of their own there: the
-  walls on one line that touch are one wall of the building and move together.
-  The change is made in the layout, so the floor plan and the 3D view follow, and it
-  is undone like any other; a released or locked page is not changed.
+  The page is a report drawn from the building: nothing is changed on it. Devices,
+  doors, windows and walls are moved in the floor plan of the building (*Buildings*
+  pane, floor plan of a level), the page follows; the page list names it
+  *Report: Installation plan*.
+  *View* (`set_page projection=…`) chooses what the page shows: the *Floor plan* (`floor`), only
+  what is on the *Ceilings* (`ceiling`), the *Dimension plan* (`dimensions`, a page type of its
+  own, *Report: Dimension plan*: the walls with
+  chains of their doors and windows and their whole length on the outside of the building,
+  the clear width of every wall of a room inside it, the floor areas and the angles of
+  corners other than right angles, no devices; its options are those of installation plans
+  without the devices, its *View* a floor plan, a wall of a room or a facade, the latter two with chains of the widths of their walls, doors and windows below and of the heights (sills, tops of the openings, levels) beside them; *New dimension plan page* in the ribbon and in the tabs *Floor plan on paper* and *Walls and rooms* of the *Buildings* pane), a *Wall of a room* (`wall:+KIT:wall2`, also a side of an
+  inner wall `inner1a` or the outside of a wall `outside3`) with its doors and windows and the
+  devices at their places, each with its height above the floor in mm, or a *Facade*
+  (`facade:front`, `right`, `rear`, `left`; chosen with a click in the picture of the
+  building above the page options, which turns when dragged): that side of the building seen from outside, every
+  level, the outer walls facing that way with their doors and windows and what is mounted on
+  them (lights, sensors, cameras, outdoor sockets) and the devices of an outdoor area just in front of them; the levels and rooms ticked in the page properties (`levels`, `rooms`) narrow it down, fitted onto the page. With rooms ticked a floor plan shows them and the walls round them, the rest cut off. Tags at walls running up the page are written level beside their symbol, turned along the wall only where there is no room. An outdoor area ticked alone is shown however far it lies from the building. The description of the page is made from what it shows (kind of plan, building and level, wall or facade, rooms) unless typed by hand. Devices are moved on the floor plan.
+  *Heights* (`heights=false`) leaves out the heights beside the devices there; *Installation
+  zones* (`zones=true`) draws the installation zones switched on (DIN 18015-3 by default,
+  `installation_zones`) dashed on wall views: where cables laid flush in the wall
+  (`set_laying laying=wall`) run.
+  Symbols that would lie on each other (a switch above a socket outlet) are drawn one in
+  front of the other out from their wall, as seen from above, the lowest at the wall. A device moved into another room takes the location identifier of
+  that room in its tag (`+WZ-X1` → `+KU-X1`, the next free number when that one is used),
+  renamed everywhere. *Height above the floor* in the properties of a device on a wall (or
+  `move_installation height=`) sets its mounting height; wall views write it as `h = 1.05 m`,
+  facades above the ground as `+2.20 m`, and the caption says which.
+  A part made for the ceiling (a ceiling light, a downlight, an infrared heating panel) is
+  placed only on a ceiling, a part with a mounting height (a socket outlet, a switch, a
+  thermostat) only on a wall. In the 3D view a right click on a wall, the outside of a wall,
+  a ceiling or a floor offers *Show … of …*: the view of that face of the room, to place
+  devices on it. Outdoor areas of the site are drawn on the plans of buildings within 2 m
+  of them.
 
 ![Installation plan page of a flat: rooms with doors and windows, devices with their plan symbols turned towards their walls, tags shortened to the product aspect](../images/installation-plan.png)
 

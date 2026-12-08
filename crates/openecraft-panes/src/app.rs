@@ -63,6 +63,7 @@ pub mod forms_ui;
 pub mod buildings_ui;
 pub mod floor_plan_ui;
 pub mod installation_ui;
+pub mod walls_ui;
 pub mod harness_ui;
 pub mod integration_ui;
 pub mod languages_ui;

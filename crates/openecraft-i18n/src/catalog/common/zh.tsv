@@ -448,6 +448,7 @@ Option {}: {} is not one of its choices	选项 {}：{} 不是其选项值之一
 Order number	订货号
 Other	其他
 Other aspect	其他方面
+Outdoor area	室外区域
 Outer diameter	外径
 Output	输出
 Output file; without it the content is returned	输出文件；如果不指定，则返回内容
@@ -615,6 +616,7 @@ Right	右
 Right side	右侧
 Role	角色
 Roof	顶板
+Room {} exists already	房间 {} 已存在
 Rooms	房间
 Rotation	旋转
 Round	圆形
@@ -794,6 +796,7 @@ Voltage (V)	电压 (V)
 Voltage drop	电压降
 Voltage drop (%)	电压降 (%)
 Wall	墙
+Walls	壁板
 Warning	警告
 Warnings	警告
 Weight	重量

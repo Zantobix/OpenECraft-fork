@@ -1,0 +1,166 @@
+//! The walls of a level as paths drawn with the pen tool (R13.3): their corners are the
+//! anchor points of the paths, moved and removed like those of a vector drawing; fences
+//! are paths of their own that bound no room.
+
+use super::*;
+
+/// Thickness of a garden fence, mm.
+pub const FENCE: f32 = 50.0;
+/// Height of a garden fence above the ground, mm.
+pub const FENCE_HEIGHT: f32 = 1200.0;
+
+/// Two points closer than this (mm) are the same anchor point.
+const SAME: f32 = 1.0;
+
+fn same(a: [f32; 2], b: [f32; 2]) -> bool {
+    (a[0] - b[0]).hypot(a[1] - b[1]) <= SAME
+}
+
+/// Two ends of walls that make one corner: as near as the walls are thick, as where a wall
+/// ends at the outer face of the other.
+fn joined(walls: &[BuildingWall], (i, p): (usize, [f32; 2]), (j, q): (usize, [f32; 2])) -> bool {
+    i != j && (p[0] - q[0]).hypot(p[1] - q[1]) <= walls[i].thickness.hypot(walls[j].thickness) / 2.0 + SAME
+}
+
+/// The ends of the walls (index, `true` for end `a`) that make the corner at `at`: the end
+/// nearest to it within [`SAME`] and those joined to that.
+fn corner(walls: &[BuildingWall], at: [f32; 2]) -> Vec<(usize, bool)> {
+    let ends = || walls.iter().enumerate().flat_map(|(i, w)| [(i, true, w.a), (i, false, w.b)]);
+    let dist = |q: [f32; 2]| (q[0] - at[0]).hypot(q[1] - at[1]);
+    let Some((i, ia, p)) = ends().filter(|e| same(e.2, at)).min_by(|x, y| dist(x.2).total_cmp(&dist(y.2))) else {
+        return Vec::new();
+    };
+    let mut out = vec![(i, ia)];
+    for (j, ja, q) in ends() {
+        if joined(walls, (i, p), (j, q)) && !out.iter().any(|o| o.0 == j) {
+            out.push((j, ja));
+        }
+    }
+    out
+}
+
+/// The anchor points of the walls of a level: one end of every corner (the ends of walls
+/// meeting there count once, R13.4), every free end.
+pub fn anchors(walls: &[BuildingWall]) -> Vec<[f32; 2]> {
+    let mut out: Vec<[f32; 2]> = Vec::new();
+    let mut seen: Vec<(usize, bool)> = Vec::new();
+    for (i, w) in walls.iter().enumerate() {
+        for (ia, q) in [(true, w.a), (false, w.b)] {
+            if !seen.contains(&(i, ia)) {
+                seen.extend(corner(walls, q));
+                out.push(q);
+            }
+        }
+    }
+    out
+}
+
+/// Moves anchor point `at` of the walls of level `level` to `to`: every wall ending at that
+/// corner gets that end moved by as much (its other end stays). Refused where a wall would
+/// get shorter than [`MIN_WALL`] or a door or window would come beyond its end. Gives how
+/// many walls moved.
+pub fn move_anchor(prj: &mut Project, level: u64, at: [f32; 2], to: [f32; 2]) -> Result<usize, String> {
+    let lv = level_of(prj, level)?;
+    let mut walls = lv.walls.clone();
+    let ends = corner(&walls, at);
+    if ends.is_empty() {
+        return Err(tr("No wall ends there").to_string());
+    }
+    let off = [to[0] - at[0], to[1] - at[1]];
+    let mut moved = Vec::new();
+    for &(i, end_a) in &ends {
+        let w = &mut walls[i];
+        let before = w.clone();
+        moved.push((before.clone(), i));
+        let q = if end_a { &mut w.a } else { &mut w.b };
+        *q = [q[0] + off[0], q[1] + off[1]];
+        check_wall(w.a, w.b, w.thickness)?;
+        // The openings keep their place in the building along the wall.
+        if end_a {
+            let d = w.dir();
+            let shift = (before.a[0] - w.a[0]) * d[0] + (before.a[1] - w.a[1]) * d[1];
+            for o in &mut w.openings {
+                o.at += shift;
+            }
+        }
+        let len = w.length();
+        if let Some(o) = w.openings.iter().find(|o| o.at < -0.5 || o.at + o.width > len + 0.5) {
+            return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
+        }
+    }
+    // The walls ending at the moved ones (T-joints) slide along themselves onto their new
+    // axes, so that the rooms stay closed.
+    let ids: Vec<u64> = moved.iter().map(|m| m.0.id).collect();
+    let mut rest: Vec<BuildingWall> = walls.iter().filter(|w| !ids.contains(&w.id)).cloned().collect();
+    for (before, i) in &moved {
+        follow_axis(&mut rest, before, walls[*i].a, walls[*i].b);
+    }
+    for r in rest {
+        if let Some(w) = walls.iter_mut().find(|w| w.id == r.id) {
+            *w = r;
+        }
+    }
+    tidy(&mut walls);
+    level_mut(prj, level)?.walls = walls;
+    sync(prj, level)?;
+    Ok(ends.len())
+}
+
+/// Removes anchor point `at` where exactly two walls meet: they become one wall from the
+/// far end of the one to the far end of the other, with the thickness of the first and
+/// the doors and windows of both where they still fit.
+pub fn remove_anchor(prj: &mut Project, level: u64, at: [f32; 2]) -> Result<u64, String> {
+    let lv = level_of(prj, level)?;
+    let ends = corner(&lv.walls, at);
+    if ends.len() != 2 {
+        return Err(tr("Only a point where two walls meet can be removed").to_string());
+    }
+    let meeting: Vec<&BuildingWall> = ends.iter().map(|e| &lv.walls[e.0]).collect();
+    let far = |(i, end_a): (usize, bool)| if end_a { lv.walls[i].b } else { lv.walls[i].a };
+    let (a, b) = (far(ends[0]), far(ends[1]));
+    check_wall(a, b, meeting[0].thickness)?;
+    let mut merged = BuildingWall { id: meeting[0].id, a, b, thickness: meeting[0].thickness, openings: Vec::new(), apart: false };
+    let (d, len) = (merged.dir(), merged.length());
+    for w in &meeting {
+        for o in &w.openings {
+            let mid = w.at(o.at + o.width / 2.0, 0.0);
+            let u = (mid[0] - a[0]) * d[0] + (mid[1] - a[1]) * d[1] - o.width / 2.0;
+            if u >= 0.0 && u + o.width <= len {
+                // The side it opens to, seen along the new wall.
+                let wd = w.dir();
+                let left = if wd[0] * d[0] + wd[1] * d[1] >= 0.0 { o.left } else { !o.left };
+                merged.openings.push(WallOpening { at: u, left, ..o.clone() });
+            }
+        }
+    }
+    let ids = [meeting[0].id, meeting[1].id];
+    let lv = level_mut(prj, level)?;
+    lv.walls.retain(|w| !ids.contains(&w.id));
+    lv.walls.push(merged);
+    tidy(&mut lv.walls);
+    sync(prj, level)?;
+    Ok(ids[0])
+}
+
+/// Adds a garden fence to level `level` from `a` to `b` (its axis): gives its id.
+pub fn add_fence(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result<u64, String> {
+    check_wall(a, b, FENCE)?;
+    level_of(prj, level)?;
+    let id = prj.new_id();
+    level_mut(prj, level)?.fences.push(BuildingWall { id, a, b, thickness: FENCE, openings: Vec::new(), apart: false });
+    Ok(id)
+}
+
+/// Removes fence `id` of level `level`.
+pub fn remove_fence(prj: &mut Project, level: u64, id: u64) -> Result<(), String> {
+    let lv = level_mut(prj, level)?;
+    let n = lv.fences.len();
+    lv.fences.retain(|f| f.id != id);
+    if lv.fences.len() == n {
+        return Err(tr_fmt!("No fence {}", id));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

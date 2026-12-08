@@ -138,7 +138,7 @@ pub fn draw_page_with_core_labels(d: &mut dyn Draw, prj: &Project, idx: &Index, 
         PageKind::Mounting(id) => draw_mounting_page(d, prj, id, &frame),
         PageKind::Drilling(id) => drilling::draw_page(d, prj, id, &frame),
         PageKind::Model(id) => model_view::draw_page(d, prj, id, page, &frame),
-        PageKind::InstallationPlan(level) => installation_plan::draw_page(d, prj, an, page, level, &frame, (!opts.hide_ref_drawings).then_some(!opts.screen)),
+        PageKind::InstallationPlan(level) | PageKind::DimensionPlan(level) => installation_plan::draw_page(d, prj, an, page, level, &frame, (!opts.hide_ref_drawings).then_some(!opts.screen)),
         PageKind::Document => crate::document::draw(d, &frame, page.document.as_ref()),
         PageKind::Schematic | PageKind::Overview | PageKind::Graphic => {}
     }
@@ -2188,6 +2188,19 @@ fn hatch(d: &mut dyn Draw, r: R, step: f32, rising: bool) {
     }
 }
 
+/// The doors and windows of a wall of a room seen on the outside of the wall (`face`
+/// `Outside`): they are kept on the inside, so mirrored along the wall and with their
+/// leaves seen from the other side. Empty for other faces.
+pub fn wall_openings_outside(e: &Enclosure, face: Face) -> Vec<PanelItem> {
+    let Face::Outside(n) = face else { return Vec::new() };
+    let len = e.face_size(face).0;
+    e.items
+        .iter()
+        .filter(|o| o.face == Face::Wall(n) && o.kind == ItemKind::Cutout && matches!(o.opening, crate::model::panel::Opening::Door | crate::model::panel::Opening::Window))
+        .map(|o| PanelItem { face, x: len - o.x - o.w, swing: o.swing.seen_from_outside(), ..o.clone() })
+        .collect()
+}
+
 /// Draws an enclosure in front view: its mounting plate or its door (seen from the
 /// front). `origin` is the page position of the enclosure's top left corner, `k` the
 /// scale (page mm per real mm). From the front, the cable ducts behind the door are
@@ -2537,7 +2550,8 @@ fn draw_enclosure_tagged(
         }
     }
     // Cutouts first, then rails, ducts, busbars, devices on top.
-    let mut items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == face).collect();
+    let mirrored = wall_openings_outside(e, face);
+    let mut items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == face).chain(&mirrored).collect();
     items.sort_by_key(|i| i.kind.layer());
     for it in items {
         let ink = if selected.contains(&it.id) {
@@ -2640,26 +2654,29 @@ fn draw_enclosure_tagged(
                     d.line(tf(to, y), tf(to - slide * head, y - head * 0.6), 0.2, line_ink, false);
                     d.line(tf(to, y), tf(to - slide * head, y + head * 0.6), 0.2, line_ink, false);
                 } else {
-                    let (hinge, free) = if it.swing.right() { (right, left) } else { (left, right) };
-                    let tip = tf(hinge, (top + bottom) / 2.0);
-                    // Opening away from the viewer: dashed, in dashes of the real size.
-                    let mid = (top + bottom) / 2.0;
-                    for y in [top, bottom] {
-                        if it.swing.outward() {
-                            let len = (free - hinge).hypot(mid - y);
-                            let n = (len / 140.0).floor().max(1.0) as usize;
-                            for s in 0..n {
-                                let (t0, t1) = (s as f32 / n as f32, (s as f32 + 80.0 / 140.0) / n as f32);
-                                let at = |t: f32| tf(free + (hinge - free) * t, y + (mid - y) * t);
-                                d.line(at(t0), at(t1), 0.12, line_ink, false);
+                    // Each leaf (two for a double door) from its hinges to its free edge.
+                    let leaves: Vec<(f32, f32)> = if it.swing.double() { vec![(left, (left + right) / 2.0), (right, (left + right) / 2.0)] } else if it.swing.right() { vec![(right, left)] } else { vec![(left, right)] };
+                    for (hinge, free) in leaves {
+                        let tip = tf(hinge, (top + bottom) / 2.0);
+                        // Opening away from the viewer: dashed, in dashes of the real size.
+                        let mid = (top + bottom) / 2.0;
+                        for y in [top, bottom] {
+                            if it.swing.outward() {
+                                let len = (free - hinge).hypot(mid - y);
+                                let n = (len / 140.0).floor().max(1.0) as usize;
+                                for s in 0..n {
+                                    let (t0, t1) = (s as f32 / n as f32, (s as f32 + 80.0 / 140.0) / n as f32);
+                                    let at = |t: f32| tf(free + (hinge - free) * t, y + (mid - y) * t);
+                                    d.line(at(t0), at(t1), 0.12, line_ink, false);
+                                }
+                            } else {
+                                d.line(tf(free, y), tip, 0.12, line_ink, false);
                             }
-                        } else {
-                            d.line(tf(free, y), tip, 0.12, line_ink, false);
                         }
-                    }
-                    if door {
-                        let handle = tf(free - (free - hinge).signum() * 60.0, it.y + it.h - 1050.0_f32.min(it.h / 2.0));
-                        d.circle(handle, 20.0 * k, 0.2, line_ink, false);
+                        if door {
+                            let handle = tf(free - (free - hinge).signum() * 60.0, it.y + it.h - 1050.0_f32.min(it.h / 2.0));
+                            d.circle(handle, 20.0 * k, 0.2, line_ink, false);
+                        }
                     }
                 }
             }

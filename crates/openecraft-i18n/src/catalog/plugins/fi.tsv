@@ -921,7 +921,6 @@ Right side bayed (no side panel)	Oikea puoli rivitetty (ei sivuseinää)
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Rengas: syvyys maanpinnan alla, sauva: yläpään syvyys, mm (oletus 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Maadoitussauva: sen halkaisija (oletus 20), perustus- ja rengasmaadoitus: pyörölangan, 0 lattaraudalle, mm
 Roof: its name; without building and roof: a freestanding array on the plot	Katto: sen nimi; ilman rakennusta ja kattoa: maa-asennettu kenttä tontilla
-Room {} exists already	Tila {} on jo olemassa
 Rotation in degrees clockwise: 0, 90, 180 or 270	Kierto asteina myötäpäivään: 0, 90, 180 tai 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Kierto asteina vastapäivään (90 luetaan alhaalta ylöspäin)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Reititä siirrettyjen kohteiden yhteydet uudelleen: lyhin reitti vähimmillä mutkilla ja risteyksillä

@@ -48,6 +48,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("angle", Kind::Num, tr_const!("Turn about the vertical in degrees, counter-clockwise seen from above")),
             optional("building", Kind::Str, tr_const!("Building whose level the room is on; x and z are then measured in its floor plan")),
             optional("level", Kind::Str, tr_const!("Level: its name or number (1 = the lowest)")),
+            optional("outdoor", Kind::Bool, OUTDOOR),
         ],
         run: add_room,
     },
@@ -62,6 +63,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("x", Kind::Num, tr_const!("Rear left corner in the plant, x in mm")),
             optional("z", Kind::Num, tr_const!("Rear left corner in the plant, z (towards the front) in mm")),
             optional("angle", Kind::Num, tr_const!("Turn about the vertical in degrees, counter-clockwise seen from above")),
+            optional("outdoor", Kind::Bool, OUTDOOR),
         ],
         run: set_room,
     },
@@ -232,6 +234,8 @@ fn place_arg(a: &Args, old: Option<SitePlace>) -> Option<SitePlace> {
     Some(SitePlace { x: a.num("x").unwrap_or(old.x), z: a.num("z").unwrap_or(old.z), angle: a.num("angle").unwrap_or(old.angle) })
 }
 
+const OUTDOOR: &str = tr_const!("An outdoor area (terrace, garden, carport) without walls and ceiling: devices on the facade in front of it and in it belong to it");
+
 fn room_json(prj: &Project, ri: usize) -> Value {
     let e = &prj.layout.enclosures[ri];
     let poses = panel::site_poses(prj);
@@ -292,6 +296,7 @@ fn room_json(prj: &Project, ri: usize) -> Value {
         "level": level.map(|l| l.1),
         "size": { "width": e.width, "depth": e.depth, "height": e.height },
         "outline": panel::outline(e),
+        "outdoor": e.outdoor,
         "walls": walls,
         "inner_walls": inner,
         "at": poses[ri].at,
@@ -321,6 +326,9 @@ fn resize(prj: &mut Project, ri: usize, a: &Args) -> Result<(), String> {
         }
     }
     let e = &mut prj.layout.enclosures[ri];
+    if let Some(o) = a.value("outdoor").and_then(Value::as_bool) {
+        e.outdoor = o;
+    }
     if a.num("width").is_some() || a.num("depth").is_some() {
         e.outline.clear();
     }

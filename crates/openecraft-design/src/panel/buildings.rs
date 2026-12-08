@@ -74,6 +74,41 @@ pub fn rooms_on(layout: &Layout, level: u64) -> Vec<usize> {
     rooms(layout).into_iter().filter(|&r| level != 0 && layout.enclosures[r].level == level).collect()
 }
 
+/// The outdoor areas level `level` reaches: its own and, on the ground level of its
+/// building (the one nearest the ground), those of the site, which belong to no building
+/// and so may lie at several (R7.17).
+pub fn outdoor_for(layout: &Layout, level: u64) -> Vec<usize> {
+    let ground = find_level(layout, level).is_some_and(|(bi, _)| {
+        let b = &layout.buildings[bi];
+        b.levels.iter().min_by(|x, y| x.elevation.abs().total_cmp(&y.elevation.abs())).is_some_and(|l| l.id == level)
+    });
+    rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; e.outdoor && (e.level == level || (ground && e.level == 0)) }).collect()
+}
+
+/// The rooms of level `level` with the outdoor areas of the site it reaches
+/// ([`outdoor_for`]).
+pub fn rooms_with_outdoor(layout: &Layout, level: u64) -> Vec<usize> {
+    let mut r = rooms_on(layout, level);
+    let more: Vec<usize> = outdoor_for(layout, level).into_iter().filter(|k| !r.contains(k)).collect();
+    r.extend(more);
+    r
+}
+
+/// The rooms of the other buildings on the level as high as level `level` (its
+/// elevation within 50 mm): a device may be moved there across the site (R11.9).
+pub fn rooms_alongside(layout: &Layout, level: u64) -> Vec<usize> {
+    let Some((bi, li)) = find_level(layout, level) else { return Vec::new() };
+    let h = layout.buildings[bi].levels[li].elevation;
+    let others: Vec<u64> = layout
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|&(k, _)| k != bi)
+        .flat_map(|(_, b)| b.levels.iter().filter(|l| (l.elevation - h).abs() <= 50.0).map(|l| l.id))
+        .collect();
+    rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; !e.outdoor && others.contains(&e.level) }).collect()
+}
+
 /// The rooms of a building, level by level from the lowest up.
 pub fn building_rooms(layout: &Layout, bi: usize) -> Vec<usize> {
     layout.buildings.get(bi).map_or_else(Vec::new, |b| b.levels.iter().flat_map(|l| rooms_on(layout, l.id)).collect())
@@ -123,6 +158,55 @@ pub fn building_at(prj: &Project, poses: &[SitePose], q: [f32; 2]) -> Option<usi
         odd
     };
     (0..prj.layout.buildings.len()).rev().find(|&bi| building_footprint(prj, poses, bi).iter().any(|p| inside(p)))
+}
+
+/// Point `q` of the plant lies inside a building: in one of its rooms (no outdoor area)
+/// or in one of its walls. An outdoor area does not reach in there: it lies under the
+/// buildings (R11.19).
+pub fn in_building(prj: &Project, poses: &[SitePose], q: [f32; 2]) -> bool {
+    let layout = &prj.layout;
+    let in_room = rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; !e.outdoor && find_level(layout, e.level).is_some() }).any(|r| {
+        let l = poses[r].local([q[0], 0.0, q[1]]);
+        inside_outline(&outline(&layout.enclosures[r]), [l[0], l[2]])
+    });
+    in_room
+        || layout.buildings.iter().any(|b| {
+            let l = building_pose(b).local([q[0], 0.0, q[1]]);
+            b.levels.iter().any(|lv| super::walls::footprints(&lv.walls).iter().any(|c| super::walls::in_quad(c, [l[0], l[2]], 0.0)))
+        })
+}
+
+/// Where the name of room `ri` is written, a point of the plant: the middle of its
+/// outline; for an outdoor area whose middle lies in a building, the point of it out of
+/// the buildings farthest from them (R11.22).
+pub fn name_point(prj: &Project, poses: &[SitePose], ri: usize) -> [f32; 2] {
+    let e = &prj.layout.enclosures[ri];
+    let pts: Vec<[f32; 2]> = outline(e).into_iter().map(|q| { let v = poses[ri].apply([q[0], 0.0, q[1]]); [v[0], v[2]] }).collect();
+    if pts.is_empty() {
+        return [poses[ri].at[0], poses[ri].at[2]];
+    }
+    let c = pts.iter().fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]).map(|v| v / pts.len() as f32);
+    if !e.outdoor || !in_building(prj, poses, c) {
+        return c;
+    }
+    // A grid over the area: its points out of the buildings, the one with most room round it.
+    const N: usize = 24;
+    let (lo, hi) = super::bounds(&pts);
+    let step = [(hi[0] - lo[0]) / N as f32, (hi[1] - lo[1]) / N as f32];
+    let at = |i: usize, j: usize| [lo[0] + (i as f32 + 0.5) * step[0], lo[1] + (j as f32 + 0.5) * step[1]];
+    let free: Vec<Vec<bool>> = (0..N).map(|i| (0..N).map(|j| { let q = at(i, j); inside_outline(&pts, q) && !in_building(prj, poses, q) }).collect()).collect();
+    let room = |i: usize, j: usize| {
+        (1..N).find(|&r| {
+            let (i0, i1, j0, j1) = (i.saturating_sub(r), (i + r).min(N - 1), j.saturating_sub(r), (j + r).min(N - 1));
+            (i0..=i1).any(|a| (j0..=j1).any(|b| !free[a][b])) || i < r || j < r || i + r >= N || j + r >= N
+        })
+        .unwrap_or(N)
+    };
+    (0..N)
+        .flat_map(|i| (0..N).map(move |j| (i, j)))
+        .filter(|&(i, j)| free[i][j])
+        .max_by(|&(a, b), &(x, y)| room(a, b).cmp(&room(x, y)).then_with(|| { let (p, q) = (at(x, y), at(a, b)); (p[0] - c[0]).hypot(p[1] - c[1]).total_cmp(&(q[0] - c[0]).hypot(q[1] - c[1])) }))
+        .map_or(c, |(i, j)| at(i, j))
 }
 
 /// Moves building `bi` by `by` (x, z, mm) and turns it by `degrees` counter-clockwise
@@ -240,7 +324,7 @@ pub fn add_building(prj: &mut Project, name: &str) -> Result<usize, String> {
     let corners = placed_corners(prj, None);
     let x = if corners.is_empty() { 0.0 } else { super::bounds(&corners).1[0] + BUILDING_GAP };
     let id = prj.new_id().max(1);
-    let level = Level { id: prj.new_id().max(1), name: "L0".into(), elevation: 0.0, height: LEVEL_HEIGHT, plan: None, ref_drawings: Vec::new() };
+    let level = Level { id: prj.new_id().max(1), name: "L0".into(), elevation: 0.0, height: LEVEL_HEIGHT, ..Default::default() };
     prj.layout.buildings.push(Building { id, name: name.into(), site: SitePlace { x: x.round(), z: 0.0, angle: 0.0 }, levels: vec![level], ..Default::default() });
     Ok(prj.layout.buildings.len() - 1)
 }
@@ -296,7 +380,7 @@ pub fn add_level(prj: &mut Project, bi: usize, name: Option<&str>, elevation: Op
     };
     let id = prj.new_id().max(1);
     let b = &mut prj.layout.buildings[bi];
-    b.levels.push(Level { id, name, elevation, height, plan: None, ref_drawings: Vec::new() });
+    b.levels.push(Level { id, name, elevation, height, ..Default::default() });
     sort_levels(b);
     Ok(id)
 }

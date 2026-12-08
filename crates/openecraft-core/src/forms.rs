@@ -50,7 +50,7 @@ pub fn page_type(kind: PageKind) -> &'static str {
         PageKind::Overview => "overview",
         PageKind::Graphic => "graphic",
         PageKind::Document => "document",
-        PageKind::InstallationPlan(_) => "installation_plan",
+        PageKind::InstallationPlan(_) | PageKind::DimensionPlan(_) => "installation_plan",
         PageKind::Model(_) => "model_view",
     }
 }
@@ -359,6 +359,7 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
             PageKind::Document => tr("Document"),
             PageKind::InstallationPlan(_) => tr("Installation plan"),
             PageKind::Model(_) => tr("Model view"),
+            PageKind::DimensionPlan(_) => tr("Dimension plan"),
         }
         .into(),
         "sheet" => (page_i + 1).to_string(),

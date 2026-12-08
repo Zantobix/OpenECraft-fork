@@ -7,6 +7,7 @@ use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_core::engine::{PropRef, Value as Prop};
 use openecraft_core::model::*;
 use openecraft_core::netlist::Netlist;
+use openecraft_core::panel::Face;
 use openecraft_core::structure::{self, Aspect, Dt};
 use openecraft_core::numbering::{self, PageNumbering};
 use openecraft_core::{frame, ops, potentials, sections};
@@ -128,6 +129,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("connections", Kind::Bool, tr_const!("Installation plan: the connections of the circuits from device to device")),
             optional("room_names", Kind::Bool, tr_const!("Installation plan: the names of the rooms")),
             optional("room_descriptions", Kind::Bool, tr_const!("Installation plan: the descriptions of the rooms (those of their location identifiers)")),
+            optional("heights", Kind::Bool, tr_const!("Installation plan: the heights of the devices beside them in wall views and on façades")),
+            optional("zones", Kind::Bool, tr_const!("Installation plan: the installation zones of DIN 18015-3 in wall views (where cables run in the wall)")),
             optional("legend", Kind::Bool, tr_const!("Installation plan: the legend of the circuits")),
             optional("legend_at", Kind::Str, tr_const!("Installation plan: where the legend stands: right, left, top or bottom")),
             optional("tag_size", Kind::Num, tr_const!("Installation plan: font size of the device tags in pt")),
@@ -136,6 +139,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("symbol_scale", Kind::Num, tr_const!("Installation plan: size of the device symbols in % (100: the usual size)")),
             optional("cabinet_scale", Kind::Num, tr_const!("Installation plan: size of the cabinet symbols in % (100: their footprint)")),
             optional("rooms", Kind::Str, tr_const!("Installation plan: the rooms the page is about, comma separated (the rest of the level is cut off at the edge); empty: the whole level")),
+            optional("levels", Kind::Str, tr_const!("Installation plan of a façade: the levels it shows, comma separated, with the rooms named in rooms (of any level of the building); both empty: the whole façade")),
+            optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), dimensions (makes it a dimension plan page: walls with lengths and angles, doors, windows, rooms), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
             optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (assignment, function, installation, location, other, product or ==, =, ++, +, #, -); all: the full tag")),
             optional("view", Kind::Str, tr_const!("Model view: the direction its first view looks from: front, back, left, right, top or iso (set_model_view for further views)")),
             optional("section_axis", Kind::Str, tr_const!("Model view: the axis (x, y or z) of the plane the model is cut at; none: no section")),
@@ -339,19 +344,24 @@ fn get_page(prj: &Project, a: &Args) -> Result<Value, String> {
 }
 
 /// The keys of [`set_page`] for the options of an installation plan page.
-const PLAN_KEYS: [&str; 14] = ["tags", "circuit_colors", "connections", "room_names", "room_descriptions", "legend", "legend_at", "tag_size", "room_size", "legend_size", "symbol_scale", "cabinet_scale", "tag_parts", "rooms"];
+const PLAN_KEYS: [&str; 18] = ["zones", "tags", "circuit_colors", "connections", "room_names", "room_descriptions", "legend", "legend_at", "tag_size", "room_size", "legend_size", "symbol_scale", "cabinet_scale", "tag_parts", "rooms", "levels", "projection", "heights"];
 
 /// The options of an installation plan page with the values given, checked: `None` when
-/// none is given.
-fn plan_of(prj: &Project, i: usize, a: &Args) -> Result<Option<PlanView>, String> {
+/// none is given; else the options, the type of the page (a dimension plan or an
+/// installation plan, R10.1) and its description where made from what it shows (R10.11).
+fn plan_of(prj: &Project, i: usize, a: &Args) -> Result<Option<(PlanView, PageKind, Option<String>)>, String> {
     if !PLAN_KEYS.iter().any(|k| a.value(k).is_some()) {
         return Ok(None);
     }
-    let PageKind::InstallationPlan(level) = prj.pages[i].kind else {
+    let Some(level) = prj.pages[i].kind.plan_level() else {
         return Err(tr_fmt!("Page {} is no installation plan", prj.pages[i].name));
     };
     let mut plan = prj.pages[i].plan.clone();
-    for (key, v) in [("tags", &mut plan.tags), ("circuit_colors", &mut plan.circuit_colors), ("connections", &mut plan.connections), ("room_names", &mut plan.room_names), ("room_descriptions", &mut plan.room_descriptions), ("legend", &mut plan.legend)] {
+    let mut kind = prj.pages[i].kind;
+    // Its description made from what it shows follows it (R10.11).
+    let auto = openecraft_core::render::installation_plan::page_description(&prj.layout, prj.pages[i].kind, &plan);
+    let auto_desc = prj.pages[i].description.is_empty() || auto.as_deref() == Some(prj.pages[i].description.as_str());
+    for (key, v) in [("tags", &mut plan.tags), ("circuit_colors", &mut plan.circuit_colors), ("connections", &mut plan.connections), ("room_names", &mut plan.room_names), ("room_descriptions", &mut plan.room_descriptions), ("legend", &mut plan.legend), ("heights", &mut plan.heights), ("zones", &mut plan.zones)] {
         if let Some(b) = a.value(key).and_then(Value::as_bool) {
             *v = b;
         }
@@ -378,13 +388,44 @@ fn plan_of(prj: &Project, i: usize, a: &Args) -> Result<Option<PlanView>, String
     }
     if let Some(t) = a.str("rooms") {
         let names: Vec<String> = t.split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
-        let on_level = openecraft_core::panel::buildings::rooms_on(&prj.layout, level);
-        if let Some(n) = names.iter().find(|n| !on_level.iter().any(|&ri| prj.layout.enclosures[ri].name == **n)) {
-            return Err(tr_fmt!("No room named {} on the level of the page", n));
+        // Those of the level, of every level of the building on a façade (shown or asked for).
+        let facade = a.str("projection").map_or(matches!(plan.projection, PlanProjection::Facade(_)), |t| t.trim().starts_with("facade"));
+        let building = openecraft_core::panel::buildings::find_level(&prj.layout, level).map(|(bi, _)| &prj.layout.buildings[bi]);
+        let levels: Vec<u64> = match building {
+            Some(b) if facade => b.levels.iter().map(|l| l.id).collect(),
+            _ => vec![level],
+        };
+        let rooms: Vec<usize> = levels.iter().flat_map(|&l| openecraft_core::panel::buildings::rooms_on(&prj.layout, l)).collect();
+        if let Some(n) = names.iter().find(|n| !rooms.iter().any(|&ri| prj.layout.enclosures[ri].name == **n)) {
+            return Err(if facade { tr_fmt!("No room named {} in the building of the page", n) } else { tr_fmt!("No room named {} on the level of the page", n) });
         }
         plan.rooms = names;
     }
-    Ok(Some(plan))
+    if let Some(t) = a.str("levels") {
+        let names: Vec<String> = t.split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
+        let building = openecraft_core::panel::buildings::find_level(&prj.layout, level).map(|(bi, _)| &prj.layout.buildings[bi]);
+        if let Some(n) = names.iter().find(|n| !building.is_some_and(|b| b.levels.iter().any(|l| l.name == **n))) {
+            return Err(tr_fmt!("No level named {} in the building of the page", n));
+        }
+        plan.levels = names;
+    }
+    if let Some(t) = a.str("projection") {
+        let pr = PlanProjection::from_key(t).ok_or_else(|| tr_fmt!("Unknown view: {} (floor, ceiling, dimensions, wall:<room>:<face> or facade:<side>)", t.trim()))?;
+        if let PlanProjection::Wall { room, face } = &pr {
+            let ri = openecraft_core::panel::buildings::rooms_on(&prj.layout, level).into_iter().find(|&ri| prj.layout.enclosures[ri].name == *room).ok_or_else(|| tr_fmt!("No room named {} on the level of the page", room))?;
+            let e = &prj.layout.enclosures[ri];
+            let faces = openecraft_core::panel::room_faces(e);
+            if !openecraft_core::panel::room_face_from_key(e, face).is_some_and(|f| faces.contains(&f) && matches!(f, Face::Wall(_) | Face::Inner(..) | Face::Outside(_))) {
+                return Err(tr_fmt!("{} has no wall {}", room, face));
+            }
+        }
+        // The dimension plan is a page type of its own (R10.1); another view of it makes
+        // it an installation plan again.
+        kind = if pr == PlanProjection::Dimensions { PageKind::DimensionPlan(level) } else { PageKind::InstallationPlan(level) };
+        plan.projection = if pr == PlanProjection::Dimensions { PlanProjection::Floor } else { pr };
+    }
+    let description = if auto_desc { openecraft_core::render::installation_plan::page_description(&prj.layout, kind, &plan) } else { None };
+    Ok(Some((plan, kind, description)))
 }
 
 /// The keys of [`set_page`] for the options of a model view page.
@@ -546,8 +587,17 @@ fn set_page(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     if let Some(s) = num_in(a, "scale", 0.001, 100_000.0)? {
         ctx.set(id, PropRef::PageScale, Prop::Num(s))?;
     }
-    if let Some(plan) = plan_of(ctx.project(), i, a)? {
+    if let Some((plan, kind, description)) = plan_of(ctx.project(), i, a)? {
         ctx.set(id, PropRef::PagePlan, Prop::Plan(Box::new(plan)))?;
+        if kind != ctx.project().pages[i].kind {
+            ctx.edit(|prj| {
+                prj.pages[i].kind = kind;
+                Ok(())
+            })?;
+        }
+        if let Some(d) = description {
+            ctx.set(id, PropRef::PageDescription, Prop::Text(d))?;
+        }
     }
     if let Some(model) = model_of(ctx.project(), i, a)? {
         ctx.set(id, PropRef::PageModel, Prop::Model(Box::new(model)))?;

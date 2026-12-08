@@ -71,7 +71,7 @@ impl App {
             }
             let bi = st.sel;
             match st.tab {
-                Tab::Site | Tab::FloorPlan | Tab::Installation => {}
+                Tab::Site | Tab::FloorPlan | Tab::Walls | Tab::Installation => {}
                 Tab::Building => {
                     building_section(ui, prj, st, bi);
                     if st.sel >= prj.layout.buildings.len() {
@@ -98,6 +98,9 @@ impl App {
         }
         if let Some(level) = open_plan {
             self.io.open(ui.ctx(), crate::io::Purpose::FloorPlan(level));
+        }
+        if let Some(level) = self.buildings_ui.open_level.take() {
+            self.panel_ui.open_level(&self.session.prj, level);
         }
     }
 }

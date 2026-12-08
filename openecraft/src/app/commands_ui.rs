@@ -84,7 +84,9 @@ impl App {
             Cmd::LayoutPlanes => self.panel_ui.view != crate::panel_ui::View::ThreeD && !self.panel_ui.in_room,
             Cmd::LayoutBusbar | Cmd::LayoutCutout | Cmd::LayoutRoutingPath | Cmd::LayoutReservation | Cmd::LayoutHeat | Cmd::LayoutNcData => !self.panel_ui.in_room,
             Cmd::LayoutPlatePlane | Cmd::LayoutPartition | Cmd::LayoutBarrier | Cmd::LayoutSwingFrame => !self.panel_ui.in_room,
-            Cmd::LayoutWallPart | Cmd::LayoutInstallation | Cmd::LayoutFloorPart | Cmd::LayoutPipeRun | Cmd::LayoutDrawWalls | Cmd::LayoutInnerWalls | Cmd::LayoutRoomDoor | Cmd::LayoutRoomWindow | Cmd::LayoutRoomPenetration | Cmd::LayoutRoomEntry => self.panel_ui.in_room,
+            // On a level drawn from walls a wall is a wall: its thickness says the rest.
+            Cmd::LayoutInnerWalls => self.panel_ui.in_room && !self.panel_ui.on_wall_level(&self.session.prj),
+            Cmd::LayoutWallPart | Cmd::LayoutInstallation | Cmd::LayoutFloorPart | Cmd::LayoutPipeRun | Cmd::LayoutDrawWalls | Cmd::LayoutRoomDoor | Cmd::LayoutRoomWindow | Cmd::LayoutRoomPenetration | Cmd::LayoutRoomEntry => self.panel_ui.in_room,
             Cmd::LayoutFloorPlan => self.panel_ui.in_room || self.panel_ui.site,
             Cmd::LayoutRackPart => self.session.prj.layout.enclosures.get(self.panel_ui.enclosure).is_some_and(openecraft_core::panel::is_rack),
             Cmd::LayoutBuilding => self.panel_ui.view == crate::panel_ui::View::ThreeD && self.panel_ui.in_room,
@@ -851,6 +853,19 @@ impl App {
                         }
                         if of.len() > 1 && ui.button(tr_fmt!("All levels of {}", building)).on_hover_text(tr("A page for every level that has none yet")).clicked() {
                             self.add_plan_pages(&ctx, building);
+                            ui.close();
+                        }
+                    }
+                    if levels.is_empty() {
+                        ui.weak(tr("Create a building with rooms in the layout first."));
+                    }
+                });
+                // The dimension plan of a level: a page type of its own (R10.1).
+                ui.menu_button(tr("New dimension plan page"), |ui| {
+                    let levels = openecraft_core::installation::plan_levels(&self.session.prj);
+                    for l in &levels {
+                        if ui.button(format!("{} {}", l.building, l.level)).clicked() {
+                            self.add_page(PageKind::DimensionPlan(l.id));
                             ui.close();
                         }
                     }

@@ -399,6 +399,17 @@ impl PanelUi {
         // point of the selected wire, cable or tube, or a wire, cable or tube to add one to.
         if let Some(ptr) = resp.interact_pointer_pos().filter(|_| menu_pick && placing.is_none()) {
             self.route_menu = None;
+            // The wall, outside of a wall, ceiling or floor of a room under the pointer:
+            // its view is offered (an inside before an outside at the same place).
+            self.menu_face = solid_depth_under(&prims, ptr).and_then(|z| {
+                let v = camera.unproject(ptr - rect.center(), z);
+                let found: Vec<(usize, panel::Face)> = shown
+                    .iter()
+                    .filter(|s| rooms.contains(&s.0))
+                    .filter_map(|&(k, pose)| panel::face_at(&prj.layout.enclosures[k], pose.local(v), 60.0).map(|f| (k, f)))
+                    .collect();
+                found.iter().find(|(_, f)| !matches!(f, panel::Face::Outside(_))).or(found.first()).copied()
+            });
             let shown: Vec<(Pos2, super::routing_ui::Handle)> = self.handles_3d.iter().map(|(s, h, ..)| (*s, h.clone())).collect();
             let near = super::routing_ui::handle_near(&shown, ptr);
             match (near, self.control_key(an)) {
@@ -533,6 +544,17 @@ impl PanelUi {
         // The selection is of the current enclosure (picking an item makes its enclosure
         // the current one).
         self.fittings_menu(ui, prj, self.enclosure);
+        // The face of a room right-clicked: its view, to place devices on it (R1.8).
+        if let Some((k, face)) = self.menu_face.filter(|(k, _)| *k < prj.layout.enclosures.len()) {
+            let e = &prj.layout.enclosures[k];
+            let text = tr_fmt!("Show {} of {}", panel::room_face_title(e, face), e.name);
+            if ui.button(text).on_hover_text(tr("The view of this face of the room, to place and move devices on it")).clicked() {
+                self.enclosure = k;
+                self.front_face(face, false);
+                ui.close();
+            }
+            ui.separator();
+        }
         self.schematic_entry(ui);
         let any = !self.selection.is_empty();
         if ui.add_enabled(any, egui::Button::new(tr("Properties"))).clicked() {

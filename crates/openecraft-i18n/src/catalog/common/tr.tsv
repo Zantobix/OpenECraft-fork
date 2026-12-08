@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Seçenek {}: {} geçerli bir seçim değ
 Order number	Sipariş numarası
 Other	Diğer
 Other aspect	Diğer yön
+Outdoor area	Dış alan
 Outer diameter	Dış çap
 Output	Çıkış
 Output file; without it the content is returned	Çıktı dosyası; verilmezse içerik döndürülür
@@ -622,6 +623,7 @@ Right	Sağ
 Right side	Sağ taraf
 Role	Rol
 Roof	Üst
+Room {} exists already	Oda {} zaten var
 Rooms	Odalar
 Rotation	Dönüş
 Round	Yuvarlak
@@ -801,6 +803,7 @@ Voltage (V)	Gerilim (V)
 Voltage drop	Gerilim düşümü
 Voltage drop (%)	Gerilim düşümü (%)
 Wall	Duvar
+Walls	Duvarlar
 Warning	Uyarı
 Warnings	Uyarılar
 Weight	Ağırlık

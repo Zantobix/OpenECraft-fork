@@ -449,6 +449,10 @@ Eigenschaften des Raums (Befehle `set_room_outline`, `set_room_wall`).
   gestrichelt, wenn der Flügel vom Betrachter weg öffnet) oder einen Pfeil. Die Prüfung
   hält den Aufschlag einer nach innen öffnenden Tür und den Weg einer Schiebetür vor
   der Wand frei von Schränken.
+- **Außenbereiche:** Ein Raum mit *Außenbereich* in seinen Eigenschaften (`set_room
+  outdoor=true`) ist eine Terrasse, ein Garten oder ein Carport: Er hat weder Wände noch Decke,
+  Installationsplan-Seiten zeichnen seine Grenze gestrichelt, und ein Gerät an der Fassade
+  davor gehört zu ihm (sein Ortskennzeichen kommt ins Betriebsmittelkennzeichen).
 - **Schränke** (ihre Anreihungen) stehen darin an einem Platz des Grundrisses, werden
   im Grundriss dorthin gezogen (R dreht den ausgewählten um seine Mitte) und bewegen
   sich mit dem Raum. Ein Schrank außerhalb des Raums, quer über einer Wand, in einer
@@ -618,6 +622,90 @@ und der Verbindungen.
   Räume enthält *Neuer Raum auf dieser Ebene*, das eines Raums in einem Gebäude *Aus
   dem Gebäude nehmen*. Das Entfernen einer Ebene oder eines Gebäudes lässt seine Räume
   dort, wo sie in der Anlage stehen.
+- **Ebenen aus Wänden** (Plugin `walls`): Eine Ebene kann statt aus Räumen mit eigenem Umriss
+  aus **Wänden** gezeichnet werden (`add_wall`, `set_wall`, `list_walls`): eine Achse in
+  beliebigem Winkel im Grundriss des Gebäudes und eine eigene Dicke (Vorgabe 365 mm Außenwand,
+  115 mm Innenwand). Türen, Fenster, Wanddurchbrüche und Hauseinführungen gehören zu ihrer
+  Wand (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): Eine Tür zwischen zwei Räumen gibt es einmal,
+  für die Räume auf beiden Seiten. Die Räume sind **Flächen** (`add_space`,
+  `remove_space`): die Fläche, die die Wände um einen Punkt umschließen – sie folgt den
+  Wänden, wenn sie verschoben werden – oder ein Polygon aus Ecken, mit ihrem
+  Ortskennzeichen. Jede Fläche ist wie bisher ein Raum der Ebene (Geräte, Schränke, Wege
+  und Prüfungen der Räume wirken darauf), mit den Türen und Fenstern der Wände ringsum;
+  Installationsplan-Seiten zeichnen die Wände mit ihrer Dicke, an Ecken und T-Stößen
+  verbunden, jede Tür einmal, die 3D-Ansicht zeichnet sie als Körper mit Stürzen und
+  Brüstungen. `walls_from_rooms` macht aus den Räumen einer Ebene mit eigenem Umriss Wände
+  und Flächen: eine Wand zwischen Nachbarräumen bis 500 mm Abstand, Außenwände außen, eine
+  in beiden Räumen angelegte Tür einmal; Geräte und Schränke bleiben in ihren Räumen.
+  Im Fenster *Gebäude* zeichnet der Reiter *Wände und Räume* Wände mit zwei Klicks im Lageplan
+  (entlang x oder z, im 50-mm-Raster, aneinander), setzt Türen, Fenster und Wanddurchbrüche
+  mit einem Klick in eine Wand und macht Räume und Außenbereiche mit einem Klick innerhalb der
+  Wände; *Wände aus Räumen* macht aus den Räumen der Ebene Wände.
+  Der Grundriss eines Raums auf einer solchen Ebene (*Grundriss* der Aufbauansicht) zeigt die
+  ganze Ebene aus ihren Wänden: eine Wand ziehen verschiebt sie (anschließende Wände und Räume
+  folgen), Wände zeichnen und Türen und Fenster einsetzen mit den Werkzeugen von *Layoutbereich ›
+  Zeichnen*, Doppelklick in eine von Wänden umschlossene Fläche macht sie zum Raum, auf eine Wand
+  zeigt diese Seite in der Wandansicht; die Geräte erscheinen mit ihren Plansymbolen, an einer
+  Stelle nebeneinander. Auf einer Ebene aus Räumen mit eigenem Umriss hat der Grundriss den
+  Knopf *Diese Ebene aus Wänden zeichnen*.
+  Wände in einer Flucht und gleich dick sind eine Wand, eine von Wänden umschlossene Fläche
+  wird ein Raum, sobald sie geschlossen ist (`close_areas`, Name +ROOM…: in seinen
+  Eigenschaften umbenennen). Eine im Grundriss angeklickte Wand bleibt gewählt: ihre Eigenschaften
+  (neben dem Plan) zeigen Länge, Dicke (ziehen oder eingeben, oder über den Pfeil daneben eine übliche
+  wählen), das *Lichte Maß* zur nächsten parallelen Wand auf jeder Seite (eingeben, um die
+  Wand dorthin zu schieben) und *Wand entfernen* (Entf); beim Zeichnen stellt die Leiste unter
+  dem Plan die Dicke der neuen Wände ein. Eine gezogene Wand fängt mit Achse oder Fläche an
+  den Wänden der Ebene und der darunter und hält an, bevor ein Ende in eine Tür oder ein
+  Fenster käme. Eine angeklickte Tür oder ein Fenster zeigt in den Eigenschaften Breite, Höhe, Brüstung (Fenster), Öffnungsart (auch
+  zweiflügelig), *Andere Seite* und *Entfernen*; längs der Wand gezogen bleibt sie von
+  einmündenden Wänden frei; die Geräte daneben bleiben an ihrer Stelle, weichen aus ihrer
+  Öffnung aus und kehren an ihren Platz zurück, sobald sie weitergezogen ist. Eine verschobene Wand nimmt Türen
+  und Fenster ihres Abschnitts verhältnisgleich mit (nicht über eine Innenwand hinaus);
+  Geräte an Wänden behalten ihre Stelle im Gebäude, wenn eine Wand wegfällt oder Räume
+  zusammengehen, nie in einer Türöffnung. Ein Gerät wird an seinem gezeichneten Symbol
+  gezogen, auch an einer Wand. Die Wände der Ebene darunter erscheinen gestrichelt; die Enden
+  neuer Wände fangen an ihnen und an den Wänden der Ebene. Ein im Installationsmenü gewähltes
+  Teil wird mit einem Klick in einen Raum nahe seiner Wand gesetzt (für eine Deckenleuchte in
+  die Mitte) und wie in der 3D-Ansicht in den Stromlaufplan übernommen. Eine Tür oder ein
+  Fenster, auf eine andere Wand gezogen, wechselt auf diese. Ein angeklicktes Gerät ist
+  gewählt, mit seinen Eigenschaften (Montagehöhe); die Symbole erscheinen in den Farben ihrer
+  Stromkreise. Ein *Außenbereich* (`add_space outdoor=true`) gehört zum Grundstück, nicht zu
+  einem Gebäude: die Erdgeschoss-Ebene jedes Gebäudes reicht an ihn, und der Navigator führt
+  ihn unter *Außenbereiche und Räume des Grundstücks*. *An Querwänden trennen* (`split_wall`)
+  trennt eine Wand dort, wo Querwände enden oder kreuzen; die Teile bleiben getrennt, bis *In Linie verbinden* eine Wand wieder mit denen in ihrer Flucht verbindet. Eine dicker
+  oder dünner gemachte Wand behält die an ihr endenden Wände angeschlossen; eine verschobene Wand
+  hält an, bevor sie in einer Tür oder einem Fenster einer Wand stünde, an der sie endet oder die
+  sie kreuzt. Geräte hängen nie in einer Tür oder einem Fenster (darüber oder darunter dürfen
+  sie), Geräte außen an einer Wand sitzen auf ihrer Außenfläche, Schränke bleiben aus
+  verschobenen Wänden heraus. Ein gewähltes Gerät zeigt, wie seine Leitungen verlegt sind (wie im
+  Projekt, Aufputz, unter Putz in der Wand, im Boden). *Ebene im
+  Grundriss zeichnen* (Reiter *Wände und Räume*) öffnet dort eine leere Ebene, um sie von
+  Grund auf zu zeichnen. **Schräge Wände**: eine Wand läuft beim Zeichnen in beliebigem Winkel
+  (Längen 10 mm), unter 3° Abweichung genau entlang x oder z; mit gedrückter Umschalttaste in Schritten von 15°; *Nächste Wand* in der Leiste unter
+  dem Grundriss nimmt Länge und Winkel (Grad ab x, Richtung z), *Wand setzen* fügt diese Wand
+  ab dem letzten Punkt an; *Länge* und *Winkel* in den Eigenschaften einer Wand verschieben ihr
+  Ende. Wände, die sich schräg treffen, stoßen an den Ecken auf Gehrung (Grundriss,
+  Installationsplan, 3D), und ein Raum mit schräger Wand hat diese Seite als eine seiner
+  Wände. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
+  neben seinem Symbol bleibt weg, bis man hineinzoomt. Neue Wände fangen in jedem Winkel an den
+  Enden der anderen Wände (*Wandenden fangen* in der Leiste unter dem Plan, eingeschaltet). Die an
+  einer verschobenen oder gedrehten Wand endenden Wände behalten ihren Winkel und werden nur
+  länger oder kürzer. Ein Schrank wird im Grundriss wie ein Gerät gewählt und gezogen; eine Tür
+  wird an Blatt und Schwenkbereich gewählt; ein gewähltes Fenster oder ein Wanddurchbruch
+  erscheint in der Farbe der Auswahl. Außenbereiche liegen unter den Räumen: ein Klick wählt
+  zuerst einen Raum, so darf ein Garten über das Haus gezeichnet sein, und innen gesetzte
+  Geräte bleiben innen.
+- **Der Zeichenstift** (*Wände zeichnen*): Wände, Fensterfronten und Gartenzäune sind
+  Pfade aus geraden Stücken, die gleich gezeichnet werden, gewählt in der Leiste unter
+  dem Grundriss. Ein Klick setzt die nächste Ecke, ein Klick auf den ersten Punkt
+  schließt den Pfad, Enter, Doppelklick oder Esc beenden ihn offen, die Rücktaste nimmt
+  das letzte Stück zurück; neben dem Mauszeiger Länge, Winkel und Versatz des Stücks
+  (*D*, *Winkel*, *dX*, *dZ*). Eine Fensterfront ist eine Wand, über ihre freie Länge vom
+  Boden an verglast; ein Gartenzaun (`add_fence`, `remove_fence`, 50 mm, 1,2 m hoch, auch
+  in 3D) begrenzt keinen Raum. Mit *Auswählen* zeigen sich die Ecken der Wände als kleine
+  Quadrate (Ankerpunkte): eine ziehen verschiebt die Enden aller Wände dort
+  (`move_wall_corner`), *Entf* entfernt eine gewählte, an der zwei Wände zusammentreffen,
+  die dann eine Wand werden (`remove_wall_corner`).
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,
@@ -1030,7 +1118,10 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   `connections`, `room_names`), und die Kennzeichen auf einige ihrer Aspekte kürzen
   (*BMK anzeigen als*: vollständige BMK, Ort und Gerät, Funktion und Gerät, nur Gerät
   oder benutzerdefiniert; `tag_parts`: nur der Produktaspekt zeigt `-X1.6` von
-  `=SD1+F1-X1.6`).
+  `=SD1+F1-X1.6`). Die Aspekte bleiben in der Reihenfolge, in der sie geschrieben sind
+  (`-X1.6+F1` behält seinen Ort hinten), und ein Kennzeichen, das ein Symbol oder ein
+  anderes Kennzeichen verdecken würde, nimmt einen anderen Platz direkt neben seinem
+  Symbol (an einer senkrecht verlaufenden Wand bei Bedarf entlang der Wand gedreht).
   Die Legende lässt sich ausschalten oder rechts, links, oben oder unten anordnen
   (`legend`, `legend_at`); ein Raum zeigt sein Ortskennzeichen und dessen Beschreibung
   aus der Strukturkennzeichenverwaltung, z. B. *Küche* (*Beschreibung* in den
@@ -1039,18 +1130,40 @@ von dort gelesen, und die Längen ihrer Kabel sind die der 3D-Verlegung.
   und Legende (in pt, `tag_size`, `room_size`, `legend_size`) sowie die Größen der
   Geräte- und Schranksymbole (in %, `symbol_scale`, `cabinet_scale`) werden je Seite
   eingestellt.
-  Mit dem Auswahlwerkzeug werden auf der Seite auch die Räume geändert: Ein Gerät wird
-  an den Wänden seines Raums entlang (auf die nächste) oder über seine Decke gezogen,
-  eine Tür oder ein Fenster an seiner Wand entlang und eine Wand eines Raums quer zu
-  sich, in Schritten von 10 mm. Was unter dem Zeiger liegt, wird markiert, was
-  angeklickt wurde, bleibt markiert, eine Tür an allem, was von ihr gezeichnet ist.
-  Eine Tür wird an ihrer Öffnung, ihrem Flügel oder der
-  Linie ihres Aufschlags gegriffen, auch wo ein Gerät im Aufschlag liegt. Räume mit
-  gemeinsamer Wand haben dort jeder eine eigene Wand: Die Wände auf einer Linie, die
-  sich berühren, sind eine Wand des Gebäudes und werden zusammen verschoben.
-  Die Änderung wird im Layout gemacht, sodass Grundriss
-  und 3D-Ansicht folgen, und sie wird wie jede andere rückgängig gemacht; eine
-  freigegebene oder gesperrte Seite wird nicht geändert.
+  Die Seite ist ein Bericht, der aus dem Gebäude gezeichnet wird: Auf ihr wird nichts
+  geändert. Geräte, Türen, Fenster und Wände werden im Grundriss des Gebäudes
+  verschoben (Fenster *Gebäude*, Grundriss einer Ebene), die Seite folgt; die
+  Seitenliste nennt sie *Bericht: Installationsplan*.
+  *Ansicht* (`set_page projection=…`) wählt, was die Seite zeigt: den *Grundriss* (`floor`), nur
+  was an den *Decken* ist (`ceiling`), den *Bemaßungsplan* (`dimensions`, ein eigener Seitentyp,
+  *Bericht: Bemaßungsplan*: die Wände mit Maßketten
+  ihrer Türen und Fenster und ihrer ganzen Länge außen am Gebäude, die lichten Maße jeder Wand
+  eines Raums darin, die Grundflächen und die Winkel von Ecken, die keine rechten Winkel sind, ohne Geräte;
+  seine Optionen sind die von Installationsplänen ohne die der Geräte, seine *Ansicht* ein Grundriss, eine Wand eines Raums oder eine Fassade, die beiden letzten mit Maßketten der Breiten ihrer Wände, Türen und Fenster darunter und der Höhen (Brüstungen, Oberkanten der Öffnungen, Ebenen) daneben; *Neue Seite Bemaßungsplan* im Menüband und in den Reitern
+  *Grundriss auf Papier* und *Wände und Räume* des Bereichs *Gebäude*), eine *Wand eines Raums* (`wall:+KIT:wall2`, auch eine Seite
+  einer Innenwand `inner1a` oder die Außenseite einer Wand `outside3`) mit ihren Türen und
+  Fenstern und den Geräten an ihrem Platz, jedes mit seiner Höhe über dem Boden in mm, oder eine
+  *Fassade* (`facade:front`, `right`, `rear`, `left`; mit einem Klick im Bild des Gebäudes über den
+  Seitenoptionen gewählt, das sich beim Ziehen dreht): diese Seite des Gebäudes von außen, alle
+  Ebenen, die Außenwände in diese Richtung mit ihren Türen und Fenstern und dem, was an ihnen
+  montiert ist (Leuchten, Sensoren, Kameras, Außensteckdosen) und den Geräten eines Außenbereichs direkt davor; die in den Seiteneigenschaften angehakten Ebenen und Räume (`levels`, `rooms`) grenzen sie ein, auf die Seite eingepasst. Mit angehakten Räumen zeigt ein Grundriss diese und die Wände um sie, der Rest wird abgeschnitten. Kennzeichen an Wänden, die auf der Seite nach oben laufen, stehen waagerecht neben ihrem Symbol, längs der Wand gedreht nur, wo kein Platz ist. Ein allein angehakter Außenbereich wird gezeigt, wie weit er auch vom Gebäude liegt. Die Beschreibung der Seite entsteht aus dem, was sie zeigt (Art des Plans, Gebäude und Ebene, Wand oder Fassade, Räume), sofern sie nicht von Hand eingegeben ist. Verschoben werden Geräte im
+  Grundriss. *Höhen* (`heights=false`) lässt die Höhen neben den Geräten dort weg;
+  *Installationszonen* (`zones=true`) zeichnet die eingeschalteten Installationszonen (nach
+  DIN 18015-3, `installation_zones`) gestrichelt in Wandansichten: dort laufen Leitungen unter
+  Putz in der Wand (`set_laying laying=wall`).
+  Symbole, die übereinander lägen (ein Schalter über einer Steckdose), werden wie von oben
+  gesehen voreinander gezeichnet, von der Wand weg, das unterste an der Wand. Ein Gerät, das in einen anderen Raum verschoben wird, bekommt
+  das Ortskennzeichen dieses Raums in sein Kennzeichen (`+WZ-X1` → `+KU-X1`, die nächste freie
+  Nummer, wenn diese belegt ist), überall umbenannt. *Höhe über dem Boden* in den Eigenschaften
+  eines Geräts an einer Wand (oder `move_installation height=`) setzt seine Montagehöhe;
+  Wandansichten schreiben sie als `h = 1.05 m`, Fassaden über Gelände als `+2.20 m`, die
+  Bildunterschrift sagt, welche.
+  Ein Teil für die Decke (Deckenleuchte, Downlight, Infrarotheizung) kommt nur an eine Decke,
+  ein Teil mit Montagehöhe (Steckdose, Schalter, Thermostat) nur an eine Wand. In der
+  3D-Ansicht bietet ein Rechtsklick auf eine Wand, die Außenseite einer Wand, eine Decke oder
+  einen Boden *… von … zeigen*: die Ansicht dieser Fläche des Raums, um Geräte darauf zu
+  setzen. Außenbereiche des Grundstücks erscheinen auf den Plänen der Gebäude, die höchstens
+  2 m entfernt sind.
 
 ![Installationsplan-Seite einer Wohnung: Räume mit Türen und Fenstern, Betriebsmittel mit ihren zur Wand gedrehten Plansymbolen, Kennzeichen auf den Produktaspekt gekürzt](../../images/installation-plan.png)
 

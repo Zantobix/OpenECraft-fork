@@ -109,7 +109,9 @@ pub(super) fn neighbours(prj: &Project, ei: usize) -> Vec<Neighbour> {
         [l[0], l[2]]
     };
     let height = |k: usize| prj.layout.enclosures[k].height;
-    let beside = |k: usize| poses[k].at[1] < here.at[1] + height(ei) - 0.5 && here.at[1] < poses[k].at[1] + height(k) - 0.5;
+    // Overlapping in height by more than a ceiling (an outdoor area as high as a level
+    // reaches into the level above, R12.3).
+    let beside = |k: usize| poses[k].at[1] < here.at[1] + height(ei) - 300.0 && here.at[1] < poses[k].at[1] + height(k) - 300.0;
     panel::rooms(&prj.layout)
         .into_iter()
         .filter(|&k| k != ei && beside(k))
@@ -238,6 +240,10 @@ impl PanelUi {
 
     #[allow(clippy::too_many_lines)]
     pub(super) fn plan_view(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize) {
+        // A level drawn from walls is shown and edited from its walls.
+        if let Some((level, bi)) = super::level_plan::wall_level(prj, ei) {
+            return self.level_view(ui, prj, ei, level, bi);
+        }
         let pal = Palette::new(ui.visuals().dark_mode);
         let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
         crate::editor::take_keys(ui, &resp);
@@ -492,7 +498,11 @@ impl PanelUi {
                             }
                         }
                         PlanDrag::Cabinet { first, place, start } => {
-                            let moved = SitePlace { x: snap(place.x + q.x - start.x), z: snap(place.z + q.y - start.y), angle: place.angle };
+                            let mut moved = SitePlace { x: snap(place.x + q.x - start.x), z: snap(place.z + q.y - start.y), angle: place.angle };
+                            // On a wall it stays on a wall, sliding along it (R11.3).
+                            if panel::wall_mounted(&prj.layout.enclosures[*first]) {
+                                moved = panel::against_wall(prj, ei, *first, moved);
+                            }
                             prj.layout.enclosures[*first].site = Some(moved);
                         }
                         PlanDrag::Inner { wall, start } => {
@@ -592,10 +602,13 @@ impl PanelUi {
         }
         // The floor plan on paper under the room's level, at its place.
         let paper = self.show_paper && self.paint_paper(ui, &painter, prj, ei, &to_screen);
-        // The other rooms around it, faint, with their names and cabinets.
+        // The other rooms around it, faint, with their names and cabinets; over an
+        // outdoor area shown, which lies under the buildings (R12.3), opaque.
+        let draw_others = || {
         for n in &others {
             let hovered = hit_room == Some(n.room);
-            let fill = pal.paper.gamma_multiply(if hovered { 0.75 } else { 0.45 });
+            let a = if hovered { 0.75 } else { 0.45 };
+            let fill = if e.outdoor { super::level_plan::opaque(pal.canvas, pal.paper, a) } else { pal.paper.gamma_multiply(a) };
             for cell in &n.cells {
                 painter.add(Shape::convex_polygon(cell.iter().map(|q| to_screen(q[0], q[1])).collect(), fill, Stroke::NONE));
             }
@@ -609,13 +622,18 @@ impl PanelUi {
             let centre = to_screen((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
             painter.text(centre, egui::Align2::CENTER_CENTER, &prj.layout.enclosures[n.room].name, egui::FontId::proportional(14.0), pal.text.gamma_multiply(0.6));
         }
+        };
+        if !e.outdoor {
+            draw_others();
+        }
         if let Some(k) = hit_room.filter(|_| self.plan_drag.is_none()) {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a double-click opens its floor plan", prj.layout.enclosures[k].name));
         }
         // Floor, walls and their numbers and lengths.
         let floor = if paper { pal.paper.gamma_multiply(0.35) } else { pal.paper };
-        for (a, b) in panel::floor_cells(e) {
-            painter.rect_filled(Rect::from_two_pos(to_screen(a[0], a[2]), to_screen(b[0], b[2])), 0.0, floor);
+        fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(q[0], q[1]))), floor);
+        if e.outdoor {
+            draw_others();
         }
         let dragged_wall = match &self.plan_drag {
             Some(PlanDrag::Wall { wall, .. }) => Some(*wall),
@@ -708,16 +726,18 @@ impl PanelUi {
                 // The leaf at its hinges, opened at a right angle, and its swing; into
                 // the room or out of it from the outer surface of the wall.
                 let leaf = Stroke::new(if selected { 2.0 } else { 1.2 }, ink);
-                let (hinge, dir) = if it.swing.right() { (it.x + it.w, -1.0) } else { (it.x, 1.0) };
                 let (base, out) = if it.swing.outward() { (-t, -1.0) } else { (0.0, 1.0) };
-                painter.line_segment([at(hinge, base), at(hinge, base + out * it.w)], leaf);
-                let arc: Vec<Pos2> = (0..=16)
-                    .map(|k| {
-                        let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
-                        at(hinge + dir * it.w * a.cos(), base + out * it.w * a.sin())
-                    })
-                    .collect();
-                painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.6))));
+                for (hinge, free) in it.swing.leaves(it.x, it.w) {
+                    let (dir, width) = ((free - hinge).signum(), (free - hinge).abs());
+                    painter.line_segment([at(hinge, base), at(hinge, base + out * width)], leaf);
+                    let arc: Vec<Pos2> = (0..=16)
+                        .map(|k| {
+                            let a = std::f32::consts::FRAC_PI_2 * k as f32 / 16.0;
+                            at(hinge + dir * width * a.cos(), base + out * width * a.sin())
+                        })
+                        .collect();
+                    painter.add(Shape::line(arc, Stroke::new(1.0, ink.gamma_multiply(0.6))));
+                }
             } else if slide != 0.0 {
                 // Two sashes side by side in the wall, the moving one with an arrow.
                 let frame = Stroke::new(1.2, ink);
@@ -913,6 +933,22 @@ impl PanelUi {
         if let Some(tip) = hover_tip.or(wall_tip) {
             resp.clone().on_hover_text_at_pointer(tip);
         }
+        // A room on a level of a building: its level can be turned into walls (one wall
+        // between neighbouring rooms, a door once, walls with their thickness).
+        let level = prj.layout.enclosures[ei].level;
+        if level != 0 && prj.layout.enclosures[ei].space == 0 {
+            let at = Rect::from_min_size(rect.right_bottom() - vec2(250.0, 36.0), vec2(240.0, 26.0));
+            let tip = tr("Turns the rooms of this level into walls with their thickness and rooms of the walls: one wall between neighbouring rooms, a door once; devices and cabinets stay");
+            if ui.put(at, egui::Button::new(tr("Draw this level from walls"))).on_hover_text(tip).clicked() {
+                self.status = match panel::walls::walls_from_rooms(prj, level) {
+                    Ok(n) => {
+                        self.fit_pending = true;
+                        tr_fmt!("{} walls made", n)
+                    }
+                    Err(e) => e,
+                };
+            }
+        }
         if let Some(q) = plan {
             // Where a click puts the corner or end, not the raw pointer.
             let last = self.wall_points.last().copied();
@@ -924,5 +960,21 @@ impl PanelUi {
             let at = tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y));
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, at, egui::FontId::proportional(12.0), pal.text);
         }
+    }
+}
+
+/// Fills triangles `tris` (screen points) as one mesh, without the soft edges each
+/// polygon gets alone: no seams show between them (floors of rooms of any shape).
+pub(super) fn fill_triangles(painter: &egui::Painter, tris: impl IntoIterator<Item = [Pos2; 3]>, color: egui::Color32) {
+    let mut mesh = egui::Mesh::default();
+    for t in tris {
+        let base = mesh.vertices.len() as u32;
+        for q in t {
+            mesh.colored_vertex(q, color);
+        }
+        mesh.add_triangle(base, base + 1, base + 2);
+    }
+    if !mesh.is_empty() {
+        painter.add(egui::Shape::mesh(mesh));
     }
 }

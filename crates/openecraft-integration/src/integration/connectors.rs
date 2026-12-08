@@ -74,6 +74,7 @@ fn page_kind(k: PageKind) -> &'static str {
         PageKind::Document => "document",
         PageKind::InstallationPlan(_) => "installation_plan",
         PageKind::Model(_) => "model_view",
+        PageKind::DimensionPlan(_) => "dimension_plan",
     }
 }
 

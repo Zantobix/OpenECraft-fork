@@ -27,11 +27,12 @@ pub enum Tab {
     Roofs,
     Earthing,
     FloorPlan,
+    Walls,
     Installation,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 6] = [Tab::Site, Tab::Building, Tab::Roofs, Tab::Earthing, Tab::FloorPlan, Tab::Installation];
+    pub const ALL: [Tab; 7] = [Tab::Site, Tab::Building, Tab::Roofs, Tab::Earthing, Tab::FloorPlan, Tab::Walls, Tab::Installation];
 
     pub fn title(self) -> &'static str {
         match self {
@@ -40,6 +41,7 @@ impl Tab {
             Tab::Roofs => tr("Roofs"),
             Tab::Earthing => tr("Earthing"),
             Tab::FloorPlan => tr("Floor plan on paper"),
+            Tab::Walls => tr("Walls and rooms"),
             Tab::Installation => tr("Electrical installation"),
         }
     }
@@ -52,6 +54,7 @@ impl Tab {
             Tab::Roofs => tr("The roofs of the building with their windows and PV arrays"),
             Tab::Earthing => tr("Earthing and lightning protection"),
             Tab::FloorPlan => tr("A scan or drawing under a level, its scale and the rooms found in it"),
+            Tab::Walls => tr("The walls of a level with their doors and windows, and the rooms and outdoor areas they close in"),
             Tab::Installation => tr("Socket outlets, switches, lights and heating elements of a level and their circuits"),
         }
     }
@@ -77,6 +80,10 @@ pub struct BuildingsUi {
     pub floor: super::floor_plan_ui::FloorPlanUi,
     /// The installation of the level shown.
     pub inst: super::installation_ui::InstallationUi,
+    /// The walls of the level shown.
+    pub walls: super::walls_ui::WallsUi,
+    /// A level to open in the floor plan of the panel layout (drawn from walls).
+    pub open_level: Option<u64>,
 }
 
 /// A part to choose: its number, description and size (width, height, depth).
@@ -1125,11 +1132,11 @@ pub fn links_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi)
 pub fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut BuildingsUi, an: &openecraft_core::analysis::Analysis, folder: Option<&std::path::Path>, ref_action: &mut Option<super::ref_drawings_ui::RefAction>) -> Option<u64> {
     let layout = &prj.layout;
     let b = layout.buildings.get(st.sel)?;
-    let one_level = matches!(st.tab, Tab::FloorPlan | Tab::Installation);
+    let one_level = matches!(st.tab, Tab::FloorPlan | Tab::Walls | Tab::Installation);
     if one_level && !b.levels.iter().any(|l| l.id == st.level) {
         st.level = b.levels.first().map_or(0, |l| l.id);
     }
-    let mut new_page = false;
+    let (mut new_page, mut new_dims) = (false, false);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Site plan")).strong());
         let shown = b.levels.iter().find(|l| l.id == st.level).map_or_else(|| tr("All levels").to_string(), |l| l.name.clone());
@@ -1142,10 +1149,13 @@ pub fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut Building
             }
         });
         new_page = st.tab == Tab::Installation && st.level != 0 && ui.button(tr("New installation plan page")).on_hover_text(tr("A page with the installation plan of this level for printing and the PDF export")).clicked();
+        // The dimension plan of the level (R7.6).
+        new_dims = matches!(st.tab, Tab::FloorPlan | Tab::Walls) && st.level != 0 && ui.button(tr("New dimension plan page")).on_hover_text(tr("A page with the walls, doors, windows and rooms of this level and their dimensions for printing and the PDF export")).clicked();
     });
-    if new_page {
+    if new_page || new_dims {
         let at = prj.pages.len();
-        let i = openecraft_core::ops::add_page(prj, PageKind::InstallationPlan(st.level), at);
+        let kind = if new_dims { PageKind::DimensionPlan(st.level) } else { PageKind::InstallationPlan(st.level) };
+        let i = openecraft_core::ops::add_page(prj, kind, at);
         st.status = tr_fmt!("Page {} added", prj.pages[i].name);
     }
 
@@ -1163,21 +1173,35 @@ pub fn site_plan_section(ui: &mut egui::Ui, prj: &mut Project, st: &mut Building
             st.inst.section(ui, prj, an);
             ui.separator();
         }
+        Tab::Walls if st.level != 0 => {
+            if st.walls.section(ui, prj, st.level) {
+                st.open_level = Some(st.level);
+            }
+            ui.separator();
+        }
         _ => {}
     }
     // Clicks are for the floor plan's points in its tab, for the installation in its.
     let installing = st.tab == Tab::Installation && st.level != 0 && st.inst.picking();
+    let walling = st.tab == Tab::Walls && st.level != 0 && st.walls.picking();
     if st.tab != Tab::FloorPlan {
         st.floor.stop_picking();
     }
-    let (resp, size) = st.floor.site_plan(ui, prj, st.sel, st.level, installing);
-    if st.level != 0 {
+    if st.tab != Tab::Walls {
+        st.walls.stop();
+    }
+    let clip = ui.clip_rect();
+    let (resp, size) = st.floor.site_plan(ui, prj, st.sel, st.level, installing || walling);
+    if st.level != 0 && st.tab == Tab::Walls {
+        st.walls.overlay(ui, prj, &resp, size, st.sel, st.level);
+    } else if st.level != 0 {
         if installing {
             st.inst.overlay(ui, prj, &resp, size, st.sel, st.level);
         } else {
             st.inst.paint(ui, prj, an, size, st.sel, st.level);
         }
     }
+    ui.set_clip_rect(clip);
     st.floor.take_area(prj, st.level);
     open
 }

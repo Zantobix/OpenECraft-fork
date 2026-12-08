@@ -35,6 +35,8 @@ mod nav3d;
 mod new_enclosure;
 mod plan;
 mod planes_ui;
+mod level_plan;
+pub use level_plan::thickness_picker;
 mod routing_ui;
 mod scene3d;
 pub mod site_plan;
@@ -729,6 +731,9 @@ pub struct PanelUi {
     /// The part being dragged over the views, for the places it fits.
     dragged: accessory_drop::Dragged,
     pub status: String,
+    /// Why the last click placed nothing (a part not made for the face, an opening that
+    /// does not fit), kept in the status before the position until the next one.
+    notice: String,
     /// Requests for the application.
     pub goto_schematic: Option<String>,
     /// Show in schematic: what is selected (a double-click with [`PanelUi::double_click_other`]).
@@ -799,6 +804,39 @@ pub struct PanelUi {
     confirm_remove: Option<usize>,
     /// Inner wall selected in the floor plan (its id).
     plan_inner: Option<u64>,
+    /// Wall of a level drawn from walls selected in its floor plan (its id), and the one
+    /// being dragged.
+    level_wall: Option<u64>,
+    level_drag: Option<level_plan::LevelDrag>,
+    /// Door, window or penetration of a level drawn from walls selected in its floor plan.
+    level_opening: Option<u64>,
+    /// The circuits of the schematic for the colours of the floor plan of a level, of the
+    /// analysis with this id.
+    level_circuits: (u64, Vec<openecraft_core::installation::Circuit>),
+    /// Level opened in the floor plan to be drawn from walls (its id), with the enclosure
+    /// chosen then: shown while no room of it is chosen.
+    level_open: Option<(u64, usize)>,
+    /// Thickness of the walls drawn in the floor plan of a level, mm (`None`: that of the
+    /// tool, outer or inner wall).
+    wall_thickness: Option<f32>,
+    /// Walls being drawn do not catch on the ends of other walls (R10.18).
+    ends_free: bool,
+    /// What the pen tool draws (R13.3): walls, window fronts or garden fences.
+    pen_kind: level_plan::PenKind,
+    /// The first point of the path being drawn with the pen tool, and the layout before
+    /// each of its segments with the point it started from (Backspace takes it back).
+    pen_first: Option<P>,
+    pen_undo: Vec<(Box<openecraft_core::model::panel::Layout>, P)>,
+    /// Corner of the walls (an anchor point of their paths) selected in the floor plan of
+    /// a level, and the garden fence selected there.
+    level_anchor: Option<P>,
+    level_fence: Option<u64>,
+    /// The next wall by dimension while walls are drawn (R7.6): its length (mm) and its
+    /// angle (degrees from x, towards z).
+    wall_dim: (f32, f32),
+    /// The room face right-clicked in the 3D view (room, face): its view is offered in the
+    /// context menu (R1.8, R1.13).
+    menu_face: Option<(usize, openecraft_core::panel::Face)>,
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
@@ -920,6 +958,8 @@ enum Heading {
     Site,
     Building(usize),
     Level(u64),
+    /// The rooms and outdoor areas of the site, in no building (R8.8).
+    OnSite,
 }
 
 impl Default for PanelUi {
@@ -982,6 +1022,7 @@ impl Default for PanelUi {
             fetch_part: None,
             dragged: None,
             status: String::new(),
+            notice: String::new(),
             goto_schematic: None,
             show_schematic: false,
             double_click_other: false,
@@ -1017,6 +1058,20 @@ impl Default for PanelUi {
             view_size: egui::Vec2::ZERO,
             confirm_remove: None,
             plan_inner: None,
+            level_wall: None,
+            level_drag: None,
+            level_opening: None,
+            level_circuits: (u64::MAX, Vec::new()),
+            level_open: None,
+            wall_thickness: None,
+            ends_free: false,
+            pen_kind: level_plan::PenKind::Wall,
+            pen_first: None,
+            pen_undo: Vec::new(),
+            level_anchor: None,
+            level_fence: None,
+            wall_dim: (3000.0, 0.0),
+            menu_face: None,
             nav_level: None,
             manifold_circuits: 6,
             installation: InstallationPick::default(),
@@ -1764,8 +1819,14 @@ impl PanelUi {
                 }
             }
         }
-        for r in panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()) {
-            room_rows(&mut rows, r, d);
+        let outside: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()).collect();
+        // Under a heading of their own, so that they do not look part of the last building.
+        if site && !outside.is_empty() && !prj.layout.buildings.is_empty() {
+            headings.push((rows.len(), d, tr("Outdoor areas and rooms of the site").to_string(), Heading::OnSite));
+        }
+        let indent = d + usize::from(site && !prj.layout.buildings.is_empty());
+        for r in outside {
+            room_rows(&mut rows, r, indent);
         }
         for lu in lineups.iter().filter(|lu| room_of(lu).is_none() && !lu.first().is_some_and(|&i| prj.layout.enclosures[i].is_room())) {
             rows.extend(lu.iter().enumerate().map(|(k, &i)| (usize::from(k > 0), i)));
@@ -1937,7 +1998,18 @@ impl PanelUi {
     #[allow(clippy::too_many_lines)]
     pub fn properties(&mut self, ui: &mut egui::Ui, prj: &mut Project, an: &Analysis, db: &PartsDb) {
         ui.heading(tr("Properties"));
-        let Some(ei) = self.enclosure_index(prj) else { return };
+        // A wall, door or window selected in the floor plan of a level.
+        if self.view == View::Plan && self.level_item_properties(ui, prj) {
+            return;
+        }
+        let Some(mut ei) = self.enclosure_index(prj) else { return };
+        // A cabinet picked in the floor plan of a level or the room's plan (R11.3): its own
+        // properties.
+        if self.view == View::Plan && self.selection.is_empty() {
+            if let Some(c) = self.plan_cabinet.filter(|&c| c < prj.layout.enclosures.len() && !prj.layout.enclosures[c].is_room()) {
+                ei = c;
+            }
+        }
         if let Some(wi) = self.wire_index(an) {
             self.wire_properties(ui, prj, an, wi);
             return;
@@ -1985,7 +2057,7 @@ impl PanelUi {
             let part = prj.parts.iter().chain(parts::catalog()).find(|p| p.number == it.part).cloned();
             let (face_w, face_h) = e.face_size(it.face);
             let room_wall = e.is_room() && matches!(it.face, Face::Wall(_) | Face::Inner(..));
-            let room_height = e.height;
+            let (room_height, in_room) = (e.height, e.is_room());
             // A door or window of a room: no part, class, anchors or turning.
             let opening = room_wall && it.kind == ItemKind::Cutout;
             // Doors and windows of a room are openings, not cutouts of a plate.
@@ -2025,6 +2097,7 @@ impl PanelUi {
                         ui.add(egui::DragValue::new(&mut it.y).speed(1.0).suffix(" mm"));
                     });
                     ui.end_row();
+                    mounting_height_row(ui, in_room, &mut it, room_height);
                 }
                 if insert {
                     ui.label(tr("Plastic cover"));
@@ -2043,12 +2116,18 @@ impl PanelUi {
                     ui.end_row();
                     ui.label(tr("Mounted on"));
                     let before = it.face;
-                    // Every face of the cabinet with the sides of its mounting planes; an
-                    // accessory only where its part allows it.
-                    let faces = part.as_ref().filter(|_| it.kind == ItemKind::Accessory).map(panel::allowed_faces).unwrap_or_else(|| Face::ALL.into_iter().chain(panel::plane_faces(e)).collect());
-                    egui::ComboBox::from_id_salt("itemface").selected_text(e.face_title(it.face)).show_ui(ui, |ui| {
+                    // In a room its faces by their names there (a ceiling, not a roof), those
+                    // the part is made for; in a cabinet every face with the sides of its
+                    // mounting planes, an accessory only where its part allows it.
+                    let faces = if in_room {
+                        panel::room_faces(e).into_iter().filter(|f| part.as_ref().is_none_or(|p| panel::face_fits(p, *f).is_ok())).collect()
+                    } else {
+                        part.as_ref().filter(|_| it.kind == ItemKind::Accessory).map(panel::allowed_faces).unwrap_or_else(|| Face::ALL.into_iter().chain(panel::plane_faces(e)).collect())
+                    };
+                    let title = |f: Face| if in_room { panel::room_face_title(e, f) } else { e.face_title(f) };
+                    egui::ComboBox::from_id_salt("itemface").selected_text(title(it.face)).show_ui(ui, |ui| {
                         for f in faces {
-                            ui.selectable_value(&mut it.face, f, e.face_title(f));
+                            ui.selectable_value(&mut it.face, f, title(f));
                         }
                     });
                     if it.face != before {
@@ -2572,6 +2651,71 @@ impl PanelUi {
         }
     }
 
+    /// The walls and the ceiling of room `ei` in its properties: each with its length (a
+    /// wall of a level drawn from walls moves the wall of the level) and what is on it.
+    fn room_walls_section(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize) {
+        ui.separator();
+        ui.label(RichText::new(tr("Walls and ceiling")).strong());
+        ui.horizontal(|ui| {
+            if ui.button(tr("Floor plan")).on_hover_text(tr("Drag walls and cabinets in the floor plan of the room")).clicked() {
+                self.floor_plan();
+            }
+            if ui.button(tr("Draw walls")).on_hover_text(tr("Draw the walls of the room anew by clicking their corners")).clicked() {
+                self.choose_tool(Tool::Walls);
+            }
+            if !prj.layout.enclosures[ei].outline.is_empty() && prj.layout.enclosures[ei].space == 0 && ui.button(tr("Rectangular")).on_hover_text(tr("Back to a rectangle of the room's width and depth")).clicked() {
+                prj.layout.enclosures[ei].outline.clear();
+            }
+        });
+        let corners = panel::outline(&prj.layout.enclosures[ei]);
+        let mut new_outline = None;
+        let mut wall_length = None;
+        egui::Grid::new("roomwalls").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+            let e = &prj.layout.enclosures[ei];
+            let walls = panel::walls(e);
+            for f in e.faces() {
+                let items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == f).collect();
+                if ui.selectable_label(self.face == f && self.view == View::Front, panel::room_face_title(e, f)).on_hover_text(tr("Show and equip this face")).clicked() {
+                    self.front_face(f, false);
+                }
+                match f {
+                    Face::Wall(n) => {
+                        let mut length = walls[n as usize].length();
+                        let r = ui.add(egui::DragValue::new(&mut length).speed(10.0).range(panel::MIN_WALL..=100_000.0).suffix(" mm").update_while_editing(false));
+                        if r.on_hover_text(tr("Length of the wall; its end moves, the next wall with it")).changed() {
+                            // A room of a level drawn from walls: the wall of the level moves.
+                            if e.space != 0 {
+                                wall_length = Some((n as usize, (length / 10.0).round() * 10.0));
+                                continue;
+                            }
+                            match panel::wall_length_set(&corners, n as usize, (length / 10.0).round() * 10.0) {
+                                Ok(o) => new_outline = Some(o),
+                                Err(e) => self.status = e,
+                            }
+                        }
+                    }
+                    _ => {
+                        ui.label("");
+                    }
+                }
+                ui.label(face_summary(&items));
+                ui.end_row();
+            }
+        });
+        if let Some((n, length)) = wall_length {
+            self.status = match panel::walls::set_room_wall_length(prj, ei, n, length) {
+                Ok(done) if (done - length).abs() > 0.5 => tr_fmt!("The wall stops {} mm before the next wall parallel to it", format!("{:.0}", panel::walls::MIN_ROOM)),
+                Ok(_) => String::new(),
+                Err(e) => e,
+            };
+        }
+        if let Some(o) = new_outline {
+            if let Err(e) = panel::set_outline(&mut prj.layout.enclosures[ei], &o) {
+                self.status = e;
+            }
+        }
+    }
+
     /// Properties of a room: size, place in the plant, the cabinets standing in it and
     /// what its walls and ceiling carry.
     fn room_properties(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize, an: &Analysis) {
@@ -2611,9 +2755,7 @@ impl PanelUi {
                     .on_hover_text(tr("Extent of the floor plan; change it by its walls"));
             }
             ui.end_row();
-            ui.label(tr("Height"));
-            ui.add(egui::DragValue::new(&mut e.height).speed(10.0).range(500.0..=20_000.0).clamp_existing_to_range(false).suffix(" mm"));
-            ui.end_row();
+            height_rows(ui, e);
             level = Self::level_row(ui, &levels, e);
             ui.label(if building.is_some() { tr("Place in the building") } else { tr("Place in the plant") });
             let current = e.site;
@@ -2678,54 +2820,11 @@ impl PanelUi {
                 self.status = e;
             }
         }
-        ui.separator();
-        ui.label(RichText::new(tr("Walls and ceiling")).strong());
-        ui.horizontal(|ui| {
-            if ui.button(tr("Floor plan")).on_hover_text(tr("Drag walls and cabinets in the floor plan of the room")).clicked() {
-                self.floor_plan();
-            }
-            if ui.button(tr("Draw walls")).on_hover_text(tr("Draw the walls of the room anew by clicking their corners")).clicked() {
-                self.choose_tool(Tool::Walls);
-            }
-            if !prj.layout.enclosures[ei].outline.is_empty() && ui.button(tr("Rectangular")).on_hover_text(tr("Back to a rectangle of the room's width and depth")).clicked() {
-                prj.layout.enclosures[ei].outline.clear();
-            }
-        });
-        let corners = panel::outline(&prj.layout.enclosures[ei]);
-        let mut new_outline = None;
-        egui::Grid::new("roomwalls").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-            let e = &prj.layout.enclosures[ei];
-            let walls = panel::walls(e);
-            for f in e.faces() {
-                let items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == f).collect();
-                if ui.selectable_label(self.face == f && self.view == View::Front, panel::room_face_title(e, f)).on_hover_text(tr("Show and equip this face")).clicked() {
-                    self.front_face(f, false);
-                }
-                match f {
-                    Face::Wall(n) => {
-                        let mut length = walls[n as usize].length();
-                        let r = ui.add(egui::DragValue::new(&mut length).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false));
-                        if r.on_hover_text(tr("Length of the wall; its end moves, the next wall with it")).changed() {
-                            match panel::wall_length_set(&corners, n as usize, (length / 10.0).round() * 10.0) {
-                                Ok(o) => new_outline = Some(o),
-                                Err(e) => self.status = e,
-                            }
-                        }
-                    }
-                    _ => {
-                        ui.label("");
-                    }
-                }
-                ui.label(face_summary(&items));
-                ui.end_row();
-            }
-        });
-        if let Some(o) = new_outline {
-            if let Err(e) = panel::set_outline(&mut prj.layout.enclosures[ei], &o) {
-                self.status = e;
-            }
+        self.room_walls_section(ui, prj, ei);
+        // On a level drawn from walls the walls of the level are the inner walls.
+        if !self.on_wall_level(prj) {
+            self.inner_walls_section(ui, prj, ei);
         }
-        self.inner_walls_section(ui, prj, ei);
         ui.weak(tr("Devices on a wall sit on a mounting rail; parts marked for wall mounting go directly on the wall (Layout space › Insert › Wall-mounted part)."));
         let findings = self.findings(prj, an, ei);
         checks_section(ui, prj, ei, &findings);
@@ -3174,6 +3273,12 @@ impl PanelUi {
             self.site_canvas(ui, prj, an);
             return;
         }
+        if self.level_circuits.0 != an.id {
+            self.level_circuits = (an.id, openecraft_core::installation::circuits(prj, &an.netlist, &an.connections, None));
+        }
+        if self.level_canvas(ui, prj) {
+            return;
+        }
         let Some(ei) = self.enclosure_index(prj) else {
             ui.centered_and_justified(|ui| {
                 ui.label(tr("Create an enclosure or a room (Layout space › New enclosure, New room) to start the panel layout."));
@@ -3234,6 +3339,7 @@ impl PanelUi {
     /// Chooses a tool (Layout space tab of the ribbon); drawing tools show the front view,
     /// those of the mounting planes keep the 3D view.
     pub fn choose_tool(&mut self, tool: Tool) {
+        self.notice.clear();
         if tool != Tool::Select {
             self.site = false;
         }
@@ -3799,6 +3905,10 @@ impl PanelUi {
                     return act;
                 }
                 Heading::Level(id) => id,
+                Heading::OnSite => {
+                    ui.label(RichText::new(text).strong()).on_hover_text(tr("They belong to no building: an outdoor area is reached from the ground level of every building"));
+                    return None;
+                }
             };
             let r = ui.add(egui::Button::selectable(self.nav_level == Some(id), RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to put new rooms on this level; drop rooms onto it to move them here"));
             let mut act = r.clicked().then_some(NavAction::Level(id));
@@ -3949,6 +4059,9 @@ impl PanelUi {
         self.set_tool(Tool::Accessory(p.number));
         self.status = if self.view == View::ThreeD {
             tr("Click on a wall or the ceiling of the room in the 3D view: the part goes there (on a wall at its mounting height) · Esc: stop").to_string()
+        } else if self.view == View::Plan && self.on_wall_level(prj) {
+            // The floor plan of a level drawn from walls places it too.
+            tr("Click into a room near the wall the part goes on (into the middle for a ceiling light); Esc stops.").to_string()
         } else {
             self.view = View::Front;
             tr("Click on the wall: the part goes there at its mounting height").to_string()
@@ -4627,9 +4740,10 @@ impl PanelUi {
             Tool::Opening(opening) => {
                 if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plate) {
                     let (w, _) = opening.size();
+                    self.notice.clear();
                     match panel::add_opening(prj, ei, opening, self.face, Some(q.x - w / 2.0), None, None) {
                         Ok(id) => self.select_item(id),
-                        Err(e) => self.status = e,
+                        Err(e) => self.notice = e,
                     }
                 }
             }
@@ -4638,9 +4752,14 @@ impl PanelUi {
                     if db.get(&part).is_some() {
                         parts::ensure_in_project(prj, db, &part);
                     }
+                    // A part of the installation only where it is made for (R1.9).
+                    let fits = prj.parts.iter().find(|x| x.number == part).filter(|_| self.in_room).map_or(Ok(()), |x| panel::face_fits(x, self.face));
                     let probe = panel::new_accessory(prj, &part, self.face, p(0.0, 0.0));
                     let h = if self.in_room && self.face == Face::Bottom { probe.d } else { probe.h };
-                    if let Some(id) = panel::place_accessory(prj, ei, &part, self.face, p(q.x - probe.w / 2.0, q.y - h / 2.0)) {
+                    self.notice.clear();
+                    if let Err(e) = fits {
+                        self.notice = e;
+                    } else if let Some(id) = panel::place_accessory(prj, ei, &part, self.face, p(q.x - probe.w / 2.0, q.y - h / 2.0)) {
                         if self.in_room {
                             self.put_into_schematic(prj, &part, id);
                         }
@@ -4896,7 +5015,10 @@ impl PanelUi {
         }
         if let Some(q) = plate {
             if self.start.is_none() && !resp.clicked() {
-                self.status = tr_fmt!("X {}  Y {} mm · {}", format!("{:.0}", q.x), format!("{:.0}", q.y), self.face.title());
+                let e = &prj.layout.enclosures[ei];
+                let face = if e.is_room() { panel::room_face_title(e, self.face) } else { self.face.title().to_string() };
+                let at = tr_fmt!("X {}  Y {} mm · {}", format!("{:.0}", q.x), format!("{:.0}", q.y), face);
+                self.status = if self.notice.is_empty() { at } else { format!("{}   |   {at}", self.notice) };
             }
         }
         if let Some(item) = selected_profile(e, &self.selection, self.face).filter(|i| !self.hidden(i)) {
@@ -5260,6 +5382,30 @@ fn face_summary(items: &[&PanelItem]) -> String {
     .map(|(n, one, many)| if n == 1 { one.to_string() } else { many })
     .collect();
     if parts.is_empty() { tr("empty").to_string() } else { parts.join(", ") }
+}
+
+/// The rows of a room's height and whether it is an outdoor area in its properties.
+fn height_rows(ui: &mut egui::Ui, e: &mut Enclosure) {
+    ui.label(tr("Height"));
+    ui.add(egui::DragValue::new(&mut e.height).speed(10.0).range(500.0..=20_000.0).suffix(" mm"));
+    ui.end_row();
+    ui.label(tr("Outdoor area"));
+    ui.checkbox(&mut e.outdoor, "").on_hover_text(tr("An area outside the building (terrace, garden, carport) without walls and ceiling: devices on the facade in front of it and in it belong to it"));
+    ui.end_row();
+}
+
+/// The height of a device on a wall of a room above the floor (its middle), as set in
+/// its properties; it moves the device up or down the wall.
+fn mounting_height_row(ui: &mut egui::Ui, room: bool, it: &mut PanelItem, room_height: f32) {
+    if !room || !matches!(it.face, Face::Wall(_) | Face::Inner(..) | Face::Outside(_)) || it.kind == ItemKind::Cutout {
+        return;
+    }
+    ui.label(tr("Height above the floor"));
+    let mut h = room_height - (it.y + it.h / 2.0);
+    if ui.add(egui::DragValue::new(&mut h).speed(5.0).range(0.0..=room_height).suffix(" mm")).on_hover_text(tr("Mounting height of its middle above the floor of the room")).changed() {
+        it.y = room_height - h - it.h / 2.0;
+    }
+    ui.end_row();
 }
 
 #[cfg(test)]

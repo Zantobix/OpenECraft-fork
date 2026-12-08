@@ -36,6 +36,9 @@ pub struct FloorPlanUi {
     /// Distance of the two points of a measure, mm.
     pub distance: f32,
     pub status: String,
+    /// The site plan moved (px) and zoomed (0: as fitted) by the user.
+    pub view_offset: egui::Vec2,
+    pub view_zoom: f32,
 }
 
 pub fn level_name(prj: &Project, id: u64) -> String {
@@ -261,7 +264,31 @@ impl FloorPlanUi {
     pub fn site_plan(&mut self, ui: &mut egui::Ui, prj: &Project, bi: usize, level: u64, click: bool) -> (egui::Response, egui::Rect) {
         let fp = floorplan::plan_of(&prj.layout, level).filter(|_| level != 0).cloned();
         let picking = fp.is_some() && self.pick != Pick::None;
-        let (size, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 360.0), if picking || click { Sense::click() } else { Sense::hover() });
+        // As wide as the pane shows (a wide table above it does not widen it), dragged to
+        // move it, the wheel zooms, a double-click fits it again. What is drawn on it is
+        // cut off at its edge (the clip rectangle stays set for the overlays).
+        let width = (ui.clip_rect().right() - ui.cursor().left()).min(ui.available_width()).max(120.0);
+        let (visible, resp) = ui.allocate_exact_size(vec2(width, 360.0), Sense::click_and_drag());
+        let zoom = if self.view_zoom > 0.0 { self.view_zoom } else { 1.0 };
+        self.view_offset += resp.drag_delta();
+        if resp.double_clicked() && !(picking || click) {
+            (self.view_offset, self.view_zoom) = (egui::Vec2::ZERO, 1.0);
+        }
+        if let Some(p) = resp.hover_pos() {
+            let wheel: f32 = ui.input(|i| i.smooth_scroll_delta.y) + (ui.input(|i| i.zoom_delta()) - 1.0) * 300.0;
+            if wheel != 0.0 {
+                let k = (1.0 + wheel * 0.002).clamp(0.5, 2.0);
+                let new = (zoom * k).clamp(0.2, 40.0);
+                let c = visible.center() + self.view_offset;
+                let c2 = p - (p - c) * (new / zoom);
+                self.view_offset = c2 - visible.center();
+                self.view_zoom = new;
+                ui.ctx().input_mut(|i| i.smooth_scroll_delta = egui::Vec2::ZERO);
+            }
+        }
+        let zoom = if self.view_zoom > 0.0 { self.view_zoom } else { 1.0 };
+        let size = egui::Rect::from_center_size(visible.center() + self.view_offset, visible.size() * zoom);
+        ui.set_clip_rect(visible.intersect(ui.clip_rect()));
         let plan = site_plan::level_plan(prj, bi, level);
         site_plan::paint(ui, size, prj, &plan, None);
         let Some(fp) = fp else { return (resp, size) };

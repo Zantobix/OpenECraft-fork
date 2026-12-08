@@ -72,7 +72,10 @@ impl Frame {
 /// Room outlines in the plant (x, z), by room.
 fn room_outlines(prj: &Project, poses: &[panel::SitePose]) -> Vec<(usize, Outline)> {
     let layout = &prj.layout;
-    panel::rooms(layout)
+    // The outdoor areas first: drawn in the background, under the rooms (R10.16).
+    let mut rooms = panel::rooms(layout);
+    rooms.sort_by_key(|&ri| !layout.enclosures[ri].outdoor);
+    rooms
         .into_iter()
         .map(|ri| {
             let pts = panel::outline(&layout.enclosures[ri])
@@ -337,6 +340,17 @@ pub fn level_plan(prj: &Project, bi: usize, level: u64) -> SitePlan {
     let mut pts: Vec<[f32; 2]> = room_outlines(prj, &poses).into_iter().filter(|(ri, _)| prj.layout.enclosures[*ri].level == level).flat_map(|r| r.1).collect();
     pts.extend(floor_plan_corners(prj, bi, level).map(|c| c.1).into_iter().flatten());
     pts.extend(ref_drawing_corners(prj, level));
+    // The walls of a level drawn from walls, also before it has rooms.
+    if let (Some(b), Some(lv)) = (prj.layout.buildings.get(bi), panel::buildings::level_by_id(&prj.layout, level)) {
+        let bp = panel::buildings::building_pose(b);
+        for w in &lv.walls {
+            let (lo, hi) = w.rect();
+            for q in [lo, hi] {
+                let v = bp.apply([q[0], 0.0, q[1]]);
+                pts.push([v[0], v[2]]);
+            }
+        }
+    }
     if !pts.is_empty() {
         let (lo, hi) = panel::bounds(&pts);
         plan.extent = Some(([lo[0] - 1000.0, lo[1] - 1000.0], [hi[0] + 1000.0, hi[1] + 1000.0]));
@@ -353,7 +367,10 @@ pub fn circuit_color(k: usize) -> Color32 {
 /// The room on the level shown under `p` (one of the building highlighted).
 pub fn room_at(prj: &Project, plan: &SitePlan, frame: &Frame, p: Pos2) -> Option<usize> {
     let poses = panel::site_poses(prj);
-    room_outlines(prj, &poses).into_iter().find(|(ri, pts)| {
+    // A room before an outdoor area under it (R10.16).
+    let mut outlines = room_outlines(prj, &poses);
+    outlines.sort_by_key(|(ri, _)| prj.layout.enclosures[*ri].outdoor);
+    outlines.into_iter().find(|(ri, pts)| {
         let e = &prj.layout.enclosures[*ri];
         (plan.level == 0 || e.level == plan.level) && plan.building.is_none_or(|b| bld::building_of(&prj.layout, *ri) == Some(b)) && inside(&pts.iter().map(|&q| frame.at(q)).collect::<Vec<_>>(), p)
     }).map(|r| r.0)
@@ -399,11 +416,16 @@ pub fn paint_installation(ui: &egui::Ui, size: Rect, prj: &Project, plan: &SiteP
     let pal = crate::editor::Palette::new(ui.visuals().dark_mode);
     let zoom = 3.0;
     let mut d = crate::editor::EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-    for p in &items {
+    // Symbols that would lie on each other (a switch above a socket outlet) one in front
+    // of the other out from their wall, as on the pages.
+    let mut at: Vec<geom::P> = items.iter().map(|p| { let c = frame.at(p.at); geom::p(c.x / zoom, c.y / zoom) }).collect();
+    let into: Vec<Option<geom::P>> = items.iter().map(|p| p.facing.map(|f| geom::p(f[0], f[1]))).collect();
+    let heights: Vec<f32> = items.iter().map(|p| p.height).collect();
+    openecraft_core::render::installation_plan::stack_close(&mut at, &into, &heights, 2.4);
+    for (k, p) in items.iter().enumerate() {
         let ink = circuits.iter().position(|c| c.has_item(p.item)).map_or(Ink::Line, |k| Ink::Color(plan_page::circuit_color(k)));
-        let c = frame.at(p.at);
         let up = p.facing.map(|f| geom::p(-f[0], -f[1]));
-        plan_page::symbol(&mut d, prj, &p.symbol, geom::p(c.x / zoom, c.y / zoom), up, ink);
+        plan_page::symbol(&mut d, prj, &p.symbol, at[k], up, ink);
     }
 }
 
@@ -524,14 +546,14 @@ pub fn paint(ui: &egui::Ui, size: Rect, prj: &Project, plan: &SitePlan, pointer:
             stroke = Stroke::new(2.0, crate::style::error());
         }
         if fill != Color32::TRANSPARENT {
-            // Rooms at right angles: their cells are filled one by one.
-            for (a, c) in panel::floor_cells(e) {
-                let corners = [[a[0], a[2]], [c[0], a[2]], [c[0], c[2]], [a[0], c[2]]].map(|[x, z]| {
+            // Filled in triangles (rooms of any shape, slanted walls too).
+            let tris = panel::floor_triangles(e).into_iter().map(|t| {
+                t.map(|[x, z]| {
                     let q = poses[*ri].apply([x, 0.0, z]);
                     at([q[0], q[2]])
-                });
-                painter.add(egui::Shape::convex_polygon(corners.to_vec(), fill, Stroke::NONE));
-            }
+                })
+            });
+            super::plan::fill_triangles(&painter, tris, fill);
         }
         painter.add(egui::Shape::closed_line(pts.clone(), stroke));
         if on_level {

@@ -64,7 +64,7 @@ pub struct Wall {
 
 impl Wall {
     pub fn length(&self) -> f32 {
-        (self.b[0] - self.a[0]).abs() + (self.b[1] - self.a[1]).abs()
+        (self.b[0] - self.a[0]).hypot(self.b[1] - self.a[1])
     }
 
     /// Unit direction from `a` to `b`.
@@ -92,7 +92,7 @@ impl Wall {
 /// The corners of a room's floor plan: its outline, or the rectangle of its width and
 /// depth.
 pub fn outline(e: &Enclosure) -> Vec<[f32; 2]> {
-    if e.outline.len() >= 4 {
+    if e.outline.len() >= 3 {
         return e.outline.clone();
     }
     vec![[0.0, 0.0], [e.width, 0.0], [e.width, e.depth], [0.0, e.depth]]
@@ -134,7 +134,7 @@ fn walls_of(pts: &[[f32; 2]]) -> Vec<Wall> {
     (0..n)
         .map(|i| {
             let (a, b) = (pts[i], pts[(i + 1) % n]);
-            let l = ((b[0] - a[0]).abs() + (b[1] - a[1]).abs()).max(1e-6);
+            let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-6);
             let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
             let left = [d[1], -d[0]];
             let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -221,7 +221,7 @@ pub fn room_face_from_key(e: &Enclosure, key: &str) -> Option<Face> {
 
 /// Both sides of an inner wall (side 0 first) as walls facing into the room.
 pub fn inner_sides(w: &InnerWall) -> [Wall; 2] {
-    let l = ((w.b[0] - w.a[0]).abs() + (w.b[1] - w.a[1]).abs()).max(1e-6);
+    let l = (w.b[0] - w.a[0]).hypot(w.b[1] - w.a[1]).max(1e-6);
     let d = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l];
     let n = [d[1], -d[0]];
     let h = w.thickness / 2.0;
@@ -237,13 +237,78 @@ pub fn side(e: &Enclosure, face: Face) -> Option<Wall> {
     match face {
         Face::Wall(n) => walls(e).get(n as usize).copied(),
         Face::Outside(n) => walls(e).get(n as usize).map(|w| {
-            let t = e.wall();
+            let t = e.outer.get(n as usize).copied().unwrap_or_else(|| e.wall());
             let o = |q: [f32; 2]| [q[0] - w.normal[0] * t, q[1] - w.normal[1] * t];
             Wall { a: o(w.a), b: o(w.b), normal: [-w.normal[0], -w.normal[1]] }
         }),
         Face::Inner(id, s) => e.inner_walls.iter().find(|w| w.id == id).map(|w| inner_sides(w)[(s as usize).min(1)]),
         _ => None,
     }
+}
+
+/// The face of room `e` at point `q` of the room (x, height above its floor, z), within
+/// `tol` mm (R1.8, R1.13): the inside of one of its walls, the outside of a wall (its
+/// outer face, the wall's thickness out), its ceiling or its floor; the nearest one.
+pub fn face_at(e: &Enclosure, q: [f32; 3], tol: f32) -> Option<Face> {
+    if q[1] < -tol || q[1] > e.height + tol {
+        return None;
+    }
+    let mut best: Option<(f32, Face)> = None;
+    let mut take = |d: f32, f: Face| {
+        if d <= tol && best.is_none_or(|b| d < b.0) {
+            best = Some((d, f));
+        }
+    };
+    for n in 0..walls(e).len() {
+        for f in [Face::Wall(n as u16), Face::Outside(n as u16)] {
+            let Some(w) = side(e, f) else { continue };
+            let len = w.length().max(1e-6);
+            let d = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+            let r = [q[0] - w.a[0], q[2] - w.a[1]];
+            let along = r[0] * d[0] + r[1] * d[1];
+            if along < -tol || along > len + tol {
+                continue;
+            }
+            take((r[0] * w.normal[0] + r[1] * w.normal[1]).abs(), f);
+        }
+    }
+    if inside_outline(&outline(e), [q[0], q[2]]) {
+        take((q[1] - e.height).abs(), Face::Roof);
+        take(q[1].abs(), Face::Bottom);
+    }
+    best.map(|b| b.1)
+}
+
+/// Item `it` on a wall of room `e` moved along its wall out of the doors and other
+/// openings through the wall it would hang in (R8.6): beside the nearer edge, 50 mm
+/// off. Above or below one it may stay (over a door, under a window). `true` if moved.
+pub fn off_openings(e: &Enclosure, it: &mut PanelItem) -> bool {
+    if !matches!(it.face, Face::Wall(_) | Face::Outside(_) | Face::Inner(..)) || it.kind == ItemKind::Cutout {
+        return false;
+    }
+    // The openings of the wall: those of its inside for its outside too.
+    let of = match it.face {
+        Face::Outside(n) => Face::Wall(n),
+        f => f,
+    };
+    let len = face_size(e, it.face).0;
+    let mirrored = matches!(it.face, Face::Outside(_));
+    let holes: Vec<(f32, f32)> = e
+        .items
+        .iter()
+        .filter(|o| o.face == of && o.kind == ItemKind::Cutout && matches!(o.opening, Opening::Door | Opening::Window | Opening::Entry))
+        .filter(|o| it.y < o.y + o.h && it.y + it.h > o.y)
+        .map(|o| if mirrored { (len - o.x - o.w, len - o.x) } else { (o.x, o.x + o.w) })
+        .collect();
+    let mut moved = false;
+    for _ in 0..4 {
+        let Some(&(a, b)) = holes.iter().find(|h| it.x < h.1 && it.x + it.w > h.0) else { break };
+        let mid = it.x + it.w / 2.0;
+        it.x = if mid - a < b - mid && a - it.w - 50.0 >= 0.0 || b + 50.0 + it.w > len { a - it.w - 50.0 } else { b + 50.0 };
+        it.x = it.x.clamp(0.0, (len - it.w).max(0.0));
+        moved = true;
+    }
+    moved
 }
 
 /// Size of a face of a room: a wall's length and the room's height, the ceiling's
@@ -338,8 +403,18 @@ pub(super) fn wall_box(e: &Enclosure, face: Face) -> (V3, V3) {
 /// inside it; their x and z also fill the floor plan.
 pub fn floor_cells(e: &Enclosure) -> Vec<(V3, V3)> {
     let pts = outline(e);
+    // A room with walls at an angle: in cells of 100 mm along its slanted walls too.
+    let slanted = walls_of(&pts).iter().any(|w| { let d = w.dir(); d[0].abs() > 0.001 && d[1].abs() > 0.001 });
     let grid = |k: usize| {
         let mut v: Vec<f32> = pts.iter().map(|q| q[k]).collect();
+        if slanted {
+            let (lo, hi) = (v.iter().copied().fold(f32::MAX, f32::min), v.iter().copied().fold(f32::MIN, f32::max));
+            let mut x = lo;
+            while x < hi {
+                v.push(x);
+                x += 100.0;
+            }
+        }
         v.sort_by(f32::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 0.01);
         v
@@ -357,30 +432,88 @@ pub fn floor_cells(e: &Enclosure) -> Vec<(V3, V3)> {
     out
 }
 
+/// The floor of a room as triangles (for drawing it: a room with walls at an angle is no
+/// set of boxes along x and z). Room coordinates (x, z).
+pub fn floor_triangles(e: &Enclosure) -> Vec<[[f32; 2]; 3]> {
+    triangulate(&outline(e))
+}
+
+/// The polygon `pts` (no crossing edges) cut into triangles, ear by ear.
+pub fn triangulate(pts: &[[f32; 2]]) -> Vec<[[f32; 2]; 3]> {
+    let mut v: Vec<[f32; 2]> = pts.to_vec();
+    // Counter-clockwise in x, z (the area positive).
+    let area: f32 = (0..v.len()).map(|i| { let (a, b) = (v[i], v[(i + 1) % v.len()]); a[0] * b[1] - b[0] * a[1] }).sum();
+    if area < 0.0 {
+        v.reverse();
+    }
+    let cross = |a: [f32; 2], b: [f32; 2], c: [f32; 2]| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    let mut out = Vec::new();
+    let mut guard = 0;
+    while v.len() > 3 && guard < 10_000 {
+        guard += 1;
+        let n = v.len();
+        let ear = (0..n).find(|&i| {
+            let (a, b, c) = (v[(i + n - 1) % n], v[i], v[(i + 1) % n]);
+            cross(a, b, c) > 1e-6 && !(0..n).any(|k| {
+                let p = v[k];
+                k != i && k != (i + n - 1) % n && k != (i + 1) % n && cross(a, b, p) >= 0.0 && cross(b, c, p) >= 0.0 && cross(c, a, p) >= 0.0
+            })
+        });
+        match ear {
+            Some(i) => {
+                let n = v.len();
+                out.push([v[(i + n - 1) % n], v[i], v[(i + 1) % n]]);
+                v.remove(i);
+            }
+            None => break,
+        }
+    }
+    if v.len() == 3 {
+        out.push([v[0], v[1], v[2]]);
+    }
+    out
+}
+
 /// Checks an outline: at least four corners, every wall along x or z and at least
 /// [`MIN_WALL`] long, no walls crossing or touching each other.
 pub fn check_outline(pts: &[[f32; 2]]) -> Result<(), String> {
     let n = pts.len();
-    if n < 4 {
+    let ws = walls_of(pts);
+    // Walls at an angle (R7.6): a room may have three walls, its corners any angle.
+    let slanted = ws.iter().any(|w| { let d = w.dir(); d[0].abs() > 0.001 && d[1].abs() > 0.001 });
+    if n < if slanted { 3 } else { 4 } {
         return Err(tr("A room needs at least four walls").to_string());
     }
-    let ws = walls_of(pts);
     for (i, w) in ws.iter().enumerate() {
-        let (dx, dz) = ((w.b[0] - w.a[0]).abs(), (w.b[1] - w.a[1]).abs());
-        if dx > 0.01 && dz > 0.01 {
-            return Err(tr_fmt!("Wall {} is not at a right angle", i + 1));
-        }
         if w.length() < MIN_WALL - 0.01 {
             return Err(tr_fmt!("Wall {} is shorter than {} mm", i + 1, MIN_WALL));
         }
     }
-    // Neighbours meet at a right angle (a wall running back over the last one would
-    // be parallel), the others keep apart.
+    // Neighbours meet at a corner (a wall running back over the last one would be
+    // parallel to it), the others keep apart.
     for i in 0..n {
         let (a, b) = (ws[i].dir(), ws[(i + 1) % n].dir());
-        if (a[0] * b[0] + a[1] * b[1]).abs() > 0.5 {
+        let crossing = (a[0] * b[1] - a[1] * b[0]).abs() < 0.05;
+        if crossing || (!slanted && (a[0] * b[0] + a[1] * b[1]).abs() > 0.5) {
             return Err(tr_fmt!("Walls {} and {} cross", i + 1, (i + 1) % n + 1));
         }
+    }
+    if slanted {
+        // Walls that are no neighbours do not cross or touch.
+        let side = |p: [f32; 2], q: [f32; 2], r: [f32; 2]| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+        for i in 0..n {
+            for j in i + 2..n {
+                if i == 0 && j == n - 1 {
+                    continue;
+                }
+                let (a, b) = (&ws[i], &ws[j]);
+                let (d1, d2, d3, d4) = (side(a.a, a.b, b.a), side(a.a, a.b, b.b), side(b.a, b.b, a.a), side(b.a, b.b, a.b));
+                if d1 * d2 <= 0.0 && d3 * d4 <= 0.0 {
+                    return Err(tr_fmt!("Walls {} and {} cross", i + 1, j + 1));
+                }
+            }
+        }
+        return Ok(());
     }
     for i in 0..n {
         for j in i + 1..n {
@@ -414,12 +547,13 @@ pub fn normalize_outline(pts: &[[f32; 2]]) -> Result<Vec<[f32; 2]>, String> {
         let n = v.len();
         let straight = (0..n).find(|&i| {
             let (p, q, r) = (v[(i + n - 1) % n], v[i], v[(i + 1) % n]);
-            let in_line = ((p[0] - q[0]).abs() < 0.01 && (q[0] - r[0]).abs() < 0.01) || ((p[1] - q[1]).abs() < 0.01 && (q[1] - r[1]).abs() < 0.01);
+            // (In line at any angle.)
+            let in_line = ((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])).abs() < 0.01 * (q[0] - p[0]).hypot(q[1] - p[1]).max(1.0);
             // Only a corner between the two (not where the wall runs back).
             in_line && (p[0] - q[0]) * (r[0] - q[0]) + (p[1] - q[1]) * (r[1] - q[1]) < 0.0
         });
         match straight {
-            Some(i) if n > 4 => {
+            Some(i) if n > 3 => {
                 v.remove(i);
             }
             _ => break,
@@ -592,6 +726,51 @@ pub fn set_room(prj: &mut Project, ei: usize, room: Option<usize>, place: Option
     Ok(())
 }
 
+/// A cabinet hangs on a wall (a distribution board, a small enclosure): it has no plinth,
+/// is no baying system and does not stand on the floor (R11.3); floor-standing cabinets
+/// (network and server racks, baying lines) stand anywhere in the room.
+pub fn wall_mounted(e: &Enclosure) -> bool {
+    e.build.plinth <= 0.0 && !e.build.system.contains("baying") && e.elevation.is_none_or(|h| h > 0.0)
+}
+
+/// Place `place` of the line-up of cabinet `ci` in room `room` moved onto the nearest wall
+/// of the room (R11.3: a wall-mounted cabinet stays on a wall when it is dragged): its
+/// rear against the inner face, along the wall, turned with it, kept within its length.
+pub fn against_wall(prj: &Project, room: usize, ci: usize, place: SitePlace) -> SitePlace {
+    let cabs = lineup_of(&prj.layout, ci);
+    let w: f32 = cabs.iter().map(|&c| prj.layout.enclosures[c].width).sum();
+    let pts = outline(&prj.layout.enclosures[room]);
+    // The pose turns (x, z) by [[c, s], [-s, c]] (see `turned_place`): the rear runs along
+    // (c, -s) from the place, the front faces (s, c).
+    let (s, c) = place.angle.to_radians().sin_cos();
+    let mid = [place.x + c * w / 2.0, place.z - s * w / 2.0];
+    // (Distance, start and direction of the edge, its length, how far along it.)
+    type Edge = (f32, [f32; 2], [f32; 2], f32, f32);
+    let mut best: Option<Edge> = None;
+    for i in 0..pts.len() {
+        let (a, b) = (pts[i], pts[(i + 1) % pts.len()]);
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+        if len < 1.0 {
+            continue;
+        }
+        let e = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+        let t = ((mid[0] - a[0]) * e[0] + (mid[1] - a[1]) * e[1]).clamp(0.0, len);
+        let q = [a[0] + e[0] * t, a[1] + e[1] * t];
+        let d = (q[0] - mid[0]).hypot(q[1] - mid[1]);
+        if best.is_none_or(|x| d < x.0) {
+            best = Some((d, a, e, len, t));
+        }
+    }
+    let Some((_, a, e, len, t)) = best else { return place };
+    // Along the wall, the front into the room.
+    let probe = [a[0] + e[0] * len / 2.0 - e[1] * 10.0, a[1] + e[1] * len / 2.0 + e[0] * 10.0];
+    let r = if inside_outline(&pts, probe) { e } else { [-e[0], -e[1]] };
+    let t = if len >= w { t.clamp(w / 2.0, len - w / 2.0) } else { len / 2.0 };
+    let centre = [a[0] + e[0] * t, a[1] + e[1] * t];
+    let (c, s) = (r[0], -r[1]);
+    SitePlace { x: (centre[0] - r[0] * w / 2.0).round(), z: (centre[1] - r[1] * w / 2.0).round(), angle: s.atan2(c).to_degrees().rem_euclid(360.0) }
+}
+
 /// Floor plan corners of a cabinet standing in a room (rear left, rear right, front
 /// right, front left).
 pub fn footprint(prj: &Project, room: usize, ci: usize) -> [[f32; 2]; 4] {
@@ -673,7 +852,26 @@ pub fn mount_on_wall(prj: &mut Project, room: usize, what: &str, face: Face, at:
         }
         return Err(tr_fmt!("{} is not made for wall mounting: place a mounting rail on the wall first", what));
     }
+    if let Err(msg) = part_by_number(prj, &it.part).map_or(Ok(()), |p| face_fits(p, face)) {
+        prj.layout.enclosures[room].items.retain(|i| i.id != id);
+        return Err(msg);
+    }
     Ok(id)
+}
+
+/// Where part `p` of the installation may go in a room (R1.9): a part made for the
+/// ceiling (a ceiling light, an infrared heating panel) only on the ceiling, a part with
+/// a mounting height (a socket outlet, a switch, a thermostat) only on a wall.
+pub fn face_fits(p: &crate::parts::Part, face: Face) -> Result<(), String> {
+    let ceiling = p.tech_value("Ceiling mounting").is_some_and(|v| v.trim().eq_ignore_ascii_case("yes")) || p.mounting.to_lowercase().contains("ceiling");
+    let wall = matches!(face, Face::Wall(_) | Face::Inner(..) | Face::Outside(_));
+    if ceiling && face != Face::Roof {
+        return Err(tr_fmt!("{} is made for the ceiling: place it on the ceiling of the room", p.number));
+    }
+    if !ceiling && !wall && super::tech_number(p, "Mounting height").is_some() {
+        return Err(tr_fmt!("{} is made for a wall: place it on a wall of the room", p.number));
+    }
+    Ok(())
 }
 
 /// Height of an opening's bottom above the floor (0 for doors).
@@ -907,7 +1105,8 @@ pub fn through_wall(e: &Enclosure, it: &PanelItem) -> Option<(V3, V3)> {
 fn in_other_room(prj: &Project, poses: &[SitePose], ri: usize, q: V3) -> bool {
     let layout = &prj.layout;
     let site = poses[ri].apply([q[0], layout.enclosures[ri].height - q[1], q[2]]);
-    rooms(layout).into_iter().filter(|&k| k != ri).any(|k| {
+    // An outdoor area in front of a wall is outside the building.
+    rooms(layout).into_iter().filter(|&k| k != ri && !layout.enclosures[k].outdoor).any(|k| {
         let (t, l) = (&layout.enclosures[k], poses[k].local(site));
         l[1] > 0.0 && l[1] < t.height && inside_outline(&outline(t), [l[0], l[2]])
     })

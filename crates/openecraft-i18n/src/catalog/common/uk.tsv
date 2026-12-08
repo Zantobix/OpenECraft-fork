@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Параметр {}: {} не є одни
 Order number	Номер для замовлення
 Other	Інше
 Other aspect	Інший аспект
+Outdoor area	Зовнішня зона
 Outer diameter	Зовнішній діаметр
 Output	Вихід
 Output file; without it the content is returned	Вихідний файл; без нього повертається вміст
@@ -622,6 +623,7 @@ Right	Праворуч
 Right side	Права сторона
 Role	Роль
 Roof	Дах
+Room {} exists already	Приміщення {} вже існує
 Rooms	Приміщення
 Rotation	Поворот
 Round	Круглий
@@ -801,6 +803,7 @@ Voltage (V)	Напруга (V)
 Voltage drop	Спад напруги
 Voltage drop (%)	Спад напруги (%)
 Wall	Стіна
+Walls	Стінки
 Warning	Попередження
 Warnings	Попередження
 Weight	Маса

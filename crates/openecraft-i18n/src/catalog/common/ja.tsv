@@ -448,6 +448,7 @@ Option {}: {} is not one of its choices	オプション {}: {} は選択肢に�
 Order number	注文番号
 Other	その他
 Other aspect	その他のアスペクト
+Outdoor area	屋外エリア
 Outer diameter	外径
 Output	出力
 Output file; without it the content is returned	出力ファイル。指定しない場合は内容が返されます
@@ -615,6 +616,7 @@ Right	右
 Right side	右側
 Role	ロール
 Roof	天板
+Room {} exists already	部屋 {} は既に存在します
 Rooms	部屋
 Rotation	回転
 Round	円形
@@ -794,6 +796,7 @@ Voltage (V)	電圧 (V)
 Voltage drop	電圧降下
 Voltage drop (%)	電圧降下 (%)
 Wall	壁
+Walls	壁面
 Warning	警告
 Warnings	警告
 Weight	重量

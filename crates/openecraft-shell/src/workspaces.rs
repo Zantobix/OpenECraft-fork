@@ -1,4 +1,4 @@
-//! Workspaces: the built-in ones (schematic, panel layout, wiring, mounting, review,
+//! Workspaces: the built-in ones (schematic, panel layout, buildings, wiring, mounting, review,
 //! pre-planning), each with its own arrangement of the panes, and the user's saved ones
 //! (View › Workspaces), which remember the workspace, the arrangement and the ribbon,
 //! saved by the app and restored with one click.

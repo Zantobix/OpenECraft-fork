@@ -141,35 +141,45 @@ pub fn move_page(prj: &mut Project, from: usize, to: usize) -> usize {
     to
 }
 
-/// Inserts a new page of `kind` at position `at` (clamped). Returns its index.
-pub fn add_page(prj: &mut Project, kind: PageKind, at: usize) -> usize {
-    let id = prj.new_id();
-    let desc = match kind {
+/// The building and level of a plan page of `kind` ("+H1 EG"), for its first description
+/// (`render::installation_plan::page_description` follows its options).
+fn plan_place(layout: &crate::model::panel::Layout, kind: PageKind) -> Option<String> {
+    let level = kind.plan_level()?;
+    layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| format!("{} {}", b.name, l.name)))
+}
+
+/// The description a new page of `kind` gets: its kind, a plan page with its building
+/// and level, a page of an enclosure with its name. A page changed to another kind while
+/// it still has this one takes that of the new kind (R11.10).
+pub fn new_page_description(layout: &crate::model::panel::Layout, kind: PageKind) -> String {
+    match kind {
         PageKind::Schematic => tr("Schematic").to_string(),
         PageKind::Cover => tr("Cover sheet").to_string(),
         PageKind::Report(r) => r.title(),
         PageKind::Mounting(id) => {
-            let name = prj.layout.enclosures.iter().find(|e| e.id == id).map(|e| e.name.clone()).unwrap_or_default();
+            let name = layout.enclosures.iter().find(|e| e.id == id).map(|e| e.name.clone()).unwrap_or_default();
             tr_fmt!("Mounting layout {}", name)
         }
         PageKind::Drilling(id) => {
-            let name = prj.layout.enclosures.iter().find(|e| e.id == id).map(|e| e.name.clone()).unwrap_or_default();
+            let name = layout.enclosures.iter().find(|e| e.id == id).map(|e| e.name.clone()).unwrap_or_default();
             tr_fmt!("Drilling pattern {}", name)
         }
         PageKind::Model(id) => {
-            let name = prj.layout.enclosures.iter().find(|e| e.id == id).map(|e| e.name.clone()).unwrap_or_default();
+            let name = layout.enclosures.iter().find(|e| e.id == id).map(|e| e.name.clone()).unwrap_or_default();
             tr_fmt!("Model view {}", name)
         }
         PageKind::Overview => tr("Overview").to_string(),
         PageKind::Graphic => tr("Graphics").to_string(),
         PageKind::Document => tr("Document").to_string(),
-        PageKind::InstallationPlan(level) => {
-            match prj.layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| format!("{} {}", b.name, l.name))) {
-                Some(name) => tr_fmt!("Installation plan {}", name),
-                None => tr("Installation plan").to_string(),
-            }
-        }
-    };
+        PageKind::InstallationPlan(_) => plan_place(layout, kind).map_or_else(|| tr("Installation plan").to_string(), |p| tr_fmt!("Installation plan {}", p)),
+        PageKind::DimensionPlan(_) => plan_place(layout, kind).map_or_else(|| tr("Dimension plan").to_string(), |p| tr_fmt!("Dimension plan {}", p)),
+    }
+}
+
+/// Inserts a new page of `kind` at position `at` (clamped). Returns its index.
+pub fn add_page(prj: &mut Project, kind: PageKind, at: usize) -> usize {
+    let id = prj.new_id();
+    let desc = new_page_description(&prj.layout, kind);
     let page = Page::new(id, &next_page_name(prj, at), &desc, kind);
     insert_page(prj, at, page)
 }

@@ -43,6 +43,7 @@ pub fn kind_name(kind: PageKind) -> String {
         PageKind::Document => "document".into(),
         PageKind::InstallationPlan(_) => "installation_plan".into(),
         PageKind::Model(_) => "model_view".into(),
+        PageKind::DimensionPlan(_) => "dimension_plan".into(),
     }
 }
 
@@ -192,10 +193,10 @@ pub fn page_json(pg: &Page) -> Value {
     if !pg.designation.is_empty() {
         v["designation"] = json!(pg.designation);
     }
-    if let PageKind::InstallationPlan(level) = pg.kind {
+    if let Some(level) = pg.kind.plan_level() {
         v["level"] = level.into();
         let parts: Vec<&str> = openecraft_core::structure::Aspect::ALL.into_iter().filter(|a| pg.plan.tag_parts.get(*a)).map(|a| a.key()).collect();
-        v["plan"] = json!({ "tags": pg.plan.tags, "circuit_colors": pg.plan.circuit_colors, "connections": pg.plan.connections, "room_names": pg.plan.room_names, "room_descriptions": pg.plan.room_descriptions, "legend": pg.plan.legend, "legend_at": pg.plan.legend_at.key(), "tag_size": pg.plan.tag_size, "room_size": pg.plan.room_size, "legend_size": pg.plan.legend_size, "symbol_scale": pg.plan.symbol_scale, "cabinet_scale": pg.plan.cabinet_scale, "tag_parts": parts, "rooms": pg.plan.rooms });
+        v["plan"] = json!({ "tags": pg.plan.tags, "circuit_colors": pg.plan.circuit_colors, "connections": pg.plan.connections, "room_names": pg.plan.room_names, "room_descriptions": pg.plan.room_descriptions, "legend": pg.plan.legend, "heights": pg.plan.heights, "legend_at": pg.plan.legend_at.key(), "tag_size": pg.plan.tag_size, "room_size": pg.plan.room_size, "legend_size": pg.plan.legend_size, "symbol_scale": pg.plan.symbol_scale, "cabinet_scale": pg.plan.cabinet_scale, "tag_parts": parts, "rooms": pg.plan.rooms, "levels": pg.plan.levels, "zones": pg.plan.zones });
     }
     if let PageKind::Model(_) = pg.kind {
         let m = &pg.model;

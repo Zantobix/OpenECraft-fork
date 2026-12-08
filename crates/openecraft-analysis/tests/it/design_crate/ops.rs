@@ -1,16 +1,26 @@
 #![allow(unused_imports)]
 use openecraft_core::ops::*;
 // uses of the module
-use openecraft_i18n::{tr, tr_const, tr_fmt};
-use openecraft_core::geom::{on_segment_interior, P, R, GRID};
-use openecraft_core::model::*;
-use openecraft_core::model::released::Refusal;
-use openecraft_core::model::structure::Aspect;
-use openecraft_core::sections;
-use openecraft_core::symlib::Symbols;
-use openecraft_core::symbols::{ContactKind, Func, PinKind, SymbolDef};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use openecraft_core::model::ops::Clip;
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+
+use openecraft_core::geom::{on_segment_interior, P, R, GRID};
+
+use openecraft_core::model::*;
+
+use openecraft_core::model::released::Refusal;
+
+use openecraft_core::model::structure::Aspect;
+
+use openecraft_core::sections;
+
+use openecraft_core::symlib::Symbols;
+
+use openecraft_core::symbols::{ContactKind, Func, PinKind, SymbolDef};
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use openecraft_core::model::ops::Clip;
+
 use openecraft_core::ops::emit::{delete_ops, emit, move_ops, paste_ops, place_symbol_ops, rotate_ops};
 
 #[test]
@@ -1211,4 +1221,21 @@ fn a_core_designation_the_cable_has_twice_is_not_moved() {
     assert_eq!(core_step(&cores, 0, false), None);
     let cores: Vec<String> = ["BK", "GY", "BN"].map(String::from).to_vec();
     assert_eq!(core_step(&cores, 2, true), Some(("BN".into(), Some("GY".into()))));
+}
+
+#[test]
+fn a_new_page_is_described_by_its_kind() {
+    let mut prj = Project::default();
+    let b = openecraft_core::panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let l = prj.layout.buildings[b].levels[0].name.clone();
+    // The same text as the description made from what a plan page shows (R10.11, R11.10).
+    for kind in [PageKind::InstallationPlan(level), PageKind::DimensionPlan(level)] {
+        let i = add_page(&mut prj, kind, 0);
+        assert_eq!(prj.pages[i].description, new_page_description(&prj.layout, kind));
+        assert!(prj.pages[i].description.contains(&format!("+H1 {l}")), "{}", prj.pages[i].description);
+        let derived = openecraft_core::render::installation_plan::page_description(&prj.layout, kind, &prj.pages[i].plan);
+        assert_eq!(derived.as_deref(), Some(prj.pages[i].description.as_str()));
+    }
+    assert_eq!(new_page_description(&prj.layout, PageKind::Schematic), tr("Schematic"));
 }

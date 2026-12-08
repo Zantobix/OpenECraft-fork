@@ -921,7 +921,6 @@ Right side bayed (no side panel)	Partea dreaptă alăturată (fără perete late
 Ring: depth below the ground level, rod: depth of its top, mm (default 500)	Inelară: adâncime sub teren, verticală: adâncimea capătului superior, mm (implicit 500)
 Rod: its diameter (default 20), foundation and ring: of a round wire, 0 for a flat strip, mm	Electrod vertical: diametrul lui (implicit 20), fundație și inel: al unei sârme rotunde, 0 pentru platbandă, mm
 Roof: its name; without building and roof: a freestanding array on the plot	Acoperiș: numele lui; fără clădire și acoperiș: un câmp la sol pe teren
-Room {} exists already	Încăperea {} există deja
 Rotation in degrees clockwise: 0, 90, 180 or 270	Rotație în grade, în sensul acelor de ceasornic: 0, 90, 180 sau 270
 Rotation in degrees, counter-clockwise (90 reads from bottom to top)	Rotire în grade, în sens antiorar (90 se citește de jos în sus)
 Route the connections of moved items anew: shortest way with the fewest bends and crossings	Retrasează conexiunile elementelor mutate: cel mai scurt drum cu cele mai puține coturi și încrucișări

@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Optie {}: {} is geen van de keuzes
 Order number	Bestelnummer
 Other	Overig
 Other aspect	Ander aspect
+Outdoor area	Buitenterrein
 Outer diameter	Buitendiameter
 Output	Uitgang
 Output file; without it the content is returned	Uitvoerbestand; zonder dit bestand wordt de inhoud geretourneerd
@@ -622,6 +623,7 @@ Right	Rechts
 Right side	Rechterzijde
 Role	Rol
 Roof	Dak
+Room {} exists already	Ruimte {} bestaat al
 Rooms	Ruimtes
 Rotation	Draaiing
 Round	Rond
@@ -800,6 +802,7 @@ Voltage (V)	Spanning (V)
 Voltage drop	Spanningsval
 Voltage drop (%)	Spanningsval (%)
 Wall	Wand
+Walls	Wanden
 Warning	Waarschuwing
 Warnings	Waarschuwingen
 Weight	Gewicht

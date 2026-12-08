@@ -445,6 +445,10 @@ reciben una longitud en las propiedades de la sala (comandos `set_room_outline`,
   trazos cuando la hoja se abre alejándose del observador) o una flecha. La comprobación
   mantiene libres de armarios el barrido de una puerta que abre hacia dentro y el
   recorrido de una puerta corredera por delante de la pared.
+- **Zonas exteriores:** una sala marcada como *Zona exterior* en sus propiedades (`set_room
+  outdoor=true`) es una terraza, un jardín o una cochera: no tiene paredes ni techo, las páginas
+  de plano de instalación dibujan su límite a trazos, y un equipo en la fachada delante de ella
+  le pertenece (su identificador de ubicación entra en el identificador del equipo).
 - **Los armarios** (sus alineaciones) se sitúan en ella en una posición del plano, a la
   que se arrastran en el plano (R gira el seleccionado alrededor de su centro), y se
   mueven con la sala. Un armario fuera de la sala, atravesando una pared, en una pared
@@ -614,6 +618,91 @@ de tejado, y los enlaces.
   sus salas tiene *Nueva sala en este nivel*, el de una sala de un edificio *Sacar del
   edificio*. Al quitar un nivel o un edificio, sus salas se quedan donde están en la
   planta.
+- **Niveles dibujados con paredes** (plugin `walls`): un nivel se puede dibujar con **paredes**
+  en lugar de salas con contorno propio (`add_wall`, `set_wall`, `list_walls`): un eje en
+  cualquier ángulo en la planta del edificio y un grosor propio (por defecto 365 mm pared
+  exterior, 115 mm tabique). Puertas, ventanas, pasamuros y acometidas pertenecen a su pared
+  (`add_wall_door`, `move_wall_door`, `set_wall_door`, `remove_wall_door`): una puerta entre dos salas existe una sola vez,
+  para las salas de ambos lados. Las salas y zonas exteriores son **espacios** (`add_space`,
+  `remove_space`): la zona que las paredes encierran alrededor de un punto – sigue a las
+  paredes cuando se mueven – o un polígono de esquinas, con su identificador de ubicación.
+  Cada espacio es una sala del nivel como antes (equipos, armarios, recorridos y
+  comprobaciones de las salas se aplican a ella), con las puertas y ventanas de las paredes
+  a su alrededor; las páginas de plano de instalación dibujan las paredes con su grosor,
+  unidas en esquinas y uniones en T, cada puerta una vez, y la vista 3D las dibuja como
+  sólidos con dinteles y antepechos. `walls_from_rooms` convierte las salas de un nivel con
+  contorno propio en paredes y espacios: una pared entre salas vecinas hasta 500 mm, paredes
+  exteriores por fuera, una puerta introducida en ambas salas una vez; equipos y armarios se
+  quedan en sus salas.
+  En el panel *Edificios*, la pestaña *Paredes y salas* dibuja paredes con dos clics en el
+  plano de situación (a lo largo de x o z, en una cuadrícula de 50 mm, encadenadas), coloca
+  puertas, ventanas y pasamuros con un clic en una pared y crea salas y zonas exteriores con
+  un clic dentro de las paredes; *Paredes a partir de salas* convierte las salas del nivel en
+  paredes.
+  La planta de una sala en un nivel así (*Plano* de la vista de montaje) muestra todo el nivel
+  a partir de sus paredes: arrastre una pared para moverla (las paredes que terminan en ella y
+  las salas la siguen), dibuje paredes y coloque puertas y ventanas con las herramientas de
+  *Espacio de montaje › Dibujar*, haga doble clic en una zona cerrada por paredes para hacerla
+  una sala y en una pared para ver ese lado en la vista de pared; los equipos se dibujan con sus
+  símbolos de plano, los de un mismo sitio uno al lado del otro. En un nivel de salas con
+  contorno propio la planta tiene el botón *Dibujar este nivel con paredes*.
+  Las paredes alineadas y del mismo grosor son una sola pared, una superficie encerrada por
+  paredes se convierte en una sala en cuanto se cierra (`close_areas`, llamada +ROOM…:
+  cámbiale el nombre en sus propiedades). Una pared pulsada en la planta queda
+  seleccionada: sus propiedades (junto a la planta) muestran su longitud, grosor (arrastrado o escrito, o elegido con la
+  flecha de al lado), el *Ancho libre* hasta la siguiente pared paralela a cada lado (escrito
+  para mover allí la pared) y *Quitar pared* (Supr); al dibujar, la barra bajo la planta fija
+  el grosor de las paredes nuevas. Una pared arrastrada se ajusta con su eje o una cara a las
+  paredes del nivel y del inferior, y se detiene antes de que un extremo caiga en una puerta o
+  ventana. Una puerta o ventana pulsada muestra en las propiedades su anchura, altura, antepecho (ventanas), su apertura (también de dos hojas), *Otro
+  lado* y *Quitar*; arrastrada a lo largo de su pared se aparta de las paredes que llegan a ella
+  y los equipos de al lado se quedan en su sitio, se apartan de su hueco y vuelven a su sitio
+  cuando ha pasado. Una pared movida lleva consigo en proporción las puertas y
+  ventanas de su tramo (no más allá de una pared interior); los equipos en las paredes
+  conservan su sitio en el edificio cuando una pared desaparece o se unen salas, nunca en el
+  hueco de una puerta. Un equipo se arrastra por su símbolo tal como se dibuja, también en una
+  pared. Las paredes del nivel inferior se ven a trazos; los extremos de las paredes que se
+  dibujan se ajustan a ellas y a las paredes del nivel. Una pieza elegida en el menú de instalación
+  se coloca con un clic dentro de una sala cerca de su pared (en el centro para una luz de
+  techo) y pasa al esquema como en la vista 3D. Una puerta o ventana arrastrada a otra pared
+  pasa a ella. Un equipo pulsado queda seleccionado con sus propiedades (su altura de
+  montaje); los símbolos se dibujan en los colores de sus circuitos. Un *Área exterior*
+  (`add_space outdoor=true`) pertenece al terreno, no a un edificio: el nivel de planta baja
+  de cada edificio llega a ella, y el navegador la muestra bajo *Áreas exteriores y salas del
+  terreno*. *Separar en las paredes transversales* (`split_wall`) corta una pared donde terminan
+  o la cruzan paredes transversales; las partes quedan separadas hasta que *Unir en línea* vuelve a unir una pared con las que están en línea con ella. Una pared más gruesa o más
+  delgada mantiene unidas las paredes que terminan en ella; una pared movida se detiene antes de
+  quedar en una puerta o ventana de una pared en la que termina o que cruza. Los equipos nunca
+  cuelgan en una puerta o ventana (encima o debajo sí), los del exterior de una pared quedan en su
+  cara exterior, los armarios quedan fuera de las paredes movidas. Un equipo seleccionado muestra
+  cómo se tienden sus cables (como el proyecto, en superficie, empotrado en la pared, en el
+  suelo). *Dibujar el nivel en la planta* (pestaña *Paredes y salas*) abre allí un nivel vacío para
+  dibujarlo desde cero. **Paredes inclinadas**: una pared que se dibuja va en cualquier ángulo
+  (longitudes de 10 mm), justo a lo largo de x o z a menos de 3°; con Mayús pulsada en pasos de 15°; *Pared siguiente* en la barra bajo la
+  planta toma una longitud y un ángulo (grados desde x, hacia z) y *Colocar pared* añade esa
+  pared desde el último punto; *Longitud* y *Ángulo* en las propiedades de una pared mueven su
+  extremo. Las paredes que se encuentran en ángulo se unen a inglete en las esquinas (planta,
+  plano de instalación, 3D), y una sala cerrada por una pared inclinada tiene ese lado como
+  una de sus paredes. Los símbolos y las referencias crecen con el zoom; una referencia sin
+  sitio libre junto a su símbolo se omite hasta acercar el zoom. Las paredes que se dibujan se
+  enganchan con cualquier ángulo en los extremos de las demás paredes (*Enganchar en los extremos
+  de muros* en la barra bajo la planta, activado por defecto). Las paredes que terminan en una
+  pared movida o girada conservan su ángulo y solo se alargan o acortan. Un armario se selecciona
+  y se arrastra en la planta como un equipo; una puerta se elige por su hoja y su barrido; una
+  ventana o un pasamuros seleccionado toma el color de la selección. Las áreas exteriores quedan
+  bajo las salas: un clic elige primero una sala, así un jardín puede dibujarse sobre la casa y
+  los equipos puestos dentro se quedan dentro.
+- **La pluma** (*Dibujar paredes*): paredes, frentes acristalados y vallas de jardín son
+  trazados de tramos rectos que se dibujan igual, elegidos en la barra bajo la planta.
+  Un clic pone la esquina siguiente, un clic en el primer punto cierra el trazado,
+  Intro, un doble clic o Esc lo terminan abierto y Retroceso deshace el último tramo;
+  junto al puntero la longitud, el ángulo y los desplazamientos del tramo (*D*,
+  *Ángulo*, *dX*, *dZ*). Un frente acristalado es una pared acristalada en su longitud
+  libre desde el suelo; una valla de jardín (`add_fence`, `remove_fence`, 50 mm, 1,2 m de
+  alto, también en 3D) no delimita ninguna sala. Con *Seleccionar* las esquinas de las
+  paredes se ven como pequeños cuadrados (puntos de anclaje): arrastrar una mueve los
+  extremos de todas las paredes allí (`move_wall_corner`), *Supr* elimina una
+  seleccionada donde se unen dos paredes, que se convierten en una (`remove_wall_corner`).
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores
@@ -1032,7 +1121,10 @@ longitudes de sus cables son las del tendido 3D.
   identificadores se acortan a algunos de sus aspectos (*Identificadores mostrados
   como*: identificador completo, ubicación y equipo, función y equipo, solo el equipo o
   personalizado; `tag_parts`: solo el aspecto de producto muestra `-X1.6` de
-  `=SD1+F1-X1.6`).
+  `=SD1+F1-X1.6`). Los aspectos se mantienen en el orden en que están escritos (`-X1.6+F1`
+  conserva su ubicación al final), y un identificador que taparía un símbolo u otro
+  identificador toma otro sitio justo al lado de su símbolo (girado a lo largo de
+  una pared vertical si hace falta).
   La leyenda puede ocultarse o colocarse a la derecha, a la izquierda, arriba o abajo
   (`legend`, `legend_at`); una sala muestra su identificador de ubicación y la
   descripción de ese identificador en la gestión de estructuras, p. ej. *Cocina*
@@ -1041,18 +1133,40 @@ longitudes de sus cables son las del tendido 3D.
   identificadores, salas y leyenda (en pt, `tag_size`, `room_size`, `legend_size`) y
   los tamaños de los símbolos de equipos y armarios (en %, `symbol_scale`,
   `cabinet_scale`) se ajustan por página.
-  Con la herramienta de selección la página sirve también para cambiar las salas: un
-  dispositivo se arrastra a lo largo de las paredes de su sala (a la más cercana) o por
-  su techo, una puerta o ventana a lo largo de su pared y una pared de una sala
-  perpendicularmente a sí misma, en pasos de 10 mm. Lo que está bajo el puntero se
-  marca, lo que se ha pulsado queda marcado, una puerta en todo lo que se dibuja de
-  ella. Una puerta se agarra por su hueco,
-  su hoja o la línea de su giro, también donde hay un dispositivo dentro del giro. Las
-  salas que comparten una pared tienen allí cada una su propia pared: las paredes de
-  una misma línea que se tocan son una pared del edificio y se mueven juntas.
-  El cambio se hace en el espacio de
-  montaje, de modo que el plano y la vista 3D lo siguen, y se deshace como cualquier
-  otro; una página liberada o bloqueada no se cambia.
+  La página es un informe dibujado a partir del edificio: en ella no se cambia nada.
+  Los equipos, puertas, ventanas y paredes se mueven en la planta del edificio
+  (panel *Edificios*, planta de un nivel), la página lo sigue; la lista
+  de páginas la llama *Informe: Plano de instalación*.
+  *Vista* (`set_page projection=…`) elige lo que muestra la página: el *Plano* (`floor`), solo
+  lo que está en los *Techos* (`ceiling`), el *Plano de cotas* (`dimensions`, un tipo de página propio,
+  *Informe: Plano de cotas*: las paredes con
+  las cadenas de cotas de sus puertas y ventanas y su longitud total por fuera del edificio,
+  el ancho libre de cada pared de una sala por dentro, las superficies y los ángulos de las
+  esquinas que no son rectas, sin aparatos; sus opciones son las de los planos de instalación
+  sin las de los equipos, su *Vista* una planta, una pared de una sala o una fachada, estas dos últimas con cadenas de cotas de los anchos de sus paredes, puertas y ventanas debajo y de las alturas (antepechos, partes superiores de los huecos, niveles) al lado; *Nueva
+  página de plano de cotas* en la cinta y en las pestañas *Plano en papel* y *Paredes y salas* del panel *Edificios*), una *Pared de una sala* (`wall:+KIT:wall2`, también un
+  lado de un tabique `inner1a` o el exterior de una pared `outside3`) con sus puertas y ventanas
+  y los equipos en su sitio, cada uno con su altura sobre el suelo en mm, o una *Fachada*
+  (`facade:front`, `right`, `rear`, `left`; elegida con un clic en la imagen del edificio sobre
+  las opciones de la página, que gira al arrastrarla): ese lado del edificio visto desde fuera, todos los
+  niveles, las paredes exteriores orientadas hacia allí con sus puertas y ventanas y lo montado
+  en ellas (luminarias, sensores, cámaras, tomas exteriores) y los equipos de un área exterior justo delante; los niveles y salas marcados en las propiedades de la página (`levels`, `rooms`) la limitan, ajustada a la página. Con salas marcadas, una planta las muestra con las paredes alrededor y recorta el resto. Los identificadores en paredes que suben en la página se escriben en horizontal junto a su símbolo, girados a lo largo de la pared solo donde no hay sitio. Un área exterior marcada sola se muestra por lejos que esté del edificio. La descripción de la página se forma con lo que muestra (tipo de plano, edificio y nivel, pared o fachada, salas), salvo que se escriba a mano. Los equipos se mueven en la planta.
+  *Alturas* (`heights=false`) omite allí las alturas junto a los equipos; *Zonas de
+  instalación* (`zones=true`) dibuja a trazos en las vistas de pared las zonas activadas
+  (DIN 18015-3 por defecto, `installation_zones`): por ahí van las líneas empotradas en la
+  pared (`set_laying laying=wall`).
+  Los símbolos que quedarían superpuestos (un interruptor sobre una toma) se dibujan uno
+  delante del otro desde su pared, como vistos desde arriba, el más bajo junto a la pared. Un equipo movido a otra sala toma el identificador de
+  ubicación de esa sala en su identificador (`+WZ-X1` → `+KU-X1`, el siguiente número libre si
+  está ocupado), renombrado en todas partes. *Altura sobre el suelo* en las propiedades de un
+  equipo en una pared (o `move_installation height=`) fija su altura de montaje; las vistas de
+  pared la escriben `h = 1.05 m`, las fachadas sobre el terreno `+2.20 m`, y el pie lo indica.
+  Una pieza hecha para el techo (plafón, downlight, panel radiante infrarrojo) solo se coloca
+  en un techo, una pieza con altura de montaje (base de enchufe, interruptor, termostato)
+  solo en una pared. En la vista 3D, un clic derecho sobre una pared, el exterior de una
+  pared, un techo o un suelo ofrece *Mostrar … de …*: la vista de esa cara de la sala, para
+  colocar aparatos en ella. Las zonas exteriores del terreno aparecen en los planos de los
+  edificios a 2 m como mucho.
 
 ![Página de plano de instalación de una vivienda: salas con puertas y ventanas, dispositivos con sus símbolos de plano girados hacia su muro, identificadores acortados al aspecto de producto](../../images/installation-plan.png)
 

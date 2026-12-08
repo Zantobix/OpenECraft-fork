@@ -690,6 +690,134 @@ pub struct Level {
     /// building's floor plan.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub ref_drawings: Vec<super::RefDrawing>,
+    /// The walls of the level (see `crate::panel::walls`): when it has walls, its rooms
+    /// come from its spaces, bounded by them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub walls: Vec<BuildingWall>,
+    /// The fences of the level (garden fences, drawn like walls with the pen tool, R13.3):
+    /// thin and low, they bound no room; a gate is an opening in one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fences: Vec<BuildingWall>,
+    /// The rooms and outdoor areas of the level as areas of its floor plan with their
+    /// location identifier.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spaces: Vec<Space>,
+    /// Devices on its walls pushed aside by a door or window: where each wants to be
+    /// (by item id, a point of the building's floor plan). It goes back there once the
+    /// opening is out of the way (R10.8).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub wanted: std::collections::BTreeMap<u64, [f32; 2]>,
+}
+
+/// A wall of a level: its axis from `a` to `b` in the building's floor plan (along x or
+/// z), its thickness about the axis and the doors, windows and penetrations in it. A
+/// wall between two rooms is one wall of both.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BuildingWall {
+    pub id: u64,
+    pub a: [f32; 2],
+    pub b: [f32; 2],
+    pub thickness: f32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub openings: Vec<WallOpening>,
+    /// Kept apart from the walls in line with it (split at the walls across it, R8.11):
+    /// not joined into one wall with them.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub apart: bool,
+}
+
+impl BuildingWall {
+    /// The length of its axis (a wall may run at any angle, R7.6).
+    pub fn length(&self) -> f32 {
+        (self.b[0] - self.a[0]).hypot(self.b[1] - self.a[1])
+    }
+
+    /// It runs neither along x nor along z.
+    pub fn slanted(&self) -> bool {
+        let d = self.dir();
+        d[0].abs() > 0.0001 && d[1].abs() > 0.0001
+    }
+
+    /// The corners of its footprint (a slanted wall is no box along x and z).
+    pub fn corners(&self) -> [[f32; 2]; 4] {
+        let h = self.thickness / 2.0;
+        let len = self.length();
+        [self.at(0.0, h), self.at(len, h), self.at(len, -h), self.at(0.0, -h)]
+    }
+
+    /// Point `q` lies inside its footprint (`margin` mm inside its edges count).
+    pub fn contains(&self, q: [f32; 2], margin: f32) -> bool {
+        let (d, n) = (self.dir(), self.left());
+        let rel = [q[0] - self.a[0], q[1] - self.a[1]];
+        let (u, off) = (rel[0] * d[0] + rel[1] * d[1], rel[0] * n[0] + rel[1] * n[1]);
+        u > margin && u < self.length() - margin && off.abs() < self.thickness / 2.0 - margin
+    }
+
+    /// Unit direction from `a` to `b`.
+    pub fn dir(&self) -> [f32; 2] {
+        let l = self.length().max(1e-6);
+        [(self.b[0] - self.a[0]) / l, (self.b[1] - self.a[1]) / l]
+    }
+
+    /// The direction to its side `left` (looking from `a` to `b`, with z towards the front
+    /// to the left of x).
+    pub fn left(&self) -> [f32; 2] {
+        let d = self.dir();
+        [d[1], -d[0]]
+    }
+
+    /// Its footprint in the floor plan: smallest and largest x / z.
+    pub fn rect(&self) -> ([f32; 2], [f32; 2]) {
+        let h = self.thickness / 2.0;
+        let n = self.left();
+        let pts = [[self.a[0] + n[0] * h, self.a[1] + n[1] * h], [self.a[0] - n[0] * h, self.a[1] - n[1] * h], [self.b[0] + n[0] * h, self.b[1] + n[1] * h], [self.b[0] - n[0] * h, self.b[1] - n[1] * h]];
+        let (mut lo, mut hi) = (pts[0], pts[0]);
+        for q in &pts[1..] {
+            lo = [lo[0].min(q[0]), lo[1].min(q[1])];
+            hi = [hi[0].max(q[0]), hi[1].max(q[1])];
+        }
+        (lo, hi)
+    }
+
+    /// The point `u` mm along its axis from `a`, `off` mm to its left.
+    pub fn at(&self, u: f32, off: f32) -> [f32; 2] {
+        let (d, n) = (self.dir(), self.left());
+        [self.a[0] + d[0] * u + n[0] * off, self.a[1] + d[1] * u + n[1] * off]
+    }
+}
+
+/// A door, window, wall penetration or building entry in a [`BuildingWall`]: its left
+/// edge `at` mm from the wall's start `a` along the axis, its width, height and sill
+/// above the floor; a door's leaf opens as `swing` says, seen from the side `left` of
+/// the axis (the side to the left looking from `a` to `b`) or from the other one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WallOpening {
+    pub id: u64,
+    pub opening: Opening,
+    pub at: f32,
+    pub width: f32,
+    pub height: f32,
+    pub sill: f32,
+    #[serde(skip_serializing_if = "Swing::is_default")]
+    pub swing: Swing,
+    pub left: bool,
+}
+
+/// A room or an outdoor area of a level drawn from walls: its location identifier
+/// (`+KIT`), its area in the building's floor plan, found from the walls round the
+/// point `seed` (again when the walls change) or drawn as a polygon.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Space {
+    pub id: u64,
+    pub name: String,
+    pub outline: Vec<[f32; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<[f32; 2]>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub outdoor: bool,
 }
 
 /// A floor plan on paper put under a level: the rooms are drawn on it or found in it.
@@ -879,6 +1007,19 @@ pub struct Enclosure {
     /// not declared, not checked.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub separation: Option<Separation>,
+    /// Rooms: an area outside the building (terrace, garden, carport): no walls and no
+    /// ceiling of its own; devices on the façade in front of it and in it belong to it
+    /// (its location identifier in their tags).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub outdoor: bool,
+    /// Rooms: the [`Space`] of a level drawn from walls the room is made of (its id), 0
+    /// for a room with an outline of its own.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub space: u64,
+    /// A room of a space: the thickness of the wall of the level behind each of its
+    /// walls (by index), where its outside lies (R8.4); empty: [`Self::wall`] for all.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub outer: Vec<f32>,
 }
 
 /// The ratings of a power switchgear and controlgear assembly (IEC 61439-1, 5;
@@ -1245,6 +1386,9 @@ pub enum Swing {
     /// Slides along the wall to the left, in front of it inside the room.
     SlideLeft,
     SlideRight,
+    /// Two leaves hinged at both edges, meeting in the middle, swinging into the room.
+    DoubleIn,
+    DoubleOut,
 }
 
 impl Swing {
@@ -1257,9 +1401,41 @@ impl Swing {
         matches!(self, Swing::RightIn | Swing::RightOut)
     }
 
+    /// The same leaf seen from the other side of its wall: the hinges change sides and
+    /// in and out change places.
+    pub fn seen_from_outside(self) -> Swing {
+        match self {
+            Swing::LeftIn => Swing::RightOut,
+            Swing::RightIn => Swing::LeftOut,
+            Swing::LeftOut => Swing::RightIn,
+            Swing::RightOut => Swing::LeftIn,
+            Swing::SlideLeft => Swing::SlideRight,
+            Swing::SlideRight => Swing::SlideLeft,
+            Swing::DoubleIn => Swing::DoubleOut,
+            Swing::DoubleOut => Swing::DoubleIn,
+        }
+    }
+
     /// Swings out of the room.
     pub fn outward(self) -> bool {
-        matches!(self, Swing::LeftOut | Swing::RightOut)
+        matches!(self, Swing::LeftOut | Swing::RightOut | Swing::DoubleOut)
+    }
+
+    /// Two leaves.
+    pub fn double(self) -> bool {
+        matches!(self, Swing::DoubleIn | Swing::DoubleOut)
+    }
+
+    /// The hinged leaves of a door from `x` along its wall, `w` wide: each its hinge and
+    /// its free edge (two halves for a double door).
+    pub fn leaves(self, x: f32, w: f32) -> Vec<(f32, f32)> {
+        if self.double() {
+            vec![(x, x + w / 2.0), (x + w, x + w / 2.0)]
+        } else if self.right() {
+            vec![(x + w, x)]
+        } else {
+            vec![(x, x + w)]
+        }
     }
 
     /// Slides instead of swinging: -1 to the left, 1 to the right, 0 for hinged leaves.
@@ -1646,6 +1822,9 @@ impl Default for Enclosure {
             planes: Vec::new(),
             ratings: Default::default(),
             separation: None,
+            outdoor: false,
+            space: 0,
+            outer: Vec::new(),
         }
     }
 }
@@ -2457,7 +2636,7 @@ impl ItemKind {
 }
 
 impl Swing {
-    pub const ALL: [Swing; 6] = [Swing::LeftIn, Swing::RightIn, Swing::LeftOut, Swing::RightOut, Swing::SlideLeft, Swing::SlideRight];
+    pub const ALL: [Swing; 8] = [Swing::LeftIn, Swing::RightIn, Swing::LeftOut, Swing::RightOut, Swing::SlideLeft, Swing::SlideRight, Swing::DoubleIn, Swing::DoubleOut];
 
     pub fn title(self) -> &'static str {
         match self {
@@ -2467,6 +2646,8 @@ impl Swing {
             Swing::RightOut => tr("Hinged right, opens outwards"),
             Swing::SlideLeft => tr("Sliding to the left"),
             Swing::SlideRight => tr("Sliding to the right"),
+            Swing::DoubleIn => tr("Double leaf, opens inwards"),
+            Swing::DoubleOut => tr("Double leaf, opens outwards"),
         }
     }
 
@@ -2479,6 +2660,8 @@ impl Swing {
             Swing::RightOut => "right_out",
             Swing::SlideLeft => "slide_left",
             Swing::SlideRight => "slide_right",
+            Swing::DoubleIn => "double_in",
+            Swing::DoubleOut => "double_out",
         }
     }
 

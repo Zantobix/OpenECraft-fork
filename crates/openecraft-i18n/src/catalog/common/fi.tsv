@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Vaihtoehto {}: {} ei ole sen valinnoissa
 Order number	Tilausnumero
 Other	Muu
 Other aspect	Muu aspekti
+Outdoor area	Ulkoalue
 Outer diameter	Ulkohalkaisija
 Output	Lähtö
 Output file; without it the content is returned	Tulostiedosto; ilman sitä sisältö palautetaan
@@ -622,6 +623,7 @@ Right	Oikea
 Right side	Oikea puoli
 Role	Rooli
 Roof	Katto
+Room {} exists already	Tila {} on jo olemassa
 Rooms	Tilat
 Rotation	Kierto
 Round	Pyöreä
@@ -802,6 +804,7 @@ Voltage (V)	Jännite (V)
 Voltage drop	Jännitteenalenema
 Voltage drop (%)	Jännitteenalenema (%)
 Wall	Seinä
+Walls	Seinät
 Warning	Varoitus
 Warnings	Varoitukset
 Weight	Paino

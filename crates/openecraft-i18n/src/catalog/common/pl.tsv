@@ -458,6 +458,7 @@ Option {}: {} is not one of its choices	Opcja {}: {} nie jest jedną z jej warto
 Order number	Numer zamówieniowy
 Other	Inne
 Other aspect	Inny aspekt
+Outdoor area	Teren zewnętrzny
 Outer diameter	Średnica zewnętrzna
 Output	Wyjście
 Output file; without it the content is returned	Plik wyjściowy; bez niego zwracana jest zawartość
@@ -626,6 +627,7 @@ Right	Prawo
 Right side	Prawa strona
 Role	Rola
 Roof	Dach
+Room {} exists already	Pomieszczenie {} już istnieje
 Rooms	Pomieszczenia
 Rotation	Obrót
 Round	Okrągły
@@ -805,6 +807,7 @@ Voltage (V)	Napięcie (V)
 Voltage drop	Spadek napięcia
 Voltage drop (%)	Spadek napięcia (%)
 Wall	Ściana
+Walls	Ściany
 Warning	Ostrzeżenie
 Warnings	Ostrzeżenia
 Weight	Masa

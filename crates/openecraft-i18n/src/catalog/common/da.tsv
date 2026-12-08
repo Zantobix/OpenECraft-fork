@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Indstillingen {}: {} er ikke en af dens 
 Order number	Bestillingsnummer
 Other	Andet
 Other aspect	Andet aspekt
+Outdoor area	Udendørsområde
 Outer diameter	Udvendig diameter
 Output	Udgang
 Output file; without it the content is returned	Outputfil; uden den returneres indholdet
@@ -622,6 +623,7 @@ Right	Højre
 Right side	Højre side
 Role	Rolle
 Roof	Tag
+Room {} exists already	Rummet {} findes allerede
 Rooms	Rum
 Rotation	Rotation
 Round	Rund
@@ -800,6 +802,7 @@ Voltage (V)	Spænding (V)
 Voltage drop	Spændingsfald
 Voltage drop (%)	Spændingsfald (%)
 Wall	Væg
+Walls	Vægge
 Warning	Advarsel
 Warnings	Advarsler
 Weight	Vægt

@@ -511,11 +511,17 @@ impl App {
             let structure_entries = self.session.prj.structures.entries().cloned().collect::<Vec<_>>();
             let structures = self.session.prj.structures.clone();
             let reports = self.report_list("");
+            // The outer walls of the building of a plan page, to choose a façade from.
+            let faces = match self.session.prj.pages[pi].kind {
+                PageKind::InstallationPlan(level) | PageKind::DimensionPlan(level) => openecraft_core::panel::buildings::find_level(&self.session.prj.layout, level).map(|(bi, _)| openecraft_core::render::installation_plan::facade_picture(&self.session.prj, bi)).unwrap_or_default(),
+                _ => Default::default(),
+            };
             let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
             egui::ScrollArea::vertical().id_salt("page_properties").show(ui, |ui| {
                 let prj = self.session.prj.legacy_mut();
                 let pg = &mut prj.pages[pi];
+                let kind_before = pg.kind;
                 egui::Grid::new("pgprops").num_columns(2).show(ui, |ui| {
                     ui.label(tr("Page name / number"));
                     ui.text_edit_singleline(&mut pg.name);
@@ -534,6 +540,11 @@ impl App {
                         for (k, title) in &reports {
                             ui.selectable_value(&mut pg.kind, PageKind::Report(*k), tr_fmt!("Report: {}", title));
                         }
+                        // The installation plan is a report too: after the others, one entry
+                        // (the level is chosen below with the other options of the plan).
+                        if let Some(&(first, _)) = levels.first() {
+                            plan_kinds(ui, pg, &prj.layout, first);
+                        }
                         for e in &prj.layout.enclosures {
                             ui.selectable_value(&mut pg.kind, PageKind::Mounting(e.id), tr_fmt!("Mounting layout {}", e.name));
                         }
@@ -543,16 +554,10 @@ impl App {
                         for e in &prj.layout.enclosures {
                             ui.selectable_value(&mut pg.kind, PageKind::Model(e.id), tr_fmt!("Model view {}", e.name));
                         }
-                        // One entry; the level is chosen below with the other options of the plan.
-                        if let Some(&(first, _)) = levels.first() {
-                            let plan = matches!(pg.kind, PageKind::InstallationPlan(_));
-                            if ui.selectable_label(plan, PageKind::InstallationPlan(first).label()).clicked() && !plan {
-                                pg.kind = PageKind::InstallationPlan(first);
-                            }
-                        }
                     });
                     ui.end_row();
                 });
+                follow_kind(pg, &prj.layout, kind_before);
                 ui.horizontal(|ui| {
                     ui.label(tr("Title block"));
                     let shown = if pg.title_block.is_empty() { "(project default)".to_string() } else { pg.title_block.clone() };
@@ -585,8 +590,17 @@ impl App {
                             .on_hover_text(tr("Real length per millimetre on the page: the sizes of shapes are shown in it, new dimensions measure in it"));
                     });
                 }
-                if let PageKind::InstallationPlan(level) = pg.kind {
-                    plan_page_options(ui, pg, &prj.layout, level);
+                if let Some(level) = pg.kind.plan_level() {
+                    ui.separator();
+                    let layout = &prj.layout;
+                    let before = openecraft_core::render::installation_plan::page_description(layout, pg.kind, &pg.plan);
+                    plan_page_options(ui, pg, layout, level, &faces);
+                    // A description made from what the page shows follows it (R10.11); one
+                    // typed by hand stays.
+                    let after = openecraft_core::render::installation_plan::page_description(layout, pg.kind, &pg.plan);
+                    if after != before && (pg.description.is_empty() || before.as_deref() == Some(pg.description.as_str())) {
+                        pg.description = after.unwrap_or_default();
+                    }
                 }
                 model_page_options(ui, pg, &prj.layout);
                 report_action = report_info.as_ref().and_then(|info| report_page_ui::report_page_options(ui, pg, info)).or(report_action.take());

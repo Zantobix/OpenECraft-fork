@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Opțiunea {}: {} nu este una dintre opț
 Order number	Număr de comandă
 Other	Altele
 Other aspect	Alt aspect
+Outdoor area	Zonă exterioară
 Outer diameter	Diametru exterior
 Output	Ieșire
 Output file; without it the content is returned	Fișier de ieșire; fără el, conținutul este returnat
@@ -622,6 +623,7 @@ Right	Dreapta
 Right side	Partea dreaptă
 Role	Rol
 Roof	Plafon
+Room {} exists already	Încăperea {} există deja
 Rooms	Încăperi
 Rotation	Rotire
 Round	Rotund
@@ -801,6 +803,7 @@ Voltage (V)	Tensiune (V)
 Voltage drop	Cădere de tensiune
 Voltage drop (%)	Cădere de tensiune (%)
 Wall	Perete
+Walls	Pereți
 Warning	Avertisment
 Warnings	Avertismente
 Weight	Greutate

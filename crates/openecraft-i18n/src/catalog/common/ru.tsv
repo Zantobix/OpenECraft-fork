@@ -454,6 +454,7 @@ Option {}: {} is not one of its choices	Параметр {}: {} не входи�
 Order number	Номер для заказа
 Other	Прочее
 Other aspect	Прочий аспект
+Outdoor area	Наружная зона
 Outer diameter	Наружный диаметр
 Output	Выход
 Output file; without it the content is returned	Выходной файл; без него возвращается содержимое
@@ -622,6 +623,7 @@ Right	Справа
 Right side	Правая сторона
 Role	Роль
 Roof	Крыша
+Room {} exists already	Помещение {} уже существует
 Rooms	Помещения
 Rotation	Поворот
 Round	Круглый
@@ -801,6 +803,7 @@ Voltage (V)	Напряжение (V)
 Voltage drop	Падение напряжения
 Voltage drop (%)	Падение напряжения (%)
 Wall	Стена
+Walls	Стенки
 Warning	Предупреждение
 Warnings	Предупреждения
 Weight	Масса

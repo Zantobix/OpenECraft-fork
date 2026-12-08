@@ -3542,3 +3542,10 @@ fn a_link_of_one_device_is_drawn_in_3d_only_when_selected() {
     ui.selected_wire = Some((an.wiring[link].from.clone(), an.wiring[link].to.clone()));
     assert!(picked(&ui.scene_3d(&ctx, &prj, &an, k, &shown)));
 }
+
+#[test]
+fn why_a_click_placed_nothing_stays_until_another_tool() {
+    let mut ui = PanelUi { notice: "GEN.LAMP is made for the ceiling".into(), ..Default::default() };
+    ui.choose_tool(Tool::Select);
+    assert!(ui.notice.is_empty());
+}
