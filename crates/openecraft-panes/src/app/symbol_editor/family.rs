@@ -375,7 +375,7 @@ impl NewParameter {
 
     pub fn title(self) -> &'static str {
         match self {
-            NewParameter::Count => tr("Number"),
+            NewParameter::Count => tr("Number of pieces (count)"),
             NewParameter::Exactly => tr("Choice: exactly one"),
             NewParameter::AtMost => tr("Choice: at most one"),
             NewParameter::YesNo => tr("Yes / no"),
@@ -645,6 +645,11 @@ pub fn picked_zero(before: [f32; 3], at: [f32; 3]) -> [f32; 3] {
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
     match q {
         Prim::Line { .. } => (Icon::Line, tr("Line")),
+        // A rectangle is drawn as a closed polygon of four corners square to the axes.
+        Prim::Poly { closed: true, pts, .. } if pts.len() == 4 && (0..4).all(|i| {
+            let (a, b) = (pts[i], pts[(i + 1) % 4]);
+            (a.x - b.x).abs() < 1e-4 || (a.y - b.y).abs() < 1e-4
+        }) => (Icon::Rect, tr("Rectangle")),
         Prim::Poly { closed: true, .. } => (Icon::Polygon, tr("Polygon")),
         Prim::Poly { .. } => (Icon::Polyline, tr("Polyline")),
         Prim::Path { .. } => (Icon::Polyline, tr("Path")),

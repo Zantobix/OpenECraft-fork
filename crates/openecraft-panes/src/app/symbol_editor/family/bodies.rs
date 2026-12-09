@@ -256,9 +256,15 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bo
             }
             Shape::Cylinder { r, len, axis } => {
                 ui.label(tr("Radius, length (mm)"));
-                ui.horizontal_wrapped(|ui| {
+                ui.horizontal(|ui| {
                     changed |= ui.add(egui::DragValue::new(r).speed(0.2)).changed();
                     changed |= ui.add(egui::DragValue::new(len).speed(0.2)).changed();
+                });
+                // A row of its own: wrapped beside the sizes it ran into the next row in
+                // the narrow pane Structure.
+                ui.end_row();
+                ui.label(tr("Axis"));
+                ui.horizontal(|ui| {
                     for (k, name) in ["x", "y", "z"].into_iter().enumerate() {
                         changed |= ui.radio_value(axis, k, name).changed();
                     }
@@ -278,10 +284,25 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bo
         ui.end_row();
         ui.label(tr("Condition")).on_hover_text(tr("Shown only when all hold: an option key (usb), !key (not chosen), count>1, a|b (either)"));
         let mut when = b.when.join(" ");
-        if ui.add(egui::TextEdit::singleline(&mut when).desired_width(150.0)).changed() {
-            b.when = when.split_whitespace().map(String::from).collect();
-            changed = true;
-        }
+        ui.horizontal(|ui| {
+            if ui.add(egui::TextEdit::singleline(&mut when).desired_width(120.0)).changed() {
+                b.when = when.split_whitespace().map(String::from).collect();
+                changed = true;
+            }
+            // The values of the parameters to choose from, instead of typing their keys.
+            ui.menu_button("+", |ui| {
+                for (f, o) in families::options(prj, key) {
+                    if ui.button(families::name_of(f, &o.name)).clicked() {
+                        b.when.retain(|w| w != &o.key);
+                        b.when.push(o.key.clone());
+                        changed = true;
+                        ui.close();
+                    }
+                }
+            })
+            .response
+            .on_hover_text(tr("Shown only with this value"));
+        });
         ui.end_row();
         if !b.when.is_empty() {
             ui.label("");

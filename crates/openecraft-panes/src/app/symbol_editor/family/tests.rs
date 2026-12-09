@@ -58,3 +58,12 @@ fn a_new_family_gets_a_number_a_choice_of_each_kind_and_a_yes_no() {
     assert!(families::get(&prj, &k).unwrap().variants.is_empty());
     assert!(families::placeable(&prj, &k));
 }
+
+#[test]
+fn a_rectangle_is_listed_as_a_rectangle() {
+    // Found while writing the tutorial of R33.15: a drawn rectangle was listed as a polygon.
+    let rect = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 3.0), p(0.0, 3.0)], closed: true, fill: false };
+    assert_eq!(element_kind(&rect).1, tr("Rectangle"));
+    let slanted = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 1.0), p(4.0, 3.0), p(0.0, 3.0)], closed: true, fill: false };
+    assert_eq!(element_kind(&slanted).1, tr("Polygon"));
+}
