@@ -829,6 +829,8 @@ pub struct PanelUi {
     ends_free: bool,
     /// What the pen tool draws (R13.3): walls, window fronts or garden fences.
     pen_kind: level_plan::PenKind,
+    /// The lines (x, z) a dragged corner lines up with (R15.2).
+    level_flucht: (Option<f32>, Option<f32>),
     /// The first point of the path being drawn with the pen tool, and the layout before
     /// each of its segments with the point it started from (Backspace takes it back).
     pen_first: Option<P>,
@@ -1086,6 +1088,7 @@ impl Default for PanelUi {
             wall_thickness: None,
             ends_free: false,
             pen_kind: level_plan::PenKind::Wall,
+            level_flucht: (None, None),
             pen_first: None,
             pen_undo: Vec::new(),
             level_anchor: None,

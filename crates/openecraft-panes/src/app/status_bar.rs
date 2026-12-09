@@ -5,7 +5,7 @@
 use crate::commands::Cmd;
 
 /// The tools of the panel layout whose tooltip says what they expect.
-pub const LAYOUT_TOOLS: [Cmd; 26] = [
+pub const LAYOUT_TOOLS: [Cmd; 27] = [
     Cmd::LayoutPlotBoundary,
     Cmd::LayoutReferencePoint,
     Cmd::LayoutMeasure,
@@ -23,6 +23,7 @@ pub const LAYOUT_TOOLS: [Cmd; 26] = [
     Cmd::LayoutDrawWalls,
     Cmd::LayoutDrawWindowFront,
     Cmd::LayoutDrawFence,
+    Cmd::LayoutDrawPillar,
     Cmd::LayoutAddAnchor,
     Cmd::LayoutRemoveAnchor,
     Cmd::LayoutSplitPath,

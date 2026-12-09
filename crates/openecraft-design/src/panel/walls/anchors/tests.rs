@@ -243,3 +243,15 @@ fn a_wall_becomes_a_fence_and_back() {
     assert!(lv.walls.iter().any(|w| w.id == id && w.thickness == 240.0) && lv.fences.is_empty());
     assert_eq!(lv.spaces.len(), 1);
 }
+
+#[test]
+fn a_pillar_in_a_room_leaves_the_room() {
+    // R15.8: a pillar (a square piece of wall) standing free in a room.
+    let (mut prj, level) = random_plan(false);
+    let id = crate::panel::walls::add_wall(&mut prj, level, [2850.0, 2000.0], [3150.0, 2000.0], 300.0).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().any(|w| w.id == id));
+    assert_eq!(lv.spaces.len(), 1);
+    assert!(area_at(&lv.walls, lv.spaces[0].seed.unwrap()).is_ok());
+    assert!(lv.walls.iter().filter(|w| w.id != id).count() == 5, "no wall merged with it");
+}

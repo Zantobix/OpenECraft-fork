@@ -53,6 +53,8 @@ pub enum PenKind {
     WindowFront,
     /// A garden fence (thin, low, bounding no room).
     Fence,
+    /// A pillar: a click sets a square one as wide as the thickness chosen (R15.8).
+    Pillar,
 }
 
 impl PenKind {
@@ -63,6 +65,7 @@ impl PenKind {
             PenKind::Wall => tr_const!("Wall"),
             PenKind::WindowFront => tr_const!("Window front"),
             PenKind::Fence => tr_const!("Garden fence"),
+            PenKind::Pillar => tr_const!("Pillar"),
         }
     }
 }
@@ -80,6 +83,9 @@ fn kind_picker(ui: &mut egui::Ui, now: PenKind) -> Option<PenKind> {
     });
     (kind != now).then_some(kind)
 }
+
+/// The side of a new pillar, mm (R15.8).
+const PILLAR: f32 = 300.0;
 
 /// The readout beside the pointer while a piece is drawn (as in vector drawing programs):
 /// its length, angle and the offsets along x and z.
@@ -406,6 +412,17 @@ impl PanelUi {
                 let thickness = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
                 if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
                     self.pen_end();
+                } else if let (true, Some(q), PenKind::Pillar) = (resp.clicked_by(PointerButton::Primary), plan, self.pen_kind) {
+                    // A pillar where clicked, square, on the grid (R15.8).
+                    let t = self.wall_thickness.unwrap_or(PILLAR);
+                    let c = p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol));
+                    self.status = match walls::add_wall(prj, level, [c.x - t / 2.0, c.y], [c.x + t / 2.0, c.y], t) {
+                        Ok(id) => {
+                            self.level_wall = Some(id);
+                            tr("Pillar set: its size is the wall thickness chosen under the plan").to_string()
+                        }
+                        Err(e) => e,
+                    };
                 } else if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
                     match self.wall_points.last().copied() {
                         None => {
@@ -617,7 +634,11 @@ impl PanelUi {
                                 prj.layout = (**layout).clone();
                             }
                             let others = Guides::of(drag.before.iter().filter(|w| !(same(w.a, c) || same(w.b, c))).chain(&below));
-                            let to = others.end_near(q, snap_tol).unwrap_or_else(|| p((q.x / SNAP).round() * SNAP, (q.y / SNAP).round() * SNAP));
+                            // Onto an end, else in line with one along x or z (R15.2), else the grid.
+                            let line = |k: usize, v: f32| others.1.iter().map(|e| if k == 0 { e.x } else { e.y }).filter(|g| (g - v).abs() <= snap_tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()));
+                            let end = others.end_near(q, snap_tol);
+                            self.level_flucht = if end.is_some() { (None, None) } else { (line(0, q.x), line(1, q.y)) };
+                            let to = end.unwrap_or_else(|| p(self.level_flucht.0.unwrap_or((q.x / SNAP).round() * SNAP), self.level_flucht.1.unwrap_or((q.y / SNAP).round() * SNAP)));
                             if (to.x - c.x).hypot(to.y - c.y) > 0.5 {
                                 match walls::move_anchor(prj, level, [c.x, c.y], [to.x, to.y]) {
                                     Ok(_) => {
@@ -647,6 +668,7 @@ impl PanelUi {
                     }
                 }
                 if resp.drag_stopped() {
+                    self.level_flucht = (None, None);
                     if let (Some(LevelDrag { what: Dragged::Device { room, item }, .. }), Some(q)) = (&self.level_drag, pointer) {
                         let v = bp.apply([q.x, 0.0, q.y]);
                         self.status = match openecraft_core::installation::move_item(prj, *room, *item, [v[0], v[2]]) {
@@ -923,6 +945,27 @@ impl PanelUi {
                 }
             }
         }
+        // While dragging: the lines a corner lines up with (R15.2), and the length and angle
+        // of every wall that changes, gone when the drag ends (R15.9).
+        if let Some(drag) = &self.level_drag {
+            let dash = Stroke::new(1.0, pal.selected.gamma_multiply(0.8));
+            if let Some(x) = self.level_flucht.0 {
+                painter.extend(Shape::dashed_line(&[to_screen([x, self.s2w(rect, rect.min).y]), to_screen([x, self.s2w(rect, rect.max).y])], dash, 6.0, 4.0));
+            }
+            if let Some(z) = self.level_flucht.1 {
+                painter.extend(Shape::dashed_line(&[to_screen([self.s2w(rect, rect.min).x, z]), to_screen([self.s2w(rect, rect.max).x, z])], dash, 6.0, 4.0));
+            }
+            for w in lv.walls.iter().filter(|w| drag.before.iter().find(|b| b.id == w.id).is_none_or(|b| b.a != w.a || b.b != w.b)) {
+                let n = w.left();
+                let mid = to_screen(w.at(w.length() / 2.0, 0.0)) + vec2(n[0], n[1]) * (w.thickness / 2.0 * zoom + 12.0);
+                let angle = (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]).to_degrees();
+                let text = format!("{:.3} m  {angle:.1}°", w.length() / 1000.0);
+                let galley = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), pal.text);
+                let r = Rect::from_center_size(mid, galley.size() + vec2(6.0, 2.0));
+                painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
+                painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
+            }
+        }
         // The garden fences: a thin line with posts every 2 m (R13.3).
         for f in &lv.fences {
             let chosen = self.level_fence == Some(f.id);
@@ -1171,7 +1214,7 @@ impl PanelUi {
             let r = gone.iter().try_for_each(|&o| walls::remove_opening(prj, level, o)).and_then(|()| match kind {
                 PenKind::Fence => walls::wall_to_fence(prj, level, w.id).map(|id| (self.level_wall, self.level_fence) = (None, Some(id))),
                 PenKind::WindowFront => glaze(prj, level, w.id, p(w.a[0], w.a[1]), p(w.b[0], w.b[1])),
-                PenKind::Wall => Ok(()),
+                PenKind::Wall | PenKind::Pillar => Ok(()),
             });
             self.status = match r {
                 Ok(()) => tr_fmt!("Now a {}", tr(kind.title())),
