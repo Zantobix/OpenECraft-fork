@@ -2,7 +2,6 @@
 20 languages, switched while working: menus, generated reports and check messages follow at once.	20 nyelv, munka közben váltható: a menük, a létrehozott kimutatások és az ellenőrzési üzenetek azonnal követik.
 2009, one letter	2009, egy betű
 2009, two letters	2009, két betű
-3D	3D
 3D models	3D-modellek
 A click in a room puts them on the nearest wall at their mounting height or on the ceiling, drawn with the symbols of installation plans after IEC 60617-11.	Egy kattintás a helyiségben a legközelebbi falra helyezi őket a szerelési magasságukban vagy a mennyezetre, az IEC 60617-11 szerinti installációs tervek szimbólumaival rajzolva.
 A code has up to three letters: the main class, a subclass and a class below it, as in B, BG and BGB for a position switch. A tag may use the level that is precise enough.	Egy kód legfeljebb három betűből áll: a főosztály, egy alosztály és egy alatta lévő osztály, mint B, BG és BGB egy helyzetkapcsolónál. Egy azonosító azt a szintet használhatja, amely elég pontos.
@@ -344,7 +343,6 @@ Project check	Projektellenőrzés
 Projects of other electrical CAD programs cannot be imported yet; a project is drawn anew in OpenECraft.	Más villamos CAD-programok projektjei még nem importálhatók; a projektet az OpenECraftban újra meg kell rajzolni.
 Projects: projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported yet; a project is drawn anew in OpenECraft.	Projektek: az EPLAN Electric P8 és az AutoCAD Electrical projektjei még nem importálhatók; a projektet újra kell rajzolni az OpenECraftban.
 Public	Nyilvános
-Push button	Nyomógomb
 QElectroTech is the name of an independent open source project. OpenECraft is not affiliated with it.	A QElectroTech egy független nyílt forráskódú projekt neve. Az OpenECraft nem áll vele kapcsolatban.
 Questions and answers about OpenECraft	Kérdések és válaszok az OpenECraftról
 Read about the designations	Olvasson a jelölésekről

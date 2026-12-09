@@ -1,7 +1,7 @@
 //! Data of `crate::symlib` that the project file holds (see `docs/architecture.md`).
 
 use crate::geom::P;
-use crate::symbols::{Func, Prim, SymbolDomain, PortKind};
+use crate::symbols::{Func, Prim, SymbolDomain, SymbolLayer, PortKind};
 use openecraft_parts::Shared;
 use serde::{Deserialize, Serialize};
 use std::ops::{Deref, DerefMut};
@@ -73,6 +73,12 @@ pub struct UserSymbol {
     pub show_tag: bool,
     pub show_pin_labels: bool,
     pub prims: Vec<Prim>,
+    /// Names of the elements of `prims`, one each (`e1`, `e2`, …): an option of a device
+    /// family hides or changes an element by its name (`symbols::layers::Element`), so
+    /// that deleting or reordering elements keeps what it refers to. Empty: not named
+    /// yet (`UserSymbol::name_elements`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
     pub pins: Vec<UserPin>,
     /// Explicit fluid port functions by zero-based pin index; absent = infer from designation.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -85,6 +91,9 @@ pub struct UserSymbol {
     pub directed_junction: bool,
     /// Pins that are connected inside the symbol (terminals).
     pub bridges: Vec<(usize, usize)>,
+    /// Graphics of the variants and options of a device family over `prims`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<SymbolLayer>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -96,6 +105,14 @@ pub struct UserPin {
     /// Internal bridge attachment rather than a physical device connection point.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub internal: bool,
+}
+
+impl UserSymbol {
+    /// Names the elements of the symbol and points its option layers at them by name
+    /// ([`crate::symbols::layers::name_elements`]).
+    pub fn name_elements(&mut self) {
+        crate::symbols::layers::name_elements(&mut self.ids, self.prims.len(), &mut self.layers);
+    }
 }
 
 impl super::Project {

@@ -390,7 +390,27 @@ fn enclosure_heater_thermostat_and_rail_socket_get_their_models() {
     cooling.functions = vec![FunctionTemplate::new(FnKind::Sensor, "13 14")];
     assert!(model(&cooling).unwrap().1.colors.contains(&BLUE_CAP));
     // Room socket outlets keep their frames.
-    assert_eq!(kind_of(get("GEN.SOCKET-F-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false, spd: false, surface: false, grey: false, pin: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-LID-USB-SPD-2X-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 3, lid: true, usb: true, spd: true, surface: false, grey: false, pin: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-LID-4X-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 4, lid: true, usb: false, spd: false, surface: false, grey: false, pin: false })));
+}
+
+#[test]
+fn surface_mounted_outdoor_and_type_e_socket_outlets_get_their_housings_and_pins() {
+    let parts = default_catalog();
+    let get = |n: &str| parts.iter().find(|p| p.number == n).unwrap_or_else(|| panic!("{n}"));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-AP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false, spd: false, surface: true, grey: false, pin: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-F-IP55-LID-2X-AP")), Some(Kind::Outlet(Outlet::Socket { gangs: 2, lid: true, usb: false, spd: false, surface: true, grey: true, pin: false })));
+    assert_eq!(kind_of(get("GEN.SOCKET-E-UP")), Some(Kind::Outlet(Outlet::Socket { gangs: 1, lid: false, usb: false, spd: false, surface: false, grey: false, pin: true })));
+    // The housing stands out of the wall as deep as the part, the front on it.
+    let flush = model(get("GEN.SOCKET-F-UP")).unwrap().1;
+    let surface = model(get("GEN.SOCKET-F-AP")).unwrap().1;
+    assert!((surface.size()[2] - get("GEN.SOCKET-F-AP").depth).abs() < 0.5, "{:?}", surface.size());
+    assert!(surface.size()[2] > flush.size()[2] + 20.0);
+    // Grey outdoor ones have no white left.
+    let outdoor = model(get("GEN.SOCKET-F-IP55-AP")).unwrap().1;
+    assert!(!outdoor.colors.contains(&WHITE));
+    assert!(model(get("GEN.SOCKET-F-UP")).unwrap().1.colors.contains(&WHITE));
 }
 
 #[test]

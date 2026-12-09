@@ -402,12 +402,13 @@ or Enter), walls are dragged to move them (a corner moves the two walls meeting 
 - **Outlets, switches and heating** (*Insert › Outlets, switches, heating*): socket
   outlets, data and antenna outlets, switches, push buttons, dimmers, room thermostats,
   heating circuit manifolds and single-room control boxes (RTL / TH), drawn with their
-  models in the 3D view. The menu has a tab for outlets, switches and heating, a search,
-  filters by maker and type, the list and the part picked with its 3D model (drag to
-  turn it), its size and mounting height (*Place on the wall* or a double-click places
-  it). It lists
+  models in the 3D view. They are chosen in the Insert center, which in a room shows
+  the device families and a section per kind (outlets, switches, lights, heating,
+  boxes) with the search, the favorites and the recently used entries; the parts of a
+  device family are one entry, its variant and options are chosen at the top of the
+  Insert center before the click on the wall. It lists
   the generic parts of the catalog (`GEN.SOCKET-F-UP`, `GEN.SW-2WAY-UP`, …, manifolds
-  `GEN.HCM-2` … `GEN.HCM-12`, the number of circuits chosen in the menu, `GEN.RTL-BOX`)
+  `GEN.HCM-2` … `GEN.HCM-12`, the number of circuits chosen in the section *Heating*, `GEN.RTL-BOX`)
   and those of the parts database and of the shipped catalogs `gira` (System 55),
   `mdt` (KNX push buttons, glass push button, room temperature controller) and `cosmo`
   (manifolds Standard and Balance, control boxes); a part of a shipped catalog comes
@@ -874,20 +875,18 @@ lengths of their cables are those of the 3D routing.
   instead of the 3D route. `place_cabinet_device` puts the protective devices into the
   distribution board, which the circuits need for their lengths.
 - **In the 3D view and the wall views** (*Insert › Outlets, switches, heating*): the
-  menu chooses the protective device at its top (or *None: not into the schematic*);
-  the part picked is placed with a click on a wall or the ceiling of the room in the 3D
-  view (on a wall at its mounting height; Esc stops), or on the wall in a wall view,
-  and goes into the schematic like *Put in*. The list of the menu is as tall as its
-  parts, at least as the part shown beside it, at most a little more than half the
-  window.
+  Insert center chooses the protective device at its top (or *None: not into the
+  schematic*); the part clicked is placed with a click on a wall or the ceiling of the
+  room in the 3D view (on a wall at its mounting height; Esc stops), or on the wall in a
+  wall view, and goes into the schematic like *Put in*.
 - **The site plan** draws the devices with the symbols of installation plans (IEC
   60617-11) in the colour of their circuit and the connections of the circuits; in 3D
   they are the parts' models (generated ones for the generic parts and parts without a
   model of their own: outlets and switches in their frames, round ceiling lights with
   their domed diffuser, recessed downlights with flange and diffuser, rectangular wall,
   panel and batten lights, emergency lights with their sign, panel heaters with grille
-  and thermostat, towel radiators with their bars, infrared heating panels). The 3D
-  menu *Insert › Outlets, switches, heating* has a tab *Lights* too.
+  and thermostat, towel radiators with their bars, infrared heating panels). The
+  Insert center has a section *Lights* too.
 - **Installation plan pages** (*New installation plan page* in the tab *Electrical
   installation* of the *Buildings* pane, a page type in the *Page properties*; command
   `add_page kind=installation_plan building=… level=…`; in the page view *Start › New
@@ -935,7 +934,7 @@ lengths of their cables are those of the 3D routing.
   900 mm) on the wall, infrared heating panels (`GEN.HEATER-IR-600`) on the ceiling;
   parts of the subgroups *Room heater*, *Towel radiator*, *Infrared heating panel* or
   with a heating element function for walls or ceilings (enclosure heaters of cabinets
-  are none) (*Insert › Outlets, switches, heating*, tab *Heating*).
+  are none) (*Insert › Outlets, switches, heating*, section *Heating*).
 - **Circuits of the schematic** (read only; command `list_circuits`, report
   *Installation circuits*): each protective device of the mains up to 32 A with the
   socket outlets, switches, lights and heating elements behind it: on the nets behind

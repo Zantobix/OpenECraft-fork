@@ -4,6 +4,7 @@
 (no structure)	(geen structuur)
 (optional)	(optioneel)
 --json needs a JSON object	--json verwacht een JSON-object
+3D	3D
 3D model	3D-model
 3D routing	3D-routering
 3D view	3D-weergave
@@ -139,6 +140,7 @@ Current (A)	Stroom (A)
 Custom	Aangepast
 Cutout	Uitsparing
 Cutouts	Uitsparingen
+Cylinder	Cilinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-tekening
 DXF drawing	DXF-tekening
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Beschermingsleiding (Ω)
 Protective device	Beveiligingsapparaat
 Protective measure	Beschermingsmaatregel
 Pump	Pomp
+Push button	Drukknop
 Push button, switch	Drukknop, schakelaar
 Quantity	Hoeveelheid
 Quantity (default 1)	Aantal (standaard 1)
@@ -683,6 +686,7 @@ Single-line diagram	Eenlijnschema
 Site	Terrein
 Site plan	Situatietekening
 Size	Grootte
+Size (mm)	Grootte (mm)
 Socket side	Buszijde
 Solenoid not linked	Magneetspoel niet gekoppeld
 Sort by	Sorteren op
@@ -705,6 +709,7 @@ Summary	Samenvatting
 Supplier	Leverancier
 Supply	Voorziening
 Supply system	Voedingsnet
+Surge protection	Overspanningsbeveiliging
 Swing frame	Zwenkframe
 Symbol	Symbool
 Symbol key	Symboolsleutel
@@ -791,6 +796,7 @@ User name	Gebruikersnaam
 Users	Gebruikers
 VAT ID	Btw-nummer
 Value	Waarde
+Variant	Variant
 Variant of the macro (default: its first)	Variant van de macro (standaard: de eerste)
 Version	Versie
 Viewer	Kijker
@@ -821,6 +827,7 @@ Zs max (Ω)	Zs max (Ω)
 access denied	toegang geweigerd
 approved	goedgekeurd
 bonded	aangesloten
+built-in	ingebouwd
 file or folder not found	bestand of map niet gevonden
 landscape	liggend
 left	naar links
@@ -836,12 +843,14 @@ pcs	st.
 portrait	staand
 rejected	afgewezen
 right	naar rechts
+saved	opgeslagen
 spare	reserve
 strip {} mm, {}	strippen {} mm, {}
 the disk is full	de schijf is vol
 the file exists already	het bestand bestaat al
 this is a folder	dit is een map
 yes	ja
+{} (copy)	{} (kopie)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} heeft al een montagevlak {}
 {} cannot be operated by hand	{} kan niet handmatig worden bediend

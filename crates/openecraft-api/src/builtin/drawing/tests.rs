@@ -1001,7 +1001,7 @@ fn imported_symbols_are_scaled_with_their_wires_and_keep_their_texts() {
     let mut s = new_session();
     s.project_mut().unwrap().symbols.push(UserSymbol {
         key: "user:big".into(),
-        prims: vec![Prim::Line { a: p(0., -16.), b: p(0., 16.), dashed: false }, Prim::Text { pos: p(4., 0.), text: "BIG".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None }],
+        prims: vec![Prim::Line { a: p(0., -16.), b: p(0., 16.), dashed: false }, Prim::Text { pos: p(4., 0.), text: "BIG".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle }],
         pins: vec![UserPin { pos: p(0., -16.), label: "1".into(), internal: false }, UserPin { pos: p(0., 16.), label: "2".into(), internal: false }],
         ..Default::default()
     });
@@ -1183,6 +1183,70 @@ fn a_bare_label_keeps_the_level_of_a_terminal_and_is_checked() {
     assert!(run(&mut s, "update_symbol", json!({ "page": page, "id": three.id, "label": "2" })).is_err());
     assert_eq!(s.project().unwrap(), &before);
     let _ = two;
+}
+
+#[test]
+fn a_symbol_with_layers_is_defined_placed_and_switched_by_commands() {
+    use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let mut s = new_session();
+    let text = |t: &str| Prim::Text { pos: p(0., 0.), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle };
+    let layer = |key: &str, role, base: &str, t: &str| SymbolLayer { key: key.into(), name: key.into(), role, base: base.into(), prims: vec![text(t)], ..Default::default() };
+    let u = UserSymbol {
+        key: "user:socket_layers".into(),
+        name: "Socket".into(),
+        letter: "X".into(),
+        prims: vec![text("COMMON")],
+        pins: vec![UserPin { pos: p(0., -8.), label: "1".into(), internal: false }],
+        layers: vec![layer("1", LayerRole::Variant, "", "SINGLE"), layer("2", LayerRole::Variant, "1", "DOUBLE"), layer("usb", LayerRole::Option, "", "USBMARK")],
+        ..Default::default()
+    };
+    let defined = run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
+    assert_eq!((defined["variants"].clone(), defined["options"].clone()), (json!(["1", "2"]), json!(["usb"])));
+    let listed = run(&mut s, "list_symbols", json!({"query":"user:socket_layers"})).unwrap();
+    assert_eq!(listed[0]["variants"], json!(["1", "2"]));
+    // A built-in key or an unknown variant is refused.
+    assert!(run(&mut s, "define_user_symbol", json!({"symbol": {"key": "coil"}})).is_err());
+    assert!(run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:socket_layers","x":40,"y":40,"variant":"7"})).is_err());
+    let placed = run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:socket_layers","x":40,"y":40})).unwrap();
+    let svg = openecraft_analysis::page_svg(s.project().unwrap(), 0);
+    assert!(svg.contains("COMMON") && svg.contains("SINGLE") && !svg.contains("DOUBLE") && !svg.contains("USBMARK"));
+    run(&mut s, "update_symbol", json!({"page":"1","id":placed["id"],"variant":"2","options":"usb"})).unwrap();
+    let svg = openecraft_analysis::page_svg(s.project().unwrap(), 0);
+    assert!(svg.contains("SINGLE") && svg.contains("DOUBLE") && svg.contains("USBMARK"));
+    assert!(run(&mut s, "update_symbol", json!({"page":"1","id":placed["id"],"options":"lid"})).is_err());
+    // Replacing the symbol keeps one definition.
+    run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
+    assert_eq!(s.project().unwrap().symbols.iter().filter(|x| x.key == "user:socket_layers").count(), 1);
+}
+
+#[test]
+fn a_variant_with_connection_points_of_its_own_is_placed_with_them() {
+    use openecraft_core::symbols::layers::LayerPin;
+    use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let mut s = new_session();
+    let line = |x: f32| Prim::Line { a: p(x, 0.), b: p(x, 8.), dashed: false };
+    let u = UserSymbol {
+        key: "user:breaker".into(),
+        name: "Breaker".into(),
+        letter: "F".into(),
+        pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false }],
+        layers: vec![
+            SymbolLayer { key: "1p".into(), prims: vec![line(0.)], ..Default::default() },
+            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.), line(8.)], pins: vec![LayerPin { pos: p(4., 0.), label: "3".into(), internal: false }, LayerPin { pos: p(8., 0.), label: "5".into(), internal: false }], ..Default::default() },
+            SymbolLayer { key: "aux".into(), role: LayerRole::Option, pins: vec![LayerPin { pos: p(12., 0.), label: "13".into(), internal: false }], ..Default::default() },
+        ],
+        ..Default::default()
+    };
+    run(&mut s, "define_user_symbol", json!({"symbol": serde_json::to_value(&u).unwrap()})).unwrap();
+    let placed = run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:breaker","x":40,"y":40,"variant":"3p"})).unwrap();
+    let find = |s: &crate::builtin::testing::Session| s.project().unwrap().pages[0].symbols.iter().find(|x| x.id as i64 == placed["id"].as_i64().unwrap()).cloned().unwrap();
+    let sym = find(&s);
+    assert_eq!((sym.sym.as_str(), sym.pins.len()), ("user:breaker#3p", 3));
+    run(&mut s, "update_symbol", json!({"page":"1","id":placed["id"],"variant":"1p","options":"aux"})).unwrap();
+    let sym = find(&s);
+    assert_eq!((sym.sym.as_str(), sym.pins.clone()), ("user:breaker#1p+aux", vec!["1".to_string(), "13".into()]));
 }
 
 #[test]

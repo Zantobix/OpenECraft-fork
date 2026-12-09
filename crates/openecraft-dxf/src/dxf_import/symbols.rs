@@ -126,7 +126,7 @@ fn definition(d: &Drawing, name: &str, scale: f32) -> UserSymbol {
             Geo::Arc(c, r, start, sweep, _) => Prim::Poly { pts: super::arc_points(c, r, start, start + sweep).into_iter().map(local).collect(), closed: false, fill: false },
             Geo::Ellipse(c, m, ratio, _) => Prim::Poly { pts: super::ellipse_points(c, m, ratio, 0.0, std::f32::consts::TAU).into_iter().map(local).collect(), closed: true, fill: false },
             Geo::Text { pos, text, height, angle, align } => {
-                Prim::Text { pos: local(pos), text, size: (height * scale).max(1.0), anchor: align, angle: Some(-angle).filter(|a| *a != 0.0), color: None }
+                Prim::Text { valign: Default::default(), pos: local(pos), text, size: (height * scale).max(1.0), anchor: align, angle: Some(-angle).filter(|a| *a != 0.0), color: None }
             }
         })
         .collect();

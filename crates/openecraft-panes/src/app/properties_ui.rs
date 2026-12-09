@@ -19,6 +19,7 @@ pub enum Tab {
     #[default]
     Definitions,
     Functions,
+    Families,
     Schemes,
     Values,
 }
@@ -128,6 +129,7 @@ pub enum Action {
     Reapply(String),
     Removed(usize),
     Error(String),
+    EditFamily(String),
     /// Open the format dialog for a definition.
     EditFormat(String),
     /// Open the format dialog for the definition being edited.
@@ -135,6 +137,51 @@ pub enum Action {
 }
 
 // ------------------------------------------------------------------ definitions
+
+/// Device families are edited in the symbol editor: the tab lists them, each with a
+/// button that opens it there, and the product series the project takes for it.
+pub fn families_tab(ui: &mut egui::Ui, prj: &mut Project, action: &mut Option<Action>) {
+    use openecraft_core::families;
+    ui.weak(tr("Device families with their variants, options, drawings, properties and products are edited in the symbol editor."));
+    ui.add_space(4.0);
+    let list: Vec<(String, String, bool)> = families::all(prj).into_iter().map(|f| (f.key.clone(), families::title(f), f.builtin)).collect();
+    egui::ScrollArea::vertical().id_salt("family_list").auto_shrink([false, false]).show(ui, |ui| {
+        egui::Grid::new("families").striped(true).num_columns(3).show(ui, |ui| {
+            for (key, title, builtin) in &list {
+                ui.label(if *builtin { RichText::new(title) } else { RichText::new(title).strong() }).on_hover_text(key);
+                if icons::text_button(ui, Icon::Symbol, tr("Edit in the symbol editor")).clicked() {
+                    *action = Some(Action::EditFamily(key.clone()));
+                }
+                // The product series of the project: its devices get the parts of it.
+                let series = families::series_names(prj, key);
+                if series.is_empty() {
+                    ui.add_space(0.0);
+                } else {
+                    let current = families::chosen_series(prj, key).map(|s| s.key.clone()).unwrap_or_default();
+                    let shown = series.iter().find(|(k, _)| *k == current).map_or_else(|| tr("Generic").to_string(), |(_, n)| n.clone());
+                    let mut pick = None;
+                    egui::ComboBox::from_id_salt(("family_series", key)).selected_text(tr_fmt!("Series: {}", shown)).show_ui(ui, |ui| {
+                        if ui.selectable_label(current.is_empty(), tr("Generic")).clicked() {
+                            pick = Some(String::new());
+                        }
+                        for (k, n) in &series {
+                            if ui.selectable_label(*k == current, n).clicked() {
+                                pick = Some(k.clone());
+                            }
+                        }
+                    });
+                    if let Some(k) = pick.filter(|k| *k != current) {
+                        *action = Some(match families::set_series(prj, key, &k) {
+                            Ok(n) => Action::Error(tr_fmt!("{} devices got the parts of the series", n)),
+                            Err(e) => Action::Error(e),
+                        });
+                    }
+                }
+                ui.end_row();
+            }
+        });
+    });
+}
 
 pub fn definitions_tab(ui: &mut egui::Ui, prj: &mut Project, st: &mut PropertiesUi, action: &mut Option<Action>) {
     ui.horizontal_wrapped(|ui| {
@@ -855,7 +902,7 @@ pub fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut
                         ui.selectable_value(&mut v, value.clone(), title);
                     }
                 });
-                if let Some(hint) = origin_hint(origin) {
+                if let Some(hint) = origin_hint(prj, obj, k, origin) {
                     combo.response.on_hover_text(hint);
                 }
                 if v != own {
@@ -878,7 +925,7 @@ pub fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut
                     egui::TextEdit::singleline(&mut text)
                 };
                 let r = ui.add(edit.hint_text(hint).desired_width(150.0));
-                let r = match origin_hint(origin) {
+                let r = match origin_hint(prj, obj, k, origin) {
                     Some(hint) => r.on_hover_text(hint),
                     None => r,
                 };
@@ -934,10 +981,14 @@ pub fn property_row(ui: &mut egui::Ui, prj: &mut Project, obj: &Object, st: &mut
 }
 
 /// Where an inherited value comes from, as the hover text of its field.
-fn origin_hint(origin: Origin) -> Option<String> {
+fn origin_hint(prj: &Project, obj: &Object, k: &str, origin: Origin) -> Option<String> {
     use openecraft_core::settings::SettingLevel;
     let level = |l: SettingLevel| tr_fmt!("From: {}", tr(l.title()));
     Some(match origin {
+        Origin::Family => {
+            let from = properties::family_value(prj, obj, k).map(|(_, from, family)| from.describe(prj, &family)).unwrap_or_default();
+            tr_fmt!("From the device family: {}", from)
+        }
         Origin::FunctionDefinition => tr("From the function definition").into(),
         Origin::Part => tr("From the part data").into(),
         Origin::Project => tr("Set for the project").into(),

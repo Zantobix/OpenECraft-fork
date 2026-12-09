@@ -395,12 +395,10 @@ Class {}	Classe {}
 Classification	Classificação
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor e outros agentes podem usar o projeto aberto no editor por meio do Model Context Protocol. Somente programas deste computador que têm o token o alcançam.
 Clear	Limpar
-Clear the search	Limpar a pesquisa
 Clearance	Folga
 Click	Clique
 Click a text or a cross reference: follow its link	Clique em um texto ou uma referência cruzada: seguir seu link
 Click an element in the drawing to edit it.	Clique em um elemento do desenho para editá-lo.
-Click centre, then a point on the circle	Clique no centro e, em seguida, em um ponto do círculo
 Click in a room to place {}	Clique em uma sala para posicionar {}
 Click in the panel layout: a single item of an assembly	Clique no layout do painel: um único item de um conjunto
 Click into the page to place the image	Clique na página para posicionar a imagem
@@ -422,7 +420,6 @@ Click to add to the selected text.	Clique para adicionar ao texto selecionado.
 Click to insert · Esc cancel	Clique para inserir · Esc cancela
 Click to place a comment	Clique para posicionar um comentário
 Click to place the markup text	Clique para posicionar o texto de marcação
-Click to place the text from the field below	Clique para posicionar o texto do campo abaixo
 Click to put new rooms on this level; drop rooms onto it to move them here	Clique para colocar novas salas neste pavimento; solte salas sobre ele para movê-las para cá
 Click to show	Clique para mostrar
 Click to show the building in the site plan; right-click for new levels	Clique para mostrar o edifício na planta de situação; clique direito para novos pisos
@@ -1549,7 +1546,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Ainda não 
 No modules: plug in PLC cards of the schematic.	Nenhum módulo: insira cartões de CLP do esquema elétrico.
 No numbers for	Sem números para
 No panel items: place the devices in the panel layout.	Nenhum item do painel: posicione os dispositivos no layout do painel.
-No part matches.	Nenhuma peça corresponde.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Ainda não há peças marcadas para montagem no piso. Marque uma no gerenciamento de peças: editor de peças › Dados de montagem › Montagem no piso.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Ainda não há peças marcadas para montagem na parede. Marque uma no gerenciamento de peças: editor de peças › Dados de montagem › Montagem na parede.
 No parts of the product group Cables in the parts database.	Nenhuma peça do grupo de produtos Cabos no banco de dados de peças.
@@ -1815,7 +1811,6 @@ Pattern	Padrão
 Pattern…	Padrão…
 Pause	Pausar
 Peak power	Potência de pico
-Pick a part in the list.	Escolha uma peça na lista.
 Picture of	Imagem de
 Pin-out	Pinagem
 Pipe run	Percurso de tubulação
@@ -2251,7 +2246,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Rolar aplica zoom, também onde moveria a vista
 Search (* and ? as placeholders)…	Pesquisar (* e ? como curingas)…
 Search below this folder	Pesquisar abaixo desta pasta
-Search number, description, maker	Pesquisar número, descrição, fabricante
 Search the enclosures of the parts database and the catalogs for a new one	Procurar um novo gabinete no banco de dados de peças e nos catálogos
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Pesquisar no servidor de peças por catálogo, grupo de produtos e dados técnicos, adicionar peças e verificar se há atualizações no banco de dados
 Search…	Pesquisar…
@@ -2286,7 +2280,6 @@ Select a wire in the list or in the 3D view.	Selecione um fio na lista ou na vis
 Select all	Selecionar tudo
 Select an element in the list or the drawing.	Selecione um elemento na lista ou no desenho.
 Select an item in the list or in the 3D view.	Selecione um item na lista ou na vista 3D.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Selecionar e arrastar elementos; as alças do selecionado mudam seu tamanho, a alça redonda o gira; Del exclui
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Selecione e arraste nós e contornos, os cantos de um contorno selecionado e sua alça redonda; arraste o fundo para deslocar, role para aplicar zoom
 Select assembly	Selecionar conjunto
 Select device	Selecionar dispositivo
@@ -2476,7 +2469,6 @@ Subsystem {}	Subsistema {}
 Suggested texts	Textos sugeridos
 Sums the column in a row below the last row of the report	Soma a coluna em uma linha abaixo da última linha do relatório
 Supply and conditions	Alimentação e condições
-Surge protection	Proteção contra surtos
 Swing frames out	Quadros basculantes para fora
 Swing the enclosure door open or shut (door devices and their wires move with it)	Abrir ou fechar a porta do gabinete (os dispositivos da porta e seus fios acompanham)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Abrir ou fechar a porta do armário (os dispositivos da porta e os seus fios movem-se com ela); o ângulo está no menu do clique direito
@@ -2775,7 +2767,6 @@ Valve terminals, service units and manifolds: their fluid devices in slot order,
 Variable	Variável
 Variable of the program	Variável do programa
 Variables	Variáveis
-Variant	Variante
 Variant {} of macro {} replaced	Variante {} da macro {} substituída
 Variant {} of macro {} saved	Variante {} da macro {} salva
 Vault	Vault
@@ -2824,7 +2815,6 @@ What's new in OpenECraft {}	Novidades do OpenECraft {}
 Wheel and touch	Roda e toque
 Wheel: zoom · drag: move · click on a room: its floor plan	Roda: zoom · arrastar: mover · clique num ambiente: a sua planta
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Roda: zoom · arrastar: mover · clique numa sala: sua planta · arrastar um vértice do limite do terreno
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Roda: zoom · clique com o botão direito: cancelar · os gráficos se ajustam a 0,5 mm, os pontos de conexão à grade de 4 mm
 When it differs from the page	Quando difere da página
 Where	Posição
 Where it is on its way; drag to put it there by hand	Onde ele está em seu curso; arraste para colocá-lo ali manualmente
@@ -2919,7 +2909,6 @@ along z	ao longo de z
 always	sempre
 any	qualquer
 both ends	ambas as extremidades
-built-in	integrado
 by hand	manualmente
 changed in the library	alterada na biblioteca
 computed	calculado
@@ -3022,7 +3011,6 @@ x y	x y
 {} (archive)	{} (arquivo compactado)
 {} (built-in)	{} (integrado)
 {} (class {})	{} (classe {})
-{} (copy)	{} (cópia)
 {} (default)	{} (padrão)
 {} (first column)	{} (primeira coluna)
 {} (in development)	{} (em desenvolvimento)
@@ -3152,7 +3140,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} de {} entradas mostradas: pesquise para restringir a lista
 {} of {} items	{} de {} itens
 {} of {} pages locked	{} de {} páginas bloqueadas
-{} of {} parts · double-click: place	{} de {} peças · clique duplo: colocar
 {} of {} pins used	{} de {} pinos usados
 {} of {} rows	{} de {} linhas
 {} of {} wires	{} de {} fios
@@ -3246,7 +3233,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} fios, {} m de fio no total
 — Line	— Linha
 • Connection point	• Ponto de conexão
-○ Circle	○ Círculo
 ☐ Rect	☐ Retângulo
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Conflitos: alterados no projeto e no outro sistema desde a última exportação; os conflitos marcados são substituídos
 ⚠ Problem	⚠ Problema

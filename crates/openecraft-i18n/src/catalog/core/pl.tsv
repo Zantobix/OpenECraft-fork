@@ -115,6 +115,7 @@ Auxiliary function: NO contact, on-delay	Funkcja pomocnicza: styk zwierny, opó�
 Auxiliary function: changeover	Funkcja pomocnicza: styk przełączny
 Auxiliary function: main contact	Funkcja pomocnicza: styk główny
 Auxiliary relay coil R (JIS)	Cewka przekaźnika pomocniczego R (JIS)
+Auxiliary switch	Łącznik pomocniczy
 B10d	B10d
 Ball valve	Zawór kulowy
 Bar	Bar
@@ -397,7 +398,6 @@ Customs tariff number	Kod taryfy celnej
 Cut length (m)	Długość cięcia (m)
 Cut length (mm)	Długość cięcia (mm)
 Cut length {} mm	Długość cięcia {} mm
-Cylinder	Siłownik
 Cylinder, double-acting	Siłownik dwustronnego działania
 Cylinder, single-acting	Siłownik jednostronnego działania
 DC +	DC +
@@ -1729,7 +1729,6 @@ Single-line / overview	Schemat jednokreskowy / przegląd
 Single-pole switching devices in the line conductors	Łączniki jednobiegunowe w przewodach fazowych
 Siren	Syrena
 Site address	Adres miejsca instalacji
-Size (mm)	Rozmiar (mm)
 Skipped	Pominięto
 Sliding to the left	Przesuwne w lewo
 Sliding to the right	Przesuwne w prawo

@@ -82,3 +82,25 @@ fn semiconductors_are_not_passive_components() {
         assert_eq!(category(key), Category::Passive, "{key}");
     }
 }
+
+#[test]
+fn a_dashed_line_is_cut_into_its_strokes() {
+    let line = [p(0.0, 0.0), p(10.0, 0.0)];
+    assert_eq!(dash_pieces(&line, false, Dash::Solid), vec![line.to_vec()]);
+    let dashes = dash_pieces(&line, false, Dash::Dashed);
+    // 1.5 mm strokes, 0.8 mm gaps.
+    assert_eq!(dashes[0], vec![p(0.0, 0.0), p(1.5, 0.0)]);
+    assert!((dashes[1][0].x - 2.3).abs() < 1e-4);
+    assert!(dashes.len() == 5, "{}", dashes.len());
+    // Round a corner the stroke goes on.
+    let bent = dash_pieces(&[p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], false, Dash::Dashed);
+    assert_eq!(bent[0], vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 0.5)]);
+}
+
+#[test]
+fn texts_without_a_vertical_alignment_stand_in_the_middle() {
+    let t: Prim = serde_json::from_str(r#"{"Text":{"pos":{"x":0.0,"y":0.0},"text":"A","size":2.0,"anchor":"Left"}}"#).unwrap();
+    assert!(matches!(t, Prim::Text { valign: VAlign::Middle, .. }));
+    let json = serde_json::to_string(&t).unwrap();
+    assert!(!json.contains("valign"), "{json}");
+}

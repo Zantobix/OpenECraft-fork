@@ -115,6 +115,7 @@ Auxiliary function: NO contact, on-delay	Допоміжна функція: за
 Auxiliary function: changeover	Допоміжна функція: перемикальний контакт
 Auxiliary function: main contact	Допоміжна функція: головний контакт
 Auxiliary relay coil R (JIS)	Котушка допоміжного реле R (JIS)
+Auxiliary switch	Допоміжний вимикач
 B10d	B10d
 Ball valve	Кульовий кран
 Bar	Бар
@@ -390,7 +391,6 @@ Customer phone	Телефон замовника
 Customs tariff number	Код митного тарифу
 Cut length (m)	Довжина відрізання (м)
 Cut length (mm)	Довжина відрізання (мм)
-Cylinder	Циліндр
 Cylinder, double-acting	Циліндр двосторонньої дії
 Cylinder, single-acting	Циліндр односторонньої дії
 DC +	DC +
@@ -1715,7 +1715,6 @@ Single-line / overview	Однолінійна / огляд
 Single-pole switching devices in the line conductors	Однополюсні комутаційні апарати у фазних провідниках
 Siren	Сирена
 Site address	Адреса місця встановлення
-Size (mm)	Розмір (мм)
 Skipped	Пропущено
 Sliding to the left	Розсувна вліво
 Sliding to the right	Розсувна вправо

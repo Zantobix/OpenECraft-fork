@@ -4,6 +4,7 @@
 (no structure)	(yapı yok)
 (optional)	(isteğe bağlı)
 --json needs a JSON object	--json bir JSON nesnesi gerektirir
+3D	3D
 3D model	3D model
 3D routing	3D yönlendirme
 3D view	3B görünüm
@@ -139,6 +140,7 @@ Current (A)	Akım (A)
 Custom	Özel
 Cutout	Kesim
 Cutouts	Kesimler
+Cylinder	Silindir
 DCavg (%)	DCavg (%)
 DWG drawing	DWG çizimi
 DXF drawing	DXF çizimi
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Koruma iletkeni (Ω)
 Protective device	Koruma cihazı
 Protective measure	Koruma önlemi
 Pump	Pompa
+Push button	Buton
 Push button, switch	Buton, şalter
 Quantity	Miktar
 Quantity (default 1)	Miktar (varsayılan 1)
@@ -683,6 +686,7 @@ Single-line diagram	Tek hat şeması
 Site	Arsa
 Site plan	Vaziyet planı
 Size	Boyut
+Size (mm)	Boyut (mm)
 Socket side	Soket tarafı
 Solenoid not linked	Solenoid ilişkilendirilmemiş
 Sort by	Sıralama ölçütü
@@ -705,6 +709,7 @@ Summary	Özet
 Supplier	Tedarikçi
 Supply	Besleme
 Supply system	Besleme şebekesi
+Surge protection	Aşırı gerilim koruması
 Swing frame	Döner çerçeve
 Symbol	Sembol
 Symbol key	Sembol anahtarı
@@ -792,6 +797,7 @@ User name	Kullanıcı adı
 Users	Kullanıcılar
 VAT ID	KDV numarası
 Value	Değer
+Variant	Varyant
 Variant of the macro (default: its first)	Makronun varyantı (varsayılan: ilki)
 Version	Sürüm
 Viewer	Görüntüleyici
@@ -822,6 +828,7 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	erişim reddedildi
 approved	onaylandı
 bonded	kuşaklandı
+built-in	yerleşik
 file or folder not found	dosya veya klasör bulunamadı
 landscape	yatay
 left	sola
@@ -837,12 +844,14 @@ pcs	adet
 portrait	dikey
 rejected	reddedildi
 right	sağa
+saved	kaydedildi
 spare	yedek
 strip {} mm, {}	soyma {} mm, {}
 the disk is full	disk dolu
 the file exists already	dosya zaten var
 this is a folder	bu bir klasör
 yes	evet
+{} (copy)	{} (kopya)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} içinde zaten bir {} montaj düzlemi var
 {} cannot be operated by hand	{} elle kumanda edilemez

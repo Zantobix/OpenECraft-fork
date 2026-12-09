@@ -13,7 +13,9 @@ fn a_symbol_made_from_a_picture_is_shown_whole() {
     let svg = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10" fill="none" stroke="black"/></svg>"#;
     app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
     let se = &app.symed;
-    let u = app.session.prj.symbols.iter().find(|u| se.sel.as_ref() == Some(&u.key)).expect("selected");
+    // Made in the library of the user and opened in the editor.
+    let Doc::Symbol(key) = &se.doc else { panic!("no symbol opened") };
+    let u = app.library.prj.symbols.iter().find(|u| &u.key == key).expect("in the library");
     let b = symbols::bounds_of(&u.prims, u.pins.iter().map(|pin| pin.pos));
     for q in [b.min, b.max] {
         let s = CANVAS / 2.0 + se.pan + vec2(q.x, q.y) * se.zoom;

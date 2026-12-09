@@ -85,7 +85,7 @@ fn native_items(prims: &mut Vec<crate::symbols::Prim>) -> (Vec<Shape>, Vec<TextI
             Prim::Circle { c, r, fill, color } => {
                 shapes.push(Shape { id: next(), kind: ShapeKind::Circle, a: *c, b: *c + crate::geom::p(*r, 0.0), fill: *fill, color: *color, ..Default::default() })
             }
-            Prim::Text { pos, text, size, anchor, angle, color } => {
+            Prim::Text { pos, text, size, anchor, angle, color, .. } => {
                 // Upside-down text is turned half a turn and anchored on the other side,
                 // as a symbol draws its texts.
                 let mut angle = ((angle.unwrap_or_default() + 180.0).rem_euclid(360.0)) - 180.0;

@@ -115,6 +115,7 @@ Auxiliary function: NO contact, on-delay	Hulpfunctie: maakcontact, opkomvertraag
 Auxiliary function: changeover	Hulpfunctie: wisselcontact
 Auxiliary function: main contact	Hulpfunctie: hoofdcontact
 Auxiliary relay coil R (JIS)	Spoel hulprelais R (JIS)
+Auxiliary switch	Hulpschakelaar
 B10d	B10d
 Ball valve	Kogelkraan
 Bar	Bar
@@ -390,7 +391,6 @@ Customer phone	Telefoon van de klant
 Customs tariff number	Douanetariefnummer
 Cut length (m)	Snijlengte (m)
 Cut length (mm)	Snijlengte (mm)
-Cylinder	Cilinder
 Cylinder, double-acting	Cilinder, dubbelwerkend
 Cylinder, single-acting	Cilinder, enkelwerkend
 DC +	DC +
@@ -1716,7 +1716,6 @@ Single-line / overview	Eenlijnig / overzicht
 Single-pole switching devices in the line conductors	Eenpolige schakelaars in de fasegeleiders
 Siren	Sirene
 Site address	Adres van de opstellingsplaats
-Size (mm)	Grootte (mm)
 Skipped	Overgeslagen
 Sliding to the left	Schuivend naar links
 Sliding to the right	Schuivend naar rechts

@@ -390,12 +390,10 @@ Class {}	类别 {}
 Classification	分类
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code、Claude Desktop、VS Code、Cursor 和其他智能体可通过 Model Context Protocol 使用编辑器中打开的项目。只有此计算机上持有令牌的程序才能访问。
 Clear	清除
-Clear the search	清除搜索
 Clearance	间距
 Click	单击
 Click a text or a cross reference: follow its link	单击文本或交叉引用：打开其链接
 Click an element in the drawing to edit it.	单击图形中的元素以对其进行编辑。
-Click centre, then a point on the circle	单击圆心，然后单击圆上的一点
 Click in a room to place {}	点击房间以放置 {}
 Click in the panel layout: a single item of an assembly	在安装板布局中单击：组件中的单个项
 Click into the page to place the image	在页中单击以放置图像
@@ -417,7 +415,6 @@ Click to add to the selected text.	单击以添加到所选文本。
 Click to insert · Esc cancel	单击以插入 · Esc 取消
 Click to place a comment	单击以放置批注
 Click to place the markup text	单击以放置标记文本
-Click to place the text from the field below	单击以放置下方字段中的文本
 Click to put new rooms on this level; drop rooms onto it to move them here	单击以将新房间放在此楼层；将房间拖放到此处以将其移到此楼层
 Click to show	单击以显示
 Click to show the building in the site plan; right-click for new levels	单击以在总平面图中显示该建筑物；右键单击可添加新楼层
@@ -1523,7 +1520,6 @@ No macros yet. Select items in a schematic and save them as a macro.	尚无宏�
 No modules: plug in PLC cards of the schematic.	没有模块：请插入原理图中的 PLC 卡件。
 No numbers for	不编号
 No panel items: place the devices in the panel layout.	没有布局元件：请在安装板布局中放置设备。
-No part matches.	没有匹配的部件。
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	尚无标记为落地安装的部件。请在部件管理中标记：部件编辑器 › 安装数据 › 落地安装。
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	尚无标记为墙面安装的部件。请在部件管理中标记：部件编辑器 › 安装数据 › 墙面安装。
 No parts of the product group Cables in the parts database.	部件数据库中没有产品组“电缆”的部件。
@@ -1786,7 +1782,6 @@ Pattern	阵列
 Pattern…	阵列…
 Pause	挂起
 Peak power	峰值功率
-Pick a part in the list.	请在列表中选择部件。
 Picture of	图片来源
 Pin-out	引脚分配
 Pipe run	管道走线
@@ -2214,7 +2209,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	滚动时缩放，在平移处也是如此
 Search (* and ? as placeholders)…	搜索（* 和 ? 作为通配符）…
 Search below this folder	在此文件夹下搜索
-Search number, description, maker	搜索编号、描述、制造商
 Search the enclosures of the parts database and the catalogs for a new one	在部件数据库和目录中搜索新机柜
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	按目录、产品组和技术数据搜索部件服务器，添加部件并检查数据库更新
 Search…	搜索…
@@ -2249,7 +2243,6 @@ Select a wire in the list or in the 3D view.	在列表或 3D 视图中选择一�
 Select all	全选
 Select an element in the list or the drawing.	在列表或图形中选择一个元素。
 Select an item in the list or in the 3D view.	在列表或 3D 视图中选择元件。
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	选择并拖动元素；拖动所选元素的夹点可改变大小，拖动圆点可旋转；Del 删除
 Select assembly	选择组件
 Select device	选择设备
 Select none	全部不选
@@ -2434,7 +2427,6 @@ Subsystem {}	子系统 {}
 Suggested texts	建议文字
 Sums the column in a row below the last row of the report	在报表最后一行下方的一行中对该列求和
 Supply and conditions	电源进线和条件
-Surge protection	浪涌保护
 Swing frames out	转出旋转框架
 Swing the enclosure door open or shut (door devices and their wires move with it)	打开或关闭机柜柜门（柜门设备及其导线随之摆动）
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	打开或关闭机柜门（门上设备及其导线随之移动）；角度在右键菜单中
@@ -2729,7 +2721,6 @@ Valve terminals, service units and manifolds: their fluid devices in slot order,
 Variable	变量
 Variable of the program	程序的变量
 Variables	变量列表
-Variant	变体
 Variant {} of macro {} replaced	已替换宏 {1} 的变体 {0}
 Variant {} of macro {} saved	已保存宏 {1} 的变体 {0}
 Vault	Vault
@@ -2777,7 +2768,6 @@ What's new in OpenECraft {}	OpenECraft {} 的新功能
 Wheel and touch	滚轮和触摸
 Wheel: zoom · drag: move · click on a room: its floor plan	滚轮：缩放 · 拖动：移动 · 单击房间：其平面图
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	滚轮：缩放 · 拖动：移动 · 单击房间：其平面图 · 拖动场地边界的角点
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	滚轮：缩放 · 右键单击：取消 · 图形捕捉到 0.5 mm，连接点捕捉到 4 mm 栅格
 When it differs from the page	与该页不同时
 Where	位置
 Where it is on its way; drag to put it there by hand	它在行程中的位置；拖动可手动将其移到该处
@@ -2872,7 +2862,6 @@ along z	沿 z
 always	始终
 any	任意
 both ends	两端
-built-in	内置
 by hand	手动
 changed in the library	已在库中更改
 computed	计算值
@@ -2970,7 +2959,6 @@ x y	x y
 {} (archive)	{}（归档）
 {} (built-in)	{}（内置）
 {} (class {})	{}（类别 {}）
-{} (copy)	{}（副本）
 {} (default)	{}（默认）
 {} (first column)	{}（第一列）
 {} (in development)	{}（开发中）
@@ -3099,7 +3087,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	显示 {} / {} 个条目：请搜索以缩小列表范围
 {} of {} items	{} / {} 个元件
 {} of {} pages locked	已锁定 {} / {} 页
-{} of {} parts · double-click: place	{} / {} 个部件 · 双击：放置
 {} of {} pins used	已使用 {} / {} 个插针
 {} of {} rows	{} / {} 行
 {} of {} wires	{} / {} 条导线
@@ -3191,7 +3178,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}：{} 条导线，导线总长 {} m
 — Line	— 线
 • Connection point	• 连接点
-○ Circle	○ 圆
 ☐ Rect	☐ 矩形
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ 冲突：自上次导出以来在项目和其他系统中均已更改；勾选的冲突将被覆盖
 ⚠ Problem	⚠ 问题

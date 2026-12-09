@@ -460,14 +460,16 @@ reciben una longitud en las propiedades de la sala (comandos `set_room_outline`,
   calefacción*): tomas de corriente, tomas de datos y de antena, interruptores,
   pulsadores, reguladores de luz, termostatos de ambiente, colectores de circuitos de
   calefacción y cajas de regulación individual (RTL / TH), dibujados con sus modelos en
-  la vista 3D. El menú tiene una pestaña para tomas, otra para interruptores y otra para
-  calefacción, una búsqueda, filtros por fabricante y tipo, la lista y el artículo
-  elegido con su modelo 3D (arrastre para girarlo), su tamaño y su altura de montaje
-  (*Colocar en la pared* o un doble clic lo coloca). Enumera
+  la vista 3D. Se eligen en el centro de inserción, que en una sala muestra las familias
+  de dispositivos y una sección por tipo (tomas, interruptores, luminarias, calefacción,
+  cajas) con la búsqueda, los favoritos y las entradas usadas recientemente; los
+  artículos de una familia de dispositivos son una sola entrada, su variante y sus
+  opciones se eligen en la parte superior del centro de inserción antes del clic en la
+  pared. Enumera
   los artículos genéricos del catálogo (`GEN.SOCKET-F-UP`, `GEN.SW-2WAY-UP`, …,
-  colectores `GEN.HCM-2` … `GEN.HCM-12`, con el número de circuitos elegido en el menú,
-  `GEN.RTL-BOX`) y los de la base de datos de artículos y de los catálogos suministrados
-  `gira` (System 55), `mdt` (pulsadores KNX, pulsador de cristal, regulador de
+  colectores `GEN.HCM-2` … `GEN.HCM-12`, con el número de circuitos elegido en la
+  sección *Calefacción*, `GEN.RTL-BOX`) y los de la base de datos de artículos y de los
+  catálogos suministrados `gira` (System 55), `mdt` (pulsadores KNX, pulsador de cristal, regulador de
   temperatura ambiente) y `cosmo` (colectores Standard y Balance, cajas de regulación);
   un artículo de un catálogo suministrado entra en el proyecto cuando se elige. Un
   artículo con una *Altura de montaje* en sus datos técnicos va en la pared a esa altura
@@ -994,12 +996,11 @@ longitudes de sus cables son las del tendido 3D.
   `place_cabinet_device` coloca los dispositivos de protección en el cuadro de
   distribución, que los circuitos necesitan para sus longitudes.
 - **En la vista 3D y en las vistas de pared** (*Insertar › Tomas, interruptores,
-  calefacción*): el menú elige el dispositivo de protección en su parte superior (o
-  *Ninguno: no al esquema*); el artículo elegido se coloca con un clic en una pared o en
-  el techo de la sala en la vista 3D (en una pared, a su altura de montaje; Esc termina),
-  o en la pared en una vista de pared, y pasa al esquema como con *Insertar*. La lista
-  del menú es tan alta como sus artículos, al menos como el artículo mostrado junto a
-  ella y como máximo un poco más de la mitad de la ventana.
+  calefacción*): el centro de inserción elige el dispositivo de protección en su parte
+  superior (o *Ninguno: no al esquema*); el artículo pulsado se coloca con un clic en
+  una pared o en el techo de la sala en la vista 3D (en una pared, a su altura de
+  montaje; Esc termina), o en la pared en una vista de pared, y pasa al esquema como con
+  *Insertar*.
 - **El plano de situación** dibuja los dispositivos con los símbolos de los planos de
   instalación (IEC 60617-11) en el color de su circuito y las conexiones de los
   circuitos; en 3D son los modelos de los artículos (generados para los artículos
@@ -1007,8 +1008,8 @@ longitudes de sus cables son las del tendido 3D.
   luminarias de techo redondas con su difusor abovedado, downlights empotrados con aro y
   difusor, luminarias rectangulares de pared, de panel y de regleta, luminarias de
   emergencia con su rótulo, calefactores de panel con rejilla y termostato, radiadores
-  toalleros con sus barras, paneles calefactores por infrarrojos). El menú 3D
-  *Insertar › Tomas, interruptores, calefacción* tiene también una pestaña *Luminarias*.
+  toalleros con sus barras, paneles calefactores por infrarrojos). El centro de
+  inserción tiene también una sección *Luminarias*.
 - **Las páginas de plano de instalación** (*Nueva página de plano de instalación* en la
   pestaña *Instalación eléctrica* del panel *Edificios*, un tipo de página en las
   *Propiedades de la página*; comando `add_page kind=installation_plan building=…
@@ -1062,7 +1063,7 @@ longitudes de sus cables son las del tendido 3D.
   (`GEN.HEATER-IR-600`) en el techo; artículos de los subgrupos *Calefactor de sala*,
   *Radiador toallero*, *Panel calefactor por infrarrojos* o con una función de elemento
   calefactor para paredes o techos (las resistencias calefactoras de los armarios no lo
-  son) (*Insertar › Tomas, interruptores, calefacción*, pestaña *Calefacción*).
+  son) (*Insertar › Tomas, interruptores, calefacción*, sección *Calefacción*).
 - **Circuitos del esquema** (solo lectura; comando `list_circuits`, informe
   *Circuitos de instalación*): cada dispositivo de protección de la red de hasta 32 A con
   las tomas de corriente, los interruptores, las luminarias y los elementos calefactores

@@ -115,6 +115,7 @@ Auxiliary function: NO contact, on-delay	Função auxiliar: contato NA, retardo 
 Auxiliary function: changeover	Função auxiliar: contato reversor
 Auxiliary function: main contact	Função auxiliar: contato principal
 Auxiliary relay coil R (JIS)	Bobina de relé auxiliar R (JIS)
+Auxiliary switch	Chave auxiliar
 B10d	B10d
 Ball valve	Válvula de esfera
 Bar	Bar
@@ -390,7 +391,6 @@ Customer phone	Telefone do cliente
 Customs tariff number	Número da tarifa aduaneira
 Cut length (m)	Comprimento de corte (m)
 Cut length (mm)	Comprimento de corte (mm)
-Cylinder	Cilindro
 Cylinder, double-acting	Cilindro de dupla ação
 Cylinder, single-acting	Cilindro de simples ação
 DC +	CC +
@@ -1715,7 +1715,6 @@ Single-line / overview	Unifilar / visão geral
 Single-pole switching devices in the line conductors	Dispositivos de manobra unipolares nos condutores de fase
 Siren	Sirene
 Site address	Endereço do local de instalação
-Size (mm)	Tamanho (mm)
 Skipped	Ignorado
 Sliding to the left	De correr para a esquerda
 Sliding to the right	De correr para a direita

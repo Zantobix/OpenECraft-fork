@@ -395,12 +395,10 @@ Class {}	Klasse {}
 Classification	Klassifikation
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor og andre agenter kan bruge projektet, der er åbent i editoren, via Model Context Protocol. Kun programmer på denne computer med tokenet når det.
 Clear	Ryd
-Clear the search	Ryd søgningen
 Clearance	Frigang
 Click	Klik
 Click a text or a cross reference: follow its link	Klik på en tekst eller en krydsreference: følg dens link
 Click an element in the drawing to edit it.	Klik på et element i tegningen for at redigere det.
-Click centre, then a point on the circle	Klik på centrum og derefter på et punkt på cirklen
 Click in a room to place {}	Klik i et rum for at placere {}
 Click in the panel layout: a single item of an assembly	Klik i tavlelayoutet: et enkelt element i en samling
 Click into the page to place the image	Klik på siden for at placere billedet
@@ -422,7 +420,6 @@ Click to add to the selected text.	Klik for at føje til den markerede tekst.
 Click to insert · Esc cancel	Klik for at indsætte · Esc annullerer
 Click to place a comment	Klik for at placere en kommentar
 Click to place the markup text	Klik for at placere markeringsteksten
-Click to place the text from the field below	Klik for at placere teksten fra feltet nedenfor
 Click to put new rooms on this level; drop rooms onto it to move them here	Klik for at lægge nye rum på denne etage; slip rum på den for at flytte dem hertil
 Click to show	Klik for at vise
 Click to show the building in the site plan; right-click for new levels	Klik for at vise bygningen i situationsplanen; højreklik for nye etager
@@ -1549,7 +1546,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Endnu ingen
 No modules: plug in PLC cards of the schematic.	Ingen moduler: Isæt PLC-kort fra diagrammet.
 No numbers for	Ingen numre for
 No panel items: place the devices in the panel layout.	Ingen layoutelementer: placer enhederne i tavlelayoutet.
-No part matches.	Ingen dele passer.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Ingen artikler er markeret til gulvmontage endnu. Markér en i artikelstyringen: artikeleditor › Monteringsdata › Gulvmontage.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Ingen artikler er markeret til vægmontage endnu. Markér en i artikelstyringen: artikeleditor › Monteringsdata › Vægmontage.
 No parts of the product group Cables in the parts database.	Ingen artikler fra produktgruppen Kabler i artikeldatabasen.
@@ -1815,7 +1811,6 @@ Pattern	Mønster
 Pattern…	Mønster…
 Pause	Pause
 Peak power	Spidseffekt
-Pick a part in the list.	Vælg en del på listen.
 Picture of	Billede af
 Pin-out	Benforbindelse
 Pipe run	Rørtracé
@@ -2251,7 +2246,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Rulning zoomer, også hvor den panorerer
 Search (* and ? as placeholders)…	Søg (* og ? som jokertegn)…
 Search below this folder	Søg under denne mappe
-Search number, description, maker	Søg nummer, beskrivelse, producent
 Search the enclosures of the parts database and the catalogs for a new one	Søg en ny kapsling i artikeldatabasen og katalogerne
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Søg på artikelserveren efter katalog, produktgruppe og tekniske data, tilføj artikler, og kontrollér databasen for opdateringer
 Search…	Søg…
@@ -2286,7 +2280,6 @@ Select a wire in the list or in the 3D view.	Vælg en ledning i listen eller i 3
 Select all	Markér alt
 Select an element in the list or the drawing.	Vælg et element i listen eller tegningen.
 Select an item in the list or in the 3D view.	Vælg et element på listen eller i 3D-visningen.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Markér og træk elementer; håndtagene på det markerede ændrer dets størrelse, det runde håndtag drejer det; Del sletter
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Vælg og træk knuder og omrids, hjørnerne af et markeret omrids og dets runde håndtag; træk i baggrunden for at panorere, rul for at zoome
 Select assembly	Vælg samling
 Select device	Vælg enhed
@@ -2476,7 +2469,6 @@ Subsystem {}	Delsystem {}
 Suggested texts	Foreslåede tekster
 Sums the column in a row below the last row of the report	Summerer kolonnen i en række under rapportens sidste række
 Supply and conditions	Forsyning og forhold
-Surge protection	Overspændingsbeskyttelse
 Swing frames out	Svingrammer svinget ud
 Swing the enclosure door open or shut (door devices and their wires move with it)	Sving kapslingsdøren op eller i (dørenheder og deres ledninger følger med)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Sving tavledøren åben eller lukket (dørapparater og deres ledninger følger med); vinklen findes i højrekliksmenuen
@@ -2775,7 +2767,6 @@ Valve terminals, service units and manifolds: their fluid devices in slot order,
 Variable	Variabel
 Variable of the program	Variabel i programmet
 Variables	Variabler
-Variant	Variant
 Variant {} of macro {} replaced	Variant {} af makroen {} er erstattet
 Variant {} of macro {} saved	Variant {} af makroen {} er gemt
 Vault	Vault
@@ -2824,7 +2815,6 @@ What's new in OpenECraft {}	Nyt i OpenECraft {}
 Wheel and touch	Hjul og berøring
 Wheel: zoom · drag: move · click on a room: its floor plan	Hjul: zoom · træk: flyt · klik på et rum: dets plantegning
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Hjul: zoom · træk: flyt · klik på et rum: dets plantegning · træk et hjørne af grundgrænsen
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Hjul: zoom · højreklik: annuller · grafik fastgøres til 0,5 mm, tilslutningspunkter til 4 mm-gitteret
 When it differs from the page	Når den afviger fra siden
 Where	Placering
 Where it is on its way; drag to put it there by hand	Hvor den er på sin vej; træk for at stille den der manuelt
@@ -2919,7 +2909,6 @@ along z	langs z
 always	altid
 any	vilkårligt
 both ends	begge ender
-built-in	indbygget
 by hand	manuelt
 changed in the library	ændret i biblioteket
 computed	beregnet
@@ -3022,7 +3011,6 @@ x y	x y
 {} (archive)	{} (arkiv)
 {} (built-in)	{} (indbygget)
 {} (class {})	{} (klasse {})
-{} (copy)	{} (kopi)
 {} (default)	{} (standard)
 {} (first column)	{} (første kolonne)
 {} (in development)	{} (under udvikling)
@@ -3152,7 +3140,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} af {} poster vist: søg for at indsnævre listen
 {} of {} items	{} af {} elementer
 {} of {} pages locked	{} af {} sider låst
-{} of {} parts · double-click: place	{} af {} dele · dobbeltklik: placer
 {} of {} pins used	{} af {} ben i brug
 {} of {} rows	{} af {} rækker
 {} of {} wires	{} af {} ledninger
@@ -3246,7 +3233,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} ledninger, i alt {} m ledning
 — Line	— Linje
 • Connection point	• Tilslutningspunkt
-○ Circle	○ Cirkel
 ☐ Rect	☐ Rekt.
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikter: ændret i projektet og i det andet system siden den seneste eksport; markerede konflikter overskrives
 ⚠ Problem	⚠ Problem

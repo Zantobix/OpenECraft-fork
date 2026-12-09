@@ -234,7 +234,7 @@ impl Reader<'_> {
         match primitive {
             Prim::Line { a, b, .. } => Prim::Path { pts: vec![a, b], closed: false, fill: false, width, color, dashed },
             Prim::Poly { pts, closed, fill } => Prim::Path { pts, closed, fill, width, color, dashed },
-            Prim::Text { pos, text, size, anchor, angle, .. } => Prim::Text { pos, text, size, anchor, angle, color },
+            Prim::Text { pos, text, size, anchor, angle, valign, .. } => Prim::Text { pos, text, size, anchor, angle, color, valign },
             other => other,
         }
     }
@@ -302,6 +302,7 @@ impl Reader<'_> {
                     anchor,
                     color: None,
                     angle: Some((-axis.y).atan2(axis.x).to_degrees()),
+                    valign: crate::symbols::VAlign::Middle,
                 })
             }
             "S32x5" | "O32" => {
@@ -391,6 +392,7 @@ impl Reader<'_> {
                 Prim::PartPicture { source, name, data, corners } => Prim::PartPicture { source: *source, name: name.clone(), data: data.clone(), corners: corners.map(pt) },
                 Prim::Line { a, b, dashed } => Prim::Line { a: pt(*a), b: pt(*b), dashed: *dashed },
                 Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(pt).collect(), closed: *closed, fill: *fill },
+                Prim::Curve { pts, handles, closed, fill, style } => Prim::Curve { pts: pts.iter().copied().map(pt).collect(), handles: handles.iter().map(|h| h.map(pt)).collect(), closed: *closed, fill: *fill, style: *style },
                 Prim::Circle { c, r, fill, color } => Prim::Path {
                     pts: (0..64)
                         .map(|i| {
@@ -412,7 +414,7 @@ impl Reader<'_> {
                     color: *color,
                     dashed: *dashed,
                 },
-                Prim::Text { pos, text, size, anchor, angle, color } => {
+                Prim::Text { pos, text, size, anchor, angle, color, valign } => {
                     let (s, c) = angle.unwrap_or_default().to_radians().sin_cos();
                     let axis = f.x * c + f.y * s;
                     Prim::Text {
@@ -422,6 +424,7 @@ impl Reader<'_> {
                         anchor: *anchor,
                         angle: Some((-axis.y).atan2(axis.x).to_degrees()),
                         color: *color,
+                        valign: *valign,
                     }
                 }
                 Prim::Field { kind, pos, size, anchor, angle } => Prim::Field {
@@ -654,7 +657,7 @@ impl Reader<'_> {
             if !text.trim().is_empty() {
                 let (anchor, below) = justification(field.child("S54x505"));
                 let pos = f.at(pos) + p(0., below * size);
-                let g = self.styled(field, Prim::Text { pos, text, size, anchor, angle: None, color: None });
+                let g = self.styled(field, Prim::Text { pos, text, size, anchor, angle: None, color: None, valign: crate::symbols::VAlign::Middle });
                 self.result.symbol.prims.push(g);
             }
         } else if id == "20010" && owner.attribute("A1262") == Some("1") && pos.is_some() {

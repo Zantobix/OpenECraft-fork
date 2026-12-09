@@ -4,6 +4,7 @@
 (no structure)	(без структуры)
 (optional)	(необязательно)
 --json needs a JSON object	--json требует объект JSON
+3D	3D
 3D model	3D-модель
 3D routing	3D-прокладка
 3D view	3D-вид
@@ -139,6 +140,7 @@ Current (A)	Ток (A)
 Custom	Пользовательский
 Cutout	Вырез
 Cutouts	Вырезы
+Cylinder	Цилиндр
 DCavg (%)	DCavg (%)
 DWG drawing	Чертёж DWG
 DXF drawing	Чертёж DXF
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Защитный проводник (Ом)
 Protective device	Защитное устройство
 Protective measure	Мера защиты
 Pump	Насос
+Push button	Кнопка
 Push button, switch	Кнопка, выключатель
 Quantity	Количество
 Quantity (default 1)	Количество (по умолчанию 1)
@@ -683,6 +686,7 @@ Single-line diagram	Однолинейная схема
 Site	Участок
 Site plan	Генплан
 Size	Размер
+Size (mm)	Размер (мм)
 Socket side	Сторона гнёзд
 Solenoid not linked	Катушка не связана
 Sort by	Сортировать по
@@ -705,6 +709,7 @@ Summary	Краткое описание
 Supplier	Поставщик
 Supply	Снабжение
 Supply system	Питающая сеть
+Surge protection	Защита от перенапряжений
 Swing frame	Поворотная рама
 Symbol	Символ
 Symbol key	Ключ символа
@@ -792,6 +797,7 @@ User name	Имя пользователя
 Users	Пользователи
 VAT ID	Номер плательщика НДС
 Value	Значение
+Variant	Вариант
 Variant of the macro (default: its first)	Вариант макроса (по умолчанию: первый)
 Version	Версия
 Viewer	Наблюдатель
@@ -822,6 +828,7 @@ Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ запрещён
 approved	утверждено
 bonded	подключён
+built-in	встроенное
 file or folder not found	файл или папка не найдены
 landscape	альбомная
 left	влево
@@ -837,12 +844,14 @@ pcs	шт.
 portrait	книжная
 rejected	отклонено
 right	вправо
+saved	сохранено
 spare	резерв
 strip {} mm, {}	зачистить {} мм, {}
 the disk is full	диск заполнен
 the file exists already	файл уже существует
 this is a folder	это папка
 yes	да
+{} (copy)	{} (копия)
 {} ({})	{} ({})
 {} already has a mounting plane {}	У {} уже есть монтажная плоскость {}
 {} cannot be operated by hand	{} нельзя привести в действие вручную

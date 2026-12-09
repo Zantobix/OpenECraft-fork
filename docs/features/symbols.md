@@ -31,6 +31,129 @@ board, each with one connection point for the cable at the top. Installation pla
 draw a device with the plan symbol of its part (*Plan symbol* in the part's mounting
 data, command `set_plan_symbol`, list `plan_symbols`), or the one of its kind.
 
+## Device families
+
+A **device family** keeps one device of an installation together with everything it
+comes as: a *socket outlet type F*, an *installation switch*, a *miniature circuit
+breaker*. It has
+
+- **variants**, the forms of the device (single, double, triple socket outlet; 1- to
+  4-pole breaker), exactly one of them chosen, each a part of its own;
+- **options**, what it can be fitted with (hinged lid IP44, USB charger, auxiliary
+  switch), any of them: a mark beside the plan symbol, an accessory part, values of
+  properties, available for all variants or for some (*Available for*); options of one
+  group exclude each other;
+- **drawings**: a schematic symbol and an installation plan symbol with the common
+  graphics and a layer per variant and option, and the 3D model of each variant's
+  part;
+- **product series** (manufacturer, order number pattern such as `{variant}` or
+  `{usb?=U|N}`) chosen per project, and property values its devices take.
+
+A family may build on a base family and takes over its variants, options and
+suggested texts. The built-in families cover the generic installation parts (socket
+outlets, CEE, switches, lights, connection boxes, miniature circuit breakers, fuses,
+residual current devices); own ones are kept in the user's library and, when used,
+in the project (property database, property library files). A device placed from a
+family is a device of its first variant; its variant and options are changed in its
+properties or its context menu (*Device family*), in the schematic as in the
+building: the part, its accessories, the symbols and connection points follow.
+Commands: `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
+takes `family`, `variant`, `options` and `text`.
+
+The socket outlet type F has its hinged lid (IP44), its USB charger and its surge
+protection (a module of its own, one position more) as options of every variant, in
+the installation plan, in the drawings of the symbol editor and in 3D. A base family such as *Socket outlet* only holds what
+the families built on it share: it has no variant of its own, is not offered in the
+Insert center and is listed under *Base families* in the symbol editor. There a new
+family is created empty, as a *Copy of this device family* or as a *Device family
+built on this one*; *Delete* removes an own family after asking, a built-in one is
+reset to how it is built in. When the built-in family is newer than the user's version
+of it, the symbol editor says so and offers *Take over built-in* or *Keep mine*.
+
+Socket outlets are flush- or surface-mounted (option group *Mounting style*), with or
+without a hinged lid, IP44 or IP55 (option group *Degree of protection*; IP55 housings
+are grey). A **preset** is a named combination of a variant and options of a family: the
+*Outdoor socket outlet* of type F and type E is surface-mounted with a hinged lid, IP55.
+The Insert center lists each preset under its family, and the properties of a device
+offer the presets of its family; presets are made in the *Overview* of a family in the
+symbol editor, beside its name, base family, suggested texts, values, product series and
+products. Devices of the earlier family *Socket outlet type F, outdoor / damp room* are
+read as type F with these options. A device can take another product series than the
+one the project chose for its family (*Product series* in its properties): its part and
+the parts list follow it. *New › Base family* makes a family without variants for others
+to build on (choose it as their *Base family* on their main page); a built-in family is
+part of the program: it cannot be deleted, only reset after it was changed.
+The *Socket outlet type E (FR/BE)* stands beside type F, with an earth pin
+instead of earthing clips; the installation plan symbols of IEC 60617 draw both alike.
+The symbol editor shows where a family comes from (built in, your library, the open
+project) and, in its 3D view, what the part is mounted on with the origin of its
+model: the mounting rail TS35 where the panel layout seats it, the flush box in the
+wall or the wall.
+
+**Parameters.** A family has typed parameters: a number (the outlets of a socket
+outlet, 1 to 4: from two on its installation plan symbol has a stroke and the number),
+choices of which one value is taken (*Mounting style*: flush or surface-mounted, always
+one; *Degree of protection*: none, IP44 with hinged lid, IP55 with hinged lid), options
+that are yes or no (USB charger, surge protection) and, last, the product series. The
+Insert center and the properties list them in a scrollable list (number field, check box,
+choice), the context menu *Device family* has a submenu per parameter. In the symbol
+editor the options of a parameter are a folder of layers, ordered by dragging inside it;
+a folder whose options may be combined has *Exclude each other* switched off. A layer can
+be repeated once per outlet and grow with the number, and texts of a symbol take the
+values of the device: `{count}`, `{Degree of protection}`. Devices of projects made
+before, with a hinged lid on its own, are read as IP44 with hinged lid. The 3D model of a
+family is data too: bodies (boxes, cylinders, outlines) placed from the mounting
+reference, each with a condition on the parameters, repeated or growing with the number;
+the socket outlets are built from them, and the 3D view of the symbol editor lists the
+bodies of a family with the settings of the one chosen. The tab *3D* of its ribbon adds a
+box, a cylinder or an extrusion, deletes, duplicates and reorders the chosen body and sets
+how it is joined to the bodies before it (*Add*, *Cut away*, *Keep the common part*:
+exact for every shape, a cylinder cut as the prism of 24 sides it is drawn as) and how
+often it is there (*Once*, *Once per number*, *Grows with the number*). The names of the
+built-in bodies are shown in the language of the program, names of the user as entered. The editor opens on its
+start page *Library* with every family as a tree; the path above the drawing (*Library ›
+Socket outlet › Socket outlet type F*) leads back, *View of the family* switches between
+*Overview*, *2D* and *3D*, and the ribbon shows *Draw* only in 2D and *3D* only in 3D.
+
+The **Insert center** lists the families as a tree (each family, then those built on
+it, under its name its parameters: *Number of outlets 1–4 · Degree of protection · …*) and
+places them in the schematic; with the building view active in a room it is
+the Insert center of the room too: the families and the parts that go on its walls
+(outlets, switches, lights, heating, boxes), the protective device the parts go into
+the schematic for, the variant and options of the part being placed and the text at its
+symbol; a click on the wall places it at its mounting height (*Insert › Outlets,
+switches, heating* opens it). In the schematic too, a family being placed shows the 3D
+model of its part and its variant and options before the click; *Edit* opens the family
+in the symbol editor.
+
+The **symbol editor** (*Master data › Symbol editor*, or *Edit in the symbol editor* in
+the property database) edits the families and symbols of the user's library and takes
+the whole window while it is open; the project waits. It has a ribbon like the main
+window (*Device family*, *Library*, *Edit*, *Draw*, *View*), the drawing in the middle
+and at the right the panes *Options and variants* (the options above, the variants
+below, each a card with its 3D model, installation plan and schematic symbol drawn by
+the graphics card) and *Settings*. The panes are tabs like those of the main window:
+dragged to another place, split, floated as a window inside the editor (pane menu
+*…*) and docked back; *Settings* closes with the cross of its tab and opens again from
+the ribbon, a double click on an element brings it to the front. Variants and options
+are reordered by dragging their handle: a variant builds on the variants under it, an
+upper option wins where two change the same property of an element. An option is
+drawn over the variants it is available for only; while it is edited the drawing shows
+it over such a variant. *Save library* keeps the changes; closing with unsaved changes
+asks to save, discard or stay, and saving families the open project uses asks whether
+to replace them there.
+
+As **parameters**, a family is the variant (a choice of the variant keys) and each
+option (yes or no), an option group being one choice (none or one of its options):
+`device_family` lists them with their values and defaults, `set_device_variant` takes
+them as `values` (`{"variant": "2", "usb": true}`). The user's library keeps one
+readable JSON file per family and per symbol (`library/families/<key>.json`,
+`library/symbols/<key>.json`, their order in `library/index.json`); a library of an
+earlier version is taken over at the first start. Every drawn element of a symbol
+has a name (`e1`, `e2`, …): what an option hides or changes points at it by that name,
+so it stays right when elements are reordered or deleted.
+
 ## Symbol editor and libraries
 
 Besides the IEC symbols there are NFPA / JIC

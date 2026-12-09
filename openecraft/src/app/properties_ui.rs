@@ -15,6 +15,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut st.tab, Tab::Definitions, tr("Property definitions"));
                 ui.selectable_value(&mut st.tab, Tab::Functions, tr("Function definitions"));
+                ui.selectable_value(&mut st.tab, Tab::Families, tr("Device families"));
                 ui.selectable_value(&mut st.tab, Tab::Schemes, tr("Placement schemes"));
                 ui.selectable_value(&mut st.tab, Tab::Values, tr("Values"));
                 ui.separator();
@@ -30,6 +31,7 @@ impl App {
             match st.tab {
                 Tab::Definitions => definitions_tab(ui, prj, st, &mut action),
                 Tab::Functions => functions_tab(ui, prj, st, &mut action),
+                Tab::Families => families_tab(ui, prj, &mut action),
                 Tab::Schemes => schemes_tab(ui, prj, st, &mut action),
                 Tab::Values => values_tab(ui, prj, st),
             }
@@ -49,6 +51,7 @@ impl App {
             Some(Action::Error(e)) => self.notify(ctx, e),
             Some(Action::EditFormat(key)) => self.open_format(&key),
             Some(Action::FormatDraft) => self.open_format_of_draft(),
+            Some(Action::EditFamily(key)) => self.symed.edit_family(&key),
             None => {}
         }
     }

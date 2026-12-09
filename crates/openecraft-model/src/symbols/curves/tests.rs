@@ -1,0 +1,26 @@
+use super::*;
+use crate::geom::p;
+
+#[test]
+fn an_arc_is_told_from_a_polyline_with_corners() {
+    let arc: Vec<P> = (0..=12).map(|i| {
+        let a = (i as f32 * 15.0).to_radians();
+        p(9.0 * a.cos(), 9.0 * a.sin())
+    }).collect();
+    assert!(is_arc(&arc));
+    assert!(matches!(rounded(&Prim::Poly { pts: arc, closed: false, fill: false }), Some(Prim::Curve { .. })));
+    let zigzag = [p(0.0, 0.0), p(1.0, 1.0), p(2.0, 0.0), p(3.0, 1.0), p(4.0, 0.0), p(5.0, 1.0)];
+    assert!(!is_arc(&zigzag) && rounded(&Prim::Poly { pts: zigzag.to_vec(), closed: false, fill: false }).is_none());
+}
+
+#[test]
+fn a_point_turns_round_and_back_to_a_corner() {
+    let mut c = Prim::Curve { pts: vec![p(0.0, 0.0), p(3.0, 3.0), p(6.0, 0.0)], handles: vec![[p(0.0, 0.0); 2], [p(3.0, 3.0); 2], [p(6.0, 0.0); 2]], closed: false, fill: false, style: LineStyle::default() };
+    toggle_round(&mut c, 1);
+    let Prim::Curve { handles, .. } = &c else { panic!() };
+    // Along the line from the point before to the one after, a third of the way to each.
+    let third = p(0.0, 0.0).dist(p(3.0, 3.0)) / 3.0;
+    assert!(handles[1][0].dist(p(3.0 - third, 3.0)) < 1e-4 && handles[1][1].dist(p(3.0 + third, 3.0)) < 1e-4, "{:?}", handles[1]);
+    toggle_round(&mut c, 1);
+    assert!(matches!(&c, Prim::Curve { handles, .. } if handles[1] == [p(3.0, 3.0); 2]));
+}

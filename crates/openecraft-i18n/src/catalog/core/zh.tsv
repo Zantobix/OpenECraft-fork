@@ -109,6 +109,7 @@ Auxiliary function: NO contact, on-delay	辅助功能：常开触点，通电延
 Auxiliary function: changeover	辅助功能：转换触点
 Auxiliary function: main contact	辅助功能：主触点
 Auxiliary relay coil R (JIS)	辅助继电器线圈 R (JIS)
+Auxiliary switch	辅助开关
 B10d	B10d
 Ball valve	球阀
 Bare conductor	剥线导线
@@ -375,7 +376,6 @@ Customer phone	客户电话
 Customs tariff number	海关税则号
 Cut length (m)	下料长度 (m)
 Cut length (mm)	下料长度 (mm)
-Cylinder	气缸
 Cylinder, double-acting	气缸，双作用
 Cylinder, single-acting	气缸，单作用
 DC +	DC +
@@ -1652,7 +1652,6 @@ Single-line / overview	单线 / 概览
 Single-pole switching devices in the line conductors	相线中的单极开关装置
 Siren	警报器
 Site address	安装场所地址
-Size (mm)	大小 (mm)
 Skipped	已跳过
 Sliding to the left	向左推拉
 Sliding to the right	向右推拉

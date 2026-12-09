@@ -4,6 +4,7 @@
 (no structure)	(bez struktury)
 (optional)	(volitelné)
 --json needs a JSON object	--json vyžaduje objekt JSON
+3D	3D
 3D model	3D model
 3D routing	3D vedení
 3D view	3D pohled
@@ -139,6 +140,7 @@ Current (A)	Proud (A)
 Custom	Vlastní
 Cutout	Výřez
 Cutouts	Výřezy
+Cylinder	Válec
 DCavg (%)	DCavg (%)
 DWG drawing	Výkres DWG
 DXF drawing	Výkres DXF
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Ochranný vodič (Ω)
 Protective device	Ochranný přístroj
 Protective measure	Ochranné opatření
 Pump	Čerpadlo
+Push button	Tlačítko
 Push button, switch	Tlačítko, spínač
 Quantity	Množství
 Quantity (default 1)	Množství (výchozí 1)
@@ -683,6 +686,7 @@ Single-line diagram	Jednopólové schéma
 Site	Pozemek
 Site plan	Situační plán
 Size	Velikost
+Size (mm)	Velikost (mm)
 Socket side	Strana zdířek
 Solenoid not linked	Cívka není propojena
 Sort by	Seřadit podle
@@ -705,6 +709,7 @@ Summary	Shrnutí
 Supplier	Dodavatel
 Supply	Zásobování
 Supply system	Napájecí síť
+Surge protection	Přepěťová ochrana
 Swing frame	Výklopný rám
 Symbol	Symbol
 Symbol key	Klíč symbolu
@@ -792,6 +797,7 @@ User name	Uživatelské jméno
 Users	Uživatelé
 VAT ID	DIČ
 Value	Hodnota
+Variant	Varianta
 Variant of the macro (default: its first)	Varianta makra (výchozí: první)
 Version	Verze
 Viewer	Prohlížející
@@ -822,6 +828,7 @@ Zs max (Ω)	Zs max (Ω)
 access denied	přístup odepřen
 approved	schváleno
 bonded	pospojeno
+built-in	vestavěné
 file or folder not found	soubor nebo složka nenalezeny
 landscape	na šířku
 left	doleva
@@ -837,12 +844,14 @@ pcs	ks
 portrait	na výšku
 rejected	zamítnuto
 right	doprava
+saved	uloženo
 spare	rezerva
 strip {} mm, {}	odizolovat {} mm, {}
 the disk is full	disk je plný
 the file exists already	soubor již existuje
 this is a folder	toto je složka
 yes	ano
+{} (copy)	{} (kopie)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} už má montážní rovinu {}
 {} cannot be operated by hand	{} nelze ovládat ručně

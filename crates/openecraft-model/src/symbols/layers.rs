@@ -1,0 +1,805 @@
+//! Layers of a symbol: the graphics of the variants and options of a device family
+//! drawn over the common graphics of the symbol, like the layers of a picture.
+//!
+//! The common graphics (`SymbolDef::prims`) are the bottom layer. A variant layer
+//! builds on another variant (`base`) or on the common graphics alone; an option layer
+//! is drawn over every variant or, when it names a variant, replaces the general layer
+//! of its option for that variant. The order of the list is the order of drawing
+//! (bottom first), so moving a layer up draws it over the others. An option layer that
+//! `replaces` is a change: it is drawn instead of the layer of the variant.
+
+use super::Prim;
+use crate::geom::P;
+use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerRole {
+    #[default]
+    Variant,
+    Option,
+}
+
+/// A connection point a layer adds (a variant with more poles, an option with an
+/// auxiliary contact).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LayerPin {
+    pub pos: P,
+    pub label: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub internal: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SymbolLayer {
+    /// Key of the variant or the option (the same as in the device family).
+    pub key: String,
+    pub name: String,
+    pub role: LayerRole,
+    /// Option layers: the variant this layer is drawn for; empty = every variant.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    /// Variant layers: the variant this one is drawn over; empty = the common graphics.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub base: String,
+    /// Variant layers: further variants this one is drawn over (inheriting from several).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<String>,
+    /// Option layers: drawn instead of the layer of the variant (a change), not over it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub replaces: bool,
+    /// Connection points the layer adds to those of the symbol.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pins: Vec<LayerPin>,
+    pub prims: Vec<Prim>,
+    /// Names of the elements of `prims`, one each (see `UserSymbol::ids`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
+    /// Option layers: elements of the common graphics or of variant layers not drawn
+    /// while the option is chosen (taken away, or drawn changed on the option's layer).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hides: Vec<Element>,
+    /// Option layers: elements of the common graphics or of variant layers drawn changed
+    /// while the option is chosen (moved, turned, sized, another line), relative to the
+    /// element as it is: a change of the element carries over.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<Change>,
+    /// Drawn once for each of the number of the device (a family with a number, R31.5),
+    /// each copy moved by this much more than the one before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<P>,
+    /// Grows with the number of the device: the points right of the origin of the symbol
+    /// move by `x`, those above it by `y`, for each one more than one (a frame around
+    /// all outlets).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grow: Option<P>,
+}
+
+/// How an option changes an element of a variant: moved by `shift` and turned and sized
+/// by `matrix` (`[a, b]` for x, `[c, d]` for y: x' = a x + b y, y' = c x + d y) about the
+/// middle of the element; another line when `style` is set.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Change {
+    pub element: Element,
+    pub matrix: [f32; 4],
+    pub shift: P,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<super::LineStyle>,
+    /// Filled or not, other than the element.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<bool>,
+}
+
+impl Default for Change {
+    fn default() -> Self {
+        Change { element: Element::default(), matrix: [1.0, 0.0, 0.0, 1.0], shift: P::default(), style: None, fill: None }
+    }
+}
+
+impl Change {
+    /// The place of the element is changed (moved, turned or sized).
+    pub fn moves(&self) -> bool {
+        self.matrix != [1.0, 0.0, 0.0, 1.0] || self.shift.x != 0.0 || self.shift.y != 0.0
+    }
+
+    /// The angle the element is turned by (degrees, as `P::turned` counts them).
+    pub fn turn(&self) -> f32 {
+        let [a, _, c, _] = self.matrix;
+        let t = (-c).atan2(a).to_degrees();
+        if t.abs() < 1e-4 { 0.0 } else { t }
+    }
+
+    /// The factor the element is sized by.
+    pub fn size(&self) -> f32 {
+        let [a, b, c, d] = self.matrix;
+        (a * d - b * c).abs().sqrt()
+    }
+
+    /// Turns by `turn` degrees and sizes by `size` about the element's middle.
+    pub fn set_turn_size(&mut self, turn: f32, size: f32) {
+        let (s, c) = turn.to_radians().sin_cos();
+        let round = |v: f32| (v * 1e4).round() / 1e4;
+        self.matrix = [size * c, size * s, -size * s, size * c].map(round);
+    }
+
+    /// Nothing is changed any more.
+    pub fn is_empty(&self) -> bool {
+        !self.moves() && self.style.is_none() && self.fill.is_none()
+    }
+}
+
+/// The middle an element is changed about: the middle of its bounds (a text's point).
+fn middle(prim: &Prim) -> P {
+    match prim {
+        Prim::Text { pos, .. } | Prim::Field { pos, .. } => *pos,
+        Prim::PropertyBlock(b) => b.pos,
+        _ => super::bounds_of(std::slice::from_ref(prim), std::iter::empty()).center(),
+    }
+}
+
+/// The points of an element that a change moves, in a fixed order (a text: its point
+/// and a point along its line).
+fn points_of(prim: &Prim) -> Vec<P> {
+    match prim {
+        Prim::Line { a, b, .. } => vec![*a, *b],
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.clone(),
+        Prim::Curve { pts, handles, .. } => pts.iter().copied().chain(handles.iter().flatten().copied()).collect(),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.to_vec(),
+        Prim::Circle { c, r, .. } => vec![*c, *c + P { x: *r, y: 0.0 }],
+        Prim::Text { pos, size, angle, .. } | Prim::Field { pos, size, angle, .. } => vec![*pos, *pos + P { x: *size, y: 0.0 }.turned(angle.unwrap_or_default())],
+        Prim::PropertyBlock(b) => vec![b.pos, b.pos + P { x: b.size, y: 0.0 }.turned(b.angle)],
+    }
+}
+
+/// A line or polyline as the curve it is (no round points), to take a line of its own.
+fn as_curve(prim: &Prim) -> Option<Prim> {
+    let (pts, closed, fill) = match prim {
+        Prim::Line { a, b, .. } => (vec![*a, *b], false, false),
+        Prim::Poly { pts, closed, fill } => (pts.clone(), *closed, *fill),
+        _ => return None,
+    };
+    Some(Prim::Curve { handles: pts.iter().map(|q| [*q, *q]).collect(), pts, closed, fill, style: super::LineStyle::default() })
+}
+
+/// `prim` with the change `ch`.
+pub fn apply(prim: &Prim, ch: &Change) -> Prim {
+    let curve;
+    let prim = match (ch.style, as_curve(prim)) {
+        (Some(_), Some(c)) => {
+            curve = c;
+            &curve
+        }
+        _ => prim,
+    };
+    let c = middle(prim);
+    let [a, b, cc, d] = ch.matrix;
+    let at = |q: P| {
+        let v = q - c;
+        c + P { x: a * v.x + b * v.y, y: cc * v.x + d * v.y } + ch.shift
+    };
+    let scale = (a * d - b * cc).abs().sqrt();
+    // The angle the matrix turns by, as `P::turned` counts it.
+    let turn = (-cc).atan2(a).to_degrees();
+    let mut n = prim.clone();
+    if let (Some(f), Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. }) = (ch.fill, &mut n) {
+        *fill = f;
+    }
+    match &mut n {
+        Prim::Line { a, b, .. } => {
+            *a = at(*a);
+            *b = at(*b);
+        }
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = at(*q)),
+        Prim::Curve { pts, handles, style, .. } => {
+            pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = at(*q));
+            if let Some(s) = ch.style {
+                *style = s;
+            }
+        }
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
+        Prim::Circle { c: m, r, .. } => {
+            *m = at(*m);
+            *r *= scale;
+        }
+        Prim::Text { pos, size, angle, .. } | Prim::Field { pos, size, angle, .. } => {
+            *pos = at(*pos);
+            *size *= scale;
+            let t = (angle.unwrap_or_default() + turn).rem_euclid(360.0);
+            *angle = (t.abs() > 1e-3 && (t - 360.0).abs() > 1e-3).then_some(t);
+        }
+        Prim::PropertyBlock(bl) => {
+            bl.pos = at(bl.pos);
+            bl.size *= scale;
+            bl.angle = (bl.angle + turn).rem_euclid(360.0);
+        }
+    }
+    n
+}
+
+/// The changes several options make to one element `original`, in the order of the
+/// options, as one: what they change of it is combined (one turns it, another gives it
+/// a dashed line: both); where two change the same property (place, line width, line
+/// type, fill), the later option wins.
+pub fn merged(original: &Prim, changes: &[&Change]) -> Change {
+    let base = match original {
+        Prim::Curve { style, .. } => *style,
+        Prim::Line { dashed: true, .. } => super::LineStyle { dash: super::Dash::Dashed, ..Default::default() },
+        _ => super::LineStyle::default(),
+    };
+    let mut out = Change { element: changes.first().map(|c| c.element.clone()).unwrap_or_default(), ..Default::default() };
+    let mut style: Option<super::LineStyle> = None;
+    for c in changes {
+        if c.moves() {
+            out.matrix = c.matrix;
+            out.shift = c.shift;
+        }
+        if let Some(s) = c.style {
+            let st = style.get_or_insert(base);
+            if s.width != base.width {
+                st.width = s.width;
+            }
+            if s.dash != base.dash {
+                st.dash = s.dash;
+            }
+        }
+        if c.fill.is_some() {
+            out.fill = c.fill;
+        }
+    }
+    out.style = style.filter(|s| *s != base);
+    out
+}
+
+/// The change that makes `original` into `edited` (an element moved, turned or sized as a
+/// whole, its line changed): the best fitting move, turn and size of its points; none
+/// when they are not the same kind of element.
+pub fn fit(original: &Prim, edited: &Prim) -> Option<Change> {
+    // A line given a line of its own is a curve now: compared as one.
+    let curve;
+    let original = match (original, edited) {
+        (Prim::Line { .. } | Prim::Poly { .. }, Prim::Curve { .. }) => {
+            curve = as_curve(original)?;
+            &curve
+        }
+        _ => original,
+    };
+    let (xs, ys) = (points_of(original), points_of(edited));
+    if xs.len() != ys.len() || xs.is_empty() || std::mem::discriminant(original) != std::mem::discriminant(edited) {
+        return None;
+    }
+    let c = middle(original);
+    let n = xs.len() as f32;
+    let mx = xs.iter().fold(P::default(), |s, q| s + (*q - c)) * (1.0 / n);
+    let my = ys.iter().fold(P::default(), |s, q| s + (*q - c)) * (1.0 / n);
+    // A turn and an even size (a + b i) from the centred points.
+    let (mut sa, mut sb, mut ss) = (0.0f32, 0.0f32, 0.0f32);
+    for (x, y) in xs.iter().zip(&ys) {
+        let (u, v) = (*x - c - mx, *y - c - my);
+        sa += u.x * v.x + u.y * v.y;
+        sb += u.x * v.y - u.y * v.x;
+        ss += u.x * u.x + u.y * u.y;
+    }
+    let (a, b) = if ss > 1e-9 { (sa / ss, sb / ss) } else { (1.0, 0.0) };
+    let matrix = [a, -b, b, a];
+    let turned_mean = P { x: a * mx.x - b * mx.y, y: b * mx.x + a * mx.y };
+    let shift = my - turned_mean;
+    let round = |v: f32| (v * 1e4).round() / 1e4;
+    let style = match (original, edited) {
+        (Prim::Curve { style: s0, .. }, Prim::Curve { style: s1, .. }) if s0 != s1 => Some(*s1),
+        _ => None,
+    };
+    let fill_of = |p: &Prim| match p {
+        Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } => Some(*fill),
+        _ => None,
+    };
+    let fill = fill_of(edited).filter(|f| fill_of(original) != Some(*f));
+    Some(Change { element: Element::default(), matrix: matrix.map(round), shift: P { x: round(shift.x), y: round(shift.y) }, style, fill })
+}
+
+/// An element of a symbol with layers: element `index` of the common graphics (`layer`
+/// empty) or of the variant layer `layer`, named `id` there (`UserSymbol::ids`). The name
+/// is what lasts: [`name_elements`] sets the index from it after elements were deleted or
+/// reordered; the index is what drawing uses.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Element {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub layer: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    pub index: usize,
+}
+
+impl Element {
+    /// The same place: layer and index (the name aside, see [`name_elements`]).
+    pub fn same(&self, o: &Element) -> bool {
+        self.layer == o.layer && self.index == o.index
+    }
+}
+
+/// The number of a name `e<n>`.
+fn id_number(id: &str) -> Option<u64> {
+    id.strip_prefix('e')?.parse().ok()
+}
+
+/// Gives every element of the common graphics and of the layers of `u` a name of its own
+/// (`e1`, `e2`, …, unique in the symbol; names there are kept) and points what the option
+/// layers hide or change at their elements by name: an element known by its index only
+/// (saved by an earlier version) takes the name of the element there, one known by name
+/// takes the index of that element now, one whose element is gone is dropped. `ids` are the
+/// names of the `count` elements of the common graphics (`UserSymbol::name_elements`).
+pub fn name_elements(ids: &mut Vec<String>, count: usize, layers: &mut [SymbolLayer]) {
+    let mut next = ids.iter().chain(layers.iter().flat_map(|l| l.ids.iter())).filter_map(|i| id_number(i)).max().unwrap_or(0) + 1;
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut name = |ids: &mut Vec<String>, n: usize| {
+        ids.truncate(n);
+        for id in ids.iter_mut() {
+            if id.is_empty() || !seen.insert(id.clone()) {
+                *id = format!("e{next}");
+                next += 1;
+                seen.insert(id.clone());
+            }
+        }
+        while ids.len() < n {
+            let id = format!("e{next}");
+            next += 1;
+            seen.insert(id.clone());
+            ids.push(id);
+        }
+    };
+    name(ids, count);
+    for l in layers.iter_mut() {
+        name(&mut l.ids, l.prims.len());
+    }
+    // The names of the elements where options can point: the common graphics, the variants.
+    let mut places: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+    places.insert(String::new(), ids.clone());
+    for l in layers.iter().filter(|l| l.role == LayerRole::Variant) {
+        places.entry(l.key.clone()).or_insert_with(|| l.ids.clone());
+    }
+    let fix = |e: &mut Element| -> bool {
+        let Some(ids) = places.get(&e.layer) else { return false };
+        if e.id.is_empty() {
+            match ids.get(e.index) {
+                Some(id) => e.id.clone_from(id),
+                None => return false,
+            }
+        }
+        match ids.iter().position(|i| *i == e.id) {
+            Some(i) => {
+                e.index = i;
+                true
+            }
+            None => false,
+        }
+    };
+    for l in layers.iter_mut() {
+        l.hides.retain_mut(|e| fix(e));
+        l.changes.retain_mut(|c| fix(&mut c.element));
+    }
+}
+
+/// The variant shown for `variant`: the layer of that key, otherwise the first variant layer.
+pub fn variant_of<'a>(layers: &'a [SymbolLayer], variant: &str) -> Option<&'a SymbolLayer> {
+    let mut list = layers.iter().filter(|l| l.role == LayerRole::Variant);
+    let first = list.clone().next();
+    list.find(|l| l.key == variant).or(first)
+}
+
+/// The key of an option layer drawn by a condition on the number of the device (the
+/// variant of a family with a number): `count>1` is drawn from two on.
+pub const COUNT_ABOVE: &str = "count>";
+
+/// The placeholder of the number of the device in the texts of a symbol.
+pub const COUNT_TEXT: &str = "{count}";
+
+/// The number a variant is (families with a number: the variants `1`, `2`, …).
+pub fn count(variant: &str) -> Option<u32> {
+    variant.parse().ok()
+}
+
+/// The texts of `prims` with the placeholders `{key}` of `values` filled in (the values
+/// of the parameters of a device family: `{Degree of protection}`, `{count}`).
+pub fn fill_texts(prims: &mut [Prim], values: &std::collections::BTreeMap<String, String>) {
+    for q in prims {
+        if let Prim::Text { text, .. } = q {
+            if text.contains('{') {
+                for (k, v) in values {
+                    let place = format!("{{{k}}}");
+                    if text.contains(&place) {
+                        *text = text.replace(&place, v);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Indices of the layers drawn for a variant and options, bottom first.
+pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<usize> {
+    let mut on = vec![false; layers.len()];
+    let chosen = variant_of(layers, variant).map(|l| l.key.as_str()).unwrap_or_default();
+    // The variants the chosen one is drawn over, down to the common graphics (each once).
+    let mut todo = vec![chosen];
+    while let Some(key) = todo.pop() {
+        let Some(i) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == key && !key.is_empty()) else { continue };
+        if on[i] {
+            continue;
+        }
+        on[i] = true;
+        todo.push(&layers[i].base);
+        todo.extend(layers[i].more.iter().map(String::as_str));
+    }
+    // Layers shown by a condition on the number (`count>1`: from two outlets on).
+    let n = count(variant);
+    for (i, l) in layers.iter().enumerate() {
+        if let Some(min) = l.key.strip_prefix(COUNT_ABOVE).and_then(|m| m.trim().parse::<u32>().ok()) {
+            on[i] = l.role == LayerRole::Option && n.is_some_and(|n| n > min);
+        }
+    }
+    for option in options.iter().filter(|o| !o.starts_with(COUNT_ABOVE)) {
+        let own = layers.iter().position(|l| l.role == LayerRole::Option && &l.key == option && !l.variant.is_empty() && l.variant == chosen);
+        let general = || layers.iter().position(|l| l.role == LayerRole::Option && &l.key == option && l.variant.is_empty());
+        if let Some(i) = own.or_else(general) {
+            on[i] = true;
+            // A change takes the place of the variant's own layer.
+            if layers[i].replaces {
+                if let Some(v) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == chosen) {
+                    on[v] = false;
+                }
+            }
+        }
+    }
+    (0..layers.len()).filter(|i| on[*i]).collect()
+}
+
+/// `prim` with each of its points `f` of the point (moved, not turned or sized).
+pub fn map_points(prim: &Prim, f: &dyn Fn(P) -> P) -> Prim {
+    let mut n = prim.clone();
+    match &mut n {
+        Prim::Line { a, b, .. } => {
+            *a = f(*a);
+            *b = f(*b);
+        }
+        Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = f(*q)),
+        Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = f(*q)),
+        Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = f(*q)),
+        Prim::Circle { c, .. } => *c = f(*c),
+        Prim::Text { pos, .. } | Prim::Field { pos, .. } => *pos = f(*pos),
+        Prim::PropertyBlock(bl) => bl.pos = f(bl.pos),
+    }
+    n
+}
+
+/// Layer `l` as drawn for a device of number `n`: grown, and repeated (the copies after
+/// its own elements, so that what options hide or change of it keeps its place).
+pub fn per_count(l: &SymbolLayer, n: u32) -> SymbolLayer {
+    let mut out = l.clone();
+    let more = n.saturating_sub(1) as f32;
+    if let Some(g) = l.grow {
+        let grow = |q: P| P { x: if q.x > 1e-4 { q.x + g.x * more } else { q.x }, y: if q.y > 1e-4 { q.y + g.y * more } else { q.y } };
+        out.prims = out.prims.iter().map(|q| map_points(q, &grow)).collect();
+    }
+    if let Some(step) = l.repeat {
+        let one = out.prims.clone();
+        for i in 1..n {
+            let by = P { x: step.x * i as f32, y: step.y * i as f32 };
+            out.prims.extend(one.iter().map(|q| map_points(q, &|x| x + by)));
+        }
+    }
+    out
+}
+
+/// The graphics drawn for a variant and options: the common ones and the visible layers,
+/// without what the chosen options hide.
+pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, options: &[String]) -> Cow<'a, [Prim]> {
+    let shown = visible(layers, variant, options);
+    if shown.is_empty() {
+        return Cow::Borrowed(base);
+    }
+    // Layers repeated or grown by the number.
+    let expanded: Vec<SymbolLayer>;
+    let layers = match count(variant) {
+        Some(n) if n > 1 && layers.iter().any(|l| l.repeat.is_some() || l.grow.is_some()) => {
+            expanded = layers.iter().map(|l| per_count(l, n)).collect();
+            &expanded[..]
+        }
+        _ => layers,
+    };
+    let n = count(variant).map(|n| n.to_string());
+    Cow::Owned(
+        gather(base, layers, &shown, None)
+            .into_iter()
+            .map(|(_, q)| match (q.as_ref(), &n) {
+                // The number of the device in its texts.
+                (Prim::Text { text, .. }, Some(n)) if text.contains(COUNT_TEXT) => {
+                    let mut q = q.into_owned();
+                    if let Prim::Text { text, .. } = &mut q {
+                        *text = text.replace(COUNT_TEXT, n);
+                    }
+                    q
+                }
+                _ => q.into_owned(),
+            })
+            .collect(),
+    )
+}
+
+/// The elements of the common graphics and of the layers `shown` with where each is (the
+/// layers of options have none: `None`), without those the option layers among them (and
+/// `also`) hide.
+fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also: Option<usize>) -> Vec<(Option<Element>, Cow<'a, Prim>)> {
+    let hidden: Vec<&Element> = shown.iter().copied().chain(also).filter(|i| layers[*i].role == LayerRole::Option).flat_map(|i| layers[i].hides.iter()).collect();
+    // What the edited option changes is drawn on its layer while it is edited.
+    let edited: Vec<&Element> = also.filter(|i| layers[*i].role == LayerRole::Option).map(|i| layers[i].changes.iter().map(|c| &c.element).collect()).unwrap_or_default();
+    let changes: Vec<&Change> = shown.iter().filter(|i| layers[**i].role == LayerRole::Option).flat_map(|i| layers[*i].changes.iter()).collect();
+    let keep = |e: &Element| !hidden.iter().any(|h| h.same(e)) && !edited.iter().any(|h| h.same(e));
+    let draw = |e: &Option<Element>, q: &'a Prim| -> Cow<'a, Prim> {
+        let mine: Vec<&Change> = e.as_ref().map(|e| changes.iter().copied().filter(|c| c.element.same(e)).collect()).unwrap_or_default();
+        match mine.as_slice() {
+            [] => Cow::Borrowed(q),
+            [c] => Cow::Owned(apply(q, c)),
+            several => Cow::Owned(apply(q, &merged(q, several))),
+        }
+    };
+    let mut out: Vec<(Option<Element>, Cow<'a, Prim>)> = Vec::new();
+    for (index, q) in base.iter().enumerate() {
+        let at = Some(Element { layer: String::new(), id: String::new(), index });
+        if at.as_ref().is_none_or(keep) {
+            let d = draw(&at, q);
+            out.push((at, d));
+        }
+    }
+    for &i in shown {
+        let l = &layers[i];
+        for (index, q) in l.prims.iter().enumerate() {
+            let at = (l.role == LayerRole::Variant).then(|| Element { layer: l.key.clone(), id: l.ids.get(index).cloned().unwrap_or_default(), index });
+            if at.as_ref().is_none_or(keep) {
+                let d = draw(&at, q);
+                out.push((at, d));
+            }
+        }
+    }
+    out
+}
+
+/// The variants layer `i` is drawn over (its base first).
+pub fn bases(l: &SymbolLayer) -> Vec<String> {
+    std::iter::once(&l.base).chain(&l.more).filter(|k| !k.is_empty()).cloned().collect()
+}
+
+/// Lets layer `i` inherit from the variants `keys` (none: the common graphics only):
+/// only from variant layers under it (before it in the list); others, and keys that
+/// would draw it again (a cycle), are left out.
+pub fn set_bases(layers: &mut [SymbolLayer], i: usize, keys: &[String]) {
+    let Some(me) = layers.get(i).map(|l| l.key.clone()) else { return };
+    let mut ok: Vec<String> = Vec::new();
+    for k in keys {
+        if ok.contains(k) || *k == me || !layers[..i].iter().any(|l| l.role == LayerRole::Variant && &l.key == k) {
+            continue;
+        }
+        // A cycle: the variant `k` is drawn over `me` already.
+        let over = visible(layers, k, &[]);
+        if over.iter().any(|j| layers[*j].key == me) {
+            continue;
+        }
+        ok.push(k.clone());
+    }
+    let l = &mut layers[i];
+    l.base = ok.first().cloned().unwrap_or_default();
+    l.more = ok.into_iter().skip(1).collect();
+}
+
+/// Marks the variant in the key of a symbol with layers: `key#variant+option+option`.
+pub const VARIANT_MARK: char = '#';
+
+/// Whether a layer adds connection points: then each variant is a symbol of its own.
+pub fn has_pins(layers: &[SymbolLayer]) -> bool {
+    layers.iter().any(|l| !l.pins.is_empty())
+}
+
+/// The key of symbol `base` as `variant` with `options`.
+pub fn variant_key(base: &str, variant: &str, options: &[String]) -> String {
+    let mut k = format!("{base}{VARIANT_MARK}{variant}");
+    for o in options {
+        k.push('+');
+        k.push_str(o);
+    }
+    k
+}
+
+/// The symbol, variant and options of a key made by [`variant_key`].
+pub fn parse_variant_key(key: &str) -> Option<(&str, &str, Vec<String>)> {
+    let (base, rest) = key.split_once(VARIANT_MARK)?;
+    let mut parts = rest.split('+');
+    let variant = parts.next().unwrap_or_default();
+    Some((base, variant, parts.filter(|o| !o.is_empty()).map(String::from).collect()))
+}
+
+/// The connection points the layers shown for a variant and options add, in their order.
+pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) -> Vec<&'a LayerPin> {
+    visible(layers, variant, options).into_iter().flat_map(|i| layers[i].pins.iter()).collect()
+}
+
+/// The connection point designations of a symbol changed from `old` to `new` (another
+/// variant): a connection point keeps its designation in `labels` when the old symbol
+/// has one of its name (`L`, `N`, `PE`), else when one is at the same place; the others
+/// get those of `new`.
+pub fn repin(old: &super::SymbolDef, new: &super::SymbolDef, labels: &[String]) -> Vec<String> {
+    let by_name = |pin: &super::PinDef| {
+        let mut same = old.pins.iter().enumerate().filter(|(_, o)| !pin.label.is_empty() && o.label == pin.label);
+        match (same.next(), same.next()) {
+            (Some((i, _)), None) => Some(i),
+            _ => None,
+        }
+    };
+    new.pins
+        .iter()
+        .map(|pin| by_name(pin).or_else(|| old.pins.iter().position(|o| o.pos.same(pin.pos))).and_then(|i| labels.get(i)).cloned().unwrap_or_else(|| pin.label.to_string()))
+        .collect()
+}
+
+/// Keys of the variants and of the options a symbol draws.
+pub fn keys(layers: &[SymbolLayer], role: LayerRole) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for l in layers.iter().filter(|l| l.role == role) {
+        if !out.contains(&l.key.as_str()) {
+            out.push(&l.key);
+        }
+    }
+    out
+}
+
+/// The variant and options a layer is seen with while it is edited: a variant layer
+/// alone, an option layer over its variant (or the first one).
+pub fn context(layers: &[SymbolLayer], i: usize) -> (String, Vec<String>) {
+    let Some(l) = layers.get(i) else { return (String::new(), Vec::new()) };
+    match l.role {
+        LayerRole::Variant => (l.key.clone(), Vec::new()),
+        LayerRole::Option => {
+            let variant = if l.variant.is_empty() { variant_of(layers, "").map(|v| v.key.clone()).unwrap_or_default() } else { l.variant.clone() };
+            (variant, vec![l.key.clone()])
+        }
+    }
+}
+
+/// The graphics shown under layer `i` while it is edited: the common ones and the other
+/// layers visible with it.
+pub fn under(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
+    let (variant, options) = context(layers, i);
+    let mut all = base.to_vec();
+    for j in visible(layers, &variant, &options).into_iter().filter(|j| *j != i) {
+        all.extend(layers[j].prims.iter().cloned());
+    }
+    all
+}
+
+/// The graphics shown grey around the edited graphics while variant `variant` with
+/// `options` is looked at: the common graphics and the visible layers, without the edited
+/// layer (`None`: the common graphics are edited).
+pub fn around(base: &[Prim], layers: &[SymbolLayer], edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
+    around_of(base, layers, edited, &[variant], options).into_iter().map(|(_, q)| q).collect()
+}
+
+/// As [`around`] for several variants at once (an option seen over all of them: their
+/// union, each element once), with where each element is, so that an option can hide
+/// or change it.
+pub fn around_of(base: &[Prim], layers: &[SymbolLayer], edited: Option<usize>, variants: &[&str], options: &[String]) -> Vec<(Option<Element>, Prim)> {
+    let mut shown: Vec<usize> = Vec::new();
+    for v in variants {
+        for j in visible(layers, v, options) {
+            if !shown.contains(&j) {
+                shown.push(j);
+            }
+        }
+    }
+    if let Some(i) = edited {
+        // The edited layer counts as shown: a change replaces the variant while it is edited.
+        if !shown.contains(&i) {
+            shown.push(i);
+        }
+        // A change replaces only the variant looked at.
+        if layers[i].replaces && variants.len() == 1 {
+            if let Some(v) = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == variants[0]) {
+                shown.retain(|j| *j != v);
+            }
+        }
+    }
+    shown.sort_unstable();
+    let rest: Vec<usize> = shown.into_iter().filter(|j| Some(*j) != edited).collect();
+    let all = gather(base, layers, &rest, edited);
+    let common = edited.is_some();
+    all.into_iter().filter(|(e, _)| common || e.as_ref().is_none_or(|e| !e.layer.is_empty())).map(|(e, q)| (e, q.into_owned())).collect()
+}
+
+/// The graphics of layer `i` itself: its elements and the elements of the variants (or
+/// of the common graphics) it changes, as changed.
+pub fn own(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
+    let l = &layers[i];
+    let mut all = l.prims.clone();
+    all.extend(l.changes.iter().filter_map(|c| element(base, layers, &c.element).map(|q| apply(q, c))));
+    all
+}
+
+/// Keeps the elements option layers hide pointing at the same elements after element
+/// `index` of `layer` (empty: the common graphics) was deleted: those after it move up,
+/// those of it are dropped.
+pub fn deleted(layers: &mut [SymbolLayer], layer: &str, index: usize) {
+    for l in layers.iter_mut() {
+        l.hides.retain(|e| !(e.layer == layer && e.index == index));
+        l.changes.retain(|c| !(c.element.layer == layer && c.element.index == index));
+        l.hides.iter_mut().chain(l.changes.iter_mut().map(|c| &mut c.element)).filter(|e| e.layer == layer && e.index > index).for_each(|e| e.index -= 1);
+    }
+}
+
+/// The element `e` of the common graphics or of a variant layer.
+pub fn element<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], e: &Element) -> Option<&'a Prim> {
+    if e.layer.is_empty() {
+        return base.get(e.index);
+    }
+    layers.iter().find(|l| l.role == LayerRole::Variant && l.key == e.layer)?.prims.get(e.index)
+}
+
+/// A key for a new layer: the next free number for a variant, `option<n>` for an option.
+pub fn new_key(layers: &[SymbolLayer], role: LayerRole) -> String {
+    (1..)
+        .map(|n| if role == LayerRole::Variant { n.to_string() } else { format!("option{n}") })
+        .find(|k| !layers.iter().any(|l| l.role == role && &l.key == k))
+        .unwrap_or_default()
+}
+
+/// Gives a variant a new key; the layers building on it and the option layers drawn for
+/// it follow.
+pub fn rename_variant(layers: &mut [SymbolLayer], old: &str, new: &str) {
+    for l in layers.iter_mut() {
+        match l.role {
+            LayerRole::Variant => {
+                for k in std::iter::once(&mut l.key).chain(std::iter::once(&mut l.base)).chain(l.more.iter_mut()).filter(|k| *k == old) {
+                    *k = new.into();
+                }
+            }
+            LayerRole::Option => {
+                if l.variant == old {
+                    l.variant = new.into();
+                }
+                l.hides.iter_mut().chain(l.changes.iter_mut().map(|c| &mut c.element)).filter(|e| e.layer == old).for_each(|e| e.layer = new.into());
+            }
+        }
+    }
+}
+
+/// Removes layer `i`: the variants building on a removed variant build on what it built
+/// on, the option layers drawn only for it go too.
+pub fn remove(layers: &mut Vec<SymbolLayer>, i: usize) {
+    if i >= layers.len() {
+        return;
+    }
+    let gone = layers.remove(i);
+    if gone.role == LayerRole::Variant && !layers.iter().any(|l| l.role == LayerRole::Variant && l.key == gone.key) {
+        layers.retain(|l| !(l.role == LayerRole::Option && l.variant == gone.key));
+        for l in layers.iter_mut() {
+            l.hides.retain(|e| e.layer != gone.key);
+            l.changes.retain(|c| c.element.layer != gone.key);
+        }
+        for l in layers.iter_mut().filter(|l| l.role == LayerRole::Variant) {
+            if l.base == gone.key {
+                l.base = gone.base.clone();
+            }
+            if l.more.contains(&gone.key) {
+                l.more.retain(|k| *k != gone.key);
+                for k in std::iter::once(&gone.base).chain(&gone.more).filter(|k| !k.is_empty()) {
+                    if *k != l.base && !l.more.contains(k) && *k != l.key {
+                        l.more.push(k.clone());
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -110,6 +110,7 @@ Auxiliary function: NO contact, on-delay	보조 기능: a접점, 온 딜레이
 Auxiliary function: changeover	보조 기능: c접점
 Auxiliary function: main contact	보조 기능: 주접점
 Auxiliary relay coil R (JIS)	보조 릴레이 코일 R(JIS)
+Auxiliary switch	보조 스위치
 B10d	B10d
 Ball valve	볼 밸브
 Bar	바
@@ -376,7 +377,6 @@ Customer phone	고객 전화
 Customs tariff number	관세 번호
 Cut length (m)	절단 길이(m)
 Cut length (mm)	절단 길이(mm)
-Cylinder	실린더
 Cylinder, double-acting	실린더, 복동식
 Cylinder, single-acting	실린더, 단동식
 DC +	DC +
@@ -1660,7 +1660,6 @@ Single-line / overview	단선 / 개요
 Single-pole switching devices in the line conductors	상도체의 단극 개폐 장치
 Siren	사이렌
 Site address	설치 장소 주소
-Size (mm)	크기(mm)
 Skipped	건너뜀
 Sliding to the left	왼쪽으로 미닫이
 Sliding to the right	오른쪽으로 미닫이

@@ -4,6 +4,7 @@
 (no structure)	(sem estrutura)
 (optional)	(opcional)
 --json needs a JSON object	--json requer um objeto JSON
+3D	3D
 3D model	Modelo 3D
 3D routing	Roteamento 3D
 3D view	Vista 3D
@@ -139,6 +140,7 @@ Current (A)	Corrente (A)
 Custom	Personalizado
 Cutout	Recorte
 Cutouts	Recortes
+Cylinder	Cilindro
 DCavg (%)	DCavg (%)
 DWG drawing	Desenho DWG
 DXF drawing	Desenho DXF
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Condutor de proteção (Ω)
 Protective device	Dispositivo de proteção
 Protective measure	Medida de proteção
 Pump	Bomba
+Push button	Botão de pressão
 Push button, switch	Botão, interruptor
 Quantity	Quantidade
 Quantity (default 1)	Quantidade (padrão 1)
@@ -683,6 +686,7 @@ Single-line diagram	Diagrama unifilar
 Site	Terreno
 Site plan	Planta de situação
 Size	Tamanho
+Size (mm)	Tamanho (mm)
 Socket side	Lado do soquete
 Solenoid not linked	Solenoide não vinculado
 Sort by	Classificar por
@@ -705,6 +709,7 @@ Summary	Resumo
 Supplier	Fornecedor
 Supply	Abastecimento
 Supply system	Rede de alimentação
+Surge protection	Proteção contra surtos
 Swing frame	Quadro basculante
 Symbol	Símbolo
 Symbol key	Chave do símbolo
@@ -792,6 +797,7 @@ User name	Nome de usuário
 Users	Usuários
 VAT ID	Número de IVA
 Value	Valor
+Variant	Variante
 Variant of the macro (default: its first)	Variante da macro (padrão: a primeira)
 Version	Versão
 Viewer	Visualizador
@@ -822,6 +828,7 @@ Zs max (Ω)	Zs máx (Ω)
 access denied	acesso negado
 approved	aprovado
 bonded	equipotencializado
+built-in	integrado
 file or folder not found	arquivo ou pasta não encontrado
 landscape	paisagem
 left	para a esquerda
@@ -837,12 +844,14 @@ pcs	un.
 portrait	retrato
 rejected	rejeitado
 right	para a direita
+saved	salvo
 spare	reserva
 strip {} mm, {}	desencapar {} mm, {}
 the disk is full	o disco está cheio
 the file exists already	o arquivo já existe
 this is a folder	isto é uma pasta
 yes	sim
+{} (copy)	{} (cópia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} já tem um plano de montagem {}
 {} cannot be operated by hand	{} não pode ser acionado manualmente

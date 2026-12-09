@@ -12,8 +12,36 @@ impl App {
                 (tr(title).to_string(), format!("{} {} {}", d.name, d.letter, d.category.title()), Icon::Symbol)
             }),
             Entry::Macro(n) => self.macro_lib.get(n).map(|m| (m.name.clone(), format!("{} {}", m.category, m.description), Icon::Macro)),
-            Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
+            Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).or_else(|| openecraft_canvas::panel_ui::installation_part(&self.session.prj, &self.parts_db, n)).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
+            Entry::Family(k) => openecraft_core::families::get(self.family_source(k), k).map(|f| {
+                let prj = self.family_source(k);
+                let variants: Vec<String> = openecraft_core::families::variants(prj, k).iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
+                // A family built on another one under it, with the base's name.
+                let title = match openecraft_core::families::get(prj, &f.parent) {
+                    Some(base) if base.key != f.key => format!("{} › {}", openecraft_core::families::title(base), openecraft_core::families::title(f)),
+                    _ => openecraft_core::families::title(f),
+                };
+                // Where it comes from, unless it is built in as it is.
+                let origin = openecraft_core::families::library::origin(&self.library.prj, &self.session.prj, k);
+                let title = if origin == (openecraft_core::families::library::Origin { builtin: true, ..Default::default() }) { title } else { format!("{title}  ({})", origin.short()) };
+                (title, variants.join(", "), Icon::Device)
+            }),
+            Entry::Preset(k, p) => {
+                let prj = self.family_source(k);
+                let f = openecraft_core::families::get(prj, k)?;
+                let (of, preset) = openecraft_core::families::presets(prj, k).into_iter().find(|(_, x)| x.key == *p)?;
+                let os = openecraft_core::families::options(prj, k);
+                let named: Vec<String> = preset.options.iter().filter_map(|o| os.iter().find(|(_, x)| x.key == *o).map(|(of, x)| openecraft_core::families::name_of(of, &x.name))).collect();
+                // Under its family: the family's name before it.
+                let title = format!("{} › {}", openecraft_core::families::title(f), openecraft_core::families::name_of(of, &preset.name));
+                Some((title, named.join(", "), Icon::Device))
+            }
         }
+    }
+
+    /// Where family `k` is defined: the project, else the user's library.
+    fn family_source(&self, k: &str) -> &Project {
+        if openecraft_core::families::get(&self.session.prj, k).is_some() { &self.session.prj } else { &self.library.prj }
     }
 
     #[allow(clippy::too_many_lines)]
@@ -43,10 +71,26 @@ impl App {
                 }
             });
         });
+        // In a room of the building the same Insert center places into the room: the
+        // device families and the parts that go on its walls.
+        let room = self.active_doc == Pane::LayoutView && self.panel_ui.in_room;
+        if room {
+            ui.label(RichText::new(tr("Into the room")).strong()).on_hover_text(tr("The building view is active: a device family or a part clicked goes on a wall of the room shown"));
+            if let Some(k) = self.panel_ui.insert_center_room(ui, self.session.prj.legacy_mut(), &self.parts_db, &self.library.prj) {
+                self.symed.edit_family(&k);
+            }
+            ui.separator();
+        } else if self.family_being_placed().is_some() {
+            self.insert_center_family(ui);
+            ui.separator();
+        }
         let searching = !self.insert_center.query.trim().is_empty();
         egui::ScrollArea::vertical().id_salt("insert_center").auto_shrink([false, false]).show(ui, |ui| {
             if !searching {
-                for (title, list, favorites) in [(tr("Favorites"), self.insert_center.shown_favorites(|e| self.entry_texts(e).is_some()), true), (tr("Recently used"), self.insert_center.recent(), false)] {
+                for (title, mut list, favorites) in [(tr("Favorites"), self.insert_center.shown_favorites(|e| self.entry_texts(e).is_some()), true), (tr("Recently used"), self.insert_center.recent(), false)] {
+                    if room {
+                        list.retain(|e| matches!(e, Entry::Family(_) | Entry::Preset(..) | Entry::Part(_)));
+                    }
                     if list.is_empty() {
                         continue;
                     }
@@ -54,6 +98,70 @@ impl App {
                     self.entry_tiles(ui, &list, favorites, &mut pick);
                     ui.separator();
                 }
+            }
+            // Device families: a device with variant and options (chosen in its
+            // properties); the installation symbol and the 3D model come in the building.
+            // As a tree: each family, then those built on it; the families of the user's
+            // library too (taken into the project when placed).
+            let mut all = openecraft_core::families::all(&self.session.prj);
+            all.extend(self.library.prj.property_db.families.iter().filter(|f| openecraft_core::families::get(&self.session.prj, &f.key).is_none()));
+            let order = openecraft_core::families::tree_order(&all);
+            // A base family without variants (the plain socket outlet) only groups the
+            // families built on it: it is not placed.
+            let fams: Vec<Entry> = order
+                .into_iter()
+                .filter(|f| openecraft_core::families::placeable(&self.session.prj, &f.key) || openecraft_core::families::placeable(&self.library.prj, &f.key))
+                .flat_map(|f| {
+                    // Each family with its presets under it (the outdoor socket outlet).
+                    let prj = self.family_source(&f.key);
+                    std::iter::once(Entry::Family(f.key.clone())).chain(openecraft_core::families::presets(prj, &f.key).into_iter().map(|(_, p)| Entry::Preset(f.key.clone(), p.key.clone())))
+                })
+                .filter(|e| !searching || self.entry_texts(e).is_some_and(|(title, about, _)| self.insert_center.matches(&[&title, &about, &e.key()])))
+                .collect();
+            egui::CollapsingHeader::new(RichText::new(tr_fmt!("Device families ({})", fams.len())).strong()).id_salt("ic_families").default_open(true).open(searching.then_some(!fams.is_empty())).show(ui, |ui| {
+                if room {
+                    ui.weak(tr("Placed in the room as the part of its first variant; variant and options above, before the click on the wall."));
+                } else {
+                    ui.weak(tr("Placed as a device of its first variant; variant and options above, before the click into the page; the installation symbol in the building."));
+                }
+                self.entry_rows(ui, &fams, &mut pick);
+            });
+            if room {
+                // The parts that go on the walls, by kind; those of a device family as
+                // the family.
+                let prj = &self.session.prj;
+                let kinds: Vec<(&str, &str, Vec<Entry>)> = openecraft_canvas::panel_ui::installation_parts(prj, &self.parts_db)
+                    .into_iter()
+                    .map(|(title, long, parts)| {
+                        let mut list: Vec<Entry> = Vec::new();
+                        for p in parts {
+                            let family = openecraft_core::families::of_part(prj, &p.number).map(|c| c.family);
+                            let name = family.as_deref().and_then(|f| openecraft_core::families::get(prj, f)).map(openecraft_core::families::title).unwrap_or_default();
+                            if searching && !self.insert_center.matches(&[&p.number, &p.description, &p.manufacturer, &p.subgroup, &name]) {
+                                continue;
+                            }
+                            let e = family.map_or_else(|| Entry::Part(p.number.clone()), Entry::Family);
+                            if !list.contains(&e) {
+                                list.push(e);
+                            }
+                        }
+                        (title, long, list)
+                    })
+                    .collect();
+                for (title, long, list) in kinds {
+                    let r = egui::CollapsingHeader::new(RichText::new(format!("{}  ({})", tr(title), list.len())).strong()).id_salt(("ic_room", title)).default_open(false).open(searching.then_some(!list.is_empty())).show(ui, |ui| {
+                        self.entry_rows(ui, &list, &mut pick);
+                        if openecraft_canvas::panel_ui::is_heating_kind(title) {
+                            if let Some(n) = self.panel_ui.generic_manifold(ui) {
+                                pick = Some(Pick::Insert(Entry::Part(n)));
+                            }
+                        }
+                    });
+                    r.header_response.on_hover_text(tr(long));
+                }
+                ui.separator();
+                ui.weak(tr("Symbols, macros and devices go into the schematic: they are shown when a page is active."));
+                return;
             }
             // Symbols: the user's libraries, then the built-in categories.
             let groups = self.insert_catalog.get(&self.session.prj, &self.parts_db, &self.insert_center);
@@ -168,6 +276,7 @@ impl App {
                 });
         });
         match pick {
+            Some(Pick::Insert(e)) if room => self.insert_in_room(e),
             Some(Pick::Insert(e)) => self.insert_entry(e),
             Some(Pick::Favorite(e)) => self.insert_center.toggle_favorite(&e),
             Some(Pick::MoveFavorite(key, before)) => {
@@ -207,6 +316,7 @@ impl App {
                     Entry::Symbol(k) => (self.session.prj.symbol(k).map(|d| d.letter.to_string()).unwrap_or_default(), String::new()),
                     Entry::Part(n) => (String::new(), parts::lookup(&self.session.prj, Some(&self.parts_db), n).map(|p| p.description.clone()).unwrap_or_default()),
                     Entry::Macro(n) => (String::new(), self.macro_lib.get(n).map(|m| m.description.clone()).unwrap_or_default()),
+                    Entry::Family(_) | Entry::Preset(..) => (String::new(), self.entry_texts(e).map(|(_, v, _)| v).unwrap_or_default()),
                 };
                 let mut full = if about.is_empty() { title.clone() } else { format!("{title} – {about}") };
                 // The abbreviations and synonyms the search finds the entry by.
@@ -358,6 +468,140 @@ impl App {
                 }
                 self.arm_part(n, None);
             }
+            Entry::Family(k) => {
+                // A family of the user's library goes into the project first (with its
+                // drawings), so the project keeps what it uses.
+                self.family_into_project(k);
+                // The part of its first variant: the device placed belongs to the family.
+                let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                self.arm_family(choice);
+            }
+            Entry::Preset(k, p) => {
+                self.family_into_project(k);
+                let from = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                let Some(choice) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
+                self.arm_family(choice);
+            }
+        }
+        self.insert_center.used(&e);
+    }
+
+    /// Sets the variant, options and text a user chose for a device of a family through the
+    /// command `set_device_variant` (one undo step); its answer in the status bar.
+    pub(super) fn set_family_choice(&mut self, ctx: &egui::Context, target: &openecraft_canvas::panel_ui::family_ui::ChoiceFor, choice: &openecraft_core::model::families::FamilyChoice) {
+        let Some(command) = self.plugins.command("set_device_variant") else { return };
+        let args = openecraft_canvas::panel_ui::family_ui::choice_args(target, choice);
+        let status = match self.session.run_command(&self.plugins, command, openecraft_core::engine::Origin::Editor, &args) {
+            Ok(answer) => openecraft_canvas::panel_ui::family_ui::choice_status(&answer),
+            Err(e) => e,
+        };
+        self.notify(ctx, status);
+    }
+
+    /// A family of the user's library goes into the project before it is placed (with
+    /// its drawings), so that the project keeps what it uses.
+    fn family_into_project(&mut self, k: &str) {
+        if openecraft_core::families::get(&self.session.prj, k).is_none() {
+            let _ = self.use_library_family(k);
+        }
+    }
+
+    /// Puts family `k` of the user's library (with its base families and drawings) into
+    /// the project through the command `use_device_families`: one undo step.
+    pub(super) fn use_library_family(&mut self, k: &str) -> Result<(), String> {
+        let (fams, symbols) = openecraft_core::families::library::to_adopt(&self.library.prj, k);
+        self.use_in_project(fams, symbols)
+    }
+
+    /// Puts families and user symbols into the project through the command
+    /// `use_device_families`: one undo step.
+    pub(super) fn use_in_project(&mut self, fams: Vec<openecraft_core::model::families::DeviceFamily>, symbols: Vec<openecraft_core::symlib::UserSymbol>) -> Result<(), String> {
+        let command = self.plugins.command("use_device_families").ok_or_else(|| tr("The plugin Installation is switched off").to_string())?;
+        let mut args = serde_json::Map::new();
+        args.insert("library".into(), serde_json::json!({ "families": fams, "symbols": symbols }));
+        self.session.run_command(&self.plugins, command, openecraft_core::engine::Origin::Editor, &args).map(|_| ())
+    }
+
+    /// Starts placing a device of a family in the schematic: the part of the variant and
+    /// options chosen (the device placed belongs to the family by it); the Insert center
+    /// shows its model and the choice above its lists.
+    fn arm_family(&mut self, choice: openecraft_core::model::families::FamilyChoice) {
+        let Ok(r) = openecraft_core::families::resolve_choice(&self.session.prj, &choice) else { return };
+        // A part of the catalog the project has not used yet goes into it (the surface-
+        // mounted socket outlet chosen by its option).
+        if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
+            openecraft_core::installation::part_into_project(self.session.prj.legacy_mut(), &r.part);
+        }
+        self.arm_part(&r.part, None);
+        self.insert_center.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, ..choice });
+    }
+
+    /// The family chosen in the Insert center while its part is being placed in the
+    /// schematic.
+    fn family_being_placed(&self) -> Option<&openecraft_core::model::families::FamilyChoice> {
+        let c = self.insert_center.family.as_ref()?;
+        let r = openecraft_core::families::resolve_choice(&self.session.prj, c).ok()?;
+        (matches!(self.editor.tool, Tool::Place(_)) && self.editor.place_part.as_deref() == Some(r.part.as_str())).then_some(c)
+    }
+
+    /// The device family being placed in the schematic, as in a room of the building: the
+    /// family with its button to the symbol editor, the 3D model of the part, the variant
+    /// and the options (another choice places another part).
+    fn insert_center_family(&mut self, ui: &mut egui::Ui) {
+        let Some(c) = self.family_being_placed().cloned() else { return };
+        let prj = &self.session.prj;
+        if openecraft_canvas::panel_ui::family_ui::family_header(ui, prj, &self.library.prj, &c.family) {
+            self.symed.edit_family(&c.family);
+        }
+        let Ok(r) = openecraft_core::families::resolve_choice(prj, &c) else { return };
+        // In the schematic its schematic symbol as the variant and options draw it, on an
+        // installation plan its plan symbol, with the part beside it (the 3D model in the
+        // building).
+        let plan = prj.pages.get(self.session.page).is_some_and(|pg| matches!(pg.kind, openecraft_core::model::PageKind::InstallationPlan(_)));
+        let (view, tip) = if plan {
+            (super::symbol_editor::family::View::Plan, tr("Plan symbol of the variant with its options"))
+        } else {
+            (super::symbol_editor::family::View::Schematic, tr("Schematic symbol of the variant with its options"))
+        };
+        if let Some(p) = parts::lookup(prj, Some(&self.parts_db), &r.part) {
+            ui.horizontal_top(|ui| {
+                let w = (ui.available_width() * 0.45).clamp(120.0, 320.0);
+                super::symbol_editor::family::family_picture(ui, prj, &c.family, view, &r.variant, &r.options, egui::vec2(w, 0.75 * w))
+                    .map(|resp| resp.on_hover_text(tip));
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(p.number.as_str()).strong());
+                    ui.add(egui::Label::new(p.description.as_str()).wrap());
+                });
+            });
+        }
+        if let Some(next) = openecraft_canvas::panel_ui::family_ui::choice_buttons(ui, prj, &c) {
+            self.arm_family(next);
+        }
+    }
+
+    /// Starts placing an entry in the room shown: a device family as the part of its
+    /// first variant, a part as it is; others as in the schematic.
+    fn insert_in_room(&mut self, e: Entry) {
+        match &e {
+            Entry::Family(k) | Entry::Preset(k, _) => self.family_into_project(k),
+            Entry::Part(_) => {}
+            _ => return self.insert_entry(e),
+        }
+        // A family as the part of its choice (a preset's), a part as it is.
+        let choice = match &e {
+            Entry::Family(k) => Some(openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() }),
+            Entry::Preset(k, p) => {
+                let from = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                let Some(c) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
+                Some(c)
+            }
+            _ => None,
+        };
+        let prj = self.session.prj.legacy_mut();
+        match (choice, &e) {
+            (Some(c), _) => self.panel_ui.place_installation_family(prj, &self.parts_db, c),
+            (None, Entry::Part(n)) => self.panel_ui.place_installation_part(prj, &self.parts_db, n),
+            _ => {}
         }
         self.insert_center.used(&e);
     }

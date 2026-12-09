@@ -2,6 +2,7 @@
 (any)	(beliebig)	(quelconque)	(cualquiera)
 // branch not to scale	// Abzweig nicht maßstäblich	// branche pas à l'échelle	// rama no a escala
 1 · First circuit: push buttons and lamps	1 · Erster Stromkreis: Taster und Leuchten	1 · Premier circuit : boutons-poussoirs et voyants	1 · Primer circuito: pulsadores y pilotos
+1-pole	1-polig	unipolaire	unipolar
 10 · Pump room	10 · Pumpenraum	10 · Local de pompage	10 · Sala de bombas
 11 · Building services with water supply and PV storage	11 · Gebäudetechnik mit Wasserversorgung und PV-Speicher	11 · Équipements techniques du bâtiment avec alimentation en eau et stockage PV	11 · Instalaciones del edificio con suministro de agua y almacenamiento FV
 12 · Connectors, pin-outs and ribbon cables	12 · Steckverbinder, Pinbelegungen und Flachbandkabel	12 · Connecteurs, brochages et câbles en nappe	12 · Conectores, asignación de pines y cables planos
@@ -16,12 +17,15 @@
 19-inch rack	19-Zoll-Rack	Baie 19 pouces	Rack de 19 pulgadas
 19-inch rack elevation	19-Zoll-Rackbelegung	Plan d'occupation de baie 19 pouces	Ocupación del rack de 19 pulgadas
 2 · Relay with self-holding contact	2 · Relais mit Selbsthaltung	2 · Relais avec auto-maintien	2 · Relé con autorretención
+2-pole	2-polig	bipolaire	bipolar
 3 · Star-delta motor starter	3 · Stern-Dreieck-Anlauf	3 · Démarreur étoile-triangle	3 · Arrancador estrella-triángulo
 3-point mounting	Dreipunktbefestigung	fixation 3 points	fijación de 3 puntos
+3-pole	3-polig	tripolaire	tripolar
 3/2 directional valve	3/2-Wegeventil	Distributeur 3/2	Válvula distribuidora 3/2
 3/N/PE AC 400 V 50 Hz, TN-S	3/N/PE AC 400 V 50 Hz, TN-S	3/N/PE CA 400 V 50 Hz, TN-S	3/N/PE CA 400 V 50 Hz, TN-S
 3/N/PE AC 400 V 50 Hz, {}; service fuse {} A	3/N/PE AC 400 V 50 Hz, {}; Hausanschlusssicherung {} A	3/N/PE CA 400 V 50 Hz, {} ; fusible de branchement {} A	3/N/PE CA 400 V 50 Hz, {}; fusible de acometida {} A
 4 · Conveyor with PLC and control cabinet	4 · Förderband mit SPS und Schaltschrank	4 · Convoyeur avec automate et armoire électrique	4 · Transportador con PLC y armario eléctrico
+4-pole	4-polig	tétrapolaire	tetrapolar
 4/2 directional valve	4/2-Wegeventil	Distributeur 4/2	Válvula direccional 4/2
 5 · Electro-pneumatic press	5 · Elektropneumatische Presse	5 · Presse électropneumatique	5 · Prensa electroneumática
 5/2 directional valve	5/2-Wegeventil	Distributeur 5/2	Válvula distribuidora 5/2
@@ -135,6 +139,7 @@ Approvals	Zulassungen	Homologations	Homologaciones
 Approved by	Freigegeben von	Approuvé par	Aprobado por
 Arc fault detection device	Brandschutzschalter (AFDD)	Détecteur d'arc électrique (DDA)	Detector de arco eléctrico (AFDD)
 Arms {} and {}	Arme {} und {}	Bras {} et {}	Brazos {} y {}
+As in the project	Wie im Projekt	Comme dans le projet	Como en el proyecto
 Assembly	Schaltgerätekombination	Ensemble	Conjunto
 Asset number	Anlagennummer	Numéro d'inventaire	Número de activo
 Assigned part position	Position des zugeordneten Artikels	Position de la pièce affectée	Posición de la pieza asignada
@@ -157,6 +162,7 @@ Auxiliary function: NO contact, on-delay	Hilfsfunktion: Schließer, einschaltver
 Auxiliary function: changeover	Hilfsfunktion: Wechsler	Fonction auxiliaire : inverseur	Función auxiliar: conmutado
 Auxiliary function: main contact	Hilfsfunktion: Hauptkontakt	Fonction auxiliaire : contact principal	Función auxiliar: contacto principal
 Auxiliary relay coil R (JIS)	Spule Hilfsrelais R (JIS)	Bobine de relais auxiliaire R (JIS)	Bobina de relé auxiliar R (JIS)
+Auxiliary switch	Hilfsschalter	Contact auxiliaire	Interruptor auxiliar
 B10d	B10d	B10d	B10d
 Ball valve	Kugelhahn	Vanne à boisseau sphérique	Válvula de bola
 Bar	Bar	Bar	Bar
@@ -183,6 +189,7 @@ Black box 2 + 2 connections	Black Box 2 + 2 Anschlüsse	Boîte noire 2 + 2 conne
 Black box 4 + 4 connections	Black Box 4 + 4 Anschlüsse	Boîte noire 4 + 4 connexions	Caja negra 4 + 4 conexiones
 Black boxes	Black Boxes	Boîtes noires	Cajas negras
 Black boxes / PLC boxes	Black Boxes / SPS-Boxen	Boîtes noires / boîtiers API	Cajas negras / cajas PLC
+Blind	Jalousieschalter	Volet roulant	Persiana
 Blind rivet	Blindniet	Rivet aveugle	Remache ciego
 Blind switch (installation)	Jalousieschalter (Installation)	Interrupteur de volet (installation)	Interruptor de persiana (instalación)
 Block properties and their formats are nested more than {} levels deep	Blockeigenschaften und ihre Formate sind mehr als {} Ebenen tief verschachtelt	Des propriétés de bloc et leurs formats sont imbriqués sur plus de {} niveaux	Las propiedades de bloque y sus formatos están anidados más de {} niveles
@@ -216,6 +223,11 @@ Building entries go into the outer walls of a room	Hauseinführungen kommen in d
 Building the netlists	Netzlisten werden erstellt	Construction des listes de réseaux	Creando las listas de redes
 Building {} is defined more than once	Gebäude {} ist mehrfach definiert	Le bâtiment {} est défini plusieurs fois	El edificio {} está definido más de una vez
 Buildings, levels and shafts	Gebäude, Ebenen und Schächte	Bâtiments, niveaux et gaines	Edificios, niveles y patinillos
+Built-in device family, changed in the open project only	Eingebaute Gerätefamilie, nur im geöffneten Projekt geändert	Famille d'appareils intégrée, modifiée seulement dans le projet ouvert	Familia de equipos integrada, modificada solo en el proyecto abierto
+Built-in device family, changed in your library	Eingebaute Gerätefamilie, in deiner Bibliothek geändert	Famille d'appareils intégrée, modifiée dans votre bibliothèque	Familia de equipos integrada, modificada en su biblioteca
+Built-in device family, changed in your library and used so by the open project	Eingebaute Gerätefamilie, in deiner Bibliothek geändert und so im geöffneten Projekt verwendet	Famille d'appareils intégrée, modifiée dans votre bibliothèque et utilisée ainsi par le projet ouvert	Familia de equipos integrada, modificada en su biblioteca y usada así por el proyecto abierto
+Built-in device family, changed in your library; the open project has another version	Eingebaute Gerätefamilie, in deiner Bibliothek geändert; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils intégrée, modifiée dans votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos integrada, modificada en su biblioteca; el proyecto abierto tiene otra versión
+Built-in device family, unchanged	Eingebaute Gerätefamilie, unverändert	Famille d'appareils intégrée, inchangée	Familia de equipos integrada, sin cambios
 Bundle	Bündel	Faisceau	Haz
 Bundle list	Bündelliste	Liste des faisceaux	Lista de haces
 Bundle Ø {} mm	Bündel-Ø {} mm	Ø du faisceau {} mm	Ø del mazo {} mm
@@ -322,6 +334,7 @@ Charging point {}	Ladepunkt {}	Point de charge {}	Punto de carga {}
 Check valve	Rückschlagventil	Clapet anti-retour	Válvula antirretorno
 Checked	Geprüft	Vérifiés	Comprobados
 Checked by	Geprüft von	Vérifié par	Revisado por
+Child protection	Kinderschutz	Protection enfants	Protección infantil
 Choose the pages of the subproject	Wählen Sie die Seiten des Teilprojekts	Choisissez les pages du sous-projet	Elija las páginas del subproyecto
 Circuit breaker (single-line)	Leistungsschalter (einpolig dargestellt)	Disjoncteur (unifilaire)	Interruptor automático (unifilar)
 Circuit breaker 1-pole	Leitungsschutzschalter 1-polig	Disjoncteur 1 pôle	Interruptor automático 1 polo
@@ -396,6 +409,7 @@ Connection {} has contradicting connection definition points	Verbindung {} hat w
 Connections of the conductors	Verbindungen der Leiter	Connexions des conducteurs	Conexiones de los conductores
 Connector pin-outs and flat cables	Steckerbelegungen und Flachbandkabel	Brochages des connecteurs et câbles plats	Asignación de pines de conectores y cables planos
 Connector pin-outs: mating faces and pin tables (SVG)	Steckerbelegungen: Steckseiten und Pintabellen (SVG)	Brochages des connecteurs : faces d'accouplement et tableaux des broches (SVG)	Asignación de pines: caras de acoplamiento y tablas de pines (SVG)
+Contact	Kontakt	Contact	Contacto
 Contact material	Kontaktmaterial	Matériau des contacts	Material de los contactos
 Contactor (single-line)	Schütz (einpolig dargestellt)	Contacteur (unifilaire)	Contactor (unifilar)
 Contactor at least (AC-3)	Schütz mindestens (AC-3)	Contacteur au moins (AC-3)	Contactor como mínimo (AC-3)
@@ -487,7 +501,6 @@ Customs tariff number	Zolltarifnummer	Numéro de tarif douanier	Número de aranc
 Cut length (m)	Schnittlänge (m)	Longueur de coupe (m)	Longitud de corte (m)
 Cut length (mm)	Ablänglänge (mm)	Longueur de coupe (mm)	Longitud de corte (mm)
 Cut length {} mm	Ablänglänge {} mm	Longueur de coupe {} mm	Longitud de corte {} mm
-Cylinder	Zylinder	Vérin	Cilindro
 Cylinder, double-acting	Zylinder, doppeltwirkend	Vérin double effet	Cilindro de doble efecto
 Cylinder, single-acting	Zylinder, einfachwirkend	Vérin simple effet	Cilindro de simple efecto
 DC +	DC +	CC +	CC +
@@ -515,7 +528,6 @@ Delta	Dreieck	Triangle	Triángulo
 Demand (diversity factor {})	Bedarf (Gleichzeitigkeitsfaktor {})	Demande (facteur de simultanéité {})	Demanda (factor de simultaneidad {})
 Demand {} A above the usable {} A of the supply	Bedarf {} A über den nutzbaren {} A der Einspeisung	Demande {} A supérieure aux {} A utilisables de l'alimentation	Demanda {} A superior a los {} A utilizables de la alimentación
 Density	Dichte	Densité	Densidad
-Depth (mm)	Tiefe (mm)	Profondeur (mm)	Fondo (mm)
 Description (since last revision)	Beschreibung (seit der letzten Revision)	Description (depuis la dernière révision)	Descripción (desde la última revisión)
 Description and part	Beschreibung und Artikel	Description et article	Descripción y artículo
 Description of the last revision	Beschreibung der letzten Revision	Description de la dernière révision	Descripción de la última revisión
@@ -529,6 +541,18 @@ Device connection diagram	Geräteanschlussplan	Plan de raccordement des appareil
 Device connection outlet	Geräteanschlussdose	Boîte de raccordement d'appareil	Caja de conexión de aparato
 Device data of {} without symbol or panel item	Gerätedaten von {} ohne Symbol oder Aufbauelement	Données d'appareil de {} sans symbole ni élément d'implantation	Datos de dispositivo de {} sin símbolo ni elemento de montaje
 Device description file	Gerätebeschreibungsdatei	Fichier de description d'appareil	Archivo de descripción del equipo
+Device family of the open project only, not in your library	Gerätefamilie nur des geöffneten Projekts, nicht in deiner Bibliothek	Famille d'appareils du projet ouvert seulement, absente de votre bibliothèque	Familia de equipos solo del proyecto abierto, no está en su biblioteca
+Device family of your library, not in the open project	Gerätefamilie deiner Bibliothek, nicht im geöffneten Projekt	Famille d'appareils de votre bibliothèque, absente du projet ouvert	Familia de equipos de su biblioteca, no está en el proyecto abierto
+Device family of your library, used by the open project	Gerätefamilie deiner Bibliothek, im geöffneten Projekt verwendet	Famille d'appareils de votre bibliothèque, utilisée par le projet ouvert	Familia de equipos de su biblioteca, usada por el proyecto abierto
+Device family of your library; the open project has another version	Gerätefamilie deiner Bibliothek; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils de votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos de su biblioteca; el proyecto abierto tiene otra versión
+Device family {}	Gerätefamilie {}	Famille d'appareils {}	Familia de aparatos {}
+Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
+Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
+Device family {} has no option {}	Gerätefamilie {} hat keine Option {}	La famille d'appareils {} n'a pas d'option {}	La familia de dispositivos {} no tiene la opción {}
+Device family {} has no product series {}	Gerätefamilie {} hat keine Produktserie {}	La famille d’appareils {} n’a pas de série de produits {}	La familia de aparatos {} no tiene la serie de productos {}
+Device family {} has no variant {}	Gerätefamilie {} hat keine Variante {}	La famille d'appareils {} n'a pas de variante {}	La familia de dispositivos {} no tiene la variante {}
+Device family {} has no variants	Gerätefamilie {} hat keine Varianten	La famille d'appareils {} n'a pas de variantes	La familia de dispositivos {} no tiene variantes
+Device family {} is the base of {}	Gerätefamilie {} ist die Basis von {}	La famille d'appareils {} est la base de {}	La familia de dispositivos {} es la base de {}
 Device group {} defined twice	Gerätegruppe {} doppelt definiert	Groupe d'appareils {} défini deux fois	Grupo de dispositivos {} definido dos veces
 Device group {}: {} devices on {} places	Gerätegruppe {}: {} Geräte auf {} Plätzen	Groupe d'appareils {} : {} appareils sur {} emplacements	Grupo de dispositivos {}: {} dispositivos en {} posiciones
 Device group {}: {} is not a fluid device	Gerätegruppe {}: {} ist kein Fluidgerät	Groupe d'appareils {} : {} n'est pas un appareil fluidique	Grupo de dispositivos {}: {} no es un dispositivo de fluidos
@@ -553,6 +577,7 @@ Different wire numbers in one connection: {}	Unterschiedliche Leitungsnummern in
 Digital input / output module	Digitalein-/-ausgabebaugruppe	Module d'entrées / sorties TOR	Módulo de entradas / salidas digitales
 Digital input module	Digitaleingabebaugruppe	Module d'entrées TOR	Módulo de entradas digitales
 Digital output module	Digitalausgabebaugruppe	Module de sorties TOR	Módulo de salidas digitales
+Dimmer	Dimmer	Variateur	Regulador
 Dimmer (installation)	Dimmer (Installation)	Variateur (installation)	Regulador (instalación)
 Diodes and LEDs	Dioden und LEDs	Diodes et LED	Diodos y LED
 Directional valve	Wegeventil	Distributeur	Válvula distribuidora
@@ -591,6 +616,7 @@ Door intercom	Türsprechstelle	Interphone de porte	Interfono de puerta
 Door leaf {}	Türflügel {}	Vantail {}	Hoja de puerta {}
 Door leaf {} (front view)	Türflügel {} (Frontansicht)	Vantail {} (vue de face)	Hoja de puerta {} (vista frontal)
 Doors and windows go into walls	Türen und Fenster kommen in Wände	Les portes et fenêtres se placent dans les murs	Las puertas y ventanas van en las paredes
+Double	Zweifach	Double	Doble
 Double socket outlet with PE	Doppelsteckdose mit Schutzkontakt	Prise double avec terre	Toma doble con tierra
 Downstream	Nachgeschaltet	Aval	Aguas abajo
 Drag chain	Energiekette	Chaîne porte-câbles	Cadena portacables
@@ -621,7 +647,9 @@ ERP item master and bill of materials (CSV)	ERP-Artikelstamm und Stückliste (CS
 ERP number	ERP-Nummer	Numéro ERP	Número ERP
 ETIM class	ETIM-Klasse	Classe ETIM	Clase ETIM
 Earth electrode	Erder	Prise de terre	Electrodo de tierra
+Earth pin	Erdstift	Broche de terre	Espiga de tierra
 Earth rod	Tiefenerder	Piquet de terre	Pica de tierra
+Earthing clip	Schutzkontaktbügel	Contact de terre latéral	Contacto de tierra lateral
 East-west on a flat roof	Ost-West auf einem Flachdach	Est-ouest sur un toit plat	Este-oeste en una cubierta plana
 Edit pages	Seiten bearbeiten	Modifier les pages	Editar páginas
 Edit project data	Projektdaten bearbeiten	Modifier les données du projet	Editar datos del proyecto
@@ -680,6 +708,10 @@ Environment	Umgebung	Environnement	Entorno
 Equipment accessible for operation, inspection and maintenance	Betriebsmittel für Bedienung, Prüfung und Wartung zugänglich	Matériel accessible pour l'exploitation, la vérification et la maintenance	Equipos accesibles para el manejo, la inspección y el mantenimiento
 Equipment and protective measures suit the external influences	Betriebsmittel und Schutzmaßnahmen passend zu den äußeren Einflüssen	Matériel et mesures de protection adaptés aux influences externes	Equipos y medidas de protección adecuados a las influencias externas
 Equipment grounding conductors must be green (NFPA 79, 13.2.2)	Schutzleiter müssen grün sein (NFPA 79, 13.2.2)	Les conducteurs de mise à la terre doivent être verts (NFPA 79, 13.2.2)	Los conductores de puesta a tierra deben ser verdes (NFPA 79, 13.2.2)
+Every option needs a key of its own	Jede Option braucht einen eigenen Schlüssel	Chaque option a besoin de sa propre clé	Cada opción necesita su propia clave
+Every preset needs a key of its own	Jedes Preset braucht einen eigenen Schlüssel	Chaque préréglage a besoin de sa propre clé	Cada preajuste necesita una clave propia
+Every variant needs a key of its own	Jede Variante braucht einen eigenen Schlüssel	Chaque variante a besoin de sa propre clé	Cada variante necesita su propia clave
+Every variant needs a part	Jede Variante braucht einen Artikel	Chaque variante a besoin d'un article	Cada variante necesita un artículo
 Excel workbook	Excel-Arbeitsmappe	Classeur Excel	Libro de Excel
 Exhaust {} open to the atmosphere (no silencer)	Entlüftung {} offen zur Atmosphäre (kein Schalldämpfer)	Échappement {} ouvert à l'atmosphère (sans silencieux)	Escape {} abierto a la atmósfera (sin silenciador)
 Expensive formats	Aufwendige Formate	Formats coûteux	Formatos costosos
@@ -696,6 +728,7 @@ Exports the wires with cut length, stripping and ferrules for wire processing ma
 External	Extern	Externe	Externo
 External target	Externes Ziel	Cible externe	Destino externo
 External wired	Extern verdrahtet	Câblé externe	Cableado externo
+Extractor hood	Dunstabzugshaube	Hotte aspirante	Campana extractora
 Fail-safe	Fehlersicher	Sécurité positive	A prueba de fallos
 Fan 1-phase	Lüfter 1-phasig	Ventilateur monophasé	Ventilador monofásico
 Fan 3-phase	Lüfter 3-phasig	Ventilateur triphasé	Ventilador trifásico
@@ -755,6 +788,7 @@ Fluid power (ISO 1219)	Fluidtechnik (ISO 1219)	Hydraulique et pneumatique (ISO 1
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluidtechnik und Elektrik in einem Projekt: Pneumatikschaltplan mit Wartungseinheit, Ventilinsel, 5/2-Wegeventilen, Drosselrückschlagventilen und Zylindern; Magnetspulen und Positionsschalter sind mit Ventilen und Zylindern verknüpft.	Fluidique et électricité dans un seul projet : schéma pneumatique avec unité de conditionnement, îlot de distribution, distributeurs 5/2, régleurs de débit et vérins ; les bobines et les interrupteurs de position sont liés aux distributeurs et aux vérins.	Fluídica y electricidad en un solo proyecto: esquema neumático con unidad de mantenimiento, terminal de válvulas, válvulas 5/2, reguladores de caudal y cilindros; las bobinas y los finales de carrera están vinculados a las válvulas y los cilindros.
 Fluid power and process	Fluidtechnik und Verfahrenstechnik	Fluidique et procédé	Fluídica y proceso
 Fluid power settings	Fluidtechnik-Einstellungen	Paramètres de fluidique	Ajustes de fluídica
+Flush-mounted	Unterputz	Encastré	Empotrado
 Flush-mounted in the floor	Unterputz im Fußboden	Encastré dans le sol	Empotrado en el suelo
 Flush-mounted in the wall	Unterputz in der Wand	Encastré dans le mur	Empotrado en la pared
 Foot (length)	Fuß	Pied	Pie
@@ -768,13 +802,16 @@ Form {}	Form {}	Forme {}	Forma {}
 Format (placeholders)	Format (Platzhalter)	Format (espaces réservés)	Formato (marcadores)
 Foundation earth electrode	Fundamenterder	Prise de terre de fondation	Electrodo de cimentación
 Frame size	Baugröße	Taille de carcasse	Tamaño constructivo
+Frame top	Rahmenoberteil	Dessus du cadre	Parte superior del marco
 Free	Frei	Libre	Libre
 Free air (mm)	Freie Verlegung (mm)	Air libre (mm)	Aire libre (mm)
 Free run	Freie Verlegung	Pose libre	Tendido libre
 FreeCAD panel layout (macro, .FCStd)	FreeCAD-Schaltschrankaufbau (Makro, .FCStd)	Implantation d'armoire FreeCAD (macro, .FCStd)	Diseño de armario para FreeCAD (macro, .FCStd)
 Freestanding on posts	Freiflächenanlage auf Pfosten	Au sol sur pieux	Sobre suelo en postes
+Freezer	Gefriergerät	Congélateur	Congelador
 Frequency (Hz)	Frequenz (Hz)	Fréquence (Hz)	Frecuencia (Hz)
 Frequency meter	Frequenzmesser	Fréquencemètre	Frecuencímetro
+Fridge	Kühlschrank	Réfrigérateur	Frigorífico
 From end	Vom Ende	Depuis la fin	Desde el final
 From start	Vom Anfang	Depuis le début	Desde el inicio
 From the house connection box, service fuse {} A, {}	Vom Hausanschlusskasten, Hausanschlusssicherung {} A, {}	Depuis le coffret de branchement, fusible de branchement {} A, {}	Desde la caja general de protección, fusible de acometida {} A, {}
@@ -845,6 +882,7 @@ Generic digital output module 16 channels	Generische Digitalausgabebaugruppe 16 
 Generic digital output module 8 channels	Generische Digitalausgabebaugruppe 8 Kanäle	Module de sorties TOR générique 8 voies	Módulo de salidas digitales genérico 8 canales
 Generic function	Allgemeine Funktion	Fonction générique	Función genérica
 Generic parts where the chosen manufacturer has none: {}	Generische Artikel, wo der gewählte Hersteller keinen hat: {}	Articles génériques là où le fabricant choisi n'en a pas : {}	Artículos genéricos donde el fabricante elegido no tiene ninguno: {}
+Generic range	Generische Serie	Gamme générique	Gama genérica
 Geometry	Geometrie	Géométrie	Geometría
 Give the property to compare	Die zu vergleichende Eigenschaft angeben	Indiquez la propriété à comparer	Indique la propiedad que se va a comparar
 Gram	Gramm	Gramme	Gramo
@@ -897,9 +935,11 @@ Highest voltage of SELV and PELV, AC (V)	Höchste Spannung von SELV und PELV, AC
 Highest voltage of SELV and PELV, DC (V)	Höchste Spannung von SELV und PELV, DC (V)	Tension maximale TBTS et TBTP, CC (V)	Tensión máxima MBTS y MBTP, CC (V)
 Hinged left, opens inwards	Anschlag links, öffnet nach innen	Paumelles à gauche, ouvre vers l'intérieur	Bisagras a la izquierda, abre hacia dentro
 Hinged left, opens outwards	Anschlag links, öffnet nach außen	Paumelles à gauche, ouvre vers l'extérieur	Bisagras a la izquierda, abre hacia fuera
+Hinged lid	Klappdeckel	Couvercle à charnière	Tapa abatible
 Hinged right, opens inwards	Anschlag rechts, öffnet nach innen	Paumelles à droite, ouvre vers l'intérieur	Bisagras a la derecha, abre hacia dentro
 Hinged right, opens outwards	Anschlag rechts, öffnet nach außen	Paumelles à droite, ouvre vers l'extérieur	Bisagras a la derecha, abre hacia fuera
 Hip roof	Walmdach	Toit à quatre pans	Cubierta a cuatro aguas
+Hob	Kochfeld	Plaque de cuisson	Placa de cocción
 Hold-up time	Netzausfallüberbrückung	Temps de maintien	Tiempo de mantenimiento
 Holding power	Halteleistung	Puissance de maintien	Potencia de mantenimiento
 Holes	Bohrungen	Trous	Taladros
@@ -928,6 +968,7 @@ Hour	Stunde	Heure	Hora
 Hour meter	Betriebsstundenzähler	Compteur horaire	Contador de horas
 House connection box	Hausanschlusskasten	Coffret de branchement	Caja general de protección
 Housing colour	Gehäusefarbe	Couleur du boîtier	Color de la carcasa
+Housing front	Gehäusefront	Façade du boîtier	Frente de la caja
 Housing material	Gehäusematerial	Matériau du boîtier	Material de la carcasa
 Hybrid inverter (PV, battery, AC)	Hybrid-Wechselrichter (PV, Batterie, AC)	Onduleur hybride (PV, batterie, CA)	Inversor híbrido (FV, batería, CA)
 Hydraulic motor	Hydromotor	Moteur hydraulique	Motor hidráulico
@@ -944,6 +985,8 @@ IEC 81346-2:2009, one letter	IEC 81346-2:2009, ein Buchstabe	IEC 81346-2:2009, u
 IEC 81346-2:2009, two letters	IEC 81346-2:2009, zwei Buchstaben	IEC 81346-2:2009, deux lettres	IEC 81346-2:2009, dos letras
 IEC 81346-2:2019	IEC 81346-2:2019	IEC 81346-2:2019	IEC 81346-2:2019
 IP address	IP-Adresse	Adresse IP	Dirección IP
+IP44 with hinged lid	IP44 mit Klappdeckel	IP44 avec couvercle à clapet	IP44 con tapa abatible
+IP55 with hinged lid	IP55 mit Klappdeckel	IP55 avec couvercle à clapet	IP55 con tapa abatible
 Icc (kA)	Icc (kA)	Icc (kA)	Icc (kA)
 Icw (kA)	Icw (kA)	Icw (kA)	Icw (kA)
 Id {} is used more than once	Die ID {} wird mehrfach verwendet	L'ID {} est utilisé plusieurs fois	El ID {} se usa más de una vez
@@ -968,6 +1011,7 @@ Indicator lamp HL (GB)	Meldeleuchte HL (GB)	Voyant lumineux HL (GB)	Piloto lumin
 Indicator lamp HL (GOST)	Meldeleuchte HL (GOST)	Voyant lumineux HL (GOST)	Piloto luminoso HL (GOST)
 Indicator lamp with transformer	Meldeleuchte mit Transformator	Voyant lumineux avec transformateur	Piloto luminoso con transformador
 Indicator lamp, flashing	Meldeleuchte, blinkend	Voyant lumineux, clignotant	Piloto luminoso, intermitente
+Indicator window	Anzeigefenster	Fenêtre du voyant	Ventana del indicador
 Inductive sensor, 2-wire	Induktiver Sensor, 2-Leiter	Capteur inductif, 2 fils	Sensor inductivo, 2 hilos
 Inductive sensor, 3-wire	Induktiver Sensor, 3-Leiter	Capteur inductif, 3 fils	Sensor inductivo, 3 hilos
 Inductor	Spule (Induktivität)	Inductance	Inductancia
@@ -1008,6 +1052,7 @@ Insulation class	Isolierstoffklasse	Classe d'isolation	Clase de aislamiento
 Insulation test voltage of SELV and PELV (V)	Messspannung Isolation SELV und PELV (V)	Tension d'essai d'isolement TBTS et TBTP (V)	Tensión de ensayo de aislamiento MBTS y MBTP (V)
 Integer	Ganzzahl	Entier	Entero
 Integrated EMC filter	Integrierter EMV-Filter	Filtre CEM intégré	Filtro CEM integrado
+Intermediate	Kreuzschalter	Permutateur	Cruzamiento
 Intermediate relay coil KA (GB)	Spule Hilfsrelais KA (GB)	Bobine de relais auxiliaire KA (GB)	Bobina de relé auxiliar KA (GB)
 Intermediate switch (installation)	Kreuzschalter (Installation)	Permutateur (installation)	Interruptor de cruce (instalación)
 Intermediate switch, manually operated	Kreuzschalter, handbetätigt	Permutateur, à commande manuelle	Conmutador de cruce, accionado manualmente
@@ -1091,6 +1136,7 @@ Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -
 Level not found - choose another one in the page properties	Ebene nicht gefunden – in den Seiteneigenschaften eine andere wählen	Niveau introuvable - choisissez-en un autre dans les propriétés de la page	Nivel no encontrado: elija otro en las propiedades de la página
 Level sensor	Füllstandssensor	Capteur de niveau	Sensor de nivel
 Level switch	Füllstandsschalter	Détecteur de niveau	Interruptor de nivel
+Lid grip	Deckelgriff	Poignée du couvercle	Asa de la tapa
 Lifecycle state	Lebenszyklusstatus	État du cycle de vie	Estado del ciclo de vida
 Light source	Leuchtmittel	Source lumineuse	Fuente de luz
 Lighting	Beleuchtung	Éclairage	Iluminación
@@ -1215,6 +1261,7 @@ Meter cabinet	Zählerschrank	Armoire de comptage	Armario de contadores
 Meters, current transformers and drives in the main circuit	Messgeräte, Stromwandler und Antriebe im Hauptstromkreis	Appareils de mesure, transformateurs de courant et variateurs dans le circuit principal	Medidores, transformadores de corriente y accionamientos en el circuito principal
 Metre	Meter	Mètre	Metro
 Metric horsepower	Pferdestärke (metrisch)	Cheval-vapeur (métrique)	Caballo de vapor (métrico)
+Microwave oven	Mikrowelle	Four à micro-ondes	Microondas
 Milliampere	Milliampere	Milliampère	Miliamperio
 Millibar	Millibar	Millibar	Milibar
 Millimetre	Millimeter	Millimètre	Milímetro
@@ -1279,6 +1326,7 @@ Mounting plates, rails, ducts and busbars	Montageplatten, Schienen, Kanäle und 
 Mounting position	Einbaulage	Position de montage	Posición de montaje
 Mounting rails go on the walls and the ceiling	Tragschienen kommen an die Wände und die Decke	Les rails de montage vont sur les murs et le plafond	Los carriles de montaje van en las paredes y el techo
 Mounting site	Montageort	Lieu de montage	Lugar de montaje
+Mounting style	Montageart	Mode de pose	Tipo de instalación
 Mounting type	Befestigungsart	Type de fixation	Tipo de montaje
 Multi-line text	Mehrzeiliger Text	Texte multiligne	Texto de varias líneas
 Multilingual text	Mehrsprachiger Text	Texte multilingue	Texto multilingüe
@@ -1417,6 +1465,7 @@ Number of cores	Anzahl Adern	Nombre de conducteurs	Número de conductores
 Number of devices	Anzahl Geräte	Nombre d'appareils	Número de equipos
 Number of functions	Anzahl Funktionen	Nombre de fonctions	Número de funciones
 Number of motor poles	Polzahl des Motors	Nombre de pôles du moteur	Número de polos del motor
+Number of outlets	Anzahl der Steckdosen	Nombre de prises	Número de tomas
 Number of pages	Seitenanzahl	Nombre de pages	Número de páginas
 Number of parts	Anzahl Artikel	Nombre d'articles	Número de artículos
 Number of phases	Anzahl Phasen	Nombre de phases	Número de fases
@@ -1430,6 +1479,7 @@ OK, Not OK or Not applicable	OK, Nicht OK oder Entfällt	OK, Non conforme ou San
 Ohm	Ohm	Ohm	Ohmio
 Ohmmeter	Widerstandsmesser	Ohmmètre	Óhmetro
 Oil resistant	Ölbeständig	Résistant à l'huile	Resistente al aceite
+On / off	Ausschalter	Simple allumage	Interruptor simple
 On the household meter	Am Haushaltszähler	Sur le compteur du logement	En el contador de la vivienda
 One number per connection (shared by its wires)	Eine Nummer je Verbindung (für alle ihre Leitungen)	Un numéro par liaison (commun à ses fils)	Un número por conexión (común a sus hilos)
 One number per wire (between two connection points)	Eine Nummer je Leitung (zwischen zwei Anschlüssen)	Un numéro par fil (entre deux points de raccordement)	Un número por hilo (entre dos puntos de conexión)
@@ -1450,9 +1500,12 @@ Operating range of the coil	Arbeitsbereich der Spule	Plage de fonctionnement de 
 Operation	Bearbeitung	Opération	Operación
 Operator desk	Bedienpult	Pupitre de commande	Pupitre de mando
 Operator panel	Bedienpult	Pupitre de commande	Panel de mando
+Option {} does not fit variant {}	Option {} passt nicht zur Variante {}	L'option {} ne convient pas à la variante {}	La opción {} no encaja con la variante {}
+Option {} exists already	Option {} gibt es schon	L'option {} existe déjà	La opción {} ya existe
 Option {} is inactive: its content is hidden	Option {} ist inaktiv: Ihr Inhalt ist ausgeblendet	L'option {} est inactive : son contenu est masqué	La opción {} está inactiva: su contenido está oculto
 Option {}: {}	Option {}: {}	Option {} : {}	Opción {}: {}
 Option {}: {} assigned objects no longer exist	Option {}: {} zugeordnete Objekte existieren nicht mehr	Option {} : {} objets affectés n'existent plus	Opción {}: {} objetos asignados ya no existen
+Options {} and {} exclude each other	Die Optionen {} und {} schließen sich aus	Les options {} et {} s'excluent	Las opciones {} y {} se excluyen
 Optocoupler	Optokoppler	Optocoupleur	Optoacoplador
 Order numbers	Bestellnummern	Références de commande	Números de pedido
 Order status	Bestellstatus	État de commande	Estado del pedido
@@ -1462,6 +1515,8 @@ Other bus device	Sonstiger Busteilnehmer	Autre appareil de bus	Otro dispositivo 
 Other module	Sonstige Baugruppe	Autre module	Otro módulo
 Other properties	Weitere Eigenschaften	Autres propriétés	Otras propiedades
 Outdoor area	Außenbereich	Zone extérieure	Zona exterior
+Outdoor socket outlet	Steckdose außen	Prise extérieure	Toma de corriente exterior
+Outdoors	Außen	Extérieur	Exterior
 Outgoing circuits	Abgänge	Départs	Salidas
 Outgoing circuits (A)	Abgänge (A)	Départs (A)	Salidas (A)
 Output current	Ausgangsstrom	Courant de sortie	Corriente de salida
@@ -1477,6 +1532,7 @@ Outside	Außerhalb	À l'extérieur	Fuera
 Outside lighting	Außenbeleuchtung	Éclairage extérieur	Iluminación exterior
 Outside of wall {}	Außenseite Wand {}	Face extérieure du mur {}	Exterior del muro {}
 Outside wall	Außenwand	Mur extérieur	Muro exterior
+Oven	Backofen	Four	Horno
 Overload aux contact NC	Überlast-Hilfskontakt Öffner	Contact auxiliaire de relais thermique NF	Contacto auxiliar de relé térmico NC
 Overload auxiliary contact	Hilfskontakt Überlastrelais	Contact auxiliaire du relais de surcharge	Contacto auxiliar del relé de sobrecarga
 Overload capacity	Überlastfähigkeit	Capacité de surcharge	Capacidad de sobrecarga
@@ -1782,6 +1838,8 @@ Pushbutton NO	Taster Schließer	Bouton-poussoir NO	Pulsador NA
 Pyramid roof	Zeltdach	Toit en pavillon	Cubierta piramidal
 QR code	QR-Code	Code QR	Código QR
 Qty	Menge	Qté	Cant.
+Quadruple	Vierfach	Quadruple	Cuádruple
+Quadruple socket outlet with PE	Vierfachsteckdose mit Schutzkontakt	Prise quadruple avec terre	Toma cuádruple con tierra
 Quantity with unit	Größe mit Einheit	Grandeur avec unité	Magnitud con unidad
 Quick coupling (outlet)	Schnellkupplung (Entnahmestelle)	Raccord rapide (prise)	Acoplamiento rápido (toma)
 RCBO	FI/LS-Schalter	Disjoncteur différentiel	Interruptor diferencial combinado
@@ -1810,6 +1868,7 @@ Rated short-time withstand current	Bemessungskurzzeitstromfestigkeit	Courant ass
 Rated speed	Bemessungsdrehzahl	Vitesse assignée	Velocidad nominal
 Rated torque	Bemessungsmoment	Couple assigné	Par nominal
 Rated voltage (V)	Bemessungsspannung (V)	Tension assignée (V)	Tensión asignada (V)
+Recessed	Einbau	Encastré	Empotrado
 Recessed light	Einbauleuchte	Encastré lumineux	Luminaria empotrada
 Rectangular punch	Rechteckstempel	Poinçon rectangulaire	Punzón rectangular
 Rectifier	Gleichrichter	Redresseur	Rectificador
@@ -1966,6 +2025,7 @@ Sensor, measuring transducer	Sensor, Messumformer	Capteur, transmetteur de mesur
 Sensors	Sensoren	Capteurs	Sensores
 Sequential (1, 2, 3 …)	Fortlaufend (1, 2, 3 …)	Séquentiel (1, 2, 3 …)	Secuencial (1, 2, 3 …)
 Serial number	Seriennummer	Numéro de série	Número de serie
+Series	Serienschalter	Double allumage	Doble
 Series switch (installation)	Serienschalter (Installation)	Interrupteur double allumage (installation)	Interruptor doble (instalación)
 Service unit	Wartungseinheit	Unité de conditionnement	Unidad de mantenimiento
 Service unit (filter, regulator, lubricator)	Wartungseinheit (Filter, Regler, Öler)	Unité de conditionnement (filtre, régulateur, lubrificateur)	Unidad de mantenimiento (filtro, regulador, lubricador)
@@ -2020,6 +2080,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simulation {}, Schritt {
 Simulation {}, step {}: {} is {}, expected more than {}	Simulation {}, Schritt {}: {} ist {}, erwartet mehr als {}	Simulation {}, étape {} : {} vaut {}, attendu plus de {}	Simulación {}, paso {}: {} es {}, se esperaba más de {}
 Simulation {}, step {}: {} is {}, expected {}	Simulation {}, Schritt {}: {} ist {}, erwartet {}	Simulation {}, étape {} : {} vaut {}, attendu {}	Simulación {}, paso {}: {} es {}, se esperaba {}
 Simulation {}, step {}: {} works, expected not to work	Simulation {}, Schritt {}: {} arbeitet, obwohl es nicht arbeiten soll	Simulation {}, étape {} : {} fonctionne alors qu'il ne devrait pas fonctionner	Simulación {}, paso {}: {} funciona, aunque no debería funcionar
+Single	Einfach	Simple	Simple
 Single object	Einzelnes Objekt	Objet unique	Objeto individual
 Single, free-standing	Einzeln, freistehend	Seule, autoportante	Individual, autoportante
 Single, wall mounted	Einzeln, Wandmontage	Seule, montage mural	Individual, montaje mural
@@ -2028,15 +2089,17 @@ Single-line / overview	Einpolig / Übersicht	Unifilaire / vue d'ensemble	Unifila
 Single-pole switching devices in the line conductors	Einpolige Schaltgeräte in den Außenleitern	Appareils de commande unipolaires dans les conducteurs de phase	Aparatos de maniobra unipolares en los conductores de línea
 Siren	Sirene	Sirène	Sirena
 Site address	Adresse des Aufstellorts	Adresse du site	Dirección del emplazamiento
-Size (mm)	Größe (mm)	Taille (mm)	Tamaño (mm)
 Skipped	Übersprungen	Ignoré	Omitido
 Sliding to the left	Schiebend nach links	Coulissant vers la gauche	Corredera hacia la izquierda
 Sliding to the right	Schiebend nach rechts	Coulissant vers la droite	Corredera hacia la derecha
 Slotted holes	Langlöcher	Trous oblongs	Agujeros rasgados
 Smoke alarm	Rauchwarnmelder	Détecteur de fumée	Detector de humo
 Smoke detector	Rauchmelder	Détecteur de fumée	Detector de humo
+Socket insert	Steckdoseneinsatz	Mécanisme de prise	Mecanismo de toma
 Socket outlet	Steckdose	Prise de courant	Toma de corriente
 Socket outlet three-phase	Steckdose dreiphasig	Prise de courant triphasée	Toma de corriente trifásica
+Socket outlet type E (FR/BE)	Steckdose Typ E (FR/BE)	Prise type E (FR/BE)	Toma tipo E (FR/BE)
+Socket outlet type F	Schutzkontakt-Steckdose	Prise de type F	Toma tipo F
 Socket outlet with PE	Steckdose mit Schutzkontakt	Prise avec terre	Toma con tierra
 Socket outlet with switch	Steckdose mit Schalter	Prise avec interrupteur	Toma con interruptor
 Socket outlet, splash-proof	Steckdose, spritzwassergeschützt	Prise étanche aux projections	Toma protegida contra salpicaduras
@@ -2135,6 +2198,7 @@ Supply voltage	Versorgungsspannung	Tension d'alimentation	Tensión de alimentaci
 Supply {} V / 50 Hz, TN-S	Einspeisung {} V / 50 Hz, TN-S	Alimentation {} V / 50 Hz, TN-S	Alimentación {} V / 50 Hz, TN-S
 Surface (m²)	Oberfläche (m²)	Surface (m²)	Superficie (m²)
 Surface area	Fläche	Surface	Superficie
+Surface housing	Aufputzgehäuse	Boîtier en saillie	Caja de superficie
 Surface-mounted	Aufputz	En saillie	En superficie
 Surge arrester in the main supply	Überspannungsableiter in der Hauptstromversorgung	Parafoudre dans l'alimentation principale	Descargador de sobretensiones en la alimentación principal
 Surge protection type	Überspannungsschutz-Typ	Type de parafoudre	Tipo de protección contra sobretensiones
@@ -2171,6 +2235,7 @@ Tapped hole	Gewindebohrung	Trou taraudé	Agujero roscado
 Tapping	Gewindeschneiden	Taraudage	Roscado
 Target	Ziel	Cible	Destino
 Technical characteristics	Technische Kenngrößen	Caractéristiques techniques	Características técnicas
+Television	Fernseher	Téléviseur	Televisor
 Temperature	Temperatur	Température	Temperatura
 Temperature controller	Temperaturregler	Régulateur de température	Regulador de temperatura
 Temperature range	Temperaturbereich	Plage de température	Rango de temperatura
@@ -2246,6 +2311,7 @@ The corners of the plot boundary must be numbers	Die Ecken der Grundstücksgrenz
 The date is outside the years 1 to 9999	Das Datum liegt außerhalb der Jahre 1 bis 9999	La date est en dehors des années 1 à 9999	La fecha está fuera de los años 1 a 9999
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Das Demoprojekt: SPS-Ein- und -Ausgänge, Aufbauplan des Gehäuses mit Tragschienen, Kabelkanälen und Türgeräten, Türkabelbaum und Motorkabel.	Le projet de démonstration : entrées et sorties d'automate, implantation de l'armoire avec rails, goulottes et appareils de porte, faisceau de porte et câble moteur.	El proyecto de demostración: entradas y salidas del PLC, disposición del armario con carriles, canaletas y equipos de puerta, mazo de puerta y cable del motor.
 The device box has no device tag	Die Gerätebox hat kein Betriebsmittelkennzeichen	La boîte d'appareil n'a pas de repère d'appareil	La caja de dispositivo no tiene identificador del equipo
+The device family needs a key and a name	Die Gerätefamilie braucht einen Schlüssel und einen Namen	La famille d'appareils a besoin d'une clé et d'un nom	La familia de dispositivos necesita una clave y un nombre
 The device tag {} cannot be built from its structure and name; it is kept as written	Das Betriebsmittelkennzeichen {} lässt sich nicht aus Struktur und Name aufbauen; es bleibt wie geschrieben erhalten	Le repère d'appareil {} ne peut pas être construit à partir de sa structure et de son nom ; il est conservé tel quel	La designación de aparato {} no se puede construir con su estructura y nombre; se conserva tal como está escrita
 The device {} has no connection point {}	Das Betriebsmittel {} hat keinen Anschlusspunkt {}	L'appareil {} n'a pas de point de connexion {}	El dispositivo {} no tiene el punto de conexión {}
 The distribution cabinet of an apartment building with an 88 kWp PV system, built from Hager univers parts: busbars with surge arrester and connection point zone, consumption and generation metering with NH1 fuse switch disconnectors on component modules, current transformers, voltage paths and meter cabinets with test terminal blocks, heat pump and inverter feeders, grid and system protection with voltage and frequency relay, buffered 24 V supply, fire brigade switch and a coupling switch with motor operator, undervoltage release and auxiliary switch built in; the cabinet comes with its plinth and lifting eyes.	Der Verteilerschrank eines Mehrfamilienhauses mit einer PV-Anlage von 88 kWp, aufgebaut aus Hager-univers-Teilen: Sammelschienen mit Überspannungsableiter und Abschlusspunkt Zählerplatz (APZ), Bezugs- und Erzeugungsmessung mit NH1-Sicherungslasttrennschaltern auf Bausteinen, Stromwandlern, Spannungspfaden und Zählerschränken mit Prüfklemmen, Abgänge für Wärmepumpen und Wechselrichter, NA-Schutz mit Spannungs- und Frequenzrelais, gepufferter 24-V-Versorgung, Feuerwehrschalter und einem Kuppelschalter mit eingebautem Motorantrieb, Unterspannungsauslöser und Hilfsschalter; der Schrank kommt mit Sockel und Kranösen.	L'armoire de distribution d'un immeuble collectif avec une installation PV de 88 kWc, construite avec des pièces Hager univers : jeux de barres avec parafoudre et zone du point de raccordement, comptage de consommation et de production avec interrupteurs-sectionneurs à fusibles NH1 sur modules de montage, transformateurs de courant, circuits de tension et armoires de comptage avec borniers d'essai, départs des pompes à chaleur et des onduleurs, protection de découplage avec relais de tension et de fréquence, alimentation 24 V secourue, interrupteur pompiers et un disjoncteur de couplage avec commande motorisée, déclencheur à minimum de tension et contact auxiliaire intégrés ; l'armoire est livrée avec son socle et ses anneaux de levage.	El cuadro de distribución de un edificio de viviendas con una instalación FV de 88 kWp, construido con piezas Hager univers: embarrados con descargador de sobretensiones y zona del punto de conexión, medida de consumo y de generación con seccionadores fusibles NH1 sobre módulos de montaje, transformadores de corriente, circuitos de tensión y armarios de contador con regletas de prueba, salidas para bombas de calor e inversores, protección de red e instalación con relé de tensión y frecuencia, alimentación de 24 V con respaldo, interruptor de bomberos y un interruptor de acoplamiento con accionamiento motorizado, bobina de mínima tensión y contacto auxiliar integrados; el armario incluye su zócalo y sus cáncamos.
@@ -2355,6 +2421,7 @@ The table must be a list of pairs	Die Tabelle muss eine Liste von Paaren sein	La
 The table must be the name of a table or a list of pairs	Die Tabelle muss der Name einer Tabelle oder eine Liste von Paaren sein	La table doit être le nom d'une table ou une liste de paires	La tabla debe ser el nombre de una tabla o una lista de pares
 The value is longer than {} characters	Der Wert ist länger als {} Zeichen	La valeur est plus longue que {} caractères	El valor es más largo que {} caracteres
 The value {} is in the replacement table {} twice	Der Wert {} steht zweimal in der Ersetzungstabelle {}	La valeur {} figure deux fois dans la table de remplacement {}	El valor {} aparece dos veces en la tabla de sustitución {}
+The variants of a device family with a number are numbered from 1: {}	Die Varianten einer Gerätefamilie mit Anzahl werden ab 1 durchnummeriert: {}	Les variantes d'une famille d'appareils avec un nombre sont numérotées à partir de 1 : {}	Las variantes de una familia de aparatos con número se numeran desde 1: {}
 The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de feuille	El libro no tiene ninguna hoja
 There is no device box at this point: give the device tag	An diesem Punkt ist keine Gerätebox: Betriebsmittelkennzeichen angeben	Il n'y a pas de boîte d'appareil à ce point : indiquez le repère d'appareil	En este punto no hay ninguna caja de dispositivo: indique el identificador del equipo
 There is no element at place {}	An Stelle {} gibt es kein Element	Il n'y a pas d'élément à la position {}	No hay ningún elemento en la posición {}
@@ -2439,12 +2506,14 @@ Transistor PNP	Transistor PNP	Transistor PNP	Transistor PNP
 Translation dictionary (CSV)	Übersetzungswörterbuch (CSV)	Dictionnaire de traduction (CSV)	Diccionario de traducción (CSV)
 Triac	Triac	Triac	Triac
 Trip class	Auslöseklasse	Classe de déclenchement	Clase de disparo
+Triple	Dreifach	Triple	Triple
 Triple socket outlet with PE	Dreifachsteckdose mit Schutzkontakt	Prise triple avec terre	Toma triple con tierra
 Tripping characteristic	Auslösecharakteristik	Courbe de déclenchement	Característica de disparo
 Trunking	Kabelkanal	Goulotte	Canaleta
 Tube	Rohr (Schlauch)	Tube	Tubo flexible
 Tubes	Schläuche	Tuyaux	Tubos
 Tubing / piping list	Rohr- / Schlauchmaterialliste	Liste des tubes / tuyauteries	Lista de tubos / tuberías
+Tumble dryer	Wäschetrockner	Sèche-linge	Secadora
 Turned once (quarter landing)	Einmal gewinkelt (Viertelpodest)	Tournant une fois (palier d'angle)	Girada una vez (descansillo de esquina)
 Turned twice (two quarter landings)	Zweimal gewinkelt (zwei Viertelpodeste)	Tournant deux fois (deux paliers d'angle)	Girada dos veces (dos descansillos de esquina)
 Twin ferrule	Zwillingsaderendhülse	Embout double	Puntera doble
@@ -2459,6 +2528,7 @@ Two bayed Hager univers cabinets: two aluminium supplies on busbar terminals for
 Two connection points are named {}.	Zwei Anschlusspunkte heißen {}.	Deux points de connexion s'appellent {}.	Dos puntos de conexión se llaman {}.
 Two connection symbols on page {} lie on the same point	Zwei Verbindungssymbole auf Seite {} liegen auf demselben Punkt	Deux symboles de liaison en page {} se trouvent au même point	Dos símbolos de conexión en la página {} están en el mismo punto
 Two-family house	Zweifamilienhaus	Maison bifamiliale	Vivienda bifamiliar
+Two-way	Wechselschalter	Va-et-vient	Conmutador
 Two-way switch (installation)	Wechselschalter (Installation)	Va-et-vient (installation)	Conmutador (instalación)
 Type designation (%)	Typkennzeichen (%)	Désignation de type (%)	Designación de tipo (%)
 Type numbers	Typnummern	Références de type	Números de tipo
@@ -2467,6 +2537,8 @@ U max (V)	U max (V)	U max (V)	U máx. (V)
 U mean (V)	U mittel (V)	U moy. (V)	U media (V)
 U min (V)	U min (V)	U min (V)	U mín. (V)
 UL listed	UL-gelistet	Homologué UL	Certificado UL
+USB charger	USB-Ladegerät	Chargeur USB	Cargador USB
+USB port	USB-Anschluss	Port USB	Puerto USB
 UV resistant	UV-beständig	Résistant aux UV	Resistente a los rayos UV
 Unbalance {} %	Unsymmetrie {} %	Déséquilibre {} %	Desequilibrio {} %
 Undervoltage relay	Unterspannungsrelais	Relais à minimum de tension	Relé de subtensión
@@ -2478,6 +2550,7 @@ Units {} to {} are outside the rack ({} U)	Die Einheiten {} bis {} liegen außer
 Units {} to {} are taken by {}	Die Einheiten {} bis {} sind durch {} belegt	Les unités {} à {} sont occupées par {}	Las unidades {} a {} están ocupadas por {}
 Unknown attribute target: {} (tag, function_text, label, part or device.<property>)	Unbekanntes Attributziel: {} (tag, function_text, label, part oder device.<Eigenschaft>)	Cible d'attribut inconnue : {} (tag, function_text, label, part ou device.<propriété>)	Destino de atributo desconocido: {} (tag, function_text, label, part o device.<propiedad>)
 Unknown cable {}	Unbekanntes Kabel {}	Câble inconnu {}	Cable desconocido {}
+Unknown device {}	Unbekanntes Betriebsmittel {}	Appareil inconnu {}	Aparato desconocido {}
 Unknown flag {} of a regular expression (use i, m, s or x)	Unbekannte Option {} eines regulären Ausdrucks (i, m, s oder x verwenden)	Option {} inconnue d'une expression régulière (utilisez i, m, s ou x)	Opción {} desconocida de una expresión regular (use i, m, s o x)
 Unknown function {}	Unbekannte Funktion {}	Fonction inconnue {}	Función desconocida {}
 Unknown function {} in the formula	Unbekannte Funktion {} in der Formel	Fonction inconnue {} dans la formule	Función desconocida {} en la fórmula
@@ -2516,7 +2589,9 @@ Valve function	Ventilfunktion	Fonction du distributeur	Función de la válvula
 Valve terminal	Ventilinsel	Terminal de distributeurs	Terminal de válvulas
 Valve, solenoid valve	Ventil, Magnetventil	Vanne, électrovanne	Válvula, electroválvula
 Var-hour meter	Blindenergiezähler	Compteur d'énergie réactive	Contador de energía reactiva
+Variant {} exists already	Variante {} gibt es schon	La variante {} existe déjà	La variante {} ya existe
 Variant {} is the macro itself; delete the macro instead	Variante {} ist das Makro selbst; löschen Sie stattdessen das Makro	La variante {} est la macro elle-même ; supprimez plutôt la macro	La variante {} es la propia macro; elimine la macro en su lugar
+Variant {} of device family {} has no part yet	Variante {} der Gerätefamilie {} hat noch keinen Artikel	La variante {} de la famille d'appareils {} n'a pas encore d'article	La variante {} de la familia de aparatos {} aún no tiene artículo
 Varistor	Varistor	Varistance	Varistor
 Varmeter	Blindleistungsmesser	Varmètre	Varímetro
 Vector group	Schaltgruppe	Couplage	Grupo de conexión
@@ -2547,6 +2622,7 @@ Warn about lines left by a move	Warnen bei Linien, die ein Verschieben zurückl�
 Warranty until	Garantie bis	Garantie jusqu'au	Garantía hasta
 Washing machine	Waschmaschine	Lave-linge	Lavadora
 Water	Wasser	Eau	Agua
+Water heater	Durchlauferhitzer	Chauffe-eau	Calentador de agua
 Watt	Watt	Watt	Vatio
 Watt-hour	Wattstunde	Wattheure	Vatio-hora
 Watt-hour meter	Wirkenergiezähler	Compteur d'énergie active	Contador de energía activa
@@ -2567,6 +2643,8 @@ Wattmeter, recording	Leistungsschreiber	Wattmètre enregistreur	Vatímetro regis
 Wavemeter	Wellenlängenmesser	Ondemètre	Ondámetro
 Wearing part	Verschleißteil	Pièce d'usure	Pieza de desgaste
 Weld stud	Schweißbolzen	Goujon soudé	Espárrago soldado
+Well	Steckdosenmulde	Puits de prise	Pozo de la toma
+Well floor	Muldenboden	Fond du puits	Fondo del pozo
 Wetted material	Werkstoff medienberührt	Matériau en contact avec le fluide	Material en contacto con el medio
 What the floor plan sheets draw beside their rooms, such as legends and notes	Was die Grundrissblätter neben ihren Räumen zeichnen, etwa Legenden und Hinweise	Ce que les feuilles de plan dessinent à côté de leurs salles, par exemple légendes et remarques	Lo que las hojas de plano dibujan junto a sus salas, como leyendas y notas
 Where {} wires that end on a reference continue: no reference of the other sheet points back	Wo {} Leitungen weitergehen, die an einem Verweis enden: kein Verweis des anderen Blatts zeigt zurück	Où continuent {} fils qui se terminent sur un renvoi : aucun renvoi de l'autre feuille ne pointe en retour	Dónde continúan {} cables que terminan en una referencia: ninguna referencia de la otra hoja apunta de vuelta
@@ -2628,6 +2706,7 @@ black	schwarz	noir	negro
 blue	blau	bleu	azul
 break off at {}	ausbrechen bei {}	à casser en {}	romper en {}
 brown	braun	marron	marrón
+built-in, changed	eingebaut, geändert	intégrée, modifiée	integrada, modificada
 by table 101	nach Tabelle 101	selon le tableau 101	según la tabla 101
 changed	geändert	modifié	cambiado
 closed	geschlossen	clôturée	cerrada
@@ -2679,6 +2758,8 @@ is not empty	ist nicht leer	n'est pas vide	no está vacío
 is one of	ist eines von	est l'un de	es uno de
 ivory	elfenbein	ivoire	marfil
 leakage	Leck	fuite	fuga
+library	Bibliothek	bibliothèque	biblioteca
+library + project	Bibliothek + Projekt	bibliothèque + projet	biblioteca + proyecto
 light blue	hellblau	bleu clair	azul claro
 low	niedrig	basse	baja
 measuring	Mess	mesure	medición
@@ -2707,6 +2788,7 @@ pigtail {} mm	Pigtail {} mm	queue de cochon {} mm	coleta {} mm
 pilot	Steuer	pilotage	pilotaje
 pink	rosa	rose	rosa
 pressure	Druck	pression	presión
+project only	nur Projekt	projet seul	solo proyecto
 red	rot	rouge	rojo
 released	freigegeben	diffusée	liberada
 removed	entfernt	supprimé	eliminado
@@ -2732,12 +2814,14 @@ yellow	gelb	jaune	amarillo
 {} % of the module spaces of the distribution are free, {} % are to be kept free	{} % der Teilungseinheiten der Verteilung sind frei, {} % sollen frei bleiben	{} % des modules de la distribution sont libres, {} % doivent rester libres	El {} % de los módulos de la distribución están libres, el {} % debe quedar libre
 {} (at character {})	{} (bei Zeichen {})	{} (au caractère {})	{} (en el carácter {})
 {} (multi-line)	{} (allpolig)	{} (multifilaire)	{} (multifilar)
+{} (own)	{} (eigene)	{} (propre)	{} (propia)
 {} (protective device up to {} A)	{} (Schutzeinrichtung bis {} A)	{} (dispositif de protection jusqu'à {} A)	{} (dispositivo de protección hasta {} A)
 {} (rear)	{} (hinten)	{} (arrière)	{} (detrás)
 {} (routed)	{} (verlegt)	{} (routé)	{} (tendido)
 {} (set on another wire of this connection)	{} (an einem anderen Draht dieser Verbindung gesetzt)	{} (défini sur un autre fil de cette liaison)	{} (definido en otro hilo de esta conexión)
 {} ({}) is not connected to the equipotential bonding	{} ({}) ist nicht an den Potentialausgleich angeschlossen	{} ({}) n'est pas relié à la liaison équipotentielle	{} ({}) no está conectado a la conexión equipotencial
 {} ({}): Cu {} x {} mm, {} pieces, developed length {} mm	{} ({}): Cu {} x {} mm, {} Stück, gestreckte Länge {} mm	{} ({}) : Cu {} x {} mm, {} pièces, longueur développée {} mm	{} ({}): Cu {} x {} mm, {} piezas, longitud desarrollada {} mm
+{} 1–{}	{} 1–{}	{} 1–{}	{} 1–{}
 {} A of the commercial unit are above the {} A of direct metering: transformer-rated metering	{} A der Gewerbeeinheit liegen über den {} A der direkten Messung: Wandlermessung	Les {} A du local commercial dépassent les {} A du comptage direct : comptage sur transformateurs	Los {} A del local comercial superan los {} A de la medida directa: medida indirecta
 {} A, 30 mA, type {}	{} A, 30 mA, Typ {}	{} A, 30 mA, type {}	{} A, 30 mA, tipo {}
 {} already has a value that wins over its format	{} hat schon einen Wert, der Vorrang vor seinem Format hat	{} a déjà une valeur qui l'emporte sur son format	{} ya tiene un valor que prevalece sobre su formato
@@ -2813,6 +2897,7 @@ yellow	gelb	jaune	amarillo
 {} is no cabinet: only cabinets have a form of internal separation	{} ist kein Schaltschrank: Nur Schaltschränke haben eine Form der inneren Unterteilung	{} n’est pas une armoire : seules les armoires ont une forme de séparation interne	{} no es un armario: solo los armarios tienen una forma de separación interna
 {} is no cabinet: only cabinets have mounting planes	{} ist kein Schaltschrank: Nur Schaltschränke haben Montageebenen	{} n'est pas une armoire : seules les armoires ont des plans de montage	{} no es un armario: solo los armarios tienen planos de montaje
 {} is no protective device of a final circuit in the schematic	{} ist kein Schutzorgan eines Endstromkreises im Schaltplan	{} n'est pas un appareil de protection d'un circuit terminal du schéma	{} no es un dispositivo de protección de un circuito final del esquema
+{} is no socket outlet, switch or light	{} ist keine Steckdose, kein Schalter und keine Leuchte	{} n'est ni une prise, ni un interrupteur, ni un luminaire	{} no es una toma, un interruptor ni una luminaria
 {} is no socket outlet, switch, light or heating element	{} ist weder Steckdose noch Schalter, Leuchte oder Heizelement	{} n'est ni une prise, ni un interrupteur, ni un luminaire, ni un élément chauffant	{} no es una toma de corriente, un interruptor, una luminaria ni un elemento calefactor
 {} is no socket outlet, switch, light or heating element of circuit {}	{} ist keine Steckdose, kein Schalter, keine Leuchte und kein Heizelement des Stromkreises {}	{} n'est ni une prise, ni un interrupteur, ni un luminaire, ni un élément chauffant du circuit {}	{} no es una toma de corriente, un interruptor, una luminaria ni un elemento calefactor del circuito {}
 {} is no valid name: letters, digits and _, not starting with a digit	{} ist kein gültiger Name: Buchstaben, Ziffern und _, nicht mit einer Ziffer am Anfang	{} n'est pas un nom valide : lettres, chiffres et _, sans chiffre au début	{} no es un nombre válido: letras, dígitos y _, sin empezar por un dígito
@@ -2829,6 +2914,7 @@ yellow	gelb	jaune	amarillo
 {} is not a property of {}	{} ist keine Eigenschaft von {}	{} n'est pas une propriété de {}	{} no es una propiedad de {}
 {} is not a time	{} ist keine Zeit	{} n'est pas une durée	{} no es un tiempo
 {} is not a unit of {}	{} ist keine Einheit von {}	{} n'est pas une unité de {}	{} no es una unidad de {}
+{} is not a value of parameter {}	{} ist kein Wert des Parameters {}	{} n’est pas une valeur du paramètre {}	{} no es un valor del parámetro {}
 {} is not a variable for whole numbers	{} ist keine Variable für ganze Zahlen	{} n'est pas une variable pour nombres entiers	{} no es una variable para números enteros
 {} is not a whole number	{} ist keine ganze Zahl	{} n'est pas un nombre entier	{} no es un número entero
 {} is not an address (byte.bit, e.g. 2.3)	{} ist keine Adresse (Byte.Bit, z. B. 2.3)	{} n'est pas une adresse (octet.bit, p. ex. 2.3)	{} no es una dirección (byte.bit, p. ej. 2.3)

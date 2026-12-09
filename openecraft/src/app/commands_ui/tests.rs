@@ -137,3 +137,12 @@ fn undo_from_the_ribbon_leaves_the_device_index_to_the_next_frame() {
     frame(&mut app, Cmd::Redo);
     assert_eq!(devices(&app), placed);
 }
+
+#[test]
+fn the_symbol_editor_keeps_undo_and_the_clipboard_keys() {
+    // Ctrl + Z, Y, C, X, V, A act in the editor, not on the set aside project.
+    for cmd in [Cmd::Undo, Cmd::Redo, Cmd::Copy, Cmd::Cut, Cmd::Paste, Cmd::SelectAll, Cmd::Delete] {
+        assert!(!runs_in_symbol_editor(cmd), "{cmd:?}");
+    }
+    assert!(runs_in_symbol_editor(Cmd::Save) && runs_in_symbol_editor(Cmd::Quit));
+}

@@ -268,6 +268,8 @@ pub struct App {
     eng: engineering::EngineeringUi,
     macro_lib: openecraft_core::macros::MacroLibrary,
     symed: symbol_editor::SymbolEditor,
+    /// The user's library of device families, edited by the family editor.
+    library: symbol_editor::Library,
     forms_ui: forms_ui::FormsUi,
     report_blocks_ui: report_blocks_ui::ReportBlocksUi,
     harness_ui: harness_ui::HarnessUi,
@@ -615,6 +617,7 @@ impl App {
             eng: Default::default(),
             macro_lib: macro_lib.unwrap_or_default(),
             symed: Default::default(),
+            library: symbol_editor::Library::start(openecraft_ui::io::Store::new("OpenECraft"), &cc.egui_ctx),
             forms_ui: Default::default(),
             report_blocks_ui: Default::default(),
             harness_ui: Default::default(),
@@ -749,6 +752,12 @@ impl App {
         // On the desktop the stored values are there at once.
         app.autosave.poll(&mut app.session, &mut app.parts_db);
         app.tell_refused_copy(&cc.egui_ctx);
+        // The symbol editor locks the project: it opens when asked for, not at start-up.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        app.shell.windows.remove(editor);
+        crate::dock::close(&mut app.dock, editor);
+        app.floating.retain(|p| *p != editor);
+        app.symed.open = false;
         app
     }
 
@@ -1183,6 +1192,15 @@ impl App {
             self.deferred.push(Deferred::Show(pane));
             return;
         }
+        // The symbol editor takes the whole window while it is open (the project is set
+        // aside): never a tab, a floating pane or a window of its own.
+        if pane == Pane::Tool(ToolPane::SymbolEditor) {
+            self.symed.open = true;
+            self.shell.windows.remove(pane);
+            crate::dock::close(&mut self.dock, pane);
+            self.floating.retain(|p| *p != pane);
+            return;
+        }
         if self.closed {
             // The dock and the windows of panes wait behind File › Start: a pane that
             // needs no project opens as a window over it, wherever it is kept.
@@ -1408,7 +1426,6 @@ impl App {
             (&mut self.projects_ui.open, Pane::Tool(T::Projects)),
             (&mut self.parts_ui.open, Pane::Tool(T::Parts)),
             (&mut self.parts_ui.show_portal, Pane::Tool(T::DataPortal)),
-            (&mut self.symed.open, Pane::Tool(T::SymbolEditor)),
             (&mut self.remote.window, Pane::Tool(T::ProjectServer)),
             (&mut self.vault.window, Pane::Tool(T::Vault)),
             (&mut self.plugins_ui.open, Pane::Tool(T::Plugins)),
@@ -1501,6 +1518,7 @@ impl eframe::App for App {
         self.poll_update(&ctx);
         self.autosave.poll(&mut self.session, &mut self.parts_db);
         self.tell_refused_copy(&ctx);
+        self.library.poll();
         let actions = self.parts_ui.poll_server(&ctx, &mut self.parts_db);
         self.parts_actions(&ctx, actions);
         self.assistant_frame(&ctx);
@@ -1544,6 +1562,27 @@ impl eframe::App for App {
         // Show in panel layout and Show in 3D view in the ribbon follow the selection.
         self.page_pick();
         self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
+        if self.symed.open {
+            // The symbol editor in place of the project, with a bar of its own.
+            egui::Panel::top("symed_title").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.heading(tr("Symbol editor"));
+                    ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button(tr("Close the symbol editor")).clicked() {
+                            // Unsaved changes: asked first whether they are kept.
+                            if self.library.unsaved() {
+                                self.symed.closing = true;
+                            } else {
+                                self.symed.open = false;
+                            }
+                        }
+                    });
+                });
+            });
+            egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_pane(ui));
+            self.symbol_editor_closing(&ctx);
+        } else {
         egui::Panel::top("ribbon").show(ui, |ui| self.ribbon_bar(ui));
         self.drawing_window = None;
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
@@ -1558,6 +1597,7 @@ impl eframe::App for App {
         }
         if !self.closed {
             self.pane_windows(&ctx, &idx);
+        }
         }
         self.resize_edges(&ctx);
         self.forms_typed_left(&ctx);

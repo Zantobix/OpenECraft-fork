@@ -466,15 +466,16 @@ glisser (un coin déplace les deux murs qui s'y rejoignent) ou reçoivent une lo
   chauffage*) : prises de courant, prises réseau et d'antenne, interrupteurs,
   boutons-poussoirs, variateurs, thermostats d'ambiance, collecteurs de circuits de
   chauffage et boîtiers de régulation pièce par pièce (RTL / TH), dessinés avec leurs
-  modèles dans la vue 3D. Le menu comporte un onglet pour les prises, les
-  interrupteurs et le chauffage, une recherche, des filtres par fabricant et par type,
-  la liste et l'article choisi avec son modèle 3D (faites glisser pour le tourner), sa
-  taille et sa hauteur de pose (*Placer sur le mur* ou un double-clic le place).
-  Il liste
+  modèles dans la vue 3D. Ils sont choisis dans le centre d'insertion, qui dans une
+  salle montre les familles d'appareils et une section par type (prises, interrupteurs,
+  luminaires, chauffage, boîtes) avec la recherche, les favoris et les entrées utilisées
+  récemment ; les articles d'une famille d'appareils forment une seule entrée, sa
+  variante et ses options sont choisies en haut du centre d'insertion avant le clic sur
+  le mur. Il liste
   les articles génériques du catalogue (`GEN.SOCKET-F-UP`, `GEN.SW-2WAY-UP`, …,
-  collecteurs `GEN.HCM-2` … `GEN.HCM-12`, le nombre de circuits étant choisi dans le
-  menu, `GEN.RTL-BOX`) et ceux de la base d'articles et des catalogues fournis `gira`
-  (System 55), `mdt` (boutons-poussoirs KNX, bouton-poussoir en verre, régulateur de
+  collecteurs `GEN.HCM-2` … `GEN.HCM-12`, le nombre de circuits étant choisi dans la
+  section *Chauffage*, `GEN.RTL-BOX`) et ceux de la base d'articles et des catalogues
+  fournis `gira` (System 55), `mdt` (boutons-poussoirs KNX, bouton-poussoir en verre, régulateur de
   température ambiante) et `cosmo` (collecteurs Standard et Balance, boîtiers de
   régulation) ; un article d'un catalogue fourni entre dans le projet lorsqu'il est
   choisi. Un article ayant une *Hauteur de pose* dans ses données techniques va sur le
@@ -1019,12 +1020,10 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   3D. `place_cabinet_device` place les appareils de protection dans le tableau de
   distribution, dont les circuits ont besoin pour leurs longueurs.
 - **Dans la vue 3D et les vues de murs** (*Insertion › Prises, interrupteurs,
-  chauffage*) : le menu choisit l'appareil de protection en haut (ou *Aucun : pas dans
-  le schéma*) ; l'article choisi est placé par un clic sur un mur ou le plafond de la
-  salle dans la vue 3D (sur un mur à sa hauteur de pose ; Échap arrête), ou sur le mur
-  dans une vue de mur, et va dans le schéma comme avec *Insérer*. La liste du menu est
-  aussi haute que ses articles, au moins autant que l'article affiché à côté, au plus
-  un peu plus de la moitié de la fenêtre.
+  chauffage*) : le centre d'insertion choisit l'appareil de protection en haut (ou
+  *Aucun : pas dans le schéma*) ; l'article cliqué est placé par un clic sur un mur ou
+  le plafond de la salle dans la vue 3D (sur un mur à sa hauteur de pose ; Échap
+  arrête), ou sur le mur dans une vue de mur, et va dans le schéma comme avec *Insérer*.
 - **Le plan de masse** dessine les appareils avec les symboles des plans
   d'installation (IEC 60617-11) dans la couleur de leur circuit, ainsi que les
   liaisons des circuits ; en 3D, ce sont les modèles des articles (des modèles générés
@@ -1033,8 +1032,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   encastrés avec collerette et diffuseur, luminaires rectangulaires muraux, à panneau
   et réglettes, blocs de secours avec leur pictogramme, convecteurs avec grille et
   thermostat, sèche-serviettes avec leurs barreaux, panneaux chauffants infrarouges).
-  Le menu 3D *Insertion › Prises, interrupteurs, chauffage* a aussi un onglet
-  *Luminaires*.
+  Le centre d'insertion a aussi une section *Luminaires*.
 - **Les pages de plan d'installation** (*Nouvelle page de plan d'installation* dans
   l'onglet *Installation électrique* du volet *Bâtiments*, un type de page dans les
   *Propriétés de la page* ; commande `add_page kind=installation_plan building=…
@@ -1087,7 +1085,7 @@ partir de là, et les longueurs de leurs câbles sont celles du routage 3D.
   (`GEN.HEATER-IR-600`) au plafond ; articles des sous-groupes *Room heater*, *Towel
   radiator*, *Infrared heating panel* ou ayant une fonction d'élément chauffant pour
   murs ou plafonds (les chauffages d'armoire n'en sont pas) (*Insertion › Prises,
-  interrupteurs, chauffage*, onglet *Chauffage*).
+  interrupteurs, chauffage*, section *Chauffage*).
 - **Circuits du schéma** (lecture seule ; commande `list_circuits`, rapport *Circuits
   d'installation*) : chaque appareil de protection du réseau jusqu'à 32 A avec les
   prises de courant, interrupteurs, luminaires et éléments chauffants situés derrière

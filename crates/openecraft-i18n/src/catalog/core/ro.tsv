@@ -115,6 +115,7 @@ Auxiliary function: NO contact, on-delay	Funcție auxiliară: contact ND, tempor
 Auxiliary function: changeover	Funcție auxiliară: comutator
 Auxiliary function: main contact	Funcție auxiliară: contact principal
 Auxiliary relay coil R (JIS)	Bobină de releu auxiliar R (JIS)
+Auxiliary switch	Comutator auxiliar
 B10d	B10d
 Ball valve	Robinet cu bilă
 Bar	Bar
@@ -390,7 +391,6 @@ Customer phone	Telefonul clientului
 Customs tariff number	Cod tarifar vamal
 Cut length (m)	Lungime de tăiere (m)
 Cut length (mm)	Lungime de tăiere (mm)
-Cylinder	Cilindru
 Cylinder, double-acting	Cilindru cu dublu efect
 Cylinder, single-acting	Cilindru cu simplu efect
 DC +	DC +
@@ -1715,7 +1715,6 @@ Single-line / overview	Monofilar / prezentare generală
 Single-pole switching devices in the line conductors	Aparate de comutație unipolare în conductoarele de fază
 Siren	Sirenă
 Site address	Adresa amplasamentului
-Size (mm)	Dimensiune (mm)
 Skipped	Omis
 Sliding to the left	Glisant spre stânga
 Sliding to the right	Glisant spre dreapta

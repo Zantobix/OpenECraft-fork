@@ -181,3 +181,14 @@ fn the_preview_shows_the_front_cutouts() {
     assert_eq!(front.0, part.mounting_data.front_cutouts);
     assert_ne!(FRONT_CUTOUT, DOOR_CUTOUT);
 }
+
+#[test]
+fn zooming_keeps_the_point_under_the_pointer() {
+    let at = vec2(30.0, -10.0);
+    // A point of the model under the pointer: at `at` before, still there after doubling.
+    let pan = zoom_pan(vec2(0.0, 0.0), at, 2.0);
+    let model = at; // offset of that point from the middle at zoom 1, no shift
+    assert_eq!(model * 2.0 + pan, at);
+    // Zooming out by the same factor brings the shift back.
+    assert_eq!(zoom_pan(pan, at, 0.5), vec2(0.0, 0.0));
+}

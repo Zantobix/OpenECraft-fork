@@ -4,6 +4,7 @@
 (no structure)	(keine Struktur)	(sans structure)	(sin estructura)
 (optional)	(optional)	(facultatif)	(opcional)
 --json needs a JSON object	--json erwartet ein JSON-Objekt	--json attend un objet JSON	--json necesita un objeto JSON
+3D	3D	3D	3D
 3D model	3D-Modell	Modèle 3D	Modelo 3D
 3D routing	3D-Verlegung	Routage 3D	Enrutado 3D
 3D view	3D-Ansicht	Vue 3D	Vista 3D
@@ -150,6 +151,7 @@ Current (A)	Strom (A)	Courant (A)	Corriente (A)
 Custom	Benutzerdefiniert	Personnalisé	Personalizado
 Cutout	Ausschnitt	Découpe	Recorte
 Cutouts	Ausschnitte	Découpes	Recortes
+Cylinder	Zylinder	Vérin	Cilindro
 DCavg (%)	DCavg (%)	DCavg (%)	DCavg (%)
 DWG drawing	DWG-Zeichnung	Dessin DWG	Dibujo DWG
 DXF drawing	DXF-Zeichnung	Dessin DXF	Dibujo DXF
@@ -162,6 +164,7 @@ Degree of protection	Schutzart	Indice de protection	Grado de protección
 Delete	Löschen	Supprimer	Eliminar
 Deny	Verweigern	Refuser	Denegar
 Depth	Tiefe	Profondeur	Profundidad
+Depth (mm)	Tiefe (mm)	Profondeur (mm)	Fondo (mm)
 Descending	Absteigend	Décroissant	Descendente
 Description	Beschreibung	Description	Descripción
 Description (page macros: default the page description)	Beschreibung (Seitenmakros: Standard die Seitenbeschreibung)	Description (macros de page : par défaut la description de la page)	Descripción (macros de página: por defecto la descripción de la página)
@@ -497,6 +500,7 @@ Only web and e-mail addresses (http, https, mailto) are links	Nur Web- und E-Mai
 OpenECraft	OpenECraft	OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft wird ohne Gewährleistung bereitgestellt. Seine Berechnungen und Prüfungen unterstützen die Planung; eine Fachkraft muss die Ergebnisse anhand der geltenden Normen und Vorschriften prüfen.	OpenECraft est fourni sans garantie. Ses calculs et ses contrôles assistent l'étude ; une personne qualifiée doit vérifier les résultats au regard des normes et des règlements applicables.	OpenECraft se ofrece sin garantía. Sus cálculos y comprobaciones ayudan en el diseño; una persona cualificada debe verificar los resultados conforme a las normas y los reglamentos aplicables.
 Operating pressure	Betriebsdruck	Pression de service	Presión de servicio
+Option {}	Option {}	Option {}	Opción {}
 Option {}: {} is not one of its choices	Option {}: {} ist keiner ihrer Auswahlwerte	Option {} : {} ne fait pas partie de ses choix	Opción {}: {} no es una de sus opciones
 Order number	Bestellnummer	Référence de commande	Número de pedido
 Other	Sonstiges	Autre	Otro
@@ -593,6 +597,7 @@ Problems	Probleme	Problèmes	Problemas
 Process engineering	Verfahrenstechnik	Génie des procédés	Ingeniería de procesos
 Product	Produkt	Produit	Producto
 Product group	Produktgruppe	Groupe de produits	Grupo de productos
+Product series	Produktserie	Série de produits	Serie de productos
 Product subgroup	Produktuntergruppe	Sous-groupe de produits	Subgrupo de productos
 Product top group	Produkthauptgruppe	Groupe de produits principal	Grupo principal de productos
 Profile	Profil	Profil	Perfil
@@ -612,6 +617,7 @@ Protective conductor (Ω)	Schutzleiter (Ω)	Conducteur de protection (Ω)	Conduc
 Protective device	Schutzorgan	Appareil de protection	Dispositivo de protección
 Protective measure	Schutzmaßnahme	Mesure de protection	Medida de protección
 Pump	Pumpe	Pompe	Bomba
+Push button	Taster	Bouton-poussoir	Pulsador
 Push button, switch	Taster, Schalter	Bouton-poussoir, interrupteur	Pulsador, interruptor
 Quantity	Menge	Quantité	Cantidad
 Quantity (default 1)	Menge (Standard 1)	Quantité (1 par défaut)	Cantidad (1 por defecto)
@@ -739,6 +745,7 @@ Single-line diagram	Übersichtsschaltplan	Schéma unifilaire	Esquema unifilar
 Site	Grundstück	Terrain	Parcela
 Site plan	Lageplan	Plan de masse	Plano de situación
 Size	Größe	Taille	Tamaño
+Size (mm)	Größe (mm)	Taille (mm)	Tamaño (mm)
 Smallest and largest value as min..max, either side may be left out	Kleinster und größter Wert als min..max, eine Seite darf fehlen	Plus petite et plus grande valeur sous la forme min..max, un côté peut manquer	Valor mínimo y máximo como min..max; puede omitirse un lado
 Socket side	Buchsenseite	Côté douille	Lado hembra
 Solenoid not linked	Magnetspule nicht verknüpft	Bobine non liée	Bobina no vinculada
@@ -764,6 +771,7 @@ Supplier	Lieferant	Fournisseur	Proveedor
 Supply	Versorgung	Approvisionnement	Suministro
 Supply system	Netz	Réseau d'alimentation	Red de alimentación
 Surge arrester	Überspannungsableiter	Parafoudre	Descargador de sobretensiones
+Surge protection	Überspannungsschutz	Protection contre les surtensions	Protección contra sobretensiones
 Swing frame	Schwenkrahmen	Cadre pivotant	Bastidor pivotante
 Symbol	Symbol	Symbole	Símbolo
 Symbol key	Symbolschlüssel	Clé du symbole	Clave del símbolo
@@ -830,6 +838,7 @@ Unknown	Unbekannt	Inconnu	Desconocido
 Unknown column: {}	Unbekannte Spalte: {}	Colonne inconnue : {}	Columna desconocida: {}
 Unknown command: {}	Unbekannter Befehl: {}	Commande inconnue : {}	Comando desconocido: {}
 Unknown connector: {}	Unbekannter Konnektor: {}	Connecteur inconnu : {}	Conector desconocido: {}
+Unknown device family {}	Unbekannte Gerätefamilie {}	Famille d'appareils inconnue {}	Familia de dispositivos desconocida {}
 Unknown device or part: {}	Unbekanntes Gerät oder unbekannter Artikel: {}	Appareil ou article inconnu : {}	Equipo o artículo desconocido: {}
 Unknown device: {}	Unbekanntes Gerät: {}	Appareil inconnu : {}	Equipo desconocido: {}
 Unknown enclosure system: {}	Unbekanntes Gehäusesystem: {}	Système d'armoire inconnu : {}	Sistema de armario desconocido: {}
@@ -857,7 +866,9 @@ User name	Benutzername	Nom d'utilisateur	Nombre de usuario
 Users	Benutzer	Utilisateurs	Usuarios
 VAT ID	Umsatzsteuer-ID	Numéro de TVA	NIF-IVA
 Value	Wert	Valeur	Valor
+Variant	Variante	Variante	Variante
 Variant of the macro (default: its first)	Variante des Makros (Standard: seine erste)	Variante de la macro (par défaut : la première)	Variante de la macro (por defecto: la primera)
+Variant {}	Variante {}	Variante {}	Variante {}
 Verified	Nachgewiesen	Vérifié	Verificado
 Version	Version	Version	Versión
 Viewer	Betrachter	Lecteur	Lector
@@ -892,6 +903,7 @@ Zs max (Ω)	Zs max (Ω)	Zs max (Ω)	Zs máx (Ω)
 access denied	Zugriff verweigert	accès refusé	acceso denegado
 approved	genehmigt	approuvé	aprobado
 bonded	angeschlossen	relié	conectado
+built-in	eingebaut	intégrée	integrada
 file or folder not found	Datei oder Ordner nicht gefunden	fichier ou dossier introuvable	archivo o carpeta no encontrado
 k / c / d / x	k / c / d / x	k / c / d / x	k / c / d / x
 landscape	quer	paysage	horizontal
@@ -908,12 +920,14 @@ pcs	Stk.	pce	uds.
 portrait	hoch	portrait	vertical
 rejected	abgelehnt	refusé	rechazado
 right	nach rechts	vers la droite	hacia la derecha
+saved	gespeichert	enregistré	guardado
 spare	Reserve	réserve	reserva
 strip {} mm, {}	abisolieren {} mm, {}	dénuder {} mm, {}	pelar {} mm, {}
 the disk is full	der Datenträger ist voll	le disque est plein	el disco está lleno
 the file exists already	die Datei existiert bereits	le fichier existe déjà	el archivo ya existe
 this is a folder	dies ist ein Ordner	c'est un dossier	es una carpeta
 yes	ja	oui	sí
+{} (copy)	{} (Kopie)	{} (copie)	{} (copia)
 {} ({})	{} ({})	{} ({})	{} ({})
 {} already has a mounting plane {}	{} hat bereits eine Montageebene {}	{} a déjà un plan de montage {}	{} ya tiene un plano de montaje {}
 {} cannot be changed for a function definition	{} kann nicht für eine Funktionsdefinition geändert werden	{} ne peut pas être modifié pour une définition de fonction	{} no se puede cambiar para una definición de función

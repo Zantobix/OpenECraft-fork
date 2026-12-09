@@ -4,6 +4,7 @@
 (no structure)	(ingen struktur)
 (optional)	(valgfri)
 --json needs a JSON object	--json kræver et JSON-objekt
+3D	3D
 3D model	3D-model
 3D routing	3D-føring
 3D view	3D-visning
@@ -139,6 +140,7 @@ Current (A)	Strøm (A)
 Custom	Brugerdefineret
 Cutout	Udskæring
 Cutouts	Udskæringer
+Cylinder	Cylinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-tegning
 DXF drawing	DXF-tegning
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Beskyttelsesleder (Ω)
 Protective device	Beskyttelsesenhed
 Protective measure	Beskyttelsesforanstaltning
 Pump	Pumpe
+Push button	Trykknap
 Push button, switch	Trykknap, afbryder
 Quantity	Mængde
 Quantity (default 1)	Antal (standard 1)
@@ -683,6 +686,7 @@ Single-line diagram	Enstregsdiagram
 Site	Grund
 Site plan	Situationsplan
 Size	Størrelse
+Size (mm)	Størrelse (mm)
 Socket side	Bøsningsside
 Solenoid not linked	Magnetspole ikke tilknyttet
 Sort by	Sortér efter
@@ -705,6 +709,7 @@ Summary	Resumé
 Supplier	Leverandør
 Supply	Forsyning
 Supply system	Forsyningsnet
+Surge protection	Overspændingsbeskyttelse
 Swing frame	Svingramme
 Symbol	Symbol
 Symbol key	Symbolnøgle
@@ -791,6 +796,7 @@ User name	Brugernavn
 Users	Brugere
 VAT ID	Momsnummer
 Value	Værdi
+Variant	Variant
 Variant of the macro (default: its first)	Makroens variant (standard: den første)
 Version	Version
 Viewer	Fremviser
@@ -821,6 +827,7 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
 approved	godkendt
 bonded	tilsluttet
+built-in	indbygget
 file or folder not found	filen eller mappen blev ikke fundet
 landscape	liggende
 left	venstre
@@ -836,12 +843,14 @@ pcs	stk.
 portrait	stående
 rejected	afvist
 right	højre
+saved	gemt
 spare	reserve
 strip {} mm, {}	afisoler {} mm, {}
 the disk is full	disken er fuld
 the file exists already	filen findes allerede
 this is a folder	dette er en mappe
 yes	ja
+{} (copy)	{} (kopi)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} har allerede et monteringsplan {}
 {} cannot be operated by hand	{} kan ikke betjenes manuelt

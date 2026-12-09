@@ -115,6 +115,7 @@ Auxiliary function: NO contact, on-delay	Hjælpefunktion: sluttekontakt, tiltræ
 Auxiliary function: changeover	Hjælpefunktion: skiftekontakt
 Auxiliary function: main contact	Hjælpefunktion: hovedkontakt
 Auxiliary relay coil R (JIS)	Hjælperelæspole R (JIS)
+Auxiliary switch	Hjælpeafbryder
 B10d	B10d
 Ball valve	Kugleventil
 Bar	Bar
@@ -390,7 +391,6 @@ Customer phone	Kundens telefon
 Customs tariff number	Toldtarifnummer
 Cut length (m)	Skærelængde (m)
 Cut length (mm)	Afkortningslængde (mm)
-Cylinder	Cylinder
 Cylinder, double-acting	Cylinder, dobbeltvirkende
 Cylinder, single-acting	Cylinder, enkeltvirkende
 DC +	DC +
@@ -1715,7 +1715,6 @@ Single-line / overview	Enstreget / oversigt
 Single-pole switching devices in the line conductors	Enpolede koblingsudstyr i faselederne
 Siren	Sirene
 Site address	Opstillingsstedets adresse
-Size (mm)	Størrelse (mm)
 Skipped	Sprunget over
 Sliding to the left	Skydes til venstre
 Sliding to the right	Skydes til højre

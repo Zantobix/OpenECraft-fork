@@ -375,7 +375,8 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("names", &["issue", "model", "structure"]),
     ("potentials", &["model", "netlist", "wirenum"]),
     ("functions", &["model", "parts", "properties", "props", "symbols"]),
-    ("properties", &["block_format", "frame", "functions", "model", "parts", "props", "references", "schema", "sections", "settings", "sizing", "structure", "symbols", "units"]),
+    ("families", &["model", "parts", "symbols", "symlib"]),
+    ("properties", &["block_format", "families", "frame", "functions", "model", "parts", "props", "references", "schema", "sections", "settings", "sizing", "structure", "symbols", "units"]),
     ("settings", &["model", "properties"]),
     ("block_format", &["format_lang", "model", "properties", "schema"]),
     ("schema", &["block_format", "model", "properties", "units"]),
@@ -402,7 +403,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("plc", &["frame", "model", "netlist", "plc_hw", "symbols", "symlib", "text"]),
     ("plc_hw", &["devdesc", "issue", "model", "ops", "parts", "plc"]),
     ("devdesc", &["model", "parts", "xml"]),
-    ("installation", &["electrical", "frame", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "rules", "shortcircuit", "sizing", "symbols"]),
+    ("installation", &["electrical", "families", "frame", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "rules", "shortcircuit", "sizing", "symbols"]),
     ("grid", &["issue", "model", "panel", "parts"]),
     ("electrical", &["model", "netlist", "parts", "potentials", "properties", "protection", "sizing"]),
     ("protection", &["electrical", "model", "parts", "sizing"]),
@@ -719,6 +720,27 @@ fn the_legal_notice_is_set_the_same_way_everywhere() {
     assert!(editor_image.contains("installer/docker/website-config.sh /docker-entrypoint.d/"));
     assert!(read("installer/docker/editor-web.conf").contains("location = /config.js {\n        alias /tmp/openecraft/config.js;"));
     assert!(read("installer/docker/website.conf").contains("location = /editor/config.js {\n        alias /tmp/openecraft/config.js;"));
+}
+
+/// Texts of the program cannot be marked like text of a web page: every app sets its
+/// fonts up through `openecraft_ui::fonts::install`, which turns marking off
+/// (`fonts::program_texts`), and no code turns it on again for its labels.
+#[test]
+fn texts_of_the_program_cannot_be_marked_anywhere() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    for app in ["openecraft/src/app.rs", "parts-manager/src/app.rs", "website/src/views.rs"] {
+        let text = read(app);
+        assert!(text.contains("fonts::install"), "{app} sets up its fonts (and the style of its texts) without openecraft_ui::fonts::install");
+    }
+    let mut bad = Vec::new();
+    for path in all_rust_files().into_iter().filter(|p| !is_test_file(p)) {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        if compact.contains("selectable_labels=true") || compact.contains(".selectable(true)") {
+            bad.push(display(&path));
+        }
+    }
+    assert!(bad.is_empty(), "program texts made selectable in {bad:?}");
 }
 
 /// The write guard (`docs/roadmap/plans/2-3-operations.md`, PR 3 and the last PR, D-R3): every

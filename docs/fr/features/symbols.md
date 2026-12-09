@@ -37,6 +37,146 @@ câble en haut. Les pages de plan d'installation dessinent un appareil avec le s
 plan de son article (*Symbole de plan* dans les données de montage de l'article, commande
 `set_plan_symbol`, liste `plan_symbols`) ou celui de son type.
 
+## Familles d'appareils
+
+Une **famille d'appareils** réunit un appareil d'une installation avec tout ce sous quoi
+il existe : une *Prise de type F*, un *Interrupteur d'installation*, un *Disjoncteur
+divisionnaire*. Elle a
+
+- des **variantes**, les formes de l'appareil (prise simple, double, triple ;
+  disjoncteur de 1 à 4 pôles), dont exactement une est choisie, chacune un article
+  propre ;
+- des **options**, ce dont il peut être équipé (couvercle à clapet IP44, chargeur USB,
+  contact auxiliaire), autant que voulu : une marque à côté du symbole de plan, un
+  article d'accessoire, des valeurs de propriétés, disponibles pour toutes les variantes
+  ou pour certaines (*Disponible pour*) ; les options d'un même groupe s'excluent ;
+- des **dessins** : un symbole de schéma et un symbole de plan d'installation avec le
+  graphisme commun et un calque par variante et par option, et le modèle 3D de l'article
+  de chaque variante ;
+- des **séries de produits** (fabricant, modèle de référence de commande tel que
+  `{variant}` ou `{usb?=U|N}`) choisies par projet, et des valeurs de propriétés que
+  prennent ses appareils.
+
+Une famille peut reposer sur une famille de base et en reprend les variantes, les
+options et les textes proposés. Les familles intégrées couvrent les articles
+d'installation génériques (prises, CEE, interrupteurs, luminaires, boîtes de
+raccordement, disjoncteurs divisionnaires, fusibles, interrupteurs différentiels) ; les
+familles propres sont conservées dans la bibliothèque de l'utilisateur et, lorsqu'elles
+sont utilisées, dans le projet (base de propriétés, fichiers de bibliothèque de
+propriétés). Un appareil placé à partir d'une famille est un appareil de sa première
+variante ; sa variante et ses options se changent dans ses propriétés ou son menu
+contextuel (*Famille d'appareils*), dans le schéma comme dans le bâtiment : l'article,
+ses accessoires, les symboles et les points de connexion suivent.
+Commandes : `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series` ; `place_installation`
+prend `family`, `variant`, `options` et `text`.
+
+La prise de type F a son couvercle à clapet (IP44), son chargeur USB et sa protection
+contre les surtensions (un module à part, une position de plus) comme options de
+chaque variante, dans le plan d'installation, dans les dessins de l'éditeur de symboles et en 3D. Une famille de base comme
+*Prise de courant* ne contient que ce que partagent les familles qui reposent sur elle : elle n'a
+pas de variante propre, n'est pas proposée dans le Centre d'insertion et figure sous
+*Familles de base* dans l'éditeur de symboles. On y crée une nouvelle famille vide,
+comme *Copie de cette famille d'appareils* ou comme *Famille d'appareils basée sur
+celle-ci* ; *Supprimer* retire une famille propre après confirmation, une famille
+intégrée est remise à son état intégré. Si la famille intégrée est plus récente que la
+version de l'utilisateur, l'éditeur de symboles le signale et propose *Reprendre la
+version intégrée* ou *Garder la mienne*.
+
+Les prises sont encastrées ou en saillie (groupe d'options *Mode de pose*), avec ou
+sans couvercle à charnière, IP44 ou IP55 (groupe d'options *Indice de protection* ; les
+boîtiers IP55 sont gris). Un **préréglage** est une combinaison nommée d'une variante et
+d'options d'une famille : la *Prise extérieure* des types F et E est en saillie avec
+couvercle à charnière, IP55. Le centre d'insertion liste chaque préréglage sous sa
+famille, et les propriétés d'un appareil proposent les préréglages de sa famille ; ils se
+créent sur la *Page principale* d'une famille dans l'éditeur de symboles, à côté de son
+nom, de sa famille de base, des textes proposés, des valeurs, des séries de produits et
+des produits. Les appareils de l'ancienne famille *Prise de type F, extérieur / local
+humide* sont lus comme type F avec ces options. Un appareil peut prendre une autre série
+de produits que celle choisie par le projet pour sa famille (*Série de produits* dans ses
+propriétés) : son article et la nomenclature la suivent. *Nouveau › Famille de base* crée
+une famille sans variantes sur laquelle d'autres s'appuient (à choisir comme *Famille de
+base* sur leur page principale) ; une famille intégrée fait partie du programme : elle ne
+peut pas être supprimée, seulement réinitialisée après une modification.
+La *Prise type E (FR/BE)* se trouve à côté du type F, avec une
+broche de terre au lieu des contacts de terre latéraux ; les symboles de plan
+d'installation de la CEI 60617 les dessinent de la même façon. L'éditeur de symboles
+montre d'où vient une famille (intégrée, votre bibliothèque, le projet ouvert) et, dans
+sa vue 3D, sur quoi la pièce est montée avec l'origine de son modèle : le rail de
+montage TS35 là où l'implantation d'armoire la pose, la boîte d'encastrement dans le
+mur ou le mur.
+
+**Paramètres.** Une famille a des paramètres typés : un nombre (les prises d'une prise
+multiple, 1 à 4 : à partir de deux, son symbole de plan d'installation porte un trait et le
+nombre), des choix dont une seule valeur est prise (*Mode de pose* : encastré ou en
+saillie, toujours un ; *Indice de protection* : aucun, IP44 avec couvercle à clapet, IP55
+avec couvercle à clapet), des options oui ou non (chargeur USB, protection contre les
+surtensions) et, en dernier, la série de produits. Le centre d'insertion et les propriétés
+les montrent dans une liste défilante (champ numérique, case à cocher, choix), le menu
+contextuel *Famille d'appareils* a un sous-menu par paramètre. Dans l'éditeur de symboles,
+les options d'un paramètre forment un dossier de calques, ordonné en glissant à
+l'intérieur ; un dossier dont les options se combinent a *S'excluent mutuellement*
+désactivé. Un calque peut être répété pour chaque prise et grandir avec le nombre, et les
+textes d'un symbole reprennent les valeurs de l'appareil : `{count}`, `{Degree of protection}`.
+Les appareils des projets antérieurs avec un couvercle à clapet seul sont lus comme IP44
+avec couvercle à clapet. Le modèle 3D d'une famille est aussi une donnée : des corps
+(pavés, cylindres, contours) placés depuis la référence de montage, chacun avec une
+condition sur les paramètres, répété ou grandissant avec le nombre ; les prises en sont
+faites, et la vue 3D de l'éditeur de symboles liste les corps d'une famille avec les
+réglages de celui choisi. L'onglet *3D* du ruban ajoute un pavé, un cylindre ou une
+extrusion, supprime, duplique et ordonne le corps choisi et règle comment il est combiné
+aux corps d'avant (*Ajouter*, *Soustraire*, *Garder la partie commune* : exact pour toute
+forme, un cylindre coupé comme le prisme à 24 côtés sous lequel il est dessiné) et combien
+de fois il est là (*Une fois*, *Une fois par nombre*, *Grandit avec le nombre*). Les noms des
+corps intégrés s'affichent dans la langue du programme, ceux de l'utilisateur tels quels. L'éditeur s'ouvre sur sa page d'accueil
+*Bibliothèque* avec toutes les familles en arbre ; le chemin au-dessus du dessin
+(*Bibliothèque › Prise › Prise de type F*) y ramène, *Vue de la famille* passe de
+*Vue d'ensemble* à *2D* et *3D*, et le ruban montre *Dessiner* seulement en 2D et *3D*
+seulement en 3D.
+
+Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
+reposent sur elle, sous son nom ses paramètres : *Nombre de prises 1–4 · Indice de
+protection · …*) et les place dans le schéma ; quand la vue du bâtiment est active
+dans une salle, c'est aussi le centre d'insertion de la salle : les familles et les
+articles qui vont sur ses murs (prises, interrupteurs, luminaires, chauffage, boîtes),
+l'appareil de protection pour lequel les articles vont dans le schéma, la variante et
+les options de l'article en cours de placement et le texte à son symbole ; un clic sur
+le mur le place à sa hauteur de pose (*Insertion › Prises, interrupteurs, chauffage*
+l'ouvre). Dans le schéma aussi, une famille en cours de placement montre le modèle 3D
+de son article, sa variante et ses options avant le clic ; *Édition* ouvre la famille
+dans l'éditeur de symboles.
+
+L'**éditeur de symboles** (*Données de base › Éditeur de symboles*, ou *Modifier dans
+l’éditeur de symboles* dans la base de propriétés) modifie les familles et les symboles
+de la bibliothèque de l'utilisateur et occupe toute la fenêtre tant qu'il est ouvert ;
+le projet attend. Il a un ruban comme la fenêtre principale (*Famille d'appareils*,
+*Bibliothèque*, *Édition*, *Dessiner*, *Affichage*), le dessin au milieu et à droite les
+volets *Options et variantes* (les options en haut, les variantes en bas, chacune une
+carte avec son modèle 3D, son symbole de plan d'installation et son symbole de schéma
+dessinés par la carte graphique) et *Paramètres*. Les volets sont des onglets comme ceux
+de la fenêtre principale : déplacés ailleurs, partagés, flottants comme fenêtre dans
+l'éditeur (menu du volet *…*) et ancrés à nouveau ; *Paramètres* se ferme avec la croix
+de son onglet et se rouvre depuis le ruban, un double-clic sur un élément le met au
+premier plan. Les variantes et les options se réordonnent en faisant glisser leur
+poignée : une variante repose sur les variantes situées en dessous, une option du haut
+l'emporte là où deux modifient la même propriété d'un élément. Une option n'est dessinée
+que sur les variantes pour lesquelles elle est disponible ; pendant qu'elle est
+modifiée, le dessin la montre sur une telle variante. *Enregistrer la bibliothèque*
+conserve les modifications ; fermer avec des modifications non enregistrées demande
+d'enregistrer, d'abandonner ou de rester, et enregistrer des familles utilisées par le
+projet ouvert demande s'il faut les y remplacer.
+
+En **paramètres**, une famille est la variante (un choix parmi les clés des variantes)
+et chaque option (oui ou non), un groupe d'options étant un seul choix (aucune ou une de
+ses options) : `device_family` les liste avec leurs valeurs et valeurs par défaut,
+`set_device_variant` les prend comme `values` (`{"variant": "2", "usb": true}`). La
+bibliothèque de l'utilisateur garde un fichier JSON lisible par famille et par symbole
+(`library/families/<key>.json`, `library/symbols/<key>.json`, leur ordre dans
+`library/index.json`) ; une bibliothèque d'une version antérieure est reprise au premier
+démarrage. Chaque élément dessiné d'un symbole a un nom (`e1`, `e2`, …) : ce qu'une
+option masque ou modifie y renvoie par ce nom et reste juste quand des éléments sont
+réordonnés ou supprimés.
+
 ## Éditeur de symboles et bibliothèques
 
 Outre les symboles IEC, il existe des symboles NFPA / JIC

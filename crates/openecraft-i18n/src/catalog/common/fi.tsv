@@ -4,6 +4,7 @@
 (no structure)	(ei rakennetta)
 (optional)	(valinnainen)
 --json needs a JSON object	--json vaatii JSON-objektin
+3D	3D
 3D model	3D-malli
 3D routing	3D-reititys
 3D view	3D-näkymä
@@ -139,6 +140,7 @@ Current (A)	Virta (A)
 Custom	Mukautettu
 Cutout	Aukko
 Cutouts	Aukot
+Cylinder	Sylinteri
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-piirustus
 DXF drawing	DXF-piirustus
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Suojajohdin (Ω)
 Protective device	Suojalaite
 Protective measure	Suojaus
 Pump	Pumppu
+Push button	Painike
 Push button, switch	Painike, kytkin
 Quantity	Määrä
 Quantity (default 1)	Määrä (oletus 1)
@@ -683,6 +686,7 @@ Single-line diagram	Yksinapainen kaavio
 Site	Tontti
 Site plan	Asemapiirros
 Size	Koko
+Size (mm)	Koko (mm)
 Socket side	Holkkipuoli
 Solenoid not linked	Magneettikelaa ei linkitetty
 Sort by	Lajitteluperuste
@@ -705,6 +709,7 @@ Summary	Yhteenveto
 Supplier	Toimittaja
 Supply	Syöttö
 Supply system	Syöttöverkko
+Surge protection	Ylijännitesuojaus
 Swing frame	Kääntökehys
 Symbol	Symboli
 Symbol key	Symbolin avain
@@ -793,6 +798,7 @@ User name	Käyttäjänimi
 Users	Käyttäjät
 VAT ID	ALV-tunniste
 Value	Arvo
+Variant	Muunnelma
 Variant of the macro (default: its first)	Makron muunnelma (oletus: ensimmäinen)
 Version	Versio
 Viewer	Katselija
@@ -823,6 +829,7 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	pääsy estetty
 approved	hyväksytty
 bonded	liitetty
+built-in	sisäinen
 file or folder not found	tiedostoa tai kansiota ei löytynyt
 landscape	vaaka
 left	vasemmalle
@@ -838,12 +845,14 @@ pcs	kpl
 portrait	pysty
 rejected	hylätty
 right	oikealle
+saved	tallennettu
 spare	vara
 strip {} mm, {}	kuori {} mm, {}
 the disk is full	levy on täynnä
 the file exists already	tiedosto on jo olemassa
 this is a folder	tämä on kansio
 yes	kyllä
+{} (copy)	{} (kopio)
 {} ({})	{} ({})
 {} already has a mounting plane {}	Kohteessa {} on jo asennustaso {}
 {} cannot be operated by hand	Laitetta {} ei voi käyttää käsin

@@ -2,7 +2,6 @@
 20 languages, switched while working: menus, generated reports and check messages follow at once.	20 мов, що перемикаються під час роботи: меню, створювані звіти та повідомлення перевірок змінюються одразу.
 2009, one letter	2009, одна літера
 2009, two letters	2009, дві літери
-3D	3D
 3D models	3D-моделі
 A click in a room puts them on the nearest wall at their mounting height or on the ceiling, drawn with the symbols of installation plans after IEC 60617-11.	Клацання в приміщенні ставить їх на найближчу стіну на їхній висоті монтажу або на стелю, і вони малюються символами планів електроустановки за IEC 60617-11.
 A code has up to three letters: the main class, a subclass and a class below it, as in B, BG and BGB for a position switch. A tag may use the level that is precise enough.	Код має до трьох літер: основний клас, підклас і клас під ним, як B, BG і BGB для кінцевого вимикача. Позначення може використовувати той рівень, який достатньо точний.
@@ -344,7 +343,6 @@ Project check	Перевірка проєкту
 Projects of other electrical CAD programs cannot be imported yet; a project is drawn anew in OpenECraft.	Проєкти інших електротехнічних CAD-програм поки що імпортувати не можна; проєкт креслиться в OpenECraft заново.
 Projects: projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported yet; a project is drawn anew in OpenECraft.	Проєкти: проєкти EPLAN Electric P8 і AutoCAD Electrical поки не можна імпортувати; проєкт малюється в OpenECraft заново.
 Public	Відкритий
-Push button	Кнопка
 QElectroTech is the name of an independent open source project. OpenECraft is not affiliated with it.	QElectroTech – назва незалежного проєкту з відкритим вихідним кодом. OpenECraft з ним не пов’язаний.
 Questions and answers about OpenECraft	Запитання та відповіді про OpenECraft
 Read about the designations	Читати про позначення

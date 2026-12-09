@@ -4,6 +4,7 @@
 (no structure)	(brak struktury)
 (optional)	(opcjonalnie)
 --json needs a JSON object	--json wymaga obiektu JSON
+3D	3D
 3D model	Model 3D
 3D routing	Prowadzenie 3D
 3D view	Widok 3D
@@ -140,6 +141,7 @@ Current (A)	Prąd (A)
 Custom	Niestandardowy
 Cutout	Wycięcie
 Cutouts	Wycięcia
+Cylinder	Siłownik
 DCavg (%)	DCavg (%)
 DWG drawing	Rysunek DWG
 DXF drawing	Rysunek DXF
@@ -565,6 +567,7 @@ Protective conductor (Ω)	Przewód ochronny (Ω)
 Protective device	Urządzenie zabezpieczające
 Protective measure	Środek ochrony
 Pump	Pompa
+Push button	Przycisk
 Push button, switch	Przycisk, łącznik
 Quantity	Ilość
 Quantity (default 1)	Ilość (domyślnie 1)
@@ -687,6 +690,7 @@ Single-line diagram	Schemat jednokreskowy
 Site	Działka
 Site plan	Plan sytuacyjny
 Size	Rozmiar
+Size (mm)	Rozmiar (mm)
 Socket side	Strona gniazda
 Solenoid not linked	Cewka niepowiązana
 Sort by	Sortuj według
@@ -709,6 +713,7 @@ Summary	Podsumowanie
 Supplier	Dostawca
 Supply	Zasilanie mediami
 Supply system	Sieć zasilająca
+Surge protection	Ochrona przeciwprzepięciowa
 Swing frame	Rama uchylna
 Symbol	Symbol
 Symbol key	Klucz symbolu
@@ -796,6 +801,7 @@ User name	Nazwa użytkownika
 Users	Użytkownicy
 VAT ID	NIP UE
 Value	Wartość
+Variant	Wariant
 Variant of the macro (default: its first)	Wariant makra (domyślnie: pierwszy)
 Version	Wersja
 Viewer	Przeglądający
@@ -826,6 +832,7 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	odmowa dostępu
 approved	zatwierdzona
 bonded	przyłączone
+built-in	wbudowany
 file or folder not found	nie znaleziono pliku ani folderu
 landscape	poziomo
 left	w lewo
@@ -841,12 +848,14 @@ pcs	szt.
 portrait	pionowo
 rejected	odrzucona
 right	w prawo
+saved	zapisano
 spare	rezerwa
 strip {} mm, {}	odizolować {} mm, {}
 the disk is full	dysk jest pełny
 the file exists already	plik już istnieje
 this is a folder	to jest folder
 yes	tak
+{} (copy)	{} (kopia)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} ma już płaszczyznę montażową {}
 {} cannot be operated by hand	{} nie można przełączyć ręcznie

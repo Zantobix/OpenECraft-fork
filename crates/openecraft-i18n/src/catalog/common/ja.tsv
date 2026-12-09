@@ -4,6 +4,7 @@
 (no structure)	(構造なし)
 (optional)	(省略可能)
 --json needs a JSON object	--json には JSON オブジェクトが必要です
+3D	3D
 3D model	3D モデル
 3D routing	3D 配線ルート
 3D view	3D ビュー
@@ -135,6 +136,7 @@ Current (A)	電流 (A)
 Custom	カスタム
 Cutout	切り欠き
 Cutouts	切り欠き
+Cylinder	シリンダー
 DCavg (%)	DCavg (%)
 DWG drawing	DWG 図面
 DXF drawing	DXF 図面
@@ -555,6 +557,7 @@ Protective conductor (Ω)	保護導体 (Ω)
 Protective device	保護機器
 Protective measure	保護方式
 Pump	ポンプ
+Push button	押しボタン
 Push button, switch	押しボタン、スイッチ
 Quantity	量
 Quantity (default 1)	数量 (既定値 1)
@@ -676,6 +679,7 @@ Single-line diagram	単線結線図
 Site	敷地
 Site plan	敷地図
 Size	サイズ
+Size (mm)	サイズ (mm)
 Socket side	ソケット側
 Solenoid not linked	ソレノイド未リンク
 Sort by	並べ替え
@@ -698,6 +702,7 @@ Summary	概要
 Supplier	仕入先
 Supply	供給
 Supply system	電源系統
+Surge protection	サージ保護
 Swing frame	スイングフレーム
 Symbol	シンボル
 Symbol key	シンボルキー
@@ -785,6 +790,7 @@ User name	ユーザー名
 Users	ユーザー
 VAT ID	付加価値税番号
 Value	値
+Variant	バリアント
 Variant of the macro (default: its first)	マクロのバリアント (既定: 最初のバリアント)
 Version	バージョン
 Viewer	ビューアー
@@ -814,6 +820,7 @@ Zs max (Ω)	Zs 最大 (Ω)
 access denied	アクセスが拒否されました
 approved	承認済み
 bonded	ボンディング済み
+built-in	組み込み
 file or folder not found	ファイルまたはフォルダーが見つかりません
 landscape	横
 left	左
@@ -828,12 +835,14 @@ pcs	個
 portrait	縦
 rejected	却下
 right	右
+saved	保存済み
 spare	予備
 strip {} mm, {}	被覆除去 {} mm、{}
 the disk is full	ディスクがいっぱいです
 the file exists already	ファイルは既に存在します
 this is a folder	これはフォルダーです
 yes	はい
+{} (copy)	{} (コピー)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} にはすでに取付面 {} があります
 {} cannot be operated by hand	{} は手動で操作できません

@@ -399,12 +399,10 @@ Class {}	Luokka {}
 Classification	Luokitus
 Claude Code, Claude Desktop, VS Code, Cursor and other agents can use the project open in the editor through the Model Context Protocol. Only programs on this computer with the token reach it.	Claude Code, Claude Desktop, VS Code, Cursor ja muut agentit voivat käyttää editorissa avointa projektia Model Context Protocolin kautta. Siihen pääsevät vain tämän tietokoneen ohjelmat, joilla on tokeni.
 Clear	Tyhjennä
-Clear the search	Tyhjennä haku
 Clearance	Vapaa etäisyys
 Click	Napsautus
 Click a text or a cross reference: follow its link	Tekstin tai ristiviittauksen napsautus: seuraa sen linkkiä
 Click an element in the drawing to edit it.	Napsauta piirustuksen elementtiä muokataksesi sitä.
-Click centre, then a point on the circle	Napsauta keskipistettä ja sitten ympyrän pistettä
 Click in a room to place {}	Napsauta huonetta sijoittaaksesi {}
 Click in the panel layout: a single item of an assembly	Napsautus kaappiasennuksessa: kokoonpanon yksittäinen osa
 Click into the page to place the image	Napsauta sivua sijoittaaksesi kuvan
@@ -426,7 +424,6 @@ Click to add to the selected text.	Napsauta lisätäksesi valittuun tekstiin.
 Click to insert · Esc cancel	Napsauta lisätäksesi · Esc peruuttaa
 Click to place a comment	Napsauta sijoittaaksesi kommentin
 Click to place the markup text	Napsauta sijoittaaksesi korjausmerkinnän tekstin
-Click to place the text from the field below	Napsauta sijoittaaksesi alla olevan kentän tekstin
 Click to put new rooms on this level; drop rooms onto it to move them here	Napsauta, niin uudet tilat tulevat tähän kerrokseen; pudota tiloja tähän siirtääksesi ne tänne
 Click to show	Napsauta näyttääksesi
 Click to show the building in the site plan; right-click for new levels	Napsauta näyttääksesi rakennuksen asemapiirroksessa; uudet kerrokset hiiren oikealla
@@ -1562,7 +1559,6 @@ No macros yet. Select items in a schematic and save them as a macro.	Ei vielä m
 No modules: plug in PLC cards of the schematic.	Ei moduuleja: asenna piirikaavion PLC-kortteja.
 No numbers for	Ei numeroita kohteille
 No panel items: place the devices in the panel layout.	Ei asennusosia: sijoita laitteet kaappiasennukseen.
-No part matches.	Mikään osa ei vastaa.
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Lattia-asennukseen merkittyjä osia ei vielä ole. Merkitse osa osien hallinnassa: osaeditori › Asennustiedot › Lattia-asennus.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Seinäasennukseen merkittyjä osia ei vielä ole. Merkitse osa osien hallinnassa: osaeditori › Asennustiedot › Seinäasennus.
 No parts of the product group Cables in the parts database.	Osatietokannassa ei ole tuoteryhmän Kaapelit osia.
@@ -1836,7 +1832,6 @@ Pattern…	Kuvio…
 Pause	Tauko
 Peak power	Huipputeho
 Persistent sign-in is available on Windows. Browser and other desktop sessions stay signed in only while the app is open.	Pysyvä kirjautuminen on käytettävissä Windowsissa. Selaimessa ja muissa työpöytäympäristöissä kirjautuminen säilyy vain sovelluksen ollessa auki.
-Pick a part in the list.	Valitse osa luettelosta.
 Picture of	Kuva kohteesta
 Pin-out	Nastajärjestys
 Pipe run	Putkireitti
@@ -2275,7 +2270,6 @@ Scrolling up and down zooms at the pointer, sideways (horizontal wheel, Shift + 
 Scrolling zooms, also where it pans	Vieritys zoomaa myös siellä, missä se panoroi
 Search (* and ? as placeholders)…	Hae (* ja ? jokerimerkkeinä)…
 Search below this folder	Hae tämän kansion alta
-Search number, description, maker	Hae numeroa, kuvausta, valmistajaa
 Search the enclosures of the parts database and the catalogs for a new one	Etsi uusi kotelo osatietokannasta ja luetteloista
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Hae osapalvelimelta luettelon, tuoteryhmän ja teknisten tietojen mukaan, lisää osia ja tarkista tietokannan päivitykset
 Search…	Hae…
@@ -2310,7 +2304,6 @@ Select a wire in the list or in the 3D view.	Valitse johto luettelosta tai 3D-n�
 Select all	Valitse kaikki
 Select an element in the list or the drawing.	Valitse elementti luettelosta tai piirustuksesta.
 Select an item in the list or in the 3D view.	Valitse kohde luettelosta tai 3D-näkymästä.
-Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes	Valitse ja vedä elementtejä; valitun kahvat muuttavat sen kokoa, pyöreä kahva kääntää sitä; Del poistaa
 Select and drag nodes and outlines, the corners of a selected outline and its round handle; drag the background to pan, scroll to zoom	Valitse ja vedä solmuja ja ääriviivoja, valitun ääriviivan kulmia ja sen pyöreää kahvaa; vedä taustaa panoroidaksesi, vieritä zoomataksesi
 Select assembly	Valitse kokoonpano
 Select device	Valitse laite
@@ -2505,7 +2498,6 @@ Subsystem {}	Osajärjestelmä {}
 Suggested texts	Ehdotetut tekstit
 Sums the column in a row below the last row of the report	Laskee sarakkeen summan raportin viimeisen rivin alle
 Supply and conditions	Syöttö ja olosuhteet
-Surge protection	Ylijännitesuojaus
 Swing frames out	Kääntökehykset käännetty ulos
 Swing the enclosure door open or shut (door devices and their wires move with it)	Avaa tai sulje kotelon ovi (ovilaitteet ja niiden johdot liikkuvat mukana)
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Käännä kotelon ovi auki tai kiinni (oven laitteet ja niiden johtimet liikkuvat mukana); kulma on hiiren oikean painikkeen valikossa
@@ -2817,7 +2809,6 @@ Valve terminals, service units and manifolds: their fluid devices in slot order,
 Variable	Muuttuja
 Variable of the program	Ohjelman muuttuja
 Variables	Muuttujat
-Variant	Muunnelma
 Variant {} of macro {} replaced	Makron {1} muunnelma {0} korvattu
 Variant {} of macro {} saved	Makron {1} muunnelma {0} tallennettu
 Vault	Vault
@@ -2866,7 +2857,6 @@ What's new in OpenECraft {}	Uutta OpenECraftissa {}
 Wheel and touch	Rulla ja kosketus
 Wheel: zoom · drag: move · click on a room: its floor plan	Rulla: zoomaa · vedä: siirrä · napsauta huonetta: sen pohjapiirros
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Rulla: zoomaus · vedä: siirrä · napsauta tilaa: sen pohjapiirros · vedä tontin rajan kulmaa
-Wheel: zoom · right click: cancel · graphics snap to 0.5 mm, connection points to the 4 mm grid	Rulla: zoomaa · hiiren oikea painike: peruuta · grafiikka kohdistuu 0,5 mm:iin, liitäntäpisteet 4 mm:n ruudukkoon
 When it differs from the page	Kun se poikkeaa sivusta
 Where	Sijainti
 Where it is on its way; drag to put it there by hand	Missä kohdassa matkaa se on; aseta se käsin vetämällä
@@ -2962,7 +2952,6 @@ along z	z:n suuntaan
 always	aina
 any	mikä tahansa
 both ends	molemmat päät
-built-in	sisäinen
 by hand	käsin
 changed in the library	muuttunut kirjastossa
 computed	laskettu
@@ -3065,7 +3054,6 @@ x y	x y
 {} (archive)	{} (arkisto)
 {} (built-in)	{} (sisäinen)
 {} (class {})	{} (luokka {})
-{} (copy)	{} (kopio)
 {} (default)	{} (oletus)
 {} (first column)	{} (ensimmäinen sarake)
 {} (in development)	{} (kehitteillä)
@@ -3196,7 +3184,6 @@ x y	x y
 {} of {} entries shown: search to narrow the list	{} / {} merkintää näytetään: rajaa luetteloa hakemalla
 {} of {} items	{} / {} kohdetta
 {} of {} pages locked	{}/{} sivua lukittu
-{} of {} parts · double-click: place	{} / {} osaa · kaksoisnapsautus: sijoita
 {} of {} pins used	{}/{} nastaa käytössä
 {} of {} rows	{}/{} riviä
 {} of {} wires	{}/{} johtoa
@@ -3290,7 +3277,6 @@ x y	x y
 {}: {} wires, {} m wire in total	{}: {} johtoa, yhteensä {} m johtoa
 — Line	— Viiva
 • Connection point	• Liitäntäpiste
-○ Circle	○ Ympyrä
 ☐ Rect	☐ Suorakulmio
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Ristiriidat: muutettu sekä projektissa että toisessa järjestelmässä edellisen viennin jälkeen; valitut ristiriidat korvataan
 ⚠ Problem	⚠ Ongelma

@@ -1,0 +1,206 @@
+//! Data of `crate::families` that the project file holds (see `docs/architecture.md`).
+
+use serde::{Deserialize, Serialize};
+
+/// A family of devices: the variants of one thing (a socket outlet with one, two, three
+/// or four outlets; a CEE socket outlet of 16 or 32 A) and the options they can be
+/// fitted with (a hinged lid, a USB charger). A family may name a base family whose
+/// variants, options and suggested texts it takes over, like a class its base class.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct DeviceFamily {
+    pub key: String,
+    /// English name of a built-in family, the name of a project one.
+    pub name: String,
+    /// Key of the base family; empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub parent: String,
+    /// The forms of the device: exactly one is chosen.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<Variant>,
+    /// What a device can be fitted with: any of them, or none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<FamilyOption>,
+    /// Named combinations of a variant and options (an outdoor socket outlet: surface-
+    /// mounted, with a hinged lid, IP55), offered for placing like a family of their own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<Preset>,
+    /// Parts of a variant with options that are a part of their own (a socket outlet
+    /// with a USB charger built in).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub combinations: Vec<Combination>,
+    /// Suggested texts shown at a device of the family (what is connected to it).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub texts: Vec<String>,
+    /// User symbol holding the schematic drawing of the family: the common graphics and
+    /// a layer per variant and option (`symbols::layers`); empty = the base family's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schematic: String,
+    /// User symbol holding the installation plan drawing of the family, likewise.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub plan: String,
+    /// Values of properties (keys of the property definitions) every device of the
+    /// family has unless a variant, an option or the device sets its own.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
+    /// Pattern of the order number of a product of the family: text with places filled
+    /// in for the variant and the options (`families::product_number`), e.g.
+    /// `0188{variant:1=03,2=10}{usb?=U}`; a part of that number is the product of the
+    /// combination. Empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pattern: String,
+    /// Product series of manufacturers, each with its own order number pattern; a project
+    /// chooses one (`Library::series`) and its devices get the parts of that series.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub series: Vec<ProductSeries>,
+    /// The number of the device as a parameter (the outlets of a socket outlet: one to
+    /// `max`): its variants are the numbers (keys `1`, `2`, …), each with its part;
+    /// `None`: the variants are a choice of their own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<Count>,
+    /// Groups of options (choices) of which one is always chosen: a device without one of
+    /// them has the first (mounted flush unless surface-mounted). The others may have
+    /// none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub required: Vec<String>,
+    /// Groups of options that are only a folder of the layers (R31.4): their options do
+    /// not exclude each other, each is yes or no.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub together: Vec<String>,
+    /// The 3D model of its devices as data (R31.2): bodies placed from the mounting
+    /// reference, each with a condition on the parameters, repeated or growing with the
+    /// number (`openecraft_parts::bodies`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bodies: Vec<openecraft_parts::bodies::Body>,
+    /// Values the conditions of its bodies see beside the parameters (`pin` = 1: the
+    /// earth pin of type E).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub constants: std::collections::BTreeMap<String, f32>,
+    /// Of the project's own version of a built-in family: the mark of the built-in
+    /// family it was made from (`families::mark`); another mark than the built-in one's
+    /// now means the built-in family changed since. Empty: made before marks were kept.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub origin: String,
+    #[serde(skip)]
+    pub builtin: bool,
+}
+
+/// The number parameter of a family (ADR 0017: a number from 1 to a maximum set in
+/// the family's settings; it replaces single, double, triple … as variants).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Count {
+    /// Its name (English for a built-in family), e.g. `Number of outlets`.
+    pub name: String,
+    /// The largest number a device can have; 0: as many as the family has variants.
+    pub max: u32,
+}
+
+/// A product series of a family (a manufacturer's range): the order number of each
+/// combination of variant and options follows its pattern, as `DeviceFamily::pattern`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ProductSeries {
+    pub key: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub manufacturer: String,
+    pub pattern: String,
+}
+
+/// A variant: the part it is (with its 3D model, its functions and so its schematic
+/// symbol, its plan symbol), or other symbols named here.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Variant {
+    pub key: String,
+    pub name: String,
+    /// Part number.
+    pub part: String,
+    /// Symbol on installation plans; empty: the one of the part.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub plan_symbol: String,
+    /// Symbol in the schematic; empty: the one of the part's function.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schematic_symbol: String,
+    /// Values of properties of the variant: over those of the family.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
+}
+
+/// An option a device of the family can be fitted with.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct FamilyOption {
+    pub key: String,
+    pub name: String,
+    /// Short text the option adds beside the symbol on installation plans (e.g. `IP44`);
+    /// empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mark: String,
+    /// Part added to the device for the option (an accessory); empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub accessory: String,
+    /// Variants it fits (keys); empty: all.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
+    /// The option changes the drawing of the variant (its layer replaces the variant's
+    /// own one) instead of adding to it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub change: bool,
+    /// Values of properties the option brings: over those of the variant.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
+    /// Options of one group exclude each other (the colours of a switch range); empty:
+    /// none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub group: String,
+}
+
+/// A named combination of a variant and options of a family: what is placed from it is a
+/// device of the family with these, changed afterwards like any other.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Preset {
+    pub key: String,
+    pub name: String,
+    /// Key of the variant; empty: the one chosen (the first).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    pub options: Vec<String>,
+}
+
+/// A variant with options that is a part of its own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Combination {
+    pub variant: String,
+    pub options: Vec<String>,
+    pub part: String,
+}
+
+/// What was chosen for a device placed in a room: its family, variant and options (the
+/// part they come to is the item's part) and the text shown at its symbol.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct FamilyChoice {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub family: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<String>,
+    /// Text shown at the symbol (e.g. what is connected: cooker, washing machine).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub text: String,
+    /// Product series of the device (key), over the one the project chose for the
+    /// family; empty: the project's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub series: String,
+}
+
+impl FamilyChoice {
+    pub fn is_empty(&self) -> bool {
+        self.family.is_empty() && self.variant.is_empty() && self.options.is_empty() && self.text.is_empty() && self.series.is_empty()
+    }
+}

@@ -1,0 +1,608 @@
+//! 3D models as data (review R31.2): bodies – boxes, cylinders and extrusions of an
+//! outline – placed from the mounting reference of a part (for a device on a wall: the
+//! wall surface, x to the right, y up, z out of the wall), each with its colour, the
+//! condition under which it is there, the way it is joined to the bodies before it and
+//! how it follows the number of the device (repeated per outlet, or growing with them).
+//! A device family keeps its bodies in its file; nothing is generated per device in code.
+//!
+//! Conditions and numbers read the values of a device by name ([`Values`]): a yes / no
+//! parameter or an option is 1 or 0, the number of the device is `count`.
+
+use crate::{Mesh3d, Model2d, Prim2d};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// The values of a device a model is built for: `count`, and 1 for each option or yes /
+/// no parameter that is chosen (a choice: its chosen value as 1).
+pub type Values = BTreeMap<String, f32>;
+
+/// The shape of a body.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "shape", rename_all = "snake_case")]
+pub enum Shape {
+    /// A box from `at` over `size` (x, y, z).
+    Box { size: [f32; 3] },
+    /// A cylinder from the centre of its base at `at` along `axis` (0 = x, 1 = y, 2 = z,
+    /// out of the wall) over `len`.
+    Cylinder {
+        r: f32,
+        len: f32,
+        #[serde(default = "out_of_the_wall")]
+        axis: usize,
+    },
+    /// The outline `outline` (x, y, a convex polygon) from `at` over `depth` along z.
+    Extrusion { outline: Vec<[f32; 2]>, depth: f32 },
+}
+
+fn out_of_the_wall() -> usize {
+    2
+}
+
+/// How a body is joined to the bodies before it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Join {
+    /// Added to them.
+    #[default]
+    Union,
+    /// Cut out of the bodies before it. Exact for all shapes: boxes, cylinders (as prisms of
+    /// 24 sides, the way they are drawn) and convex outlines are cut as convex solids; a
+    /// box cut by a box stays boxes.
+    Difference,
+    /// The bodies before it keep only what lies inside it (exact as for `Difference`).
+    Intersection,
+}
+
+/// A body of a model.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Body {
+    /// Its name in the tree of bodies (e.g. `frame`, `outlet`, `lid`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(flatten)]
+    pub shape: Shape,
+    /// Where it starts from the mounting reference (mm).
+    #[serde(default)]
+    pub at: [f32; 3],
+    #[serde(default = "white")]
+    pub color: [u8; 3],
+    /// Terms that must all hold for the body to be there: `usb` (chosen), `!lid` (not
+    /// chosen), `count>1`, `count=2`, `count<4`. Empty: always.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<String>,
+    #[serde(default, skip_serializing_if = "is_union")]
+    pub join: Join,
+    /// How many times it is there, each `step` further: a number of the values such as
+    /// `count` (one per outlet). Empty: once.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub repeat: String,
+    /// It is moved by `step` this many times (`count`: after the outlets).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub shift: String,
+    /// It grows by `step` this many times (`count-1`: a frame for all outlets, its length
+    /// the length of one and the step for each further one).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub grow: String,
+    /// The offset of [`Body::repeat`], [`Body::shift`] and [`Body::grow`].
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub step: [f32; 3],
+    /// Moved out of the wall by this many mm, a number of the values such as `28*surface`
+    /// (in front of the housing of a surface-mounted device).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub raise: String,
+    /// Other colours under conditions, the first that holds (grey for IP55).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recolor: Vec<Recolor>,
+}
+
+impl Body {
+    /// A white body of `shape` at the mounting reference, always there, once.
+    pub fn new(shape: Shape) -> Body {
+        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new() }
+    }
+}
+
+/// A colour of a body under a condition.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Recolor {
+    pub when: Vec<String>,
+    pub color: [u8; 3],
+}
+
+fn white() -> [u8; 3] {
+    [234, 236, 238]
+}
+
+fn is_union(j: &Join) -> bool {
+    *j == Join::Union
+}
+
+fn is_zero(v: &[f32; 3]) -> bool {
+    *v == [0.0; 3]
+}
+
+/// Whether condition `when` holds for `values` (a term `ip44|ip55`: one of them).
+pub fn holds(when: &[String], values: &Values) -> bool {
+    when.iter().all(|t| t.split('|').any(|t| term(t, values)))
+}
+
+fn term(t: &str, values: &Values) -> bool {
+    {
+        let t = t.trim();
+        if let Some(k) = t.strip_prefix('!') {
+            return values.get(k.trim()).copied().unwrap_or(0.0) == 0.0;
+        }
+        for (op, cmp) in [(">=", f32::ge as fn(&f32, &f32) -> bool), ("<=", f32::le), (">", f32::gt), ("<", f32::lt), ("=", f32::eq)] {
+            if let Some((k, n)) = t.split_once(op) {
+                let v = values.get(k.trim()).copied().unwrap_or(0.0);
+                return n.trim().parse::<f32>().is_ok_and(|n| cmp(&v, &n));
+            }
+        }
+        values.get(t).copied().unwrap_or(0.0) != 0.0
+    }
+}
+
+/// The value of a sum such as `count-1`, `count+spd` or `28*surface` (unknown names are
+/// 0); empty: 0.
+pub fn number(expr: &str, values: &Values) -> f32 {
+    let mut total = 0.0;
+    let mut sign = 1.0;
+    let mut term = String::new();
+    let mut add = |term: &mut String, sign: f32| {
+        let t = term.trim();
+        if !t.is_empty() {
+            total += sign * t.split('*').map(|f| f.trim()).map(|f| f.parse::<f32>().unwrap_or_else(|_| values.get(f).copied().unwrap_or(0.0))).product::<f32>();
+        }
+        term.clear();
+    };
+    for c in expr.chars() {
+        match c {
+            '+' | '-' => {
+                add(&mut term, sign);
+                sign = if c == '-' { -1.0 } else { 1.0 };
+            }
+            c => term.push(c),
+        }
+    }
+    add(&mut term, sign);
+    total
+}
+
+/// A body placed: its shape where it is, at its size.
+#[derive(Clone, Debug, PartialEq)]
+enum Piece {
+    Box { min: [f32; 3], max: [f32; 3], color: [u8; 3] },
+    /// A cylinder or an outline as drawn, with the convex solid it is cut as.
+    Other(Mesh3d, Solid),
+    /// What is left of a body cut by another one (a convex solid).
+    Solid(Solid, [u8; 3]),
+}
+
+impl Piece {
+    /// The convex solid of the piece and its colour.
+    fn solid(&self) -> (Solid, [u8; 3]) {
+        match self {
+            Piece::Box { min, max, color } => (Solid::cuboid(*min, *max), *color),
+            Piece::Other(m, s) => (s.clone(), m.colors.first().copied().unwrap_or(crate::graphics::UNPAINTED)),
+            Piece::Solid(s, c) => (s.clone(), *c),
+        }
+    }
+
+    fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+        match self {
+            Piece::Box { min, max, .. } => (*min, *max),
+            Piece::Other(_, s) | Piece::Solid(s, _) => s.bounds(),
+        }
+    }
+}
+
+/// The pieces of `bodies` for `values`: repeated, moved, grown and joined.
+/// A piece of a model with the shape and place it was made from (not for cut ones).
+type Made = (Piece, Option<(Shape, [f32; 3])>);
+
+fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
+    let mut out: Vec<Made> = Vec::new();
+    for b in bodies.iter().filter(|b| holds(&b.when, values)) {
+        let copies = if b.repeat.trim().is_empty() { 1 } else { number(&b.repeat, values).max(0.0).round() as usize };
+        let shift = number(&b.shift, values);
+        let grow = number(&b.grow, values).max(0.0);
+        let raise = number(&b.raise, values);
+        let color = b.recolor.iter().find(|r| holds(&r.when, values)).map_or(b.color, |r| r.color);
+        for k in 0..copies {
+            let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + b.step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
+            let wider: [f32; 3] = std::array::from_fn(|i| b.step[i].abs() * grow);
+            let piece = match &b.shape {
+                Shape::Box { size } => Piece::Box { min: at, max: std::array::from_fn(|i| at[i] + size[i] + wider[i]), color },
+                Shape::Cylinder { r, len, axis } => {
+                    let axis = (*axis).min(2);
+                    let mut m = Mesh3d::default();
+                    m.add_cylinder(at, axis, *r, *len + wider[axis], SIDES, color);
+                    Piece::Other(m, Solid::cylinder(at, axis, *r, *len + wider[axis]))
+                }
+                Shape::Extrusion { outline, depth } => Piece::Other(extrusion(outline, at, *depth + wider[2], color), Solid::extrusion(outline, at, *depth + wider[2])),
+            };
+            match b.join {
+                Join::Union => out.push((piece, Some((b.shape.clone(), at)))),
+                Join::Difference | Join::Intersection => out = joined(out, &piece, b.join),
+            }
+        }
+    }
+    out
+}
+
+/// The sides of a cylinder, drawn and cut.
+const SIDES: usize = 24;
+
+/// `out` with the piece `cutter` cut out of it (`Join::Difference`) or with only what
+/// lies inside it kept (`Join::Intersection`). Boxes by boxes stay boxes; any other pair
+/// is cut as convex solids (a cylinder as its prism of [`SIDES`] sides), exactly.
+fn joined(out: Vec<Made>, cutter: &Piece, join: Join) -> Vec<Made> {
+    let (cmin, cmax) = cutter.bounds();
+    let mut next = Vec::new();
+    for (p, src) in out {
+        let (min, max) = p.bounds();
+        if (0..3).any(|i| cmax[i] <= min[i] + EPS || cmin[i] >= max[i] - EPS) {
+            // Apart: a cut leaves it whole, the common part is nothing.
+            if join == Join::Difference {
+                next.push((p, src));
+            }
+            continue;
+        }
+        match (&p, cutter) {
+            (Piece::Box { min, max, color }, Piece::Box { .. }) if join == Join::Difference => {
+                next.extend(box_minus(*min, *max, cmin, cmax).into_iter().map(|(min, max)| (Piece::Box { min, max, color: *color }, src.clone())));
+            }
+            (Piece::Box { min, max, color }, Piece::Box { .. }) => {
+                let (lo, hi): ([f32; 3], [f32; 3]) = (std::array::from_fn(|i| min[i].max(cmin[i])), std::array::from_fn(|i| max[i].min(cmax[i])));
+                if (0..3).all(|i| lo[i] < hi[i]) {
+                    next.push((Piece::Box { min: lo, max: hi, color: *color }, src));
+                }
+            }
+            _ => {
+                let ((s, color), (c, _)) = (p.solid(), cutter.solid());
+                let left = if join == Join::Difference { s.minus(&c) } else { s.common(&c).into_iter().collect() };
+                next.extend(left.into_iter().map(|s| (Piece::Solid(s, color), None)));
+            }
+        }
+    }
+    next
+}
+
+/// What counts as on a plane (mm).
+const EPS: f32 = 1e-3;
+
+fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+fn unit(a: [f32; 3]) -> [f32; 3] {
+    let l = dot(a, a).sqrt().max(f32::MIN_POSITIVE);
+    [a[0] / l, a[1] / l, a[2] / l]
+}
+
+/// A convex solid: its faces, each a convex polygon counter clockwise seen from outside.
+/// Cutting one convex solid by another leaves convex solids, so the joins of the bodies
+/// stay exact for boxes, cylinders (as prisms) and convex outlines.
+#[derive(Clone, Debug, PartialEq)]
+struct Solid(Vec<Vec<[f32; 3]>>);
+
+impl Solid {
+    fn cuboid(min: [f32; 3], max: [f32; 3]) -> Solid {
+        let ring = vec![[min[0], min[1], min[2]], [max[0], min[1], min[2]], [max[0], max[1], min[2]], [min[0], max[1], min[2]]];
+        Solid::prism(ring, [0.0, 0.0, max[2] - min[2]])
+    }
+
+    fn cylinder(at: [f32; 3], axis: usize, r: f32, len: f32) -> Solid {
+        let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+        let ring = (0..SIDES)
+            .map(|k| {
+                let t = k as f32 / SIDES as f32 * std::f32::consts::TAU;
+                let mut q = at;
+                q[u] += r * t.cos();
+                q[v] += r * t.sin();
+                q
+            })
+            .collect();
+        let mut along = [0.0; 3];
+        along[axis] = len;
+        Solid::prism(ring, along)
+    }
+
+    fn extrusion(outline: &[[f32; 2]], at: [f32; 3], depth: f32) -> Solid {
+        let mut ring: Vec<[f32; 3]> = outline.iter().map(|p| [at[0] + p[0], at[1] + p[1], at[2]]).collect();
+        let area: f32 = (0..ring.len()).map(|k| { let (a, b) = (ring[k], ring[(k + 1) % ring.len()]); a[0] * b[1] - b[0] * a[1] }).sum();
+        if area < 0.0 {
+            ring.reverse();
+        }
+        Solid::prism(ring, [0.0, 0.0, depth])
+    }
+
+    /// The prism of `ring` (counter clockwise seen from where `along` points) moved by `along`.
+    fn prism(mut ring: Vec<[f32; 3]>, along: [f32; 3]) -> Solid {
+        if dot(along, along) < EPS * EPS || ring.len() < 3 {
+            return Solid(Vec::new());
+        }
+        let normal = (0..ring.len()).fold([0.0; 3], |n, k| { let c = cross(ring[k], ring[(k + 1) % ring.len()]); [n[0] + c[0], n[1] + c[1], n[2] + c[2]] });
+        if dot(normal, along) < 0.0 {
+            ring.reverse();
+        }
+        let top: Vec<[f32; 3]> = ring.iter().map(|q| [q[0] + along[0], q[1] + along[1], q[2] + along[2]]).collect();
+        let n = ring.len();
+        let mut faces: Vec<Vec<[f32; 3]>> = (0..n).map(|k| vec![ring[k], ring[(k + 1) % n], top[(k + 1) % n], top[k]]).collect();
+        faces.push(ring.iter().rev().copied().collect());
+        faces.push(top);
+        Solid(faces)
+    }
+
+    /// The plane of each face: its outward normal and distance (inside: n·x <= d).
+    fn planes(&self) -> Vec<([f32; 3], f32)> {
+        self.0
+            .iter()
+            .map(|f| {
+                let n = unit((0..f.len()).fold([0.0; 3], |n, k| { let c = cross(f[k], f[(k + 1) % f.len()]); [n[0] + c[0], n[1] + c[1], n[2] + c[2]] }));
+                (n, dot(n, f[0]))
+            })
+            .collect()
+    }
+
+    fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+        self.0.iter().flatten().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), q| (std::array::from_fn(|i| lo[i].min(q[i])), std::array::from_fn(|i| hi[i].max(q[i]))))
+    }
+
+    fn volume(&self) -> f32 {
+        self.0.iter().map(|f| (1..f.len().saturating_sub(1)).map(|k| dot(f[0], cross(f[k], f[k + 1]))).sum::<f32>()).sum::<f32>() / 6.0
+    }
+
+    /// The part on the inner side of the plane `n`·x <= `d`; `None` when nothing is left.
+    fn clip(&self, n: [f32; 3], d: f32) -> Option<Solid> {
+        let mut faces = Vec::new();
+        let mut cut: Vec<[f32; 3]> = Vec::new();
+        for f in &self.0 {
+            let mut kept = Vec::new();
+            for k in 0..f.len() {
+                let (a, b) = (f[k], f[(k + 1) % f.len()]);
+                let (da, db) = (dot(n, a) - d, dot(n, b) - d);
+                if da <= EPS {
+                    kept.push(a);
+                }
+                if da.abs() <= EPS {
+                    cut.push(a);
+                }
+                if (da < -EPS && db > EPS) || (da > EPS && db < -EPS) {
+                    let t = da / (da - db);
+                    let q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+                    kept.push(q);
+                    cut.push(q);
+                }
+            }
+            if kept.len() >= 3 {
+                faces.push(kept);
+            }
+        }
+        // The new face on the plane: the points of the cut around their middle.
+        let mut cap: Vec<[f32; 3]> = Vec::new();
+        for q in cut {
+            if !cap.iter().any(|c| dot(sub(*c, q), sub(*c, q)) < EPS * EPS * 100.0) {
+                cap.push(q);
+            }
+        }
+        if cap.len() >= 3 && !faces.iter().any(|f| f.iter().all(|q| (dot(n, *q) - d).abs() <= EPS)) {
+            let mid = cap.iter().fold([0.0; 3], |m, q| [m[0] + q[0], m[1] + q[1], m[2] + q[2]]).map(|x| x / cap.len() as f32);
+            let e1 = unit(sub(cap[0], mid));
+            let e2 = cross(n, e1);
+            cap.sort_by(|a, b| {
+                let angle = |q: &[f32; 3]| dot(e2, sub(*q, mid)).atan2(dot(e1, sub(*q, mid)));
+                angle(a).total_cmp(&angle(b))
+            });
+            faces.push(cap);
+        }
+        let s = Solid(faces);
+        (s.0.len() >= 4 && s.volume() > EPS).then_some(s)
+    }
+
+    /// The common part of `self` and `other`.
+    fn common(&self, other: &Solid) -> Option<Solid> {
+        other.planes().into_iter().try_fold(self.clone(), |s, (n, d)| s.clip(n, d))
+    }
+
+    /// What is left of `self` when `other` is cut out of it: convex solids, one outside
+    /// each face of `other` and inside the faces before it.
+    fn minus(&self, other: &Solid) -> Vec<Solid> {
+        let mut out = Vec::new();
+        let mut rest = Some(self.clone());
+        for (n, d) in other.planes() {
+            let Some(r) = rest else { break };
+            out.extend(r.clip([-n[0], -n[1], -n[2]], -d));
+            rest = r.clip(n, d);
+        }
+        out
+    }
+
+    fn add_to(&self, m: &mut Mesh3d, color: [u8; 3]) {
+        let from = m.triangles.len();
+        for f in &self.0 {
+            let base = m.vertices.len() as u32;
+            m.vertices.extend(f.iter().copied());
+            m.triangles.extend((1..f.len() as u32 - 1).map(|k| [base, base + k, base + k + 1]));
+        }
+        m.paint(from, color);
+    }
+}
+
+/// What is left of the box `min`..`max` when the box `cmin`..`cmax` is cut out of it: up
+/// to six boxes.
+fn box_minus(min: [f32; 3], max: [f32; 3], cmin: [f32; 3], cmax: [f32; 3]) -> Vec<([f32; 3], [f32; 3])> {
+    if (0..3).any(|i| cmax[i] <= min[i] || cmin[i] >= max[i]) {
+        return vec![(min, max)];
+    }
+    let mut out = Vec::new();
+    let (mut lo, mut hi) = (min, max);
+    for i in 0..3 {
+        if cmin[i] > lo[i] {
+            let mut h = hi;
+            h[i] = cmin[i];
+            out.push((lo, h));
+            lo[i] = cmin[i];
+        }
+        if cmax[i] < hi[i] {
+            let mut l = lo;
+            l[i] = cmax[i];
+            out.push((l, hi));
+            hi[i] = cmax[i];
+        }
+    }
+    out
+}
+
+/// The prism of a convex outline from `at` over `depth` along z.
+fn extrusion(outline: &[[f32; 2]], at: [f32; 3], depth: f32, color: [u8; 3]) -> Mesh3d {
+    let mut m = Mesh3d::default();
+    let n = outline.len() as u32;
+    if n < 3 {
+        return m;
+    }
+    for z in [at[2], at[2] + depth] {
+        m.vertices.extend(outline.iter().map(|p| [at[0] + p[0], at[1] + p[1], z]));
+    }
+    for k in 0..n {
+        let k1 = (k + 1) % n;
+        m.triangles.push([k, k1, n + k1]);
+        m.triangles.push([k, n + k1, n + k]);
+    }
+    for k in 1..n - 1 {
+        m.triangles.push([0, k + 1, k]);
+        m.triangles.push([n, n + k, n + k + 1]);
+    }
+    m.paint(0, color);
+    m
+}
+
+/// The 3D model of `bodies` for `values`.
+pub fn mesh(bodies: &[Body], values: &Values) -> Mesh3d {
+    let mut m = Mesh3d::default();
+    for (p, _) in pieces(bodies, values) {
+        match p {
+            Piece::Box { min, max, color } => m.add_painted_box(min, max, color),
+            Piece::Other(o, _) => {
+                let base = m.vertices.len() as u32;
+                let from = m.triangles.len();
+                m.vertices.extend(o.vertices);
+                m.triangles.extend(o.triangles.iter().map(|t| t.map(|i| i + base)));
+                m.paint(from, o.colors.first().copied().unwrap_or(crate::graphics::UNPAINTED));
+            }
+            Piece::Solid(s, color) => s.add_to(&mut m, color),
+        }
+    }
+    m
+}
+
+/// The front view of `bodies` for `values` (seen from out of the wall, y down from the top
+/// of a part `height` high): each box as a rectangle, each cylinder out of the wall as a
+/// circle, each outline as a polygon, of a cut body the faces it shows to the front,
+/// those standing furthest out drawn last.
+pub fn front(bodies: &[Body], values: &Values, width: f32, height: f32) -> Model2d {
+    let mut prims = Vec::new();
+    // The front faces of cut bodies; where two pieces of a cut meet is a seam, not an outline.
+    let mut faces: Vec<(Vec<[f32; 3]>, [f32; 3], f32)> = Vec::new();
+    for (p, src) in pieces(bodies, values) {
+        match (p, src) {
+            (Piece::Box { min, max, .. }, _) => prims.push(Prim2d::Rect { min: [min[0], height - max[1]], max: [max[0], height - min[1]], fill: false }),
+            (Piece::Other(..), Some((Shape::Cylinder { r, axis: 2, .. }, at))) => prims.push(Prim2d::Circle { c: [at[0], height - at[1]], r, fill: false }),
+            (Piece::Other(..), Some((Shape::Extrusion { outline, .. }, at))) => {
+                prims.push(Prim2d::Polyline { pts: outline.iter().map(|p| [at[0] + p[0], height - (at[1] + p[1])]).collect(), closed: true, fill: false });
+            }
+            (Piece::Solid(s, _), _) => {
+                faces.extend(s.0.iter().zip(s.planes()).filter(|(_, (n, _))| n[2] > 0.5).map(|(f, (n, d))| (f.clone(), n, d)));
+            }
+            _ => {}
+        }
+    }
+    prims.extend(outline(&faces).into_iter().map(|(a, b)| Prim2d::Polyline { pts: vec![[a[0], height - a[1]], [b[0], height - b[1]]], closed: false, fill: false }));
+    Model2d { width, height, prims }
+}
+
+/// The edges of `faces` (convex polygons with their plane) that are not seams: each edge
+/// is split where a corner of another face lies on it, and a part is a seam when just
+/// outside it lies another face of the same plane.
+fn outline(faces: &[(Vec<[f32; 3]>, [f32; 3], f32)]) -> Vec<([f32; 3], [f32; 3])> {
+    let inside = |f: &[[f32; 3]], n: [f32; 3], q: [f32; 3]| (0..f.len()).all(|k| dot(cross(sub(f[(k + 1) % f.len()], f[k]), sub(q, f[k])), n) >= -EPS);
+    let mut out = Vec::new();
+    for (i, (f, n, d)) in faces.iter().enumerate() {
+        for k in 0..f.len() {
+            let (a, b) = (f[k], f[(k + 1) % f.len()]);
+            let e = sub(b, a);
+            let len2 = dot(e, e);
+            if len2 < EPS * EPS {
+                continue;
+            }
+            let mut cuts = vec![0.0, 1.0];
+            for (j, (g, ..)) in faces.iter().enumerate() {
+                for &q in g.iter().filter(|_| j != i) {
+                    let t = dot(sub(q, a), e) / len2;
+                    let off = sub(sub(q, a), e.map(|x| x * t));
+                    if t > 1e-4 && t < 1.0 - 1e-4 && dot(off, off) < EPS * EPS {
+                        cuts.push(t);
+                    }
+                }
+            }
+            cuts.sort_by(f32::total_cmp);
+            let away = unit(cross(e, *n)).map(|x| x * 10.0 * EPS);
+            for w in cuts.windows(2).filter(|w| w[1] - w[0] > 1e-4) {
+                let at = |t: f32| [a[0] + e[0] * t, a[1] + e[1] * t, a[2] + e[2] * t];
+                let mid = at((w[0] + w[1]) / 2.0);
+                let q = [mid[0] + away[0], mid[1] + away[1], mid[2] + away[2]];
+                let seam = faces.iter().enumerate().any(|(j, (g, m, dg))| j != i && dot(*m, *n) > 1.0 - EPS && (dg - d).abs() < 10.0 * EPS && inside(g, *m, q));
+                if !seam {
+                    out.push((at(w[0]), at(w[1])));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The front view and the 3D model of `bodies` for `values` as the models of a part of
+/// `size` (width, height, depth, mm): the model as built, its front scaled to the width
+/// and height of the part.
+pub fn part_model(bodies: &[Body], values: &Values, [w, h, _]: [f32; 3]) -> (Model2d, Mesh3d) {
+    let m = mesh(bodies, values);
+    let (bw, bh) = m.vertices.iter().fold((0.0f32, 0.0f32), |(x, y), v| (x.max(v[0]), y.max(v[1])));
+    let (sx, sy) = (w / bw.max(1.0), h / bh.max(1.0));
+    let scale = |q: [f32; 2]| [q[0] * sx, q[1] * sy];
+    let prims = front(bodies, values, bw, bh)
+        .prims
+        .into_iter()
+        .map(|q| match q {
+            Prim2d::Rect { min, max, fill } => Prim2d::Rect { min: scale(min), max: scale(max), fill },
+            Prim2d::Circle { c, r, fill } => Prim2d::Circle { c: scale(c), r: r * sx.min(sy), fill },
+            Prim2d::Polyline { pts, closed, fill } => Prim2d::Polyline { pts: pts.into_iter().map(scale).collect(), closed, fill },
+            other => other,
+        })
+        .collect();
+    (Model2d { width: w, height: h, prims }, m)
+}
+
+/// The bodies of a file (a JSON list).
+pub fn from_json(text: &str) -> Result<Vec<Body>, String> {
+    serde_json::from_str(text).map_err(|e| e.to_string())
+}
+
+/// The bodies of the socket outlets type F and E (device families `socket.schuko`,
+/// `socket.type_e`): frame growing with the outlets, an insert per outlet with its well,
+/// contacts, earthing clips or earth pin, USB charger, hinged lid of IP44 / IP55, the
+/// surge protection module after the outlets, the housing of a surface-mounted one.
+pub fn socket_outlet() -> &'static [Body] {
+    static BODIES: std::sync::OnceLock<Vec<Body>> = std::sync::OnceLock::new();
+    BODIES.get_or_init(|| from_json(include_str!("bodies/socket_outlet.json")).expect("socket_outlet.json"))
+}
+
+#[cfg(test)]
+mod tests;

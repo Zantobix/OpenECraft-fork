@@ -40,7 +40,6 @@ At least {} characters	Mindst {} tegn
 Attachment nut	Påsætningsmøtrik
 Auxiliary block	Hjælpeblok
 Auxiliary contact block	Hjælpekontaktblok
-Auxiliary switch	Hjælpeafbryder
 Awaiting approval	Venter på godkendelse
 Awaiting approval: {}	Venter på godkendelse: {}
 Back to the part	Tilbage til artiklen
@@ -655,7 +654,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// eller ldap
 needed for changes	nødvendigt for ændringer
 new part, not saved	ny artikel, ikke gemt
 read-only server	skrivebeskyttet server
-saved	gemt
 separated by commas	adskilt af kommaer
 the address is not a valid URL (e.g. http://server:8090)	adressen er ikke en gyldig URL (f.eks. http://server:8090)
 the server does not answer in time	serveren svarer ikke i tide

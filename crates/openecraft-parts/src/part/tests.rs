@@ -86,3 +86,13 @@ fn eplan_representations_are_told_from_diagnostics() {
     part.eplan_variants.push(serde_json::json!({"symbol": {"key": "user:ema:x:1:0"}}).into());
     assert!(part.has_eplan_representations());
 }
+
+#[test]
+fn a_part_without_model_is_a_box_of_its_size() {
+    let mut p = Part { width: 18.0, height: 90.0, depth: 70.0, ..Default::default() };
+    let m = p.size_box().unwrap();
+    assert_eq!((m.vertices.len(), m.triangles.len()), (8, 12));
+    assert!(m.vertices.contains(&[18.0, 90.0, 70.0]));
+    p.depth = 0.0;
+    assert!(p.size_box().is_none());
+}

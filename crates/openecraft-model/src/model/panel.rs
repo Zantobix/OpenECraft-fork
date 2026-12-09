@@ -1050,6 +1050,9 @@ pub struct PanelItem {
     /// while it is wired).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub uncovered: bool,
+    /// Devices of the installation: family, option values and text at the symbol.
+    #[serde(skip_serializing_if = "super::families::FamilyChoice::is_empty")]
+    pub family: super::families::FamilyChoice,
 }
 
 impl PanelItem {

@@ -4,6 +4,7 @@
 (no structure)	(nincs struktúra)
 (optional)	(nem kötelező)
 --json needs a JSON object	A --json JSON-objektumot vár
+3D	3D
 3D model	3D-modell
 3D routing	3D nyomvonalvezetés
 3D view	3D nézet
@@ -139,6 +140,7 @@ Current (A)	Áram (A)
 Custom	Egyéni
 Cutout	Kivágás
 Cutouts	Kivágások
+Cylinder	Henger
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-rajz
 DXF drawing	DXF-rajz
@@ -561,6 +563,7 @@ Protective conductor (Ω)	Védővezető (Ω)
 Protective device	Védőkészülék
 Protective measure	Védelmi intézkedés
 Pump	Szivattyú
+Push button	Nyomógomb
 Push button, switch	Nyomógomb, kapcsoló
 Quantity	Mennyiség
 Quantity (default 1)	Mennyiség (alapértelmezés: 1)
@@ -683,6 +686,7 @@ Single-line diagram	Egyvonalas rajz
 Site	Telek
 Site plan	Helyszínrajz
 Size	Méret
+Size (mm)	Méret (mm)
 Socket side	Hüvelyoldal
 Solenoid not linked	A mágnestekercs nincs kapcsolva
 Sort by	Rendezés
@@ -705,6 +709,7 @@ Summary	Összefoglalás
 Supplier	Szállító
 Supply	Ellátás
 Supply system	Tápláló hálózat
+Surge protection	Túlfeszültség-védelem
 Swing frame	Lengőkeret
 Symbol	Szimbólum
 Symbol key	Szimbólumkulcs
@@ -792,6 +797,7 @@ User name	Felhasználónév
 Users	Felhasználók
 VAT ID	Közösségi adószám
 Value	Érték
+Variant	Változat
 Variant of the macro (default: its first)	A makró változata (alapértelmezés: az első)
 Version	Verzió
 Viewer	Megtekintő
@@ -822,6 +828,7 @@ Zs max (Ω)	Zs max. (Ω)
 access denied	hozzáférés megtagadva
 approved	jóváhagyva
 bonded	bekötve
+built-in	beépített
 file or folder not found	a fájl vagy mappa nem található
 landscape	fekvő
 left	balra
@@ -837,12 +844,14 @@ pcs	db
 portrait	álló
 rejected	elutasítva
 right	jobbra
+saved	mentve
 spare	tartalék
 strip {} mm, {}	csupaszítás {} mm, {}
 the disk is full	a lemez megtelt
 the file exists already	a fájl már létezik
 this is a folder	ez egy mappa
 yes	igen
+{} (copy)	{} (másolat)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} már tartalmaz {} szerelősíkot
 {} cannot be operated by hand	A(z) {} nem működtethető kézzel
