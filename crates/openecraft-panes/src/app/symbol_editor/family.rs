@@ -623,6 +623,16 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
     }
 }
 
+/// Whether the model in the 3D view sits in a flush box: by the values shown (surface
+/// mounted wins over the part of the number, which is the flush one), else by the
+/// description of the part.
+pub fn flush_mounted(active: &[String], part: Option<&str>) -> bool {
+    if active.iter().any(|o| o == "surface") {
+        return false;
+    }
+    active.iter().any(|o| o == "flush") || part.is_some_and(|d| d.to_lowercase().contains("flush"))
+}
+
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
     match q {
@@ -630,7 +640,7 @@ pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
         Prim::Poly { closed: true, .. } => (Icon::Polygon, tr("Polygon")),
         Prim::Poly { .. } => (Icon::Polyline, tr("Polyline")),
         Prim::Path { .. } => (Icon::Polyline, tr("Path")),
-        Prim::Curve { .. } => (Icon::Polyline, tr("Curve")),
+        Prim::Curve { .. } => (Icon::Polyline, tr("Free curve")),
         Prim::Circle { .. } => (Icon::Circle, tr("Circle")),
         Prim::Text { .. } => (Icon::Text, tr("Text")),
         Prim::Field { .. } => (Icon::SpecialText, tr("Field")),

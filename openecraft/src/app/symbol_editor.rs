@@ -569,7 +569,7 @@ impl App {
                         // What the part is mounted on (rail, flush box, wall, R33.16): the
                         // family's mounting, else the part's; shown with the zero point.
                         let mounting = family_key.as_deref().and_then(|k| families::mounting_of(prj, k));
-                        let flush = active.iter().any(|o| o == "flush") || found.is_some_and(|p| p.description.to_lowercase().contains("flush"));
+                        let flush = flush_mounted(&active, found.map(|p| p.description.as_str()));
                         let reference = match mounting {
                             Some(families::Mounting::Rail) => Some(openecraft_core::parts::reference::Reference::Rail),
                             Some(_) if flush => Some(openecraft_core::parts::reference::Reference::FlushBox),

@@ -160,7 +160,10 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
     painter.add(gpu.shape(ui.ctx(), resp.rect, scene, frame));
     // The view cube at the top right, drawn over the model; what it asks for is seen
     // from the next frame on.
-    let action = cube.show(ui, id.with("view_cube"), centre, yaw, pitch);
+    // In a child: its buttons are put at their places without moving on what comes below
+    // the view.
+    let mut over = ui.new_child(egui::UiBuilder::new().max_rect(resp.rect));
+    let action = cube.show(&mut over, id.with("view_cube"), centre, yaw, pitch);
     match action {
         Some(Action::Look(d)) => {
             let (y, p) = vec3::view_from(d, yaw);
@@ -231,6 +234,8 @@ fn mesh_key(mesh: &Mesh3d) -> u64 {
     {
         v.map(f32::to_bits).hash(&mut h);
     }
+    // The colours too: a body marked in another colour is another picture (R33.8).
+    mesh.colors.hash(&mut h);
     h.finish() | 1 << 63
 }
 

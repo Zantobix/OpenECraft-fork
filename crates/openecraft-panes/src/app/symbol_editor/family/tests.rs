@@ -13,3 +13,14 @@ fn looking_at_a_family_changes_nothing() {
         assert_eq!(u, orig, "{view:?}");
     }
 }
+
+#[test]
+fn a_surface_mounted_value_is_not_shown_in_a_flush_box() {
+    // Review R33: Surface-mounted chosen, the 3D view said "Mounted on: flush box"
+    // because the part of the number is the flush one.
+    let flush_part = Some("Socket outlet, flush-mounted");
+    assert!(!flush_mounted(&["surface".to_string()], flush_part));
+    assert!(flush_mounted(&["flush".to_string()], None));
+    assert!(flush_mounted(&[], flush_part));
+    assert!(!flush_mounted(&[], Some("Socket outlet")));
+}
