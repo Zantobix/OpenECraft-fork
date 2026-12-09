@@ -1805,6 +1805,7 @@ Page templates (JSON) from another project	Sivumallit (JSON) toisesta projektist
 Page tree	Sivupuu
 Page {} (deleted)	Sivu {} (poistettu)
 Page {} ({})	Sivu {} ({})
+Page {} cannot be told apart by its name, rename it first	Sivua {} ei voi erottaa nimestä, nimeä se ensin uudelleen
 Page {} is locked by {}: nothing can be copied onto it.	Sivu {} on käyttäjän {} lukitsema: sille ei voi kopioida mitään.
 Page {} is now page {}	Sivu {} on nyt sivu {}
 Page {} locked	Sivu {} lukittu
@@ -2694,6 +2695,7 @@ The plugin of properties is switched off	Ominaisuuksien laajennus on poistettu k
 The plugin of the simulation is switched off	Simulaation laajennus on poistettu käytöstä
 The plugin of this command is switched off	Tämän komennon laajennus on poistettu käytöstä
 The plugin of wiring is switched off	Johdotuksen laajennus on poistettu käytöstä
+The plugin {} is switched off	Liitännäinen {} on poistettu käytöstä
 The point's coordinates in the coordinate reference system	Pisteen koordinaatit koordinaattijärjestelmässä
 The post; its accessories are the table beams, rails and clamps	Paalu; sen tarvikkeita ovat pöydän palkit, kiskot ja kiinnittimet
 The pre-planning plugin is switched off	Esisuunnittelun laajennus on poistettu käytöstä

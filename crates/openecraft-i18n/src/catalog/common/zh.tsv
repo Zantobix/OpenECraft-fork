@@ -179,6 +179,7 @@ Download	下载
 Download the report as an Excel workbook	将报告下载为 Excel 工作簿
 Downloading {}…	正在下载 {}…
 Drag to turn the model	拖动以旋转模型
+Drawing	图纸
 Drawings	图纸
 EMC clearance	EMC 间距
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN、TIA Portal 和其他名称是其所有者的商标。OpenECraft 是一个独立项目。
@@ -409,6 +410,7 @@ No protection {}	没有保护 {}
 No protective measure of its own	没有自身的保护措施
 No report block named {}	没有名为 {} 的报表块
 No report block {}	没有报表块 {}
+No rule {}	没有规则 {}
 No scenario named {}	没有名为 {} 的场景
 No segment {}	规划段 {} 不存在
 No station {}	没有站 {}

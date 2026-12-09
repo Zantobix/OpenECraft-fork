@@ -183,6 +183,7 @@ Download	Descărcare
 Download the report as an Excel workbook	Descarcă raportul ca registru Excel
 Downloading {}…	Se descarcă {}…
 Drag to turn the model	Trageți pentru a roti modelul
+Drawing	Desen
 Drawings	Desene
 EMC clearance	Distanță CEM
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN, TIA Portal și alte denumiri sunt mărci ale proprietarilor lor. OpenECraft este un proiect independent.
@@ -414,6 +415,7 @@ No protection {}	Nicio protecție {}
 No protective measure of its own	Fără măsură de protecție proprie
 No report block named {}	Niciun bloc de raport cu numele {}
 No report block {}	Niciun bloc de raport {}
+No rule {}	Nicio regulă {}
 No scenario named {}	Niciun scenariu cu numele {}
 No segment {}	Nu există segmentul {}
 No station {}	Nicio stație {}

@@ -184,6 +184,7 @@ Download	Pobierz
 Download the report as an Excel workbook	Pobierz protokół jako skoroszyt Excel
 Downloading {}…	Pobieranie {}…
 Drag to turn the model	Przeciągnij, aby obrócić model
+Drawing	Rysunek
 Drawings	Rysunki
 Drilling pattern	Wzór wierceń
 Drilling pattern {}	Wzór wierceń {}
@@ -418,6 +419,7 @@ No protection {}	Brak ochrony {}
 No protective measure of its own	Brak własnego środka ochrony
 No report block named {}	Brak bloku raportu o nazwie {}
 No report block {}	Brak bloku raportu {}
+No rule {}	Brak reguły {}
 No scenario named {}	Brak scenariusza o nazwie {}
 No segment {}	Brak segmentu {}
 No station {}	Brak stacji {}

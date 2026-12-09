@@ -2194,6 +2194,7 @@ Page tree	Seitenbaum	Arborescence des pages	Árbol de páginas
 Page {} (deleted)	Seite {} (gelöscht)	Page {} (supprimée)	Página {} (eliminada)
 Page {} ({})	Seite {} ({})	Page {} ({})	Página {} ({})
 Page {} added	Seite {} angelegt	Page {} ajoutée	Página {} añadida
+Page {} cannot be told apart by its name, rename it first	Seite {} lässt sich nicht an ihrem Namen erkennen, benennen Sie sie zuerst um	La page {} ne peut pas être distinguée par son nom, renommez-la d'abord	La página {} no se distingue por su nombre, cámbiele el nombre primero
 Page {} is locked by {}: nothing can be copied onto it.	Seite {} ist von {} gesperrt: Es kann nichts darauf kopiert werden.	La page {} est verrouillée par {} : rien ne peut y être copié.	La página {} está bloqueada por {}: no se puede copiar nada en ella.
 Page {} is now page {}	Seite {} ist jetzt Seite {}	La page {} est maintenant la page {}	La página {} ahora es la página {}
 Page {} locked	Seite {} gesperrt	Page {} verrouillée	Página {} bloqueada
@@ -3245,6 +3246,7 @@ The plugin of properties is switched off	Das Plugin der Eigenschaften ist ausges
 The plugin of the simulation is switched off	Das Plugin der Simulation ist ausgeschaltet	Le plugin de la simulation est désactivé	El plugin de la simulación está desactivado
 The plugin of this command is switched off	Das Plugin dieses Befehls ist ausgeschaltet	Le plugin de cette commande est désactivé	El plugin de este comando está desactivado
 The plugin of wiring is switched off	Das Plugin der Verdrahtung ist ausgeschaltet	Le plugin du câblage est désactivé	El plugin del cableado está desactivado
+The plugin {} is switched off	Das Plugin {} ist ausgeschaltet	Le plugin {} est désactivé	El plugin {} está desactivado
 The point's coordinates in the coordinate reference system	Die Koordinaten des Punkts im Koordinatenreferenzsystem	Les coordonnées du point dans le système de coordonnées de référence	Las coordenadas del punto en el sistema de referencia de coordenadas
 The post; its accessories are the table beams, rails and clamps	Der Pfosten; sein Zubehör sind Tischträger, Schienen und Klemmen	Le pieu ; ses accessoires sont les poutres de table, les rails et les brides	El poste; sus accesorios son las vigas de mesa, los perfiles y las grapas
 The postcode suggests {}	Die Postleitzahl deutet auf {}	Le code postal suggère {}	El código postal sugiere {}

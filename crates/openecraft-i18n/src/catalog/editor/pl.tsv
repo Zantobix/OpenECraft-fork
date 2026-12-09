@@ -1787,6 +1787,7 @@ Page templates (JSON) from another project	Szablony stron (JSON) z innego projek
 Page tree	Drzewo stron
 Page {} (deleted)	Strona {} (usunięta)
 Page {} ({})	Strona {} ({})
+Page {} cannot be told apart by its name, rename it first	Strony {} nie można odróżnić po nazwie, najpierw zmień jej nazwę
 Page {} is locked by {}: nothing can be copied onto it.	Strona {} jest zablokowana przez {}: nie można na nią nic skopiować.
 Page {} is now page {}	Strona {} jest teraz stroną {}
 Page {} locked	Strona {} zablokowana
@@ -2666,6 +2667,7 @@ The plugin of properties is switched off	Wtyczka właściwości jest wyłączona
 The plugin of the simulation is switched off	Wtyczka symulacji jest wyłączona
 The plugin of this command is switched off	Wtyczka tego polecenia jest wyłączona
 The plugin of wiring is switched off	Wtyczka okablowania jest wyłączona
+The plugin {} is switched off	Wtyczka {} jest wyłączona
 The point's coordinates in the coordinate reference system	Współrzędne punktu w układzie odniesienia współrzędnych
 The post; its accessories are the table beams, rails and clamps	Słup; jego akcesoria to belki stołu, szyny i zaciski
 The pre-planning plugin is switched off	Wtyczka planowania wstępnego jest wyłączona

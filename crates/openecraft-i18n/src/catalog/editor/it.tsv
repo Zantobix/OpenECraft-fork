@@ -1786,6 +1786,7 @@ Page templates (JSON) from another project	Modelli di pagina (JSON) da un altro 
 Page tree	Albero delle pagine
 Page {} (deleted)	Pagina {} (eliminata)
 Page {} ({})	Pagina {} ({})
+Page {} cannot be told apart by its name, rename it first	La pagina {} non si distingue per nome, rinominala prima
 Page {} is locked by {}: nothing can be copied onto it.	La pagina {} è bloccata da {}: non è possibile copiarvi nulla.
 Page {} is now page {}	La pagina {} è ora la pagina {}
 Page {} locked	Pagina {} bloccata
@@ -2665,6 +2666,7 @@ The plugin of properties is switched off	Il plugin delle proprietà è disattiva
 The plugin of the simulation is switched off	Il plugin della simulazione è disattivato
 The plugin of this command is switched off	Il plugin di questo comando è disattivato
 The plugin of wiring is switched off	Il plugin della cablatura è disattivato
+The plugin {} is switched off	Il plugin {} è disattivato
 The point's coordinates in the coordinate reference system	Le coordinate del punto nel sistema di riferimento delle coordinate
 The post; its accessories are the table beams, rails and clamps	Il palo; i suoi accessori sono le travi del tavolo, le guide e i morsetti
 The pre-planning plugin is switched off	Il plugin di preprogettazione è disattivato

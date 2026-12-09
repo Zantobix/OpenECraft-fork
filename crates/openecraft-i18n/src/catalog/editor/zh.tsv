@@ -1757,6 +1757,7 @@ Page templates (JSON) from another project	来自其他项目的页模板 (JSON)
 Page tree	页树
 Page {} (deleted)	页 {}（已删除）
 Page {} ({})	页 {}（{}）
+Page {} cannot be told apart by its name, rename it first	无法按名称区分第{}页，请先重命名
 Page {} is locked by {}: nothing can be copied onto it.	页 {} 已被 {} 锁定：无法向其复制任何内容。
 Page {} is now page {}	页 {} 现在是页 {}
 Page {} locked	页 {} 已锁定
@@ -2621,6 +2622,7 @@ The plugin of properties is switched off	属性插件已关闭
 The plugin of the simulation is switched off	仿真插件已关闭
 The plugin of this command is switched off	此命令的插件已关闭
 The plugin of wiring is switched off	接线插件已关闭
+The plugin {} is switched off	插件{}已关闭
 The point's coordinates in the coordinate reference system	该点在坐标参考系中的坐标
 The post; its accessories are the table beams, rails and clamps	立柱；其附件为支架横梁、导轨和夹具
 The pre-planning plugin is switched off	预规划插件已关闭

@@ -183,6 +183,7 @@ Download	Lataa
 Download the report as an Excel workbook	Lataa pöytäkirja Excel-työkirjana
 Downloading {}…	Ladataan {}…
 Drag to turn the model	Käännä mallia vetämällä
+Drawing	Piirustus
 Drawings	Piirustukset
 EMC clearance	EMC-etäisyys
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN, TIA Portal ja muut nimet ovat omistajiensa tavaramerkkejä. OpenECraft on itsenäinen projekti.
@@ -414,6 +415,7 @@ No protection {}	Ei suojausta {}
 No protective measure of its own	Ei omaa suojausta
 No report block named {}	Ei raporttilohkoa nimeltä {}
 No report block {}	Ei raporttilohkoa {}
+No rule {}	Ei sääntöä {}
 No scenario named {}	Ei skenaariota nimeltä {}
 No segment {}	Segmenttiä {} ei ole
 No station {}	Ei asemaa {}

@@ -1786,6 +1786,7 @@ Page templates (JSON) from another project	Oldalsablonok (JSON) egy másik proje
 Page tree	Oldalfa
 Page {} (deleted)	{}. oldal (törölve)
 Page {} ({})	{}. oldal ({})
+Page {} cannot be told apart by its name, rename it first	A(z) {} oldal nem különböztethető meg a nevéről, nevezze át előbb
 Page {} is locked by {}: nothing can be copied onto it.	A(z) {} oldalt {} zárolta: semmi sem másolható rá.
 Page {} is now page {}	A(z) {} oldal most a(z) {} oldal
 Page {} locked	{}. oldal zárolva
@@ -2664,6 +2665,7 @@ The plugin of properties is switched off	A tulajdonságok bővítménye ki van k
 The plugin of the simulation is switched off	A szimuláció bővítménye ki van kapcsolva
 The plugin of this command is switched off	A parancs bővítménye ki van kapcsolva
 The plugin of wiring is switched off	A huzalozás bővítménye ki van kapcsolva
+The plugin {} is switched off	A(z) {} bővítmény ki van kapcsolva
 The point's coordinates in the coordinate reference system	A pont koordinátái a koordináta-rendszerben
 The post; its accessories are the table beams, rails and clamps	Az oszlop; tartozékai az asztalgerendák, a sínek és a szorítók
 The pre-planning plugin is switched off	Az előtervezési bővítmény ki van kapcsolva

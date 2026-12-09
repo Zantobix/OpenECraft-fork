@@ -1785,6 +1785,7 @@ Page templates (JSON) from another project	Шаблоны листов (JSON) и
 Page tree	Дерево листов
 Page {} (deleted)	Лист {} (удалён)
 Page {} ({})	Лист {} ({})
+Page {} cannot be told apart by its name, rename it first	Страницу {} нельзя отличить по имени, сначала переименуйте её
 Page {} is locked by {}: nothing can be copied onto it.	Лист {} заблокирован пользователем {}: на него ничего нельзя скопировать.
 Page {} is now page {}	Лист {} теперь лист {}
 Page {} locked	Лист {} заблокирован
@@ -2664,6 +2665,7 @@ The plugin of properties is switched off	Плагин свойств отклю�
 The plugin of the simulation is switched off	Плагин симуляции отключён
 The plugin of this command is switched off	Плагин этой команды отключён
 The plugin of wiring is switched off	Плагин монтажа проводов отключён
+The plugin {} is switched off	Плагин «{}» отключён
 The point's coordinates in the coordinate reference system	Координаты точки в системе координат
 The post; its accessories are the table beams, rails and clamps	Стойка; её принадлежности — балки стола, рейки и зажимы
 The pre-planning plugin is switched off	Плагин предварительного планирования отключён

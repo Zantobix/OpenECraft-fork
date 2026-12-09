@@ -1786,6 +1786,7 @@ Page templates (JSON) from another project	Șabloane de pagină (JSON) din alt p
 Page tree	Arborele paginilor
 Page {} (deleted)	Pagina {} (ștearsă)
 Page {} ({})	Pagina {} ({})
+Page {} cannot be told apart by its name, rename it first	Pagina {} nu poate fi deosebită după nume, redenumiți-o mai întâi
 Page {} is locked by {}: nothing can be copied onto it.	Pagina {} este blocată de {}: nu se poate copia nimic pe ea.
 Page {} is now page {}	Pagina {} este acum pagina {}
 Page {} locked	Pagina {} este blocată
@@ -2664,6 +2665,7 @@ The plugin of properties is switched off	Pluginul proprietăților este dezactiv
 The plugin of the simulation is switched off	Pluginul simulării este dezactivat
 The plugin of this command is switched off	Pluginul acestei comenzi este dezactivat
 The plugin of wiring is switched off	Pluginul cablării este dezactivat
+The plugin {} is switched off	Pluginul {} este dezactivat
 The point's coordinates in the coordinate reference system	Coordonatele punctului în sistemul de coordonate de referință
 The post; its accessories are the table beams, rails and clamps	Stâlpul; accesoriile lui sunt grinzile mesei, șinele și clemele
 The pre-planning plugin is switched off	Pluginul de preplanificare este dezactivat

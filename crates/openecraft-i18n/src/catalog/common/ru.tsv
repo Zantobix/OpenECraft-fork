@@ -183,6 +183,7 @@ Download	Скачать
 Download the report as an Excel workbook	Скачать протокол как книгу Excel
 Downloading {}…	Скачивание {}…
 Drag to turn the model	Перетащите, чтобы повернуть модель
+Drawing	Чертёж
 Drawings	Чертежи
 EMC clearance	Зазор ЭМС
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN, TIA Portal и другие названия являются товарными знаками их владельцев. OpenECraft — независимый проект.
@@ -414,6 +415,7 @@ No protection {}	Нет защиты {}
 No protective measure of its own	Без собственной меры защиты
 No report block named {}	Нет блока отчёта с именем {}
 No report block {}	Нет блока отчёта {}
+No rule {}	Нет правила {}
 No scenario named {}	Нет сценария с именем {}
 No segment {}	Нет сегмента {}
 No station {}	Нет станции {}
