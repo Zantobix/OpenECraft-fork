@@ -1300,15 +1300,20 @@ impl Space {
 
     /// The points of a route without the steps of a staircase: points within `tolerance`
     /// of the straight line through the points kept are left out (Douglas–Peucker) where
-    /// that line passes no blocked cell (beside its ends). A route found in the cells of
-    /// the grid along a slanting wall runs straight along it then.
-    pub fn unstair(&self, points: &[V3], tolerance: f32, step: f32) -> Vec<V3> {
+    /// that line keeps `half` and a cell more off every blocked cell (beside its ends). A
+    /// route found in the cells of the grid along a slanting wall runs straight along it
+    /// then.
+    pub fn unstair(&self, points: &[V3], tolerance: f32, step: f32, half: f32) -> Vec<V3> {
         if points.len() < 3 {
             return points.to_vec();
         }
+        // Free with the route's thickness and a cell more round it.
+        let r = half + step;
+        let round = [[0.0, 0.0, 0.0], [r, 0.0, 0.0], [-r, 0.0, 0.0], [0.0, r, 0.0], [0.0, -r, 0.0], [0.0, 0.0, r], [0.0, 0.0, -r]];
+        let clear = |q: V3| round.iter().all(|&d| !self.blocked(add(q, d)));
         let free = |a: V3, b: V3| {
             let n = (dist(a, b) / step).ceil().max(1.0) as usize;
-            (1..n).map(|k| add(a, scale(sub(b, a), k as f32 / n as f32))).filter(|&q| dist(q, a) > step && dist(q, b) > step).all(|q| !self.blocked(q))
+            (1..n).map(|k| add(a, scale(sub(b, a), k as f32 / n as f32))).filter(|&q| dist(q, a) > r && dist(q, b) > r).all(clear)
         };
         let mut keep = vec![false; points.len()];
         let last = points.len() - 1;

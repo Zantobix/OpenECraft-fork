@@ -63,7 +63,7 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
     level_of(prj, level)?;
     let id = prj.new_id();
     let lv = level_mut(prj, level)?;
-    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false });
+    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0 });
     tidy(&mut lv.walls);
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -130,7 +130,7 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
         // An opening goes with the piece its middle lies in (or the next one).
         let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
         let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
-        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true });
+        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade });
         made.push(pid);
     }
     let lv = level_mut(prj, level)?;
@@ -215,7 +215,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
                     let (x0, x1) = (u(wj.at(o.at, 0.0)), u(wj.at(o.at + o.width, 0.0)));
                     ops.push(WallOpening { at: x0.min(x1) - lo, left: if same { o.left } else { !o.left }, ..o.clone() });
                 }
-                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false };
+                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade) };
                 walls[i] = merged;
                 walls.remove(j);
                 continue 'again;
@@ -1728,7 +1728,12 @@ fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32;
             .iter()
             .map(|w| {
                 let m = [(w.a[0] + w.b[0]) / 2.0 + lo[0] - w.normal[0] * 2.0, (w.a[1] + w.b[1]) / 2.0 + lo[1] - w.normal[1] * 2.0];
-                lv.walls.iter().find(|bw| bw.contains(m, -0.5)).map_or(super::ROOM_WALL, |bw| bw.thickness)
+                let Some(bw) = lv.walls.iter().find(|bw| bw.contains(m, -0.5)) else { return super::ROOM_WALL };
+                // With the facade where the room is on the inside of an outer wall.
+                let r = [m[0] + w.normal[0] * 52.0, m[1] + w.normal[1] * 52.0];
+                let n = bw.left();
+                let room_side = ((r[0] - bw.a[0]) * n[0] + (r[1] - bw.a[1]) * n[1]).signum();
+                bw.thickness + if facade_side(&lv, bw) == Some(-room_side) { bw.facade } else { 0.0 }
             })
             .collect();
     }
@@ -1778,6 +1783,32 @@ fn recabinet(prj: &mut Project, cabinets: &[(usize, [f32; 2], f32)]) {
             let _ = super::set_room(prj, ci, Some(room), Some(place));
         }
     }
+}
+
+/// The side of wall `w` of level `lv` its facade is on (R15.25): 1 to its left, -1 to its
+/// right, the side with no room where the other one has one; `None` for a wall with no
+/// facade, between two rooms or with no room beside it.
+pub fn facade_side(lv: &Level, w: &BuildingWall) -> Option<f32> {
+    if w.facade <= 0.0 {
+        return None;
+    }
+    let indoor = |s: f32| {
+        let q = w.at(w.length() / 2.0, s * (w.thickness / 2.0 + 50.0));
+        lv.spaces.iter().any(|sp| !sp.outdoor && super::inside_outline(&sp.outline, q))
+    };
+    match (indoor(1.0), indoor(-1.0)) {
+        (true, false) => Some(-1.0),
+        (false, true) => Some(1.0),
+        _ => None,
+    }
+}
+
+/// Sets the thickness of the facade on the outside of wall `id` of level `level`
+/// (R15.25); the rooms of the level follow (their outside faces lie on it).
+pub fn set_facade(prj: &mut Project, level: u64, id: u64, facade: f32) -> Result<(), String> {
+    let w = level_mut(prj, level)?.walls.iter_mut().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?;
+    w.facade = facade.clamp(0.0, 1000.0);
+    sync(prj, level)
 }
 
 /// The solid pieces of wall `w` that is `height` mm high: along its axis from `u0` to
@@ -1888,7 +1919,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let mut b = [0.0; 2];
             (a[k], b[k], a[c], b[c]) = (lo, hi, mid, mid);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false });
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0 });
             shared[i].push((lo, hi));
             shared[j].push((lo, hi));
         }
@@ -1919,7 +1950,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { OUTER_WALL } else { 0.0 };
             (a[k], b[k], a[c], b[c]) = (lo - ext(lo), hi + ext(hi), off, off);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false });
+            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false, facade: 0.0 });
         }
     }
     // The doors and windows of the rooms into the walls they are in.

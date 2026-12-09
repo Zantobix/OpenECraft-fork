@@ -1,7 +1,7 @@
 use super::*;
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0 }
 }
 
 #[test]

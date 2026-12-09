@@ -710,8 +710,7 @@ et des liaisons.
   extérieurs sont sous les pièces : un clic choisit d’abord une pièce, un jardin peut donc être
   dessiné par-dessus la maison et les appareils posés à l’intérieur y restent.
 - **La plume** (*Dessiner les murs*) : murs, façades vitrées et clôtures de jardin sont
-  des tracés de morceaux droits dessinés de la même façon, choisis dans la barre sous le
-  plan. Un clic pose le coin suivant, un clic sur le premier point ferme le tracé,
+  des tracés de morceaux droits dessinés de la même façon. Un clic pose le coin suivant, un clic sur le premier point ferme le tracé,
   Entrée, un double-clic ou Échap le terminent ouvert et Retour arrière reprend le
   dernier morceau ; à côté du pointeur la longueur, l'angle et les décalages du morceau
   (*D*, *Angle*, *dX*, *dZ*). Une façade vitrée est un mur vitré sur sa longueur libre
@@ -721,6 +720,26 @@ et des liaisons.
   extrémités de tous les murs qui y sont (`move_wall_corner`), *Suppr* supprime un coin
   sélectionné où deux murs se rejoignent, qui deviennent un seul mur
   (`remove_wall_corner`).
+- **Dessiner des tracés** et **Modifier le tracé** (groupes du ruban *Espace de montage*) :
+  une plume par sorte de tracé, *Mur*, *Façade vitrée*, *Clôture de jardin* et *Pilier* (un
+  clic pose un pilier carré aussi large que l'épaisseur choisie ; un mur court qui laisse la
+  pièce entière) ; *Ajouter un point d'ancrage* coupe un mur en deux dans l'alignement au
+  point cliqué (`add_anchor`), *Supprimer le point d'ancrage* et *Scinder le tracé* annulent
+  et scindent ; la sorte d'un tracé se change dans ses propriétés (`wall_to_fence`,
+  `fence_to_wall`). Un point d'ancrage glissé s'accroche aux x et z des autres extrémités de
+  murs (lignes d'alignement en tirets) et chaque mur qu'il change montre sa longueur et son
+  angle pendant le glissement ; le pointeur devient la croix de déplacement sur les points
+  d'ancrage et les murs. Murs et coins ne sont glissés que tant que tous les murs restent
+  joints et les pièces fermées, séparées et d'au moins 1 m².
+- **Façade** (propriétés du mur, `set_facade`) : l'épaisseur de la façade à l'extérieur
+  d'un mur extérieur, en bande claire dans le plan ; les appareils extérieurs s'y posent.
+- **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
+  chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
+  suivent (`restack_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de
+  zéro, sans pièce par défaut) et *Étage en projection* (avec les murs d'un autre étage,
+  `add_level_from`), celui d'un étage *Supprimer le niveau* ; un clic sur un étage ouvre
+  son plan. Les tracés de câbles à travers une pièce longent les murs obliques en ligne
+  droite.
 - **Les gaines** (`add_shaft`, `set_shaft`) traversent un bâtiment d'un niveau jusqu'à
   un autre, à un emplacement de son plan : les câbles, tubes et tuyaux sont routés à
   travers elles d'une salle vers les salles au-dessus et au-dessous dont la gaine

@@ -1624,7 +1624,7 @@ fn route_reaching(prj: &Project, wiring: &mut [RoutedWire], jobs: Vec<Job>, mut 
             };
             // Through a room, a staircase along a slanting wall is laid straight.
             let (points, cells) = if is_room(leg.lineup) && job.fixed.is_none() && vias.is_empty() {
-                let straight = space.unstair(&points, 2.0 * room::ROOM_GRID, room::ROOM_GRID / 2.0);
+                let straight = space.unstair(&points, 2.0 * room::ROOM_GRID, room::ROOM_GRID / 2.0, job.diameter / 2.0);
                 if straight.len() < points.len() {
                     let cells = space.cells_along(&straight);
                     (straight, cells)

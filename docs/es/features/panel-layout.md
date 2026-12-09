@@ -693,7 +693,7 @@ de tejado, y los enlaces.
   bajo las salas: un clic elige primero una sala, así un jardín puede dibujarse sobre la casa y
   los equipos puestos dentro se quedan dentro.
 - **La pluma** (*Dibujar paredes*): paredes, frentes acristalados y vallas de jardín son
-  trazados de tramos rectos que se dibujan igual, elegidos en la barra bajo la planta.
+  trazados de tramos rectos que se dibujan igual.
   Un clic pone la esquina siguiente, un clic en el primer punto cierra el trazado,
   Intro, un doble clic o Esc lo terminan abierto y Retroceso deshace el último tramo;
   junto al puntero la longitud, el ángulo y los desplazamientos del tramo (*D*,
@@ -703,6 +703,27 @@ de tejado, y los enlaces.
   paredes se ven como pequeños cuadrados (puntos de anclaje): arrastrar una mueve los
   extremos de todas las paredes allí (`move_wall_corner`), *Supr* elimina una
   seleccionada donde se unen dos paredes, que se convierten en una (`remove_wall_corner`).
+- **Dibujar trazados** y **Editar trazado** (grupos de la cinta *Espacio de montaje*): una
+  pluma por clase de trazado, *Pared*, *Frente acristalado*, *Valla de jardín* y *Pilar* (un
+  clic pone un pilar cuadrado tan ancho como el espesor elegido; una pared corta que deja la
+  sala entera); *Añadir punto de anclaje* parte una pared en dos alineadas en el punto
+  pulsado (`add_anchor`), *Eliminar punto de anclaje* y *Dividir trazado* deshacen y
+  dividen; la clase de un trazado se cambia en sus propiedades (`wall_to_fence`,
+  `fence_to_wall`). Un punto de anclaje arrastrado se engancha a las x y z de los otros
+  extremos de pared (líneas de alineación discontinuas) y cada pared que cambia muestra su
+  longitud y ángulo al arrastrar; el puntero se vuelve la cruz de mover sobre puntos de
+  anclaje y paredes. Paredes y esquinas se arrastran solo mientras todas las paredes siguen
+  unidas y las salas cerradas, separadas y de al menos 1 m².
+- **Fachada** (propiedades de la pared, `set_facade`): el espesor de la fachada en el
+  exterior de un muro exterior, como banda clara en la planta; los aparatos exteriores se
+  colocan sobre ella.
+- **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
+  terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
+  siguen (`restack_levels`). El menú contextual de un edificio tiene *Planta vacía*
+  (dibujada desde cero, sin sala por defecto) y *Planta como proyección* (con las paredes de
+  otra planta, `add_level_from`), el de una planta *Eliminar el nivel*; un clic en una
+  planta abre su plano. Los recorridos a través de una sala van rectos a lo largo de las
+  paredes oblicuas.
 - **Los patinillos** (`add_shaft`, `set_shaft`) atraviesan un edificio desde un nivel
   hasta otro superior, en una posición de su plano: los cables, los tubos y las tuberías
   se tienden a través de ellos desde una sala hacia las salas superiores e inferiores

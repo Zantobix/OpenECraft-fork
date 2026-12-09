@@ -852,6 +852,13 @@ impl PanelUi {
                 }
             }
         }
+        // The facades on the outside of outer walls (R15.25): a light band.
+        for w in &lv.walls {
+            let Some(side) = walls::facade_side(&lv, w) else { continue };
+            let (len, h) = (w.length(), w.thickness / 2.0);
+            let c = [w.at(0.0, side * h), w.at(len, side * h), w.at(len, side * (h + w.facade)), w.at(0.0, side * (h + w.facade))];
+            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), opaque(pal.canvas, pal.line, 0.2), Stroke::new(0.8, pal.line)));
+        }
         // The walls: filled, their outline where no other wall covers it, open at doors and
         // windows; the one under the pointer or selected highlighted.
         let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
@@ -1246,6 +1253,15 @@ impl PanelUi {
             let mut t = w.thickness;
             if thickness_picker(ui, "wall", &mut t) {
                 if let Err(e) = walls::set_wall(prj, level, w.id, None, None, Some(t), false) {
+                    self.status = e;
+                }
+            }
+            ui.end_row();
+            // The facade on its outside (R15.25), for an outer wall.
+            ui.label(tr("Facade")).on_hover_text(tr("Thickness of the facade (insulation, cladding) on the outside of an outer wall: devices outside sit on it"));
+            let mut f = w.facade;
+            if ui.add(egui::DragValue::new(&mut f).speed(5.0).range(0.0..=1000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed() {
+                if let Err(e) = walls::set_facade(prj, level, w.id, f) {
                     self.status = e;
                 }
             }

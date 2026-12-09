@@ -613,7 +613,7 @@ hips dashed) with their roof windows, and the links.
   under the rooms: a click picks a room first, so a garden may be drawn over the house and
   devices set inside stay inside.
 - **The pen** (*Draw walls*): walls, window fronts and garden fences are paths of
-  straight pieces drawn the same way, chosen in the bar below the plan. A click sets the
+  straight pieces drawn the same way. A click sets the
   next corner, a click on the first point closes the path, Enter, a double-click or Esc
   end it open and Backspace takes the last piece back; beside the pointer the length, the
   angle and the offsets of the piece (*D*, *Angle*, *dX*, *dZ*). A window front is a wall
@@ -622,6 +622,24 @@ hips dashed) with their roof windows, and the links.
   of the walls show as small squares (anchor points): dragging one moves the ends of all
   walls there (`move_wall_corner`), *Del* removes a selected one where two walls meet,
   which become one wall (`remove_wall_corner`).
+- **Draw paths** and **Edit path** (ribbon groups of *Layout space*): a pen for every kind
+  of path, *Wall*, *Window front*, *Garden fence* and *Pillar* (a click sets a square
+  pillar as wide as the thickness chosen; a short wall that leaves the room whole);
+  *Add anchor point* parts a wall in two in line at the point clicked (`add_anchor`),
+  *Delete anchor point* and *Split path* undo and split; the kind of a path is changed in
+  its properties (`wall_to_fence`, `fence_to_wall`). An anchor point dragged catches on
+  the x and z of the other wall ends (dashed alignment lines) and every wall it changes
+  shows its length and angle while dragging; the pointer turns into the move cross over
+  anchor points and walls. Walls and corners are dragged only as far as all walls stay
+  joined and the rooms closed, apart and at least 1 m².
+- **Facade** (wall properties, `set_facade`): the thickness of the facade on the outside
+  of an outer wall, shown as a light band in the floor plan; devices outside sit on it.
+- **Levels round the ground level:** the navigator shows a line *Ground level* in every
+  building; levels are dragged above or below it and their elevations follow
+  (`restack_levels`). The context menu of a building has *Empty level* (drawn from
+  scratch, no default room) and *Level as projection* (with the walls of another level,
+  `add_level_from`), that of a level *Delete level*; a level clicked opens its floor plan.
+  Routes through a room run straight along slanting walls.
 - **Shafts** (`add_shaft`, `set_shaft`) run through a building from one level up to
   another, at a place of its floor plan: cables, tubes and pipes are routed through them
   from a room into the rooms above and below whose floor plans the shaft passes, from

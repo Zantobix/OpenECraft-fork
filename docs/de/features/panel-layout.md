@@ -696,8 +696,7 @@ und der Verbindungen.
   zuerst einen Raum, so darf ein Garten über das Haus gezeichnet sein, und innen gesetzte
   Geräte bleiben innen.
 - **Der Zeichenstift** (*Wände zeichnen*): Wände, Fensterfronten und Gartenzäune sind
-  Pfade aus geraden Stücken, die gleich gezeichnet werden, gewählt in der Leiste unter
-  dem Grundriss. Ein Klick setzt die nächste Ecke, ein Klick auf den ersten Punkt
+  Pfade aus geraden Stücken, die gleich gezeichnet werden. Ein Klick setzt die nächste Ecke, ein Klick auf den ersten Punkt
   schließt den Pfad, Enter, Doppelklick oder Esc beenden ihn offen, die Rücktaste nimmt
   das letzte Stück zurück; neben dem Mauszeiger Länge, Winkel und Versatz des Stücks
   (*D*, *Winkel*, *dX*, *dZ*). Eine Fensterfront ist eine Wand, über ihre freie Länge vom
@@ -706,6 +705,25 @@ und der Verbindungen.
   Quadrate (Ankerpunkte): eine ziehen verschiebt die Enden aller Wände dort
   (`move_wall_corner`), *Entf* entfernt eine gewählte, an der zwei Wände zusammentreffen,
   die dann eine Wand werden (`remove_wall_corner`).
+- **Pfade zeichnen** und **Pfad bearbeiten** (Gruppen im Werkzeugband *Layoutbereich*): ein
+  Zeichenstift je Art von Pfad, *Wand*, *Fensterfront*, *Gartenzaun* und *Säule* (ein Klick
+  setzt eine quadratische Säule so breit wie die gewählte Stärke; eine kurze Wand, die den
+  Raum ganz lässt); *Ankerpunkt hinzufügen* teilt eine Wand am angeklickten Punkt in zwei in
+  einer Linie (`add_anchor`), *Ankerpunkt löschen* und *Pfad trennen* nehmen zurück und
+  trennen; die Art eines Pfads wird in seinen Eigenschaften umgestellt (`wall_to_fence`,
+  `fence_to_wall`). Ein gezogener Ankerpunkt rastet an x und z der anderen Wandenden ein
+  (gestrichelte Fluchtlinien), und jede Wand, die er ändert, zeigt beim Ziehen Länge und
+  Winkel; über Ankerpunkten und Wänden wird der Mauszeiger zum Verschiebekreuz. Wände und
+  Ecken werden nur so weit gezogen, wie alle Wände verbunden und die Räume geschlossen,
+  getrennt und mindestens 1 m² groß bleiben.
+- **Fassade** (Wandeigenschaften, `set_facade`): die Stärke der Fassade außen an einer
+  Außenwand, im Grundriss als helles Band; Geräte außen sitzen darauf.
+- **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
+  *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
+  (`restack_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf
+  gezeichnet, ohne Standardraum) und *Etage als Projektion* (mit den Wänden einer anderen
+  Etage, `add_level_from`), das einer Etage *Etage löschen*; ein Klick auf eine Etage öffnet
+  ihren Grundriss. Leitungen durch einen Raum laufen an schrägen Wänden gerade.
 - **Schächte** (`add_shaft`, `set_shaft`) laufen durch ein Gebäude von einer Ebene
   hinauf zu einer anderen, an einem Platz seines Grundrisses: Kabel, Schläuche und
   Rohre werden durch sie von einem Raum in die Räume darüber und darunter verlegt,

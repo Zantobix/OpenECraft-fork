@@ -764,15 +764,15 @@ fn a_staircase_is_laid_straight_where_nothing_is_in_the_way() {
         let (x, y) = (100.0 + 40.0 * k as f32, 200.0 + 40.0 * k as f32);
         [[x, y, 100.0], [x + 40.0, y, 100.0]]
     }).collect();
-    let straight = s.unstair(&stairs, 60.0, 10.0);
+    let straight = s.unstair(&stairs, 60.0, 10.0, 3.0);
     assert_eq!(straight, vec![stairs[0], *stairs.last().unwrap()]);
     // A real corner stays.
     let corner = vec![[100.0, 200.0, 100.0], [400.0, 200.0, 100.0], [400.0, 500.0, 100.0]];
-    assert_eq!(s.unstair(&corner, 60.0, 10.0), corner);
+    assert_eq!(s.unstair(&corner, 60.0, 10.0, 3.0), corner);
     // Not through a device.
     let prj = project(with_block());
     let s = space(&prj);
     let around = vec![[50.0, 400.0, 250.0], [50.0, 280.0, 250.0], [500.0, 280.0, 250.0], [500.0, 400.0, 250.0]];
-    let kept = s.unstair(&around, 1000.0, 10.0);
+    let kept = s.unstair(&around, 1000.0, 10.0, 3.0);
     assert!(kept.len() > 2, "{kept:?}");
 }

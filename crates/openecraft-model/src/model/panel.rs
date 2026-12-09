@@ -725,6 +725,10 @@ pub struct BuildingWall {
     /// not joined into one wall with them.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub apart: bool,
+    /// The thickness of the facade on its outside, mm (R15.25): devices outside sit on
+    /// it; the side outside is the one with no room ([`crate`] design: `facade_side`).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub facade: f32,
 }
 
 impl BuildingWall {

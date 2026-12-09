@@ -178,7 +178,7 @@ fn a_wall_is_solid_round_its_openings() {
     let w = BuildingWall { id: 1, a: [0.0, 0.0], b: [4000.0, 0.0], thickness: 240.0, openings: vec![
         WallOpening { id: 2, opening: Opening::Door, at: 500.0, width: 1000.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true },
         WallOpening { id: 3, opening: Opening::Window, at: 2500.0, width: 1000.0, height: 1200.0, sill: 900.0, swing: Swing::LeftIn, left: true },
-    ], apart: false };
+    ], apart: false, facade: 0.0 };
     let p = pieces(&w, 2600.0);
     assert_eq!(p, vec![(0.0, 500.0, 0.0, 2600.0), (500.0, 1500.0, 2100.0, 2600.0), (1500.0, 2500.0, 0.0, 2600.0), (2500.0, 3500.0, 0.0, 900.0), (2500.0, 3500.0, 2100.0, 2600.0), (3500.0, 4000.0, 0.0, 2600.0)]);
 }
@@ -224,7 +224,7 @@ fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
 }
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0 }
 }
 
 #[test]
@@ -983,4 +983,25 @@ fn a_device_on_a_moved_wall_goes_with_it() {
     let it = prj.layout.enclosures[ri].item(id).unwrap();
     let pl = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), ri, it).unwrap();
     assert!((pl.at[0] - 5880.0).abs() < 2.0 && (pl.at[1] - 400.0).abs() < 2.0, "{:?}", pl.at);
+}
+
+#[test]
+fn a_device_outside_sits_on_the_facade_of_its_wall() {
+    // R15.25: the facade adds to the wall on its outside only.
+    let (mut prj, level, w) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let id = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-OUT-AP", [1500.0, -500.0], Some(600.0)).unwrap();
+    set_facade(&mut prj, level, w[0], 160.0).unwrap();
+    set_facade(&mut prj, level, w[4], 50.0).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let front = lv.walls.iter().find(|x| x.id == w[0]).unwrap();
+    // The room lies at larger z than the front wall: its left side (z down) is outside.
+    assert_eq!(facade_side(lv, front), Some(-front.left()[1].signum()));
+    // A wall between two rooms has no facade side.
+    assert_eq!(facade_side(lv, lv.walls.iter().find(|x| x.id == w[4]).unwrap()), None);
+    let (lo, _) = front.rect();
+    let e = &prj.layout.enclosures[wz];
+    let pl = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), wz, e.item(id).unwrap()).unwrap();
+    assert!((pl.at[1] - (lo[1] - 160.0)).abs() < 1.0, "{:?} against {:?}", pl.at, lo);
 }
