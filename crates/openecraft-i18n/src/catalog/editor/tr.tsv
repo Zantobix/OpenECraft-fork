@@ -2575,6 +2575,7 @@ The devices of the simulation with their state, voltage and current, and the sce
 The dictionary is empty: collect the texts from the project.	Sözlük boş: metinleri projeden toplayın.
 The differences changed meanwhile	Farklar bu arada değişti
 The disk image could not be opened	Disk görüntüsü açılamadı
+The distance must be a finite number	Mesafe sonlu bir sayı olmalıdır
 The door seen from the front: door devices and cutouts	Önden görülen kapı: kapı cihazları ve kesimler
 The door seen from the inside (mirrored): cable ducts and the wiring behind the door	İçeriden görülen kapı (aynalanmış): kablo kanalları ve kapının arkasındaki kablolama
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Öğe yalnızca yer tutucularıyla bu metin boş değilse çizilir, ör. bir revizyon tablosunun satırları
