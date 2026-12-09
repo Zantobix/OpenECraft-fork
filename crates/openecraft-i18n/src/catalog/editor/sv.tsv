@@ -2597,6 +2597,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Nivåerna för sidorna grupperade efter struktur: navigator, PDF-bokmärken, innehållsförteckning och sortering. Utan nivåer grupperas sidorna efter hela sin beteckning.
 The linked file changed since it was read	Den länkade filen har ändrats sedan den lästes
 The linked file is not found; the embedded copy is drawn	Den länkade filen hittas inte; den inbäddade kopian ritas
+The list changed since it was shown. Try again.	Listan har ändrats sedan den visades. Försök igen.
 The local recovery copy is of {}: your latest changes are not in it yet	Den lokala återställningskopian är från {}: dina senaste ändringar finns inte i den ännu
 The lock was refused	Låset nekades
 The logo is fitted into this area keeping its aspect ratio	Logotypen anpassas till detta område med bibehållet bildförhållande
@@ -2632,6 +2633,7 @@ The plugin Check settings is switched off	Tillägget Kontrollinställningar är 
 The plugin Project management is switched off	Tillägget Projekthantering är avstängt
 The plugin of integration is switched off	Integrationens plugin är avstängt
 The plugin of process engineering is switched off	Processteknikens plugin är avstängt
+The plugin of properties is switched off	Egenskapernas plugin är avstängt
 The plugin of the simulation is switched off	Simuleringens plugin är avstängt
 The plugin of wiring is switched off	Inkopplingens plugin är avstängt
 The point's coordinates in the coordinate reference system	Punktens koordinater i referenssystemet
@@ -3038,6 +3040,7 @@ x y	x y
 {} (archive)	{} (arkiv)
 {} (built-in)	{} (inbyggd)
 {} (class {})	{} (klass {})
+{} (copy {})	{} (kopia {})
 {} (copy)	{} (kopia)
 {} (default)	{} (standard)
 {} (first column)	{} (första kolumnen)

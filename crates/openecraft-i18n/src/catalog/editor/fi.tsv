@@ -2627,6 +2627,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Rakenteen mukaan ryhmiteltyjen sivujen tasot: navigaattori, PDF-kirjanmerkit, sisällysluettelo ja lajittelu. Ilman tasoja sivut ryhmitellään koko tunnuksensa mukaan.
 The linked file changed since it was read	Linkitetty tiedosto on muuttunut lukemisen jälkeen
 The linked file is not found; the embedded copy is drawn	Linkitettyä tiedostoa ei löydy; upotettu kopio piirretään
+The list changed since it was shown. Try again.	Luettelo on muuttunut näyttämisen jälkeen. Yritä uudelleen.
 The local recovery copy is of {}: your latest changes are not in it yet	Paikallinen palautuskopio on ajalta {}: viimeisimmät muutoksesi eivät ole vielä siinä
 The lock was refused	Lukitus evättiin
 The logo is fitted into this area keeping its aspect ratio	Logo sovitetaan tälle alueelle kuvasuhde säilyttäen
@@ -2661,6 +2662,7 @@ The plugin Buildings is switched off	Liitännäinen Rakennukset on poistettu kä
 The plugin Project management is switched off	Liitännäinen Projektinhallinta on poistettu käytöstä
 The plugin of integration is switched off	Integraation laajennus on poistettu käytöstä
 The plugin of process engineering is switched off	Prosessitekniikan laajennus on poistettu käytöstä
+The plugin of properties is switched off	Ominaisuuksien laajennus on poistettu käytöstä
 The plugin of the simulation is switched off	Simulaation laajennus on poistettu käytöstä
 The plugin of wiring is switched off	Johdotuksen laajennus on poistettu käytöstä
 The point's coordinates in the coordinate reference system	Pisteen koordinaatit koordinaattijärjestelmässä
@@ -3081,6 +3083,7 @@ x y	x y
 {} (archive)	{} (arkisto)
 {} (built-in)	{} (sisäinen)
 {} (class {})	{} (luokka {})
+{} (copy {})	{} (kopio {})
 {} (copy)	{} (kopio)
 {} (default)	{} (oletus)
 {} (first column)	{} (ensimmäinen sarake)

@@ -2554,6 +2554,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	按结构分组的页的层级：导航器、PDF 书签、目录和排序。没有层级时，页按其完整标识分组。
 The linked file changed since it was read	关联文件自读取后已更改
 The linked file is not found; the embedded copy is drawn	找不到关联文件；绘制嵌入副本
+The list changed since it was shown. Try again.	列表在显示后已更改。请重试。
 The local recovery copy is of {}: your latest changes are not in it yet	本地恢复副本的时间为 {}：尚不包含您最新的更改
 The lock was refused	锁定被拒绝
 The logo is fitted into this area keeping its aspect ratio	标志按原比例缩放到此区域中
@@ -2588,6 +2589,7 @@ The plugin Buildings is switched off	插件建筑已关闭
 The plugin Project management is switched off	项目管理插件已关闭
 The plugin of integration is switched off	集成插件已关闭
 The plugin of process engineering is switched off	过程工程插件已关闭
+The plugin of properties is switched off	属性插件已关闭
 The plugin of the simulation is switched off	仿真插件已关闭
 The plugin of wiring is switched off	接线插件已关闭
 The point's coordinates in the coordinate reference system	该点在坐标参考系中的坐标
@@ -2986,6 +2988,7 @@ x y	x y
 {} (archive)	{}（归档）
 {} (built-in)	{}（内置）
 {} (class {})	{}（类别 {}）
+{} (copy {})	{}（副本 {}）
 {} (copy)	{}（副本）
 {} (default)	{}（默认）
 {} (first column)	{}（第一列）

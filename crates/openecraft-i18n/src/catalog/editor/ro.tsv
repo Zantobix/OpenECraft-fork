@@ -2597,6 +2597,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Nivelurile paginilor grupate după structură: navigator, marcaje PDF, cuprins și sortare. Fără niveluri, paginile sunt grupate după denumirea lor completă.
 The linked file changed since it was read	Fișierul legat s-a modificat de la citire
 The linked file is not found; the embedded copy is drawn	Fișierul legat nu a fost găsit; se desenează copia încorporată
+The list changed since it was shown. Try again.	Lista s-a schimbat de la afișare. Încercați din nou.
 The local recovery copy is of {}: your latest changes are not in it yet	Copia locală de recuperare este din {}: ultimele dvs. modificări nu sunt încă în ea
 The lock was refused	Blocarea a fost refuzată
 The logo is fitted into this area keeping its aspect ratio	Sigla este încadrată în această zonă păstrând proporțiile
@@ -2631,6 +2632,7 @@ The plugin Buildings is switched off	Pluginul Clădiri este dezactivat
 The plugin Project management is switched off	Pluginul Gestionarea proiectelor este dezactivat
 The plugin of integration is switched off	Pluginul integrării este dezactivat
 The plugin of process engineering is switched off	Pluginul ingineriei de proces este dezactivat
+The plugin of properties is switched off	Pluginul proprietăților este dezactivat
 The plugin of the simulation is switched off	Pluginul simulării este dezactivat
 The plugin of wiring is switched off	Pluginul cablării este dezactivat
 The point's coordinates in the coordinate reference system	Coordonatele punctului în sistemul de coordonate de referință
@@ -3037,6 +3039,7 @@ x y	x y
 {} (archive)	{} (arhivă)
 {} (built-in)	{} (integrat)
 {} (class {})	{} (clasa {})
+{} (copy {})	{} (copie {})
 {} (copy)	{} (copie)
 {} (default)	{} (implicit)
 {} (first column)	{} (prima coloană)
