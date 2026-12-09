@@ -15,7 +15,8 @@ impl App {
             Entry::Part(n) => parts::lookup(&self.session.prj, Some(&self.parts_db), n).or_else(|| openecraft_canvas::panel_ui::installation_part(&self.session.prj, &self.parts_db, n)).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
             Entry::Family(k) => openecraft_core::families::get(self.family_source(k), k).map(|f| {
                 let prj = self.family_source(k);
-                let variants: Vec<String> = openecraft_core::families::variants(prj, k).iter().map(|(of, v)| openecraft_core::families::name_of(of, &v.name)).collect();
+                // Under the name: the parameters of the family (number, protection …).
+                let about = openecraft_core::families::summary(prj, k);
                 // A family built on another one under it, with the base's name.
                 let title = match openecraft_core::families::get(prj, &f.parent) {
                     Some(base) if base.key != f.key => format!("{} › {}", openecraft_core::families::title(base), openecraft_core::families::title(f)),
@@ -24,7 +25,7 @@ impl App {
                 // Where it comes from, unless it is built in as it is.
                 let origin = openecraft_core::families::library::origin(&self.library.prj, &self.session.prj, k);
                 let title = if origin == (openecraft_core::families::library::Origin { builtin: true, ..Default::default() }) { title } else { format!("{title}  ({})", origin.short()) };
-                (title, variants.join(", "), Icon::Device)
+                (title, about, Icon::Device)
             }),
             Entry::Preset(k, p) => {
                 let prj = self.family_source(k);

@@ -79,3 +79,12 @@ fn every_variant_and_preset_of_a_family_is_placed_and_stays_shown() {
     let c = app.family_being_placed().unwrap();
     assert_eq!(c.options, ["ip55", "surface"]);
 }
+
+#[test]
+fn a_family_in_the_list_shows_its_parameters_under_its_name() {
+    let app = app();
+    let (_, about, _) = app.entry_texts(&Entry::Family("socket.schuko".into())).unwrap();
+    assert_eq!(about, openecraft_core::families::summary(&app.session.prj, "socket.schuko"));
+    // The parameters, not the names of the old variants.
+    assert!(about.contains(" · ") && about.contains("1–4") && !about.contains("Double"), "{about}");
+}
