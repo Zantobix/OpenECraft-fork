@@ -419,6 +419,14 @@ pub fn fill_texts(prims: &mut [Prim], values: &std::collections::BTreeMap<String
     }
 }
 
+/// The number of `variant` (a family with a number) put into the texts of `prims` in
+/// place of `{count}`: the pictures of the rows show the number they are drawn for.
+pub fn fill_count(prims: &mut [Prim], variant: &str) {
+    if let Some(n) = count(variant) {
+        fill_texts(prims, &std::collections::BTreeMap::from([("count".to_string(), n.to_string())]));
+    }
+}
+
 /// Indices of the layers drawn for a variant and options, bottom first.
 pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<usize> {
     let mut on = vec![false; layers.len()];

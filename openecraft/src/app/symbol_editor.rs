@@ -601,7 +601,7 @@ impl App {
                                 for v in zero.iter_mut() {
                                     changed |= ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1)).changed();
                                 }
-                                if ui.add(egui::Button::selectable(se.zero_pick, tr("Pick zero point"))).on_hover_text(tr("Then click on the model: the point clicked becomes the zero point")).clicked() {
+                                if ui.add(egui::Button::selectable(se.zero_pick, tr("Pick zero point"))).on_hover_text(tr("Then click on the model: the point clicked becomes the zero point across the wall, the depth stays as typed")).clicked() {
                                     se.zero_pick = !se.zero_pick;
                                 }
                                 if zero != [0.0; 3] && ui.small_button(tr("Reset")).clicked() {
@@ -640,7 +640,7 @@ impl App {
                                         Some((_, at)) if se.zero_pick => {
                                             if let Some(f) = families::get(prj, k) {
                                                 let mut own = families::editable(f);
-                                                own.zero = at.map(|v| (v * 10.0).round() / 10.0);
+                                                own.zero = picked_zero(families::zero_of(prj, k), at);
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                             se.zero_pick = false;
@@ -728,7 +728,7 @@ impl App {
                                 View::Plan => plan.as_ref().map(|(u, _)| u),
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
-                            let (ghost, own) = match (u, &row) {
+                            let (mut ghost, mut own) = match (u, &row) {
                                 (Some(u), Row::Base) => (Vec::new(), u.prims.clone()),
                                 (Some(u), _) => match layer_of(u, &row, variant) {
                                     Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), lay::own(&u.prims, &u.layers, i)),
@@ -736,6 +736,9 @@ impl App {
                                 },
                                 (None, _) => (Vec::new(), Vec::new()),
                             };
+                            // The number shown in the texts (R33.14), not `{count}`.
+                            lay::fill_count(&mut ghost, variant);
+                            lay::fill_count(&mut own, variant);
                             // The connection points of the row: the common ones and those of its layers.
                             let mut pins: Vec<(P, String)> = u.map(|u| u.pins.iter().map(|x| (x.pos, x.label.clone())).collect()).unwrap_or_default();
                             if let (Some(u), false) = (u, row == Row::Base) {

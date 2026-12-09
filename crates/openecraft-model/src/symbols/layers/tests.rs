@@ -348,3 +348,16 @@ fn the_placeholders_of_texts_are_filled_with_values() {
     fill_texts(&mut q, &values);
     assert!(matches!(&q[0], Prim::Text { text, .. } if text == "IP44 2x"));
 }
+
+#[test]
+fn the_pictures_of_a_number_show_the_number() {
+    // Review R33.14: the pictures of the rows showed `{count}` instead of the number.
+    let text = |t: &str| Prim::Text { pos: p(0.0, 0.0), text: t.into(), size: 2.5, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle };
+    let mut prims = vec![text("{count}"), text("x{count}")];
+    fill_count(&mut prims, "3");
+    let texts: Vec<_> = prims.iter().filter_map(|q| if let Prim::Text { text, .. } = q { Some(text.as_str()) } else { None }).collect();
+    assert_eq!(texts, ["3", "x3"]);
+    let mut kept = vec![text("{count}")];
+    fill_count(&mut kept, "");
+    assert!(matches!(&kept[0], Prim::Text { text, .. } if text == "{count}"));
+}

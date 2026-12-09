@@ -633,6 +633,14 @@ pub fn flush_mounted(active: &[String], part: Option<&str>) -> bool {
     active.iter().any(|o| o == "flush") || part.is_some_and(|d| d.to_lowercase().contains("flush"))
 }
 
+/// The zero point set by a click on the model at `at` (zero point `before`): across the
+/// wall where clicked, rounded to 0.1 mm; the depth stays (a click hits the front of
+/// the device, which would put it into the wall), it is typed in its field.
+pub fn picked_zero(before: [f32; 3], at: [f32; 3]) -> [f32; 3] {
+    let round = |v: f32| (v * 10.0).round() / 10.0;
+    [round(at[0]), round(at[1]), before[2]]
+}
+
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
     match q {
@@ -1953,10 +1961,16 @@ pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<O
         if families::count_range(prj, k).is_some() {
             return Err(tr("The family has a number already").into());
         }
-        if !families::variants(prj, k).is_empty() {
+        // Variants named by numbers (a new family's first one, `1`) become the numbers.
+        let numbers: Vec<u32> = families::variants(prj, k).iter().filter_map(|(_, v)| v.key.parse().ok()).collect();
+        if numbers.len() != families::variants(prj, k).len() {
             return Err(tr("A family with variants of its own cannot have a number: delete its variants first").into());
         }
-        drawings::own(prj, k)?.count = Some(openecraft_core::model::families::Count { name: tr("Number of pieces").into(), max: 4, ..Default::default() });
+        let max = numbers.iter().copied().max().unwrap_or(0).max(4);
+        let own = drawings::own(prj, k)?;
+        own.count = Some(openecraft_core::model::families::Count { name: tr("Number of pieces").into(), max, ..Default::default() });
+        // Made from the number from now on; one with a part of its own stays.
+        own.variants.retain(|v| !v.part.is_empty());
         drawings::sync(prj, k)?;
         return Ok(None);
     }
