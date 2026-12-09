@@ -636,3 +636,11 @@ fn the_3d_model_of_a_family_is_made_of_its_bodies() {
     let back: crate::model::families::DeviceFamily = serde_json::from_str(&serde_json::to_string(get(&prj, "user.box").unwrap()).unwrap()).unwrap();
     assert_eq!(back.bodies.len(), 1);
 }
+
+#[test]
+fn inherited_parameter_names_are_translated_and_names_of_the_user_kept() {
+    let de = |t: &str| openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || translated(t));
+    assert_eq!(de("Degree of protection"), "Schutzart");
+    assert_eq!(de("Mounting style"), "Montageart");
+    assert_eq!(de("My own group"), "My own group");
+}

@@ -1247,7 +1247,7 @@ impl App {
                                     if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
                                         ui.data_mut(|d| d.insert_temp(id, !open));
                                     }
-                                    ui.strong(&folder);
+                                    ui.strong(families::translated(&folder));
                                     if let Some(f) = family_key.as_deref().and_then(|k| families::get(prj, k)) {
                                         let mut only_one = !families::together_groups(prj, &f.key).contains(&folder);
                                         let own = !o.inherited;

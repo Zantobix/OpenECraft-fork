@@ -65,8 +65,9 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
     })
 }
 
-/// The English text `en` of a built-in family translated (`en` itself if unknown).
-fn translated(en: &str) -> String {
+/// The English text `en` of a built-in family translated (`en` itself if unknown):
+/// also the names of inherited parameters in a family of the user.
+pub fn translated(en: &str) -> String {
     match builtin_tables().1.iter().find(|t| **t == en) {
         Some(t) => tr(t).to_string(),
         None => en.to_string(),
