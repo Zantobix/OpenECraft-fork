@@ -899,6 +899,27 @@ fn a_folder_too_large_to_read_back_gets_no_backup() {
 }
 
 #[test]
+fn the_open_cache_is_in_no_backup_or_archive() {
+    let memory = fsys::MemoryFs::shared();
+    let fs: Fs = memory.clone();
+    let manifest = PathBuf::from("/mem/cache-backup/plant/Plant.oecproj");
+    let dir = manifest.parent().unwrap().to_path_buf();
+    let prj = with_document();
+    let mut folder = ProjectFolder::create_at_in(&fs, &manifest, &prj).unwrap();
+    let ctx = Context::new(b"secret", "build");
+    folder.cache = CacheFor::Given(ctx.clone());
+    assert_eq!(folder.open_project(true).unwrap().1, Opened::Written);
+    assert!(fs.is_file(&dir.join(ctx.file())));
+    let _ = fs.remove_file(&dir.join(integrity::BACKUP));
+    let backup = folder.backup_archive("2026-12-01", String::new(), zip::MAX_UNPACKED).unwrap();
+    let archive = folder.archive_with(&prj, &ArchiveOptions::default(), Vec::new()).unwrap();
+    for bytes in [backup, archive] {
+        let names: Vec<String> = zip::read_zip(&bytes).unwrap().into_iter().map(|(n, _)| n).collect();
+        assert!(names.iter().any(|n| n.starts_with("pages/")) && !names.iter().any(|n| n.contains(".cache")), "{names:?}");
+    }
+}
+
+#[test]
 fn the_backup_holds_only_the_files_of_the_project() {
     let base = temp_dir("backup-files");
     let dir = base.join("plant");
