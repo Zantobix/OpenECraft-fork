@@ -38,8 +38,15 @@
 1 connection drawn automatically	Automaticky nakresleno 1 spojení
 1 device	1 přístroj
 1 door	1 dveře
+1 object copied to {}	1 objekt zkopírován do {}
+1 object copied to {}, with 1 definition it lacked	1 objekt zkopírován do {} s 1 definicí, která tam chyběla
+1 object copied to {}, with {} definitions it lacked	1 objekt zkopírován do {} s definicemi, které tam chyběly ({})
+1 page copied to {}	1 stránka zkopírována do {}
+1 page copied to {}, with 1 definition it lacked	1 stránka zkopírována do {} s 1 definicí, která tam chyběla
+1 page copied to {}, with {} definitions it lacked	1 stránka zkopírována do {} s definicemi, které tam chyběly ({})
 1 project on the server	1 projekt na serveru
 1 rail	1 lišta
+1 reference drawing lost the link to its file: link it again.	1 referenční výkres ztratil odkaz na svůj soubor: propojte jej znovu.
 1 window	1 okno
 1. File › New creates a project (or open the demo from File › Start).	1. Soubor › Nový vytvoří projekt (nebo otevřete demo v Soubor › Začátek).
 3D macro	3D makro
@@ -536,7 +543,9 @@ Copies	Kopie
 Copies function texts between both representations where one is empty	Zkopíruje texty funkcí mezi oběma zobrazeními tam, kde je jedno prázdné
 Copies in rows and columns	Kopie v řádcích a sloupcích
 Copies the report pages as fixed pages into another project file; pages output from this project before are replaced	Zkopíruje stránky výkazů jako pevné stránky do jiného souboru projektu; stránky dříve vydané z tohoto projektu se nahradí
+Copies the selection of the page, or the current page without one, into another open project with new ids, drawn in that project's standard; the selection goes onto the page shown in the other project's window (a schematic, overview or graphics page), where it was on its own page; a page can also be dragged from the page list onto the window of the other project. Needs a second project in a window of its own (View › Windows › Open project in new window…)	Zkopíruje výběr stránky, bez výběru aktuální stránku, do jiného otevřeného projektu s novými ID, vykreslený podle normy daného projektu; výběr se vloží na stránku zobrazenou v okně druhého projektu (stránku schématu, přehledu nebo grafiky), na stejné místo jako na své stránce; stránku lze také přetáhnout ze seznamu stránek na okno druhého projektu. Vyžaduje druhý projekt ve vlastním okně (Zobrazení › Okna › Otevřít projekt v novém okně…)
 Copies the selection several times; devices get new tags, terminals new numbers.	Zkopíruje výběr několikrát; přístroje dostanou nová označení, svorky nová čísla.
+Copies to {}	Zkopíruje do {}
 Copper busbar system: click start and end point	Měděný přípojnicový systém: klikněte na počáteční a koncový bod
 Copy	Kopírovat
 Copy / cut / paste (devices get new tags)	Kopírovat / vyjmout / vložit (přístroje dostanou nová označení)
@@ -545,6 +554,7 @@ Copy built-in…	Kopírovat vestavěné…
 Copy of	Kopie projektu
 Copy project	Kopírovat projekt
 Copy project…	Kopírovat projekt…
+Copy to project	Kopírovat do projektu
 Core designations separated by blanks	Označení žil oddělená mezerami
 Core labels placed by hand	Popisy žil umístěny ručně
 Cores 1, 2, 3 … for the wires crossed, plus GNYE	Žíly 1, 2, 3 … pro překřížené vodiče, plus GNYE
@@ -1490,6 +1500,7 @@ New project	Nový projekt
 New project ID	Nové ID projektu
 New project from template	Nový projekt ze šablony
 New project from {}	Nový projekt z {}
+New project in new window	Nový projekt v novém okně
 New project scheme from the selected one	Nové projektové schéma z vybraného
 New project, not saved yet	Nový projekt, zatím neuložený
 New report page	Nová stránka výkazu
@@ -1656,6 +1667,7 @@ Open link	Otevřít odkaz
 Open local recovery copy	Otevřít místní obnovovací kopii
 Open or create a project first	Nejprve otevřete nebo vytvořte projekt
 Open project	Otevřít projekt
+Open project in new window…	Otevřít projekt v novém okně…
 Open project server	Otevřít server projektů
 Open projects and files from Autodesk Vault, put the project, exports and 3D models into the vault	Otevírat projekty a soubory z Autodesk Vault, ukládat projekt, exporty a 3D modely do trezoru Vault
 Open the disk image	Otevřít obraz disku
@@ -1774,11 +1786,13 @@ Page templates (JSON) from another project	Šablony stránek (JSON) z jiného pr
 Page tree	Strom stránek
 Page {} (deleted)	Stránka {} (odstraněna)
 Page {} ({})	Stránka {} ({})
+Page {} is locked by {}: nothing can be copied onto it.	Stránka {} je uzamčena uživatelem {}: nelze na ni nic kopírovat.
 Page {} is now page {}	Stránka {} je nyní stránka {}
 Page {} locked	Stránka {} uzamčena
 Page {} – {}	Stránka {} – {}
 Pages and templates using the frame follow	Stránky a šablony s tímto rámečkem se přizpůsobí
 Pages of revision {}	Stránky revize {}
+Pages of the panel layout and of buildings stay in their project	Stránky rozvržení rozváděče a budov zůstávají ve svém projektu
 Pages of the selected block	Stránky vybraného bloku
 Pages sorted by designation	Stránky seřazené podle označení
 Pages, panel layout and plans	Stránky, rozvržení rozváděče a plány
@@ -2322,6 +2336,7 @@ Settings scheme	Schéma nastavení
 Settings scheme (JSON)	Schéma nastavení (JSON)
 Settings taken over: {}	Nastavení převzata: {}
 Settings…	Nastavení…
+Several windows lie under the pointer: click the one to drop the page into and drag the page again.	Pod ukazatelem leží několik oken: klikněte na to, do kterého chcete stránku pustit, a přetáhněte stránku znovu.
 Shade every second row	Stínovat každý druhý řádek
 Shafts	Šachty
 Share of the capacity kept free for later additions	Podíl kapacity ponechaný volný pro pozdější rozšíření
@@ -2609,6 +2624,7 @@ The logo of the project properties, e.g. the customer's	Logo z vlastností proje
 The logos of the manufacturers' catalogs on the parts server, beside the details of a part	Loga katalogů výrobců na serveru artiklů, vedle podrobností artiklu
 The macro library has no page macros (Macros › Save page as macro…).	Knihovna maker neobsahuje žádná makra stránek (Makra › Uložit stránku jako makro…).
 The macro {} is not a page macro	Makro {} není makro stránky
+The main project is closed: nothing can be copied into it.	Hlavní projekt je zavřený: nelze do něj nic kopírovat.
 The messages of the project check go along with the request	Zprávy kontroly projektu se odešlou s požadavkem
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Střed pohledu na stránce v mm od levého horního rohu kreslicí plochy; jinak vedle ostatních pohledů
 The model declined the request.	Model požadavek odmítl.
@@ -2655,6 +2671,7 @@ The project changed since the search.	Projekt se od hledání změnil.
 The project check	Kontrola projektu
 The project could not be restored to before this request: {}	Projekt nelze obnovit do stavu před tímto požadavkem: {}
 The project data is locked by {}: the properties cannot be changed now.	Data projektu zamkl uživatel {}: vlastnosti nyní nelze změnit.
+The project data of {} is locked by {}: nothing can be copied into it.	Data projektu {} jsou uzamčena uživatelem {}: nelze do něj nic kopírovat.
 The project database needs the desktop version: the browser cannot search folders.	Databáze projektů vyžaduje desktopovou verzi: prohlížeč nemůže prohledávat složky.
 The project folder has a new project ID	Složka projektu má nové ID projektu
 The project has no reference drawings	Projekt nemá žádné referenční výkresy
@@ -2688,6 +2705,7 @@ The standard {} has a template of this name: choose another name	Norma {} má š
 The state of the save shows in the status bar and in the Project server pane: saved, not saved yet, saving, waiting for the server, failed or partly saved. The local recovery copy is kept besides; it is no save on the project server.	Stav uložení je vidět ve stavovém řádku a v panelu Projektový server: uloženo, ještě neuloženo, ukládání, čekání na server, nezdařilo se nebo uloženo částečně. Místní obnovovací kopie se vede navíc; není uložením na projektovém serveru.
 The states of the devices and the values at the probes over the time of the simulation	Stavy přístrojů a hodnoty v měřicích bodech v průběhu času simulace
 The symbol is placed in the project	Symbol je v projektu použit
+The system does not tell where the windows are: copy the page with its right-click menu › Copy to project.	Systém nesděluje, kde jsou okna: zkopírujte stránku přes její místní nabídku › Kopírovat do projektu.
 The target languages changed meanwhile	Cílové jazyky se mezitím změnily
 The terminal parts name no end brackets or end plates (tech data End bracket, End plate).	Artikly svorek neuvádějí žádné koncové příchytky ani koncové kryty (technické údaje End bracket, End plate).
 The text has an error: correct it on the Text tab to edit its elements.	Text obsahuje chybu: opravte ji na kartě Text, abyste mohli upravit jeho prvky.
@@ -2702,6 +2720,7 @@ Their places, sizes and busbars are set in the Buildings pane.	Jejich místa, ro
 Theme	Motiv
 There are several planned devices {} in the segment: change the tag of one of them	V segmentu je několik plánovaných přístrojů {}: změňte označení jednoho z nich
 There are several segments {}: rename one of them	Existuje několik segmentů {}: jeden z nich přejmenujte
+These options came along without their configurator condition, which the target does not have or does not meet: {}	Tyto volby byly zkopírovány bez podmínky konfigurátoru, kterou cíl nemá nebo nesplňuje: {}
 These settings are edited in their panes:	Tato nastavení se upravují v jejich panelech:
 Thickness	Tloušťka
 Thinner air needs more air flow	Řidší vzduch vyžaduje větší průtok vzduchu
@@ -2932,6 +2951,7 @@ Writing…	Píše…
 X {}  Y {} mm · {}	X {}  Y {} mm · {}
 YYYY-MM-DD	RRRR-MM-DD
 You may only view this project.	Tento projekt si můžete pouze prohlížet.
+You may only view {}: nothing can be copied into it.	{} si můžete pouze prohlížet: nelze do něj nic kopírovat.
 You may review this project: comments, markup and approvals, no other changes.	Tento projekt můžete kontrolovat: komentáře, značky a schválení, žádné jiné změny.
 You use OpenECraft {}. Each version has a page with its changes.	Používáte OpenECraft {}. Každá verze má stránku se svými změnami.
 Your unsaved changes of it are taken back	Vaše neuložené změny v něm budou vráceny
@@ -3141,6 +3161,7 @@ x y	x y
 {} generated pages in the project (changes on them are replaced)	Vytvořené stránky v projektu: {} (změny na nich budou nahrazeny)
 {} grants on the project	Přidělení k projektu: {}
 {} has no function with a symbol; assign it to a device in its properties	{} nemá funkci se symbolem; přiřaďte jej přístroji v jeho vlastnostech
+{} has no page to copy the objects onto.	{} nemá žádnou stránku, na kterou by šlo objekty zkopírovat.
 {} has tripped at {} A	{}: vybavení při {} A
 {} has unsaved changes. Discard them?	{} obsahuje neuložené změny. Zahodit je?
 {} imported into the parts database and added as enclosure {}	{} importováno do databáze dílů a přidáno jako skříň {}
@@ -3174,8 +3195,12 @@ x y	x y
 {} modules	{} modulů
 {} modules, {} kWp	{} modulů, {} kWp
 {} moved	{} přesunuto
+{} names were taken there and were given new ones.	Názvy ({}) tam již byly použity a dostaly nové.
 {} new texts in the dictionary	Nové texty ve slovníku: {}
 {} notes	Poznámky: {}
+{} objects copied to {}	Objekty ({}) zkopírovány do {}
+{} objects copied to {}, with 1 definition it lacked	Objekty ({}) zkopírovány do {} s 1 definicí, která tam chyběla
+{} objects copied to {}, with {} definitions it lacked	Objekty ({}) zkopírovány do {} s definicemi, které tam chyběly ({})
 {} objects pasted	Vloženo objektů: {}
 {} objects selected	Vybráno objektů: {}
 {} objects, {} pages	{} objektů, {} stránek
@@ -3194,6 +3219,9 @@ x y	x y
 {} on released pages were left as they are	{} na uvolněných stránkách zůstalo beze změny
 {} on {}	{} na {}
 {} options switched	Přepnuto {} voleb
+{} pages copied to {}	Stránky ({}) zkopírovány do {}
+{} pages copied to {}, with 1 definition it lacked	Stránky ({}) zkopírovány do {} s 1 definicí, která tam chyběla
+{} pages copied to {}, with {} definitions it lacked	Stránky ({}) zkopírovány do {} s definicemi, které tam chyběly ({})
 {} pages generated	Vygenerováno {} stránek
 {} pages generated; page macros not found: {}	Vygenerováno {} stránek; makra stránek nenalezena: {}
 {} pages get a new name	Nový název dostane {} stránek
@@ -3219,6 +3247,7 @@ x y	x y
 {} property definitions with {} values including the indexed ones	{} definic vlastností s {} hodnotami včetně indexovaných
 {} rails	Lišty: {}
 {} records, {} changes, {} conflicts, {} not found in the project	Záznamy: {}, změny: {}, konflikty: {}, nenalezeno v projektu: {}
+{} reference drawings lost the link to their files: link them again.	Referenční výkresy ({}) ztratily odkaz na své soubory: propojte je znovu.
 {} removed	Odebráno: {}
 {} renamed: {} pages and devices	{} přejmenováno: stránky a přístroje: {}
 {} report pages output to {}	Stránky výkazů ({}) vydány do {}
@@ -3242,6 +3271,7 @@ x y	x y
 {} was changed on the project server meanwhile. Your entries are kept; create the copy again to copy the current saved state.	{} byl mezitím na projektovém serveru změněn. Vaše zadání zůstávají; vytvořte kopii znovu, aby se zkopíroval aktuálně uložený stav.
 {} was imported into the parts database; its page no longer exists	{} byl importován do databáze artiklů; jeho stránka už neexistuje
 {} was not opened: the original could not be kept.	{} nebyl otevřen: originál nebylo možné uchovat.
+{} was taken there and is now {}.	{} tam již bylo použito a nyní je {}.
 {} windows	Okna: {}
 {} wire pieces joined	Sloučeno úseků vodičů: {}
 {} wires are cores of the cable	Vodiče, které jsou žílami kabelu: {}

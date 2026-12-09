@@ -31,8 +31,9 @@ fn tool_and_parameter_names_are_unique_snake_case() {
     // 111: the file tools (`fmt`, `show_file`, `find_device`) read the files of a project on
     // disk, which a plugin command never sees; 112: `set_setting_level` writes a settings
     // file of this computer; 113: `resolve_client_clash` reads the other side of a merge
-    // from git and the record of this computer.
-    assert!(all().count() <= 113, "the project commands are plugin commands: {}", all().count());
+    // from git and the record of this computer; 114: `copy_pages_from_project` reads
+    // another project file.
+    assert!(all().count() <= 114, "the project commands are plugin commands: {}", all().count());
 }
 
 #[test]

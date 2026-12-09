@@ -8,7 +8,7 @@ cli/src/tools.rs 1
 cli/src/tools/devices.rs 1
 cli/src/tools/integration.rs 3
 cli/src/tools/languages.rs 1
-cli/src/tools/management.rs 2
+cli/src/tools/management.rs 3
 cli/src/tools/pages.rs 2
 cli/src/tools/panel.rs 1
 cli/src/tools/parts.rs 4
@@ -60,6 +60,7 @@ openecraft/src/app/sections_ui.rs 3
 openecraft/src/app/settings_ui.rs 1
 openecraft/src/app/symbol_editor.rs 5
 openecraft/src/app/tables_ui.rs 1
+openecraft/src/app/transfer_ui.rs 2
 openecraft/src/app/vault_ui.rs 1
 openecraft/src/app/windows.rs 9
 openecraft/src/app/wires_ui.rs 1

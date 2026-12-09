@@ -7,7 +7,7 @@ use openecraft_core::archive::{self, ArchiveOptions, ARCHIVE_EXT};
 use openecraft_core::projects::{self, Batch, Database, Entry};
 use openecraft_core::storage::{merge, INDEX_EXT};
 use openecraft_core::store::{layout, is_split_index, FolderStore, ProjectFolder, ProjectFolderStore};
-use openecraft_core::subproject;
+use openecraft_core::{subproject, transfer};
 use openecraft_core::working_copy;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
@@ -123,6 +123,18 @@ pub static TOOLS: &[Tool] = &[
         params: &[param("path", Kind::Str, tr_const!("Subproject file (.oec)"))],
         needs_project: true,
         run: insert_subproject,
+    },
+    Tool {
+        name: "copy_pages_from_project",
+        help: tr_const!("Copies pages of another project file into this project with new ids, drawn in this project's standard: symbols, parts, plot frames, title blocks, report schemes and layers of the same name stay this project's; only those it lacks are copied. Pages of the panel layout and of buildings chosen by structure are skipped"),
+        params: &[
+            param("path", Kind::Str, tr_const!("Project file to copy from")),
+            optional("pages", Kind::Str, tr_const!("Page names, separated by ','")),
+            optional("structure", Kind::Str, tr_const!("Pages whose structure starts with this, e.g. =A1+CAB1")),
+            optional("after", Kind::Str, tr_const!("Page after which the copies are inserted (default: at the end)")),
+        ],
+        needs_project: true,
+        run: copy_pages_from_project,
     },
 ];
 
@@ -505,6 +517,41 @@ fn insert_subproject(s: &mut Session, a: &Args) -> Result<Value, String> {
     let r = subproject::insert(s.legacy_mut()?, &sub, &today())?;
     s.commit();
     Ok(json!({ "name": r.name, "pages_removed": r.pages_removed, "pages_inserted": r.pages_inserted, "devices": r.devices, "parts": r.parts, "renumbered": r.renumbered }))
+}
+
+fn copy_pages_from_project(s: &mut Session, a: &Args) -> Result<Value, String> {
+    let path = Path::new(a.req("path"));
+    let (from, _, _) = crate::session::read_project(path)?;
+    // Pages chosen by structure leave those of the panel layout and of buildings out; a
+    // page named so is refused by copy_pages.
+    let named = subproject::select_pages(&from, &page_list(a), "")?;
+    let mut skipped = Vec::new();
+    let mut pages = named.clone();
+    for id in subproject::select_pages(&from, &[], a.str("structure").unwrap_or_default())? {
+        let Some(pg) = from.pages.iter().find(|p| p.id == id) else { continue };
+        if named.contains(&id) {
+            continue;
+        }
+        if transfer::copies(pg.kind) {
+            pages.push(id);
+        } else {
+            skipped.push(pg.name.clone());
+        }
+    }
+    pages.sort_by_key(|id| from.pages.iter().position(|p| p.id == *id));
+    let prj = s.project()?;
+    let at = match a.str("after").map(str::trim).filter(|n| !n.is_empty()) {
+        Some(n) => openecraft_core::structure::find_page(prj, n)?.ok_or_else(|| tr_fmt!("No page {}", n))? + 1,
+        None => prj.pages.len(),
+    };
+    let (source, target) = (openecraft_core::ref_drawing::base_folder(path), s.path.as_deref().and_then(openecraft_core::ref_drawing::base_folder));
+    let folders = transfer::Folders { from: source.as_deref(), to: target.as_deref() };
+    let r = transfer::copy_pages_between(&from, &pages, s.legacy_mut()?, at, folders)?;
+    s.commit();
+    let prj = s.project()?;
+    let names: Vec<String> = r.pages.iter().filter_map(|id| prj.pages.iter().find(|p| p.id == *id)).map(|p| p.name.clone()).collect();
+    let renamed: Vec<Value> = r.renamed.iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
+    Ok(json!({ "pages": names, "skipped": skipped, "objects": r.objects.len(), "renamed": renamed, "unlinked_reference_drawings": r.unlinked, "unconditioned_options": r.unconditioned, "copied_definitions": { "symbols": r.symbols, "parts": r.parts, "frames": r.frames, "title_blocks": r.title_blocks, "schemes": r.schemes, "layers": r.layers, "options": r.options, "networks": r.networks, "properties": r.properties } }))
 }
 
 #[cfg(test)]

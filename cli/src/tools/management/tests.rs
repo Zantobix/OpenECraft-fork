@@ -386,6 +386,100 @@ fn an_older_archive_converted_in_place_is_kept_first() {
 }
 
 #[test]
+fn pages_are_copied_from_another_project_file() {
+    let dir = temp_dir("mgmt-copy-pages");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("demo.oec");
+    std::fs::write(&path, openecraft_core::sample::demo_project().to_json()).unwrap();
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    let out = run(&mut s, "copy_pages_from_project", json!({ "path": path.display().to_string(), "pages": "2", "after": "1" })).unwrap();
+    assert_eq!(out["pages"].as_array().unwrap().len(), 1);
+    assert!(out["objects"].as_u64().unwrap() > 0);
+    assert!(!out["copied_definitions"]["parts"].as_array().unwrap().is_empty());
+    let prj = s.project().unwrap();
+    assert_eq!(prj.pages.len(), 2);
+    assert!(!prj.pages[1].symbols.is_empty());
+    assert_eq!(out["renamed"], json!([]));
+    // Copied again, its devices are in the project already: the answer names the new tags.
+    let again = run(&mut s, "copy_pages_from_project", json!({ "path": path.display().to_string(), "pages": "2" })).unwrap();
+    let renamed = again["renamed"].as_array().unwrap();
+    assert!(!renamed.is_empty(), "{again}");
+    assert!(renamed.iter().all(|r| r["from"] != r["to"]));
+    assert!(run(&mut s, "copy_pages_from_project", json!({ "path": path.display().to_string(), "pages": "99" })).is_err());
+}
+
+#[test]
+fn pages_chosen_by_structure_skip_those_of_the_panel_layout() {
+    let dir = temp_dir("mgmt-copy-structure");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("demo.oec");
+    let mut demo = openecraft_core::sample::demo_project();
+    for pg in demo.pages.iter_mut() {
+        pg.location = String::new();
+        pg.function = String::new();
+        pg.installation = String::new();
+        pg.assignment = String::new();
+        pg.other = String::new();
+        pg.product = String::new();
+    }
+    let schematic = demo.pages.iter().position(|p| p.kind.is_drawing()).unwrap();
+    let mounting = demo.pages.iter().position(|p| matches!(p.kind, openecraft_core::model::PageKind::Mounting(_))).unwrap();
+    demo.pages[schematic].location = "XCOPY".into();
+    demo.pages[mounting].location = "XCOPY".into();
+    std::fs::write(&path, demo.to_json()).unwrap();
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    let out = run(&mut s, "copy_pages_from_project", json!({ "path": path.display().to_string(), "structure": "+XCOPY" })).unwrap();
+    assert_eq!(out["pages"].as_array().unwrap().len(), 1, "{out}");
+    assert_eq!(out["skipped"], json!([demo.pages[mounting].name]));
+    // Named explicitly, the page of the panel layout is refused.
+    let name = demo.pages[mounting].name.clone();
+    assert!(run(&mut s, "copy_pages_from_project", json!({ "path": path.display().to_string(), "pages": name })).is_err());
+}
+
+#[test]
+fn a_relative_path_of_the_source_rebases_its_reference_drawings_from_the_current_folder() {
+    let dir = std::path::absolute(temp_dir("mgmt-copy-relative")).unwrap();
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::create_dir_all(dir.join("dst")).unwrap();
+    let mut src = openecraft_core::sample::demo_project();
+    let i = src.pages.iter().position(|p| p.kind.is_drawing()).unwrap();
+    let id = src.new_id();
+    src.pages[i].graphics_mut().ref_drawings_mut().push(openecraft_core::model::RefDrawing { id, path: "refs/plan.dxf".into(), ..Default::default() });
+    let name = src.pages[i].name.clone();
+    let source = dir.join("src").join("src.oec");
+    std::fs::write(&source, src.to_json()).unwrap();
+    let target = dir.join("dst").join("main.oec");
+    std::fs::write(&target, Project::new_default().to_json()).unwrap();
+    // The source named relative to the current folder, the target by its absolute path.
+    let cwd = std::env::current_dir().unwrap();
+    let Some(relative) = relative_to(&cwd, &source) else { return };
+    let mut s = session();
+    run(&mut s, "open_project", json!({ "path": target.display().to_string() })).unwrap();
+    let out = run(&mut s, "copy_pages_from_project", json!({ "path": relative.display().to_string(), "pages": name })).unwrap();
+    assert_eq!(out["unlinked_reference_drawings"], json!([]), "{out}");
+    let prj = s.project().unwrap();
+    let pg = prj.pages.last().unwrap();
+    assert_eq!(pg.graphics().ref_drawings()[0].path, "../src/refs/plan.dxf");
+}
+
+/// `to` as a path relative to the folder `from`, when both are on one drive.
+fn relative_to(from: &Path, to: &Path) -> Option<std::path::PathBuf> {
+    let (a, b): (Vec<_>, Vec<_>) = (from.components().collect(), to.components().collect());
+    if a.first() != b.first() {
+        return None;
+    }
+    let common = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let mut out = std::path::PathBuf::new();
+    for _ in common..a.len() {
+        out.push("..");
+    }
+    b[common..].iter().for_each(|c| out.push(c));
+    Some(out)
+}
+
+#[test]
 fn a_project_folder_converted_to_another_file_keeps_no_open_cache() {
     let dir = temp_dir("mgmt-cache");
     let manifest = dir.join("plant").join("Plant.oecproj");

@@ -38,8 +38,15 @@
 1 connection drawn automatically	1 förbindelse ritad automatiskt
 1 device	1 enhet
 1 door	1 dörr
+1 object copied to {}	1 objekt kopierat till {}
+1 object copied to {}, with 1 definition it lacked	1 objekt kopierat till {}, med 1 definition som saknades
+1 object copied to {}, with {} definitions it lacked	1 objekt kopierat till {}, med {} definitioner som saknades
+1 page copied to {}	1 sida kopierad till {}
+1 page copied to {}, with 1 definition it lacked	1 sida kopierad till {}, med 1 definition som saknades
+1 page copied to {}, with {} definitions it lacked	1 sida kopierad till {}, med {} definitioner som saknades
 1 project on the server	1 projekt på servern
 1 rail	1 skena
+1 reference drawing lost the link to its file: link it again.	1 referensritning förlorade länken till sin fil: länka den igen.
 1 window	1 fönster
 1. File › New creates a project (or open the demo from File › Start).	1. Arkiv › Nytt skapar ett projekt (eller öppna demon från Arkiv › Start).
 3D macro	3D-makro
@@ -536,7 +543,9 @@ Copies	Kopior
 Copies function texts between both representations where one is empty	Kopierar funktionstexter mellan de båda representationerna där den ena är tom
 Copies in rows and columns	Kopior i rader och kolumner
 Copies the report pages as fixed pages into another project file; pages output from this project before are replaced	Kopierar rapportsidorna som fasta sidor till en annan projektfil; sidor som tidigare matats ut från det här projektet ersätts
+Copies the selection of the page, or the current page without one, into another open project with new ids, drawn in that project's standard; the selection goes onto the page shown in the other project's window (a schematic, overview or graphics page), where it was on its own page; a page can also be dragged from the page list onto the window of the other project. Needs a second project in a window of its own (View › Windows › Open project in new window…)	Kopierar sidans markering, eller utan markering den aktuella sidan, till ett annat öppet projekt med nya id:n, ritat enligt det projektets standard; markeringen hamnar på sidan som visas i det andra projektets fönster (en kretsschema-, översikts- eller grafiksida), på samma ställe som på sin egen sida; en sida kan också dras från sidlistan till det andra projektets fönster. Kräver ett andra projekt i ett eget fönster (Visa › Fönster › Öppna projekt i nytt fönster…)
 Copies the selection several times; devices get new tags, terminals new numbers.	Kopierar markeringen flera gånger; apparater får nya beteckningar, plintar nya nummer.
+Copies to {}	Kopierar till {}
 Copper busbar system: click start and end point	Samlingsskenesystem av koppar: klicka på start- och slutpunkt
 Copy	Kopiera
 Copy / cut / paste (devices get new tags)	Kopiera / klipp ut / klistra in (apparater får nya beteckningar)
@@ -545,6 +554,7 @@ Copy built-in…	Kopiera inbyggd…
 Copy of	Kopia av
 Copy project	Kopiera projekt
 Copy project…	Kopiera projekt…
+Copy to project	Kopiera till projekt
 Core designations separated by blanks	Ledarbeteckningar åtskilda med blanksteg
 Core labels placed by hand	Ledarbeteckningar placerade manuellt
 Cores 1, 2, 3 … for the wires crossed, plus GNYE	Ledare 1, 2, 3 … för de korsade ledningarna, plus GNYE
@@ -1490,6 +1500,7 @@ New project	Nytt projekt
 New project ID	Nytt projekt-ID
 New project from template	Nytt projekt från mall
 New project from {}	Nytt projekt från {}
+New project in new window	Nytt projekt i nytt fönster
 New project scheme from the selected one	Nytt projektschema från det markerade
 New project, not saved yet	Nytt projekt, inte sparat än
 New report page	Ny rapportsida
@@ -1656,6 +1667,7 @@ Open link	Öppna länk
 Open local recovery copy	Öppna den lokala återställningskopian
 Open or create a project first	Öppna eller skapa ett projekt först
 Open project	Öppna projekt
+Open project in new window…	Öppna projekt i nytt fönster…
 Open project server	Öppna projektservern
 Open projects and files from Autodesk Vault, put the project, exports and 3D models into the vault	Öppna projekt och filer från Autodesk Vault, lägg projektet, exporter och 3D-modeller i valvet
 Open the disk image	Öppna skivavbilden
@@ -1774,11 +1786,13 @@ Page templates (JSON) from another project	Sidmallar (JSON) från ett annat proj
 Page tree	Sidträd
 Page {} (deleted)	Sida {} (borttagen)
 Page {} ({})	Sida {} ({})
+Page {} is locked by {}: nothing can be copied onto it.	Sida {} är låst av {}: inget kan kopieras till den.
 Page {} is now page {}	Sida {} är nu sida {}
 Page {} locked	Sida {} låst
 Page {} – {}	Sida {} – {}
 Pages and templates using the frame follow	Sidor och mallar som använder ramen följer med
 Pages of revision {}	Sidor i revision {}
+Pages of the panel layout and of buildings stay in their project	Sidor för skåplayout och byggnader stannar i sitt projekt
 Pages of the selected block	Sidor i det markerade blocket
 Pages sorted by designation	Sidor sorterade efter beteckning
 Pages, panel layout and plans	Sidor, skåplayout och planer
@@ -2322,6 +2336,7 @@ Settings scheme	Inställningsschema
 Settings scheme (JSON)	Inställningsschema (JSON)
 Settings taken over: {}	Inställningar överförda: {}
 Settings…	Inställningar…
+Several windows lie under the pointer: click the one to drop the page into and drag the page again.	Flera fönster ligger under pekaren: klicka på det som sidan ska släppas i och dra sidan igen.
 Shade every second row	Skugga varannan rad
 Shafts	Schakt
 Share of the capacity kept free for later additions	Andel av kapaciteten som hålls ledig för senare tillägg
@@ -2609,6 +2624,7 @@ The logo of the project properties, e.g. the customer's	Logotypen i projektegens
 The logos of the manufacturers' catalogs on the parts server, beside the details of a part	Logotyperna för tillverkarnas kataloger på artikelservern, bredvid en artikels detaljer
 The macro library has no page macros (Macros › Save page as macro…).	Makrobiblioteket har inga sidmakron (Makron › Spara sida som makro…).
 The macro {} is not a page macro	Makro {} är inte ett sidmakro
+The main project is closed: nothing can be copied into it.	Huvudprojektet är stängt: inget kan kopieras dit.
 The messages of the project check go along with the request	Projektkontrollens meddelanden följer med förfrågan
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Vyns mitt på sidan i mm från ritytans övre vänstra hörn; annars bredvid de andra vyerna
 The model declined the request.	Modellen avböjde förfrågan.
@@ -2655,6 +2671,7 @@ The project changed since the search.	Projektet har ändrats sedan sökningen.
 The project check	Projektkontrollen
 The project could not be restored to before this request: {}	Projektet kunde inte återställas till före denna förfrågan: {}
 The project data is locked by {}: the properties cannot be changed now.	Projektdata är låsta av {}: egenskaperna kan inte ändras nu.
+The project data of {} is locked by {}: nothing can be copied into it.	Projektdata för {} är låsta av {}: inget kan kopieras dit.
 The project database needs the desktop version: the browser cannot search folders.	Projektdatabasen kräver skrivbordsversionen: webbläsaren kan inte söka i mappar.
 The project folder has a new project ID	Projektmappen har ett nytt projekt-ID
 The project has no reference drawings	Projektet har inga referensritningar
@@ -2688,6 +2705,7 @@ The standard {} has a template of this name: choose another name	Standarden {} h
 The state of the save shows in the status bar and in the Project server pane: saved, not saved yet, saving, waiting for the server, failed or partly saved. The local recovery copy is kept besides; it is no save on the project server.	Sparningens tillstånd visas i statusfältet och i panelen Projektserver: sparat, inte sparat ännu, sparar, väntar på servern, misslyckades eller delvis sparat. Den lokala återställningskopian förs dessutom; den är ingen sparning på projektservern.
 The states of the devices and the values at the probes over the time of the simulation	Apparaternas tillstånd och värdena vid mätpunkterna över simuleringens tid
 The symbol is placed in the project	Symbolen är placerad i projektet
+The system does not tell where the windows are: copy the page with its right-click menu › Copy to project.	Systemet talar inte om var fönstren är: kopiera sidan med dess snabbmeny › Kopiera till projekt.
 The target languages changed meanwhile	Målspråken har ändrats under tiden
 The terminal parts name no end brackets or end plates (tech data End bracket, End plate).	Plintartiklarna anger inga ändstopp eller gavelplattor (tekniska data End bracket, End plate).
 The text has an error: correct it on the Text tab to edit its elements.	Texten har ett fel: rätta det på fliken Text för att redigera dess element.
@@ -2702,6 +2720,7 @@ Their places, sizes and busbars are set in the Buildings pane.	Deras platser, m�
 Theme	Tema
 There are several planned devices {} in the segment: change the tag of one of them	Det finns flera planerade apparater {} i segmentet: ändra beteckningen på en av dem
 There are several segments {}: rename one of them	Det finns flera segment {}: byt namn på ett av dem
+These options came along without their configurator condition, which the target does not have or does not meet: {}	Dessa alternativ kom med utan sitt konfiguratorvillkor, som målet inte har eller inte uppfyller: {}
 These settings are edited in their panes:	Dessa inställningar redigeras i sina paneler:
 Thickness	Tjocklek
 Thinner air needs more air flow	Tunnare luft kräver större luftflöde
@@ -2932,6 +2951,7 @@ Writing…	Skriver…
 X {}  Y {} mm · {}	X {}  Y {} mm · {}
 YYYY-MM-DD	ÅÅÅÅ-MM-DD
 You may only view this project.	Du får endast visa det här projektet.
+You may only view {}: nothing can be copied into it.	Du får endast visa {}: inget kan kopieras dit.
 You may review this project: comments, markup and approvals, no other changes.	Du får granska det här projektet: kommentarer, markeringar och godkännanden, inga andra ändringar.
 You use OpenECraft {}. Each version has a page with its changes.	Du använder OpenECraft {}. Varje version har en sida med sina ändringar.
 Your unsaved changes of it are taken back	Dina osparade ändringar i den tas tillbaka
@@ -3141,6 +3161,7 @@ x y	x y
 {} generated pages in the project (changes on them are replaced)	{} genererade sidor i projektet (ändringar på dem ersätts)
 {} grants on the project	{} tilldelningar för projektet
 {} has no function with a symbol; assign it to a device in its properties	{} har ingen funktion med symbol; tilldela den till en apparat i apparatens egenskaper
+{} has no page to copy the objects onto.	{} har ingen sida att kopiera objekten till.
 {} has tripped at {} A	{} har löst ut vid {} A
 {} has unsaved changes. Discard them?	{} har osparade ändringar. Släng dem?
 {} imported into the parts database and added as enclosure {}	{} importerad till artikeldatabasen och tillagd som kapsling {}
@@ -3174,8 +3195,12 @@ x y	x y
 {} modules	{} moduler
 {} modules, {} kWp	{} moduler, {} kWp
 {} moved	{} flyttad
+{} names were taken there and were given new ones.	{} namn var redan upptagna där och fick nya.
 {} new texts in the dictionary	{} nya texter i ordlistan
 {} notes	{} anmärkningar
+{} objects copied to {}	{} objekt kopierade till {}
+{} objects copied to {}, with 1 definition it lacked	{} objekt kopierade till {}, med 1 definition som saknades
+{} objects copied to {}, with {} definitions it lacked	{} objekt kopierade till {}, med {} definitioner som saknades
 {} objects pasted	{} objekt inklistrade
 {} objects selected	{} objekt markerade
 {} objects, {} pages	{} objekt, {} sidor
@@ -3194,6 +3219,9 @@ x y	x y
 {} on released pages were left as they are	{} på frisläppta sidor lämnades oförändrade
 {} on {}	{} på {}
 {} options switched	{} alternativ växlade
+{} pages copied to {}	{} sidor kopierade till {}
+{} pages copied to {}, with 1 definition it lacked	{} sidor kopierade till {}, med 1 definition som saknades
+{} pages copied to {}, with {} definitions it lacked	{} sidor kopierade till {}, med {} definitioner som saknades
 {} pages generated	{} sidor genererade
 {} pages generated; page macros not found: {}	{} sidor genererade; sidmakron som inte hittades: {}
 {} pages get a new name	{} sidor får ett nytt namn
@@ -3219,6 +3247,7 @@ x y	x y
 {} property definitions with {} values including the indexed ones	{} egenskapsdefinitioner med {} värden inklusive de indexerade
 {} rails	{} skenor
 {} records, {} changes, {} conflicts, {} not found in the project	{} poster, {} ändringar, {} konflikter, {} hittades inte i projektet
+{} reference drawings lost the link to their files: link them again.	{} referensritningar förlorade länken till sina filer: länka dem igen.
 {} removed	{} borttagen
 {} renamed: {} pages and devices	{} har bytt namn: {} sidor och apparater
 {} report pages output to {}	{} rapportsidor utmatade till {}
@@ -3242,6 +3271,7 @@ x y	x y
 {} was changed on the project server meanwhile. Your entries are kept; create the copy again to copy the current saved state.	{} har under tiden ändrats på projektservern. Dina inmatningar behålls; skapa kopian igen för att kopiera det nu sparade läget.
 {} was imported into the parts database; its page no longer exists	{} importerades till artikeldatabasen; dess sida finns inte längre
 {} was not opened: the original could not be kept.	{} öppnades inte: originalet kunde inte sparas.
+{} was taken there and is now {}.	{} var redan upptaget där och är nu {}.
 {} windows	{} fönster
 {} wire pieces joined	{} ledningsdelar sammanslagna
 {} wires are cores of the cable	{} ledningar är ledare i kabeln

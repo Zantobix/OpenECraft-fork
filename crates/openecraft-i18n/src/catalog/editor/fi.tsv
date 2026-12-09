@@ -38,8 +38,15 @@
 1 connection drawn automatically	1 yhteys piirretty automaattisesti
 1 device	1 laite
 1 door	1 ovi
+1 object copied to {}	1 objekti kopioitu kohteeseen {}
+1 object copied to {}, with 1 definition it lacked	1 objekti kopioitu kohteeseen {} sekä 1 puuttunut määritys
+1 object copied to {}, with {} definitions it lacked	1 objekti kopioitu kohteeseen {} sekä {} puuttunutta määritystä
+1 page copied to {}	1 sivu kopioitu kohteeseen {}
+1 page copied to {}, with 1 definition it lacked	1 sivu kopioitu kohteeseen {} sekä 1 puuttunut määritys
+1 page copied to {}, with {} definitions it lacked	1 sivu kopioitu kohteeseen {} sekä {} puuttunutta määritystä
 1 project on the server	1 projekti palvelimella
 1 rail	1 kisko
+1 reference drawing lost the link to its file: link it again.	1 viitepiirustus menetti linkin tiedostoonsa: linkitä se uudelleen.
 1 window	1 ikkuna
 1. File › New creates a project (or open the demo from File › Start).	1. Tiedosto › Uusi luo projektin (tai avaa esittely kohdasta Tiedosto › Aloitus).
 3D macro	3D-makro
@@ -544,7 +551,9 @@ Copies	Kopiot
 Copies function texts between both representations where one is empty	Kopioi toimintotekstit esitystapojen välillä, kun toinen on tyhjä
 Copies in rows and columns	Kopiot riveihin ja sarakkeisiin
 Copies the report pages as fixed pages into another project file; pages output from this project before are replaced	Kopioi raporttisivut kiinteinä sivuina toiseen projektitiedostoon; tästä projektista aiemmin tulostetut sivut korvataan
+Copies the selection of the page, or the current page without one, into another open project with new ids, drawn in that project's standard; the selection goes onto the page shown in the other project's window (a schematic, overview or graphics page), where it was on its own page; a page can also be dragged from the page list onto the window of the other project. Needs a second project in a window of its own (View › Windows › Open project in new window…)	Kopioi sivun valinnan, tai ilman valintaa nykyisen sivun, toiseen avoimeen projektiin uusin tunnistein ja piirtää sen kyseisen projektin standardin mukaan; valinta sijoitetaan toisen projektin ikkunassa näkyvälle sivulle (piirikaavio-, yleiskatsaus- tai grafiikkasivulle) samaan kohtaan kuin omalla sivullaan; sivun voi myös vetää sivuluettelosta toisen projektin ikkunaan. Edellyttää toista projektia omassa ikkunassaan (Näytä › Ikkunat › Avaa projekti uudessa ikkunassa…)
 Copies the selection several times; devices get new tags, terminals new numbers.	Kopioi valinnan useita kertoja; laitteet saavat uudet tunnukset, riviliittimet uudet numerot.
+Copies to {}	Kopioi kohteeseen {}
 Copper busbar system: click start and end point	Kuparinen kokoojakiskojärjestelmä: napsauta alku- ja loppupistettä
 Copy	Kopioi
 Copy / cut / paste (devices get new tags)	Kopioi / leikkaa / liitä (laitteet saavat uudet tunnukset)
@@ -553,6 +562,7 @@ Copy built-in…	Kopioi sisäinen…
 Copy of	Kopio projektista
 Copy project	Kopioi projekti
 Copy project…	Kopioi projekti…
+Copy to project	Kopioi projektiin
 Core designations separated by blanks	Johdinmerkinnät välilyönneillä erotettuina
 Core labels placed by hand	Johdinmerkinnät sijoitettu käsin
 Cores 1, 2, 3 … for the wires crossed, plus GNYE	Johtimet 1, 2, 3 … ristityille johdoille sekä GNYE
@@ -1503,6 +1513,7 @@ New project	Uusi projekti
 New project ID	Uusi projektitunnus
 New project from template	Uusi projekti mallista
 New project from {}	Uusi projekti mallista {}
+New project in new window	Uusi projekti uudessa ikkunassa
 New project scheme from the selected one	Uusi projektiskeema valitusta
 New project, not saved yet	Uusi projekti, ei vielä tallennettu
 New report page	Uusi raporttisivu
@@ -1673,6 +1684,7 @@ Open link	Avaa linkki
 Open local recovery copy	Avaa paikallinen palautuskopio
 Open or create a project first	Avaa tai luo ensin projekti
 Open project	Avaa projekti
+Open project in new window…	Avaa projekti uudessa ikkunassa…
 Open project server	Avaa projektipalvelin
 Open projects and files from Autodesk Vault, put the project, exports and 3D models into the vault	Avaa projekteja ja tiedostoja Autodesk Vaultista, tallenna projekti, viennit ja 3D-mallit Vaultiin
 Open the disk image	Avaa levykuva
@@ -1793,12 +1805,14 @@ Page templates (JSON) from another project	Sivumallit (JSON) toisesta projektist
 Page tree	Sivupuu
 Page {} (deleted)	Sivu {} (poistettu)
 Page {} ({})	Sivu {} ({})
+Page {} is locked by {}: nothing can be copied onto it.	Sivu {} on käyttäjän {} lukitsema: sille ei voi kopioida mitään.
 Page {} is now page {}	Sivu {} on nyt sivu {}
 Page {} locked	Sivu {} lukittu
 Page {} – {}	Sivu {} – {}
 Pages and structure	Sivut ja rakenne
 Pages and templates using the frame follow	Kehystä käyttävät sivut ja mallit seuraavat
 Pages of revision {}	Revision {} sivut
+Pages of the panel layout and of buildings stay in their project	Kaappiasennuksen ja rakennusten sivut jäävät omaan projektiinsa
 Pages of the selected block	Valitun lohkon sivut
 Pages sorted by designation	Sivut lajiteltu tunnuksen mukaan
 Pages, panel layout and plans	Sivut, kaappiasennus ja piirrokset
@@ -2346,6 +2360,7 @@ Settings scheme	Asetusskeema
 Settings scheme (JSON)	Asetusskeema (JSON)
 Settings taken over: {}	Asetukset otettiin käyttöön: {}
 Settings…	Asetukset…
+Several windows lie under the pointer: click the one to drop the page into and drag the page again.	Osoittimen alla on useita ikkunoita: napsauta sitä, johon sivu pudotetaan, ja vedä sivu uudelleen.
 Shade every second row	Varjosta joka toinen rivi
 Shafts	Kuilut
 Share of the capacity kept free for later additions	Kapasiteetin osuus, joka jätetään vapaaksi myöhempiä lisäyksiä varten
@@ -2639,6 +2654,7 @@ The logo of the project properties, e.g. the customer's	Projektin ominaisuuksien
 The logos of the manufacturers' catalogs on the parts server, beside the details of a part	Valmistajien luetteloiden logot osapalvelimella osan tietojen vieressä
 The macro library has no page macros (Macros › Save page as macro…).	Makrokirjastossa ei ole sivumakroja (Makrot › Tallenna sivu makrona…).
 The macro {} is not a page macro	Makro {} ei ole sivumakro
+The main project is closed: nothing can be copied into it.	Pääprojekti on suljettu: siihen ei voi kopioida mitään.
 The messages of the project check go along with the request	Projektin tarkistuksen viestit lähetetään pyynnön mukana
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Näkymän keskikohta sivulla millimetreinä piirustusalueen vasemmasta yläkulmasta; muuten muiden näkymien vieressä
 The model declined the request.	Malli kieltäytyi pyynnöstä.
@@ -2684,6 +2700,7 @@ The project changed since the search.	Projekti on muuttunut haun jälkeen.
 The project check	Projektin tarkistus
 The project could not be restored to before this request: {}	Projektia ei voitu palauttaa tätä pyyntöä edeltävään tilaan: {}
 The project data is locked by {}: the properties cannot be changed now.	Projektin tiedot on lukinnut {}: ominaisuuksia ei voi nyt muuttaa.
+The project data of {} is locked by {}: nothing can be copied into it.	Projektin {} tiedot on lukinnut {}: siihen ei voi kopioida mitään.
 The project database needs the desktop version: the browser cannot search folders.	Projektitietokanta vaatii työpöytäversion: selain ei voi hakea kansioista.
 The project folder has a new project ID	Projektikansiolla on uusi projektitunnus
 The project has no reference drawings	Projektissa ei ole viitepiirustuksia
@@ -2727,6 +2744,7 @@ The standard {} has a template of this name: choose another name	Standardissa {}
 The state of the save shows in the status bar and in the Project server pane: saved, not saved yet, saving, waiting for the server, failed or partly saved. The local recovery copy is kept besides; it is no save on the project server.	Tallennuksen tila näkyy tilarivillä ja Projektipalvelin-ruudussa: tallennettu, ei vielä tallennettu, tallennetaan, odotetaan palvelinta, epäonnistui tai tallennettu osittain. Paikallista palautuskopiota pidetään lisäksi; se ei ole tallennus projektipalvelimelle.
 The states of the devices and the values at the probes over the time of the simulation	Laitteiden tilat ja mittauspisteiden arvot simulaation ajan kuluessa
 The symbol is placed in the project	Symbolia käytetään projektissa
+The system does not tell where the windows are: copy the page with its right-click menu › Copy to project.	Järjestelmä ei kerro, missä ikkunat ovat: kopioi sivu sen pikavalikosta › Kopioi projektiin.
 The target languages changed meanwhile	Kohdekielet ovat muuttuneet sillä välin
 The terminal parts name no end brackets or end plates (tech data End bracket, End plate).	Riviliitinosissa ei ole mainittu päätypidikkeitä tai päätylevyjä (tekniset tiedot End bracket, End plate).
 The text has an error: correct it on the Text tab to edit its elements.	Tekstissä on virhe: korjaa se Teksti-välilehdellä muokataksesi sen elementtejä.
@@ -2741,6 +2759,7 @@ Their places, sizes and busbars are set in the Buildings pane.	Niiden paikat, mi
 Theme	Teema
 There are several planned devices {} in the segment: change the tag of one of them	Segmentissä on useita suunniteltuja laitteita {}: muuta yhden niistä tunnusta
 There are several segments {}: rename one of them	Segmenttejä {} on useita: nimeä yksi niistä uudelleen
+These options came along without their configurator condition, which the target does not have or does not meet: {}	Nämä vaihtoehdot kopioitiin ilman konfiguraattorin ehtoa, jota kohteessa ei ole tai joka ei siellä täyty: {}
 These settings are edited in their panes:	Näitä asetuksia muokataan omissa ruuduissaan:
 Thickness	Paksuus
 Thinner air needs more air flow	Ohuempi ilma vaatii suuremman ilmavirran
@@ -2974,6 +2993,7 @@ Writing…	Kirjoittaa…
 X {}  Y {} mm · {}	X {}  Y {} mm · {}
 YYYY-MM-DD	VVVV-KK-PP
 You may only view this project.	Voit vain katsella tätä projektia.
+You may only view {}: nothing can be copied into it.	Voit vain katsella kohdetta {}: siihen ei voi kopioida mitään.
 You may review this project: comments, markup and approvals, no other changes.	Voit tarkastaa tämän projektin: kommentit, merkinnät ja hyväksynnät, ei muita muutoksia.
 You use OpenECraft {}. Each version has a page with its changes.	Käytät OpenECraftia {}. Kullakin versiolla on sivu, jolla on sen muutokset.
 Your sign-in to the project server is no longer valid. Sign in again in the Project server pane; your changes are kept.	Kirjautumisesi projektipalvelimelle ei ole enää voimassa. Kirjaudu uudelleen Projektipalvelin-paneelissa; muutoksesi säilyvät.
@@ -3185,6 +3205,7 @@ x y	x y
 {} generated pages in the project (changes on them are replaced)	{} luotua sivua projektissa (niihin tehdyt muutokset korvataan)
 {} grants on the project	{} myöntöä projektiin
 {} has no function with a symbol; assign it to a device in its properties	Osalla {} ei ole symbolillista toimintoa; liitä se laitteeseen laitteen ominaisuuksissa
+{} has no page to copy the objects onto.	Kohteessa {} ei ole sivua, jolle objektit voisi kopioida.
 {} has tripped at {} A	{} laukesi virralla {} A
 {} has unsaved changes. Discard them?	Kohteessa {} on tallentamattomia muutoksia. Hylätäänkö ne?
 {} imported into the parts database and added as enclosure {}	{} tuotu osatietokantaan ja lisätty koteloksi {}
@@ -3218,8 +3239,12 @@ x y	x y
 {} modules	{} moduulia
 {} modules, {} kWp	{} moduulia, {} kWp
 {} moved	{} siirretty
+{} names were taken there and were given new ones.	{} nimeä oli siellä jo käytössä, ja ne saivat uudet.
 {} new texts in the dictionary	{} uutta tekstiä sanakirjassa
 {} notes	Huomautuksia: {}
+{} objects copied to {}	{} objektia kopioitu kohteeseen {}
+{} objects copied to {}, with 1 definition it lacked	{} objektia kopioitu kohteeseen {} sekä 1 puuttunut määritys
+{} objects copied to {}, with {} definitions it lacked	{} objektia kopioitu kohteeseen {} sekä {} puuttunutta määritystä
 {} objects pasted	{} objektia liitetty
 {} objects selected	{} objektia valittu
 {} objects, {} pages	{} objektia, {} sivua
@@ -3238,6 +3263,9 @@ x y	x y
 {} on released pages were left as they are	{} vapautetuilla sivuilla jätettiin ennalleen
 {} on {}	{} palvelimella {}
 {} options switched	{} vaihtoehtoa kytketty
+{} pages copied to {}	{} sivua kopioitu kohteeseen {}
+{} pages copied to {}, with 1 definition it lacked	{} sivua kopioitu kohteeseen {} sekä 1 puuttunut määritys
+{} pages copied to {}, with {} definitions it lacked	{} sivua kopioitu kohteeseen {} sekä {} puuttunutta määritystä
 {} pages generated	{} sivua luotiin
 {} pages generated; page macros not found: {}	{} sivua luotiin; sivumakroja ei löytynyt: {}
 {} pages get a new name	{} sivua saa uuden nimen
@@ -3263,6 +3291,7 @@ x y	x y
 {} property definitions with {} values including the indexed ones	{} ominaisuusmäärittelyä ja {} arvoa indeksoidut mukaan lukien
 {} rails	{} kiskoa
 {} records, {} changes, {} conflicts, {} not found in the project	{} tietuetta, {} muutosta, {} ristiriitaa, {} ei löytynyt projektista
+{} reference drawings lost the link to their files: link them again.	{} viitepiirustusta menetti linkin tiedostoihinsa: linkitä ne uudelleen.
 {} removed	{} poistettu
 {} renamed: {} pages and devices	{} nimetty uudelleen: {} sivua ja laitetta
 {} report pages output to {}	{} raporttisivua tulostettu kohteeseen {}
@@ -3286,6 +3315,7 @@ x y	x y
 {} was changed on the project server meanwhile. Your entries are kept; create the copy again to copy the current saved state.	Projektia {} on sillä välin muutettu projektipalvelimella. Syöttämäsi tiedot säilyvät; luo kopio uudelleen, jotta nykyinen tallennettu tila kopioidaan.
 {} was imported into the parts database; its page no longer exists	{} tuotiin osatietokantaan; sen sivua ei enää ole
 {} was not opened: the original could not be kept.	Tiedostoa {} ei avattu: alkuperäistä ei voitu säilyttää.
+{} was taken there and is now {}.	{} oli siellä jo käytössä ja on nyt {}.
 {} windows	{} ikkunaa
 {} wire pieces joined	{} johdonpalaa yhdistetty
 {} wires are cores of the cable	{} johtoa on kaapelin johtimia
