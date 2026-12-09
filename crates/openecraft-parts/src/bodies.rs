@@ -511,7 +511,7 @@ pub fn mesh(bodies: &[Body], values: &Values) -> Mesh3d {
 pub fn front(bodies: &[Body], values: &Values, width: f32, height: f32) -> Model2d {
     let mut prims = Vec::new();
     // The front faces of cut bodies; where two pieces of a cut meet is a seam, not an outline.
-    let mut faces: Vec<(Vec<[f32; 3]>, [f32; 3], f32)> = Vec::new();
+    let mut faces: Vec<Face> = Vec::new();
     for (p, src) in pieces(bodies, values) {
         match (p, src) {
             (Piece::Box { min, max, .. }, _) => prims.push(Prim2d::Rect { min: [min[0], height - max[1]], max: [max[0], height - min[1]], fill: false }),
@@ -529,10 +529,13 @@ pub fn front(bodies: &[Body], values: &Values, width: f32, height: f32) -> Model
     Model2d { width, height, prims }
 }
 
+/// A convex polygon with the normal and distance of its plane.
+type Face = (Vec<[f32; 3]>, [f32; 3], f32);
+
 /// The edges of `faces` (convex polygons with their plane) that are not seams: each edge
 /// is split where a corner of another face lies on it, and a part is a seam when just
 /// outside it lies another face of the same plane.
-fn outline(faces: &[(Vec<[f32; 3]>, [f32; 3], f32)]) -> Vec<([f32; 3], [f32; 3])> {
+fn outline(faces: &[Face]) -> Vec<([f32; 3], [f32; 3])> {
     let inside = |f: &[[f32; 3]], n: [f32; 3], q: [f32; 3]| (0..f.len()).all(|k| dot(cross(sub(f[(k + 1) % f.len()], f[k]), sub(q, f[k])), n) >= -EPS);
     let mut out = Vec::new();
     for (i, (f, n, d)) in faces.iter().enumerate() {

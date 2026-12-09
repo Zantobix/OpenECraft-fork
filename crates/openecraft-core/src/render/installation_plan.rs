@@ -233,17 +233,7 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
         let up = i.facing.map(|f| p(-f[0], -f[1]));
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
         symbol_filled(d, prj, (&i.symbol, &i.variant, &i.options), &i.values, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
-        let lines = device_lines(view, i);
-        if !lines.is_empty() {
-            let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
-            let reach = if up.is_some() { 2.0 * sym + 1.8 } else { sym + 1.8 };
-            let at = p(c.x + into.x * reach, c.y + into.y * reach);
-            let h = if into.x > 0.5 { Anchor::Left } else if into.x < -0.5 { Anchor::Right } else { Anchor::Center };
-            let size = pt_to_mm(view.tag_size);
-            for (y, text) in line_offsets(lines.len(), size, into).into_iter().zip(&lines) {
-                d.text(p(at.x, at.y + y), text, size, h, VAnchor::Middle, Ink::Text);
-            }
-        }
+        write_device_lines(d, view, i, c, up, sym);
         if let Some(page) = k.and_then(|k| circuits[k].page) {
             d.link(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym), page);
         }
@@ -273,6 +263,22 @@ pub(crate) fn device_lines(view: &PlanView, i: &installation::Placed) -> Vec<Str
         out.push(i.text.clone());
     }
     out
+}
+
+/// Writes the [`device_lines`] of `i` beside its symbol of radius `sym` at `c` facing `up`.
+fn write_device_lines(d: &mut dyn Draw, view: &PlanView, i: &installation::Placed, c: P, up: Option<P>, sym: f32) {
+    let lines = device_lines(view, i);
+    if lines.is_empty() {
+        return;
+    }
+    let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
+    let reach = if up.is_some() { 2.0 * sym + 1.8 } else { sym + 1.8 };
+    let at = p(c.x + into.x * reach, c.y + into.y * reach);
+    let h = if into.x > 0.5 { Anchor::Left } else if into.x < -0.5 { Anchor::Right } else { Anchor::Center };
+    let size = pt_to_mm(view.tag_size);
+    for (y, text) in line_offsets(lines.len(), size, into).into_iter().zip(&lines) {
+        d.text(p(at.x, at.y + y), text, size, h, VAnchor::Middle, Ink::Text);
+    }
 }
 
 /// Vertical offsets of `n` lines of height `size` written at a point on the side

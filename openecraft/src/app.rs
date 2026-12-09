@@ -1461,6 +1461,30 @@ impl App {
     }
 }
 
+impl App {
+    /// The symbol editor in place of the project, with a bar of its own.
+    fn symbol_editor_screen(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        egui::Panel::top("symed_title").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading(tr("Symbol editor"));
+                ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(tr("Close the symbol editor")).clicked() {
+                        // Unsaved changes: asked first whether they are kept.
+                        if self.library.unsaved() {
+                            self.symed.closing = true;
+                        } else {
+                            self.symed.open = false;
+                        }
+                    }
+                });
+            });
+        });
+        egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_pane(ui));
+        self.symbol_editor_closing(ctx);
+    }
+}
+
 impl eframe::App for App {
     /// Tab picks the next routing of the connection symbol tool while no widget has
     /// the keyboard focus, instead of moving the focus to the first widget.
@@ -1563,25 +1587,7 @@ impl eframe::App for App {
         self.page_pick();
         self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
         if self.symed.open {
-            // The symbol editor in place of the project, with a bar of its own.
-            egui::Panel::top("symed_title").show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.heading(tr("Symbol editor"));
-                    ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button(tr("Close the symbol editor")).clicked() {
-                            // Unsaved changes: asked first whether they are kept.
-                            if self.library.unsaved() {
-                                self.symed.closing = true;
-                            } else {
-                                self.symed.open = false;
-                            }
-                        }
-                    });
-                });
-            });
-            egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_pane(ui));
-            self.symbol_editor_closing(&ctx);
+            self.symbol_editor_screen(ui, &ctx);
         } else {
         egui::Panel::top("ribbon").show(ui, |ui| self.ribbon_bar(ui));
         self.drawing_window = None;

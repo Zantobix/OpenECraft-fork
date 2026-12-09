@@ -63,7 +63,7 @@ fn a_project_takes_along_what_it_uses_of_the_library() {
     crate::families::define(&mut lib, DeviceFamily { key: "user.outdoor".into(), name: "Outdoor".into(), parent: "socket.schuko".into(), ..Default::default() }).unwrap();
     let mut prj = Project::default();
     let keys = adopt(&mut prj, &lib, "user.outdoor");
-    assert_eq!(keys, ["user.outdoor", "socket.schuko"]);
+    assert_eq!(keys, ["socket.schuko", "user.outdoor"], "the base first");
     assert_eq!(prj.symbols.len(), 1);
     // Adopting again replaces, nothing is doubled.
     adopt(&mut prj, &lib, "user.outdoor");
