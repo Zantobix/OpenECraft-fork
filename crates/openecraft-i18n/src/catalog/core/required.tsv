@@ -2388,6 +2388,7 @@ The table must be the name of a table or a list of pairs	Die Tabelle muss der Na
 The value is longer than {} characters	Der Wert ist länger als {} Zeichen	La valeur est plus longue que {} caractères	El valor es más largo que {} caracteres
 The value {} is in the replacement table {} twice	Der Wert {} steht zweimal in der Ersetzungstabelle {}	La valeur {} figure deux fois dans la table de remplacement {}	El valor {} aparece dos veces en la tabla de sustitución {}
 The walls round the point are not closed	Die Wände um den Punkt sind nicht geschlossen	Les murs autour du point ne sont pas fermés	Las paredes alrededor del punto no están cerradas
+The walls would come apart there	Die Wände würden dort auseinandergehen	Les murs se sépareraient à cet endroit	Las paredes se separarían en ese punto
 The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de feuille	El libro no tiene ninguna hoja
 There is no device box at this point: give the device tag	An diesem Punkt ist keine Gerätebox: Betriebsmittelkennzeichen angeben	Il n'y a pas de boîte d'appareil à ce point : indiquez le repère d'appareil	En este punto no hay ninguna caja de dispositivo: indique el identificador del equipo
 There is no element at place {}	An Stelle {} gibt es kein Element	Il n'y a pas d'élément à la position {}	No hay ningún elemento en la posición {}
