@@ -11,5 +11,5 @@ fn a_step_stays_between_the_smallest_and_the_largest_number() {
 #[test]
 fn a_dragged_number_changes_slowly() {
     // Review R33.1: at most one step per 30 points dragged, not at once to the largest.
-    assert!(DRAG_SPEED * 30.0 <= 1.0);
+    const { assert!(DRAG_SPEED * 30.0 <= 1.0) };
 }
