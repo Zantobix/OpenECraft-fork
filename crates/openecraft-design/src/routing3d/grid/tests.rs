@@ -754,3 +754,25 @@ fn wires_without_a_cable_duct_keep_to_the_back_and_the_sides() {
     let w = s.route(a, b, &free, &RoutingRules::default()).expect("a way");
     assert!(w.points.iter().all(|q| (q[2] - 70.0).abs() < 13.0), "{:?}", w.points);
 }
+
+#[test]
+fn a_staircase_is_laid_straight_where_nothing_is_in_the_way() {
+    // R15.17: a route found in the cells along a slanting wall steps; laid straight.
+    let prj = project(single());
+    let s = space(&prj);
+    let stairs: Vec<V3> = (0..6).flat_map(|k| {
+        let (x, y) = (100.0 + 40.0 * k as f32, 200.0 + 40.0 * k as f32);
+        [[x, y, 100.0], [x + 40.0, y, 100.0]]
+    }).collect();
+    let straight = s.unstair(&stairs, 60.0, 10.0);
+    assert_eq!(straight, vec![stairs[0], *stairs.last().unwrap()]);
+    // A real corner stays.
+    let corner = vec![[100.0, 200.0, 100.0], [400.0, 200.0, 100.0], [400.0, 500.0, 100.0]];
+    assert_eq!(s.unstair(&corner, 60.0, 10.0), corner);
+    // Not through a device.
+    let prj = project(with_block());
+    let s = space(&prj);
+    let around = vec![[50.0, 400.0, 250.0], [50.0, 280.0, 250.0], [500.0, 280.0, 250.0], [500.0, 400.0, 250.0]];
+    let kept = s.unstair(&around, 1000.0, 10.0);
+    assert!(kept.len() > 2, "{kept:?}");
+}

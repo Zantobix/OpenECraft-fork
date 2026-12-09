@@ -1298,6 +1298,36 @@ impl Space {
         self.cell_of(q).is_none_or(|i| self.block[i] != 0)
     }
 
+    /// The points of a route without the steps of a staircase: points within `tolerance`
+    /// of the straight line through the points kept are left out (Douglas–Peucker) where
+    /// that line passes no blocked cell (beside its ends). A route found in the cells of
+    /// the grid along a slanting wall runs straight along it then.
+    pub fn unstair(&self, points: &[V3], tolerance: f32, step: f32) -> Vec<V3> {
+        if points.len() < 3 {
+            return points.to_vec();
+        }
+        let free = |a: V3, b: V3| {
+            let n = (dist(a, b) / step).ceil().max(1.0) as usize;
+            (1..n).map(|k| add(a, scale(sub(b, a), k as f32 / n as f32))).filter(|&q| dist(q, a) > step && dist(q, b) > step).all(|q| !self.blocked(q))
+        };
+        let mut keep = vec![false; points.len()];
+        let last = points.len() - 1;
+        (keep[0], keep[last]) = (true, true);
+        let mut stack = vec![(0, last)];
+        while let Some((a, b)) = stack.pop() {
+            if b <= a + 1 {
+                continue;
+            }
+            let (k, off) = (a + 1..b).map(|k| (k, dist_to_segment(points[k], points[a], points[b]))).fold((a + 1, -1.0f32), |m, x| if x.1 > m.1 { x } else { m });
+            if off > tolerance || !free(points[a], points[b]) {
+                keep[k] = true;
+                stack.push((a, k));
+                stack.push((k, b));
+            }
+        }
+        simplify(points.iter().zip(keep).filter(|p| p.1).map(|p| *p.0).collect())
+    }
+
     pub fn coords(&self, idx: usize) -> [usize; 3] {
         [idx % self.n[0], (idx / self.n[0]) % self.n[1], idx / (self.n[0] * self.n[1])]
     }
