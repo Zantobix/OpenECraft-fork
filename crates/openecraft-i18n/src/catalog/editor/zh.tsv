@@ -1032,6 +1032,8 @@ Group the devices by their type (%, the type number of their part)	按类型对�
 Groups shown	显示的组
 HEATER=yes	HEATER=yes
 Hardware configuration and PLC tags for TIA Portal and other PLC tools	用于 TIA Portal 和其他 PLC 工具的硬件组态和 PLC 变量
+Harness {} cannot be told from another one by its tag: rename it	线束 {} 无法通过标记与另一个线束区分：请重命名
+Harness {} has blanks around its tag: remove them	线束 {} 的标记前后有空格：请删除
 Head (CPU / coupler)	头模块（CPU / 耦合器）
 Header row	标题行
 Heat map	热分布图
@@ -2589,6 +2591,7 @@ The plastic cover of the panel; without it the frame, the rails and the wiring b
 The plastic covers of all panels of the field grid of this enclosure	此机柜区域网格中所有面板的塑料盖板
 The plastic covers of all panels of the field grids of every enclosure	每个机柜区域网格中所有面板的塑料盖板
 The plugin Buildings is switched off	插件建筑已关闭
+The plugin Harnesses is switched off	线束插件已关闭
 The plugin Project management is switched off	项目管理插件已关闭
 The plugin of integration is switched off	集成插件已关闭
 The plugin of process engineering is switched off	过程工程插件已关闭
@@ -2711,6 +2714,8 @@ Undo list	撤销列表
 Undo {} steps	撤销 {} 步
 Unexpected answer of the service: {}	服务返回意外的回答：{}
 Ungroup	取消组合
+Unknown connection	未知连接
+Unknown harness	未知线束
 Unlock all	全部解锁
 Unplaced	未放置
 Unplaced ({})	未放置 ({})
