@@ -780,6 +780,7 @@ Unknown field: {}	Onbekend veld: {}
 Unknown format: {}	Onbekende indeling: {}
 Unknown function definition: {}	Onbekende functiedefinitie: {}
 Unknown language: {}	Onbekende taal: {}
+Unknown node: {}	Onbekend knooppunt: {}
 Unknown option {}	Onbekende optie {}
 Unknown parameter: {}	Onbekende parameter: {}
 Unknown part: {}	Onbekend artikel: {}
@@ -788,6 +789,7 @@ Unknown report scheme: {}	Onbekend rapportschema: {}
 Unknown report: {}	Onbekend rapport: {}
 Unknown scheme: {}	Onbekend schema: {}
 Unknown segment	Onbekend segment
+Unknown segment: {}	Onbekend segment: {}
 Unknown setting: {}	Onbekende instelling: {}
 Unknown symbol {}	Onbekend symbool {}
 Unknown symbol: {}	Onbekend symbool: {}

@@ -1232,7 +1232,6 @@ Unknown marker category: {}	Ismeretlen felirattípus: {}
 Unknown material: {}	Ismeretlen anyag: {}
 Unknown medium: {}	Ismeretlen közeg: {}
 Unknown method {}	Ismeretlen módszer: {}
-Unknown node: {}	Ismeretlen csomópont: {}
 Unknown numbering scheme: {}	Ismeretlen számozási séma: {}
 Unknown object class: {}	Ismeretlen objektumosztály: {}
 Unknown order: {}	Ismeretlen sorrend: {}
@@ -1246,7 +1245,6 @@ Unknown preset: {}	Ismeretlen előbeállítás: {}
 Unknown program format {}	Ismeretlen programformátum: {}
 Unknown prompt: {}	Ismeretlen prompt: {}
 Unknown segment kind: {}	Ismeretlen szakasztípus: {}
-Unknown segment: {}	Ismeretlen szakasz: {}
 Unknown separator: {}	Ismeretlen elválasztó: {}
 Unknown shield ends: {}	Ismeretlen árnyékolásvégek: {}
 Unknown side of a rack: {} (front or rear)	Ismeretlen rackoldal: {} (front vagy rear)

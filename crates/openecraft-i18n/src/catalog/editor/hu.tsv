@@ -2600,6 +2600,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	A struktúra szerint csoportosított oldalak szintjei: navigátor, PDF-könyvjelzők, tartalomjegyzék és rendezés. Szintek nélkül az oldalak a teljes jelölésük szerint csoportosulnak.
 The linked file changed since it was read	A kapcsolt fájl a beolvasás óta megváltozott
 The linked file is not found; the embedded copy is drawn	A kapcsolt fájl nem található; a beágyazott másolat jelenik meg
+The list changed since it was shown	A lista megváltozott a megjelenítése óta
 The list changed since it was shown. Try again.	A lista megváltozott a megjelenítés óta. Próbálja újra.
 The local recovery copy is of {}: your latest changes are not in it yet	A helyi helyreállítási másolat {} időpontú: a legutóbbi módosításai még nincsenek benne
 The lock was refused	A zárolást elutasították
@@ -2616,6 +2617,7 @@ The modifiers that turn the wheel sideways or make it zoom are set under Modifie
 The modules no string takes yet in series, on the first inverter	A még egy stringhez sem tartozó modulok sorba kötve, az első inverteren
 The name is empty or used by another report block	A név üres, vagy egy másik kimutatásblokk használja
 The name on the server needs letters, digits, space, - _ . (up to 64 characters).	A szerveren lévő név betűkből, számjegyekből, szóközökből, - _ . jelekből állhat (legfeljebb 64 karakter).
+The name {} is used twice: rename one of them	A(z) {} név kétszer szerepel: nevezze át az egyiket
 The names of its pages follow	Oldalainak neve is változik
 The new features of every version of OpenECraft, one page per version	Az OpenECraft minden verziójának új funkciói, verziónként egy oldal
 The open project already has your version	A megnyitott projekt már az Ön változatát tartalmazza
@@ -2634,6 +2636,7 @@ The plastic cover of the panel; without it the frame, the rails and the wiring b
 The plastic covers of all panels of the field grid of this enclosure	A szekrény mezőrácsa összes mezőjének műanyag burkolata
 The plastic covers of all panels of the field grids of every enclosure	Minden szekrény mezőrácsai összes mezőjének műanyag burkolata
 The plugin Buildings is switched off	Az Épületek bővítmény ki van kapcsolva
+The plugin Field wiring is switched off	A Terepi huzalozás bővítmény ki van kapcsolva
 The plugin Harnesses is switched off	A Kábelkötegek bővítmény ki van kapcsolva
 The plugin Project management is switched off	A Projektkezelés bővítmény ki van kapcsolva
 The plugin of integration is switched off	Az integráció bővítménye ki van kapcsolva

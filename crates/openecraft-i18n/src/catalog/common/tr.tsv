@@ -781,6 +781,7 @@ Unknown field: {}	Bilinmeyen alan: {}
 Unknown format: {}	Bilinmeyen biçim: {}
 Unknown function definition: {}	Bilinmeyen fonksiyon tanımı: {}
 Unknown language: {}	Bilinmeyen dil: {}
+Unknown node: {}	Bilinmeyen düğüm: {}
 Unknown option {}	Bilinmeyen seçenek {}
 Unknown parameter: {}	Bilinmeyen parametre: {}
 Unknown part: {}	Bilinmeyen parça: {}
@@ -789,6 +790,7 @@ Unknown report scheme: {}	Bilinmeyen rapor düzeni: {}
 Unknown report: {}	Bilinmeyen rapor: {}
 Unknown scheme: {}	Bilinmeyen şema: {}
 Unknown segment	Bilinmeyen segment
+Unknown segment: {}	Bilinmeyen segment: {}
 Unknown setting: {}	Bilinmeyen ayar: {}
 Unknown symbol {}	Bilinmeyen sembol {}
 Unknown symbol: {}	Bilinmeyen sembol: {}

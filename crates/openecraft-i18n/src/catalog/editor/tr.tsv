@@ -2600,6 +2600,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Yapıya göre gruplanmış sayfaların seviyeleri: gezgin, PDF yer işaretleri, içindekiler ve sıralama. Seviye yoksa sayfalar tam tanımlarına göre gruplanır.
 The linked file changed since it was read	İlişkilendirilmiş dosya okunduktan sonra değişti
 The linked file is not found; the embedded copy is drawn	İlişkilendirilmiş dosya bulunamadı; gömülü kopya çizilir
+The list changed since it was shown	Liste gösterildiğinden beri değişti
 The list changed since it was shown. Try again.	Liste gösterildiğinden beri değişti. Yeniden deneyin.
 The local recovery copy is of {}: your latest changes are not in it yet	Yerel kurtarma kopyası {} tarihli: son değişiklikleriniz henüz içinde değil
 The lock was refused	Kilit reddedildi
@@ -2616,6 +2617,7 @@ The modifiers that turn the wheel sideways or make it zoom are set under Modifie
 The modules no string takes yet in series, on the first inverter	Henüz hiçbir dizinin almadığı modüller, seri olarak, ilk invertörde
 The name is empty or used by another report block	Ad boş ya da başka bir rapor bloğu tarafından kullanılıyor
 The name on the server needs letters, digits, space, - _ . (up to 64 characters).	Sunucudaki ad harf, rakam, boşluk, - _ . içerebilir (en çok 64 karakter).
+The name {} is used twice: rename one of them	{} adı iki kez kullanılıyor: birini yeniden adlandırın
 The names of its pages follow	Sayfalarının adları da değişir
 The new features of every version of OpenECraft, one page per version	OpenECraft'ın her sürümünün yeni özellikleri, sürüm başına bir sayfa
 The open project already has your version	Açık projede zaten sizin sürümünüz var
@@ -2635,6 +2637,7 @@ The plastic covers of all panels of the field grid of this enclosure	Bu panonun 
 The plastic covers of all panels of the field grids of every enclosure	Her panonun alan ızgaralarındaki tüm panellerin plastik kapakları
 The plugin Buildings is switched off	Binalar eklentisi kapalı
 The plugin Check settings is switched off	Kontrol ayarları eklentisi kapalı
+The plugin Field wiring is switched off	Saha kablolaması eklentisi kapalı
 The plugin Harnesses is switched off	Kablo demetleri eklentisi kapalı
 The plugin Project management is switched off	Proje yönetimi eklentisi kapalı
 The plugin of integration is switched off	Entegrasyon eklentisi kapalı

@@ -781,6 +781,7 @@ Unknown field: {}	Ismeretlen mező: {}
 Unknown format: {}	Ismeretlen formátum: {}
 Unknown function definition: {}	Ismeretlen funkciódefiníció: {}
 Unknown language: {}	Ismeretlen nyelv: {}
+Unknown node: {}	Ismeretlen csomópont: {}
 Unknown option {}	Ismeretlen opció: {}
 Unknown parameter: {}	Ismeretlen paraméter: {}
 Unknown part: {}	Ismeretlen alkatrész: {}
@@ -789,6 +790,7 @@ Unknown report scheme: {}	Ismeretlen kimutatásséma: {}
 Unknown report: {}	Ismeretlen kimutatás: {}
 Unknown scheme: {}	Ismeretlen séma: {}
 Unknown segment	Ismeretlen szegmens
+Unknown segment: {}	Ismeretlen szakasz: {}
 Unknown setting: {}	Ismeretlen beállítás: {}
 Unknown symbol {}	Ismeretlen szimbólum: {}
 Unknown symbol: {}	Ismeretlen szimbólum: {}

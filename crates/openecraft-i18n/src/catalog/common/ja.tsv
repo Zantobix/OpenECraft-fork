@@ -775,6 +775,7 @@ Unknown field: {}	不明なフィールド: {}
 Unknown format: {}	不明な形式: {}
 Unknown function definition: {}	不明な機能定義: {}
 Unknown language: {}	不明な言語: {}
+Unknown node: {}	不明なノード: {}
 Unknown option {}	不明なオプション {}
 Unknown parameter: {}	不明なパラメーター: {}
 Unknown part: {}	不明な部品: {}
@@ -783,6 +784,7 @@ Unknown report scheme: {}	不明なレポートスキーム: {}
 Unknown report: {}	不明なレポート: {}
 Unknown scheme: {}	不明なスキーム: {}
 Unknown segment	不明なセグメント
+Unknown segment: {}	不明な区間: {}
 Unknown setting: {}	不明な設定: {}
 Unknown symbol {}	不明なシンボル {}
 Unknown symbol: {}	不明なシンボル: {}

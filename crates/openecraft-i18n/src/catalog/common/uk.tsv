@@ -781,6 +781,7 @@ Unknown field: {}	Невідоме поле: {}
 Unknown format: {}	Невідомий формат: {}
 Unknown function definition: {}	Невідоме визначення функції: {}
 Unknown language: {}	Невідома мова: {}
+Unknown node: {}	Невідомий вузол: {}
 Unknown option {}	Невідомий параметр {}
 Unknown parameter: {}	Невідомий параметр: {}
 Unknown part: {}	Невідомий виріб: {}
@@ -789,6 +790,7 @@ Unknown report scheme: {}	Невідома схема звіту: {}
 Unknown report: {}	Невідомий звіт: {}
 Unknown scheme: {}	Невідома схема: {}
 Unknown segment	Невідомий сегмент
+Unknown segment: {}	Невідома ділянка: {}
 Unknown setting: {}	Невідомий параметр: {}
 Unknown symbol {}	Невідомий символ {}
 Unknown symbol: {}	Невідомий символ: {}

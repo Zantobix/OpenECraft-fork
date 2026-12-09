@@ -1232,7 +1232,6 @@ Unknown marker category: {}	Неизвестная категория марке
 Unknown material: {}	Неизвестный материал: {}
 Unknown medium: {}	Неизвестная среда: {}
 Unknown method {}	Неизвестный метод {}
-Unknown node: {}	Неизвестный узел: {}
 Unknown numbering scheme: {}	Неизвестная схема нумерации: {}
 Unknown object class: {}	Неизвестный класс объекта: {}
 Unknown order: {}	Неизвестный порядок: {}
@@ -1246,7 +1245,6 @@ Unknown preset: {}	Неизвестный шаблон: {}
 Unknown program format {}	Неизвестный формат программы {}
 Unknown prompt: {}	Неизвестный промпт: {}
 Unknown segment kind: {}	Неизвестный вид участка: {}
-Unknown segment: {}	Неизвестный участок: {}
 Unknown separator: {}	Неизвестный разделитель: {}
 Unknown shield ends: {}	Неизвестные концы экрана: {}
 Unknown side of a rack: {} (front or rear)	Неизвестная сторона стойки: {} (front или rear)

@@ -2630,6 +2630,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Rakenteen mukaan ryhmiteltyjen sivujen tasot: navigaattori, PDF-kirjanmerkit, sisällysluettelo ja lajittelu. Ilman tasoja sivut ryhmitellään koko tunnuksensa mukaan.
 The linked file changed since it was read	Linkitetty tiedosto on muuttunut lukemisen jälkeen
 The linked file is not found; the embedded copy is drawn	Linkitettyä tiedostoa ei löydy; upotettu kopio piirretään
+The list changed since it was shown	Luettelo on muuttunut sen näyttämisen jälkeen
 The list changed since it was shown. Try again.	Luettelo on muuttunut näyttämisen jälkeen. Yritä uudelleen.
 The local recovery copy is of {}: your latest changes are not in it yet	Paikallinen palautuskopio on ajalta {}: viimeisimmät muutoksesi eivät ole vielä siinä
 The lock was refused	Lukitus evättiin
@@ -2646,6 +2647,7 @@ The modifiers that turn the wheel sideways or make it zoom are set under Modifie
 The modules no string takes yet in series, on the first inverter	Moduulit, joita mikään merkkijono ei vielä ota, sarjassa, ensimmäiseen vaihtosuuntaajaan
 The name is empty or used by another report block	Nimi on tyhjä tai toinen raporttilohko käyttää sitä
 The name on the server needs letters, digits, space, - _ . (up to 64 characters).	Nimessä palvelimella saa olla kirjaimia, numeroita, välilyöntejä, - _ . (enintään 64 merkkiä).
+The name {} is used twice: rename one of them	Nimi {} on käytössä kahdesti: nimeä toinen uudelleen
 The names of its pages follow	Sen sivujen nimet muuttuvat mukana
 The new features of every version of OpenECraft, one page per version	OpenECraftin kunkin version uudet ominaisuudet, yksi sivu versiota kohti
 The open project already has your version	Avoimessa projektissa on jo versiosi
@@ -2664,6 +2666,7 @@ The plastic cover of the panel; without it the frame, the rails and the wiring b
 The plastic covers of all panels of the field grid of this enclosure	Tämän kotelon kenttäruudukon kaikkien kenttien muovisuojukset
 The plastic covers of all panels of the field grids of every enclosure	Jokaisen kotelon kenttäruudukoiden kaikkien kenttien muovisuojukset
 The plugin Buildings is switched off	Liitännäinen Rakennukset on poistettu käytöstä
+The plugin Field wiring is switched off	Kenttäjohdotus-laajennus on poistettu käytöstä
 The plugin Harnesses is switched off	Johtosarjat-liitännäinen on poissa käytöstä
 The plugin Project management is switched off	Liitännäinen Projektinhallinta on poistettu käytöstä
 The plugin of integration is switched off	Integraation laajennus on poistettu käytöstä

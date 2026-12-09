@@ -1217,7 +1217,6 @@ Unknown marker category: {}	未知标记类别：{}
 Unknown material: {}	未知材料：{}
 Unknown medium: {}	未知介质：{}
 Unknown method {}	未知方法 {}
-Unknown node: {}	未知节点：{}
 Unknown numbering scheme: {}	未知编号方案：{}
 Unknown object class: {}	未知对象类别：{}
 Unknown order: {}	未知顺序：{}
@@ -1231,7 +1230,6 @@ Unknown preset: {}	未知预设：{}
 Unknown program format {}	未知程序格式 {}
 Unknown prompt: {}	未知提示词：{}
 Unknown segment kind: {}	未知布线段类型：{}
-Unknown segment: {}	未知布线段：{}
 Unknown separator: {}	未知分隔符：{}
 Unknown shield ends: {}	未知屏蔽端：{}
 Unknown side of a rack: {} (front or rear)	未知的机架侧：{}（front 或 rear）

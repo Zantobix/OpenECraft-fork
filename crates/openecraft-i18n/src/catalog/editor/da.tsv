@@ -2600,6 +2600,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Niveauerne for siderne grupperet efter struktur: navigator, PDF-bogmærker, indholdsfortegnelse og sortering. Uden niveauer grupperes siderne efter hele deres betegnelse.
 The linked file changed since it was read	Den tilknyttede fil er ændret, siden den blev læst
 The linked file is not found; the embedded copy is drawn	Den tilknyttede fil findes ikke; den indlejrede kopi tegnes
+The list changed since it was shown	Listen er ændret, siden den blev vist
 The list changed since it was shown. Try again.	Listen er ændret, siden den blev vist. Prøv igen.
 The local recovery copy is of {}: your latest changes are not in it yet	Den lokale gendannelseskopi er fra {}: dine seneste ændringer er endnu ikke med i den
 The lock was refused	Låsen blev afvist
@@ -2616,6 +2617,7 @@ The modifiers that turn the wheel sideways or make it zoom are set under Modifie
 The modules no string takes yet in series, on the first inverter	Modulerne, som ingen streng tager endnu, i serie, på den første inverter
 The name is empty or used by another report block	Navnet er tomt eller bruges af en anden rapportblok
 The name on the server needs letters, digits, space, - _ . (up to 64 characters).	Navnet på serveren består af bogstaver, cifre, mellemrum, - _ . (højst 64 tegn).
+The name {} is used twice: rename one of them	Navnet {} bruges to gange: omdøb det ene
 The names of its pages follow	Navnene på dets sider følger med
 The new features of every version of OpenECraft, one page per version	De nye funktioner i hver version af OpenECraft, én side pr. version
 The open project already has your version	Det åbne projekt har allerede din version
@@ -2635,6 +2637,7 @@ The plastic covers of all panels of the field grid of this enclosure	Plastafdæk
 The plastic covers of all panels of the field grids of every enclosure	Plastafdækningerne på alle felter i feltrasterne i hver kapsling
 The plugin Buildings is switched off	Pluginet Bygninger er slået fra
 The plugin Check settings is switched off	Pluginet Kontrolindstillinger er slået fra
+The plugin Field wiring is switched off	Pluginet Feltledningsføring er slået fra
 The plugin Harnesses is switched off	Pluginet Ledningsnet er slået fra
 The plugin Project management is switched off	Pluginet Projektstyring er slået fra
 The plugin of integration is switched off	Integrationens plugin er slået fra

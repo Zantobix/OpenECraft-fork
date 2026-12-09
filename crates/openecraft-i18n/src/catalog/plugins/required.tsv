@@ -1861,7 +1861,6 @@ Unknown material: {}	Unbekanntes Material: {}	Matériau inconnu : {}	Material de
 Unknown medium: {}	Unbekanntes Medium: {}	Fluide inconnu : {}	Medio desconocido: {}
 Unknown method {}	Unbekannte Methode {}	Méthode inconnue {}	Método desconocido {}
 Unknown mounting: {}	Unbekannte Montage: {}	Montage inconnu : {}	Montaje desconocido: {}
-Unknown node: {}	Unbekannter Knoten: {}	Nœud inconnu : {}	Nodo desconocido: {}
 Unknown numbering scheme: {}	Unbekanntes Nummerierungsschema: {}	Schéma de numérotation inconnu : {}	Esquema de numeración desconocido: {}
 Unknown object class: {}	Unbekannte Objektklasse: {}	Classe d'objet inconnue : {}	Clase de objeto desconocida: {}
 Unknown order: {}	Unbekannte Reihenfolge: {}	Ordre inconnu : {}	Orden desconocido: {}
@@ -1880,7 +1879,6 @@ Unknown prompt: {}	Unbekannter Prompt: {}	Invite inconnue : {}	Instrucción desc
 Unknown protection: {}	Unbekannter Schutz: {}	Protection inconnue : {}	Protección desconocida: {}
 Unknown roof shape: {}	Unbekannte Dachform: {}	Forme de toit inconnue : {}	Forma de cubierta desconocida: {}
 Unknown segment kind: {}	Unbekannte Abschnittsart: {}	Type de tronçon inconnu : {}	Tipo de tramo desconocido: {}
-Unknown segment: {}	Unbekannter Abschnitt: {}	Tronçon inconnu : {}	Tramo desconocido: {}
 Unknown separator: {}	Unbekanntes Trennzeichen: {}	Séparateur inconnu : {}	Separador desconocido: {}
 Unknown setting {}: use ask, always or never	Unbekannte Einstellung {}: ask, always oder never verwenden	Réglage inconnu {} : utiliser ask, always ou never	Ajuste desconocido {}: usar ask, always o never
 Unknown shield ends: {}	Unbekannte Schirmenden: {}	Extrémités de blindage inconnues : {}	Extremos de pantalla desconocidos: {}

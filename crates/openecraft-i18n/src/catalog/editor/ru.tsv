@@ -2599,6 +2599,7 @@ The last save failed: {}. Your changes are not saved on the project server; the 
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Уровни листов, сгруппированных по структуре: навигатор, закладки PDF, содержание и сортировка. Без уровней листы группируются по полному обозначению.
 The linked file changed since it was read	Связанный файл изменился с момента чтения
 The linked file is not found; the embedded copy is drawn	Связанный файл не найден; рисуется встроенная копия
+The list changed since it was shown	Список изменился с момента показа
 The list changed since it was shown. Try again.	Список изменился с момента показа. Повторите попытку.
 The local recovery copy is of {}: your latest changes are not in it yet	Локальная копия восстановления от {}: ваших последних изменений в ней ещё нет
 The lock was refused	Блокировка отклонена
@@ -2615,6 +2616,7 @@ The modifiers that turn the wheel sideways or make it zoom are set under Modifie
 The modules no string takes yet in series, on the first inverter	Модули, не занятые ни одной цепочкой, последовательно, на первом инверторе
 The name is empty or used by another report block	Имя пустое или занято другим блоком отчёта
 The name on the server needs letters, digits, space, - _ . (up to 64 characters).	Имя на сервере состоит из букв, цифр, пробелов, - _ . (до 64 символов).
+The name {} is used twice: rename one of them	Имя {} используется дважды: переименуйте одно из них
 The names of its pages follow	Имена его листов меняются вместе с ним
 The new features of every version of OpenECraft, one page per version	Новые функции каждой версии OpenECraft, по странице на версию
 The open project already has your version	Открытый проект уже содержит вашу версию
@@ -2634,6 +2636,7 @@ The plastic covers of all panels of the field grid of this enclosure	Пласт�
 The plastic covers of all panels of the field grids of every enclosure	Пластиковые крышки всех полей сеток полей каждого шкафа
 The plugin Buildings is switched off	Плагин «Здания» отключён
 The plugin Check settings is switched off	Плагин «Настройки проверки» отключён
+The plugin Field wiring is switched off	Плагин «Полевой монтаж» отключён
 The plugin Harnesses is switched off	Плагин «Жгуты» отключён
 The plugin Project management is switched off	Плагин «Управление проектами» отключён
 The plugin of integration is switched off	Плагин интеграции отключён

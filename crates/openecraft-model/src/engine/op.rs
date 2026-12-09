@@ -103,6 +103,7 @@ macro_rules! project_fields {
                     (FieldValue::layout(a), FieldValue::layout(b)) => a.same(b),
                     (FieldValue::review(a), FieldValue::review(b)) => a.same(b),
                     (FieldValue::property_db(a), FieldValue::property_db(b)) => a.same(b),
+                    (FieldValue::field(a), FieldValue::field(b)) => a.same(b),
                     _ => self == other,
                 }
             }
@@ -127,6 +128,9 @@ macro_rules! project_fields {
                 }
                 if let FieldValue::property_db(v) = self {
                     return p.property_db.same(v);
+                }
+                if let FieldValue::field(v) = self {
+                    return p.field.same(v);
                 }
                 match self { $(FieldValue::$f(v) => p.$f == *v),* }
             }
@@ -158,14 +162,16 @@ macro_rules! project_fields {
     };
 }
 
-/// Whether the field named `f` is the cables, the harnesses, the forms, the layout, the review or the property library
-/// and `a` and `b` hold the same ones: a cable length, a harness length or topology position, a measure of a plot frame,
-/// a value of the buildings, a position of the review or a placement that is not a number is never `==` to itself.
+/// Whether the field named `f` is the cables, the harnesses, the forms, the field wiring, the layout, the review or the
+/// property library and `a` and `b` hold the same ones: a cable length, a harness length or topology position, a measure
+/// of a plot frame or the route network, a value of the buildings, a position of the review or a placement that is not
+/// a number is never `==` to itself.
 fn same_floats(f: &str, a: &Project, b: &Project) -> bool {
     match f {
         "cables" => Cable::same_list(&a.cables, &b.cables),
         "harnesses" => harness::Harness::same_list(&a.harnesses, &b.harnesses),
         "forms" => a.forms.same(&b.forms),
+        "field" => a.field.same(&b.field),
         "layout" => a.layout.same(&b.layout),
         "review" => a.review.same(&b.review),
         "property_db" => a.property_db.same(&b.property_db),
