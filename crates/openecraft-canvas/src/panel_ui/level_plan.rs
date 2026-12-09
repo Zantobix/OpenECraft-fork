@@ -696,8 +696,9 @@ impl PanelUi {
                     let opening = hit_wall.and_then(|(id, u, _)| opening_at(&lv.walls, id, u)).map(|o| o.0);
                     self.level_opening = opening;
                     self.level_wall = if opening.is_some() { None } else { hit_wall.map(|h| h.0) };
-                    if let Some(k) = hit_room {
-                        // The room's properties beside the plan.
+                    // The room's properties beside the plan; not an outdoor area, which a click
+                    // beside the building would open (chosen in the navigator, R15.11).
+                    if let Some(k) = hit_room.filter(|&k| !prj.layout.enclosures[k].outdoor) {
                         self.enclosure = k;
                     }
                 }
@@ -783,7 +784,20 @@ impl PanelUi {
             }
             // (An outdoor area's name out of the buildings, R11.22.)
             let centre = { let c = bld::name_point(prj, &poses, k); let v = bp.local([c[0], 0.0, c[1]]); to_screen([v[0], v[2]]) };
-            names.push(painter.text(centre, egui::Align2::CENTER_CENTER, &e.name, egui::FontId::proportional(if chosen { 15.0 } else { 13.0 }), if chosen { pal.text } else { pal.text.gamma_multiply(0.7) }));
+            // 400 mm high on the floor, 13 to 26 px, beside the symbols of the devices rather
+            // than on them (R15.27).
+            let size = (400.0 * zoom).clamp(13.0, 26.0) + if chosen { 2.0 } else { 0.0 };
+            let color = if chosen { pal.text } else { pal.text.gamma_multiply(0.7) };
+            let galley = painter.layout_no_wrap(e.name.clone(), egui::FontId::proportional(size), color);
+            let gs = galley.size();
+            let symbols: Vec<Rect> = shown.2.iter().map(|c| Rect::from_center_size(*c, vec2(2.0 * device_pick, 2.0 * device_pick))).collect();
+            let at = [(0.0, 0.0), (0.0, 1.2), (0.0, -1.2), (1.0, 0.0), (-1.0, 0.0), (0.0, 2.4), (0.0, -2.4), (1.0, 1.2), (-1.0, -1.2), (1.0, -1.2), (-1.0, 1.2)]
+                .iter()
+                .map(|(fx, fy)| Rect::from_center_size(centre + vec2(fx * gs.x, fy * gs.y), gs))
+                .find(|r| !symbols.iter().any(|q| q.intersects(*r)) && !names.iter().any(|q: &Rect| q.intersects(*r)))
+                .unwrap_or_else(|| Rect::from_center_size(centre, gs));
+            painter.galley(at.min, galley, color);
+            names.push(at);
             // Its cabinets.
             for c in panel::cabinets_in(&prj.layout, k) {
                 let fp: Vec<Pos2> = panel::footprint(prj, k, c).iter().map(|q| to_screen(in_building(k, *q))).collect();
@@ -848,6 +862,21 @@ impl PanelUi {
                     }
                 }
             }
+        }
+        // The corner pieces of walls meeting at an angle (R7.6): filled, their outline where
+        // no wall covers it.
+        for (j, &c) in shapes.iter().enumerate().skip(lv.walls.len()) {
+            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), opaque(pal.canvas, pal.line, 0.55), Stroke::NONE));
+            for e in 0..4 {
+                for (s0, s1) in walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
+                    painter.line_segment([to_screen(s0), to_screen(s1)], Stroke::new(1.2, pal.line));
+                }
+            }
+        }
+        // The doors and windows over the walls and corner pieces, also at a corner (R15.3):
+        // the gap in the wall cleared, then their lines.
+        for w in &lv.walls {
+            let (len, h) = (w.length(), w.thickness / 2.0);
             for o in &w.openings {
                 let side = if o.left { w.left() } else { [-w.left()[0], -w.left()[1]] };
                 let right = [side[1], -side[0]];
@@ -855,6 +884,9 @@ impl PanelUi {
                 let (start, x) = if forward { (w.at(0.0, 0.0), o.at) } else { (w.at(len, 0.0), len - o.at - o.width) };
                 let at = |u: f32, into: f32| to_screen([start[0] + right[0] * u + side[0] * (h + into), start[1] + right[1] * u + side[1] * (h + into)]);
                 let ink = pal.line;
+                if matches!(o.opening, Opening::Door | Opening::Window) {
+                    painter.add(Shape::convex_polygon(vec![at(x, 0.0), at(x + o.width, 0.0), at(x + o.width, -2.0 * h), at(x, -2.0 * h)], pal.canvas, Stroke::NONE));
+                }
                 match o.opening {
                     Opening::Window => {
                         let chosen = self.level_opening == Some(o.id);
@@ -888,16 +920,6 @@ impl PanelUi {
                         let stroke = if self.level_opening == Some(o.id) { Stroke::new(2.5, pal.selected) } else { Stroke::new(1.0, super::routing_ui::PIPE_COLOR) };
                         painter.add(Shape::convex_polygon(c.to_vec(), super::routing_ui::PIPE_COLOR.gamma_multiply(0.4), stroke));
                     }
-                }
-            }
-        }
-        // The corner pieces of walls meeting at an angle (R7.6): filled, their outline where
-        // no wall covers it.
-        for (j, &c) in shapes.iter().enumerate().skip(lv.walls.len()) {
-            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), opaque(pal.canvas, pal.line, 0.55), Stroke::NONE));
-            for e in 0..4 {
-                for (s0, s1) in walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, j) {
-                    painter.line_segment([to_screen(s0), to_screen(s1)], Stroke::new(1.2, pal.line));
                 }
             }
         }
