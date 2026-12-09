@@ -80,7 +80,9 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
 pub fn family_header(ui: &mut egui::Ui, prj: &Project, lib: &Project, family: &str) -> bool {
     let name = families::get(prj, family).map(families::title).unwrap_or_default();
     let origin = families::library::origin(lib, prj, family);
-    ui.horizontal(|ui| {
+    // Wrapped: in a narrow pane the button goes onto the next line instead of being cut
+    // off (R33.5).
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(tr("Device family")).weak());
         ui.label(RichText::new(name).strong());
         ui.label(RichText::new(format!("({})", origin.short())).weak()).on_hover_text(origin.describe());
@@ -107,7 +109,8 @@ pub fn part_card(ui: &mut egui::Ui, prj: &Project, p: &openecraft_core::parts::P
             None => openecraft_ui::part_editor::model_2d_preview(ui, prj.symbol_cache.front_view(p).as_deref(), size),
         }
         ui.vertical(|ui| {
-            ui.label(RichText::new(p.number.as_str()).strong());
+            ui.set_max_width(ui.available_width());
+            ui.add(egui::Label::new(RichText::new(p.number.as_str()).strong()).wrap());
             ui.add(egui::Label::new(p.description.as_str()).wrap());
             if let Some(h) = p.tech_value("Mounting height") {
                 ui.weak(tr_fmt!("Mounting height: {}", h.trim()));
@@ -393,3 +396,6 @@ impl PanelUi {
 fn panel_item(prj: &Project, id: u64) -> Option<openecraft_core::panel::PanelItem> {
     prj.layout.enclosures.iter().find_map(|e| e.item(id).cloned())
 }
+
+#[cfg(test)]
+mod tests;
