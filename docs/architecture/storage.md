@@ -145,6 +145,16 @@ its kind, written as readable JSON. Every standard folder can hold every kind:
   single value that the record holds otherwise than its file (a translation both changed) refuses to open, naming
   both files. Older builds refuse a folder of layout 10 by its layout and an archive of it by the archive version 5
   (`ARCHIVE_VERSION`; 3 and 4 are still read): version 4 readers would take such an archive without these items.
+- Standards (3.6): the project's ordered list of standards, the lists of single kinds, the pinned items and
+  the items of the standards other than General are the field `Project::standards`, kept in the index
+  (`project.json`; none while General is alone, so the layout stays); General's items stay the project's own
+  fields and files (`library/general/`). A project whose standards hold items is written in file format 9
+  (`NEWEST_FORMAT`, `Project::file_format`): the builds of format 8 refuse it instead of drawing General's
+  items in their place; every other project is written in format 8 as before. Writing the items of the other
+  standards as `library/<standard>/<kind>/` files, with IDs of their own, is a later slice; until then those
+  folders are kept as they are and not read, the manifest's `standards` stays `["general"]`, the whole field is
+  written again with the index on every save of a folder project, and a merge of two branches that both
+  changed it conflicts on it.
 - Not built yet: report definitions (3.20), views (navigator, tree, list filter, property overview) and stored
   scripts, which the model has no kind for; the labeling schemes (`marking::Settings::schemes`, named lists held
   inside the marking settings, a later slice); the project template (`Project::template`) is not a library item

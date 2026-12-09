@@ -61,6 +61,16 @@ fn a_project_round_trips_through_a_folder() {
     edited.pages.remove(1);
     assert!(reopened.save(&edited).unwrap().changed >= 1);
     assert!(reopened.load().unwrap().project == edited);
+    // The standards of the project and the items of IEC come back.
+    assert!(!std::fs::read_to_string(dir.join("project.json")).unwrap().contains("\"standards\""));
+    let mut standards = edited.clone();
+    standards.standards.libraries.entry("iec".into()).or_default().plot_frame.push(crate::frame::PlotFrame { name: "Client".into(), ..Default::default() });
+    standards.standards.order = vec!["iec".into()];
+    standards.format = standards.file_format();
+    reopened.save(&standards).unwrap();
+    let index = std::fs::read_to_string(dir.join("project.json")).unwrap();
+    assert!(index.contains("\"standards\"") && index.contains(&format!("\"format\": {},", crate::model::NEWEST_FORMAT)));
+    assert!(reopened.load().unwrap().project == standards);
     let _ = std::fs::remove_dir_all(dir.parent().unwrap());
 }
 
@@ -890,6 +900,33 @@ fn what_the_gitignore_lists_is_volatile_and_history_is_not() {
 }
 
 #[test]
+fn a_commit_that_changes_the_file_format_changes_the_manifest_and_the_backup_too() {
+    let dir = temp_dir("format-commit").join("plant");
+    let prj = demo_project();
+    let folder = ProjectFolder::create(&dir, &prj).unwrap();
+    let format = || ProjectFolder::open(&folder.manifest_path).unwrap().manifest.format;
+    assert_eq!(format(), crate::model::FORMAT);
+    let mut standards = prj.clone();
+    standards.standards.libraries.entry("iec".into()).or_default().plot_frame.push(crate::frame::PlotFrame { name: "Client".into(), ..Default::default() });
+    standards.standards.order = vec!["iec".into()];
+    let saved = folder.commit(&crate::store::Changeset::between(Some(&prj), &standards).unwrap()).unwrap();
+    assert_eq!(saved.foreign, 0);
+    assert_eq!(format(), crate::model::NEWEST_FORMAT);
+    // The backup of the folder names the format of its files, not the one it was opened with.
+    let backup = folder.backup_archive("2026-12-01", String::new(), crate::zip::MAX_UNPACKED).unwrap();
+    assert_eq!(archive::manifest(&backup).unwrap().format, crate::model::NEWEST_FORMAT);
+    folder.commit(&crate::store::Changeset::between(Some(&standards), &prj).unwrap()).unwrap();
+    assert_eq!(format(), crate::model::FORMAT);
+    // A manifest left damaged (a merge with conflict markers) is kept and counted, the commit goes through.
+    let damaged = "<<<<<<< ours\n{}\n=======\n{}\n>>>>>>> theirs\n";
+    std::fs::write(&folder.manifest_path, damaged).unwrap();
+    let saved = folder.commit(&crate::store::Changeset::between(Some(&prj), &standards).unwrap()).unwrap();
+    assert_eq!(saved.foreign, 1);
+    assert_eq!(std::fs::read_to_string(&folder.manifest_path).unwrap(), damaged);
+    let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+}
+
+#[test]
 fn a_folder_too_large_to_read_back_gets_no_backup() {
     let dir = temp_dir("backup-large").join("plant");
     let folder = ProjectFolder::create(&dir, &demo_project()).unwrap();
@@ -1359,7 +1396,7 @@ fn a_folder_whose_index_became_a_newer_format_is_not_written() {
     // A pull brings the project upgraded by a newer version.
     let index = dir.join(INDEX_FILE);
     let mut file: serde_json::Value = serde_json::from_slice(&std::fs::read(&index).unwrap()).unwrap();
-    file["project"]["format"] = (crate::model::FORMAT + 1).into();
+    file["project"]["format"] = (crate::model::NEWEST_FORMAT + 1).into();
     std::fs::write(&index, serde_json::to_vec(&file).unwrap()).unwrap();
     let page = dir.join("pages").join(format!("{}.json", prj.pages[0].id));
     let before = std::fs::read(&page).unwrap();

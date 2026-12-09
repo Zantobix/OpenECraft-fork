@@ -72,6 +72,23 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   `project.warn_moved` (un avertissement par ligne au lieu de reconnecter les appareils
   déplacés) ; les autres de la boîte de dialogue des paramètres suivront. Dans le navigateur,
   seuls la valeur par défaut du programme et le projet comptent.
+- **Normes** : un projet liste ses normes dans un ordre, et les cadres, les macros 3D, les
+  modèles de page et la table de styles de tracé sont cherchés par leur clé dans la première
+  norme qui les a, jusqu'à General (les autres éléments de bibliothèque n'appartiennent pour
+  l'instant qu'à General). `set_standards --order "acme, nfpa"` définit la liste (`--kind
+  plot_frame` une liste propre à un type, `--order general` General seule pour lui),
+  `list_standards` l'affiche avec les éléments épinglés et le nombre d'éléments de chaque
+  norme, `copy_library_item --kind plot_frame --key "Client A3" --standard acme` copie un
+  élément dans une norme (la clé est son nom, `project` pour la table de styles de tracé) et
+  `remove_library_item` l'en retire, `pin_library_item` garde un élément avec une norme de sa
+  liste quoi qu'il y ait devant et `resolve_library_item` indique d'où vient une clé. Un
+  élément qu'une norme masque n'est pas modifié dans le projet : la modification est
+  refusée. La vérification `standards` liste les cadres des pages pris dans une norme plus
+  bas dans la liste que la première qui a leur type. Les noms de normes sont des noms de
+  dossier : lettres, chiffres, `_`, `-` et `.`, en minuscules (`ACME` devient `acme`, aussi
+  dans un fichier) ; un élément n'est copié que dans une norme de la liste de son type. Un projet
+  sans liste n'a que General ; celui dont les normes contiennent des éléments est écrit au
+  format de fichier 9, que les versions plus anciennes refusent.
 - Un **dossier de projet** `Name.oecproj` conserve le projet sous forme de fichiers lisibles :
   le fichier `Name.oecproj` (nom, format de fichier, ID du projet, normes), `project.json`
   et les dossiers `pages`, `data`, `documents`, `models` et `library` (un fichier par article, symbole, cartouche, cadre, schéma de rapport, macro, disposition de propriétés, définition de fonction, définition de propriété, table de remplacement globale, modèle de page, calque, formulaire de rapport et jeu de règles, et un pour la table de styles de tracé et un pour le dictionnaire, dans `library/general/<kind>/` ; un article dans le dossier de son préfixe de fabricant, nommé d'après sa référence, `library/general/part/SIE/3RT2015-1BB41.json`). Indiquez un

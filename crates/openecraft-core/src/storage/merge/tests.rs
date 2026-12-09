@@ -146,16 +146,16 @@ fn an_index_of_a_newer_layout_is_not_merged() {
 
 #[test]
 fn an_index_of_a_newer_format_is_not_merged() {
-    use crate::model::FORMAT;
+    use crate::model::{FORMAT, NEWEST_FORMAT};
     let index = |format: u32, name: &str| format!(r#"{{"layout":{},"pages":["1"],"project":{{"format":{format},"info":{{"name":"{name}"}}}}}}"#, crate::storage::LAYOUT);
     let (base, ours) = (index(FORMAT, "A"), index(FORMAT, "B"));
-    let newer = index(FORMAT + 1, "C");
+    let newer = index(NEWEST_FORMAT + 1, "C");
     // The index of a split project and `project.json` of a project folder.
     for file in ["p.oecp", "project.json"] {
         assert!(merge_file(file, base.as_bytes(), ours.as_bytes(), ours.as_bytes()).is_ok(), "{file}");
         for (o, t) in [(&ours, &newer), (&newer, &ours)] {
             let err = merge_file(file, base.as_bytes(), o.as_bytes(), t.as_bytes()).unwrap_err();
-            assert!(err.contains("newer version") && err.contains(&format!("format {}", FORMAT + 1)), "{file}: {err}");
+            assert!(err.contains("newer version") && err.contains(&format!("format {}", NEWEST_FORMAT + 1)), "{file}: {err}");
         }
     }
     // The other files do not name the format of the project.
@@ -959,6 +959,30 @@ fn a_dictionary_both_branches_add_merges_without_a_conflict() {
     let (out, conflicts) = merge_files(&folder_files(&base), &folder_files(&ours), &folder_files(&theirs));
     assert!(conflicts.is_empty(), "{conflicts:?}");
     assert_eq!(join_folder(&out).languages.dictionary.keys().collect::<Vec<_>>(), ["Motor", "Pump"]);
+}
+
+#[test]
+fn a_merged_index_takes_the_format_its_standards_need() {
+    use crate::model::{FORMAT, NEWEST_FORMAT};
+    let frame = |name: &str| crate::model::frame::PlotFrame { name: name.into(), ..Default::default() };
+    let mut base = demo_project();
+    base.standards.libraries.entry("iec".into()).or_default().plot_frame.push(frame("A"));
+    // We add a frame to NFPA (format 9 as before), they take IEC's out (format 8): the standards
+    // are a conflict that keeps ours, the format must not take their change alone.
+    let (mut ours, mut theirs) = (base.clone(), base.clone());
+    ours.standards.libraries.entry("nfpa".into()).or_default().plot_frame.push(frame("B"));
+    theirs.standards.libraries.clear();
+    let (files, conflicts) = merge_files(&split(&base).unwrap(), &split(&ours).unwrap(), &split(&theirs).unwrap());
+    assert_eq!(conflicts, ["project.oecp: project.standards"]);
+    let merged = join(&files).unwrap().0;
+    assert!(merged.standards.libraries.contains_key("nfpa"));
+    assert_eq!(crate::storage::index_format(&files[INDEX]), Some(NEWEST_FORMAT));
+    // Both sides without standards: the older format stays.
+    let plain = demo_project();
+    let mut renamed = plain.clone();
+    renamed.info.name = "Renamed".into();
+    let (files, _) = merge_files(&split(&plain).unwrap(), &split(&renamed).unwrap(), &split(&plain).unwrap());
+    assert_eq!(crate::storage::index_format(&files[INDEX]), Some(FORMAT));
 }
 
 #[test]
