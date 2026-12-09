@@ -289,6 +289,11 @@ pub enum Cmd {
     LayoutPipeRun,
     LayoutFloorPlan,
     LayoutDrawWalls,
+    LayoutDrawWindowFront,
+    LayoutDrawFence,
+    LayoutAddAnchor,
+    LayoutRemoveAnchor,
+    LayoutSplitPath,
     LayoutInnerWalls,
     LayoutRoomDoor,
     LayoutRoomWindow,
@@ -957,9 +962,24 @@ pub static ALL: &[Def] = &[
     d(C::LayoutEarthing, "layout_earthing", tr_const!("Earthing and lightning protection"), I::Building)
         .menu()
         .tip(tr_const!("Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs")),
-    d(C::LayoutDrawWalls, "layout_draw_walls", tr_const!("Draw walls"), I::Polyline)
+    d(C::LayoutDrawWalls, "layout_draw_walls", tr_const!("Wall"), I::Polyline)
         .toggle()
-        .tip(tr_const!("Pen: draws walls, window fronts or garden fences (chosen in the bar under the plan); click the corners, a click on the first one closes the path, Enter ends it")),
+        .tip(tr_const!("Pen: draws walls in the thickness chosen under the plan; click the corners, a click on the first one closes the path, Enter ends it")),
+    d(C::LayoutDrawWindowFront, "layout_draw_window_front", tr_const!("Window front"), I::Rect)
+        .toggle()
+        .tip(tr_const!("Pen: draws walls glazed over their whole length; click the corners, Enter ends the path")),
+    d(C::LayoutDrawFence, "layout_draw_fence", tr_const!("Garden fence"), I::Line)
+        .toggle()
+        .tip(tr_const!("Pen: draws a garden fence (thin, low, bounding no room); click the corners, Enter ends the path")),
+    d(C::LayoutAddAnchor, "layout_add_anchor", tr_const!("Add anchor point"), I::Plus)
+        .toggle()
+        .tip(tr_const!("Click on a wall: it gets a corner there that can be dragged")),
+    d(C::LayoutRemoveAnchor, "layout_remove_anchor", tr_const!("Delete anchor point"), I::Delete)
+        .toggle()
+        .tip(tr_const!("Click on a corner where two walls meet: they become one wall from end to end")),
+    d(C::LayoutSplitPath, "layout_split_path", tr_const!("Split path"), I::Cut)
+        .toggle()
+        .tip(tr_const!("Click on a wall: it is split at the walls across it into pieces that move on their own")),
     d(C::LayoutInnerWalls, "layout_inner_walls", tr_const!("Inner walls"), I::Line)
         .toggle()
         .tip(tr_const!("Walls inside the room: click their ends in the floor plan, every click starts the next one; both sides carry rails, ducts, devices, doors and windows")),
@@ -1092,6 +1112,11 @@ pub fn acts_in_layout_view(cmd: Cmd) -> bool {
             | C::LayoutReservation
             | C::LayoutFloorPlan
             | C::LayoutDrawWalls
+            | C::LayoutDrawWindowFront
+            | C::LayoutDrawFence
+            | C::LayoutAddAnchor
+            | C::LayoutRemoveAnchor
+            | C::LayoutSplitPath
             | C::LayoutInnerWalls
             | C::LayoutRoomDoor
             | C::LayoutRoomWindow

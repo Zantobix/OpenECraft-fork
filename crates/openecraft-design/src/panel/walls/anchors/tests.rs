@@ -210,3 +210,36 @@ fn dragging_a_corner_joins_no_two_rooms() {
         assert!(areas.iter().enumerate().all(|(k, a)| k == i || !crate::panel::inside_outline(a, s.seed.unwrap())), "{ws:?}");
     }
 }
+
+#[test]
+fn an_anchor_added_to_a_wall_can_be_dragged_and_removed_again() {
+    // R15.6: a point added on a wall parts it in two in line; dragged, it bends the wall;
+    // removed, the wall is one again.
+    let (mut prj, level) = random_plan(false);
+    let before = walls(&prj, level).len();
+    add_anchor(&mut prj, level, [3000.0, 10.0]).unwrap();
+    assert_eq!(walls(&prj, level).len(), before + 1);
+    assert!(anchors(&walls(&prj, level)).iter().any(|p| (p[0] - 3000.0).abs() < 0.5 && p[1].abs() < 0.5));
+    move_anchor(&mut prj, level, [3000.0, 0.0], [3000.0, -500.0]).unwrap();
+    let ws = walls(&prj, level);
+    assert_eq!(ws.len(), before + 1, "kept bent: {ws:?}");
+    assert_eq!(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.len(), 1);
+    remove_anchor(&mut prj, level, [3000.0, -500.0]).unwrap();
+    assert_eq!(walls(&prj, level).len(), before);
+    assert!(add_anchor(&mut prj, level, [20.0, 0.0]).is_err(), "too near the end");
+    assert!(add_anchor(&mut prj, level, [3000.0, 1000.0]).is_err(), "no wall there");
+}
+
+#[test]
+fn a_wall_becomes_a_fence_and_back() {
+    // R15.6: the kind of a drawn path is changed afterwards.
+    let (mut prj, level) = random_plan(false);
+    let id = walls(&prj, level)[0].id;
+    wall_to_fence(&mut prj, level, id).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().all(|w| w.id != id) && lv.fences.iter().any(|f| f.id == id));
+    fence_to_wall(&mut prj, level, id, 240.0).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().any(|w| w.id == id && w.thickness == 240.0) && lv.fences.is_empty());
+    assert_eq!(lv.spaces.len(), 1);
+}

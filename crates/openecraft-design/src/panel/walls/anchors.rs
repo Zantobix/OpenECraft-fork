@@ -183,6 +183,31 @@ pub fn remove_anchor(prj: &mut Project, level: u64, at: [f32; 2]) -> Result<u64,
     Ok(ids[0])
 }
 
+/// Adds an anchor point to the wall of level `level` at point `at` (R15.6): the wall becomes
+/// two in line, kept apart, that meet there, so that the point can be dragged. A door or
+/// window over the point refuses it. Gives the id of the new wall (the second piece).
+pub fn add_anchor(prj: &mut Project, level: u64, at: [f32; 2]) -> Result<u64, String> {
+    let lv = level_of(prj, level)?;
+    let w = lv.walls.iter().find(|w| w.contains(at, 0.0)).ok_or_else(|| tr("There is no wall at this point").to_string())?.clone();
+    let d = w.dir();
+    let u = (at[0] - w.a[0]) * d[0] + (at[1] - w.a[1]) * d[1];
+    if u < MIN_WALL || u > w.length() - MIN_WALL {
+        return Err(tr("The point is too near the end of the wall").to_string());
+    }
+    if w.openings.iter().any(|o| o.at < u && u < o.at + o.width) {
+        return Err(tr("A door or window lies at this point").to_string());
+    }
+    let id = prj.new_id();
+    let p = w.at(u, 0.0);
+    let first = BuildingWall { id: w.id, a: w.a, b: p, thickness: w.thickness, openings: w.openings.iter().filter(|o| o.at < u).cloned().collect(), apart: true };
+    let second = BuildingWall { id, a: p, b: w.b, thickness: w.thickness, openings: w.openings.iter().filter(|o| o.at >= u).map(|o| WallOpening { at: o.at - u, ..o.clone() }).collect(), apart: true };
+    let lv = level_mut(prj, level)?;
+    lv.walls.retain(|x| x.id != w.id);
+    lv.walls.extend([first, second]);
+    sync(prj, level)?;
+    Ok(id)
+}
+
 /// Adds a garden fence to level `level` from `a` to `b` (its axis): gives its id.
 pub fn add_fence(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result<u64, String> {
     check_wall(a, b, FENCE)?;
@@ -201,6 +226,29 @@ pub fn remove_fence(prj: &mut Project, level: u64, id: u64) -> Result<(), String
         return Err(tr_fmt!("No fence {}", id));
     }
     Ok(())
+}
+
+/// Makes wall `id` of level `level` a garden fence along the same axis (R15.6: the kind of
+/// a drawn path changed); its doors and windows go. Gives the id of the fence.
+pub fn wall_to_fence(prj: &mut Project, level: u64, id: u64) -> Result<u64, String> {
+    let w = level_of(prj, level)?.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    let lv = level_mut(prj, level)?;
+    lv.walls.retain(|x| x.id != id);
+    lv.fences.push(BuildingWall { id, a: w.a, b: w.b, thickness: FENCE, openings: Vec::new(), apart: false });
+    sync(prj, level)?;
+    Ok(id)
+}
+
+/// Makes fence `id` of level `level` a wall `thickness` thick along the same axis (R15.6).
+pub fn fence_to_wall(prj: &mut Project, level: u64, id: u64, thickness: f32) -> Result<u64, String> {
+    let f = level_of(prj, level)?.fences.iter().find(|f| f.id == id).ok_or_else(|| tr_fmt!("No fence {}", id))?.clone();
+    check_wall(f.a, f.b, thickness)?;
+    let lv = level_mut(prj, level)?;
+    lv.fences.retain(|x| x.id != id);
+    lv.walls.push(BuildingWall { id, a: f.a, b: f.b, thickness, openings: Vec::new(), apart: false });
+    tidy(&mut lv.walls);
+    sync(prj, level)?;
+    Ok(id)
 }
 
 #[cfg(test)]

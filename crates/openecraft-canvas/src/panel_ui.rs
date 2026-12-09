@@ -36,7 +36,7 @@ mod new_enclosure;
 mod plan;
 mod planes_ui;
 mod level_plan;
-pub use level_plan::thickness_picker;
+pub use level_plan::{thickness_picker, PenKind};
 mod routing_ui;
 mod scene3d;
 pub mod site_plan;
@@ -79,6 +79,12 @@ pub enum Tool {
     Opening(Opening),
     /// Inner walls of a room in its floor plan: click their ends.
     InnerWalls,
+    /// A corner added to the wall clicked (R15.6).
+    AddAnchor,
+    /// The corner clicked removed: the two walls there become one (R15.6).
+    RemoveAnchor,
+    /// The wall clicked split at the walls across it (R15.6).
+    SplitPath,
     /// The copied items follow the pointer: a click places them.
     Paste,
     /// A mounting plane of this kind: a click on a face of the cabinet (in the 3D view
@@ -1533,7 +1539,7 @@ impl PanelUi {
         if matches!(t, Tool::RoutingPath | Tool::Reservation) {
             return self.face == Face::Plate;
         }
-        if matches!(t, Tool::Walls | Tool::InnerWalls | Tool::Opening(_)) {
+        if matches!(t, Tool::Walls | Tool::InnerWalls | Tool::Opening(_) | Tool::AddAnchor | Tool::RemoveAnchor | Tool::SplitPath) {
             return self.in_room;
         }
         // Rooms: rails, ducts, devices and wall-mounted parts on the walls and the ceiling.
@@ -3338,12 +3344,23 @@ impl PanelUi {
 
     /// Chooses a tool (Layout space tab of the ribbon); drawing tools show the front view,
     /// those of the mounting planes keep the 3D view.
+    /// The pen tool drawing paths of kind `kind` (R15.6: one button for each kind).
+    pub fn choose_pen(&mut self, kind: level_plan::PenKind) {
+        self.pen_kind = kind;
+        self.choose_tool(Tool::Walls);
+    }
+
+    /// Whether the pen tool draws paths of kind `kind`.
+    pub fn pen_is(&self, kind: level_plan::PenKind) -> bool {
+        self.tool == Tool::Walls && self.pen_kind == kind
+    }
+
     pub fn choose_tool(&mut self, tool: Tool) {
         self.notice.clear();
         if tool != Tool::Select {
             self.site = false;
         }
-        if matches!(tool, Tool::Walls | Tool::InnerWalls) {
+        if matches!(tool, Tool::Walls | Tool::InnerWalls | Tool::AddAnchor | Tool::RemoveAnchor | Tool::SplitPath) {
             self.view = View::Plan;
             self.wall_points.clear();
         } else if matches!(tool, Tool::Opening(_)) {
@@ -4724,7 +4741,7 @@ impl PanelUi {
                     self.set_tool(next.map(|d| Tool::PlaceDevice(d.tag)).unwrap_or(Tool::Select));
                 }
             }
-            Tool::Walls | Tool::InnerWalls => {}
+            Tool::Walls | Tool::InnerWalls | Tool::AddAnchor | Tool::RemoveAnchor | Tool::SplitPath => {}
             Tool::Paste => {
                 if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plate) {
                     self.place_clip(prj, db, ei, q);

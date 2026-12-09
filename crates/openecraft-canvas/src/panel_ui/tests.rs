@@ -3549,3 +3549,23 @@ fn why_a_click_placed_nothing_stays_until_another_tool() {
     ui.choose_tool(Tool::Select);
     assert!(ui.notice.is_empty());
 }
+
+#[test]
+fn every_kind_of_path_has_its_pen_and_the_path_tools_draw_on_the_plan() {
+    // R15.24: a button for walls, window fronts and fences; the path tools beside them.
+    let mut prj = Project::default();
+    let mut ui = PanelUi::default();
+    ui.new_room(&mut prj);
+    ui.view = View::ThreeD;
+    ui.choose_pen(PenKind::Fence);
+    assert!(ui.pen_is(PenKind::Fence) && !ui.pen_is(PenKind::Wall));
+    assert_eq!(ui.view, View::Plan);
+    ui.choose_pen(PenKind::WindowFront);
+    assert!(ui.pen_is(PenKind::WindowFront));
+    for tool in [Tool::AddAnchor, Tool::RemoveAnchor, Tool::SplitPath] {
+        ui.view = View::ThreeD;
+        ui.choose_tool(tool.clone());
+        assert_eq!((ui.tool.clone(), ui.view), (tool, View::Plan));
+    }
+    assert!(!ui.pen_is(PenKind::WindowFront));
+}

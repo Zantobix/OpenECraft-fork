@@ -67,6 +67,20 @@ impl PenKind {
     }
 }
 
+/// A choice of the kind of a path drawn (R15.6), `now` chosen: the kind picked, if another.
+fn kind_picker(ui: &mut egui::Ui, now: PenKind) -> Option<PenKind> {
+    let mut kind = now;
+    ui.horizontal(|ui| {
+        ui.label(tr("Kind")).on_hover_text(tr("What the path drawn is: a wall, a window front or a garden fence"));
+        egui::ComboBox::from_id_salt("pathkind").selected_text(tr(kind.title())).show_ui(ui, |ui| {
+            for k in PenKind::ALL {
+                ui.selectable_value(&mut kind, k, tr(k.title()));
+            }
+        });
+    });
+    (kind != now).then_some(kind)
+}
+
 /// The readout beside the pointer while a piece is drawn (as in vector drawing programs):
 /// its length, angle and the offsets along x and z.
 pub(super) fn measure_label(a: P, b: P) -> String {
@@ -444,6 +458,43 @@ impl PanelUi {
                             }
                         }
                     }
+                }
+            }
+            // Editing the paths (R15.6).
+            Tool::AddAnchor => {
+                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                    self.status = match wall_at(&lv.walls, q, pick) {
+                        Some((id, u, _)) => {
+                            let w = lv.walls.iter().find(|w| w.id == id).expect("wall hit");
+                            match walls::add_anchor(prj, level, w.at(u, 0.0)) {
+                                Ok(_) => tr("Corner added: drag it with the arrow").to_string(),
+                                Err(e) => e,
+                            }
+                        }
+                        None => tr("Click on a wall").to_string(),
+                    };
+                }
+            }
+            Tool::RemoveAnchor => {
+                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                    self.status = match anchor_at(&corners, q, pick) {
+                        Some(c) => match walls::remove_anchor(prj, level, [c.x, c.y]) {
+                            Ok(_) => tr("Corner removed: the two walls are one now").to_string(),
+                            Err(e) => e,
+                        },
+                        None => tr("Click on a corner of the walls").to_string(),
+                    };
+                }
+            }
+            Tool::SplitPath => {
+                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                    self.status = match wall_at(&lv.walls, q, pick) {
+                        Some((id, _, _)) => match walls::split_wall(prj, level, id) {
+                            Ok(parts) => tr_fmt!("Wall split into {} walls", parts.len()),
+                            Err(e) => e,
+                        },
+                        None => tr("Click on a wall").to_string(),
+                    };
                 }
             }
             Tool::Opening(opening) => {
@@ -928,8 +979,11 @@ impl PanelUi {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a click shows its properties", prj.layout.enclosures[k].name));
         }
         let hint = match self.tool {
-            Tool::Walls | Tool::InnerWalls => tr("Pen: click the corners of the path (wall, window front or garden fence, chosen below), one piece after the other; a click on the first point closes it, Enter, a double-click or Esc ends it open, Backspace takes the last piece back; ends catch on the walls of this level and of the level below (dashed)."),
+            Tool::Walls | Tool::InnerWalls => tr("Pen: click the corners of the path, one piece after the other; a click on the first point closes it, Enter, a double-click or Esc ends it open, Backspace takes the last piece back; ends catch on the walls of this level and of the level below (dashed)."),
             Tool::Opening(_) => tr("Click on a wall where it goes, on the side it opens to; size and way of opening in the properties of the room."),
+            Tool::AddAnchor => tr("Click on a wall where it gets a corner; drag the corner then with the arrow."),
+            Tool::RemoveAnchor => tr("Click on a corner where two walls meet: they become one wall."),
+            Tool::SplitPath => tr("Click on a wall: it is split at the walls across it."),
             Tool::Accessory(_) => tr("Click into a room near the wall the part goes on (into the middle for a ceiling light); Esc stops."),
             _ => tr("Level drawn from walls: drag a wall to move it, drag a corner (square) to move the walls ending there, Del removes a selected corner; double-click into an area closed by walls to make it a room, double-click a wall to see it in the wall view. Draw with Layout space › Draw walls (the pen)."),
         };
@@ -1011,12 +1065,8 @@ impl PanelUi {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::left_to_right(egui::Align::Center)));
         egui::Frame::popup(child.style()).show(&mut child, |ui| {
             ui.horizontal(|ui| {
-                // What the pen draws (R13.3).
-                egui::ComboBox::from_id_salt("penkind").selected_text(tr(self.pen_kind.title())).show_ui(ui, |ui| {
-                    for k in PenKind::ALL {
-                        ui.selectable_value(&mut self.pen_kind, k, tr(k.title()));
-                    }
-                });
+                // What the pen draws (R13.3), chosen by its button in the ribbon (R15.24).
+                ui.label(egui::RichText::new(tr(self.pen_kind.title())).strong());
                 ui.separator();
                 let mut t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
                 if self.pen_kind != PenKind::Fence {
@@ -1074,8 +1124,39 @@ impl PanelUi {
             self.opening_properties(ui, prj, level, &w, &o);
             return true;
         }
+        // A garden fence selected: its kind can be changed (R15.6).
+        if let Some(f) = self.level_fence.and_then(|id| bld::level_by_id(&prj.layout, level)?.fences.iter().find(|f| f.id == id).cloned()) {
+            ui.label(egui::RichText::new(tr("Garden fence")).strong());
+            if let Some(kind) = kind_picker(ui, PenKind::Fence) {
+                let made = walls::fence_to_wall(prj, level, f.id, self.wall_thickness.unwrap_or(walls::OUTER_WALL));
+                self.status = match made.and_then(|id| if kind == PenKind::WindowFront { glaze(prj, level, id, p(f.a[0], f.a[1]), p(f.b[0], f.b[1])).map(|_| id) } else { Ok(id) }) {
+                    Ok(id) => {
+                        (self.level_fence, self.level_wall) = (None, Some(id));
+                        tr_fmt!("Now a {}", tr(kind.title()))
+                    }
+                    Err(e) => e,
+                };
+            }
+            return true;
+        }
         let Some(w) = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned()) else { return false };
         ui.label(egui::RichText::new(tr("Wall")).strong());
+        // What the path is (R15.6): a wall, a window front (glazed over its length) or a fence.
+        let front = |o: &openecraft_core::model::panel::WallOpening| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0;
+        let now = if w.openings.iter().any(front) { PenKind::WindowFront } else { PenKind::Wall };
+        if let Some(kind) = kind_picker(ui, now) {
+            let gone: Vec<u64> = w.openings.iter().filter(|o| front(o)).map(|o| o.id).collect();
+            let r = gone.iter().try_for_each(|&o| walls::remove_opening(prj, level, o)).and_then(|()| match kind {
+                PenKind::Fence => walls::wall_to_fence(prj, level, w.id).map(|id| (self.level_wall, self.level_fence) = (None, Some(id))),
+                PenKind::WindowFront => glaze(prj, level, w.id, p(w.a[0], w.a[1]), p(w.b[0], w.b[1])),
+                PenKind::Wall => Ok(()),
+            });
+            self.status = match r {
+                Ok(()) => tr_fmt!("Now a {}", tr(kind.title())),
+                Err(e) => e,
+            };
+            return true;
+        }
         let (left, right) = walls::clear_widths(prj, level, w.id).unwrap_or((None, None));
         let n = w.left();
         // The sides as seen on the floor plan (z down).
