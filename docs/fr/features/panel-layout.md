@@ -724,7 +724,7 @@ et des liaisons.
   une plume par sorte de tracé, *Mur*, *Façade vitrée*, *Clôture de jardin* et *Pilier* (un
   clic pose un pilier carré aussi large que l'épaisseur choisie ; un mur court qui laisse la
   pièce entière) ; *Ajouter un point d'ancrage* coupe un mur en deux dans l'alignement au
-  point cliqué (`add_anchor`), *Supprimer le point d'ancrage* et *Scinder le tracé* annulent
+  point cliqué (`add_wall_corner`), *Supprimer le point d'ancrage* et *Scinder le tracé* annulent
   et scindent ; la sorte d'un tracé se change dans ses propriétés (`wall_to_fence`,
   `fence_to_wall`). Un point d'ancrage glissé s'accroche aux x et z des autres extrémités de
   murs (lignes d'alignement en tirets) et chaque mur qu'il change montre sa longueur et son
@@ -735,7 +735,7 @@ et des liaisons.
   d'un mur extérieur, en bande claire dans le plan ; les appareils extérieurs s'y posent.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
-  suivent (`restack_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de
+  suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de
   zéro, sans pièce par défaut) et *Étage en projection* (avec les murs d'un autre étage,
   `add_level_from`), celui d'un étage *Supprimer le niveau* ; un clic sur un étage ouvre
   son plan. Les tracés de câbles à travers une pièce longent les murs obliques en ligne

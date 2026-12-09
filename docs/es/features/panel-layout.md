@@ -707,7 +707,7 @@ de tejado, y los enlaces.
   pluma por clase de trazado, *Pared*, *Frente acristalado*, *Valla de jardín* y *Pilar* (un
   clic pone un pilar cuadrado tan ancho como el espesor elegido; una pared corta que deja la
   sala entera); *Añadir punto de anclaje* parte una pared en dos alineadas en el punto
-  pulsado (`add_anchor`), *Eliminar punto de anclaje* y *Dividir trazado* deshacen y
+  pulsado (`add_wall_corner`), *Eliminar punto de anclaje* y *Dividir trazado* deshacen y
   dividen; la clase de un trazado se cambia en sus propiedades (`wall_to_fence`,
   `fence_to_wall`). Un punto de anclaje arrastrado se engancha a las x y z de los otros
   extremos de pared (líneas de alineación discontinuas) y cada pared que cambia muestra su
@@ -719,7 +719,7 @@ de tejado, y los enlaces.
   colocan sobre ella.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
-  siguen (`restack_levels`). El menú contextual de un edificio tiene *Planta vacía*
+  siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*
   (dibujada desde cero, sin sala por defecto) y *Planta como proyección* (con las paredes de
   otra planta, `add_level_from`), el de una planta *Eliminar el nivel*; un clic en una
   planta abre su plano. Los recorridos a través de una sala van rectos a lo largo de las

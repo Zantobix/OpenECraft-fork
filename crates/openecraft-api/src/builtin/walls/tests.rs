@@ -105,3 +105,30 @@ fn corners_are_moved_and_removed_and_fences_drawn() {
     let l = run(&mut s, "remove_fence", json!({ "building": "+H1", "level": "1", "fence": f })).unwrap();
     assert!(l["fences"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn corners_kinds_facades_and_levels_from_the_command_line() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    let mut ids = Vec::new();
+    for (x1, z1, x2, z2) in [(0, 0, 4000, 0), (4000, 0, 4000, 3000), (4000, 3000, 0, 3000), (0, 3000, 0, 0)] {
+        ids.push(run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": 240 })).unwrap()["id"].as_u64().unwrap());
+    }
+    run(&mut s, "close_areas", json!({ "building": "+H1", "level": "1" })).unwrap();
+    let l = run(&mut s, "add_wall_corner", json!({ "building": "+H1", "level": "1", "x": 2000, "z": 0 })).unwrap();
+    assert_eq!(l["walls"].as_array().unwrap().len(), 5, "{l}");
+    run(&mut s, "set_facade", json!({ "building": "+H1", "level": "1", "wall": ids[1], "facade": 120 })).unwrap();
+    assert_eq!(s.project().unwrap().layout.buildings[0].levels[0].walls.iter().find(|w| w.id == ids[1]).unwrap().facade, 120.0);
+    let l = run(&mut s, "wall_to_fence", json!({ "building": "+H1", "level": "1", "wall": ids[2] })).unwrap();
+    let fence = l["fences"][0]["id"].as_u64().unwrap();
+    let l = run(&mut s, "fence_to_wall", json!({ "building": "+H1", "level": "1", "fence": fence, "thickness": 240 })).unwrap();
+    assert!(l["fences"].as_array().is_none_or(|f| f.is_empty()), "{l}");
+    let l = run(&mut s, "add_level_from", json!({ "building": "+H1", "level": "1" })).unwrap();
+    assert_eq!(l["walls"].as_array().unwrap().len(), 5, "{l}");
+    let b = &s.project().unwrap().layout.buildings[0];
+    let (low, high) = (b.levels[0].name.clone(), b.levels[1].name.clone());
+    let l = run(&mut s, "order_levels", json!({ "building": "+H1", "levels": format!("{low},{high}"), "above": 1 })).unwrap();
+    let lv = l["levels"].as_array().unwrap();
+    let elev = |n: &str| lv.iter().find(|x| x["name"] == json!(n)).unwrap()["elevation"].as_f64().unwrap();
+    assert!(elev(&low) > elev(&high), "{l}");
+}

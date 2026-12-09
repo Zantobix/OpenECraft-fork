@@ -709,7 +709,7 @@ und der Verbindungen.
   Zeichenstift je Art von Pfad, *Wand*, *Fensterfront*, *Gartenzaun* und *Säule* (ein Klick
   setzt eine quadratische Säule so breit wie die gewählte Stärke; eine kurze Wand, die den
   Raum ganz lässt); *Ankerpunkt hinzufügen* teilt eine Wand am angeklickten Punkt in zwei in
-  einer Linie (`add_anchor`), *Ankerpunkt löschen* und *Pfad trennen* nehmen zurück und
+  einer Linie (`add_wall_corner`), *Ankerpunkt löschen* und *Pfad trennen* nehmen zurück und
   trennen; die Art eines Pfads wird in seinen Eigenschaften umgestellt (`wall_to_fence`,
   `fence_to_wall`). Ein gezogener Ankerpunkt rastet an x und z der anderen Wandenden ein
   (gestrichelte Fluchtlinien), und jede Wand, die er ändert, zeigt beim Ziehen Länge und
@@ -720,7 +720,7 @@ und der Verbindungen.
   Außenwand, im Grundriss als helles Band; Geräte außen sitzen darauf.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
-  (`restack_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf
+  (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf
   gezeichnet, ohne Standardraum) und *Etage als Projektion* (mit den Wänden einer anderen
   Etage, `add_level_from`), das einer Etage *Etage löschen*; ein Klick auf eine Etage öffnet
   ihren Grundriss. Leitungen durch einen Raum laufen an schrägen Wänden gerade.

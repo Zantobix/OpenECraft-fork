@@ -82,11 +82,11 @@
   [rooms](docs/features/panel-layout.md#rooms)).
 - **Paths, levels and facades (review of 09.12.):** ribbon groups *Draw paths* (Wall,
   Window front, Garden fence, Pillar) and *Edit path* (Add anchor point, Delete anchor
-  point, Split path; `add_anchor`, `wall_to_fence`, `fence_to_wall`); dragged anchor points
+  point, Split path; `add_wall_corner`, `wall_to_fence`, `fence_to_wall`); dragged anchor points
   catch on the alignment of other wall ends and show the length and angle of the walls
   they change; walls and corners dragged keep the walls joined and the rooms closed and
   apart; doors and windows are drawn over the corners; room names are larger and keep off
   the symbols; levels are ordered round a *Ground level* line in the navigator by dragging
-  (`restack_levels`), new as *Empty level* or *Level as projection* (`add_level_from`) and
+  (`order_levels`), new as *Empty level* or *Level as projection* (`add_level_from`) and
   deleted from their context menu; a facade on the outside of outer walls (`set_facade`)
   carries the devices outside; routes through a room run straight along slanting walls.

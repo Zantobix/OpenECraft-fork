@@ -189,6 +189,56 @@ pub static COMMANDS: &[CtxSpec] = &[
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("fence", Kind::Int, tr_const!("Id of the fence (as listed by list_walls)"))],
         run: |c, a| c.edit(|prj| remove_fence(prj, a)),
     },
+    CtxSpec {
+        name: "add_wall_corner",
+        help: tr_const!("Adds a corner (an anchor point of the pen tool) to the wall at x / z: it is parted there into two walls in line, kept apart, whose common end can then be moved with move_wall_corner"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("x", Kind::Num, X), param("z", Kind::Num, Z)],
+        run: |c, a| c.edit(|prj| add_wall_corner(prj, a)),
+    },
+    CtxSpec {
+        name: "wall_to_fence",
+        help: tr_const!("Turns a wall of a level into a garden fence along its axis (its doors and windows go); the rooms it closed in open"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("wall", Kind::Int, tr_const!("Id of the wall (as listed by list_walls)"))],
+        run: |c, a| c.edit(|prj| wall_to_fence(prj, a)),
+    },
+    CtxSpec {
+        name: "fence_to_wall",
+        help: tr_const!("Turns a garden fence of a level into a wall along its axis; areas it then closes in become rooms"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("fence", Kind::Int, tr_const!("Id of the fence (as listed by list_walls)")),
+            optional("thickness", Kind::Num, tr_const!("Thickness of the wall in mm (default 365)")),
+        ],
+        run: |c, a| c.edit(|prj| fence_to_wall(prj, a)),
+    },
+    CtxSpec {
+        name: "set_facade",
+        help: tr_const!("Sets the thickness of the facade (insulation, cladding) on the outside of a wall, the side with no room; devices outside sit on it (0 removes it)"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("wall", Kind::Int, tr_const!("Id of the wall (as listed by list_walls)")),
+            param("facade", Kind::Num, tr_const!("Thickness of the facade in mm")),
+        ],
+        run: |c, a| c.edit(|prj| set_facade(prj, a)),
+    },
+    CtxSpec {
+        name: "add_level_from",
+        help: tr_const!("Adds a level on top of a building with the walls and fences of one of its levels (without doors and windows) and the rooms they close in"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, tr_const!("The level whose walls the new one takes: its name or number (1 = the lowest)"))],
+        run: |c, a| c.edit(|prj| add_level_from(prj, a)),
+    },
+    CtxSpec {
+        name: "order_levels",
+        help: tr_const!("Orders the levels of a building round its ground level: the levels given from the top down, the first `above` of them stacked on the ground level, the rest below it; their heights stay and the rooms move with them"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("levels", Kind::Str, tr_const!("Every level of the building once, from the top down, separated by commas (names or numbers)")),
+            param("above", Kind::Int, tr_const!("How many of them stand above the ground level")),
+        ],
+        run: |c, a| c.edit(|prj| order_levels(prj, a)),
+    },
 ];
 
 /// The level of the arguments `building` and `level`.
@@ -377,3 +427,45 @@ fn close_areas(prj: &mut Project, a: &Args) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests;
+
+fn add_wall_corner(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::add_anchor(prj, level, [a.num("x").unwrap_or(0.0), a.num("z").unwrap_or(0.0)])?;
+    Ok(walls_json(prj, level))
+}
+
+fn wall_to_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::wall_to_fence(prj, level, wall_id(a, "wall")?)?;
+    Ok(walls_json(prj, level))
+}
+
+fn fence_to_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::fence_to_wall(prj, level, wall_id(a, "fence")?, a.num("thickness").unwrap_or(walls::OUTER_WALL))?;
+    Ok(walls_json(prj, level))
+}
+
+fn set_facade(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    walls::set_facade(prj, level, wall_id(a, "wall")?, a.num("facade").unwrap_or(0.0))?;
+    Ok(walls_json(prj, level))
+}
+
+fn add_level_from(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let from = level_arg(prj, a)?;
+    let bi = bld::building_index(&prj.layout, a.req("building")).ok_or_else(|| tr_fmt!("No building named {}", a.req("building")))?;
+    let id = bld::add_level_from(prj, bi, from)?;
+    Ok(walls_json(prj, id))
+}
+
+fn order_levels(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = a.req("building");
+    let bi = bld::building_index(&prj.layout, key).ok_or_else(|| tr_fmt!("No building named {}", key))?;
+    let b = &prj.layout.buildings[bi];
+    let ids = a.req("levels").split(',').map(|l| bld::level_index(b, l.trim()).map(|li| b.levels[li].id).ok_or_else(|| tr_fmt!("No level {} in {}", l.trim(), b.name))).collect::<Result<Vec<u64>, String>>()?;
+    let above = a.int("above").unwrap_or(0).max(0) as usize;
+    bld::restack_levels(prj, bi, &ids, above)?;
+    let b = &prj.layout.buildings[bi];
+    Ok(json!({ "levels": b.levels.iter().map(|l| json!({ "id": l.id, "name": l.name, "elevation": l.elevation })).collect::<Vec<_>>() }))
+}

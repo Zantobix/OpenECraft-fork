@@ -625,7 +625,7 @@ hips dashed) with their roof windows, and the links.
 - **Draw paths** and **Edit path** (ribbon groups of *Layout space*): a pen for every kind
   of path, *Wall*, *Window front*, *Garden fence* and *Pillar* (a click sets a square
   pillar as wide as the thickness chosen; a short wall that leaves the room whole);
-  *Add anchor point* parts a wall in two in line at the point clicked (`add_anchor`),
+  *Add anchor point* parts a wall in two in line at the point clicked (`add_wall_corner`),
   *Delete anchor point* and *Split path* undo and split; the kind of a path is changed in
   its properties (`wall_to_fence`, `fence_to_wall`). An anchor point dragged catches on
   the x and z of the other wall ends (dashed alignment lines) and every wall it changes
@@ -636,7 +636,7 @@ hips dashed) with their roof windows, and the links.
   of an outer wall, shown as a light band in the floor plan; devices outside sit on it.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
-  (`restack_levels`). The context menu of a building has *Empty level* (drawn from
+  (`order_levels`). The context menu of a building has *Empty level* (drawn from
   scratch, no default room) and *Level as projection* (with the walls of another level,
   `add_level_from`), that of a level *Delete level*; a level clicked opens its floor plan.
   Routes through a room run straight along slanting walls.
