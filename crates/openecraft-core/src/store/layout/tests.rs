@@ -1068,6 +1068,8 @@ fn the_lines_added_to_an_older_gitignore_are_those_of_the_backup_and_the_record(
     assert!(OWN_FILES.contains(&format!("/{NON_PROJECT_FILE}").as_str()));
     let journal = integrity::HASHES.split('/').next().unwrap();
     assert!(NON_PROJECT_DIRS.contains(&journal) && OWN_FILES.contains(&format!("/{journal}/").as_str()));
+    // The caches (`.cache/parts-index.json`) ignore themselves: a tracked `.gitignore` is not changed for them.
+    assert!(NON_PROJECT_DIRS.contains(&CACHE) && lines.contains(&format!("/{CACHE}/").as_str()) && !OWN_FILES.contains(&format!("/{CACHE}/").as_str()));
 }
 
 /// The folder of the library files of the parts.

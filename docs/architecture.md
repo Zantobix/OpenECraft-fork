@@ -262,7 +262,10 @@ Layers, bottom up (a module may use its own layer and the layers below):
    suite every backend runs; `store/cache` is the open cache of a project folder, `.cache/open-<key>.bin` (a file per user, `.cache/` ignoring itself): a header
    with the cache format, program version, build ID (`OPENECRAFT_BUILD_ID`), layouts, codec and folder, a hash keyed
    by a secret of the user, the stamps of the files and the sections, read when every file holds its stamp and
-   written anew otherwise, never an error; `store/layout` is the project folder `Name.oecproj`:
+   written anew otherwise, never an error; `store/parts_index` is the search index of the part files of a project folder in
+   `.cache/parts-index.json`, a cache rebuilt from them, opened by
+   `ProjectFolderStore::parts_index` and read by `parts_search` and the parts pane's text filter of the project's
+   parts ([storage.md](architecture/storage.md)); `store/layout` is the project folder `Name.oecproj`:
    manifest with name, format, layout, project ID and standards, `project.json`,
    `pages/`, `data/`, `documents/`, `models/` and `library/general/<kind>/<stem>.json` (a part in
    the folder of its prefix, `library/general/part/SIE/3RT2015-1BB41.json`)
