@@ -577,12 +577,13 @@ fn devices_show_the_marks_of_their_options_and_their_text() {
         let shown: Vec<&str> = prj.pages.iter().flat_map(|pg| &pg.symbols).filter(|s| s.tag == tag).map(|s| s.function_text.as_str()).collect();
         assert!(!shown.is_empty() && shown.iter().all(|t| *t == "Washing machine"), "{shown:?}");
     }
-    // A variant of a project family with its own plan symbol.
+    // A project family with its own plan symbol: its variants are made from the number,
+    // so the symbol is the number's.
     let mut f = crate::families::derive(&prj, crate::families::builtin_family("socket.schuko").unwrap());
     f.key = "user.sockets".into();
-    for v in &mut f.variants {
-        v.plan_symbol = "inst_socket_cee".into();
-    }
+    let mut count = f.count.clone().or_else(|| crate::families::lineage(&prj, "socket.schuko").into_iter().find_map(|x| x.count.clone())).expect("a number");
+    count.plan_symbol = "inst_socket_cee".into();
+    f.count = Some(count);
     crate::families::define(&mut prj, f).unwrap();
     let choice = crate::model::families::FamilyChoice { family: "user.sockets".into(), ..Default::default() };
     installation::set_family(&mut prj, socket.item, choice).unwrap();
