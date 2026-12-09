@@ -38,13 +38,16 @@ const INDEX_FILE: &str = "project.json";
 const LIBRARY: &str = library::DIR;
 const MANIFEST_FILE: &str = "manifest.json";
 const PDF_FILE: &str = "project.pdf";
-const ATTRIBUTES: &str = "# OpenECraft project folder: no conversion of line ends, merged record by record\n# (git config merge.openecraft.driver, see docs/command-line.md).\n*.oecproj -text\nproject.json -text merge=openecraft\npages/*.json -text merge=openecraft\ndata/**/*.json -text merge=openecraft\ndocuments/** binary\nmodels/** binary\nlibrary/**/*.json -text\nlibrary/*/part/**/*.json merge=openecraft\nlibrary/*/part.order.json merge=openecraft\nlibrary/*/dictionary/*.json merge=openecraft\nhistory/** -text\n*.jsonl -text\n";
+const ATTRIBUTES: &str = "# OpenECraft project folder: no conversion of line ends, merged record by record\n# (git config merge.openecraft.driver, see docs/command-line.md).\n*.oecproj -text\nproject.json -text merge=openecraft\npages/*.json -text merge=openecraft\ndata/**/*.json -text merge=openecraft\ndocuments/** binary\nmodels/** binary\nlibrary/**/*.json -text\nlibrary/*/part/**/*.json merge=openecraft\nlibrary/*/dictionary/*.json merge=openecraft\nlibrary/*/*.order.json merge=openecraft\nhistory/** -text\n*.jsonl -text\n";
 /// The lines of [`ATTRIBUTES`] a folder of an older layout lacks, with the folder layout that
-/// added them (9 the part files, 10 the dictionary): the first save or commit of this version
-/// adds those of the layouts after the folder's to the `.gitattributes` it has
-/// (`attribute_own_files`).
-const LATER_ATTRIBUTES: [(u32, &str); 3] =
-    [(9, "library/*/part/**/*.json merge=openecraft"), (9, "library/*/part.order.json merge=openecraft"), (10, "library/*/dictionary/*.json merge=openecraft")];
+/// added them (9 the part files, 10 the dictionary, 11 the order of every kind, the parts' too, which
+/// layout 9 and 10 named in a line of their own that stays): the first save or commit of this version
+/// adds those of the layouts after the folder's to the `.gitattributes` it has (`attribute_own_files`).
+const LATER_ATTRIBUTES: [(u32, &str); 3] = [
+    (9, "library/*/part/**/*.json merge=openecraft"),
+    (10, "library/*/dictionary/*.json merge=openecraft"),
+    (11, "library/*/*.order.json merge=openecraft"),
+];
 /// Folders and file at the root of a project folder that are not the project (the entries of `IGNORE`).
 const NON_PROJECT_DIRS: [&str; 5] = ["journal", CACHE, ".session", ".save", "output"];
 /// The folder of the caches (open cache, search indexes), which can always be deleted and rebuilt.
@@ -864,6 +867,7 @@ impl ProjectFolder {
         let mut saved = Saved::default();
         let (held, same) = ungrouped_foreign(fs, dir, &seen, data.iter().chain(&items), &files, &mut saved);
         files.retain(|name, _| !held_kind(name).is_some_and(|kind| held.contains(kind)));
+        let marked = index_marked(fs, dir);
         if FOLDER_LAYOUT > self.manifest.layout {
             self.stamp(FOLDER_LAYOUT)?;
         }
@@ -873,7 +877,10 @@ impl ProjectFolder {
                 saved.foreign += 1;
                 continue;
             }
-            write_file(fs, dir, name, content, &mut seen, &mut saved)?;
+            match index_as_written(name, content, marked, saved.foreign == 0)? {
+                Some(index) => write_file(fs, dir, name, &index, &mut seen, &mut saved)?,
+                None => write_file(fs, dir, name, content, &mut seen, &mut saved)?,
+            }
         }
         // Pages and records the project dropped, and embedded files it replaced: only
         // those it read itself; the others came from elsewhere.
@@ -969,6 +976,9 @@ impl ProjectFolder {
         records.retain(|name, _| !grouped_held(name));
         removed.retain(|name| !grouped_held(name));
         let all = [&changes.pages, &records, &changes.files];
+        // The record files of an older layout with items of the library: all written, or the index stays unmarked.
+        let complete = library::record_files().into_iter().all(|name| records.contains_key(name) || removed.contains(name) || !fs.is_file(&dir.join(name)));
+        let marked = index_marked(fs, dir);
         if FOLDER_LAYOUT > self.manifest.layout {
             self.stamp(FOLDER_LAYOUT)?;
         }
@@ -986,7 +996,10 @@ impl ProjectFolder {
                 saved.changed += 1;
                 continue;
             }
-            write_file(fs, dir, name, content, &mut seen, &mut saved)?;
+            match index_as_written(name, content, marked, complete && saved.foreign == 0)? {
+                Some(index) => write_file(fs, dir, name, &index, &mut seen, &mut saved)?,
+                None => write_file(fs, dir, name, content, &mut seen, &mut saved)?,
+            }
         }
         for name in &removed {
             let rel = disk_name(name);
@@ -1277,9 +1290,10 @@ pub(crate) enum Opened {
 /// and harnesses in group files by id (split layout 5); 9 one file per part named by its
 /// number, `library/general/part/<prefix>/<rest>.json` (split layout 6); 10 the library files
 /// of the forms of the report kinds, the rule sets, the plot style table and the dictionary
-/// (roadmap 3.4). A save or commit of an older folder raises it and writes every file: the
-/// versions before do not take the files of this one.
-pub(crate) const FOLDER_LAYOUT: u32 = 10;
+/// (roadmap 3.4); 11 the library files of the labeling schemes (roadmap 3.4). A save or commit
+/// of an older folder raises it and writes every file: the versions before do not take the
+/// files of this one.
+pub(crate) const FOLDER_LAYOUT: u32 = 11;
 
 /// Library files first, the index last, the rest between: the record files lose their
 /// items, so a failure after them must not leave the items nowhere.
@@ -1287,6 +1301,22 @@ fn write_order<'a>(files: impl Iterator<Item = (&'a String, &'a Vec<u8>)>) -> Ve
     let mut files: Vec<_> = files.collect();
     files.sort_by_key(|(name, _)| if name.starts_with("library/") { 0 } else if *name == storage::INDEX { 2 } else { 1 });
     files
+}
+
+/// Whether the index of the folder names the version of the library files (`library::restore`).
+fn index_marked(fs: &dyn FileSystem, dir: &Path) -> bool {
+    fs.read(&dir.join(INDEX_FILE)).ok().and_then(|index| storage::index_library(&index).ok()).is_some_and(|library| library >= library::INDEX_LIBRARY)
+}
+
+/// The file `name` with `content` as a write leaves it, if otherwise: the index names the version
+/// of the library files only if it named it before (`marked`) or the write left no record of an
+/// older layout with items of the library (`complete`: every one written, none another program
+/// changed). Otherwise reading takes such a record for that of an interrupted save, the files win.
+fn index_as_written(name: &str, content: &[u8], marked: bool, complete: bool) -> Result<Option<Vec<u8>>, String> {
+    if name != storage::INDEX || marked || complete {
+        return Ok(None);
+    }
+    storage::index_unmarked(content).map(Some)
 }
 
 /// A link whose target is gone: another program's, as in the split format; a write would make
@@ -1613,7 +1643,9 @@ impl ProjectStore for ProjectFolderStore {
     // A folder of an older layout gets the files of this one with the first commit.
     fn pages_stale(&self, base: &Project) -> Result<bool, String> {
         let (index, structures) = (self.read_file(storage::INDEX)?, self.read_file("data/structures.json")?);
-        Ok(self.folder.manifest.layout < FOLDER_LAYOUT || storage::pages_stale(index.as_deref(), structures.as_deref(), base))
+        // An index without the version of the library files: a save stopped, or left a record of an older layout.
+        let unmarked = index.as_deref().is_some_and(|index| storage::index_library(index).map_or(true, |library| library < library::INDEX_LIBRARY));
+        Ok(self.folder.manifest.layout < FOLDER_LAYOUT || unmarked || storage::pages_stale(index.as_deref(), structures.as_deref(), base))
     }
     // shortcut: loads the whole project for one page, until pages are read on demand (roadmap 3.3)
     fn read_page(&self, id: u64) -> Result<Option<Page>, String> {
