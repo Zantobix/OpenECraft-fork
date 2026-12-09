@@ -862,7 +862,7 @@ impl App {
                                         ui.horizontal_wrapped(|ui| {
                                             ui.add_space(18.0);
                                             let mut now = kind;
-                                            egui::ComboBox::from_id_salt(("symed_group_kind", &folder)).selected_text(match kind {
+                                            egui::ComboBox::from_id_salt(("symed_group_kind", &folder)).width(96.0).truncate().selected_text(match kind {
                                                 families::ChoiceKind::Exactly => tr("Exactly one"),
                                                 families::ChoiceKind::AtMost => tr("At most one"),
                                                 families::ChoiceKind::Together => tr("Each yes or no"),
@@ -874,7 +874,7 @@ impl App {
                                             let mut d = default.clone();
                                             if kind != families::ChoiceKind::Together {
                                                 ui.label(RichText::new(tr("Default")).weak());
-                                                egui::ComboBox::from_id_salt(("symed_group_default", &folder)).selected_text(default_name.clone()).show_ui(ui, |ui| {
+                                                egui::ComboBox::from_id_salt(("symed_group_default", &folder)).width(80.0).truncate().selected_text(default_name.clone()).show_ui(ui, |ui| {
                                                     if kind == families::ChoiceKind::AtMost {
                                                         ui.selectable_value(&mut d, String::new(), tr("none"));
                                                     }
@@ -1017,7 +1017,11 @@ impl App {
                                         ui.label(tr("Default")).on_hover_text(tr("The number of a new device"));
                                         openecraft_ui::stepper::number(ui, &mut def, (lo, hi));
                                         ui.end_row();
-                                        (c.min, c.max, c.default) = (lo, hi, def.clamp(lo, hi));
+                                        // Only what was changed is written: a family with the range
+                                        // left open (0) stays so when looked at.
+                                        if (lo, hi, def) != (min, max, first) {
+                                            (c.min, c.max, c.default) = (lo, hi, def.clamp(lo, hi));
+                                        }
                                         ui.label(tr("Shown")).on_hover_text(tr("The number the drawing and the 3D model show here"));
                                         let mut shown_n: u32 = look.parse().unwrap_or(lo);
                                         if openecraft_ui::stepper::number(ui, &mut shown_n, (lo, hi)) {
