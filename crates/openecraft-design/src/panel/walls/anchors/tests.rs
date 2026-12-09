@@ -166,3 +166,47 @@ fn walls_dragged_at_random_stay_joined_and_closed() {
         }
     }
 }
+
+/// Steps of [`walls_dragged_at_random_stay_joined_and_closed`] replayed on `plan`: a corner
+/// dragged (`None`) or the wall from `from` to `to` moved by the offset.
+fn replay(prj: &mut Project, level: u64, steps: &[([f32; 2], [f32; 2], Option<f32>)]) {
+    for &(from, to, off) in steps {
+        match off {
+            None => drop(move_anchor(prj, level, from, to)),
+            Some(off) => {
+                let ws = walls(prj, level);
+                let same = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) < 0.01;
+                let w = ws.iter().find(|w| same(w.a, from) && same(w.b, to)).unwrap();
+                drop(move_wall(prj, level, w.id, off));
+            }
+        }
+    }
+}
+
+#[test]
+fn an_end_at_a_corner_beside_a_short_wall_gets_no_long_piece() {
+    // R15.1: the end of a wall at a corner with a short one reached into the wall beyond
+    // it, which drew a long piece at a small angle there.
+    let (mut prj, level) = random_plan(false);
+    replay(&mut prj, level, &[([6000.0, 0.0], [6000.0, 3000.0], Some(-38.51366)), ([0.0, 5000.0], [1122.3672, 5444.905], None), ([2000.0, 5000.0], [1799.3021, 5891.9346], None), ([5961.487, 3019.2566], [1799.3021, 5891.9346], Some(-676.9191)), ([5961.487, 2196.7634], [4918.463, 797.0419], None), ([5961.4863, 0.0], [4918.463, 797.0419], Some(414.04062)), ([3864.8135, 2123.2952], [2707.991, 1299.066], None)]);
+    let ws = walls(&prj, level);
+    for c in joints(&ws) {
+        let reach = c.iter().map(|p| c.iter().map(|q| (p[0] - q[0]).hypot(p[1] - q[1])).fold(0.0, f32::max)).fold(0.0, f32::max);
+        assert!(reach <= 2.5 * 240.0, "{c:?} {ws:?}");
+    }
+}
+
+#[test]
+fn dragging_a_corner_joins_no_two_rooms() {
+    // R15.1: an inner wall's end dragged off the outer wall it ended at made one room of
+    // two (and a room a wall moved over went).
+    let (mut prj, level) = random_plan(true);
+    replay(&mut prj, level, &[([8000.0, 0.0], [6716.633, -329.11374], None), ([6716.633, -329.11374], [5633.783, -791.00757], None), ([0.0, 3000.0], [4000.0, 3000.0], Some(289.39462)), ([0.0, 0.0], [704.1462, 792.6017], None), ([4000.0, 2710.6055], [3568.0996, 1260.6172], None), ([5633.783, -791.00757], [6608.536, 307.57532], None), ([6608.536, 307.57532], [7913.8584, 1541.1415], None), ([7913.8584, 1541.1415], [8577.895, 2319.2065], None), ([4000.0, 1134.7898], [2777.724, 1431.2025], None), ([2777.724, 1431.2025], [2373.817, 1786.1866], None)]);
+    let ws = walls(&prj, level);
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.spaces.len(), 3, "{ws:?}");
+    let areas: Vec<Vec<[f32; 2]>> = lv.spaces.iter().map(|s| area_at(&ws, s.seed.unwrap()).unwrap()).collect();
+    for (i, s) in lv.spaces.iter().enumerate() {
+        assert!(areas.iter().enumerate().all(|(k, a)| k == i || !crate::panel::inside_outline(a, s.seed.unwrap())), "{ws:?}");
+    }
+}

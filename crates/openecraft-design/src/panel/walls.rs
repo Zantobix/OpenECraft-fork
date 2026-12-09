@@ -1170,6 +1170,9 @@ pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
     let mut out = Vec::new();
     for (i, w) in walls.iter().enumerate() {
         for e in [w.a, w.b] {
+            // An end at a corner with others is joined there, not to a wall it reaches into
+            // (R15.1: past a short wall, a long piece at a small angle).
+            let cornered = walls.iter().enumerate().any(|(j, o)| j != i && [o.a, o.b].iter().any(|q| (q[0] - e[0]).hypot(q[1] - e[1]) < 1.0));
             for (j, o) in walls.iter().enumerate().filter(|(j, _)| *j != i) {
                 let (d, f) = (w.dir(), o.dir());
                 let sin = d[0] * f[1] - d[1] * f[0];
@@ -1179,7 +1182,7 @@ pub fn joints(walls: &[BuildingWall]) -> Vec<[[f32; 2]; 4]> {
                 if sin.abs() < if shared { 1e-3 } else { 0.1 } {
                     continue;
                 }
-                if if shared { j < i } else { !o.contains(e, -1.0) } {
+                if if shared { j < i } else { cornered || !o.contains(e, -1.0) } {
                     continue;
                 }
                 if shared {

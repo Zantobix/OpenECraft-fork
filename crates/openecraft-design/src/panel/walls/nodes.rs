@@ -272,8 +272,28 @@ pub(crate) fn seed_after(s: &Space, spaces: &[Space], walls: &[BuildingWall]) ->
 
 /// Whether the rooms of `spaces` closed by walls `before` are closed by walls `after` too.
 pub(crate) fn rooms_closed(spaces: &[Space], before: &[BuildingWall], after: &[BuildingWall]) -> bool {
-    // (A point a wall moved over goes with it, beyond it.)
-    spaces.iter().filter(|s| s.seed.is_some_and(|q| area_at(before, q).is_ok())).all(|s| seed_after(s, spaces, after).is_some() || s.seed.is_some_and(|q| after.iter().any(|w| w.contains(q, 0.0))))
+    let closed: Vec<&Space> = spaces.iter().filter(|s| s.seed.is_some_and(|q| area_at(before, q).is_ok())).collect();
+    let mut areas: Vec<Vec<[f32; 2]>> = Vec::new();
+    for s in &closed {
+        match seed_after(s, spaces, after) {
+            // Rooms apart before stay apart (moving walls and corners joins none; R15.1).
+            Some(q) => {
+                if areas.iter().any(|a| crate::panel::inside_outline(a, q)) {
+                    return false;
+                }
+                let Ok(a) = area_at(after, q) else { return false };
+                // Nor is one squeezed to a sliver: none goes under a square metre (or
+                // under what it was, if smaller).
+                let was = s.seed.and_then(|p| area_at(before, p).ok()).map_or(0.0, |b| polygon_area(&b));
+                if polygon_area(&a) < was.min(1.0e6) * 0.99 {
+                    return false;
+                }
+                areas.push(a);
+            }
+            None => return false,
+        }
+    }
+    true
 }
 
 #[cfg(test)]
