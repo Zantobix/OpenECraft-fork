@@ -2636,6 +2636,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	De naam {} wordt twee keer gebruikt: hernoem een van beide
 The names of its pages follow	De namen van de pagina's veranderen mee
 The new features of every version of OpenECraft, one page per version	De nieuwe functies van elke versie van OpenECraft, één pagina per versie
+The object has changed in the meantime	Het object is intussen gewijzigd
 The open project already has your version	Het geopende project heeft je versie al
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	Het geopende project heeft wijzigingen die nog niet op de projectserver zijn opgeslagen. Je krijgt de vraag of ze eerst moeten worden opgeslagen; alleen opgeslagen wijzigingen horen bij de kopie.
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	Het geopende project is een lokale herstelkopie van dit project. De wijzigingen ervan staan niet op de projectserver en horen niet bij de kopie.
@@ -2653,9 +2654,11 @@ The plastic covers of all panels of the field grid of this enclosure	De kunststo
 The plastic covers of all panels of the field grids of every enclosure	De kunststof afdekkingen van alle velden van de veldrasters van elke behuizing
 The plugin Buildings is switched off	De plugin Gebouwen is uitgeschakeld
 The plugin Check settings is switched off	De plugin Controle-instellingen is uitgeschakeld
+The plugin Devices is switched off	De plugin Apparaten is uitgeschakeld
 The plugin Field wiring is switched off	De plugin Veldbedrading is uitgeschakeld
 The plugin Harnesses is switched off	De plugin Kabelbomen is uitgeschakeld
 The plugin Project management is switched off	De plugin Projectbeheer is uitgeschakeld
+The plugin Properties is switched off	De plugin Eigenschappen is uitgeschakeld
 The plugin of integration is switched off	De plugin van de integratie is uitgeschakeld
 The plugin of process engineering is switched off	De plugin van de procestechniek is uitgeschakeld
 The plugin of properties is switched off	De plugin van de eigenschappen is uitgeschakeld

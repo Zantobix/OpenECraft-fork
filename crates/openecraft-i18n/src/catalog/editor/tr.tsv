@@ -2636,6 +2636,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	{} adı iki kez kullanılıyor: birini yeniden adlandırın
 The names of its pages follow	Sayfalarının adları da değişir
 The new features of every version of OpenECraft, one page per version	OpenECraft'ın her sürümünün yeni özellikleri, sürüm başına bir sayfa
+The object has changed in the meantime	Nesne bu arada değişti
 The open project already has your version	Açık projede zaten sizin sürümünüz var
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	Açık projede henüz proje sunucusuna kaydedilmemiş değişiklikler var. Önce kaydedilip kaydedilmeyeceği sorulur; kopyaya yalnızca kaydedilmiş değişiklikler dahildir.
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	Açık proje, bu projenin yerel kurtarma kopyasıdır. Değişiklikleri proje sunucusunda değildir ve kopyaya dahil değildir.
@@ -2653,9 +2654,11 @@ The plastic covers of all panels of the field grid of this enclosure	Bu panonun 
 The plastic covers of all panels of the field grids of every enclosure	Her panonun alan ızgaralarındaki tüm panellerin plastik kapakları
 The plugin Buildings is switched off	Binalar eklentisi kapalı
 The plugin Check settings is switched off	Kontrol ayarları eklentisi kapalı
+The plugin Devices is switched off	Cihazlar eklentisi kapalı
 The plugin Field wiring is switched off	Saha kablolaması eklentisi kapalı
 The plugin Harnesses is switched off	Kablo demetleri eklentisi kapalı
 The plugin Project management is switched off	Proje yönetimi eklentisi kapalı
+The plugin Properties is switched off	Özellikler eklentisi kapalı
 The plugin of integration is switched off	Entegrasyon eklentisi kapalı
 The plugin of process engineering is switched off	Proses mühendisliği eklentisi kapalı
 The plugin of properties is switched off	Özellikler eklentisi kapalı

@@ -2593,6 +2593,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	名称 {} 被使用了两次：请重命名其中一个
 The names of its pages follow	其页的名称随之改变
 The new features of every version of OpenECraft, one page per version	OpenECraft 每个版本的新功能，每个版本一页
+The object has changed in the meantime	对象在此期间已更改
 The open project already has your version	打开的项目已包含你的版本
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	打开的项目有尚未保存到项目服务器的更改。系统会询问是否先保存；只有已保存的更改才包含在副本中。
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	打开的项目是此项目的本地恢复副本。其更改不在项目服务器上，也不包含在副本中。
@@ -2609,9 +2610,11 @@ The plastic cover of the panel; without it the frame, the rails and the wiring b
 The plastic covers of all panels of the field grid of this enclosure	此机柜区域网格中所有面板的塑料盖板
 The plastic covers of all panels of the field grids of every enclosure	每个机柜区域网格中所有面板的塑料盖板
 The plugin Buildings is switched off	插件建筑已关闭
+The plugin Devices is switched off	插件“设备”已关闭
 The plugin Field wiring is switched off	现场接线插件已关闭
 The plugin Harnesses is switched off	线束插件已关闭
 The plugin Project management is switched off	项目管理插件已关闭
+The plugin Properties is switched off	插件“属性”已关闭
 The plugin of integration is switched off	集成插件已关闭
 The plugin of process engineering is switched off	过程工程插件已关闭
 The plugin of properties is switched off	属性插件已关闭

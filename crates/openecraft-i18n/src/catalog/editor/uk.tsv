@@ -2635,6 +2635,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	Ім'я {} використовується двічі: перейменуйте одне з них
 The names of its pages follow	Імена його сторінок змінюються разом із ним
 The new features of every version of OpenECraft, one page per version	Нові функції кожної версії OpenECraft, по сторінці на версію
+The object has changed in the meantime	Об'єкт тим часом змінився
 The open project already has your version	Відкритий проєкт уже містить вашу версію
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	У відкритому проєкті є зміни, ще не збережені на сервері проєктів. Вас запитають, чи зберегти їх спочатку; до копії входять лише збережені зміни.
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	Відкритий проєкт — локальна копія відновлення цього проєкту. Його змін немає на сервері проєктів, і до копії вони не входять.
@@ -2652,9 +2653,11 @@ The plastic covers of all panels of the field grid of this enclosure	Пласт�
 The plastic covers of all panels of the field grids of every enclosure	Пластикові кришки всіх полів сіток полів кожної шафи
 The plugin Buildings is switched off	Плагін «Будівлі» вимкнено
 The plugin Check settings is switched off	Плагін «Налаштування перевірки» вимкнено
+The plugin Devices is switched off	Плагін «Пристрої» вимкнено
 The plugin Field wiring is switched off	Плагін «Польовий монтаж» вимкнено
 The plugin Harnesses is switched off	Плагін «Джгути» вимкнено
 The plugin Project management is switched off	Плагін «Керування проєктами» вимкнено
+The plugin Properties is switched off	Плагін «Властивості» вимкнено
 The plugin of integration is switched off	Плагін інтеграції вимкнено
 The plugin of process engineering is switched off	Плагін технології процесів вимкнено
 The plugin of properties is switched off	Плагін властивостей вимкнено

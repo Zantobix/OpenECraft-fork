@@ -2593,6 +2593,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	名前 {} が重複しています。どちらかの名前を変更してください
 The names of its pages follow	そのページの名前も変わります
 The new features of every version of OpenECraft, one page per version	OpenECraft の各バージョンの新機能（バージョンごとに 1 ページ）
+The object has changed in the meantime	オブジェクトはその間に変更されました
 The open project already has your version	開いているプロジェクトには既にあなたの版があります
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	開いているプロジェクトには、まだプロジェクトサーバーに保存されていない変更があります。先に保存するかどうかを確認します。コピーに含まれるのは保存済みの変更だけです。
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	開いているプロジェクトは、このプロジェクトのローカル復元コピーです。その変更はプロジェクトサーバーになく、コピーにも含まれません。
@@ -2609,9 +2610,11 @@ The plastic cover of the panel; without it the frame, the rails and the wiring b
 The plastic covers of all panels of the field grid of this enclosure	この筐体のフィールドグリッドの全パネルの樹脂カバー
 The plastic covers of all panels of the field grids of every enclosure	すべての筐体のフィールドグリッドの全パネルの樹脂カバー
 The plugin Buildings is switched off	プラグイン 建物はオフです
+The plugin Devices is switched off	プラグイン「デバイス」はオフです
 The plugin Field wiring is switched off	フィールド配線のプラグインがオフになっています
 The plugin Harnesses is switched off	ハーネスのプラグインはオフです
 The plugin Project management is switched off	プラグイン プロジェクト管理はオフです
+The plugin Properties is switched off	プラグイン「プロパティ」はオフです
 The plugin of integration is switched off	統合のプラグインがオフになっています
 The plugin of process engineering is switched off	プロセス工学のプラグインがオフになっています
 The plugin of properties is switched off	プロパティのプラグインがオフになっています

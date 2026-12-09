@@ -683,7 +683,6 @@ No three wires meet at {} / {} mm: give the direction of the stem	У точці 
 No title block named {}	Немає основного напису з назвою {}
 No transformer: set {} first	Немає трансформатора: спочатку задайте {}
 No wire at {} / {} mm	У точці {} / {} мм немає проводу
-No wire with id {}	Немає проводу з ідентифікатором {}
 No work area named {}	Немає робочої області з назвою {}
 No {} {} is pinned	{} {} не закріплено
 Node name or id	Назва або ідентифікатор вузла

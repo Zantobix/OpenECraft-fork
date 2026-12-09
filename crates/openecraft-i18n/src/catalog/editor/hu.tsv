@@ -2636,6 +2636,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	A(z) {} név kétszer szerepel: nevezze át az egyiket
 The names of its pages follow	Oldalainak neve is változik
 The new features of every version of OpenECraft, one page per version	Az OpenECraft minden verziójának új funkciói, verziónként egy oldal
+The object has changed in the meantime	Az objektum közben megváltozott
 The open project already has your version	A megnyitott projekt már az Ön változatát tartalmazza
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	A megnyitott projektben olyan módosítások vannak, amelyek még nincsenek mentve a projektszerverre. A program megkérdezi, hogy előbb mentse-e őket; csak a mentett módosítások részei a másolatnak.
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	A megnyitott projekt ennek a projektnek a helyi helyreállítási másolata. Módosításai nincsenek a projektszerveren, és nem részei a másolatnak.
@@ -2652,9 +2653,11 @@ The plastic cover of the panel; without it the frame, the rails and the wiring b
 The plastic covers of all panels of the field grid of this enclosure	A szekrény mezőrácsa összes mezőjének műanyag burkolata
 The plastic covers of all panels of the field grids of every enclosure	Minden szekrény mezőrácsai összes mezőjének műanyag burkolata
 The plugin Buildings is switched off	Az Épületek bővítmény ki van kapcsolva
+The plugin Devices is switched off	A Készülékek bővítmény ki van kapcsolva
 The plugin Field wiring is switched off	A Terepi huzalozás bővítmény ki van kapcsolva
 The plugin Harnesses is switched off	A Kábelkötegek bővítmény ki van kapcsolva
 The plugin Project management is switched off	A Projektkezelés bővítmény ki van kapcsolva
+The plugin Properties is switched off	A Tulajdonságok bővítmény ki van kapcsolva
 The plugin of integration is switched off	Az integráció bővítménye ki van kapcsolva
 The plugin of process engineering is switched off	A folyamattechnika bővítménye ki van kapcsolva
 The plugin of properties is switched off	A tulajdonságok bővítménye ki van kapcsolva

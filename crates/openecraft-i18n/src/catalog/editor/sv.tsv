@@ -2636,6 +2636,7 @@ The name on the server needs letters, digits, space, - _ . (up to 64 characters)
 The name {} is used twice: rename one of them	Namnet {} används två gånger: byt namn på det ena
 The names of its pages follow	Namnen på dess sidor följer med
 The new features of every version of OpenECraft, one page per version	De nya funktionerna i varje version av OpenECraft, en sida per version
+The object has changed in the meantime	Objektet har ändrats under tiden
 The open project already has your version	Det öppna projektet har redan din version
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	Det öppna projektet har ändringar som ännu inte är sparade på projektservern. Du får frågan om de ska sparas först; endast sparade ändringar ingår i kopian.
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	Det öppna projektet är en lokal återställningskopia av det här projektet. Dess ändringar finns inte på projektservern och ingår inte i kopian.
@@ -2653,9 +2654,11 @@ The plastic covers of all panels of the field grid of this enclosure	Plastkåpor
 The plastic covers of all panels of the field grids of every enclosure	Plastkåporna på alla fält i fältrastren i varje kapsling
 The plugin Buildings is switched off	Tillägget Byggnader är avstängt
 The plugin Check settings is switched off	Tillägget Kontrollinställningar är avstängt
+The plugin Devices is switched off	Tillägget Apparater är avstängt
 The plugin Field wiring is switched off	Pluginet Fältkablage är avstängt
 The plugin Harnesses is switched off	Tillägget Kabelstammar är avstängt
 The plugin Project management is switched off	Tillägget Projekthantering är avstängt
+The plugin Properties is switched off	Tillägget Egenskaper är avstängt
 The plugin of integration is switched off	Integrationens plugin är avstängt
 The plugin of process engineering is switched off	Processteknikens plugin är avstängt
 The plugin of properties is switched off	Egenskapernas plugin är avstängt
