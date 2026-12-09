@@ -86,7 +86,8 @@ impl App {
             Cmd::LayoutPlatePlane | Cmd::LayoutPartition | Cmd::LayoutBarrier | Cmd::LayoutSwingFrame => !self.panel_ui.in_room,
             // On a level drawn from walls a wall is a wall: its thickness says the rest.
             Cmd::LayoutInnerWalls => self.panel_ui.in_room && !self.panel_ui.on_wall_level(&self.session.prj),
-            Cmd::LayoutWallPart | Cmd::LayoutInstallation | Cmd::LayoutFloorPart | Cmd::LayoutPipeRun | Cmd::LayoutDrawWalls | Cmd::LayoutDrawWindowFront | Cmd::LayoutDrawFence | Cmd::LayoutAddAnchor | Cmd::LayoutRemoveAnchor | Cmd::LayoutSplitPath | Cmd::LayoutRoomDoor | Cmd::LayoutRoomWindow | Cmd::LayoutRoomPenetration | Cmd::LayoutRoomEntry => self.panel_ui.in_room,
+            Cmd::LayoutWallPart | Cmd::LayoutInstallation | Cmd::LayoutFloorPart | Cmd::LayoutPipeRun | Cmd::LayoutRoomEntry => self.panel_ui.in_room,
+            Cmd::LayoutDrawWalls | Cmd::LayoutDrawWindowFront | Cmd::LayoutDrawFence | Cmd::LayoutAddAnchor | Cmd::LayoutRemoveAnchor | Cmd::LayoutSplitPath | Cmd::LayoutRoomDoor | Cmd::LayoutRoomWindow | Cmd::LayoutRoomPenetration => self.panel_ui.draws_walls(),
             Cmd::LayoutFloorPlan => self.panel_ui.in_room || self.panel_ui.site,
             Cmd::LayoutRackPart => self.session.prj.layout.enclosures.get(self.panel_ui.enclosure).is_some_and(openecraft_core::panel::is_rack),
             Cmd::LayoutBuilding => self.panel_ui.view == crate::panel_ui::View::ThreeD && self.panel_ui.in_room,

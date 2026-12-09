@@ -385,6 +385,66 @@ pub fn add_level(prj: &mut Project, bi: usize, name: Option<&str>, elevation: Op
     Ok(id)
 }
 
+/// Stacks the levels of building `bi` in the order `top_down` (the highest first, every
+/// level of the building once): the first `above` stand on the ground line one on the
+/// other, the rest below it (R15.21: no split into upper floors and basements, the levels
+/// are moved round the ground line). Heights stay; the rooms move with their levels.
+pub fn restack_levels(prj: &mut Project, bi: usize, top_down: &[u64], above: usize) -> Result<(), String> {
+    let b = prj.layout.buildings.get(bi).ok_or_else(|| tr("No such building").to_string())?;
+    let mut ids: Vec<u64> = b.levels.iter().map(|l| l.id).collect();
+    let mut given = top_down.to_vec();
+    ids.sort_unstable();
+    given.sort_unstable();
+    if ids != given || above > top_down.len() {
+        return Err(tr("No such level").to_string());
+    }
+    let height = |id: u64| b.levels.iter().find(|l| l.id == id).map_or(LEVEL_HEIGHT, |l| l.height);
+    let mut at = Vec::new();
+    // Up from the ground line, the lowest of those above first.
+    let mut z = 0.0;
+    for &id in top_down[..above].iter().rev() {
+        at.push((id, z));
+        z += height(id);
+    }
+    // Down from it.
+    let mut z = 0.0;
+    for &id in &top_down[above..] {
+        z -= height(id);
+        at.push((id, z));
+    }
+    let b = &mut prj.layout.buildings[bi];
+    for (id, z) in at {
+        if let Some(l) = b.levels.iter_mut().find(|l| l.id == id) {
+            l.elevation = z;
+        }
+    }
+    sort_levels(b);
+    Ok(())
+}
+
+/// Adds a level on top of building `bi` with the walls of level `from` in it (R15.18: a
+/// new level as a projection of another one): the walls and fences without their doors
+/// and windows, the rooms they close in made. Gives its id.
+pub fn add_level_from(prj: &mut Project, bi: usize, from: u64) -> Result<u64, String> {
+    let src = level_by_id(&prj.layout, from).ok_or_else(|| tr("No such level").to_string())?.clone();
+    let id = add_level(prj, bi, None, None, Some(src.height))?;
+    let mut walls = Vec::new();
+    for w in &src.walls {
+        walls.push(crate::model::panel::BuildingWall { id: prj.new_id(), openings: Vec::new(), apart: false, ..w.clone() });
+    }
+    let mut fences = Vec::new();
+    for f in &src.fences {
+        fences.push(crate::model::panel::BuildingWall { id: prj.new_id(), openings: Vec::new(), apart: false, ..f.clone() });
+    }
+    if let Some((bi, li)) = find_level(&prj.layout, id) {
+        let l = &mut prj.layout.buildings[bi].levels[li];
+        l.walls = walls;
+        l.fences = fences;
+    }
+    super::walls::close_areas(prj, id)?;
+    Ok(id)
+}
+
 /// Changes the name, elevation or height of a level; the rooms on it move with it.
 pub fn set_level(prj: &mut Project, bi: usize, id: u64, name: Option<&str>, elevation: Option<f32>, height: Option<f32>) -> Result<(), String> {
     let b = prj.layout.buildings.get(bi).ok_or_else(|| tr("No such building").to_string())?;

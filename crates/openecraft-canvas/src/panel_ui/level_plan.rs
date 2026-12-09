@@ -721,11 +721,11 @@ impl PanelUi {
                         };
                     }
                 }
-                if hit_wall.is_some() || self.level_drag.as_ref().is_some_and(|d| d.wall().is_some()) {
-                    let id = self.level_drag.as_ref().and_then(LevelDrag::wall).or(hit_wall.map(|h| h.0));
-                    if let Some(w) = lv.walls.iter().find(|w| Some(w.id) == id) {
-                        ui.ctx().set_cursor_icon(if w.dir()[0].abs() > 0.5 { CursorIcon::ResizeVertical } else { CursorIcon::ResizeHorizontal });
-                    }
+                // Over a corner or a wall, and while dragging one: the arrow in all directions
+                // (R15.4).
+                let over_anchor = plan.and_then(|q| anchor_at(&corners, q, pick)).is_some();
+                if over_anchor || hit_wall.is_some() || self.level_drag.as_ref().is_some_and(|d| d.wall().is_some() || matches!(d.what, Dragged::Anchor(_))) {
+                    ui.ctx().set_cursor_icon(CursorIcon::Move);
                 }
             }
             _ => {}

@@ -345,7 +345,7 @@ Length	Länge	Longueur	Longitud
 Letter-code class	Kennbuchstabenklasse	Classe des codes lettres	Clase del código de letras
 Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Buchstaben A bis Z, weitere zulässige Kennbuchstaben nach | (QA|FC); leer: die Buchstaben der Symbole	Lettres A à Z, autres codes admis après | (QA|FC) ; vide : les lettres des symboles	Letras de la A a la Z, otros códigos admitidos tras | (QA|FC); vacío: las letras de los símbolos
 Level	Etage	Niveau	Nivel
-Level {} has no floor plan	Ebene {} hat keinen Grundriss	Le niveau {} n'a pas de plan	El nivel {} no tiene plano
+Level {} has no floor plan	Etage {} hat keinen Grundriss	Le niveau {} n'a pas de plan	El nivel {} no tiene plano
 Level: its name or number (1 = the lowest)	Ebene: ihr Name oder ihre Nummer (1 = die unterste)	Niveau : son nom ou son numéro (1 = le plus bas)	Nivel: su nombre o número (1 = el más bajo)
 Lifecycle	Lebenszyklus	Cycle de vie	Ciclo de vida
 Light	Hell	Clair	Claro
@@ -441,7 +441,7 @@ No harness {}	Kein Kabelbaum {}	Aucun faisceau {}	Ningún mazo {}
 No item with id {}	Kein Element mit der ID {}	Aucun élément avec l'ID {}	Ningún elemento con el ID {}
 No items to save in {}	Keine Elemente zum Speichern in {}	Aucun élément à enregistrer dans {}	Ningún elemento que guardar en {}
 No labeling scheme named {}	Kein Beschriftungsschema namens {}	Aucun schéma de repérage nommé {}	No hay ningún esquema de marcado llamado {}
-No level {} in {}	Keine Ebene {} in {}	Pas de niveau {} dans {}	No hay nivel {} en {}
+No level {} in {}	Keine Etage {} in {}	Pas de niveau {} dans {}	No hay nivel {} en {}
 No machine {}	Keine Maschine {}	Pas de machine {}	No hay máquina {}
 No macro named {}	Kein Makro namens {}	Aucune macro nommée {}	Ninguna macro llamada {}
 No page named {}	Keine Seite mit dem Namen {}	Aucune page nommée {}	No hay ninguna página llamada {}
@@ -460,7 +460,7 @@ No segment {}	Kein Segment {}	Aucun segment {}	No hay ningún segmento {}
 No socket outlet, switch or light {}	Keine Steckdose, kein Schalter und keine Leuchte {}	Aucune prise, aucun interrupteur ni luminaire {}	Ninguna toma, interruptor ni luminaria {}
 No station {}	Keine Station {}	Pas de station {}	No hay estación {}
 No such PV array	Keine solche PV-Anlage	Pas de tel champ photovoltaïque	No existe tal campo fotovoltaico
-No such level	Keine solche Ebene	Niveau introuvable	No existe ese nivel
+No such level	Keine solche Etage	Niveau introuvable	No existe ese nivel
 No such page	Diese Seite gibt es nicht	Cette page n'existe pas	Esta página no existe
 No such section	Abschnitt nicht vorhanden	Section introuvable	No existe esa sección
 No symbol with id {}	Kein Symbol mit der ID {}	Aucun symbole avec l'ID {}	Ningún símbolo con el ID {}
@@ -652,7 +652,7 @@ Remark	Bemerkung	Remarque	Observación
 Remove	Entfernen	Retirer	Quitar
 Remove from favorites	Aus Favoriten entfernen	Retirer des favoris	Quitar de favoritos
 Remove the boundary	Grenze entfernen	Supprimer la limite	Eliminar el límite
-Remove the level	Ebene entfernen	Supprimer le niveau	Eliminar el nivel
+Remove the level	Etage entfernen	Supprimer le niveau	Eliminar el nivel
 Remove the lightning protection system	Blitzschutzsystem entfernen	Supprimer le système de protection contre la foudre	Eliminar el sistema de protección contra el rayo
 Remove the reference point	Bezugspunkt entfernen	Supprimer le point de référence	Eliminar el punto de referencia
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} Historieneinträge und {} Dateien entfernt; die Datenbank hat {} MB statt {} MB	{} entrées d'historique et {} fichiers supprimés ; la base de données fait {} Mo au lieu de {} Mo	Se eliminaron {} entradas de historial y {} archivos; la base de datos ocupa {} MB en lugar de {} MB

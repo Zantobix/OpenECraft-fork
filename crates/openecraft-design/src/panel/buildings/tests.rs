@@ -392,3 +392,38 @@ fn an_outdoor_area_lies_under_the_buildings() {
     let c = name_point(&prj, &poses, ri);
     assert!((c[0] - 2000.0).abs() < 1.0 && (c[1] - 1500.0).abs() < 1.0, "{c:?}");
 }
+
+#[test]
+fn levels_are_moved_round_the_ground_line() {
+    // R15.21: one stack of levels with a ground line; a level dragged below it becomes a
+    // basement, one dragged above it stands on it.
+    let mut prj = Project::default();
+    let bi = add_building(&mut prj, "+H1").unwrap();
+    let eg = prj.layout.buildings[bi].levels[0].id;
+    let og = add_level(&mut prj, bi, Some("OG"), None, None).unwrap();
+    let ug = add_level(&mut prj, bi, Some("UG"), Some(-LEVEL_HEIGHT), None).unwrap();
+    // EG below the ground line, OG on it.
+    restack_levels(&mut prj, bi, &[og, eg, ug], 1).unwrap();
+    let z = |prj: &Project, id: u64| level_by_id(&prj.layout, id).unwrap().elevation;
+    assert_eq!((z(&prj, og), z(&prj, eg), z(&prj, ug)), (0.0, -LEVEL_HEIGHT, -2.0 * LEVEL_HEIGHT));
+    restack_levels(&mut prj, bi, &[ug, og, eg], 3).unwrap();
+    assert_eq!((z(&prj, eg), z(&prj, og), z(&prj, ug)), (0.0, LEVEL_HEIGHT, 2.0 * LEVEL_HEIGHT));
+    assert!(restack_levels(&mut prj, bi, &[ug, og], 2).is_err(), "every level once");
+}
+
+#[test]
+fn a_new_level_takes_the_walls_of_another_one() {
+    // R15.18: a level as a projection of the one below: its walls, without doors and
+    // windows, and the rooms they close in.
+    let mut prj = Project::default();
+    let bi = add_building(&mut prj, "+H1").unwrap();
+    let eg = prj.layout.buildings[bi].levels[0].id;
+    for (a, b) in [([0.0, 0.0], [5000.0, 0.0]), ([5000.0, 0.0], [5000.0, 4000.0]), ([5000.0, 4000.0], [0.0, 4000.0]), ([0.0, 4000.0], [0.0, 0.0])] {
+        crate::panel::walls::add_wall(&mut prj, eg, a, b, 240.0).unwrap();
+    }
+    let og = add_level_from(&mut prj, bi, eg).unwrap();
+    let l = level_by_id(&prj.layout, og).unwrap();
+    assert_eq!(l.walls.len(), 4);
+    assert_eq!(l.spaces.len(), 1);
+    assert!(l.elevation > 0.0);
+}

@@ -905,6 +905,11 @@ struct DraggedRow(usize);
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct DraggedBuilding(usize);
 
+/// A level dragged in the navigator (the drag payload): onto another level or the ground
+/// line of its building it moves before or after it (R15.21).
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct DraggedLevel(u64);
+
 /// What was asked for in the enclosure tree of the navigator: a new room, a new
 /// enclosure (in a room, index), a part dropped (into a room) or the covers of the
 /// panels.
@@ -939,6 +944,8 @@ enum NavAction {
     /// Selects the level for new rooms, or unselects it.
     Level(u64),
     NewRoomOn(u64),
+    /// Deletes a level (its rooms stay where they stand, R15.19).
+    DeleteLevel(u64),
     /// Puts a room onto a level.
     Put(usize, u64),
     /// Moves a row of the tree (room or enclosure) before another one, or after it.
@@ -954,6 +961,11 @@ enum NavAction {
     NewBuilding,
     /// A level on top of a building, or below its lowest one (`true`).
     NewLevel(usize, bool),
+    /// A level on top of a building with the walls of its highest one (R15.18).
+    NewLevelFrom(usize),
+    /// Moves level `.1` of building `.0` before or after (`.3`) level `.2`, or the ground
+    /// line (`None`) (R15.21).
+    MoveLevel(usize, u64, Option<u64>, bool),
     /// A tool of the site plan.
     SiteTool(SiteTool),
 }
@@ -964,6 +976,8 @@ enum Heading {
     Site,
     Building(usize),
     Level(u64),
+    /// The ground line of a building, between the levels on it and those below (R15.21).
+    Ground(usize),
     /// The rooms and outdoor areas of the site, in no building (R8.8).
     OnSite,
 }
@@ -1539,7 +1553,10 @@ impl PanelUi {
         if matches!(t, Tool::RoutingPath | Tool::Reservation) {
             return self.face == Face::Plate;
         }
-        if matches!(t, Tool::Walls | Tool::InnerWalls | Tool::Opening(_) | Tool::AddAnchor | Tool::RemoveAnchor | Tool::SplitPath) {
+        if matches!(t, Tool::Walls | Tool::Opening(_) | Tool::AddAnchor | Tool::RemoveAnchor | Tool::SplitPath) {
+            return self.draws_walls();
+        }
+        if *t == Tool::InnerWalls {
             return self.in_room;
         }
         // Rooms: rails, ducts, devices and wall-mounted parts on the walls and the ceiling.
@@ -1818,11 +1835,19 @@ impl PanelUi {
         let d = usize::from(site);
         for (bi, b) in prj.layout.buildings.iter().enumerate() {
             headings.push((rows.len(), d, tr_fmt!("{}  building", b.name), Heading::Building(bi)));
+            let mut ground = false;
             for l in b.levels.iter().rev() {
+                if !ground && l.elevation < -0.5 {
+                    headings.push((rows.len(), d + 1, tr("Ground level").to_string(), Heading::Ground(bi)));
+                    ground = true;
+                }
                 headings.push((rows.len(), d + 1, tr_fmt!("{}  level, floor at {} m", l.name, format!("{:.2}", l.elevation / 1000.0)), Heading::Level(l.id)));
                 for r in panel::buildings::rooms_on(&prj.layout, l.id) {
                     room_rows(&mut rows, r, d + 2);
                 }
+            }
+            if !ground {
+                headings.push((rows.len(), d + 1, tr("Ground level").to_string(), Heading::Ground(bi)));
             }
         }
         let outside: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()).collect();
@@ -1855,7 +1880,8 @@ impl PanelUi {
                 // The delete button stays visible; a long name is shortened instead.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let tip = if e.is_room() { tr("Delete room") } else { tr("Delete enclosure") };
-                    if icons::button(ui, Icon::Delete, tip).clicked() {
+                    // (Not a room of walls: it comes and goes with the walls round it, R15.22.)
+                    if e.space == 0 && icons::button(ui, Icon::Delete, tip).clicked() {
                         remove = Some(i);
                     }
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -3344,6 +3370,11 @@ impl PanelUi {
 
     /// Chooses a tool (Layout space tab of the ribbon); drawing tools show the front view,
     /// those of the mounting planes keep the 3D view.
+    /// Walls can be drawn: a room is shown, or the floor plan of a level (also an empty one).
+    pub fn draws_walls(&self) -> bool {
+        self.in_room || self.level_open.is_some()
+    }
+
     /// The pen tool drawing paths of kind `kind` (R15.6: one button for each kind).
     pub fn choose_pen(&mut self, kind: level_plan::PenKind) {
         self.pen_kind = kind;
@@ -3618,7 +3649,26 @@ impl PanelUi {
                 self.nav_level = Some(id);
                 if self.view == View::ThreeD {
                     self.show_level(prj, id);
+                } else {
+                    // Its floor plan, to draw on even while it is empty (R15.18, R15.26).
+                    self.open_level(prj, id);
                 }
+            }
+            NavAction::DeleteLevel(id) => {
+                let Some((bi, _)) = panel::buildings::find_level(&prj.layout, id) else { return };
+                let name = level_name(prj, id);
+                self.status = match panel::buildings::remove_level(prj, bi, id) {
+                    Ok(()) => {
+                        if self.nav_level == Some(id) {
+                            self.nav_level = None;
+                        }
+                        if self.level_open.is_some_and(|(l, _)| l == id) {
+                            self.level_open = None;
+                        }
+                        tr_fmt!("Level {} deleted; its rooms stay where they stand", name)
+                    }
+                    Err(e) => e,
+                };
             }
             NavAction::NewRoomOn(id) => {
                 self.nav_level = Some(id);
@@ -3672,12 +3722,41 @@ impl PanelUi {
                     Err(e) => self.status = e,
                 }
             }
+            NavAction::NewLevelFrom(bi) => {
+                let Some(top) = prj.layout.buildings.get(bi).and_then(|b| b.levels.last()).map(|l| l.id) else { return };
+                self.status = match panel::buildings::add_level_from(prj, bi, top) {
+                    Ok(id) => {
+                        self.nav_level = Some(id);
+                        self.open_level(prj, id);
+                        tr_fmt!("Level {} added to building {}; new rooms go onto it", level_name(prj, id), prj.layout.buildings[bi].name)
+                    }
+                    Err(e) => e,
+                };
+            }
+            NavAction::MoveLevel(bi, id, to, after) => {
+                let Some(b) = prj.layout.buildings.get(bi) else { return };
+                // The levels from the top down with the ground line among them (None).
+                let mut list: Vec<Option<u64>> = b.levels.iter().rev().filter(|l| l.elevation >= -0.5).map(|l| Some(l.id)).collect();
+                list.push(None);
+                list.extend(b.levels.iter().rev().filter(|l| l.elevation < -0.5).map(|l| Some(l.id)));
+                list.retain(|x| *x != Some(id));
+                let Some(k) = list.iter().position(|x| *x == to) else { return };
+                list.insert(if after { k + 1 } else { k }, Some(id));
+                let above = list.iter().position(Option::is_none).unwrap_or(list.len());
+                let order: Vec<u64> = list.into_iter().flatten().collect();
+                self.status = match panel::buildings::restack_levels(prj, bi, &order, above) {
+                    Ok(()) => tr_fmt!("Level {} moved", level_name(prj, id)),
+                    Err(e) => e,
+                };
+            }
             NavAction::NewLevel(bi, below) => {
                 let Some(b) = prj.layout.buildings.get(bi) else { return };
                 let elevation = below.then(|| b.levels.first().map_or(0.0, |l| l.elevation) - panel::buildings::LEVEL_HEIGHT);
                 self.status = match panel::buildings::add_level(prj, bi, None, elevation, None) {
                     Ok(id) => {
                         self.nav_level = Some(id);
+                        // Its floor plan to draw on, no room made for it (R15.18).
+                        self.open_level(prj, id);
                         tr_fmt!("Level {} added to building {}; new rooms go onto it", level_name(prj, id), prj.layout.buildings[bi].name)
                     }
                     Err(e) => e,
@@ -3910,28 +3989,56 @@ impl PanelUi {
                         }
                     }
                     r.context_menu(|ui| {
-                        if icons::text_button(ui, Icon::Plus, tr("Level on top")).on_hover_text(tr("A level on top of the highest one")).clicked() {
+                        // (Moved below the ground line by dragging, R15.18, R15.21.)
+                        if icons::text_button(ui, Icon::Plus, tr("Empty level")).on_hover_text(tr("A level on top of the highest one, without walls: draw them in its floor plan; drag it below the ground line for a basement")).clicked() {
                             act = Some(NavAction::NewLevel(bi, false));
                             ui.close();
                         }
-                        if icons::text_button(ui, Icon::Plus, tr("Basement")).on_hover_text(tr("A level below the lowest one")).clicked() {
-                            act = Some(NavAction::NewLevel(bi, true));
+                        if icons::text_button(ui, Icon::Plus, tr("Level as projection")).on_hover_text(tr("A level on top of the highest one with its walls (without doors and windows) and the rooms they close in")).clicked() {
+                            act = Some(NavAction::NewLevelFrom(bi));
                             ui.close();
                         }
                     });
                     return act;
                 }
                 Heading::Level(id) => id,
+                Heading::Ground(bi) => {
+                    // A line with its name; a level dropped onto it goes just above or below it.
+                    let r = ui.add(egui::Label::new(RichText::new(text).weak().italics()).sense(Sense::hover())).on_hover_text(tr("The ground line of the building: drag levels above or below it"));
+                    ui.painter().hline(r.rect.right()..=ui.max_rect().right(), r.rect.center().y, Stroke::new(1.0, ui.visuals().weak_text_color()));
+                    let mut act = None;
+                    if r.dnd_hover_payload::<DraggedLevel>().is_some() {
+                        let after = drop_line(ui, r.rect);
+                        if let Some(d) = crate::dropped::<DraggedLevel>(&r) {
+                            act = Some(NavAction::MoveLevel(bi, d.0, None, after));
+                        }
+                    }
+                    return act;
+                }
                 Heading::OnSite => {
                     ui.label(RichText::new(text).strong()).on_hover_text(tr("They belong to no building: an outdoor area is reached from the ground level of every building"));
                     return None;
                 }
             };
-            let r = ui.add(egui::Button::selectable(self.nav_level == Some(id), RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to put new rooms on this level; drop rooms onto it to move them here"));
+            let r = ui.add(egui::Button::selectable(self.nav_level == Some(id), RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to open its floor plan and to put new rooms on it; drop rooms onto it to move them here; right-click to delete it"));
+            let r = r.interact(Sense::drag());
+            r.dnd_set_drag_payload(DraggedLevel(id));
             let mut act = r.clicked().then_some(NavAction::Level(id));
+            // Another level of the same building dropped: before or after it (R15.21).
+            let same = |d: &DraggedLevel| d.0 != id && panel::buildings::find_level(&prj.layout, d.0).map(|f| f.0) == panel::buildings::find_level(&prj.layout, id).map(|f| f.0);
+            if r.dnd_hover_payload::<DraggedLevel>().is_some_and(|d| same(&d)) {
+                let after = drop_line(ui, r.rect);
+                if let (Some(d), Some((bi, _))) = (crate::dropped::<DraggedLevel>(&r), panel::buildings::find_level(&prj.layout, id)) {
+                    act = Some(NavAction::MoveLevel(bi, d.0, Some(id), after));
+                }
+            }
             r.context_menu(|ui| {
                 if icons::text_button(ui, Icon::Wall, tr("New room on this level")).clicked() {
                     act = Some(NavAction::NewRoomOn(id));
+                    ui.close();
+                }
+                if icons::text_button(ui, Icon::Delete, tr("Delete level; its rooms stay where they stand")).clicked() {
+                    act = Some(NavAction::DeleteLevel(id));
                     ui.close();
                 }
             });
