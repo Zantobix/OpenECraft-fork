@@ -72,8 +72,13 @@ pub fn own<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut DeviceFamily, 
 pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project, &Variant) -> Option<String>) -> Result<UserSymbol, String> {
     let f = get(prj, key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
     let have = own_drawing(prj, key, which);
+    let counted = super::count_def(prj, key).is_some();
     if let Some(u) = prj.symbols.iter().find(|u| !have.is_empty() && u.key == have) {
-        return Ok(u.clone());
+        let mut u = u.clone();
+        if counted {
+            flatten_numbers(&mut u);
+        }
+        return Ok(u);
     }
     let name = editable(f).name;
     let mut u = UserSymbol {
@@ -83,7 +88,12 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         func: Func::Main { mirror: false },
         ..Default::default()
     };
-    let (vs, os) = members(prj, key);
+    let (mut vs, os) = members(prj, key);
+    // A family with a number draws every number alike (R33.2): its first variant is the
+    // drawing, the number shows what differs (layers `count>1`, repeated layers).
+    if counted {
+        vs.truncate(1);
+    }
     let defs: Vec<Option<crate::symbols::SymbolRef>> = vs.iter().map(|v| current(prj, v).and_then(|k| prj.symbol(&k))).collect();
     // The connection points all variants with a symbol share are those of the symbol;
     // the others go with the variants that have them.
@@ -152,8 +162,82 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
     let round = |prims: &mut Vec<Prim>| prims.iter_mut().for_each(|q| *q = crate::symbols::curves::rounded(q).unwrap_or_else(|| q.clone()));
     round(&mut u.prims);
     u.layers.iter_mut().for_each(|l| round(&mut l.prims));
+    if counted {
+        flatten_numbers(&mut u);
+        vs.clear();
+    }
     sync_layers(&mut u.layers, &vs, &os);
     Ok(u)
+}
+
+/// Drawing `u` of a family with a number without layers of variants (R33.2): what its
+/// first variant draws (with the variants it builds on) becomes the common graphics, its
+/// layers of options those of every number; the other variants go with what options
+/// drew for them alone. What options hide or change of the first variant points at the
+/// common graphics then.
+pub fn flatten_numbers(u: &mut UserSymbol) {
+    let Some(first) = u.layers.iter().position(|l| l.role == LayerRole::Variant) else { return };
+    // The first variant and those it is drawn over, the lowest first.
+    let mut chain: Vec<usize> = Vec::new();
+    let mut todo = vec![first];
+    while let Some(i) = todo.pop() {
+        if chain.contains(&i) {
+            continue;
+        }
+        chain.insert(0, i);
+        let l = &u.layers[i];
+        for b in std::iter::once(&l.base).chain(&l.more) {
+            if let Some(j) = u.layers.iter().position(|x| x.role == LayerRole::Variant && &x.key == b && !b.is_empty()) {
+                todo.push(j);
+            }
+        }
+    }
+    let mut moved: Vec<(String, usize)> = Vec::new();
+    for &i in &chain {
+        let l = u.layers[i].clone();
+        moved.push((l.key.clone(), u.prims.len()));
+        let ids = (0..l.prims.len()).map(|n| l.ids.get(n).cloned().unwrap_or_default());
+        if !u.ids.is_empty() || l.ids.iter().any(|x| !x.is_empty()) {
+            u.ids.resize(u.prims.len(), String::new());
+            u.ids.extend(ids);
+        }
+        u.prims.extend(l.prims);
+        u.pins.extend(l.pins.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal }));
+    }
+    let first_key = u.layers[first].key.clone();
+    let gone: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).filter(|k| !moved.iter().any(|(m, _)| m == k)).collect();
+    let fix = |e: &mut crate::symbols::layers::Element| -> bool {
+        if let Some((_, at)) = moved.iter().find(|(k, _)| *k == e.layer) {
+            e.layer.clear();
+            e.index += at;
+            true
+        } else {
+            !gone.contains(&e.layer)
+        }
+    };
+    let general_has = |layers: &[SymbolLayer], key: &str| layers.iter().any(|l| l.role == LayerRole::Option && l.key == key && l.variant.is_empty() && !(l.prims.is_empty() && l.pins.is_empty() && l.hides.is_empty() && l.changes.is_empty()));
+    let old = std::mem::take(&mut u.layers);
+    for mut l in old.iter().cloned() {
+        match l.role {
+            LayerRole::Variant => continue,
+            LayerRole::Option if !l.variant.is_empty() => {
+                // An option's layer for the first variant is the option's own one now,
+                // unless it has one of its own already.
+                if l.variant != first_key || general_has(&old, &l.key) {
+                    continue;
+                }
+                l.variant.clear();
+            }
+            LayerRole::Option => {
+                if old.iter().any(|x| x.role == LayerRole::Option && x.key == l.key && x.variant == first_key && !x.prims.is_empty()) && !general_has(&old, &l.key) {
+                    continue;
+                }
+            }
+        }
+        l.hides.retain_mut(|e| fix(e));
+        l.changes.retain_mut(|c| fix(&mut c.element));
+        u.layers.push(l);
+    }
 }
 
 /// The elements of `all` without those of `drop` (each taken once).
@@ -198,10 +282,17 @@ fn members(prj: &Project, key: &str) -> (Vec<Variant>, Vec<FamilyOption>) {
 /// The layers of the drawings of family `key` follow its variants and options (see
 /// [`sync_layers`]).
 pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
-    let (vs, os) = members(prj, key);
+    let (mut vs, os) = members(prj, key);
+    let counted = super::count_def(prj, key).is_some();
+    if counted {
+        vs.clear();
+    }
     let keys: Vec<String> = Drawing::ALL.iter().map(|w| own_drawing(prj, key, *w)).filter(|k| !k.is_empty()).collect();
     for sym in keys {
         if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+            if counted {
+                flatten_numbers(u);
+            }
             sync_layers(&mut u.layers, &vs, &os);
         }
     }
@@ -269,6 +360,13 @@ fn free_key(prj: &Project, key: &str, option: bool) -> String {
 
 /// Adds a variant named `name` to family `key`; gives its key.
 pub fn add_variant(prj: &mut Project, key: &str, name: &str) -> Result<String, String> {
+    // Of a family with a number: one number more (R33.2).
+    if let Some((_, max, _)) = super::count_range(prj, key) {
+        let f = own(prj, key)?;
+        let c = f.count.get_or_insert_with(Default::default);
+        c.max = max + 1;
+        return Ok((max + 1).to_string());
+    }
     let k = free_key(prj, key, false);
     own(prj, key)?.variants.push(Variant { key: k.clone(), name: name.into(), ..Default::default() });
     sync(prj, key)?;

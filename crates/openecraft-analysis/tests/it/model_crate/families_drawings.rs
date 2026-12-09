@@ -90,10 +90,11 @@ fn a_built_in_family_takes_its_symbols_into_layers() {
     let mut prj = Project::default();
     let sym = ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| Some(v.plan_symbol.clone())).unwrap();
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
-    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Variant).count(), 4);
-    // One symbol for every number of outlets: the single one draws it, the stroke and the
-    // number are the layer shown from two outlets on (R31.13).
-    assert!(!u.layers[0].prims.is_empty());
+    // One symbol for every number of outlets (R33.2: no layer per number): the common
+    // graphics draw it, the stroke and the number are the layer shown from two outlets on
+    // (R31.13).
+    assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Variant).count(), 0);
+    assert!(!u.prims.is_empty());
     assert!(u.layers.iter().any(|l| is_count_layer(l) && l.key == "count>1" && !l.prims.is_empty()));
     // The project has its own version of the family now, which draws with the symbol.
     assert!(prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.plan == sym));
@@ -119,12 +120,14 @@ fn a_draft_changes_nothing_until_it_is_made() {
 }
 
 #[test]
-fn a_new_variant_of_a_built_in_family_is_drawn_over_the_one_before_it() {
+fn a_new_variant_of_a_family_with_a_number_is_one_number_more() {
+    // R33.2: the numbers are no layers of their own; a variant more raises the largest one.
     let mut prj = Project::default();
     let k = add_variant(&mut prj, "socket.schuko", "Five").unwrap();
+    assert_eq!(k, "5");
+    assert_eq!(openecraft_core::families::count_range(&prj, "socket.schuko"), Some((1, 5, 1)));
     let u = draft(&prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
-    let l = u.layers.iter().find(|l| l.key == k).unwrap();
-    assert_eq!(l.base, "4");
+    assert!(!u.layers.iter().any(|l| l.role == LayerRole::Variant));
 }
 
 /// The keys of the variant layers of `u` with what they build on.
@@ -142,9 +145,9 @@ fn a_built_in_family_builds_its_variants_on_each_other() {
     let prj = Project::default();
     let plan = |_: &Project, v: &Variant| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone());
     let schematic = |_: &Project, v: &Variant| (!v.schematic_symbol.is_empty()).then(|| v.schematic_symbol.clone());
-    // Socket outlets: one symbol for every number, each number over the one before.
+    // Socket outlets: one symbol for every number, no layer per number (R33.2).
     let u = draft(&prj, "socket.schuko", Drawing::Plan, &plan).unwrap();
-    assert_eq!(bases(&u), [("1", ""), ("2", "1"), ("3", "2"), ("4", "3")].map(|(a, b)| (a.to_string(), b.to_string())));
+    assert!(bases(&u).is_empty());
     // Circuit breakers: each pole more builds on the breaker of one pole less.
     let u = draft(&prj, "mcb", Drawing::Schematic, &schematic).unwrap();
     assert_eq!(bases(&u), [("1p", ""), ("2p", "1p"), ("3p", "2p"), ("4p", "3p")].map(|(a, b)| (a.to_string(), b.to_string())));
@@ -235,7 +238,7 @@ fn the_options_of_the_socket_outlet_are_drawn_in_its_drawings_for_every_variant(
             let plain = def.visible_prims(v, &[]).len();
             for o in ["ip44", "ip55", "usb", "spd"] {
                 if which == Drawing::Plan {
-                    assert!(u.layers.iter().any(|l| l.role == LayerRole::Option && l.key == o && l.variant == v && !l.prims.is_empty()), "{o} of variant {v}");
+                    assert!(u.layers.iter().any(|l| l.role == LayerRole::Option && l.key == o && l.variant.is_empty() && !l.prims.is_empty()), "{o} for number {v}");
                     assert!(def.visible_prims(v, &[o.to_string()]).len() > plain, "{o} of variant {v} draws nothing");
                 } else {
                     assert!(u.layers.iter().any(|l| l.role == LayerRole::Option && l.key == o), "{which:?}: no layer for {o}");
@@ -243,4 +246,29 @@ fn the_options_of_the_socket_outlet_are_drawn_in_its_drawings_for_every_variant(
             }
         }
     }
+}
+
+#[test]
+fn a_drawing_of_a_family_with_a_number_made_before_loses_its_layers_of_numbers() {
+    // R33.2: a drawing with a layer per number (single, double …) is read with the first
+    // one as the common graphics; what an option hid of it stays hidden.
+    let mut prj = Project::default();
+    let sym = ensure(&mut prj, "socket.schuko", Drawing::Plan, &openecraft_core::installation::current_drawing_of(Drawing::Plan)).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let drawn = u.prims.clone();
+    u.prims.clear();
+    u.layers.insert(0, openecraft_core::symbols::SymbolLayer { key: "1".into(), name: "Single".into(), prims: drawn.clone(), ..Default::default() });
+    u.layers.insert(1, openecraft_core::symbols::SymbolLayer { key: "2".into(), name: "Double".into(), base: "1".into(), ..Default::default() });
+    let usb = u.layers.iter().position(|l| l.key == "usb").unwrap();
+    u.layers[usb].hides.push(openecraft_core::symbols::layers::Element { layer: "1".into(), id: String::new(), index: 0 });
+    let mut v = u.clone();
+    flatten_numbers(&mut v);
+    assert!(!v.layers.iter().any(|l| l.role == LayerRole::Variant));
+    assert_eq!(v.prims, drawn);
+    let usb = v.layers.iter().find(|l| l.key == "usb").unwrap();
+    assert_eq!(usb.hides, vec![openecraft_core::symbols::layers::Element { layer: String::new(), id: String::new(), index: 0 }]);
+    // Shown in the editor so; synchronised, the project's drawing is so too.
+    assert_eq!(draft(&prj, "socket.schuko", Drawing::Plan, &|_, _| None).unwrap().prims, drawn);
+    sync(&mut prj, "socket.schuko").unwrap();
+    assert!(!prj.symbols.iter().find(|u| u.key == sym).unwrap().layers.iter().any(|l| l.role == LayerRole::Variant));
 }

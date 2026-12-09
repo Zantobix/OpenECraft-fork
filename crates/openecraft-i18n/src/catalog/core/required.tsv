@@ -893,6 +893,7 @@ Grid and system protection relay (voltage and frequency)	NA-Schutzrelais (Spannu
 Grid operator rules	Regeln des Netzbetreibers	Règles du gestionnaire de réseau	Reglas de la distribuidora
 Grommet	Tülle	Passe-fil	Pasacables
 Ground floor	Erdgeschoss	Rez-de-chaussée	Planta baja
+Ground outdoors	Erdreich im Freien	Terrain extérieur	Terreno exterior
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Geerdete Leiter müssen weiß oder grau sein (NFPA 79, 13.2.3)	Les conducteurs mis à la terre doivent être blancs ou gris (NFPA 79, 13.2.3)	Los conductores puestos a tierra deben ser blancos o grises (NFPA 79, 13.2.3)
 HMI	HMI	IHM	HMI
 HTML document for printing	HTML-Dokument zum Drucken	Document HTML pour l'impression	Documento HTML para imprimir
@@ -1322,6 +1323,7 @@ Mounting layout	Montageplan	Implantation	Distribución de montaje
 Mounting layout pages	Montageplan-Seiten	Pages de plan d'implantation	Páginas de plano de montaje
 Mounting marks	Montagemarkierungen	Marques de montage	Marcas de montaje
 Mounting plane	Montageebene	Plan de montage	Plano de montaje
+Mounting plate (enclosure)	Montageplatte (Gehäuse)	Plaque de montage (armoire)	Placa de montaje (envolvente)
 Mounting plates, rails, ducts and busbars	Montageplatten, Schienen, Kanäle und Sammelschienen	Platines de montage, rails, goulottes et jeux de barres	Placas de montaje, carriles, canaletas y barras colectoras
 Mounting position	Einbaulage	Position de montage	Posición de montaje
 Mounting rails go on the walls and the ceiling	Tragschienen kommen an die Wände und die Decke	Les rails de montage vont sur les murs et le plafond	Los carriles de montaje van en las paredes y el techo
@@ -2691,7 +2693,6 @@ X (mm)	X (mm)	X (mm)	X (mm)
 XLPE / EPR (90 °C)	VPE / EPR (90 °C)	PR / EPR (90 °C)	XLPE / EPR (90 °C)
 Y (mm)	Y (mm)	Y (mm)	Y (mm)
 Year of construction	Baujahr	Année de construction	Año de fabricación
-Yes / no	Ja / nein	Oui / non	Sí / no
 Zener diode	Z-Diode	Diode Zener	Diodo Zener
 above	oben	en haut	arriba
 accepted	angenommen	acceptée	aceptada
@@ -3001,6 +3002,7 @@ yellow	gelb	jaune	amarillo
 {} {}: meter wiring {} mm² below {} mm² ({})	{} {}: Zählerverdrahtung {} mm² unter {} mm² ({})	{} {} : câblage du compteur {} mm² inférieur à {} mm² ({})	{} {}: cableado del contador {} mm² inferior a {} mm² ({})
 {} {}: no room for additional devices (RfZ) of {} mm ({})	{} {}: kein Raum für Zusatzanwendungen (RfZ) von {} mm ({})	{} {} : pas d'espace pour appareils supplémentaires (RfZ) de {} mm ({})	{} {}: sin espacio para aparatos adicionales (RfZ) de {} mm ({})
 {} {}: the panel is made for {}, the supply is {}	{} {}: das Feld ist für {} ausgelegt, die Einspeisung ist {}	{} {} : le panneau est prévu pour {}, l'alimentation est en {}	{} {}: el panel está hecho para {}, la alimentación es {}
+{} {}–{}	{} {}–{}	{} {}–{}	{} {}–{}
 {} × RDF {} = {}	{} × RDF {} = {}	{} × RDF {} = {}	{} × RDF {} = {}
 {} – {}: connected in the single-line diagram but not in the schematic	{} – {}: im Übersichtsschaltplan verbunden, aber nicht im Stromlaufplan	{} – {} : reliés dans le schéma unifilaire mais pas dans le schéma développé	{} – {}: conectados en el esquema unifilar pero no en el esquema desarrollado
 {}, MPP tracker {}: its strings differ in voltage ({} V and {} V)	{}, MPP-Tracker {}: seine Strings unterscheiden sich in der Spannung ({} V und {} V)	{}, tracker MPP {} : ses chaînes diffèrent en tension ({} V et {} V)	{}, seguidor MPP {}: sus strings difieren en tensión ({} V y {} V)

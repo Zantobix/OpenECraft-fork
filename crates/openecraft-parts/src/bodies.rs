@@ -504,6 +504,66 @@ pub fn mesh(bodies: &[Body], values: &Values) -> Mesh3d {
     m
 }
 
+/// How far along `dir` from `from` the ray first meets a triangle of `mesh` (in steps of
+/// `dir`); `None` when it meets none.
+pub fn ray_hit(mesh: &Mesh3d, from: [f32; 3], dir: [f32; 3]) -> Option<f32> {
+    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let cross = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let mut best: Option<f32> = None;
+    for t in &mesh.triangles {
+        let [a, b, c] = t.map(|i| mesh.vertices[i as usize]);
+        // Möller–Trumbore.
+        let (e1, e2) = (sub(b, a), sub(c, a));
+        let p = cross(dir, e2);
+        let det = dot(e1, p);
+        if det.abs() < 1e-9 {
+            continue;
+        }
+        let s = sub(from, a);
+        let u = dot(s, p) / det;
+        if !(0.0..=1.0).contains(&u) {
+            continue;
+        }
+        let q = cross(s, e1);
+        let v = dot(dir, q) / det;
+        if v < 0.0 || u + v > 1.0 {
+            continue;
+        }
+        let d = dot(e2, q) / det;
+        if d > 0.0 && best.is_none_or(|x| d < x) {
+            best = Some(d);
+        }
+    }
+    best
+}
+
+/// The body of `bodies` for `values` a ray from `from` along `dir` meets first (review
+/// R33.8: a click in the 3D view picks it), with the point it meets; bodies cut away are
+/// not picked.
+pub fn pick(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3]) -> Option<(usize, [f32; 3])> {
+    let mut best: Option<(usize, f32)> = None;
+    for (i, b) in bodies.iter().enumerate().filter(|(_, b)| b.join != Join::Difference) {
+        let alone = Body { join: Join::Union, ..b.clone() };
+        if let Some(d) = ray_hit(&mesh(std::slice::from_ref(&alone), values), from, dir) {
+            if best.is_none_or(|(_, x)| d < x) {
+                best = Some((i, d));
+            }
+        }
+    }
+    best.map(|(i, d)| (i, [from[0] + dir[0] * d, from[1] + dir[1] * d, from[2] + dir[2] * d]))
+}
+
+/// `bodies` with body `i` drawn in colour `color` (the one chosen in the editor, R33.8).
+pub fn highlighted(bodies: &[Body], i: usize, color: [u8; 3]) -> Vec<Body> {
+    let mut out = bodies.to_vec();
+    if let Some(b) = out.get_mut(i) {
+        b.color = color;
+        b.recolor.clear();
+    }
+    out
+}
+
 /// The front view of `bodies` for `values` (seen from out of the wall, y down from the top
 /// of a part `height` high): each box as a rectangle, each cylinder out of the wall as a
 /// circle, each outline as a polygon, of a cut body the faces it shows to the front,

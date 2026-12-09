@@ -224,6 +224,7 @@ Fit	Tilpas
 Fits	Passer til
 Fitting at the end	Fitting i slutningen
 Fitting at the start	Fitting i starten
+Floor	Bund
 Floor plan	Plantegning
 Fluid device	Fluidenhed
 Fluid device groups	Fluidenhedsgrupper
@@ -823,6 +824,7 @@ Wiring	Ledningsføring
 X position in mm (window macros)	X-position i mm (vinduesmakroer)
 Y position in mm, downwards (window macros)	Y-position i mm, nedad (vinduesmakroer)
 Yes	Ja
+Yes / no	Ja / nej
 Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
 approved	godkendt

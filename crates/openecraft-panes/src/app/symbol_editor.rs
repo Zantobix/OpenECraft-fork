@@ -181,6 +181,14 @@ pub struct SymbolEditor {
     pub side_closed: bool,
     /// Width of the panel at the right (dragged at its edge).
     pub side_width: f32,
+    /// The pane at the left (the structure: bodies, elements, R33.7), whether it floats as
+    /// a window or was closed, and its width.
+    pub left_tree: egui_tiles::Tree<family::SidePane>,
+    pub left_float: bool,
+    pub left_closed: bool,
+    pub left_width: f32,
+    /// The next click on the 3D model sets the zero point of the family (R33.3).
+    pub zero_pick: bool,
     /// Closing was asked with unsaved changes: save, discard or stay.
     pub closing: bool,
     /// Where a move of the selection started: the pointer and the corner of the elements,
@@ -201,7 +209,7 @@ pub const CANVAS: egui::Vec2 = vec2(400.0, 340.0);
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_closed: false, side_width: 340.0, drag_origin: None, deleted: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_closed: false, side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 260.0, zero_pick: false, drag_origin: None, deleted: Vec::new() }
     }
 }
 

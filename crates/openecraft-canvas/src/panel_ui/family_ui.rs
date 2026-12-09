@@ -42,11 +42,11 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
         for p in families::parameters(prj, &c.family) {
             let now = values.get(&p.key).cloned().unwrap_or_default();
             match &p.kind {
-                families::ParamKind::Count { max } => {
+                families::ParamKind::Count { min, max } => {
                     ui.horizontal(|ui| {
-                        ui.label(&p.name);
-                        let mut n: u32 = now.parse().unwrap_or(1);
-                        if ui.add(egui::DragValue::new(&mut n).range(1..=*max).clamp_existing_to_range(false)).changed() {
+                        ui.add(egui::Label::new(&p.name).wrap());
+                        let mut n: u32 = now.parse().unwrap_or(*min);
+                        if openecraft_ui::stepper::number(ui, &mut n, (*min, *max)) {
                             out = set(&p.key, n.to_string()).or(out.take());
                         }
                     });
@@ -291,7 +291,7 @@ fn choice_menu(ui: &mut egui::Ui, prj: &Project, current: &FamilyChoice, texts: 
             let now = values.get(&p.key).cloned().unwrap_or_default();
             let list: Vec<(String, String)> = match &p.kind {
                 families::ParamKind::Choice { values } => values.clone(),
-                families::ParamKind::Count { max } => (1..=*max).map(|n| (n.to_string(), n.to_string())).collect(),
+                families::ParamKind::Count { min, max } => (*min..=*max).map(|n| (n.to_string(), n.to_string())).collect(),
                 families::ParamKind::Bool => {
                     let mut on = now == "true";
                     if ui.checkbox(&mut on, &p.name).changed() {

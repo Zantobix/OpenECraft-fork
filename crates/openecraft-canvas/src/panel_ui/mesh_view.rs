@@ -7,7 +7,8 @@
 use super::gpu3d::{Camera, Frame, Gpu};
 use super::scene3d::{Scene3d, SceneFace, EQUIPMENT};
 use egui::{Color32, Sense};
-use openecraft_core::parts::vec3::{cross, dot, norm, sub, Orbit};
+use openecraft_core::parts::vec3::{self, cross, dot, norm, sub, Orbit};
+use openecraft_ui::view_cube::{Action, ViewCube};
 use openecraft_core::parts::{Mesh3d, UNPAINTED};
 use std::sync::Arc;
 
@@ -86,21 +87,42 @@ fn camera(mesh: &Mesh3d, (yaw, pitch, zoom): (f32, f32, f32), size: egui::Vec2) 
 /// The view of `mesh` in `size`; `false` when the graphics card cannot draw it (the
 /// caller paints it then).
 pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
+    mesh_view_picking(ui, mesh, size).drawn
+}
+
+/// What [`mesh_view_picking`] did.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MeshView {
+    /// The graphics card drew it (else the caller paints it).
+    pub drawn: bool,
+    /// The ray through the point clicked (not dragged): eye and direction, in the
+    /// coordinates of the mesh.
+    pub clicked: Option<([f32; 3], [f32; 3])>,
+}
+
+/// The pitch of a view straight from above or below, a little less than a quarter turn.
+const PITCH: f32 = 1.5;
+
+/// The view of `mesh` in `size` with a view cube at its top right corner (review R33.12:
+/// a click on a face, edge or corner looks from there), turned by dragging, zoomed by the
+/// wheel; a click on the model gives the ray through that point, to pick what is there
+/// (R33.8).
+pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> MeshView {
     let gpu: Gpu = ui
         .data(|d| d.get_temp(egui::Id::unique("mesh_view_gpu")))
         .unwrap_or_default();
     if gpu.failed() {
-        return false;
+        return MeshView::default();
     }
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("mesh_view_gpu"), gpu.clone()));
-    let (resp, painter) = ui.allocate_painter(size, Sense::drag());
+    let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let id = resp.id.with("view");
     let (mut yaw, mut pitch, mut zoom): (f32, f32, f32) =
         ui.data(|d| d.get_temp(id)).unwrap_or((VIEW.0, VIEW.1, 1.0));
     if resp.dragged() {
         let dl = resp.drag_delta();
         yaw -= dl.x * 0.01;
-        pitch = (pitch + dl.y * 0.01).clamp(-1.5, 1.5);
+        pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
     }
     if resp.hovered() {
         let wheel = ui.input(|i| i.smooth_scroll_delta.y);
@@ -110,6 +132,14 @@ pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
         (yaw, pitch, zoom) = (VIEW.0, VIEW.1, 1.0);
     }
     ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
+    let cube = ViewCube::full();
+    let centre = resp.rect.right_top() + egui::vec2(-cube.size().x / 2.0 - 4.0, cube.size().y / 2.0 + 4.0);
+    let cam = camera(mesh, (yaw, pitch, zoom), size);
+    let clicked = if resp.clicked() && !resp.double_clicked() {
+        resp.interact_pointer_pos().filter(|p| !egui::Rect::from_center_size(centre, cube.size()).contains(*p)).map(|p| (cam.eye, cam.ray(p - resp.rect.center())))
+    } else {
+        None
+    };
     // The scene is built once per model (the graphics card keeps its upload by its id).
     let key = mesh_key(mesh);
     let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(id.with("scene")))
@@ -122,13 +152,34 @@ pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
         }
     };
     let frame = Frame {
-        camera: camera(mesh, (yaw, pitch, zoom), size),
+        camera: cam,
         opacity: 1.0,
         hide_front: false,
         background: background(ui.visuals().dark_mode),
     };
     painter.add(gpu.shape(ui.ctx(), resp.rect, scene, frame));
-    true
+    // The view cube at the top right, drawn over the model; what it asks for is seen
+    // from the next frame on.
+    let action = cube.show(ui, id.with("view_cube"), centre, yaw, pitch);
+    match action {
+        Some(Action::Look(d)) => {
+            let (y, p) = vec3::view_from(d, yaw);
+            (yaw, pitch) = (y, p.clamp(-PITCH, PITCH));
+        }
+        Some(Action::Turn(q)) => yaw = vec3::quarter_turn(yaw, q),
+        Some(Action::Home) => (yaw, pitch, zoom) = (VIEW.0, VIEW.1, 1.0),
+        Some(Action::Fit) => zoom = 1.0,
+        Some(Action::Orbit(dl)) => {
+            yaw -= dl.x * 0.01;
+            pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
+        }
+        None => {}
+    }
+    if action.is_some() {
+        ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
+        ui.ctx().request_repaint();
+    }
+    MeshView { drawn: true, clicked }
 }
 
 /// A small picture of `mesh` in `size` (the lists of a device family), drawn by the

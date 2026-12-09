@@ -224,6 +224,7 @@ Fit	Adatta
 Fits	Compatibile con
 Fitting at the end	Raccordo alla fine
 Fitting at the start	Raccordo all'inizio
+Floor	Fondo
 Floor plan	Pianta
 Fluid device	Dispositivo fluidico
 Fluid device groups	Gruppi di dispositivi fluidici
@@ -824,6 +825,7 @@ Wiring	Cablatura
 X position in mm (window macros)	Posizione X in mm (macro finestra)
 Y position in mm, downwards (window macros)	Posizione Y in mm, verso il basso (macro finestra)
 Yes	Sì
+Yes / no	Sì / no
 Zs max (Ω)	Zs max (Ω)
 access denied	accesso negato
 approved	approvato

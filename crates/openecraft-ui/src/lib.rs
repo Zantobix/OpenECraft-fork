@@ -9,6 +9,7 @@
 //! - [`language`] – language menu (UI texts are translated with `openecraft-i18n`)
 //! - [`nav`] – zoom and pan of the views by mouse wheel, trackpad and touch screen
 //! - [`pictures`] – bitmaps as textures, shrunk to what the graphics card takes
+//! - [`stepper`] – a whole number with up and down arrows
 //! - [`theme`] – light or dark theme of the desktop where the window system does not report it
 
 pub mod bug_report;
@@ -24,5 +25,6 @@ pub mod nav;
 pub mod part_editor;
 pub mod pictures;
 pub mod portal;
+pub mod stepper;
 pub mod theme;
 pub mod view_cube;

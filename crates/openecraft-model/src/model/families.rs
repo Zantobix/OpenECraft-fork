@@ -81,8 +81,26 @@ pub struct DeviceFamily {
     /// now means the built-in family changed since. Empty: made before marks were kept.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub origin: String,
+    /// The value a device has of a choice (a group of options, by its name) when it chose
+    /// none (R33.11): of a group always chosen the value shown as its default (else its
+    /// first), of another one a value a new device starts with (else none).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub defaults: std::collections::BTreeMap<String, String>,
+    /// What its devices are mounted on (R33.16, `families::Mounting`): `wall`, `ceiling`,
+    /// `floor`, `ground`, `rail`, `plate`; empty: as the base family.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub mounting: String,
+    /// The zero point of the 3D model (R33.3): the point of the bodies that sits at the
+    /// mounting reference (the face of the wall over a flush box), mm; the bodies are
+    /// drawn from it.
+    #[serde(default, skip_serializing_if = "is_zero3")]
+    pub zero: [f32; 3],
     #[serde(skip)]
     pub builtin: bool,
+}
+
+fn is_zero3(v: &[f32; 3]) -> bool {
+    *v == [0.0; 3]
 }
 
 /// The number parameter of a family (ADR 0017: a number from 1 to a maximum set in
@@ -94,6 +112,27 @@ pub struct Count {
     pub name: String,
     /// The largest number a device can have; 0: as many as the family has variants.
     pub max: u32,
+    /// The smallest number (0: 1).
+    #[serde(skip_serializing_if = "is_zero_u32")]
+    pub min: u32,
+    /// The number of a new device (0: the smallest).
+    #[serde(skip_serializing_if = "is_zero_u32")]
+    pub default: u32,
+    /// Symbol on installation plans of every number (the variants are made from the
+    /// number, R33.2); empty: none, or the drawing of the family.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub plan_symbol: String,
+    /// Symbol in the schematic of every number; empty: none, or the drawing of the family.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schematic_symbol: String,
+    /// Part of a number when the family's order number pattern names none: text with
+    /// `{count}` for the number; empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub part: String,
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
 }
 
 /// A product series of a family (a manufacturer's range): the order number of each

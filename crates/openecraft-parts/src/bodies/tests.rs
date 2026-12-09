@@ -174,3 +174,19 @@ fn a_cut_apart_from_a_body_leaves_it_as_it_is() {
     far.join = Join::Intersection;
     assert!(pieces(&[disc, far], &Values::new()).is_empty());
 }
+
+#[test]
+fn a_ray_picks_the_nearest_body_that_is_not_cut_away() {
+    // R33.8: a click in the 3D view chooses the body under the pointer.
+    let back = Body { at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) };
+    let front = Body { at: [0.0, 0.0, 10.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 5.0] }) };
+    let hole = Body { at: [0.0, 0.0, 12.0], join: Join::Difference, ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) };
+    let bodies = [back.clone(), front, hole];
+    let (i, at) = pick(&bodies, &Values::new(), [5.0, 5.0, 100.0], [0.0, 0.0, -1.0]).unwrap();
+    assert_eq!(i, 1, "the nearest one, not the body cut away");
+    assert!((at[2] - 15.0).abs() < 1e-3);
+    assert_eq!(pick(&bodies, &Values::new(), [50.0, 50.0, 100.0], [0.0, 0.0, -1.0]), None);
+    // The one chosen is drawn in another colour.
+    let h = highlighted(&bodies, 0, [255, 0, 0]);
+    assert_eq!((h[0].color, h[1].color), ([255, 0, 0], bodies[1].color));
+}

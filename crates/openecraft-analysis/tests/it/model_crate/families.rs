@@ -181,10 +181,11 @@ fn project_families_go_into_property_libraries() {
 fn a_derived_or_changed_built_in_family_takes_the_names_in_the_language_shown() {
     let mut prj = Project::default();
     let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || derive(&prj, builtin_family("socket.schuko").unwrap()));
-    assert_eq!(f.variants[1].name, "Zweifach");
+    assert_eq!(f.count.as_ref().unwrap().name, "Anzahl der Steckdosen");
     assert!(!f.builtin);
     // Its names are its own now: shown as they are in any language.
-    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::Fr, || name_of(&f, &f.variants[1].name)), "Zweifach");
+    let usb = f.options.iter().find(|o| o.key == "usb").unwrap();
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::Fr, || name_of(&f, &usb.name)), "USB-Ladegerät");
     // A built-in family changed in the project keeps its key and can be reset.
     let mut own = editable(builtin_family("light").unwrap());
     own.variants.pop();
@@ -345,7 +346,7 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
     // The number of outlets first (a number, R31.1), the product series last (R31.3).
     assert_eq!(keys, ["count", "Degree of protection", "usb", "spd", "Mounting style", "colour", "product"]);
-    assert_eq!((&ps[0].kind, ps[0].default.as_str()), (&ParamKind::Count { max: 4 }, "1"));
+    assert_eq!((&ps[0].kind, ps[0].default.as_str()), (&ParamKind::Count { min: 1, max: 4 }, "1"));
     assert_eq!((&ps[2].kind, ps[2].default.as_str()), (&ParamKind::Bool, "false"));
     match &ps[1].kind {
         ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "ip44", "ip55"]),
@@ -453,7 +454,7 @@ fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
     assert_eq!(f.options.len(), 6);
     assert_eq!(f.plan, sym);
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
-    assert!(u.layers.iter().any(|l| l.key == "spd" && l.variant == "4" && !l.prims.is_empty()));
+    assert!(u.layers.iter().any(|l| l.key == "spd" && l.variant.is_empty() && !l.prims.is_empty()));
     assert_eq!(prj.symbols.iter().filter(|u| u.key == sym).count(), 1);
 }
 
@@ -695,4 +696,92 @@ fn the_names_of_the_built_in_bodies_are_translated_and_those_of_the_user_kept() 
         assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || translated(n)), entry[1], "{n}");
     }
     assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || translated("My own body")), "My own body");
+}
+
+#[test]
+fn the_number_makes_the_variants_of_a_family() {
+    // R33.2: the four numbers of a socket outlet are no data of their own any more; the
+    // number makes them, each the part the pattern gives.
+    let mut prj = Project::default();
+    assert!(builtin_family("socket.schuko").unwrap().variants.is_empty());
+    let vs: Vec<(String, String)> = variants(&prj, "socket.schuko").into_iter().map(|(_, v)| (v.key.clone(), v.part.clone())).collect();
+    assert_eq!(vs, [("1", "GEN.SOCKET-F-UP"), ("2", "GEN.SOCKET-F-2X-UP"), ("3", "GEN.SOCKET-F-3X-UP"), ("4", "GEN.SOCKET-F-4X-UP")].map(|(a, b)| (a.to_string(), b.to_string())));
+    assert!(variants(&prj, "socket.schuko").iter().all(|(_, v)| v.plan_symbol == "inst_socket"));
+    // The smallest, largest and first number are set in the family.
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    let c = f.count.as_mut().unwrap();
+    (c.min, c.max, c.default) = (2, 3, 3);
+    define(&mut prj, f).unwrap();
+    assert_eq!(variants(&prj, "socket.schuko").into_iter().map(|(_, v)| v.key.clone()).collect::<Vec<_>>(), ["2", "3"]);
+    assert_eq!(count_range(&prj, "socket.schuko"), Some((2, 3, 3)));
+    assert_eq!(initial(&prj, "socket.schuko").variant, "3");
+    // A family of before that kept its four numbers as variants: they go when it is saved.
+    let mut old = editable(builtin_family("socket.schuko").unwrap());
+    old.count.as_mut().unwrap().plan_symbol.clear();
+    old.variants = ["", "2X-", "3X-", "4X-"].iter().enumerate().map(|(n, x)| Variant { key: (n + 1).to_string(), name: "Old".into(), part: format!("GEN.SOCKET-F-{x}UP"), plan_symbol: "inst_socket".into(), ..Default::default() }).collect();
+    define(&mut prj, old).unwrap();
+    let kept = prj.property_db.families.iter().find(|f| f.key == "socket.schuko").unwrap();
+    assert!(kept.variants.is_empty());
+    assert_eq!(kept.count.as_ref().unwrap().plan_symbol, "inst_socket");
+}
+
+#[test]
+fn a_choice_is_exactly_one_or_at_most_one_with_a_default() {
+    // R33.11: the mounting style is exactly one (default flush, not to be taken away), the
+    // degree of protection at most one (default none).
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    assert_eq!(choice_kind(&prj, k, "Mounting style"), ChoiceKind::Exactly);
+    assert_eq!(choice_kind(&prj, k, "Degree of protection"), ChoiceKind::AtMost);
+    assert_eq!(default_of(&prj, k, "Mounting style"), "flush");
+    assert_eq!(default_of(&prj, k, "Degree of protection"), "");
+    // R33.4: a second value of an exclusive choice takes the place of the first.
+    let shown = toggle(&prj, k, &[], "surface");
+    assert_eq!(shown_options(&prj, k, &shown), opts(&["surface"]));
+    let shown = toggle(&prj, k, &shown, "flush");
+    assert_eq!(shown_options(&prj, k, &shown), opts(&["flush"]));
+    // Clicked again, the value of a choice always chosen stays.
+    assert_eq!(shown_options(&prj, k, &toggle(&prj, k, &shown, "flush")), opts(&["flush"]));
+    // At most one: IP55 takes the place of IP44, clicked again none is left.
+    let shown = toggle(&prj, k, &toggle(&prj, k, &[], "ip44"), "ip55");
+    assert_eq!(shown_options(&prj, k, &shown), opts(&["ip55", "flush"]));
+    assert_eq!(shown_options(&prj, k, &toggle(&prj, k, &shown, "ip55")), opts(&["flush"]));
+    // Yes or no stay independent of each other.
+    let shown = toggle(&prj, k, &toggle(&prj, k, &[], "usb"), "spd");
+    assert_eq!(shown_options(&prj, k, &shown), opts(&["usb", "spd", "flush"]));
+    // Two values of an exclusive choice in the list (a project of before): the last wins.
+    assert_eq!(shown_options(&prj, k, &opts(&["surface", "flush"])), opts(&["flush"]));
+    // Another default: new devices take it, shown in the parameters.
+    let mut f = editable(get(&prj, k).unwrap());
+    f.defaults.insert("Mounting style".into(), "surface".into());
+    f.defaults.insert("Degree of protection".into(), "ip44".into());
+    define(&mut prj, f).unwrap();
+    assert_eq!(default_of(&prj, k, "Mounting style"), "surface");
+    let new = initial(&prj, k);
+    assert_eq!(new.options, opts(&["ip44", "surface"]));
+    assert!(resolve_choice(&prj, &new).unwrap().part.ends_with("-AP"));
+    // A device that chose nothing stays what it was (flush, no protection).
+    let none = FamilyChoice { family: k.into(), ..Default::default() };
+    assert_eq!(values_of(&prj, &none).get("Mounting style").map(String::as_str), Some("flush"));
+    assert_eq!(values_of(&prj, &none).get("Degree of protection").map(String::as_str), Some(""));
+}
+
+#[test]
+fn a_family_says_what_it_is_mounted_on_and_where_its_zero_point_is() {
+    // R33.16, R33.3: set in the family or taken from the base family.
+    let mut prj = Project::default();
+    assert_eq!(mounting_of(&prj, "socket.schuko"), Some(Mounting::Wall));
+    assert_eq!(mounting_of(&prj, "light"), Some(Mounting::Ceiling));
+    assert_eq!(mounting_of(&prj, "mcb"), Some(Mounting::Rail));
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    f.mounting = Mounting::Floor.key().into();
+    f.zero = [0.0, 0.0, 5.0];
+    define(&mut prj, f).unwrap();
+    assert_eq!(mounting_of(&prj, "socket.schuko"), Some(Mounting::Floor));
+    assert_eq!(zero_of(&prj, "socket.schuko"), [0.0, 0.0, 5.0]);
+    // The model is drawn from the zero point.
+    let c = FamilyChoice { family: "socket.schuko".into(), variant: "1".into(), ..Default::default() };
+    let (_, moved) = model(&prj, &c, [80.0, 80.0, 40.0]).unwrap();
+    let (_, plain) = model(&Project::default(), &c, [80.0, 80.0, 40.0]).unwrap();
+    assert!((moved.bounds().1[2] - (plain.bounds().1[2] - 5.0)).abs() < 1e-3);
 }

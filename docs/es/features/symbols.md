@@ -144,31 +144,54 @@ El **editor de símbolos** (*Datos maestros › Editor de símbolos*, o *Editar 
 de símbolos* en la base de propiedades) edita las familias y los símbolos de la
 biblioteca del usuario y ocupa toda la ventana mientras está abierto; el proyecto
 espera. Tiene una cinta como la ventana principal (*Familia de dispositivos*,
-*Biblioteca*, *Edición*, *Dibujar*, *Ver*), el dibujo en el centro y a la derecha los
-paneles *Opciones y variantes* (las opciones arriba, las variantes abajo, cada una una
-tarjeta con su modelo 3D, su símbolo de plano de instalación y su símbolo de esquema
-dibujados por la tarjeta gráfica) y *Ajustes*. Los paneles son pestañas como las de la
-ventana principal: se arrastran a otro lugar, se dividen, flotan como ventana dentro
-del editor (menú del panel *…*) y se vuelven a acoplar; *Ajustes* se cierra con la cruz
-de su pestaña y se vuelve a abrir desde la cinta, un doble clic en un elemento lo trae
-al frente. Las variantes y las opciones se reordenan arrastrando su asa: una variante se
-basa en las variantes que están debajo, una opción superior prevalece donde dos cambian
-la misma propiedad de un elemento. Una opción se dibuja solo sobre las variantes para
-las que está disponible; mientras se edita, el dibujo la muestra sobre una de esas
-variantes. *Guardar biblioteca* conserva los cambios; cerrar con cambios sin guardar
-pregunta si guardar, descartar o quedarse, y guardar familias que usa el proyecto
-abierto pregunta si sustituirlas allí.
+*Biblioteca*, *Editar*, *Dibujar*, *Ver*), el dibujo en el centro, a la izquierda el
+panel *Estructura* y a la derecha los paneles *Parámetros* y *Ajustes*. Los paneles son
+pestañas como las de la ventana principal: arrastrados a otro lugar, divididos,
+flotantes como ventana dentro del editor (menú del panel *…*) y acoplados de nuevo;
+*Ajustes* y *Estructura* se cierran con la cruz de su pestaña y se abren de nuevo desde
+la cinta. *Estructura* lista lo que muestra la vista: en la vista 3D los cuerpos del
+modelo, agrupados por su condición (*Siempre* primero), cada uno con su icono, nombre y
+tipo, y bajo la lista las propiedades del cuerpo elegido; en un dibujo sus elementos y
+puntos de conexión. Un clic en la lista elige el elemento en la vista, un clic en un
+cuerpo en la vista 3D lo elige en la lista (marcado en naranja).
 
-Como **parámetros**, una familia es la variante (una elección entre las claves de las
-variantes) y cada opción (sí o no), siendo un grupo de opciones una sola elección
-(ninguna o una de sus opciones): `device_family` los lista con sus valores y valores
-predeterminados, `set_device_variant` los toma como `values`
-(`{"variant": "2", "usb": true}`). La biblioteca del usuario guarda un archivo JSON legible por familia y por
-símbolo (`library/families/<key>.json`, `library/symbols/<key>.json`, su orden en
-`library/index.json`); una biblioteca de una versión anterior se adopta en el primer
-inicio. Cada elemento dibujado de un símbolo tiene un nombre (`e1`, `e2`, …): lo que una
-opción oculta o cambia se refiere a él por ese nombre y sigue siendo correcto cuando se
-reordenan o eliminan elementos.
+*Parámetros* muestra cada parámetro de la familia como una carpeta. Un **número** (las
+tomas de un bloque de enchufes) tiene un mínimo, un máximo, un valor predeterminado y el
+desplazamiento de cada pieza más en los dibujos y en el modelo 3D; las variantes de los
+números se crean de él, no se guardan una a una. Una **elección** es *exactamente uno*
+(siempre uno de sus valores, el predeterminado si no se elige ninguno, como empotrado o
+de superficie) o *como máximo uno* (ninguno o un valor, como el grado de protección);
+sus valores son las capas de la carpeta, arrastradas solo dentro de ella, añadidas,
+renombradas y eliminadas allí, y solo una se puede marcar. El tipo y el valor
+predeterminado se muestran en gris junto al nombre de la carpeta (*Tipo de montaje ·
+exactamente uno · predeterminado: empotrado*). Un **sí/no** es una capa (un cargador
+USB). *Nuevo parámetro* añade un número, una elección de exactamente uno, una elección
+de como máximo uno o un sí/no. La capa base *Gráfico común* es lo que muestra cada
+dispositivo de la familia. Cada tarjeta muestra su símbolo de plano de instalación, su
+símbolo de esquema y su modelo 3D con los valores mostrados; un clic en la imagen 3D lo
+muestra al instante. *Guardar biblioteca* conserva los cambios; cerrar con cambios sin
+guardar pregunta si guardar, descartar o seguir, y guardar familias que usa el proyecto
+abierto pregunta si reemplazarlas allí.
+
+La vista general de una familia ajusta sobre qué se **montan** sus dispositivos (pared,
+techo, suelo, terreno exterior, carril de montaje, placa de montaje de una envolvente;
+basada en una familia base toma el de esta) y el **punto cero** de su modelo 3D: el
+punto que queda en la referencia de montaje (para un dispositivo empotrado, la
+superficie de la pared en el centro de la caja; x a la derecha, y hacia arriba, z fuera
+de la pared). La vista 3D muestra el montaje y el punto cero y lo fija con *Elegir punto
+cero* y un clic en el modelo; tiene un cubo de vista arriba a la derecha. La vista
+general lista también las familias basadas en la familia, cada una como enlace.
+
+Como **parámetros**, una familia es su número (`count`), cada elección y cada opción
+sí/no: `device_family` los lista con sus valores y valores predeterminados,
+`set_device_variant` los toma como `values` (`{"count": 2, "usb": true}`); un
+dispositivo nuevo toma los valores predeterminados. La biblioteca del usuario guarda un
+archivo JSON legible por familia y por símbolo (`library/families/<key>.json`,
+`library/symbols/<key>.json`, su orden en `library/index.json`); una biblioteca de una
+versión anterior se adopta en el primer inicio, y sus variantes de números guardadas
+pasan a ser el número. Cada elemento dibujado de un símbolo tiene un nombre (`e1`,
+`e2`, …): lo que una opción oculta o cambia remite a él por ese nombre y sigue siendo
+correcto cuando se reordenan o eliminan elementos.
 
 ## Editor de símbolos y bibliotecas
 

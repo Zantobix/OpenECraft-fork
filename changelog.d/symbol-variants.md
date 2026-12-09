@@ -55,9 +55,25 @@
   of a family under its name (*Number of outlets 1–4 · Degree of protection · …*). New
   family, symbol, copy of a built-in symbol, symbol from an image and delete are on the
   start page beside the library tree, no longer in the ribbon.
+  The pane *Parameters* shows every parameter as a folder: a number with its smallest,
+  largest and default value and the offset of each further piece in 2D and 3D (its
+  variants are made from it, no longer stored one by one; stored ones of an earlier
+  library become the number), a choice of *exactly one* (radio buttons, the default
+  cannot be taken away) or *at most one* (none or one) with its default shown grey
+  beside the folder's name, and yes/no values; *New parameter* adds each kind, values
+  are added, renamed and deleted in their folder, two values of a choice can no longer
+  be ticked together. The pane *Structure* at the left lists the bodies of the 3D model
+  grouped by their condition with their properties below, or the elements of a drawing;
+  a click on a body in the 3D view chooses it there and marks it orange. The overview of
+  a family sets what its devices are mounted on (wall, ceiling, floor, ground outdoors,
+  mounting rail, mounting plate) and the zero point of its model, which the 3D view also
+  picks by a click; it lists the families built on it as links. The 3D view has a view
+  cube, the number field arrows and a slower drag, the pictures of the cards show the
+  values chosen and a click on a 3D picture shows it at once; a new device takes the
+  defaults of the parameters.
 - **Symbol editor for families and symbols**: the user's library in a window of its
-  own with a ribbon, the panes *Options and variants* and *Settings* as tabs like the
-  panes of the main window, variants and options reordered by dragging, drawing tools
+  own with a ribbon, the panes *Parameters* and *Settings* at the right and *Structure*
+  at the left as tabs like the panes of the main window, variants and options reordered by dragging, drawing tools
   like a drawing program (selection frame, direct selection of points, curves, ellipse,
   texts), undo back to the last save. The library is kept as one readable JSON file
   per family and per symbol (`library/families/<key>.json`, `library/symbols/<key>.json`

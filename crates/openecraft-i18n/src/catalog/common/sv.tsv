@@ -224,6 +224,7 @@ Fit	Anpassa
 Fits	Passar till
 Fitting at the end	Koppling i slutet
 Fitting at the start	Koppling i början
+Floor	Golv
 Floor plan	Planritning
 Fluid device	Fluidapparat
 Fluid device groups	Fluidapparatgrupper
@@ -824,6 +825,7 @@ Wiring	Inkoppling
 X position in mm (window macros)	X-position i mm (fönstermakron)
 Y position in mm, downwards (window macros)	Y-position i mm, nedåt (fönstermakron)
 Yes	Ja
+Yes / no	Ja / nej
 Zs max (Ω)	Zs max (Ω)
 access denied	åtkomst nekad
 approved	godkänd

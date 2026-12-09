@@ -228,6 +228,7 @@ Fit	Dopasuj
 Fits	Pasuje do
 Fitting at the end	Złączka na końcu
 Fitting at the start	Złączka na początku
+Floor	Podłoga
 Floor plan	Rzut
 Fluid device	Urządzenie płynowe
 Fluid device groups	Grupy urządzeń płynowych
@@ -828,6 +829,7 @@ Wiring	Okablowanie
 X position in mm (window macros)	Położenie X w mm (makra okien)
 Y position in mm, downwards (window macros)	Położenie Y w mm, w dół (makra okien)
 Yes	Tak
+Yes / no	Tak / nie
 Zs max (Ω)	Zs maks. (Ω)
 access denied	odmowa dostępu
 approved	zatwierdzona

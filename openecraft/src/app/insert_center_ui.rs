@@ -473,13 +473,13 @@ impl App {
                 // A family of the user's library goes into the project first (with its
                 // drawings), so the project keeps what it uses.
                 self.family_into_project(k);
-                // The part of its first variant: the device placed belongs to the family.
-                let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                // The defaults of its parameters (R33.11): the device placed belongs to the family.
+                let choice = openecraft_core::families::initial(&self.session.prj, k);
                 self.arm_family(choice);
             }
             Entry::Preset(k, p) => {
                 self.family_into_project(k);
-                let from = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                let from = openecraft_core::families::initial(&self.session.prj, k);
                 let Some(choice) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
                 self.arm_family(choice);
             }
@@ -590,9 +590,9 @@ impl App {
         }
         // A family as the part of its choice (a preset's), a part as it is.
         let choice = match &e {
-            Entry::Family(k) => Some(openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() }),
+            Entry::Family(k) => Some(openecraft_core::families::initial(&self.session.prj, k)),
             Entry::Preset(k, p) => {
-                let from = openecraft_core::model::families::FamilyChoice { family: k.clone(), ..Default::default() };
+                let from = openecraft_core::families::initial(&self.session.prj, k);
                 let Some(c) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
                 Some(c)
             }

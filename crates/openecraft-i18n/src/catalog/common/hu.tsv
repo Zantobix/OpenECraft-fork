@@ -224,6 +224,7 @@ Fit	Illesztés
 Fits	Illeszkedik
 Fitting at the end	Csatlakozószerelvény a végén
 Fitting at the start	Csatlakozószerelvény az elején
+Floor	Fenéklemez
 Floor plan	Alaprajz
 Fluid device	Fluidkészülék
 Fluid device groups	Fluid-készülékcsoportok
@@ -824,6 +825,7 @@ Wiring	Huzalozás
 X position in mm (window macros)	X pozíció mm-ben (ablakmakrók)
 Y position in mm, downwards (window macros)	Y pozíció mm-ben, lefelé (ablakmakrók)
 Yes	Igen
+Yes / no	Igen / nem
 Zs max (Ω)	Zs max. (Ω)
 access denied	hozzáférés megtagadva
 approved	jóváhagyva

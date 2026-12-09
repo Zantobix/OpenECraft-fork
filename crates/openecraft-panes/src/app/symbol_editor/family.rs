@@ -23,38 +23,45 @@ pub enum Doc {
     Symbol(String),
 }
 
-/// What the panel at the right of the editor shows: the options and the variants, or
-/// the settings (properties) of what is chosen.
+/// What the panels of the editor show: at the right the parameters of the family (R33.2:
+/// a folder each, its values as layers, over the common graphics) or the settings
+/// (properties) of what is chosen; at the left the structure of what is edited (R33.7:
+/// the bodies of the 3D model, the elements of a drawing).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SidePane {
     #[default]
-    Options,
-    Variants,
+    Parameters,
     Settings,
+    Structure,
 }
 
 impl SidePane {
     pub fn title(self) -> &'static str {
         match self {
-            SidePane::Options => tr_const!("Options"),
-            SidePane::Variants => tr_const!("Variants"),
+            SidePane::Parameters => tr_const!("Parameters"),
             SidePane::Settings => tr_const!("Settings"),
+            SidePane::Structure => tr_const!("Structure"),
         }
     }
 }
 
-/// The panes at the right as they are first arranged: a tab with the options above the
-/// variants, and a tab with the settings.
+/// The panes at the right as they are first arranged: a tab with the parameters and a
+/// tab with the settings.
 pub fn side_tree() -> egui_tiles::Tree<SidePane> {
     let mut tiles = egui_tiles::Tiles::default();
-    let options = tiles.insert_pane(SidePane::Options);
-    let options = tiles.insert_tab_tile(vec![options]);
-    let variants = tiles.insert_pane(SidePane::Variants);
-    let variants = tiles.insert_tab_tile(vec![variants]);
-    let lists = tiles.insert_vertical_tile(vec![options, variants]);
+    let params = tiles.insert_pane(SidePane::Parameters);
     let settings = tiles.insert_pane(SidePane::Settings);
-    let root = tiles.insert_tab_tile(vec![lists, settings]);
+    let root = tiles.insert_tab_tile(vec![params, settings]);
     egui_tiles::Tree::new(egui::Id::unique("symed_side"), root, tiles)
+}
+
+/// The pane at the left (R33.7): the structure of what is edited, in a tab of its own to
+/// be floated as a window.
+pub fn left_tree() -> egui_tiles::Tree<SidePane> {
+    let mut tiles = egui_tiles::Tiles::default();
+    let pane = tiles.insert_pane(SidePane::Structure);
+    let root = tiles.insert_tab_tile(vec![pane]);
+    egui_tiles::Tree::new(egui::Id::unique("symed_left"), root, tiles)
 }
 
 /// Pane `pane` is seen: the active tab of its tabs, or a window of its own.
@@ -122,10 +129,7 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
                 None => {}
             }
         }
-        match panes.as_slice() {
-            [SidePane::Options, SidePane::Variants] => tr("Options and variants").into(),
-            _ => panes.iter().map(|p| tr(p.title())).collect::<Vec<_>>().join(" + ").into(),
-        }
+        panes.iter().map(|p| tr(p.title())).collect::<Vec<_>>().join(" + ").into()
     }
 
     fn tab_title_spacing(&self, _visuals: &egui::Visuals) -> f32 {
@@ -134,7 +138,7 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
 
     /// The settings close as the panes of the main window do; the lists stay.
     fn is_tab_closable(&self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
-        tiles.get_pane(&tile) == Some(&SidePane::Settings)
+        matches!(tiles.get_pane(&tile), Some(SidePane::Settings | SidePane::Structure))
     }
 
     fn on_tab_close(&mut self, _tiles: &mut egui_tiles::Tiles<SidePane>, _tile: egui_tiles::TileId) -> bool {
@@ -337,6 +341,55 @@ pub enum Edit {
     TakeBuiltin,
     /// The library's version of a built-in family is kept although the built-in changed.
     KeepOwn,
+    /// Another family or symbol opened, at its overview (R33.9).
+    Open(Doc),
+    /// A new parameter of the family (R33.11).
+    AddParameter(NewParameter),
+    /// A value more of a choice (its group).
+    AddValue(String),
+    /// A choice with all its values.
+    RemoveGroup(String),
+    /// A choice named anew (old, new name).
+    RenameGroup(String, String),
+    /// The offset of each further piece of the number in the drawings (x, y; R33.2).
+    CountStep2d([f32; 2]),
+    /// The offset of each further piece of the number in the 3D model (x, y, z).
+    CountStep3d([f32; 3]),
+}
+
+/// The kinds of parameter the pane Parameters adds (R33.11).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NewParameter {
+    /// A number (the outlets of a socket outlet).
+    Count,
+    /// A choice of exactly one value, with a default.
+    Exactly,
+    /// A choice of none or one value.
+    AtMost,
+    /// Yes or no.
+    YesNo,
+}
+
+impl NewParameter {
+    pub const ALL: [NewParameter; 4] = [NewParameter::Count, NewParameter::Exactly, NewParameter::AtMost, NewParameter::YesNo];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            NewParameter::Count => tr("Number"),
+            NewParameter::Exactly => tr("Choice: exactly one"),
+            NewParameter::AtMost => tr("Choice: at most one"),
+            NewParameter::YesNo => tr("Yes / no"),
+        }
+    }
+
+    pub fn hint(self) -> &'static str {
+        match self {
+            NewParameter::Count => tr("A number from a smallest to a largest one (the outlets of a socket outlet): the variants are made from it, each further piece moved by an offset"),
+            NewParameter::Exactly => tr("Values of which always exactly one is chosen, one of them the default (mounted flush or surface)"),
+            NewParameter::AtMost => tr("Values of which none or one is chosen (no degree of protection, IP44 or IP55)"),
+            NewParameter::YesNo => tr("Something a device has or has not (a USB charger)"),
+        }
+    }
 }
 
 /// The variants and options of the edited family or symbol.
@@ -546,14 +599,133 @@ pub fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> Strin
     }
 }
 
-pub fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egui::Response {
+/// The pane Structure at the left (R33.7): in the 3D view the bodies of the family with
+/// the settings of the one chosen, in a drawing its elements.
+pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, edited: Option<&UserSymbol>, edits: &mut Vec<Edit>) {
+    match (&se.doc, se.view) {
+        (Doc::Family(k), View::Model) => {
+            let k = k.clone();
+            let op = se.body_op.take();
+            bodies::structure(ui, prj, &k, (&mut se.body, op), edits);
+        }
+        (_, View::Model) => {
+            ui.weak(tr("A symbol has no 3D model."));
+        }
+        (_, _) => match edited {
+            Some(u) => {
+                let layer = layer_of(u, &se.row, look);
+                elements(ui, se, u, layer);
+            }
+            None => {
+                ui.weak(tr("Nothing drawn yet."));
+            }
+        },
+    }
+}
+
+/// What element `q` of a drawing is, with its icon.
+pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
+    match q {
+        Prim::Line { .. } => (Icon::Line, tr("Line")),
+        Prim::Poly { closed: true, .. } => (Icon::Polygon, tr("Polygon")),
+        Prim::Poly { .. } => (Icon::Polyline, tr("Polyline")),
+        Prim::Path { .. } => (Icon::Polyline, tr("Path")),
+        Prim::Curve { .. } => (Icon::Polyline, tr("Curve")),
+        Prim::Circle { .. } => (Icon::Circle, tr("Circle")),
+        Prim::Text { .. } => (Icon::Text, tr("Text")),
+        Prim::Field { .. } => (Icon::SpecialText, tr("Field")),
+        Prim::PropertyBlock(_) => (Icon::SpecialText, tr("Property block")),
+        Prim::Image { .. } | Prim::PartPicture { .. } => (Icon::Image, tr("Picture")),
+    }
+}
+
+/// The elements of the edited layer `layer` of drawing `u` (none: the common graphics)
+/// as the pane Structure at the left lists them (R33.8): a click chooses one in the
+/// drawing, the one chosen there is marked here.
+pub fn elements(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &UserSymbol, layer: Option<usize>) {
+    let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match layer.and_then(|i| u.layers.get(i)) {
+        Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
+        None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
+    };
+    let what = match layer.and_then(|i| u.layers.get(i)) {
+        Some(l) if !l.name.is_empty() => l.name.clone(),
+        Some(l) => l.key.clone(),
+        None => tr("Common graphics").to_string(),
+    };
+    ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("The elements of the layer edited: a click chooses one in the drawing"));
+    ui.add(egui::Label::new(RichText::new(what).weak()).truncate());
+    ui.separator();
+    let sel = se.selection();
+    let mut pick = None;
+    egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
+        if prims.is_empty() && pins.is_empty() {
+            ui.weak(tr("Nothing drawn on this layer yet."));
+        }
+        for (i, q) in prims.iter().enumerate() {
+            let (icon, kind) = element_kind(q);
+            let on = sel.contains(&Hit::Prim(i));
+            let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
+                (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
+                (Some(id), _) => format!("{kind} {id}"),
+                (None, _) => format!("{kind} {}", i + 1),
+            };
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
+                if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
+                    pick = Some(Hit::Prim(i));
+                }
+            });
+        }
+        if !pins.is_empty() {
+            ui.add_space(4.0);
+            ui.label(RichText::new(tr("Connection points")).small().weak());
+            ui.separator();
+            for (i, label) in pins.iter().enumerate() {
+                let on = sel.contains(&Hit::Pin(i));
+                ui.horizontal(|ui| {
+                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                    ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() }));
+                    let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
+                    if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
+                        pick = Some(Hit::Pin(i));
+                    }
+                });
+            }
+        }
+    });
+    if let Some(h) = pick {
+        se.set_selection(vec![h]);
+    }
+}
+
+/// The 3D model of a device of family `doc` with `variant` and `options` made from the
+/// family's bodies, moved to its zero point; `None` for a symbol or a family without
+/// bodies (R33.14: the pictures of the list show the values chosen).
+pub fn family_mesh(prj: &Project, doc: &Doc, variant: &str, options: &[String]) -> Option<openecraft_parts::Mesh3d> {
+    let Doc::Family(k) = doc else { return None };
+    let bodies = families::bodies_of(prj, k);
+    if bodies.is_empty() {
+        return None;
+    }
+    let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: variant.into(), options: options.to_vec(), ..Default::default() };
+    let mut values = families::body_values(prj, &choice);
+    if variant.parse::<u32>().is_err() {
+        values.insert("count".into(), 1.0);
+    }
+    let mut mesh = openecraft_parts::bodies::mesh(bodies, &values);
+    families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
+    Some(mesh)
+}
+
+pub fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, made: Option<&openecraft_parts::Mesh3d>, on: bool) -> egui::Response {
     let size = vec2(58.0, 42.0);
     let found = installation::find_part(prj, part);
     // A picture that is clicked, not turned.
     let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
-    let resp = match found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) {
+    let resp = match made.or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
         // Drawn by the graphics card like the large view, else painted.
-        Some(mesh) => match openecraft_canvas::panel_ui::mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("symed_model_picture", part))) {
+        Some(mesh) => match openecraft_canvas::panel_ui::mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("symed_model_picture", part, made.map(|m| m.vertices.len())))) {
             Some(r) => r,
             None => openecraft_ui::part_editor::mesh_picture(ui, mesh, size),
         },
@@ -567,6 +739,7 @@ pub fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, on: bool) -> egu
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
     ui.painter().rect_stroke(resp.rect, 3.0, stroke, egui::StrokeKind::Inside);
     let tip = match found {
+        _ if made.is_some() => tr("3D model of the family's bodies with the values shown: a click shows it large").to_string(),
         None if part.is_empty() => tr("No part yet").to_string(),
         None => tr_fmt!("Unknown part: {}", part),
         Some(p) if p.model_3d.is_some() => tr_fmt!("3D model of {}: it comes from the part and cannot be edited per option yet", part),
@@ -1140,21 +1313,57 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
                 f.texts = texts.lines().map(str::to_string).collect();
             }
             ui.end_row();
-            // A number instead of variants (R31.7): its name and the largest one.
-            ui.label(tr("Number of pieces")).on_hover_text(tr("The variants are the numbers 1, 2, … (the outlets of a socket outlet); the plan symbol shows the number from two on"));
-            ui.horizontal(|ui| {
-                let mut on = f.count.is_some();
-                if ui.checkbox(&mut on, "").changed() {
-                    f.count = on.then(|| openecraft_core::model::families::Count { name: tr("Number of pieces").into(), max: 0 });
+            // What the devices are mounted on (R33.16): the height above the floor of a
+            // wall device, the reference shown with the 3D model.
+            ui.label(tr("Mounting")).on_hover_text(tr("What the devices of the family are mounted on: a wall, the ceiling, the floor, the ground outdoors, a mounting rail or the mounting plate of an enclosure"));
+            let inherited = if f.parent.is_empty() { None } else { families::mounting_of(prj, &f.parent) };
+            let shown = match (families::Mounting::from_key(&f.mounting), inherited) {
+                (Some(m), _) => tr(m.title()).to_string(),
+                (None, Some(m)) => tr_fmt!("As the base family ({})", tr(m.title())),
+                (None, None) => tr("Not set").to_string(),
+            };
+            egui::ComboBox::from_id_salt("symed_family_mounting").selected_text(shown).width(320.0).show_ui(ui, |ui| {
+                let none = if inherited.is_some() { tr("As the base family") } else { tr("Not set") };
+                ui.selectable_value(&mut f.mounting, String::new(), none);
+                for m in families::Mounting::ALL {
+                    ui.selectable_value(&mut f.mounting, m.key().to_string(), tr(m.title()));
                 }
-                if let Some(c) = f.count.as_mut() {
-                    ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(160.0));
-                    ui.label(tr("Largest number")).on_hover_text(tr("0: as many as the family has variants"));
-                    ui.add(egui::DragValue::new(&mut c.max).range(0..=99).clamp_existing_to_range(false));
+            });
+            ui.end_row();
+            // The zero point of the 3D model (R33.3): also picked in the 3D view.
+            ui.label(tr("Zero point (mm)")).on_hover_text(tr("The point of the 3D model that sits at the mounting reference (for a flush-mounted device the face of the wall in the middle of the box): x to the right, y up, z out of the wall. In the 3D view: Pick zero point, then click on the model."));
+            ui.horizontal(|ui| {
+                for v in f.zero.iter_mut() {
+                    ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1));
+                }
+                if f.zero != [0.0; 3] && ui.small_button(tr("Reset")).clicked() {
+                    f.zero = [0.0; 3];
                 }
             });
             ui.end_row();
         });
+        if f.count.is_some() {
+            ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
+        }
+        // The families built on this one (R33.9): opened from here as from the library.
+        let below: Vec<&DeviceFamily> = families::tree_order(&families::all(prj)).into_iter().filter(|x| x.key != k && families::lineage(prj, &x.key).iter().any(|y| y.key == k)).collect();
+        if !below.is_empty() {
+            section(ui);
+            ui.label(RichText::new(tr("Families built on it")).strong()).on_hover_text(tr("A click opens the family"));
+            for b in below {
+                let depth = families::lineage(prj, &b.key).iter().position(|y| y.key == k).unwrap_or(1);
+                ui.horizontal(|ui| {
+                    ui.add_space(14.0 * depth.saturating_sub(1) as f32);
+                    ui.label("›");
+                    if ui.link(families::title(b)).clicked() {
+                        edits.push(Edit::Open(Doc::Family(b.key.clone())));
+                    }
+                    if !families::placeable(prj, &b.key) {
+                        ui.weak(tr("(base family)"));
+                    }
+                });
+            }
+        }
         if !families::placeable(prj, k) {
             ui.weak(tr("A base family: it has no variants of its own and is not placed; the families built on it take over what it holds."));
         }
@@ -1562,6 +1771,12 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
                 prj.symbols.push(u);
             }
         }
+        (_, Edit::Open(doc)) => {
+            se.row = if matches!(doc, Doc::Family(_)) { Row::Family } else { Row::Base };
+            se.doc = doc;
+            se.hit = None;
+            se.body = None;
+        }
         (Doc::Family(k), e) => apply_family(prj, se, k, e)?,
         (Doc::Symbol(k), e) => apply_symbol(prj, se, k, e)?,
         (Doc::None, _) => {}
@@ -1608,6 +1823,9 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             se.row = Row::Option(new);
             se.key_buf = None;
         }
+        Edit::Name(Row::Option(g), name) if g.starts_with("group:") => {
+            return apply_family(prj, se, k, Edit::RenameGroup(g["group:".len()..].to_string(), name));
+        }
         Edit::Name(row, name) => {
             let f = drawings::own(prj, k)?;
             match row {
@@ -1643,6 +1861,67 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             se.row = Row::Base;
         }
         Edit::KeepOwn => families::keep_own(prj, k),
+        Edit::AddParameter(kind) => {
+            let first = add_parameter(prj, k, kind)?;
+            se.row = first.map_or(Row::Base, Row::Option);
+        }
+        Edit::AddValue(group) => {
+            let n = families::options(prj, k).iter().filter(|(_, o)| o.group == group).count() + 1;
+            let o = drawings::add_option(prj, k, &tr_fmt!("Value {}", n))?;
+            drawings::own(prj, k)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.group.clone_from(&group));
+            drawings::sync(prj, k)?;
+            se.row = Row::Option(o);
+        }
+        Edit::RemoveGroup(group) => {
+            let keys: Vec<String> = families::options(prj, k).into_iter().filter(|(_, o)| o.group == group).map(|(_, o)| o.key.clone()).collect();
+            for o in keys {
+                drawings::remove_option(prj, k, &o)?;
+            }
+            let f = drawings::own(prj, k)?;
+            f.required.retain(|g| *g != group);
+            f.together.retain(|g| *g != group);
+            f.defaults.remove(&group);
+            se.row = Row::Base;
+        }
+        Edit::RenameGroup(old, new) => {
+            let new = new.trim().to_string();
+            if new.is_empty() || families::options(prj, k).iter().any(|(_, o)| o.group == new) {
+                return Err(tr_fmt!("A parameter named {} is there already", new));
+            }
+            // Inherited values become the family's own to be renamed.
+            let inherited: Vec<openecraft_core::model::families::FamilyOption> = families::options(prj, k).into_iter().filter(|(of, o)| of.key != k && o.group == old).map(|(_, o)| o.clone()).collect();
+            let f = drawings::own(prj, k)?;
+            for o in inherited {
+                if !f.options.iter().any(|x| x.key == o.key) {
+                    f.options.push(o);
+                }
+            }
+            f.options.iter_mut().filter(|o| o.group == old).for_each(|o| o.group.clone_from(&new));
+            for g in f.required.iter_mut().chain(f.together.iter_mut()) {
+                if *g == old {
+                    g.clone_from(&new);
+                }
+            }
+            if let Some(d) = f.defaults.remove(&old) {
+                f.defaults.insert(new, d);
+            }
+            drawings::sync(prj, k)?;
+        }
+        Edit::CountStep2d([x, y]) => {
+            for which in Drawing::ALL {
+                let sym = drawings::own_drawing(prj, k, which);
+                if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+                    for l in u.layers.iter_mut().filter(|l| l.repeat.is_some()) {
+                        l.repeat = Some(openecraft_core::geom::P { x, y });
+                    }
+                }
+            }
+        }
+        Edit::CountStep3d(step) => {
+            let mut list = families::bodies_of(prj, k).to_vec();
+            list.iter_mut().filter(|b| !b.repeat.trim().is_empty() || !b.grow.trim().is_empty()).for_each(|b| b.step = step);
+            drawings::own(prj, k)?.bodies = list;
+        }
         Edit::Delete => {
             // Its drawings go with it.
             let drawings: Vec<String> = prj.property_db.families.iter().filter(|f| f.key == k).flat_map(|f| [f.schematic.clone(), f.plan.clone()]).filter(|d| !d.is_empty()).collect();
@@ -1654,6 +1933,43 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
         _ => {}
     }
     Ok(())
+}
+
+/// Adds a parameter of kind `kind` to family `k` (R33.11): a number, a choice with its
+/// first values (exactly one: two of them and the first the default; at most one: one)
+/// or a yes/no; gives the key of its first value.
+pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<Option<String>, String> {
+    if kind == NewParameter::Count {
+        if families::count_range(prj, k).is_some() {
+            return Err(tr("The family has a number already").into());
+        }
+        if !families::variants(prj, k).is_empty() {
+            return Err(tr("A family with variants of its own cannot have a number: delete its variants first").into());
+        }
+        drawings::own(prj, k)?.count = Some(openecraft_core::model::families::Count { name: tr("Number of pieces").into(), max: 4, ..Default::default() });
+        drawings::sync(prj, k)?;
+        return Ok(None);
+    }
+    if kind == NewParameter::YesNo {
+        let n = families::options(prj, k).len() + 1;
+        return drawings::add_option(prj, k, &tr_fmt!("Option {}", n)).map(Some);
+    }
+    let used: Vec<String> = families::options(prj, k).into_iter().map(|(_, o)| o.group.clone()).collect();
+    let group = (1..).map(|n| tr_fmt!("Parameter {}", n)).find(|g| !used.contains(g)).unwrap_or_default();
+    let n = if kind == NewParameter::Exactly { 2 } else { 1 };
+    let mut keys = Vec::new();
+    for i in 1..=n {
+        let o = drawings::add_option(prj, k, &tr_fmt!("Value {}", i))?;
+        keys.push(o);
+    }
+    let f = drawings::own(prj, k)?;
+    f.options.iter_mut().filter(|o| keys.contains(&o.key)).for_each(|o| o.group.clone_from(&group));
+    if kind == NewParameter::Exactly {
+        f.required.push(group.clone());
+        f.defaults.insert(group, keys[0].clone());
+    }
+    drawings::sync(prj, k)?;
+    Ok(keys.into_iter().next())
 }
 
 pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {

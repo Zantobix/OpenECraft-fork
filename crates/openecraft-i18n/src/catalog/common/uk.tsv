@@ -224,6 +224,7 @@ Fit	Умістити
 Fits	Підходить до
 Fitting at the end	Фітинг у кінці
 Fitting at the start	Фітинг на початку
+Floor	Днище
 Floor plan	План приміщення
 Fluid device	Гідропневматичний пристрій
 Fluid device groups	Групи гідропневматичних пристроїв
@@ -824,6 +825,7 @@ Wiring	Монтаж проводів
 X position in mm (window macros)	Положення X у мм (макроси вікон)
 Y position in mm, downwards (window macros)	Положення Y у мм, донизу (макроси вікон)
 Yes	Так
+Yes / no	Так / ні
 Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ заборонено
 approved	погоджено

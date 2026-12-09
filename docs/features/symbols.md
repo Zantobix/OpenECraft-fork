@@ -130,29 +130,52 @@ in the symbol editor.
 The **symbol editor** (*Master data › Symbol editor*, or *Edit in the symbol editor* in
 the property database) edits the families and symbols of the user's library and takes
 the whole window while it is open; the project waits. It has a ribbon like the main
-window (*Device family*, *Library*, *Edit*, *Draw*, *View*), the drawing in the middle
-and at the right the panes *Options and variants* (the options above, the variants
-below, each a card with its 3D model, installation plan and schematic symbol drawn by
-the graphics card) and *Settings*. The panes are tabs like those of the main window:
-dragged to another place, split, floated as a window inside the editor (pane menu
-*…*) and docked back; *Settings* closes with the cross of its tab and opens again from
-the ribbon, a double click on an element brings it to the front. Variants and options
-are reordered by dragging their handle: a variant builds on the variants under it, an
-upper option wins where two change the same property of an element. An option is
-drawn over the variants it is available for only; while it is edited the drawing shows
-it over such a variant. *Save library* keeps the changes; closing with unsaved changes
-asks to save, discard or stay, and saving families the open project uses asks whether
-to replace them there.
+window (*Device family*, *Library*, *Edit*, *Draw*, *View*), the drawing in the middle,
+at the left the pane *Structure* and at the right the panes *Parameters* and
+*Settings*. The panes are tabs like those of the main window: dragged to another
+place, split, floated as a window inside the editor (pane menu *…*) and docked back;
+*Settings* and *Structure* close with the cross of their tab and open again from the
+ribbon. *Structure* lists what the view shows: in the 3D view the bodies of the
+model, grouped by their condition (*Always* first), each with its icon, name and kind,
+and below the list the properties of the body chosen; in a drawing its elements and
+connection points. A click in the list chooses the element in the view, a click on a
+body in the 3D view chooses it in the list (marked orange).
 
-As **parameters**, a family is the variant (a choice of the variant keys) and each
-option (yes or no), an option group being one choice (none or one of its options):
+*Parameters* shows each parameter of the family as a folder. A **number** (the
+outlets of a socket outlet) has a smallest, a largest and a default value and the
+offset by which each further piece is moved in the drawings and in the 3D model; the
+variants of the numbers are made from it, they are not stored one by one. A
+**choice** is *exactly one* (always one of its values, the default when none is chosen,
+such as mounted flush or surface) or *at most one* (none or one value, such as the
+degree of protection); its values are the layers of the folder, dragged only inside
+it, added, renamed and deleted there, and only one of them can be ticked. The kind
+and the default are shown grey beside the name of the folder (*Mounting style ·
+exactly one · default: flush*). A **yes/no** is one layer (a USB charger). *New
+parameter* adds a number, a choice of exactly one, a choice of at most one or a yes/no.
+The base layer *Common graphics* is what every device of the family shows. Every card
+shows its installation plan symbol, schematic symbol and 3D model with the values
+shown; a click on the 3D picture shows it at once. *Save library* keeps the changes;
+closing with unsaved changes asks to save, discard or stay, and saving families the
+open project uses asks whether to replace them there.
+
+The overview of a family sets what its devices are **mounted on** (wall, ceiling,
+floor, ground outdoors, mounting rail, mounting plate of an enclosure; built on a base
+family it takes the base family's) and the **zero point** of its 3D model: the point
+that sits at the mounting reference (for a flush-mounted device the face of the wall in
+the middle of the box; x to the right, y up, z out of the wall). The 3D view shows the
+mounting and the zero point and sets it by *Pick zero point* and a click on the model;
+it has a view cube at the top right. The overview also lists the families built on
+the family, each a link.
+
+As **parameters**, a family is its number (`count`), each choice and each yes/no option:
 `device_family` lists them with their values and defaults, `set_device_variant` takes
-them as `values` (`{"variant": "2", "usb": true}`). The user's library keeps one
-readable JSON file per family and per symbol (`library/families/<key>.json`,
-`library/symbols/<key>.json`, their order in `library/index.json`); a library of an
-earlier version is taken over at the first start. Every drawn element of a symbol
-has a name (`e1`, `e2`, …): what an option hides or changes points at it by that name,
-so it stays right when elements are reordered or deleted.
+them as `values` (`{"count": 2, "usb": true}`); a new device takes the defaults. The
+user's library keeps one readable JSON file per family and per symbol
+(`library/families/<key>.json`, `library/symbols/<key>.json`, their order in
+`library/index.json`); a library of an earlier version is taken over at the first
+start, and its stored variants of numbers become the number. Every drawn element of a
+symbol has a name (`e1`, `e2`, …): what an option hides or changes points at it by that
+name, so it stays right when elements are reordered or deleted.
 
 ## Symbol editor and libraries
 

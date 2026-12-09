@@ -224,6 +224,7 @@ Fit	Sovita
 Fits	Sopii
 Fitting at the end	Putkiliitin lopussa
 Fitting at the start	Putkiliitin alussa
+Floor	Pohja
 Floor plan	Pohjapiirros
 Fluid device	Fluidilaite
 Fluid device groups	Fluidilaiteryhmät
@@ -825,6 +826,7 @@ Wiring	Johdotus
 X position in mm (window macros)	X-sijainti millimetreinä (ikkunamakrot)
 Y position in mm, downwards (window macros)	Y-sijainti millimetreinä, alaspäin (ikkunamakrot)
 Yes	Kyllä
+Yes / no	Kyllä / ei
 Zs max (Ω)	Zs maks. (Ω)
 access denied	pääsy estetty
 approved	hyväksytty

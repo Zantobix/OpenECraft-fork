@@ -219,6 +219,7 @@ Fit	맞춤
 Fits	호환 대상
 Fitting at the end	끝 쪽 피팅
 Fitting at the start	시작 쪽 피팅
+Floor	바닥
 Floor plan	평면도
 Fluid device	유체 장치
 Fluid device groups	유체 장치 그룹
@@ -817,6 +818,7 @@ Wiring	배선 작업
 X position in mm (window macros)	X 위치(mm, 창 매크로)
 Y position in mm, downwards (window macros)	Y 위치(mm, 아래쪽 방향, 창 매크로)
 Yes	예
+Yes / no	예 / 아니요
 Zs max (Ω)	Zs 최대 (Ω)
 access denied	액세스가 거부되었습니다
 approved	승인됨

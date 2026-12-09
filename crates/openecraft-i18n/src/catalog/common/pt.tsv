@@ -224,6 +224,7 @@ Fit	Ajustar
 Fits	Compatível com
 Fitting at the end	Engate no fim
 Fitting at the start	Engate no início
+Floor	Piso
 Floor plan	Planta baixa
 Fluid device	Dispositivo de fluido
 Fluid device groups	Grupos de dispositivos de fluido
@@ -824,6 +825,7 @@ Wiring	Fiação
 X position in mm (window macros)	Posição X em mm (macros de janela)
 Y position in mm, downwards (window macros)	Posição Y em mm, para baixo (macros de janela)
 Yes	Sim
+Yes / no	Sim / não
 Zs max (Ω)	Zs máx (Ω)
 access denied	acesso negado
 approved	aprovado

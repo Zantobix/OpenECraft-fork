@@ -224,6 +224,7 @@ Fit	Passend maken
 Fits	Past op
 Fitting at the end	Fitting aan het einde
 Fitting at the start	Fitting aan het begin
+Floor	Bodem
 Floor plan	Plattegrond
 Fluid device	Vloeistoftechnisch apparaat
 Fluid device groups	Vloeistoftechnische apparaatgroepen
@@ -823,6 +824,7 @@ Wiring	Bedrading
 X position in mm (window macros)	X-positie in mm (venstermacro's)
 Y position in mm, downwards (window macros)	Y-positie in mm, naar beneden (venstermacro's)
 Yes	Ja
+Yes / no	Ja / nee
 Zs max (Ω)	Zs max (Ω)
 access denied	toegang geweigerd
 approved	goedgekeurd

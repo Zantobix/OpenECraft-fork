@@ -139,32 +139,56 @@ Der **Symboleditor** (*Stammdaten › Symboleditor* oder *Im Symboleditor bearbe
 der Eigenschaftsdatenbank) bearbeitet die Familien und Symbole der Bibliothek des
 Benutzers und nimmt das ganze Fenster ein, solange er offen ist; das Projekt wartet. Er
 hat ein Menüband wie das Hauptfenster (*Gerätefamilie*, *Bibliothek*, *Bearbeiten*,
-*Zeichnen*, *Ansicht*), die Zeichnung in der Mitte und rechts die Bereiche *Optionen und
-Varianten* (die Optionen oben, die Varianten unten, jede eine Karte mit ihrem 3D-Modell,
-Installationsplan- und Schaltplansymbol, von der Grafikkarte gezeichnet) und
-*Einstellungen*. Die Bereiche sind Registerkarten wie die des Hauptfensters: an einen
-anderen Platz gezogen, geteilt, als Fenster im Editor schwebend (Bereichsmenü *…*) und
-wieder angedockt; *Einstellungen* schließt mit dem Kreuz seiner Registerkarte und öffnet
-wieder aus dem Menüband, ein Doppelklick auf ein Element holt es nach vorn. Varianten
-und Optionen werden durch Ziehen an ihrem Griff umsortiert: eine Variante baut auf den
-Varianten unter ihr auf, eine obere Option gewinnt, wo zwei dieselbe Eigenschaft eines
-Elements ändern. Eine Option wird nur über den Varianten gezeichnet, für die sie
-erhältlich ist; während sie bearbeitet wird, zeigt die Zeichnung sie über einer solchen
-Variante. *Bibliothek speichern* behält die Änderungen; Schließen mit ungespeicherten
-Änderungen fragt, ob gespeichert, verworfen oder weitergearbeitet werden soll, und das
-Speichern von Familien, die das offene Projekt benutzt, fragt, ob sie dort ersetzt
-werden sollen.
+*Zeichnen*, *Ansicht*), die Zeichnung in der Mitte, links den Bereich *Struktur* und
+rechts die Bereiche *Parameter* und *Einstellungen*. Die Bereiche sind Registerkarten
+wie die des Hauptfensters: an einen anderen Platz gezogen, geteilt, als Fenster im
+Editor schwebend (Bereichsmenü *…*) und wieder angedockt; *Einstellungen* und *Struktur*
+schließen mit dem Kreuz ihrer Registerkarte und öffnen wieder aus dem Menüband.
+*Struktur* listet, was die Ansicht zeigt: in der 3D-Ansicht die Körper des Modells,
+nach ihrer Bedingung gruppiert (*Immer* zuerst), jeder mit Symbol, Name und Art, und
+unter der Liste die Eigenschaften des gewählten Körpers; in einer Zeichnung ihre
+Elemente und Anschlusspunkte. Ein Klick in die Liste wählt das Element in der Ansicht,
+ein Klick auf einen Körper in der 3D-Ansicht wählt ihn in der Liste (orange markiert).
 
-Als **Parameter** besteht eine Familie aus der Variante (Auswahl unter den Schlüsseln
-der Varianten) und jeder Option (ja oder nein), wobei eine Optionsgruppe eine Auswahl
-ist (keine oder eine ihrer Optionen): `device_family` listet sie mit ihren Werten und
-Vorgaben, `set_device_variant` nimmt sie als `values` (`{"variant": "2", "usb": true}`).
-Die Bibliothek des Benutzers hält je Familie und je Symbol eine lesbare JSON-Datei
-(`library/families/<key>.json`, `library/symbols/<key>.json`, ihre Reihenfolge in
-`library/index.json`); eine Bibliothek einer früheren Version wird beim ersten Start
-übernommen. Jedes gezeichnete Element eines Symbols hat einen Namen (`e1`, `e2`, …):
-was eine Option ausblendet oder ändert, verweist über diesen Namen darauf und bleibt
-richtig, wenn Elemente umsortiert oder gelöscht werden.
+*Parameter* zeigt jeden Parameter der Familie als Ordner. Eine **Anzahl** (die
+Steckdosen einer Steckdosenkombination) hat einen kleinsten, einen größten und einen
+Standardwert und den Versatz, um den jedes weitere Stück in den Zeichnungen und im
+3D-Modell verschoben wird; die Varianten der Anzahlen entstehen daraus und werden nicht
+einzeln gespeichert. Eine **Auswahl** ist *genau eine* (immer einer ihrer Werte, der
+Standard, wenn keiner gewählt ist, etwa Unterputz oder Aufputz) oder *höchstens eine*
+(kein oder ein Wert, etwa die Schutzart); ihre Werte sind die Ebenen des Ordners, nur
+in ihm verschoben, dort hinzugefügt, umbenannt und gelöscht, und nur einer von ihnen
+lässt sich anhaken. Art und Standard stehen grau neben dem Namen des Ordners
+(*Montageart · genau eine · Standard: Unterputz*). Ein **Ja/Nein** ist eine Ebene (ein
+USB-Ladegerät). *Neuer Parameter* fügt eine Anzahl, eine Auswahl genau einer, eine
+Auswahl höchstens einer oder ein Ja/Nein hinzu. Die Grundebene *Gemeinsame Grafik* ist,
+was jedes Gerät der Familie zeigt. Jede Karte zeigt ihr Installationsplan- und
+Schaltplansymbol und ihr 3D-Modell mit den gezeigten Werten; ein Klick auf das 3D-Bild
+zeigt es sofort. *Bibliothek speichern* behält die Änderungen; Schließen mit
+ungespeicherten Änderungen fragt, ob gespeichert, verworfen oder weitergearbeitet werden
+soll, und das Speichern von Familien, die das offene Projekt benutzt, fragt, ob sie dort
+ersetzt werden sollen.
+
+Die Übersicht einer Familie legt fest, worauf ihre Geräte **montiert** sind (Wand,
+Decke, Boden, Erdreich im Freien, Hutschiene, Montageplatte eines Gehäuses; auf einer
+Grundfamilie aufgebaut übernimmt sie deren Montage) und den **Nullpunkt** ihres
+3D-Modells: den Punkt, der am Montagebezug sitzt (bei Unterputz die Wandoberfläche in
+der Mitte der Dose; x nach rechts, y nach oben, z aus der Wand). Die 3D-Ansicht zeigt
+Montage und Nullpunkt und setzt ihn mit *Nullpunkt wählen* und einem Klick auf das
+Modell; oben rechts hat sie einen Ansichtswürfel. Die Übersicht listet auch die
+Familien, die auf der Familie aufbauen, jede als Verweis.
+
+Als **Parameter** besteht eine Familie aus ihrer Anzahl (`count`), jeder Auswahl und
+jeder Ja/Nein-Option: `device_family` listet sie mit ihren Werten und Vorgaben,
+`set_device_variant` nimmt sie als `values` (`{"count": 2, "usb": true}`); ein neues
+Gerät übernimmt die Vorgaben. Die Bibliothek des Benutzers hält je Familie und je
+Symbol eine lesbare JSON-Datei (`library/families/<key>.json`,
+`library/symbols/<key>.json`, ihre Reihenfolge in `library/index.json`); eine
+Bibliothek einer früheren Version wird beim ersten Start übernommen, und ihre
+gespeicherten Varianten von Anzahlen werden zur Anzahl. Jedes gezeichnete Element eines
+Symbols hat einen Namen (`e1`, `e2`, …): was eine Option ausblendet oder ändert, verweist
+über diesen Namen darauf und bleibt richtig, wenn Elemente umsortiert oder gelöscht
+werden.
 
 ## Symboleditor und Bibliotheken
 

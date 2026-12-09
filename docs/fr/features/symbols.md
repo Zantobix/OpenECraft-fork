@@ -147,35 +147,58 @@ de son article, sa variante et ses options avant le clic ; *Édition* ouvre la f
 dans l'éditeur de symboles.
 
 L'**éditeur de symboles** (*Données de base › Éditeur de symboles*, ou *Modifier dans
-l’éditeur de symboles* dans la base de propriétés) modifie les familles et les symboles
-de la bibliothèque de l'utilisateur et occupe toute la fenêtre tant qu'il est ouvert ;
-le projet attend. Il a un ruban comme la fenêtre principale (*Famille d'appareils*,
-*Bibliothèque*, *Édition*, *Dessiner*, *Affichage*), le dessin au milieu et à droite les
-volets *Options et variantes* (les options en haut, les variantes en bas, chacune une
-carte avec son modèle 3D, son symbole de plan d'installation et son symbole de schéma
-dessinés par la carte graphique) et *Paramètres*. Les volets sont des onglets comme ceux
-de la fenêtre principale : déplacés ailleurs, partagés, flottants comme fenêtre dans
-l'éditeur (menu du volet *…*) et ancrés à nouveau ; *Paramètres* se ferme avec la croix
-de son onglet et se rouvre depuis le ruban, un double-clic sur un élément le met au
-premier plan. Les variantes et les options se réordonnent en faisant glisser leur
-poignée : une variante repose sur les variantes situées en dessous, une option du haut
-l'emporte là où deux modifient la même propriété d'un élément. Une option n'est dessinée
-que sur les variantes pour lesquelles elle est disponible ; pendant qu'elle est
-modifiée, le dessin la montre sur une telle variante. *Enregistrer la bibliothèque*
-conserve les modifications ; fermer avec des modifications non enregistrées demande
-d'enregistrer, d'abandonner ou de rester, et enregistrer des familles utilisées par le
-projet ouvert demande s'il faut les y remplacer.
+l'éditeur de symboles* dans la base de propriétés) édite les familles et les symboles de
+la bibliothèque de l'utilisateur et occupe toute la fenêtre tant qu'il est ouvert ; le
+projet attend. Il a un ruban comme la fenêtre principale (*Famille d'appareils*,
+*Bibliothèque*, *Édition*, *Dessin*, *Affichage*), le dessin au milieu, à gauche le volet
+*Structure* et à droite les volets *Paramètres* et *Réglages*. Les volets sont des
+onglets comme ceux de la fenêtre principale : déplacés, partagés, flottants comme une
+fenêtre dans l'éditeur (menu du volet *…*) et réancrés ; *Réglages* et *Structure* se
+ferment par la croix de leur onglet et se rouvrent depuis le ruban. *Structure* liste ce
+que la vue montre : dans la vue 3D les corps du modèle, groupés par leur condition
+(*Toujours* d'abord), chacun avec son icône, son nom et son type, et sous la liste les
+propriétés du corps choisi ; dans un dessin ses éléments et points de connexion. Un clic
+dans la liste choisit l'élément dans la vue, un clic sur un corps dans la vue 3D le
+choisit dans la liste (marqué en orange).
 
-En **paramètres**, une famille est la variante (un choix parmi les clés des variantes)
-et chaque option (oui ou non), un groupe d'options étant un seul choix (aucune ou une de
-ses options) : `device_family` les liste avec leurs valeurs et valeurs par défaut,
-`set_device_variant` les prend comme `values` (`{"variant": "2", "usb": true}`). La
-bibliothèque de l'utilisateur garde un fichier JSON lisible par famille et par symbole
-(`library/families/<key>.json`, `library/symbols/<key>.json`, leur ordre dans
-`library/index.json`) ; une bibliothèque d'une version antérieure est reprise au premier
-démarrage. Chaque élément dessiné d'un symbole a un nom (`e1`, `e2`, …) : ce qu'une
-option masque ou modifie y renvoie par ce nom et reste juste quand des éléments sont
-réordonnés ou supprimés.
+*Paramètres* montre chaque paramètre de la famille comme un dossier. Un **nombre** (les
+prises d'un bloc de prises) a un minimum, un maximum, une valeur par défaut et le
+décalage de chaque pièce suivante dans les dessins et dans le modèle 3D ; les variantes
+des nombres en sont créées, elles ne sont pas enregistrées une à une. Un **choix** est
+*exactement une* (toujours une de ses valeurs, celle par défaut si aucune n'est
+choisie, comme encastré ou en saillie) ou *au plus une* (aucune ou une valeur, comme
+l'indice de protection) ; ses valeurs sont les calques du dossier, déplacés seulement à
+l'intérieur, ajoutés, renommés et supprimés là, et une seule peut être cochée. Le type
+et la valeur par défaut sont affichés en gris à côté du nom du dossier (*Type de
+montage · exactement une · par défaut : encastré*). Un **oui/non** est un calque (un
+chargeur USB). *Nouveau paramètre* ajoute un nombre, un choix d'exactement une, un choix
+d'au plus une ou un oui/non. Le calque de base *Graphique commun* est ce que montre
+chaque appareil de la famille. Chaque carte montre son symbole de plan d'installation,
+son symbole de schéma et son modèle 3D avec les valeurs affichées ; un clic sur l'image
+3D l'affiche aussitôt. *Enregistrer la bibliothèque* conserve les modifications ;
+fermer avec des modifications non enregistrées demande d'enregistrer, d'abandonner ou de
+rester, et enregistrer des familles utilisées par le projet ouvert demande s'il faut les
+y remplacer.
+
+La vue d'ensemble d'une famille règle sur quoi ses appareils sont **montés** (mur,
+plafond, sol, terrain extérieur, rail de montage, plaque de montage d'une armoire ;
+construite sur une famille de base, elle reprend son montage) et le **point zéro** de son
+modèle 3D : le point qui se trouve sur la référence de montage (pour un appareil
+encastré, la surface du mur au milieu de la boîte ; x vers la droite, y vers le haut, z
+hors du mur). La vue 3D montre le montage et le point zéro et le place par *Choisir le
+point zéro* et un clic sur le modèle ; elle a un cube de vue en haut à droite. La vue
+d'ensemble liste aussi les familles construites sur la famille, chacune comme lien.
+
+Comme **paramètres**, une famille est son nombre (`count`), chaque choix et chaque option
+oui/non : `device_family` les liste avec leurs valeurs et leurs valeurs par défaut,
+`set_device_variant` les prend comme `values` (`{"count": 2, "usb": true}`) ; un nouvel
+appareil prend les valeurs par défaut. La bibliothèque de l'utilisateur garde un fichier
+JSON lisible par famille et par symbole (`library/families/<key>.json`,
+`library/symbols/<key>.json`, leur ordre dans `library/index.json`) ; une bibliothèque
+d'une version antérieure est reprise au premier démarrage, et ses variantes de nombres
+enregistrées deviennent le nombre. Chaque élément dessiné d'un symbole a un nom (`e1`,
+`e2`, …) : ce qu'une option masque ou modifie y renvoie par ce nom et reste juste quand
+des éléments sont réordonnés ou supprimés.
 
 ## Éditeur de symboles et bibliothèques
 
