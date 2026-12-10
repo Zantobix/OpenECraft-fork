@@ -16,6 +16,9 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::Path;
 
+/// Key of the note of the last clean-up of unused files (see [`Store::collect_garbage_if_changed`]).
+const GARBAGE_NOTE: &str = "garbage_collected";
+
 pub use json::JsonBackend;
 pub use sqlite::{Compaction, SqliteBackend};
 
@@ -157,6 +160,14 @@ pub trait Backend: Send {
     fn file_ids(&self) -> io::Result<Vec<String>>;
     /// Those of `ids` that no part and no history entry refers to.
     fn unused_files(&self, ids: &[String]) -> io::Result<Vec<String>>;
+    /// A value the store keeps about itself (e.g. what the last clean-up saw). The
+    /// default keeps nothing, so anything that depends on it is simply done again.
+    fn note(&self, _key: &str) -> io::Result<Option<String>> {
+        Ok(None)
+    }
+    fn set_note(&mut self, _key: &str, _value: &str) -> io::Result<()> {
+        Ok(())
+    }
     /// Ids of the files a part and its history refer to.
     fn file_refs(&self, number: &str) -> io::Result<Vec<String>> {
         let current = self.part(number)?.map(|p| p.attachments).unwrap_or_default();
@@ -280,6 +291,81 @@ pub(crate) fn model_flags(p: &Part) -> u8 {
     (u8::from(d2) * HAS_2D) | (u8::from(d3) * HAS_3D)
 }
 
+/// [`model_flags`] of the stored models of a part (their JSON), found without building
+/// the models: the drawing elements and the triangles are only counted, which is many
+/// times faster for large meshes. What this quick reading does not take (a value of
+/// another shape) is read in full as before.
+pub(crate) fn model_flags_of_json(json: &str) -> u8 {
+    use serde::de::{Deserializer, IgnoredAny, SeqAccess, Visitor};
+    use serde::Deserialize;
+
+    /// The number of elements of a list, which are skipped.
+    #[derive(Default)]
+    struct Count(usize);
+    impl<'de> Deserialize<'de> for Count {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Count, D::Error> {
+            struct Counter;
+            impl<'de> Visitor<'de> for Counter {
+                type Value = Count;
+                fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                    f.write_str("a list")
+                }
+                fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Count, A::Error> {
+                    let mut n = 0;
+                    while seq.next_element::<IgnoredAny>()?.is_some() {
+                        n += 1;
+                    }
+                    Ok(Count(n))
+                }
+            }
+            d.deserialize_seq(Counter)
+        }
+    }
+    /// The number of drawing elements, each read (and dropped) so that an element this
+    /// version cannot read fails as in the full reading.
+    #[derive(Default)]
+    struct Prims(usize);
+    impl<'de> Deserialize<'de> for Prims {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Prims, D::Error> {
+            struct Counter;
+            impl<'de> Visitor<'de> for Counter {
+                type Value = Prims;
+                fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                    f.write_str("a list of drawing elements")
+                }
+                fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Prims, A::Error> {
+                    let mut n = 0;
+                    while seq.next_element::<openecraft_parts::Prim2d>()?.is_some() {
+                        n += 1;
+                    }
+                    Ok(Prims(n))
+                }
+            }
+            d.deserialize_seq(Counter)
+        }
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Front {
+        prims: Prims,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Mesh {
+        triangles: Count,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Models {
+        model_2d: Option<Front>,
+        model_3d: Option<Mesh>,
+    }
+    match serde_json::from_str::<Models>(json) {
+        Ok(m) => (u8::from(m.model_2d.is_some_and(|f| f.prims.0 > 0)) * HAS_2D) | (u8::from(m.model_3d.is_some_and(|m| m.triangles.0 > 0)) * HAS_3D),
+        Err(_) => model_flags(&join_models(Part::default(), Some(json))),
+    }
+}
+
 /// The dashboard figures of a part that its slim copy leaves out: models (from
 /// [`model_flags`]) and attached files.
 #[derive(Clone, Copy, Debug, Default)]
@@ -398,7 +484,18 @@ impl Store {
     /// Removes the history entries `retention` does not keep from all parts, then the
     /// files only they referred to. Returns the number of removed entries and files.
     pub fn trim_history(&mut self, retention: HistoryRetention) -> io::Result<(usize, usize)> {
-        let trimmed = self.backend.trim_history(HistoryLimit::new(retention, now()))?;
+        // Removing history entries keeps the revision: the next clean-up must not be
+        // skipped if the files they used are not removed here (an error, a stop).
+        let trimmed = match self.backend.trim_history(HistoryLimit::new(retention, now())) {
+            Ok(t) => t,
+            Err(e) => {
+                let _ = self.backend.set_note(GARBAGE_NOTE, "");
+                return Err(e);
+            }
+        };
+        if trimmed.entries > 0 {
+            self.backend.set_note(GARBAGE_NOTE, "")?;
+        }
         let files = self.remove_unused(trimmed.files)?;
         Ok((trimmed.entries, files))
     }
@@ -650,7 +747,31 @@ impl Store {
     /// Deletes all files nothing refers to any more (e.g. left by earlier versions).
     pub fn collect_garbage(&mut self) -> io::Result<usize> {
         let ids = self.backend.file_ids()?;
-        self.remove_unused(ids)
+        let n = self.remove_unused(ids)?;
+        let state = self.garbage_state()?;
+        if let Err(e) = self.backend.set_note(GARBAGE_NOTE, &state) {
+            log::warn!("clean-up not noted, it runs again at the next start: {e}");
+        }
+        Ok(n)
+    }
+
+    /// Like [`Store::collect_garbage`], but skipped (`None`) when neither the revision
+    /// nor the number of stored files changed since the last clean-up: the search for
+    /// unused files reads every part and its whole history, which takes many minutes
+    /// on a large database. Skipping never deletes anything; a file left over is then
+    /// removed by the next clean-up after a change.
+    pub fn collect_garbage_if_changed(&mut self) -> io::Result<Option<usize>> {
+        let state = self.garbage_state()?;
+        if self.backend.note(GARBAGE_NOTE)?.as_deref() == Some(state.as_str()) {
+            return Ok(None);
+        }
+        self.collect_garbage().map(Some)
+    }
+
+    /// What a clean-up depends on: the version of the server (which decides what
+    /// counts as used), the revision and the number of stored files.
+    fn garbage_state(&self) -> io::Result<String> {
+        Ok(format!("{} {} {}", env!("CARGO_PKG_VERSION"), self.revision, self.backend.file_ids()?.len()))
     }
 
     /// Inserts or replaces parts as one revision. Parts equal to the stored version
