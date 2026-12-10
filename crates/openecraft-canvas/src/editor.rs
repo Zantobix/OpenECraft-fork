@@ -31,6 +31,8 @@ use openecraft_core::spatial::{Kind, PageIndex, Snap, SnapKind, SnapKinds};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
+mod views;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tool {
     Select,
@@ -733,6 +735,8 @@ pub struct Editor {
     /// is built afresh once a frame.
     index_frame: Option<u64>,
     page_index: Mutex<Option<(PageIndexKey, Arc<PageIndex>)>>,
+    /// View › History › View back / View forward.
+    views: views::Views,
     /// The user's keyboard shortcuts.
     pub shortcuts: crate::shortcuts::Shortcuts,
     /// The user's mouse gestures and modifier keys.
@@ -876,6 +880,7 @@ impl Default for Editor {
             index_analysis: None,
             index_frame: None,
             page_index: Mutex::new(None),
+            views: views::Views::default(),
             text_proto: None,
             place_once: None,
             keys_active: true,
@@ -1085,8 +1090,10 @@ impl Editor {
     }
 
     /// Another project was opened: its pages are not the page the clip was copied
-    /// from, even where their ids are the same.
+    /// from nor the pages of the views kept for View back and View forward, even where
+    /// their ids are the same.
     pub fn project_replaced(&mut self) {
+        self.forget_views();
         self.clip_page = None;
         self.coords.project_replaced();
     }
@@ -1604,9 +1611,11 @@ impl Editor {
         if self.fit_pending && rect.width() > 200.0 && rect.height() > 150.0 {
             self.fit(rect.size());
             self.fit_pending = false;
+            self.view_jumped();
         }
         if let Some(c) = self.center_on.take() {
             self.offset = rect.size() / 2.0 - vec2(c.x, c.y) * self.zoom;
+            self.view_jumped();
         }
 
         // ------------------------------------------------------------ navigation
@@ -1620,6 +1629,7 @@ impl Editor {
         if panning {
             self.offset += resp.drag_delta();
         }
+        self.track_view(prj, page_i, ui.input(|i| i.time));
         // Fingers navigating, or the left button panning with a modifier, leave out the
         // selection window; a move already under way goes on.
         let navigating = gesture.touch || (panning && resp.dragged_by(PointerButton::Primary));
@@ -2270,6 +2280,7 @@ impl Editor {
         }
         if fit {
             self.fit(self.canvas_size);
+            self.view_jumped();
         }
         if all {
             let page = &prj.pages[page_i];
