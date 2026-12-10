@@ -215,13 +215,15 @@ impl App {
 
     /// Asks before a page with contents is deleted.
     fn delete_page_window(&mut self, ctx: &egui::Context) {
-        let Some(id) = self.confirm_delete_page else { return };
+        let Some((id, items)) = self.confirm_delete_page else { return };
         let Some(page) = self.session.prj.pages.iter().position(|p| p.id == id) else {
             self.confirm_delete_page = None;
             return;
         };
         let name = self.session.prj.pages[page].name.clone();
-        let items = self.session.page_items(page);
+        // Counted again while the drawn fields are loaded (the page may have changed since the command,
+        // by a merge or an agent); otherwise the count of the command.
+        let items = self.session.page_items_ready(page).unwrap_or(items);
         let mut answer = None;
         egui::Modal::new(egui::Id::unique("confirm_delete_page")).show(ctx, |ui| {
             ui.set_width(380.0);
@@ -548,7 +550,7 @@ impl App {
             let real = &prj.pages[pi];
             // The copy drawn on keeps no grid size: the row shows the page's own.
             let own_grid = real.own_grid();
-            let (empty, document) = (real.is_empty(), real.document.as_ref().map(|doc| (doc.name.clone(), doc.kind().title(), openecraft_core::document::size_text(doc.size()))));
+            let (empty, document) = (real.is_empty(), real.graphics_ready().map(|g| g.document().map(|doc| (doc.name.clone(), doc.kind().title(), openecraft_core::document::size_text(doc.size())))));
             let before = PageFields::of(real);
             let mut pg = before.page(real);
             let pg = &mut pg;
@@ -653,17 +655,19 @@ impl App {
                 }
                 if pg.kind == PageKind::Document {
                     ui.horizontal(|ui| {
+                        // Painted every frame: never waits for the drawn fields, shows the file once they are loaded.
                         match &document {
-                            Some((name, kind, size)) => {
+                            Some(Some((name, kind, size))) => {
                                 ui.label(RichText::new(name).strong());
                                 ui.weak(format!("{kind}, {size}"));
                                 if ui.button(tr("Save file…")).clicked() {
                                     document_action = Some(false);
                                 }
                             }
-                            None => {
+                            Some(None) => {
                                 ui.weak(tr("No document embedded"));
                             }
+                            None => {}
                         }
                         if ui.button(tr("Choose file…")).on_hover_text(tr("Embeds the file in the project (replaces the current one)")).clicked() {
                             document_action = Some(true);
