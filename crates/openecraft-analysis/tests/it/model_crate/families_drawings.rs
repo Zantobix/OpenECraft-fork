@@ -95,7 +95,7 @@ fn a_built_in_family_takes_its_symbols_into_layers() {
     // (R31.13).
     assert_eq!(u.layers.iter().filter(|l| l.role == LayerRole::Variant).count(), 0);
     assert!(!u.prims.is_empty());
-    assert!(u.layers.iter().any(|l| is_count_layer(l) && l.key == "count>1" && !l.prims.is_empty()));
+    assert!(u.layers.iter().any(|l| is_count_layer(l) && l.key == "count>1 mark" && !l.prims.is_empty()));
     // The project has its own version of the family now, which draws with the symbol.
     assert!(prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.plan == sym));
     let r = openecraft_core::families::resolve(&prj, "socket.schuko", "2", &[]).unwrap();
@@ -271,4 +271,55 @@ fn a_drawing_of_a_family_with_a_number_made_before_loses_its_layers_of_numbers()
     assert_eq!(draft(&prj, "socket.schuko", Drawing::Plan, &|_, _| None).unwrap().prims, drawn);
     sync(&mut prj, "socket.schuko").unwrap();
     assert!(!prj.symbols.iter().find(|u| u.key == sym).unwrap().layers.iter().any(|l| l.role == LayerRole::Variant));
+}
+
+#[test]
+fn parameters_are_moved_as_a_whole_with_their_values() {
+    // Review R36.1: a parameter (a folder with its values, or a yes/no) moved with its
+    // arrows or dragged onto another one; its values keep their order.
+    let mut prj = Project::default();
+    ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
+    let keys = |prj: &Project| get(prj, "socket.schuko").unwrap().options.iter().map(|o| o.key.clone()).collect::<Vec<_>>();
+    assert_eq!(keys(&prj), ["ip44", "ip55", "usb", "spd", "flush", "surface"]);
+    let groups = ["a", "a", "", "", "b", "b"];
+    assert_eq!(parameter_blocks(&groups), [vec![0, 1], vec![2], vec![3], vec![4, 5]]);
+    // The degree of protection one place up: over the USB charger.
+    move_parameter(&mut prj, "socket.schuko", "ip55", true).unwrap();
+    assert_eq!(keys(&prj), ["usb", "ip44", "ip55", "spd", "flush", "surface"]);
+    // At the top nothing moves.
+    move_parameter(&mut prj, "socket.schuko", "surface", true).unwrap();
+    assert_eq!(keys(&prj), ["usb", "ip44", "ip55", "spd", "flush", "surface"]);
+    // The mounting style dragged onto the USB charger, at the bottom.
+    move_parameter_to(&mut prj, "socket.schuko", "flush", "usb").unwrap();
+    assert_eq!(keys(&prj), ["flush", "surface", "usb", "ip44", "ip55", "spd"]);
+    // The layers follow.
+    let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
+    let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option && !is_count_layer(l)).map(|l| l.key.as_str()).collect();
+    order.dedup();
+    assert_eq!(order, ["flush", "surface", "usb", "ip44", "ip55", "spd"]);
+    assert!(move_parameter(&mut prj, "socket.schuko", "none", true).is_err());
+}
+
+#[test]
+fn the_stroke_with_the_number_is_a_layer_of_its_own_not_repeated_per_piece() {
+    // R36 (decision of the user, 10.12.): the stroke with {count} of the built-in socket
+    // outlets is drawn from two outlets on, by a layer of its own, so that it is not
+    // repeated when the layer "Number > 1" is repeated per piece.
+    let mut prj = Project::default();
+    let sym = ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| Some(v.plan_symbol.clone())).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let mark = u.layers.iter().position(|l| l.key == "count>1 mark").expect("the layer of the mark");
+    assert_eq!(openecraft_core::symbols::layers::count_above(&u.layers[mark].key), Some(1));
+    assert!(u.layers[mark].prims.iter().any(|q| matches!(q, Prim::Text { text, .. } if text.contains("{count}"))));
+    assert!(u.layers[mark].repeat.is_none());
+    // Shown from two outlets on only.
+    let one = openecraft_core::symbols::layers::visible(&u.layers, "1", &[]);
+    let two = openecraft_core::symbols::layers::visible(&u.layers, "2", &[]);
+    assert!(!one.contains(&mark) && two.contains(&mark));
+    // A layer "Number > 1" repeated per piece leaves the mark alone.
+    let n = openecraft_core::symbols::layers::count_layer(&mut u.layers, 1);
+    u.layers[n].repeat = Some(openecraft_core::geom::P { x: 5.0, y: 0.0 });
+    let def = openecraft_core::symlib::to_def(u);
+    let texts = def.visible_prims("3", &[]).iter().filter(|q| matches!(q, Prim::Text { text, .. } if text.contains('3') || text.contains("{count}"))).count();
+    assert_eq!(texts, 1);
 }

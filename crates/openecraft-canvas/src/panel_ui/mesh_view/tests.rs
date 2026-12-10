@@ -77,7 +77,7 @@ fn the_axes_of_the_zero_point_are_drawn_over_the_model() {
     let mut mesh = Mesh3d::default();
     mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
     let ctx = egui::Context::default();
-    let overlay = Overlay { axes: Some([40.0, 40.0, 20.0]), snaps: Vec::new(), gizmo: Some([0.0; 3]), turn: None };
+    let overlay = Overlay { axes: Some([40.0, 40.0, 20.0]), snaps: Vec::new(), gizmo: Some([0.0; 3]), turn: None, compact: false, see_through: None };
     let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 800.0))), ..Default::default() }, |ui| {
         mesh_view_editing(ui, &mesh, egui::vec2(600.0, 500.0), &overlay);
     });
@@ -102,4 +102,35 @@ fn views_given_the_same_place_are_turned_together() {
     });
     out.textures_delta.clear();
     assert_eq!(ctx.data(|d| d.get_temp::<(f32, f32, f32)>(turn)), Some((1.0, 0.2, 2.0)), "read and kept where both look");
+}
+
+#[test]
+fn the_compact_cube_has_a_strip_of_its_own_beside_the_model() {
+    // Review R36.7: in the small preview the cube with its buttons covered the model.
+    let rect = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(280.0, 200.0));
+    let cube = ViewCube::compact().size();
+    let (view, centre) = cube_place(rect, cube, true);
+    let at = egui::Rect::from_center_size(centre, cube);
+    assert!(!view.intersects(at), "{view:?} {at:?}");
+    assert!(rect.contains_rect(at) && rect.contains_rect(view));
+    assert!(view.width() > rect.width() * 0.75);
+    // Small: the strip takes a third at most.
+    let small = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(90.0, 60.0));
+    assert!(cube_place(small, cube, true).0.width() >= 60.0);
+    // The large views keep the cube over the model.
+    assert_eq!(cube_place(rect, ViewCube::full().size(), false).0, rect);
+}
+
+#[test]
+fn the_faces_of_a_colour_are_seen_through() {
+    // Review R35.13 (answer of 10.12.): the wall stays half transparent while the flush
+    // box in it is chosen.
+    let mut mesh = Mesh3d::default();
+    mesh.add_painted_box([0.0; 3], [10.0; 3], [150, 140, 128]);
+    mesh.add_painted_box([20.0; 3], [30.0; 3], [200, 10, 10]);
+    let s = scene_seen_through(&mesh, 1, Some([150, 140, 128]));
+    assert!(s.sides.len() == 1 && s.sides[0].glass);
+    let glass = s.faces.iter().filter(|f| f.side == Some(0)).count();
+    assert!(glass > 0 && glass * 2 == s.faces.len(), "{glass} of {}", s.faces.len());
+    assert!(scene_of(&mesh, 1).faces.iter().all(|f| f.side.is_none()));
 }

@@ -36,6 +36,8 @@ pub enum SidePane {
     /// The settings of what is chosen in the structure: a docked tab of its own below it
     /// (review R35.6).
     Settings,
+    /// The device as it is shown (R35.9), docked at the left or the right (R36.3).
+    Preview,
 }
 
 impl SidePane {
@@ -44,6 +46,7 @@ impl SidePane {
             SidePane::Parameters => tr_const!("Parameters"),
             SidePane::Structure => tr_const!("Structure"),
             SidePane::Settings => tr_const!("Properties"),
+            SidePane::Preview => tr_const!("Preview"),
         }
     }
 }
@@ -92,13 +95,52 @@ pub fn side_add(tree: &mut egui_tiles::Tree<SidePane>, pane: SidePane) {
     }
 }
 
+/// Puts pane `pane` into the panel below what is there (the preview docked, R36.3), or
+/// takes it out (`on` false).
+pub fn side_keep(tree: &mut egui_tiles::Tree<SidePane>, pane: SidePane, on: bool) {
+    match (tree.tiles.find_pane(&pane), on) {
+        (Some(id), false) => {
+            tree.remove_recursively(id);
+        }
+        (None, true) => {
+            let id = tree.tiles.insert_pane(pane);
+            let tab = tree.tiles.insert_tab_tile(vec![id]);
+            match tree.root.and_then(|r| tree.tiles.get_mut(r)) {
+                Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(l))) if l.dir == egui_tiles::LinearDir::Vertical => {
+                    l.add_child(tab);
+                    l.shares.set_share(tab, 0.6);
+                }
+                _ => {
+                    let mut kids = tree.root.into_iter().collect::<Vec<_>>();
+                    kids.push(tab);
+                    let mut linear = egui_tiles::Linear::new(egui_tiles::LinearDir::Vertical, kids);
+                    linear.shares.set_share(tab, 0.6);
+                    tree.root = Some(tree.tiles.insert_container(linear));
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A panel holding only pane `pane` (the preview docked at the left while the structure
+/// is closed, R36.3).
+pub fn lone_tree(pane: SidePane, id: &str) -> egui_tiles::Tree<SidePane> {
+    let mut tiles = egui_tiles::Tiles::default();
+    let p = tiles.insert_pane(pane);
+    let root = tiles.insert_tab_tile(vec![p]);
+    egui_tiles::Tree::new(egui::Id::unique(id), root, tiles)
+}
+
 /// What the pane menu of a tab bar of the panel asked for.
 pub enum SideRequest {
     Float(SidePane),
     Split(SidePane, egui_tiles::LinearDir),
     Help,
-    /// The settings closed by the cross of their tab.
-    Close,
+    /// A pane closed by the cross of its tab.
+    Close(SidePane),
+    /// The preview docked at the other side (R36.3).
+    Dock(PreviewDock),
 }
 
 /// Draws the panes at the right with their tab bars, as the panes of the main window are.
@@ -138,11 +180,13 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
     /// The structure with the settings closes as the panes of the main window do; the
     /// parameters stay.
     fn is_tab_closable(&self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
-        matches!(tiles.get_pane(&tile), Some(SidePane::Structure | SidePane::Settings))
+        matches!(tiles.get_pane(&tile), Some(SidePane::Structure | SidePane::Settings | SidePane::Preview))
     }
 
-    fn on_tab_close(&mut self, _tiles: &mut egui_tiles::Tiles<SidePane>, _tile: egui_tiles::TileId) -> bool {
-        self.request = Some(SideRequest::Close);
+    fn on_tab_close(&mut self, tiles: &mut egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
+        if let Some(p) = tiles.get_pane(&tile) {
+            self.request = Some(SideRequest::Close(*p));
+        }
         true
     }
 
@@ -165,6 +209,15 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
             if icons::text_button(ui, Icon::Float, tr("Float")).on_hover_text(tr("Show the pane as a window inside the editor")).clicked() {
                 self.request = Some(SideRequest::Float(pane));
                 ui.close();
+            }
+            // The preview goes to either side (R36.3).
+            if pane == SidePane::Preview {
+                for (to, name) in [(PreviewDock::Left, tr("Dock left")), (PreviewDock::Right, tr("Dock right"))] {
+                    if icons::text_button(ui, Icon::Panes, name).clicked() {
+                        self.request = Some(SideRequest::Dock(to));
+                        ui.close();
+                    }
+                }
             }
             if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
                 self.request = Some(SideRequest::Help);
@@ -312,9 +365,25 @@ pub fn kinds_offered(kind: families::ChoiceKind) -> Vec<families::ChoiceKind> {
     out
 }
 
-/// What is dragged to reorder the options (not taken for a variant).
+/// What is dragged to reorder the options (not taken for a variant): a value inside its
+/// parameter, or (`parameter`) the parameter of value `key` with all its values (R36.1).
 #[derive(Clone)]
-pub struct OptionDrag(pub String);
+pub struct OptionDrag {
+    pub key: String,
+    pub parameter: bool,
+}
+
+/// Whether the parameter of value `n` of `os` (a folder, or a yes/no of its own) can move
+/// one place up (`up`) or down among the parameters (review R36.1): it is the family's own
+/// and an own parameter is there.
+pub fn can_move_parameter(os: &[Member], n: usize, up: bool) -> bool {
+    let groups: Vec<&str> = os.iter().map(|o| o.group.as_str()).collect();
+    let blocks = drawings::parameter_blocks(&groups);
+    let Some(at) = blocks.iter().position(|b| b.contains(&n)) else { return false };
+    let own = |b: &Vec<usize>| b.iter().all(|i| !os[*i].inherited);
+    let next = if up { blocks.get(at + 1) } else { at.checked_sub(1).and_then(|j| blocks.get(j)) };
+    own(&blocks[at]) && next.is_some_and(own)
+}
 
 /// The keys of the options of a symbol in the order of its layers.
 pub fn option_keys(layers: &[SymbolLayer]) -> Vec<String> {
@@ -376,6 +445,11 @@ pub enum Edit {
     MoveTo(String, usize),
     /// An option dragged to the place of another (its index in the list).
     MoveOptionTo(String, usize),
+    /// The parameter of an option with all its values one place up (`true`) or down
+    /// (R36.1).
+    MoveParameter(String, bool),
+    /// The parameter of the first option dragged to the place of that of the second.
+    MoveParameterTo(String, String),
     Rename(Row, String),
     /// A new name of a variant or option (of a layer of a symbol).
     Name(Row, String),
@@ -595,6 +669,61 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[
     resp
 }
 
+/// What the preview shows of drawing `u` (review R36.8): the elements of the other layers
+/// seen (derived), those of row `row` and the copies of the layers repeated per piece, for
+/// the variant or number `look` and the values `shown`; the variables filled in with
+/// `filled`. The device as it is, split by where its elements come from.
+pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]), filled: bool) -> [Vec<Prim>; 3] {
+    let layer = layer_of(u, row, look);
+    let mut around: Vec<Prim> = lay::around_of(&u.prims, &u.layers, layer, &[look], shown).into_iter().map(|(_, q)| q).collect();
+    let mut own = match layer {
+        Some(i) => lay::own(&u.prims, &u.layers, i),
+        None => u.prims.clone(),
+    };
+    let mut copies = lay::count(look).map(|n| copies_seen(&u.layers, layer, (&[look], shown), n)).unwrap_or_default();
+    if filled {
+        for list in [&mut around, &mut own, &mut copies] {
+            lay::fill_count(list, look);
+        }
+    }
+    [around, own, copies]
+}
+
+/// A picture of the result (`around`, `own`, `copies` of [`result_prims`]) in `size`, in
+/// the colours of the previews `p` (R36.8): what is derived in blue, the copies in violet.
+pub fn result_picture(ui: &mut egui::Ui, [around, own, copies]: &[Vec<Prim>; 3], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
+    let (resp, painter) = ui.allocate_painter(size, Sense::hover());
+    let pal = Palette::new(ui.visuals().dark_mode);
+    painter.rect(resp.rect, 3.0, pal.paper, Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
+    let all: Vec<Prim> = around.iter().chain(own).chain(copies).cloned().collect();
+    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
+    let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
+    for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
+        b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -0.9 - 1.3));
+        b.extend(*q + p(0.0, 0.6));
+    }
+    if !(b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0)) {
+        return resp;
+    }
+    let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0));
+    let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
+    let painter = painter.with_clip_rect(resp.rect);
+    let (derived, ink) = crate::app::symbol_editor::derived_ink(pv);
+    let inst = SymbolInst::default();
+    let mut g = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: derived, mirror: None, textures: None, links: Vec::new() };
+    render::draw_prims(&mut g, around, &inst, ink);
+    let force = if pv.repeated { Some(Ink::Color(REPEATED)) } else { derived };
+    let mut c = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force, mirror: None, textures: None, links: Vec::new() };
+    render::draw_prims(&mut c, copies, &inst, ink);
+    let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+    render::draw_prims(&mut d, own, &inst, Ink::Line);
+    for (q, label) in pins {
+        d.circle(*q, 0.6, 0.2, Ink::Pin, false);
+        d.text(*q + p(1.0, -0.9), label, 2.2, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
+    }
+    resp
+}
+
 /// A card of the lists (a variant, an option, the common graphics): clicked anywhere on
 /// its free space it is chosen, and then shown tinted.
 pub fn card<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (bool, R) {
@@ -729,82 +858,131 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
     settings_pane(ui, prj, se, look, (vs, os), shown, edited, edits);
 }
 
-/// The previews of the view (reviews R35.4, R35.5), each on or off by itself, the same in
-/// the drawings and the 3D model.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// The previews (reviews R35.4, R35.5, R36.2), each on or off by itself, the same in the
+/// drawings and the 3D model: of the preview pane, and of the editor while it shows the
+/// result (R36.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preview {
-    /// What is derived (from other layers or values) in its own colours, not in blue.
-    pub plain: bool,
+    /// What the editor edits alone (R36.4): the elements of the layer or value chosen,
+    /// the variables as written, no copies, no colours (the 3D model: the bodies of the
+    /// row chosen, once each).
+    pub raw: bool,
+    /// What is derived (from other layers or values) in blue (R36.2: named as what it
+    /// does, not as what it leaves out).
+    pub derived: bool,
     /// The copies of what is repeated per piece in a colour of their own ([`REPEATED`]).
     pub repeated: bool,
     /// The variables of the texts (`{count}`) filled in with the values shown.
     pub filled: bool,
+    /// The three as they were before all were switched on at once (R36.2).
+    pub before: Option<[bool; 3]>,
+}
+
+impl Default for Preview {
+    fn default() -> Self {
+        Preview { raw: false, derived: true, repeated: false, filled: false, before: None }
+    }
 }
 
 impl Preview {
+    /// What the editor shows of its own work (R36.4): only what is edited.
+    pub const RAW: Preview = Preview { raw: true, derived: false, repeated: false, filled: false, before: None };
+
     /// Whether all three are on.
     pub fn all(self) -> bool {
-        self.plain && self.repeated && self.filled
+        self.derived && self.repeated && self.filled
     }
 
-    /// All three on, or all off when they are all on already (one button for all, R35.5).
+    /// All three on, the combination before kept; pressed again the combination before
+    /// comes back (R36.2), else all go off.
     pub fn toggle_all(&mut self) {
-        let on = !self.all();
-        *self = Preview { plain: on, repeated: on, filled: on };
+        if self.all() {
+            let [d, r, f] = self.before.take().filter(|b| *b != [true; 3]).unwrap_or([false; 3]);
+            (self.derived, self.repeated, self.filled) = (d, r, f);
+        } else {
+            self.before = Some([self.derived, self.repeated, self.filled]);
+            (self.derived, self.repeated, self.filled) = (true, true, true);
+        }
+    }
+
+    /// The previews as the editor uses them: these while it shows the result (`result`,
+    /// R36.4), else [`Preview::RAW`].
+    pub fn in_editor(self, result: bool) -> Preview {
+        if result { self } else { Preview::RAW }
     }
 }
 
 /// The colour of the copies of what is repeated per piece while [`Preview::repeated`] is on.
 pub const REPEATED: [u8; 3] = [176, 70, 200];
 
-/// The buttons of the previews: all at once, then each by itself (R35.4, R35.5).
-pub fn preview_toggles(ui: &mut egui::Ui, p: &mut Preview) {
-    if ui.add(egui::Button::selectable(p.all(), tr("All previews"))).on_hover_text(tr("Switches the three previews on or off at once")).clicked() {
-        p.toggle_all();
-    }
-    preview_each(ui, p);
+/// The three previews: their switch, name, icon (of the preview pane) and tip.
+pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 3] {
+    [
+        (&mut p.derived, tr_const!("Colour inheritance"), Icon::Layer, tr_const!("Draws what comes from other layers or values in blue")),
+        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Draws the copies of what is repeated per piece in violet")),
+        (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
+    ]
 }
 
-/// The buttons of the three previews, each by itself (R35.4, R35.5).
+/// The buttons of the three previews, each by itself (R35.4, R35.5; ribbon Start › View).
 pub fn preview_each(ui: &mut egui::Ui, p: &mut Preview) {
-    for (on, name, tip) in [
-        (&mut p.plain, tr("Without derived colour"), tr("Draws what comes from other layers or values in its own colours instead of blue")),
-        (&mut p.repeated, tr("Mark repeated"), tr("Draws the copies of what is repeated per piece in violet")),
-        (&mut p.filled, tr("Fill in variables"), tr("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
-    ] {
-        if ui.add(egui::Button::selectable(*on, name)).on_hover_text(tip).clicked() {
+    for (on, name, _, tip) in preview_switches(p) {
+        if ui.add(egui::Button::selectable(*on, tr(name))).on_hover_text(tr(tip)).clicked() {
             *on = !*on;
         }
     }
 }
 
-/// What the view shows (R34.7: a setting of the view, not of the parameter, the same over
-/// the drawings and the 3D model): the number of pieces shown of a family with a number
-/// (`range`) and whether the layers of the number are always seen (R35.9), the previews
-/// (R35.4, R35.5) and the preview window (R35.9).
-pub fn preview_controls(ui: &mut egui::Ui, se: &mut SymbolEditor, range: Option<(u32, u32)>, look: &str) {
-    if let Some((lo, hi)) = range {
-        ui.label(tr("Pieces shown")).on_hover_text(tr("How many pieces the drawing and the 3D model show here; a device gets its number when it is placed"));
-        let mut n: u32 = lay::count(look).unwrap_or(lo).clamp(lo, hi.max(lo));
-        if openecraft_ui::stepper::number(ui, &mut n, (lo, hi)) {
-            se.look = n.to_string();
+/// The small icon buttons of the three previews in the preview pane (R36.8).
+pub fn preview_icons(ui: &mut egui::Ui, p: &mut Preview) {
+    for (on, name, icon, tip) in preview_switches(p) {
+        if icons::toggle_button(ui, icon, &format!("{} – {}", tr(name), tr(tip)), *on).clicked() {
+            *on = !*on;
         }
-        if ui.add(egui::Button::selectable(se.all_counts, tr("Always show number layers"))).on_hover_text(tr("Draws the elements of the layers of the number (Number > 1, …) whatever number of pieces is shown, also in the common graphics")).clicked() {
-            se.all_counts = !se.all_counts;
-        }
-        ui.separator();
     }
-    preview_toggles(ui, &mut se.preview);
-    ui.separator();
-    if ui.add(egui::Button::selectable(se.preview_window, tr("Preview window"))).on_hover_text(tr("A small window with the device as it is shown, in 3D and both drawings, to be turned on its own or with the view")).clicked() {
-        se.preview_window = !se.preview_window;
+}
+
+/// Whether the tool Move of the 3D view is on after the keys pressed (R36.9): M takes it,
+/// V or Esc go back to choosing.
+pub fn tool_after_key(moving: bool, select: bool, move_key: bool) -> bool {
+    if move_key {
+        true
+    } else if select {
+        false
+    } else {
+        moving
     }
-    if !se.preview.plain {
-        ui.weak(tr("blue: derived (other layers or values)"));
+}
+
+/// What the colours of the previews `p` mean, beside the drawing.
+pub fn preview_legend(ui: &mut egui::Ui, p: Preview) {
+    if p.derived {
+        let [r, g, b] = bodies::DERIVED;
+        ui.colored_label(egui::Color32::from_rgb(r, g, b), tr("blue: derived (other layers or values)"));
     }
-    if se.preview.repeated {
+    if p.repeated {
         let [r, g, b] = REPEATED;
         ui.colored_label(egui::Color32::from_rgb(r, g, b), tr("violet: repeated per piece"));
+    }
+}
+
+/// Where the preview is (review R36.3): a window of its own or a pane of the panel at the
+/// left or the right.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PreviewDock {
+    #[default]
+    Float,
+    Left,
+    Right,
+}
+
+/// The number of pieces shown (R34.7, R36.6: in the preview pane): a stepper within
+/// `range` setting the variant looked at.
+pub fn pieces_shown(ui: &mut egui::Ui, se: &mut SymbolEditor, (lo, hi): (u32, u32), look: &str) {
+    ui.label(tr("Pieces shown")).on_hover_text(tr("How many pieces the drawing and the 3D model show here; a device gets its number when it is placed"));
+    let mut n: u32 = lay::count(look).unwrap_or(lo).clamp(lo, hi.max(lo));
+    if openecraft_ui::stepper::number(ui, &mut n, (lo, hi)) {
+        se.look = n.to_string();
     }
 }
 
@@ -812,7 +990,7 @@ pub fn preview_controls(ui: &mut egui::Ui, se: &mut SymbolEditor, range: Option<
 /// always shown (R35.9), a number that shows each of them: one more than the largest
 /// `count>n` of `layers`.
 pub fn with_all_counts(layers: &[SymbolLayer], variants: &[String], look: &str) -> Vec<String> {
-    let most = layers.iter().filter_map(|l| l.key.strip_prefix(lay::COUNT_ABOVE)).filter_map(|n| n.trim().parse::<u32>().ok()).max();
+    let most = layers.iter().filter_map(|l| lay::count_above(&l.key)).max();
     let mut out = variants.to_vec();
     if let Some(n) = most.filter(|n| lay::count(look).is_none_or(|c| c <= *n)) {
         out.push((n + 1).to_string());
@@ -875,8 +1053,8 @@ pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
 pub fn layer_title(prj: &Project, doc: &Doc, l: &SymbolLayer) -> String {
     let what = match (doc, l.role) {
         (_, LayerRole::Option) if l.key.starts_with(lay::COUNT_ABOVE) => {
-            let n = l.key[lay::COUNT_ABOVE.len()..].trim().to_string();
-            tr_fmt!("Number > {}", n)
+            let n = lay::count_above(&l.key).unwrap_or(1);
+            if l.key.ends_with(lay::COUNT_MARK) { tr_fmt!("Number > {} (mark)", n) } else { tr_fmt!("Number > {}", n) }
         }
         (Doc::Family(k), LayerRole::Option) => families::options(prj, k).into_iter().find(|(_, o)| o.key == l.key).map_or_else(|| l.key.clone(), |(f, o)| {
             let name = families::name_of(f, &o.name);
@@ -970,7 +1148,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         if g != edited {
             se.row = g.and_then(|i| u.layers.get(i)).map_or(Row::Base, row_of_layer);
             // A layer of the number is seen with that many pieces.
-            if let Some(n) = g.and_then(|i| u.layers.get(i)).and_then(|l| l.key.strip_prefix(lay::COUNT_ABOVE)).and_then(|n| n.trim().parse::<u32>().ok()) {
+            if let Some(n) = g.and_then(|i| u.layers.get(i)).and_then(|l| lay::count_above(&l.key)) {
                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                     se.look = (n + 1).to_string();
                 }
@@ -1171,7 +1349,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     let choices = element_conditions(prj, &se.doc, u);
                     let now = match layer {
                         None => ConditionTarget::Common,
-                        Some(i) if drawings::is_count_layer(&u.layers[i]) => ConditionTarget::Count(u.layers[i].key[lay::COUNT_ABOVE.len()..].trim().parse().unwrap_or(1)),
+                        Some(i) if drawings::is_count_layer(&u.layers[i]) => ConditionTarget::Count(lay::count_above(&u.layers[i].key).unwrap_or(1)),
                         Some(i) => ConditionTarget::Layer(i),
                     };
                     let mut to = now;
@@ -1187,7 +1365,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     if to != now {
                         if let Some((row, at)) = set_condition(u, layer, k, to) {
                             if let Row::Option(key) = &row {
-                                if let Some(n) = key.strip_prefix(lay::COUNT_ABOVE).and_then(|n| n.trim().parse::<u32>().ok()) {
+                                if let Some(n) = lay::count_above(key) {
                                     if lay::count(&se.look).is_none_or(|c| c <= n) {
                                         se.look = (n + 1).to_string();
                                     }
@@ -2207,6 +2385,8 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
         Edit::MoveOption(o, up) => keep_bottom_default(prj, k, &o, |prj| drawings::move_option(prj, k, &o, up))?,
         Edit::MoveTo(v, to) => drawings::move_variant_to(prj, k, &v, to)?,
         Edit::MoveOptionTo(o, to) => keep_bottom_default(prj, k, &o, |prj| drawings::move_option_to(prj, k, &o, to))?,
+        Edit::MoveParameter(o, up) => drawings::move_parameter(prj, k, &o, up)?,
+        Edit::MoveParameterTo(o, target) => drawings::move_parameter_to(prj, k, &o, &target)?,
         Edit::Rename(Row::Variant(old), new) => {
             drawings::rename_variant(prj, k, &old, &new)?;
             if se.look == old {

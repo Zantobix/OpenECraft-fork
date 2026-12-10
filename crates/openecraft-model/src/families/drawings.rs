@@ -455,6 +455,61 @@ pub fn move_option_to(prj: &mut Project, key: &str, o: &str, to: usize) -> Resul
     sync(prj, key)
 }
 
+/// The parameters of options of groups `groups` (review R36.1): the values of a group
+/// (compared translated) or a value of its own (yes or no), each as the indices of its
+/// values in their order, the parameters in the order of the place of their last value
+/// (the editor lists the last one at the top).
+pub fn parameter_blocks(groups: &[&str]) -> Vec<Vec<usize>> {
+    let name = |i: usize| if groups[i].is_empty() { format!("\u{0}{i}") } else { super::translated(groups[i]) };
+    let mut blocks: Vec<(String, Vec<usize>)> = Vec::new();
+    for i in 0..groups.len() {
+        let n = name(i);
+        match blocks.iter_mut().find(|(k, _)| *k == n) {
+            Some((_, b)) => b.push(i),
+            None => blocks.push((n, vec![i])),
+        }
+    }
+    let mut out: Vec<Vec<usize>> = blocks.into_iter().map(|(_, b)| b).collect();
+    out.sort_by_key(|b| b.last().copied());
+    out
+}
+
+/// The own options of family `key` reordered by `change` of their parameters
+/// ([`parameter_blocks`]); option `o` names the parameter moved.
+fn reorder_parameters(prj: &mut Project, key: &str, o: &str, change: impl FnOnce(&mut Vec<Vec<usize>>, usize)) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
+    let mut blocks = parameter_blocks(&groups);
+    let at = blocks.iter().position(|b| b.iter().any(|i| f.options[*i].key == o)).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
+    change(&mut blocks, at);
+    let options = std::mem::take(&mut f.options);
+    f.options = blocks.into_iter().flatten().map(|i| options[i].clone()).collect();
+    sync(prj, key)
+}
+
+/// Moves the parameter of option `o` of family `key` with all its values one place up
+/// (later: drawn over the others) or down (review R36.1); at the end nothing moves.
+pub fn move_parameter(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<(), String> {
+    reorder_parameters(prj, key, o, |blocks, at| {
+        let to = if up { at + 1 } else { at.wrapping_sub(1) };
+        if to < blocks.len() {
+            blocks.swap(at, to);
+        }
+    })
+}
+
+/// Moves the parameter of option `o` of family `key` with all its values to the place of
+/// the parameter of option `target` (dragged onto it, review R36.1).
+pub fn move_parameter_to(prj: &mut Project, key: &str, o: &str, target: &str) -> Result<(), String> {
+    let f = own(prj, key)?;
+    let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
+    let to = parameter_blocks(&groups).iter().position(|b| b.iter().any(|i| f.options[*i].key == target)).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, target))?;
+    reorder_parameters(prj, key, o, |blocks, at| {
+        let b = blocks.remove(at);
+        blocks.insert(to.min(blocks.len()), b);
+    })
+}
+
 /// Moves variant `v` of family `key` to place `to` of its list (dragged onto another).
 pub fn move_variant_to(prj: &mut Project, key: &str, v: &str, to: usize) -> Result<(), String> {
     let f = own(prj, key)?;

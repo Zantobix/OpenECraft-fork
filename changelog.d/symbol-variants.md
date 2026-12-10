@@ -109,3 +109,14 @@
   depth, conditions and numbers are checked while typed (menu *+*), the flush box is a
   body of the mounting and type E shows its earth pin. The arrows of number fields no
   longer go back and forth at the end of their range.
+- Device family editor (review R36): the editor shows what is edited – the elements of
+  the layer or value chosen, variables as written, no copies, no colours – and
+  *Result in the editor* (ribbon Start › View) shows the result there too; the
+  *Preview* shows the result with icons for *Colour inheritance* (named as what it does),
+  *Mark repeated* and *Fill in variables* and the number of pieces shown, floats or docks
+  at the left or right, and its view cube has a strip of its own; the preview buttons
+  above the view are gone (ribbon only), *All previews* sets back what was on before;
+  a whole parameter moves by arrows or by dragging, the pictures of the cards line up;
+  in 3D a click only chooses a body, its arrows come with the tool *Move* (M), and the
+  wall is seen through while its flush box is chosen; the stroke with the number of the
+  built-in socket outlets is a layer of its own, not repeated per piece.

@@ -5,7 +5,7 @@
 //! (`openecraft_ui::part_editor::mesh_preview`).
 
 use super::gpu3d::{Camera, Frame, Gpu};
-use super::scene3d::{Scene3d, SceneFace, EQUIPMENT};
+use super::scene3d::{Scene3d, SceneFace, SceneSide, EQUIPMENT};
 use egui::{Color32, Sense};
 use openecraft_core::parts::vec3::{self, cross, dot, norm, sub, Orbit};
 use openecraft_ui::view_cube::{Action, ViewCube};
@@ -17,6 +17,12 @@ const VIEW: (f32, f32) = (0.6, 0.35);
 
 /// The faces of `mesh` lit from the front above, in a scene of its own.
 fn scene_of(mesh: &Mesh3d, id: u64) -> Scene3d {
+    scene_seen_through(mesh, id, None)
+}
+
+/// [`scene_of`] with the faces of colour `glass` seen through (review R35.13: the wall in
+/// front of the flush box chosen).
+fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: Option<[u8; 3]>) -> Scene3d {
     let light = norm([0.35, 0.75, 0.55]);
     let mut s = Scene3d {
         id,
@@ -24,10 +30,14 @@ fn scene_of(mesh: &Mesh3d, id: u64) -> Scene3d {
     };
     let (lo, hi) = mesh.bounds();
     s.bounds = (lo, hi);
+    if glass.is_some() {
+        s.sides.push(SceneSide { normal: [0.0, 0.0, 1.0], at: [0.0; 3], inside: EQUIPMENT, hideable: false, decal: false, glass: true });
+    }
     for (k, t) in mesh.triangles.iter().enumerate() {
         let v = t.map(|i| mesh.vertices[i as usize]);
         let normal = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
         let [r, g, b] = mesh.colors.get(k).copied().unwrap_or(UNPAINTED);
+        let side = (glass == Some([r, g, b])).then_some(0);
         // Bright where it faces the light, never black (a part is seen in a lit room).
         let shade = 0.45 + 0.55 * dot(normal, light).abs();
         let lit = |c: u8| (c as f32 * shade).clamp(0.0, 255.0) as u8;
@@ -40,7 +50,7 @@ fn scene_of(mesh: &Mesh3d, id: u64) -> Scene3d {
                 normal,
                 color: Color32::from_rgb(lit(r), lit(g), lit(b)),
                 layer: EQUIPMENT,
-                side: None,
+                side,
                 obj: None,
                 item: None,
                 outline: false,
@@ -124,6 +134,23 @@ pub struct Overlay {
     /// turned together (review R35.9, the preview window coupled to the view); `None`: a
     /// place of its own.
     pub turn: Option<egui::Id>,
+    /// A small cube in a strip of its own at the right, the model fitted beside it (review
+    /// R36.7: the preview, where the large cube covered the model).
+    pub compact: bool,
+    /// The faces of this colour are seen through (review R35.13: the wall while the flush
+    /// box in it is chosen).
+    pub see_through: Option<[u8; 3]>,
+}
+
+/// Where the model is drawn in the view `rect` and where the view cube `cube` sits: over
+/// the model at the top right, or (`compact`) in a strip of its own beside it.
+pub fn cube_place(rect: egui::Rect, cube: egui::Vec2, compact: bool) -> (egui::Rect, egui::Pos2) {
+    let centre = rect.right_top() + egui::vec2(-cube.x / 2.0 - 4.0, cube.y / 2.0 + 4.0);
+    if !compact {
+        return (rect, centre);
+    }
+    let strip = (cube.x + 8.0).min(rect.width() / 3.0);
+    (egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x - strip, rect.max.y)), centre)
 }
 
 /// How near (points) the pointer has to come to a point to snap to it.
@@ -186,6 +213,9 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     }
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("mesh_view_gpu"), gpu.clone()));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
+    let cube = if overlay.compact { ViewCube::compact() } else { ViewCube::full() };
+    let (view, centre) = cube_place(resp.rect, cube.size(), overlay.compact);
+    let size = view.size();
     let id = overlay.turn.unwrap_or_else(|| resp.id.with("view"));
     let (mut yaw, mut pitch, mut zoom): (f32, f32, f32) =
         ui.data(|d| d.get_temp(id)).unwrap_or((VIEW.0, VIEW.1, 1.0));
@@ -194,7 +224,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let grab_id = id.with("gizmo");
     let mut grab: Option<Grab> = ui.data(|d| d.get_temp(grab_id));
     let bounds = grab.map_or_else(|| mesh.bounds(), |(_, _, b)| b);
-    let centre_of = resp.rect.center();
+    let centre_of = view.center();
     let cam0 = camera_of(bounds, (yaw, pitch, zoom), size);
     // The arrows of the body chosen: from its place, some 60 points long.
     let arrows: Vec<(usize, egui::Pos2, egui::Pos2, f32)> = overlay
@@ -248,29 +278,27 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         (yaw, pitch, zoom) = (VIEW.0, VIEW.1, 1.0);
     }
     ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
-    let cube = ViewCube::full();
-    let centre = resp.rect.right_top() + egui::vec2(-cube.size().x / 2.0 - 4.0, cube.size().y / 2.0 + 4.0);
     let cam = camera_of(bounds, (yaw, pitch, zoom), size);
     let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
     // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
     let near = resp.hover_pos().filter(|p| !on_cube(*p) && !overlay.snaps.is_empty()).and_then(|p| {
-        let screen: Vec<Option<egui::Pos2>> = overlay.snaps.iter().map(|q| cam.project(resp.rect.center(), *q).map(|(s, _)| s)).collect();
+        let screen: Vec<Option<egui::Pos2>> = overlay.snaps.iter().map(|q| cam.project(view.center(), *q).map(|(s, _)| s)).collect();
         nearest(&screen, p, SNAP_RADIUS).map(|i| (overlay.snaps[i], screen[i].unwrap_or(p)))
     });
     let clicked_now = resp.clicked() && !resp.double_clicked();
     let clicked = if clicked_now {
-        resp.interact_pointer_pos().filter(|p| !on_cube(*p)).map(|p| (cam.eye, cam.ray(p - resp.rect.center())))
+        resp.interact_pointer_pos().filter(|p| !on_cube(*p)).map(|p| (cam.eye, cam.ray(p - view.center())))
     } else {
         None
     };
     let snapped = near.filter(|_| clicked.is_some()).map(|(q, _)| q);
     // The scene is built once per model (the graphics card keeps its upload by its id).
-    let key = mesh_key(mesh);
+    let key = mesh_key(mesh) ^ overlay.see_through.map_or(0, |[r, g, b]| 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([r, g, b, 1, 0, 0, 0, 0]));
     let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(id.with("scene")))
     {
         Some((k, s)) if k == key => s,
         _ => {
-            let s = Arc::new(scene_of(mesh, key));
+            let s = Arc::new(scene_seen_through(mesh, key, overlay.see_through));
             ui.data_mut(|d| d.insert_temp(id.with("scene"), (key, s.clone())));
             s
         }
@@ -281,9 +309,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         hide_front: false,
         background: background(ui.visuals().dark_mode),
     };
-    painter.add(gpu.shape(ui.ctx(), resp.rect, scene, frame));
+    if overlay.compact {
+        painter.rect_filled(resp.rect, 0.0, background(ui.visuals().dark_mode));
+    }
+    painter.add(gpu.shape(ui.ctx(), view, scene, frame));
     // Over the model: the axes of the zero point, the arrows, the snapped point.
-    let c = resp.rect.center();
+    let c = view.center();
     if let Some(o) = overlay.axes {
         if let Some((p, z)) = cam.project(c, o) {
             let len = 45.0 * z / cam.f;

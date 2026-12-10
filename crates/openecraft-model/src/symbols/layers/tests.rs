@@ -391,3 +391,19 @@ fn an_element_changes_its_condition_by_going_to_another_layer() {
     assert_eq!(move_element(&mut base, &mut ids, &mut layers, (None, 9), Some(c)), None);
     assert_eq!(move_element(&mut base, &mut ids, &mut layers, (None, 0), None), None);
 }
+
+#[test]
+fn the_number_of_a_layer_of_the_number_is_read_with_a_word_after_it() {
+    // R36: the stroke with the number of a socket outlet is a layer `count>1 mark` of its own.
+    assert_eq!(count_above("count>1"), Some(1));
+    assert_eq!(count_above("count> 3"), Some(3));
+    assert_eq!(count_above("count>1 mark"), Some(1));
+    assert_eq!(count_above("count>"), None);
+    assert_eq!(count_above("usb"), None);
+    let layers = vec![
+        SymbolLayer { key: "count>1 mark".into(), role: LayerRole::Option, ..Default::default() },
+        SymbolLayer { key: "count>2".into(), role: LayerRole::Option, ..Default::default() },
+    ];
+    assert_eq!(visible(&layers, "2", &[]), [0]);
+    assert_eq!(visible(&layers, "3", &[]), [0, 1]);
+}

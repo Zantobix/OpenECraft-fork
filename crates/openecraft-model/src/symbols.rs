@@ -1849,7 +1849,8 @@ fn build_library() -> Vec<SymbolDef> {
     v.push(def("inst_board", "Distribution board", C::Installation, "A", MAIN).build(&mut b));
 
     // A socket outlet of one or more outlets (IEC 60617-11): from two on a stroke across
-    // its feed with the number beside it, drawn by the layer `count>1`.
+    // its feed with the number beside it, drawn by a layer of its own of the condition
+    // `count>1` (R36: not repeated when the layer `count>1` is repeated per piece).
     feed(&mut b, -0.9);
     cups(&mut b, &[0.0]);
     b.pin(0.0, -4.0, "1");
@@ -1857,7 +1858,7 @@ fn build_library() -> Vec<SymbolDef> {
     let mut layers = socket_options(&[0.0]);
     let mut o = B::new();
     o.l(-0.9, -2.0, 0.9, -3.2).text(1.3, -2.6, layers::COUNT_TEXT, 1.6, Anchor::Left);
-    layers.insert(0, SymbolLayer { key: format!("{}1", layers::COUNT_ABOVE), name: "count > 1".into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() });
+    layers.insert(0, SymbolLayer { key: format!("{}1 {}", layers::COUNT_ABOVE, layers::COUNT_MARK), name: "count mark".into(), role: LayerRole::Option, prims: std::mem::take(&mut o.prims), ..Default::default() });
     v.push(with_layers(d, layers));
 
     feed(&mut b, -0.9);

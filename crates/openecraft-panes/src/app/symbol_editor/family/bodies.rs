@@ -599,7 +599,9 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
         return None;
     }
     let values = values_for(prj, key, look, shown);
-    let mut drawn = tinted(bodies, row, chosen, preview.plain);
+    let (list, chosen) = drawn_bodies(bodies, (row, chosen), preview.raw);
+    let list: Vec<Body> = list.into_iter().map(|(_, b)| b).collect();
+    let mut drawn = tinted(&list, row, chosen, !preview.derived);
     if preview.repeated {
         drawn = repeated_marked(&drawn, &values, chosen);
     }
@@ -609,6 +611,20 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
     let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, key));
     Some(mesh)
+}
+
+/// The bodies of `bodies` the 3D view draws with their indices, and where the one chosen
+/// is among them: all of them, or in the raw view (`raw`, review R36.4) those of row `row`
+/// and the one chosen, each once (no copies per piece).
+pub fn drawn_bodies(bodies: &[Body], (row, chosen): (&Row, Option<usize>), raw: bool) -> (Vec<(usize, Body)>, Option<usize>) {
+    let list: Vec<(usize, Body)> = bodies
+        .iter()
+        .enumerate()
+        .filter(|(i, b)| !raw || b.mounting || Some(*i) == chosen || own_body(b, row))
+        .map(|(i, b)| (i, if raw { Body { repeat: String::new(), ..b.clone() } } else { b.clone() }))
+        .collect();
+    let at = chosen.and_then(|c| list.iter().position(|(i, _)| *i == c));
+    (list, at)
 }
 
 /// `bodies` with the copies of each body repeated per piece after the first one in
@@ -642,20 +658,33 @@ pub fn values_for(prj: &Project, key: &str, look: &str, shown: &[String]) -> ope
 /// The body of family `key` a click in the 3D view meets (the ray `ray` in the
 /// coordinates of the model drawn from the zero point), with the point it meets in the
 /// coordinates of the bodies.
-pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3])) -> Option<(usize, [f32; 3])> {
+/// Only the bodies drawn are met (`drawn`: the row and the body chosen of the raw view,
+/// review R36.4).
+pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), drawn: Option<(&Row, Option<usize>)>) -> Option<(usize, [f32; 3])> {
     let zero = families::zero_of(prj, key);
     let from = [from[0] + zero[0], from[1] + zero[1], from[2] + zero[2]];
-    openecraft_parts::bodies::pick(families::bodies_of(prj, key), &values_for(prj, key, look, shown), from, dir)
+    let all = families::bodies_of(prj, key);
+    let (list, _) = match drawn {
+        Some(d) => drawn_bodies(all, d, true),
+        None => drawn_bodies(all, (&Row::Base, None), false),
+    };
+    let only: Vec<Body> = list.iter().map(|(_, b)| b.clone()).collect();
+    openecraft_parts::bodies::pick(&only, &values_for(prj, key, look, shown), from, dir).map(|(i, at)| (list[i].0, at))
 }
 
 /// The points of the bodies of family `key` the zero point and a dragged body snap to
 /// (R34.1), in the coordinates of the model drawn from the zero point; those of the
-/// mounting only when it is shown.
-pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), mounting: bool) -> Vec<([f32; 3], usize)> {
+/// mounting only when it is shown; of the bodies drawn only (`drawn`, as [`picked`]).
+pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), mounting: bool, drawn: Option<(&Row, Option<usize>)>) -> Vec<([f32; 3], usize)> {
     let zero = families::zero_of(prj, key);
     let bodies = families::bodies_of(prj, key);
+    let kept: Vec<usize> = match drawn {
+        Some(d) => drawn_bodies(bodies, d, true).0.into_iter().map(|(i, _)| i).collect(),
+        None => (0..bodies.len()).collect(),
+    };
     openecraft_parts::bodies::snap_points(bodies, &values_for(prj, key, look, shown))
         .into_iter()
+        .filter(|(_, i)| kept.contains(i))
         .filter(|(_, i)| mounting || !bodies[*i].mounting)
         .map(|(q, i)| (std::array::from_fn(|k| q[k] - zero[k]), i))
         .collect()

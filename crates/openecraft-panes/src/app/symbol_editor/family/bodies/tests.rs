@@ -61,7 +61,7 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     f.bodies = vec![Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }];
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0])).unwrap();
+    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), None).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
     let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0), Preview::default(), true)).unwrap();
@@ -89,7 +89,7 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     let mut f = families::editable(families::get(&prj, k).unwrap());
     f.bodies = list.to_vec();
     families::define(&mut prj, f).unwrap();
-    let plain = Preview { plain: true, ..Default::default() };
+    let plain = Preview { derived: false, ..Default::default() };
     let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None, plain, true)).unwrap();
     assert!(full.colors.iter().all(|c| *c == always.color));
 }
@@ -115,12 +115,12 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
     };
     let (n, plain_off) = colours(Preview::default());
     assert!(plain_off.iter().any(|c| *c != always.color), "derived in blue");
-    let (_, plain) = colours(Preview { plain: true, ..Default::default() });
+    let (_, plain) = colours(Preview { derived: false, ..Default::default() });
     assert!(plain.iter().all(|c| *c == always.color));
-    let (n2, marked) = colours(Preview { plain: true, repeated: true, filled: false });
+    let (n2, marked) = colours(Preview { derived: false, repeated: true, ..Default::default() });
     assert_eq!(n2, n, "the same pieces, two of the three copies marked");
     assert_eq!(marked.iter().filter(|c| **c == REPEATED).count(), 1);
-    let m = model(&prj, k, ("3", &shown), (&Row::Base, None, Preview { plain: true, repeated: true, filled: false }, false)).unwrap();
+    let m = model(&prj, k, ("3", &shown), (&Row::Base, None, Preview { derived: false, repeated: true, ..Default::default() }, false)).unwrap();
     let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
     assert_eq!(m.colors.iter().filter(|c| **c == REPEATED).count(), 2 * one, "the second and the third copy");
 }
@@ -158,7 +158,7 @@ fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
     assert_eq!(anchor(&prj, k, ("1", &[]), 0), Some([-40.0, -40.0, 0.0]));
     assert_eq!(anchor(&prj, k, ("1", &["surface".to_string()]), 0), Some([-40.0, -40.0, 28.0]));
     // The snap points are given from the zero point too.
-    let pts = snaps(&prj, k, ("1", &[]), true);
+    let pts = snaps(&prj, k, ("1", &[]), true, None);
     assert!(pts.iter().any(|(q, _)| *q == [0.0, 0.0, 2.0]), "middle of the front");
     // The names the conditions may use: the values and the constants.
     let names = known_names(&prj, "socket.type_e");
@@ -206,4 +206,39 @@ fn the_constants_of_the_bodies_are_named_and_the_cee_socket_outlet_has_bodies_of
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     assert!(cee.iter().all(|b| openecraft_parts::bodies::check_condition(&b.when, &known).is_empty()));
     assert!(family_mesh(&prj, &Doc::Family("socket.cee".into()), "16", &[]).is_some_and(|m| !m.triangles.is_empty()));
+}
+
+#[test]
+fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
+    // Review R36.4: by default the 3D view shows what is edited – the bodies of the row
+    // chosen, each once, not in blue; a click meets only them.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let always = Body::new(Shape::Box { size: [10.0; 3] });
+    let usb = Body { when: vec!["usb".into()], at: [50.0, 0.0, 0.0], color: [10, 200, 10], ..Body::new(Shape::Box { size: [10.0; 3] }) };
+    let per = Body { repeat: "count".into(), step: [20.0, 0.0, 0.0], at: [0.0, 50.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = vec![always.clone(), usb.clone(), per];
+    families::define(&mut prj, f).unwrap();
+    let shown = ["usb".to_string()];
+    let row = Row::Option("usb".into());
+    let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
+    let raw = model(&prj, k, ("3", &shown), (&row, None, Preview::RAW, false)).unwrap();
+    assert_eq!(raw.triangles.len(), one, "only the USB body");
+    assert!(raw.colors.iter().all(|c| *c == usb.color), "not blue");
+    // The result: all bodies, the repeated one three times.
+    let all = model(&prj, k, ("3", &shown), (&row, None, Preview::default(), false)).unwrap();
+    assert_eq!(all.triangles.len(), 5 * one);
+    // The variant row (the number): the repeated body once.
+    let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None, Preview::RAW, false)).unwrap();
+    assert_eq!(raw.triangles.len(), one);
+    // The body chosen is drawn too; a click through the body always there meets nothing
+    // while it is not drawn.
+    let ray = ([5.0, 5.0, 100.0], [0.0, 0.0, -1.0]);
+    let zero = families::zero_of(&prj, k);
+    let ray = ([ray.0[0] - zero[0], ray.0[1] - zero[1], ray.0[2] - zero[2]], ray.1);
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, None).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, None))), None);
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, Some(0)))).map(|(i, _)| i), Some(0));
+    assert!(snaps(&prj, k, ("3", &shown), false, Some((&row, None))).iter().all(|(_, i)| *i == 1));
 }

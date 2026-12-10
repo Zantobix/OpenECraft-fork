@@ -397,6 +397,18 @@ pub const COUNT_ABOVE: &str = "count>";
 /// The placeholder of the number of the device in the texts of a symbol.
 pub const COUNT_TEXT: &str = "{count}";
 
+/// The word after the number of the layer of the stroke with the number (see [`count_above`]).
+pub const COUNT_MARK: &str = "mark";
+
+/// The number `n` of a layer of the condition "from `n + 1` pieces on" (`count>n`); a word
+/// after it names a layer of its own of the same condition (`count>1 mark`: the stroke
+/// with the number of a socket outlet, not repeated with the layer `count>1`, R36).
+pub fn count_above(key: &str) -> Option<u32> {
+    let rest = key.strip_prefix(COUNT_ABOVE)?.trim_start();
+    let digits: &str = &rest[..rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len())];
+    digits.parse().ok()
+}
+
 /// The number a variant is (families with a number: the variants `1`, `2`, …).
 pub fn count(variant: &str) -> Option<u32> {
     variant.parse().ok()
@@ -445,7 +457,7 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
     // Layers shown by a condition on the number (`count>1`: from two outlets on).
     let n = count(variant);
     for (i, l) in layers.iter().enumerate() {
-        if let Some(min) = l.key.strip_prefix(COUNT_ABOVE).and_then(|m| m.trim().parse::<u32>().ok()) {
+        if let Some(min) = count_above(&l.key) {
             on[i] = l.role == LayerRole::Option && n.is_some_and(|n| n > min);
         }
     }

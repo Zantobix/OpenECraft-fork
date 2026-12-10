@@ -275,6 +275,89 @@ fn without_the_derived_colour_the_other_elements_are_drawn_as_lines() {
     // Found while checking R35.4: elements without a colour of their own stayed blue with
     // the preview without the derived colour.
     use crate::app::symbol_editor::derived_ink;
-    assert_eq!(derived_ink(Preview { plain: true, ..Preview::default() }), (None, Ink::Line));
+    assert_eq!(derived_ink(Preview { derived: false, ..Preview::default() }), (None, Ink::Line));
     assert_eq!(derived_ink(Preview::default()), (Some(Ink::Ghost), Ink::Ghost));
+}
+
+#[test]
+fn all_previews_set_back_the_combination_before() {
+    // Review R36.2: "All previews" keeps what was switched before and sets it back when
+    // pressed again; the derived colour is named as what it does (on: blue).
+    let mut p = Preview { derived: false, repeated: true, ..Preview::default() };
+    p.toggle_all();
+    assert!(p.all());
+    p.toggle_all();
+    assert_eq!((p.derived, p.repeated, p.filled), (false, true, false));
+    // All on before: pressed it switches all off.
+    let mut p = Preview { derived: true, repeated: true, filled: true, ..Preview::default() };
+    p.toggle_all();
+    assert_eq!((p.derived, p.repeated, p.filled), (false, false, false));
+    assert!(Preview::default().derived, "blue by default");
+}
+
+#[test]
+fn the_editor_shows_what_is_edited_unless_the_result_is_asked_for() {
+    // Review R36.4: the raw view by default; the button shows the result in the editor.
+    let p = Preview { repeated: true, filled: true, ..Preview::default() };
+    assert_eq!(p.in_editor(false), Preview::RAW);
+    assert_eq!(p.in_editor(true), p);
+    assert_eq!(derived_ink_of_raw(), (None, Ink::Line));
+    let se = SymbolEditor::default();
+    assert!(!se.result && !se.moving);
+}
+
+fn derived_ink_of_raw() -> (Option<Ink>, Ink) {
+    crate::app::symbol_editor::derived_ink(Preview::RAW)
+}
+
+#[test]
+fn the_tool_move_is_taken_by_its_key_and_left_by_v_or_escape() {
+    // Review R36.9: a click only chooses a body; the arrows come with the tool Move.
+    assert!(tool_after_key(false, false, true));
+    assert!(!tool_after_key(true, true, false));
+    assert!(tool_after_key(true, false, false));
+    assert!(!tool_after_key(false, false, false));
+}
+
+#[test]
+fn a_parameter_moves_among_the_own_parameters_only() {
+    // Review R36.1: the arrows of a folder; an inherited parameter stays where it is.
+    let m = |key: &str, group: &str, inherited: bool| Member { key: key.into(), group: group.into(), inherited, ..Default::default() };
+    let os = [m("base", "", true), m("a1", "A", false), m("a2", "A", false), m("yes", "", false), m("b1", "B", false)];
+    assert!(!can_move_parameter(&os, 0, true), "inherited");
+    assert!(!can_move_parameter(&os, 2, false), "below it only an inherited one");
+    assert!(can_move_parameter(&os, 2, true) && can_move_parameter(&os, 1, true), "any value names its folder");
+    assert!(can_move_parameter(&os, 3, true) && can_move_parameter(&os, 3, false));
+    assert!(!can_move_parameter(&os, 4, true), "at the top");
+}
+
+#[test]
+fn the_preview_shows_the_result_split_by_where_it_comes_from() {
+    // Review R36.8: the preview pane draws the other layers derived, the copies repeated per
+    // piece and the variables filled in, each switched by its icon.
+    let el = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: false };
+    let text = Prim::Text { pos: openecraft_core::geom::p(0.0, 0.0), text: "{count}".into(), size: 1.0, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle };
+    let per = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el.clone()], repeat: Some(openecraft_core::geom::P { x: 5.0, y: 0.0 }), ..Default::default() };
+    let u = UserSymbol { prims: vec![text], layers: vec![per], ..Default::default() };
+    let [around, own, copies] = result_prims(&u, &Row::Base, ("3", &[]), false);
+    assert_eq!((around.len(), own.len(), copies.len()), (1, 1, 2));
+    assert!(matches!(&own[0], Prim::Text { text, .. } if text == "{count}"));
+    let [_, own, _] = result_prims(&u, &Row::Base, ("3", &[]), true);
+    assert!(matches!(&own[0], Prim::Text { text, .. } if text == "3"));
+}
+
+#[test]
+fn the_preview_is_docked_below_what_is_in_the_panel_and_taken_out_again() {
+    // Review R36.3: the preview docked at the right (below the parameters) or at the
+    // left (below the structure and the properties).
+    let mut right = side_tree();
+    side_keep(&mut right, SidePane::Preview, true);
+    side_keep(&mut right, SidePane::Preview, true);
+    assert!(right.tiles.find_pane(&SidePane::Preview).is_some() && right.tiles.find_pane(&SidePane::Parameters).is_some());
+    assert_eq!(right.tiles.tiles().filter(|t| matches!(t, egui_tiles::Tile::Pane(SidePane::Preview))).count(), 1);
+    side_keep(&mut right, SidePane::Preview, false);
+    assert!(right.tiles.find_pane(&SidePane::Preview).is_none());
+    let mut left = left_tree();
+    side_keep(&mut left, SidePane::Preview, true);
+    assert!(left_tree_whole(&left) && left.tiles.find_pane(&SidePane::Preview).is_some());
 }

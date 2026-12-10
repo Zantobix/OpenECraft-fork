@@ -188,9 +188,18 @@ pub struct SymbolEditor {
     pub left_width: f32,
     /// The next click on the 3D model sets the zero point of the family (R33.3).
     pub zero_pick: bool,
-    /// The previews of the view (R35.4, R35.5): without the blue of what is derived, the
-    /// copies repeated per piece marked, the variables filled in.
+    /// The previews (R35.4, R35.5, R36.2): the blue of what is derived, the copies
+    /// repeated per piece marked, the variables filled in; of the preview pane and of the
+    /// editor while it shows the result (`result`).
     pub preview: family::Preview,
+    /// The editor shows the result as the preview does (R36.4); else, the default, only
+    /// what is edited (the raw view).
+    pub result: bool,
+    /// Where the preview is: a window of its own, or docked at the left or right (R36.3).
+    pub preview_dock: family::PreviewDock,
+    /// The tool Move of the 3D view (R36.9): the arrows of the body chosen are shown and
+    /// dragged; else a click only chooses a body.
+    pub moving: bool,
     /// The layers of the number are seen whatever number of pieces is shown (R35.9).
     pub all_counts: bool,
     /// The preview window is open (R35.9), and turned with the 3D view (`preview_linked`).
@@ -231,7 +240,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), all_counts: false, preview_window: false, preview_linked: false, copies: Vec::new(), fill: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), result: false, preview_dock: family::PreviewDock::Float, moving: false, all_counts: false, preview_window: false, preview_linked: false, copies: Vec::new(), fill: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new() }
     }
 }
 
@@ -1433,14 +1442,15 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let inst = symbol_preview(u);
     // What is derived in blue, or in its own colours (R35.4); the copies repeated per piece
     // like it or in violet.
-    let (derived, ink) = derived_ink(se.preview);
+    let editor_preview = se.preview.in_editor(se.result);
+    let (derived, ink) = derived_ink(editor_preview);
     if !under.is_empty() {
         let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: derived, mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut g, under, &inst, ink);
     }
     let copies = std::mem::take(&mut se.copies);
     if !copies.is_empty() {
-        let force = if se.preview.repeated { Some(Ink::Color(family::REPEATED)) } else { derived };
+        let force = if editor_preview.repeated { Some(Ink::Color(family::REPEATED)) } else { derived };
         let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force, mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut g, &copies, &inst, ink);
     }
@@ -1793,5 +1803,5 @@ pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
 /// preview without the derived colour as the drawing has them (forced ink, ink of
 /// elements without a colour of their own).
 pub fn derived_ink(p: family::Preview) -> (Option<Ink>, Ink) {
-    if p.plain { (None, Ink::Line) } else { (Some(Ink::Ghost), Ink::Ghost) }
+    if p.derived { (Some(Ink::Ghost), Ink::Ghost) } else { (None, Ink::Line) }
 }
