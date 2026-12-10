@@ -234,7 +234,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
 
 /// A device on a wall of a room of level `level`: its id, where it is in the building's
 /// floor plan (the middle of it on its wall) and whether it is on the outside.
-fn wall_anchors(prj: &Project, level: u64) -> Vec<(u64, [f32; 2], bool)> {
+fn wall_anchors(prj: &Project, level: u64) -> Vec<(u64, [f32; 2], bool, [f32; 2])> {
     let mut out = Vec::new();
     for ri in rooms_on(&prj.layout, level) {
         let e = &prj.layout.enclosures[ri];
@@ -247,7 +247,8 @@ fn wall_anchors(prj: &Project, level: u64) -> Vec<(u64, [f32; 2], bool)> {
             let Some(w) = super::side(e, it.face) else { continue };
             let (st, r) = (w.start(), w.right());
             let along = it.x + it.w / 2.0;
-            out.push((it.id, [st[0] + r[0] * along + site.x, st[1] + r[1] * along + site.z], outside));
+            let n = if outside { [-w.normal[0], -w.normal[1]] } else { w.normal };
+            out.push((it.id, [st[0] + r[0] * along + site.x, st[1] + r[1] * along + site.z], outside, n));
         }
     }
     out
@@ -255,7 +256,7 @@ fn wall_anchors(prj: &Project, level: u64) -> Vec<(u64, [f32; 2], bool)> {
 
 /// The devices of `anchors` back on the wall of their room nearest to where they were in
 /// the building, off the doors of that wall.
-fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) -> Vec<u64> {
+fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool, [f32; 2])]) -> Vec<u64> {
     let mut pushed = Vec::new();
     for ri in rooms_on(&prj.layout, level) {
         let e = &prj.layout.enclosures[ri];
@@ -264,7 +265,7 @@ fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) ->
         let doors: Vec<(Face, f32, f32)> = e.items.iter().filter(|i| i.kind == ItemKind::Cutout && i.opening == Opening::Door).map(|i| (i.face, i.x, i.x + i.w)).collect();
         let mut moves: Vec<(u64, Face, f32)> = Vec::new();
         for it in e.items.iter() {
-            let Some(&(_, q, outside)) = anchors.iter().find(|a| a.0 == it.id) else { continue };
+            let Some(&(_, q, outside, _)) = anchors.iter().find(|a| a.0 == it.id) else { continue };
             let l = [q[0] - site.x, q[1] - site.z];
             let best = (0..walls.len())
                 .filter_map(|n| {
@@ -304,6 +305,38 @@ fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool)]) ->
     pushed
 }
 
+/// The room of the walls of level `level` (index of its enclosure) that point `q` of the
+/// building's floor plan lies in.
+fn room_with(prj: &Project, level: u64, q: [f32; 2]) -> Option<usize> {
+    let lv = level_of(prj, level).ok()?;
+    let s = lv.spaces.iter().find(|s| super::inside_outline(&s.outline, q))?;
+    prj.layout.enclosures.iter().position(|e| e.is_room() && e.level == level && e.space == s.id)
+}
+
+/// The room of level `level` a device of `anchors` stands in: the one a little into the
+/// room from its wall, else (its place kept from before the wall it was pushed onto) one
+/// a little from it in any direction.
+fn room_of_anchor(prj: &Project, level: u64, a: &(u64, [f32; 2], bool, [f32; 2])) -> Option<usize> {
+    let d = std::f32::consts::FRAC_1_SQRT_2;
+    std::iter::once(a.3).chain([[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [d, d], [d, -d], [-d, d], [-d, -d]]).find_map(|n| room_with(prj, level, [a.1[0] + n[0] * 40.0, a.1[1] + n[1] * 40.0]))
+}
+
+/// The devices of `anchors` whose place lies in another room of level `level` now (a wall
+/// drawn across their room, R16.25): they go into that room, staying where they were
+/// (their tags follow with `installation::retag_orphans`).
+fn rehome(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool, [f32; 2])]) {
+    for a in anchors.iter().filter(|a| !a.2) {
+        let Some(to) = room_of_anchor(prj, level, a) else { continue };
+        let Some(from) = rooms_on(&prj.layout, level).into_iter().find(|&ri| prj.layout.enclosures[ri].items.iter().any(|i| i.id == a.0)) else { continue };
+        if from == to {
+            continue;
+        }
+        let Some(k) = prj.layout.enclosures[from].items.iter().position(|i| i.id == a.0) else { continue };
+        let it = prj.layout.enclosures[from].items.remove(k);
+        prj.layout.enclosures[to].items.push(it);
+    }
+}
+
 /// Two rooms on one area (the wall between them removed or moved away): the first keeps
 /// it, the devices, other items and cabinets of the other go into it (same outline, so
 /// the same places), and the other goes. Their device tags are renamed by
@@ -337,15 +370,36 @@ fn join_same_areas(prj: &mut Project, spaces: &mut Vec<Space>) {
 /// covers yet (named `+ROOM…`, following the walls): the rooms of the level it made.
 pub fn close_areas(prj: &mut Project, level: u64) -> Result<Vec<usize>, String> {
     let mut made = Vec::new();
+    // Areas no room is made of: slivers under 1 m² between walls nearly in line, and
+    // those a room could not be made of (R16.24: one such stopped the others).
+    let mut skipped: Vec<Vec<[f32; 2]>> = Vec::new();
+    let mut tried: Vec<[f32; 2]> = Vec::new();
     loop {
         let lv = level_of(prj, level)?;
-        let free = lv.walls.iter().flat_map(|w| {
-            let h = w.thickness / 2.0 + 30.0;
-            [0.25, 0.5, 0.75].into_iter().flat_map(move |f| [w.at(w.length() * f, h), w.at(w.length() * f, -h)])
-        }).find(|&q| !covered(q, &lv.walls, &[]) && !lv.spaces.iter().any(|s| super::inside_outline(&s.outline, q)) && area_at(&lv.walls, q).is_ok());
-        let Some(q) = free else { return Ok(made) };
+        let free = lv
+            .walls
+            .iter()
+            .flat_map(|w| {
+                let h = w.thickness / 2.0 + 30.0;
+                [0.25, 0.5, 0.75].into_iter().flat_map(move |f| [w.at(w.length() * f, h), w.at(w.length() * f, -h)])
+            })
+            .filter(|&q| !covered(q, &lv.walls, &[]) && !lv.spaces.iter().any(|s| super::inside_outline(&s.outline, q)) && !skipped.iter().any(|o| super::inside_outline(o, q)) && !tried.contains(&q))
+            .find_map(|q| area_at(&lv.walls, q).ok().map(|o| (q, o)));
+        let Some((q, area)) = free else { return Ok(made) };
+        tried.push(q);
+        if polygon_area(&area) < 1.0e6 {
+            skipped.push(area);
+            continue;
+        }
         let name = super::free_name(&prj.layout, "+ROOM");
-        made.push(add_space(prj, level, &name, Some(q), None, false)?);
+        let before = prj.layout.clone();
+        match add_space(prj, level, &name, Some(q), None, false) {
+            Ok(ri) => made.push(ri),
+            Err(_) => {
+                prj.layout = before;
+                skipped.push(area);
+            }
+        }
     }
 }
 
@@ -1456,9 +1510,40 @@ fn area_at_any(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, Str
 /// boundary); an area not closed all round is refused.
 pub fn area_at(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, String> {
     // Walls at an angle (R7.6): the boundary of the free space round the point traced.
-    if walls.iter().any(BuildingWall::slanted) {
-        return area_at_any(walls, q);
+    let pts = if walls.iter().any(BuildingWall::slanted) { area_at_any(walls, q)? } else { area_at_square(walls, q)? };
+    Ok(without_short_edges(pts))
+}
+
+/// Outline `pts` without edges shorter than [`MIN_WALL`] (R16.24: a wall drawn with its
+/// end inside another one left a step of a few mm in the area, and the room refused it):
+/// of the two corners of such an edge the one whose removal changes the area least goes,
+/// then corners nearly in line.
+fn without_short_edges(mut pts: Vec<[f32; 2]>) -> Vec<[f32; 2]> {
+    let cross = |a: [f32; 2], b: [f32; 2], c: [f32; 2]| ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs();
+    loop {
+        let n = pts.len();
+        if n <= 3 {
+            return pts;
+        }
+        let len = |k: usize| (pts[(k + 1) % n][0] - pts[k][0]).hypot(pts[(k + 1) % n][1] - pts[k][1]);
+        // Corners nearly in line first (under 3°, which a room takes for walls crossing).
+        if let Some(k) = (0..n).find(|&k| {
+            let (a, b, c) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
+            cross(a, b, c) < 0.05 * len((k + n - 1) % n).max(1.0) * len(k).max(1.0)
+        }) {
+            pts.remove(k);
+            continue;
+        }
+        let Some(k) = (0..n).filter(|&k| len(k) < MIN_WALL - 0.01).min_by(|&a, &b| len(a).total_cmp(&len(b))) else { return pts };
+        let k1 = (k + 1) % n;
+        let cost = |i: usize| cross(pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
+        pts.remove(if cost(k) <= cost(k1) { k } else { k1 });
     }
+}
+
+/// [`area_at`] for walls along x and z only: the free cells of a grid of the faces of the
+/// walls filled from the point.
+fn area_at_square(walls: &[BuildingWall], q: [f32; 2]) -> Result<Vec<[f32; 2]>, String> {
     let rects: Vec<([f32; 2], [f32; 2])> = walls.iter().map(BuildingWall::rect).collect();
     if rects.iter().any(|(lo, hi)| q[0] > lo[0] && q[0] < hi[0] && q[1] > lo[1] && q[1] < hi[1]) {
         return Err(tr("The point is in a wall: click inside a room").to_string());
@@ -1740,24 +1825,31 @@ fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32;
             })
             .collect();
     }
+    rehome(prj, level, &anchors);
     let pushed = reanchor(prj, level, &anchors);
-    // Where the devices pushed aside want to be, until they are there again.
+    // Where the devices pushed aside want to be, until they are there again; also those
+    // whose place is in no room for now (a wall drawn across their room, its other side
+    // not a room yet: they go there when it is, R16.25).
+    let strayed: Vec<u64> = anchors.iter().filter(|a| !a.2 && room_of_anchor(prj, level, a).is_none()).map(|a| a.0).collect();
     let lv = level_mut(prj, level)?;
-    lv.wanted = anchors.iter().filter(|a| pushed.contains(&a.0)).map(|a| (a.0, a.1)).collect();
-    recabinet(prj, &cabinets);
+    lv.wanted = anchors.iter().filter(|a| pushed.contains(&a.0) || strayed.contains(&a.0)).map(|a| (a.0, a.1)).collect();
+    recabinet(prj, level, &cabinets);
     Ok(())
 }
 
 /// The cabinets standing in the rooms of level `level`: the first of each line-up, its
-/// place in the building's floor plan (x, z of its rear left corner) and its angle.
-fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32)> {
+/// place in the building's floor plan (x, z of its rear left corner), its angle and its
+/// middle there.
+fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32, [f32; 2])> {
     let layout = &prj.layout;
     let mut out = Vec::new();
     for ri in rooms_on(layout, level).into_iter().filter(|&ri| layout.enclosures[ri].space != 0) {
         let Some(site) = layout.enclosures[ri].site else { continue };
         for ci in super::cabinets_in(layout, ri).into_iter().filter(|&ci| layout.enclosures[ci].room != 0) {
             if let Some(p) = super::room_place(prj, ci) {
-                out.push((ci, [p.x + site.x, p.z + site.z], p.angle));
+                let f = super::footprint(prj, ri, ci);
+                let mid = [(f[0][0] + f[2][0]) / 2.0 + site.x, (f[0][1] + f[2][1]) / 2.0 + site.z];
+                out.push((ci, [p.x + site.x, p.z + site.z], p.angle, mid));
             }
         }
     }
@@ -1767,9 +1859,11 @@ fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32)> {
 /// The cabinets of `cabinets` at their place in the building again, in the room they
 /// stand in now, pushed back inside it where its walls moved in (R8.5: a cabinet never
 /// stands in a wall).
-fn recabinet(prj: &mut Project, cabinets: &[(usize, [f32; 2], f32)]) {
-    for &(ci, at, angle) in cabinets {
-        let Some(room) = super::room_of(&prj.layout, ci) else { continue };
+fn recabinet(prj: &mut Project, level: u64, cabinets: &[(usize, [f32; 2], f32, [f32; 2])]) {
+    for &(ci, at, angle, mid) in cabinets {
+        // In the room its middle is in now (a wall drawn across its room, R16.25), else
+        // in its own.
+        let Some(room) = room_with(prj, level, mid).or_else(|| super::room_of(&prj.layout, ci)) else { continue };
         let Some(site) = prj.layout.enclosures[room].site else { continue };
         let mut place = SitePlace { x: at[0] - site.x, z: at[1] - site.z, angle };
         if super::set_room(prj, ci, Some(room), Some(place)).is_err() {

@@ -26,6 +26,10 @@ pub(super) struct LevelDrag {
     before: Vec<BuildingWall>,
     start: P,
     layout: Option<Box<openecraft_core::model::panel::Layout>>,
+    /// Where the pointer last took it (the target corner, or the offset of a wall): the
+    /// walls are worked out again only when that changes, so a refused target does not
+    /// flicker between frames (R16.15).
+    last: Option<[f32; 2]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -144,6 +148,23 @@ fn glaze(prj: &mut Project, level: u64, id: u64, a: P, b: P) -> Result<(), Strin
     }
     let height = Opening::Door.size().1;
     walls::add_opening(prj, level, id, Opening::Window, Some(lo + 50.0), Some((width, height)), Some(0.0), Swing::LeftIn, true).map(|_| ())
+}
+
+/// The largest share of a drag (0 … 1, halved six times) that `apply` accepts on the
+/// project as it was at the start (`reset`), if any (R16.19: a target refused stops the
+/// drag where it still goes instead of jumping back).
+fn farthest(prj: &mut Project, reset: &dyn Fn(&mut Project), apply: impl Fn(&mut Project, f32) -> bool) -> Option<f32> {
+    let (mut lo, mut hi, mut best) = (0.0, 1.0, None);
+    for _ in 0..6 {
+        let mid = (lo + hi) / 2.0;
+        reset(prj);
+        if apply(prj, mid) {
+            (lo, best) = (mid, Some(mid));
+        } else {
+            hi = mid;
+        }
+    }
+    best
 }
 
 impl LevelDrag {
@@ -461,8 +482,11 @@ impl PanelUi {
                                         self.pen_end();
                                     }
                                     self.level_wall = Some(id);
-                                    // An area the walls close in now is a room.
-                                    match walls::close_areas(prj, level) {
+                                    // An area the walls close in now is a room; the devices
+                                    // that went into it take its location (R16.25).
+                                    let made = walls::close_areas(prj, level);
+                                    openecraft_core::installation::retag_orphans(prj);
+                                    match made {
                                         Ok(made) if !made.is_empty() => {
                                             self.enclosure = made[0];
                                             self.status = tr_fmt!("Room {} made from the walls round it: rename it in its properties", prj.layout.enclosures[made[0]].name);
@@ -568,9 +592,10 @@ impl PanelUi {
                     } else {
                         None
                     };
-                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_)).then(|| Box::new(prj.layout.clone())) });
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_)).then(|| Box::new(prj.layout.clone())), last: None });
                 }
                 let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
+                let mut retry = None;
                 if let (Some(drag), Some(q)) = (&self.level_drag, pointer) {
                     match drag.what {
                         Dragged::Wall(id) => {
@@ -588,20 +613,33 @@ impl PanelUi {
                                 if let Some(d) = [c, c + h, c - h].into_iter().filter_map(|v| others.near(k, v, snap_tol).map(|g| g - v)).min_by(|a, b| a.abs().total_cmp(&b.abs())) {
                                     offset += d * n[k];
                                 }
-                                // From where the walls, rooms and devices were at the start of the drag.
-                                if let Some(layout) = &drag.layout {
-                                    prj.layout = (**layout).clone();
-                                } else if let Some((b, l)) = bld::find_level(&prj.layout, level) {
-                                    prj.layout.buildings[b].levels[l].walls = drag.before.clone();
+                                if drag.last != Some([offset, 0.0]) {
+                                    retry = Some([offset, 0.0]);
+                                    // From where the walls, rooms and devices were at the start of the drag.
+                                    let reset = |prj: &mut Project| {
+                                        if let Some(layout) = &drag.layout {
+                                            prj.layout = (**layout).clone();
+                                        } else if let Some((b, l)) = bld::find_level(&prj.layout, level) {
+                                            prj.layout.buildings[b].levels[l].walls = drag.before.clone();
+                                        }
+                                    };
+                                    reset(prj);
+                                    self.status = match walls::move_wall(prj, level, id, offset) {
+                                        Ok(done) if (done - offset).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
+                                        Ok(done) => tr_fmt!("Wall moved by {} mm", format!("{done:.0}")),
+                                        Err(e) => {
+                                            // As far towards it as it goes (R16.19), not back to the start.
+                                            let best = farthest(prj, &reset, |prj, f| walls::move_wall(prj, level, id, (offset * f / SNAP).round() * SNAP).is_ok());
+                                            reset(prj);
+                                            if let Some(f) = best {
+                                                let _ = walls::move_wall(prj, level, id, (offset * f / SNAP).round() * SNAP);
+                                            } else {
+                                                let _ = walls::sync(prj, level);
+                                            }
+                                            e
+                                        }
+                                    };
                                 }
-                                self.status = match walls::move_wall(prj, level, id, offset) {
-                                    Ok(done) if (done - offset).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
-                                    Ok(done) => tr_fmt!("Wall moved by {} mm", format!("{done:.0}")),
-                                    Err(e) => {
-                                        let _ = walls::sync(prj, level);
-                                        e
-                                    }
-                                };
                             }
                         }
                         Dragged::Opening { id, wall, at } => {
@@ -615,7 +653,7 @@ impl PanelUi {
                                 match walls::opening_to_wall(prj, level, id, to, start.max(0.0)) {
                                     Ok(()) => {
                                         let before = bld::level_by_id(&prj.layout, level).map(|l| l.walls.clone()).unwrap_or_default();
-                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q, layout: None });
+                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q, layout: None, last: None });
                                     }
                                     Err(e) => self.status = e,
                                 }
@@ -630,25 +668,43 @@ impl PanelUi {
                         Dragged::Device { .. } => {}
                         Dragged::Anchor(c) => {
                             // From where it was, onto the end of another wall or the grid.
-                            if let Some(layout) = &drag.layout {
-                                prj.layout = (**layout).clone();
-                            }
+                            let reset = |prj: &mut Project| {
+                                if let Some(layout) = &drag.layout {
+                                    prj.layout = (**layout).clone();
+                                }
+                            };
                             let others = Guides::of(drag.before.iter().filter(|w| !(same(w.a, c) || same(w.b, c))).chain(&below));
                             // Onto an end, else in line with one along x or z (R15.2), else the grid.
                             let line = |k: usize, v: f32| others.1.iter().map(|e| if k == 0 { e.x } else { e.y }).filter(|g| (g - v).abs() <= snap_tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()));
                             let end = others.end_near(q, snap_tol);
                             self.level_flucht = if end.is_some() { (None, None) } else { (line(0, q.x), line(1, q.y)) };
                             let to = end.unwrap_or_else(|| p(self.level_flucht.0.unwrap_or((q.x / SNAP).round() * SNAP), self.level_flucht.1.unwrap_or((q.y / SNAP).round() * SNAP)));
-                            if (to.x - c.x).hypot(to.y - c.y) > 0.5 {
-                                match walls::move_anchor(prj, level, [c.x, c.y], [to.x, to.y]) {
-                                    Ok(_) => {
-                                        self.level_anchor = Some(to);
-                                        self.status = measure_label(c, to).replace('\n', ", ");
-                                    }
-                                    Err(e) => {
-                                        let _ = walls::sync(prj, level);
-                                        self.level_anchor = Some(c);
-                                        self.status = e;
+                            if drag.last != Some([to.x, to.y]) {
+                                retry = Some([to.x, to.y]);
+                                reset(prj);
+                                let toward = |f: f32| [c.x + (to.x - c.x) * f, c.y + (to.y - c.y) * f];
+                                if (to.x - c.x).hypot(to.y - c.y) <= 0.5 {
+                                    self.level_anchor = Some(c);
+                                } else {
+                                    match walls::move_anchor(prj, level, [c.x, c.y], [to.x, to.y]) {
+                                        Ok(_) => {
+                                            self.level_anchor = Some(to);
+                                            self.status = measure_label(c, to).replace('\n', ", ");
+                                        }
+                                        Err(e) => {
+                                            // As far towards it as it goes (R16.19): the corner stops
+                                            // at the last place that keeps the rooms whole.
+                                            let best = farthest(prj, &reset, |prj, f| walls::move_anchor(prj, level, [c.x, c.y], toward(f)).is_ok());
+                                            reset(prj);
+                                            match best.map(toward) {
+                                                Some(at) if walls::move_anchor(prj, level, [c.x, c.y], at).is_ok() => self.level_anchor = Some(p(at[0], at[1])),
+                                                _ => {
+                                                    let _ = walls::sync(prj, level);
+                                                    self.level_anchor = Some(c);
+                                                }
+                                            }
+                                            self.status = e;
+                                        }
                                     }
                                 }
                             }
@@ -666,6 +722,9 @@ impl PanelUi {
                             prj.layout.enclosures[first].site = Some(place);
                         }
                     }
+                }
+                if let (Some(last), Some(drag)) = (retry, self.level_drag.as_mut()) {
+                    drag.last = Some(last);
                 }
                 if resp.drag_stopped() {
                     self.level_flucht = (None, None);
@@ -1169,6 +1228,7 @@ impl PanelUi {
                                         self.enclosure = k;
                                     }
                                 }
+                                openecraft_core::installation::retag_orphans(prj);
                             }
                             Err(e) => self.status = e,
                         }

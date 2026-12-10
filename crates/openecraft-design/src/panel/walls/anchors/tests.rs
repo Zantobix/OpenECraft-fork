@@ -358,3 +358,48 @@ fn walls_edited_at_random_never_panic() {
     }
     assert_eq!(found, 0);
 }
+
+#[test]
+fn every_area_closed_by_a_wall_drawn_across_is_a_room() {
+    // R16.24: a wall drawn across a room sometimes made no new room on its far side.
+    let mut seed: u64 = 99;
+    let mut rnd = move || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((seed >> 33) as f32) / (1u64 << 31) as f32
+    };
+    for run in 0..80 {
+        let (mut prj, level, _) = garden_house();
+        for _ in 0..2 {
+            let ws = walls(&prj, level);
+            let (i, j) = ((rnd() * ws.len() as f32) as usize % ws.len(), (rnd() * ws.len() as f32) as usize % ws.len());
+            if i == j {
+                continue;
+            }
+            let (s, t) = (0.15 + rnd() * 0.7, 0.15 + rnd() * 0.7);
+            // Its ends anywhere on the walls, not only on their axes (where the pen catches them).
+            let a = ws[i].at(ws[i].length() * s, (rnd() - 0.5) * ws[i].thickness);
+            let b = ws[j].at(ws[j].length() * t, (rnd() - 0.5) * ws[j].thickness);
+            if add_wall(&mut prj, level, a, b, 115.0).is_err() {
+                continue;
+            }
+            if let Err(e) = close_areas(&mut prj, level) {
+                let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+                panic!("run {run}: {e}\nwalls {:?}\nspaces {:?}", walls(&prj, level).iter().map(|w| (w.a, w.b, w.thickness)).collect::<Vec<_>>(), lv.spaces.iter().map(|s| (&s.name, &s.seed, &s.outline)).collect::<Vec<_>>());
+            }
+            let ws = walls(&prj, level);
+            let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+            for w in &ws {
+                for side in [1.0, -1.0] {
+                    let q = w.at(w.length() / 2.0, side * (w.thickness / 2.0 + 60.0));
+                    // (Slivers under 1 m² between walls nearly in line are no rooms.)
+                    // (A sliver joined to a room by a gap at the end of a wall is part of it.)
+                    let Ok(area) = area_at(&ws, q) else { continue };
+                    if polygon_area(&area) >= 1.0e6 && !ws.iter().any(|o| o.contains(q, 0.0)) {
+                        assert!(lv.spaces.iter().any(|s| crate::panel::inside_outline(&s.outline, q) || (polygon_area(&s.outline) - polygon_area(&area)).abs() < 1.0e3), "run {run}: {q:?} of {:?} in no room; walls {:?} {:?}", w, ws.iter().map(|w| (w.a, w.b, w.thickness)).collect::<Vec<_>>(), lv.spaces.iter().map(|s| &s.outline).collect::<Vec<_>>());
+                    }
+                }
+            }
+        }
+    }
+}
+

@@ -420,8 +420,11 @@ fn walls_from_rooms(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn close_areas(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     let made: Vec<String> = walls::close_areas(prj, level)?.into_iter().map(|k| prj.layout.enclosures[k].name.clone()).collect();
+    // The devices that went into a new room take its location (R16.25).
+    let renamed: Vec<Value> = openecraft_core::installation::retag_orphans(prj).into_iter().map(|(o, n)| json!({ "from": o, "to": n })).collect();
     let mut v = walls_json(prj, level);
     v["made"] = json!(made);
+    v["renamed"] = json!(renamed);
     Ok(v)
 }
 

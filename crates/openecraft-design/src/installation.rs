@@ -659,8 +659,9 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
 }
 
 /// Devices whose tag names the location of a room that is gone (two rooms joined when
-/// the wall between them went) take the location of the room they are in, renamed
-/// everywhere ([`moved_tag`]). Gives the old and new tags.
+/// the wall between them went), or of another room of the walls of their level (a wall
+/// drawn across their room put them into the new one, R16.25), take the location of the
+/// room they are in, renamed everywhere ([`moved_tag`]). Gives the old and new tags.
 pub fn retag_orphans(prj: &mut Project) -> Vec<(String, String)> {
     let rooms = panel::rooms(&prj.layout);
     // Every location of the layout (rooms, cabinets, buildings) is still there.
@@ -668,12 +669,18 @@ pub fn retag_orphans(prj: &mut Project) -> Vec<(String, String)> {
     let loc = crate::model::structure::Aspect::Location;
     let mut todo: Vec<(String, String, String)> = Vec::new();
     for &ri in &rooms {
-        for it in prj.layout.enclosures[ri].items.iter().filter(|i| !i.tag.is_empty()) {
+        let e = &prj.layout.enclosures[ri];
+        // The other rooms of the walls of its level.
+        let beside: Vec<String> = if e.space == 0 { Vec::new() } else { rooms.iter().map(|&k| &prj.layout.enclosures[k]).filter(|o| o.space != 0 && o.level == e.level && o.id != e.id).map(|o| location_of(&o.name)).collect() };
+        for it in e.items.iter().filter(|i| !i.tag.is_empty()) {
             let Some(from) = crate::model::structure::tag_segments(&it.tag).into_iter().find(|(a, _)| *a == loc).map(|(_, s)| s.trim_start_matches('+').to_string()) else { continue };
-            if known.contains(&from) {
+            if known.contains(&from) && !beside.contains(&from) {
                 continue;
             }
             let to = location_of(&prj.layout.enclosures[location_room(prj, ri, it)].name);
+            if to == from {
+                continue;
+            }
             todo.push((it.tag.clone(), from, to));
         }
     }

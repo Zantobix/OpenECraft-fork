@@ -1005,3 +1005,34 @@ fn a_device_outside_sits_on_the_facade_of_its_wall() {
     let pl = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), wz, e.item(id).unwrap()).unwrap();
     assert!((pl.at[1] - (lo[1] - 160.0)).abs() < 1.0, "{:?} against {:?}", pl.at, lo);
 }
+
+#[test]
+fn a_wall_drawn_across_a_room_leaves_its_devices_where_they_are() {
+    // R16.25: the devices on the far side of a new wall stayed in the old room, pushed
+    // onto its walls; now they keep their place and go into the new room.
+    let (mut prj, level, _) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([1000.0, 1500.0]), None, false).unwrap();
+    let wz_id = prj.layout.enclosures[wz].id;
+    let near = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [1000.0, 100.0], Some(300.0)).unwrap();
+    let far = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 100.0], Some(300.0)).unwrap();
+    let back = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [3200.0, 2900.0], Some(300.0)).unwrap();
+    let at = |prj: &Project, id: u64| {
+        let ri = prj.layout.enclosures.iter().position(|e| e.is_room() && e.item(id).is_some()).unwrap();
+        let pl = crate::installation::placed(prj, &crate::panel::site_poses(prj), ri, prj.layout.enclosures[ri].item(id).unwrap()).unwrap();
+        (ri, pl.at)
+    };
+    let before: Vec<[f32; 2]> = [near, far, back].iter().map(|&id| at(&prj, id).1).collect();
+    add_wall(&mut prj, level, [2000.0, 0.0], [2000.0, 3000.0], INNER_WALL).unwrap();
+    // (The new room, and the one beside it that was no room yet.)
+    assert!(!close_areas(&mut prj, level).unwrap().is_empty());
+    for (k, &id) in [near, far, back].iter().enumerate() {
+        let (ri, q) = at(&prj, id);
+        assert!((q[0] - before[k][0]).abs() < 1.0 && (q[1] - before[k][1]).abs() < 1.0, "{k}: {q:?} was {:?}", before[k]);
+        // In the room on its side of the new wall.
+        let right = before[k][0] > 2000.0;
+        let e = &prj.layout.enclosures[ri];
+        let x = e.site.unwrap().x;
+        assert_eq!(x > 1900.0, right, "{k}: in {}", e.name);
+    }
+    assert!(prj.layout.enclosures.iter().any(|e| e.id == wz_id));
+}

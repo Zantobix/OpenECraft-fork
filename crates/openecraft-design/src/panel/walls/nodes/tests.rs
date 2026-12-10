@@ -53,11 +53,12 @@ fn the_ends_of_a_short_wall_are_two_nodes() {
 #[test]
 fn walls_at_a_slight_angle_leave_the_room_closed_and_without_a_slit() {
     // Bends of 5° and of 2.6°: the room is found and has no slit into the wedge between the
-    // ends of the walls.
+    // ends of the walls. (The bend of 2.6° counts as straight: a room takes bends under 3°
+    // for walls crossing, R16.24.)
     let p = [([0.0, 859.36304], [3501.724, 3106.091]), ([3501.7246, 3106.0913], [5624.3135, 4819.5557]), ([5624.3135, 4819.5557], [3957.792, 4743.066]), ([3957.792, 4743.066], [0.0, 4743.066]), ([0.0, 4743.066], [0.0, 859.36304])];
     let ws: Vec<BuildingWall> = p.iter().enumerate().map(|(i, &(a, b))| wall(i as u64 + 1, a, b)).collect();
     for q in [[2000.0, 4000.0], [1000.0, 3000.0], [3000.0, 4000.0]] {
-        assert_eq!(area_at(&ws, q).map(|o| o.len()), Ok(5), "{q:?}");
+        assert_eq!(area_at(&ws, q).map(|o| o.len()), Ok(4), "{q:?}");
     }
 }
 
