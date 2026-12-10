@@ -1253,3 +1253,27 @@ fn a_shelter_of_two_walls_is_closed_by_room_boundaries() {
     let at = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), ri, e.item(id).unwrap()).unwrap().at;
     assert!(at[1] < 2500.0, "on a wall, not on the boundary: {at:?}");
 }
+
+#[test]
+fn a_door_in_a_slanted_wall_is_turned_with_it() {
+    let (mut prj, level, slant) = slanted_house();
+    let ri = add_space(&mut prj, level, "+WZ", Some([2000.0, 2000.0]), None, false).unwrap();
+    add_opening(&mut prj, level, slant, Opening::Door, Some(1500.0), None, None, Swing::LeftIn, true).unwrap();
+    let e = &prj.layout.enclosures[ri];
+    let it = e.items.iter().find(|i| i.kind == ItemKind::Cutout && i.opening == Opening::Door).unwrap();
+    let tris = turned_cutout(e, it, 0.5).expect("turned on a slanted wall");
+    // Every corner lies in the door's own box on its face, not in a box along the axes.
+    for q in tris.iter().flatten() {
+        let [x, y, z] = crate::panel::point_on_face(e, it.face, *q);
+        assert!(x > it.x - 0.1 && x < it.x + it.w + 0.1 && y > it.y - 0.1 && y < it.y + it.h + 0.1, "{x} {y}");
+        assert!(z > it.z - 0.6 && z < it.z + it.d + 0.6, "{z}");
+    }
+    // Its box along the axes is wider than the door (what was drawn before).
+    let (lo, hi) = crate::panel::item_box(e, it);
+    assert!((hi[0] - lo[0]) * (hi[2] - lo[2]) > 2.0 * it.w * it.d);
+    // A door in a wall along an axis keeps its box.
+    let straight = e.items.iter().find(|i| i.kind == ItemKind::Cutout && crate::panel::side(e, i.face).map(|w| { let d = w.dir(); d[0].abs() < 1e-3 || d[1].abs() < 1e-3 }).unwrap_or(false));
+    if let Some(s) = straight {
+        assert!(turned_cutout(e, s, 0.5).is_none());
+    }
+}

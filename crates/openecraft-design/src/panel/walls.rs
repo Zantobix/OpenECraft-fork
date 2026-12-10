@@ -2009,6 +2009,21 @@ pub fn window_front(w: &BuildingWall) -> Option<&WallOpening> {
     w.openings.iter().find(|o| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0)
 }
 
+/// The box of a door or window of a room's wall turned with the wall, `proud` mm out of
+/// both of its surfaces (placed like a model, [`super::place_triangles`]); `None` on a
+/// wall along an axis, where its box ([`super::item_box`]) is the same.
+pub fn turned_cutout(e: &Enclosure, it: &PanelItem, proud: f32) -> Option<Vec<crate::parts::vec3::Tri>> {
+    if !e.is_room() || it.kind != ItemKind::Cutout || !it.face.is_wall() {
+        return None;
+    }
+    let [_, u, ..] = super::face_frame(e, it.face);
+    if u[0].abs() < 1e-4 || u[2].abs() < 1e-4 {
+        return None;
+    }
+    let tris = super::plate_box([it.x, it.y, it.z - proud], [it.x + it.w, it.y + it.h, it.z + it.d + proud]);
+    Some(super::place_triangles(e, it, tris))
+}
+
 /// Glass round a corner where two window fronts of level `lv` meet (R16.8): no wall left
 /// between their windows. For each such corner, the two areas from the end of each window
 /// to the corner (to clear) and the lines of the glass on to the corner: its two faces and

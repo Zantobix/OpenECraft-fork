@@ -1666,6 +1666,21 @@ impl PanelUi {
                     }
                     continue;
                 }
+                // A door or window of a slanted wall: turned with the wall.
+                if let Some(tris) = panel::walls::turned_cutout(e, it, 0.5) {
+                    let side = wall_side(&mut s, it.face, (b0, b1), false, true);
+                    for tri in tris {
+                        let w = tri.map(up);
+                        let n = norm(cross(sub(w[1], w[0]), sub(w[2], w[0])));
+                        if n == [0.0; 3] {
+                            continue;
+                        }
+                        let normal = pose.turn(n);
+                        let w = w.map(|q| pose.apply(q));
+                        s.faces.push(SceneFace { pts: [w[0], w[1], w[2], w[2]], n: 3, normal, color: lit(base, normal), layer: 0, side, obj, item: Some((k, it.id)), outline: false, decal: false, pv: None });
+                    }
+                    continue;
+                }
                 let (layer, side) = match it.kind {
                     ItemKind::Cutout if it.face.is_wall() => (0, wall_side(&mut s, it.face, (b0, b1), false, true)),
                     ItemKind::Cutout => (1, None),
