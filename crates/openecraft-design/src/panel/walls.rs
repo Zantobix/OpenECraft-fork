@@ -2051,6 +2051,12 @@ fn recabinet(prj: &mut Project, level: u64, cabinets: &[Cabinet]) {
         let Some(room) = room_with(prj, level, mid).or_else(|| super::room_of(&prj.layout, ci)) else { continue };
         let Some(site) = prj.layout.enclosures[room].site else { continue };
         let mut place = SitePlace { x: at[0] - site.x, z: at[1] - site.z, angle };
+        // Its middle in no room for now (the other side of a wall drawn across its room
+        // not a room yet): it stays where it is until that is one (R17.11).
+        if room_with(prj, level, mid).is_none() {
+            let _ = super::set_room(prj, ci, Some(room), Some(place));
+            continue;
+        }
         // A cabinet on a wall stays on it, turned with it where it slants now (R16.20).
         let hung = super::wall_mounted(&prj.layout.enclosures[ci]);
         if hung {

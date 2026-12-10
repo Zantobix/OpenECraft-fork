@@ -1069,6 +1069,35 @@ fn a_wall_drawn_across_a_room_leaves_its_devices_where_they_are() {
 }
 
 #[test]
+fn a_wall_drawn_across_a_room_leaves_its_cabinet_where_it_is() {
+    // R17.11: the devices stayed, but the UV moved.
+    for x in [1000.0, 3000.0] {
+        let (mut prj, level, _) = house();
+        let wz = add_space(&mut prj, level, "+WZ", Some([1000.0, 1500.0]), None, false).unwrap();
+        let cab = Enclosure { id: prj.new_id(), name: "+UV1".into(), width: 550.0, height: 1100.0, depth: 140.0, ..Default::default() };
+        prj.layout.enclosures.push(cab);
+        let ci = prj.layout.enclosures.len() - 1;
+        // On the rear wall, its front to -z.
+        let on_wall = crate::panel::against_wall(&prj, wz, ci, SitePlace { x, z: 2930.0, angle: 180.0 });
+        crate::panel::set_room(&mut prj, ci, Some(wz), Some(on_wall)).unwrap();
+        let at = |prj: &Project| {
+            let ri = crate::panel::room_of(&prj.layout, ci).unwrap();
+            let s = prj.layout.enclosures[ri].site.unwrap();
+            let f = crate::panel::footprint(prj, ri, ci).map(|q| [q[0] + s.x, q[1] + s.z]);
+            (ri, f)
+        };
+        let (_, before) = at(&prj);
+        add_wall(&mut prj, level, [2000.0, 0.0], [2000.0, 3000.0], INNER_WALL).unwrap();
+        close_areas(&mut prj, level).unwrap();
+        let (ri, after) = at(&prj);
+        for k in 0..4 {
+            assert!((after[k][0] - before[k][0]).abs() < 1.0 && (after[k][1] - before[k][1]).abs() < 1.0, "{x}: {after:?} was {before:?}");
+        }
+        assert_eq!(prj.layout.enclosures[ri].site.unwrap().x > 1900.0, x > 2000.0, "{x}");
+    }
+}
+
+#[test]
 fn a_stretch_of_wall_moved_off_the_others_leaves_no_step_at_its_corners() {
     // R16.5 (picture 1 of 10.12.): the stretch with the door between the two walls of the
     // WC split off and moved into the living room: a step at both its corners.
