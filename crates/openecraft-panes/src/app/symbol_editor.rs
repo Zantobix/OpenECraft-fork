@@ -1433,16 +1433,16 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let inst = symbol_preview(u);
     // What is derived in blue, or in its own colours (R35.4); the copies repeated per piece
     // like it or in violet.
-    let derived = if se.preview.plain { None } else { Some(Ink::Ghost) };
+    let (derived, ink) = derived_ink(se.preview);
     if !under.is_empty() {
         let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: derived, mirror: None, textures: None, links: Vec::new() };
-        render::draw_prims(&mut g, under, &inst, Ink::Ghost);
+        render::draw_prims(&mut g, under, &inst, ink);
     }
     let copies = std::mem::take(&mut se.copies);
     if !copies.is_empty() {
         let force = if se.preview.repeated { Some(Ink::Color(family::REPEATED)) } else { derived };
         let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force, mirror: None, textures: None, links: Vec::new() };
-        render::draw_prims(&mut g, &copies, &inst, Ink::Ghost);
+        render::draw_prims(&mut g, &copies, &inst, ink);
     }
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
@@ -1787,4 +1787,11 @@ pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
         u.pins.push(UserPin { pos, label: symlib::next_pin_label(u), internal: false });
         se.hit = Some(Hit::Pin(u.pins.len() - 1));
     }
+}
+
+/// How the elements of other layers and values are drawn (R35.4): in blue, or with the
+/// preview without the derived colour as the drawing has them (forced ink, ink of
+/// elements without a colour of their own).
+pub fn derived_ink(p: family::Preview) -> (Option<Ink>, Ink) {
+    if p.plain { (None, Ink::Line) } else { (Some(Ink::Ghost), Ink::Ghost) }
 }

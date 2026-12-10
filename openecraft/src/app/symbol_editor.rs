@@ -967,7 +967,7 @@ impl App {
                                 let own = !o.inherited;
                                 // The head of the parameter in the grey of the values (R35.1).
                                 let width = (ui.available_width() - 14.0).max(160.0);
-                                card_with(ui, false, width, |ui| {
+                                head_card(ui, width, |ui| {
                                     ui.horizontal(|ui| {
                                         if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
                                             ui.data_mut(|d| d.insert_temp(id, !open));
@@ -1159,7 +1159,7 @@ impl App {
                         let id = ui.make_persistent_id("symed_count_folder");
                         let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
                         let width = (ui.available_width() - 14.0).max(160.0);
-                        card_with(ui, false, width, |ui| {
+                        head_card(ui, width, |ui| {
                             ui.horizontal(|ui| {
                                 if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the settings of the number")).clicked() {
                                     ui.data_mut(|d| d.insert_temp(id, !open));
@@ -1282,7 +1282,7 @@ impl App {
                         // The variants of a family without a number: a choice of exactly one,
                         // the first one the default; the one shown is chosen by its button.
                         let width = (ui.available_width() - 14.0).max(160.0);
-                        card_with(ui, false, width, |ui| {
+                        head_card(ui, width, |ui| {
                             ui.horizontal(|ui| {
                                 ui.strong(tr("Variant"));
                                 let first = vs.first().map(|v| v.name.clone()).unwrap_or_default();

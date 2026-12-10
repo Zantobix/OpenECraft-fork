@@ -620,6 +620,13 @@ pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&m
     (r.response, r.inner)
 }
 
+/// The head of a parameter (R35.1): a card in the grey the values stand on (the
+/// ground of the place they are dropped on).
+pub fn head_card<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (egui::Response, R) {
+    let w = ui.visuals().widgets.inactive;
+    egui::Frame::NONE.fill(w.bg_fill).stroke(w.bg_stroke).show(ui, |ui| card_with(ui, false, width, add)).inner
+}
+
 /// The name of a variant or option on its card: a click renames it (`can`), Enter or a
 /// click elsewhere keeps the new name, Esc leaves the old one.
 pub fn name_field(ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, name: &str, can: bool, edits: &mut Vec<Edit>) -> bool {
@@ -1061,7 +1068,7 @@ pub fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, made: Option<&op
     let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
     let resp = match made.or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
         // Drawn by the graphics card like the large view, else painted.
-        Some(mesh) => match openecraft_canvas::panel_ui::mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("symed_model_picture", part, made.map(|m| m.vertices.len())))) {
+        Some(mesh) => match openecraft_canvas::panel_ui::mesh_view::mesh_picture(ui, mesh, size, ui.next_auto_id().with("symed_model_picture")) {
             Some(r) => r,
             None => openecraft_ui::part_editor::mesh_picture(ui, mesh, size),
         },

@@ -251,3 +251,30 @@ fn the_wall_stays_when_the_flush_box_is_chosen() {
     assert_eq!(reference_kept(Some(Reference::Rail), true), Some(Reference::Rail));
     assert_eq!(reference_kept(None, true), None);
 }
+
+#[test]
+fn the_picture_of_each_value_shows_that_value_and_not_the_default() {
+    // Review R35.12: the pictures of the values of a parameter are the model with that
+    // value, each one different from the default.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let doc = Doc::Family(k.into());
+    let model = |with: &[String]| family_mesh(&prj, &doc, "1", &families::shown_options(&prj, k, with)).unwrap();
+    let default = model(&[]);
+    for (_, o) in families::options(&prj, k) {
+        if families::shown_options(&prj, k, &[]).contains(&o.key) {
+            continue;
+        }
+        let m = model(&families::toggle(&prj, k, &[], &o.key));
+        assert!(m.vertices != default.vertices || m.colors != default.colors, "{} is drawn as the default", o.key);
+    }
+}
+
+#[test]
+fn without_the_derived_colour_the_other_elements_are_drawn_as_lines() {
+    // Found while checking R35.4: elements without a colour of their own stayed blue with
+    // the preview without the derived colour.
+    use crate::app::symbol_editor::derived_ink;
+    assert_eq!(derived_ink(Preview { plain: true, ..Preview::default() }), (None, Ink::Line));
+    assert_eq!(derived_ink(Preview::default()), (Some(Ink::Ghost), Ink::Ghost));
+}
