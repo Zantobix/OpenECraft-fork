@@ -44,6 +44,7 @@ pub enum Tool {
     Circle,
     Ellipse,
     Arc,
+    Sector,
     Polyline,
     Polygon,
     Dimension(DimKind),
@@ -75,7 +76,7 @@ impl Tool {
     fn points(&self) -> Option<usize> {
         match self {
             Tool::Line | Tool::Rect | Tool::Circle | Tool::Ellipse | Tool::CableDef | Tool::DeviceBox | Tool::StructureBox => Some(2),
-            Tool::Arc | Tool::Dimension(_) => Some(3),
+            Tool::Arc | Tool::Sector | Tool::Dimension(_) => Some(3),
             _ => None,
         }
     }
@@ -87,6 +88,7 @@ impl Tool {
             Tool::Circle => ShapeKind::Circle,
             Tool::Ellipse => ShapeKind::Ellipse,
             Tool::Arc => ShapeKind::Arc,
+            Tool::Sector => ShapeKind::Arc,
             Tool::Polyline => ShapeKind::Polyline,
             Tool::Polygon => ShapeKind::Polygon,
             _ => return None,
@@ -954,8 +956,8 @@ fn decode_image(ctx: &egui::Context, doc: &openecraft_core::document::Document) 
     openecraft_ui::pictures::decode(&doc.bytes().ok()?, openecraft_ui::pictures::max_side(ctx))
 }
 
-fn ghost_shape(g: &mut dyn Draw, kind: ShapeKind, a: P, b: P, pts: Vec<P>, sweep_deg: f32) {
-    let s = Shape { kind, a, b, pts, sweep: sweep_deg, ..Default::default() };
+fn ghost_shape(g: &mut dyn Draw, kind: ShapeKind, a: P, b: P, pts: Vec<P>) {
+    let s = Shape { kind, a, b, pts, ..Default::default() };
     render::draw_shape(g, &s, Ink::Ghost);
 }
 
@@ -1050,6 +1052,7 @@ impl Editor {
             Tool::Line | Tool::Rect | Tool::Ellipse | Tool::Markup(MarkupKind::Line | MarkupKind::Rect | MarkupKind::Cloud, _) => tr("Click start point, click end point · Esc or right click to finish").to_string(),
             Tool::Circle => tr("Click the centre, then a point of the circle · Esc or right click to finish").to_string(),
             Tool::Arc => tr("Click the centre, the start point and the end point (counter-clockwise) · Esc or right click to finish").to_string(),
+            Tool::Sector => tr("Click the centre, the start point and the end point of the sector (counter-clockwise) · Esc or right click to finish").to_string(),
             Tool::Polyline | Tool::Polygon => tr_fmt!("Click the corner points · double click, {} or right click ends the shape · Esc to finish", self.key(finish)),
             Tool::Dimension(_) => tr("Click the two points to measure, then the position of the dimension line · Esc or right click to finish").to_string(),
             Tool::ConnDef => tr("Click on a wire: the point defines number, colour, cross-section and cable core of the connection · Esc or right click to finish").to_string(),
@@ -2044,7 +2047,7 @@ impl Editor {
             }
             Tool::Line | Tool::Rect | Tool::Circle | Tool::Ellipse => {
                 if let (Some(&a), Some(kind)) = (self.pts.first(), self.tool.shape_kind()) {
-                    ghost_shape(g, kind, a, sn, Vec::new(), 0.0);
+                    ghost_shape(g, kind, a, sn, Vec::new());
                 }
             }
             Tool::DeviceBox => {
@@ -2062,9 +2065,12 @@ impl Editor {
                     render::draw_structure_box(g, &StructureBox { a: r.min, b: r.max, ..Default::default() }, Ink::Ghost);
                 }
             }
-            Tool::Arc => match self.pts.as_slice() {
+            Tool::Arc | Tool::Sector => match self.pts.as_slice() {
                 [c] => g.line(*c, sn, render::SYMBOL_W, Ink::Ghost, true),
-                [c, s] => ghost_shape(g, ShapeKind::Arc, *c, *s, Vec::new(), sweep(*c, *s, sn)),
+                [c, s] => {
+                    let arc = Shape { kind: ShapeKind::Arc, a: *c, b: *s, sweep: sweep(*c, *s, sn), pie: self.tool == Tool::Sector, ..Default::default() };
+                    render::draw_shape(g, &arc, Ink::Ghost);
+                }
                 _ => {}
             },
             Tool::Polyline | Tool::Polygon => {
@@ -2072,7 +2078,7 @@ impl Editor {
                     let mut pts = self.pts.clone();
                     pts.push(sn);
                     let kind = self.tool.shape_kind().unwrap_or_default();
-                    ghost_shape(g, kind, P::default(), P::default(), pts, 0.0);
+                    ghost_shape(g, kind, P::default(), P::default(), pts);
                 }
             }
             Tool::Dimension(kind) => match self.pts.as_slice() {
@@ -2444,13 +2450,14 @@ impl Editor {
             tool => {
                 let Some(kind) = tool.shape_kind() else { return };
                 let (a, b) = (pts[0], pts[1]);
-                let sweep_deg = if kind == ShapeKind::Arc { sweep(a, b, pts[2]) } else { 0.0 };
-                if a.same(b) || (kind == ShapeKind::Arc && sweep_deg == 0.0) {
+                let swept = kind == ShapeKind::Arc;
+                let sweep_deg = if swept { sweep(a, b, pts[2]) } else { 0.0 };
+                if a.same(b) || (swept && sweep_deg == 0.0) {
                     return;
                 }
                 let id = prj.new_id();
                 let layer = graphics::new_item_layer(prj, &active, graphics::GraphicKind::Shape);
-                prj.pages[page_i].graphics_mut().shapes_mut().push(Shape { id, kind, a, b, sweep: sweep_deg, layer, ..Default::default() });
+                prj.pages[page_i].graphics_mut().shapes_mut().push(Shape { id, kind, a, b, sweep: sweep_deg, pie: tool == Tool::Sector, layer, ..Default::default() });
             }
         }
     }
@@ -2800,7 +2807,7 @@ impl Editor {
             tool => {
                 let Some(needed) = tool.points() else { return };
                 if let Some(sn) = click {
-                    if self.pts.last().is_some_and(|l| l.same(sn)) && tool != Tool::Arc {
+                    if self.pts.last().is_some_and(|l| l.same(sn)) && !matches!(tool, Tool::Arc | Tool::Sector) {
                         return;
                     }
                     self.pts.push(sn);

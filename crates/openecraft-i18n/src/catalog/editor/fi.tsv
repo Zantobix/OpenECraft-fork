@@ -436,6 +436,7 @@ Click on the wall: the part goes there at its mounting height	Napsauta seinää:
 Click or type the base point the coordinates are shown relative to (typed x y from the current base point, !x y on the page) · Esc to cancel	Napsauta tai kirjoita peruspiste, josta koordinaatit näytetään (kirjoitetut x y nykyisestä peruspisteestä, !x y sivulla) · Esc peruuttaa
 Click or window: add to the selection or take out of it	Napsautus tai ikkuna: lisää valintaan tai poista siitä
 Click start and end point	Napsauta alku- ja loppupistettä
+Click the centre, the start point and the end point of the sector (counter-clockwise) · Esc or right click to finish	Napsauta sektorin keskipistettä, alkupistettä ja loppupistettä (vastapäivään) · Esc tai hiiren oikea painike lopettaa
 Click the corners of a machine or building, double-click to finish	Napsauta koneen tai rakennuksen kulmia, lopeta kaksoisnapsauttamalla
 Click the corners of the plot boundary · click the first one, double-click or Enter: close · Backspace: back · Esc: stop	Napsauta tontin rajan kulmia · napsauta ensimmäistä, kaksoisnapsauta tai Enter: sulje · Askelpalautin: takaisin · Esc: lopeta
 Click the ends of the inner walls; every click starts the next one, ends near a wall snap onto it. Esc, Enter or a double-click ends the chain, Esc again the tool.	Napsauta väliseinien päitä; jokainen napsautus aloittaa seuraavan, seinän lähellä olevat päät tarttuvat siihen. Esc, Enter tai kaksoisnapsautus päättää ketjun, toinen Esc työkalun.
@@ -1888,6 +1889,7 @@ Peak power	Huipputeho
 Persistent sign-in is available on Windows. Browser and other desktop sessions stay signed in only while the app is open.	Pysyvä kirjautuminen on käytettävissä Windowsissa. Selaimessa ja muissa työpöytäympäristöissä kirjautuminen säilyy vain sovelluksen ollessa auki.
 Pick a part in the list.	Valitse osa luettelosta.
 Picture of	Kuva kohteesta
+Pie of a circle: centre, start point and end point	Ympyrän sektori: keskipiste, alkupiste ja loppupiste
 Pin to the top of the list	Kiinnitä luettelon alkuun
 Pin-out	Nastajärjestys
 Pipe run	Putkireitti
@@ -2345,6 +2347,7 @@ Section properties	Osion ominaisuudet
 Section properties…	Osion ominaisuudet…
 Section {} is now section {}	Osio {} on nyt osio {}
 Section, exploded view and dimensions below belong to view 1.	Alla oleva leikkaus, räjäytyskuva ja mitat kuuluvat näkymään 1.
+Sector	Sektori
 See-through PV modules	Läpinäkyvät aurinkopaneelit
 Seen on the mating faces; the colours are those of the wires and cable cores at the pins.	Nähtynä liitinpinnoilta; värit ovat nastojen johtimien ja kaapelijohtimien värit.
 Segment {}	Segmentti {}

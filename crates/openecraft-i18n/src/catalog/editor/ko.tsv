@@ -425,6 +425,7 @@ Click on the wall: the part goes there at its mounting height	벽을 클릭하�
 Click or type the base point the coordinates are shown relative to (typed x y from the current base point, !x y on the page) · Esc to cancel	좌표의 기준이 되는 기준점을 클릭하거나 입력 (입력한 x y 는 현재 기준점에서, !x y 는 페이지의 점) · Esc로 취소
 Click or window: add to the selection or take out of it	클릭 또는 창: 선택에 추가하거나 선택에서 제거
 Click start and end point	시작점과 끝점을 클릭하세요
+Click the centre, the start point and the end point of the sector (counter-clockwise) · Esc or right click to finish	부채꼴의 중심, 시작점, 끝점을 클릭(반시계 방향) · Esc 또는 오른쪽 클릭으로 종료
 Click the corners of a machine or building, double-click to finish	기계 또는 건물의 모서리를 클릭하고 두 번 클릭하여 완료
 Click the corners of the plot boundary · click the first one, double-click or Enter: close · Backspace: back · Esc: stop	부지 경계의 꼭짓점 클릭 · 첫 번째 클릭, 더블클릭 또는 Enter: 닫기 · Backspace: 뒤로 · Esc: 중지
 Click the ends of the inner walls; every click starts the next one, ends near a wall snap onto it. Esc, Enter or a double-click ends the chain, Esc again the tool.	내벽의 끝점을 클릭하십시오. 클릭할 때마다 다음 내벽이 시작되며, 벽 근처의 끝점은 벽에 맞춰집니다. Esc, Enter 또는 두 번 클릭으로 연속 그리기를 끝내고, Esc를 한 번 더 누르면 도구가 끝납니다.
@@ -1835,6 +1836,7 @@ Pause	일시 정지
 Peak power	피크 전력
 Pick a part in the list.	목록에서 부품을 선택하세요.
 Picture of	이미지 출처
+Pie of a circle: centre, start point and end point	부채꼴: 중심, 시작점, 끝점
 Pin to the top of the list	목록 위쪽에 고정
 Pin-out	핀 배치
 Pipe run	배관 경로
@@ -2281,6 +2283,7 @@ Section properties	구역 속성
 Section properties…	구역 속성…
 Section {} is now section {}	구역 {}은(는) 이제 구역 {}입니다
 Section, exploded view and dimensions below belong to view 1.	아래의 단면, 분해도 및 치수는 뷰 1에 속합니다.
+Sector	부채꼴
 See-through PV modules	태양광 모듈 투명하게
 Seen on the mating faces; the colours are those of the wires and cable cores at the pins.	결합면에서 본 모습입니다. 색상은 핀에 연결된 전선과 케이블 심선의 색상입니다.
 Segment {}	세그먼트 {}

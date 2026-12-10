@@ -432,6 +432,7 @@ Click on the wall: the part goes there at its mounting height	Fai clic sulla par
 Click or type the base point the coordinates are shown relative to (typed x y from the current base point, !x y on the page) · Esc to cancel	Fare clic o digitare il punto base a cui si riferiscono le coordinate (x y digitati dal punto base attuale, !x y sulla pagina) · Esc per annullare
 Click or window: add to the selection or take out of it	Clic o finestra: aggiungere alla selezione o toglierne
 Click start and end point	Fai clic sul punto iniziale e finale
+Click the centre, the start point and the end point of the sector (counter-clockwise) · Esc or right click to finish	Fai clic sul centro, sul punto iniziale e sul punto finale del settore (senso antiorario) · Esc o clic destro per terminare
 Click the corners of a machine or building, double-click to finish	Fai clic sugli angoli di una macchina o di un edificio, doppio clic per terminare
 Click the corners of the plot boundary · click the first one, double-click or Enter: close · Backspace: back · Esc: stop	Clicca sui vertici del confine del lotto · clicca sul primo, doppio clic o Invio: chiudi · Backspace: indietro · Esc: termina
 Click the ends of the inner walls; every click starts the next one, ends near a wall snap onto it. Esc, Enter or a double-click ends the chain, Esc again the tool.	Fai clic sulle estremità delle pareti interne; ogni clic inizia la successiva, le estremità vicine a una parete vi si agganciano. Esc, Invio o un doppio clic terminano la catena, di nuovo Esc lo strumento.
@@ -1867,6 +1868,7 @@ Pause	Pausa
 Peak power	Potenza di picco
 Pick a part in the list.	Scegliere un articolo dall'elenco.
 Picture of	Immagine di
+Pie of a circle: centre, start point and end point	Settore circolare: centro, punto iniziale e punto finale
 Pin to the top of the list	Fissa in cima all'elenco
 Pin-out	Piedinatura
 Pipe run	Percorso tubazioni
@@ -2321,6 +2323,7 @@ Section properties	Proprietà della sezione
 Section properties…	Proprietà della sezione…
 Section {} is now section {}	La sezione {} è ora la sezione {}
 Section, exploded view and dimensions below belong to view 1.	Sezione, vista esplosa e quote qui sotto appartengono alla vista 1.
+Sector	Settore
 See-through PV modules	Moduli FV trasparenti
 Seen on the mating faces; the colours are those of the wires and cable cores at the pins.	Vista sulle facce di accoppiamento; i colori sono quelli dei fili e dei conduttori del cavo ai pin.
 Segment {}	Segmento {}

@@ -432,6 +432,7 @@ Click on the wall: the part goes there at its mounting height	Klepněte na stěn
 Click or type the base point the coordinates are shown relative to (typed x y from the current base point, !x y on the page) · Esc to cancel	Klikněte nebo zadejte základní bod, ke kterému se souřadnice vztahují (zadané x y od aktuálního základního bodu, !x y na stránce) · Esc zruší
 Click or window: add to the selection or take out of it	Klepnutí nebo okno: přidat do výběru nebo z něj odebrat
 Click start and end point	Klikněte na počáteční a koncový bod
+Click the centre, the start point and the end point of the sector (counter-clockwise) · Esc or right click to finish	Klikněte na střed, počáteční bod a koncový bod výseče (proti směru hodinových ručiček) · Esc nebo pravé tlačítko ukončí
 Click the corners of a machine or building, double-click to finish	Klikněte na rohy stroje nebo budovy, poklikáním dokončete
 Click the corners of the plot boundary · click the first one, double-click or Enter: close · Backspace: back · Esc: stop	Klikněte na rohy hranice pozemku · klik na první, dvojklik nebo Enter: uzavřít · Backspace: zpět · Esc: ukončit
 Click the ends of the inner walls; every click starts the next one, ends near a wall snap onto it. Esc, Enter or a double-click ends the chain, Esc again the tool.	Klikněte na konce vnitřních stěn; každé kliknutí začne další, konce u stěny se k ní přichytí. Esc, Enter nebo dvojklik ukončí řetěz, další Esc nástroj.
@@ -1867,6 +1868,7 @@ Pause	Pozastavit
 Peak power	Špičkový výkon
 Pick a part in the list.	Vyberte díl ze seznamu.
 Picture of	Obrázek z
+Pie of a circle: centre, start point and end point	Kruhová výseč: střed, počáteční bod a koncový bod
 Pin to the top of the list	Připnout na začátek seznamu
 Pin-out	Zapojení pinů
 Pipe run	Potrubní trasa
@@ -2321,6 +2323,7 @@ Section properties	Vlastnosti oddílu
 Section properties…	Vlastnosti oddílu…
 Section {} is now section {}	Oddíl {} je nyní oddíl {}
 Section, exploded view and dimensions below belong to view 1.	Řez, rozložený pohled a kóty níže patří k pohledu 1.
+Sector	Výseč
 See-through PV modules	Průhledné FV moduly
 Seen on the mating faces; the colours are those of the wires and cable cores at the pins.	Pohled na čelní strany konektorů; barvy jsou barvy vodičů a žil kabelů na pinech.
 Segment {}	Segment {}

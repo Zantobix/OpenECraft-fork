@@ -174,7 +174,7 @@ impl App {
         if let Some(before) = pg.graphics_ready().and_then(|g| g.shapes().iter().find(|s| s.id == id).cloned()) {
             let mut drawn = before.clone();
             let s = &mut drawn;
-            ui.label(RichText::new(shape_title(s.kind)).strong());
+            ui.label(RichText::new(shape_title(s)).strong());
             egui::Grid::new("shprops").num_columns(2).show(ui, |ui| {
                 ui.label(tr("Line width"));
                 ui.horizontal(|ui| {
@@ -187,7 +187,7 @@ impl App {
                 ui.label(tr("Dashed"));
                 ui.checkbox(&mut s.dashed, "");
                 ui.end_row();
-                if graphics::closed(s.kind) {
+                if graphics::shape_closed(s) {
                     ui.label(tr("Filled"));
                     ui.checkbox(&mut s.fill, "");
                     ui.end_row();
