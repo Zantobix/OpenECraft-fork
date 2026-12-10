@@ -1,4 +1,5 @@
 use super::*;
+use crate::Mesh3d;
 
 fn part(number: &str, manufacturer: &str, group: &str, tech: &str) -> Part {
     Part { number: number.into(), manufacturer: manufacturer.into(), group: group.into(), tech_data: tech.into(), ..Default::default() }
@@ -232,7 +233,7 @@ fn search_by_reference(q: &PartQuery, parts: &[Part], revision: u64) -> SearchRe
         .collect();
     let mut frequency: BTreeMap<String, (String, usize)> = BTreeMap::new();
     for p in &hits {
-        for (k, _) in attributes(p) {
+        for (k, _) in search_attributes(p, Has::of(p)) {
             tally(&mut frequency, &k, 1);
         }
     }
@@ -246,7 +247,7 @@ fn search_by_reference(q: &PartQuery, parts: &[Part], revision: u64) -> SearchRe
         .take(MAX_ATTRIBUTE_FACETS)
         .map(|(name, _)| {
             let values = count(parts.iter().filter(|p| q.matches_except(p, Skip::Attribute(&name))).filter_map(|p| {
-                attributes(p).into_iter().find(|(k, _)| k.eq_ignore_ascii_case(&name)).map(|(_, v)| v)
+                search_attributes(p, Has::of(p)).into_iter().find(|(k, _)| k.eq_ignore_ascii_case(&name)).map(|(_, v)| v)
             }));
             Facet { name, values }
         })
@@ -301,4 +302,105 @@ fn sorting_by_keys_orders_like_the_comparison() {
             assert_eq!(crate::text::NaturalKey::new(a).cmp(&crate::text::NaturalKey::new(b)), crate::text::natural_cmp(a, b), "{a} {b}");
         }
     }
+}
+
+#[test]
+fn series_of_type_numbers() {
+    let cases = [
+        ("3RT2015-1BB41", Some("3RT20")),
+        ("3KD3034-0NE40-0", Some("3KD30")),
+        ("NA1-3200A-3200A-M/4", Some("NA1")),
+        ("NM8S-630R/315/3/M", Some("NM8S")),
+        ("3G3MX2-AB004-P-E", Some("3G3MX2")),
+        ("FB 10- 8", Some("FB")),
+        ("ÖLFLEX® CLASSIC 100", Some("ÖLFLEX")),
+        ("SZ.2327000", Some("SZ")),
+        ("CL09D400MWJ", Some("CL09")),
+        ("140EHC10500", Some("140EHC")),
+        ("20F", Some("20F")),
+        ("a22l-gg", Some("A22L")),
+        ("", None),
+        ("  ", None),
+    ];
+    for (type_number, expected) in cases {
+        assert_eq!(series(type_number).as_deref(), expected, "{type_number}");
+    }
+}
+
+#[test]
+fn technical_values_without_content_are_left_out() {
+    let p = Part {
+        voltage: r"$(MD_MACROS)\OEZ\CONTEO_OD-SM1".into(),
+        current: "-".into(),
+        power: "&le; 0.2".into(),
+        tech_data: "Colour: $(MD_MACROS)\\Wieland\\x.ema\nMounting holes: : 2,33; 48,45\nNC contacts: 0\nPoles: ?\nRated current: 32 A".into(),
+        ..Default::default()
+    };
+    // `0` is data ("no NC contact"), `-` and `?` are placeholders.
+    assert_eq!(
+        attributes(&p),
+        vec![
+            ("Power".to_string(), "≤ 0.2".to_string()),
+            ("Mounting holes".to_string(), "2,33; 48,45".to_string()),
+            ("NC contacts".to_string(), "0".to_string()),
+            ("Rated current".to_string(), "32 A".to_string())
+        ]
+    );
+}
+
+#[test]
+fn the_search_filters_by_series_and_by_what_parts_have() {
+    let with_3d = Part {
+        type_number: "3RT2015-1BB41".into(),
+        model_3d: Some(Mesh3d { triangles: vec![[0, 1, 2]], vertices: vec![[0.0; 3]; 3], ..Default::default() }.into()),
+        eplan_macro: r"$(MD_MACROS)\Siemens\3RT2015.ema".into(),
+        ..part("SIE.3RT2015-1BB41", "SIE", "Relays, contactors", "")
+    };
+    let with_sheet = Part { type_number: "3RT2016-1BB41".into(), datasheet: "https://example.com/3RT2016.pdf".into(), ..part("SIE.3RT2016-1BB41", "SIE", "Relays, contactors", "") };
+    let other = Part { type_number: "3RV2011-1AA10".into(), ..part("SIE.3RV2011-1AA10", "SIE", "Protection devices", "Datasheet: 3RV2 manual") };
+    let all = vec![with_3d, with_sheet, other];
+    let r = PartQuery::default().search(&all, 1);
+    let values = |name: &str| r.attributes.iter().find(|f| f.name == name).map(|f| f.values.iter().map(|v| (v.value.clone(), v.count)).collect::<Vec<_>>());
+    assert_eq!(values(SERIES), Some(vec![("3RT20".to_string(), 2), ("3RV20".to_string(), 1)]));
+    assert_eq!(values(HAS_3D), Some(vec![(YES.to_string(), 1)]));
+    assert_eq!(values(HAS_DATASHEET), Some(vec![(YES.to_string(), 1)]));
+    assert_eq!(values(HAS_MACRO), Some(vec![(YES.to_string(), 1)]));
+    assert_eq!(values(HAS_2D), None, "no part has a 2D view: no filter");
+
+    let q = PartQuery { attributes: vec![(SERIES.into(), "3rt20".into()), (HAS_3D.into(), YES.into())], ..Default::default() };
+    let r = q.search(&all, 1);
+    assert_eq!(r.parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["SIE.3RT2015-1BB41"]);
+    assert_eq!(q.apply(&all).0, 1, "the list filters alike");
+    // Told by `search_with` (parts without models, as the server keeps them).
+    let slim: Vec<Part> = all.iter().map(|p| Part { model_3d: None, ..p.clone() }).collect();
+    assert_eq!(q.search_with(&slim, 1, |i| Has::of(&all[i])).total, 1);
+    assert_eq!(q.search(&slim, 1).total, 0);
+    let numbers = |(n, parts): (usize, Vec<Part>)| (n, parts.into_iter().map(|p| p.number).collect::<Vec<_>>());
+    assert_eq!(numbers(q.apply_with(&slim, |i| Has::of(&all[i]))), numbers(q.apply(&all)), "the list told alike");
+}
+
+/// A part's own Series line (the connectors of the bundled catalog) wins over the
+/// series read from its type number.
+#[test]
+fn a_parts_own_series_wins_over_the_derived_one() {
+    let gx12 = Part { type_number: "CON-GX12-2M".into(), ..part("CON-GX12-2M", "Generic", "Connectors", "Series: GX12\nPoles: 2") };
+    let rj45 = Part { type_number: "CON-RJ45-8".into(), ..part("CON-RJ45-8", "Generic", "Connectors", "Series: RJ45") };
+    let plain = Part { type_number: "CON-X-1".into(), ..part("CON-X-1", "Generic", "Connectors", "") };
+    let all = vec![gx12, rj45, plain];
+    let r = PartQuery::default().search(&all, 1);
+    let series = r.attributes.iter().find(|f| f.name == SERIES).unwrap();
+    assert_eq!(series.values.iter().map(|v| v.value.as_str()).collect::<Vec<_>>(), ["CON", "GX12", "RJ45"]);
+    let q = PartQuery { attributes: vec![(SERIES.into(), "GX12".into())], ..Default::default() };
+    assert_eq!(q.search(&all, 1).parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["CON-GX12-2M"]);
+}
+
+/// Of more values than a facet lists, the most frequent are kept (in natural order).
+#[test]
+fn a_long_facet_keeps_its_most_frequent_values() {
+    let mut values: Vec<String> = (0..200).map(|i| format!("M{i:03}")).collect();
+    values.extend(std::iter::repeat_n("Z-frequent".to_string(), 5));
+    let counted = count(values.into_iter());
+    assert_eq!(counted.len(), MAX_FACET_VALUES);
+    assert!(counted.iter().any(|v| v.value == "Z-frequent" && v.count == 5), "kept although last in the alphabet");
+    assert!(counted.windows(2).all(|w| natural_cmp(&w[0].value, &w[1].value).is_le()));
 }

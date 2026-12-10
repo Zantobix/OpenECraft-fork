@@ -10,7 +10,7 @@ use crate::auth::{sha256_hex, Account};
 use crate::bundled::{self, Bundle};
 use openecraft_parts::accessory::{accessories_of, mains_of};
 use openecraft_parts::api::{Accessories, ExportInfo, HistoryRetention, Installed, PartQuery};
-use openecraft_parts::portal::{brief, content, Attachment, AttachmentKind, Catalog, ChangeKind, HistoryEntry, SearchResult};
+use openecraft_parts::portal::{brief, content, Attachment, AttachmentKind, Has, Catalog, ChangeKind, HistoryEntry, SearchResult};
 use openecraft_parts::{default_catalog, ConnectionPoint, Mesh3d, Model2d, Part, Shared};
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -375,6 +375,14 @@ struct Extra {
     file_size: u64,
     datasheet: bool,
     links: bool,
+    eplan_macro: bool,
+}
+
+impl Extra {
+    /// What the search offers as yes/no filters ([`Has`]).
+    fn has(&self) -> Has {
+        Has { model_3d: self.models & HAS_3D != 0, model_2d: self.models & HAS_2D != 0, datasheet: self.datasheet, eplan_macro: self.eplan_macro }
+    }
 }
 
 fn extra(p: &Part, models: u8) -> Extra {
@@ -385,6 +393,7 @@ fn extra(p: &Part, models: u8) -> Extra {
         // As the dashboard counts them: a datasheet field, link or file.
         datasheet: !p.datasheet_url().is_empty() || p.attachments.iter().any(|a| a.kind == AttachmentKind::Datasheet),
         links: !p.links.is_empty(),
+        eplan_macro: !p.eplan_macro.trim().is_empty(),
     }
 }
 
@@ -534,26 +543,32 @@ impl Store {
         Ok(self.backend.same_number_any_case(number)?.into_iter().find(|n| n != number && n.to_lowercase() == key))
     }
 
-    fn candidates(&self, q: &PartQuery) -> io::Result<Vec<Part>> {
+    /// The parts of the text and the numbers of `q`; `brief`: without their models,
+    /// files and the like, which the yes/no filters ([`openecraft_parts::portal::Has`])
+    /// need.
+    fn candidates(&self, q: &PartQuery, brief: bool) -> io::Result<Vec<Part>> {
         let words: Vec<String> = q.q.as_deref().unwrap_or("").split_whitespace().map(str::to_lowercase).collect();
-        self.backend.candidates(&words, &q.numbers, q.brief)
+        self.backend.candidates(&words, &q.numbers, brief)
     }
 
     pub fn list(&self, q: &PartQuery) -> io::Result<(usize, Vec<Part>)> {
         // Without a limit (the exports) the page is every matching part: one scan of the
         // database reads them faster than looking each of them up.
         if !q.numbers.is_empty() || q.limit.is_none() {
-            return Ok(q.apply(&self.candidates(q)?));
+            // The query briefs the page itself; the filters need the whole parts.
+            return Ok(q.apply(&self.candidates(q, q.brief && q.attributes.is_empty())?));
         }
-        let (total, page) = self.with_slim(|parts| q.apply(parts))?;
+        let (total, page) = self.with_index(|index| q.apply_with(&index.parts, |i| index.extras[i].has()))?;
         Ok((total, self.full(page, q.brief)?))
     }
 
     pub fn search(&self, q: &PartQuery) -> io::Result<SearchResult> {
         if !q.numbers.is_empty() {
-            return Ok(q.search(&self.candidates(q)?, self.revision));
+            // Whole parts (a list of favorites, not the database): the yes/no filters
+            // and their facets need them; the query briefs the parts it returns.
+            return Ok(q.search(&self.candidates(q, false)?, self.revision));
         }
-        let mut result = self.with_slim(|parts| q.search(parts, self.revision))?;
+        let mut result = self.with_index(|index| q.search_with(&index.parts, self.revision, |i| index.extras[i].has()))?;
         result.parts = self.full(std::mem::take(&mut result.parts), q.brief)?;
         Ok(result)
     }
@@ -657,13 +672,13 @@ impl Store {
     /// All parts (tests).
     #[cfg(test)]
     pub fn all_parts(&self) -> io::Result<Vec<Part>> {
-        self.candidates(&PartQuery::default())
+        self.candidates(&PartQuery::default(), false)
     }
 
     /// All parts with their models (every model in memory at once: tests only).
     #[cfg(test)]
     pub fn all(&self) -> io::Result<Vec<Part>> {
-        Ok(PartQuery::default().apply(&self.candidates(&PartQuery::default())?).1)
+        Ok(PartQuery::default().apply(&self.candidates(&PartQuery::default(), false)?).1)
     }
 
     /// Saves a change as the next revision (if it changes parts or catalogs), then
