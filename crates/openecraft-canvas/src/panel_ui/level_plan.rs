@@ -397,7 +397,19 @@ impl PanelUi {
             // The pen tool (R13.4): Enter ends the path open, Backspace takes its last piece
             // back.
             if matches!(self.tool, Tool::Walls | Tool::InnerWalls) && !self.wall_points.is_empty() {
-                if enter {
+                // A length typed without clicking into a field (R15.10): Enter sets the next
+                // wall that long towards the pointer.
+                let typed: String = ui.input(|i| i.events.iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t.clone()) } else { None }).collect());
+                self.pen_typed.extend(typed.chars().filter(|c| c.is_ascii_digit() || matches!(c, ',' | '.')));
+                let length = self.pen_typed.replace(',', ".").parse::<f32>().ok();
+                if enter && length.is_some() {
+                    let from = self.wall_points[self.wall_points.len() - 1];
+                    let angle = plan.filter(|q| (q.x - from.x).hypot(q.y - from.y) > 1.0).map_or(self.wall_dim.1, |q| (q.y - from.y).atan2(q.x - from.x).to_degrees());
+                    self.set_next_wall(prj, level, from, length.unwrap_or_default(), angle);
+                    self.pen_typed.clear();
+                } else if back && !self.pen_typed.is_empty() {
+                    self.pen_typed.pop();
+                } else if enter {
                     self.pen_end();
                 } else if back {
                     match self.pen_undo.pop() {
@@ -1185,7 +1197,13 @@ impl PanelUi {
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
             let first = self.pen_first.filter(|f| self.pen_undo.len() >= 2 && (f.x - q.x).hypot(f.y - q.y) <= 2.0 * snap_tol);
             let caught = first.or_else(|| self.catch_end(&guides, q, snap_tol));
-            let b = caught.unwrap_or_else(|| aimed(a, q, &guides, snap_tol, ui.input(|i| i.modifiers.shift)));
+            let mut b = caught.unwrap_or_else(|| aimed(a, q, &guides, snap_tol, ui.input(|i| i.modifiers.shift)));
+            // A length typed (R15.10): that long towards the pointer.
+            let typed = self.pen_typed.replace(',', ".").parse::<f32>().ok();
+            if let Some(len) = typed.filter(|_| (q.x - a.x).hypot(q.y - a.y) > 1.0) {
+                let d = (q.x - a.x).hypot(q.y - a.y);
+                b = p(a.x + (q.x - a.x) / d * len, a.y + (q.y - a.y) / d * len);
+            }
             painter.line_segment([to_screen([a.x, a.y]), to_screen([b.x, b.y])], Stroke::new(2.0, pal.selected));
             if caught.is_some() {
                 painter.rect_stroke(Rect::from_center_size(to_screen([b.x, b.y]), vec2(10.0, 10.0)), 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Middle);
@@ -1194,7 +1212,8 @@ impl PanelUi {
             if first.is_some() {
                 painter.circle_stroke(to_screen([b.x, b.y]), 7.0, Stroke::new(1.5, pal.selected));
             }
-            let label = painter.layout_no_wrap(measure_label(a, b), egui::FontId::proportional(11.0), pal.text);
+            let text = if self.pen_typed.is_empty() { measure_label(a, b) } else { tr_fmt!("{} mm typed: Enter sets the wall towards the pointer", self.pen_typed) };
+            let label = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), pal.text);
             let at = to_screen([q.x, q.y]) + vec2(14.0, 14.0);
             painter.rect_filled(Rect::from_min_size(at, label.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.9));
             painter.galley(at, label, pal.text);
@@ -1289,7 +1308,44 @@ impl PanelUi {
 
     /// The end of a wall the pointer at `q` catches on, unless catching is switched off.
     /// Ends the path drawn with the pen tool (left open where it is).
+    /// Sets the next piece of the path drawn by dimension (R7.6, R15.10): `length` mm from
+    /// `from` at `angle` degrees (0 along x, 90 along z), of the kind the pen draws.
+    fn set_next_wall(&mut self, prj: &mut Project, level: u64, from: P, length: f32, angle: f32) {
+        let r = angle.to_radians();
+        let to = p(from.x + length * r.cos(), from.y + length * r.sin());
+        let t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
+        let before = Box::new(prj.layout.clone());
+        let made = match self.pen_kind {
+            PenKind::Bound => walls::add_bound(prj, level, [from.x, from.y], [to.x, to.y]),
+            PenKind::Fence => walls::add_fence(prj, level, [from.x, from.y], [to.x, to.y]),
+            kind => walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t).and_then(|id| {
+                if kind == PenKind::WindowFront {
+                    glaze(prj, level, id, from, to)?;
+                }
+                Ok(id)
+            }),
+        };
+        match made {
+            Ok(id) => {
+                self.pen_undo.push((before, from));
+                self.wall_points = vec![to];
+                self.wall_dim = (length, angle);
+                if self.pen_kind != PenKind::Fence {
+                    self.level_wall = Some(id);
+                }
+                if let Ok(made) = walls::close_areas(prj, level) {
+                    if let Some(&k) = made.first() {
+                        self.enclosure = k;
+                    }
+                }
+                openecraft_core::installation::retag_orphans(prj);
+            }
+            Err(e) => self.status = e,
+        }
+    }
+
     fn pen_end(&mut self) {
+        self.pen_typed.clear();
         self.wall_points.clear();
         self.pen_first = None;
         self.pen_undo.clear();
@@ -1329,26 +1385,8 @@ impl PanelUi {
                     ui.add(egui::DragValue::new(&mut self.wall_dim.0).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm"));
                     ui.add(egui::DragValue::new(&mut self.wall_dim.1).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).suffix(" °"));
                     if ui.button(tr("Set wall")).clicked() {
-                        let r = self.wall_dim.1.to_radians();
-                        let to = p(from.x + self.wall_dim.0 * r.cos(), from.y + self.wall_dim.0 * r.sin());
-                        let made = match self.pen_kind {
-                            PenKind::Bound => walls::add_bound(prj, level, [from.x, from.y], [to.x, to.y]),
-                            PenKind::Fence => walls::add_fence(prj, level, [from.x, from.y], [to.x, to.y]),
-                            _ => walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t),
-                        };
-                        match made {
-                            Ok(id) => {
-                                self.wall_points = vec![to];
-                                self.level_wall = Some(id);
-                                if let Ok(made) = walls::close_areas(prj, level) {
-                                    if let Some(&k) = made.first() {
-                                        self.enclosure = k;
-                                    }
-                                }
-                                openecraft_core::installation::retag_orphans(prj);
-                            }
-                            Err(e) => self.status = e,
-                        }
+                        let (length, angle) = self.wall_dim;
+                        self.set_next_wall(prj, level, from, length, angle);
                     }
                 }
             });

@@ -372,3 +372,21 @@ fn a_wall_is_removed_only_when_asked_twice() {
     assert!(bld::level_by_id(&prj.layout, level).unwrap().walls.is_empty());
     assert_eq!((ui.level_wall, ui.level_wall_remove), (None, None));
 }
+
+#[test]
+fn the_next_wall_is_set_by_dimension_of_the_kind_drawn() {
+    // R15.10: 2500 mm at 90° from the end of the last piece, a window front glazed.
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let mut ui = PanelUi::default();
+    ui.pen_kind = PenKind::WindowFront;
+    ui.set_next_wall(&mut prj, level, p(0.0, 0.0), 2500.0, 90.0);
+    let lv = bld::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.len(), 1);
+    let w = &lv.walls[0];
+    assert!((w.b[1] - 2500.0).abs() < 0.5 && w.b[0].abs() < 0.5, "{w:?}");
+    assert!(walls::window_front(w).is_some(), "glazed");
+    assert_eq!(ui.wall_points, vec![p(w.b[0], w.b[1])]);
+    assert_eq!(ui.pen_undo.len(), 1, "taken back with Backspace");
+}

@@ -3987,6 +3987,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} mm (cut {} mm)	{} mm (abgelängt {} mm)	{} mm (coupe {} mm)	{} mm (corte {} mm)
 {} mm on the plate + {} mm reserve; the rest is the way from the connection points to the plate.	{} mm auf der Platte + {} mm Reserve; der Rest ist der Weg von den Anschlüssen zur Platte.	{} mm sur la plaque + {} mm de réserve ; le reste est le chemin des points de connexion à la plaque.	{} mm en la placa + {} mm de reserva; el resto es el recorrido desde los puntos de conexión hasta la placa.
 {} mm per pixel	{} mm pro Pixel	{} mm par pixel	{} mm por píxel
+{} mm typed: Enter sets the wall towards the pointer	{} mm eingetippt: Enter setzt die Wand in Richtung des Mauszeigers	{} mm saisis : Entrée pose le mur vers le pointeur	{} mm tecleados: Intro coloca el muro hacia el puntero
 {} mm, now {} mm	{} mm, jetzt {} mm	{} mm, maintenant {} mm	{} mm, ahora {} mm
 {} mm, removed	{} mm, entfernt	{} mm, supprimé	{} mm, eliminado
 {} modules	{} Module	{} modules	{} módulos

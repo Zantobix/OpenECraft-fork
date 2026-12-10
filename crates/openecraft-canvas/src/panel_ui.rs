@@ -844,6 +844,8 @@ pub struct PanelUi {
     /// The next wall by dimension while walls are drawn (R7.6): its length (mm) and its
     /// angle (degrees from x, towards z).
     wall_dim: (f32, f32),
+    /// The length of the next wall typed while drawing, without clicking into a field (R15.10).
+    pen_typed: String,
     /// The room face right-clicked in the 3D view (room, face): its view is offered in the
     /// context menu (R1.8, R1.13).
     menu_face: Option<(usize, openecraft_core::panel::Face)>,
@@ -1096,6 +1098,7 @@ impl Default for PanelUi {
             level_anchor: None,
             level_fence: None,
             wall_dim: (3000.0, 0.0),
+            pen_typed: String::new(),
             menu_face: None,
             nav_level: None,
             manifold_circuits: 6,
