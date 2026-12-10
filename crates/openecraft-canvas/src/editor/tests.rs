@@ -2099,6 +2099,141 @@ fn a_second_page_gets_the_settings_and_takes_over_the_tool() {
     second.selection.insert(9);
     second.hand_over(&mut main);
     assert_eq!(second.selection, BTreeSet::from([9]));
+
+    // Picking the base point and the coordinate window go along like the tool.
+    main.coords.picking_base = true;
+    main.coords.open_entry();
+    main.hand_over(&mut second);
+    assert!(second.coords.picking_base && second.coords.entry.is_some());
+    assert!(!main.coords.picking_base && main.coords.entry.is_none());
+}
+
+#[test]
+fn the_arrow_keys_step_by_the_increment() {
+    let mut prj = Project::default();
+    prj.pages[0].symbols.push(coil(8, p(104.0, 140.0), "-K2"));
+    prj.fix_next_id();
+    let ctx = egui::Context::default();
+    let mut ed = Editor { autoconnect: false, ..Default::default() };
+    ready(&mut ed, &ctx, &mut prj);
+    ed.selection = BTreeSet::from([8]);
+    ed.coords.increment = Some(0.5);
+    frame(&mut ed, &ctx, &mut prj, 0, vec![key(Key::ArrowRight)]);
+    assert_eq!(prj.pages[0].symbols[0].pos, p(104.5, 140.0));
+    ed.coords.increment = None;
+    frame(&mut ed, &ctx, &mut prj, 0, vec![key(Key::ArrowLeft)]);
+    assert_eq!(prj.pages[0].symbols[0].pos, p(100.5, 140.0), "the grid size without an increment");
+}
+
+#[test]
+fn a_base_point_picked_while_placing_snaps_to_the_point_not_to_the_symbol() {
+    let mut prj = Project::default();
+    // A wire end off the grid: the pointer snaps onto it, a symbol to place by its pins.
+    prj.pages[0].wires.push(Wire { id: 500, a: p(101.0, 99.0), b: p(101.0, 140.0), ..Default::default() });
+    prj.fix_next_id();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    ready(&mut ed, &ctx, &mut prj);
+    ed.set_tool(Tool::Place("coil"));
+    ed.coords.picking_base = true;
+    click(&mut ed, &ctx, &mut prj, 0, p(101.0, 99.0));
+    assert_eq!(ed.coords.base_on(prj.pages[0].id), Some(p(101.0, 99.0)));
+    assert!(prj.pages[0].symbols.is_empty(), "nothing placed");
+}
+
+#[test]
+fn cancel_step_cancels_picking_then_the_shape_then_nothing() {
+    let mut prj = Project::default();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    ready(&mut ed, &ctx, &mut prj);
+    ed.set_tool(Tool::Wire);
+    click(&mut ed, &ctx, &mut prj, 0, p(40.0, 40.0));
+    ed.coords.picking_base = true;
+    assert!(ed.cancel_step() && !ed.coords.picking_base);
+    assert!(ed.busy(), "the wire stays started");
+    assert!(ed.cancel_step() && !ed.busy(), "the wire is dropped");
+    assert_eq!(ed.tool, Tool::Wire, "the tool stays");
+    assert!(!ed.cancel_step(), "nothing left: the window closes");
+}
+
+#[test]
+fn another_tool_or_cancel_ends_picking_the_base_point() {
+    let mut prj = Project::default();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    ready(&mut ed, &ctx, &mut prj);
+    ed.coords.picking_base = true;
+    ed.set_tool(Tool::Line);
+    assert!(!ed.coords.picking_base);
+    // The new tool gets the first click.
+    click(&mut ed, &ctx, &mut prj, 0, p(40.0, 40.0));
+    assert!(ed.busy() && ed.coords.base.is_none());
+    ed.coords.picking_base = true;
+    ed.cancel();
+    assert!(!ed.coords.picking_base && !ed.busy());
+}
+
+#[test]
+fn a_picked_base_point_belongs_to_its_page_and_no_tool_sees_the_click() {
+    let mut prj = Project::default();
+    ops::add_page(&mut prj, PageKind::Schematic, 1);
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    ready(&mut ed, &ctx, &mut prj);
+    ed.set_tool(Tool::Line);
+    ed.coords.picking_base = true;
+    click(&mut ed, &ctx, &mut prj, 0, p(40.0, 40.0));
+    let (first, second) = (prj.pages[0].id, prj.pages[1].id);
+    assert_eq!(ed.coords.base_on(first), Some(p(40.0, 40.0)));
+    assert_eq!(ed.coords.base_on(second), None, "the origin on the other pages");
+    assert!(!ed.coords.picking_base);
+    // The line tool did not take the click as its start point.
+    click(&mut ed, &ctx, &mut prj, 0, p(80.0, 40.0));
+    assert!(prj.pages[0].shapes.is_empty());
+    // A typed base point is one too, measured from the base point shown before.
+    ed.coords.picking_base = true;
+    ed.typed = ed.coords.parse(first, "10 0", None);
+    frame(&mut ed, &ctx, &mut prj, 0, vec![]);
+    assert_eq!(ed.coords.base_on(first), Some(p(50.0, 40.0)));
+    assert!(prj.pages[0].shapes.is_empty());
+    // Select tool: the click is no click for the application (simulation, review).
+    ed.set_tool(Tool::Select);
+    ed.coords.picking_base = true;
+    let at = ed.w2s(SCREEN, p(60.0, 60.0));
+    frame(&mut ed, &ctx, &mut prj, 0, vec![Event::PointerMoved(at)]);
+    frame(&mut ed, &ctx, &mut prj, 0, vec![button(at, true)]);
+    let out = frame(&mut ed, &ctx, &mut prj, 0, vec![button(at, false)]);
+    assert_eq!(out.clicked, None);
+    assert_eq!(ed.coords.base_on(first), Some(p(60.0, 60.0)));
+}
+
+#[test]
+fn enter_on_the_empty_coordinate_field_ends_the_polyline() {
+    let mut prj = Project::default();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    ready(&mut ed, &ctx, &mut prj);
+    ed.set_tool(Tool::Polyline);
+    for q in [p(40.0, 40.0), p(80.0, 40.0), p(80.0, 80.0)] {
+        click(&mut ed, &ctx, &mut prj, 0, q);
+    }
+    ed.coords.finish = true;
+    frame(&mut ed, &ctx, &mut prj, 0, vec![]);
+    assert!(!ed.coords.finish);
+    assert_eq!(prj.pages[0].shapes.len(), 1);
+}
+
+#[test]
+fn a_new_project_forgets_the_base_point() {
+    let mut ed = Editor::default();
+    ed.coords.set_base(1, p(40.0, 40.0));
+    ed.coords.picking_base = true;
+    ed.coords.open_entry();
+    ed.coords.increment = Some(1.0);
+    ed.project_replaced();
+    assert_eq!((ed.coords.base, ed.coords.picking_base, ed.coords.entry.is_none()), (None, false, true));
+    assert_eq!(ed.coords.increment, Some(1.0), "the user's setting stays");
 }
 
 #[test]

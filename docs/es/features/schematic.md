@@ -346,12 +346,39 @@ rejilla, los hilos pueden empezar en tales puntos y se pueden conectar cosas a t
 hilos; un símbolo que se coloca o se mueve se ajusta desde sus propios puntos de
 conexión (y un hilo movido desde sus extremos), de modo que caen sobre tales líneas y la
 autoconexión los une; un
-campo de coordenadas en la barra de herramientas (`x y` absoluto o `@dx dy` relativo al
-último punto, `@longitud<ángulo` en grados, Enter actúa como un clic de la herramienta actual); *Inicio › Alinear*
+campo de coordenadas en la barra de estado (`x y` desde el punto base o `@dx dy` relativo al
+último punto, `@longitud<ángulo` en grados, Enter actúa como un clic de la herramienta actual, en el campo vacío termina la forma); *Inicio › Alinear*
 (bordes o centros), *Distribuir* (uniformemente, en horizontal o en vertical), *Mover la
 selección…* y *Copia múltiple…* (n copias a una distancia fija, identificadores y
 números de borne nuevos); los extremos de hilo unidos siguen. Comandos: `align_items`,
 `distribute_items`, `copy_items`.
+
+**Coordenadas** (*Edición › Coordenadas*): *Introducir coordenadas…* (F8) abre una
+pequeña ventana mientras una herramienta de colocar o dibujar, o *Fijar punto base*,
+espera un punto en la página en uso: `x y` y `longitud<ángulo` parten del punto base,
+`@dx dy` y `@longitud<ángulo` del último punto y `!x y` del origen de la página (siempre
+en mm, también cuando la barra de estado cuenta en unidades de rejilla; grados en sentido
+antihorario). Un espacio, una coma o un punto y coma separa x e y, así que los decimales
+llevan punto: `12.5 7.5`. Cada punto escrito actúa como un clic, y la ventana queda
+abierta mientras la herramienta espera el siguiente. Intro en el campo vacío termina un
+hilo, una polilínea o un polígono; Esc cancela primero la fijación del punto base o el
+hilo o la forma en curso, como en la página, y solo cierra la ventana cuando no queda nada
+que cancelar. La ventana se cierra cuando termina la herramienta, tras un punto base
+escrito con la herramienta de selección y cuando se trabaja en otro documento. *Fijar
+punto base* (activo mientras espera; elegir una herramienta u otro documento lo termina)
+toma el siguiente clic o punto escrito como punto base del panel de página, marcado en la
+página con una cruz en un círculo (un `x y` escrito parte del punto base mostrado antes,
+como contaba la barra de estado; `!x y` es un punto de la página). Un panel de página
+tiene un punto base: fijado en otra página, se mueve allí, y un segundo panel de página
+tiene el suyo. La barra de estado muestra entonces la posición del cursor en esa página
+respecto a él, marcada con Δ, hasta *Restablecer punto base*. *Coordenadas en unidades de
+rejilla* cuenta las coordenadas de la barra de estado en pasos de la rejilla, marcadas con
+× y el tamaño de la rejilla. *Incremento* es el paso de las teclas de flecha que mueven la
+selección: el tamaño de la rejilla, salvo que se elija otro paso. El punto base, el
+incremento y las unidades de rejilla pertenecen al editor, como el zoom, y no se guardan
+en el proyecto; abrir o crear un proyecto olvida el punto base. F8 y la ventana actúan
+para una página de la ventana principal y están desactivados mientras la página en uso
+está en una ventana propia; allí, use el campo de coordenadas de la barra de estado.
 
 ## Textos
 

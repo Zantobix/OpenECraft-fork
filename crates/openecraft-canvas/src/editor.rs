@@ -748,6 +748,8 @@ pub struct Editor {
     /// Symbols of the page that belong to the devices selected in the page worked in (on
     /// a second page): drawn highlighted.
     pub linked: BTreeSet<u64>,
+    /// Base point, increment, grid units and the coordinate entry window.
+    pub coords: crate::coords::Coords,
 }
 
 /// True when `page` holds an item of `clip` where the clip has it: pasted at its own
@@ -881,6 +883,7 @@ impl Default for Editor {
             clip_text: String::new(),
             clip_page: None,
             linked: BTreeSet::new(),
+            coords: crate::coords::Coords::default(),
         }
     }
 }
@@ -995,6 +998,7 @@ impl Editor {
         self.place_once = None;
         self.place_part = None;
         self.pts.clear();
+        self.coords.picking_base = false;
         if self.tool != Tool::Select {
             self.selection.clear();
         }
@@ -1012,6 +1016,9 @@ impl Editor {
 
     /// What the current tool expects, with the user's keys.
     pub fn hint(&self) -> String {
+        if self.coords.picking_base {
+            return tr("Click or type the base point the coordinates are shown relative to (typed x y from the current base point, !x y on the page) · Esc to cancel").to_string();
+        }
         let finish = Action::FinishPolyline.id();
         match &self.tool {
             Tool::Select => format!(
@@ -1081,6 +1088,7 @@ impl Editor {
     /// from, even where their ids are the same.
     pub fn project_replaced(&mut self) {
         self.clip_page = None;
+        self.coords.project_replaced();
     }
 
     /// True when `text` is the clip copied last (line ends and surrounding space aside).
@@ -1120,10 +1128,27 @@ impl Editor {
         self.wire_start.is_some() || !self.pts.is_empty() || !matches!(self.drag, Drag::None)
     }
 
+    /// What Esc cancels first, on the page and in the coordinate window: picking the base
+    /// point, else the wire or shape drawn. False when there was nothing to cancel (the page
+    /// then ends the tool, the window closes).
+    pub fn cancel_step(&mut self) -> bool {
+        if self.coords.picking_base {
+            self.coords.picking_base = false;
+            true
+        } else if self.wire_start.is_some() || !self.pts.is_empty() {
+            self.wire_start = None;
+            self.pts.clear();
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn cancel(&mut self) {
         self.wire_start = None;
         self.pts.clear();
         self.drag = Drag::None;
+        self.coords.picking_base = false;
     }
 
     /// Another page is shown: the operation in progress and the selection belonged to
@@ -1259,15 +1284,20 @@ impl Editor {
         self.clip = from.clip.clone();
         self.clip_text = from.clip_text.clone();
         self.clip_page = from.clip_page;
+        self.coords.take_settings(&from.coords);
     }
 
     /// Another page becomes the one worked in (a second page was clicked): `to` takes
     /// the settings, the clip and the tool with what it places; this one stops what it
     /// was doing and goes back to selecting. Its view and selection stay.
     pub fn hand_over(&mut self, to: &mut Editor) {
+        // Picking the base point goes along; `cancel` would end it.
+        let picking = std::mem::take(&mut self.coords.picking_base);
         self.cancel();
         to.cancel();
         to.take_settings(self);
+        self.coords.picking_base = picking;
+        self.coords.hand_over(&mut to.coords);
         to.tool = std::mem::replace(&mut self.tool, Tool::Select);
         to.place_rot = self.place_rot;
         to.place_mirror = self.place_mirror;
@@ -1660,9 +1690,17 @@ impl Editor {
         if kb {
             self.keyboard(ui, prj, page_i, &mut out);
         }
+        // Enter on the empty field of the coordinate window.
+        if std::mem::take(&mut self.coords.finish) && editable {
+            self.finish_shape(prj, page_i);
+        }
+        // Something dragged onto the page ends picking the base point: the drop is placed.
+        if drop_hover {
+            self.coords.picking_base = false;
+        }
 
         // ------------------------------------------------------------ mouse
-        if self.tool == Tool::Select && pointer_tools && resp.clicked_by(PointerButton::Primary) {
+        if self.tool == Tool::Select && pointer_tools && !self.coords.picking_base && resp.clicked_by(PointerButton::Primary) {
             out.clicked = world;
         }
         // Right click selects what is under the cursor; the app shows the context menu.
@@ -1680,7 +1718,16 @@ impl Editor {
                 out.response = Some(resp.clone());
             }
         }
-        if !pointer_tools {
+        if self.coords.picking_base {
+            // Set base point: the next click or typed point sets it for this page in this pane;
+            // no tool, the simulation or the review sees it. A clicked point snaps like the
+            // pointer of the Select tool, not like a symbol being placed. Fingers that navigate
+            // set no point.
+            let clicked = (pointer_tools && resp.clicked_by(PointerButton::Primary)).then_some(world).flatten().map(|w| self.snap_pointer(prj, page_i, an.id, w, None));
+            if let Some(q) = clicked.or_else(|| self.typed.take()) {
+                self.coords.set_base(prj.pages[page_i].id, q);
+            }
+        } else if !pointer_tools {
             // The fingers navigate.
         } else if self.tool.is_review() {
             self.review_mouse(&resp, world, &mut out);
@@ -1819,6 +1866,14 @@ impl Editor {
             snap_marker(&painter.with_clip_rect(rect), at, found.kind);
             let label = tr(found.kind.name());
             painter.with_clip_rect(rect).text(at + vec2(10.0, -10.0), Align2::LEFT_BOTTOM, label, FontId::proportional(11.0), crate::style::snap());
+        }
+        // The base point the coordinates are shown relative to: a small cross in a circle.
+        if let Some(base) = self.coords.base_on(prj.pages[page_i].id) {
+            let (at, stroke) = (self.w2s(rect, base), Stroke::new(1.0, crate::style::snap()));
+            let clip = painter.with_clip_rect(rect);
+            clip.circle_stroke(at, 4.0, stroke);
+            clip.line_segment([at + vec2(-7.0, 0.0), at + vec2(7.0, 0.0)], stroke);
+            clip.line_segment([at + vec2(0.0, -7.0), at + vec2(0.0, 7.0)], stroke);
         }
         if let Drag::Box { start } = self.drag {
             if let Some(ptr) = ptr {
@@ -2181,7 +2236,8 @@ impl Editor {
 
     fn keyboard(&mut self, ui: &egui::Ui, prj: &mut Project, page_i: usize, out: &mut CanvasOutput) {
         let editable = prj.pages[page_i].is_editable() && !self.read_only;
-        let g = self.grid;
+        // The arrow keys step by the increment (the grid size unless one is chosen).
+        let g = self.coords.increment(self.grid);
         let sc = &self.shortcuts;
         let (esc, enter, r, m, a, del, space, fit, all, arrows, next, events) = ui.input(|i| {
             (
@@ -2204,11 +2260,8 @@ impl Editor {
                 i.events.clone(),
             )
         });
-        if esc {
-            if self.wire_start.is_some() || !self.pts.is_empty() {
-                self.wire_start = None;
-                self.pts.clear();
-            } else if self.tool != Tool::Select {
+        if esc && !self.cancel_step() {
+            if self.tool != Tool::Select {
                 self.set_tool(Tool::Select);
             } else {
                 self.selection.clear();
@@ -2235,11 +2288,7 @@ impl Editor {
             return;
         }
         if enter {
-            if self.tool == Tool::Wire {
-                self.wire_start = None;
-            } else {
-                self.finish_poly(prj, page_i);
-            }
+            self.finish_shape(prj, page_i);
         }
         if a && self.tool == Tool::Wire {
             self.autoroute = !self.autoroute;
@@ -2313,6 +2362,15 @@ impl Editor {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// Enter: ends the wire, the polyline or the polygon drawn.
+    fn finish_shape(&mut self, prj: &mut Project, page_i: usize) {
+        if self.tool == Tool::Wire {
+            self.wire_start = None;
+        } else {
+            self.finish_poly(prj, page_i);
         }
     }
 

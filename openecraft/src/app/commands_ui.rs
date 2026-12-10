@@ -96,6 +96,11 @@ impl App {
             Cmd::LayoutLineup | Cmd::LayoutSite | Cmd::LayoutHideFrontWalls | Cmd::LayoutHideCeiling | Cmd::LayoutHidePvModules | Cmd::LayoutSeeThroughPv | Cmd::LayoutOpenDucts => self.panel_ui.view == crate::panel_ui::View::ThreeD,
             Cmd::SimulationPause | Cmd::SimulationReset | Cmd::SimulationExport => self.simulation.sim.running(),
             Cmd::SimulationStep => self.simulation.sim.running() && self.simulation.sim.paused,
+            // A point is typed while a tool waits for one (or for the base point), on a page
+            // in the main window: the window opens there, where the keys reach it.
+            Cmd::EnterCoordinates => self.cmd_enabled(Cmd::SetBasePoint) && self.shell.windows.find(self.active_doc).is_none() && (self.editor.tool != Tool::Select || self.editor.coords.picking_base),
+            Cmd::SetBasePoint => pages > 0 && self.active_doc.is_page() && !self.closed,
+            Cmd::ResetBasePoint => self.page_id().is_some_and(|id| self.editor.coords.base_on(id).is_some()),
             _ => true,
         }
     }
@@ -141,6 +146,8 @@ impl App {
             Cmd::SnapPerpendicular => self.editor.snap_kinds.has(SnapKind::Perpendicular),
             Cmd::SnapTangent => self.editor.snap_kinds.has(SnapKind::Tangent),
             Cmd::SnapCentre => self.editor.snap_kinds.has(SnapKind::Centre),
+            Cmd::GridUnits => self.editor.coords.grid_units,
+            Cmd::SetBasePoint => self.editor.coords.picking_base,
             Cmd::Grid => self.editor.show_grid,
             Cmd::FreezePage => self.page_frozen(),
             Cmd::ConnectionPoints => self.editor.show_pins,
@@ -506,6 +513,13 @@ impl App {
             Cmd::SnapPerpendicular => self.editor.snap_kinds = self.editor.snap_kinds.toggled(SnapKind::Perpendicular),
             Cmd::SnapTangent => self.editor.snap_kinds = self.editor.snap_kinds.toggled(SnapKind::Tangent),
             Cmd::SnapCentre => self.editor.snap_kinds = self.editor.snap_kinds.toggled(SnapKind::Centre),
+            Cmd::EnterCoordinates => self.editor.coords.open_entry(),
+            Cmd::SetBasePoint => self.editor.coords.picking_base = !self.editor.coords.picking_base,
+            Cmd::ResetBasePoint => {
+                self.editor.coords.base = None;
+                self.editor.coords.picking_base = false;
+            }
+            Cmd::GridUnits => self.editor.coords.grid_units = !self.editor.coords.grid_units,
             Cmd::KeepConnections => self.editor.keep_connections = !self.editor.keep_connections,
             Cmd::Route => {
                 self.editor.autoroute = !self.editor.autoroute;
@@ -930,6 +944,13 @@ impl App {
                             ui.close();
                         }
                     }
+                }
+            }
+            Cmd::Increment => {
+                let grid = self.page_grid();
+                ui.selectable_value(&mut self.editor.coords.increment, None, tr_fmt!("Grid size ({} mm)", grid));
+                for i in openecraft_canvas::coords::INCREMENTS {
+                    ui.selectable_value(&mut self.editor.coords.increment, Some(i), format!("{i} mm"));
                 }
             }
             Cmd::ActiveLayer => {
