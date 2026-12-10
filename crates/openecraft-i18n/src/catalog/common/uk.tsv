@@ -429,6 +429,7 @@ No such roof	Немає такого даху
 No such section	Такого розділу немає
 No symbol with id {}	Немає символу з ідентифікатором {}
 No terminal {} on strip {}	Немає клеми {} на колодці {}
+No title block named {}	Немає основного напису з назвою {}
 No title block of the project named {}	Немає основного напису проєкту з назвою {}
 No user defined property {}	Немає користувацької властивості {}
 No wire with id {}	Немає проводу з ідентифікатором {}

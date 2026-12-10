@@ -424,6 +424,7 @@ No such roof	その屋根はありません
 No such section	そのセクションはありません
 No symbol with id {}	ID {} のシンボルはありません
 No terminal {} on strip {}	端子台 {1} に端子 {0} がありません
+No title block named {}	{} という名前の表題欄はありません
 No title block of the project named {}	プロジェクトに {} という名前の表題欄はありません
 No user defined property {}	ユーザー定義プロパティ {} がありません
 No wire with id {}	ID {} の電線はありません

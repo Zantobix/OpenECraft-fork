@@ -429,6 +429,7 @@ No such roof	Taková střecha neexistuje
 No such section	Takový oddíl neexistuje
 No symbol with id {}	Žádný symbol s ID {}
 No terminal {} on strip {}	Žádná svorka {} na svorkovnici {}
+No title block named {}	Žádné rohové razítko s názvem {}
 No title block of the project named {}	Žádné rohové razítko projektu s názvem {}
 No user defined property {}	Žádná uživatelsky definovaná vlastnost {}
 No wire with id {}	Žádný vodič s ID {}

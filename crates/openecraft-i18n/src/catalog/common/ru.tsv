@@ -429,6 +429,7 @@ No such roof	Нет такой крыши
 No such section	Нет такого раздела
 No symbol with id {}	Нет символа с ID {}
 No terminal {} on strip {}	Нет клеммы {} на колодке {}
+No title block named {}	Нет основной надписи с именем {}
 No title block of the project named {}	Нет основной надписи проекта с именем {}
 No user defined property {}	Нет пользовательского свойства {}
 No wire with id {}	Нет провода с ID {}
