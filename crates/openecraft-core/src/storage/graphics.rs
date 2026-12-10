@@ -123,6 +123,7 @@ pub(crate) fn engineering_eq(a: &Page, b: &Page) -> bool {
         title_block,
         frame,
         scale,
+        grid,
         document: _,
         kind,
         plan,
@@ -162,6 +163,7 @@ pub(crate) fn engineering_eq(a: &Page, b: &Page) -> bool {
         && *title_block == b.title_block
         && *frame == b.frame
         && *scale == b.scale
+        && *grid == b.grid
         && *kind == b.kind
         && *plan == b.plan
         && *model == b.model

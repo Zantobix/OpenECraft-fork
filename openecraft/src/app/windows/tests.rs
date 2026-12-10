@@ -286,6 +286,7 @@ fn a_stale_page_is_refused_and_changes_nothing() {
             PageStep::TitleBlock(String::new()),
             PageStep::Frame(String::new()),
             PageStep::Scale(2.0),
+            PageStep::Grid(8.0),
             PageStep::Generated(false),
             PageStep::Structure(openecraft_core::structure::Dt { function: "B1".into(), ..Default::default() }, true),
             PageStep::Aspect(&openecraft_core::structure::PAGE_ASPECTS[0], "EFS".into()),
@@ -429,4 +430,41 @@ fn an_edit_of_a_project_with_numbers_that_are_not_numbers_is_refused_cleanly() {
     refused_with_nan(&mut session, |s| open_info(s, openecraft_core::model::ProjectInfo { name: "Other".into(), ..s.prj.info.clone() }));
     refused_with_nan(&mut session, |s| page_step(s, page, PageStep::Scale(20.0)));
     refused_with_nan(&mut session, |s| project_step(s, ProjectStep::RemoveLogo));
+}
+
+/// F02.6: the Grid row follows the rule of the Grid size menu and `set_page --grid`: a released page cannot take a grid
+/// size there.
+#[test]
+fn the_grid_row_cannot_change_a_released_page() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    for (locked, enabled) in [(true, false), (false, true)] {
+        let mut prj = Project::default();
+        prj.pages[0].locked = locked;
+        app.session = Session::new(prj, None);
+        app.session.page = 0;
+        let editable = app.page_editable();
+        let mut response = None;
+        ctx.run_ui(egui::RawInput::default(), |ui| response = Some(page_grid_row(ui, None, editable))).drop_without_applying_deltas();
+        let (response, chosen) = response.unwrap();
+        assert_eq!(response.enabled(), enabled, "locked: {locked}");
+        assert_eq!(chosen, None, "drawing the row chooses nothing");
+    }
+}
+
+/// F02.6: the grid size chosen in the page properties is one named step, and a type that is no drawing takes the
+/// page's grid size away in the step of the type, so it does not come back hidden with a drawing type.
+#[test]
+fn the_grid_size_of_the_page_is_one_step_and_goes_with_a_type_that_is_no_drawing() {
+    let mut prj = rich_project(false);
+    let end = prj.pages.len() - 1;
+    let i = ops::add_page(&mut prj, PageKind::Schematic, end);
+    let mut session = Session::new(prj, None);
+    let page = PageAt::of(&session.prj, i);
+    one_step(&mut session, "set_page_grid", |s| page_step(s, page, PageStep::Grid(8.0)));
+    assert_eq!(session.prj.pages[i].own_grid(), Some(8.0));
+    one_step(&mut session, "set_page_type", |s| page_step(s, page, PageStep::Kind(PageKind::Cover)));
+    assert_eq!((session.prj.pages[i].kind, session.prj.pages[i].grid), (PageKind::Cover, 0.0));
+    session.undo();
+    assert_eq!(session.prj.pages[i].own_grid(), Some(8.0));
 }

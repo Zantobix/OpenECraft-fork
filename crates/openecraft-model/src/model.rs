@@ -955,6 +955,10 @@ pub struct Page {
     /// sizes of shapes are shown in it, new dimensions measure in it.
     #[serde(skip_serializing_if = "is_unit")]
     pub scale: f32,
+    /// Grid size of the page in mm (EPLAN's page property): the editor snaps to it on this
+    /// page; 0 = none of its own, the user's grid size applies.
+    #[serde(skip_serializing_if = "no_grid_size", deserialize_with = "grid_size")]
+    pub grid: f32,
     /// File of a document page.
     #[serde(skip_serializing_if = "document_left_out")]
     pub document: Option<document::Document>,
@@ -1181,6 +1185,19 @@ fn is_zero_f32(v: &f32) -> bool {
     *v == 0.0
 }
 
+/// A stored grid size (`Page::grid`) that is none of [`Page::GRIDS`]: not written, so a file never
+/// gets one (a non-finite size would be written as `null`, which no `f32` reads).
+fn no_grid_size(v: &f32) -> bool {
+    !Page::GRIDS.contains(v)
+}
+
+/// Reads a stored grid size: one that is none of [`Page::GRIDS`] (too large for an `f32`, negative,
+/// `null`, a size of a file edited by hand) is read as 0, none of its own.
+fn grid_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    let g = Option::<f64>::deserialize(d)?.unwrap_or(0.0) as f32;
+    Ok(if Page::GRIDS.contains(&g) { g } else { 0.0 })
+}
+
 impl ModelView {
     pub fn is_default(&self) -> bool {
         *self == ModelView::default()
@@ -1383,6 +1400,27 @@ impl Page {
         self.kind.is_drawing() && !self.locked
     }
 
+    /// The grid sizes in mm a page can keep, the editor offers and `set_page --grid` takes: EPLAN's
+    /// sizes. On 8 and 16 mm some of the 4 mm connection points sit between grid points; the snap
+    /// lines catch them.
+    pub const GRIDS: [f32; 5] = [1.0, 2.0, 4.0, 8.0, 16.0];
+
+    /// The grid size the page keeps, as shown and snapped to; none when the user's applies. A size
+    /// that is none of [`Page::GRIDS`] (set in memory, NaN) or on a page that is no drawing gives
+    /// none; files are read and written through `grid_size` and `no_grid_size`.
+    pub fn own_grid(&self) -> Option<f32> {
+        Some(self.grid).filter(|g| self.kind.is_drawing() && Page::GRIDS.contains(g))
+    }
+
+    /// Sets the type of the page; one that is no drawing keeps no grid size, which nothing could
+    /// show or clear there and which would come back with a drawing type.
+    pub fn set_kind(&mut self, kind: PageKind) {
+        self.kind = kind;
+        if !kind.is_drawing() {
+            self.grid = 0.0;
+        }
+    }
+
     pub fn new(id: u64, name: &str, description: &str, kind: PageKind) -> Page {
         Page {
             id,
@@ -1402,6 +1440,7 @@ impl Page {
             title_block: String::new(),
             frame: String::new(),
             scale: 1.0,
+            grid: 0.0,
             document: None,
             kind,
             plan: PlanView::default(),

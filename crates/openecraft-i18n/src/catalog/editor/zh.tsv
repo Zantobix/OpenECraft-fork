@@ -18,6 +18,7 @@
 (standard columns)	（标准列）
 (top level)	（顶层）
 (whole project)	（整个项目）
+(your grid size)	（您的栅格大小）
 * (all)	*（全部）
 +CAB1 / -M1	+CAB1 / -M1
 0 = a single value; otherwise values [1] … [n]	0 = 单个值；否则为值 [1] … [n]
@@ -73,6 +74,7 @@ A file of the same name in the folder gets a new version (checked out and in), o
 A folder with one small file per page, device and part instead of one project file, for version control such as git	一个文件夹，每个页面、设备和部件各有一个小文件，而不是单个项目文件，用于 git 等版本控制
 A frame behind the door that swings out on its hinges: click the cabinet in the 3D view (or the face shown) to put it in, then drag its grips to move it	门后可绕铰链转出的框架：在 3D 视图中单击机柜（或当前显示的面）将其装入，然后拖动夹点移动
 A further view of the model beside the others, at the same scale	在其他视图旁边以相同比例添加模型的另一个视图
+A grid size the page keeps as its own; (your grid size): the page uses yours	页面作为自身保留的栅格大小；（您的栅格大小）：页面使用您的栅格大小
 A large text across every page, e.g. DRAFT while a revision is being prepared; texts take placeholders, empty: no stamp.	每页上的大号文字，例如准备修订时的“草稿”；文字可含占位符，空 = 无水印。
 A level on top of the highest one	在最高楼层之上添加一层
 A local file opens locally, a server project is opened on the project server again	本地文件在本地打开，服务器项目在项目服务器上重新打开
@@ -1219,6 +1221,7 @@ Junction boxes, device connection boxes for fixed equipment and smoke alarms	接
 K, Q, MM …	K、Q、MM …
 Keep	保留
 Keep connections	保持连接
+Keep on this page	保留在此页
 Keep sub-pages (3.a, 3.1) with the page before	子页 (3.a, 3.1) 保持在前一页之下
 Keep the degree of protection	保持防护等级
 Keep the key in the credential store of the system; otherwise it lasts until the editor closes	将密钥保存在系统的安全存储中；否则在编辑器关闭前有效
@@ -2616,6 +2619,7 @@ The open project has changes that are not saved on the project server yet. You a
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	打开的项目是此项目的本地恢复副本。其更改不在项目服务器上，也不包含在副本中。
 The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them.	打开的项目是本地恢复副本。其更改未保存在项目服务器上；在打开共享项目之前，由您决定将其保存到本地还是放弃。
 The page has changed	页面已更改
+The page keeps this grid size; the other pages use yours	此页保留该栅格大小；其他页使用您的栅格大小
 The page name gets the section number	页名称获得分节号
 The page shown goes along with the request	显示的页随请求一起发送
 The page type, plot frame, title block, structure, description and the whole content are saved.	将保存页类型、图框、标题栏、结构、描述和全部内容。

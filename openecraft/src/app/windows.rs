@@ -541,9 +541,13 @@ impl App {
             let reports = self.report_list("");
             let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
+            // The same rule as the Grid size menu and `set_page --grid`.
+            let grid_editable = self.page_editable();
             let prj = &self.session.prj;
             let page = PageAt::of(prj, pi);
             let real = &prj.pages[pi];
+            // The copy drawn on keeps no grid size: the row shows the page's own.
+            let own_grid = real.own_grid();
             let (empty, document) = (real.is_empty(), real.document.as_ref().map(|doc| (doc.name.clone(), doc.kind().title(), openecraft_core::document::size_text(doc.size()))));
             let before = PageFields::of(real);
             let mut pg = before.page(real);
@@ -633,6 +637,9 @@ impl App {
                         ui.add(egui::DragValue::new(&mut pg.scale).range(0.001..=100_000.0).clamp_existing_to_range(false).speed(0.5).prefix("1 : "))
                             .on_hover_text(tr("Real length per millimetre on the page: the sizes of shapes are shown in it, new dimensions measure in it"));
                     });
+                    if let (_, Some(grid)) = page_grid_row(ui, own_grid, grid_editable) {
+                        steps.push(PageStep::Grid(grid));
+                    }
                 }
                 if let PageKind::InstallationPlan(level) = pg.kind {
                     plan_page_options(ui, pg, &prj.layout, level);
@@ -738,6 +745,27 @@ impl App {
             None => {}
         }
     }
+}
+
+/// The Grid row of the page properties: the grid size the page keeps (`own`, none: the user's applies), changed only
+/// where the page may be edited (`editable`). Gives the response of its combo box and the size chosen (0: none of its
+/// own), if one other than `own` was.
+fn page_grid_row(ui: &mut egui::Ui, own: Option<f32>, editable: bool) -> (egui::Response, Option<f32>) {
+    ui.horizontal(|ui| {
+        ui.label(tr("Grid"));
+        let shown = |g: f32| if g > 0.0 { format!("{g} mm") } else { tr("(your grid size)").to_string() };
+        let own = own.unwrap_or(0.0);
+        let mut chosen = own;
+        let r = ui.add_enabled_ui(editable, |ui| {
+            egui::ComboBox::from_id_salt("pggrid").selected_text(shown(own)).show_ui(ui, |ui| {
+                ui.selectable_value(&mut chosen, 0.0, shown(0.0));
+                for g in Page::GRIDS {
+                    ui.selectable_value(&mut chosen, g, shown(g));
+                }
+            }).response.on_hover_text(tr("A grid size the page keeps as its own; (your grid size): the page uses yours"))
+        }).inner;
+        (r, (chosen != own).then_some(chosen))
+    }).inner
 }
 
 #[cfg(test)]
