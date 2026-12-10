@@ -255,3 +255,106 @@ fn a_pillar_in_a_room_leaves_the_room() {
     assert!(area_at(&lv.walls, lv.spaces[0].seed.unwrap()).is_ok());
     assert!(lv.walls.iter().filter(|w| w.id != id).count() == 5, "no wall merged with it");
 }
+
+/// A garden house as in the review of 10.12.: five walls, one slanted, a door and a wide
+/// window in the slanted one.
+fn garden_house() -> (Project, u64, Vec<u64>) {
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+H2").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let pts = [[0.0, 0.0], [4760.0, 0.0], [4760.0, 2700.0], [3500.0, 3760.0], [0.0, 3760.0]];
+    let ids: Vec<u64> = (0..5).map(|k| add_wall(&mut prj, level, pts[k], pts[(k + 1) % 5], 240.0).unwrap()).collect();
+    add_space(&mut prj, level, "+GH", Some([2000.0, 2000.0]), None, false).unwrap();
+    add_opening(&mut prj, level, ids[0], Opening::Door, Some(1500.0), None, None, Swing::LeftIn, true).unwrap();
+    add_opening(&mut prj, level, ids[2], Opening::Window, Some(100.0), Some((1400.0, 2000.0)), Some(0.0), Swing::LeftIn, true).unwrap();
+    (prj, level, ids)
+}
+
+#[test]
+fn a_wall_beside_a_wide_window_moved_far_does_not_panic() {
+    // R16.18: the window's stretch got narrower than the window, and a clamp with its
+    // bounds the wrong way round brought the editor down.
+    let (mut prj, level, ids) = garden_house();
+    for (k, off) in [(1, -1671.8837), (3, -1367.3966), (4, -1733.576)] {
+        let mut p = prj.clone();
+        let _ = move_wall(&mut p, level, ids[k], off);
+        let _ = move_wall(&mut p, level, ids[k], -off);
+    }
+    let _ = move_wall(&mut prj, level, ids[1], -3000.0);
+}
+
+#[test]
+fn walls_edited_at_random_never_panic() {
+    // R16.18: walls moved, corners dragged, added and removed, walls drawn across and
+    // removed, at random: nothing panics.
+    let runs: u64 = std::env::var("FUZZ_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(40);
+    let mut seed: u64 = std::env::var("FUZZ_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(7);
+    let mut rnd = move || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((seed >> 33) as f32) / (1u64 << 31) as f32
+    };
+    let mut found = 0;
+    for run in 0..runs {
+        let (mut prj, level, _) = garden_house();
+        let mut done = Vec::new();
+        for _ in 0..15 {
+            let ws = walls(&prj, level);
+            if ws.is_empty() { break; }
+            let w = ws[(rnd() * ws.len() as f32) as usize % ws.len()].clone();
+            let an = anchors(&ws);
+            let r = rnd();
+            let snapshot = prj.clone();
+            let step = if r < 0.3 {
+                let off = (rnd() - 0.5) * 4000.0;
+                format!("move_wall {} {off}", w.id)
+            } else if r < 0.6 && !an.is_empty() {
+                let at = an[(rnd() * an.len() as f32) as usize % an.len()];
+                let to = [at[0] + (rnd() - 0.5) * 5000.0, at[1] + (rnd() - 0.5) * 5000.0];
+                format!("move_anchor {at:?} {to:?}")
+            } else if r < 0.7 {
+                let t = rnd();
+                format!("add_anchor {:?}", [w.a[0] + (w.b[0] - w.a[0]) * t, w.a[1] + (w.b[1] - w.a[1]) * t])
+            } else if r < 0.78 && !an.is_empty() {
+                format!("remove_anchor {:?}", an[(rnd() * an.len() as f32) as usize % an.len()])
+            } else if r < 0.9 {
+                let a = [rnd() * 5000.0 - 200.0, rnd() * 4000.0 - 200.0];
+                let z = [rnd() * 5000.0 - 200.0, rnd() * 4000.0 - 200.0];
+                format!("add_wall {a:?} {z:?}")
+            } else if r < 0.95 {
+                format!("remove_wall {}", w.id)
+            } else {
+                format!("wall_to_fence {}", w.id)
+            };
+            done.push(step.clone());
+            let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let mut p = snapshot.clone();
+                let s: Vec<&str> = step.split(' ').collect();
+                let num = |t: &str| t.trim_matches(|c| c == '[' || c == ']' || c == ',').parse::<f32>().unwrap();
+                let pt = |i: usize| [num(s[i]), num(s[i + 1])];
+                match s[0] {
+                    "move_wall" => drop(move_wall(&mut p, level, s[1].parse().unwrap(), num(s[2]))),
+                    "move_anchor" => drop(move_anchor(&mut p, level, pt(1), pt(3))),
+                    "add_anchor" => drop(add_anchor(&mut p, level, pt(1))),
+                    "remove_anchor" => drop(remove_anchor(&mut p, level, pt(1))),
+                    "add_wall" => { if add_wall(&mut p, level, pt(1), pt(3), 115.0).is_ok() { let _ = close_areas(&mut p, level); } }
+                    "remove_wall" => drop(set_wall(&mut p, level, s[1].parse().unwrap(), None, None, None, true)),
+                    _ => drop(wall_to_fence(&mut p, level, s[1].parse().unwrap())),
+                }
+                let ws = walls(&p, level);
+                let _ = joints(&ws);
+                let _ = footprints(&ws);
+                p
+            }));
+            match res {
+                Ok(p) => prj = p,
+                Err(e) => {
+                    let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+                    eprintln!("panic in run {run}: {msg}\n  steps {done:?}");
+                    found += 1;
+                    break;
+                }
+            }
+        }
+    }
+    assert_eq!(found, 0);
+}

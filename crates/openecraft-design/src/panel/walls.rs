@@ -740,7 +740,10 @@ fn stretch_openings(before: &BuildingWall, after: &mut BuildingWall, walls: &[Bu
             if mid >= a0 && mid <= a1 && a1 - a0 > 1.0 {
                 new_mid = b0 + (mid - a0) * (b1 - b0) / (a1 - a0);
                 // Inside its stretch still.
-                new_mid = new_mid.clamp(b0.min(b1) + o.width / 2.0, b0.max(b1) - o.width / 2.0);
+                // Inside its stretch still; one narrower than the opening keeps it in its
+                // middle (R16.18: dragging the wall of a wide window panicked here).
+                let (lo, hi) = (b0.min(b1) + o.width / 2.0, b0.max(b1) - o.width / 2.0);
+                new_mid = if lo <= hi { new_mid.clamp(lo, hi) } else { (b0 + b1) / 2.0 };
             }
         }
         // Back to the new start of the wall.
