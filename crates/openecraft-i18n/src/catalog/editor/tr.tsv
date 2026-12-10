@@ -2630,6 +2630,7 @@ The linked file changed since it was read	İlişkilendirilmiş dosya okunduktan 
 The linked file is not found; the embedded copy is drawn	İlişkilendirilmiş dosya bulunamadı; gömülü kopya çizilir
 The list changed since it was shown	Liste gösterildiğinden beri değişti
 The list changed since it was shown. Try again.	Liste gösterildiğinden beri değişti. Yeniden deneyin.
+The list changed since it was shown; nothing was changed.	Liste gösterildiğinden beri değişti; hiçbir şey değiştirilmedi.
 The local recovery copy is of {}: your latest changes are not in it yet	Yerel kurtarma kopyası {} tarihli: son değişiklikleriniz henüz içinde değil
 The lock was refused	Kilit reddedildi
 The logo is fitted into this area keeping its aspect ratio	Logo, en boy oranı korunarak bu alana sığdırılır
@@ -2670,7 +2671,6 @@ The plugin Check settings is switched off	Kontrol ayarları eklentisi kapalı
 The plugin Devices is switched off	Cihazlar eklentisi kapalı
 The plugin Field wiring is switched off	Saha kablolaması eklentisi kapalı
 The plugin Harnesses is switched off	Kablo demetleri eklentisi kapalı
-The plugin Project management is switched off	Proje yönetimi eklentisi kapalı
 The plugin Properties is switched off	Özellikler eklentisi kapalı
 The plugin of integration is switched off	Entegrasyon eklentisi kapalı
 The plugin of process engineering is switched off	Proses mühendisliği eklentisi kapalı

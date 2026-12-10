@@ -2630,6 +2630,7 @@ The linked file changed since it was read	Den tilknyttede fil er ændret, siden 
 The linked file is not found; the embedded copy is drawn	Den tilknyttede fil findes ikke; den indlejrede kopi tegnes
 The list changed since it was shown	Listen er ændret, siden den blev vist
 The list changed since it was shown. Try again.	Listen er ændret, siden den blev vist. Prøv igen.
+The list changed since it was shown; nothing was changed.	Listen er ændret, siden den blev vist; intet er ændret.
 The local recovery copy is of {}: your latest changes are not in it yet	Den lokale gendannelseskopi er fra {}: dine seneste ændringer er endnu ikke med i den
 The lock was refused	Låsen blev afvist
 The logo is fitted into this area keeping its aspect ratio	Logoet tilpasses dette område med bevaret billedformat
@@ -2670,7 +2671,6 @@ The plugin Check settings is switched off	Pluginet Kontrolindstillinger er slåe
 The plugin Devices is switched off	Pluginet Enheder er slået fra
 The plugin Field wiring is switched off	Pluginet Feltledningsføring er slået fra
 The plugin Harnesses is switched off	Pluginet Ledningsnet er slået fra
-The plugin Project management is switched off	Pluginet Projektstyring er slået fra
 The plugin Properties is switched off	Pluginet Egenskaber er slået fra
 The plugin of integration is switched off	Integrationens plugin er slået fra
 The plugin of process engineering is switched off	Procesteknikkens plugin er slået fra

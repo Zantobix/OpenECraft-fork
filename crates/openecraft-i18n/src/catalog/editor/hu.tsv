@@ -2630,6 +2630,7 @@ The linked file changed since it was read	A kapcsolt fájl a beolvasás óta meg
 The linked file is not found; the embedded copy is drawn	A kapcsolt fájl nem található; a beágyazott másolat jelenik meg
 The list changed since it was shown	A lista megváltozott a megjelenítése óta
 The list changed since it was shown. Try again.	A lista megváltozott a megjelenítés óta. Próbálja újra.
+The list changed since it was shown; nothing was changed.	A lista megváltozott a megjelenítés óta; semmi sem változott.
 The local recovery copy is of {}: your latest changes are not in it yet	A helyi helyreállítási másolat {} időpontú: a legutóbbi módosításai még nincsenek benne
 The lock was refused	A zárolást elutasították
 The logo is fitted into this area keeping its aspect ratio	A logó a méretarány megtartásával illeszkedik erre a területre
@@ -2669,7 +2670,6 @@ The plugin Buildings is switched off	Az Épületek bővítmény ki van kapcsolva
 The plugin Devices is switched off	A Készülékek bővítmény ki van kapcsolva
 The plugin Field wiring is switched off	A Terepi huzalozás bővítmény ki van kapcsolva
 The plugin Harnesses is switched off	A Kábelkötegek bővítmény ki van kapcsolva
-The plugin Project management is switched off	A Projektkezelés bővítmény ki van kapcsolva
 The plugin Properties is switched off	A Tulajdonságok bővítmény ki van kapcsolva
 The plugin of integration is switched off	Az integráció bővítménye ki van kapcsolva
 The plugin of process engineering is switched off	A folyamattechnika bővítménye ki van kapcsolva

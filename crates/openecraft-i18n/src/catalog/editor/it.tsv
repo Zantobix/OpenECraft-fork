@@ -2630,6 +2630,7 @@ The linked file changed since it was read	Il file collegato è cambiato dopo la 
 The linked file is not found; the embedded copy is drawn	Il file collegato non è stato trovato; viene disegnata la copia incorporata
 The list changed since it was shown	L'elenco è cambiato da quando è stato mostrato
 The list changed since it was shown. Try again.	L'elenco è cambiato da quando è stato mostrato. Riprova.
+The list changed since it was shown; nothing was changed.	L'elenco è cambiato dopo la visualizzazione; non è stato modificato nulla.
 The local recovery copy is of {}: your latest changes are not in it yet	La copia di ripristino locale è del {}: le ultime modifiche non vi sono ancora comprese
 The lock was refused	Il blocco è stato rifiutato
 The logo is fitted into this area keeping its aspect ratio	Il logo viene adattato a quest'area mantenendo le proporzioni
@@ -2670,7 +2671,6 @@ The plugin Check settings is switched off	Il plugin Impostazioni di controllo è
 The plugin Devices is switched off	Il plugin Dispositivi è disattivato
 The plugin Field wiring is switched off	Il plugin Cablatura di campo è disattivato
 The plugin Harnesses is switched off	Il plugin Cablaggi è disattivato
-The plugin Project management is switched off	Il plugin Gestione progetti è disattivato
 The plugin Properties is switched off	Il plugin Proprietà è disattivato
 The plugin of integration is switched off	Il plugin dell'integrazione è disattivato
 The plugin of process engineering is switched off	Il plugin dell'ingegneria di processo è disattivato

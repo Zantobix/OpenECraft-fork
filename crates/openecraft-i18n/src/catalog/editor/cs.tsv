@@ -2630,6 +2630,7 @@ The linked file changed since it was read	Propojený soubor se změnil od načte
 The linked file is not found; the embedded copy is drawn	Propojený soubor nebyl nalezen; kreslí se vložená kopie
 The list changed since it was shown	Seznam se změnil od jeho zobrazení
 The list changed since it was shown. Try again.	Seznam se od zobrazení změnil. Zkuste to znovu.
+The list changed since it was shown; nothing was changed.	Seznam se od zobrazení změnil; nic nebylo změněno.
 The local recovery copy is of {}: your latest changes are not in it yet	Místní obnovovací kopie je z {}: vaše poslední změny v ní ještě nejsou
 The lock was refused	Zámek byl odmítnut
 The logo is fitted into this area keeping its aspect ratio	Logo se vepíše do této oblasti se zachováním poměru stran
@@ -2670,7 +2671,6 @@ The plugin Check settings is switched off	Zásuvný modul Nastavení kontroly je
 The plugin Devices is switched off	Zásuvný modul Přístroje je vypnutý
 The plugin Field wiring is switched off	Plugin Polní kabeláž je vypnutý
 The plugin Harnesses is switched off	Zásuvný modul Kabelové svazky je vypnutý
-The plugin Project management is switched off	Zásuvný modul Správa projektů je vypnutý
 The plugin Properties is switched off	Zásuvný modul Vlastnosti je vypnutý
 The plugin of integration is switched off	Plugin integrace je vypnutý
 The plugin of process engineering is switched off	Plugin procesní techniky je vypnutý

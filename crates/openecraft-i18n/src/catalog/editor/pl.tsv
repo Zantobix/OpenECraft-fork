@@ -2631,6 +2631,7 @@ The linked file changed since it was read	Powiązany plik zmienił się od wczyt
 The linked file is not found; the embedded copy is drawn	Nie znaleziono powiązanego pliku; rysowana jest osadzona kopia
 The list changed since it was shown	Lista zmieniła się od czasu jej wyświetlenia
 The list changed since it was shown. Try again.	Lista zmieniła się od czasu jej wyświetlenia. Spróbuj ponownie.
+The list changed since it was shown; nothing was changed.	Lista zmieniła się od czasu wyświetlenia; nic nie zostało zmienione.
 The local recovery copy is of {}: your latest changes are not in it yet	Lokalna kopia odzyskiwania pochodzi z {}: nie ma w niej jeszcze ostatnich zmian
 The lock was refused	Blokada została odrzucona
 The logo is fitted into this area keeping its aspect ratio	Logo jest dopasowywane do tego obszaru z zachowaniem proporcji
@@ -2671,7 +2672,6 @@ The plugin Check settings is switched off	Wtyczka Ustawienia kontroli jest wył�
 The plugin Devices is switched off	Wtyczka Urządzenia jest wyłączona
 The plugin Field wiring is switched off	Wtyczka Okablowanie obiektowe jest wyłączona
 The plugin Harnesses is switched off	Wtyczka Wiązki przewodów jest wyłączona
-The plugin Project management is switched off	Wtyczka Zarządzanie projektami jest wyłączona
 The plugin Properties is switched off	Wtyczka Właściwości jest wyłączona
 The plugin of integration is switched off	Wtyczka integracji jest wyłączona
 The plugin of process engineering is switched off	Wtyczka inżynierii procesowej jest wyłączona

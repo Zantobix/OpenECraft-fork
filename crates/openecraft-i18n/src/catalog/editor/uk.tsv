@@ -2629,6 +2629,7 @@ The linked file changed since it was read	Пов’язаний файл змі�
 The linked file is not found; the embedded copy is drawn	Пов’язаний файл не знайдено; малюється вбудована копія
 The list changed since it was shown	Список змінився відтоді, як його було показано
 The list changed since it was shown. Try again.	Список змінився з моменту показу. Повторіть спробу.
+The list changed since it was shown; nothing was changed.	Список змінився після показу; нічого не змінено.
 The local recovery copy is of {}: your latest changes are not in it yet	Локальна копія відновлення від {}: ваших останніх змін у ній ще немає
 The lock was refused	Блокування відхилено
 The logo is fitted into this area keeping its aspect ratio	Логотип вписується в цю область зі збереженням пропорцій
@@ -2669,7 +2670,6 @@ The plugin Check settings is switched off	Плагін «Налаштуванн�
 The plugin Devices is switched off	Плагін «Пристрої» вимкнено
 The plugin Field wiring is switched off	Плагін «Польовий монтаж» вимкнено
 The plugin Harnesses is switched off	Плагін «Джгути» вимкнено
-The plugin Project management is switched off	Плагін «Керування проєктами» вимкнено
 The plugin Properties is switched off	Плагін «Властивості» вимкнено
 The plugin of integration is switched off	Плагін інтеграції вимкнено
 The plugin of process engineering is switched off	Плагін технології процесів вимкнено
