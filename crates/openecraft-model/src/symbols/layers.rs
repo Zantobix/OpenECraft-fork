@@ -744,6 +744,57 @@ pub fn deleted(layers: &mut [SymbolLayer], layer: &str, index: usize) {
     }
 }
 
+/// The layer of the condition "from `n + 1` pieces on" (`count>n`, review R34.8) in
+/// `layers`, put in when it is not there; gives its index.
+pub fn count_layer(layers: &mut Vec<SymbolLayer>, n: u32) -> usize {
+    let key = format!("{COUNT_ABOVE}{n}");
+    if let Some(i) = layers.iter().position(|l| l.role == LayerRole::Option && l.key == key) {
+        return i;
+    }
+    layers.insert(0, SymbolLayer { key, name: format!("count > {n}"), role: LayerRole::Option, ..Default::default() });
+    0
+}
+
+/// Element `index` of layer `from` (`None`: the common graphics) moved to layer `to`, its
+/// name with it: the condition under which it is drawn changed (review R34.8, the same as
+/// a body's condition in 3D). What options hid or changed of it is forgotten. Gives its
+/// index on the layer it went to; `None` when there is no such element.
+pub fn move_element(base: &mut Vec<Prim>, ids: &mut Vec<String>, layers: &mut [SymbolLayer], (from, index): (Option<usize>, usize), to: Option<usize>) -> Option<usize> {
+    if from == to || to.is_some_and(|t| t >= layers.len()) {
+        return None;
+    }
+    let (q, id) = match from {
+        None if index < base.len() => (base.remove(index), (index < ids.len()).then(|| ids.remove(index))),
+        Some(i) if i < layers.len() && index < layers[i].prims.len() => {
+            let l = &mut layers[i];
+            (l.prims.remove(index), (index < l.ids.len()).then(|| l.ids.remove(index)))
+        }
+        _ => return None,
+    };
+    // What pointed at it, and at the elements after it, follows.
+    let key = match from {
+        None => Some(String::new()),
+        Some(i) if layers[i].role == LayerRole::Variant => Some(layers[i].key.clone()),
+        Some(_) => None,
+    };
+    if let Some(key) = key {
+        deleted(layers, &key, index);
+    }
+    let (prims, list) = match to {
+        None => (base, ids),
+        Some(t) => {
+            let l = &mut layers[t];
+            (&mut l.prims, &mut l.ids)
+        }
+    };
+    // The names go with the elements only where every element has one.
+    if list.len() == prims.len() {
+        list.push(id.unwrap_or_default());
+    }
+    prims.push(q);
+    Some(prims.len() - 1)
+}
+
 /// The element `e` of the common graphics or of a variant layer.
 pub fn element<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], e: &Element) -> Option<&'a Prim> {
     if e.layer.is_empty() {

@@ -93,13 +93,53 @@ pub struct Body {
     /// Other colours under conditions, the first that holds (grey for IP55).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recolor: Vec<Recolor>,
+    /// The step along x, y, z as a number of the values instead of `step` where it is not
+    /// empty (review R34.11): `width`, `height` and `depth` are the size of the body, so
+    /// that `width` puts the copies side by side.
+    #[serde(default, skip_serializing_if = "no_steps")]
+    pub steps: [String; 3],
+    /// Part of what the device is mounted on (review R34.15: the flush box in the wall),
+    /// not of the device: drawn in the editor with the mounting, left out of the model
+    /// and the front view of the part.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mounting: bool,
 }
 
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new() }
+        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default(), mounting: false }
     }
+
+    /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
+    pub fn size(&self) -> [f32; 3] {
+        match &self.shape {
+            Shape::Box { size } => size.map(f32::abs),
+            Shape::Cylinder { r, len, axis } => std::array::from_fn(|i| if i == (*axis).min(2) { len.abs() } else { 2.0 * r.abs() }),
+            Shape::Extrusion { outline, depth } => {
+                let span = |k: usize| outline.iter().map(|p| p[k]).fold(f32::MIN, f32::max) - outline.iter().map(|p| p[k]).fold(f32::MAX, f32::min);
+                if outline.is_empty() { [0.0, 0.0, depth.abs()] } else { [span(0), span(1), depth.abs()] }
+            }
+        }
+    }
+
+    /// The step of the copies for `values`: `steps` where set (with the size of the body
+    /// as `width`, `height`, `depth`), else `step`.
+    pub fn step_for(&self, values: &Values) -> [f32; 3] {
+        if no_steps(&self.steps) {
+            return self.step;
+        }
+        let size = self.size();
+        let mut own = values.clone();
+        for (k, name) in ["width", "height", "depth"].into_iter().enumerate() {
+            own.insert(name.into(), size[k]);
+        }
+        std::array::from_fn(|i| if self.steps[i].trim().is_empty() { self.step[i] } else { number(&self.steps[i], &own) })
+    }
+}
+
+fn no_steps(s: &[String; 3]) -> bool {
+    s.iter().all(|x| x.trim().is_empty())
 }
 
 /// A colour of a body under a condition.
@@ -208,18 +248,24 @@ fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
         let grow = number(&b.grow, values).max(0.0);
         let raise = number(&b.raise, values);
         let color = b.recolor.iter().find(|r| holds(&r.when, values)).map_or(b.color, |r| r.color);
+        let step = b.step_for(values);
         for k in 0..copies {
-            let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + b.step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
-            let wider: [f32; 3] = std::array::from_fn(|i| b.step[i].abs() * grow);
+            let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
+            let wider: [f32; 3] = std::array::from_fn(|i| step[i].abs() * grow);
             let piece = match &b.shape {
-                Shape::Box { size } => Piece::Box { min: at, max: std::array::from_fn(|i| at[i] + size[i] + wider[i]), color },
+                // A negative size reaches the other way from `at` (review R34.14).
+                Shape::Box { size } => {
+                    let far: [f32; 3] = std::array::from_fn(|i| at[i] + size[i] + wider[i].copysign(size[i]));
+                    Piece::Box { min: std::array::from_fn(|i| at[i].min(far[i])), max: std::array::from_fn(|i| at[i].max(far[i])), color }
+                }
                 Shape::Cylinder { r, len, axis } => {
                     let axis = (*axis).min(2);
+                    let (r, len) = (r.abs(), len.abs());
                     let mut m = Mesh3d::default();
-                    m.add_cylinder(at, axis, *r, *len + wider[axis], SIDES, color);
-                    Piece::Other(m, Solid::cylinder(at, axis, *r, *len + wider[axis]))
+                    m.add_cylinder(at, axis, r, len + wider[axis], SIDES, color);
+                    Piece::Other(m, Solid::cylinder(at, axis, r, len + wider[axis]))
                 }
-                Shape::Extrusion { outline, depth } => Piece::Other(extrusion(outline, at, *depth + wider[2], color), Solid::extrusion(outline, at, *depth + wider[2])),
+                Shape::Extrusion { outline, depth } => Piece::Other(extrusion(outline, at, depth.abs() + wider[2], color), Solid::extrusion(outline, at, depth.abs() + wider[2])),
             };
             match b.join {
                 Join::Union => out.push((piece, Some((b.shape.clone(), at)))),
@@ -569,6 +615,7 @@ pub fn highlighted(bodies: &[Body], i: usize, color: [u8; 3]) -> Vec<Body> {
 /// circle, each outline as a polygon, of a cut body the faces it shows to the front,
 /// those standing furthest out drawn last.
 pub fn front(bodies: &[Body], values: &Values, width: f32, height: f32) -> Model2d {
+    let bodies = &of_device(bodies)[..];
     let mut prims = Vec::new();
     // The front faces of cut bodies; where two pieces of a cut meet is a seam, not an outline.
     let mut faces: Vec<Face> = Vec::new();
@@ -636,6 +683,7 @@ fn outline(faces: &[Face]) -> Vec<([f32; 3], [f32; 3])> {
 /// `size` (width, height, depth, mm): the model as built, its front scaled to the width
 /// and height of the part.
 pub fn part_model(bodies: &[Body], values: &Values, [w, h, _]: [f32; 3]) -> (Model2d, Mesh3d) {
+    let bodies = &of_device(bodies)[..];
     let m = mesh(bodies, values);
     let (bw, bh) = m.vertices.iter().fold((0.0f32, 0.0f32), |(x, y), v| (x.max(v[0]), y.max(v[1])));
     let (sx, sy) = (w / bw.max(1.0), h / bh.max(1.0));
@@ -651,6 +699,105 @@ pub fn part_model(bodies: &[Body], values: &Values, [w, h, _]: [f32; 3]) -> (Mod
         })
         .collect();
     (Model2d { width: w, height: h, prims }, m)
+}
+
+/// The bodies of the device itself: without those of its mounting (the flush box).
+pub fn of_device(bodies: &[Body]) -> std::borrow::Cow<'_, [Body]> {
+    if bodies.iter().any(|b| b.mounting) {
+        std::borrow::Cow::Owned(bodies.iter().filter(|b| !b.mounting).cloned().collect())
+    } else {
+        std::borrow::Cow::Borrowed(bodies)
+    }
+}
+
+/// The points a click in the 3D view snaps to (review R34.1): the corners, the middles of
+/// the edges and of the faces of the box round each piece of `bodies` for `values`, each
+/// once; with the body each comes from.
+pub fn snap_points(bodies: &[Body], values: &Values) -> Vec<([f32; 3], usize)> {
+    let mut out: Vec<([f32; 3], usize)> = Vec::new();
+    for (i, b) in bodies.iter().enumerate().filter(|(_, b)| b.join != Join::Difference) {
+        let alone = Body { join: Join::Union, ..b.clone() };
+        for (p, _) in pieces(std::slice::from_ref(&alone), values) {
+            let (lo, hi) = p.bounds();
+            let mid: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
+            // Each axis at its low end, middle or high end: corners, edge and face middles.
+            for code in 0..27usize {
+                let pick = [code % 3, code / 3 % 3, code / 9];
+                if pick == [1, 1, 1] {
+                    continue;
+                }
+                let q: [f32; 3] = std::array::from_fn(|k| [lo[k], mid[k], hi[k]][pick[k]]);
+                if !out.iter().any(|(x, _)| (0..3).all(|k| (x[k] - q[k]).abs() < EPS)) {
+                    out.push((q, i));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// What is wrong with a condition or a number of a body (review R34.10).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Problem {
+    /// A name that is no value of the family (nor `count`).
+    Unknown(String),
+    /// A term that cannot be read (`count>`, `>2`, `a||b`).
+    Unreadable(String),
+}
+
+/// What is wrong with condition `when`, its names checked against `known` (`count` is
+/// always known); empty when it can be read.
+pub fn check_condition(when: &[String], known: &[&str]) -> Vec<Problem> {
+    let mut out = Vec::new();
+    for t in when {
+        for part in t.split('|') {
+            let part = part.trim();
+            let bare = part.strip_prefix('!').unwrap_or(part).trim();
+            let (name, rest) = match ["<=", ">=", "<", ">", "="].iter().find_map(|op| bare.split_once(op)) {
+                Some((k, n)) => (k.trim(), Some(n.trim())),
+                None => (bare, None),
+            };
+            if name.is_empty() || rest.is_some_and(|n| n.parse::<f32>().is_err()) || (part.starts_with('!') && rest.is_some()) {
+                out.push(Problem::Unreadable(t.clone()));
+            } else if !known_name(name, known) {
+                out.push(Problem::Unknown(name.to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// What is wrong with number `expr` (`count-1`, `28*surface`), its names checked against
+/// `known` (`count`, `width`, `height` and `depth` are always known).
+pub fn check_number(expr: &str, known: &[&str]) -> Vec<Problem> {
+    let mut out = Vec::new();
+    if expr.trim().is_empty() {
+        return out;
+    }
+    for term in expr.split(['+', '-']) {
+        let term = term.trim();
+        if term.is_empty() {
+            // A leading sign (`-count`) leaves an empty term before it; one in the middle
+            // (`count+-1`, `count-`) is not read.
+            if !expr.trim_start().starts_with(['+', '-']) || expr.trim().ends_with(['+', '-']) {
+                out.push(Problem::Unreadable(expr.to_string()));
+            }
+            continue;
+        }
+        for f in term.split('*').map(str::trim) {
+            if f.is_empty() {
+                out.push(Problem::Unreadable(expr.to_string()));
+            } else if f.parse::<f32>().is_err() && !known_name(f, known) && !["width", "height", "depth"].contains(&f) {
+                out.push(Problem::Unknown(f.to_string()));
+            }
+        }
+    }
+    out.dedup();
+    out
+}
+
+fn known_name(name: &str, known: &[&str]) -> bool {
+    name == "count" || known.contains(&name)
 }
 
 /// The bodies of a file (a JSON list).

@@ -54,8 +54,12 @@ fn scene_of(mesh: &Mesh3d, id: u64) -> Scene3d {
 
 /// A camera turned by `yaw` and `pitch` round the middle of `mesh`, at a distance that
 /// shows all of it in a view of `size`, `zoom` times nearer.
-fn camera(mesh: &Mesh3d, (yaw, pitch, zoom): (f32, f32, f32), size: egui::Vec2) -> Camera {
-    let (lo, hi) = mesh.bounds();
+fn camera(mesh: &Mesh3d, turn: (f32, f32, f32), size: egui::Vec2) -> Camera {
+    camera_of(mesh.bounds(), turn, size)
+}
+
+/// [`camera`] for a model within `(lo, hi)`.
+fn camera_of((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f32), size: egui::Vec2) -> Camera {
     let c = [
         (lo[0] + hi[0]) / 2.0,
         (lo[1] + hi[1]) / 2.0,
@@ -98,7 +102,58 @@ pub struct MeshView {
     /// The ray through the point clicked (not dragged): eye and direction, in the
     /// coordinates of the mesh.
     pub clicked: Option<([f32; 3], [f32; 3])>,
+    /// The point of [`Overlay::snaps`] clicked (the pointer near it, R34.1).
+    pub snapped: Option<[f32; 3]>,
+    /// An arrow of [`Overlay::gizmo`] dragged (R34.13): its axis and how far (mm) since the
+    /// drag began, the drag still going on (`false`: let go in this frame).
+    pub moved: Option<(usize, f32, bool)>,
 }
+
+/// What a view of a model of the symbol editor draws over it and offers (reviews R34.1,
+/// R34.13, R34.20), in the coordinates of the mesh.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Overlay {
+    /// The zero point: its axes (red x, green y, blue z) drawn over the model, never
+    /// hidden by it.
+    pub axes: Option<[f32; 3]>,
+    /// Points a click snaps to while the pointer is near one (a marker shows which).
+    pub snaps: Vec<[f32; 3]>,
+    /// The place of the body chosen: an arrow along each axis to drag it.
+    pub gizmo: Option<[f32; 3]>,
+}
+
+/// How near (points) the pointer has to come to a point to snap to it.
+pub const SNAP_RADIUS: f32 = 14.0;
+
+/// The point of `pts` (on the screen) nearest to `at` within `radius`.
+pub fn nearest(pts: &[Option<egui::Pos2>], at: egui::Pos2, radius: f32) -> Option<usize> {
+    pts.iter()
+        .enumerate()
+        .filter_map(|(i, p)| p.map(|p| (i, p.distance(at))))
+        .filter(|(_, d)| *d <= radius)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
+}
+
+/// How far a point moves along an axis (mm) when the pointer is dragged by `drag` along
+/// the arrow of that axis, which goes `arrow` points on the screen for `len` mm.
+pub fn along(drag: egui::Vec2, arrow: egui::Vec2, len: f32) -> f32 {
+    let l = arrow.length();
+    if l < 1.0 {
+        return 0.0;
+    }
+    drag.dot(arrow / l) * len / l
+}
+
+/// The distance of `p` from the segment `a`–`b`.
+fn to_segment(p: egui::Pos2, a: egui::Pos2, b: egui::Pos2) -> f32 {
+    let ab = b - a;
+    let t = ((p - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
+    p.distance(a + ab * t)
+}
+
+/// The colours of the axes x, y, z.
+const AXES: [Color32; 3] = [Color32::from_rgb(230, 70, 60), Color32::from_rgb(70, 190, 90), Color32::from_rgb(70, 120, 240)];
 
 /// The pitch of a view straight from above or below, a little less than a quarter turn.
 const PITCH: f32 = 1.5;
@@ -108,6 +163,14 @@ const PITCH: f32 = 1.5;
 /// wheel; a click on the model gives the ray through that point, to pick what is there
 /// (R33.8).
 pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> MeshView {
+    mesh_view_editing(ui, mesh, size, &Overlay::default())
+}
+
+/// [`mesh_view_picking`] with `overlay` drawn over the model: the axes of the zero point
+/// always on top (R34.20), a marker on the point of `overlay.snaps` the pointer is near
+/// (R34.1) and the arrows of the body chosen, dragged along their axis (R34.13).
+#[allow(clippy::too_many_lines)]
+pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, overlay: &Overlay) -> MeshView {
     let gpu: Gpu = ui
         .data(|d| d.get_temp(egui::Id::unique("mesh_view_gpu")))
         .unwrap_or_default();
@@ -119,10 +182,56 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
     let id = resp.id.with("view");
     let (mut yaw, mut pitch, mut zoom): (f32, f32, f32) =
         ui.data(|d| d.get_temp(id)).unwrap_or((VIEW.0, VIEW.1, 1.0));
-    if resp.dragged() {
+    // An arrow being dragged: its axis, where the drag began and the model's bounds then
+    // (the view stays put while the body moves).
+    let grab_id = id.with("gizmo");
+    let mut grab: Option<(usize, egui::Pos2, ([f32; 3], [f32; 3]))> = ui.data(|d| d.get_temp(grab_id));
+    let bounds = grab.map_or_else(|| mesh.bounds(), |(_, _, b)| b);
+    let centre_of = resp.rect.center();
+    let cam0 = camera_of(bounds, (yaw, pitch, zoom), size);
+    // The arrows of the body chosen: from its place, some 60 points long.
+    let arrows: Vec<(usize, egui::Pos2, egui::Pos2, f32)> = overlay
+        .gizmo
+        .and_then(|g| cam0.project(centre_of, g).map(|(p, z)| (g, p, z)))
+        .map(|(g, p, z)| {
+            let len = 60.0 * z / cam0.f;
+            (0..3)
+                .filter_map(|k| {
+                    let mut to = g;
+                    to[k] += len;
+                    cam0.project(centre_of, to).map(|(q, _)| (k, p, q, len))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if resp.drag_started() {
+        if let Some(at) = resp.interact_pointer_pos() {
+            if let Some(&(k, ..)) = arrows.iter().filter(|(_, a, b, _)| to_segment(at, *a, *b) < 7.0).min_by(|x, y| to_segment(at, x.1, x.2).total_cmp(&to_segment(at, y.1, y.2))) {
+                grab = Some((k, at, mesh.bounds()));
+            }
+        }
+    }
+    let mut moved = None;
+    if let Some((k, from, _)) = grab {
+        let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(from);
+        let mm = arrows.iter().find(|a| a.0 == k).map_or(0.0, |(_, a, b, len)| along(now - from, *b - *a, *len));
+        let going = resp.dragged() || ui.input(|i| i.pointer.primary_down());
+        moved = Some((k, mm, going));
+        if !going {
+            grab = None;
+        }
+    } else if resp.dragged() {
         let dl = resp.drag_delta();
         yaw -= dl.x * 0.01;
         pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
+    }
+    match grab {
+        Some(g) => ui.data_mut(|d| {
+            d.insert_temp(grab_id, g);
+        }),
+        None => ui.data_mut(|d| {
+            d.remove::<(usize, egui::Pos2, ([f32; 3], [f32; 3]))>(grab_id);
+        }),
     }
     if resp.hovered() {
         let wheel = ui.input(|i| i.smooth_scroll_delta.y);
@@ -134,12 +243,20 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
     ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
     let cube = ViewCube::full();
     let centre = resp.rect.right_top() + egui::vec2(-cube.size().x / 2.0 - 4.0, cube.size().y / 2.0 + 4.0);
-    let cam = camera(mesh, (yaw, pitch, zoom), size);
-    let clicked = if resp.clicked() && !resp.double_clicked() {
-        resp.interact_pointer_pos().filter(|p| !egui::Rect::from_center_size(centre, cube.size()).contains(*p)).map(|p| (cam.eye, cam.ray(p - resp.rect.center())))
+    let cam = camera_of(bounds, (yaw, pitch, zoom), size);
+    let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
+    // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
+    let near = resp.hover_pos().filter(|p| !on_cube(*p) && !overlay.snaps.is_empty()).and_then(|p| {
+        let screen: Vec<Option<egui::Pos2>> = overlay.snaps.iter().map(|q| cam.project(resp.rect.center(), *q).map(|(s, _)| s)).collect();
+        nearest(&screen, p, SNAP_RADIUS).map(|i| (overlay.snaps[i], screen[i].unwrap_or(p)))
+    });
+    let clicked_now = resp.clicked() && !resp.double_clicked();
+    let clicked = if clicked_now {
+        resp.interact_pointer_pos().filter(|p| !on_cube(*p)).map(|p| (cam.eye, cam.ray(p - resp.rect.center())))
     } else {
         None
     };
+    let snapped = near.filter(|_| clicked.is_some()).map(|(q, _)| q);
     // The scene is built once per model (the graphics card keeps its upload by its id).
     let key = mesh_key(mesh);
     let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(id.with("scene")))
@@ -158,6 +275,35 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
         background: background(ui.visuals().dark_mode),
     };
     painter.add(gpu.shape(ui.ctx(), resp.rect, scene, frame));
+    // Over the model: the axes of the zero point, the arrows, the snapped point.
+    let c = resp.rect.center();
+    if let Some(o) = overlay.axes {
+        if let Some((p, z)) = cam.project(c, o) {
+            let len = 45.0 * z / cam.f;
+            for (k, colour) in AXES.iter().enumerate() {
+                let mut to = o;
+                to[k] += len;
+                if let Some((q, _)) = cam.project(c, to) {
+                    painter.line_segment([p, q], egui::Stroke::new(2.5, *colour));
+                }
+            }
+            painter.circle_filled(p, 3.5, Color32::WHITE);
+        }
+    }
+    let hover_arrow = resp.hover_pos().and_then(|h| arrows.iter().find(|(_, a, b, _)| to_segment(h, *a, *b) < 7.0).map(|x| x.0));
+    for (k, a, b, _) in &arrows {
+        let strong = grab.is_some_and(|g| g.0 == *k) || hover_arrow == Some(*k);
+        let stroke = egui::Stroke::new(if strong { 4.5 } else { 3.0 }, AXES[*k]);
+        painter.line_segment([*a, *b], stroke);
+        let dir = (*b - *a).normalized();
+        let side = egui::vec2(-dir.y, dir.x) * 5.0;
+        painter.add(egui::Shape::convex_polygon(vec![*b + dir * 9.0, *b + side, *b - side], AXES[*k], egui::Stroke::NONE));
+    }
+    if let Some((_, at)) = near {
+        let mark = ui.visuals().selection.stroke.color;
+        painter.circle_stroke(at, 6.0, egui::Stroke::new(2.0, mark));
+        painter.circle_filled(at, 2.5, mark);
+    }
     // The view cube at the top right, drawn over the model; what it asks for is seen
     // from the next frame on.
     // In a child: its buttons are put at their places without moving on what comes below
@@ -182,7 +328,7 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
         ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked }
+    MeshView { drawn: true, clicked, snapped, moved }
 }
 
 /// A small picture of `mesh` in `size` (the lists of a device family), drawn by the

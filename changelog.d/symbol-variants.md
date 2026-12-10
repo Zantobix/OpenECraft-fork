@@ -86,3 +86,19 @@
   device families and the outlets, switches, lights, heating parts and boxes on the
   walls; *Insert › Outlets, switches, heating* opens it. A device family being placed
   shows the 3D model of its part, its variant and options to choose before the click,
+- **Symbol editor: one place per task**: the pane *Structure* at the left lists the
+  bodies or the elements of a drawing grouped by when they are drawn and shows below
+  them, behind a bar that is dragged, the settings of what is chosen (the pane
+  *Settings* is gone); an element gets its condition there (always, from a number of
+  pieces on, with a value). *Parameters* holds only the parameters: folders closed at
+  first, with the 3D model, plan and schematic symbol of their default; the default of
+  a choice is its bottom value (or none), *Delete parameter* deletes a parameter and a
+  right click on a value *Delete value*; the number has its offset per drawing and the
+  menu *Layers per piece*. *Pieces shown* and *Full preview* above the view; derived
+  parts are drawn blue while editing. In 3D the places of the bodies count from the
+  zero point (axes drawn over the model), a chosen body is moved by dragging its
+  arrows with snapping, *Pick zero point* snaps to corners and middles of edges and
+  faces, sizes are never below zero, a step may be the body's own width, height or
+  depth, conditions and numbers are checked while typed (menu *+*), the flush box is a
+  body of the mounting and type E shows its earth pin. The arrows of number fields no
+  longer go back and forth at the end of their range.

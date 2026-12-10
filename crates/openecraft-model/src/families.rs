@@ -869,6 +869,30 @@ pub fn default_of(prj: &Project, key: &str, group: &str) -> String {
     }
 }
 
+/// The bottom value of group `group` of family `key`: the first of the folder, the one
+/// the values above it build on.
+pub fn bottom_of(prj: &Project, key: &str, group: &str) -> String {
+    options(prj, key).into_iter().find(|(_, o)| o.group == group).map(|(_, o)| o.key.clone()).unwrap_or_default()
+}
+
+/// The values offered as the default of group `group` of family `key` (review R34.3):
+/// the values of a folder build on each other from the bottom up, so the default is its
+/// bottom value (exactly one) or none or the bottom value (at most one; none written as
+/// an empty key); a default set before to another value stays offered, last.
+pub fn default_choices(prj: &Project, key: &str, group: &str) -> Vec<String> {
+    let bottom = bottom_of(prj, key, group);
+    let mut out = match choice_kind(prj, key, group) {
+        ChoiceKind::Exactly => vec![bottom],
+        ChoiceKind::AtMost => vec![String::new(), bottom],
+        ChoiceKind::Together => return Vec::new(),
+    };
+    let now = default_of(prj, key, group);
+    if !out.contains(&now) {
+        out.push(now);
+    }
+    out
+}
+
 /// The options a preview of family `key` shows after `option` was clicked in the list of
 /// the symbol editor (R33.4): a yes/no is switched; a value of a choice is taken alone
 /// (the others of its group go), clicked again it goes, unless the group is always

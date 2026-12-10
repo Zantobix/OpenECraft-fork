@@ -64,7 +64,59 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0])).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
-    let m = model(&prj, k, ("1", &[]), Some(0)).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0), false, true)).unwrap();
     assert!(m.colors.iter().all(|c| *c == CHOSEN));
     assert!((m.bounds().0[0] + 40.0).abs() < 1e-3);
+}
+
+#[test]
+fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
+    // R34.19: as the grey (blue) elements of a drawing; the full preview draws all as they are.
+    let always = Body::new(Shape::Box { size: [1.0; 3] });
+    let usb = Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let per = Body { repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let list = [always.clone(), usb.clone(), per.clone()];
+    let t = tinted(&list, &Row::Base, None);
+    assert_eq!(t[0].color, always.color, "the common graphics edit what is always there");
+    assert_ne!(t[1].color, usb.color);
+    let t = tinted(&list, &Row::Option("usb".into()), Some(2));
+    assert_eq!((t[1].color, t[2].color), (usb.color, CHOSEN));
+    assert_ne!(t[0].color, always.color);
+    assert!(own_body(&per, &Row::Variant("2".into())) && !own_body(&usb, &Row::Variant("2".into())));
+    assert!(mentions(&["!pin".into()], "pin") && mentions(&["count>1".into()], "count") && !mentions(&["usb".into()], "us"));
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = list.to_vec();
+    families::define(&mut prj, f).unwrap();
+    let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None, true, true)).unwrap();
+    assert!(full.colors.iter().all(|c| *c == always.color));
+}
+
+#[test]
+fn a_dragged_body_snaps_to_the_points_of_others_else_to_the_grid() {
+    // R34.13.
+    assert_eq!(snap_value(10.3, &[40.0, 11.0], 1.0, 1.5), 11.0);
+    assert_eq!(snap_value(17.4, &[40.0, 11.0], 1.0, 1.5), 17.0);
+    assert_eq!(snap_value(-2.6, &[], 0.5, 1.5), -2.5);
+}
+
+#[test]
+fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
+    // R34.12: a frame at 0 of the bodies with the zero point in the middle lies at -40;
+    // moved out by 28 for a surface-mounted one, its arrows start there.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = vec![Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 2.0] }) }];
+    f.zero = [40.0, 40.0, 0.0];
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(anchor(&prj, k, ("1", &[]), 0), Some([-40.0, -40.0, 0.0]));
+    assert_eq!(anchor(&prj, k, ("1", &["surface".to_string()]), 0), Some([-40.0, -40.0, 28.0]));
+    // The snap points are given from the zero point too.
+    let pts = snaps(&prj, k, ("1", &[]), true);
+    assert!(pts.iter().any(|(q, _)| *q == [0.0, 0.0, 2.0]), "middle of the front");
+    // The names the conditions may use: the values and the constants.
+    let names = known_names(&prj, "socket.type_e");
+    assert!(names.contains(&"pin".to_string()) && names.contains(&"surface".to_string()));
 }

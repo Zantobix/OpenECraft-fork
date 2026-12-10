@@ -105,13 +105,74 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
     }
 }
 
-/// Three numbers side by side.
-pub fn triple(ui: &mut egui::Ui, v: &mut [f32; 3]) -> bool {
+/// Three numbers side by side; `sizes`: none below zero (review R34.14), else any (a place
+/// may lie left of or below the zero point).
+pub fn triple(ui: &mut egui::Ui, v: &mut [f32; 3], sizes: bool) -> bool {
     let mut changed = false;
     for x in v.iter_mut() {
-        changed |= ui.add(egui::DragValue::new(x).speed(0.5)).changed();
+        let field = egui::DragValue::new(x).speed(0.5).max_decimals(2);
+        changed |= ui.add(if sizes { field.range(0.0..=SIZE_MAX) } else { field }).changed();
     }
     changed
+}
+
+/// The largest size of a body field (mm).
+pub const SIZE_MAX: f32 = 10_000.0;
+
+/// `v` snapped while a body is dragged along an axis (R34.13): to a coordinate of
+/// `targets` (corners, middles of the other bodies) within `reach`, else to `grid`.
+pub fn snap_value(v: f32, targets: &[f32], grid: f32, reach: f32) -> f32 {
+    match targets.iter().copied().filter(|t| (t - v).abs() <= reach).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())) {
+        Some(t) => t,
+        None if grid > 0.0 => (v / grid).round() * grid,
+        None => v,
+    }
+}
+
+/// Whether condition `when` names value `key` (also as `!key` or in a comparison).
+pub fn mentions(when: &[String], key: &str) -> bool {
+    when.iter().flat_map(|t| t.split('|')).any(|t| {
+        let t = t.trim().trim_start_matches('!');
+        let name = t.split(['<', '>', '=']).next().unwrap_or_default().trim();
+        name == key
+    })
+}
+
+/// Whether body `b` belongs to what row `row` edits (R34.19): the common graphics have
+/// the bodies always there; a value those whose condition names it; the number (a
+/// variant of it, a layer `count>1`) those repeated, growing, moved or conditioned by it.
+/// The others are drawn in the colour of what is derived.
+pub fn own_body(b: &Body, row: &Row) -> bool {
+    match row {
+        Row::Family | Row::Base => b.when.is_empty(),
+        Row::Option(k) if k.starts_with(lay::COUNT_ABOVE) => mentions(&b.when, "count"),
+        Row::Option(k) => mentions(&b.when, k),
+        Row::Variant(_) => !b.repeat.trim().is_empty() || !b.grow.trim().is_empty() || !b.shift.trim().is_empty() || mentions(&b.when, "count"),
+    }
+}
+
+/// The colour of what is derived (the grey elements of a drawing are drawn in it too).
+pub const DERIVED: [u8; 3] = [90, 140, 235];
+
+/// `bodies` as the 3D view of row `row` draws them: those of other rows mixed with
+/// [`DERIVED`], the one `chosen` in [`CHOSEN`].
+pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>) -> Vec<Body> {
+    let mix = |c: [u8; 3]| -> [u8; 3] { std::array::from_fn(|k| ((c[k] as f32) * 0.4 + DERIVED[k] as f32 * 0.6) as u8) };
+    bodies
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let mut b = b.clone();
+            if Some(i) == chosen {
+                b.color = CHOSEN;
+                b.recolor.clear();
+            } else if !own_body(&b, row) {
+                b.color = mix(b.color);
+                b.recolor.iter_mut().for_each(|r| r.color = mix(r.color));
+            }
+            b
+        })
+        .collect()
 }
 
 /// The colour of the body chosen in the 3D view (R33.8).
@@ -172,9 +233,10 @@ pub fn kind_text(b: &Body) -> String {
     parts.join(" · ")
 }
 
-/// The bodies of family `key` as the pane Structure at the left shows them (R33.7): a
-/// list grouped by condition with separators, each row with an icon, its name and what it
-/// is; under it the settings of the one chosen. `op` comes from the ribbon's tab 3D.
+/// The bodies of family `key` as the pane Structure at the left lists them (R33.7): a
+/// list grouped by condition with separators, each row with an icon, its name and what
+/// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
+/// of the one chosen are below it ([`body_settings`], R34.8).
 pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op): (&mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let inherited = f.bodies.is_empty();
@@ -192,8 +254,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
     if bodies.is_empty() {
         ui.add(egui::Label::new(RichText::new(tr("No bodies yet: New box, New cylinder or New extrusion in the ribbon's tab 3D.")).weak()).wrap());
     }
-    let list_height = (ui.available_height() * 0.5).clamp(120.0, 420.0);
-    egui::ScrollArea::vertical().id_salt("symed_bodies").max_height(list_height).auto_shrink([false, true]).show(ui, |ui| {
+    egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
         for (when, list) in groups(&bodies) {
             ui.add_space(2.0);
             let title = if when.is_empty() { tr("Always").to_string() } else { condition_text(prj, key, &when) };
@@ -220,20 +281,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
                 if r.inner.clicked() {
                     chosen = Some(i);
                 }
-                if on && r.inner.gained_focus() {
-                    r.inner.scroll_to_me(None);
-                }
             }
         }
     });
-    if let Some(b) = chosen.and_then(|i| bodies.get_mut(i)) {
-        ui.add_space(6.0);
-        ui.separator();
-        ui.label(RichText::new(tr("Properties of the body")).strong());
-        egui::ScrollArea::vertical().id_salt("symed_body_props").auto_shrink([false, false]).show(ui, |ui| {
-            changed |= settings(ui, prj, key, b);
-        });
-    }
     *chosen_body = chosen;
     if changed {
         let mut own = families::editable(f);
@@ -242,23 +292,158 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
     }
 }
 
-/// The settings of body `b` of family `key`; whether one changed.
-pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bool {
+/// The settings of body `i` of family `key` below the list (R34.8); `look` and `shown`
+/// are what the model shows (where the body lies now).
+pub fn body_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, (look, shown): (&str, &[String]), edits: &mut Vec<Edit>) {
+    let Some(f) = families::get(prj, key) else { return };
+    let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
+    let Some(b) = bodies.get_mut(i) else { return };
+    let values = values_for(prj, key, look, shown);
+    if settings(ui, prj, key, b, &values) {
+        let mut own = families::editable(f);
+        own.bodies = bodies;
+        edits.push(Edit::Family(Box::new(own)));
+    }
+}
+
+/// The names the conditions and numbers of the bodies of family `key` may use: its values
+/// and constants (`count`, `width`, … are known anyway).
+pub fn known_names(prj: &Project, key: &str) -> Vec<String> {
+    let mut out: Vec<String> = families::options(prj, key).into_iter().map(|(_, o)| o.key.clone()).collect();
+    for f in families::lineage(prj, key) {
+        out.extend(f.constants.keys().cloned());
+    }
+    out
+}
+
+/// What is wrong with a condition or number, in words (R34.10).
+pub fn problems_text(problems: &[openecraft_parts::bodies::Problem]) -> Vec<String> {
+    problems
+        .iter()
+        .map(|p| match p {
+            openecraft_parts::bodies::Problem::Unknown(n) => tr_fmt!("Unknown name: {} (no value of the family; + lists them)", n),
+            openecraft_parts::bodies::Problem::Unreadable(t) => tr_fmt!("Cannot be read: {}", t),
+        })
+        .collect()
+}
+
+/// Shows `problems` in red under a field (rows of the grid).
+fn show_problems(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
+    for m in problems_text(problems) {
+        ui.label("");
+        ui.add(egui::Label::new(RichText::new(m).small().color(ui.visuals().error_fg_color)).wrap());
+        ui.end_row();
+    }
+}
+
+/// The menu "+" of a condition (R34.10): each value of each parameter with where it comes
+/// from, its "not", and the number; gives the term chosen.
+pub fn condition_menu(ui: &mut egui::Ui, prj: &Project, key: &str) -> Option<String> {
+    let mut out = None;
+    let os = families::options(prj, key);
+    let mut folders: Vec<String> = Vec::new();
+    for (_, o) in &os {
+        if !folders.contains(&o.group) {
+            folders.push(o.group.clone());
+        }
+    }
+    for g in folders {
+        let title = if g.is_empty() { tr("Yes / no").to_string() } else { families::translated(&g) };
+        ui.menu_button(title, |ui| {
+            for (f, o) in os.iter().filter(|(_, o)| o.group == g) {
+                let name = families::name_of(f, &o.name);
+                if ui.button(format!("{name}  ({})", o.key)).on_hover_text(tr("Only with this value")).clicked() {
+                    out = Some(o.key.clone());
+                    ui.close();
+                }
+                if ui.button(tr_fmt!("not {}", name)).on_hover_text(tr("Only without this value")).clicked() {
+                    out = Some(format!("!{}", o.key));
+                    ui.close();
+                }
+            }
+        });
+    }
+    if families::count_range(prj, key).is_some() {
+        let count = families::count_of(prj, key).map_or_else(|| tr("Number").to_string(), |(n, _)| n);
+        ui.menu_button(count, |ui| {
+            for (t, what) in [("count>1", tr("from two pieces on")), ("count=1", tr("one piece only")), ("count>2", tr("from three pieces on"))] {
+                if ui.button(format!("{t}  ({what})")).clicked() {
+                    out = Some(t.to_string());
+                    ui.close();
+                }
+            }
+        });
+    }
+    out
+}
+
+/// The menu "+" of a number (R34.10): the number of pieces and the values, each 1 when
+/// chosen; gives the name chosen.
+pub fn number_menu(ui: &mut egui::Ui, prj: &Project, key: &str, sizes: bool) -> Option<String> {
+    let mut out = None;
+    let mut add = |ui: &mut egui::Ui, text: String, what: String| {
+        if ui.button(format!("{text}  ({what})")).clicked() {
+            out = Some(text);
+            ui.close();
+        }
+    };
+    add(ui, "count".into(), tr("the number of pieces").into());
+    add(ui, "count-1".into(), tr("one less than the number").into());
+    if sizes {
+        add(ui, "width".into(), tr("the width of the body").into());
+        add(ui, "height".into(), tr("the height of the body").into());
+        add(ui, "depth".into(), tr("the depth of the body").into());
+    }
+    for (f, o) in families::options(prj, key) {
+        add(ui, o.key.clone(), tr_fmt!("1 with {}, else 0", families::name_of(f, &o.name)));
+    }
+    out
+}
+
+/// A field of a number of the values (repeat, grows by, raised by) with its menu "+" and
+/// the check of its names; whether it changed.
+fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, known: &[&str]) -> bool {
     let mut changed = false;
+    ui.horizontal(|ui| {
+        changed |= ui.add(egui::TextEdit::singleline(text).desired_width(120.0)).changed();
+        if let Some(t) = ui.menu_button("+", |ui| number_menu(ui, prj, key, false)).inner.flatten() {
+            if text.trim().is_empty() {
+                *text = t;
+            } else {
+                text.push('+');
+                text.push_str(&t);
+            }
+            changed = true;
+        }
+    });
+    ui.end_row();
+    show_problems(ui, &openecraft_parts::bodies::check_number(text, known));
+    changed
+}
+
+/// The settings of body `b` of family `key`; whether one changed. Places count from the
+/// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
+/// model shown, to say where the body lies now.
+#[allow(clippy::too_many_lines)]
+pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, values: &openecraft_parts::bodies::Values) -> bool {
+    let mut changed = false;
+    let names = known_names(prj, key);
+    let known: Vec<&str> = names.iter().map(String::as_str).collect();
+    let zero = families::zero_of(prj, key);
     egui::Grid::new("symed_body_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Name"));
         changed |= ui.add(egui::TextEdit::singleline(&mut b.name).desired_width(150.0)).changed();
         ui.end_row();
         match &mut b.shape {
             Shape::Box { size } => {
-                ui.label(tr("Size (mm)"));
-                ui.horizontal(|ui| changed |= triple(ui, size));
+                ui.label(tr("Size (mm)")).on_hover_text(tr("Width, height, depth; none below zero"));
+                ui.horizontal(|ui| changed |= triple(ui, size, true));
             }
             Shape::Cylinder { r, len, axis } => {
                 ui.label(tr("Radius, length (mm)"));
                 ui.horizontal(|ui| {
-                    changed |= ui.add(egui::DragValue::new(r).speed(0.2)).changed();
-                    changed |= ui.add(egui::DragValue::new(len).speed(0.2)).changed();
+                    changed |= ui.add(size_drag(r)).changed();
+                    changed |= ui.add(size_drag(len)).changed();
                 });
                 // A row of its own: wrapped beside the sizes it ran into the next row in
                 // the narrow pane Structure.
@@ -272,36 +457,44 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bo
             }
             Shape::Extrusion { depth, .. } => {
                 ui.label(tr("Depth (mm)"));
-                changed |= ui.add(egui::DragValue::new(depth).speed(0.2)).changed();
+                changed |= ui.add(size_drag(depth)).changed();
             }
         }
         ui.end_row();
-        ui.label(tr("Place (mm)")).on_hover_text(tr("From the mounting reference: x to the right, y up, z out of the wall"));
-        ui.horizontal(|ui| changed |= triple(ui, &mut b.at));
+        // From the zero point (R34.12): the axes drawn in the view are where 0 is.
+        ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
+        let mut at: [f32; 3] = std::array::from_fn(|k| b.at[k] - zero[k]);
+        ui.horizontal(|ui| {
+            if triple(ui, &mut at, false) {
+                b.at = std::array::from_fn(|k| at[k] + zero[k]);
+                changed = true;
+            }
+        });
+        ui.end_row();
+        ui.label(tr("Moved out by")).on_hover_text(tr("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"));
+        changed |= number_field(ui, prj, key, &mut b.raise, &known);
+        // Where it lies with the values shown: the place and what moves it out.
+        let raise = openecraft_parts::bodies::number(&b.raise, values);
+        let now: [f32; 3] = std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 });
+        ui.label("");
+        ui.add(egui::Label::new(RichText::new(tr_fmt!("Lies now at {} / {} / {} mm from the zero point", fmt_mm(now[0]), fmt_mm(now[1]), fmt_mm(now[2]))).weak().small()).wrap());
         ui.end_row();
         ui.label(tr("Colour"));
         changed |= ui.color_edit_button_srgb(&mut b.color).changed();
         ui.end_row();
-        ui.label(tr("Condition")).on_hover_text(tr("Shown only when all hold: an option key (usb), !key (not chosen), count>1, a|b (either)"));
+        ui.label(tr("Condition")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
         let mut when = b.when.join(" ");
         ui.horizontal(|ui| {
-            if ui.add(egui::TextEdit::singleline(&mut when).desired_width(120.0)).changed() {
+            if ui.add(egui::TextEdit::singleline(&mut when).desired_width(120.0).hint_text(tr("always"))).changed() {
                 b.when = when.split_whitespace().map(String::from).collect();
                 changed = true;
             }
             // The values of the parameters to choose from, instead of typing their keys.
-            ui.menu_button("+", |ui| {
-                for (f, o) in families::options(prj, key) {
-                    if ui.button(families::name_of(f, &o.name)).clicked() {
-                        b.when.retain(|w| w != &o.key);
-                        b.when.push(o.key.clone());
-                        changed = true;
-                        ui.close();
-                    }
-                }
-            })
-            .response
-            .on_hover_text(tr("Shown only with this value"));
+            if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
+                b.when.retain(|w| *w != t);
+                b.when.push(t);
+                changed = true;
+            }
         });
         ui.end_row();
         if !b.when.is_empty() {
@@ -309,6 +502,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bo
             ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak().small()).wrap());
             ui.end_row();
         }
+        show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
         ui.label(tr("Join"));
         ui.vertical(|ui| {
             for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
@@ -317,30 +511,84 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bo
         });
         ui.end_row();
         ui.label(tr("Repeat")).on_hover_text(tr("How many times, e.g. count: once per outlet, each moved by the step"));
-        changed |= ui.add(egui::TextEdit::singleline(&mut b.repeat).desired_width(150.0)).changed();
-        ui.end_row();
+        changed |= number_field(ui, prj, key, &mut b.repeat, &known);
         ui.label(tr("Grows by")).on_hover_text(tr("How many steps the body is longer, e.g. count-1: a frame around all outlets"));
-        changed |= ui.add(egui::TextEdit::singleline(&mut b.grow).desired_width(150.0)).changed();
+        changed |= number_field(ui, prj, key, &mut b.grow, &known);
+        ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"));
+        ui.horizontal(|ui| changed |= step_fields(ui, b));
         ui.end_row();
-        ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece; the same for all bodies in the folder of the number (pane Parameters)"));
-        ui.horizontal(|ui| changed |= triple(ui, &mut b.step));
+        for k in 0..3 {
+            show_problems(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
+        }
+        ui.label(tr("Mounting")).on_hover_text(tr("Part of what the device is mounted on (a flush box): shown here, not in the model and the front view of the device"));
+        changed |= ui.checkbox(&mut b.mounting, tr("Part of the mounting")).changed();
         ui.end_row();
     });
     changed
 }
 
+/// The field of a size: none below zero (R34.14).
+fn size_drag(x: &mut f32) -> egui::DragValue<'_> {
+    egui::DragValue::new(x).speed(0.2).max_decimals(2).range(0.0..=SIZE_MAX)
+}
+
+/// A length in mm, one decimal at most.
+fn fmt_mm(v: f32) -> String {
+    let r = (v * 10.0).round() / 10.0;
+    if r.fract() == 0.0 { format!("{r:.0}") } else { format!("{r:.1}") }
+}
+
+/// The step of body `b` along x, y, z: each a number or, chosen in its menu, the width,
+/// height or depth of the body (R34.11); whether one changed.
+pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
+    let mut changed = false;
+    for k in 0..3 {
+        if b.steps[k].trim().is_empty() {
+            changed |= ui.add(egui::DragValue::new(&mut b.step[k]).speed(0.5).max_decimals(2)).changed();
+        } else {
+            changed |= ui.add(egui::TextEdit::singleline(&mut b.steps[k]).desired_width(48.0)).changed();
+        }
+        let r = ui.menu_button("⏷", |ui| {
+            let mut pick = None;
+            if ui.button(tr("A number")).clicked() {
+                pick = Some(String::new());
+            }
+            for (t, what) in [("width", tr("Width of the body")), ("height", tr("Height of the body")), ("depth", tr("Depth of the body"))] {
+                if ui.button(format!("{what}  ({t})")).clicked() {
+                    pick = Some(t.to_string());
+                }
+            }
+            if pick.is_some() {
+                ui.close();
+            }
+            pick
+        });
+        if let Some(t) = r.inner.flatten() {
+            if t.is_empty() && !b.steps[k].is_empty() {
+                // Back to a number: the one it was.
+                b.step[k] = b.step_for(&openecraft_parts::bodies::Values::new())[k];
+            }
+            b.steps[k] = t;
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// The 3D model of the bodies of family `key` for `look` with the options `shown`, the
-/// body `chosen` in [`CHOSEN`], moved to the family's zero point; `None` without bodies.
-pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), chosen: Option<usize>) -> Option<openecraft_parts::Mesh3d> {
+/// body `chosen` in [`CHOSEN`] and, unless `full`, the bodies of other rows than `row`
+/// in [`DERIVED`] (R34.19), moved to the family's zero point; with the bodies of the
+/// mounting when `mounting`; `None` without bodies.
+pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen, full, mounting): (&Row, Option<usize>, bool, bool)) -> Option<openecraft_parts::Mesh3d> {
     let bodies = families::bodies_of(prj, key);
     if bodies.is_empty() {
         return None;
     }
     let values = values_for(prj, key, look, shown);
-    let drawn = match chosen {
-        Some(i) if i < bodies.len() => openecraft_parts::bodies::highlighted(bodies, i, CHOSEN),
-        _ => bodies.to_vec(),
-    };
+    let mut drawn = if full { bodies.to_vec() } else { tinted(bodies, row, chosen) };
+    if !mounting {
+        drawn.retain(|b| !b.mounting);
+    }
     let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, key));
     Some(mesh)
@@ -363,6 +611,28 @@ pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from,
     let zero = families::zero_of(prj, key);
     let from = [from[0] + zero[0], from[1] + zero[1], from[2] + zero[2]];
     openecraft_parts::bodies::pick(families::bodies_of(prj, key), &values_for(prj, key, look, shown), from, dir)
+}
+
+/// The points of the bodies of family `key` the zero point and a dragged body snap to
+/// (R34.1), in the coordinates of the model drawn from the zero point; those of the
+/// mounting only when it is shown.
+pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), mounting: bool) -> Vec<([f32; 3], usize)> {
+    let zero = families::zero_of(prj, key);
+    let bodies = families::bodies_of(prj, key);
+    openecraft_parts::bodies::snap_points(bodies, &values_for(prj, key, look, shown))
+        .into_iter()
+        .filter(|(_, i)| mounting || !bodies[*i].mounting)
+        .map(|(q, i)| (std::array::from_fn(|k| q[k] - zero[k]), i))
+        .collect()
+}
+
+/// Where the arrows of body `i` of family `key` start (R34.13): its place moved out as
+/// the values shown move it, in the coordinates of the model drawn from the zero point.
+pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), i: usize) -> Option<[f32; 3]> {
+    let b = families::bodies_of(prj, key).get(i)?;
+    let zero = families::zero_of(prj, key);
+    let raise = openecraft_parts::bodies::number(&b.raise, &values_for(prj, key, look, shown));
+    Some(std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 }))
 }
 
 #[cfg(test)]

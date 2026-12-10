@@ -54,6 +54,13 @@ fn positions(w: f32) -> Vec<f32> {
 /// Model `mesh` of part `p` with `r` beside it, where the part is mounted on it, and the
 /// axes of its origin (30 mm long).
 pub fn with_reference(p: &Part, mesh: &Mesh3d, r: Reference) -> Mesh3d {
+    with_reference_drawn(p, mesh, r, true, true)
+}
+
+/// [`with_reference`] without the flush boxes (`flush_boxes` false: the model has its
+/// own, review R34.15) and without the axes of the origin (`axes` false: the view draws
+/// them over the model, R34.20).
+pub fn with_reference_drawn(p: &Part, mesh: &Mesh3d, r: Reference, flush_boxes: bool, axes: bool) -> Mesh3d {
     let mut m = mesh.clone();
     let painted = m.colors.len() == m.triangles.len();
     if !painted {
@@ -91,13 +98,13 @@ pub fn with_reference(p: &Part, mesh: &Mesh3d, r: Reference) -> Mesh3d {
                 m.add_painted_box([hb, ya, -t], [xb, yb, 0.0], WALL);
                 m.add_painted_box([ha, ya, -t], [hb, cy - 31.0, 0.0], WALL);
                 m.add_painted_box([ha, cy + 31.0, -t], [hb, yb, 0.0], WALL);
-                for x in xs {
+                for x in xs.into_iter().filter(|_| flush_boxes) {
                     m.add_cylinder([x0 + x, cy, -45.0], 2, 30.0, 45.0, 24, FLUSH_BOX);
                 }
             }
         }
     }
-    for (k, c) in AXES.iter().enumerate() {
+    for (k, c) in AXES.iter().enumerate().filter(|_| axes) {
         let mut to = [0.75f32; 3];
         to[k] = 30.0;
         m.add_painted_box([-0.75, -0.75, -0.75], to, *c);

@@ -51,3 +51,37 @@ fn a_body_marked_in_another_colour_is_drawn_anew() {
     mesh.colors[0] = [255, 150, 40];
     assert_ne!(mesh_key(&mesh), before);
 }
+
+#[test]
+fn the_pointer_snaps_to_the_nearest_point_close_by() {
+    // R34.1: a marker on the point near the pointer; none when all are far.
+    let pts = [Some(egui::pos2(10.0, 10.0)), None, Some(egui::pos2(30.0, 10.0)), Some(egui::pos2(18.0, 10.0))];
+    assert_eq!(nearest(&pts, egui::pos2(20.0, 11.0), SNAP_RADIUS), Some(3));
+    assert_eq!(nearest(&pts, egui::pos2(100.0, 100.0), SNAP_RADIUS), None);
+}
+
+#[test]
+fn an_arrow_dragged_moves_along_its_axis_in_mm() {
+    // R34.13: an arrow of 60 points for 30 mm: 20 points along it are 10 mm, across it nothing.
+    let arrow = egui::vec2(60.0, 0.0);
+    assert!((along(egui::vec2(20.0, 0.0), arrow, 30.0) - 10.0).abs() < 1e-4);
+    assert!((along(egui::vec2(-20.0, 0.0), arrow, 30.0) + 10.0).abs() < 1e-4);
+    assert!(along(egui::vec2(0.0, 25.0), arrow, 30.0).abs() < 1e-4);
+    assert_eq!(along(egui::vec2(5.0, 5.0), egui::Vec2::ZERO, 30.0), 0.0);
+}
+
+#[test]
+fn the_axes_of_the_zero_point_are_drawn_over_the_model() {
+    // R34.20: on top, so that a surface-mounted housing does not hide them; and the arrows
+    // of a chosen body.
+    let mut mesh = Mesh3d::default();
+    mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
+    let ctx = egui::Context::default();
+    let overlay = Overlay { axes: Some([40.0, 40.0, 20.0]), snaps: Vec::new(), gizmo: Some([0.0; 3]) };
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 800.0))), ..Default::default() }, |ui| {
+        mesh_view_editing(ui, &mesh, egui::vec2(600.0, 500.0), &overlay);
+    });
+    let lines = out.shapes.iter().filter(|s| matches!(s.shape, egui::Shape::LineSegment { .. })).count();
+    out.textures_delta.clear();
+    assert!(lines >= 6, "three axes and three arrows: {lines}");
+}

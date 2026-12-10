@@ -361,3 +361,33 @@ fn the_pictures_of_a_number_show_the_number() {
     fill_count(&mut kept, "");
     assert!(matches!(&kept[0], Prim::Text { text, .. } if text == "{count}"));
 }
+
+#[test]
+fn an_element_changes_its_condition_by_going_to_another_layer() {
+    // R34.8: "count > 1" is a condition of an element, as of a body in 3D.
+    let mut base = vec![line(0.0), line(1.0)];
+    let mut ids = vec!["a".to_string(), "b".to_string()];
+    let mut layers = Vec::new();
+    // Something an option changes of the second element of the common graphics.
+    let mut hiding = layer("usb", LayerRole::Option, "", "", 9.0);
+    hiding.hides = vec![Element { layer: String::new(), id: "b".into(), index: 1 }];
+    layers.push(hiding);
+    let c = count_layer(&mut layers, 1);
+    assert_eq!((layers[c].key.as_str(), layers[c].role), ("count>1", LayerRole::Option));
+    assert_eq!(count_layer(&mut layers, 1), c, "put in once");
+    let usb = layers.iter().position(|l| l.key == "usb").unwrap();
+    // The first element of the common graphics from two pieces on.
+    assert_eq!(move_element(&mut base, &mut ids, &mut layers, (None, 0), Some(c)), Some(0));
+    assert_eq!((base.len(), ids.clone()), (1, vec!["b".to_string()]));
+    assert_eq!(layers[c].prims, vec![line(0.0)]);
+    // What the option hides moved up with the element after it.
+    assert_eq!(layers[usb].hides[0].index, 0);
+    assert_eq!(xs(&base, &layers, "1", &[]), vec![1.0], "one piece: not drawn");
+    assert_eq!(xs(&base, &layers, "2", &[]), vec![1.0, 0.0], "two pieces: drawn");
+    // And back: always drawn again.
+    assert_eq!(move_element(&mut base, &mut ids, &mut layers, (Some(c), 0), None), Some(1));
+    assert!(layers[c].prims.is_empty());
+    // Nothing there, or nowhere to go.
+    assert_eq!(move_element(&mut base, &mut ids, &mut layers, (None, 9), Some(c)), None);
+    assert_eq!(move_element(&mut base, &mut ids, &mut layers, (None, 0), None), None);
+}

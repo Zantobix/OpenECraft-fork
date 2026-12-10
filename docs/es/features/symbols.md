@@ -145,10 +145,10 @@ de símbolos* en la base de propiedades) edita las familias y los símbolos de l
 biblioteca del usuario y ocupa toda la ventana mientras está abierto; el proyecto
 espera. Tiene una cinta como la ventana principal (*Familia de dispositivos*,
 *Biblioteca*, *Editar*, *Dibujar*, *Ver*), el dibujo en el centro, a la izquierda el
-panel *Estructura* y a la derecha los paneles *Parámetros* y *Ajustes*. Los paneles son
+panel *Estructura* y a la derecha el panel *Parámetros*. Los paneles son
 pestañas como las de la ventana principal: arrastrados a otro lugar, divididos,
 flotantes como ventana dentro del editor (menú del panel *…*) y acoplados de nuevo;
-*Ajustes* y *Estructura* se cierran con la cruz de su pestaña y se abren de nuevo desde
+*Estructura* se cierra con la cruz de su pestaña y se abre de nuevo desde
 la cinta. *Estructura* lista lo que muestra la vista: en la vista 3D los cuerpos del
 modelo, agrupados por su condición (*Siempre* primero), cada uno con su icono, nombre y
 tipo, y bajo la lista las propiedades del cuerpo elegido; en un dibujo sus elementos y
@@ -192,6 +192,34 @@ versión anterior se adopta en el primer inicio, y sus variantes de números gua
 pasan a ser el número. Cada elemento dibujado de un símbolo tiene un nombre (`e1`,
 `e2`, …): lo que una opción oculta o cambia remite a él por ese nombre y sigue siendo
 correcto cuando se reordenan o eliminan elementos.
+
+**Editar una familia.** El panel *Estructura* a la izquierda lista en 3D los cuerpos
+del modelo y en un dibujo todos sus elementos, agrupados según cuándo se dibujan
+(*Siempre (gráfico común)*, cada valor, *Número > 1*; una capa dibujada una vez por pieza
+está marcada *por pieza*). Bajo la lista, detrás de una barra que se arrastra, muestra
+los ajustes de lo elegido: de un cuerpo, de un elemento, si no del valor editado y del
+símbolo. Allí un elemento recibe su *Condición*: siempre, a partir de un número de piezas
+o con un valor; pasa a esa capa. *Parámetros* a la derecha contiene solo los parámetros:
+cada carpeta está cerrada al principio y muestra el modelo 3D, el símbolo del plano de
+instalación y el del esquema de su valor predeterminado. El predeterminado de una
+elección es su valor de abajo (*como máximo uno*: o ninguno): los valores se construyen
+de abajo arriba. *Eliminar parámetro* elimina el parámetro del valor elegido; un solo
+valor se elimina con un clic derecho sobre él (*Eliminar valor*). La carpeta del número
+tiene el desplazamiento de cada pieza siguiente por dibujo con el menú *Capas por
+pieza*, que marca las capas dibujadas una vez por pieza. *Piezas mostradas* y *Vista
+previa completa* encima de la vista fijan cuántas piezas muestra y muestran el aparato
+tal como es; al editar, lo que añaden otras capas y valores se dibuja en azul. En 3D las
+posiciones de los cuerpos cuentan desde el punto cero, cuyos ejes se dibujan sobre el
+modelo; un cuerpo elegido tiene flechas según x, y y z que lo mueven al arrastrarlas,
+ajustándose a los puntos de los demás cuerpos, y *Elegir punto cero* se ajusta a las
+esquinas y a los centros de aristas y caras. Las medidas nunca son menores que cero, el
+paso de un cuerpo puede ser su propio ancho, altura o profundidad, *Desplazado hacia
+fuera* lo saca de la pared (delante de una caja de superficie), las condiciones y los
+números se comprueban al escribirlos (el menú *+* enumera los valores con su
+parámetro), y un cuerpo que es *Parte del montaje* (la caja empotrada de una toma) se
+muestra en el editor pero no en el modelo ni en la vista frontal del aparato. El tipo E
+muestra su espiga de tierra y el tipo F sus contactos de tierra laterales, en 3D y en la
+biblioteca.
 
 ## Editor de símbolos y bibliotecas
 

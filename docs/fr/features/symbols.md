@@ -151,10 +151,10 @@ l'éditeur de symboles* dans la base de propriétés) édite les familles et les
 la bibliothèque de l'utilisateur et occupe toute la fenêtre tant qu'il est ouvert ; le
 projet attend. Il a un ruban comme la fenêtre principale (*Famille d'appareils*,
 *Bibliothèque*, *Édition*, *Dessin*, *Affichage*), le dessin au milieu, à gauche le volet
-*Structure* et à droite les volets *Paramètres* et *Réglages*. Les volets sont des
+*Structure* et à droite le volet *Paramètres*. Les volets sont des
 onglets comme ceux de la fenêtre principale : déplacés, partagés, flottants comme une
-fenêtre dans l'éditeur (menu du volet *…*) et réancrés ; *Réglages* et *Structure* se
-ferment par la croix de leur onglet et se rouvrent depuis le ruban. *Structure* liste ce
+fenêtre dans l'éditeur (menu du volet *…*) et réancrés ; *Structure* se
+ferme par la croix de son onglet et se rouvre depuis le ruban. *Structure* liste ce
 que la vue montre : dans la vue 3D les corps du modèle, groupés par leur condition
 (*Toujours* d'abord), chacun avec son icône, son nom et son type, et sous la liste les
 propriétés du corps choisi ; dans un dessin ses éléments et points de connexion. Un clic
@@ -199,6 +199,34 @@ d'une version antérieure est reprise au premier démarrage, et ses variantes de
 enregistrées deviennent le nombre. Chaque élément dessiné d'un symbole a un nom (`e1`,
 `e2`, …) : ce qu'une option masque ou modifie y renvoie par ce nom et reste juste quand
 des éléments sont réordonnés ou supprimés.
+
+**Modifier une famille.** Le volet *Structure* à gauche liste en 3D les corps du
+modèle et dans un dessin tous ses éléments, groupés selon le moment où ils sont dessinés
+(*Toujours (graphique commun)*, chaque valeur, *Nombre > 1* ; un calque dessiné une fois
+par pièce est marqué *par pièce*). Sous la liste, derrière une barre que l'on fait
+glisser, il montre les réglages de ce qui est choisi : d'un corps, d'un élément, sinon de
+la valeur modifiée et du symbole. Là, un élément reçoit sa *Condition* : toujours, à
+partir d'un nombre de pièces ou avec une valeur ; il va dans ce calque. *Paramètres* à
+droite ne contient plus que les paramètres : chaque dossier est d'abord fermé et montre
+le modèle 3D, le symbole de plan d'installation et le symbole de schéma de sa valeur par
+défaut. La valeur par défaut d'un choix est sa valeur du bas (*au plus une* : ou aucune) :
+les valeurs se construisent de bas en haut. *Supprimer le paramètre* supprime le
+paramètre de la valeur choisie ; une seule valeur se supprime par un clic droit dessus
+(*Supprimer la valeur*). Le dossier du nombre a le décalage de chaque pièce suivante par
+dessin avec le menu *Calques par pièce*, qui coche les calques dessinés une fois par
+pièce. *Pièces affichées* et *Aperçu complet* au-dessus de la vue fixent combien de
+pièces elle montre et montrent l'appareil tel qu'il est ; pendant la modification, ce
+qu'ajoutent les autres calques et valeurs est dessiné en bleu. En 3D les positions des
+corps comptent à partir du point zéro, dont les axes sont dessinés par-dessus le modèle ;
+un corps choisi a des flèches selon x, y et z qui le déplacent quand on les fait glisser,
+en s'accrochant aux points des autres corps, et *Choisir le point zéro* s'accroche aux
+coins et aux milieux des arêtes et des faces. Les dimensions ne sont jamais en dessous de
+zéro, le pas d'un corps peut être sa propre largeur, hauteur ou profondeur, *Sorti de* le
+sort du mur (devant un boîtier en saillie), les conditions et les nombres sont vérifiés
+pendant la saisie (le menu *+* liste les valeurs avec leur paramètre), et un corps qui
+est *Partie du montage* (la boîte d'encastrement d'une prise) est montré dans l'éditeur
+mais pas dans le modèle ni la vue de face de l'appareil. Le type E montre sa broche de
+terre et le type F ses contacts de terre latéraux, en 3D et dans la bibliothèque.
 
 ## Éditeur de symboles et bibliothèques
 

@@ -24,14 +24,14 @@ pub enum Doc {
 }
 
 /// What the panels of the editor show: at the right the parameters of the family (R33.2:
-/// a folder each, its values as layers, over the common graphics) or the settings
-/// (properties) of what is chosen; at the left the structure of what is edited (R33.7:
-/// the bodies of the 3D model, the elements of a drawing).
+/// a folder each, its values as layers, over the common graphics); at the left the
+/// structure of what is edited (R33.7: the bodies of the 3D model, the elements of a
+/// drawing) with the settings of what is chosen below the list (R34.8: the same in 2D
+/// and 3D).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SidePane {
     #[default]
     Parameters,
-    Settings,
     Structure,
 }
 
@@ -39,19 +39,16 @@ impl SidePane {
     pub fn title(self) -> &'static str {
         match self {
             SidePane::Parameters => tr_const!("Parameters"),
-            SidePane::Settings => tr_const!("Settings"),
             SidePane::Structure => tr_const!("Structure"),
         }
     }
 }
 
-/// The panes at the right as they are first arranged: a tab with the parameters and a
-/// tab with the settings.
+/// The pane at the right as it is first arranged: a tab with the parameters.
 pub fn side_tree() -> egui_tiles::Tree<SidePane> {
     let mut tiles = egui_tiles::Tiles::default();
     let params = tiles.insert_pane(SidePane::Parameters);
-    let settings = tiles.insert_pane(SidePane::Settings);
-    let root = tiles.insert_tab_tile(vec![params, settings]);
+    let root = tiles.insert_tab_tile(vec![params]);
     egui_tiles::Tree::new(egui::Id::unique("symed_side"), root, tiles)
 }
 
@@ -64,24 +61,10 @@ pub fn left_tree() -> egui_tiles::Tree<SidePane> {
     egui_tiles::Tree::new(egui::Id::unique("symed_left"), root, tiles)
 }
 
-/// Pane `pane` is seen: the active tab of its tabs, or a window of its own.
-pub fn side_shows(se: &SymbolEditor, pane: SidePane) -> bool {
-    se.side_float.contains(&pane) || se.side_tree.active_tiles().iter().any(|t| se.side_tree.tiles.get_pane(t) == Some(&pane))
-}
-
-/// Shows pane `pane`: its tab in front (put back in the panel if it was closed); a pane
-/// in a window of its own stays there.
-pub fn side_show(se: &mut SymbolEditor, pane: SidePane) {
-    if pane == SidePane::Settings {
-        se.side_closed = false;
-    }
-    if se.side_float.contains(&pane) {
-        return;
-    }
-    if se.side_tree.tiles.find_pane(&pane).is_none() {
-        side_add(&mut se.side_tree, pane);
-    }
-    se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(p) if *p == pane));
+/// Shows the settings of what is chosen (a gear, a double click, the ribbon): the pane
+/// Structure at the left with the settings below its list (R34.8).
+pub fn show_settings(se: &mut SymbolEditor) {
+    se.left_closed = false;
 }
 
 /// Puts pane `pane` back into the panel, as a tab of the outermost tabs.
@@ -136,9 +119,10 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
         8.0
     }
 
-    /// The settings close as the panes of the main window do; the lists stay.
+    /// The structure with the settings closes as the panes of the main window do; the
+    /// parameters stay.
     fn is_tab_closable(&self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
-        matches!(tiles.get_pane(&tile), Some(SidePane::Settings | SidePane::Structure))
+        matches!(tiles.get_pane(&tile), Some(SidePane::Structure))
     }
 
     fn on_tab_close(&mut self, _tiles: &mut egui_tiles::Tiles<SidePane>, _tile: egui_tiles::TileId) -> bool {
@@ -351,8 +335,12 @@ pub enum Edit {
     RemoveGroup(String),
     /// A choice named anew (old, new name).
     RenameGroup(String, String),
-    /// The offset of each further piece of the number in the drawings (x, y; R33.2).
-    CountStep2d([f32; 2]),
+    /// The offset of each further piece of the number in a drawing (x, y; R33.2, R34.6:
+    /// each drawing its own).
+    CountStep2d(Drawing, [f32; 2]),
+    /// A layer of a drawing (by its key) repeated per piece (`true`) or drawn once
+    /// (R34.6: set from the folder of the number).
+    RepeatLayer(Drawing, String, bool),
     /// The offset of each further piece of the number in the 3D model (x, y, z).
     CountStep3d([f32; 3]),
 }
@@ -536,6 +524,12 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[
 /// A card of the lists (a variant, an option, the common graphics): clicked anywhere on
 /// its free space it is chosen, and then shown tinted.
 pub fn card<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (bool, R) {
+    let (r, inner) = card_with(ui, on, width, add);
+    (r.clicked(), inner)
+}
+
+/// [`card`] with its response (for its menu of a right click).
+pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (egui::Response, R) {
     let r = ui.scope_builder(egui::UiBuilder::new().sense(Sense::click()), |ui| {
         let v = ui.visuals();
         let fill = if on { v.selection.bg_fill.gamma_multiply(0.3) } else { v.faint_bg_color };
@@ -549,7 +543,7 @@ pub fn card<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut eg
             })
             .inner
     });
-    (r.response.clicked(), r.inner)
+    (r.response, r.inner)
 }
 
 /// The name of a variant or option on its card: a click renames it (`can`), Enter or a
@@ -599,27 +593,77 @@ pub fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> Strin
     }
 }
 
-/// The pane Structure at the left (R33.7): in the 3D view the bodies of the family with
-/// the settings of the one chosen, in a drawing its elements.
-pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, edited: Option<&UserSymbol>, edits: &mut Vec<Edit>) {
-    match (&se.doc, se.view) {
-        (Doc::Family(k), View::Model) => {
-            let k = k.clone();
-            let op = se.body_op.take();
-            bodies::structure(ui, prj, &k, (&mut se.body, op), edits);
-        }
-        (_, View::Model) => {
-            ui.weak(tr("A symbol has no 3D model."));
-        }
-        (_, _) => match edited {
-            Some(u) => {
-                let layer = layer_of(u, &se.row, look);
-                elements(ui, se, u, layer);
+/// The pane Structure at the left (R33.7, R34.8): the list of what is edited at the top –
+/// in the 3D view the bodies of the family, in a drawing its elements – and the settings
+/// of what is chosen below it: of a body, of an element (with its layer), else of the
+/// value edited and of the symbol. The same in 2D and 3D; the line between the two is
+/// dragged.
+#[allow(clippy::too_many_arguments)]
+pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
+    let height = ui.available_height().max(240.0);
+    let top = (height * se.split.clamp(0.15, 0.85)).max(80.0);
+    let width = ui.available_width();
+    ui.allocate_ui(vec2(width, top), |ui| {
+        ui.set_min_height(top);
+        match (&se.doc, se.view) {
+            (Doc::Family(k), View::Model) => {
+                let k = k.clone();
+                let op = se.body_op.take();
+                bodies::structure(ui, prj, &k, (&mut se.body, op), edits);
             }
-            None => {
-                ui.weak(tr("Nothing drawn yet."));
+            (_, View::Model) => {
+                ui.weak(tr("A symbol has no 3D model."));
             }
-        },
+            (_, _) => match edited.as_ref() {
+                Some(u) => {
+                    let u = u.clone();
+                    elements(ui, prj, se, &u, look);
+                }
+                None => {
+                    ui.weak(tr("Nothing drawn yet."));
+                }
+            },
+        }
+    });
+    // The line between list and settings: dragged, the list grows or shrinks.
+    let (line, drag) = ui.allocate_exact_size(vec2(width, 8.0), Sense::drag());
+    let drag = drag.on_hover_cursor(egui::CursorIcon::ResizeVertical).on_hover_text(tr("Drag: more room for the list or the settings"));
+    if drag.dragged() {
+        se.split = ((top + drag.drag_delta().y) / height).clamp(0.15, 0.85);
+    }
+    let stroke = if drag.hovered() || drag.dragged() { ui.visuals().widgets.hovered.bg_stroke } else { ui.visuals().widgets.noninteractive.bg_stroke };
+    ui.painter().hline(line.x_range(), line.center().y, stroke);
+    egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
+        match (&se.doc.clone(), se.view, se.body) {
+            (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
+                ui.label(RichText::new(tr("Properties of the body")).strong());
+                bodies::body_settings(ui, prj, k, i, (look, shown), edits);
+            }
+            _ => {
+                ui.label(RichText::new(tr("Settings")).strong()).on_hover_text(tr("Of the element chosen in the list or the drawing, of the body chosen, else of the value edited and of the symbol"));
+                properties_window(ui, prj, se, look, (vs, os), edited, edits);
+            }
+        }
+    });
+}
+
+/// What the view shows (R34.7: a setting of the view, not of the parameter, the same over
+/// the drawings and the 3D model): the number of pieces shown of a family with a number
+/// (`range`) and the full preview (R34.19).
+pub fn preview_controls(ui: &mut egui::Ui, se: &mut SymbolEditor, range: Option<(u32, u32)>, look: &str) {
+    if let Some((lo, hi)) = range {
+        ui.label(tr("Pieces shown")).on_hover_text(tr("How many pieces the drawing and the 3D model show here; a device gets its number when it is placed"));
+        let mut n: u32 = lay::count(look).unwrap_or(lo).clamp(lo, hi.max(lo));
+        if openecraft_ui::stepper::number(ui, &mut n, (lo, hi)) {
+            se.look = n.to_string();
+        }
+        ui.separator();
+    }
+    if ui.add(egui::Button::selectable(se.full_preview, tr("Full preview"))).on_hover_text(tr("Shows the drawing or the 3D model as a device with the values shown has it: what is derived in its colours, nothing to edit")).clicked() {
+        se.full_preview = !se.full_preview;
+    }
+    if !se.full_preview {
+        ui.weak(tr("blue: derived (other layers or values)"));
     }
 }
 
@@ -662,64 +706,160 @@ pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
     }
 }
 
-/// The elements of the edited layer `layer` of drawing `u` (none: the common graphics)
-/// as the pane Structure at the left lists them (R33.8): a click chooses one in the
-/// drawing, the one chosen there is marked here.
-pub fn elements(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &UserSymbol, layer: Option<usize>) {
-    let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match layer.and_then(|i| u.layers.get(i)) {
-        Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
-        None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
+/// The condition under which the elements of layer `l` are drawn, in words (R34.8):
+/// a value of a parameter, the number (`count>1`) or a variant, with how the layer
+/// follows the number (repeated per piece, growing).
+pub fn layer_title(prj: &Project, doc: &Doc, l: &SymbolLayer) -> String {
+    let what = match (doc, l.role) {
+        (_, LayerRole::Option) if l.key.starts_with(lay::COUNT_ABOVE) => {
+            let n = l.key[lay::COUNT_ABOVE.len()..].trim().to_string();
+            tr_fmt!("Number > {}", n)
+        }
+        (Doc::Family(k), LayerRole::Option) => families::options(prj, k).into_iter().find(|(_, o)| o.key == l.key).map_or_else(|| l.key.clone(), |(f, o)| {
+            let name = families::name_of(f, &o.name);
+            if o.group.is_empty() { name } else { format!("{} › {name}", families::translated(&o.group)) }
+        }),
+        (_, LayerRole::Option) => if l.name.is_empty() { l.key.clone() } else { l.name.clone() },
+        (_, LayerRole::Variant) => tr_fmt!("Variant {}", if l.name.is_empty() { &l.key } else { &l.name }),
     };
-    let what = match layer.and_then(|i| u.layers.get(i)) {
-        Some(l) if !l.name.is_empty() => l.name.clone(),
-        Some(l) => l.key.clone(),
-        None => tr("Common graphics").to_string(),
-    };
-    ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("The elements of the layer edited: a click chooses one in the drawing"));
-    ui.add(egui::Label::new(RichText::new(what).weak()).truncate());
-    ui.separator();
+    let mut out = what;
+    if l.repeat.is_some() {
+        out = tr_fmt!("{} · per piece", out);
+    }
+    if l.grow.is_some() {
+        out = tr_fmt!("{} · grows", out);
+    }
+    if !l.variant.is_empty() {
+        out = tr_fmt!("{} (only variant {})", out, l.variant);
+    }
+    out
+}
+
+/// The row that edits layer `l` (R34.8: an element of it chosen in the list).
+pub fn row_of_layer(l: &SymbolLayer) -> Row {
+    match l.role {
+        LayerRole::Variant => Row::Variant(l.key.clone()),
+        LayerRole::Option => Row::Option(l.key.clone()),
+    }
+}
+
+/// The elements of drawing `u` as the pane Structure at the left lists them (R33.8,
+/// R34.8), grouped by the condition they are drawn under as the bodies of the 3D model
+/// are: "Always" (the common graphics), then each layer – a value, the number
+/// (`count>1`), repeated per piece or not. A click chooses one in the drawing; one of
+/// another layer goes over to edit that layer.
+pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &UserSymbol, look: &str) {
+    let edited = layer_of(u, &se.row, look);
+    ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("Grouped by when they are drawn: always, with a value, from a number on; a click chooses one in the drawing (one of another group switches to it)"));
     let sel = se.selection();
-    let mut pick = None;
+    let mut pick: Option<(Option<usize>, Hit)> = None;
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
-        if prims.is_empty() && pins.is_empty() {
-            ui.weak(tr("Nothing drawn on this layer yet."));
-        }
-        for (i, q) in prims.iter().enumerate() {
-            let (icon, kind) = element_kind(q);
-            let on = sel.contains(&Hit::Prim(i));
-            let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
-                (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
-                (Some(id), _) => format!("{kind} {id}"),
-                (None, _) => format!("{kind} {}", i + 1),
+        // The common graphics, then the layers with something on them or edited now.
+        let mut groups: Vec<Option<usize>> = vec![None];
+        groups.extend((0..u.layers.len()).filter(|i| !u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited).map(Some));
+        for g in groups {
+            let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match g.and_then(|i| u.layers.get(i)) {
+                Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
+                None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
             };
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
-                if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
-                    pick = Some(Hit::Prim(i));
-                }
-            });
-        }
-        if !pins.is_empty() {
-            ui.add_space(4.0);
-            ui.label(RichText::new(tr("Connection points")).small().weak());
+            let title = match g.and_then(|i| u.layers.get(i)) {
+                Some(l) => layer_title(prj, &se.doc, l),
+                None => tr("Always (common graphics)").to_string(),
+            };
+            let here = g == edited;
+            ui.add_space(2.0);
+            let head = RichText::new(title).small();
+            ui.add(egui::Label::new(if here { head.strong() } else { head.weak() }).truncate()).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") });
             ui.separator();
+            if prims.is_empty() && pins.is_empty() {
+                ui.weak(tr("Nothing drawn on this layer yet."));
+            }
+            for (i, q) in prims.iter().enumerate() {
+                let (icon, kind) = element_kind(q);
+                let on = here && sel.contains(&Hit::Prim(i));
+                let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
+                    (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
+                    (Some(id), _) => format!("{kind} {id}"),
+                    (None, _) => format!("{kind} {}", i + 1),
+                };
+                ui.horizontal(|ui| {
+                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                    icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
+                    if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
+                        pick = Some((g, Hit::Prim(i)));
+                    }
+                });
+            }
             for (i, label) in pins.iter().enumerate() {
-                let on = sel.contains(&Hit::Pin(i));
+                let on = here && sel.contains(&Hit::Pin(i));
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() }));
                     let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
                     if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
-                        pick = Some(Hit::Pin(i));
+                        pick = Some((g, Hit::Pin(i)));
                     }
                 });
             }
         }
     });
-    if let Some(h) = pick {
+    if let Some((g, h)) = pick {
+        if g != edited {
+            se.row = g.and_then(|i| u.layers.get(i)).map_or(Row::Base, row_of_layer);
+            // A layer of the number is seen with that many pieces.
+            if let Some(n) = g.and_then(|i| u.layers.get(i)).and_then(|l| l.key.strip_prefix(lay::COUNT_ABOVE)).and_then(|n| n.trim().parse::<u32>().ok()) {
+                if lay::count(&se.look).is_none_or(|c| c <= n) {
+                    se.look = (n + 1).to_string();
+                }
+            }
+        }
         se.set_selection(vec![h]);
     }
+}
+
+/// The conditions element `k` of the layer edited can be put under (R34.8): always (the
+/// common graphics), from two pieces on (a family with a number), each value; with the
+/// layer each means (`None`: the common graphics; a layer `count>1` is made when chosen).
+pub fn element_conditions(prj: &Project, doc: &Doc, u: &UserSymbol) -> Vec<(String, ConditionTarget)> {
+    let mut out = vec![(tr("Always (common graphics)").to_string(), ConditionTarget::Common)];
+    let counted = match doc {
+        Doc::Family(k) => families::count_range(prj, k).is_some(),
+        _ => false,
+    };
+    if counted || u.layers.iter().any(drawings::is_count_layer) {
+        out.push((tr_fmt!("Number > {}", 1), ConditionTarget::Count(1)));
+    }
+    for (i, l) in u.layers.iter().enumerate().filter(|(_, l)| !drawings::is_count_layer(l)) {
+        out.push((layer_title(prj, doc, l), ConditionTarget::Layer(i)));
+    }
+    out
+}
+
+/// Where an element goes when its condition is changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConditionTarget {
+    Common,
+    /// The layer `count>n`, made when it is not there.
+    Count(u32),
+    Layer(usize),
+}
+
+/// Element `k` of layer `from` of `u` put under condition `to` (R34.8); gives the row that
+/// edits it there and its index.
+pub fn set_condition(u: &mut UserSymbol, from: Option<usize>, k: usize, to: ConditionTarget) -> Option<(Row, usize)> {
+    let mut layers = std::mem::take(&mut u.layers);
+    let before = layers.len();
+    let target = match to {
+        ConditionTarget::Common => None,
+        ConditionTarget::Count(n) => Some(lay::count_layer(&mut layers, n)),
+        ConditionTarget::Layer(i) => Some(i),
+    };
+    // A layer put in at the top moves the others down by one.
+    let from = from.map(|f| if layers.len() > before { f + 1 } else { f });
+    let at = lay::move_element(&mut u.prims, &mut u.ids, &mut layers, (from, k), target);
+    let row = target.and_then(|t| layers.get(t)).map_or(Row::Base, row_of_layer);
+    u.layers = layers;
+    at.map(|at| (row, at))
 }
 
 /// The 3D model of a device of family `doc` with `variant` and `options` made from the
@@ -736,7 +876,7 @@ pub fn family_mesh(prj: &Project, doc: &Doc, variant: &str, options: &[String]) 
     if variant.parse::<u32>().is_err() {
         values.insert("count".into(), 1.0);
     }
-    let mut mesh = openecraft_parts::bodies::mesh(bodies, &values);
+    let mut mesh = openecraft_parts::bodies::mesh(&openecraft_parts::bodies::of_device(bodies), &values);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
     Some(mesh)
 }
@@ -794,7 +934,7 @@ pub fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
             }
         });
     };
-    row(ui, &mut l.repeat, tr("Repeat for each").to_string(), tr("The layer is drawn once for each of the number, each copy moved by this distance").to_string());
+    row(ui, &mut l.repeat, tr("Repeat per piece").to_string(), tr("All elements of this layer are drawn once for each piece, each copy moved by this distance (the offset of the drawing in the folder of the number, pane Parameters)").to_string());
     row(ui, &mut l.grow, tr("Grows with the number").to_string(), tr("Points right of (above) the origin of the symbol move by this distance for each one more").to_string());
 }
 
@@ -845,6 +985,40 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
             }
             _ => {
                 ui.label(RichText::new(tr("Selected element")).strong());
+                // When it is drawn (R34.8): always, from two pieces on, with a value – the
+                // condition of an element, as of a body in 3D.
+                if let (Hit::Prim(k), true) = (hit, se.more.is_empty() && k_in(u, layer, hit)) {
+                    let choices = element_conditions(prj, &se.doc, u);
+                    let now = match layer {
+                        None => ConditionTarget::Common,
+                        Some(i) if drawings::is_count_layer(&u.layers[i]) => ConditionTarget::Count(u.layers[i].key[lay::COUNT_ABOVE.len()..].trim().parse().unwrap_or(1)),
+                        Some(i) => ConditionTarget::Layer(i),
+                    };
+                    let mut to = now;
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Condition")).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
+                        let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
+                        egui::ComboBox::from_id_salt("symed_element_condition").width(170.0).truncate().selected_text(current).show_ui(ui, |ui| {
+                            for (name, t) in &choices {
+                                ui.selectable_value(&mut to, *t, name);
+                            }
+                        });
+                    });
+                    if to != now {
+                        if let Some((row, at)) = set_condition(u, layer, k, to) {
+                            if let Row::Option(key) = &row {
+                                if let Some(n) = key.strip_prefix(lay::COUNT_ABOVE).and_then(|n| n.trim().parse::<u32>().ok()) {
+                                    if lay::count(&se.look).is_none_or(|c| c <= n) {
+                                        se.look = (n + 1).to_string();
+                                    }
+                                }
+                            }
+                            se.row = row;
+                            se.set_selection(vec![Hit::Prim(at)]);
+                            return;
+                        }
+                    }
+                }
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
             }
         }
@@ -977,6 +1151,11 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             });
                             ui.end_row();
                         });
+                        // A value goes here (R34.4: the button of the pane Parameters deletes
+                        // the whole parameter).
+                        if icons::text_button(ui, Icon::Delete, tr("Delete value")).on_hover_text(tr("Deletes this value with its layers; the other values of the parameter stay")).clicked() {
+                            edits.push(Edit::Remove(Row::Option(o.clone())));
+                        }
                         section(ui);
                         let above = families::values(prj, k, look, &[]);
                         values_section(ui, prj, &mut f.options[i].values, &above, (k, "option"));
@@ -1067,6 +1246,15 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
             });
         }
+    }
+}
+
+/// Whether `hit` is an element of layer `layer` of `u` itself (not one it changes of another).
+fn k_in(u: &UserSymbol, layer: Option<usize>, hit: Hit) -> bool {
+    match (hit, layer) {
+        (Hit::Prim(k), None) => k < u.prims.len(),
+        (Hit::Prim(k), Some(i)) => u.layers.get(i).is_some_and(|l| k < l.prims.len()),
+        _ => false,
     }
 }
 
@@ -1634,6 +1822,13 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
             let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
             ui.horizontal(|ui| {
                 ui.add_space(18.0 * depth as f32);
+                // Its 3D model as a device of it is made (R34.17: type E and F differ by the
+                // earth pin and the clips, which the drawings do not show).
+                let first = families::initial(prj, &f.key);
+                let mesh = family_mesh(prj, &Doc::Family(f.key.clone()), &first.variant, &first.options);
+                if mesh.is_some() && model_cell(ui, prj, &f.key, mesh.as_ref(), false).clicked() {
+                    open = Some((Doc::Family(f.key.clone()), None));
+                }
                 let origin = families::library::origin(prj, project, &f.key);
                 if ui.selectable_label(false, format!("{}  ({})", families::title(f), origin.short())).on_hover_text(origin.describe()).clicked() {
                     open = Some((Doc::Family(f.key.clone()), None));
@@ -1829,9 +2024,9 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             se.row = Row::Base;
         }
         Edit::Move(v, down) => drawings::move_variant(prj, k, &v, down)?,
-        Edit::MoveOption(o, up) => drawings::move_option(prj, k, &o, up)?,
+        Edit::MoveOption(o, up) => keep_bottom_default(prj, k, &o, |prj| drawings::move_option(prj, k, &o, up))?,
         Edit::MoveTo(v, to) => drawings::move_variant_to(prj, k, &v, to)?,
-        Edit::MoveOptionTo(o, to) => drawings::move_option_to(prj, k, &o, to)?,
+        Edit::MoveOptionTo(o, to) => keep_bottom_default(prj, k, &o, |prj| drawings::move_option_to(prj, k, &o, to))?,
         Edit::Rename(Row::Variant(old), new) => {
             drawings::rename_variant(prj, k, &old, &new)?;
             if se.look == old {
@@ -1930,13 +2125,22 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             }
             drawings::sync(prj, k)?;
         }
-        Edit::CountStep2d([x, y]) => {
-            for which in Drawing::ALL {
-                let sym = drawings::own_drawing(prj, k, which);
-                if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
-                    for l in u.layers.iter_mut().filter(|l| l.repeat.is_some()) {
-                        l.repeat = Some(openecraft_core::geom::P { x, y });
-                    }
+        Edit::CountStep2d(which, [x, y]) => {
+            let sym = drawings::own_drawing(prj, k, which);
+            if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+                for l in u.layers.iter_mut().filter(|l| l.repeat.is_some()) {
+                    l.repeat = Some(openecraft_core::geom::P { x, y });
+                }
+            }
+        }
+        Edit::RepeatLayer(which, key, on) => {
+            drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+            let sym = drawings::drawing_of(prj, k, which);
+            if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+                // The offset the drawing has, else one of 5 mm to the right.
+                let step = u.layers.iter().find_map(|l| l.repeat).unwrap_or(openecraft_core::geom::P { x: 5.0, y: 0.0 });
+                for l in u.layers.iter_mut().filter(|l| l.key == key) {
+                    l.repeat = on.then_some(step);
                 }
             }
         }
@@ -1954,6 +2158,21 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             se.row = Row::Base;
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// `change` (a value `o` moved inside its folder) with the default of the folder following
+/// its bottom value (R34.3): a default that was the bottom value is the new bottom one.
+pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnOnce(&mut Project) -> Result<(), String>) -> Result<(), String> {
+    let group = families::options(prj, k).into_iter().find(|(_, x)| x.key == o).map(|(_, x)| x.group.clone()).unwrap_or_default();
+    let was = (!group.is_empty()).then(|| (families::bottom_of(prj, k, &group), families::default_of(prj, k, &group)));
+    change(prj)?;
+    if let Some((bottom, default)) = was {
+        let now = families::bottom_of(prj, k, &group);
+        if default == bottom && now != bottom && !default.is_empty() {
+            drawings::own(prj, k)?.defaults.insert(group, now);
+        }
     }
     Ok(())
 }

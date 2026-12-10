@@ -785,3 +785,21 @@ fn a_family_says_what_it_is_mounted_on_and_where_its_zero_point_is() {
     let (_, plain) = model(&Project::default(), &c, [80.0, 80.0, 40.0]).unwrap();
     assert!((moved.bounds().1[2] - (plain.bounds().1[2] - 5.0)).abs() < 1e-3);
 }
+
+#[test]
+fn the_default_of_a_choice_is_its_bottom_value_or_none() {
+    // R34.3: the values of a folder build on each other from the bottom up, so the
+    // default offered is the bottom value (exactly one), or none or it (at most one).
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    assert_eq!(bottom_of(&prj, k, "Mounting style"), "flush");
+    assert_eq!(default_choices(&prj, k, "Mounting style"), opts(&["flush"]));
+    let bottom = bottom_of(&prj, k, "Degree of protection");
+    assert_eq!(default_choices(&prj, k, "Degree of protection"), vec![String::new(), bottom.clone()]);
+    assert!(default_choices(&prj, k, "no such folder").iter().all(String::is_empty));
+    // A default set before to another value stays offered (nothing changes by itself).
+    let mut f = editable(get(&prj, k).unwrap());
+    f.defaults.insert("Mounting style".into(), "surface".into());
+    define(&mut prj, f).unwrap();
+    assert_eq!(default_choices(&prj, k, "Mounting style"), opts(&["flush", "surface"]));
+}

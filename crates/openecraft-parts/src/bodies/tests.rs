@@ -5,7 +5,7 @@ fn values(pairs: &[(&str, f32)]) -> Values {
 }
 
 fn body(shape: Shape) -> Body {
-    Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new() }
+    Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default(), mounting: false }
 }
 
 fn x_extent(m: &Mesh3d) -> (f32, f32) {
@@ -189,4 +189,91 @@ fn a_ray_picks_the_nearest_body_that_is_not_cut_away() {
     // The one chosen is drawn in another colour.
     let h = highlighted(&bodies, 0, [255, 0, 0]);
     assert_eq!((h[0].color, h[1].color), ([255, 0, 0], bodies[1].color));
+}
+
+#[test]
+fn a_click_snaps_to_corners_edge_middles_and_face_middles() {
+    // R34.1: the points of a box: 8 corners, 12 middles of edges, 6 middles of faces.
+    let b = Body::new(Shape::Box { size: [10.0, 20.0, 4.0] });
+    let pts = snap_points(std::slice::from_ref(&b), &Values::new());
+    assert_eq!(pts.len(), 26);
+    let has = |q: [f32; 3]| pts.iter().any(|(p, i)| *i == 0 && (0..3).all(|k| (p[k] - q[k]).abs() < 1e-4));
+    assert!(has([0.0, 0.0, 0.0]) && has([10.0, 20.0, 4.0]), "corners");
+    assert!(has([5.0, 0.0, 0.0]), "middle of an edge");
+    assert!(has([5.0, 10.0, 4.0]), "middle of the front face");
+    // A body cut away gives no points; one repeated gives those of each copy.
+    let mut cut = b.clone();
+    cut.join = Join::Difference;
+    assert!(snap_points(&[cut], &Values::new()).is_empty());
+    let mut rep = b;
+    (rep.repeat, rep.step) = ("count".into(), [20.0, 0.0, 0.0]);
+    assert_eq!(snap_points(&[rep], &values(&[("count", 2.0)])).len(), 52);
+}
+
+#[test]
+fn a_step_can_be_the_size_of_the_body() {
+    // R34.11: `width` puts the copies side by side whatever the size.
+    let mut b = Body::new(Shape::Box { size: [12.0, 5.0, 3.0] });
+    b.repeat = "count".into();
+    b.steps = ["width".into(), String::new(), "depth".into()];
+    assert_eq!(b.step_for(&Values::new()), [12.0, 0.0, 3.0]);
+    let m = mesh(&[b], &values(&[("count", 3.0)]));
+    assert_eq!(x_extent(&m), (0.0, 36.0));
+    let c = Body::new(Shape::Cylinder { r: 4.0, len: 2.0, axis: 2 });
+    assert_eq!(c.size(), [8.0, 8.0, 2.0]);
+}
+
+#[test]
+fn a_negative_size_reaches_the_other_way() {
+    // R34.14: drawn, not lost; the editor does not let it be typed.
+    let b = Body { at: [10.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [-4.0, 2.0, 2.0] }) };
+    let m = mesh(&[b], &Values::new());
+    assert_eq!(m.triangles.len(), 12);
+    assert_eq!(x_extent(&m), (6.0, 10.0));
+}
+
+#[test]
+fn conditions_and_numbers_are_checked_with_their_names() {
+    // R34.10: unknown names and terms that cannot be read are told.
+    let known = ["usb", "surface"];
+    let w = |t: &[&str]| t.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert!(check_condition(&w(&["usb", "!surface", "count>1", "usb|surface", "count<=3"]), &known).is_empty());
+    assert_eq!(check_condition(&w(&["lid"]), &known), vec![Problem::Unknown("lid".into())]);
+    assert_eq!(check_condition(&w(&["count>"]), &known), vec![Problem::Unreadable("count>".into())]);
+    assert_eq!(check_condition(&w(&["!count>1"]), &known), vec![Problem::Unreadable("!count>1".into())]);
+    assert!(check_number("count-1", &known).is_empty());
+    assert!(check_number("28*surface+width", &known).is_empty());
+    assert!(check_number("-count", &known).is_empty());
+    assert_eq!(check_number("count+spd", &known), vec![Problem::Unknown("spd".into())]);
+    assert_eq!(check_number("count-", &known), vec![Problem::Unreadable("count-".into())]);
+    assert_eq!(check_number("2**count", &known), vec![Problem::Unreadable("2**count".into())]);
+}
+
+#[test]
+fn the_bodies_of_the_mounting_are_not_part_of_the_device() {
+    // R34.15: the flush box is a body (chosen, changed, moved in the editor) but the part
+    // of a socket outlet does not carry it into the building.
+    let all = socket_outlet();
+    let flush = values(&[("count", 1.0)]);
+    let boxes = all.iter().filter(|b| b.mounting).count();
+    assert_eq!(boxes, 1, "the flush box");
+    let with = mesh(all, &flush);
+    let (_, device) = part_model(all, &flush, [80.0, 80.0, 40.0]);
+    assert!(with.vertices.iter().any(|v| v[2] < -40.0), "the box lies in the wall");
+    assert!(device.vertices.iter().all(|v| v[2] >= -1e-3), "the device stays in front of it");
+    // Surface-mounted there is no flush box.
+    assert!(mesh(all, &values(&[("count", 1.0), ("surface", 1.0)])).vertices.iter().all(|v| v[2] >= -1e-3));
+}
+
+#[test]
+fn type_e_and_type_f_differ_in_the_earth_pin_and_the_clips() {
+    // R34.17: an earth pin standing out of the well (type E) instead of two earthing
+    // clips (type F), large enough to be seen in the pictures.
+    let all = socket_outlet();
+    let reach = |v: &Values| mesh(all, v).vertices.iter().fold(f32::MIN, |m, q| m.max(q[2]));
+    let f = values(&[("count", 1.0)]);
+    let e = values(&[("count", 1.0), ("pin", 1.0)]);
+    assert!(reach(&e) > reach(&f) + 2.0, "the pin stands out: {} / {}", reach(&e), reach(&f));
+    let pin = all.iter().find(|b| b.name == "Earth pin").unwrap();
+    assert!(pin.size()[0] >= 4.0 && pin.size()[2] >= 5.0, "{:?}", pin.size());
 }

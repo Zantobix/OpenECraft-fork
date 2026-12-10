@@ -45,3 +45,14 @@ fn a_double_socket_outlet_sits_on_two_flush_boxes_behind_the_wall() {
     let wall = with_reference(&p, &mesh, Reference::Wall);
     assert!(wall.colors.contains(&WALL) && !wall.colors.contains(&FLUSH_BOX));
 }
+
+#[test]
+fn the_reference_can_leave_out_its_flush_boxes_and_axes() {
+    // R34.15 / R34.20: a model with a flush box of its own, the axes drawn by the view.
+    let p = part("GEN.SOCKET-F-2X-UP");
+    let mesh = p.model_3d.clone().unwrap();
+    let m = with_reference_drawn(&p, &mesh, Reference::FlushBox, false, false);
+    assert!(m.colors.contains(&WALL));
+    assert!(!m.colors.contains(&FLUSH_BOX));
+    assert!(AXES.iter().all(|c| !m.colors.contains(c)));
+}

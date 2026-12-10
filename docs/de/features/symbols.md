@@ -140,10 +140,10 @@ der Eigenschaftsdatenbank) bearbeitet die Familien und Symbole der Bibliothek de
 Benutzers und nimmt das ganze Fenster ein, solange er offen ist; das Projekt wartet. Er
 hat ein Menüband wie das Hauptfenster (*Gerätefamilie*, *Bibliothek*, *Bearbeiten*,
 *Zeichnen*, *Ansicht*), die Zeichnung in der Mitte, links den Bereich *Struktur* und
-rechts die Bereiche *Parameter* und *Einstellungen*. Die Bereiche sind Registerkarten
+rechts den Bereich *Parameter*. Die Bereiche sind Registerkarten
 wie die des Hauptfensters: an einen anderen Platz gezogen, geteilt, als Fenster im
-Editor schwebend (Bereichsmenü *…*) und wieder angedockt; *Einstellungen* und *Struktur*
-schließen mit dem Kreuz ihrer Registerkarte und öffnen wieder aus dem Menüband.
+Editor schwebend (Bereichsmenü *…*) und wieder angedockt; *Struktur*
+schließt mit dem Kreuz ihrer Registerkarte und öffnet wieder aus dem Menüband.
 *Struktur* listet, was die Ansicht zeigt: in der 3D-Ansicht die Körper des Modells,
 nach ihrer Bedingung gruppiert (*Immer* zuerst), jeder mit Symbol, Name und Art, und
 unter der Liste die Eigenschaften des gewählten Körpers; in einer Zeichnung ihre
@@ -189,6 +189,34 @@ gespeicherten Varianten von Anzahlen werden zur Anzahl. Jedes gezeichnete Elemen
 Symbols hat einen Namen (`e1`, `e2`, …): was eine Option ausblendet oder ändert, verweist
 über diesen Namen darauf und bleibt richtig, wenn Elemente umsortiert oder gelöscht
 werden.
+
+**Eine Familie bearbeiten.** Der Bereich *Struktur* links listet in 3D die Körper des
+Modells und in einer Zeichnung alle ihre Elemente, gruppiert danach, wann sie gezeichnet
+werden (*Immer (gemeinsame Grafik)*, jeder Wert, *Anzahl > 1*; eine je Stück einmal
+gezeichnete Ebene ist mit *je Stück* markiert). Unter der Liste, hinter einem Balken,
+der sich ziehen lässt, zeigt er die Einstellungen des Gewählten: eines Körpers, eines
+Elements, sonst des bearbeiteten Werts und des Symbols. Dort bekommt ein Element seine
+*Bedingung*: immer, ab einer Stückzahl oder mit einem Wert; es kommt in diese Ebene.
+*Parameter* rechts enthält nur noch die Parameter: jeder Ordner ist zuerst zu und zeigt
+das 3D-Modell, das Installationsplan- und das Schaltplansymbol seiner Vorgabe. Die
+Vorgabe einer Auswahl ist ihr unterster Wert (*höchstens einer*: oder keiner): die Werte
+bauen von unten nach oben aufeinander auf. *Parameter löschen* löscht den Parameter des
+gewählten Werts; ein einzelner Wert wird per Rechtsklick darauf gelöscht (*Wert
+löschen*). Der Ordner der Anzahl hat den Versatz jedes weiteren Stücks je Zeichnung mit
+dem Menü *Ebenen je Stück*, das die je Stück einmal gezeichneten Ebenen ankreuzt.
+*Gezeigte Stück* und *Vollständige Vorschau* über der Ansicht legen fest, wie viele
+Stück sie zeigt, und zeigen das Gerät, wie es ist; beim Bearbeiten wird blau gezeichnet,
+was andere Ebenen und Werte hinzufügen. In 3D zählen die Lagen der Körper vom Nullpunkt,
+dessen Achsen über dem Modell gezeichnet werden; ein gewählter Körper hat Pfeile entlang
+x, y und z, die ihn beim Ziehen verschieben und an den Punkten der anderen Körper
+einrasten, und *Nullpunkt wählen* rastet an Ecken und den Mitten von Kanten und Flächen
+ein. Maße sind nie unter null, der Schritt eines Körpers kann seine eigene Breite, Höhe
+oder Tiefe sein, *Herausgerückt um* rückt ihn aus der Wand (vor ein Aufputzgehäuse),
+Bedingungen und Zahlen werden schon beim Eingeben geprüft (das Menü *+* listet die
+Werte mit ihrem Parameter), und ein Körper, der *Teil der Montage* ist (die
+Unterputzdose einer Steckdose), wird im Editor gezeigt, aber nicht im Modell und in der
+Vorderansicht des Geräts. Typ E zeigt seinen Schutzkontaktstift und Typ F seine
+Schutzkontaktbügel, in 3D und in der Bibliothek.
 
 ## Symboleditor und Bibliotheken
 
