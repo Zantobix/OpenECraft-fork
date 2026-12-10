@@ -108,13 +108,13 @@ pub fn side_keep(tree: &mut egui_tiles::Tree<SidePane>, pane: SidePane, on: bool
             match tree.root.and_then(|r| tree.tiles.get_mut(r)) {
                 Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(l))) if l.dir == egui_tiles::LinearDir::Vertical => {
                     l.add_child(tab);
-                    l.shares.set_share(tab, 0.6);
+                    l.shares.set_share(tab, 1.0);
                 }
                 _ => {
                     let mut kids = tree.root.into_iter().collect::<Vec<_>>();
                     kids.push(tab);
                     let mut linear = egui_tiles::Linear::new(egui_tiles::LinearDir::Vertical, kids);
-                    linear.shares.set_share(tab, 0.6);
+                    linear.shares.set_share(tab, 1.0);
                     tree.root = Some(tree.tiles.insert_container(linear));
                 }
             }
@@ -940,6 +940,12 @@ pub fn preview_icons(ui: &mut egui::Ui, p: &mut Preview) {
             *on = !*on;
         }
     }
+}
+
+/// The height of the 3D view of the preview `width` wide when `room` is left beside the
+/// pictures below it: a docked pane shows all of it without scrolling.
+pub fn preview_height(width: f32, room: f32) -> f32 {
+    (width * 0.7).min(room).clamp(90.0, 420.0)
 }
 
 /// Whether the tool Move of the 3D view is on after the keys pressed (R36.9): M takes it,

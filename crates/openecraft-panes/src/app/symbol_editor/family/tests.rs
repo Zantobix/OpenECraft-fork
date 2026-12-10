@@ -361,3 +361,11 @@ fn the_preview_is_docked_below_what_is_in_the_panel_and_taken_out_again() {
     side_keep(&mut left, SidePane::Preview, true);
     assert!(left_tree_whole(&left) && left.tiles.find_pane(&SidePane::Preview).is_some());
 }
+
+#[test]
+fn the_3d_preview_leaves_room_for_the_pictures_of_a_docked_pane() {
+    assert_eq!(preview_height(300.0, 1000.0), 210.0);
+    assert_eq!(preview_height(300.0, 150.0), 150.0);
+    assert_eq!(preview_height(300.0, 20.0), 90.0);
+    assert_eq!(preview_height(900.0, 1000.0), 420.0);
+}

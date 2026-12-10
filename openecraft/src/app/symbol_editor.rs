@@ -91,7 +91,8 @@ impl App {
                     ui.selectable_value(&mut tab, 2, tab_title(2));
                 }
             });
-            ui.horizontal_top(|ui| {
+            // A narrow window scrolls the ribbon instead of breaking its texts into letters.
+            egui::ScrollArea::horizontal().id_salt("symed_ribbon_scroll").show(ui, |ui| { ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend); ui.horizontal_top(|ui| {
             if tab == 0 {
             ribbon_group(ui, tr("Device family or symbol"), |ui| {
                 ui.vertical(|ui| {
@@ -326,7 +327,7 @@ impl App {
                 });
             });
             }
-            });
+            }); });
         });
         ui.data_mut(|d| d.insert_temp(tab_id, tab));
         // Where the editor is (R31.14): Library › base family › family; a click on the
@@ -479,7 +480,8 @@ impl App {
                             SidePane::Settings => settings_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits),
                             SidePane::Preview => {
                                 let d = shown_drawings(se.view, &edited, (&plan, &schematic));
-                                preview_pane(ui, prj, se, (&look, &active_now), counted_range, d);
+                                // A low pane scrolls to the pictures below the 3D view.
+                                egui::ScrollArea::vertical().id_salt("symed_preview_scroll").show(ui, |ui| preview_pane(ui, prj, se, (&look, &active_now), counted_range, d));
                             }
                             _ => structure_list(ui, prj, se, &look, &mut edited, &mut edits),
                         };
@@ -958,7 +960,8 @@ impl App {
                 SidePane::Structure | SidePane::Settings => {}
                 SidePane::Preview => {
                     let d = shown_drawings(se.view, &edited, (&plan, &schematic));
-                    preview_pane(ui, prj, se, (&look, &active_now), counted_range, d);
+                    // A low pane scrolls to the pictures below the 3D view.
+                    egui::ScrollArea::vertical().id_salt("symed_preview_scroll").show(ui, |ui| preview_pane(ui, prj, se, (&look, &active_now), counted_range, d));
                 }
                 SidePane::Parameters => {
                 // What is added or deleted (R33.11): a parameter of a kind, or of a symbol
@@ -1765,23 +1768,36 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             ui.separator();
             pieces_shown(ui, se, range, look);
         }
+        // Docked, the pane floats or goes to the other side from here too, beside its menu.
+        if se.preview_dock != PreviewDock::Float {
+            ui.separator();
+            if icons::button(ui, Icon::Float, tr("Float")).clicked() {
+                se.preview_dock = PreviewDock::Float;
+            }
+            let (to, name) = if se.preview_dock == PreviewDock::Left { (PreviewDock::Right, tr("Dock right")) } else { (PreviewDock::Left, tr("Dock left")) };
+            if icons::button(ui, Icon::Panes, name).clicked() {
+                se.preview_dock = to;
+            }
+        }
     });
     let width = ui.available_width().max(120.0);
     let p = Preview { raw: false, ..se.preview };
+    let family = matches!(se.doc, Doc::Family(_));
+    let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| family || *v == View::Schematic).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
+    let each = ((width - 8.0 * (views.len().max(1) - 1) as f32) / views.len().max(1) as f32).max(50.0);
+    // The 3D view takes what the pictures and the legend below leave of a docked pane.
+    let below = each * 0.75 + 3.0 * ui.spacing().interact_size.y + 16.0;
     if let Doc::Family(k) = &se.doc {
         if let Some(mesh) = bodies::model(prj, k, (look, active), (&se.row, None, p, false)) {
             ui.checkbox(&mut se.preview_linked, tr("Turn with the view")).on_hover_text(tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)"));
             let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
-            let size = vec2(width, (width * 0.7).clamp(90.0, 420.0));
+            let size = vec2(width, preview_height(width, ui.available_height() - below));
             let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, ..Default::default() };
             if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, &mesh, size, &overlay).drawn {
                 openecraft_ui::part_editor::mesh_preview(ui, &mesh, size);
             }
         }
     }
-    let family = matches!(se.doc, Doc::Family(_));
-    let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| family || *v == View::Schematic).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
-    let each = ((width - 8.0 * (views.len().max(1) - 1) as f32) / views.len().max(1) as f32).max(50.0);
     ui.horizontal(|ui| {
         for (view, u) in views {
             let parts = result_prims(u, &se.row, (look, active), p.filled);
