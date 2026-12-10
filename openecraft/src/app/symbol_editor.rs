@@ -1723,9 +1723,12 @@ fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits
     }
 }
 
+/// A drawing as `family::drawing` gives it, with whether the project has it already.
+type StoredDrawing = Option<(UserSymbol, bool)>;
+
 /// The installation plan symbol and the schematic symbol as they are shown: the one edited
 /// in view `view` as it is edited (`edited`), the other one as stored.
-fn shown_drawings<'a>(view: View, edited: &'a Option<UserSymbol>, (plan, schematic): (&'a Option<(UserSymbol, bool)>, &'a Option<(UserSymbol, bool)>)) -> [Option<&'a UserSymbol>; 2] {
+fn shown_drawings<'a>(view: View, edited: &'a Option<UserSymbol>, (plan, schematic): (&'a StoredDrawing, &'a StoredDrawing)) -> [Option<&'a UserSymbol>; 2] {
     [View::Plan, View::Schematic].map(|v| match v {
         _ if v == view => edited.as_ref(),
         View::Plan => plan.as_ref().map(|(u, _)| u),
