@@ -83,6 +83,7 @@ Ammeter	Amperemeter
 Ammeter, reactive current	Amperemeter, reaktiv ström
 Ampere	Ampere
 Ampere-hour meter	Amperetimmätare
+An ID of client {}, which has no file {} ({} IDs of this client in the files)	Ett ID för klient {}, som saknar filen {} ({} ID:n för denna klient i filerna)
 An address expected instead of {}	En adress förväntas i stället för {}
 An enclosure or panel item shows a tag other than the name of its device	En kapsling eller ett layoutobjekt visar en annan beteckning än namnet på sin apparat
 An option cannot hide all pages	Ett alternativ kan inte dölja alla sidor
@@ -213,6 +214,7 @@ Cam profile switch NC	Kurvbrytare, brytande
 Cam profile switch NO	Kurvbrytare, slutande
 Cam switch NC	Kambrytare, brytande
 Cam switch NO	Kambrytare, slutande
+Cannot be read at this line	Kan inte läsas på den här raden
 Cannot delete {}: {}	Det går inte att ta bort {}: {}
 Cannot read the DWG file: {}	Det går inte att läsa DWG-filen: {}
 Cannot read the position switch: {}	Det går inte att läsa lägesbrytaren: {}
@@ -488,6 +490,7 @@ Document number	Dokumentnummer
 Document reference	Dokumentreferens
 Documentation language	Dokumentationsspråk
 Does not match	Matchar inte
+Does not parse as JSON: {}	Är inte giltig JSON: {}
 Door (front view)	Dörr (frontvy)
 Door and walls	Dörr och väggar
 Door handle and document holder	Dörrhandtag och ritningsficka
@@ -763,6 +766,7 @@ Hinged right, opens outwards	Gångjärn till höger, öppnas utåt
 Hip roof	Valmat tak
 Hold-up time	Hålltid vid nätbortfall
 Holding power	Hålleffekt
+Holds both sides of a merge conflict of git	Innehåller båda sidorna av en sammanslagningskonflikt i git
 Horizontal, above the floor	Horisontell, över golvet
 Horizontal, below the ceiling	Horisontell, under taket
 Horn (NFPA)	Signalhorn (NFPA)
@@ -869,6 +873,7 @@ Invalid property key: {}	Ogiltig egenskapsnyckel: {}
 Inverter / charger	Växelriktare / laddare
 Inverter DC/AC	Växelriktare DC/AC
 Inverter, DC/DC converter, charge controller	Växelriktare, DC/DC-omvandlare, laddregulator
+Is UTF-16: save the file as UTF-8	Är UTF-16: spara filen som UTF-8
 Isolating and switching devices in the right places	Frånskiljande och manöverdon på rätt platser
 Item	Objekt
 Item ID	Artikel-ID
@@ -1122,6 +1127,12 @@ NO contact, on-delay KT (GOST)	Slutande kontakt, tillslagsfördröjd KT (GOST)
 NO contact, on-delay TLR (JIS)	Slutande kontakt, tillslagsfördröjd TLR (JIS)
 NO contact, timed closing (NFPA)	Slutande kontakt, tidsfördröjd slutning (NFPA)
 Nailboard {}	Spikbräde {}
+Names building level {}, which the files do not have	Nämner våningen {}, som filerna inte har
+Names enclosure {}, which the files do not have	Nämner kapslingen {}, som filerna inte har
+Names panel item {}, which the files do not have	Nämner skåpsdelen {}, som filerna inte har
+Names section {}, which the files do not have	Nämner avsnittet {}, som filerna inte har
+Names structure identifier row {}, which the files do not have	Nämner rad {} i strukturbeteckningarna, som filerna inte har
+Names {}, which the files do not have	Nämner {}, som filerna inte har
 Network (m)	Nät (m)
 Neutral (N)	Neutralledare (N)
 Neutral and protective conductors identified	Neutral- och skyddsledare märkta
@@ -1181,6 +1192,7 @@ Not actuated	Opåverkad
 Not an Excel workbook (.xlsx)	Inte en Excel-arbetsbok (.xlsx)
 Not connected	Inte ansluten
 Not in the single-line diagram	Inte i enlinjeschemat
+Not of the form the reader takes: {}	Inte i den form som läsaren tar emot: {}
 Number of NC contacts	Antal brytande kontakter
 Number of NO contacts	Antal slutande kontakter
 Number of changeover contacts	Antal växlande kontakter
@@ -1783,6 +1795,7 @@ Start / stop circuit with a relay: coil and contacts form one device with cross 
 Start date	Startdatum
 Starting current ratio	Startströmsförhållande
 Starting torque	Startmoment
+Starts with a byte order mark: save the file as UTF-8 without one	Börjar med en byteordningsmarkering: spara filen som UTF-8 utan den
 State of the project: draft, in review, approved, released	Projektets status: utkast, under granskning, godkänd, släppt
 Station 10: feeding	Station 10: inmatning
 Station 20: assembly	Station 20: montering
@@ -1895,6 +1908,7 @@ Texts of symbols that show a parameter of the placed symbol	Texter i symboler so
 The 3D macro {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	3D-makrot {} kommer från standarden {}: för att ändra projektets eget, ta bort det från standarden eller ta bort standarden ur listan
 The DXF file contains nothing that can be imported	DXF-filen innehåller inget som kan importeras
 The FreeCAD document has no devices of OpenECraft (objects with the property OEC_Tag)	FreeCAD-dokumentet innehåller inga apparater från OpenECraft (objekt med egenskapen OEC_Tag)
+The ID {} ({}) is used more than once	ID {} ({}) används mer än en gång
 The KiCad symbol library has no symbols	KiCad-symbolbiblioteket innehåller inga symboler
 The PDF has no pages that can be read	PDF-filen har inga sidor som kan läsas
 The PLC has no input or output {}	PLC:n har ingen ingång eller utgång {}
@@ -1927,6 +1941,7 @@ The embedded copy of the reference drawing is damaged	Referensritningens inbädd
 The embedded document {} is damaged	Det inbäddade dokumentet {} är skadat
 The file is damaged or not a project of Elektroplanung	Filen är skadad eller inget projekt från Elektroplanung
 The file is empty	Filen är tom
+The file is named after client {}, which has no file {}	Filen är namngiven efter klient {}, som saknar filen {}
 The first column must be Key	Den första kolumnen måste vara Key
 The first value of a variable has to be a constant	Startvärdet för en variabel måste vara en konstant
 The folder {} already holds the project {}: a split project needs a folder of its own	Mappen {} innehåller redan projektet {}: ett delat projekt behöver en egen mapp
@@ -1936,6 +1951,8 @@ The formula ends too early	Formeln slutar för tidigt
 The function definition needs a key and a name	Funktionsdefinitionen behöver en nyckel och ett namn
 The index of the project names no file layout: it was not written by OpenECraft	Projektets index anger ingen fillayout: det har inte skrivits av OpenECraft
 The item is no frame in an opening of a side wall	Elementet är ingen ram i en öppning i en sidovägg
+The key {} is no ID of the form client.counter	Nyckeln {} är inget ID av formen client.counter
+The key {} is written more than once	Nyckeln {} står mer än en gång
 The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Typen av de apparater som ritats som {} i planritningar: de står i sina rum som apparatanslutningsdosor
 The last page cannot be deleted	Den sista sidan kan inte tas bort
 The letter code scheme needs a name	Schemat för bokstavskoder behöver ett namn
@@ -1949,18 +1966,22 @@ The next free id is already in use	Nästa lediga ID används redan
 The operation journal cannot be written ({}): {}	Operationsjournalen kan inte skrivas ({}): {}
 The operation journal stopped: its lines are not written	Operationsjournalen har stoppats: dess rader skrivs inte
 The option needs a name	Alternativet behöver ett namn
+The page has no ID	Sidan har inget ID
 The page needs a number	Sidan behöver ett nummer
 The page of {} is full: the next switch of its two-way circuit has to be drawn on the same page	Sidan för {} är full: nästa brytare i dess trappkoppling måste ritas på samma sida
 The page template {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	Sidmallen {} kommer från standarden {}: för att ändra projektets egen, ta bort den från standarden eller ta bort standarden ur listan
+The page {} belongs in {}	Sidan {} hör hemma i {}
 The pages drawn by hand with their devices; no report pages, drilling patterns or model views	De handritade sidorna med sina apparater; inga rapportsidor, borrmönster eller modellvyer
 The pages were changed after the submission; submit the revision again	Sidorna ändrades efter att de skickades; skicka revisionen igen
 The part numbers {} differ only in case	Artikelnumren {} skiljer sig bara i versaler och gemener
+The part {} belongs in {}	Artikeln {} hör hemma i {}
 The plot boundary crosses itself	Tomtgränsen korsar sig själv
 The plot boundary encloses no area	Tomtgränsen omsluter ingen yta
 The plot boundary is no polygon: it crosses itself or has fewer than three corners	Tomtgränsen är ingen polygon: den korsar sig själv eller har färre än tre hörn
 The plot frame {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	Ritningsramen {} kommer från standarden {}: för att ändra projektets egen, ta bort den från standarden eller ta bort standarden ur listan
 The plot style table comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	Plotstilstabellen kommer från standarden {}: för att ändra projektets egen, ta bort den från standarden eller ta bort standarden ur listan
 The project cannot be written as files: {}	Projektet kan inte skrivas som filer: {}
+The project does not open: {}	Projektet går inte att öppna: {}
 The project file {} is missing	Projektfilen {} saknas
 The project folder holds a backup of {}: {}	Projektmappen innehåller en säkerhetskopia från {}: {}
 The project folder is too large for the daily backup (more than {} MB)	Projektmappen är för stor för den dagliga säkerhetskopian (mer än {} MB)
@@ -1974,6 +1995,8 @@ The project was written by a newer version (file layout {})	Projektet har skrivi
 The property needs a name	Egenskapen behöver ett namn
 The protective measure is SELV, PELV, electrical separation or none, not {}	Skyddsåtgärden är SELV, PELV, elektrisk separation eller ingen, inte {}
 The pump station built into two bayed floor-standing enclosures: busbar system, rails and ducts, door devices and handles, filter fan, light, PE bar, cable glands, a cable passage, climate calculation, duct fill and 3D routing.	Pumpstationen inbyggd i två sammanbyggda golvskåp: skensystem, skenor och kabelkanaler, dörrapparater och handtag, filterfläkt, belysning, PE-skena, kabelförskruvningar, en kabelgenomföring, klimatberäkning, kanalfyllnad och 3D-dragning.
+The record of the key {} has the ID {}	Posten för nyckeln {} har ID {}
+The record {} belongs in {}	Posten {} hör hemma i {}
 The reference drawing has no scale	Referensritningen har ingen skala
 The relay circuit of level 2 built into a cabinet on two mounting levels: circuit breaker and terminal strip on the mounting plate, the relay on a plate on stand-offs in front of it with its own mounting rail and cable duct, push buttons and lamps in the door; the wires between the two levels are routed in 3D round the plate and give their lengths, the plate has its own drilling pattern and its stand-offs are drilled into the mounting plate.	Reläkretsen från nivå 2 inbyggd i ett skåp med två monteringsnivåer: dvärgbrytare och plintrad på monteringsplåten, reläet på en plåt på distanser framför den med egen monteringsskena och kabelkanal, tryckknappar och lampor i dörren; ledarna mellan de två nivåerna dras i 3D runt plåten och ger sina längder, plåten har sin egen borrbild och dess distanser borras i monteringsplåten.
 The result of a format needs at least one part	Resultatet av ett format behöver minst en del
@@ -2358,6 +2381,7 @@ yellow	gul
 {} is declared twice	{} är deklarerad två gånger
 {} is defined twice	{} är definierad två gånger
 {} is neither the protective device nor a device of the circuit of {}	{} är varken skyddsdonet eller en apparat i gruppen för {}
+{} is no ID: an ID is a whole number of a client and a counter	{} är inget ID: ett ID är ett heltal av en klient och en räknare
 {} is no cabinet: only cabinets have mounting planes	{} är inget skåp: bara skåp har monteringsplan
 {} is no valid name: letters, digits and _, not starting with a digit	{} är inget giltigt namn: bokstäver, siffror och _, får inte börja med en siffra
 {} is not a busbar machine	{} är inte en skenbearbetningsmaskin

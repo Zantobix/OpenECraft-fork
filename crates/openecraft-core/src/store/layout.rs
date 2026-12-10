@@ -1345,6 +1345,20 @@ pub(crate) enum Opened {
     Cache,
 }
 
+/// The files of the project folder of `manifest` as its reader lists them (the index as
+/// [`storage::INDEX`], the pages, the data and the items of the library, [`listed_files`]),
+/// read without the checks of the reader: for tools that check the files themselves.
+pub fn files_of(manifest: &Path) -> Result<Files, String> {
+    let fs = fsys::native();
+    let dir = folder_of(manifest);
+    let mut files = Files::new();
+    for file in listed_files(&*fs, dir)? {
+        let content = fs.read(&file.path).map_err(|e| cannot_read(&file.path, &e))?;
+        files.insert(if file.name == INDEX_FILE { storage::INDEX.to_string() } else { file.name }, content);
+    }
+    Ok(files)
+}
+
 /// Version of the folder format. 1 was the split layout 1 without library files; 2 the
 /// split layout 1 with library files, or the split layout 2 (`storage::LAYOUT`) without
 /// them; 3 is [`DB_LAYOUT`]; 4 the library files with the split layout 2 (roadmap 3.28);

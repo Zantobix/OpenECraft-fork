@@ -385,8 +385,9 @@ branch wrote the part files (the old name, a hash, does not say which part file 
 removal is not lost without a word, as for the cables of layout 4. An old file another program changed meanwhile (a pull) goes if its part equals the new file's; otherwise
 a project folder writes no part file in that commit (the parts stay in their old files until they are read again,
 counted as foreign) and a split project's save names it changed by both, as for the record files of layout 4. The check `part_number_case` warns
-about part numbers of a project that differ only in case (3.10). Not built yet: `check` reporting a file whose
-name does not fit its number (plan 3.25 PR 7), and the parts database of the editor in the same files.
+about part numbers of a project that differ only in case (3.10). `check_files`
+(`storage::file_check`) names a part in a file its number does not name (`wrong_file`). Not built yet: the parts
+database of the editor in the same files.
 
 **Search index of the parts (built, 3.10).** `store::parts_index`: `.cache/parts-index.json` holds, for every
 library file of a part, its stamp (`storage::stamps`), the number written in it and the
