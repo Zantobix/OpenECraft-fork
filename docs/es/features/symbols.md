@@ -216,7 +216,7 @@ esquinas y a los centros de aristas y caras. Las medidas nunca son menores que c
 paso de un cuerpo puede ser su propio ancho, altura o profundidad, *Desplazado hacia
 fuera* lo saca de la pared (delante de una caja de superficie), las condiciones y los
 números se comprueban al escribirlos (el menú *+* enumera los valores con su
-parámetro), y un cuerpo que es *Parte del montaje* (la caja empotrada de una toma) se
+parámetro), y un cuerpo que es *Parte del montaje* (la caja de empotrar de una toma) se
 muestra en el editor pero no en el modelo ni en la vista frontal del aparato. El tipo E
 muestra su espiga de tierra y el tipo F sus contactos de tierra laterales, en 3D y en la
 biblioteca.

@@ -529,7 +529,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, value
 
 /// The field of a size: none below zero (R34.14).
 fn size_drag(x: &mut f32) -> egui::DragValue<'_> {
-    egui::DragValue::new(x).speed(0.2).max_decimals(2).range(0.0..=SIZE_MAX)
+    egui::DragValue::new(x).speed(0.2).max_decimals(2).range(0.0..=SIZE_MAX).clamp_existing_to_range(false)
 }
 
 /// A length in mm, one decimal at most.

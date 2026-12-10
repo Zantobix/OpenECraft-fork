@@ -215,7 +215,7 @@ oder Tiefe sein, *Herausgerückt um* rückt ihn aus der Wand (vor ein Aufputzgeh
 Bedingungen und Zahlen werden schon beim Eingeben geprüft (das Menü *+* listet die
 Werte mit ihrem Parameter), und ein Körper, der *Teil der Montage* ist (die
 Unterputzdose einer Steckdose), wird im Editor gezeigt, aber nicht im Modell und in der
-Vorderansicht des Geräts. Typ E zeigt seinen Schutzkontaktstift und Typ F seine
+Vorderansicht des Geräts. Typ E zeigt seinen Erdstift und Typ F seine
 Schutzkontaktbügel, in 3D und in der Bibliothek.
 
 ## Symboleditor und Bibliotheken
