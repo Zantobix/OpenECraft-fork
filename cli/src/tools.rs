@@ -181,16 +181,14 @@ pub fn call(session: &mut Session, entry: impl Into<Entry>, values: &Map<String,
     let entry = entry.into();
     let values = &openecraft_api::builtin::current_names(entry.name(), values);
     params::check(entry.params(), values)?;
+    session.take_warnings();
     let before = match &entry {
         Entry::Tool(t) if t.needs_project => Some(session.project()?.clone()),
         _ => None,
     };
     let result = match &entry {
         Entry::Tool(t) => (t.run)(session, &Args(values)),
-        Entry::Output(t) => {
-            let (plugins, prj) = session.plugins_and_project();
-            (t.run)(plugins, prj, &Args(values), &mut output::Disk)
-        }
+        Entry::Output(t) => session.run_output(t, &Args(values), &mut output::Disk),
         // A transaction of the history: undone together with the fixups after it.
         Entry::Plugin(c) => session.run_command(c, values),
     };
@@ -198,12 +196,11 @@ pub fn call(session: &mut Session, entry: impl Into<Entry>, values: &Map<String,
     if let (Err(_), Some(prj)) = (&result, before) {
         session.restore(prj);
     }
-    if let (Ok(_), Entry::Plugin(_), true) = (&result, &entry, session.project().is_ok()) {
-        session.follow_report_blocks()?;
-    }
     session.commit();
-    // A change of a project folder that may not be written yet is no silent loss.
-    match (result, session.unwritten()) {
+    // A change of a project folder that may not be written yet is no silent loss, nor is a change that could not be
+    // recorded after a file was written or report pages that could not follow.
+    let warnings: Vec<String> = session.take_warnings().into_iter().chain(session.unwritten()).collect();
+    match (result, (!warnings.is_empty()).then(|| warnings.join("\n"))) {
         (Ok(Value::Object(mut out)), Some(warning)) => {
             out.insert("warning".into(), warning.into());
             Ok(Value::Object(out))
