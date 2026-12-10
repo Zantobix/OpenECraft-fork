@@ -729,6 +729,10 @@ pub struct BuildingWall {
     /// it; the side outside is the one with no room ([`crate`] design: `facade_side`).
     #[serde(skip_serializing_if = "is_zero")]
     pub facade: f32,
+    /// A room boundary, no wall (R16.10): a line that closes a room with the walls (the
+    /// open side of a shelter); not built, no doors, windows or devices on it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub bound: bool,
 }
 
 impl BuildingWall {

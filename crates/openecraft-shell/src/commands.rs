@@ -291,6 +291,7 @@ pub enum Cmd {
     LayoutDrawWalls,
     LayoutDrawWindowFront,
     LayoutDrawFence,
+    LayoutDrawBound,
     LayoutDrawPillar,
     LayoutAddAnchor,
     LayoutRemoveAnchor,
@@ -972,6 +973,9 @@ pub static ALL: &[Def] = &[
     d(C::LayoutDrawFence, "layout_draw_fence", tr_const!("Garden fence"), I::Line)
         .toggle()
         .tip(tr_const!("Pen: draws a garden fence (thin, low, bounding no room); click the corners, Enter ends the path")),
+    d(C::LayoutDrawBound, "layout_draw_bound", tr_const!("Room boundary"), I::Line)
+        .toggle()
+        .tip(tr_const!("Pen: draws a room boundary, no wall: a line that closes a room with the walls (the open side of a shelter); click the corners, Enter ends the path")),
     d(C::LayoutDrawPillar, "layout_draw_pillar", tr_const!("Pillar"), I::Rect)
         .toggle()
         .tip(tr_const!("Click where a pillar stands: square, as wide as the wall thickness chosen under the plan")),
@@ -1118,6 +1122,7 @@ pub fn acts_in_layout_view(cmd: Cmd) -> bool {
             | C::LayoutDrawWalls
             | C::LayoutDrawWindowFront
             | C::LayoutDrawFence
+            | C::LayoutDrawBound
             | C::LayoutDrawPillar
             | C::LayoutAddAnchor
             | C::LayoutRemoveAnchor

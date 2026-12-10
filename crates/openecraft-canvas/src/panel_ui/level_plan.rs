@@ -59,6 +59,8 @@ pub enum PenKind {
     WindowFront,
     /// A garden fence (thin, low, bounding no room).
     Fence,
+    /// A room boundary, no wall: closes a room with the walls (R16.10).
+    Bound,
     /// A pillar: a click sets a square one as wide as the thickness chosen (R15.8).
     Pillar,
 }
@@ -69,6 +71,7 @@ impl PenKind {
             PenKind::Wall => tr_const!("Wall"),
             PenKind::WindowFront => tr_const!("Window front"),
             PenKind::Fence => tr_const!("Garden fence"),
+            PenKind::Bound => tr_const!("Room boundary"),
             PenKind::Pillar => tr_const!("Pillar"),
         }
     }
@@ -462,6 +465,7 @@ impl PanelUi {
                             let before = Box::new(prj.layout.clone());
                             let made = match self.pen_kind {
                                 PenKind::Fence => walls::add_fence(prj, level, [a.x, a.y], [b.x, b.y]).map(|_| None),
+                                PenKind::Bound => walls::add_bound(prj, level, [a.x, a.y], [b.x, b.y]).map(Some),
                                 kind => walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness).and_then(|id| {
                                     if kind == PenKind::WindowFront {
                                         glaze(prj, level, id, a, b)?;
@@ -959,6 +963,12 @@ impl PanelUi {
         for (k, w) in lv.walls.iter().enumerate() {
             let (len, h) = (w.length(), w.thickness / 2.0);
             let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
+            // A room boundary: dashed, nothing built (R16.10).
+            if w.bound {
+                let color = if self.level_wall_remove == Some(w.id) { pal.error } else if active { pal.selected } else { pal.line };
+                painter.extend(Shape::dashed_line(&[to_screen(w.a), to_screen(w.b)], Stroke::new(if active { 2.5 } else { 1.5 }, color), 8.0, 5.0));
+                continue;
+            }
             let fill = if self.level_wall_remove == Some(w.id) {
                 // Asked to be removed (R16.21).
                 opaque(pal.canvas, pal.error, 0.7)
@@ -1159,6 +1169,20 @@ impl PanelUi {
             painter.rect_filled(Rect::from_min_size(at, label.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.9));
             painter.galley(at, label, pal.text);
         }
+        // Before the first click: where the path would start, caught on the end of a wall
+        // (a square) or on the lines of the walls and the grid (a cross), R16.23.
+        if let (true, Some(q)) = (matches!(self.tool, Tool::Walls | Tool::InnerWalls) && self.wall_points.is_empty(), plan) {
+            let caught = self.catch_end(&guides, q, snap_tol);
+            let start = caught.unwrap_or_else(|| p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol)));
+            let c = to_screen([start.x, start.y]);
+            let stroke = Stroke::new(1.5, pal.selected);
+            if caught.is_some() {
+                painter.rect_stroke(Rect::from_center_size(c, vec2(10.0, 10.0)), 0.0, stroke, egui::StrokeKind::Middle);
+            } else {
+                painter.line_segment([c - vec2(6.0, 0.0), c + vec2(6.0, 0.0)], stroke);
+                painter.line_segment([c - vec2(0.0, 6.0), c + vec2(0.0, 6.0)], stroke);
+            }
+        }
         // Under the pointer: the wall with its length and thickness.
         if let Some((id, _, _)) = hit_wall.filter(|_| self.level_drag.is_none() && self.tool == Tool::Select) {
             if let Some(w) = lv.walls.iter().find(|w| w.id == id) {
@@ -1258,7 +1282,7 @@ impl PanelUi {
                 ui.label(egui::RichText::new(tr(self.pen_kind.title())).strong());
                 ui.separator();
                 let mut t = self.wall_thickness.unwrap_or(walls::OUTER_WALL);
-                if self.pen_kind != PenKind::Fence {
+                if !matches!(self.pen_kind, PenKind::Fence | PenKind::Bound) {
                     ui.label(tr("Thickness of new walls")).on_hover_text(tr(THICKNESS_TIP));
                     if thickness_picker(ui, "newwall", &mut t) {
                         self.wall_thickness = Some(t);
@@ -1277,7 +1301,12 @@ impl PanelUi {
                     if ui.button(tr("Set wall")).clicked() {
                         let r = self.wall_dim.1.to_radians();
                         let to = p(from.x + self.wall_dim.0 * r.cos(), from.y + self.wall_dim.0 * r.sin());
-                        match walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t) {
+                        let made = match self.pen_kind {
+                            PenKind::Bound => walls::add_bound(prj, level, [from.x, from.y], [to.x, to.y]),
+                            PenKind::Fence => walls::add_fence(prj, level, [from.x, from.y], [to.x, to.y]),
+                            _ => walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t),
+                        };
+                        match made {
                             Ok(id) => {
                                 self.wall_points = vec![to];
                                 self.level_wall = Some(id);
@@ -1336,6 +1365,17 @@ impl PanelUi {
             return true;
         }
         let Some(w) = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned()) else { return false };
+        if w.bound {
+            // A room boundary (R16.10): its length, removed like a wall.
+            ui.label(egui::RichText::new(tr("Room boundary")).strong());
+            ui.label(egui::RichText::new(tr("No wall: it closes the room with the walls; nothing is built or mounted on it")).weak().small());
+            ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
+            let label = if self.level_wall_remove == Some(w.id) { tr("Yes, remove the wall") } else { tr("Remove wall") };
+            if ui.button(label).clicked() {
+                self.status = self.ask_remove_wall(prj, level, w.id);
+            }
+            return true;
+        }
         ui.label(egui::RichText::new(tr("Wall")).strong());
         // What the path is (R15.6): a wall, a window front (glazed over its length) or a fence.
         let front = |o: &openecraft_core::model::panel::WallOpening| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0;
@@ -1344,7 +1384,7 @@ impl PanelUi {
             let gone: Vec<u64> = w.openings.iter().filter(|o| front(o)).map(|o| o.id).collect();
             let r = gone.iter().try_for_each(|&o| walls::remove_opening(prj, level, o)).and_then(|()| match kind {
                 PenKind::WindowFront => glaze(prj, level, w.id, p(w.a[0], w.a[1]), p(w.b[0], w.b[1])),
-                PenKind::Wall | PenKind::Pillar | PenKind::Fence => Ok(()),
+                PenKind::Wall | PenKind::Pillar | PenKind::Fence | PenKind::Bound => Ok(()),
             });
             self.status = match r {
                 Ok(()) => tr_fmt!("Now a {}", tr(kind.title())),

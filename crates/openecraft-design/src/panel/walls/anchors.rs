@@ -160,7 +160,7 @@ pub fn remove_anchor(prj: &mut Project, level: u64, at: [f32; 2]) -> Result<u64,
     let far = |(i, end_a): (usize, bool)| if end_a { lv.walls[i].b } else { lv.walls[i].a };
     let (a, b) = (far(ends[0]), far(ends[1]));
     check_wall(a, b, meeting[0].thickness)?;
-    let mut merged = BuildingWall { id: meeting[0].id, a, b, thickness: meeting[0].thickness, openings: Vec::new(), apart: false, facade: meeting[0].facade };
+    let mut merged = BuildingWall { id: meeting[0].id, a, b, thickness: meeting[0].thickness, openings: Vec::new(), apart: false, facade: meeting[0].facade, bound: meeting[0].bound };
     let (d, len) = (merged.dir(), merged.length());
     for w in &meeting {
         for o in &w.openings {
@@ -199,8 +199,8 @@ pub fn add_anchor(prj: &mut Project, level: u64, at: [f32; 2]) -> Result<u64, St
     }
     let id = prj.new_id();
     let p = w.at(u, 0.0);
-    let first = BuildingWall { id: w.id, a: w.a, b: p, thickness: w.thickness, facade: w.facade, openings: w.openings.iter().filter(|o| o.at < u).cloned().collect(), apart: true };
-    let second = BuildingWall { id, a: p, b: w.b, thickness: w.thickness, facade: w.facade, openings: w.openings.iter().filter(|o| o.at >= u).map(|o| WallOpening { at: o.at - u, ..o.clone() }).collect(), apart: true };
+    let first = BuildingWall { id: w.id, a: w.a, b: p, thickness: w.thickness, facade: w.facade, bound: w.bound, openings: w.openings.iter().filter(|o| o.at < u).cloned().collect(), apart: true };
+    let second = BuildingWall { id, a: p, b: w.b, thickness: w.thickness, facade: w.facade, bound: w.bound, openings: w.openings.iter().filter(|o| o.at >= u).map(|o| WallOpening { at: o.at - u, ..o.clone() }).collect(), apart: true };
     let lv = level_mut(prj, level)?;
     lv.walls.retain(|x| x.id != w.id);
     lv.walls.extend([first, second]);
@@ -213,7 +213,7 @@ pub fn add_fence(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Res
     check_wall(a, b, FENCE)?;
     level_of(prj, level)?;
     let id = prj.new_id();
-    level_mut(prj, level)?.fences.push(BuildingWall { id, a, b, thickness: FENCE, openings: Vec::new(), apart: false, facade: 0.0 });
+    level_mut(prj, level)?.fences.push(BuildingWall { id, a, b, thickness: FENCE, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
     Ok(id)
 }
 
@@ -270,7 +270,7 @@ pub fn wall_to_fence(prj: &mut Project, level: u64, id: u64) -> Result<u64, Stri
     let w = level_of(prj, level)?.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let lv = level_mut(prj, level)?;
     lv.walls.retain(|x| x.id != id);
-    lv.fences.push(BuildingWall { id, a: w.a, b: w.b, thickness: FENCE, openings: Vec::new(), apart: false, facade: 0.0 });
+    lv.fences.push(BuildingWall { id, a: w.a, b: w.b, thickness: FENCE, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
     sync(prj, level)?;
     Ok(id)
 }
@@ -281,7 +281,7 @@ pub fn fence_to_wall(prj: &mut Project, level: u64, id: u64, thickness: f32) -> 
     check_wall(f.a, f.b, thickness)?;
     let lv = level_mut(prj, level)?;
     lv.fences.retain(|x| x.id != id);
-    lv.walls.push(BuildingWall { id, a: f.a, b: f.b, thickness, openings: Vec::new(), apart: false, facade: 0.0 });
+    lv.walls.push(BuildingWall { id, a: f.a, b: f.b, thickness, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
     tidy(&mut lv.walls);
     sync(prj, level)?;
     Ok(id)

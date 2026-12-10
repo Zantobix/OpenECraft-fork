@@ -249,7 +249,13 @@ fn draw_under(d: &mut dyn Draw, prj: &Project, lv: &crate::model::panel::Level, 
         }
     }
     if let Some(bp) = prj.layout.buildings.iter().find(|b| b.levels.iter().any(|l| l.id == lv.id)).map(panel::buildings::building_pose) {
-        draw_walls(d, &lv.walls, &bp, map);
+        // (A room boundary is not built: dashed, R16.10.)
+        let built: Vec<_> = lv.walls.iter().filter(|w| !w.bound).cloned().collect();
+        draw_walls(d, &built, &bp, map);
+        for w in lv.walls.iter().filter(|w| w.bound) {
+            let (a, b) = (bp.apply([w.a[0], 0.0, w.a[1]]), bp.apply([w.b[0], 0.0, w.b[1]]));
+            d.line(map.at([a[0], a[2]]), map.at([b[0], b[2]]), THIN, Ink::Line, true);
+        }
     }
 }
 

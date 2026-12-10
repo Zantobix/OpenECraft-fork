@@ -150,3 +150,14 @@ fn walls_are_moved_across_and_fence_ends_dragged() {
     assert_eq!(l["fences"][0]["to"], json!([6000.0, -3000.0]), "{l}");
     assert!(run(&mut s, "move_fence_point", json!({ "building": "+H1", "level": "1", "x1": 100, "z1": 100, "x2": 0, "z2": 0 })).is_err());
 }
+
+#[test]
+fn room_boundaries_are_added_and_listed() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": 0, "z1": 0, "x2": 5000, "z2": 0, "thickness": 240 })).unwrap();
+    let l = run(&mut s, "add_room_boundary", json!({ "building": "+H1", "level": "1", "x1": 0, "z1": 3000, "x2": 5000, "z2": 3000 })).unwrap();
+    let id = l["id"].as_u64().unwrap();
+    let b = l["walls"].as_array().unwrap().iter().find(|w| w["id"] == json!(id)).unwrap().clone();
+    assert_eq!(b["bound"], json!(true), "{b}");
+}

@@ -178,7 +178,7 @@ fn a_wall_is_solid_round_its_openings() {
     let w = BuildingWall { id: 1, a: [0.0, 0.0], b: [4000.0, 0.0], thickness: 240.0, openings: vec![
         WallOpening { id: 2, opening: Opening::Door, at: 500.0, width: 1000.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true },
         WallOpening { id: 3, opening: Opening::Window, at: 2500.0, width: 1000.0, height: 1200.0, sill: 900.0, swing: Swing::LeftIn, left: true },
-    ], apart: false, facade: 0.0 };
+    ], apart: false, facade: 0.0, bound: false };
     let p = pieces(&w, 2600.0);
     assert_eq!(p, vec![(0.0, 500.0, 0.0, 2600.0), (500.0, 1500.0, 2100.0, 2600.0), (1500.0, 2500.0, 0.0, 2600.0), (2500.0, 3500.0, 0.0, 900.0), (2500.0, 3500.0, 2100.0, 2600.0), (3500.0, 4000.0, 0.0, 2600.0)]);
 }
@@ -224,7 +224,7 @@ fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
 }
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0 }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false }
 }
 
 #[test]
@@ -1226,4 +1226,30 @@ fn rooms_stay_when_an_outer_wall_is_removed() {
         assert_eq!(bounds(&a.outline), bounds(&b.outline), "{}", a.name);
     }
     assert_eq!(crate::panel::rooms(&prj.layout).len(), 2);
+}
+
+#[test]
+fn a_shelter_of_two_walls_is_closed_by_room_boundaries() {
+    // R16.10: a carport, walls at the rear (z 0) and the left (x 0), open to the front
+    // and the right: two room boundaries close it into a room.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = 240.0;
+    add_wall(&mut prj, level, [0.0, 0.0], [5000.0, 0.0], t).unwrap();
+    add_wall(&mut prj, level, [0.0, 0.0], [0.0, 3000.0], t).unwrap();
+    assert!(close_areas(&mut prj, level).unwrap().is_empty(), "open");
+    let front = add_bound(&mut prj, level, [0.0, 3000.0], [5000.0, 3000.0]).unwrap();
+    add_bound(&mut prj, level, [5000.0, 3000.0], [5000.0, 0.0]).unwrap();
+    let made = close_areas(&mut prj, level).unwrap();
+    assert_eq!(made.len(), 1, "a room");
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.iter().filter(|w| w.bound).count(), 2, "not joined with the walls");
+    // No door or window in a boundary, no device on it.
+    assert!(add_opening(&mut prj, level, front, Opening::Door, None, None, None, Swing::LeftIn, true).is_err());
+    let ri = made[0];
+    let id = crate::installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [2500.0, 2950.0], Some(300.0)).unwrap();
+    let e = &prj.layout.enclosures[ri];
+    let at = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), ri, e.item(id).unwrap()).unwrap().at;
+    assert!(at[1] < 2500.0, "on a wall, not on the boundary: {at:?}");
 }

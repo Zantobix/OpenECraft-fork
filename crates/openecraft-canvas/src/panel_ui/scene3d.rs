@@ -2262,7 +2262,8 @@ pub(super) fn layout_to_view(prj: &Project, shown: &[(usize, SitePose)], pos: &[
 /// and the corner pieces of walls meeting at an angle.
 fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
     let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
-    for w in &lv.walls {
+    // (A room boundary is not built, R16.10.)
+    for w in lv.walls.iter().filter(|w| !w.bound) {
         let h = w.thickness / 2.0;
         solids.extend(panel::walls::pieces(w, top).into_iter().map(|(u0, u1, y0, y1)| (vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)], y0, y1)));
     }

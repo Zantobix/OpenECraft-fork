@@ -76,13 +76,27 @@ fn into_opening(walls: &[BuildingWall], a: [f32; 2], b: [f32; 2], thickness: f32
 /// `thickness` mm thick; the rooms of the level follow. Gives its id. Never into a door
 /// or window.
 pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<u64, String> {
+    add_path(prj, level, a, b, thickness, false)
+}
+
+/// How thick a room boundary is drawn and counted where it closes a room, mm.
+pub const BOUND: f32 = 10.0;
+
+/// Adds a room boundary to level `level` from `a` to `b` (R16.10): no wall, a line that
+/// closes a room with the walls (the open side of a shelter). Gives its id.
+pub fn add_bound(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result<u64, String> {
+    add_path(prj, level, a, b, BOUND, true)
+}
+
+/// [`add_wall`], or [`add_bound`] with `bound`.
+fn add_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32, bound: bool) -> Result<u64, String> {
     check_wall(a, b, thickness)?;
     if into_opening(&level_of(prj, level)?.walls, a, b, thickness) {
         return Err(tr("A wall cannot be placed in a door or window").to_string());
     }
     let id = prj.new_id();
     let lv = level_mut(prj, level)?;
-    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0 });
+    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0, bound });
     tidy(&mut lv.walls);
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -149,7 +163,7 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
         // An opening goes with the piece its middle lies in (or the next one).
         let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
         let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
-        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade });
+        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound });
         made.push(pid);
     }
     let lv = level_mut(prj, level)?;
@@ -210,7 +224,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
         for i in 0..walls.len() {
             for j in 0..walls.len() {
                 let (wi, wj) = (&walls[i], &walls[j]);
-                if i == j || (wi.apart && wj.apart) || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
+                if i == j || (wi.apart && wj.apart) || wi.bound != wj.bound || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
                     continue;
                 }
                 let (d, n) = (wi.dir(), wi.left());
@@ -234,7 +248,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
                     let (x0, x1) = (u(wj.at(o.at, 0.0)), u(wj.at(o.at + o.width, 0.0)));
                     ops.push(WallOpening { at: x0.min(x1) - lo, left: if same { o.left } else { !o.left }, ..o.clone() });
                 }
-                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade) };
+                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade), bound: wi.bound };
                 walls[i] = merged;
                 walls.remove(j);
                 continue 'again;
@@ -1206,6 +1220,9 @@ pub fn blocked_stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, 
 fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64) -> Result<(), String> {
     let w = walls.iter().find(|w| w.id == wall).ok_or_else(|| tr_fmt!("No wall {}", wall))?;
     let len = w.length();
+    if w.bound {
+        return Err(tr("A room boundary has no doors or windows").to_string());
+    }
     if width < 100.0 || at < -0.5 || at + width > len + 0.5 {
         return Err(tr_fmt!("The opening does not fit into the wall ({} mm long)", format!("{len:.0}")));
     }
@@ -1749,6 +1766,15 @@ fn derived_cutouts(e: &Enclosure, origin: [f32; 2], walls: &[BuildingWall]) -> V
                 let y = e.height - o.sill - o.height;
                 out.push(PanelItem { kind: ItemKind::Cutout, opening: o.opening, face: Face::Wall(n as u16), x: x0, y, w: x1 - x0, h: o.height, z: -w.thickness, d: w.thickness, swing, class: format!("{DERIVED}{}", o.id), ..Default::default() });
             }
+            // A room boundary (R16.10): open from the floor to the ceiling, like a window
+            // front no device goes on.
+            if w.bound {
+                let along = |p: [f32; 2]| (p[0] - s[0]) * right[0] + (p[1] - s[1]) * right[1];
+                let (x0, x1) = (along(w.a).min(along(w.b)).max(0.0), along(w.a).max(along(w.b)).min(len));
+                if x1 - x0 > 0.5 {
+                    out.push(PanelItem { kind: ItemKind::Cutout, opening: Opening::Window, face: Face::Wall(n as u16), x: x0, y: 0.0, w: x1 - x0, h: e.height, z: -w.thickness, d: w.thickness, class: format!("{DERIVED}bound{}", w.id), ..Default::default() });
+                }
+            }
         }
     }
     out
@@ -2164,7 +2190,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let mut b = [0.0; 2];
             (a[k], b[k], a[c], b[c]) = (lo, hi, mid, mid);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0 });
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
             shared[i].push((lo, hi));
             shared[j].push((lo, hi));
         }
@@ -2195,7 +2221,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { OUTER_WALL } else { 0.0 };
             (a[k], b[k], a[c], b[c]) = (lo - ext(lo), hi + ext(hi), off, off);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false, facade: 0.0 });
+            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
         }
     }
     // The doors and windows of the rooms into the walls they are in.

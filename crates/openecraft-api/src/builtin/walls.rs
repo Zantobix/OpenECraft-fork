@@ -208,6 +208,19 @@ pub static COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|prj| add_fence(prj, a)),
     },
     CtxSpec {
+        name: "add_room_boundary",
+        help: tr_const!("Adds a room boundary to a level from x1 / z1 to x2 / z2: no wall, a line that closes a room with the walls (the open side of a shelter); nothing is built or mounted on it, it is removed like a wall"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x1", Kind::Num, X),
+            param("z1", Kind::Num, Z),
+            param("x2", Kind::Num, X),
+            param("z2", Kind::Num, Z),
+        ],
+        run: |c, a| c.edit(|prj| add_room_boundary(prj, a)),
+    },
+    CtxSpec {
         name: "remove_fence",
         help: tr_const!("Removes a garden fence of a level"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("fence", Kind::Int, tr_const!("Id of the fence (as listed by list_walls)"))],
@@ -285,7 +298,7 @@ fn walls_json(prj: &Project, level: u64) -> Value {
         .iter()
         .map(|w| {
             let openings: Vec<Value> = w.openings.iter().map(|o| json!({ "id": o.id, "kind": o.opening.key(), "at": o.at, "width": o.width, "height": o.height, "sill": o.sill, "opens": o.swing.key(), "side": if o.left { "left" } else { "right" } })).collect();
-            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings })
+            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings, "bound": w.bound })
         })
         .collect();
     let spaces: Vec<Value> = lv.spaces.iter().map(|s| json!({ "name": s.name, "corners": s.outline, "outdoor": s.outdoor, "follows_walls": s.seed.is_some() })).collect();
@@ -353,6 +366,15 @@ fn add_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
     let id = walls::add_fence(prj, level, p("x1", "z1"), p("x2", "z2"))?;
     Ok(json!({ "id": id }))
+}
+
+fn add_room_boundary(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    let id = walls::add_bound(prj, level, p("x1", "z1"), p("x2", "z2"))?;
+    let mut v = walls_json(prj, level);
+    v["id"] = json!(id);
+    Ok(v)
 }
 
 fn remove_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {

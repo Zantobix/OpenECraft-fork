@@ -39,7 +39,7 @@ pub(super) fn draw(d: &mut dyn Draw, prj: &Project, (lv, bp): (&crate::model::pa
         .collect();
     let in_room = |q: [f32; 2]| outlines.iter().any(|o| panel::inside_outline(o, q));
     let in_wall = |q: [f32; 2]| lv.walls.iter().any(|w| w.contains(q, 0.0));
-    for w in &lv.walls {
+    for w in lv.walls.iter().filter(|w| !w.bound) {
         let (len, h) = (w.length(), w.thickness / 2.0);
         // Its outside: the side with neither a room nor a wall right beside its middle.
         let free = |s: f32| {

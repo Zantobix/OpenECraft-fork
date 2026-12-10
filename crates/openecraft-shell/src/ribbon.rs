@@ -289,7 +289,7 @@ pub static TABS: &[Tab] = &[
                 tr_const!("Draw"),
                 &[S(C::LayoutRail), S(C::LayoutDuct), S(C::LayoutBusbar), S(C::LayoutCutout), S(C::LayoutPlatePlane), S(C::LayoutPartition), S(C::LayoutBarrier), S(C::LayoutSwingFrame), S(C::LayoutRoutingPath), S(C::LayoutReservation), S(C::LayoutInnerWalls), S(C::LayoutRoomDoor), S(C::LayoutRoomWindow), S(C::LayoutRoomPenetration), S(C::LayoutRoomEntry), S(C::LayoutPipeRun)],
             ),
-            g("pen", tr_const!("Draw paths"), &[S(C::LayoutDrawWalls), S(C::LayoutDrawWindowFront), S(C::LayoutDrawFence), S(C::LayoutDrawPillar)]),
+            g("pen", tr_const!("Draw paths"), &[S(C::LayoutDrawWalls), S(C::LayoutDrawWindowFront), S(C::LayoutDrawFence), S(C::LayoutDrawBound), S(C::LayoutDrawPillar)]),
             g("path", tr_const!("Edit path"), &[S(C::LayoutAddAnchor), S(C::LayoutRemoveAnchor), S(C::LayoutSplitPath)]),
             g(
                 "view",
