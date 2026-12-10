@@ -2542,6 +2542,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Pano kapısını açar veya kapatır (kapı cihazları ve kabloları onunla birlikte hareket eder); açı sağ tıklama menüsündedir
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Döner çerçeveleri açık panodan dışarı veya geri döndür: çerçeveye monte edilenler onunla, telleri menteşeye kadar döner
 Switch off the check \"{}\"	\"{}\" kontrolünü kapat
+Switched off for this installation ({})	Bu kurulum için kapatıldı ({})
 Switched off on this computer ({})	Bu bilgisayarda kapatıldı ({})
 Switches	Anahtarlar
 Switches the options with a condition by the configurator options	Koşullu seçenekleri yapılandırıcı seçeneklerine göre değiştirir
@@ -2648,6 +2649,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	Bu 
 The format is empty: add its first part.	Biçim boş: ilk parçasını ekleyin.
 The horizontal wire	Yatay tel
 The input reads its connection again, the output follows the program	Giriş yeniden bağlantısını okur, çıkış programı izler
+The installation file {} could not be read and switches nothing	Kurulum dosyası {} okunamadı ve hiçbir şeyi değiştirmiyor
+The installation file {} has a value of update_check OpenECraft does not know: {}	Kurulum dosyası {} OpenECraft'ın tanımadığı bir update_check değeri içeriyor: {}
+The installation file {} has settings OpenECraft does not know: {}	Kurulum dosyası {} OpenECraft'ın tanımadığı ayarlar içeriyor: {}
 The items are selected and moved together	Öğeler birlikte seçilir ve taşınır
 The items selected on the page go along with the request	Sayfada seçili öğeler istekle birlikte gönderilir
 The key {} cannot be written in a format.	{} anahtarı bir biçimde yazılamaz.
@@ -2844,6 +2848,7 @@ Update part links from Vault items	Parça bağlantılarını Vault öğelerinden
 Update report blocks	Rapor bloklarını güncelle
 Update {} changed macros	Değişen {} makroyu güncelle
 Updates	Güncellemeler
+Updates are looked for at every start of this installation ({})	Güncellemeler bu kurulumun her başlangıcında aranır ({})
 Updates the project parts with the current database data	Proje parçalarını geçerli veritabanı verileriyle günceller
 Updating the 3D routing	3D yönlendirme güncelleniyor
 Upgrade	Dönüştür
@@ -3267,6 +3272,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	{} nesne yapıştırıldı
 {} objects selected	{} nesne seçildi
 {} objects, {} pages	{} nesne, {} sayfa
+{} of the last session is gone.	Son oturumdaki {} artık yok.
+{} of the last session is gone; OpenECraft starts without a project.	Son oturumdaki {} artık yok; OpenECraft projesiz başlıyor.
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	Son oturumdaki {} artık yok; kaydedilmemiş değişiklikleri açık kalır, Kaydet nereye kaydedileceğini sorar.
 {} of {} approvals	{} / {} onay
 {} of {} connections numbered	{} / {} bağlantı numaralandırıldı
 {} of {} enclosures	{1} panodan {0}

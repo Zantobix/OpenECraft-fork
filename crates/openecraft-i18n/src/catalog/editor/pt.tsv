@@ -2542,6 +2542,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Abrir ou fechar a porta do armário (os dispositivos da porta e os seus fios movem-se com ela); o ângulo está no menu do clique direito
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Girar os quadros basculantes para fora do armário aberto ou de volta: o que está montado num quadro gira com ele, seus fios até a dobradiça
 Switch off the check \"{}\"	Desativar a verificação \"{}\"
+Switched off for this installation ({})	Desativado para esta instalação ({})
 Switched off on this computer ({})	Desativado neste computador ({})
 Switches	Interruptores
 Switches the options with a condition by the configurator options	Comuta as opções com condição de acordo com as opções do configurador
@@ -2648,6 +2649,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	O f
 The format is empty: add its first part.	O formato está vazio: adicione a primeira parte.
 The horizontal wire	O fio horizontal
 The input reads its connection again, the output follows the program	A entrada volta a ler sua conexão, a saída segue o programa
+The installation file {} could not be read and switches nothing	O arquivo de instalação {} não pôde ser lido e não altera nada
+The installation file {} has a value of update_check OpenECraft does not know: {}	O arquivo de instalação {} tem um valor de update_check que o OpenECraft não conhece: {}
+The installation file {} has settings OpenECraft does not know: {}	O arquivo de instalação {} tem configurações que o OpenECraft não conhece: {}
 The items are selected and moved together	Os itens são selecionados e movidos juntos
 The items selected on the page go along with the request	Os itens selecionados na página acompanham a solicitação
 The key {} cannot be written in a format.	A chave {} não pode ser escrita em um formato.
@@ -2844,6 +2848,7 @@ Update part links from Vault items	Atualizar vínculos de peças a partir de ite
 Update report blocks	Atualizar blocos de relatório
 Update {} changed macros	Atualizar {} macros alteradas
 Updates	Atualizações
+Updates are looked for at every start of this installation ({})	As atualizações são procuradas a cada início desta instalação ({})
 Updates the project parts with the current database data	Atualiza as peças do projeto com os dados atuais do banco de dados
 Updating the 3D routing	Atualizando o roteamento 3D
 Upgrade	Converter
@@ -3267,6 +3272,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	{} objetos colados
 {} objects selected	{} objetos selecionados
 {} objects, {} pages	{} objetos, {} páginas
+{} of the last session is gone.	{} da última sessão não existe mais.
+{} of the last session is gone; OpenECraft starts without a project.	{} da última sessão não existe mais; o OpenECraft inicia sem projeto.
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	{} da última sessão não existe mais; as alterações não salvas continuam abertas, Salvar pergunta onde guardá-las.
 {} of {} approvals	{} de {} aprovações
 {} of {} connections numbered	{} de {} conexões numeradas
 {} of {} enclosures	{} de {} gabinetes

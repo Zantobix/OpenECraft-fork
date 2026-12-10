@@ -1609,6 +1609,7 @@ Relays, contactors	Przekaźniki, styczniki
 Released pages cannot be deleted	Nie można usuwać wydanych stron
 Remote I/O	Rozproszone wejścia/wyjścia
 Remote I/O {} has no controller	Rozproszone wejścia/wyjścia {} nie mają sterownika
+Reopen the last project at start	Otwórz ponownie ostatni projekt przy starcie
 Replace needs the text to find	Zamiana wymaga tekstu do wyszukania
 Replacement part number	Numer artykułu zamiennego
 Report form	Formularz raportu
@@ -2409,6 +2410,7 @@ yellow	żółty
 {} is a built-in scheme	{} jest wbudowanym schematem
 {} is a busbar machine and makes no sheets	{} jest maszyną do obróbki szyn i nie obrabia blach
 {} is a name the file system keeps for a device	{} to nazwa zarezerwowana przez system plików dla urządzenia
+{} is a setting of this computer: set it in Settings › On startup or with set_setting_level	{} to ustawienie tego komputera: ustaw je w Ustawienia › Przy uruchomieniu lub za pomocą set_setting_level
 {} is above the last step	{} leży powyżej ostatniego progu
 {} is at the root of a drive: no copy of the original can be kept beside it; move the project into a folder of its own first	{} leży w katalogu głównym dysku: obok nie można zachować kopii oryginału; najpierw przenieś projekt do własnego folderu
 {} is damaged: {}	{} jest uszkodzony: {}

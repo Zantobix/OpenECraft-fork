@@ -1597,6 +1597,7 @@ Relays, contactors	Reläer, kontaktorer
 Released pages cannot be deleted	Frisläppta sidor kan inte tas bort
 Remote I/O	Distribuerad I/O
 Remote I/O {} has no controller	Distribuerad I/O {} har ingen styrenhet
+Reopen the last project at start	Öppna det senaste projektet igen vid start
 Replace needs the text to find	Ersätt behöver texten som ska sökas
 Replacement part number	Artikelnummer för ersättningsartikel
 Report form	Rapportformulär
@@ -2391,6 +2392,7 @@ yellow	gul
 {} is a built-in scheme	{} är ett inbyggt schema
 {} is a busbar machine and makes no sheets	{} är en skenbearbetningsmaskin och tillverkar inga plåtar
 {} is a name the file system keeps for a device	{} är ett namn som filsystemet reserverar för en enhet
+{} is a setting of this computer: set it in Settings › On startup or with set_setting_level	{} är en inställning för den här datorn: ange den under Inställningar › Vid start eller med set_setting_level
 {} is above the last step	{} ligger över det sista steget
 {} is at the root of a drive: no copy of the original can be kept beside it; move the project into a folder of its own first	{} ligger i roten av en enhet: ingen kopia av originalet kan behållas bredvid; flytta först projektet till en egen mapp
 {} is damaged: {}	{} är skadad: {}

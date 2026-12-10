@@ -1540,6 +1540,7 @@ Relays, contactors	릴레이, 접촉기
 Released pages cannot be deleted	릴리스된 페이지는 삭제할 수 없습니다
 Remote I/O	원격 I/O
 Remote I/O {} has no controller	원격 I/O {}에 컨트롤러가 없습니다
+Reopen the last project at start	시작할 때 마지막 프로젝트 다시 열기
 Replace needs the text to find	바꾸기에는 찾을 텍스트가 필요합니다
 Replacement part number	대체 부품 번호
 Report form	보고서 양식
@@ -2309,6 +2310,7 @@ yellow	노랑
 {} is a built-in scheme	{}은(는) 기본 제공 스키마입니다
 {} is a busbar machine and makes no sheets	{}은(는) 부스바 가공기이므로 판금을 가공하지 않습니다
 {} is a name the file system keeps for a device	{}은(는) 파일 시스템이 장치용으로 예약한 이름입니다
+{} is a setting of this computer: set it in Settings › On startup or with set_setting_level	{}은(는) 이 컴퓨터의 설정입니다. 설정 › 시작할 때 또는 set_setting_level로 설정하십시오
 {} is above the last step	{}이(가) 마지막 단계보다 큽니다
 {} is at the root of a drive: no copy of the original can be kept beside it; move the project into a folder of its own first	{}은(는) 드라이브의 루트에 있습니다: 옆에 원본의 복사본을 유지할 수 없습니다. 먼저 프로젝트를 별도의 폴더로 옮기세요
 {} is damaged: {}	{}이(가) 손상되었습니다: {}

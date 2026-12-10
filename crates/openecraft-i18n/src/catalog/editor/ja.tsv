@@ -2500,6 +2500,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	盤の扉を開閉します（扉の機器とその電線も一緒に動きます）。角度は右クリックのメニューにあります
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	スイングフレームを開いたエンクロージャーから外へ出すか戻します: フレームに取り付けたものは一緒に回り、電線はヒンジまで回ります
 Switch off the check \"{}\"	チェック「{}」をオフにする
+Switched off for this installation ({})	このインストールではオフになっています（{}）
 Switched off on this computer ({})	このコンピューターではオフになっています（{}）
 Switches	スイッチ
 Switches the options with a condition by the configurator options	条件付きのオプションをコンフィギュレーターのオプションに従って切り替えます
@@ -2605,6 +2606,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	こ
 The format is empty: add its first part.	書式は空です。最初の部分を追加してください。
 The horizontal wire	水平の配線
 The input reads its connection again, the output follows the program	入力は再び接続から値を読み取り、出力はプログラムに従います
+The installation file {} could not be read and switches nothing	インストールファイル {} を読み込めないため、何も切り替わりません
+The installation file {} has a value of update_check OpenECraft does not know: {}	インストールファイル {} の update_check に OpenECraft の知らない値があります: {}
+The installation file {} has settings OpenECraft does not know: {}	インストールファイル {} に OpenECraft の知らない設定があります: {}
 The items are selected and moved together	アイテムはまとめて選択、移動されます
 The items selected on the page go along with the request	ページで選択した項目がリクエストに添付されます
 The key {} cannot be written in a format.	キー {} は書式に書けません。
@@ -2800,6 +2804,7 @@ Update part links from Vault items	Vault アイテムから部品リンクを更
 Update report blocks	レポートブロックを更新
 Update {} changed macros	変更された {} 個のマクロを更新
 Updates	更新
+Updates are looked for at every start of this installation ({})	このインストールでは起動のたびに更新を確認します（{}）
 Updates the project parts with the current database data	プロジェクト部品をデータベースの最新データで更新します
 Upgrade	変換
 Upgrade {} from file format {} to {}? Saving writes over the original: no backup is kept.	{} をファイル形式 {} から {} に変換しますか? 保存すると元のファイルが上書きされます: バックアップは保持されません。
@@ -3215,6 +3220,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	{} 個のオブジェクトを貼り付けました
 {} objects selected	{} 個のオブジェクトを選択
 {} objects, {} pages	オブジェクト {} 個、ページ {} 個
+{} of the last session is gone.	前回のセッションの {} はもうありません。
+{} of the last session is gone; OpenECraft starts without a project.	前回のセッションの {} はもうありません。OpenECraft はプロジェクトなしで起動します。
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	前回のセッションの {} はもうありません。未保存の変更は開いたままで、保存時に保存先を確認します。
 {} of {} approvals	{} / {} 件の承認
 {} of {} connections numbered	{} / {} 件の接続に番号を付けました
 {} of {} enclosures	{1} 個中 {0} 個のエンクロージャー

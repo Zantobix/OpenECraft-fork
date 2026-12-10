@@ -2541,6 +2541,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Открыть или закрыть дверь шкафа (устройства на двери и их провода движутся вместе с ней); угол — в меню правого щелчка
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Повернуть поворотные рамы из открытого шкафа или обратно: всё, что смонтировано на раме, поворачивается с ней, её провода — до петли
 Switch off the check \"{}\"	Отключить проверку «{}»
+Switched off for this installation ({})	Отключено для этой установки ({})
 Switched off on this computer ({})	Отключено на этом компьютере ({})
 Switches	Выключатели
 Switches the options with a condition by the configurator options	Переключает опции с условием по параметрам конфигуратора
@@ -2647,6 +2648,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	Ф�
 The format is empty: add its first part.	Формат пуст: добавьте его первую часть.
 The horizontal wire	Горизонтальный провод
 The input reads its connection again, the output follows the program	Вход снова считывает своё подключение, выход управляется программой
+The installation file {} could not be read and switches nothing	Файл установки {} не удалось прочитать, он ничего не переключает
+The installation file {} has a value of update_check OpenECraft does not know: {}	Файл установки {} содержит значение update_check, которого OpenECraft не знает: {}
+The installation file {} has settings OpenECraft does not know: {}	Файл установки {} содержит настройки, которых OpenECraft не знает: {}
 The items are selected and moved together	Элементы выделяются и перемещаются вместе
 The items selected on the page go along with the request	Выделенные на листе элементы прилагаются к запросу
 The key {} cannot be written in a format.	Ключ {} нельзя записать в формате.
@@ -2843,6 +2847,7 @@ Update part links from Vault items	Обновить связи изделий п
 Update report blocks	Обновить блоки отчётов
 Update {} changed macros	Обновить изменённые макросы ({})
 Updates	Обновления
+Updates are looked for at every start of this installation ({})	Обновления проверяются при каждом запуске этой установки ({})
 Updates the project parts with the current database data	Обновляет изделия проекта текущими данными из базы данных
 Updating the 3D routing	Обновление 3D-прокладки
 Upgrade	Преобразовать
@@ -3266,6 +3271,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	Вставлено объектов: {}
 {} objects selected	Выбрано объектов: {}
 {} objects, {} pages	Объектов: {}, листов: {}
+{} of the last session is gone.	{} последнего сеанса больше нет.
+{} of the last session is gone; OpenECraft starts without a project.	{} последнего сеанса больше нет; OpenECraft запускается без проекта.
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	{} последнего сеанса больше нет; несохранённые изменения остаются открытыми, Сохранить спросит, куда их сохранить.
 {} of {} approvals	{} из {} утверждений
 {} of {} connections numbered	Пронумеровано соединений: {} из {}
 {} of {} enclosures	{} из {} корпусов

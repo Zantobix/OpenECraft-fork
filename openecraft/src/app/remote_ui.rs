@@ -31,6 +31,9 @@ impl App {
     /// The project `name` the server opened becomes the open project (one of a newer
     /// format came as a refusal: `Reply::refuse_newer`).
     fn take_opened(&mut self, ctx: &egui::Context, name: &str, opened: Opened) {
+        // The server project reopened at the start shows the page of the last session; another
+        // one opened while the start waits does not.
+        let page = self.take_pending_page(&crate::startup::Target::Server(crate::startup::ServerProject { url: self.remote.url.clone(), name: name.into() }));
         let (shared, prj) = Shared::open(name, opened);
         let next_id = prj.next_id;
         self.replace_project(prj, None);
@@ -44,6 +47,9 @@ impl App {
         self.remote.shared = Some(shared);
         self.remote.window = false;
         self.reconnect = None;
+        if let Some(page) = page {
+            self.show_last_page(page);
+        }
         self.notify(ctx, self.remote.status.clone());
     }
 

@@ -1886,6 +1886,7 @@ Release revision {} first: nothing is released yet	Geben Sie zuerst die Revision
 Released pages cannot be deleted	Freigegebene Seiten können nicht gelöscht werden	Les pages validées ne peuvent pas être supprimées	Las páginas liberadas no se pueden eliminar
 Remote I/O	Dezentrale Peripherie	E/S déportées	E/S remotas
 Remote I/O {} has no controller	Dezentrale Peripherie {} hat keine Steuerung	Les E/S déportées {} n'ont pas de contrôleur	Las E/S remotas {} no tienen controlador
+Reopen the last project at start	Beim Start das letzte Projekt wieder öffnen	Rouvrir le dernier projet au démarrage	Volver a abrir el último proyecto al iniciar
 Replace needs the text to find	Ersetzen braucht den zu suchenden Text	Remplacer nécessite le texte à rechercher	Reemplazar necesita el texto a buscar
 Replacement part number	Ersatzartikelnummer	Référence de remplacement	Número de artículo de sustitución
 Report form	Berichtsformular	Formulaire de rapport	Formulario de informe
@@ -2880,6 +2881,7 @@ yellow	gelb	jaune	amarillo
 {} is a busbar machine and makes no sheets	{} ist eine Schienenbearbeitungsmaschine und fertigt keine Bleche	{} est une machine à barres et ne fabrique pas de tôles	{} es una máquina de pletinas y no fabrica chapas
 {} is a name the file system keeps for a device	{} ist ein Name, den das Dateisystem für ein Gerät reserviert	{} est un nom que le système de fichiers réserve à un périphérique	{} es un nombre que el sistema de archivos reserva para un dispositivo
 {} is a room and cannot stand in another room	{} ist ein Raum und kann nicht in einem anderen Raum stehen	{} est une salle et ne peut pas se trouver dans une autre salle	{} es una sala y no puede estar en otra sala
+{} is a setting of this computer: set it in Settings › On startup or with set_setting_level	{} ist eine Einstellung dieses Computers: setzen Sie sie unter Einstellungen › Beim Start oder mit set_setting_level	{} est un paramètre de cet ordinateur : définissez-le dans Paramètres › Au démarrage ou avec set_setting_level	{} es un ajuste de este equipo: establézcalo en Ajustes › Al iniciar o con set_setting_level
 {} is above the last step	{} liegt über der letzten Stufe	{} dépasse le dernier palier	{} está por encima del último escalón
 {} is already defined	{} ist bereits definiert	{} est déjà défini	{} ya está definido
 {} is ambiguous: {} and {}	{} ist mehrdeutig: {} und {}	{} est ambigu : {} et {}	{} es ambiguo: {} y {}

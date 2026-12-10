@@ -2542,6 +2542,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Deschide sau închide ușa dulapului (aparatele de pe ușă și firele lor se mișcă odată cu ea); unghiul este în meniul clicului dreapta
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Rabatează cadrele rabatabile în afara dulapului deschis sau înapoi: ce este montat pe un cadru se rotește cu el, firele lui până la balama
 Switch off the check \"{}\"	Dezactivare verificare \"{}\"
+Switched off for this installation ({})	Dezactivat pentru această instalare ({})
 Switched off on this computer ({})	Dezactivat pe acest computer ({})
 Switches	Întrerupătoare
 Switches the options with a condition by the configurator options	Comută opțiunile cu condiție conform opțiunilor configuratorului
@@ -2648,6 +2649,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	For
 The format is empty: add its first part.	Formatul este gol: adăugați prima lui parte.
 The horizontal wire	Firul orizontal
 The input reads its connection again, the output follows the program	Intrarea își citește din nou conexiunea, ieșirea urmează programul
+The installation file {} could not be read and switches nothing	Fișierul de instalare {} nu a putut fi citit și nu comută nimic
+The installation file {} has a value of update_check OpenECraft does not know: {}	Fișierul de instalare {} are o valoare a update_check pe care OpenECraft nu o cunoaște: {}
+The installation file {} has settings OpenECraft does not know: {}	Fișierul de instalare {} are setări pe care OpenECraft nu le cunoaște: {}
 The items are selected and moved together	Elementele se selectează și se mută împreună
 The items selected on the page go along with the request	Elementele selectate pe pagină însoțesc cererea
 The key {} cannot be written in a format.	Cheia {} nu poate fi scrisă într-un format.
@@ -2843,6 +2847,7 @@ Update part links from Vault items	Actualizare legături de articole din element
 Update report blocks	Actualizare blocuri de raport
 Update {} changed macros	Actualizare {} macro-uri modificate
 Updates	Actualizări
+Updates are looked for at every start of this installation ({})	Actualizările sunt căutate la fiecare pornire a acestei instalări ({})
 Updates the project parts with the current database data	Actualizează articolele proiectului cu datele actuale din baza de date
 Updating the 3D routing	Se actualizează pozarea 3D
 Upgrade	Convertire
@@ -3266,6 +3271,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	{} obiecte lipite
 {} objects selected	{} obiecte selectate
 {} objects, {} pages	{} obiecte, {} pagini
+{} of the last session is gone.	{} din ultima sesiune nu mai există.
+{} of the last session is gone; OpenECraft starts without a project.	{} din ultima sesiune nu mai există; OpenECraft pornește fără proiect.
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	{} din ultima sesiune nu mai există; modificările nesalvate rămân deschise, Salvare întreabă unde să le păstreze.
 {} of {} approvals	{} din {} avize
 {} of {} connections numbered	{} din {} conexiuni numerotate
 {} of {} enclosures	{} din {} carcase

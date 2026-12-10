@@ -1598,6 +1598,7 @@ Relays, contactors	Relais, magneetschakelaars
 Released pages cannot be deleted	Vrijgegeven pagina's kunnen niet worden verwijderd
 Remote I/O	Decentrale I/O
 Remote I/O {} has no controller	Decentrale I/O {} heeft geen controller
+Reopen the last project at start	Het laatste project bij het starten opnieuw openen
 Replace needs the text to find	Vervangen heeft de te zoeken tekst nodig
 Replacement part number	Artikelnummer vervangend artikel
 Report form	Rapportformulier
@@ -2392,6 +2393,7 @@ yellow	geel
 {} is a built-in scheme	{} is een ingebouwd schema
 {} is a busbar machine and makes no sheets	{} is een railbewerkingsmachine en maakt geen platen
 {} is a name the file system keeps for a device	{} is een naam die het bestandssysteem voor een apparaat reserveert
+{} is a setting of this computer: set it in Settings › On startup or with set_setting_level	{} is een instelling van deze computer: stel deze in bij Instellingen › Bij het starten of met set_setting_level
 {} is above the last step	{} ligt boven de laatste trede
 {} is at the root of a drive: no copy of the original can be kept beside it; move the project into a folder of its own first	{} staat in de hoofdmap van een station: ernaast kan geen kopie van het origineel worden bewaard; verplaats het project eerst naar een eigen map
 {} is damaged: {}	{} is beschadigd: {}

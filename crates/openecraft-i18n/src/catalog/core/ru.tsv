@@ -1597,6 +1597,7 @@ Relays, contactors	Реле, контакторы
 Released pages cannot be deleted	Выпущенные листы нельзя удалить
 Remote I/O	Распределённый ввод-вывод
 Remote I/O {} has no controller	У распределённого ввода-вывода {} нет контроллера
+Reopen the last project at start	Снова открывать последний проект при запуске
 Replace needs the text to find	Для замены требуется искомый текст
 Replacement part number	Номер заменяющего изделия
 Report form	Форма отчёта
@@ -2391,6 +2392,7 @@ yellow	жёлтый
 {} is a built-in scheme	{} – встроенная схема
 {} is a busbar machine and makes no sheets	{} является станком для обработки шин и не обрабатывает листы
 {} is a name the file system keeps for a device	{} — имя, которое файловая система резервирует для устройства
+{} is a setting of this computer: set it in Settings › On startup or with set_setting_level	{} — настройка этого компьютера: задайте её в Настройки › При запуске или с помощью set_setting_level
 {} is above the last step	{} выше последней ступени
 {} is at the root of a drive: no copy of the original can be kept beside it; move the project into a folder of its own first	{} находится в корне диска: рядом нельзя сохранить копию оригинала; сначала переместите проект в отдельную папку
 {} is damaged: {}	{} повреждён: {}

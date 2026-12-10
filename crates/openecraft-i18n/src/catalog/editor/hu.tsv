@@ -2542,6 +2542,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	A szekrényajtó kinyitása vagy becsukása (az ajtón lévő készülékek és vezetékeik vele mozognak); a szög a jobb kattintás menüjében van
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	A lengőkeretek kifordítása a nyitott szekrényből vagy vissza: ami a keretre van szerelve, vele fordul, vezetékei a zsanérig
 Switch off the check \"{}\"	A(z) \"{}\" ellenőrzés kikapcsolása
+Switched off for this installation ({})	Ennél a telepítésnél kikapcsolva ({})
 Switched off on this computer ({})	Ezen a számítógépen kikapcsolva ({})
 Switches	Kapcsolók
 Switches the options with a condition by the configurator options	A feltétellel rendelkező opciókat a konfigurátoropciók szerint kapcsolja
@@ -2648,6 +2649,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	A f
 The format is empty: add its first part.	A formátum üres: adja hozzá az első részét.
 The horizontal wire	A vízszintes vezeték
 The input reads its connection again, the output follows the program	A bemenet ismét a csatlakozását olvassa, a kimenet a programot követi
+The installation file {} could not be read and switches nothing	A(z) {} telepítési fájl nem olvasható, és semmit sem kapcsol
+The installation file {} has a value of update_check OpenECraft does not know: {}	A(z) {} telepítési fájlban az update_check értéke olyan, amelyet az OpenECraft nem ismer: {}
+The installation file {} has settings OpenECraft does not know: {}	A(z) {} telepítési fájlban olyan beállítások vannak, amelyeket az OpenECraft nem ismer: {}
 The items are selected and moved together	Az elemek kijelölése és mozgatása együtt történik
 The items selected on the page go along with the request	Az oldalon kijelölt elemek a kéréssel együtt mennek
 The key {} cannot be written in a format.	A(z) {} kulcs nem írható formátumba.
@@ -2843,6 +2847,7 @@ Update part links from Vault items	Alkatrészhivatkozások frissítése Vault-el
 Update report blocks	Kimutatásblokkok frissítése
 Update {} changed macros	{} módosult makró frissítése
 Updates	Frissítések
+Updates are looked for at every start of this installation ({})	A frissítéseket e telepítés minden indításakor keresi ({})
 Updates the project parts with the current database data	Frissíti a projektalkatrészeket az adatbázis aktuális adataival
 Updating the 3D routing	3D nyomvonalvezetés frissítése
 Upgrade	Átalakítás
@@ -3266,6 +3271,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	{} objektum beillesztve
 {} objects selected	{} objektum kijelölve
 {} objects, {} pages	{} objektum, {} oldal
+{} of the last session is gone.	Az utolsó munkamenet {} fájlja már nem létezik.
+{} of the last session is gone; OpenECraft starts without a project.	Az utolsó munkamenet {} fájlja már nem létezik; az OpenECraft projekt nélkül indul.
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	Az utolsó munkamenet {} fájlja már nem létezik; a nem mentett módosítások nyitva maradnak, a Mentés megkérdezi, hová kerüljenek.
 {} of {} approvals	{} / {} jóváhagyás
 {} of {} connections numbered	{} / {} összeköttetés számozva
 {} of {} enclosures	{} / {} szekrény

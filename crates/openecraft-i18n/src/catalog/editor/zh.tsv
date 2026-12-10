@@ -2500,6 +2500,7 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	打开或关闭机柜门（门上设备及其导线随之移动）；角度在右键菜单中
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	将旋转框架从打开的机柜中转出或转回：安装在框架上的内容随之转动，其导线到铰链为止
 Switch off the check \"{}\"	关闭检查 \"{}\"
+Switched off for this installation ({})	已为此安装关闭（{}）
 Switched off on this computer ({})	已在此计算机上关闭（{}）
 Switches	开关
 Switches the options with a condition by the configurator options	根据配置器选项切换带条件的选项
@@ -2605,6 +2606,9 @@ The format changed while this dialog was open. Reopen it to edit the format.	此
 The format is empty: add its first part.	格式为空：请添加第一部分。
 The horizontal wire	水平导线
 The input reads its connection again, the output follows the program	输入重新读取其连接，输出跟随程序
+The installation file {} could not be read and switches nothing	无法读取安装文件 {}，它不会更改任何设置
+The installation file {} has a value of update_check OpenECraft does not know: {}	安装文件 {} 的 update_check 值 OpenECraft 不认识：{}
+The installation file {} has settings OpenECraft does not know: {}	安装文件 {} 含有 OpenECraft 不认识的设置：{}
 The items are selected and moved together	这些元素将一起被选择和移动
 The items selected on the page go along with the request	页上所选对象随请求一起发送
 The key {} cannot be written in a format.	键 {} 无法写入格式。
@@ -2800,6 +2804,7 @@ Update part links from Vault items	从 Vault 项更新部件链接
 Update report blocks	更新报表块
 Update {} changed macros	更新 {} 个已更改的宏
 Updates	更新
+Updates are looked for at every start of this installation ({})	此安装每次启动时都会检查更新（{}）
 Updates the project parts with the current database data	用当前数据库数据更新项目部件
 Upgrade	转换
 Upgrade {} from file format {} to {}? Saving writes over the original: no backup is kept.	将 {} 从文件格式 {} 转换为 {}？保存会覆盖原文件：不保留备份。
@@ -3214,6 +3219,9 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} objects pasted	已粘贴 {} 个对象
 {} objects selected	已选择 {} 个对象
 {} objects, {} pages	{} 个对象，{} 页
+{} of the last session is gone.	上次会话的 {} 已不存在。
+{} of the last session is gone; OpenECraft starts without a project.	上次会话的 {} 已不存在；OpenECraft 将在不打开项目的情况下启动。
+{} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	上次会话的 {} 已不存在；其未保存的更改保持打开，保存时会询问保存位置。
 {} of {} approvals	{} / {} 个审批
 {} of {} connections numbered	已为 {} / {} 个连接编号
 {} of {} enclosures	{1} 个机柜中的 {0} 个
