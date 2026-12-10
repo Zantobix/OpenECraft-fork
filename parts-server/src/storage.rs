@@ -8,8 +8,8 @@ pub mod sqlite;
 
 use crate::auth::{sha256_hex, Account};
 use crate::bundled::{self, Bundle};
-use openecraft_parts::api::{ExportInfo, HistoryRetention, Installed, PartQuery};
-use openecraft_parts::dashboard::{Dashboard, Tally};
+use openecraft_parts::accessory::{accessories_of, mains_of};
+use openecraft_parts::api::{Accessories, ExportInfo, HistoryRetention, Installed, PartQuery};
 use openecraft_parts::portal::{brief, content, Attachment, AttachmentKind, Catalog, ChangeKind, HistoryEntry, SearchResult};
 use openecraft_parts::{default_catalog, ConnectionPoint, Mesh3d, Model2d, Part, Shared};
 use std::collections::{HashMap, HashSet};
@@ -120,9 +120,24 @@ pub trait Backend: Send {
     /// (any number if empty). The models are left out if `brief`.
     fn candidates(&self, words: &[String], numbers: &[String], brief: bool) -> io::Result<Vec<Part>>;
     fn part(&self, number: &str) -> io::Result<Option<Part>>;
-    /// Calls `f` with every part (with its models), one at a time, without holding
-    /// all of them in memory.
-    fn each_part(&self, f: &mut dyn FnMut(&Part)) -> io::Result<()>;
+    /// Calls `f` with every part, without its models, one at a time. The default
+    /// loads them all first; a backend that can stream overrides it.
+    /// The second argument is [`model_flags`] of the part, which `brief` parts have no
+    /// models for: a backend that streams them keeps the flags apart (see
+    /// [`Backend::fill_model_flags`]).
+    fn each_brief(&self, f: &mut dyn FnMut(Part, u8)) -> io::Result<()> {
+        for p in self.candidates(&[], &[], false)? {
+            let flags = model_flags(&p);
+            f(brief(&p), flags);
+        }
+        Ok(())
+    }
+    /// Notes the [`model_flags`] of the parts that have none noted yet (a database of
+    /// an earlier version) and returns their number; a backend that does not keep
+    /// them apart has nothing to do.
+    fn fill_model_flags(&mut self) -> io::Result<usize> {
+        Ok(0)
+    }
     /// Numbers of the parts whose number is `number` in other letter case (and maybe
     /// `number` itself). The default searches; a backend with an index overrides it.
     fn same_number_any_case(&self, number: &str) -> io::Result<Vec<String>> {
@@ -202,6 +217,120 @@ pub struct Store {
     accounts: Vec<Account>,
     /// History kept per part.
     retention: HistoryRetention,
+    /// What searches filter, sort and count, kept in memory ([`SlimIndex`]).
+    slim: std::sync::Mutex<Option<SlimIndex>>,
+    /// Whether the search index stays in memory between requests ([`Store::set_search_index`]).
+    keep_index: bool,
+}
+
+/// The parts reduced to the fields a search reads (see [`slim`]), so that a search or
+/// a list neither reads the database nor holds whole parts: only the parts of the
+/// requested page are read in full. Kept up to date by [`Store::commit`]; dropped when
+/// a commit fails and built again at the next request. It follows the commits of this
+/// store only, not changes another process makes to the database: the server is the
+/// only writer of its database, as [`Store::revision`] already assumes.
+#[derive(Default)]
+struct SlimIndex {
+    revision: u64,
+    parts: Vec<Part>,
+    /// What the dashboard counts beyond the slim parts, in the order of `parts`.
+    extras: Vec<Extra>,
+    slot_of: HashMap<String, usize>,
+}
+
+impl SlimIndex {
+    fn put(&mut self, part: Part, extra: Extra) {
+        match self.slot_of.get(&part.number) {
+            Some(&i) => {
+                self.parts[i] = part;
+                self.extras[i] = extra;
+            }
+            None => {
+                self.slot_of.insert(part.number.clone(), self.parts.len());
+                self.parts.push(part);
+                self.extras.push(extra);
+            }
+        }
+    }
+
+    fn remove(&mut self, number: &str) {
+        if let Some(i) = self.slot_of.remove(number) {
+            self.parts.swap_remove(i);
+            self.extras.swap_remove(i);
+            if let Some(moved) = self.parts.get(i) {
+                self.slot_of.insert(moved.number.clone(), i);
+            }
+        }
+    }
+}
+
+/// Parts [`Store::full`] reads with one query: well below SQLite's limit on bound
+/// parameters.
+const FULL_BATCH: usize = 500;
+
+/// Bit of [`model_flags`]: the part has a front view with drawing elements.
+pub(crate) const HAS_2D: u8 = 1;
+/// Bit of [`model_flags`]: the part has a 3D mesh with triangles.
+pub(crate) const HAS_3D: u8 = 2;
+
+/// Which models a part has, as the dashboard counts them ([`HAS_2D`], [`HAS_3D`]).
+pub(crate) fn model_flags(p: &Part) -> u8 {
+    let d2 = p.model_2d.as_ref().is_some_and(|m| !m.prims.is_empty());
+    let d3 = p.model_3d.as_ref().is_some_and(|m| !m.triangles.is_empty());
+    (u8::from(d2) * HAS_2D) | (u8::from(d3) * HAS_3D)
+}
+
+/// The dashboard figures of a part that its slim copy leaves out: models (from
+/// [`model_flags`]) and attached files.
+#[derive(Clone, Copy, Debug, Default)]
+struct Extra {
+    models: u8,
+    files: u32,
+    file_size: u64,
+    datasheet: bool,
+    links: bool,
+}
+
+fn extra(p: &Part, models: u8) -> Extra {
+    Extra {
+        models,
+        files: p.attachments.len() as u32,
+        file_size: p.attachments.iter().map(|a| a.size).sum(),
+        // As the dashboard counts them: a datasheet field, link or file.
+        datasheet: !p.datasheet_url().is_empty() || p.attachments.iter().any(|a| a.kind == AttachmentKind::Datasheet),
+        links: !p.links.is_empty(),
+    }
+}
+
+/// The fields of a part that [`PartQuery`] matches, sorts and counts.
+fn slim(p: &Part) -> Part {
+    Part {
+        number: p.number.clone(),
+        type_number: p.type_number.clone(),
+        order_number: p.order_number.clone(),
+        manufacturer: p.manufacturer.clone(),
+        description: p.description.clone(),
+        top_group: p.top_group,
+        group: p.group.clone(),
+        subgroup: p.subgroup.clone(),
+        catalog: p.catalog.clone(),
+        lifecycle: p.lifecycle,
+        revision: p.revision,
+        modified: p.modified,
+        price: p.price,
+        voltage: p.voltage.clone(),
+        current: p.current.clone(),
+        power: p.power.clone(),
+        tech_data: p.tech_data.clone(),
+        mounting_data: p.mounting_data.clone(),
+        // For finding accessories (`Store::accessories`).
+        accessories: p.accessories.clone(),
+        fits: p.fits.clone(),
+        // For the dashboard (`Store::dashboard`).
+        width: p.width,
+        height: p.height,
+        ..Default::default()
+    }
 }
 
 impl Store {
@@ -221,7 +350,7 @@ impl Store {
 
     /// Opens a backend; seeds it with `seed` if it is new.
     pub fn with_backend(backend: Box<dyn Backend>, seed: Vec<Part>) -> io::Result<Store> {
-        let mut store = Store { revision: backend.revision(), accounts: backend.accounts()?, backend, retention: HistoryRetention::default() };
+        let mut store = Store { revision: backend.revision(), accounts: backend.accounts()?, backend, retention: HistoryRetention::default(), slim: Default::default(), keep_index: true };
         if store.revision == 0 {
             let time = now();
             let parts = seed.into_iter().map(|p| Part { revision: 1, modified: time, ..p }).collect();
@@ -248,6 +377,16 @@ impl Store {
 
     pub fn retention(&self) -> HistoryRetention {
         self.retention
+    }
+
+    /// Keeps the search index in memory between requests (`true`, the default) or builds
+    /// it for each search, list, dashboard and accessory lookup and drops it afterwards
+    /// (`false`): little memory at rest, but every such request reads all parts.
+    pub fn set_search_index(&mut self, keep: bool) {
+        self.keep_index = keep;
+        if !keep {
+            *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
     }
 
     /// Sets the history kept per part for the next changes ([`Store::trim_history`]
@@ -304,19 +443,130 @@ impl Store {
     }
 
     pub fn list(&self, q: &PartQuery) -> io::Result<(usize, Vec<Part>)> {
-        Ok(q.apply(&self.candidates(q)?))
+        // Without a limit (the exports) the page is every matching part: one scan of the
+        // database reads them faster than looking each of them up.
+        if !q.numbers.is_empty() || q.limit.is_none() {
+            return Ok(q.apply(&self.candidates(q)?));
+        }
+        let (total, page) = self.with_slim(|parts| q.apply(parts))?;
+        Ok((total, self.full(page, q.brief)?))
     }
 
     pub fn search(&self, q: &PartQuery) -> io::Result<SearchResult> {
-        Ok(q.search(&self.candidates(q)?, self.revision))
+        if !q.numbers.is_empty() {
+            return Ok(q.search(&self.candidates(q)?, self.revision));
+        }
+        let mut result = self.with_slim(|parts| q.search(parts, self.revision))?;
+        result.parts = self.full(std::mem::take(&mut result.parts), q.brief)?;
+        Ok(result)
     }
 
-    /// The dashboard of all parts, read one at a time (the models of all parts
-    /// together may not fit into memory).
-    pub fn dashboard(&self, now: u64) -> io::Result<Dashboard> {
-        let mut tally = Tally::new(now);
-        self.backend.each_part(&mut |p| tally.add(p))?;
-        Ok(tally.finish())
+    /// The accessories of `part` and the parts it fits, as [`Accessories::of`] over all
+    /// parts, but found in the search index: only the parts found are read in full.
+    pub fn accessories(&self, part: &Part) -> io::Result<Accessories> {
+        let (accessories, fits) = self.with_slim(|parts| {
+            let owned = |v: Vec<&Part>| v.into_iter().cloned().collect::<Vec<Part>>();
+            (owned(accessories_of(parts, part)), owned(mains_of(parts, part)))
+        })?;
+        Ok(Accessories { accessories: self.full(accessories, true)?, fits: self.full(fits, true)? })
+    }
+
+    /// Builds the search index now (at startup) rather than at the first search.
+    /// Returns the number of parts in it.
+    pub fn warm_up(&self) -> io::Result<usize> {
+        self.with_slim(|parts| parts.len())
+    }
+
+    /// The figures of the dashboard, as [`openecraft_parts::dashboard::dashboard`] over
+    /// all parts, but counted in the search index (models from their noted flags): only
+    /// the recently changed parts it lists are read in full.
+    pub fn dashboard(&self, now: u64) -> io::Result<openecraft_parts::dashboard::Dashboard> {
+        let mut d = self.with_index(|index| {
+            // The slim parts have no models and no files: those come from the extras.
+            let mut d = openecraft_parts::dashboard::dashboard(&index.parts, now);
+            let x = &index.extras;
+            let c = &mut d.coverage;
+            c.model_2d = x.iter().filter(|e| e.models & HAS_2D != 0).count();
+            c.model_3d = x.iter().filter(|e| e.models & HAS_3D != 0).count();
+            c.files = x.iter().filter(|e| e.files > 0).count();
+            c.datasheet = x.iter().filter(|e| e.datasheet).count();
+            c.links = x.iter().filter(|e| e.links).count();
+            d.files = x.iter().map(|e| e.files as usize).sum();
+            d.file_size = x.iter().map(|e| e.file_size).sum();
+            d
+        })?;
+        d.recent = self.full(std::mem::take(&mut d.recent), true)?;
+        Ok(d)
+    }
+
+    /// Notes the model flags of parts stored by an earlier version (see
+    /// [`Backend::fill_model_flags`]); returns their number.
+    pub fn fill_model_flags(&mut self) -> io::Result<usize> {
+        let n = self.backend.fill_model_flags()?;
+        if n > 0 {
+            *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
+        Ok(n)
+    }
+
+    /// Calls `f` with the parts of the search index, built first if needed.
+    fn with_slim<R>(&self, f: impl FnOnce(&[Part]) -> R) -> io::Result<R> {
+        self.with_index(|index| f(&index.parts))
+    }
+
+    /// Calls `f` with the search index, built first if needed.
+    fn with_index<R>(&self, f: impl FnOnce(&SlimIndex) -> R) -> io::Result<R> {
+        if !self.keep_index {
+            return Ok(f(&self.build_index()?));
+        }
+        let mut slot = self.slim.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.as_ref().is_none_or(|s| s.revision != self.revision) {
+            *slot = None;
+            *slot = Some(self.build_index()?);
+        }
+        Ok(f(slot.get_or_insert_with(Default::default)))
+    }
+
+    /// The search index of the stored parts, read from the database.
+    fn build_index(&self) -> io::Result<SlimIndex> {
+        let mut index = SlimIndex { revision: self.revision, ..Default::default() };
+        self.backend.each_brief(&mut |p, models| index.put(slim(&p), extra(&p, models)))?;
+        Ok(index)
+    }
+
+    /// The stored parts of a page of the search index, in its order: read in batches
+    /// the database takes at once, without their models if `brief_only`. A part the
+    /// index lists but the database no longer has is left out (and logged) rather than
+    /// answered with its slim copy, which lacks most fields.
+    fn full(&self, page: Vec<Part>, brief_only: bool) -> io::Result<Vec<Part>> {
+        let numbers: Vec<String> = page.iter().map(|s| s.number.clone()).collect();
+        let mut found: HashMap<String, Part> = HashMap::with_capacity(numbers.len());
+        for chunk in numbers.chunks(FULL_BATCH) {
+            found.extend(self.backend.candidates(&[], chunk, brief_only)?.into_iter().map(|p| (p.number.clone(), p)));
+        }
+        Ok(page
+            .into_iter()
+            .filter_map(|s| match found.remove(&s.number) {
+                Some(p) if brief_only => Some(brief(&p)),
+                Some(p) => Some(p),
+                None => {
+                    log::warn!("part {} is in the search index but not in the database", s.number);
+                    None
+                }
+            })
+            .collect())
+    }
+
+    /// All parts (tests).
+    #[cfg(test)]
+    pub fn all_parts(&self) -> io::Result<Vec<Part>> {
+        self.candidates(&PartQuery::default())
+    }
+
+    /// All parts with their models (every model in memory at once: tests only).
+    #[cfg(test)]
+    pub fn all(&self) -> io::Result<Vec<Part>> {
+        Ok(PartQuery::default().apply(&self.candidates(&PartQuery::default())?).1)
     }
 
     /// Saves a change as the next revision (if it changes parts or catalogs), then
@@ -335,8 +585,29 @@ impl Store {
         let accounts = change.accounts.clone();
         let deleted = change.deleted_accounts.clone();
         let revision = change.revision;
-        self.backend.commit(change)?;
+        let slim_parts: Vec<(Part, Extra)> = change.parts.iter().map(|p| (slim(p), extra(p, model_flags(p)))).collect();
+        let removed = change.deleted.clone();
+        let before = self.revision;
+        if let Err(e) = self.backend.commit(change) {
+            *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            return Err(e);
+        }
         self.revision = revision;
+        {
+            let mut slot = self.slim.lock().unwrap_or_else(|e| e.into_inner());
+            match slot.as_mut() {
+                Some(index) if index.revision == before => {
+                    for n in &removed {
+                        index.remove(n);
+                    }
+                    for (p, x) in slim_parts {
+                        index.put(p, x);
+                    }
+                    index.revision = revision;
+                }
+                _ => *slot = None,
+            }
+        }
         for a in accounts {
             match self.accounts.iter_mut().find(|x| x.user.name == a.user.name) {
                 Some(x) => *x = a,
