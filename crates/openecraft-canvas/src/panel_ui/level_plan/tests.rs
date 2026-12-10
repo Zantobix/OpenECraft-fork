@@ -84,6 +84,9 @@ fn a_wall_clicked_stays_selected_and_del_removes_it() {
     let front = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.a[1] == 0.0 && w.b[1] == 0.0).unwrap().id;
     assert_eq!(ui.level_wall, Some(front), "still selected frames later");
     let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    // Del asks first (R16.21), a second Del removes it.
+    frame(&ctx, &mut ui, &mut prj, ri, level, b, vec![del.clone()]);
+    assert_eq!(bld::level_by_id(&prj.layout, level).unwrap().walls.len(), 4, "asked first");
     frame(&ctx, &mut ui, &mut prj, ri, level, b, vec![del]);
     let lv = bld::level_by_id(&prj.layout, level).unwrap();
     assert_eq!(lv.walls.len(), 3, "the wall is gone");
@@ -165,7 +168,7 @@ fn removing_the_wall_between_two_rooms_joins_them_and_the_plan_goes_on() {
     let at = Pos2::new(500.0, 250.0);
     let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
     let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
-    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![del], vec![], vec![]] {
+    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![del.clone()], vec![del], vec![], vec![]] {
         frame(&ctx, &mut ui, &mut prj, ri, level, b, events);
     }
     let rooms: Vec<&str> = prj.layout.enclosures.iter().filter(|e| e.is_room()).map(|e| e.name.as_str()).collect();
@@ -362,8 +365,7 @@ fn a_wall_is_removed_only_when_asked_twice() {
     let b = bld::add_building(&mut prj, "+H1").unwrap();
     let level = prj.layout.buildings[b].levels[0].id;
     let id = walls::add_wall(&mut prj, level, [0.0, 0.0], [4000.0, 0.0], 240.0).unwrap();
-    let mut ui = PanelUi::default();
-    ui.level_wall = Some(id);
+    let mut ui = PanelUi { level_wall: Some(id), ..Default::default() };
     let warning = ui.ask_remove_wall(&mut prj, level, id);
     assert!(warning.contains("Del"), "{warning}");
     assert_eq!(ui.level_wall_remove, Some(id));
@@ -379,8 +381,7 @@ fn the_next_wall_is_set_by_dimension_of_the_kind_drawn() {
     let mut prj = Project::default();
     let b = bld::add_building(&mut prj, "+H1").unwrap();
     let level = prj.layout.buildings[b].levels[0].id;
-    let mut ui = PanelUi::default();
-    ui.pen_kind = PenKind::WindowFront;
+    let mut ui = PanelUi { pen_kind: PenKind::WindowFront, ..Default::default() };
     ui.set_next_wall(&mut prj, level, p(0.0, 0.0), 2500.0, 90.0);
     let lv = bld::level_by_id(&prj.layout, level).unwrap();
     assert_eq!(lv.walls.len(), 1);
