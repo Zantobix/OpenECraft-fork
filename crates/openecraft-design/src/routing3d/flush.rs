@@ -407,13 +407,17 @@ pub fn route(prj: &Project, ri: usize, a: V3, b: V3, laying: Laying, diameter: f
             }
         }
     }
-    // The corners: horizontal lines of the same height on neighbouring walls.
+    // The corners: horizontal lines of the same height on neighbouring walls. Wall `w`
+    // meets the next one at its end `b`, which is the end of its face x or its start
+    // when the outline runs the other way round (R16.7: rooms of a building's walls).
+    let face_x = |w: usize, at_b: bool| if (walls[w].start() == walls[w].a) == at_b { e.face_size(Face::Wall(w as u16)).0 } else { 0.0 };
+    let reaches = |xs: (f32, f32), x: f32| xs.0 <= x + 1.0 && x - 1.0 <= xs.1;
     for w in 0..n {
         let next = (w + 1) % n;
-        let len = e.face_size(Face::Wall(w as u16)).0;
-        for &(wa, y, _, _) in h_lines.iter().filter(|l| l.0 == w && l.2 .1 >= len - 1.0) {
-            if h_lines.iter().any(|l| l.0 == next && (l.1 - y).abs() < 0.5 && l.2 .0 <= 1.0) {
-                let (pa, pb) = (p(wa, len, y), p(next, 0.0, y));
+        let (xa, xb) = (face_x(w, true), face_x(next, false));
+        for &(wa, y, _, _) in h_lines.iter().filter(|l| l.0 == w && reaches(l.2, xa)) {
+            if h_lines.iter().any(|l| l.0 == next && (l.1 - y).abs() < 0.5 && reaches(l.2, xb)) {
+                let (pa, pb) = (p(wa, xa, y), p(next, xb, y));
                 let c = offset_corner(&walls, wa, next, -depth);
                 let corner = [c[0], y, c[1]];
                 // Round a corner the walls make outwards, straight across one inwards.

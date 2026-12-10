@@ -1248,10 +1248,13 @@ fn a_shelter_of_two_walls_is_closed_by_room_boundaries() {
     // No door or window in a boundary, no device on it.
     assert!(add_opening(&mut prj, level, front, Opening::Door, None, None, None, Swing::LeftIn, true).is_err());
     let ri = made[0];
-    let id = crate::installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [2500.0, 2950.0], Some(300.0)).unwrap();
+    // Far from the walls: no wall there to set it on.
+    assert!(crate::installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [2500.0, 2950.0], Some(300.0)).is_err());
+    // Near the boundary and the left wall: on the wall.
+    let id = crate::installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [500.0, 2950.0], Some(300.0)).unwrap();
     let e = &prj.layout.enclosures[ri];
     let at = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), ri, e.item(id).unwrap()).unwrap().at;
-    assert!(at[1] < 2500.0, "on a wall, not on the boundary: {at:?}");
+    assert!(at[0] < 400.0, "on the left wall, not on the boundary: {at:?}");
 }
 
 #[test]

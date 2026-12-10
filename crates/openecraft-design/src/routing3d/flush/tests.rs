@@ -86,3 +86,37 @@ fn routes_go_round_the_corners_and_through_the_floor() {
     assert!(route(&prj, ri, a, b, Laying::Wall, 7.0, &rules).is_none());
     assert!(route(&prj, ri, a, c, Laying::Floor, 7.0, &rules).is_none());
 }
+
+#[test]
+fn a_route_to_a_slanting_wall_turns_the_corner_whichever_way_the_outline_runs() {
+    // R16.7: the rooms of a building's walls run the other way round; the zones of
+    // neighbouring walls were joined at the far ends, the route ran past the outlet
+    // to the end of the wall and back.
+    let rules = RoutingRules::default();
+    for reversed in [false, true] {
+        let mut prj = Project::default();
+        let mut r = panel::new_room(&mut prj, "+R1", 6000.0, 5000.0, 2700.0);
+        r.outline = vec![[0.0, 0.0], [6000.0, 0.0], [6000.0, 3000.0], [2000.0, 5000.0], [0.0, 5000.0]];
+        if reversed {
+            r.outline.reverse();
+        }
+        prj.layout.enclosures.push(r);
+        let e = &prj.layout.enclosures[0];
+        let walls = panel::walls(e);
+        let wall_at = |q: [f32; 2]| walls.iter().position(|w| (w.a[0] + w.b[0]) / 2.0 == q[0] && (w.a[1] + w.b[1]) / 2.0 == q[1]).unwrap() as u16;
+        let (right, slant) = (wall_at([6000.0, 1500.0]), wall_at([4000.0, 4000.0]));
+        // An outlet on the right wall 1 m from the rear, one in the middle of the slanting wall.
+        let a = [6000.0 - 30.0, 2400.0, 1000.0];
+        let len = e.face_size(Face::Wall(slant)).0;
+        let b = on_wall(&prj, slant, len / 2.0, 2400.0, 30.0);
+        assert!(right != slant && dist(b, [4000.0, 2400.0, 4000.0]) < 31.0, "{b:?}");
+        let way = route(&prj, 0, a, b, Laying::Wall, 7.0, &rules).expect("in the zone");
+        // Along the right wall to the corner and along the slanting wall to the outlet.
+        let len: f32 = way.windows(2).map(|w| dist(w[0], w[1])).sum();
+        let along = 2000.0 + 2000.0f32.hypot(1000.0);
+        assert!(len < along + 250.0, "reversed {reversed}: {len} {way:?}");
+        let steps: Vec<V3> = way.windows(2).map(|w| crate::parts::vec3::sub(w[1], w[0])).filter(|d| dist(*d, [0.0; 3]) > 1.0).collect();
+        let back = steps.windows(2).any(|d| crate::parts::vec3::dot(d[0], d[1]) < -0.5 * dist(d[0], [0.0; 3]) * dist(d[1], [0.0; 3]));
+        assert!(!back, "no way back: {way:?}");
+    }
+}

@@ -776,3 +776,44 @@ fn a_staircase_is_laid_straight_where_nothing_is_in_the_way() {
     let kept = s.unstair(&around, 1000.0, 10.0, 3.0);
     assert!(kept.len() > 2, "{kept:?}");
 }
+
+#[test]
+fn surface_routes_run_straight_along_a_slanting_wall() {
+    // R16.6: between outlets on a slanting wall a route went up to the ceiling and along
+    // it in x and z, or kept the steps of the cells along the wall.
+    let rules = RoutingRules::default();
+    for reversed in [false, true] {
+        let mut prj = Project::default();
+        let mut r = crate::panel::new_room(&mut prj, "+R1", 6000.0, 5000.0, 2700.0);
+        r.outline = vec![[0.0, 0.0], [6000.0, 0.0], [6000.0, 3000.0], [2000.0, 4000.0], [0.0, 4000.0]];
+        if reversed {
+            r.outline.reverse();
+        }
+        prj.layout.enclosures.push(r);
+        let e = &prj.layout.enclosures[0];
+        let slant = crate::panel::walls(e).iter().position(|w| w.dir()[0].abs() > 0.1 && w.dir()[1].abs() > 0.1).unwrap() as u16;
+        let face = crate::panel::Face::Wall(slant);
+        let len = e.face_size(face).0;
+        let pos = crate::panel::positions(&prj.layout);
+        let space = crate::routing3d::room::room_space(&prj, 0, &pos, &crate::panel::site_poses(&prj), &rules);
+        let at = |x: f32, y: f32, out: f32| add(crate::panel::face_point(e, face, [x, y, out]), pos[0]);
+        let leave = sub(at(0.0, 0.0, 1.0), at(0.0, 0.0, 0.0));
+        // Low above the floor, at the height of switches and high up.
+        for y in [2600.0, 1650.0, 2400.0] {
+            let (a, b) = (at(300.0, y, 20.0), at(len - 300.0, y, 20.0));
+            let r = Request { at: [a, b], leave: [leave; 2], half: 4.0, ..req(&[]) };
+            let way = space.route(a, b, &r, &rules).expect("a way");
+            let straight = space.unstair(&way.points, 100.0, 25.0, 4.0);
+            assert_eq!(straight, vec![a, b], "reversed {reversed}, {y}: {:?}", way.points);
+        }
+        // Not through an outlet on the wall between them.
+        let mut prj = prj.clone();
+        prj.layout.enclosures[0].items.push(PanelItem { id: 9, kind: ItemKind::Device, tag: "-X1".into(), face, x: len / 2.0 - 40.0, y: 2360.0, w: 80.0, h: 80.0, d: 40.0, ..Default::default() });
+        let space = crate::routing3d::room::room_space(&prj, 0, &pos, &crate::panel::site_poses(&prj), &rules);
+        let (a, b) = (at(300.0, 2400.0, 20.0), at(len - 300.0, 2400.0, 20.0));
+        let r = Request { at: [a, b], leave: [leave; 2], half: 4.0, ..req(&[]) };
+        let way = space.route(a, b, &r, &rules).expect("a way");
+        let laid = space.unstair(&way.points, 100.0, 25.0, 4.0);
+        assert!(laid.len() > 2, "round the outlet: {laid:?}");
+    }
+}

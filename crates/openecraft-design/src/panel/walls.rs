@@ -2044,11 +2044,14 @@ pub fn turned_cutout(e: &Enclosure, it: &PanelItem, proud: f32) -> Option<Vec<cr
     Some(super::place_triangles(e, it, tris))
 }
 
+/// The glass round one corner of two window fronts: its panes and its lines.
+pub type GlassCorner = (Vec<[[f32; 2]; 4]>, Vec<[[f32; 2]; 2]>);
+
 /// Glass round a corner where two window fronts of level `lv` meet (R16.8): no wall left
 /// between their windows. For each such corner, the two areas from the end of each window
 /// to the corner (to clear) and the lines of the glass on to the corner: its two faces and
 /// its middle, of both walls, meeting there.
-pub fn glass_corners(lv: &Level) -> Vec<(Vec<[[f32; 2]; 4]>, Vec<[[f32; 2]; 2]>)> {
+pub fn glass_corners(lv: &Level) -> Vec<GlassCorner> {
     let cross = |a: [f32; 2], b: [f32; 2]| a[0] * b[1] - a[1] * b[0];
     // Where the line of `w` at `off` from its axis meets that of `o` at `oo`, along `w`.
     let meet = |w: &BuildingWall, off: f32, o: &BuildingWall, oo: f32| {

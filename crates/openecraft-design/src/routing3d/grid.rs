@@ -1302,19 +1302,13 @@ impl Space {
     /// of the straight line through the points kept are left out (Douglas–Peucker) where
     /// that line keeps `half` and a cell more off every blocked cell (beside its ends). A
     /// route found in the cells of the grid along a slanting wall runs straight along it
-    /// then.
+    /// then; in a room, points it passes along a slanting wall are left out too where
+    /// the straight line keeps to the wall ([`Space::along_slanting_walls`]).
     pub fn unstair(&self, points: &[V3], tolerance: f32, step: f32, half: f32) -> Vec<V3> {
         if points.len() < 3 {
             return points.to_vec();
         }
-        // Free with the route's thickness and a cell more round it.
-        let r = half + step;
-        let round = [[0.0, 0.0, 0.0], [r, 0.0, 0.0], [-r, 0.0, 0.0], [0.0, r, 0.0], [0.0, -r, 0.0], [0.0, 0.0, r], [0.0, 0.0, -r]];
-        let clear = |q: V3| round.iter().all(|&d| !self.blocked(add(q, d)));
-        let free = |a: V3, b: V3| {
-            let n = (dist(a, b) / step).ceil().max(1.0) as usize;
-            (1..n).map(|k| add(a, scale(sub(b, a), k as f32 / n as f32))).filter(|&q| dist(q, a) > r && dist(q, b) > r).all(clear)
-        };
+        let free = |a: V3, b: V3| self.line_clear(a, b, step, half);
         let mut keep = vec![false; points.len()];
         let last = points.len() - 1;
         (keep[0], keep[last]) = (true, true);
@@ -1330,7 +1324,75 @@ impl Space {
                 stack.push((k, b));
             }
         }
-        simplify(points.iter().zip(keep).filter(|p| p.1).map(|p| *p.0).collect())
+        let kept: Vec<V3> = points.iter().zip(keep).filter(|p| p.1).map(|p| *p.0).collect();
+        simplify(self.along_slanting_walls(&kept, step, half))
+    }
+
+    /// The straight line from `a` to `b` keeps `half` and a cell more off every blocked
+    /// cell (beside its ends). In a room the walls, the ceiling, the floor and what
+    /// blocks it are measured exactly instead (`half` off them): the cells of a slanting
+    /// wall step, a line along it runs through the cells it cuts (R16.6).
+    fn line_clear(&self, a: V3, b: V3, step: f32, half: f32) -> bool {
+        let r = half + step;
+        let exact = self.solids.iter().any(|s| matches!(s, Solid::Room { .. }));
+        let round = [[0.0, 0.0, 0.0], [r, 0.0, 0.0], [-r, 0.0, 0.0], [0.0, r, 0.0], [0.0, -r, 0.0], [0.0, 0.0, r], [0.0, 0.0, -r]];
+        let open = |q: V3| self.cell_of(q).is_some_and(|i| self.block[i] == 0 || (exact && self.block[i] == WALL));
+        let clear = |q: V3| round.iter().all(|&d| open(add(q, d))) && (!exact || self.wall_gap(q) >= half);
+        let n = (dist(a, b) / step).ceil().max(1.0) as usize;
+        (1..n).map(|k| add(a, scale(sub(b, a), k as f32 / n as f32))).filter(|&q| dist(q, a) > r && dist(q, b) > r).all(clear)
+    }
+
+    /// How far `q` lies from the walls, the ceiling and the floor of the room and the
+    /// boxes blocked in it ([`Space::block_box`]); below zero outside the room.
+    fn wall_gap(&self, q: V3) -> f32 {
+        let mut gap = f32::INFINITY;
+        for s in &self.solids {
+            gap = gap.min(match s {
+                Solid::Room { plan, origin, height } => {
+                    let c = sub(q, *origin);
+                    if panel::inside_outline(plan, [c[0], c[2]]) { c[1].min(height - c[1]).min(plan_distance(plan, [c[0], c[2]])) } else { -1.0 }
+                }
+                Solid::Box { lo, hi, owner: 0 } => box_distance(q, *lo, *hi),
+                Solid::Box { .. } => continue,
+            });
+        }
+        gap
+    }
+
+    /// The points of a route through a room without those between two that lie level
+    /// in front of the same slanting wall (within two cells of it): the route runs
+    /// straight along the wall from one to the other where nothing is in the way,
+    /// instead of in steps or round along the ceiling (R16.6).
+    fn along_slanting_walls(&self, points: &[V3], step: f32, half: f32) -> Vec<V3> {
+        let Some((plan, origin)) = self.solids.iter().find_map(|s| match s {
+            Solid::Room { plan, origin, .. } => Some((plan, *origin)),
+            Solid::Box { .. } => None,
+        }) else {
+            return points.to_vec();
+        };
+        let near = 2.0 * self.cell;
+        let along = |a: V3, b: V3| {
+            let (p, q) = ([a[0] - origin[0], a[2] - origin[2]], [b[0] - origin[0], b[2] - origin[2]]);
+            (a[1] - b[1]).abs() < 0.5
+                && (0..plan.len()).any(|i| {
+                    let (s, e) = (plan[i], plan[(i + 1) % plan.len()]);
+                    let l = (e[0] - s[0]).hypot(e[1] - s[1]);
+                    let u = [(e[0] - s[0]) / l.max(1e-6), (e[1] - s[1]) / l.max(1e-6)];
+                    let on = |r: [f32; 2]| {
+                        let (t, off) = ((r[0] - s[0]) * u[0] + (r[1] - s[1]) * u[1], (r[0] - s[0]) * u[1] - (r[1] - s[1]) * u[0]);
+                        (0.0..=l).contains(&t) && off.abs() <= near
+                    };
+                    u[0].abs().min(u[1].abs()) > 0.01 && on(p) && on(q)
+                })
+        };
+        let mut out = vec![points[0]];
+        let mut i = 0;
+        while i + 1 < points.len() {
+            let j = (i + 2..points.len()).rev().find(|&j| along(points[i], points[j]) && self.line_clear(points[i], points[j], step, half)).unwrap_or(i + 1);
+            out.push(points[j]);
+            i = j;
+        }
+        out
     }
 
     pub fn coords(&self, idx: usize) -> [usize; 3] {
