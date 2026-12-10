@@ -94,7 +94,7 @@ pub fn builtin() -> Vec<Check> {
         entry("letter_codes", tr_const!("Letter codes of the device tags"), |prj, _| openecraft_core::letter_codes::problems(prj)),
         entry("translations", tr_const!("Project languages"), |prj, _| check_translations(prj)),
         entry("harnesses", tr_const!("Harnesses"), check_harnesses),
-        entry("open_wire_ends", tr_const!("Open wire ends"), |prj, _| check_open_wire_ends(prj)),
+        reading("open_wire_ends", tr_const!("Open wire ends"), &[Area::Pages, Area::Rest], |prj, _| check_open_wire_ends(prj)),
         entry("moved_lines", tr_const!("Lines left by a move"), |prj, _| check_moved_lines(prj)),
         Check::declared("expensive_formats", tr_const!("Expensive formats"), |prj| prj.property_db.clone(), check_expensive_formats),
         Check::declared("standards", tr_const!("Items from standards further down the list"), |prj| (prj.standards.clone(), used_library_keys(prj)), |(standards, used)| check_standards(&Project { standards: standards.clone(), ..Project::default() }, used)),

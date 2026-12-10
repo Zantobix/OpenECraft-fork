@@ -307,6 +307,7 @@ fn on_the_whole_project(name: &str, prj: &Project, an: &Analysis) -> Vec<Issue> 
         "devices" => check(prj, &an.index, &an.netlist),
         "single_line" => openecraft_core::singleline::problems(prj, &an.index, &an.netlist).into_iter().map(|(severity, message, target)| Issue::plain(severity, message, target)).collect(),
         "twin_ferrules" => check_twin_ferrules(prj, &an.ends),
+        "open_wire_ends" => check_open_wire_ends(prj),
         "fluid_and_process" => check_fluid_and_process(prj, &an.index, &an.open),
         "structure" => {
             let mut v: Vec<Issue> = openecraft_core::structure::problems(prj).into_iter().map(|message| Issue::plain(Severity::Warning, message, None)).collect();
@@ -317,12 +318,14 @@ fn on_the_whole_project(name: &str, prj: &Project, an: &Analysis) -> Vec<Issue> 
     }
 }
 
-/// The examples, the demo and the demo with what no example has: twin ferrules chosen at a terminal with two
-/// wires, wires and cables too thin and too long, an identifier of the structure management that is not defined, a PCT
-/// loop without an instrument.
+/// The examples, the demo, a small benchmark project and the demo with what no example has: twin ferrules chosen at
+/// a terminal with two wires, wires and cables too thin and too long, an identifier of the structure management that
+/// is not defined, a PCT loop without an instrument, a wire that ends open in the middle of a page whose frame is of
+/// the project.
 fn projects() -> Vec<(String, Project)> {
     let mut all: Vec<(String, Project)> = openecraft_core::sample::EXAMPLES.iter().map(|e| (e.key.to_string(), (e.build)())).collect();
     all.push(("demo".into(), demo_project()));
+    all.push(("benchmark".into(), openecraft_core::sample::bench_project(30, 1)));
     let mut odd = demo_project();
     let an = Analysis::build(&odd);
     let at = an.ends.points().find(|p| an.ends.wires_at(p).len() == 2).expect("a point with two wires").to_string();
@@ -334,6 +337,14 @@ fn projects() -> Vec<(String, Project)> {
     odd.structures.define(openecraft_core::model::structure::Aspect::Function, "ZZ", "Defined");
     odd.devices.insert("=UNDEFINED-K99".into(), Default::default());
     odd.pct_loops.push(openecraft_core::model::process::PctLoop { name: "999".into(), ..Default::default() });
+    let page = odd.pages.iter().position(|p| p.kind == PageKind::Schematic).expect("a schematic");
+    let id = odd.new_id();
+    let open = openecraft_core::model::Wire { id, a: openecraft_core::geom::P { x: 200.0, y: 271.0 }, b: openecraft_core::geom::P { x: 208.0, y: 271.0 }, ..Default::default() };
+    odd.pages[page].wires.push(open);
+    let mut frame = openecraft_core::frame::of_page(&odd, page);
+    (frame.name, frame.columns) = ("Odd".into(), 4);
+    openecraft_core::frame::set(&mut odd, frame).expect("the frame of the project");
+    odd.pages[page].frame = "Odd".into();
     all.push(("demo with what no example has".into(), odd));
     all
 }
@@ -342,7 +353,7 @@ fn projects() -> Vec<(String, Project)> {
 fn the_checks_that_declare_their_areas_find_what_they_found_on_the_whole_project() {
     let declared: Vec<Check> = builtin().into_iter().filter(|c| matches!(&c.reads, openecraft_core::ext::Reads::Declared(d) if !d.areas.is_empty())).collect();
     let names: Vec<&str> = declared.iter().map(|c| c.name.as_str()).collect();
-    for name in ["twin_ferrules", "structure", "devices", "single_line", "fluid_and_process"] {
+    for name in ["twin_ferrules", "structure", "devices", "single_line", "fluid_and_process", "open_wire_ends"] {
         assert!(names.contains(&name), "{name} declares its areas");
     }
     let mut found: BTreeMap<String, usize> = BTreeMap::new();
