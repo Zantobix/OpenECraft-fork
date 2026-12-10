@@ -1181,3 +1181,32 @@ fn facades_meeting_at_a_corner_of_the_house_fill_it() {
     assert!(!met[0] || !met[1]);
     assert!((right - (7115.0 + OUTER_WALL)).abs() < 0.5, "{c:?}");
 }
+
+#[test]
+fn two_window_fronts_meeting_at_a_corner_have_glass_round_it() {
+    // R16.8: one room, its axes 4000 × 3000 from 0 / 0, its front and left wall glazed
+    // from the floor.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = OUTER_WALL;
+    let front = add_wall(&mut prj, level, [0.0, 0.0], [4000.0, 0.0], t).unwrap();
+    add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 3000.0], t).unwrap();
+    add_wall(&mut prj, level, [4000.0, 3000.0], [0.0, 3000.0], t).unwrap();
+    let left = add_wall(&mut prj, level, [0.0, 3000.0], [0.0, 0.0], t).unwrap();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_opening(&mut prj, level, front, Opening::Window, Some(300.0), Some((3400.0, 2100.0)), Some(0.0), Swing::LeftIn, true).unwrap();
+    assert!(glass_corners(crate::panel::buildings::level_by_id(&prj.layout, level).unwrap()).is_empty(), "one front alone");
+    add_opening(&mut prj, level, left, Opening::Window, Some(300.0), Some((2400.0, 2100.0)), Some(0.0), Swing::LeftIn, true).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let glass = glass_corners(lv);
+    assert_eq!(glass.len(), 1, "{glass:?}");
+    let (quads, lines) = &glass[0];
+    assert_eq!((quads.len(), lines.len()), (2, 6));
+    // The outer faces meet at the outer corner, the middles at the axes, the inner faces
+    // at the corner of the room.
+    let near = |q: [f32; 2], x: f32, z: f32| (q[0] - x).abs() < 0.5 && (q[1] - z).abs() < 0.5;
+    for (x, z) in [(-t / 2.0, -t / 2.0), (0.0, 0.0), (t / 2.0, t / 2.0)] {
+        assert!(lines.iter().any(|l| near(l[1], x, z)), "{x} {z}: {lines:?}");
+    }
+}

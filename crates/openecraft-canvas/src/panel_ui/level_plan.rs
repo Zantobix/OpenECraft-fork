@@ -1041,6 +1041,16 @@ impl PanelUi {
                 }
             }
         }
+        // Two window fronts meeting at a corner: glass round it, no wall between (R16.8).
+        for (quads, lines) in walls::glass_corners(&lv) {
+            for q in quads {
+                painter.add(Shape::convex_polygon(q.map(to_screen).to_vec(), pal.canvas, Stroke::NONE));
+            }
+            for (k, l) in lines.iter().enumerate() {
+                let stroke = if k / 2 == 1 { Stroke::new(3.0, pal.highlight) } else { Stroke::new(1.0, pal.line) };
+                painter.line_segment(l.map(to_screen), stroke);
+            }
+        }
         // While dragging: the lines a corner lines up with (R15.2), and the length and angle
         // of every wall that changes, gone when the drag ends (R15.9).
         if let Some(drag) = &self.level_drag {

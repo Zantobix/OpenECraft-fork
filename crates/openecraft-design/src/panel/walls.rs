@@ -1977,6 +1977,59 @@ pub fn facade_band(lv: &Level, w: &BuildingWall) -> Option<([[f32; 2]; 4], [bool
     Some(([w.at(u0, inner), w.at(u1, inner), w.at(u1, out), w.at(u0, out)], [met0, met1]))
 }
 
+/// The window of wall `w` that makes it a window front: from the floor over nearly all
+/// its length.
+pub fn window_front(w: &BuildingWall) -> Option<&WallOpening> {
+    w.openings.iter().find(|o| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0)
+}
+
+/// Glass round a corner where two window fronts of level `lv` meet (R16.8): no wall left
+/// between their windows. For each such corner, the two areas from the end of each window
+/// to the corner (to clear) and the lines of the glass on to the corner: its two faces and
+/// its middle, of both walls, meeting there.
+pub fn glass_corners(lv: &Level) -> Vec<(Vec<[[f32; 2]; 4]>, Vec<[[f32; 2]; 2]>)> {
+    let cross = |a: [f32; 2], b: [f32; 2]| a[0] * b[1] - a[1] * b[0];
+    // Where the line of `w` at `off` from its axis meets that of `o` at `oo`, along `w`.
+    let meet = |w: &BuildingWall, off: f32, o: &BuildingWall, oo: f32| {
+        let (p1, p2, od) = (w.at(0.0, off), o.at(0.0, oo), o.dir());
+        cross([p2[0] - p1[0], p2[1] - p1[1]], od) / cross(w.dir(), od)
+    };
+    let mut out = Vec::new();
+    for (i, w) in lv.walls.iter().enumerate() {
+        let (Some(wf), Some(ws)) = (window_front(w), outer_side(lv, w)) else { continue };
+        for o in lv.walls.iter().skip(i + 1) {
+            let (Some(of), Some(os)) = (window_front(o), outer_side(lv, o)) else { continue };
+            if cross(w.dir(), o.dir()).abs() < 0.5 {
+                continue;
+            }
+            // The ends of both at the corner: within reach of each other.
+            let reach = (w.thickness + o.thickness) / 2.0 + 1.0;
+            let Some((wu, ou)) = [(0.0, 0.0), (0.0, o.length()), (w.length(), 0.0), (w.length(), o.length())].into_iter().find(|&(a, b)| {
+                let (p, q) = (w.at(a, 0.0), o.at(b, 0.0));
+                (p[0] - q[0]).hypot(p[1] - q[1]) <= reach * std::f32::consts::SQRT_2
+            }) else {
+                continue;
+            };
+            let wend = if wu == 0.0 { wf.at } else { wf.at + wf.width };
+            let oend = if ou == 0.0 { of.at } else { of.at + of.width };
+            let (wh, oh) = (w.thickness / 2.0, o.thickness / 2.0);
+            let mut quads = Vec::new();
+            let mut lines = Vec::new();
+            let mut corner = [[0.0f32; 2]; 3];
+            for (k, f) in [1.0f32, 0.0, -1.0].into_iter().enumerate() {
+                let u = meet(w, ws * wh * f, o, os * oh * f);
+                corner[k] = w.at(u, ws * wh * f);
+                lines.push([w.at(wend, ws * wh * f), corner[k]]);
+                lines.push([corner[k], o.at(oend, os * oh * f)]);
+            }
+            quads.push([w.at(wend, ws * wh), corner[0], corner[2], w.at(wend, -ws * wh)]);
+            quads.push([corner[0], o.at(oend, os * oh), o.at(oend, -os * oh), corner[2]]);
+            out.push((quads, lines));
+        }
+    }
+    out
+}
+
 /// Facade a wall gets when its facade is switched on (R16.12), mm.
 pub const FACADE: f32 = 140.0;
 
