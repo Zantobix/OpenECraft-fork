@@ -2202,7 +2202,7 @@ pub fn face_lengths(walls: &[BuildingWall], w: &BuildingWall) -> (f32, f32) {
             out_hi = out_hi.max(c1);
         }
     }
-    (hi - lo, out_hi - out_lo)
+    ((hi - lo).max(0.0), out_hi - out_lo)
 }
 
 /// Fits the window of every window front of level `level` to its length (R17.6: a window

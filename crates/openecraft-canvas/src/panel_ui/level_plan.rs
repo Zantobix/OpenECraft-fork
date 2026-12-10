@@ -1107,6 +1107,8 @@ impl PanelUi {
                     }
                 })
                 .collect();
+            // (Labels of walls side by side kept apart, R17.3.)
+            let mut placed: Vec<Rect> = Vec::new();
             for (w, longer, turn) in changed {
                 if !longer {
                     continue;
@@ -1127,13 +1129,20 @@ impl PanelUi {
                 let angle = (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]);
                 let m = |x: f32| openecraft_i18n::decimal(f64::from(x) / 1000.0, 3);
                 let text = match walls::face_lengths(&lv.walls, w) {
-                    (inner, outer) if (outer - inner).abs() > 1.0 => tr_fmt!("{} m (clear {} m, outside {} m)", m(len), m(inner), m(outer)),
+                    (inner, outer) if (outer - inner).abs() > 1.0 && inner > 0.5 => tr_fmt!("{} m (clear {} m, outside {} m)", m(len), m(inner), m(outer)),
                     _ => format!("{} m", m(len)),
                 };
                 let galley = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), pal.text);
                 let n = w.left();
                 let mid = to_screen(w.at(len / 2.0, off)) + vec2(n[0], n[1]) * (galley.size().y / 2.0 + 3.0);
-                let r = Rect::from_center_size(mid, galley.size() + vec2(6.0, 2.0));
+                let mut r = Rect::from_center_size(mid, galley.size() + vec2(6.0, 2.0));
+                for _ in 0..6 {
+                    if !placed.iter().any(|o| o.intersects(r)) {
+                        break;
+                    }
+                    r = r.translate(vec2(n[0], n[1]).normalized() * (r.height() + 2.0));
+                }
+                placed.push(r);
                 painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
                 painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
                 // The angle: from the line along x at its start round to the wall.
@@ -1486,7 +1495,7 @@ impl PanelUi {
             let tip = if w.fence { tr("A garden fence: it closes in the area with the walls and fences round it") } else { tr("No wall: it closes the room with the walls; nothing is built or mounted on it") };
             ui.label(egui::RichText::new(tip).weak().small());
             ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
-            if ui.button(tr("Remove room boundary")).on_hover_text(tr("Removes the room boundary; its room stays where it can (Del)")).clicked() {
+            if ui.button(if w.fence { tr("Remove fence") } else { tr("Remove room boundary") }).on_hover_text(tr("Removes the room boundary; its room stays where it can (Del)")).clicked() {
                 self.status = self.remove_wall(prj, level, w.id);
             }
             return true;
