@@ -132,7 +132,7 @@ pub(super) fn wall_view(prj: &Project, poses: &[panel::SitePose], level: u64, ro
     el.walls.push(([0.0, 0.0], [w.length(), e.height]));
     let through = |o: Opening| matches!(o, Opening::Door | Opening::Window | Opening::Penetration | Opening::Entry);
     let of = openings_face(face);
-    for it in e.items.iter().filter(|it| it.face == of && through(it.opening)) {
+    for it in e.items.iter().filter(|it| it.face == of && through(it.opening) && !panel::walls::is_bound_cutout(it)) {
         let (a, b) = item_rect(prj, poses, ri, of, it, &plane);
         el.openings.push((it.opening, a, b));
     }
@@ -281,7 +281,7 @@ pub fn facade_picture(prj: &Project, bi: usize) -> FacadePicture {
                     let q = panel::face_point(e, face, [x, y, 0.0]);
                     bp.local(poses[ri].apply([q[0] - w.normal[0] * t, e.height - q[1], q[2] - w.normal[1] * t]))
                 };
-                for it in e.items.iter().filter(|it| it.face == face && matches!(it.opening, Opening::Door | Opening::Window)) {
+                for it in e.items.iter().filter(|it| it.face == face && matches!(it.opening, Opening::Door | Opening::Window) && !panel::walls::is_bound_cutout(it)) {
                     out.openings.push((k, [at(it.x, it.y + it.h), at(it.x + it.w, it.y + it.h), at(it.x + it.w, it.y), at(it.x, it.y)]));
                 }
             }

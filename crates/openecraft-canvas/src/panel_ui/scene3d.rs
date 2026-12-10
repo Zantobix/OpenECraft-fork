@@ -1502,7 +1502,7 @@ impl PanelUi {
                 let (lo, hi) = panel::item_box(e, it);
                 on_plates.push(seen(up_box(([lo[0], lo[1], lo[2].min(plate_z)], hi))));
             }
-            for it in &e.items {
+            for it in e.items.iter().filter(|it| !panel::walls::is_bound_cutout(it)) {
                 // Selected, at the end of the selected wire, with a problem or mounted:
                 // the whole item in that colour, its model's own colours otherwise.
                 let highlight = if self.selection.contains(&it.id) && k == ei {

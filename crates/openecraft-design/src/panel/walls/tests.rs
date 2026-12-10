@@ -1248,6 +1248,10 @@ fn a_shelter_of_two_walls_is_closed_by_room_boundaries() {
     // No door or window in a boundary, no device on it.
     assert!(add_opening(&mut prj, level, front, Opening::Door, None, None, None, Swing::LeftIn, true).is_err());
     let ri = made[0];
+    // Their stand-ins in the room (never drawn) are known as such, its other items not.
+    let e = &prj.layout.enclosures[ri];
+    assert_eq!(e.items.iter().filter(|i| is_bound_cutout(i)).count(), 2);
+    assert!(e.items.iter().filter(|i| i.kind != ItemKind::Cutout).all(|i| !is_bound_cutout(i)));
     // Far from the walls: no wall there to set it on.
     assert!(crate::installation::place_at(&mut prj, ri, "GEN.SOCKET-F-UP", [2500.0, 2950.0], Some(300.0)).is_err());
     // Near the boundary and the left wall: on the wall.

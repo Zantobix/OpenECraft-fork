@@ -2029,6 +2029,12 @@ pub fn window_front(w: &BuildingWall) -> Option<&WallOpening> {
     w.openings.iter().find(|o| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0)
 }
 
+/// The item is the stand-in of a room boundary in its room (R16.10): a window over the
+/// whole wall that keeps devices off it ([`super::glazed`]), never drawn.
+pub fn is_bound_cutout(it: &PanelItem) -> bool {
+    it.class.strip_prefix(DERIVED).is_some_and(|c| c.starts_with("bound"))
+}
+
 /// The box of a door or window of a room's wall turned with the wall, `proud` mm out of
 /// both of its surfaces (placed like a model, [`super::place_triangles`]); `None` on a
 /// wall along an axis, where its box ([`super::item_box`]) is the same.

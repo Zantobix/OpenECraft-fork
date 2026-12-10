@@ -753,7 +753,7 @@ fn draw_room(d: &mut dyn Draw, prj: &Project, ri: usize, pose: &panel::SitePose,
         let (s, r, nm) = (w.start(), w.right(), w.normal);
         let along = |u: f32, into: f32| to_page([s[0] + r[0] * u + nm[0] * into, s[1] + r[1] * u + nm[1] * into]);
         let len = w.length();
-        let mut gaps: Vec<&PanelItem> = e.items.iter().filter(|it| it.face == Face::Wall(n as u16) && matches!(it.opening, Opening::Door | Opening::Window)).collect();
+        let mut gaps: Vec<&PanelItem> = e.items.iter().filter(|it| it.face == Face::Wall(n as u16) && matches!(it.opening, Opening::Door | Opening::Window) && !panel::walls::is_bound_cutout(it)).collect();
         gaps.sort_by(|a, b| a.x.total_cmp(&b.x));
         // The pieces of wall between the openings, at the corners as far as the
         // thickness of the walls.
