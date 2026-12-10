@@ -311,6 +311,17 @@ pub fn off_openings(e: &Enclosure, it: &mut PanelItem) -> bool {
     moved
 }
 
+/// Whether wall `face` of room `e` (inside or outside) is a window front (R16.3): a window
+/// from the floor over nearly all its length, where no device goes.
+pub fn glazed(e: &Enclosure, face: Face) -> bool {
+    let of = match face {
+        Face::Outside(n) => Face::Wall(n),
+        f => f,
+    };
+    let len = face_size(e, of).0;
+    len > 0.0 && e.items.iter().any(|o| o.face == of && o.kind == ItemKind::Cutout && o.opening == Opening::Window && o.y + o.h >= e.height - 1.0 && o.w >= len - 1000.0)
+}
+
 /// Size of a face of a room: a wall's length and the room's height, the ceiling's
 /// extent; nothing for faces the room does not have.
 pub(super) fn face_size(e: &Enclosure, face: Face) -> (f32, f32) {

@@ -1081,11 +1081,14 @@ struct Scaled<'a> {
     d: &'a mut dyn Draw,
     o: P,
     k: f32,
+    /// Cosine and sine of a turn about `o` (a symbol on a slanted wall, R16.16).
+    turn: (f32, f32),
 }
 
 impl Scaled<'_> {
     fn at(&self, q: P) -> P {
-        p(self.o.x + q.x * self.k, self.o.y + q.y * self.k)
+        let (c, s) = self.turn;
+        p(self.o.x + (c * q.x - s * q.y) * self.k, self.o.y + (s * q.x + c * q.y) * self.k)
     }
 }
 
@@ -1114,7 +1117,7 @@ const LIBRARY_TO_PLAN: f32 = SYMBOL / 4.0;
 
 /// The symbol `key` of the library (installation plan symbols, IEC 60617-11) at `c`
 /// on the wall side `up`: its connection point (the cable at its top) on `c`, turned
-/// by the quarter turn nearest to `up`; on the ceiling (`up` = `None`) centred on `c`.
+/// so that its top points to `up` (on a slanted wall too); on the ceiling (`up` = `None`) centred on `c`.
 pub fn symbol(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option<P>, ink: Ink) {
     symbol_sized(d, prj, key, c, up, ink, SYMBOL);
 }
@@ -1123,15 +1126,20 @@ pub fn symbol(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option<P>, i
 pub fn symbol_sized(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option<P>, ink: Ink, size: f32) {
     let Some(def) = prj.symbol(key).or_else(|| prj.symbol("inst_junction")) else { return };
     let u = up.unwrap_or(p(0.0, -1.0));
-    // Quarter turns clockwise that bring the top of the symbol (-y) to `u`.
+    let len = u.x.hypot(u.y).max(1e-6);
+    let u = p(u.x / len, u.y / len);
+    // Quarter turns clockwise that bring the top of the symbol (-y) near `u`, and the
+    // turn left from there to `u` (a slanted wall).
     let rot = if u.y.abs() >= u.x.abs() { if u.y < 0.0 { 0 } else { 2 } } else if u.x > 0.0 { 1 } else { 3 };
+    let q = [p(0.0, -1.0), p(1.0, 0.0), p(0.0, 1.0), p(-1.0, 0.0)][rot as usize];
+    let turn = (q.x * u.x + q.y * u.y, q.x * u.y - q.y * u.x);
     let k = LIBRARY_TO_PLAN * size / SYMBOL;
     let o = match up {
         Some(u) => p(c.x - u.x * 4.0 * k, c.y - u.y * 4.0 * k),
         None => c,
     };
     let inst = SymbolInst { sym: key.to_string(), pos: p(0.0, 0.0), rot, ..Default::default() };
-    draw_symbol(&mut Scaled { d, o, k }, &def, &inst, ink);
+    draw_symbol(&mut Scaled { d, o, k, turn }, &def, &inst, ink);
 }
 
 

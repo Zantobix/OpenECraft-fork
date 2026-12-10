@@ -1320,3 +1320,24 @@ fn the_picture_to_choose_a_facade_from_has_no_gap_at_a_slanted_wall() {
         assert!((page - pictured).abs() < 300.0, "{s:?}: {page} wide on the page, {pictured} in the picture");
     }
 }
+
+#[test]
+fn a_symbol_on_a_slanted_wall_turns_with_it() {
+    // R16.16: the same socket on a wall facing straight up and on one turned by 30°: its
+    // points turned by 30° about its connection point.
+    let prj = Project::default();
+    let draw = |up: P| {
+        let mut pts = Pts::default();
+        symbol(&mut pts, &prj, "inst_socket", p(0.0, 0.0), Some(up), Ink::Line);
+        pts.0
+    };
+    let (s, c) = 30f32.to_radians().sin_cos();
+    let straight = draw(p(0.0, -1.0));
+    let turned = draw(p(s, -c));
+    assert_eq!(straight.len(), turned.len());
+    assert!(!straight.is_empty());
+    for (a, b) in straight.iter().zip(&turned) {
+        let r = p(c * a.x - s * a.y, s * a.x + c * a.y);
+        assert!((r.x - b.x).abs() < 1e-3 && (r.y - b.y).abs() < 1e-3, "{a:?} → {b:?}, not {r:?}");
+    }
+}

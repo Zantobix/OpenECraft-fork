@@ -56,11 +56,30 @@ fn check_wall(a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a wall from `a` to `b`, `thickness` mm thick, would reach into a door or window
+/// of `walls` (R16.26): into its gap or up to its face there.
+fn into_opening(walls: &[BuildingWall], a: [f32; 2], b: [f32; 2], thickness: f32) -> bool {
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+    let steps = (len / 20.0).ceil().max(1.0) as usize;
+    walls.iter().filter(|o| !o.openings.is_empty()).any(|o| {
+        let (d, n) = (o.dir(), o.left());
+        (0..=steps).any(|k| {
+            let t = k as f32 / steps as f32;
+            let q = [a[0] + (b[0] - a[0]) * t - o.a[0], a[1] + (b[1] - a[1]) * t - o.a[1]];
+            let (u, v) = (q[0] * d[0] + q[1] * d[1], q[0] * n[0] + q[1] * n[1]);
+            v.abs() < o.thickness / 2.0 + 1.0 && o.openings.iter().any(|op| u > op.at - thickness / 2.0 + 1.0 && u < op.at + op.width + thickness / 2.0 - 1.0)
+        })
+    })
+}
+
 /// Adds a wall to level `level`: its axis from `a` to `b` (building floor plan, mm),
-/// `thickness` mm thick; the rooms of the level follow. Gives its id.
+/// `thickness` mm thick; the rooms of the level follow. Gives its id. Never into a door
+/// or window.
 pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<u64, String> {
     check_wall(a, b, thickness)?;
-    level_of(prj, level)?;
+    if into_opening(&level_of(prj, level)?.walls, a, b, thickness) {
+        return Err(tr("A wall cannot be placed in a door or window").to_string());
+    }
     let id = prj.new_id();
     let lv = level_mut(prj, level)?;
     lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0 });
@@ -270,6 +289,10 @@ fn reanchor(prj: &mut Project, level: u64, anchors: &[(u64, [f32; 2], bool, [f32
             let best = (0..walls.len())
                 .filter_map(|n| {
                     let face = if outside { Face::Outside(n as u16) } else { Face::Wall(n as u16) };
+                    // (Not onto a window front, R16.3.)
+                    if super::glazed(e, face) {
+                        return None;
+                    }
                     let w = super::side(e, face)?;
                     let (st, r, nm) = (w.start(), w.right(), w.normal);
                     let along = ((l[0] - st[0]) * r[0] + (l[1] - st[1]) * r[1]).clamp(0.0, w.length());
@@ -1758,7 +1781,17 @@ fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32;
             }
         }
     }
-    let cabinets = cabinet_anchors(prj, level);
+    let mut cabinets = cabinet_anchors(prj, level);
+    // A cabinet hanging on the wall moved goes along with it (R16.20).
+    if let Some((w, by)) = moved {
+        for c in cabinets.iter_mut().filter(|c| super::wall_mounted(&prj.layout.enclosures[c.0])) {
+            if axis_gap(w, c.4) <= w.thickness / 2.0 + 50.0 {
+                for q in [&mut c.1, &mut c.3, &mut c.4] {
+                    *q = [q[0] + by[0], q[1] + by[1]];
+                }
+            }
+        }
+    }
     let lv = level_of(prj, level)?.clone();
     let height = room_height_on(&prj.layout, level);
     // Spaces found from their point follow the walls (an area no longer closed keeps its
@@ -1839,9 +1872,9 @@ fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32;
 }
 
 /// The cabinets standing in the rooms of level `level`: the first of each line-up, its
-/// place in the building's floor plan (x, z of its rear left corner), its angle and its
-/// middle there.
-fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32, [f32; 2])> {
+/// place in the building's floor plan (x, z of its rear left corner), its angle, its
+/// middle and the middle of its rear there.
+fn cabinet_anchors(prj: &Project, level: u64) -> Vec<Cabinet> {
     let layout = &prj.layout;
     let mut out = Vec::new();
     for ri in rooms_on(layout, level).into_iter().filter(|&ri| layout.enclosures[ri].space != 0) {
@@ -1850,7 +1883,8 @@ fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32, [f32
             if let Some(p) = super::room_place(prj, ci) {
                 let f = super::footprint(prj, ri, ci);
                 let mid = [(f[0][0] + f[2][0]) / 2.0 + site.x, (f[0][1] + f[2][1]) / 2.0 + site.z];
-                out.push((ci, [p.x + site.x, p.z + site.z], p.angle, mid));
+                let rear = [(f[0][0] + f[1][0]) / 2.0 + site.x, (f[0][1] + f[1][1]) / 2.0 + site.z];
+                out.push((ci, [p.x + site.x, p.z + site.z], p.angle, mid, rear));
             }
         }
     }
@@ -1860,14 +1894,23 @@ fn cabinet_anchors(prj: &Project, level: u64) -> Vec<(usize, [f32; 2], f32, [f32
 /// The cabinets of `cabinets` at their place in the building again, in the room they
 /// stand in now, pushed back inside it where its walls moved in (R8.5: a cabinet never
 /// stands in a wall).
-fn recabinet(prj: &mut Project, level: u64, cabinets: &[(usize, [f32; 2], f32, [f32; 2])]) {
-    for &(ci, at, angle, mid) in cabinets {
+/// A cabinet of [`cabinet_anchors`]: its index, rear left corner, angle, middle and
+/// middle of its rear.
+type Cabinet = (usize, [f32; 2], f32, [f32; 2], [f32; 2]);
+
+fn recabinet(prj: &mut Project, level: u64, cabinets: &[Cabinet]) {
+    for &(ci, at, angle, mid, _) in cabinets {
         // In the room its middle is in now (a wall drawn across its room, R16.25), else
         // in its own.
         let Some(room) = room_with(prj, level, mid).or_else(|| super::room_of(&prj.layout, ci)) else { continue };
         let Some(site) = prj.layout.enclosures[room].site else { continue };
         let mut place = SitePlace { x: at[0] - site.x, z: at[1] - site.z, angle };
-        if super::set_room(prj, ci, Some(room), Some(place)).is_err() {
+        // A cabinet on a wall stays on it, turned with it where it slants now (R16.20).
+        let hung = super::wall_mounted(&prj.layout.enclosures[ci]);
+        if hung {
+            place = super::against_wall(prj, room, ci, place);
+        }
+        if super::set_room(prj, ci, Some(room), Some(place)).is_err() || hung {
             continue;
         }
         let corners: Vec<[f32; 2]> = super::lineup_of(&prj.layout, ci).into_iter().flat_map(|c| super::footprint(prj, room, c)).collect();

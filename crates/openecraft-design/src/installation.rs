@@ -432,7 +432,10 @@ fn mount(prj: &mut Project, ri: usize, part: &str, at: [f32; 2], height: Option<
         (Face::Roof, p(x, z))
     } else {
         // The nearest wall (or side of an inner wall) and the place along it.
-        let faces: Vec<Face> = panel::room_faces(e).into_iter().filter(|f| if outside { matches!(f, Face::Outside(_)) } else { matches!(f, Face::Wall(_) | Face::Inner(..)) }).collect();
+        let faces: Vec<Face> = panel::room_faces(e).into_iter().filter(|f| if outside { matches!(f, Face::Outside(_)) } else { matches!(f, Face::Wall(_) | Face::Inner(..)) })
+            // (Not on a window front, R16.3.)
+            .filter(|f| !panel::glazed(e, *f))
+            .collect();
         let near = faces
             .into_iter()
             .filter_map(|f| {
