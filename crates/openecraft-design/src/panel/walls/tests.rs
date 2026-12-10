@@ -1036,3 +1036,41 @@ fn a_wall_drawn_across_a_room_leaves_its_devices_where_they_are() {
     }
     assert!(prj.layout.enclosures.iter().any(|e| e.id == wz_id));
 }
+
+#[test]
+fn a_stretch_of_wall_moved_off_the_others_leaves_no_step_at_its_corners() {
+    // R16.5 (picture 1 of 10.12.): the stretch with the door between the two walls of the
+    // WC split off and moved into the living room: a step at both its corners.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let o = OUTER_WALL;
+    for (a, z, t) in [([-o, -o / 2.0], [10000.0 + o, -o / 2.0], o), ([-o / 2.0, -o], [-o / 2.0, 9000.0 + o], o), ([10000.0 + o / 2.0, -o], [10000.0 + o / 2.0, 9000.0 + o], o), ([-o, 9000.0 + o / 2.0], [10000.0 + o, 9000.0 + o / 2.0], o), ([0.0, 5120.0], [10000.0, 5120.0], 240.0), ([3620.0, 5240.0], [3620.0, 9000.0], 240.0), ([5660.0, 5240.0], [5660.0, 9000.0], 240.0)] {
+        add_wall(&mut prj, level, a, z, t).unwrap();
+    }
+    for (n, q) in [("+WZ", [2000.0, 2000.0]), ("+DI", [1000.0, 7000.0]), ("+WC", [4500.0, 7000.0]), ("+HWR", [8000.0, 7000.0])] {
+        add_space(&mut prj, level, n, Some(q), None, false).unwrap();
+    }
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let id = lv.walls.iter().find(|w| w.a[1] == 5120.0 && w.thickness == 240.0).unwrap().id;
+    let parts = split_wall(&mut prj, level, id).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let mid = *parts.iter().find(|&&p| lv.walls.iter().any(|w| w.id == p && (w.a[0] - 3620.0).abs() < 1.0 && (w.b[0] - 5660.0).abs() < 1.0)).expect("the stretch of the WC");
+    for off in [500.0, -700.0, 1000.0, -1500.0] {
+        let mut p = prj.clone();
+        let _ = move_wall(&mut p, level, mid, off);
+        let ws = crate::panel::buildings::level_by_id(&p.layout, level).unwrap().walls.clone();
+        let w = ws.iter().find(|w| w.id == mid).unwrap().clone();
+        let mut shapes = footprints(&ws);
+        shapes.extend(joints(&ws));
+        // Round each end of the stretch (on the axes of the walls of the WC): wall, no step.
+        for e in [[3620.0, w.a[1]], [5660.0, w.a[1]]] {
+            for (dx, dz) in [(-100.0, -100.0), (100.0, -100.0), (-100.0, 100.0), (100.0, 100.0)] {
+                let q = [e[0] + dx, e[1] + dz];
+                let inside_room = crate::panel::buildings::level_by_id(&p.layout, level).unwrap().spaces.iter().any(|s| crate::panel::inside_outline(&s.outline, q));
+                // (A room reaching into the corner hid the corner piece under its floor.)
+                assert!(!inside_room && shapes.iter().any(|c| in_quad(c, q, 0.0)), "by {off}: {q:?} is no wall (in a room: {inside_room}): {ws:?}");
+            }
+        }
+    }
+}

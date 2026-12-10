@@ -20,7 +20,7 @@ use openecraft_i18n::{tr, tr_fmt};
 
 pub mod anchors;
 mod nodes;
-pub use anchors::{add_anchor, add_fence, anchors, fence_to_wall, move_anchor, remove_anchor, remove_fence, wall_to_fence, FENCE, FENCE_HEIGHT};
+pub use anchors::{add_anchor, add_fence, anchors, fence_points, fence_to_wall, move_anchor, move_fence_point, remove_anchor, remove_fence, wall_to_fence, FENCE, FENCE_HEIGHT};
 
 /// Thickness of a new outer wall and of a new inner wall, mm.
 pub const OUTER_WALL: f32 = 365.0;
@@ -1742,6 +1742,7 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
 /// [`sync`] after wall `moved.0` (as it was) moved by `moved.1`: the devices on it go
 /// with it (R12.1: not onto the next wall where it was).
 fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32; 2])>) -> Result<(), String> {
+    nodes::fill_corners(&mut level_mut(prj, level)?.walls);
     // Where the devices on the walls of the rooms are in the building: they go back onto
     // the wall there when the rooms change (the numbers of their walls may change).
     let mut anchors = wall_anchors(prj, level);

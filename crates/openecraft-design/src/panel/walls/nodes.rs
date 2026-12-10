@@ -65,6 +65,38 @@ pub(crate) fn nodes(walls: &[BuildingWall]) -> Vec<Node> {
     out
 }
 
+/// Fills the corners of `walls` where two walls meet with their ends apart (R16.5: a wall
+/// ending on the face of another whose end is on its axis left a step at the corner): an
+/// end that lies on the other wall short of its far face goes on along its axis to it.
+pub(crate) fn fill_corners(walls: &mut [BuildingWall]) {
+    for node in nodes(walls) {
+        let Node::Corner(ends) = node else { continue };
+        for &(x, a) in &ends {
+            for &(y, _) in ends.iter().filter(|e| e.0 != x) {
+                let (Some(k), Some(j)) = (walls.iter().position(|w| w.id == x), walls.iter().position(|w| w.id == y)) else { continue };
+                let e = end_of(&walls[k], a);
+                // (Ends together already make a corner, or a wall going on, of their own.)
+                if walls.iter().any(|o| o.id != x && dist(e, o.a).min(dist(e, o.b)) <= 1.0) {
+                    continue;
+                }
+                let (wx, wy) = (&walls[k], &walls[j]);
+                let d = wx.dir();
+                let out = if a { [-d[0], -d[1]] } else { d };
+                let sin = (out[0] * wy.dir()[1] - out[1] * wy.dir()[0]).abs();
+                if sin < 0.5 || !wy.contains(e, -1.0) {
+                    continue;
+                }
+                let Some(c) = cross(e, out, wy) else { continue };
+                let to = c + wy.thickness / 2.0 / sin;
+                if to > 0.5 {
+                    let at = [e[0] + out[0] * to, e[1] + out[1] * to];
+                    set_end(&mut walls[k], a, at);
+                }
+            }
+        }
+    }
+}
+
 /// Whether the walls still meet at `node` (walls no longer there count as meeting).
 fn holds(walls: &[BuildingWall], node: &Node) -> bool {
     let get = |id: u64| walls.iter().find(|w| w.id == id);

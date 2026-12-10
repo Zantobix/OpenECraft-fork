@@ -165,6 +165,30 @@ pub static COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|prj| move_wall_corner(prj, a)),
     },
     CtxSpec {
+        name: "move_wall",
+        help: tr_const!("Moves a wall of a level across itself by offset mm (positive: to its left side, from its start to its end); the walls ending at it follow and the rooms with them; it stops before a wall parallel to it or a door or window in the way"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("wall", Kind::Int, tr_const!("Id of the wall (as listed by list_walls)")),
+            param("offset", Kind::Num, tr_const!("Distance to move the wall across itself, mm")),
+        ],
+        run: |c, a| c.edit(|prj| move_wall(prj, a)),
+    },
+    CtxSpec {
+        name: "move_fence_point",
+        help: tr_const!("Moves the end of the garden fences of a level at x1 / z1 to x2 / z2: every fence piece ending there follows"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x1", Kind::Num, X),
+            param("z1", Kind::Num, Z),
+            param("x2", Kind::Num, X),
+            param("z2", Kind::Num, Z),
+        ],
+        run: |c, a| c.edit(|prj| move_fence_point(prj, a)),
+    },
+    CtxSpec {
         name: "remove_wall_corner",
         help: tr_const!("Removes the corner at x / z where two walls meet: they become one wall between their other ends, with their doors and windows where they fit"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("x", Kind::Num, X), param("z", Kind::Num, Z)],
@@ -300,6 +324,21 @@ fn move_wall_corner(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
     walls::move_anchor(prj, level, p("x1", "z1"), p("x2", "z2"))?;
+    Ok(walls_json(prj, level))
+}
+
+fn move_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let done = walls::move_wall(prj, level, wall_id(a, "wall")?, a.num("offset").unwrap_or_default())?;
+    let mut v = walls_json(prj, level);
+    v["moved"] = json!(done);
+    Ok(v)
+}
+
+fn move_fence_point(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    walls::move_fence_point(prj, level, p("x1", "z1"), p("x2", "z2"))?;
     Ok(walls_json(prj, level))
 }
 

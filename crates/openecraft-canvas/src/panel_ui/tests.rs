@@ -46,8 +46,7 @@ fn new_rooms_go_onto_the_level_selected_in_the_navigator() {
     assert_eq!(ui.nav_level, Some(l1), "the level stays selected for more rooms");
     ui.nav_action(&mut prj, NavAction::Level(l1));
     assert_eq!(ui.nav_level, None, "a second click unselects it");
-    ui.nav_action(&mut prj, NavAction::NewRoomOn(l0));
-    assert_eq!(bld::rooms_on(&prj.layout, l0), vec![ui.enclosure], "context menu of a level");
+    // (No new room from the context menu of a level any more: rooms come from walls, R16.9.)
     assert!(bld::rooms_on(&prj.layout, l0).iter().all(|&r| r != free));
     // A removed level is forgotten.
     ui.nav_level = Some(999_999);

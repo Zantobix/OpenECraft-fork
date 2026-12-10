@@ -403,3 +403,20 @@ fn every_area_closed_by_a_wall_drawn_across_is_a_room() {
     }
 }
 
+
+#[test]
+fn the_corners_of_a_fence_are_dragged_with_both_pieces() {
+    // R16.27: a garden fence could not be changed once drawn.
+    let (mut prj, level, _) = room();
+    add_fence(&mut prj, level, [-2000.0, -2000.0], [6000.0, -2000.0]).unwrap();
+    add_fence(&mut prj, level, [6000.0, -2000.0], [6000.0, 5000.0]).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(fence_points(&lv.fences).len(), 3);
+    assert_eq!(move_fence_point(&mut prj, level, [6000.0, -2000.0], [7000.0, -2500.0]).unwrap(), 2);
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.fences[0].b, [7000.0, -2500.0]);
+    assert_eq!(lv.fences[1].a, [7000.0, -2500.0]);
+    // Not onto its other end.
+    assert!(move_fence_point(&mut prj, level, [7000.0, -2500.0], [6010.0, 4990.0]).is_err());
+    assert!(move_fence_point(&mut prj, level, [1.0, 2.0], [3.0, 4.0]).is_err());
+}

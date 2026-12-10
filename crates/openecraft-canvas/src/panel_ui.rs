@@ -945,7 +945,6 @@ fn drop_line(ui: &egui::Ui, rect: Rect) -> bool {
 enum NavAction {
     /// Selects the level for new rooms, or unselects it.
     Level(u64),
-    NewRoomOn(u64),
     /// Deletes a level (its rooms stay where they stand, R15.19).
     DeleteLevel(u64),
     /// Puts a room onto a level.
@@ -1926,10 +1925,10 @@ impl PanelUi {
                                 tree.new_enclosure = Some(room);
                                 ui.close();
                             }
-                            let Some(l) = level else { return };
-                            if icons::text_button(ui, Icon::Wall, tr("New room on this level")).clicked() {
-                                act = Some(NavAction::NewRoomOn(l));
-                                ui.close();
+                            // (No new room on the level here: rooms come from the walls
+                            // round them, R16.9.)
+                            if level.is_none() {
+                                return;
                             }
                             if icons::text_button(ui, Icon::Close, tr("Take out of the building")).on_hover_text(tr("Take the room out of the building; it stays where it stands")).clicked() {
                                 act = Some(NavAction::TakeOut(i));
@@ -3673,10 +3672,6 @@ impl PanelUi {
                     Err(e) => e,
                 };
             }
-            NavAction::NewRoomOn(id) => {
-                self.nav_level = Some(id);
-                self.new_room(prj);
-            }
             NavAction::Put(r, id) => {
                 if prj.layout.enclosures.get(r).is_some_and(|e| e.level == id) {
                     return;
@@ -4016,6 +4011,16 @@ impl PanelUi {
                             act = Some(NavAction::MoveLevel(bi, d.0, None, after));
                         }
                     }
+                    // No level below it yet: a hint that one is dragged there (R16.11).
+                    if !prj.layout.buildings.get(bi).is_some_and(|b| b.levels.iter().any(|l| l.elevation < -0.5)) {
+                        let h = ui.add(egui::Label::new(RichText::new(tr("No basement yet: drag a level here")).weak().small()).sense(Sense::hover()));
+                        if h.dnd_hover_payload::<DraggedLevel>().is_some() {
+                            drop_line(ui, h.rect);
+                            if let Some(d) = crate::dropped::<DraggedLevel>(&h) {
+                                act = Some(NavAction::MoveLevel(bi, d.0, None, true));
+                            }
+                        }
+                    }
                     return act;
                 }
                 Heading::OnSite => {
@@ -4036,10 +4041,6 @@ impl PanelUi {
                 }
             }
             r.context_menu(|ui| {
-                if icons::text_button(ui, Icon::Wall, tr("New room on this level")).clicked() {
-                    act = Some(NavAction::NewRoomOn(id));
-                    ui.close();
-                }
                 if icons::text_button(ui, Icon::Delete, tr("Delete level; its rooms stay where they stand")).clicked() {
                     act = Some(NavAction::DeleteLevel(id));
                     ui.close();

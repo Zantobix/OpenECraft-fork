@@ -228,6 +228,42 @@ pub fn remove_fence(prj: &mut Project, level: u64, id: u64) -> Result<(), String
     Ok(())
 }
 
+/// The ends of the garden fences of a level (each place once): the anchor points of
+/// their paths, dragged like those of the walls (R16.27).
+pub fn fence_points(fences: &[BuildingWall]) -> Vec<[f32; 2]> {
+    let mut out: Vec<[f32; 2]> = Vec::new();
+    for q in fences.iter().flat_map(|f| [f.a, f.b]) {
+        if !out.iter().any(|o| same(*o, q)) {
+            out.push(q);
+        }
+    }
+    out
+}
+
+/// Moves the ends of the garden fences of level `level` at `at` to `to` (R16.27): the
+/// fences of a path meeting there go along. Gives how many ends moved.
+pub fn move_fence_point(prj: &mut Project, level: u64, at: [f32; 2], to: [f32; 2]) -> Result<usize, String> {
+    let lv = level_of(prj, level)?;
+    let mut fences = lv.fences.clone();
+    let mut moved = 0;
+    for f in &mut fences {
+        for e in [&mut f.a, &mut f.b] {
+            if same(*e, at) {
+                *e = to;
+                moved += 1;
+            }
+        }
+    }
+    if moved == 0 {
+        return Err(tr("No fence ends there").to_string());
+    }
+    for f in fences.iter().filter(|f| same(f.a, to) || same(f.b, to)) {
+        check_wall(f.a, f.b, FENCE)?;
+    }
+    level_mut(prj, level)?.fences = fences;
+    Ok(moved)
+}
+
 /// Makes wall `id` of level `level` a garden fence along the same axis (R15.6: the kind of
 /// a drawn path changed); its doors and windows go. Gives the id of the fence.
 pub fn wall_to_fence(prj: &mut Project, level: u64, id: u64) -> Result<u64, String> {

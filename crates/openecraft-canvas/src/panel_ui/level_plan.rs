@@ -45,6 +45,8 @@ enum Dragged {
     Cabinet { room: usize, first: usize, x: f32, z: f32 },
     /// A corner of the walls (an anchor point of their paths, R13.4), from where it was.
     Anchor(P),
+    /// An end of garden fences (R16.27), from where it was.
+    FencePoint(P),
 }
 
 /// What the pen tool draws (R13.3): every kind is a path of straight pieces, drawn the
@@ -62,8 +64,6 @@ pub enum PenKind {
 }
 
 impl PenKind {
-    pub const ALL: [PenKind; 3] = [PenKind::Wall, PenKind::WindowFront, PenKind::Fence];
-
     pub fn title(self) -> &'static str {
         match self {
             PenKind::Wall => tr_const!("Wall"),
@@ -74,13 +74,14 @@ impl PenKind {
     }
 }
 
-/// A choice of the kind of a path drawn (R15.6), `now` chosen: the kind picked, if another.
+/// A choice of the kind of a wall drawn (R15.6), `now` chosen: the kind picked, if another.
+/// (A wall becomes a window front and back, never a garden fence, R16.2.)
 fn kind_picker(ui: &mut egui::Ui, now: PenKind) -> Option<PenKind> {
     let mut kind = now;
     ui.horizontal(|ui| {
-        ui.label(tr("Kind")).on_hover_text(tr("What the path drawn is: a wall, a window front or a garden fence"));
+        ui.label(tr("Kind")).on_hover_text(tr("What the wall is: a wall or a window front"));
         egui::ComboBox::from_id_salt("pathkind").selected_text(tr(kind.title())).show_ui(ui, |ui| {
-            for k in PenKind::ALL {
+            for k in [PenKind::Wall, PenKind::WindowFront] {
                 ui.selectable_value(&mut kind, k, tr(k.title()));
             }
         });
@@ -572,6 +573,10 @@ impl PanelUi {
                     let device = at.and_then(|s| (0..placed.len()).map(|k| (k, shown.2[k].distance(s))).filter(|d| d.1 <= device_pick).min_by(|a, b| a.1.total_cmp(&b.1)));
                     let what = if let Some((k, _)) = device {
                         Some(Dragged::Device { room: placed[k].room, item: placed[k].item })
+                    } else if let Some(c) = pressed.and_then(|q| anchor_at(&walls::fence_points(&lv.fences), q, pick)).filter(|_| pressed.and_then(|q| anchor_at(&corners, q, pick)).is_none()) {
+                        // An end of a garden fence (R16.27).
+                        (self.level_wall, self.level_opening, self.level_anchor) = (None, None, None);
+                        Some(Dragged::FencePoint(c))
                     } else if let Some(c) = pressed.and_then(|q| anchor_at(&corners, q, pick)) {
                         // A corner of the walls (direct selection, R13.4).
                         self.level_anchor = Some(c);
@@ -592,7 +597,7 @@ impl PanelUi {
                     } else {
                         None
                     };
-                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_)).then(|| Box::new(prj.layout.clone())), last: None });
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_) | Dragged::FencePoint(_)).then(|| Box::new(prj.layout.clone())), last: None });
                 }
                 let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
                 let mut retry = None;
@@ -706,6 +711,22 @@ impl PanelUi {
                                             self.status = e;
                                         }
                                     }
+                                }
+                            }
+                        }
+                        Dragged::FencePoint(c) => {
+                            // Onto an end of a wall or fence, else the grid.
+                            let to = Guides::of(drag.before.iter().chain(&below)).end_near(q, snap_tol).unwrap_or_else(|| p((q.x / SNAP).round() * SNAP, (q.y / SNAP).round() * SNAP));
+                            if drag.last != Some([to.x, to.y]) {
+                                retry = Some([to.x, to.y]);
+                                if let Some(layout) = &drag.layout {
+                                    prj.layout = (**layout).clone();
+                                }
+                                if (to.x - c.x).hypot(to.y - c.y) > 0.5 {
+                                    self.status = match walls::move_fence_point(prj, level, [c.x, c.y], [to.x, to.y]) {
+                                        Ok(_) => measure_label(c, to).replace('\n', ", "),
+                                        Err(e) => e,
+                                    };
                                 }
                             }
                         }
@@ -1032,6 +1053,14 @@ impl PanelUi {
                 painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
             }
         }
+        // The ends of the fences while selecting: small squares like the corners of walls.
+        if self.tool == Tool::Select {
+            for c in walls::fence_points(&lv.fences) {
+                let r = Rect::from_center_size(to_screen(c), vec2(6.0, 6.0));
+                painter.rect_filled(r, 0.0, pal.canvas);
+                painter.rect_stroke(r, 0.0, Stroke::new(1.0, pal.line), egui::StrokeKind::Middle);
+            }
+        }
         // The garden fences: a thin line with posts every 2 m (R13.3).
         for f in &lv.fences {
             let chosen = self.level_fence == Some(f.id);
@@ -1256,18 +1285,24 @@ impl PanelUi {
             self.opening_properties(ui, prj, level, &w, &o);
             return true;
         }
-        // A garden fence selected: its kind can be changed (R15.6).
+        // A garden fence selected (R16.27): its length; its ends are dragged with the arrow.
         if let Some(f) = self.level_fence.and_then(|id| bld::level_by_id(&prj.layout, level)?.fences.iter().find(|f| f.id == id).cloned()) {
             ui.label(egui::RichText::new(tr("Garden fence")).strong());
-            if let Some(kind) = kind_picker(ui, PenKind::Fence) {
-                let made = walls::fence_to_wall(prj, level, f.id, self.wall_thickness.unwrap_or(walls::OUTER_WALL));
-                self.status = match made.and_then(|id| if kind == PenKind::WindowFront { glaze(prj, level, id, p(f.a[0], f.a[1]), p(f.b[0], f.b[1])).map(|_| id) } else { Ok(id) }) {
-                    Ok(id) => {
-                        (self.level_fence, self.level_wall) = (None, Some(id));
-                        tr_fmt!("Now a {}", tr(kind.title()))
-                    }
+            egui::Grid::new("levelfence").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+                ui.label(tr("Length"));
+                ui.label(format!("{:.0} mm", f.length()));
+                ui.end_row();
+                ui.label(tr("Height"));
+                ui.label(format!("{:.0} mm", walls::FENCE_HEIGHT));
+                ui.end_row();
+            });
+            ui.label(egui::RichText::new(tr("Drag the ends of the fence with the arrow to move them; Del removes it")).weak());
+            if ui.button(tr("Remove fence")).clicked() {
+                self.status = match walls::remove_fence(prj, level, f.id) {
+                    Ok(()) => tr("Garden fence removed").to_string(),
                     Err(e) => e,
                 };
+                self.level_fence = None;
             }
             return true;
         }
@@ -1279,9 +1314,8 @@ impl PanelUi {
         if let Some(kind) = kind_picker(ui, now) {
             let gone: Vec<u64> = w.openings.iter().filter(|o| front(o)).map(|o| o.id).collect();
             let r = gone.iter().try_for_each(|&o| walls::remove_opening(prj, level, o)).and_then(|()| match kind {
-                PenKind::Fence => walls::wall_to_fence(prj, level, w.id).map(|id| (self.level_wall, self.level_fence) = (None, Some(id))),
                 PenKind::WindowFront => glaze(prj, level, w.id, p(w.a[0], w.a[1]), p(w.b[0], w.b[1])),
-                PenKind::Wall | PenKind::Pillar => Ok(()),
+                PenKind::Wall | PenKind::Pillar | PenKind::Fence => Ok(()),
             });
             self.status = match r {
                 Ok(()) => tr_fmt!("Now a {}", tr(kind.title())),

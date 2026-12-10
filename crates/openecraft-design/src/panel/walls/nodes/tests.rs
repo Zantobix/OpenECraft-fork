@@ -62,3 +62,27 @@ fn walls_at_a_slight_angle_leave_the_room_closed_and_without_a_slit() {
     }
 }
 
+
+#[test]
+fn a_wall_ending_on_the_face_of_another_ending_on_its_axis_fills_the_corner() {
+    // R16.5 (picture 1 of 10.12.): the stretch of wall with the door moved off the others
+    // ends on the axes of the walls below it, which end on its face: a step at each corner.
+    let mut ws = vec![wall(1, [3620.0, 4000.0], [5660.0, 4000.0]), wall(2, [3620.0, 4000.0 + 120.0], [3620.0, 8000.0]), wall(3, [5660.0, 4000.0 + 120.0], [5660.0, 8000.0])];
+    for w in &mut ws {
+        w.thickness = 240.0;
+    }
+    fill_corners(&mut ws);
+    let mut shapes = footprints(&ws);
+    shapes.extend(joints(&ws));
+    for q in [[3520.0, 3900.0], [3520.0, 4060.0], [5760.0, 3900.0], [5760.0, 4060.0]] {
+        assert!(shapes.iter().any(|c| in_quad(c, q, 0.0)), "{q:?} {ws:?}");
+    }
+    // A corner of walls drawn on to each other's outer face stays as it is.
+    let mut l = vec![wall(1, [-365.0, -182.5], [5000.0, -182.5]), wall(2, [-182.5, -365.0], [-182.5, 5000.0])];
+    for w in &mut l {
+        w.thickness = 365.0;
+    }
+    let before = l.clone();
+    fill_corners(&mut l);
+    assert_eq!(l, before);
+}

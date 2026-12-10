@@ -132,3 +132,21 @@ fn corners_kinds_facades_and_levels_from_the_command_line() {
     let elev = |n: &str| lv.iter().find(|x| x["name"] == json!(n)).unwrap()["elevation"].as_f64().unwrap();
     assert!(elev(&low) > elev(&high), "{l}");
 }
+
+#[test]
+fn walls_are_moved_across_and_fence_ends_dragged() {
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    let mut ids = Vec::new();
+    for (x1, z1, x2, z2) in [(0, 0, 4000, 0), (4000, 0, 4000, 3000), (4000, 3000, 0, 3000), (0, 3000, 0, 0)] {
+        ids.push(run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": 240 })).unwrap()["id"].as_u64().unwrap());
+    }
+    let l = run(&mut s, "move_wall", json!({ "building": "+H1", "level": "1", "wall": ids[1], "offset": -500 })).unwrap();
+    assert_eq!(l["moved"].as_f64().unwrap().abs(), 500.0, "{l}");
+    let east = l["walls"].as_array().unwrap().iter().find(|w| w["id"] == json!(ids[1])).unwrap().clone();
+    assert!((east["from"][0].as_f64().unwrap() - 4000.0).abs() == 500.0, "{east}");
+    run(&mut s, "add_fence", json!({ "building": "+H1", "level": "1", "x1": -2000, "z1": -2000, "x2": 6000, "z2": -2000 })).unwrap();
+    let l = run(&mut s, "move_fence_point", json!({ "building": "+H1", "level": "1", "x1": 6000, "z1": -2000, "x2": 6000, "z2": -3000 })).unwrap();
+    assert_eq!(l["fences"][0]["to"], json!([6000.0, -3000.0]), "{l}");
+    assert!(run(&mut s, "move_fence_point", json!({ "building": "+H1", "level": "1", "x1": 100, "z1": 100, "x2": 0, "z2": 0 })).is_err());
+}
