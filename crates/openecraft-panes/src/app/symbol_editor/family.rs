@@ -845,6 +845,13 @@ pub fn repeat_copies(l: &SymbolLayer, n: u32) -> Vec<Prim> {
     lay::per_count(l, n).prims.into_iter().skip(one).collect()
 }
 
+/// The copies of every layer of `layers` repeated per piece that is seen while layer
+/// `edited` is edited over `variants` with `options` (R34.6): `n` pieces shown.
+pub fn copies_seen(layers: &[SymbolLayer], edited: Option<usize>, (variants, options): (&[&str], &[String]), n: u32) -> Vec<Prim> {
+    let seen: Vec<usize> = variants.iter().flat_map(|v| lay::visible(layers, v, options)).collect();
+    layers.iter().enumerate().filter(|(j, _)| edited == Some(*j) || seen.contains(j)).flat_map(|(_, l)| repeat_copies(l, n)).collect()
+}
+
 /// Where an element goes when its condition is changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConditionTarget {

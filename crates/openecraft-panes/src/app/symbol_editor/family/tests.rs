@@ -142,3 +142,16 @@ fn the_copies_of_a_layer_repeated_per_piece_are_seen_while_it_is_edited() {
     assert_eq!((pts[0].x, pts[1].x), (10.0, 14.0));
     assert!(repeat_copies(&l, 1).is_empty());
 }
+
+#[test]
+fn the_copies_of_a_repeated_layer_are_seen_while_another_one_is_edited() {
+    // Found while taking the pictures of R34.16: the common graphics with three pieces
+    // shown drew the layer repeated per piece once.
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let count = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el.clone()], repeat: Some(openecraft_core::geom::P { x: 5.0, y: 0.0 }), ..Default::default() };
+    let usb = SymbolLayer { key: "usb".into(), role: LayerRole::Option, prims: vec![el], ..Default::default() };
+    let layers = vec![count, usb];
+    assert_eq!(copies_seen(&layers, None, (&["3"], &[]), 3).len(), 2, "common graphics");
+    assert_eq!(copies_seen(&layers, Some(1), (&["3"], &[]), 3).len(), 2, "another layer edited");
+    assert!(copies_seen(&layers, None, (&["1"], &[]), 1).is_empty(), "one piece");
+}

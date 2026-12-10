@@ -537,10 +537,10 @@ impl App {
                         if se.row != Row::Base {
                             under.extend(pins_around(u, layer, &look, &shown_now));
                         }
-                        // The copies of a layer repeated per piece, derived, as many as the
-                        // pieces shown (R34.6).
-                        if let (Some(i), Some(n)) = (layer.filter(|_| counted.is_some()), look.parse::<u32>().ok()) {
-                            under.extend(repeat_copies(&u.layers[i], n));
+                        // The copies of the layers repeated per piece, derived, as many as the
+                        // pieces shown (R34.6): of the layer edited and of those seen under it.
+                        if let Some(n) = look.parse::<u32>().ok().filter(|_| counted.is_some()) {
+                            under.extend(copies_seen(&u.layers, layer, (&variants, &shown_now), n));
                         }
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
