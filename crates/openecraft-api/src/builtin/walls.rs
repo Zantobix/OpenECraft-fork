@@ -172,6 +172,7 @@ pub static COMMANDS: &[CtxSpec] = &[
             param("level", Kind::Str, LEVEL),
             param("wall", Kind::Int, tr_const!("Id of the wall (as listed by list_walls)")),
             param("offset", Kind::Num, tr_const!("Distance to move the wall across itself, mm")),
+            optional("alone", Kind::Bool, tr_const!("Move only this stretch: the walls in line with it, joined end to end, stay (else they go with it)")),
         ],
         run: |c, a| c.edit(|prj| move_wall(prj, a)),
     },
@@ -219,6 +220,32 @@ pub static COMMANDS: &[CtxSpec] = &[
             param("z2", Kind::Num, Z),
         ],
         run: |c, a| c.edit(|prj| add_room_boundary(prj, a)),
+    },
+    CtxSpec {
+        name: "add_window_front",
+        help: tr_const!("Adds a window front to a level from x1 / z1 to x2 / z2: a wall glazed from end to end, its glass follows its length"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x1", Kind::Num, X),
+            param("z1", Kind::Num, Z),
+            param("x2", Kind::Num, X),
+            param("z2", Kind::Num, Z),
+            optional("thickness", Kind::Num, tr_const!("Thickness of the wall in mm (default 365)")),
+        ],
+        run: |c, a| c.edit(|prj| add_window_front(prj, a)),
+    },
+    CtxSpec {
+        name: "set_wall_kind",
+        help: tr_const!("Makes a wall of a level a wall, a window front (glass from end to end) or a room boundary (no wall); a window front or a room boundary loses its doors and windows"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("wall", Kind::Int, tr_const!("Id of the wall (as listed by list_walls)")),
+            param("kind", Kind::Str, tr_const!("wall, window_front or room_boundary")),
+            optional("thickness", Kind::Num, tr_const!("Thickness of the wall in mm (default: as it is)")),
+        ],
+        run: |c, a| c.edit(|prj| set_wall_kind(prj, a)),
     },
     CtxSpec {
         name: "remove_fence",
@@ -298,7 +325,7 @@ fn walls_json(prj: &Project, level: u64) -> Value {
         .iter()
         .map(|w| {
             let openings: Vec<Value> = w.openings.iter().map(|o| json!({ "id": o.id, "kind": o.opening.key(), "at": o.at, "width": o.width, "height": o.height, "sill": o.sill, "opens": o.swing.key(), "side": if o.left { "left" } else { "right" } })).collect();
-            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings, "bound": w.bound })
+            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings, "bound": w.bound, "glass": w.glass })
         })
         .collect();
     let spaces: Vec<Value> = lv.spaces.iter().map(|s| json!({ "name": s.name, "corners": s.outline, "outdoor": s.outdoor, "follows_walls": s.seed.is_some() })).collect();
@@ -342,7 +369,8 @@ fn move_wall_corner(prj: &mut Project, a: &Args) -> Result<Value, String> {
 
 fn move_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
-    let done = walls::move_wall(prj, level, wall_id(a, "wall")?, a.num("offset").unwrap_or_default())?;
+    let mover = if a.flag("alone") { walls::move_stretch } else { walls::move_wall };
+    let done = mover(prj, level, wall_id(a, "wall")?, a.num("offset").unwrap_or_default())?;
     let mut v = walls_json(prj, level);
     v["moved"] = json!(done);
     Ok(v)
@@ -375,6 +403,23 @@ fn add_room_boundary(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let mut v = walls_json(prj, level);
     v["id"] = json!(id);
     Ok(v)
+}
+
+fn add_window_front(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    let id = walls::add_window_front(prj, level, p("x1", "z1"), p("x2", "z2"), a.num("thickness").unwrap_or(walls::OUTER_WALL))?;
+    let mut v = walls_json(prj, level);
+    v["id"] = json!(id);
+    Ok(v)
+}
+
+fn set_wall_kind(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let name = a.str("kind").unwrap_or_default();
+    let kind = walls::WallKind::parse(name).ok_or_else(|| tr_fmt!("Unknown kind of wall {}", name))?;
+    walls::set_wall_kind(prj, level, wall_id(a, "wall")?, kind, a.num("thickness"))?;
+    Ok(walls_json(prj, level))
 }
 
 fn remove_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {

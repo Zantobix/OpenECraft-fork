@@ -30,6 +30,9 @@ pub(super) struct LevelDrag {
     /// walls are worked out again only when that changes, so a refused target does not
     /// flicker between frames (R16.15).
     last: Option<[f32; 2]>,
+    /// A device dragged: the point of the plant the pointer was at and where the device
+    /// would go there, on the plan of the building (R17.2), worked out when it moves.
+    ghost: Option<([f32; 2], Option<[f32; 2]>)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -82,9 +85,9 @@ impl PenKind {
 fn kind_picker(ui: &mut egui::Ui, now: PenKind) -> Option<PenKind> {
     let mut kind = now;
     ui.horizontal(|ui| {
-        ui.label(tr("Kind")).on_hover_text(tr("What the wall is: a wall or a window front"));
+        ui.label(tr("Kind")).on_hover_text(tr("What the path is: a wall, a window front or a room boundary"));
         egui::ComboBox::from_id_salt("pathkind").selected_text(tr(kind.title())).show_ui(ui, |ui| {
-            for k in [PenKind::Wall, PenKind::WindowFront] {
+            for k in [PenKind::Wall, PenKind::WindowFront, PenKind::Bound] {
                 ui.selectable_value(&mut kind, k, tr(k.title()));
             }
         });
@@ -101,7 +104,7 @@ pub(super) fn measure_label(a: P, b: P) -> String {
     let (dx, dz) = (b.x - a.x, b.y - a.y);
     let d = dx.hypot(dz);
     let angle = dz.atan2(dx).to_degrees();
-    tr_fmt!("D: {} m\nAngle: {}°\ndX: {} mm  dZ: {} mm", format!("{:.3}", d / 1000.0), format!("{angle:.1}"), format!("{dx:.0}"), format!("{dz:.0}"))
+    tr_fmt!("D: {} m\nAngle: {}°\ndX: {} mm  dZ: {} mm", openecraft_i18n::decimal(f64::from(d) / 1000.0, 3), openecraft_i18n::decimal(f64::from(angle), 1), format!("{dx:.0}"), format!("{dz:.0}"))
 }
 
 /// Point `a` is corner `c` (within a millimetre).
@@ -125,33 +128,6 @@ fn fence_at(fences: &[BuildingWall], q: P, tol: f32) -> Option<u64> {
             (rel[0] - d[0] * u).hypot(rel[1] - d[1] * u) <= f.thickness / 2.0 + tol
         })
         .map(|f| f.id)
-}
-
-/// Glazes the stretch of wall `id` of level `level` from `a` to `b` (a window front):
-/// one window over the free part of it, from the floor up.
-fn glaze(prj: &mut Project, level: u64, id: u64, a: P, b: P) -> Result<(), String> {
-    let lv = bld::level_by_id(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
-    let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
-    let d = w.dir();
-    let u = |q: P| (q.x - w.a[0]) * d[0] + (q.y - w.a[1]) * d[1];
-    let (mut lo, mut hi) = (u(a).min(u(b)), u(a).max(u(b)));
-    // Off the walls joining it at its ends.
-    for (c0, c1) in walls::blocked_stretches(&lv.walls, &w) {
-        if c1 <= lo + 1.0 || c0 >= hi - 1.0 {
-            continue;
-        }
-        if (c0 + c1) / 2.0 < (lo + hi) / 2.0 {
-            lo = lo.max(c1);
-        } else {
-            hi = hi.min(c0);
-        }
-    }
-    let width = ((hi - lo - 100.0) / 10.0).floor() * 10.0;
-    if width < 300.0 {
-        return Err(tr("The window front is too short for a window").to_string());
-    }
-    let height = Opening::Door.size().1;
-    walls::add_opening(prj, level, id, Opening::Window, Some(lo + 50.0), Some((width, height)), Some(0.0), Swing::LeftIn, true).map(|_| ())
 }
 
 /// The largest share of a drag (0 … 1, halved six times) that `apply` accepts on the
@@ -179,7 +155,8 @@ impl LevelDrag {
 
 /// The door, window or penetration of wall `id` at `u` mm along it.
 fn opening_at(walls: &[BuildingWall], id: u64, u: f32) -> Option<(u64, f32)> {
-    walls.iter().find(|w| w.id == id)?.openings.iter().find(|o| u >= o.at && u <= o.at + o.width).map(|o| (o.id, o.at))
+    // (The glass of a window front is no window of its own, R17.6.)
+    walls.iter().find(|w| w.id == id && !w.glass)?.openings.iter().find(|o| u >= o.at && u <= o.at + o.width).map(|o| (o.id, o.at))
 }
 
 /// The door whose leaves sweep over point `q` (building floor plan, R10.5: a door is
@@ -383,10 +360,6 @@ impl PanelUi {
             let sc = crate::shortcuts::get(ui.ctx());
             let (esc, delete) = ui.input(|i| (i.key_pressed(Key::Escape), sc.cmd_pressed(i, Cmd::Delete)));
             let (enter, back) = ui.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Backspace)));
-            // (A wall asked to be removed stays when another one is chosen or Esc pressed.)
-            if esc || self.level_wall_remove != self.level_wall {
-                self.level_wall_remove = None;
-            }
             if esc {
                 if self.wall_points.is_empty() {
                     self.set_tool(Tool::Select);
@@ -442,7 +415,7 @@ impl PanelUi {
                     Err(e) => e,
                 };
             } else if let Some(id) = self.level_wall.filter(|_| delete) {
-                self.status = self.ask_remove_wall(prj, level, id);
+                self.status = self.remove_wall(prj, level, id);
             }
         }
 
@@ -478,12 +451,8 @@ impl PanelUi {
                             let made = match self.pen_kind {
                                 PenKind::Fence => walls::add_fence(prj, level, [a.x, a.y], [b.x, b.y]).map(|_| None),
                                 PenKind::Bound => walls::add_bound(prj, level, [a.x, a.y], [b.x, b.y]).map(Some),
-                                kind => walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness).and_then(|id| {
-                                    if kind == PenKind::WindowFront {
-                                        glaze(prj, level, id, a, b)?;
-                                    }
-                                    Ok(Some(id))
-                                }),
+                                PenKind::WindowFront => walls::add_window_front(prj, level, [a.x, a.y], [b.x, b.y], thickness).map(Some),
+                                _ => walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness).map(Some),
                             };
                             if made.is_ok() {
                                 self.pen_undo.push((before, a));
@@ -616,7 +585,7 @@ impl PanelUi {
                     } else {
                         None
                     };
-                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_) | Dragged::FencePoint(_)).then(|| Box::new(prj.layout.clone())), last: None });
+                    self.level_drag = what.map(|what| LevelDrag { what, before: lv.walls.clone(), start: pressed.unwrap_or_default(), layout: matches!(what, Dragged::Wall(_) | Dragged::Anchor(_) | Dragged::FencePoint(_)).then(|| Box::new(prj.layout.clone())), last: None, ghost: None });
                 }
                 let pointer = ui.input(|i| i.pointer.interact_pos()).map(|s| self.s2w(rect, s));
                 let mut retry = None;
@@ -648,15 +617,17 @@ impl PanelUi {
                                         }
                                     };
                                     reset(prj);
-                                    self.status = match walls::move_wall(prj, level, id, offset) {
+                                    // The whole straight wall goes (R17.4); with Alt the stretch alone.
+                                    let mover: fn(&mut Project, u64, u64, f32) -> Result<f32, String> = if mods.alt { walls::move_stretch } else { walls::move_wall };
+                                    self.status = match mover(prj, level, id, offset) {
                                         Ok(done) if (done - offset).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
                                         Ok(done) => tr_fmt!("Wall moved by {} mm", format!("{done:.0}")),
                                         Err(e) => {
                                             // As far towards it as it goes (R16.19), not back to the start.
-                                            let best = farthest(prj, &reset, |prj, f| walls::move_wall(prj, level, id, (offset * f / SNAP).round() * SNAP).is_ok());
+                                            let best = farthest(prj, &reset, |prj, f| mover(prj, level, id, (offset * f / SNAP).round() * SNAP).is_ok());
                                             reset(prj);
                                             if let Some(f) = best {
-                                                let _ = walls::move_wall(prj, level, id, (offset * f / SNAP).round() * SNAP);
+                                                let _ = mover(prj, level, id, (offset * f / SNAP).round() * SNAP);
                                             } else {
                                                 let _ = walls::sync(prj, level);
                                             }
@@ -677,7 +648,7 @@ impl PanelUi {
                                 match walls::opening_to_wall(prj, level, id, to, start.max(0.0)) {
                                     Ok(()) => {
                                         let before = bld::level_by_id(&prj.layout, level).map(|l| l.walls.clone()).unwrap_or_default();
-                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q, layout: None, last: None });
+                                        self.level_drag = Some(LevelDrag { what: Dragged::Opening { id, wall: to, at: start.max(0.0) }, before, start: q, layout: None, last: None, ghost: None });
                                     }
                                     Err(e) => self.status = e,
                                 }
@@ -977,14 +948,11 @@ impl PanelUi {
             let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
             // A room boundary: dashed, nothing built (R16.10).
             if w.bound {
-                let color = if self.level_wall_remove == Some(w.id) { pal.error } else if active { pal.selected } else { pal.line };
+                let color = if active { pal.selected } else { pal.line };
                 painter.extend(Shape::dashed_line(&[to_screen(w.a), to_screen(w.b)], Stroke::new(if active { 2.5 } else { 1.5 }, color), 8.0, 5.0));
                 continue;
             }
-            let fill = if self.level_wall_remove == Some(w.id) {
-                // Asked to be removed (R16.21).
-                opaque(pal.canvas, pal.error, 0.7)
-            } else if active {
+            let fill = if active {
                 opaque(pal.canvas, pal.selected, 0.6)
             } else {
                 opaque(pal.canvas, pal.line, 0.55)
@@ -1096,8 +1064,29 @@ impl PanelUi {
             // As dimensions (R16.4): a dimension line beside the wall with its extension
             // lines and ticks, the length at its middle; at the start of the wall the line
             // along x the angle is measured from and an arc from it to the wall.
+            // Only what changes (R17.3): the length of a wall that got longer or shorter,
+            // the angle of one that turned; with the clear length between the walls at its
+            // ends and the length outside them where they differ.
             let ink = Stroke::new(1.0, pal.selected);
-            for w in lv.walls.iter().filter(|w| drag.before.iter().find(|b| b.id == w.id).is_none_or(|b| b.a != w.a || b.b != w.b)) {
+            let turned = |w: &BuildingWall, b: &BuildingWall| {
+                let (x, y) = (w.dir(), b.dir());
+                (x[0] * y[1] - x[1] * y[0]).abs() > 0.0005
+            };
+            let changed: Vec<(&BuildingWall, bool, bool)> = lv
+                .walls
+                .iter()
+                .filter_map(|w| match drag.before.iter().find(|b| b.id == w.id) {
+                    None => Some((w, true, true)),
+                    Some(b) => {
+                        let (longer, turn) = ((w.length() - b.length()).abs() > 0.5, turned(w, b));
+                        (longer || turn).then_some((w, longer || turn, turn))
+                    }
+                })
+                .collect();
+            for (w, longer, turn) in changed {
+                if !longer {
+                    continue;
+                }
                 let len = w.length();
                 let px = 1.0 / zoom.max(1e-6);
                 let off = w.thickness / 2.0 + 16.0 * px;
@@ -1112,7 +1101,11 @@ impl PanelUi {
                     painter.line_segment([c - slash, c + slash], Stroke::new(1.5, pal.selected));
                 }
                 let angle = (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]);
-                let text = format!("{:.3} m", len / 1000.0);
+                let m = |x: f32| openecraft_i18n::decimal(f64::from(x) / 1000.0, 3);
+                let text = match walls::face_lengths(&lv.walls, w) {
+                    (inner, outer) if (outer - inner).abs() > 1.0 => tr_fmt!("{} m (clear {} m, outside {} m)", m(len), m(inner), m(outer)),
+                    _ => format!("{} m", m(len)),
+                };
                 let galley = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), pal.text);
                 let n = w.left();
                 let mid = to_screen(w.at(len / 2.0, off)) + vec2(n[0], n[1]) * (galley.size().y / 2.0 + 3.0);
@@ -1120,13 +1113,13 @@ impl PanelUi {
                 painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
                 painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
                 // The angle: from the line along x at its start round to the wall.
-                if len > 60.0 * px {
+                if turn && len > 60.0 * px {
                     let radius = 34.0 * px;
                     let at = |t: f32, r: f32| to_screen([w.a[0] + t.cos() * r, w.a[1] + t.sin() * r]);
                     painter.extend(Shape::dashed_line(&[at(0.0, 0.0), at(0.0, radius * 1.4)], ink, 4.0, 3.0));
                     let arc: Vec<Pos2> = (0..=24).map(|k| at(angle * k as f32 / 24.0, radius)).collect();
                     painter.add(Shape::line(arc, ink));
-                    let label = painter.layout_no_wrap(format!("{:.1}°", angle.to_degrees()), egui::FontId::proportional(11.0), pal.text);
+                    let label = painter.layout_no_wrap(format!("{}°", openecraft_i18n::decimal(f64::from(angle.to_degrees()), 1)), egui::FontId::proportional(11.0), pal.text);
                     let c = at(angle / 2.0, radius + 14.0 * px);
                     let r = Rect::from_center_size(c, label.size() + vec2(6.0, 2.0));
                     painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
@@ -1188,10 +1181,21 @@ impl PanelUi {
             [w.at(0.0, h), w.at(w.length(), h), w.at(w.length(), -h), w.at(0.0, -h)].map(to_screen).to_vec()
         }).collect();
         draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names, &wall_shapes);
-        // A device being dragged: where it goes.
-        if let (Some(LevelDrag { what: Dragged::Device { .. }, start, .. }), Some(q)) = (&self.level_drag, plan) {
-            painter.line_segment([to_screen([start.x, start.y]), to_screen([q.x, q.y])], Stroke::new(1.0, pal.ghost));
-            painter.circle_stroke(to_screen([q.x, q.y]), 2.4 * symbol_zoom, Stroke::new(1.5, pal.ghost));
+        // A device being dragged: where it would go when let go (R17.2), on its wall.
+        if let (Some(LevelDrag { what: Dragged::Device { room, item }, ghost, .. }), Some(q)) = (self.level_drag.as_mut(), plan) {
+            let v = bp.apply([q.x, 0.0, q.y]);
+            let key = [v[0], v[2]];
+            if ghost.as_ref().is_none_or(|g| (g.0[0] - key[0]).hypot(g.0[1] - key[1]) > 5.0) {
+                let to = openecraft_core::installation::move_preview(prj, *room, *item, key).map(|(_, pl)| {
+                    let l = bp.local([pl.at[0], 0.0, pl.at[1]]);
+                    [l[0], l[2]]
+                });
+                *ghost = Some((key, to));
+            }
+            let target = ghost.as_ref().and_then(|g| g.1).unwrap_or([q.x, q.y]);
+            painter.line_segment([to_screen([q.x, q.y]), to_screen(target)], Stroke::new(1.0, pal.ghost));
+            painter.circle_filled(to_screen(target), 2.4 * symbol_zoom, pal.selected.gamma_multiply(0.35));
+            painter.circle_stroke(to_screen(target), 2.4 * symbol_zoom, Stroke::new(1.5, pal.selected));
         }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {
@@ -1318,12 +1322,8 @@ impl PanelUi {
         let made = match self.pen_kind {
             PenKind::Bound => walls::add_bound(prj, level, [from.x, from.y], [to.x, to.y]),
             PenKind::Fence => walls::add_fence(prj, level, [from.x, from.y], [to.x, to.y]),
-            kind => walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t).and_then(|id| {
-                if kind == PenKind::WindowFront {
-                    glaze(prj, level, id, from, to)?;
-                }
-                Ok(id)
-            }),
+            PenKind::WindowFront => walls::add_window_front(prj, level, [from.x, from.y], [to.x, to.y], t),
+            _ => walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t),
         };
         match made {
             Ok(id) => {
@@ -1433,31 +1433,34 @@ impl PanelUi {
             return true;
         }
         let Some(w) = self.level_wall.and_then(|id| bld::level_by_id(&prj.layout, level)?.walls.iter().find(|w| w.id == id).cloned()) else { return false };
-        if w.bound {
-            // A room boundary (R16.10): its length, removed like a wall.
-            ui.label(egui::RichText::new(tr("Room boundary")).strong());
-            ui.label(egui::RichText::new(tr("No wall: it closes the room with the walls; nothing is built or mounted on it")).weak().small());
-            ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
-            let label = if self.level_wall_remove == Some(w.id) { tr("Yes, remove the wall") } else { tr("Remove wall") };
-            if ui.button(label).clicked() {
-                self.status = self.ask_remove_wall(prj, level, w.id);
-            }
-            return true;
-        }
-        ui.label(egui::RichText::new(tr("Wall")).strong());
-        // What the path is (R15.6): a wall, a window front (glazed over its length) or a fence.
-        let front = |o: &openecraft_core::model::panel::WallOpening| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0;
-        let now = if w.openings.iter().any(front) { PenKind::WindowFront } else { PenKind::Wall };
+        // What the path is (R15.6, R17.1): a wall, a window front (glass over its length) or
+        // a room boundary.
+        let now = match walls::WallKind::of(&w) {
+            walls::WallKind::Wall => PenKind::Wall,
+            walls::WallKind::WindowFront => PenKind::WindowFront,
+            walls::WallKind::Bound => PenKind::Bound,
+        };
+        ui.label(egui::RichText::new(tr(now.title())).strong());
         if let Some(kind) = kind_picker(ui, now) {
-            let gone: Vec<u64> = w.openings.iter().filter(|o| front(o)).map(|o| o.id).collect();
-            let r = gone.iter().try_for_each(|&o| walls::remove_opening(prj, level, o)).and_then(|()| match kind {
-                PenKind::WindowFront => glaze(prj, level, w.id, p(w.a[0], w.a[1]), p(w.b[0], w.b[1])),
-                PenKind::Wall | PenKind::Pillar | PenKind::Fence | PenKind::Bound => Ok(()),
-            });
-            self.status = match r {
+            let to = match kind {
+                PenKind::WindowFront => walls::WallKind::WindowFront,
+                PenKind::Bound => walls::WallKind::Bound,
+                PenKind::Wall | PenKind::Pillar | PenKind::Fence => walls::WallKind::Wall,
+            };
+            let t = (now == PenKind::Bound).then(|| self.wall_thickness.unwrap_or(walls::OUTER_WALL)).filter(|_| w.thickness <= walls::BOUND);
+            self.status = match walls::set_wall_kind(prj, level, w.id, to, t) {
                 Ok(()) => tr_fmt!("Now a {}", tr(kind.title())),
                 Err(e) => e,
             };
+            return true;
+        }
+        if w.bound {
+            // A room boundary (R16.10): its length, removed like a wall.
+            ui.label(egui::RichText::new(tr("No wall: it closes the room with the walls; nothing is built or mounted on it")).weak().small());
+            ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
+            if ui.button(tr("Remove room boundary")).on_hover_text(tr("Removes the room boundary; its room stays where it can (Del)")).clicked() {
+                self.status = self.remove_wall(prj, level, w.id);
+            }
             return true;
         }
         let (left, right) = walls::clear_widths(prj, level, w.id).unwrap_or((None, None));
@@ -1518,9 +1521,11 @@ impl PanelUi {
                 }
                 ui.end_row();
             }
-            ui.label(tr("Doors and windows"));
-            ui.label(w.openings.len().to_string());
-            ui.end_row();
+            if !w.glass {
+                ui.label(tr("Doors and windows"));
+                ui.label(w.openings.len().to_string());
+                ui.end_row();
+            }
         });
         ui.horizontal(|ui| {
             if ui.button(tr("Split at the walls across")).on_hover_text(tr("Splits the wall where walls across it end at it or cross it; the parts stay apart (not joined in line again)")).clicked() {
@@ -1537,10 +1542,8 @@ impl PanelUi {
                     Err(e) => e,
                 };
             }
-            let sure = self.level_wall_remove == Some(w.id);
-            let label = if sure { tr("Yes, remove the wall") } else { tr("Remove wall") };
-            if ui.button(label).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
-                self.status = self.ask_remove_wall(prj, level, w.id);
+            if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows; an outer wall leaves a room boundary so that its room stays (Del)")).clicked() {
+                self.status = self.remove_wall(prj, level, w.id);
             }
         });
         true
@@ -1692,28 +1695,22 @@ fn symbol_scale(zoom: f32) -> f32 {
 }
 
 impl PanelUi {
-    /// Removing wall `id` asked for (Delete, the button): the first time it is marked red
-    /// with a warning, the second time it goes (R16.21). The message to show.
-    fn ask_remove_wall(&mut self, prj: &mut Project, level: u64, id: u64) -> String {
-        if self.level_wall_remove != Some(id) {
-            self.level_wall_remove = Some(id);
-            return tr("Remove the wall marked red with its doors and windows? Press Del again or click the button again; Esc keeps it").to_string();
+    /// Removes wall `id` of level `level` (R17.10: at once, no question; R17.7: an outer
+    /// wall leaves a room boundary); rooms joined by it give their devices the location of
+    /// the room they are in now. The message to show.
+    fn remove_wall(&mut self, prj: &mut Project, level: u64, id: u64) -> String {
+        let outer = bld::level_by_id(&prj.layout, level).and_then(|lv| lv.walls.iter().find(|w| w.id == id).map(|w| !w.bound && walls::outer_side(lv, w).is_some())).unwrap_or(false);
+        match walls::set_wall(prj, level, id, None, None, None, true) {
+            Ok(()) if outer => tr("Wall removed: a room boundary keeps its room closed").to_string(),
+            Ok(()) => {
+                self.level_wall = None;
+                match openecraft_core::installation::retag_orphans(prj).len() {
+                    0 => tr("Wall removed").to_string(),
+                    n => tr_fmt!("Wall removed: {} devices took the location of the room they are in now", n),
+                }
+            }
+            Err(e) => e,
         }
-        self.level_wall_remove = None;
-        self.level_wall = None;
-        remove_wall(prj, level, id)
-    }
-}
-
-/// Removes wall `id` of level `level`; rooms joined by it give their devices the location
-/// of the room they are in now. The message to show.
-fn remove_wall(prj: &mut Project, level: u64, id: u64) -> String {
-    match walls::set_wall(prj, level, id, None, None, None, true) {
-        Ok(()) => match openecraft_core::installation::retag_orphans(prj).len() {
-            0 => tr("Wall removed").to_string(),
-            n => tr_fmt!("Wall removed: {} devices took the location of the room they are in now", n),
-        },
-        Err(e) => e,
     }
 }
 

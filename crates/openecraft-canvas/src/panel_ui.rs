@@ -813,8 +813,6 @@ pub struct PanelUi {
     /// Wall of a level drawn from walls selected in its floor plan (its id), and the one
     /// being dragged.
     level_wall: Option<u64>,
-    /// The wall asked to be removed, marked until Delete is pressed again (R16.21).
-    level_wall_remove: Option<u64>,
     level_drag: Option<level_plan::LevelDrag>,
     /// Door, window or penetration of a level drawn from walls selected in its floor plan.
     level_opening: Option<u64>,
@@ -1084,7 +1082,6 @@ impl Default for PanelUi {
             confirm_remove: None,
             plan_inner: None,
             level_wall: None,
-            level_wall_remove: None,
             level_drag: None,
             level_opening: None,
             level_circuits: (u64::MAX, Vec::new()),
@@ -4008,25 +4005,29 @@ impl PanelUi {
                 Heading::Level(id) => id,
                 Heading::Ground(bi) => {
                     // A line with its name; a level dropped onto it goes just above or below it.
-                    let r = ui.add(egui::Label::new(RichText::new(text).weak().italics()).sense(Sense::hover())).on_hover_text(tr("The ground line of the building: drag levels above or below it"));
-                    ui.painter().hline(r.rect.right()..=ui.max_rect().right(), r.rect.center().y, Stroke::new(1.0, ui.visuals().weak_text_color()));
+                    // (Below it, on a line of its own, R17.8: the hint that no level is below it yet.)
                     let mut act = None;
-                    if r.dnd_hover_payload::<DraggedLevel>().is_some() {
-                        let after = drop_line(ui, r.rect);
-                        if let Some(d) = crate::dropped::<DraggedLevel>(&r) {
-                            act = Some(NavAction::MoveLevel(bi, d.0, None, after));
-                        }
-                    }
-                    // No level below it yet: a hint that one is dragged there (R16.11).
-                    if !prj.layout.buildings.get(bi).is_some_and(|b| b.levels.iter().any(|l| l.elevation < -0.5)) {
-                        let h = ui.add(egui::Label::new(RichText::new(tr("No basement yet: drag a level here")).weak().small()).sense(Sense::hover()));
-                        if h.dnd_hover_payload::<DraggedLevel>().is_some() {
-                            drop_line(ui, h.rect);
-                            if let Some(d) = crate::dropped::<DraggedLevel>(&h) {
-                                act = Some(NavAction::MoveLevel(bi, d.0, None, true));
+                    let basement = prj.layout.buildings.get(bi).is_some_and(|b| b.levels.iter().any(|l| l.elevation < -0.5));
+                    ui.vertical(|ui| {
+                        let r = ui.add(egui::Label::new(RichText::new(text).weak().italics()).sense(Sense::hover())).on_hover_text(tr("The ground line of the building: drag levels above or below it"));
+                        ui.painter().hline(r.rect.right()..=ui.max_rect().right(), r.rect.center().y, Stroke::new(1.0, ui.visuals().weak_text_color()));
+                        if r.dnd_hover_payload::<DraggedLevel>().is_some() {
+                            let after = drop_line(ui, r.rect);
+                            if let Some(d) = crate::dropped::<DraggedLevel>(&r) {
+                                act = Some(NavAction::MoveLevel(bi, d.0, None, after));
                             }
                         }
-                    }
+                        // No level below it yet: a hint that one is dragged there (R16.11).
+                        if !basement {
+                            let h = ui.add(egui::Label::new(RichText::new(tr("No basement yet: drag a level here")).weak().small()).sense(Sense::hover()));
+                            if h.dnd_hover_payload::<DraggedLevel>().is_some() {
+                                drop_line(ui, h.rect);
+                                if let Some(d) = crate::dropped::<DraggedLevel>(&h) {
+                                    act = Some(NavAction::MoveLevel(bi, d.0, None, true));
+                                }
+                            }
+                        }
+                    });
                     return act;
                 }
                 Heading::OnSite => {

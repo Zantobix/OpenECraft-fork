@@ -733,6 +733,10 @@ pub struct BuildingWall {
     /// open side of a shelter); not built, no doors, windows or devices on it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub bound: bool,
+    /// A window front (R17.6): glazed from end to end, its window follows its length and
+    /// holds no other doors or windows.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub glass: bool,
 }
 
 impl BuildingWall {

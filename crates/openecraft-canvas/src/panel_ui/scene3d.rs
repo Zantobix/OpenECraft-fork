@@ -883,6 +883,13 @@ impl PanelUi {
                         add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WALL_BODY, n), 0, None, false);
                     }
                 }
+                // The glass round the corners of window fronts (R17.5).
+                for (poly, y1) in corner_glass(lv) {
+                    for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation), Lin::constant(lv.elevation + y1), |_, _| true) {
+                        let n = turn(bp.turn(n));
+                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WINDOW_GLASS, n), 0, None, false);
+                    }
+                }
             }
             // The stairs: steps, landings and newels.
             for g in &geos {
@@ -1524,7 +1531,7 @@ impl PanelUi {
                         ItemKind::Busbar => Color32::from_rgb(200, 120, 60),
                         ItemKind::Cutout => match it.opening {
                             Opening::Door => Color32::from_rgb(150, 110, 70),
-                            Opening::Window => Color32::from_rgb(160, 205, 235),
+                            Opening::Window => WINDOW_GLASS,
                             Opening::Cutout | Opening::Penetration | Opening::Entry => Color32::from_rgb(40, 40, 44),
                         },
                         ItemKind::Device => Color32::from_rgb(170, 186, 210),
@@ -2275,12 +2282,49 @@ pub(super) fn layout_to_view(prj: &Project, shown: &[(usize, SitePose)], pos: &[
 /// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
 /// above the floor – the pieces between their doors and windows, above and below them,
 /// and the corner pieces of walls meeting at an angle.
+/// Colour of the glass of a window in 3D.
+const WINDOW_GLASS: Color32 = Color32::from_rgb(160, 205, 235);
+
+/// The glass round the corners where two window fronts of level `lv` meet (R17.5): its
+/// outline on the floor plan and its top.
+fn corner_glass(lv: &openecraft_core::model::panel::Level) -> Vec<(Vec<[f32; 2]>, f32)> {
+    let top = lv.walls.iter().filter_map(panel::walls::window_front).map(|f| f.sill + f.height).fold(0.0f32, f32::max);
+    panel::walls::glass_corners(lv).into_iter().flat_map(|(quads, _)| quads.into_iter().map(move |q| (q.to_vec(), top))).collect()
+}
+
 fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
     let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
     // (A room boundary is not built, R16.10.)
+    // No wall at a corner of glass below the top of the glass (R17.5).
+    let ends = panel::walls::glass_ends(lv);
     for w in lv.walls.iter().filter(|w| !w.bound) {
         let h = w.thickness / 2.0;
-        solids.extend(panel::walls::pieces(w, top).into_iter().map(|(u0, u1, y0, y1)| (vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)], y0, y1)));
+        let glass_top = panel::walls::window_front(w).map_or(0.0, |f| f.sill + f.height);
+        for (u0, u1, y0, y1) in panel::walls::pieces(w, top) {
+            let mut parts = vec![(u0, u1, y0, y1)];
+            for &(_, a, b) in ends.iter().filter(|e| e.0 == w.id) {
+                parts = parts
+                    .into_iter()
+                    .flat_map(|(u0, u1, y0, y1)| {
+                        if u1 <= a + 0.5 || u0 >= b - 0.5 || y0 >= glass_top {
+                            return vec![(u0, u1, y0, y1)];
+                        }
+                        let mut out = Vec::new();
+                        if u0 < a {
+                            out.push((u0, a, y0, y1));
+                        }
+                        if u1 > b {
+                            out.push((b, u1, y0, y1));
+                        }
+                        if y1 > glass_top {
+                            out.push((u0.max(a), u1.min(b), glass_top, y1));
+                        }
+                        out
+                    })
+                    .collect();
+            }
+            solids.extend(parts.into_iter().filter(|p| p.1 - p.0 > 0.5).map(|(u0, u1, y0, y1)| (vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)], y0, y1)));
+        }
     }
     // The facades of the outer walls, round the corners (R15.25).
     for w in lv.walls.iter().filter(|w| !w.bound && w.facade > 0.0) {

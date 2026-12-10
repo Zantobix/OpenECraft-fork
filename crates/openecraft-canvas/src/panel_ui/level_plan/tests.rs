@@ -1,7 +1,7 @@
 use super::*;
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false }
 }
 
 #[test]
@@ -84,9 +84,10 @@ fn a_wall_clicked_stays_selected_and_del_removes_it() {
     let front = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.a[1] == 0.0 && w.b[1] == 0.0).unwrap().id;
     assert_eq!(ui.level_wall, Some(front), "still selected frames later");
     let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
-    // Del asks first (R16.21), a second Del removes it.
+    // Del leaves a room boundary in place of the outer wall (R17.7), a second Del removes it.
     frame(&ctx, &mut ui, &mut prj, ri, level, b, vec![del.clone()]);
-    assert_eq!(bld::level_by_id(&prj.layout, level).unwrap().walls.len(), 4, "asked first");
+    let lv = bld::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().find(|w| w.id == front).is_some_and(|w| w.bound), "a room boundary");
     frame(&ctx, &mut ui, &mut prj, ri, level, b, vec![del]);
     let lv = bld::level_by_id(&prj.layout, level).unwrap();
     assert_eq!(lv.walls.len(), 3, "the wall is gone");
@@ -168,7 +169,7 @@ fn removing_the_wall_between_two_rooms_joins_them_and_the_plan_goes_on() {
     let at = Pos2::new(500.0, 250.0);
     let button = |pressed| egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
     let del = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
-    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![del.clone()], vec![del], vec![], vec![]] {
+    for events in [vec![egui::Event::PointerMoved(at)], vec![button(true)], vec![button(false)], vec![], vec![del], vec![], vec![]] {
         frame(&ctx, &mut ui, &mut prj, ri, level, b, events);
     }
     let rooms: Vec<&str> = prj.layout.enclosures.iter().filter(|e| e.is_room()).map(|e| e.name.as_str()).collect();
@@ -350,7 +351,7 @@ fn a_window_front_is_glazed_over_its_free_length() {
     for k in 0..4 {
         ids.push(walls::add_wall(&mut prj, level, pts[k], pts[(k + 1) % 4], 240.0).unwrap());
     }
-    glaze(&mut prj, level, ids[0], p(0.0, 0.0), p(5000.0, 0.0)).unwrap();
+    walls::set_wall_kind(&mut prj, level, ids[0], walls::WallKind::WindowFront, None).unwrap();
     let w = bld::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|w| w.id == ids[0]).unwrap().clone();
     assert_eq!(w.openings.len(), 1);
     let o = &w.openings[0];
@@ -359,20 +360,29 @@ fn a_window_front_is_glazed_over_its_free_length() {
 }
 
 #[test]
-fn a_wall_is_removed_only_when_asked_twice() {
-    // R16.21: the first time it is marked with a warning, the second time it goes.
+fn a_wall_is_removed_at_once_and_an_outer_one_leaves_a_room_boundary() {
+    // R17.10: no question first; R17.7: an outer wall of a room leaves a room boundary.
     let mut prj = Project::default();
     let b = bld::add_building(&mut prj, "+H1").unwrap();
     let level = prj.layout.buildings[b].levels[0].id;
-    let id = walls::add_wall(&mut prj, level, [0.0, 0.0], [4000.0, 0.0], 240.0).unwrap();
-    let mut ui = PanelUi { level_wall: Some(id), ..Default::default() };
-    let warning = ui.ask_remove_wall(&mut prj, level, id);
-    assert!(warning.contains("Del"), "{warning}");
-    assert_eq!(ui.level_wall_remove, Some(id));
-    assert_eq!(bld::level_by_id(&prj.layout, level).unwrap().walls.len(), 1, "still there");
-    ui.ask_remove_wall(&mut prj, level, id);
-    assert!(bld::level_by_id(&prj.layout, level).unwrap().walls.is_empty());
-    assert_eq!((ui.level_wall, ui.level_wall_remove), (None, None));
+    let pts = [[0.0, 0.0], [5000.0, 0.0], [5000.0, 4000.0], [0.0, 4000.0]];
+    let mut ids = Vec::new();
+    for k in 0..4 {
+        ids.push(walls::add_wall(&mut prj, level, pts[k], pts[(k + 1) % 4], 240.0).unwrap());
+    }
+    walls::add_space(&mut prj, level, "+WZ", Some([2500.0, 2000.0]), None, false).unwrap();
+    let mut ui = PanelUi { level_wall: Some(ids[0]), ..Default::default() };
+    ui.remove_wall(&mut prj, level, ids[0]);
+    let lv = bld::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().find(|w| w.id == ids[0]).is_some_and(|w| w.bound), "a room boundary");
+    ui.remove_wall(&mut prj, level, ids[0]);
+    let lv = bld::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.walls.len(), 3);
+    assert_eq!(lv.spaces.len(), 1, "the room stays");
+    // A wall with no room beside it goes at once.
+    let lone = walls::add_wall(&mut prj, level, [10000.0, 0.0], [14000.0, 0.0], 240.0).unwrap();
+    ui.remove_wall(&mut prj, level, lone);
+    assert!(bld::level_by_id(&prj.layout, level).unwrap().walls.iter().all(|w| w.id != lone));
 }
 
 #[test]

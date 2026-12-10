@@ -594,6 +594,29 @@ pub fn moved_tag(prj: &Project, tag: &str, from: &str, to: &str) -> Option<Strin
     Some(free_tag(prj, &prefix))
 }
 
+/// The room device `old` of room `ri` goes into when let go at `at` ([`move_item`]): the
+/// room the point is in on its level, else its own (outside on its nearest wall).
+fn target_room(prj: &Project, ri: usize, old: &PanelItem, at: [f32; 2]) -> usize {
+    let level = prj.layout.enclosures[ri].level;
+    let mut same_level: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&k| prj.layout.enclosures[k].level == level).collect();
+    // (The outdoor areas of the site at the ground level too.)
+    same_level.extend(panel::buildings::outdoor_for(&prj.layout, level).into_iter().filter(|k| prj.layout.enclosures[*k].level == 0));
+    // (And the rooms of the other buildings as high, R11.9.)
+    same_level.extend(panel::buildings::rooms_alongside(&prj.layout, level));
+    host_room(prj, &same_level, &old.part, at).unwrap_or(ri)
+}
+
+/// Where device `item` of room `ri` would go when let go at `at` (R17.2: shown while it is
+/// dragged): the room and its place, as [`move_item`] puts it.
+pub fn move_preview(prj: &Project, ri: usize, item: u64, at: [f32; 2]) -> Option<(usize, Placed)> {
+    let old = prj.layout.enclosures.get(ri).filter(|e| e.is_room())?.item(item)?.clone();
+    let poses = panel::site_poses(prj);
+    let height = placed(prj, &poses, ri, &old)?.height;
+    let to = target_room(prj, ri, &old, at);
+    let pv = preview(prj, to, &old.part, at, (old.face != Face::Roof).then_some(height)).ok()?;
+    Some((to, placed(prj, &poses, to, &pv)?))
+}
+
 /// Moves installation device `item` of room `ri` to point `at` of the plant (x, z, mm)
 /// like [`place`]: on the nearest wall there (a ceiling light on the ceiling), at its
 /// height above the floor, into the room of the same level the point lies in. It keeps
@@ -607,13 +630,7 @@ pub fn move_item(prj: &mut Project, ri: usize, item: u64, at: [f32; 2]) -> Resul
     let poses = panel::site_poses(prj);
     let height = placed(prj, &poses, ri, &old).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?.height;
     let level = e.level;
-    let mut same_level: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&k| prj.layout.enclosures[k].level == level).collect();
-    // (The outdoor areas of the site at the ground level too.)
-    same_level.extend(panel::buildings::outdoor_for(&prj.layout, level).into_iter().filter(|k| prj.layout.enclosures[*k].level == 0));
-    // (And the rooms of the other buildings as high, R11.9.)
-    same_level.extend(panel::buildings::rooms_alongside(&prj.layout, level));
-    // The room the point is in, otherwise its own room (outside on its nearest wall).
-    let to = host_room(prj, &same_level, &old.part, at).unwrap_or(ri);
+    let to = target_room(prj, ri, &old, at);
     let ceiling = old.face == Face::Roof;
     let pv = preview(prj, to, &old.part, at, (!ceiling).then_some(height))?;
     // Put where it is wanted now: no longer waiting for a door or window to go (R10.8).

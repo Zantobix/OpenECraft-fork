@@ -2598,6 +2598,7 @@ Remove numbers	Nummern entfernen	Supprimer les numéros	Quitar números
 Remove part	Artikel entfernen	Retirer l'article	Quitar artículo
 Remove profile	Profil entfernen	Supprimer le profil	Eliminar perfil
 Remove property	Eigenschaft entfernen	Supprimer la propriété	Quitar propiedad
+Remove room boundary	Raumgrenze entfernen	Supprimer la limite de pièce	Quitar el límite de estancia
 Remove segment	Segment entfernen	Supprimer le segment	Eliminar segmento
 Remove station	Station entfernen	Supprimer la station	Eliminar estación
 Remove the definition (pages and devices keep the identifier)	Definition entfernen (Seiten und Betriebsmittel behalten das Kennzeichen)	Supprimer la définition (les pages et appareils gardent l'identificateur)	Eliminar la definición (páginas y dispositivos conservan el identificador)
@@ -2608,7 +2609,6 @@ Remove the language (its translations stay in the dictionary)	Sprache entfernen 
 Remove the macro box (its items stay)	Makrokasten entfernen (seine Elemente bleiben)	Supprimer la boîte de macro (ses éléments restent)	Eliminar la caja de macro (sus elementos se quedan)
 Remove the mounting plane with everything mounted on it	Die Montageebene mit allem entfernen, was darauf montiert ist	Retirer le plan de montage avec tout ce qui y est monté	Quitar el plano de montaje con todo lo montado sobre él
 Remove the value	Wert entfernen	Supprimer la valeur	Eliminar el valor
-Remove the wall marked red with its doors and windows? Press Del again or click the button again; Esc keeps it	Die rot markierte Wand mit ihren Türen und Fenstern entfernen? Noch einmal Entf drücken oder die Schaltfläche noch einmal klicken; Esc behält sie	Supprimer le mur marqué en rouge avec ses portes et fenêtres ? Appuyez de nouveau sur Suppr ou cliquez de nouveau sur le bouton ; Échap le conserve	¿Quitar el muro marcado en rojo con sus puertas y ventanas? Pulse Supr otra vez o haga clic otra vez en el botón; Esc lo conserva
 Remove the {} messages no longer reported	Die {} nicht mehr gemeldeten Meldungen entfernen	Retirer les {} messages qui ne sont plus signalés	Quitar los {} mensajes que ya no se notifican
 Remove unused	Unbenutzte entfernen	Supprimer les inutilisés	Eliminar los no usados
 Remove unused entries	Unbenutzte Einträge entfernen	Supprimer les entrées inutilisées	Eliminar entradas no usadas
@@ -2620,7 +2620,9 @@ Removes the definitions no page or device uses	Entfernt die Definitionen, die ke
 Removes the door or window (Del)	Entfernt die Tür oder das Fenster (Entf)	Supprime la porte ou la fenêtre (Suppr)	Quita la puerta o la ventana (Supr)
 Removes the mounting plane with everything mounted on it	Entfernt die Montageebene mit allem, was darauf montiert ist	Retire le plan de montage avec tout ce qui y est monté	Quita el plano de montaje con todo lo montado sobre él
 Removes the option; its content stays in the project	Entfernt die Option; ihr Inhalt bleibt im Projekt	Supprime l'option ; son contenu reste dans le projet	Quita la opción; su contenido permanece en el proyecto
+Removes the room boundary; its room stays where it can (Del)	Entfernt die Raumgrenze; ihr Raum bleibt, wo es geht (Entf)	Supprime la limite de pièce ; sa pièce reste là où c'est possible (Suppr)	Quita el límite de estancia; su estancia se mantiene donde se pueda (Supr)
 Removes the wall with its doors and windows (Del)	Entfernt die Wand mit ihren Türen und Fenstern (Entf)	Supprime le mur avec ses portes et fenêtres (Suppr)	Quita la pared con sus puertas y ventanas (Supr)
+Removes the wall with its doors and windows; an outer wall leaves a room boundary so that its room stays (Del)	Entfernt die Wand mit ihren Türen und Fenstern; eine Außenwand hinterlässt eine Raumgrenze, damit ihr Raum bleibt (Entf)	Supprime le mur avec ses portes et fenêtres ; un mur extérieur laisse une limite de pièce pour que sa pièce reste (Suppr)	Quita el muro con sus puertas y ventanas; un muro exterior deja un límite de estancia para que su estancia se mantenga (Supr)
 Removing the saved sign-in…	Gespeicherte Anmeldung wird entfernt…	Suppression de la connexion enregistrée…	Eliminando la sesión guardada…
 Rename	Umbenennen	Renommer	Renombrar
 Rename cable	Kabel umbenennen	Renommer le câble	Renombrar cable
@@ -3399,7 +3401,6 @@ The vertical wire	Die senkrechte Leitung	Le fil vertical	El cable vertical
 The view of this face of the room, to place and move devices on it	Die Ansicht dieser Fläche des Raums, um Geräte darauf zu setzen und zu verschieben	La vue de cette face de la pièce, pour y placer et déplacer des appareils	La vista de esta cara de la estancia, para colocar y mover aparatos en ella
 The walls of a level with their doors and windows, and the rooms and outdoor areas they close in	Die Wände einer Etage mit ihren Türen und Fenstern und die Räume und Außenbereiche, die sie umschließen	Les murs d'un niveau avec leurs portes et fenêtres, et les pièces et zones extérieures qu'ils enferment	Las paredes de un nivel con sus puertas y ventanas, y las salas y zonas exteriores que encierran
 The web version is updated on its server.	Die Webversion wird auf ihrem Server aktualisiert.	La version web est mise à jour sur son serveur.	La versión web se actualiza en su servidor.
-The window front is too short for a window	Die Fensterfront ist für ein Fenster zu kurz	La façade vitrée est trop courte pour une fenêtre	El frente acristalado es demasiado corto para una ventana
 The wire tool routes around symbols and other wires	Das Verbindungswerkzeug führt um Symbole und andere Verbindungen herum	L'outil fil contourne les symboles et les autres fils	La herramienta de cable rodea los símbolos y otros cables
 The wires get the free cores of the cable in order (left to right)	Die Leitungen erhalten der Reihe nach (von links nach rechts) die freien Adern des Kabels	Les fils reçoivent dans l'ordre (de gauche à droite) les âmes libres du câble	Los hilos reciben en orden (de izquierda a derecha) los núcleos libres del cable
 The wires of the connection take these values again	Die Verbindungsstücke übernehmen diese Werte erneut	Les fils de la liaison reprennent ces valeurs	Los cables de la conexión vuelven a tomar estos valores
@@ -3587,6 +3588,7 @@ Wall of a room	Wand eines Raums	Mur d'une pièce	Pared de una sala
 Wall opacity	Deckkraft der Wände	Opacité des murs	Opacidad de las paredes
 Wall penetration: cables, tubes and pipes pass through it into the room behind the wall; click on an outer wall in the floor plan or in the view of the wall	Wanddurchbruch: Kabel, Schläuche und Rohre führen durch ihn in den Raum hinter der Wand; im Grundriss oder in der Ansicht der Wand auf eine Außenwand klicken	Traversée de mur : câbles, flexibles et tuyaux la traversent vers la salle derrière le mur ; cliquez sur un mur extérieur dans le plan ou dans la vue du mur	Pasamuros: cables, mangueras y tuberías pasan por él a la sala detrás de la pared; haga clic en una pared exterior en la planta o en la vista de la pared
 Wall removed	Wand entfernt	Mur supprimé	Pared quitada
+Wall removed: a room boundary keeps its room closed	Wand entfernt: eine Raumgrenze hält ihren Raum geschlossen	Mur supprimé : une limite de pièce garde sa pièce fermée	Muro quitado: un límite de estancia mantiene cerrada su estancia
 Wall removed: {} devices took the location of the room they are in now	Wand entfernt: {} Geräte haben das Ortskennzeichen des Raums übernommen, in dem sie jetzt sind	Mur supprimé : {} appareils ont pris l’emplacement de la pièce où ils sont maintenant	Pared quitada: {} equipos tomaron la ubicación de la sala en la que están ahora
 Wall split into {} walls	Wand in {} Wände getrennt	Mur séparé en {} murs	Pared separada en {} paredes
 Wall thickness	Wanddicke	Épaisseur du mur	Grosor de la pared
@@ -3610,7 +3612,7 @@ What is selected in the panel layout or the 3D view on its page of the schematic
 What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables	Was im Schaltplan markiert ist, wird auch im Schaltschrankaufbau und in der 3D-Ansicht markiert und umgekehrt: Betriebsmittel, Klemmen, Leitungen und Kabel	Ce qui est sélectionné dans le schéma l'est aussi dans l'implantation d'armoire et la vue 3D, et inversement : appareils, bornes, fils et câbles	Lo que se selecciona en el esquema también se selecciona en el diseño del armario y en la vista 3D, y viceversa: dispositivos, bornes, hilos y cables
 What its devices are for (IEC 81346-2): gives them the letters of the project's scheme and lets the check compare their tags	Wozu seine Betriebsmittel dienen (IEC 81346-2): gibt ihnen die Kennbuchstaben des Schemas des Projekts und lässt die Prüfung ihre Kennzeichen vergleichen	À quoi servent ses appareils (IEC 81346-2) : leur donne les lettres du schéma du projet et permet à la vérification de comparer leurs repères	Para qué sirven sus dispositivos (IEC 81346-2): les da las letras del esquema del proyecto y permite que la comprobación compare sus identificadores
 What should be checked or changed?	Was soll geprüft oder geändert werden?	Que faut-il vérifier ou modifier ?	¿Qué hay que comprobar o cambiar?
-What the wall is: a wall or a window front	Was die Wand ist: eine Wand oder eine Fensterfront	Ce qu'est le mur : un mur ou une façade vitrée	Qué es la pared: una pared o un frente acristalado
+What the path is: a wall, a window front or a room boundary	Was der Pfad ist: eine Wand, eine Fensterfront oder eine Raumgrenze	Ce qu'est le tracé : un mur, une baie vitrée ou une limite de pièce	Qué es el trazado: un muro, un ventanal o un límite de estancia
 What's new in OpenECraft {}	Neu in OpenECraft {}	Nouveautés d'OpenECraft {}	Novedades de OpenECraft {}
 Wheel and touch	Mausrad und Touch	Molette et tactile	Rueda y táctil
 Wheel source	Quelle de la molette	Source de défilement	Origen del desplazamiento
@@ -3708,7 +3710,6 @@ X {}  Y {} mm · {}	X {}  Y {} mm · {}	X {}  Y {} mm · {}	X {}  Y {} mm · {}
 Y from the row of the page path	Y aus der Zeile des Seitenpfads	Y depuis la ligne du chemin de page	Y de la fila de la ruta de página
 YYYY-MM-DD	JJJJ-MM-TT	AAAA-MM-JJ	AAAA-MM-DD
 Year-month-day	Jahr-Monat-Tag	Année-mois-jour	Año-mes-día
-Yes, remove the wall	Ja, Wand entfernen	Oui, supprimer le mur	Sí, quitar el muro
 You are responsible for the data	Sie sind für die Daten verantwortlich	Vous êtes responsable des données	Usted es responsable de los datos
 You may only view this project.	Sie dürfen dieses Projekt nur ansehen.	Vous pouvez seulement consulter ce projet.	Solo puede ver este proyecto.
 You may review this project: comments, markup and approvals, no other changes.	Sie dürfen dieses Projekt prüfen: Kommentare, Markierungen und Freigaben, keine anderen Änderungen.	Vous pouvez réviser ce projet : commentaires, annotations et approbations, aucune autre modification.	Puede revisar este proyecto: comentarios, marcas y aprobaciones, ningún otro cambio.
@@ -3978,6 +3979,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} items selected	{} Elemente ausgewählt	{} éléments sélectionnés	{} elementos seleccionados
 {} items, {} %	{} Elemente, {} %	{} éléments, {} %	{} elementos, {} %
 {} links created, {} function texts copied	{} Verknüpfungen erstellt, {} Funktionstexte übernommen	{} liens créés, {} textes de fonction copiés	{} vínculos creados, {} textos de función copiados
+{} m (clear {} m, outside {} m)	{} m (lichte {} m, außen {} m)	{} m (libre {} m, extérieur {} m)	{} m (libre {} m, exterior {} m)
 {} m of {} m wired	{} m von {} m verdrahtet	{} m sur {} m câblés	{} m de {} m cableados
 {} m: {} m east, {} m north, {}° from north	{} m: {} m nach Osten, {} m nach Norden, {}° von Norden	{} m : {} m vers l'est, {} m vers le nord, {}° depuis le nord	{} m: {} m al este, {} m al norte, {}° desde el norte
 {} macro boxes updated	{} Makrokästen aktualisiert	{} boîtes de macro mises à jour	{} cajas de macro actualizadas

@@ -178,7 +178,7 @@ fn a_wall_is_solid_round_its_openings() {
     let w = BuildingWall { id: 1, a: [0.0, 0.0], b: [4000.0, 0.0], thickness: 240.0, openings: vec![
         WallOpening { id: 2, opening: Opening::Door, at: 500.0, width: 1000.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true },
         WallOpening { id: 3, opening: Opening::Window, at: 2500.0, width: 1000.0, height: 1200.0, sill: 900.0, swing: Swing::LeftIn, left: true },
-    ], apart: false, facade: 0.0, bound: false };
+    ], apart: false, facade: 0.0, bound: false, glass: false };
     let p = pieces(&w, 2600.0);
     assert_eq!(p, vec![(0.0, 500.0, 0.0, 2600.0), (500.0, 1500.0, 2100.0, 2600.0), (1500.0, 2500.0, 0.0, 2600.0), (2500.0, 3500.0, 0.0, 900.0), (2500.0, 3500.0, 2100.0, 2600.0), (3500.0, 4000.0, 0.0, 2600.0)]);
 }
@@ -224,7 +224,7 @@ fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
 }
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false }
 }
 
 #[test]
@@ -1219,8 +1219,13 @@ fn rooms_stay_when_an_outer_wall_is_removed() {
     add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
     add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
     let before = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.clone();
+    // R17.7: an outer wall removed leaves a room boundary; removed too, the rooms stay.
     set_wall(&mut prj, level, w[0], None, None, None, true).unwrap();
     let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().find(|x| x.id == w[0]).is_some_and(|x| x.bound), "a room boundary in its place");
+    set_wall(&mut prj, level, w[0], None, None, None, true).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert!(lv.walls.iter().all(|x| x.id != w[0]), "gone");
     assert_eq!(lv.spaces.len(), 2, "{:?}", lv.spaces);
     for (a, b) in before.iter().zip(&lv.spaces) {
         assert_eq!(bounds(&a.outline), bounds(&b.outline), "{}", a.name);
@@ -1325,4 +1330,112 @@ fn an_outer_wall_with_an_inner_wall_ending_at_its_middle_is_outer() {
     let side = outer_side(lv, w).expect("an outer wall");
     // Its outside is in front of it (z below 0).
     assert!(w.at(4000.0, side * 300.0)[1] < 0.0);
+}
+
+#[test]
+fn the_glass_of_a_window_front_follows_its_length() {
+    // R17.6: a window front made longer gets more glass, not a piece of wall; it takes
+    // no other door or window.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = OUTER_WALL;
+    let front = add_window_front(&mut prj, level, [0.0, 0.0], [4000.0, 0.0], t).unwrap();
+    let glass = |prj: &Project| {
+        let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+        let w = lv.walls.iter().find(|w| w.id == front).unwrap();
+        (w.length(), window_front(w).map(|o| (o.at, o.width)))
+    };
+    let (len, g) = glass(&prj);
+    let (at, width) = g.expect("glazed");
+    assert!((at - 50.0).abs() < 0.5 && (width - (len - 100.0)).abs() < 0.5, "{at} {width}");
+    set_wall(&mut prj, level, front, None, Some([6000.0, 0.0]), None, false).unwrap();
+    let (len, g) = glass(&prj);
+    assert!((len - 6000.0).abs() < 0.5);
+    assert!((g.unwrap().1 - 5900.0).abs() < 0.5, "{g:?}");
+    assert!(add_opening(&mut prj, level, front, Opening::Door, None, None, None, Swing::LeftIn, true).is_err());
+    // A wall again: no glass.
+    set_wall_kind(&mut prj, level, front, WallKind::Wall, None).unwrap();
+    assert_eq!(glass(&prj).1, None);
+}
+
+#[test]
+fn a_wall_becomes_a_room_boundary_and_back() {
+    // R17.1: the kind of a path changes; the room it closes stays.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let before = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces[0].outline.clone();
+    set_wall_kind(&mut prj, level, w[0], WallKind::Bound, None).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let x = lv.walls.iter().find(|x| x.id == w[0]).unwrap();
+    assert_eq!(WallKind::of(x), WallKind::Bound);
+    assert!(x.openings.is_empty());
+    assert_eq!(bounds(&lv.spaces[0].outline), bounds(&before));
+    set_wall_kind(&mut prj, level, w[0], WallKind::Wall, None).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(WallKind::of(lv.walls.iter().find(|x| x.id == w[0]).unwrap()), WallKind::Wall);
+    assert_eq!(bounds(&lv.spaces[0].outline), bounds(&before));
+}
+
+#[test]
+fn no_wall_is_left_at_a_corner_of_glass() {
+    // R17.5: where two window fronts meet, the stretch of each from its glass to the corner
+    // is glass too (no wall built there below the top of the glass).
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = OUTER_WALL;
+    let front = add_window_front(&mut prj, level, [0.0, 0.0], [4000.0, 0.0], t).unwrap();
+    add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 3000.0], t).unwrap();
+    add_wall(&mut prj, level, [4000.0, 3000.0], [0.0, 3000.0], t).unwrap();
+    let left = add_window_front(&mut prj, level, [0.0, 3000.0], [0.0, 0.0], t).unwrap();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let ends = glass_ends(lv);
+    assert_eq!(ends.len(), 2, "{ends:?}");
+    for id in [front, left] {
+        let &(_, a, b) = ends.iter().find(|e| e.0 == id).unwrap();
+        let w = lv.walls.iter().find(|w| w.id == id).unwrap();
+        let g = window_front(w).unwrap();
+        // From its end at the corner to its glass.
+        assert!(a.abs() < 0.5 || (b - w.length()).abs() < 0.5, "{a} {b}");
+        assert!((a - (g.at + g.width)).abs() < 0.5 || (b - g.at).abs() < 0.5, "{a} {b} {g:?}");
+    }
+}
+
+#[test]
+fn a_stretch_of_a_wall_split_at_the_walls_across_moves_with_the_wall_in_line() {
+    // R17.4 (video of 10.12.): the stretch with the door dragged, the stretch in line with it
+    // stayed behind: a step at the T-joint. Now the whole straight wall goes; alone only
+    // with move_stretch.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let o = OUTER_WALL;
+    for (a, z, t) in [([-o, -o / 2.0], [10000.0 + o, -o / 2.0], o), ([-o / 2.0, -o], [-o / 2.0, 9000.0 + o], o), ([10000.0 + o / 2.0, -o], [10000.0 + o / 2.0, 9000.0 + o], o), ([-o, 9000.0 + o / 2.0], [10000.0 + o, 9000.0 + o / 2.0], o), ([0.0, 5120.0], [10000.0, 5120.0], 240.0), ([3620.0, 5240.0], [3620.0, 9000.0], 240.0), ([5660.0, 5240.0], [5660.0, 9000.0], 240.0)] {
+        add_wall(&mut prj, level, a, z, t).unwrap();
+    }
+    for (n, q) in [("+WZ", [2000.0, 2000.0]), ("+DI", [1000.0, 7000.0]), ("+WC", [4500.0, 7000.0]), ("+HWR", [8000.0, 7000.0])] {
+        add_space(&mut prj, level, n, Some(q), None, false).unwrap();
+    }
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let id = lv.walls.iter().find(|w| w.a[1] == 5120.0 && w.thickness == 240.0).unwrap().id;
+    let parts = split_wall(&mut prj, level, id).unwrap();
+    assert_eq!(parts.len(), 3);
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let mid = *parts.iter().find(|&&p| lv.walls.iter().any(|w| w.id == p && (w.a[0] - 3620.0).abs() < 1.0)).unwrap();
+    let mut p = prj.clone();
+    let done = move_wall(&mut p, level, mid, -500.0).unwrap();
+    assert!((done + 500.0).abs() < 0.5, "{done}");
+    let lv = crate::panel::buildings::level_by_id(&p.layout, level).unwrap();
+    let zs: Vec<f32> = lv.walls.iter().filter(|w| w.thickness == 240.0 && (w.a[1] - w.b[1]).abs() < 0.5).map(|w| w.a[1]).collect();
+    assert_eq!(zs.len(), 3, "still three stretches: {:?}", lv.walls);
+    assert!(zs.iter().all(|z| (z - zs[0]).abs() < 0.5 && ((z - 5120.0).abs() - 500.0).abs() < 0.5), "in line: {zs:?}");
+    assert_eq!(lv.spaces.len(), 4);
+    // Alone: the others stay.
+    let mut p = prj.clone();
+    move_stretch(&mut p, level, mid, -500.0).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&p.layout, level).unwrap();
+    let zs: Vec<f32> = lv.walls.iter().filter(|w| w.thickness == 240.0 && (w.a[1] - w.b[1]).abs() < 0.5).map(|w| w.a[1]).collect();
+    assert!(zs.iter().any(|z| (z - 5120.0).abs() < 0.5) && zs.iter().any(|z| ((z - 5120.0).abs() - 500.0).abs() < 0.5), "{zs:?}");
 }

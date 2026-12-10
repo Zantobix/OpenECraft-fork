@@ -67,7 +67,10 @@ fn into_opening(walls: &[BuildingWall], a: [f32; 2], b: [f32; 2], thickness: f32
             let t = k as f32 / steps as f32;
             let q = [a[0] + (b[0] - a[0]) * t - o.a[0], a[1] + (b[1] - a[1]) * t - o.a[1]];
             let (u, v) = (q[0] * d[0] + q[1] * d[1], q[0] * n[0] + q[1] * n[1]);
-            v.abs() < o.thickness / 2.0 + 1.0 && o.openings.iter().any(|op| u > op.at - thickness / 2.0 + 1.0 && u < op.at + op.width + thickness / 2.0 - 1.0)
+            // (The glass of a window front gives way at its ends to a wall joining it there,
+            // R17.6.)
+            let end = if o.glass { thickness } else { 0.0 };
+            v.abs() < o.thickness / 2.0 + 1.0 && o.openings.iter().any(|op| u > op.at + end - thickness / 2.0 + 1.0 && u < op.at + op.width - end + thickness / 2.0 - 1.0)
         })
     })
 }
@@ -88,15 +91,27 @@ pub fn add_bound(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Res
     add_path(prj, level, a, b, BOUND, true)
 }
 
+/// Adds a window front (R17.6) to level `level` from `a` to `b`, `thickness` mm thick:
+/// glass from end to end ([`set_wall_kind`]). Gives its id.
+pub fn add_window_front(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32) -> Result<u64, String> {
+    add_path_of(prj, level, a, b, thickness, WallKind::WindowFront)
+}
+
 /// [`add_wall`], or [`add_bound`] with `bound`.
 fn add_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32, bound: bool) -> Result<u64, String> {
+    add_path_of(prj, level, a, b, thickness, if bound { WallKind::Bound } else { WallKind::Wall })
+}
+
+/// A path of kind `kind` added to level `level`.
+fn add_path_of(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32, kind: WallKind) -> Result<u64, String> {
+    let (bound, glass) = (kind == WallKind::Bound, kind == WallKind::WindowFront);
     check_wall(a, b, thickness)?;
     if into_opening(&level_of(prj, level)?.walls, a, b, thickness) {
         return Err(tr("A wall cannot be placed in a door or window").to_string());
     }
     let id = prj.new_id();
     let lv = level_mut(prj, level)?;
-    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0, bound });
+    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0, bound, glass });
     tidy(&mut lv.walls);
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -163,7 +178,7 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
         // An opening goes with the piece its middle lies in (or the next one).
         let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
         let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
-        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound });
+        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound, glass: w.glass });
         made.push(pid);
     }
     let lv = level_mut(prj, level)?;
@@ -224,7 +239,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
         for i in 0..walls.len() {
             for j in 0..walls.len() {
                 let (wi, wj) = (&walls[i], &walls[j]);
-                if i == j || (wi.apart && wj.apart) || wi.bound != wj.bound || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
+                if i == j || (wi.apart && wj.apart) || wi.bound != wj.bound || wi.glass != wj.glass || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
                     continue;
                 }
                 let (d, n) = (wi.dir(), wi.left());
@@ -248,7 +263,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
                     let (x0, x1) = (u(wj.at(o.at, 0.0)), u(wj.at(o.at + o.width, 0.0)));
                     ops.push(WallOpening { at: x0.min(x1) - lo, left: if same { o.left } else { !o.left }, ..o.clone() });
                 }
-                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade), bound: wi.bound };
+                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade), bound: wi.bound, glass: wi.glass };
                 walls[i] = merged;
                 walls.remove(j);
                 continue 'again;
@@ -446,6 +461,10 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     if remove {
+        // An outer wall leaves a room boundary in its place, so that its room stays (R17.7).
+        if !w.bound && outer_side(lv, &w).is_some() {
+            return set_wall_kind(prj, level, id, WallKind::Bound, None);
+        }
         level_mut(prj, level)?.walls.retain(|w| w.id != id);
         return sync(prj, level);
     }
@@ -467,7 +486,7 @@ pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: 
         return Ok(());
     }
     let len = (nb[0] - na[0]).hypot(nb[1] - na[1]);
-    if let Some(o) = w.openings.iter().find(|o| o.at + o.width > len + 0.5) {
+    if let Some(o) = w.openings.iter().find(|o| !w.glass && o.at + o.width > len + 0.5) {
         return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
     }
     let lv = level_mut(prj, level)?;
@@ -576,8 +595,105 @@ pub const MIN_ROOM: f32 = 600.0;
 /// [`BuildingWall::left`]); the walls that end at it (at a corner or a T-joint) follow
 /// with that end, so that they stay joined. The rooms of the level follow. It stops
 /// [`MIN_ROOM`] before the next wall parallel to it, so that no room between them
-/// vanishes; the points of the rooms it passes go with it. Gives the offset done.
+/// vanishes; the points of the rooms it passes go with it. The walls in line with it,
+/// joined end to end (one straight wall split at the walls across it), go with it (R17.4:
+/// no step; [`move_stretch`] moves it alone). Gives the offset done.
 pub fn move_wall(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<f32, String> {
+    let lv = level_of(prj, level)?;
+    let run = in_line(&lv.walls, id);
+    if run.len() < 2 {
+        return move_stretch(prj, level, id, offset);
+    }
+    // One wall over the whole run, moved, then parted again where it was.
+    let before = lv.walls.clone();
+    let w = before.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    let (d, n) = (w.dir(), w.left());
+    let u = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+    let members: Vec<BuildingWall> = before.iter().filter(|x| run.contains(&x.id)).cloned().collect();
+    let (lo, hi) = members.iter().flat_map(|m| [u(m.a), u(m.b)]).fold((f32::MAX, f32::MIN), |(lo, hi), x| (lo.min(x), hi.max(x)));
+    let mut whole = w.clone();
+    (whole.a, whole.b, whole.apart) = (w.at(lo, 0.0), w.at(hi, 0.0), true);
+    whole.openings = members
+        .iter()
+        .flat_map(|m| {
+            let same = m.dir()[0] * d[0] + m.dir()[1] * d[1] > 0.0;
+            let base = u(m.a);
+            m.openings.iter().map(move |o| WallOpening { at: if same { base + o.at - lo } else { base - o.at - o.width - lo }, left: if same { o.left } else { !o.left }, ..o.clone() })
+        })
+        .collect();
+    let lv = level_mut(prj, level)?;
+    lv.walls.retain(|x| !run.contains(&x.id) || x.id == id);
+    if let Some(x) = lv.walls.iter_mut().find(|x| x.id == id) {
+        *x = whole.clone();
+    }
+    let done = match move_stretch(prj, level, id, offset) {
+        Ok(done) => done,
+        Err(e) => {
+            level_mut(prj, level)?.walls = before;
+            sync(prj, level)?;
+            return Err(e);
+        }
+    };
+    // Parted again: each piece where it was, moved across; the ends of the run where the
+    // whole wall ends now.
+    let lv = level_mut(prj, level)?;
+    let Some(moved) = lv.walls.iter().find(|x| x.id == id).cloned() else { return Ok(done) };
+    let by = [n[0] * done, n[1] * done];
+    let place = |q: [f32; 2]| {
+        let k = u(q);
+        if (k - lo).abs() < 1.0 {
+            moved.a
+        } else if (k - hi).abs() < 1.0 {
+            moved.b
+        } else {
+            [q[0] + by[0], q[1] + by[1]]
+        }
+    };
+    lv.walls.retain(|x| x.id != id);
+    for m in &members {
+        let mut x = m.clone();
+        (x.a, x.b) = (place(m.a), place(m.b));
+        // Openings measured from its start, which may have slid along at a corner.
+        let slid = (x.a[0] - m.a[0] - by[0]) * m.dir()[0] + (x.a[1] - m.a[1] - by[1]) * m.dir()[1];
+        for o in &mut x.openings {
+            o.at -= slid;
+        }
+        lv.walls.push(x);
+    }
+    sync(prj, level)?;
+    Ok(done)
+}
+
+/// The walls of `walls` in line with wall `id` and joined with it end to end, one after
+/// the other (same thickness and kind), with it; its ids.
+fn in_line(walls: &[BuildingWall], id: u64) -> Vec<u64> {
+    let Some(w) = walls.iter().find(|w| w.id == id) else { return Vec::new() };
+    let (d, n) = (w.dir(), w.left());
+    let along = |x: &BuildingWall| {
+        (x.dir()[0] * d[0] + x.dir()[1] * d[1]).abs() > 0.999
+            && [x.a, x.b].iter().all(|q| ((q[0] - w.a[0]) * n[0] + (q[1] - w.a[1]) * n[1]).abs() < 1.0)
+            && (x.thickness - w.thickness).abs() < 0.5
+            && x.bound == w.bound
+            && x.glass == w.glass
+    };
+    let near = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) < 1.0;
+    let mut run = vec![w.id];
+    loop {
+        let found: Vec<u64> = walls
+            .iter()
+            .filter(|x| !run.contains(&x.id) && along(x))
+            .filter(|x| walls.iter().filter(|m| run.contains(&m.id)).any(|m| [m.a, m.b].iter().any(|&e| near(e, x.a) || near(e, x.b))))
+            .map(|x| x.id)
+            .collect();
+        if found.is_empty() {
+            return run;
+        }
+        run.extend(found);
+    }
+}
+
+/// [`move_wall`] for wall `id` alone, the walls in line with it staying.
+pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<f32, String> {
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let n = w.left();
@@ -1059,6 +1175,9 @@ pub fn room_face_of(prj: &Project, level: u64, id: u64, left: bool, u: f32) -> O
 pub fn add_opening(prj: &mut Project, level: u64, wall: u64, opening: Opening, at: Option<f32>, size: Option<(f32, f32)>, sill: Option<f32>, swing: Swing, left: bool) -> Result<u64, String> {
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == wall).ok_or_else(|| tr_fmt!("No wall {}", wall))?;
+    if w.bound || w.glass {
+        return Err(tr("A room boundary or a window front takes no doors or windows").to_string());
+    }
     let (width, height, sill) = match opening {
         Opening::Door => {
             let (w, h) = size.unwrap_or(DOOR_SIZE);
@@ -1792,6 +1911,7 @@ pub fn sync(prj: &mut Project, level: u64) -> Result<(), String> {
 /// with it (R12.1: not onto the next wall where it was).
 fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32; 2])>) -> Result<(), String> {
     nodes::fill_corners(&mut level_mut(prj, level)?.walls);
+    fit_fronts(prj, level)?;
     // Where the devices on the walls of the rooms are in the building: they go back onto
     // the wall there when the rooms change (the numbers of their walls may change).
     let mut anchors = wall_anchors(prj, level);
@@ -2023,10 +2143,141 @@ pub fn facade_pieces(lv: &Level, w: &BuildingWall, height: f32) -> Vec<(Vec<[f32
         .collect()
 }
 
-/// The window of wall `w` that makes it a window front: from the floor over nearly all
-/// its length.
+/// The window of wall `w` that makes it a window front: from the floor over its length
+/// (R17.6: the window of a wall marked [`BuildingWall::glass`]).
 pub fn window_front(w: &BuildingWall) -> Option<&WallOpening> {
-    w.openings.iter().find(|o| o.opening == Opening::Window && o.sill <= 0.5 && o.width >= w.length() - 1000.0)
+    w.openings.iter().find(|o| o.opening == Opening::Window && (w.glass || (o.sill <= 0.5 && o.width >= w.length() - 1000.0)))
+}
+
+/// Room left between the glass of a window front and the walls at its ends, mm.
+const FRONT_MARGIN: f32 = 50.0;
+
+/// The glass of window front `w` among `walls` (R17.6): from where the walls at its ends
+/// leave it free, (start, width); `None` where too short for glass.
+fn front_span(walls: &[BuildingWall], w: &BuildingWall) -> Option<(f32, f32)> {
+    let len = w.length();
+    let (mut lo, mut hi) = (0.0f32, len);
+    for (c0, c1) in blocked_stretches(walls, w) {
+        if c1 <= lo + 1.0 || c0 >= hi - 1.0 {
+            continue;
+        }
+        if (c0 + c1) / 2.0 < len / 2.0 {
+            lo = lo.max(c1);
+        } else {
+            hi = hi.min(c0);
+        }
+    }
+    let (lo, hi) = (lo + FRONT_MARGIN, hi - FRONT_MARGIN);
+    (hi - lo >= 300.0).then_some((lo, hi - lo))
+}
+
+/// The lengths of wall `w` among `walls` between the walls at its ends (R17.3): clear,
+/// between their faces it meets first, and outside, between their far faces; its length
+/// at an end with no wall.
+pub fn face_lengths(walls: &[BuildingWall], w: &BuildingWall) -> (f32, f32) {
+    let len = w.length();
+    let (mut lo, mut hi, mut out_lo, mut out_hi) = (0.0f32, len, 0.0f32, len);
+    for (c0, c1) in blocked_stretches(walls, w) {
+        if (c0 + c1) / 2.0 < len / 2.0 {
+            lo = lo.max(c1);
+            out_lo = out_lo.min(c0);
+        } else {
+            hi = hi.min(c0);
+            out_hi = out_hi.max(c1);
+        }
+    }
+    (hi - lo, out_hi - out_lo)
+}
+
+/// Fits the window of every window front of level `level` to its length (R17.6: a window
+/// front gets longer with its glass, not with a piece of wall); a wall of an older project
+/// with a window from the floor over nearly all its length becomes a window front.
+fn fit_fronts(prj: &mut Project, level: u64) -> Result<(), String> {
+    let walls = level_of(prj, level)?.walls.clone();
+    for w in walls.iter().filter(|w| !w.bound && (w.glass || window_front(w).is_some())) {
+        let span = front_span(&walls, w);
+        let old = window_front(w).cloned();
+        let id = match &old {
+            Some(o) => o.id,
+            None => prj.new_id(),
+        };
+        let height = old.as_ref().map_or(DOOR_SIZE.1, |o| o.height);
+        if let Some(x) = level_mut(prj, level)?.walls.iter_mut().find(|x| x.id == w.id) {
+            x.glass = true;
+            x.openings.clear();
+            if let Some((at, width)) = span {
+                x.openings.push(WallOpening { id, opening: Opening::Window, at, width, height, sill: 0.0, swing: Swing::LeftIn, left: true });
+            }
+        }
+    }
+    Ok(())
+}
+
+/// What a path of a level drawn as a wall is (R17.1, R17.6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WallKind {
+    /// A wall with its doors and windows.
+    Wall,
+    /// Glass from end to end.
+    WindowFront,
+    /// No wall: it closes a room with the walls ([`add_bound`]).
+    Bound,
+}
+
+impl WallKind {
+    /// The kind of wall `w`.
+    pub fn of(w: &BuildingWall) -> Self {
+        if w.bound {
+            Self::Bound
+        } else if w.glass || window_front(w).is_some() {
+            Self::WindowFront
+        } else {
+            Self::Wall
+        }
+    }
+
+    /// The kind named `name` (`wall`, `window_front`, `room_boundary`).
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "wall" => Some(Self::Wall),
+            "window_front" => Some(Self::WindowFront),
+            "room_boundary" | "bound" => Some(Self::Bound),
+            _ => None,
+        }
+    }
+}
+
+/// Makes wall `id` of level `level` a wall, a window front or a room boundary (R17.1):
+/// it keeps its thickness, or gets `thickness` (a room boundary drawn as one: an outer
+/// wall's without); a window
+/// front or a room boundary loses its doors and windows, a room boundary its facade.
+pub fn set_wall_kind(prj: &mut Project, level: u64, id: u64, kind: WallKind, thickness: Option<f32>) -> Result<(), String> {
+    let lv = level_mut(prj, level)?;
+    let w = lv.walls.iter_mut().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?;
+    let was = WallKind::of(w);
+    if was == kind && thickness.is_none() {
+        return Ok(());
+    }
+    match kind {
+        WallKind::Bound => {
+            // (Its thickness stays: the walls ending at its faces keep the room closed.)
+            (w.bound, w.glass, w.facade) = (true, false, 0.0);
+            w.openings.clear();
+        }
+        WallKind::Wall | WallKind::WindowFront => {
+            if (w.bound && w.thickness <= BOUND) || thickness.is_some() {
+                let t = thickness.unwrap_or(OUTER_WALL);
+                check_wall(w.a, w.b, t)?;
+                w.thickness = t;
+            }
+            w.bound = false;
+            w.glass = kind == WallKind::WindowFront;
+            if was == WallKind::WindowFront || kind == WallKind::WindowFront {
+                w.openings.clear();
+            }
+        }
+    }
+    sync(prj, level)
 }
 
 /// The item is the stand-in of a room boundary in its room (R16.10): a window over the
@@ -2065,9 +2316,46 @@ pub fn glass_corners(lv: &Level) -> Vec<GlassCorner> {
         cross([p2[0] - p1[0], p2[1] - p1[1]], od) / cross(w.dir(), od)
     };
     let mut out = Vec::new();
+    for c in corner_fronts(lv) {
+        let (w, o) = (&lv.walls[c.w], &lv.walls[c.o]);
+        let (wh, oh) = (w.thickness / 2.0, o.thickness / 2.0);
+        let (ws, os) = (c.ws, c.os);
+        let mut quads = Vec::new();
+        let mut lines = Vec::new();
+        let mut corner = [[0.0f32; 2]; 3];
+        for (k, f) in [1.0f32, 0.0, -1.0].into_iter().enumerate() {
+            let u = meet(w, ws * wh * f, o, os * oh * f);
+            corner[k] = w.at(u, ws * wh * f);
+            lines.push([w.at(c.wend, ws * wh * f), corner[k]]);
+            lines.push([corner[k], o.at(c.oend, os * oh * f)]);
+        }
+        quads.push([w.at(c.wend, ws * wh), corner[0], corner[2], w.at(c.wend, -ws * wh)]);
+        quads.push([corner[0], o.at(c.oend, os * oh), o.at(c.oend, -os * oh), corner[2]]);
+        out.push((quads, lines));
+    }
+    out
+}
+
+/// Two window fronts of a level meeting at a corner: their indices, the end of each at the
+/// corner (`wu`, `ou`), where its glass ends there (`wend`, `oend`) and its outside.
+struct CornerFronts {
+    w: usize,
+    wu: f32,
+    wend: f32,
+    ws: f32,
+    o: usize,
+    ou: f32,
+    oend: f32,
+    os: f32,
+}
+
+/// The corners of level `lv` where two window fronts meet (R16.8).
+fn corner_fronts(lv: &Level) -> Vec<CornerFronts> {
+    let cross = |a: [f32; 2], b: [f32; 2]| a[0] * b[1] - a[1] * b[0];
+    let mut out = Vec::new();
     for (i, w) in lv.walls.iter().enumerate() {
         let (Some(wf), Some(ws)) = (window_front(w), outer_side(lv, w)) else { continue };
-        for o in lv.walls.iter().skip(i + 1) {
+        for (j, o) in lv.walls.iter().enumerate().skip(i + 1) {
             let (Some(of), Some(os)) = (window_front(o), outer_side(lv, o)) else { continue };
             if cross(w.dir(), o.dir()).abs() < 0.5 {
                 continue;
@@ -2082,22 +2370,20 @@ pub fn glass_corners(lv: &Level) -> Vec<GlassCorner> {
             };
             let wend = if wu == 0.0 { wf.at } else { wf.at + wf.width };
             let oend = if ou == 0.0 { of.at } else { of.at + of.width };
-            let (wh, oh) = (w.thickness / 2.0, o.thickness / 2.0);
-            let mut quads = Vec::new();
-            let mut lines = Vec::new();
-            let mut corner = [[0.0f32; 2]; 3];
-            for (k, f) in [1.0f32, 0.0, -1.0].into_iter().enumerate() {
-                let u = meet(w, ws * wh * f, o, os * oh * f);
-                corner[k] = w.at(u, ws * wh * f);
-                lines.push([w.at(wend, ws * wh * f), corner[k]]);
-                lines.push([corner[k], o.at(oend, os * oh * f)]);
-            }
-            quads.push([w.at(wend, ws * wh), corner[0], corner[2], w.at(wend, -ws * wh)]);
-            quads.push([corner[0], o.at(oend, os * oh), o.at(oend, -os * oh), corner[2]]);
-            out.push((quads, lines));
+            out.push(CornerFronts { w: i, wu, wend, ws, o: j, ou, oend, os });
         }
     }
     out
+}
+
+/// The stretches of the walls of level `lv` from the end of their glass to a corner of
+/// glass (R17.5): (wall id, from, to) along the wall; no wall is built there below the
+/// top of the glass.
+pub fn glass_ends(lv: &Level) -> Vec<(u64, f32, f32)> {
+    corner_fronts(lv)
+        .into_iter()
+        .flat_map(|c| [(lv.walls[c.w].id, c.wu.min(c.wend), c.wu.max(c.wend)), (lv.walls[c.o].id, c.ou.min(c.oend), c.ou.max(c.oend))])
+        .collect()
 }
 
 /// Facade a wall gets when its facade is switched on (R16.12), mm.
@@ -2235,7 +2521,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let mut b = [0.0; 2];
             (a[k], b[k], a[c], b[c]) = (lo, hi, mid, mid);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false });
             shared[i].push((lo, hi));
             shared[j].push((lo, hi));
         }
@@ -2266,7 +2552,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { OUTER_WALL } else { 0.0 };
             (a[k], b[k], a[c], b[c]) = (lo - ext(lo), hi + ext(hi), off, off);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false, facade: 0.0, bound: false });
+            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false });
         }
     }
     // The doors and windows of the rooms into the walls they are in.
