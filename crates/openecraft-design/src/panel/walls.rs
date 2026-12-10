@@ -1933,6 +1933,57 @@ pub fn facade_side(lv: &Level, w: &BuildingWall) -> Option<f32> {
     if w.facade <= 0.0 {
         return None;
     }
+    outer_side(lv, w)
+}
+
+/// The facade of wall `w` of level `lv` as a band on its outside (R15.25): its corners
+/// along the face of the wall from its start, its end, then along the outer line back;
+/// at an end where it meets the facade of another wall at an angle it goes on to where
+/// their outer lines meet, so that the corner of the house is filled (R16.28). With it,
+/// whether each end (start, end) meets another facade so.
+pub fn facade_band(lv: &Level, w: &BuildingWall) -> Option<([[f32; 2]; 4], [bool; 2])> {
+    let side = facade_side(lv, w)?;
+    let (len, h, d) = (w.length(), w.thickness / 2.0, w.dir());
+    let outer = w.at(0.0, side * (h + w.facade));
+    let cross = |a: [f32; 2], b: [f32; 2]| a[0] * b[1] - a[1] * b[0];
+    let mut ends = [(0.0, false), (len, false)];
+    for (k, (u, met)) in ends.iter_mut().enumerate() {
+        let tip = w.at(*u, 0.0);
+        for o in lv.walls.iter().filter(|o| o.id != w.id) {
+            let Some(os) = facade_side(lv, o) else { continue };
+            let od = o.dir();
+            let k_ = cross(d, od);
+            if k_.abs() < 0.5 {
+                continue;
+            }
+            // (The end on the other wall or at its end.)
+            let t = ((tip[0] - o.a[0]) * od[0] + (tip[1] - o.a[1]) * od[1]).clamp(0.0, o.length());
+            let near = o.at(t, 0.0);
+            if (near[0] - tip[0]).hypot(near[1] - tip[1]) > (o.thickness + w.thickness) / 2.0 + 1.0 {
+                continue;
+            }
+            let p2 = o.at(0.0, os * (o.thickness / 2.0 + o.facade));
+            let at = cross([p2[0] - outer[0], p2[1] - outer[1]], od) / k_;
+            // Out beyond this end, not far.
+            let beyond = if k == 0 { -at } else { at - len };
+            if beyond > -1.0 && beyond <= o.thickness + o.facade + 1.0 {
+                *u = at;
+                *met = true;
+            }
+        }
+    }
+    let [(u0, met0), (u1, met1)] = ends;
+    let (inner, out) = (side * h, side * (h + w.facade));
+    Some(([w.at(u0, inner), w.at(u1, inner), w.at(u1, out), w.at(u0, out)], [met0, met1]))
+}
+
+/// Facade a wall gets when its facade is switched on (R16.12), mm.
+pub const FACADE: f32 = 140.0;
+
+/// The outside of wall `w` of level `lv` (R16.12): 1 to its left, -1 to its right, the side
+/// with no room where the other one has one; `None` for a wall between two rooms or with
+/// no room beside it.
+pub fn outer_side(lv: &Level, w: &BuildingWall) -> Option<f32> {
     let indoor = |s: f32| {
         let q = w.at(w.length() / 2.0, s * (w.thickness / 2.0 + 50.0));
         lv.spaces.iter().any(|sp| !sp.outdoor && super::inside_outline(&sp.outline, q))

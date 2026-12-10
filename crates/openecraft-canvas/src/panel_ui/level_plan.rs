@@ -933,11 +933,20 @@ impl PanelUi {
             }
         }
         // The facades on the outside of outer walls (R15.25): a light band.
+        // Filled round the corners of the house where two facades meet (R16.28): their outer
+        // lines and their free ends drawn.
         for w in &lv.walls {
-            let Some(side) = walls::facade_side(&lv, w) else { continue };
-            let (len, h) = (w.length(), w.thickness / 2.0);
-            let c = [w.at(0.0, side * h), w.at(len, side * h), w.at(len, side * (h + w.facade)), w.at(0.0, side * (h + w.facade))];
-            painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), opaque(pal.canvas, pal.line, 0.2), Stroke::new(0.8, pal.line)));
+            let Some((c, met)) = walls::facade_band(&lv, w) else { continue };
+            let c = c.map(to_screen);
+            painter.add(Shape::convex_polygon(c.to_vec(), opaque(pal.canvas, pal.line, 0.2), Stroke::NONE));
+            let line = Stroke::new(0.8, pal.line);
+            painter.line_segment([c[3], c[2]], line);
+            if !met[0] {
+                painter.line_segment([c[0], c[3]], line);
+            }
+            if !met[1] {
+                painter.line_segment([c[1], c[2]], line);
+            }
         }
         // The walls: filled, their outline where no other wall covers it, open at doors and
         // windows; the one under the pointer or selected highlighted.
@@ -1351,15 +1360,20 @@ impl PanelUi {
                 }
             }
             ui.end_row();
-            // The facade on its outside (R15.25), for an outer wall.
-            ui.label(tr("Facade")).on_hover_text(tr("Thickness of the facade (insulation, cladding) on the outside of an outer wall: devices outside sit on it"));
-            let mut f = w.facade;
-            if ui.add(egui::DragValue::new(&mut f).speed(5.0).range(0.0..=1000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed() {
-                if let Err(e) = walls::set_facade(prj, level, w.id, f) {
-                    self.status = e;
+            // The facade on its outside (R15.25), switched on and set for an outer wall (R16.12).
+            if bld::level_by_id(&prj.layout, level).is_some_and(|lv| walls::outer_side(lv, &w).is_some()) {
+                let mut on = w.facade > 0.0;
+                ui.checkbox(&mut on, tr("Facade")).on_hover_text(tr("Thickness of the facade (insulation, cladding) on the outside of an outer wall: devices outside sit on it"));
+                let mut f = w.facade;
+                let changed = ui.add_enabled(on, egui::DragValue::new(&mut f).speed(5.0).range(0.0..=1000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed();
+                if on != (w.facade > 0.0) || changed {
+                    let f = if !on { 0.0 } else if f > 0.0 { f } else { walls::FACADE };
+                    if let Err(e) = walls::set_facade(prj, level, w.id, f) {
+                        self.status = e;
+                    }
                 }
+                ui.end_row();
             }
-            ui.end_row();
             // Placed by dimension: the clear width to the next wall on either side.
             for (clear, sign, dir) in [(left, 1.0, n), (right, -1.0, [-n[0], -n[1]])] {
                 let Some(clear) = clear else { continue };

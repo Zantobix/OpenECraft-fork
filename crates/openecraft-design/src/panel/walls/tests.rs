@@ -1139,3 +1139,45 @@ fn no_device_goes_on_a_window_front() {
     let at = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), wz, it).unwrap().at;
     assert!(at[1] > 50.0, "not on the window front: {at:?}");
 }
+
+#[test]
+fn only_outer_walls_have_an_outside_for_a_facade() {
+    // R16.12: the facade is offered on the walls round the house, not between its rooms.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let wall = |id: u64| lv.walls.iter().find(|x| x.id == id).unwrap();
+    for id in &w[..4] {
+        assert!(outer_side(lv, wall(*id)).is_some(), "{id}");
+    }
+    assert!(outer_side(lv, wall(w[4])).is_none());
+    // Switched on it gets a facade, on its outside.
+    set_facade(&mut prj, level, w[0], FACADE).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let front = lv.walls.iter().find(|x| x.id == w[0]).unwrap();
+    assert_eq!(facade_side(lv, front), outer_side(lv, front));
+}
+
+#[test]
+fn facades_meeting_at_a_corner_of_the_house_fill_it() {
+    // R16.28: the front (outer face z -365) and the left wall (outer face x -365), both
+    // with 140 mm of facade: their bands reach the corner x -505, z -505.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    set_facade(&mut prj, level, w[0], FACADE).unwrap();
+    set_facade(&mut prj, level, w[2], FACADE).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let corner = [-OUTER_WALL - FACADE, -OUTER_WALL - FACADE];
+    for id in [w[0], w[2]] {
+        let (c, met) = facade_band(lv, lv.walls.iter().find(|x| x.id == id).unwrap()).unwrap();
+        assert_eq!(met.iter().filter(|m| **m).count(), 1, "{id}: {c:?}");
+        assert!(c.iter().any(|q| (q[0] - corner[0]).abs() < 0.5 && (q[1] - corner[1]).abs() < 0.5), "{id}: {c:?}");
+    }
+    // Without a facade beside it, the band ends with the wall.
+    let (c, met) = facade_band(lv, lv.walls.iter().find(|x| x.id == w[0]).unwrap()).unwrap();
+    let right = c.iter().map(|q| q[0]).fold(f32::MIN, f32::max);
+    assert!(!met[0] || !met[1]);
+    assert!((right - (7115.0 + OUTER_WALL)).abs() < 0.5, "{c:?}");
+}
