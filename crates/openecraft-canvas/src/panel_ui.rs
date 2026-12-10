@@ -813,6 +813,8 @@ pub struct PanelUi {
     /// Wall of a level drawn from walls selected in its floor plan (its id), and the one
     /// being dragged.
     level_wall: Option<u64>,
+    /// The wall asked to be removed, marked until Delete is pressed again (R16.21).
+    level_wall_remove: Option<u64>,
     level_drag: Option<level_plan::LevelDrag>,
     /// Door, window or penetration of a level drawn from walls selected in its floor plan.
     level_opening: Option<u64>,
@@ -1080,6 +1082,7 @@ impl Default for PanelUi {
             confirm_remove: None,
             plan_inner: None,
             level_wall: None,
+            level_wall_remove: None,
             level_drag: None,
             level_opening: None,
             level_circuits: (u64::MAX, Vec::new()),

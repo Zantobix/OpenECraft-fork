@@ -2606,6 +2606,7 @@ Remove the language (its translations stay in the dictionary)	Sprache entfernen 
 Remove the macro box (its items stay)	Makrokasten entfernen (seine Elemente bleiben)	Supprimer la boîte de macro (ses éléments restent)	Eliminar la caja de macro (sus elementos se quedan)
 Remove the mounting plane with everything mounted on it	Die Montageebene mit allem entfernen, was darauf montiert ist	Retirer le plan de montage avec tout ce qui y est monté	Quitar el plano de montaje con todo lo montado sobre él
 Remove the value	Wert entfernen	Supprimer la valeur	Eliminar el valor
+Remove the wall marked red with its doors and windows? Press Del again or click the button again; Esc keeps it	Die rot markierte Wand mit ihren Türen und Fenstern entfernen? Noch einmal Entf drücken oder die Schaltfläche noch einmal klicken; Esc behält sie	Supprimer le mur marqué en rouge avec ses portes et fenêtres ? Appuyez de nouveau sur Suppr ou cliquez de nouveau sur le bouton ; Échap le conserve	¿Quitar el muro marcado en rojo con sus puertas y ventanas? Pulse Supr otra vez o haga clic otra vez en el botón; Esc lo conserva
 Remove the {} messages no longer reported	Die {} nicht mehr gemeldeten Meldungen entfernen	Retirer les {} messages qui ne sont plus signalés	Quitar los {} mensajes que ya no se notifican
 Remove unused	Unbenutzte entfernen	Supprimer les inutilisés	Eliminar los no usados
 Remove unused entries	Unbenutzte Einträge entfernen	Supprimer les entrées inutilisées	Eliminar entradas no usadas
@@ -3704,6 +3705,7 @@ X {}  Y {} mm · {}	X {}  Y {} mm · {}	X {}  Y {} mm · {}	X {}  Y {} mm · {}
 Y from the row of the page path	Y aus der Zeile des Seitenpfads	Y depuis la ligne du chemin de page	Y de la fila de la ruta de página
 YYYY-MM-DD	JJJJ-MM-TT	AAAA-MM-JJ	AAAA-MM-DD
 Year-month-day	Jahr-Monat-Tag	Année-mois-jour	Año-mes-día
+Yes, remove the wall	Ja, Wand entfernen	Oui, supprimer le mur	Sí, quitar el muro
 You are responsible for the data	Sie sind für die Daten verantwortlich	Vous êtes responsable des données	Usted es responsable de los datos
 You may only view this project.	Sie dürfen dieses Projekt nur ansehen.	Vous pouvez seulement consulter ce projet.	Solo puede ver este proyecto.
 You may review this project: comments, markup and approvals, no other changes.	Sie dürfen dieses Projekt prüfen: Kommentare, Markierungen und Freigaben, keine anderen Änderungen.	Vous pouvez réviser ce projet : commentaires, annotations et approbations, aucune autre modification.	Puede revisar este proyecto: comentarios, marcas y aprobaciones, ningún otro cambio.

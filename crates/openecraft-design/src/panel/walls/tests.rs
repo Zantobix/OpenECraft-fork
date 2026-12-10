@@ -1210,3 +1210,20 @@ fn two_window_fronts_meeting_at_a_corner_have_glass_round_it() {
         assert!(lines.iter().any(|l| near(l[1], x, z)), "{x} {z}: {lines:?}");
     }
 }
+
+#[test]
+fn rooms_stay_when_an_outer_wall_is_removed() {
+    // R16.22: the front wall gone, the rooms stay as they were (grey on the plan) while the
+    // other walls still span them.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let before = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().spaces.clone();
+    set_wall(&mut prj, level, w[0], None, None, None, true).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    assert_eq!(lv.spaces.len(), 2, "{:?}", lv.spaces);
+    for (a, b) in before.iter().zip(&lv.spaces) {
+        assert_eq!(bounds(&a.outline), bounds(&b.outline), "{}", a.name);
+    }
+    assert_eq!(crate::panel::rooms(&prj.layout).len(), 2);
+}

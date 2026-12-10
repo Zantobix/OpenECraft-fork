@@ -380,6 +380,10 @@ impl PanelUi {
             let sc = crate::shortcuts::get(ui.ctx());
             let (esc, delete) = ui.input(|i| (i.key_pressed(Key::Escape), sc.cmd_pressed(i, Cmd::Delete)));
             let (enter, back) = ui.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Backspace)));
+            // (A wall asked to be removed stays when another one is chosen or Esc pressed.)
+            if esc || self.level_wall_remove != self.level_wall {
+                self.level_wall_remove = None;
+            }
             if esc {
                 if self.wall_points.is_empty() {
                     self.set_tool(Tool::Select);
@@ -423,8 +427,7 @@ impl PanelUi {
                     Err(e) => e,
                 };
             } else if let Some(id) = self.level_wall.filter(|_| delete) {
-                self.level_wall = None;
-                self.status = remove_wall(prj, level, id);
+                self.status = self.ask_remove_wall(prj, level, id);
             }
         }
 
@@ -956,7 +959,14 @@ impl PanelUi {
         for (k, w) in lv.walls.iter().enumerate() {
             let (len, h) = (w.length(), w.thickness / 2.0);
             let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
-            let fill = if active { opaque(pal.canvas, pal.selected, 0.6) } else { opaque(pal.canvas, pal.line, 0.55) };
+            let fill = if self.level_wall_remove == Some(w.id) {
+                // Asked to be removed (R16.21).
+                opaque(pal.canvas, pal.error, 0.7)
+            } else if active {
+                opaque(pal.canvas, pal.selected, 0.6)
+            } else {
+                opaque(pal.canvas, pal.line, 0.55)
+            };
             let mut ops: Vec<&openecraft_core::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
             ops.sort_by(|a, b| a.at.total_cmp(&b.at));
             let mut from = 0.0;
@@ -1419,9 +1429,10 @@ impl PanelUi {
                     Err(e) => e,
                 };
             }
-            if ui.button(tr("Remove wall")).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
-                self.status = remove_wall(prj, level, w.id);
-                self.level_wall = None;
+            let sure = self.level_wall_remove == Some(w.id);
+            let label = if sure { tr("Yes, remove the wall") } else { tr("Remove wall") };
+            if ui.button(label).on_hover_text(tr("Removes the wall with its doors and windows (Del)")).clicked() {
+                self.status = self.ask_remove_wall(prj, level, w.id);
             }
         });
         true
@@ -1570,6 +1581,20 @@ fn plan_symbols(items: &[openecraft_core::installation::Placed], bp: &panel::Sit
 /// the building): they grow with it, 3 at a whole level.
 fn symbol_scale(zoom: f32) -> f32 {
     (zoom * 60.0).clamp(2.5, 9.0)
+}
+
+impl PanelUi {
+    /// Removing wall `id` asked for (Delete, the button): the first time it is marked red
+    /// with a warning, the second time it goes (R16.21). The message to show.
+    fn ask_remove_wall(&mut self, prj: &mut Project, level: u64, id: u64) -> String {
+        if self.level_wall_remove != Some(id) {
+            self.level_wall_remove = Some(id);
+            return tr("Remove the wall marked red with its doors and windows? Press Del again or click the button again; Esc keeps it").to_string();
+        }
+        self.level_wall_remove = None;
+        self.level_wall = None;
+        remove_wall(prj, level, id)
+    }
 }
 
 /// Removes wall `id` of level `level`; rooms joined by it give their devices the location

@@ -354,3 +354,21 @@ fn a_window_front_is_glazed_over_its_free_length() {
     assert_eq!((o.opening, o.sill), (Opening::Window, 0.0));
     assert!(o.width > 4000.0 && o.width < 5000.0 - 240.0, "{}", o.width);
 }
+
+#[test]
+fn a_wall_is_removed_only_when_asked_twice() {
+    // R16.21: the first time it is marked with a warning, the second time it goes.
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let id = walls::add_wall(&mut prj, level, [0.0, 0.0], [4000.0, 0.0], 240.0).unwrap();
+    let mut ui = PanelUi::default();
+    ui.level_wall = Some(id);
+    let warning = ui.ask_remove_wall(&mut prj, level, id);
+    assert!(warning.contains("Del"), "{warning}");
+    assert_eq!(ui.level_wall_remove, Some(id));
+    assert_eq!(bld::level_by_id(&prj.layout, level).unwrap().walls.len(), 1, "still there");
+    ui.ask_remove_wall(&mut prj, level, id);
+    assert!(bld::level_by_id(&prj.layout, level).unwrap().walls.is_empty());
+    assert_eq!((ui.level_wall, ui.level_wall_remove), (None, None));
+}
