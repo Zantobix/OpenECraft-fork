@@ -370,7 +370,7 @@ pub const TYPED: &[&str] = &[
     "add_installation_plan_pages", "place_circuit_device", "write_circuit_cables", "set_plan_symbol",
     // management, manufacturing, pages, panel checks
     "share_link", "list_subprojects", "list_model_options", "check_project_data", "discard_subproject", "define_model_option", "remove_model_option", "assign_model_option", "unassign_model_option", "set_model_option",
-    "set_accept_properties_from_macros", "apply_model_options", "set_cnc_machine", "machining_strategy", "add_copper_bar", "remove_copper_bar", "copper_bar_rules",
+    "set_accept_properties_from_macros", "apply_model_options", "compress_project", "remove_resolved_state", "set_cnc_machine", "machining_strategy", "add_copper_bar", "remove_copper_bar", "copper_bar_rules",
     "import_enclosure_configuration", "configure_enclosure", "manufacturing_handoff", "production_feedback", "calibrate_machines", "set_page", "set_model_view",
     "cnc_machines", "machining_plan", "cnc_program", "copper_bars", "copper_bar_program", "export_enclosure_configuration", "production_status", "place_copper_bar",
     "check_panel", "panel_thermal", "panel_rules", "set_collision_rule", "set_item_class", "set_enclosure_elevation", "set_enclosure_site",
