@@ -226,6 +226,10 @@ pub struct Building {
     /// Lightning protection system (see `crate::panel::lightning`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lightning: Option<Lightning>,
+    /// The grounds round the buildings (R17.9): one level with the outdoor areas of the
+    /// site, drawn from walls, fences and room boundaries like the levels of a building.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub grounds: bool,
 }
 
 /// Material of an earth electrode or of the conductors and rods of a lightning
@@ -737,6 +741,10 @@ pub struct BuildingWall {
     /// holds no other doors or windows.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub glass: bool,
+    /// A room boundary drawn as a garden fence (R17.12): it closes in an area like a room
+    /// boundary and stands as a fence.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub fence: bool,
 }
 
 impl BuildingWall {

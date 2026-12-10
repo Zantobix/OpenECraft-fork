@@ -197,7 +197,7 @@ pub static COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "add_fence",
-        help: tr_const!("Adds a garden fence to a level from x1 / z1 to x2 / z2 (50 mm thick, 1.2 m high); a fence bounds no room"),
+        help: tr_const!("Adds a garden fence to a level from x1 / z1 to x2 / z2 (50 mm thick, 1.2 m high); on a level of a building it bounds no room, on the grounds plan it closes in outdoor areas like a room boundary"),
         params: &[
             param("building", Kind::Str, BUILDING),
             param("level", Kind::Str, LEVEL),
@@ -236,13 +236,25 @@ pub static COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|prj| add_window_front(prj, a)),
     },
     CtxSpec {
+        name: "add_grounds",
+        help: tr_const!("Makes the grounds plan, where there is none yet: a level of its own for the outdoor areas of the site, drawn from garden fences, room boundaries and walls; gives its building and level"),
+        params: &[],
+        run: |c, _| c.edit(add_grounds),
+    },
+    CtxSpec {
+        name: "rooms_into_grounds",
+        help: tr_const!("Takes the rooms and outdoor areas of the site outside the buildings into the grounds plan where they stand: their sides become walls, an outdoor area's room boundaries"),
+        params: &[],
+        run: |c, _| c.edit(rooms_into_grounds),
+    },
+    CtxSpec {
         name: "set_wall_kind",
-        help: tr_const!("Makes a wall of a level a wall, a window front (glass from end to end) or a room boundary (no wall); a window front or a room boundary loses its doors and windows"),
+        help: tr_const!("Makes a wall of a level a wall, a window front (glass from end to end), a room boundary (no wall) or a garden fence closing in an area; a window front, a room boundary or a fence loses its doors and windows"),
         params: &[
             param("building", Kind::Str, BUILDING),
             param("level", Kind::Str, LEVEL),
             param("wall", Kind::Int, tr_const!("Id of the wall (as listed by list_walls)")),
-            param("kind", Kind::Str, tr_const!("wall, window_front or room_boundary")),
+            param("kind", Kind::Str, tr_const!("wall, window_front, room_boundary or fence")),
             optional("thickness", Kind::Num, tr_const!("Thickness of the wall in mm (default: as it is)")),
         ],
         run: |c, a| c.edit(|prj| set_wall_kind(prj, a)),
@@ -325,7 +337,7 @@ fn walls_json(prj: &Project, level: u64) -> Value {
         .iter()
         .map(|w| {
             let openings: Vec<Value> = w.openings.iter().map(|o| json!({ "id": o.id, "kind": o.opening.key(), "at": o.at, "width": o.width, "height": o.height, "sill": o.sill, "opens": o.swing.key(), "side": if o.left { "left" } else { "right" } })).collect();
-            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings, "bound": w.bound, "glass": w.glass })
+            json!({ "id": w.id, "from": w.a, "to": w.b, "thickness": w.thickness, "length": w.length(), "openings": openings, "bound": w.bound, "glass": w.glass, "fence": w.fence })
         })
         .collect();
     let spaces: Vec<Value> = lv.spaces.iter().map(|s| json!({ "name": s.name, "corners": s.outline, "outdoor": s.outdoor, "follows_walls": s.seed.is_some() })).collect();
@@ -392,8 +404,30 @@ fn remove_wall_corner(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn add_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     let p = |x: &str, z: &str| [a.num(x).unwrap_or(0.0), a.num(z).unwrap_or(0.0)];
+    // (On the grounds a path closing in outdoor areas, R17.12.)
+    if bld::is_grounds_level(&prj.layout, level) {
+        let id = walls::add_fence_path(prj, level, p("x1", "z1"), p("x2", "z2"))?;
+        let mut v = walls_json(prj, level);
+        v["id"] = json!(id);
+        return Ok(v);
+    }
     let id = walls::add_fence(prj, level, p("x1", "z1"), p("x2", "z2"))?;
     Ok(json!({ "id": id }))
+}
+
+fn add_grounds(prj: &mut Project) -> Result<Value, String> {
+    let level = walls::grounds::add_grounds(prj);
+    let bi = bld::grounds(&prj.layout).ok_or_else(|| tr("No grounds plan").to_string())?;
+    let b = &prj.layout.buildings[bi];
+    Ok(json!({ "building": b.name, "level": b.levels[0].name, "id": level }))
+}
+
+fn rooms_into_grounds(prj: &mut Project) -> Result<Value, String> {
+    let (rooms, walls) = walls::grounds::rooms_into_grounds(prj)?;
+    let mut v = add_grounds(prj)?;
+    v["rooms"] = json!(rooms);
+    v["walls"] = json!(walls);
+    Ok(v)
 }
 
 fn add_room_boundary(prj: &mut Project, a: &Args) -> Result<Value, String> {

@@ -57,6 +57,22 @@ pub fn building_of(layout: &Layout, ri: usize) -> Option<usize> {
     find_level(layout, e.level).map(|(bi, _)| bi)
 }
 
+/// The grounds (R17.9): the building that holds the level of the outdoor areas of the
+/// site, drawn from walls, fences and room boundaries, if there is one.
+pub fn grounds(layout: &Layout) -> Option<usize> {
+    layout.buildings.iter().position(|b| b.grounds)
+}
+
+/// The level of the grounds ([`grounds`]).
+pub fn grounds_level(layout: &Layout) -> Option<u64> {
+    grounds(layout).and_then(|bi| layout.buildings[bi].levels.first()).map(|l| l.id)
+}
+
+/// Level `level` is that of the grounds ([`grounds`]).
+pub fn is_grounds_level(layout: &Layout, level: u64) -> bool {
+    level != 0 && grounds_level(layout) == Some(level)
+}
+
 /// A building by its name (with or without the leading `+`).
 pub fn building_index(layout: &Layout, name: &str) -> Option<usize> {
     let n = name.trim();
@@ -82,7 +98,8 @@ pub fn outdoor_for(layout: &Layout, level: u64) -> Vec<usize> {
         let b = &layout.buildings[bi];
         b.levels.iter().min_by(|x, y| x.elevation.abs().total_cmp(&y.elevation.abs())).is_some_and(|l| l.id == level)
     });
-    rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; e.outdoor && (e.level == level || (ground && e.level == 0)) }).collect()
+    let site = |l: u64| l == 0 || is_grounds_level(layout, l);
+    rooms(layout).into_iter().filter(|&r| { let e = &layout.enclosures[r]; e.outdoor && (e.level == level || (ground && site(e.level))) }).collect()
 }
 
 /// The rooms of level `level` with the outdoor areas of the site it reaches

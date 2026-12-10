@@ -178,7 +178,7 @@ fn a_wall_is_solid_round_its_openings() {
     let w = BuildingWall { id: 1, a: [0.0, 0.0], b: [4000.0, 0.0], thickness: 240.0, openings: vec![
         WallOpening { id: 2, opening: Opening::Door, at: 500.0, width: 1000.0, height: 2100.0, sill: 0.0, swing: Swing::LeftIn, left: true },
         WallOpening { id: 3, opening: Opening::Window, at: 2500.0, width: 1000.0, height: 1200.0, sill: 900.0, swing: Swing::LeftIn, left: true },
-    ], apart: false, facade: 0.0, bound: false, glass: false };
+    ], apart: false, facade: 0.0, bound: false, glass: false, fence: false };
     let p = pieces(&w, 2600.0);
     assert_eq!(p, vec![(0.0, 500.0, 0.0, 2600.0), (500.0, 1500.0, 2100.0, 2600.0), (1500.0, 2500.0, 0.0, 2600.0), (2500.0, 3500.0, 0.0, 900.0), (2500.0, 3500.0, 2100.0, 2600.0), (3500.0, 4000.0, 0.0, 2600.0)]);
 }
@@ -224,7 +224,7 @@ fn a_side_of_a_wall_is_a_wall_of_the_room_there() {
 }
 
 fn wall(id: u64, a: [f32; 2], b: [f32; 2], t: f32) -> BuildingWall {
-    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false }
+    BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false, fence: false }
 }
 
 #[test]

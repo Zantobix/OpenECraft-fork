@@ -100,3 +100,13 @@
   their corner; two window fronts meeting have glass round the corner; doors and windows of
   slanted walls turn with them in 3D, devices and boards on the plan pages; no device goes
   on a window front and no wall into a door or window.
+- **Kinds of path and the grounds (review of 10.12., second):** a path's kind is switched
+  in its properties (`set_wall_kind`), a room boundary also to a wall or a garden fence that
+  closes the area; a window front (`add_window_front`) is a kind of its own whose glass
+  follows its length; removing an outer wall leaves a room boundary and no longer asks
+  first; a straight wall split by walls across it moves as one (`move_wall`, `alone=true`
+  for the stretch); only the walls that change show dimensions while dragging, with clear
+  and outside lengths; a device dragged shows where it will sit; a cabinet on a wall stays
+  where it is when a wall is drawn across its room; no wall stands at a corner of two
+  window fronts in 3D; the *Grounds plan* (`add_grounds`, `rooms_into_grounds`) draws the
+  outdoor areas from garden fences, room boundaries and walls like a level of a building.

@@ -81,18 +81,31 @@ impl PenKind {
 }
 
 /// A choice of the kind of a wall drawn (R15.6), `now` chosen: the kind picked, if another.
-/// (A wall becomes a window front and back, never a garden fence, R16.2.)
+/// (A wall becomes a window front or a room boundary, never a garden fence, R16.2; a room
+/// boundary also a garden fence that closes in an area, R17.12.)
 fn kind_picker(ui: &mut egui::Ui, now: PenKind) -> Option<PenKind> {
     let mut kind = now;
+    let kinds: &[PenKind] = if matches!(now, PenKind::Bound | PenKind::Fence) { &[PenKind::Wall, PenKind::WindowFront, PenKind::Bound, PenKind::Fence] } else { &[PenKind::Wall, PenKind::WindowFront, PenKind::Bound] };
     ui.horizontal(|ui| {
-        ui.label(tr("Kind")).on_hover_text(tr("What the path is: a wall, a window front or a room boundary"));
+        ui.label(tr("Kind")).on_hover_text(tr("What the path is: a wall, a window front, a room boundary or a garden fence"));
         egui::ComboBox::from_id_salt("pathkind").selected_text(tr(kind.title())).show_ui(ui, |ui| {
-            for k in [PenKind::Wall, PenKind::WindowFront, PenKind::Bound] {
+            for &k in kinds {
                 ui.selectable_value(&mut kind, k, tr(k.title()));
             }
         });
     });
     (kind != now).then_some(kind)
+}
+
+/// A garden fence drawn on level `level` from `a` to `b`: on the grounds one that closes in
+/// outdoor areas like a room boundary (R17.12; its id), on a level of a building one
+/// standing free.
+fn fence_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result<Option<u64>, String> {
+    if bld::is_grounds_level(&prj.layout, level) {
+        walls::add_fence_path(prj, level, a, b).map(Some)
+    } else {
+        walls::add_fence(prj, level, a, b).map(|_| None)
+    }
 }
 
 /// The side of a new pillar, mm (R15.8).
@@ -449,7 +462,7 @@ impl PanelUi {
                             let b = close.or_else(|| self.catch_end(&guides, q, snap_tol)).unwrap_or_else(|| aimed(a, q, &guides, snap_tol, mods.shift));
                             let before = Box::new(prj.layout.clone());
                             let made = match self.pen_kind {
-                                PenKind::Fence => walls::add_fence(prj, level, [a.x, a.y], [b.x, b.y]).map(|_| None),
+                                PenKind::Fence => fence_path(prj, level, [a.x, a.y], [b.x, b.y]),
                                 PenKind::Bound => walls::add_bound(prj, level, [a.x, a.y], [b.x, b.y]).map(Some),
                                 PenKind::WindowFront => walls::add_window_front(prj, level, [a.x, a.y], [b.x, b.y], thickness).map(Some),
                                 _ => walls::add_wall(prj, level, [a.x, a.y], [b.x, b.y], thickness).map(Some),
@@ -949,6 +962,17 @@ impl PanelUi {
             // A room boundary: dashed, nothing built (R16.10).
             if w.bound {
                 let color = if active { pal.selected } else { pal.line };
+                if w.fence {
+                    // A fence closing an area (R17.12): drawn like a garden fence.
+                    let (a, b) = (to_screen(w.a), to_screen(w.b));
+                    painter.line_segment([a, b], Stroke::new(if active { 3.0 } else { 1.5 }, color));
+                    let n = (len / 2000.0).ceil().max(1.0) as usize;
+                    for k in 0..=n {
+                        painter.circle_filled(a + (b - a) * (k as f32 / n as f32), (walls::FENCE / 2.0 * zoom).max(2.0), color);
+                    }
+                    let _ = h;
+                    continue;
+                }
                 painter.extend(Shape::dashed_line(&[to_screen(w.a), to_screen(w.b)], Stroke::new(if active { 2.5 } else { 1.5 }, color), 8.0, 5.0));
                 continue;
             }
@@ -1321,7 +1345,7 @@ impl PanelUi {
         let before = Box::new(prj.layout.clone());
         let made = match self.pen_kind {
             PenKind::Bound => walls::add_bound(prj, level, [from.x, from.y], [to.x, to.y]),
-            PenKind::Fence => walls::add_fence(prj, level, [from.x, from.y], [to.x, to.y]),
+            PenKind::Fence => fence_path(prj, level, [from.x, from.y], [to.x, to.y]).map(|id| id.unwrap_or(0)),
             PenKind::WindowFront => walls::add_window_front(prj, level, [from.x, from.y], [to.x, to.y], t),
             _ => walls::add_wall(prj, level, [from.x, from.y], [to.x, to.y], t),
         };
@@ -1330,7 +1354,7 @@ impl PanelUi {
                 self.pen_undo.push((before, from));
                 self.wall_points = vec![to];
                 self.wall_dim = (length, angle);
-                if self.pen_kind != PenKind::Fence {
+                if id != 0 {
                     self.level_wall = Some(id);
                 }
                 if let Ok(made) = walls::close_areas(prj, level) {
@@ -1439,15 +1463,17 @@ impl PanelUi {
             walls::WallKind::Wall => PenKind::Wall,
             walls::WallKind::WindowFront => PenKind::WindowFront,
             walls::WallKind::Bound => PenKind::Bound,
+            walls::WallKind::Fence => PenKind::Fence,
         };
         ui.label(egui::RichText::new(tr(now.title())).strong());
         if let Some(kind) = kind_picker(ui, now) {
             let to = match kind {
                 PenKind::WindowFront => walls::WallKind::WindowFront,
                 PenKind::Bound => walls::WallKind::Bound,
-                PenKind::Wall | PenKind::Pillar | PenKind::Fence => walls::WallKind::Wall,
+                PenKind::Fence => walls::WallKind::Fence,
+                PenKind::Wall | PenKind::Pillar => walls::WallKind::Wall,
             };
-            let t = (now == PenKind::Bound).then(|| self.wall_thickness.unwrap_or(walls::OUTER_WALL)).filter(|_| w.thickness <= walls::BOUND);
+            let t = matches!(now, PenKind::Bound | PenKind::Fence).then(|| self.wall_thickness.unwrap_or(walls::OUTER_WALL)).filter(|_| w.thickness <= walls::BOUND);
             self.status = match walls::set_wall_kind(prj, level, w.id, to, t) {
                 Ok(()) => tr_fmt!("Now a {}", tr(kind.title())),
                 Err(e) => e,
@@ -1455,8 +1481,10 @@ impl PanelUi {
             return true;
         }
         if w.bound {
-            // A room boundary (R16.10): its length, removed like a wall.
-            ui.label(egui::RichText::new(tr("No wall: it closes the room with the walls; nothing is built or mounted on it")).weak().small());
+            // A room boundary (R16.10) or a fence closing an area (R17.12): its length,
+            // removed like a wall.
+            let tip = if w.fence { tr("A garden fence: it closes in the area with the walls and fences round it") } else { tr("No wall: it closes the room with the walls; nothing is built or mounted on it") };
+            ui.label(egui::RichText::new(tip).weak().small());
             ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
             if ui.button(tr("Remove room boundary")).on_hover_text(tr("Removes the room boundary; its room stays where it can (Del)")).clicked() {
                 self.status = self.remove_wall(prj, level, w.id);

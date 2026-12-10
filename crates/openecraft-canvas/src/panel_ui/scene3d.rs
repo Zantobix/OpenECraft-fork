@@ -2333,9 +2333,9 @@ fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<
     if lv.walls.iter().any(openecraft_core::model::panel::BuildingWall::slanted) {
         solids.extend(panel::walls::joints(&lv.walls).into_iter().map(|c| (c.to_vec(), 0.0, top)));
     }
-    // The garden fences, low (R13.3).
-    for f in &lv.fences {
-        let h = f.thickness / 2.0;
+    // The garden fences, low (R13.3), also those closing an area (R17.12).
+    for f in lv.fences.iter().chain(lv.walls.iter().filter(|w| w.bound && w.fence)) {
+        let h = f.thickness.min(panel::walls::FENCE) / 2.0;
         solids.push((vec![f.at(0.0, h), f.at(f.length(), h), f.at(f.length(), -h), f.at(0.0, -h)], 0.0, panel::walls::FENCE_HEIGHT));
     }
     solids

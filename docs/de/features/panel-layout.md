@@ -728,11 +728,30 @@ und der Verbindungen.
   Quadrat auf einem Wandende); eine eingetippte Länge (nur Ziffern, kein Feld anklicken)
   und Enter setzen die nächste Wand in Richtung des Mauszeigers. Durch Ziehen geänderte
   Wände zeigen Maßlinien und den Winkel als Bogen. Eine Wand wird quer verschoben
-  (`move_wall`), ein Gartenzaun an seinen Enden (`move_fence_point`). *Entfernen* markiert
-  die Wand zuerst rot und entfernt sie erst beim zweiten Druck (*Ja, Wand entfernen*); die
-  Räume bleiben. Türen und Fenster in schrägen Wänden drehen sich in 3D mit; Geräte und
+  (`move_wall`), ein Gartenzaun an seinen Enden (`move_fence_point`). *Entfernen* (oder
+  *Entf*) entfernt eine Wand sofort; eine Außenwand ohne Raum dahinter hinterlässt an ihrer
+  Stelle eine Raumgrenze, damit der Raum geschlossen bleibt, und eine entfernte Raumgrenze
+  erhält ihren Raum, wo die Wände ihn noch schließen. Türen und Fenster in schrägen Wänden drehen sich in 3D mit; Geräte und
   Verteiler an schrägen Wänden drehen sich auf den Plan-Seiten mit der Wand, und auf eine
   Fensterfront wird kein Gerät gesetzt.
+- **Pfadarten, Fensterfronten und Außenanlagen (Review vom 10.12., zweites):** die Art
+  eines Pfads wird in seinen Eigenschaften umgestellt (`set_wall_kind`): Wand, Fensterfront
+  oder Raumgrenze, eine Raumgrenze auch ein Gartenzaun, der die Fläche wie sie schließt;
+  eine zur Wand gemachte Raumgrenze bekommt die gewählte Dicke. Eine Fensterfront
+  (`add_window_front`) ist eine eigene Art: ihr Glas folgt ihrer Länge, sie nimmt keine
+  weiteren Türen oder Fenster auf und hat keine einstellbare Fensterbreite; Wände schließen
+  an ihren Enden an, und wo zwei Fronten an einer Ecke zusammentreffen, steht keine Wand.
+  Eine gerade Wand, die von quer laufenden Wänden geteilt ist, wird beim Querziehen als
+  Ganzes verschoben (`move_wall`; *Alt* oder `alone=true` verschiebt nur das Teilstück).
+  Beim Ziehen zeigen nur die Wände ihr Maß, die sich ändern, den Winkelbogen nur, wo sich
+  eine dreht, mit lichtem und äußerem Maß, wo sie sich unterscheiden; ein gezogenes Gerät
+  zeigt, wo es sitzen wird. Ein Verteiler an einer Wand bleibt, wo er ist, wenn eine Wand
+  durch seinen Raum gezogen wird. *Plan der Außenanlagen* (Kontextmenü des Grundstücks,
+  `add_grounds`) ist eine eigene Etage für die Außenbereiche: dort gezeichnete Gartenzäune
+  schließen Flächen ein, die Außenbereiche werden (`+OUT…`); *In den Plan der
+  Außenanlagen* (`rooms_into_grounds`) übernimmt die auf alte Weise gezeichneten Räume und
+  Außenbereiche des Grundstücks dort, wo sie stehen, einen Außenbereich mit Raumgrenzen
+  ringsum, die sich auf Zaun umstellen lassen.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

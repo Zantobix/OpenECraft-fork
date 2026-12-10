@@ -743,11 +743,30 @@ et des liaisons.
   une extrémité de mur) ; une longueur saisie (chiffres seuls, sans cliquer dans un champ)
   et Entrée posent le mur suivant vers le pointeur. Les murs modifiés en glissant montrent
   des lignes de cote et l'angle en arc. Un mur se déplace en travers (`move_wall`), une
-  clôture de jardin par ses extrémités (`move_fence_point`). *Supprimer* marque d'abord le
-  mur en rouge et ne le supprime qu'au second appui (*Oui, supprimer le mur*) ; les pièces
-  restent. Les portes et fenêtres des murs obliques tournent avec eux en 3D ; les appareils
+  clôture de jardin par ses extrémités (`move_fence_point`). *Supprimer* (ou *Suppr*)
+  supprime un mur aussitôt ; un mur extérieur sans pièce derrière laisse une limite de pièce
+  à sa place, pour que la pièce reste fermée, et une limite de pièce supprimée garde sa
+  pièce là où les murs la ferment encore. Les portes et fenêtres des murs obliques tournent avec eux en 3D ; les appareils
   et coffrets sur des murs obliques tournent avec le mur sur les pages de plan, et aucun
   appareil n'est posé sur une façade vitrée.
+- **Types de tracé, façades vitrées et abords (revue du 10.12., seconde) :** le type d'un
+  tracé se change dans ses propriétés (`set_wall_kind`) : mur, façade vitrée ou limite de
+  pièce, une limite de pièce aussi une clôture de jardin qui ferme la surface comme elle ;
+  une limite de pièce devenue mur prend l'épaisseur choisie. Une façade vitrée
+  (`add_window_front`) est un type à part : son vitrage suit sa longueur, elle ne prend pas
+  d'autres portes ou fenêtres et n'a pas de largeur de fenêtre à régler ; les murs se
+  raccordent à ses extrémités et aucun mur ne reste à un angle où deux façades se
+  rejoignent. Un mur droit coupé par les murs qui le croisent se déplace d'un seul bloc
+  quand on le glisse en travers (`move_wall` ; *Alt* ou `alone=true` ne déplace que le
+  tronçon). Pendant le glissement, seuls les murs qui changent montrent leur cote, l'arc
+  d'angle seulement là où l'un tourne, avec les longueurs intérieure et extérieure quand
+  elles diffèrent ; un appareil glissé montre où il se placera. Un coffret sur un mur reste
+  en place quand un mur traverse sa pièce. *Plan des abords* (menu contextuel du terrain,
+  `add_grounds`) est un niveau propre aux espaces extérieurs : les clôtures de jardin qui y
+  sont dessinées ferment des surfaces, qui deviennent des espaces extérieurs (`+OUT…`) ;
+  *Dans le plan des abords* (`rooms_into_grounds`) y reprend, là où ils se trouvent, les
+  pièces et espaces extérieurs du terrain dessinés à l'ancienne, un espace extérieur fermé
+  par des limites de pièce que l'on change en clôtures.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de

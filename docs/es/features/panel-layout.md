@@ -726,11 +726,30 @@ de tejado, y los enlaces.
   extremo de muro); una longitud tecleada (solo cifras, sin hacer clic en un campo) e Intro
   colocan el muro siguiente hacia el puntero. Los muros cambiados al arrastrar muestran
   líneas de cota y el ángulo como arco. Un muro se desplaza de través (`move_wall`), una
-  valla de jardín por sus extremos (`move_fence_point`). *Quitar* marca primero el muro en
-  rojo y solo lo quita al pulsarlo de nuevo (*Sí, quitar el muro*); las estancias quedan.
+  valla de jardín por sus extremos (`move_fence_point`). *Quitar* (o *Supr*) quita
+  un muro en el acto; un muro exterior sin estancia detrás deja en su lugar un límite de
+  estancia, para que la estancia siga cerrada, y un límite de estancia quitado conserva su
+  estancia donde los muros aún la cierran.
   Las puertas y ventanas de muros oblicuos giran con ellos en 3D; los aparatos y cuadros en
   muros oblicuos giran con el muro en las páginas de plano, y ningún aparato se coloca en
   una fachada acristalada.
+- **Tipos de trazado, ventanales y exteriores (revisión del 10.12., segunda):** el tipo de
+  un trazado se cambia en sus propiedades (`set_wall_kind`): muro, ventanal o límite de
+  estancia, un límite de estancia también una valla de jardín que cierra el área como él;
+  un límite de estancia convertido en muro toma el grosor elegido. Un ventanal
+  (`add_window_front`) es un tipo propio: su vidrio sigue su longitud, no admite otras
+  puertas ni ventanas y no tiene anchura de ventana ajustable; los muros se unen en sus
+  extremos y no queda ningún muro en una esquina donde se encuentran dos ventanales. Un
+  muro recto dividido por los muros que lo cruzan se mueve entero al arrastrarlo de través
+  (`move_wall`; *Alt* o `alone=true` mueve solo el tramo). Al arrastrar, solo los muros
+  que cambian muestran su cota, el arco del ángulo solo donde uno gira, con las longitudes
+  interior y exterior cuando difieren; un aparato arrastrado muestra dónde quedará. Un
+  cuadro en un muro se queda donde está cuando se dibuja un muro a través de su estancia.
+  *Plano de exteriores* (menú contextual del terreno, `add_grounds`) es una planta propia
+  para las áreas exteriores: las vallas de jardín dibujadas allí cierran áreas, que pasan a
+  ser áreas exteriores (`+OUT…`); *Al plano de exteriores* (`rooms_into_grounds`) pasa a
+  él, donde están, las salas y áreas exteriores del terreno dibujadas a la antigua, un
+  área exterior cerrada por límites de estancia que se cambian a vallas.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*

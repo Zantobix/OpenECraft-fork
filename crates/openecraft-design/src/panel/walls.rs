@@ -19,6 +19,7 @@ use crate::model::Project;
 use openecraft_i18n::{tr, tr_fmt};
 
 pub mod anchors;
+pub mod grounds;
 mod nodes;
 pub use anchors::{add_anchor, add_fence, anchors, fence_points, fence_to_wall, move_anchor, move_fence_point, remove_anchor, remove_fence, wall_to_fence, FENCE, FENCE_HEIGHT};
 
@@ -97,6 +98,12 @@ pub fn add_window_front(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2],
     add_path_of(prj, level, a, b, thickness, WallKind::WindowFront)
 }
 
+/// Adds a garden fence to level `level` from `a` to `b` that closes in an area like a room
+/// boundary (R17.12: a path of the grounds). Gives its id.
+pub fn add_fence_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result<u64, String> {
+    add_path_of(prj, level, a, b, FENCE, WallKind::Fence)
+}
+
 /// [`add_wall`], or [`add_bound`] with `bound`.
 fn add_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32, bound: bool) -> Result<u64, String> {
     add_path_of(prj, level, a, b, thickness, if bound { WallKind::Bound } else { WallKind::Wall })
@@ -104,14 +111,14 @@ fn add_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: 
 
 /// A path of kind `kind` added to level `level`.
 fn add_path_of(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickness: f32, kind: WallKind) -> Result<u64, String> {
-    let (bound, glass) = (kind == WallKind::Bound, kind == WallKind::WindowFront);
+    let (bound, glass, fence) = (matches!(kind, WallKind::Bound | WallKind::Fence), kind == WallKind::WindowFront, kind == WallKind::Fence);
     check_wall(a, b, thickness)?;
     if into_opening(&level_of(prj, level)?.walls, a, b, thickness) {
         return Err(tr("A wall cannot be placed in a door or window").to_string());
     }
     let id = prj.new_id();
     let lv = level_mut(prj, level)?;
-    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0, bound, glass });
+    lv.walls.push(BuildingWall { id, a, b, thickness, openings: Vec::new(), apart: false, facade: 0.0, bound, glass, fence });
     tidy(&mut lv.walls);
     // A wall in line with one there is part of it now.
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
@@ -178,7 +185,7 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
         // An opening goes with the piece its middle lies in (or the next one).
         let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
         let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
-        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound, glass: w.glass });
+        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound, glass: w.glass, fence: w.fence });
         made.push(pid);
     }
     let lv = level_mut(prj, level)?;
@@ -239,7 +246,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
         for i in 0..walls.len() {
             for j in 0..walls.len() {
                 let (wi, wj) = (&walls[i], &walls[j]);
-                if i == j || (wi.apart && wj.apart) || wi.bound != wj.bound || wi.glass != wj.glass || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
+                if i == j || (wi.apart && wj.apart) || wi.bound != wj.bound || wi.glass != wj.glass || wi.fence != wj.fence || (wi.thickness - wj.thickness).abs() > 0.5 || (wi.dir()[0] * wj.dir()[0] + wi.dir()[1] * wj.dir()[1]).abs() < 0.99 {
                     continue;
                 }
                 let (d, n) = (wi.dir(), wi.left());
@@ -263,7 +270,7 @@ pub fn tidy(walls: &mut Vec<BuildingWall>) {
                     let (x0, x1) = (u(wj.at(o.at, 0.0)), u(wj.at(o.at + o.width, 0.0)));
                     ops.push(WallOpening { at: x0.min(x1) - lo, left: if same { o.left } else { !o.left }, ..o.clone() });
                 }
-                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade), bound: wi.bound, glass: wi.glass };
+                let merged = BuildingWall { id: wi.id, a: wi.at(lo, 0.0), b: wi.at(hi, 0.0), thickness: wi.thickness, openings: ops, apart: false, facade: wi.facade.max(wj.facade), bound: wi.bound, glass: wi.glass, fence: wi.fence };
                 walls[i] = merged;
                 walls.remove(j);
                 continue 'again;
@@ -443,9 +450,11 @@ pub fn close_areas(prj: &mut Project, level: u64) -> Result<Vec<usize>, String> 
             skipped.push(area);
             continue;
         }
-        let name = super::free_name(&prj.layout, "+ROOM");
+        // (On the grounds an outdoor area, R17.9.)
+        let open = super::buildings::is_grounds_level(&prj.layout, level);
+        let name = super::free_name(&prj.layout, if open { "+OUT" } else { "+ROOM" });
         let before = prj.layout.clone();
-        match add_space(prj, level, &name, Some(q), None, false) {
+        match add_space(prj, level, &name, Some(q), None, open) {
             Ok(ri) => made.push(ri),
             Err(_) => {
                 prj.layout = before;
@@ -675,6 +684,7 @@ fn in_line(walls: &[BuildingWall], id: u64) -> Vec<u64> {
             && (x.thickness - w.thickness).abs() < 0.5
             && x.bound == w.bound
             && x.glass == w.glass
+            && x.fence == w.fence
     };
     let near = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) < 1.0;
     let mut run = vec![w.id];
@@ -1807,7 +1817,7 @@ pub fn add_space(prj: &mut Project, level: u64, name: &str, at: Option<[f32; 2]>
     normalize_outline(&pts)?;
     // An outdoor area belongs to the site, not to the building (R7.17): a room on no
     // level, where the corners are in the plant.
-    if outdoor {
+    if outdoor && !super::buildings::is_grounds_level(&prj.layout, level) {
         let (bi, _) = find_level(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
         let b = &prj.layout.buildings[bi];
         let (lo, _) = bounds(&pts);
@@ -2228,12 +2238,16 @@ pub enum WallKind {
     WindowFront,
     /// No wall: it closes a room with the walls ([`add_bound`]).
     Bound,
+    /// A garden fence closing an area like a room boundary (R17.12).
+    Fence,
 }
 
 impl WallKind {
     /// The kind of wall `w`.
     pub fn of(w: &BuildingWall) -> Self {
-        if w.bound {
+        if w.bound && w.fence {
+            Self::Fence
+        } else if w.bound {
             Self::Bound
         } else if w.glass || window_front(w).is_some() {
             Self::WindowFront
@@ -2242,18 +2256,20 @@ impl WallKind {
         }
     }
 
-    /// The kind named `name` (`wall`, `window_front`, `room_boundary`).
+    /// The kind named `name` (`wall`, `window_front`, `room_boundary`, `fence`).
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "wall" => Some(Self::Wall),
             "window_front" => Some(Self::WindowFront),
             "room_boundary" | "bound" => Some(Self::Bound),
+            "fence" => Some(Self::Fence),
             _ => None,
         }
     }
 }
 
-/// Makes wall `id` of level `level` a wall, a window front or a room boundary (R17.1):
+/// Makes wall `id` of level `level` a wall, a window front, a room boundary (R17.1) or a
+/// garden fence (R17.12):
 /// it keeps its thickness, or gets `thickness` (a room boundary drawn as one: an outer
 /// wall's without); a window
 /// front or a room boundary loses its doors and windows, a room boundary its facade.
@@ -2265,9 +2281,9 @@ pub fn set_wall_kind(prj: &mut Project, level: u64, id: u64, kind: WallKind, thi
         return Ok(());
     }
     match kind {
-        WallKind::Bound => {
+        WallKind::Bound | WallKind::Fence => {
             // (Its thickness stays: the walls ending at its faces keep the room closed.)
-            (w.bound, w.glass, w.facade) = (true, false, 0.0);
+            (w.bound, w.glass, w.facade, w.fence) = (true, false, 0.0, kind == WallKind::Fence);
             w.openings.clear();
         }
         WallKind::Wall | WallKind::WindowFront => {
@@ -2276,7 +2292,7 @@ pub fn set_wall_kind(prj: &mut Project, level: u64, id: u64, kind: WallKind, thi
                 check_wall(w.a, w.b, t)?;
                 w.thickness = t;
             }
-            w.bound = false;
+            (w.bound, w.fence) = (false, false);
             w.glass = kind == WallKind::WindowFront;
             if was == WallKind::WindowFront || kind == WallKind::WindowFront {
                 w.openings.clear();
@@ -2461,8 +2477,14 @@ pub fn opening_of(it: &PanelItem) -> Option<u64> {
 /// rooms once). The rooms keep their devices and cabinets and become the rooms of the new
 /// spaces. Gives the number of walls made.
 pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> {
+    rooms_to_walls(prj, level, false)
+}
+
+/// [`walls_from_rooms`]; with `outdoor` also the outdoor areas, closed in by room
+/// boundaries round them ([`BOUND`] thick, outside them) and none shared (R17.9).
+fn rooms_to_walls(prj: &mut Project, level: u64, outdoor: bool) -> Result<usize, String> {
     level_of(prj, level)?;
-    let rooms: Vec<usize> = rooms_on(&prj.layout, level).into_iter().filter(|&ri| prj.layout.enclosures[ri].space == 0 && !prj.layout.enclosures[ri].outdoor).collect();
+    let rooms: Vec<usize> = rooms_on(&prj.layout, level).into_iter().filter(|&ri| prj.layout.enclosures[ri].space == 0 && (outdoor || !prj.layout.enclosures[ri].outdoor)).collect();
     if rooms.is_empty() {
         return Err(tr("No rooms with outlines of their own on this level").to_string());
     }
@@ -2507,7 +2529,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
     for i in 0..sides.len() {
         for j in i + 1..sides.len() {
             let (s, o) = (&sides[i], &sides[j]);
-            if s.ri == o.ri || along(s) != along(o) || s.normal[0] * o.normal[0] + s.normal[1] * o.normal[1] > -0.99 {
+            if s.ri == o.ri || prj.layout.enclosures[s.ri].outdoor || prj.layout.enclosures[o.ri].outdoor || along(s) != along(o) || s.normal[0] * o.normal[0] + s.normal[1] * o.normal[1] > -0.99 {
                 continue;
             }
             let k = along(s);
@@ -2527,7 +2549,7 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
             let mut b = [0.0; 2];
             (a[k], b[k], a[c], b[c]) = (lo, hi, mid, mid);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false });
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false, fence: false });
             shared[i].push((lo, hi));
             shared[j].push((lo, hi));
         }
@@ -2550,15 +2572,18 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
         if s1 > from + 0.5 {
             free.push((from, s1));
         }
+        // (An outdoor area: a room boundary round it.)
+        let open = prj.layout.enclosures[s.ri].outdoor;
+        let t = if open { BOUND } else { OUTER_WALL };
         for (lo, hi) in free.into_iter().filter(|(lo, hi)| hi - lo >= MIN_WALL) {
             // Reaching over the corners by the thickness, so that the walls meet.
-            let off = s.a[c] - s.normal[c] * OUTER_WALL / 2.0;
+            let off = s.a[c] - s.normal[c] * t / 2.0;
             let mut a = [0.0; 2];
             let mut b = [0.0; 2];
-            let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { OUTER_WALL } else { 0.0 };
+            let ext = |v: f32| if (v - s0).abs() < 0.5 || (v - s1).abs() < 0.5 { t } else { 0.0 };
             (a[k], b[k], a[c], b[c]) = (lo - ext(lo), hi + ext(hi), off, off);
             let id = prj.new_id();
-            made.push(BuildingWall { id, a, b, thickness: OUTER_WALL, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false });
+            made.push(BuildingWall { id, a, b, thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: open, glass: false, fence: false });
         }
     }
     // The doors and windows of the rooms into the walls they are in.
@@ -2602,9 +2627,9 @@ pub fn walls_from_rooms(prj: &mut Project, level: u64) -> Result<usize, String> 
     for &ri in &rooms {
         let e = &prj.layout.enclosures[ri];
         let pts: Vec<[f32; 2]> = outline(e).into_iter().map(|q| to(ri, q)).collect();
-        let name = e.name.clone();
+        let (name, open) = (e.name.clone(), e.outdoor);
         let id = prj.new_id();
-        spaces.push(Space { id, name, outline: pts, seed: None, outdoor: false });
+        spaces.push(Space { id, name, outline: pts, seed: None, outdoor: open });
         let e = &mut prj.layout.enclosures[ri];
         e.space = id;
         // Its doors and windows are those of the walls now.

@@ -644,10 +644,27 @@ hips dashed) with their roof windows, and the links.
   wall end); a length typed (digits only, no field to click) and Enter set the next wall
   towards the pointer. Walls changed by a drag show dimension lines and the angle as an
   arc. A wall is moved across (`move_wall`), a garden fence by its ends
-  (`move_fence_point`). *Remove* marks the wall red first and removes it only when pressed
-  again (*Yes, remove the wall*); the rooms stay. Doors and windows in slanted walls turn
+  (`move_fence_point`). *Remove* (or *Del*) removes a wall at once; an outer wall with no
+  room beyond it leaves a room boundary in its place, so that the room stays closed, and a
+  room boundary removed keeps its room where the walls still close it. Doors and windows in slanted walls turn
   with them in 3D; devices and boards on slanted walls turn with the wall on the plan pages,
   and no device is set on a window front.
+- **Kinds of path, window fronts and the grounds (review of 10.12., second):** the kind
+  of a path is switched in its properties (`set_wall_kind`): a wall, a window front or a
+  room boundary, a room boundary also a garden fence that closes the area like it; a room
+  boundary made a wall gets the thickness chosen. A window front (`add_window_front`) is
+  a kind of its own: its glass follows its length, it takes no other doors or windows and
+  has no window width to set; walls join at its ends and no wall stands at a corner where
+  two fronts meet. A straight wall split by the walls across it moves as one when dragged
+  across (`move_wall`; *Alt* or `alone=true` moves the stretch alone). While dragging,
+  only the walls that change show their dimension, the angle arc only where one turns,
+  with the clear and outside lengths where they differ; a device dragged shows where it
+  will sit. A cabinet on a wall stays where it is when a wall is drawn across its room.
+  *Grounds plan* (context menu of the site, `add_grounds`) is a level of its own for the
+  outdoor areas: garden fences drawn there close in areas, which become outdoor areas
+  (`+OUT…`); *Into the grounds plan* (`rooms_into_grounds`) takes the rooms and outdoor
+  areas of the site drawn the old way into it where they stand, an outdoor area closed
+  in by room boundaries that are switched to fences.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

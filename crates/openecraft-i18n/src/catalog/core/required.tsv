@@ -869,6 +869,7 @@ Grid operator rules	Regeln des Netzbetreibers	Règles du gestionnaire de réseau
 Grommet	Tülle	Passe-fil	Pasacables
 Ground floor	Erdgeschoss	Rez-de-chaussée	Planta baja
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Geerdete Leiter müssen weiß oder grau sein (NFPA 79, 13.2.3)	Les conducteurs mis à la terre doivent être blancs ou gris (NFPA 79, 13.2.3)	Los conductores puestos a tierra deben ser blancos o grises (NFPA 79, 13.2.3)
+Grounds	Außenanlagen	Abords	Exteriores
 HMI	HMI	IHM	HMI
 HTML document for printing	HTML-Dokument zum Drucken	Document HTML pour l'impression	Documento HTML para imprimir
 Half landing (two flights)	Mit Halbpodest (zweiläufig)	À palier intermédiaire (deux volées)	Con descansillo intermedio (dos tramos)
@@ -1367,6 +1368,7 @@ No replacement table {}	Keine Ersetzungstabelle {}	Aucune table de remplacement 
 No room {}	Kein Raum {}	Aucune pièce {}	No hay sala {}
 No rooms found in the floor plan	Keine Räume im Grundriss erkannt	Aucune pièce détectée dans le plan	No se detectaron salas en el plano
 No rooms on this level	Keine Räume auf dieser Etage	Aucune salle à ce niveau	No hay salas en este nivel
+No rooms or outdoor areas of the site outside the buildings	Keine Räume oder Außenbereiche des Grundstücks außerhalb der Gebäude	Aucune pièce ni aucun espace extérieur du terrain hors des bâtiments	No hay salas ni áreas exteriores del terreno fuera de los edificios
 No rooms with outlines of their own on this level	Keine Räume mit eigenem Umriss auf dieser Etage	Aucune pièce avec un contour propre sur ce niveau	No hay salas con contorno propio en este nivel
 No routed wire, cable or tube {}	Keine verlegte Leitung, kein verlegtes Kabel und kein verlegter Schlauch {}	Aucun fil, câble ou tube posé {}	Ningún hilo, cable o tubo tendido {}
 No segment template named {}	Keine Segmentvorlage namens {}	Aucun modèle de segment nommé {}	No hay ninguna plantilla de segmento llamada {}
