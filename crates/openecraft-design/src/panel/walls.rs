@@ -2101,15 +2101,16 @@ pub const FACADE: f32 = 140.0;
 /// with no room where the other one has one; `None` for a wall between two rooms or with
 /// no room beside it.
 pub fn outer_side(lv: &Level, w: &BuildingWall) -> Option<f32> {
-    let indoor = |s: f32| {
-        let q = w.at(w.length() / 2.0, s * (w.thickness / 2.0 + 50.0));
+    // At several places along it: one may lie where an inner wall ends at it.
+    let indoor = |f: f32, s: f32| {
+        let q = w.at(w.length() * f, s * (w.thickness / 2.0 + 50.0));
         lv.spaces.iter().any(|sp| !sp.outdoor && super::inside_outline(&sp.outline, q))
     };
-    match (indoor(1.0), indoor(-1.0)) {
+    [0.5, 0.3, 0.7, 0.1, 0.9].into_iter().find_map(|f| match (indoor(f, 1.0), indoor(f, -1.0)) {
         (true, false) => Some(-1.0),
         (false, true) => Some(1.0),
         _ => None,
-    }
+    })
 }
 
 /// Sets the thickness of the facade on the outside of wall `id` of level `level`

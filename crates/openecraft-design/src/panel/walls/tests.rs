@@ -1301,3 +1301,24 @@ fn the_facade_is_built_round_the_corner_and_open_at_the_windows() {
     let inner = lv.walls.iter().find(|x| facade_side(lv, x).is_none()).unwrap();
     assert!(facade_pieces(lv, inner, 2600.0).is_empty());
 }
+
+#[test]
+fn an_outer_wall_with_an_inner_wall_ending_at_its_middle_is_outer() {
+    // R16.12: the front wall of two rooms whose inner wall ends at its middle had no
+    // facade to switch on.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let front = add_wall(&mut prj, level, [0.0, 0.0], [8000.0, 0.0], OUTER_WALL).unwrap();
+    add_wall(&mut prj, level, [8000.0, 0.0], [8000.0, 4000.0], OUTER_WALL).unwrap();
+    add_wall(&mut prj, level, [8000.0, 4000.0], [0.0, 4000.0], OUTER_WALL).unwrap();
+    add_wall(&mut prj, level, [0.0, 4000.0], [0.0, 0.0], OUTER_WALL).unwrap();
+    add_wall(&mut prj, level, [4000.0, 0.0], [4000.0, 4000.0], 240.0).unwrap();
+    add_space(&mut prj, level, "+A", Some([2000.0, 2000.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+B", Some([6000.0, 2000.0]), None, false).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let w = lv.walls.iter().find(|w| w.id == front).unwrap();
+    let side = outer_side(lv, w).expect("an outer wall");
+    // Its outside is in front of it (z below 0).
+    assert!(w.at(4000.0, side * 300.0)[1] < 0.0);
+}
