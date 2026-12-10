@@ -1000,6 +1000,7 @@ Freeze page	Oldal rögzítése
 Freeze page: cross references and jumps from the navigators open their target in a second page	Oldal rögzítése: a kereszthivatkozások és a navigátorokból induló ugrások egy második oldalon nyitják meg a céljukat
 Freeze route	Nyomvonal rögzítése
 From / to	Forrás / cél
+From a region that contains it	Az őt tartalmazó tartományból
 From a template file…	Sablonfájlból…
 From row to row; 0: free of shade in winter	Sortól sorig; 0: télen árnyékmentes
 From the 3D routing	A 3D-nyomvonalból
@@ -3029,6 +3030,7 @@ given	megadott
 horizontal	vízszintes
 if	ha
 inherited	öröklött
+inherited from region {}	a(z) {} tartománytól öröklött
 inherited from structure box {}	a(z) {} struktúrakerettől öröklött
 inherited from the page	az oldaltól öröklött
 inherited: {}	öröklött: {}

@@ -178,7 +178,7 @@ its kind, written as readable JSON. Every standard folder can hold every kind:
   the items of the standards other than General are the field `Project::standards`, kept in the index
   (`project.json`; none while General is alone, so the layout stays); General's items stay the project's own
   fields and files (`library/general/`). A project whose standards hold items is written in file format 9
-  (`NEWEST_FORMAT`, `Project::file_format`): the builds of format 8 refuse it instead of drawing General's
+  (`STANDARDS_FORMAT`, `Project::file_format`; a project with regions takes format 10, `NEWEST_FORMAT`): the builds of format 8 refuse it instead of drawing General's
   items in their place; every other project is written in format 8 as before. Writing the items of the other
   standards as `library/<standard>/<kind>/` files, with IDs of their own, is a later slice; until then those
   folders are kept as they are and not read, the manifest's `standards` stays `["general"]`, the whole field is
@@ -274,6 +274,7 @@ readers of each `Page` field in `netlist`, `analysis`, the checks, the reports, 
 | `frame` | references, checks and reports (`frame::of_page`: the columns of cross-references) | Engineering |
 | `title_block`, `scale`, `locked`, `generated`, `condition`, `plan`, `model`, `report` | none; page properties, kept with them | Engineering |
 | `symbols`, `wires`, `junctions`, `conn_defs`, `cable_defs`, `structure_boxes`, `macro_boxes`, `moved_lines` | netlist, checks, reports, references, functions, device boxes | Engineering |
+| `regions` | structure (identifiers), properties (region values), checks | Engineering |
 | `texts` | reports (path function texts, `text::function_text`), checks (the translations check counts every text) | Engineering, against the plan's table |
 | `extra` (fields of a newer version) | unknown | Engineering |
 | `shapes`, `dimensions`, `images`, `ref_drawings`, `document` | none | Graphics |

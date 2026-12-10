@@ -788,6 +788,7 @@ fn ready_bounds(symbols: &Symbols, page: &Page, id: u64) -> Option<R> {
     page.conn_defs.iter().find(|c| c.id == id).map(|c| dot(c.pos))
         .or_else(|| page.junctions.iter().find(|j| j.id == id).map(|j| dot(j.pos)))
         .or_else(|| page.structure_boxes.iter().find(|b| b.id == id).map(|b| b.rect()))
+        .or_else(|| page.regions.iter().find(|r| r.id == id).map(|r| r.bounds()))
         .or_else(|| page.cable_defs.iter().find(|c| c.id == id).map(|c| R::from_points(c.a, c.b)))
 }
 
@@ -2996,8 +2997,8 @@ impl Editor {
         let page = &prj.pages[page_i];
         for id in ops::all_ids(page) {
             let usable = graphics::item_layer(page, id).is_none_or(|l| graphics::shown(prj, l, false) && !graphics::locked(prj, l));
-            // A crossing window inside a structure box touches its devices, not the box.
-            let within_box = crossing && page.structure_boxes.iter().any(|b| b.id == id && b.rect().contains_rect(&sel));
+            // A crossing window inside a structure box or region touches its devices, not it.
+            let within_box = structure_boxes::window_passes_over(page, id, sel, crossing);
             if usable && !within_box && ops::item_bounds(&symbols, page, id).is_some_and(|bb| box_selects(sel, crossing, bb)) {
                 self.selection.insert(id);
             }

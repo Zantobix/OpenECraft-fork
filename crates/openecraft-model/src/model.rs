@@ -37,6 +37,7 @@ pub mod project_template;
 pub mod structure;
 pub mod structure_levels;
 pub mod structure_refs;
+pub mod region;
 pub mod names;
 pub mod by_device;
 pub mod name_table;
@@ -89,13 +90,18 @@ pub use page_graphics::{PageGraphics, PageGraphicsMut};
 /// pre-planning segments too, 8 the names of devices, cables and harnesses as rows
 /// ([`crate::names`]). Files of the formats 0 to 7 are converted when opened
 /// ([`crate::archive::convert`]). A project with data the builds of format 8 cannot read
-/// is written in [`NEWEST_FORMAT`] instead ([`Project::file_format`]).
+/// is written in a newer format instead ([`Project::file_format`], up to [`NEWEST_FORMAT`]);
+/// every other stays in this one.
 pub const FORMAT: u32 = 8;
-/// The newest file format this version reads and writes: 9 has standards other than
-/// General ([`standards`]), which the builds of format 8 would open as General alone
-/// (roadmap 3.6). Only a project that has them is written in it, so that those builds
-/// refuse it and still open every other one.
-pub const NEWEST_FORMAT: u32 = 9;
+/// The file format 9: standards other than General ([`standards`]), which the builds of
+/// format 8 would open as General alone (roadmap 3.6). Only a project that has them and no
+/// regions is written in it, so that those builds refuse it and still open every other one.
+pub const STANDARDS_FORMAT: u32 = 9;
+/// The newest file format this version reads and writes: 10 holds regions ([`region`]), whose
+/// identifiers are written by row, so that a version of an older format refuses the file instead
+/// of keeping the regions as unknown data and dropping their rows. Nothing else changed: a
+/// project without regions is still written in [`STANDARDS_FORMAT`] or [`FORMAT`].
+pub const NEWEST_FORMAT: u32 = 10;
 /// See [`Project::id_floor`]: equal to every other one, so that it is never compared.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct IdFloor(pub u64);
@@ -1000,6 +1006,10 @@ pub struct Page {
     /// the page's (`crate::structure::scope`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub structure_boxes: Vec<structure::StructureBox>,
+    /// Regions: outlines whose objects take their structure identifiers and property
+    /// values (`region::Region`, roadmap 2.37).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub regions: Vec<region::Region>,
     /// Lines left open by a move of their device ([`WireSettings::warn_moved`]): the
     /// check "Lines left by a move" lists those that still end open.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1410,6 +1420,7 @@ impl Page {
             values: BTreeMap::new(),
             macro_boxes: Vec::new(),
             structure_boxes: Vec::new(),
+            regions: Vec::new(),
             moved_lines: Vec::new(),
             extra: Default::default(),
         }
@@ -1426,6 +1437,7 @@ impl Page {
             && self.cable_defs.is_empty()
             && self.junctions.is_empty()
             && self.structure_boxes.is_empty()
+            && self.regions.is_empty()
     }
 }
 
@@ -3482,11 +3494,17 @@ impl Project {
         if stored == written { text } else { text.replacen(&stored, &written, 1) }
     }
 
-    /// File format the project is written in: [`NEWEST_FORMAT`] when a standard other than
-    /// General holds items, else [`FORMAT`].
+    /// File format the project is written in: [`NEWEST_FORMAT`] while a page (parked pages of
+    /// model options included) holds regions, else [`STANDARDS_FORMAT`] when a standard other
+    /// than General holds items, else [`FORMAT`].
     pub fn file_format(&self) -> u32 {
+        let mut parked = self.model_options.options.iter().flat_map(|o| o.parked.iter());
+        let parked_regions = parked.any(|p| matches!(&p.item, options::Item::Page(pg) if !pg.regions.is_empty()));
+        if parked_regions || self.pages.iter().any(|pg| !pg.regions.is_empty()) {
+            return NEWEST_FORMAT;
+        }
         let held = self.standards.libraries.iter().any(|(name, l)| name != standards::GENERAL && !l.is_empty());
-        if held { NEWEST_FORMAT } else { FORMAT }
+        if held { STANDARDS_FORMAT } else { FORMAT }
     }
 
     /// Whether pages have page aspects (designations): their signs are then reserved

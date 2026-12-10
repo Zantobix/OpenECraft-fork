@@ -141,6 +141,7 @@ pub(crate) fn engineering_eq(a: &Page, b: &Page) -> bool {
         values,
         macro_boxes,
         structure_boxes,
+        regions,
         moved_lines,
         extra,
     } = a;
@@ -174,6 +175,7 @@ pub(crate) fn engineering_eq(a: &Page, b: &Page) -> bool {
         && *values == b.values
         && *macro_boxes == b.macro_boxes
         && *structure_boxes == b.structure_boxes
+        && *regions == b.regions
         && *moved_lines == b.moved_lines
         && *extra == b.extra
 }

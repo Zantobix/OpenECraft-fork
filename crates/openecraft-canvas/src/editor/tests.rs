@@ -811,6 +811,34 @@ fn window_and_crossing_selection_edge_cases() {
 }
 
 #[test]
+fn a_crossing_window_selects_structure_boxes_and_regions_only_across_their_outline() {
+    use openecraft_core::model::region::Region;
+    use openecraft_core::structure::StructureBox;
+    let mut prj = Project::default();
+    prj.pages[0].structure_boxes.push(StructureBox { id: 7, a: p(20.0, 20.0), b: p(80.0, 80.0), ..Default::default() });
+    // An L with the bottom right cut away.
+    let l = vec![p(100.0, 100.0), p(200.0, 100.0), p(200.0, 150.0), p(150.0, 150.0), p(150.0, 200.0), p(100.0, 200.0)];
+    prj.pages[0].regions.push(Region { id: 8, polygon: l, ..Default::default() });
+    prj.fix_next_id();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    ready(&mut ed, &ctx, &mut prj);
+    // From the right inside the box and inside the region: neither is selected.
+    drag(&mut ed, &ctx, &mut prj, 0, p(60.0, 40.0), p(40.0, 60.0));
+    assert!(ed.selection.is_empty(), "{:?}", ed.selection);
+    drag(&mut ed, &ctx, &mut prj, 0, p(130.0, 110.0), p(110.0, 130.0));
+    assert!(ed.selection.is_empty(), "{:?}", ed.selection);
+    // In the cut-away corner of the region: inside its bounds, outside its outline.
+    drag(&mut ed, &ctx, &mut prj, 0, p(190.0, 170.0), p(170.0, 190.0));
+    assert!(ed.selection.is_empty(), "{:?}", ed.selection);
+    // Across the outlines: selected.
+    drag(&mut ed, &ctx, &mut prj, 0, p(90.0, 40.0), p(70.0, 60.0));
+    assert_eq!(ed.selection, BTreeSet::from([7]));
+    drag(&mut ed, &ctx, &mut prj, 0, p(160.0, 90.0), p(140.0, 110.0));
+    assert_eq!(ed.selection, BTreeSet::from([8]));
+}
+
+#[test]
 fn hints_name_the_device_and_the_users_keys() {
     let mut ed = Editor::default();
     ed.set_tool(Tool::Place("coil"));
@@ -2140,10 +2168,11 @@ fn ready_bounds_frames_each_kind_of_item_of_today_as_ops_does() {
     pg.graphics_mut().shapes_mut().push(Shape { id: 8, kind: ShapeKind::Rect, a: p(10., 10.), b: p(30., 20.), ..Default::default() });
     pg.graphics_mut().dimensions_mut().push(Dimension { id: 9, a: p(10., 60.), b: p(50., 60.), ..Default::default() });
     pg.graphics_mut().images_mut().push(ImageItem { id: 10, a: p(100., 100.), b: p(140., 130.), ..Default::default() });
+    pg.regions.push(openecraft_core::model::region::Region { id: 11, polygon: vec![p(400., 10.), p(480., 10.), p(440., 70.)], ..Default::default() });
     let symbols = prj.symbol_table();
     let page = &prj.pages[0];
     let ids = ops::all_ids(page);
-    assert_eq!(ids.iter().copied().collect::<BTreeSet<_>>(), (1..=10).collect(), "the page holds an item of every kind ops knows");
+    assert_eq!(ids.iter().copied().collect::<BTreeSet<_>>(), (1..=11).collect(), "the page holds an item of every kind ops knows");
     for id in ids {
         let bounds = ops::item_bounds(&symbols, page, id);
         assert!(bounds.is_some(), "ops frames item {id}");
