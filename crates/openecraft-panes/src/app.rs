@@ -305,8 +305,15 @@ pub enum Replace {
     Cmd(Cmd),
     /// A project at hand (built-in template, wizard, link) and its file.
     Project(Box<Project>, Option<String>),
+    /// A project started from a template and the name of the template, which counts as
+    /// used lately once the project is replaced.
+    Template(Box<Project>, String),
     /// A project file to load (recent list, file given at the start).
     Path(String),
+    /// A project file or folder dropped onto a window: the number of the project it
+    /// replaces (of the window it landed on), the file to open (on the desktop the one
+    /// found in a dropped folder) and the dropped file (read in the browser).
+    Dropped(u32, String, egui::DroppedFileHandle),
     /// A project of the project server.
     Shared(String),
     /// The copy of a project of the project server (`Remote::draft`), created and opened.

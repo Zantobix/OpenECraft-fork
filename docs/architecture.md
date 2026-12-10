@@ -285,7 +285,9 @@ Layers, bottom up (a module may use its own layer and the layers below):
    journal whose files cannot all be read is not opened), and keeps the lines it cannot
    write in memory; one writer per folder, no session feeds it yet),
    `share` (share links: the project in
-   the address of the web editor), `collab`, `projects`, `verify`, `sample`,
+   the address of the web editor), `collab`, `projects` (also the project name rules, the
+   project of a file dropped onto the window), `project_copy` (copies of a project by scope:
+   whole, without reports, header data only, header data and interactive pages), `verify`, `sample`,
    `project_templates` (bundled and user templates, their parameters, formulas and page
    conditions, the templates folder, read through `archive::convert`; the bundled motor starters are drawn with the
    page builder of `sample`).

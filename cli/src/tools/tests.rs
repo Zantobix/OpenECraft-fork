@@ -32,8 +32,8 @@ fn tool_and_parameter_names_are_unique_snake_case() {
     // disk, which a plugin command never sees; 112: `set_setting_level` writes a settings
     // file of this computer; 113: `resolve_client_clash` reads the other side of a merge
     // from git and the record of this computer; 114: `copy_pages_from_project` reads
-    // another project file.
-    assert!(all().count() <= 114, "the project commands are plugin commands: {}", all().count());
+    // another project file; 115: `copy_project` reads and writes project files on disk.
+    assert!(all().count() <= 115, "the project commands are plugin commands: {}", all().count());
 }
 
 #[test]
