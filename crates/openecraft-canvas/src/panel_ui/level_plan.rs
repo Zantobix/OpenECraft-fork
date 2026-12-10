@@ -1081,15 +1081,45 @@ impl PanelUi {
             if let Some(z) = self.level_flucht.1 {
                 painter.extend(Shape::dashed_line(&[to_screen([self.s2w(rect, rect.min).x, z]), to_screen([self.s2w(rect, rect.max).x, z])], dash, 6.0, 4.0));
             }
+            // As dimensions (R16.4): a dimension line beside the wall with its extension
+            // lines and ticks, the length at its middle; at the start of the wall the line
+            // along x the angle is measured from and an arc from it to the wall.
+            let ink = Stroke::new(1.0, pal.selected);
             for w in lv.walls.iter().filter(|w| drag.before.iter().find(|b| b.id == w.id).is_none_or(|b| b.a != w.a || b.b != w.b)) {
-                let n = w.left();
-                let mid = to_screen(w.at(w.length() / 2.0, 0.0)) + vec2(n[0], n[1]) * (w.thickness / 2.0 * zoom + 12.0);
-                let angle = (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]).to_degrees();
-                let text = format!("{:.3} m  {angle:.1}°", w.length() / 1000.0);
+                let len = w.length();
+                let px = 1.0 / zoom.max(1e-6);
+                let off = w.thickness / 2.0 + 16.0 * px;
+                let (a, b) = (to_screen(w.at(0.0, off)), to_screen(w.at(len, off)));
+                for u in [0.0, len] {
+                    painter.line_segment([to_screen(w.at(u, w.thickness / 2.0 + 3.0 * px)), to_screen(w.at(u, off + 5.0 * px))], ink);
+                }
+                painter.line_segment([a, b], ink);
+                let along = (b - a).normalized();
+                let slash = vec2(along.x + along.y, along.y - along.x) * 3.5;
+                for c in [a, b] {
+                    painter.line_segment([c - slash, c + slash], Stroke::new(1.5, pal.selected));
+                }
+                let angle = (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]);
+                let text = format!("{:.3} m", len / 1000.0);
                 let galley = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), pal.text);
+                let n = w.left();
+                let mid = to_screen(w.at(len / 2.0, off)) + vec2(n[0], n[1]) * (galley.size().y / 2.0 + 3.0);
                 let r = Rect::from_center_size(mid, galley.size() + vec2(6.0, 2.0));
                 painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
                 painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
+                // The angle: from the line along x at its start round to the wall.
+                if len > 60.0 * px {
+                    let radius = 34.0 * px;
+                    let at = |t: f32, r: f32| to_screen([w.a[0] + t.cos() * r, w.a[1] + t.sin() * r]);
+                    painter.extend(Shape::dashed_line(&[at(0.0, 0.0), at(0.0, radius * 1.4)], ink, 4.0, 3.0));
+                    let arc: Vec<Pos2> = (0..=24).map(|k| at(angle * k as f32 / 24.0, radius)).collect();
+                    painter.add(Shape::line(arc, ink));
+                    let label = painter.layout_no_wrap(format!("{:.1}°", angle.to_degrees()), egui::FontId::proportional(11.0), pal.text);
+                    let c = at(angle / 2.0, radius + 14.0 * px);
+                    let r = Rect::from_center_size(c, label.size() + vec2(6.0, 2.0));
+                    painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
+                    painter.galley(r.min + vec2(3.0, 1.0), label, pal.text);
+                }
             }
         }
         // The ends of the fences while selecting: small squares like the corners of walls.
