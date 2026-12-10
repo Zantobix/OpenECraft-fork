@@ -884,11 +884,9 @@ impl PanelUi {
                     }
                 }
                 // The glass round the corners of window fronts (R17.5).
-                for (poly, y1) in corner_glass(lv) {
-                    for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation), Lin::constant(lv.elevation + y1), |_, _| true) {
-                        let n = turn(bp.turn(n));
-                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WINDOW_GLASS, n), 0, None, false);
-                    }
+                for (pts, n) in corner_glass(lv) {
+                    let n = turn(bp.turn(n));
+                    add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WINDOW_GLASS, n), 0, None, false);
                 }
             }
             // The stairs: steps, landings and newels.
@@ -2279,19 +2277,20 @@ pub(super) fn layout_to_view(prj: &Project, shown: &[(usize, SitePose)], pos: &[
     pose.apply([q[0] - pos[k][0], prj.layout.enclosures[k].height - (q[1] - pos[k][1]), q[2] - pos[k][2]])
 }
 
-/// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
-/// above the floor – the pieces between their doors and windows, above and below them,
-/// and the corner pieces of walls meeting at an angle.
 /// Colour of the glass of a window in 3D.
 const WINDOW_GLASS: Color32 = Color32::from_rgb(160, 205, 235);
 
-/// The glass round the corners where two window fronts of level `lv` meet (R17.5): its
-/// outline on the floor plan and its top.
-fn corner_glass(lv: &openecraft_core::model::panel::Level) -> Vec<(Vec<[f32; 2]>, f32)> {
+/// The glass round the corners where two window fronts of level `lv` meet (R17.5): the
+/// faces of its prisms in the building, from the floor to the top of the glass.
+fn corner_glass(lv: &openecraft_core::model::panel::Level) -> Vec<(Vec<V3>, V3)> {
     let top = lv.walls.iter().filter_map(panel::walls::window_front).map(|f| f.sill + f.height).fold(0.0f32, f32::max);
-    panel::walls::glass_corners(lv).into_iter().flat_map(|(quads, _)| quads.into_iter().map(move |q| (q.to_vec(), top))).collect()
+    let (y0, y1) = (Lin::constant(lv.elevation), Lin::constant(lv.elevation + top));
+    panel::walls::glass_corners(lv).into_iter().flat_map(|(quads, _)| quads).flat_map(|q| roofs::prism(&q, y0, y1, |_, _| true)).collect()
 }
 
+/// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
+/// above the floor – the pieces between their doors and windows, above and below them,
+/// and the corner pieces of walls meeting at an angle.
 fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
     let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
     // (A room boundary is not built, R16.10.)
