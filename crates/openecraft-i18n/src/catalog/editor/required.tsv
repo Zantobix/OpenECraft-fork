@@ -160,6 +160,7 @@ A scenario operates devices, lets time pass and says what is expected; the proje
 A schematic page 3.1, 3.2, … after the current page, kept as sub-page when renumbering	Eine Schaltplanseite 3.1, 3.2, … nach der aktuellen Seite, die beim Umnummerieren Unterseite bleibt	Une page de schéma 3.1, 3.2, … après la page courante, qui reste sous-page lors de la renumérotation	Una página de esquema 3.1, 3.2, … tras la página actual, que sigue siendo subpágina al renumerar
 A schematic page per planned device with a page macro that is not in the schematic yet (selected segment, otherwise all)	Eine Schaltplanseite je geplantem Gerät mit Seitenmakro, das noch nicht im Schaltplan ist (gewähltes Segment, sonst alle)	Une page de schéma par appareil planifié avec une macro de page qui n'est pas encore dans le schéma (segment choisi, sinon tous)	Una página de esquema por equipo planificado con macro de página que aún no está en el esquema (segmento elegido, si no todos)
 A sheet that divides the cabinet: click a wall, the roof or the bottom in the 3D view (or the face shown) to put it parallel to it, then drag its grips to move it	Blech, das den Schrank unterteilt: in der 3D-Ansicht auf eine Wand, das Dach oder den Boden klicken (oder auf die gezeigte Fläche), um es parallel dazu zu setzen; danach an seinen Griffen ziehen, um es zu verschieben	Tôle qui divise l'armoire : cliquez sur une paroi, le toit ou le fond dans la vue 3D (ou sur la face affichée) pour la placer parallèlement, puis faites glisser ses poignées pour la déplacer	Chapa que divide el armario: haga clic en una pared, el techo o el fondo en la vista 3D (o en la cara mostrada) para colocarla en paralelo y arrastre después sus tiradores para moverla
+A small window with the device as it is shown, in 3D and both drawings, to be turned on its own or with the view	Ein kleines Fenster mit dem Gerät, wie es gezeigt wird, in 3D und beiden Zeichnungen, für sich oder mit der Ansicht zu drehen	Une petite fenêtre avec l'appareil tel qu'il est affiché, en 3D et dans les deux dessins, à tourner seule ou avec la vue	Una pequeña ventana con el aparato tal como se muestra, en 3D y en ambos dibujos, para girar sola o con la vista
 A split project (.oecp) is a folder with one small file per page, device, part and embedded file, for version control such as git: File › Save as split project.	Ein geteiltes Projekt (.oecp) ist ein Ordner mit je einer kleinen Datei pro Seite, Betriebsmittel, Artikel und eingebetteter Datei, für die Versionsverwaltung wie git: Datei › Als geteiltes Projekt speichern.	Un projet fractionné (.oecp) est un dossier avec un petit fichier par page, appareil, article et fichier incorporé, pour la gestion de versions comme git : Fichier › Enregistrer comme projet fractionné.	Un proyecto dividido (.oecp) es una carpeta con un archivo pequeño por página, dispositivo, artículo y archivo incrustado, para el control de versiones como git: Archivo › Guardar como proyecto dividido.
 A split project is a folder of files: the browser cannot open it. Convert it to a project file (.oec) or an archive (.oecz) first.	Ein geteiltes Projekt ist ein Ordner mit Dateien: der Browser kann es nicht öffnen. Wandeln Sie es zuerst in eine Projektdatei (.oec) oder ein Archiv (.oecz) um.	Un projet fractionné est un dossier de fichiers : le navigateur ne peut pas l'ouvrir. Convertissez-le d'abord en fichier de projet (.oec) ou en archive (.oecz).	Un proyecto dividido es una carpeta de archivos: el navegador no puede abrirlo. Conviértalo primero en un archivo de proyecto (.oec) o en un archivo comprimido (.oecz).
 A symbol has no 3D model.	Ein Symbol hat kein 3D-Modell.	Un symbole n'a pas de modèle 3D.	Un símbolo no tiene modelo 3D.
@@ -268,6 +269,7 @@ All of the picture	Das ganze Bild	Toute l'image	Toda la imagen
 All other points of the name	Alle anderen Punkte des Namens	Tous les autres points du nom	Todos los demás puntos del nombre
 All pages	Alle Seiten	Toutes les pages	Todas las páginas
 All pages in the simulated state (PDF)	Alle Seiten im simulierten Zustand (PDF)	Toutes les pages dans l'état simulé (PDF)	Todas las páginas en el estado simulado (PDF)
+All previews	Alle Vorschauen	Tous les aperçus	Todas las vistas previas
 All report pages	Alle Auswertungsseiten	Toutes les pages de rapport	Todas las páginas de informe
 All segments	Alle Segmente	Tous les segments	Todos los segmentos
 All tabs	Alle Registerkarten	Tous les onglets	Todas las pestañas
@@ -288,6 +290,7 @@ Always (common graphics)	Immer (gemeinsame Grafik)	Toujours (graphique commun)	S
 Always allow	Immer erlauben	Toujours autoriser	Permitir siempre
 Always allowed:	Immer erlaubt:	Toujours autorisé :	Siempre permitido:
 Always one of the values, the default when none is chosen; it cannot be taken away	Immer einer der Werte, der Standard, wenn keiner gewählt ist; er lässt sich nicht abwählen	Toujours une des valeurs, celle par défaut si aucune n'est choisie ; elle ne peut pas être retirée	Siempre uno de los valores, el predeterminado si no se elige ninguno; no se puede quitar
+Always show number layers	Anzahl-Ebenen immer zeigen	Toujours afficher les calques du nombre	Mostrar siempre las capas del número
 An AI agent asks to change the project: see the AI assistant.	Ein KI-Agent möchte das Projekt ändern: siehe KI-Assistent.	Un agent IA demande à modifier le projet : voir l'assistant IA.	Un agente de IA pide cambiar el proyecto: vea el asistente de IA.
 An AI agent connected over MCP wants to change the project: {}	Ein über MCP verbundener KI-Agent möchte das Projekt ändern: {}	Un agent IA connecté par MCP veut modifier le projet : {}	Un agente de IA conectado por MCP quiere cambiar el proyecto: {}
 An archive (.oecz) is a ZIP file with the project, a manifest and the embedded documents and images as files of their own.	Ein Archiv (.oecz) ist eine ZIP-Datei mit dem Projekt, einem Manifest und den eingebetteten Dokumenten und Bildern als eigene Dateien.	Une archive (.oecz) est un fichier ZIP contenant le projet, un manifeste ainsi que les documents et images incorporés sous forme de fichiers distincts.	Un archivo comprimido (.oecz) es un archivo ZIP con el proyecto, un manifiesto y los documentos e imágenes incrustados como archivos propios.
@@ -1120,8 +1123,11 @@ Drawn instead of the variant while it is chosen	Ersetzt die Zeichnung der Varian
 Drawn on a layer of its own for variant {}	Für Variante {} auf eigener Ebene gezeichnet	Dessinée sur un calque propre pour la variante {}	Dibujada en una capa propia para la variante {}
 Drawn over the variant	Wird über die Variante gezeichnet	Dessinée sur la variante	Se dibuja sobre la variante
 Draws the 3D view of the panel layout with OpenGL 3 / WebGL 2, much faster for large rooms; off: drawn by the processor	Zeichnet die 3D-Ansicht des Schaltschrankaufbaus mit OpenGL 3 / WebGL 2, bei großen Räumen viel schneller; aus: Zeichnen durch den Prozessor	Dessine la vue 3D de l'implantation d'armoire avec OpenGL 3 / WebGL 2, beaucoup plus rapide pour les grandes salles ; désactivé : dessinée par le processeur	Dibuja la vista 3D del diseño del armario con OpenGL 3 / WebGL 2, mucho más rápido en salas grandes; desactivado: la dibuja el procesador
+Draws the copies of what is repeated per piece in violet	Zeichnet die Kopien dessen, was je Stück wiederholt wird, violett	Dessine en violet les copies de ce qui est répété par pièce	Dibuja en violeta las copias de lo que se repite por pieza
+Draws the elements of the layers of the number (Number > 1, …) whatever number of pieces is shown, also in the common graphics	Zeichnet die Elemente der Ebenen der Anzahl (Anzahl > 1, …) unabhängig von der gezeigten Stückzahl, auch in der Gemeinsamen Grafik	Dessine les éléments des calques du nombre (Nombre > 1, …) quel que soit le nombre de pièces affiché, aussi dans le graphisme commun	Dibuja los elementos de las capas del número (Número > 1, …) sea cual sea el número de piezas mostrado, también en los gráficos comunes
 Draws the strip with its terminals and jumpers, the cables with their cores, or the copper bars for the workshop, instead of a table; the columns of the form are not used	Zeichnet die Leiste mit Klemmen und Brücken, die Kabel mit ihren Adern bzw. die Kupferschienen für die Werkstatt statt einer Tabelle; die Spalten des Formulars werden nicht verwendet	Dessine le bornier avec ses bornes et ponts, les câbles avec leurs conducteurs, ou les barres de cuivre pour l'atelier, au lieu d'un tableau ; les colonnes du formulaire ne sont pas utilisées	Dibuja la regleta con sus bornes y puentes, los cables con sus conductores, o las pletinas de cobre para el taller, en lugar de una tabla; las columnas del formulario no se usan
 Draws the symbol larger or smaller; its texts keep their size and connected wires follow	Zeichnet das Symbol größer oder kleiner; seine Texte behalten ihre Größe, angeschlossene Leiter folgen	Dessine le symbole plus grand ou plus petit ; ses textes gardent leur taille et les fils raccordés suivent	Dibuja el símbolo más grande o más pequeño; sus textos conservan su tamaño y los cables conectados lo siguen
+Draws what comes from other layers or values in its own colours instead of blue	Zeichnet, was aus anderen Ebenen oder Werten stammt, in seinen eigenen Farben statt blau	Dessine ce qui vient d'autres calques ou valeurs dans ses propres couleurs au lieu du bleu	Dibuja lo que viene de otras capas o valores en sus propios colores en lugar de azul
 Drilling list (CSV)	Bohrliste (CSV)	Liste de perçage (CSV)	Lista de taladros (CSV)
 Drilling list of this face (CSV)	Bohrliste dieser Fläche (CSV)	Liste de perçage de cette face (CSV)	Lista de taladros de esta cara (CSV)
 Drilling pattern of the face shown as DXF, DWG or CSV	Bohrbild der angezeigten Fläche als DXF, DWG oder CSV	Plan de perçage de la face affichée en DXF, DWG ou CSV	Patrón de taladrado de la cara mostrada como DXF, DWG o CSV
@@ -1288,6 +1294,7 @@ File › Start on every start: recent projects, the demo and example projects an
 File › Start: new, recent, demo and example projects and the tutorial	Datei › Start: neue, zuletzt verwendete, Demo- und Beispielprojekte und das Tutorial	Fichier › Départ : projets nouveaux, récents, de démonstration et d'exemple et le tutoriel	Archivo › Inicio: proyectos nuevos, recientes, de demostración y de ejemplo y el tutorial
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Dateien anderer Systeme (CSV, JSON, KiCad, FreeCAD)	Fichiers d'autres systèmes (CSV, JSON, KiCad, FreeCAD)	Archivos de otros sistemas (CSV, JSON, KiCad, FreeCAD)
 Fill	Füllen	Remplir	Rellenar
+Fill in variables	Variablen ersetzen	Remplacer les variables	Sustituir variables
 Filled	Gefüllt	Rempli	Relleno
 Filter connections…	Verbindungen filtern…	Filtrer les liaisons…	Filtrar conexiones…
 Filter…	Filter …	Filtre…	Filtro…
@@ -1393,8 +1400,6 @@ From the zero point of the family (its axes in the view): x to the right, y up, 
 From – to	Von – bis	De – à	De – a
 From: {}	Aus: {}	Provenance : {}	Procede de: {}
 Full feed-in over a meter of its own	Volleinspeisung über einen eigenen Zähler	Injection totale par un compteur propre	Inyección total por un contador propio
-Full preview	Vollständige Vorschau	Aperçu complet	Vista previa completa
-Full preview: the drawing as a device with the values shown has it. Switch it off to edit.	Vollständige Vorschau: die Zeichnung, wie ein Gerät mit den gezeigten Werten sie hat. Zum Bearbeiten ausschalten.	Aperçu complet : le dessin tel qu'un appareil avec les valeurs affichées l'a. Désactivez-le pour modifier.	Vista previa completa: el dibujo tal como lo tiene un aparato con los valores mostrados. Desactívela para editar.
 Full screen	Vollbild	Plein écran	Pantalla completa
 Fullest stretch	Vollster Abschnitt	Tronçon le plus rempli	Tramo más lleno
 Function definitions	Funktionsdefinitionen	Définitions de fonction	Definiciones de función
@@ -1848,6 +1853,7 @@ Mark as not mountable; describe the problem in the note	Als nicht montierbar mar
 Mark as not wirable; describe the problem in the note	Als nicht verdrahtbar markieren; Problem in der Notiz beschreiben	Marquer comme non câblable ; décrire le problème dans la note	Marcar como no cableable; describir el problema en la nota
 Mark as open	Als offen markieren	Marquer comme ouvert	Marcar como pendiente
 Mark as wired	Als verdrahtet markieren	Marquer comme câblé	Marcar como cableado
+Mark repeated	Wiederholte färben	Colorer les répétitions	Colorear repeticiones
 Marker material	Markierungsmaterial	Matériel de repérage	Material de marcado
 Markers	Beschriftungen	Repères	Marcadores
 Marking…	Beschriftung…	Marquage…	Marcado…
@@ -2469,6 +2475,7 @@ Pick	Wählen	Choisir	Elegir
 Pick zero point	Nullpunkt wählen	Choisir le point zéro	Elegir punto cero
 Picture of	Bild von	Image de	Imagen de
 Pieces shown	Gezeigte Stück	Pièces affichées	Piezas mostradas
+Pieces side by side	Aneinanderreihen	Pièces côte à côte	Piezas una junto a otra
 Pin view	Anschlussansicht	Vue de connexions	Vista de conexiones
 Pin-out	Pinbelegung	Brochage	Asignación de pines
 Pipe run	Rohrtrasse	Chemin de tuyauterie	Recorrido de tuberías
@@ -2575,6 +2582,7 @@ Press a key…	Taste drücken…	Appuyez sur une touche…	Pulse una tecla…
 Pressure: {} bar	Druck: {} bar	Pression : {} bar	Presión: {} bar
 Preview	Vorschau	Aperçu	Vista previa
 Preview only. Applying replaces the manual positions of these core labels.	Nur Vorschau. Anwenden ersetzt die manuellen Positionen dieser Adertexte.	Aperçu uniquement. Appliquer remplace les positions manuelles de ces textes de conducteurs.	Solo vista previa. Aplicar sustituye las posiciones manuales de estos textos de conductores.
+Preview window	Vorschaufenster	Fenêtre d'aperçu	Ventana de vista previa
 Previous item	Vorheriges Teil	Élément précédent	Elemento anterior
 Previous open pane	Vorheriges offenes Fenster	Panneau ouvert précédent	Panel abierto anterior
 Previous page tab	Vorherige Seitenregisterkarte	Onglet de page précédent	Pestaña de página anterior
@@ -2657,6 +2665,7 @@ Puts every device of the simulation back to rest and its time to zero	Setzt jede
 Puts the DXF / DWG drawing of another trade under the page, linked to its file and placed by its origin at the page's scale; its elements cannot be edited	Legt die DXF- / DWG-Zeichnung eines anderen Gewerks unter die Seite, mit ihrer Datei verknüpft und an ihrem Ursprung im Maßstab der Seite platziert; ihre Elemente lassen sich nicht bearbeiten	Place le dessin DXF / DWG d'un autre corps de métier sous la page, lié à son fichier et placé par son origine à l'échelle de la page ; ses éléments ne sont pas modifiables	Coloca el dibujo DXF / DWG de otro oficio bajo la página, vinculado a su archivo y colocado por su origen a la escala de la página; sus elementos no se pueden editar
 Puts the page back into the main window	Legt die Seite zurück ins Hauptfenster	Remet la page dans la fenêtre principale	Devuelve la página a la ventana principal
 Puts the panes of this workspace back at their default places and closes its floating panes	Setzt die Fenster dieses Arbeitsbereichs an ihre Standardplätze zurück und schließt seine schwebenden Fenster	Remet les panneaux de cet espace de travail à leur place par défaut et ferme ses panneaux flottants	Devuelve los paneles de este espacio de trabajo a su lugar predeterminado y cierra sus paneles flotantes
+Puts the pieces next to each other without a gap: each further piece moved by the width of one piece of the device, instead of a step of its own	Setzt die Stücke lückenlos aneinander: jedes weitere Stück um die Breite eines Stücks des Geräts versetzt, statt um einen eigenen Schritt	Place les pièces côte à côte sans espace : chaque pièce suivante décalée de la largeur d'une pièce de l'appareil, au lieu d'un pas propre	Coloca las piezas una junto a otra sin hueco: cada pieza siguiente desplazada el ancho de una pieza del aparato, en lugar de un paso propio
 Puts the project into the folder it was opened from	Legt das Projekt in dem Ordner ab, aus dem es geöffnet wurde	Place le projet dans le dossier d'où il a été ouvert	Coloca el proyecto en la carpeta desde la que se abrió
 Puts this family (with its base families and drawings) or this symbol into the open project; a version the project has is replaced	Übernimmt diese Familie (mit Basisfamilien und Zeichnungen) oder dieses Symbol in das offene Projekt; eine Fassung im Projekt wird ersetzt	Met cette famille (avec ses familles de base et dessins) ou ce symbole dans le projet ouvert ; une version du projet est remplacée	Pone esta familia (con sus familias base y dibujos) o este símbolo en el proyecto abierto; se sustituye la versión del proyecto
 Quick guide	Kurzanleitung	Guide rapide	Guía rápida
@@ -3188,12 +3197,12 @@ Shows a second page of the project on the right of the page, with its own zoom; 
 Shows it in the other view: the panel layout or the schematic	Zeigt es in der anderen Ansicht: im Schaltschrankaufbau oder im Schaltplan	Le montre dans l'autre vue : l'implantation d'armoire ou le schéma	Lo muestra en la otra vista: el diseño del armario o el esquema
 Shows the 3D view of the panel layout in a window of its own, to move to another monitor and maximize	Zeigt die 3D-Ansicht des Schaltschrankaufbaus in einem eigenen Programmfenster, das auf einen anderen Monitor verschoben und maximiert werden kann	Affiche la vue 3D de l'implantation d'armoire dans sa propre fenêtre, à déplacer sur un autre écran et à agrandir	Muestra la vista 3D del montaje del armario en una ventana propia, para moverla a otro monitor y maximizarla
 Shows the differences of your version to the open project; selected ones can be taken over	Zeigt die Unterschiede Ihrer Fassung zum geöffneten Projekt; ausgewählte können übernommen werden	Affiche les différences entre votre version et le projet ouvert ; celles sélectionnées peuvent être reprises	Muestra las diferencias de su versión con el proyecto abierto; las seleccionadas se pueden adoptar
-Shows the drawing or the 3D model as a device with the values shown has it: what is derived in its colours, nothing to edit	Zeigt die Zeichnung oder das 3D-Modell, wie ein Gerät mit den gezeigten Werten es hat: Abgeleitetes in seinen Farben, nichts zu bearbeiten	Montre le dessin ou le modèle 3D tel qu'un appareil avec les valeurs affichées l'a : ce qui est dérivé dans ses couleurs, rien à modifier	Muestra el dibujo o el modelo 3D tal como lo tiene un aparato con los valores mostrados: lo derivado en sus colores, nada que editar
 Shows the next tab of the tabs the pane in use is one of	Zeigt die nächste Registerkarte der Registerkarten, zu denen das verwendete Fenster gehört	Affiche l'onglet suivant parmi les onglets dont fait partie le panneau utilisé	Muestra la pestaña siguiente de las pestañas a las que pertenece el panel en uso
 Shows the page and the 3D view side by side in this workspace	Zeigt die Seite und die 3D-Ansicht in diesem Arbeitsbereich nebeneinander	Affiche la page et la vue 3D côte à côte dans cet espace de travail	Muestra la página y la vista 3D una al lado de la otra en este espacio de trabajo
 Shows the page as a second page in a window of its own, to move to another monitor	Zeigt die Seite als zweite Seite in einem eigenen Programmfenster, das auf einen anderen Monitor verschoben werden kann	Affiche la page comme deuxième page dans sa propre fenêtre, à déplacer sur un autre écran	Muestra la página como segunda página en una ventana propia, para moverla a otro monitor
 Shows the page in a window of its own with the ribbon, to move to another monitor; edits stay in step with the main window	Zeigt die Seite in einem eigenen Programmfenster mit dem Menüband, das auf einen anderen Monitor verschoben werden kann; Änderungen bleiben mit dem Hauptfenster im Gleichschritt	Affiche la page dans sa propre fenêtre avec le ruban, à déplacer sur un autre écran ; les modifications restent synchronisées avec la fenêtre principale	Muestra la página en su propia ventana con la cinta, para moverla a otro monitor; los cambios siguen sincronizados con la ventana principal
 Shows the properties saved on the project server; you change them here if you may and nobody has locked the project data	Zeigt die auf dem Projektserver gespeicherten Eigenschaften; Sie ändern sie hier, wenn Sie dürfen und niemand die Projektdaten gesperrt hat	Affiche les propriétés enregistrées sur le serveur de projets ; vous les modifiez ici si vous en avez le droit et si personne n'a verrouillé les données du projet	Muestra las propiedades guardadas en el servidor de proyectos; se cambian aquí si tiene permiso y nadie ha bloqueado los datos del proyecto
+Shows the texts with their variables filled in, {count} as the number of pieces shown	Zeigt die Texte mit eingesetzten Variablen, {count} als die gezeigte Stückzahl	Affiche les textes avec leurs variables remplacées, {count} par le nombre de pièces affiché	Muestra los textos con sus variables sustituidas, {count} por el número de piezas mostrado
 Shows the window in use full screen; F11 again ends it	Zeigt das Programmfenster, in dem gearbeitet wird, im Vollbild; F11 beendet es wieder	Affiche en plein écran la fenêtre utilisée ; F11 à nouveau le quitte	Muestra a pantalla completa la ventana en uso; F11 de nuevo lo termina
 Shows what the part is mounted on and the origin of its model (red x, green y, blue z): the point by which it is placed	Zeigt, worauf das Teil montiert wird, und den Ursprung seines Modells (rot x, grün y, blau z): den Punkt, an dem es platziert wird	Montre sur quoi la pièce est montée et l'origine de son modèle (rouge x, vert y, bleu z) : le point par lequel elle est placée	Muestra sobre qué se monta la pieza y el origen de su modelo (rojo x, verde y, azul z): el punto por el que se coloca
 Shows what the part is mounted on and the zero point of its model (red x, green y, blue z): the point by which it is placed. The mounting is set in the overview of the family.	Zeigt, worauf das Teil montiert ist, und den Nullpunkt seines Modells (rot x, grün y, blau z): den Punkt, an dem es gesetzt wird. Die Montage wird in der Übersicht der Familie eingestellt.	Montre sur quoi la pièce est montée et le point zéro de son modèle (rouge x, vert y, bleu z) : le point par lequel elle est placée. Le montage se règle dans la vue d'ensemble de la famille.	Muestra sobre qué se monta la pieza y el punto cero de su modelo (rojo x, verde y, azul z): el punto por el que se coloca. El montaje se ajusta en la vista general de la familia.
@@ -3225,6 +3234,7 @@ Single-line	Einpolig	Unifilaire	Unifilar
 Single-line symbols for the power devices of the schematic that have none yet, on a new overview page	Einpolige Symbole für die Leistungsgeräte des Stromlaufplans, die noch keine haben, auf einer neuen Übersichtsseite	Symboles unifilaires pour les appareils de puissance du schéma développé qui n'en ont pas encore, sur une nouvelle page de synoptique	Símbolos unifilares para los equipos de potencia del esquema desarrollado que aún no los tienen, en una nueva página de vista general
 Single-phase circuits of a unit	Einphasige Stromkreise einer Einheit	Circuits monophasés d'un logement	Circuitos monofásicos de una unidad
 Site plan, building {}	Lageplan, Gebäude {}	Plan de masse, bâtiment {}	Plano de situación, edificio {}
+Size of one piece of the device	Größe eines Stücks des Geräts	Taille d'une pièce de l'appareil	Tamaño de una pieza del aparato
 Size {} × {} mm	Größe {} × {} mm	Taille {} × {} mm	Tamaño {} × {} mm
 Sizes at the scale of the page, {}	Größen im Maßstab der Seite, {}	Tailles à l'échelle de la page, {}	Tamaños a la escala de la página, {}
 Skip	Überspringen	Ignorer	Omitir
@@ -3333,6 +3343,7 @@ Switch off the check \"{}\"	Prüfung \"{}\" abschalten	Désactiver la vérificat
 Switched off on this computer ({})	Auf diesem Computer abgeschaltet ({})	Désactivé sur cet ordinateur ({})	Desactivado en este equipo ({})
 Switches	Schalter	Interrupteurs	Interruptores
 Switches the options with a condition by the configurator options	Schaltet die Optionen mit Bedingung nach den Konfigurator-Optionen	Commute les options avec condition selon les options du configurateur	Conmuta las opciones con condición según las opciones del configurador
+Switches the three previews on or off at once	Schaltet die drei Vorschauen gemeinsam ein oder aus	Active ou désactive les trois aperçus à la fois	Activa o desactiva las tres vistas previas a la vez
 Switches to this workspace with its panes at their default places	Wechselt in diesen Arbeitsbereich und setzt seine Fenster an ihre Standardplätze	Passe à cet espace de travail avec ses panneaux à leur place par défaut	Cambia a este espacio de trabajo con sus paneles en su lugar predeterminado
 Switches, push buttons and room thermostats	Schalter, Taster und Raumthermostate	Interrupteurs, boutons-poussoirs et thermostats d'ambiance	Interruptores, pulsadores y termostatos de ambiente
 Symbol editor	Symboleditor	Éditeur de symboles	Editor de símbolos
@@ -3704,6 +3715,8 @@ Turn about the vertical, counter-clockwise seen from above (90 °: the fronts fa
 Turn along a vertical conductor	An senkrechtem Leiter entlang drehen	Tourner le long d'un conducteur vertical	Girar a lo largo de un conductor vertical
 Turn on when the window has a black edge and clicks land beside the mouse pointer: some graphics drivers draw a window without the title bar of the system shifted	Einschalten, wenn das Fenster einen schwarzen Rand hat und Klicks neben dem Mauszeiger landen: manche Grafiktreiber zeichnen ein Fenster ohne die Titelleiste des Systems verschoben	À activer si la fenêtre a un bord noir et que les clics tombent à côté du pointeur de la souris : certains pilotes graphiques dessinent décalée une fenêtre sans la barre de titre du système	Actívalo cuando la ventana tenga un borde negro y los clics caigan junto al puntero del ratón: algunos controladores gráficos dibujan desplazada una ventana sin la barra de título del sistema
 Turn the 3D view to the point	3D-Ansicht auf den Punkt ausrichten	Tourner la vue 3D vers le point	Girar la vista 3D hacia el punto
+Turn with the view	Mit der Ansicht drehen	Tourner avec la vue	Girar con la vista
+Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)	Zusammen mit der 3D-Ansicht gedreht und gezoomt; sonst für sich (Ziehen: drehen, Rad: zoomen)	Tournée et zoomée avec la vue 3D ; sinon seule (glisser : tourner, molette : zoomer)	Girada y ampliada junto con la vista 3D; si no, por sí sola (arrastrar: girar, rueda: zoom)
 Turned by	Gedreht um	Tourné de	Girado
 Turns forward	Dreht im Rechtslauf	Tourne en marche avant	Gira en marcha directa
 Turns in reverse	Dreht im Linkslauf	Tourne en marche arrière	Gira en marcha inversa
@@ -3929,6 +3942,7 @@ Withdraw	Zurückziehen	Retirer	Retirar
 Without a reference point the plant is measured from its origin, north towards the rear.	Ohne Bezugspunkt wird die Anlage von ihrem Ursprung aus gemessen, Norden nach hinten.	Sans point de référence, l'installation est mesurée depuis son origine, le nord vers l'arrière.	Sin punto de referencia, la instalación se mide desde su origen, con el norte hacia atrás.
 Without approvers a new revision is released directly.	Ohne Genehmiger wird eine neue Revision direkt freigegeben.	Sans approbateurs, une nouvelle révision est diffusée directement.	Sin aprobadores, una nueva revisión se libera directamente.
 Without bus system	Ohne Bussystem	Sans système de bus	Sin sistema de bus
+Without derived colour	Ohne Vererbungsfarbe	Sans couleur d'héritage	Sin color de herencia
 Without picture	Ohne Bild	Sans image	Sin imagen
 Without power loss data: {}	Ohne Angabe der Verlustleistung: {}	Sans puissance dissipée : {}	Sin datos de potencia disipada: {}
 Without them the values stay in the project but the properties are not defined. The setting is under Settings > Further project settings.	Ohne sie bleiben die Werte im Projekt, aber die Eigenschaften sind nicht definiert. Die Einstellung steht unter Einstellungen > Weitere Projekteinstellungen.	Sans elles, les valeurs restent dans le projet mais les propriétés ne sont pas définies. Le réglage se trouve sous Paramètres > Autres paramètres du projet.	Sin ellas los valores quedan en el proyecto, pero las propiedades no están definidas. El ajuste está en Ajustes > Más ajustes del proyecto.
@@ -4098,6 +4112,7 @@ unknown	unbekannt	inconnue	desconocida
 unsaved	nicht gespeichert	non enregistré	sin guardar
 value set…	Wertesatz …	jeu de valeurs…	conjunto de valores…
 vertical	senkrecht	verticale	vertical
+violet: repeated per piece	violett: je Stück wiederholt	violet : répété par pièce	violeta: repetido por pieza
 with bus cables	mit Buskabeln	avec câbles de bus	con cables de bus
 x y	x y	x y	x y
 x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
@@ -4135,6 +4150,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} (spare)	{} (Reserve)	{} (réserve)	{} (reserva)
 {} (subproject of {})	{} (Teilprojekt von {})	{} (sous-projet de {})	{} (subproyecto de {})
 {} (template of the user)	{} (Vorlage des Benutzers)	{} (modèle de l'utilisateur)	{} (plantilla del usuario)
+{} (unknown)	{} (unbekannt)	{} (inconnu)	{} (desconocido)
 {} (unused)	{} (unbenutzt)	{} (inutilisée)	{} (sin usar)
 {} ({} of {})	{} ({} von {})	{} ({} sur {})	{} ({} de {})
 {} ({} open)	{} ({} offen)	{} ({} à traduire)	{} ({} pendientes)

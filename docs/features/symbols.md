@@ -114,7 +114,7 @@ often it is there (*Once*, *Once per number*, *Grows with the number*). The name
 built-in bodies are shown in the language of the program, names of the user as entered. The editor opens on its
 start page *Library* with every family as a tree; the path above the drawing (*Library ›
 Socket outlet › Socket outlet type F*) leads back, *View of the family* switches between
-*Overview*, *2D* and *3D*, and the ribbon shows *Draw* only in 2D and *3D* only in 3D.
+*Overview*, *2D* and *3D*, and the tabs of the ribbon are named the same: *2D* only in a drawing and *3D* only in 3D.
 
 The **Insert center** lists the families as a tree (each family, then those built on
 it, under its name its parameters: *Number of outlets 1–4 · Degree of protection · …*) and
@@ -136,8 +136,7 @@ place, split, floated as a window inside the editor (pane menu *…*) and docked
 *Structure* closes with the cross of its tab and opens again from the
 ribbon. *Structure* lists what the view shows: in the 3D view the bodies of the
 model, grouped by their condition (*Always* first), each with its icon, name and kind,
-and below the list the properties of the body chosen; in a drawing its elements and
-connection points. A click in the list chooses the element in the view, a click on a
+in a drawing its elements and connection points; below it, a docked tab of its own, the pane *Properties* shows the properties of what is chosen. A click in the list chooses the element in the view, a click on a
 body in the 3D view chooses it in the list (marked orange).
 
 *Parameters* shows each parameter of the family as a folder. A **number** (the
@@ -179,8 +178,7 @@ name, so it stays right when elements are reordered or deleted.
 **Editing a family.** The pane *Structure* at the left lists in 3D the bodies of the
 model and in a drawing all its elements, grouped by when they are drawn (*Always (common
 graphics)*, each value, *Number > 1*; a layer drawn once per piece is marked *per
-piece*). Below the list, behind a bar that is dragged, it shows the settings of what is
-chosen: of a body, of an element, else of the value edited and of the symbol. There an
+piece*). Below it the pane *Properties*, a docked tab of its own (the line between them is dragged), shows the settings of what is chosen: of a body, of an element, else of the value edited and of the symbol. There an
 element gets its *Condition*: always, from a number of pieces on or with a value; it
 goes to that layer. *Parameters* at the right holds only the parameters: each folder is
 closed at first and shows the 3D model, the installation plan and the schematic symbol
@@ -189,8 +187,7 @@ the values build on each other from the bottom up. *Delete parameter* deletes th
 parameter of the value chosen; a single value is deleted by a right click on it
 (*Delete value*). The folder of the number has the offset of each further piece per
 drawing with the menu *Layers per piece*, which ticks the layers drawn once per piece.
-*Pieces shown* and *Full preview* above the view set how many pieces it shows and show
-the device as it is; while editing, what other layers and values add is drawn blue.
+*Pieces shown* above the view sets how many pieces it shows, and *Always show number layers* draws the layers of the number whatever number is shown (also in the common graphics). Three previews are switched on and off each by itself or all at once with *All previews* (above the view and in the ribbon's group *View*): *Without derived colour* draws what other layers and values add in its own colours instead of blue, *Mark repeated* draws the copies of what is repeated per piece in violet and *Fill in variables* shows `{count}` as the number shown. *Preview window* opens a small window with the device in 3D and both drawings, turned on its own or with the view (*Turn with the view*). *Pieces side by side* in the folder of the number puts each further piece of the 3D model one piece wide further instead of by a step of its own. The head of a folder is grey like the values, its values move up and down only inside it, and a choice is not turned into values each yes or no.
 In 3D the places of the bodies count from the zero point, whose axes are drawn over the
 model; a body chosen has arrows along x, y and z that move it when dragged, snapping to
 the points of the other bodies, and *Pick zero point* snaps to corners and the middles

@@ -120,6 +120,10 @@ pub struct Overlay {
     pub snaps: Vec<[f32; 3]>,
     /// The place of the body chosen: an arrow along each axis to drag it.
     pub gizmo: Option<[f32; 3]>,
+    /// Where the view keeps how it is turned and zoomed: two views given the same one are
+    /// turned together (review R35.9, the preview window coupled to the view); `None`: a
+    /// place of its own.
+    pub turn: Option<egui::Id>,
 }
 
 /// How near (points) the pointer has to come to a point to snap to it.
@@ -182,7 +186,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     }
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("mesh_view_gpu"), gpu.clone()));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
-    let id = resp.id.with("view");
+    let id = overlay.turn.unwrap_or_else(|| resp.id.with("view"));
     let (mut yaw, mut pitch, mut zoom): (f32, f32, f32) =
         ui.data(|d| d.get_temp(id)).unwrap_or((VIEW.0, VIEW.1, 1.0));
     // An arrow being dragged: its axis, where the drag began and the model's bounds then

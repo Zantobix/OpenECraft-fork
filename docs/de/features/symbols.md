@@ -121,8 +121,7 @@ das Prisma mit 24 Seiten, als das er gezeichnet wird) und wie oft er da ist (*Ei
 in der Sprache des Programms, eigene Namen wie eingegeben.
 Der Editor öffnet mit der Startseite *Bibliothek*, alle Familien als Baum; der Pfad über
 der Zeichnung (*Bibliothek › Steckdose › Schutzkontakt-Steckdose*) führt zurück, *Ansicht der
-Familie* wechselt zwischen *Übersicht*, *2D* und *3D*, und das Menüband zeigt *Zeichnen*
-nur in 2D und *3D* nur in 3D.
+Familie* wechselt zwischen *Übersicht*, *2D* und *3D*, und die Registerkarten des Menübands heißen ebenso: *2D* nur in einer Zeichnung und *3D* nur in 3D.
 
 Das **Einfügezentrum** listet die Familien als Baum (jede Familie, darunter die auf ihr
 aufbauenden; unter ihrem Namen ihre Parameter: *Anzahl der Steckdosen 1–4 · Schutzart · …*) und platziert sie im Schaltplan; ist die Gebäudeansicht in einem Raum
@@ -145,9 +144,7 @@ wie die des Hauptfensters: an einen anderen Platz gezogen, geteilt, als Fenster 
 Editor schwebend (Bereichsmenü *…*) und wieder angedockt; *Struktur*
 schließt mit dem Kreuz ihrer Registerkarte und öffnet wieder aus dem Menüband.
 *Struktur* listet, was die Ansicht zeigt: in der 3D-Ansicht die Körper des Modells,
-nach ihrer Bedingung gruppiert (*Immer* zuerst), jeder mit Symbol, Name und Art, und
-unter der Liste die Eigenschaften des gewählten Körpers; in einer Zeichnung ihre
-Elemente und Anschlusspunkte. Ein Klick in die Liste wählt das Element in der Ansicht,
+nach ihrer Bedingung gruppiert (*Immer* zuerst), jeder mit Symbol, Name und Art, in einer Zeichnung ihre Elemente und Anschlusspunkte; darunter zeigt der Bereich *Eigenschaften*, eine eigene angedockte Registerkarte, die Eigenschaften des Gewählten. Ein Klick in die Liste wählt das Element in der Ansicht,
 ein Klick auf einen Körper in der 3D-Ansicht wählt ihn in der Liste (orange markiert).
 
 *Parameter* zeigt jeden Parameter der Familie als Ordner. Eine **Anzahl** (die
@@ -193,8 +190,7 @@ werden.
 **Eine Familie bearbeiten.** Der Bereich *Struktur* links listet in 3D die Körper des
 Modells und in einer Zeichnung alle ihre Elemente, gruppiert danach, wann sie gezeichnet
 werden (*Immer (gemeinsame Grafik)*, jeder Wert, *Anzahl > 1*; eine je Stück einmal
-gezeichnete Ebene ist mit *je Stück* markiert). Unter der Liste, hinter einem Balken,
-der sich ziehen lässt, zeigt er die Einstellungen des Gewählten: eines Körpers, eines
+gezeichnete Ebene ist mit *je Stück* markiert). Darunter zeigt der Bereich *Eigenschaften*, eine eigene angedockte Registerkarte (die Linie dazwischen lässt sich ziehen), die Einstellungen des Gewählten: eines Körpers, eines
 Elements, sonst des bearbeiteten Werts und des Symbols. Dort bekommt ein Element seine
 *Bedingung*: immer, ab einer Stückzahl oder mit einem Wert; es kommt in diese Ebene.
 *Parameter* rechts enthält nur noch die Parameter: jeder Ordner ist zuerst zu und zeigt
@@ -204,9 +200,7 @@ bauen von unten nach oben aufeinander auf. *Parameter löschen* löscht den Para
 gewählten Werts; ein einzelner Wert wird per Rechtsklick darauf gelöscht (*Wert
 löschen*). Der Ordner der Anzahl hat den Versatz jedes weiteren Stücks je Zeichnung mit
 dem Menü *Ebenen je Stück*, das die je Stück einmal gezeichneten Ebenen ankreuzt.
-*Gezeigte Stück* und *Vollständige Vorschau* über der Ansicht legen fest, wie viele
-Stück sie zeigt, und zeigen das Gerät, wie es ist; beim Bearbeiten wird blau gezeichnet,
-was andere Ebenen und Werte hinzufügen. In 3D zählen die Lagen der Körper vom Nullpunkt,
+*Gezeigte Stück* über der Ansicht legt fest, wie viele Stück sie zeigt, und *Anzahl-Ebenen immer zeigen* zeichnet die Ebenen der Anzahl bei jeder gezeigten Stückzahl (auch in der Gemeinsamen Grafik). Drei Vorschauen werden einzeln oder mit *Alle Vorschauen* gemeinsam ein- und ausgeschaltet (über der Ansicht und in der Gruppe *Ansicht* des Menübands): *Ohne Vererbungsfarbe* zeichnet, was andere Ebenen und Werte hinzufügen, in seinen eigenen Farben statt blau, *Wiederholte färben* zeichnet die Kopien des je Stück Wiederholten violett und *Variablen ersetzen* zeigt `{count}` als die gezeigte Stückzahl. *Vorschaufenster* öffnet ein kleines Fenster mit dem Gerät in 3D und beiden Zeichnungen, für sich oder mit der Ansicht gedreht (*Mit der Ansicht drehen*). *Aneinanderreihen* im Ordner der Anzahl setzt jedes weitere Stück des 3D-Modells um die Breite eines Stücks weiter statt um einen eigenen Schritt. Der Kopf eines Ordners ist grau wie die Werte, seine Werte lassen sich nur innerhalb des Ordners nach oben und unten verschieben, und eine Auswahl wird nicht zu Werten, die jeder ja oder nein sind. In 3D zählen die Lagen der Körper vom Nullpunkt,
 dessen Achsen über dem Modell gezeichnet werden; ein gewählter Körper hat Pfeile entlang
 x, y und z, die ihn beim Ziehen verschieben und an den Punkten der anderen Körper
 einrasten, und *Nullpunkt wählen* rastet an Ecken und den Mitten von Kanten und Flächen

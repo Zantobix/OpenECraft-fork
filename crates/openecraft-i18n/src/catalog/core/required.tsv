@@ -257,6 +257,7 @@ B{}: {}° down, R {} mm, at {} mm	B{}: {}° nach unten, R {} mm, bei {} mm	B{} :
 B{}: {}° edgewise to the lower edge, R {} mm, at {} mm	B{}: {}° hochkant zur unteren Kante, R {} mm, bei {} mm	B{} : {}° sur chant vers le bord inférieur, R {} mm, à {} mm	B{}: {}° de canto hacia el borde inferior, R {} mm, a {} mm
 B{}: {}° edgewise to the upper edge, R {} mm, at {} mm	B{}: {}° hochkant zur oberen Kante, R {} mm, bei {} mm	B{} : {}° sur chant vers le bord supérieur, R {} mm, à {} mm	B{}: {}° de canto hacia el borde superior, R {} mm, a {} mm
 B{}: {}° up, R {} mm, at {} mm	B{}: {}° nach oben, R {} mm, bei {} mm	B{} : {}° vers le haut, R {} mm, à {} mm	B{}: {}° hacia arriba, R {} mm, a {} mm
+CEE housing	CEE-Gehäuse	Boîtier CEE	Caja CEE
 CEE socket outlet, three-phase	CEE-Steckdose, Drehstrom	Prise CEE triphasée	Toma CEE trifásica
 CPU	CPU	CPU	CPU
 Cable bridge	Kabelbrücke	Passerelle de câbles	Puente de cables
@@ -1139,6 +1140,7 @@ Level not found - choose another one in the page properties	Ebene nicht gefunden
 Level sensor	Füllstandssensor	Capteur de niveau	Sensor de nivel
 Level switch	Füllstandsschalter	Détecteur de niveau	Interruptor de nivel
 Lid grip	Deckelgriff	Poignée du couvercle	Asa de la tapa
+Lid hinge	Deckelscharnier	Charnière du couvercle	Bisagra de la tapa
 Lifecycle state	Lebenszyklusstatus	État du cycle de vie	Estado del ciclo de vida
 Light source	Leuchtmittel	Source lumineuse	Fuente de luz
 Lighting	Beleuchtung	Éclairage	Iluminación
@@ -2098,7 +2100,9 @@ Sliding to the right	Schiebend nach rechts	Coulissant vers la droite	Corredera h
 Slotted holes	Langlöcher	Trous oblongs	Agujeros rasgados
 Smoke alarm	Rauchwarnmelder	Détecteur de fumée	Detector de humo
 Smoke detector	Rauchmelder	Détecteur de fumée	Detector de humo
+Socket collar	Steckdosenkragen	Collerette de prise	Collar de la toma
 Socket insert	Steckdoseneinsatz	Mécanisme de prise	Mecanismo de toma
+Socket opening	Steckdosenöffnung	Ouverture de prise	Abertura de la toma
 Socket outlet	Steckdose	Prise de courant	Toma de corriente
 Socket outlet three-phase	Steckdose dreiphasig	Prise de courant triphasée	Toma de corriente trifásica
 Socket outlet type E (FR/BE)	Steckdose Typ E (FR/BE)	Prise type E (FR/BE)	Toma tipo E (FR/BE)

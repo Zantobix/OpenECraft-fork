@@ -20,6 +20,10 @@ use openecraft_panes::app::symbol_editor::family::*;
 /// How far the values are set in under their parameter (R34.3).
 const INDENT: i8 = 28;
 
+/// Where the 3D view keeps how it is turned (shared with the preview window coupled to
+/// it, R35.9).
+const TURN: &str = "symed_3d_turn";
+
 impl App {
     /// Makes the bitmap `file` the fallback image of the part picture selected in the
     /// symbol editor (put in when its properties are next shown).
@@ -68,7 +72,8 @@ impl App {
             se.view = View::Schematic;
         }
         // ------------------------------------------------ ribbon (as the main window's)
-        // Tabs of the ribbon (R31.13): Start always, Draw in a 2D drawing, 3D in the 3D view.
+        // Tabs of the ribbon (R31.13): Start always, 2D in a drawing, 3D in the 3D view;
+        // named as the views of the family are (R35.10: not "Draw" above and "2D" below).
         let tab_id = egui::Id::unique("symed_ribbon_tab");
         let in_2d = se.doc != Doc::None && se.view != View::Model && se.row != Row::Family;
         let in_3d = family && se.view == View::Model && se.row != Row::Family;
@@ -78,12 +83,12 @@ impl App {
         }
         egui::Panel::top("symed_ribbon").resizable(false).show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut tab, 0, tr("Start"));
+                ui.selectable_value(&mut tab, 0, tab_title(0));
                 if in_2d {
-                    ui.selectable_value(&mut tab, 1, tr("Draw"));
+                    ui.selectable_value(&mut tab, 1, tab_title(1));
                 }
                 if in_3d {
-                    ui.selectable_value(&mut tab, 2, tr("3D"));
+                    ui.selectable_value(&mut tab, 2, tab_title(2));
                 }
             });
             ui.horizontal_top(|ui| {
@@ -254,9 +259,16 @@ impl App {
                 if super::ribbon_ui::large_widget(ui, Icon::Layer, tr("Structure"), structure, true, false).on_hover_text(tr("The pane at the left: the bodies of the 3D model or the elements of a drawing, and below them the settings of what is chosen (of a value, of the symbol)")).clicked() {
                     se.left_closed = structure;
                 }
-                // R34.19: the result as a device shows it, all in its colours.
-                if super::ribbon_ui::large_widget(ui, Icon::Eye, tr("Full preview"), se.full_preview, se.doc != Doc::None, false).on_hover_text(tr("Shows the drawing or the 3D model as a device with the values shown has it: what is derived in its colours, nothing to edit")).clicked() {
-                    se.full_preview = !se.full_preview;
+                // The previews (R35.4, R35.5): all at once, each by itself; the preview window
+                // (R35.9). The same buttons are above the view.
+                if super::ribbon_ui::large_widget(ui, Icon::Eye, tr("All previews"), se.preview.all(), se.doc != Doc::None, false).on_hover_text(tr("Switches the three previews on or off at once")).clicked() {
+                    se.preview.toggle_all();
+                }
+                ui.vertical(|ui| {
+                    ui.add_enabled_ui(se.doc != Doc::None, |ui| preview_each(ui, &mut se.preview));
+                });
+                if super::ribbon_ui::large_widget(ui, Icon::Panes, tr("Preview window"), se.preview_window, se.doc != Doc::None, false).on_hover_text(tr("A small window with the device as it is shown, in 3D and both drawings, to be turned on its own or with the view")).clicked() {
+                    se.preview_window = !se.preview_window;
                 }
                 if super::ribbon_ui::large_widget(ui, Icon::Help, tr("Help"), se.help, true, false).clicked() {
                     se.help = !se.help;
@@ -412,7 +424,7 @@ impl App {
             // ------------------------------------------------ panel at the left
             if show_left {
                 let mut ltree = std::mem::replace(&mut se.left_tree, egui_tiles::Tree::empty(egui::Id::unique("symed_left_swap")));
-                if ltree.tiles.find_pane(&SidePane::Structure).is_none() {
+                if !left_tree_whole(&ltree) {
                     ltree = left_tree();
                 }
                 let request = if se.left_float {
@@ -435,7 +447,10 @@ impl App {
                     let mut out = None;
                     ui.vertical(|ui| {
                         ui.set_width(lw);
-                        let mut draw = |ui: &mut egui::Ui, _: SidePane| structure_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits);
+                        let mut draw = |ui: &mut egui::Ui, pane: SidePane| match pane {
+                            SidePane::Settings => settings_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits),
+                            _ => structure_list(ui, prj, se, &look, &mut edited, &mut edits),
+                        };
                         let mut behavior = SideTabs { draw: &mut draw, request: None };
                         let height = ui.available_height().max(200.0);
                         ui.allocate_ui(vec2(lw, height), |ui| ltree.ui(&mut behavior, ui));
@@ -478,18 +493,6 @@ impl App {
                             ui.separator();
                             preview_controls(ui, se, counted.as_ref().map(|(_, (lo, hi, _))| (*lo, *hi)), &look);
                         });
-                        // The full preview (R34.19): the drawing as a device shows it.
-                        if se.full_preview {
-                            let options = active_now.clone();
-                            let mut all = lay::prims(&u.prims, &u.layers, &look, &options).into_owned();
-                            lay::fill_count(&mut all, &look);
-                            let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
-                            pins.extend(lay::pins(&u.layers, &look, &options).iter().map(|x| (x.pos, x.label.clone())));
-                            let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
-                            thumb_sized(ui, (&[], &all), &pins, false, size);
-                            ui.weak(tr("Full preview: the drawing as a device with the values shown has it. Switch it off to edit."));
-                            return;
-                        }
                         let layer = layer_of(u, &se.row, &look);
                         // An option is seen over the variant looked at or over all of them at
                         // once (their union); a right click on their grey elements hides or
@@ -520,14 +523,17 @@ impl App {
                             (Doc::Family(fk), Row::Option(o)) => families::options(prj, fk).into_iter().find(|(_, x)| &x.key == o).map(|(_, x)| x.variants.clone()).filter(|v| !v.is_empty()),
                             _ => None,
                         };
-                        let variants: Vec<&str> = match (&se.row, option.is_some() && se.union) {
+                        let variants: Vec<String> = match (&se.row, option.is_some() && se.union) {
                             // The common graphics with the values shown over them, grey
                             // (R34.16: a value chosen above is seen here too).
-                            (Row::Base, _) if counted.is_some() => vec![look.as_str()],
+                            (Row::Base, _) if counted.is_some() => vec![look.clone()],
                             (Row::Base, _) => Vec::new(),
-                            (_, true) => keys.iter().map(String::as_str).filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == k))).collect(),
-                            (_, false) => vec![look.as_str()],
+                            (_, true) => keys.iter().filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == *k))).cloned().collect(),
+                            (_, false) => vec![look.clone()],
                         };
+                        // The layers of the number seen whatever number is shown (R35.9).
+                        let variants = if se.all_counts && counted.is_some() { with_all_counts(&u.layers, &variants, &look) } else { variants };
+                        let variants: Vec<&str> = variants.iter().map(String::as_str).collect();
                         // Every element has a name, and what the options hide or change
                         // points at it (also after elements were reordered).
                         u.name_elements();
@@ -538,9 +544,16 @@ impl App {
                             under.extend(pins_around(u, layer, &look, &shown_now));
                         }
                         // The copies of the layers repeated per piece, derived, as many as the
-                        // pieces shown (R34.6): of the layer edited and of those seen under it.
-                        if let Some(n) = look.parse::<u32>().ok().filter(|_| counted.is_some()) {
-                            under.extend(copies_seen(&u.layers, layer, (&variants, &shown_now), n));
+                        // pieces shown (R34.6): of the layer edited and of those seen under it;
+                        // in violet with the preview of them (R35.4).
+                        let shown_n = look.parse::<u32>().ok().filter(|_| counted.is_some());
+                        se.copies = shown_n.map(|n| copies_seen(&u.layers, layer, (&variants, &shown_now), n)).unwrap_or_default();
+                        // The variables filled in (R35.5): in the texts of the other layers and,
+                        // drawn only, in those of the layer edited.
+                        se.fill = shown_n.filter(|_| se.preview.filled);
+                        if se.fill.is_some() {
+                            lay::fill_count(&mut under, &look);
+                            lay::fill_count(&mut se.copies, &look);
                         }
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -663,17 +676,17 @@ impl App {
                         // A family's own model: its bodies, the one chosen marked (R33.8), those
                         // of other rows derived (R34.19), the flush box a body (R34.15).
                         let own_mounting = family_key.as_deref().is_some_and(|k| families::bodies_of(prj, k).iter().any(|b| b.mounting));
-                        // A body of the mounting chosen (the flush box) lies in the wall: shown
-                        // without it.
+                        // A body of the mounting chosen (the flush box) lies in the wall: the
+                        // wall keeps an opening for it (R35.13).
                         let chosen_mounting = family_key.as_deref().is_some_and(|k| se.body.and_then(|i| families::bodies_of(prj, k).get(i)).is_some_and(|b| b.mounting));
-                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body.filter(|_| !se.full_preview), se.full_preview, shown)));
+                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body, se.preview, shown)));
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         match made.as_ref().or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
                             Some(mesh) => {
                                 let base = openecraft_core::parts::Part::default();
-                                let with = match reference {
-                                    Some(r) if shown && !chosen_mounting => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&base), mesh, r, !own_mounting, made.is_none())),
+                                let with = match reference_kept(reference, chosen_mounting) {
+                                    Some(r) if shown => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&base), mesh, r, !own_mounting, made.is_none())),
                                     _ => None,
                                 };
                                 let drawn = with.as_ref().unwrap_or(mesh);
@@ -683,9 +696,10 @@ impl App {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
                                         axes: shown.then_some([0.0; 3]),
                                         snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), shown).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
-                                        gizmo: se.body.filter(|_| !se.full_preview && !se.zero_pick).and_then(|i| bodies::anchor(prj, k, (&look, &active), i)),
+                                        gizmo: se.body.filter(|_| !se.zero_pick).and_then(|i| bodies::anchor(prj, k, (&look, &active), i)),
+                                        turn: Some(egui::Id::unique(TURN)),
                                     },
-                                    None => Default::default(),
+                                    None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
                                 let view = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
                                 if !view.drawn {
@@ -873,7 +887,7 @@ impl App {
                     });
                 };
                 let mut draw = |ui: &mut egui::Ui, pane: SidePane, se: &mut SymbolEditor| match pane {
-                SidePane::Structure => {}
+                SidePane::Structure | SidePane::Settings => {}
                 SidePane::Parameters => {
                 // What is added or deleted (R33.11): a parameter of a kind, or of a symbol
                 // without a family a variant or an option as before.
@@ -951,94 +965,104 @@ impl App {
                                 let default = family_key.as_deref().map(|k| families::default_of(prj, k, &folder)).unwrap_or_default();
                                 let default_name = os.iter().find(|x| x.key == default).map_or_else(|| tr("none").to_string(), |x| x.name.clone());
                                 let own = !o.inherited;
-                                ui.horizontal(|ui| {
-                                    if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
-                                        ui.data_mut(|d| d.insert_temp(id, !open));
-                                    }
-                                    let title = families::translated(&folder);
-                                    let renaming = se.renaming.as_ref().is_some_and(|(r, _, _)| *r == Row::Option(format!("group:{folder}")));
-                                    if renaming || own {
-                                        if name_field(ui, se, &Row::Option(format!("group:{folder}")), &title, own, &mut edits) {
-                                            se.row = Row::Option(o.key.clone());
+                                // The head of the parameter in the grey of the values (R35.1).
+                                let width = (ui.available_width() - 14.0).max(160.0);
+                                card_with(ui, false, width, |ui| {
+                                    ui.horizontal(|ui| {
+                                        if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
+                                            ui.data_mut(|d| d.insert_temp(id, !open));
                                         }
-                                    } else {
-                                        ui.strong(&title);
+                                        let title = families::translated(&folder);
+                                        let renaming = se.renaming.as_ref().is_some_and(|(r, _, _)| *r == Row::Option(format!("group:{folder}")));
+                                        if renaming || own {
+                                            if name_field(ui, se, &Row::Option(format!("group:{folder}")), &title, own, &mut edits) {
+                                                se.row = Row::Option(o.key.clone());
+                                            }
+                                        } else {
+                                            ui.strong(&title);
+                                        }
+                                        // The kind and the default in grey beside the name (R33.11).
+                                        let what = match kind {
+                                            families::ChoiceKind::Exactly => tr_fmt!("exactly one · default: {}", default_name),
+                                            families::ChoiceKind::AtMost => tr_fmt!("at most one · default: {}", default_name),
+                                            families::ChoiceKind::Together => tr("each yes or no").to_string(),
+                                        };
+                                        ui.add(egui::Label::new(RichText::new(what).weak()).truncate());
+                                    });
+                                    // The pictures of the default (R34.2), set in like the values.
+                                    if kind != families::ChoiceKind::Together {
+                                        let others: Vec<String> = os.iter().filter(|x| x.group == folder).map(|x| x.key.clone()).collect();
+                                        let mut with: Vec<String> = se.shown.iter().filter(|x| !others.contains(x)).cloned().collect();
+                                        if !default.is_empty() {
+                                            with.push(default.clone());
+                                        }
+                                        let with = match &family_key {
+                                            Some(k) => families::shown_options(prj, k, &with),
+                                            None => with,
+                                        };
+                                        egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &look, &with, &edited));
                                     }
-                                    // The kind and the default in grey beside the name (R33.11).
-                                    let what = match kind {
-                                        families::ChoiceKind::Exactly => tr_fmt!("exactly one · default: {}", default_name),
-                                        families::ChoiceKind::AtMost => tr_fmt!("at most one · default: {}", default_name),
-                                        families::ChoiceKind::Together => tr("each yes or no").to_string(),
-                                    };
-                                    ui.add(egui::Label::new(RichText::new(what).weak()).truncate());
-                                });
-                                // The pictures of the default (R34.2), set in like the values.
-                                if kind != families::ChoiceKind::Together {
-                                    let others: Vec<String> = os.iter().filter(|x| x.group == folder).map(|x| x.key.clone()).collect();
-                                    let mut with: Vec<String> = se.shown.iter().filter(|x| !others.contains(x)).cloned().collect();
-                                    if !default.is_empty() {
-                                        with.push(default.clone());
-                                    }
-                                    let with = match &family_key {
-                                        Some(k) => families::shown_options(prj, k, &with),
-                                        None => with,
-                                    };
-                                    egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &look, &with, &edited));
-                                }
-                                if open && own {
-                                    if let Some(f) = family_key.as_deref().and_then(|k| families::get(prj, k)) {
-                                        ui.horizontal_wrapped(|ui| {
-                                            ui.add_space(INDENT as f32);
-                                            let mut now = kind;
-                                            egui::ComboBox::from_id_salt(("symed_group_kind", &folder)).width(96.0).truncate().selected_text(match kind {
-                                                families::ChoiceKind::Exactly => tr("Exactly one"),
-                                                families::ChoiceKind::AtMost => tr("At most one"),
-                                                families::ChoiceKind::Together => tr("Each yes or no"),
-                                            }).show_ui(ui, |ui| {
-                                                ui.selectable_value(&mut now, families::ChoiceKind::Exactly, tr("Exactly one")).on_hover_text(tr("Always one of the values, the default when none is chosen; it cannot be taken away"));
-                                                ui.selectable_value(&mut now, families::ChoiceKind::AtMost, tr("At most one")).on_hover_text(tr("None or one of the values"));
-                                                ui.selectable_value(&mut now, families::ChoiceKind::Together, tr("Each yes or no")).on_hover_text(tr("The values do not exclude each other: the folder only groups them"));
-                                            });
-                                            let mut d = default.clone();
-                                            if kind != families::ChoiceKind::Together {
-                                                // Only what makes sense (R34.3): the values build on each
-                                                // other from the bottom up, so the default is the bottom
-                                                // one (or none, at most one).
-                                                let why = tr("The values build on each other from the bottom up: the bottom value is the base, so it is the default (at most one: or none). Another default: drag that value to the bottom.");
-                                                ui.label(RichText::new(tr("Default")).weak()).on_hover_text(why);
-                                                let choices = family_key.as_deref().map(|k| families::default_choices(prj, k, &folder)).unwrap_or_default();
-                                                egui::ComboBox::from_id_salt(("symed_group_default", &folder)).width(80.0).truncate().selected_text(default_name.clone()).show_ui(ui, |ui| {
-                                                    for c in &choices {
-                                                        let name = if c.is_empty() { tr("none").to_string() } else { os.iter().find(|x| &x.key == c).map_or_else(|| c.clone(), |x| x.name.clone()) };
-                                                        ui.selectable_value(&mut d, c.clone(), name);
+                                    if open && own {
+                                        if let Some(f) = family_key.as_deref().and_then(|k| families::get(prj, k)) {
+                                            ui.horizontal_wrapped(|ui| {
+                                                ui.add_space(INDENT as f32);
+                                                let mut now = kind;
+                                                egui::ComboBox::from_id_salt(("symed_group_kind", &folder)).width(96.0).truncate().selected_text(match kind {
+                                                    families::ChoiceKind::Exactly => tr("Exactly one"),
+                                                    families::ChoiceKind::AtMost => tr("At most one"),
+                                                    families::ChoiceKind::Together => tr("Each yes or no"),
+                                                }).show_ui(ui, |ui| {
+                                                    // A choice is not turned into separate yes/no values here (R35.3).
+                                                    for k in kinds_offered(kind) {
+                                                        let (name, tip) = match k {
+                                                            families::ChoiceKind::Exactly => (tr("Exactly one"), tr("Always one of the values, the default when none is chosen; it cannot be taken away")),
+                                                            families::ChoiceKind::AtMost => (tr("At most one"), tr("None or one of the values")),
+                                                            families::ChoiceKind::Together => (tr("Each yes or no"), tr("The values do not exclude each other: the folder only groups them")),
+                                                        };
+                                                        ui.selectable_value(&mut now, k, name).on_hover_text(tip);
                                                     }
-                                                }).response.on_hover_text(why);
-                                            }
-                                            if icons::button(ui, Icon::Plus, tr("A value more")).clicked() {
-                                                edits.push(Edit::AddValue(folder.clone()));
-                                            }
-                                            if icons::button(ui, Icon::Delete, tr("Delete the parameter with all its values")).clicked() {
-                                                edits.push(Edit::RemoveGroup(folder.clone()));
-                                            }
-                                            if now != kind || d != default {
-                                                let mut f = families::editable(f);
-                                                f.required.retain(|g| families::translated(g) != families::translated(&folder));
-                                                f.together.retain(|g| families::translated(g) != families::translated(&folder));
-                                                match now {
-                                                    families::ChoiceKind::Exactly => f.required.push(folder.clone()),
-                                                    families::ChoiceKind::Together => f.together.push(folder.clone()),
-                                                    families::ChoiceKind::AtMost => {}
+                                                });
+                                                let mut d = default.clone();
+                                                if kind != families::ChoiceKind::Together {
+                                                    // Only what makes sense (R34.3): the values build on each
+                                                    // other from the bottom up, so the default is the bottom
+                                                    // one (or none, at most one).
+                                                    let why = tr("The values build on each other from the bottom up: the bottom value is the base, so it is the default (at most one: or none). Another default: drag that value to the bottom.");
+                                                    ui.label(RichText::new(tr("Default")).weak()).on_hover_text(why);
+                                                    let choices = family_key.as_deref().map(|k| families::default_choices(prj, k, &folder)).unwrap_or_default();
+                                                    egui::ComboBox::from_id_salt(("symed_group_default", &folder)).width(80.0).truncate().selected_text(default_name.clone()).show_ui(ui, |ui| {
+                                                        for c in &choices {
+                                                            let name = if c.is_empty() { tr("none").to_string() } else { os.iter().find(|x| &x.key == c).map_or_else(|| c.clone(), |x| x.name.clone()) };
+                                                            ui.selectable_value(&mut d, c.clone(), name);
+                                                        }
+                                                    }).response.on_hover_text(why);
                                                 }
-                                                let d = if now == families::ChoiceKind::Exactly && d.is_empty() { os.iter().find(|x| x.group == folder).map(|x| x.key.clone()).unwrap_or_default() } else { d };
-                                                f.defaults.remove(&folder);
-                                                if !d.is_empty() && now != families::ChoiceKind::Together {
-                                                    f.defaults.insert(folder.clone(), d);
+                                                if icons::button(ui, Icon::Plus, tr("A value more")).clicked() {
+                                                    edits.push(Edit::AddValue(folder.clone()));
                                                 }
-                                                edits.push(Edit::Family(Box::new(f)));
-                                            }
-                                        });
+                                                if icons::button(ui, Icon::Delete, tr("Delete the parameter with all its values")).clicked() {
+                                                    edits.push(Edit::RemoveGroup(folder.clone()));
+                                                }
+                                                if now != kind || d != default {
+                                                    let mut f = families::editable(f);
+                                                    f.required.retain(|g| families::translated(g) != families::translated(&folder));
+                                                    f.together.retain(|g| families::translated(g) != families::translated(&folder));
+                                                    match now {
+                                                        families::ChoiceKind::Exactly => f.required.push(folder.clone()),
+                                                        families::ChoiceKind::Together => f.together.push(folder.clone()),
+                                                        families::ChoiceKind::AtMost => {}
+                                                    }
+                                                    let d = if now == families::ChoiceKind::Exactly && d.is_empty() { os.iter().find(|x| x.group == folder).map(|x| x.key.clone()).unwrap_or_default() } else { d };
+                                                    f.defaults.remove(&folder);
+                                                    if !d.is_empty() && now != families::ChoiceKind::Together {
+                                                        f.defaults.insert(folder.clone(), d);
+                                                    }
+                                                    edits.push(Edit::Family(Box::new(f)));
+                                                }
+                                            });
+                                        }
                                     }
-                                }
+                                });
                             }
                         }
                         if !open {
@@ -1087,10 +1111,10 @@ impl App {
                                             se.props = true;
                                             se.hit = None;
                                         }
-                                        if ui.add_enabled(!o.inherited && n > 0, egui::Button::new("⏷").small()).on_hover_text(tr("Move down: values above it win where they change the same")).clicked() {
+                                        if ui.add_enabled(can_move(&os, n, false), egui::Button::new("⏷").small()).on_hover_text(tr("Move down: values above it win where they change the same")).clicked() {
                                             edits.push(Edit::MoveOption(o.key.clone(), false));
                                         }
-                                        if ui.add_enabled(!o.inherited && n + 1 < os.len(), egui::Button::new("⏶").small()).on_hover_text(tr("Move up: it wins over the values below where they change the same")).clicked() {
+                                        if ui.add_enabled(can_move(&os, n, true), egui::Button::new("⏶").small()).on_hover_text(tr("Move up: it wins over the values below where they change the same")).clicked() {
                                             edits.push(Edit::MoveOption(o.key.clone(), true));
                                         }
                                     });
@@ -1134,123 +1158,139 @@ impl App {
                     if let (Some(k), Some((name, (min, max, first)))) = (&family_key, counted.clone()) {
                         let id = ui.make_persistent_id("symed_count_folder");
                         let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-                        ui.horizontal(|ui| {
-                            if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the settings of the number")).clicked() {
-                                ui.data_mut(|d| d.insert_temp(id, !open));
-                            }
-                            ui.strong(&name);
-                            ui.add(egui::Label::new(RichText::new(tr_fmt!("number {}–{} · default: {}", min, max, first)).weak()).truncate());
-                        });
-                        // The default number as a device shows it (R34.2).
-                        egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &first.to_string(), &active, &edited));
-                        if open {
-                            if let Some(f) = families::get(prj, k) {
-                                let own_count = f.count.is_some();
-                                egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| {
-                                    let mut c = families::editable(f).count.unwrap_or_else(|| families::lineage(prj, k).into_iter().find_map(|x| x.count.clone()).unwrap_or_default());
-                                    let before = c.clone();
-                                    egui::Grid::new("symed_count_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-                                        ui.label(tr("Name"));
-                                        ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(180.0));
-                                        ui.end_row();
-                                        let (mut lo, mut hi, mut def) = (min, max, first);
-                                        ui.label(tr("Smallest"));
-                                        openecraft_ui::stepper::number(ui, &mut lo, (1, hi));
-                                        ui.end_row();
-                                        ui.label(tr("Largest"));
-                                        openecraft_ui::stepper::number(ui, &mut hi, (lo, lo + 63));
-                                        ui.end_row();
-                                        ui.label(tr("Default")).on_hover_text(tr("The number of a new device"));
-                                        openecraft_ui::stepper::number(ui, &mut def, (lo, hi));
-                                        ui.end_row();
-                                        // Only what was changed is written: a family with the range
-                                        // left open (0) stays so when looked at.
-                                        if (lo, hi, def) != (min, max, first) {
-                                            (c.min, c.max, c.default) = (lo, hi, def.clamp(lo, hi));
-                                        }
-                                    });
-                                    // The offset of each further piece in each drawing (R34.6: the
-                                    // installation plan and the schematic each their own), that of
-                                    // their layers repeated per piece; which layers, chosen here.
-                                    for (view, which) in [(View::Plan, drawings::Drawing::Plan), (View::Schematic, drawings::Drawing::Schematic)] {
-                                        let u = if se.view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
-                                        ui.add_space(4.0);
-                                        ui.label(tr_fmt!("Offset {} (mm)", tr(view.title()))).on_hover_text(tr("How far each further piece is moved in this drawing: all elements of the layers repeated per piece (chosen with the menu beside it)"));
-                                        ui.vertical(|ui| {
-                                            let repeated: Vec<(String, String)> = u.map(|u| u.layers.iter().filter(|l| l.repeat.is_some()).map(|l| (l.key.clone(), layer_title(prj, &se.doc, l))).collect()).unwrap_or_default();
-                                            ui.horizontal(|ui| {
-                                                if let Some(p) = u.and_then(|u| u.layers.iter().find_map(|l| l.repeat)) {
-                                                    let mut v = [p.x, p.y];
-                                                    let mut changed = false;
-                                                    for x in &mut v {
-                                                        changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
-                                                    }
-                                                    if changed {
-                                                        edits.push(Edit::CountStep2d(which, v));
-                                                    }
-                                                }
-                                                // Which layers are repeated: each ticked or not.
-                                                ui.menu_button(tr("Layers per piece"), |ui| {
-                                                    ui.weak(tr("The elements of a layer ticked are drawn once per piece, each moved by the offset"));
-                                                    for l in u.map(|u| u.layers.as_slice()).unwrap_or_default() {
-                                                        let mut on = l.repeat.is_some();
-                                                        if ui.checkbox(&mut on, layer_title(prj, &se.doc, l)).changed() {
-                                                            edits.push(Edit::RepeatLayer(which, l.key.clone(), on));
-                                                        }
-                                                    }
-                                                    if u.is_none_or(|u| u.layers.is_empty()) {
-                                                        ui.weak(tr("The drawing has no layers yet: add a parameter or give an element the condition Number > 1"));
-                                                    }
-                                                });
-                                            });
-                                            if repeated.is_empty() {
-                                                ui.add(egui::Label::new(RichText::new(tr("Nothing repeated: the symbol shows the number as text. To draw something once per piece, tick its layer under Layers per piece.")).weak().small()).wrap());
-                                            } else {
-                                                ui.add(egui::Label::new(RichText::new(tr_fmt!("Repeated per piece: {}", repeated.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join(", "))).weak().small()).wrap());
+                        let width = (ui.available_width() - 14.0).max(160.0);
+                        card_with(ui, false, width, |ui| {
+                            ui.horizontal(|ui| {
+                                if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the settings of the number")).clicked() {
+                                    ui.data_mut(|d| d.insert_temp(id, !open));
+                                }
+                                ui.strong(&name);
+                                ui.add(egui::Label::new(RichText::new(tr_fmt!("number {}–{} · default: {}", min, max, first)).weak()).truncate());
+                            });
+                            // The default number as a device shows it (R34.2).
+                            egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &first.to_string(), &active, &edited));
+                            if open {
+                                if let Some(f) = families::get(prj, k) {
+                                    let own_count = f.count.is_some();
+                                    egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| {
+                                        let mut c = families::editable(f).count.unwrap_or_else(|| families::lineage(prj, k).into_iter().find_map(|x| x.count.clone()).unwrap_or_default());
+                                        let before = c.clone();
+                                        egui::Grid::new("symed_count_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+                                            ui.label(tr("Name"));
+                                            ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(180.0));
+                                            ui.end_row();
+                                            let (mut lo, mut hi, mut def) = (min, max, first);
+                                            ui.label(tr("Smallest"));
+                                            openecraft_ui::stepper::number(ui, &mut lo, (1, hi));
+                                            ui.end_row();
+                                            ui.label(tr("Largest"));
+                                            openecraft_ui::stepper::number(ui, &mut hi, (lo, lo + 63));
+                                            ui.end_row();
+                                            ui.label(tr("Default")).on_hover_text(tr("The number of a new device"));
+                                            openecraft_ui::stepper::number(ui, &mut def, (lo, hi));
+                                            ui.end_row();
+                                            // Only what was changed is written: a family with the range
+                                            // left open (0) stays so when looked at.
+                                            if (lo, hi, def) != (min, max, first) {
+                                                (c.min, c.max, c.default) = (lo, hi, def.clamp(lo, hi));
                                             }
                                         });
-                                    }
-                                    ui.add_space(4.0);
-                                    ui.label(tr("Offset 3D (mm)")).on_hover_text(tr("How far each further piece is moved in the 3D model: the bodies repeated per piece or growing with the number"));
-                                    let bodies = families::bodies_of(prj, k);
-                                    match bodies.iter().find(|b| !b.repeat.trim().is_empty() || !b.grow.trim().is_empty()) {
-                                        Some(b) => {
-                                            let mut v = b.step;
-                                            ui.horizontal(|ui| {
-                                                let mut changed = false;
-                                                for x in &mut v {
-                                                    changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
-                                                }
-                                                if changed {
-                                                    edits.push(Edit::CountStep3d(v));
+                                        // The offset of each further piece in each drawing (R34.6: the
+                                        // installation plan and the schematic each their own), that of
+                                        // their layers repeated per piece; which layers, chosen here.
+                                        for (view, which) in [(View::Plan, drawings::Drawing::Plan), (View::Schematic, drawings::Drawing::Schematic)] {
+                                            let u = if se.view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
+                                            ui.add_space(4.0);
+                                            ui.label(tr_fmt!("Offset {} (mm)", tr(view.title()))).on_hover_text(tr("How far each further piece is moved in this drawing: all elements of the layers repeated per piece (chosen with the menu beside it)"));
+                                            ui.vertical(|ui| {
+                                                let repeated: Vec<(String, String)> = u.map(|u| u.layers.iter().filter(|l| l.repeat.is_some()).map(|l| (l.key.clone(), layer_title(prj, &se.doc, l))).collect()).unwrap_or_default();
+                                                ui.horizontal(|ui| {
+                                                    if let Some(p) = u.and_then(|u| u.layers.iter().find_map(|l| l.repeat)) {
+                                                        let mut v = [p.x, p.y];
+                                                        let mut changed = false;
+                                                        for x in &mut v {
+                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
+                                                        }
+                                                        if changed {
+                                                            edits.push(Edit::CountStep2d(which, v));
+                                                        }
+                                                    }
+                                                    // Which layers are repeated: each ticked or not.
+                                                    ui.menu_button(tr("Layers per piece"), |ui| {
+                                                        ui.weak(tr("The elements of a layer ticked are drawn once per piece, each moved by the offset"));
+                                                        for l in u.map(|u| u.layers.as_slice()).unwrap_or_default() {
+                                                            let mut on = l.repeat.is_some();
+                                                            if ui.checkbox(&mut on, layer_title(prj, &se.doc, l)).changed() {
+                                                                edits.push(Edit::RepeatLayer(which, l.key.clone(), on));
+                                                            }
+                                                        }
+                                                        if u.is_none_or(|u| u.layers.is_empty()) {
+                                                            ui.weak(tr("The drawing has no layers yet: add a parameter or give an element the condition Number > 1"));
+                                                        }
+                                                    });
+                                                });
+                                                if repeated.is_empty() {
+                                                    ui.add(egui::Label::new(RichText::new(tr("Nothing repeated: the symbol shows the number as text. To draw something once per piece, tick its layer under Layers per piece.")).weak().small()).wrap());
+                                                } else {
+                                                    ui.add(egui::Label::new(RichText::new(tr_fmt!("Repeated per piece: {}", repeated.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join(", "))).weak().small()).wrap());
                                                 }
                                             });
                                         }
-                                        None => {
-                                            ui.add(egui::Label::new(RichText::new(tr("No body is repeated per piece yet (ribbon 3D › Once per number)")).weak()).wrap());
+                                        ui.add_space(4.0);
+                                        ui.label(tr("Offset 3D (mm)")).on_hover_text(tr("How far each further piece is moved in the 3D model: the bodies repeated per piece or growing with the number"));
+                                        let bodies = families::bodies_of(prj, k);
+                                        match bodies.iter().find(|b| b.stepped()) {
+                                            Some(b) => {
+                                                // Side by side (R35.11): the step is the width of one piece, the fields
+                                                // only show it.
+                                                let lined = side_by_side(bodies);
+                                                let none = openecraft_parts::bodies::Values::new();
+                                                let mut v = if lined { b.step_in(&none, openecraft_parts::bodies::piece_size(bodies, &none)) } else { b.step };
+                                                ui.horizontal(|ui| {
+                                                    let mut changed = false;
+                                                    ui.add_enabled_ui(!lined, |ui| {
+                                                        for x in &mut v {
+                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
+                                                        }
+                                                    });
+                                                    if changed && !lined {
+                                                        edits.push(Edit::CountStep3d(v));
+                                                    }
+                                                });
+                                                let mut on = lined;
+                                                if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Puts the pieces next to each other without a gap: each further piece moved by the width of one piece of the device, instead of a step of its own")).changed() {
+                                                    edits.push(Edit::SideBySide(on));
+                                                }
+                                            }
+                                            None => {
+                                                ui.add(egui::Label::new(RichText::new(tr("No body is repeated per piece yet (ribbon 3D › Once per number)")).weak()).wrap());
+                                            }
                                         }
-                                    }
-                                    if c != before {
-                                        let mut f = families::editable(f);
-                                        f.count = Some(c);
-                                        edits.push(Edit::Family(Box::new(f)));
-                                    }
-                                    if !own_count {
-                                        ui.weak(tr("Taken over from the base family: a change makes it the family's own."));
-                                    }
-                                });
+                                        if c != before {
+                                            let mut f = families::editable(f);
+                                            f.count = Some(c);
+                                            edits.push(Edit::Family(Box::new(f)));
+                                        }
+                                        if !own_count {
+                                            ui.weak(tr("Taken over from the base family: a change makes it the family's own."));
+                                        }
+                                    });
+                                }
                             }
-                        }
+                        });
                     } else if !vs.is_empty() {
                         // The variants of a family without a number: a choice of exactly one,
                         // the first one the default; the one shown is chosen by its button.
-                        ui.horizontal(|ui| {
-                            ui.strong(tr("Variant"));
-                            let first = vs.first().map(|v| v.name.clone()).unwrap_or_default();
-                            ui.add(egui::Label::new(RichText::new(tr_fmt!("exactly one · default: {}", first)).weak()).truncate());
-                            if icons::button(ui, Icon::Plus, tr("A variant more")).clicked() {
-                                edits.push(Edit::AddVariant);
-                            }
+                        let width = (ui.available_width() - 14.0).max(160.0);
+                        card_with(ui, false, width, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.strong(tr("Variant"));
+                                let first = vs.first().map(|v| v.name.clone()).unwrap_or_default();
+                                ui.add(egui::Label::new(RichText::new(tr_fmt!("exactly one · default: {}", first)).weak()).truncate());
+                                if icons::button(ui, Icon::Plus, tr("A variant more")).clicked() {
+                                    edits.push(Edit::AddVariant);
+                                }
+                            });
                         });
                         for (i, v) in vs.iter().enumerate().rev() {
                             let row = Row::Variant(v.key.clone());
@@ -1383,6 +1423,45 @@ impl App {
                 se.side_float = floating;
             });
         });
+        // The preview window (R35.9): the device as it is shown, in its colours and with
+        // its number filled in, turned on its own or with the 3D view.
+        if se.preview_window && se.doc != Doc::None {
+            let mut open = true;
+            egui::Window::new(tr("Preview")).id(egui::Id::unique("symed_preview_window")).open(&mut open).collapsible(true).resizable(false).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-320.0, 160.0)).show(ctx, |ui| {
+                ui.checkbox(&mut se.preview_linked, tr("Turn with the view")).on_hover_text(tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)"));
+                if let Doc::Family(k) = &se.doc {
+                    let made = bodies::model(prj, k, (&look, &active_now), (&Row::Base, None, Preview { plain: true, ..Default::default() }, false));
+                    if let Some(mesh) = made {
+                        let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
+                        let size = vec2(280.0, 200.0);
+                        if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, &mesh, size, &openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), ..Default::default() }).drawn {
+                            openecraft_ui::part_editor::mesh_preview(ui, &mesh, size);
+                        }
+                    }
+                }
+                ui.horizontal(|ui| {
+                    for view in [View::Plan, View::Schematic] {
+                        if !family && view == View::Plan {
+                            continue;
+                        }
+                        let u = match view {
+                            _ if view == se.view => edited.as_ref(),
+                            View::Plan => plan.as_ref().map(|(u, _)| u),
+                            _ => schematic.as_ref().map(|(u, _)| u),
+                        };
+                        let Some(u) = u else { continue };
+                        let mut all = lay::prims(&u.prims, &u.layers, &look, &active_now).into_owned();
+                        lay::fill_count(&mut all, &look);
+                        let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
+                        pins.extend(lay::pins(&u.layers, &look, &active_now).iter().map(|x| (x.pos, x.label.clone())));
+                        thumb_sized(ui, (&[], &all), &pins, false, vec2(136.0, 100.0)).on_hover_text(tr(view.title()));
+                    }
+                });
+            });
+            if !open {
+                se.preview_window = false;
+            }
+        }
         if se.help {
             let mut open = true;
             help_window(ctx, &mut open);

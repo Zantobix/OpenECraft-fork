@@ -87,15 +87,22 @@
   walls; *Insert › Outlets, switches, heating* opens it. A device family being placed
   shows the 3D model of its part, its variant and options to choose before the click,
 - **Symbol editor: one place per task**: the pane *Structure* at the left lists the
-  bodies or the elements of a drawing grouped by when they are drawn and shows below
-  them, behind a bar that is dragged, the settings of what is chosen (the pane
-  *Settings* is gone); an element gets its condition there (always, from a number of
+  bodies or the elements of a drawing grouped by when they are drawn, and below it the
+  pane *Properties*, a docked tab of its own, shows the settings of what is chosen (the
+  pane *Settings* at the right is gone); an element gets its condition there (always, from a number of
   pieces on, with a value). *Parameters* holds only the parameters: folders closed at
   first, with the 3D model, plan and schematic symbol of their default; the default of
   a choice is its bottom value (or none), *Delete parameter* deletes a parameter and a
   right click on a value *Delete value*; the number has its offset per drawing and the
-  menu *Layers per piece*. *Pieces shown* and *Full preview* above the view; derived
-  parts are drawn blue while editing. In 3D the places of the bodies count from the
+  menu *Layers per piece*. *Pieces shown* and *Always show number layers* above the
+  view; three previews, each by itself or all at once (*All previews*): *Without
+  derived colour* (derived parts are drawn blue otherwise), *Mark repeated* (the copies
+  per piece in violet), *Fill in variables* (`{count}`); a *Preview window* turned on
+  its own or with the view; *Pieces side by side* instead of a step of the 3D model.
+  The 2D drawing zooms in up to 400 pixels per millimetre, the tab of the drawings is
+  named *2D* as its view, the head of a parameter is grey like its values, the values
+  move only inside their parameter, and a choice is not turned into values each yes
+  or no. In 3D the places of the bodies count from the
   zero point (axes drawn over the model), a chosen body is moved by dragging its
   arrows with snapping, *Pick zero point* snaps to corners and middles of edges and
   faces, sizes are never below zero, a step may be the body's own width, height or

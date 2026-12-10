@@ -687,8 +687,10 @@ fn the_insert_center_shows_the_parameters_of_a_family_in_every_language() {
 #[test]
 fn the_names_of_the_built_in_bodies_are_translated_and_those_of_the_user_kept() {
     let prj = Project::default();
-    let names: Vec<String> = bodies_of(&prj, "socket.schuko").iter().map(|b| b.name.clone()).collect();
+    let mut names: Vec<String> = bodies_of(&prj, "socket.schuko").iter().map(|b| b.name.clone()).collect();
     assert!(names.iter().any(|n| n == "Surface housing"), "{names:?}");
+    // The CEE socket outlet has bodies of its own (open point of review R34).
+    names.extend(bodies_of(&prj, "socket.cee").iter().map(|b| b.name.clone()));
     let catalog = openecraft_i18n::catalog_entries();
     for n in &names {
         let entry = catalog.iter().find(|e| e[0] == n.as_str()).unwrap_or_else(|| panic!("{n} is not in the catalog"));

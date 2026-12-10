@@ -77,11 +77,29 @@ fn the_axes_of_the_zero_point_are_drawn_over_the_model() {
     let mut mesh = Mesh3d::default();
     mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
     let ctx = egui::Context::default();
-    let overlay = Overlay { axes: Some([40.0, 40.0, 20.0]), snaps: Vec::new(), gizmo: Some([0.0; 3]) };
+    let overlay = Overlay { axes: Some([40.0, 40.0, 20.0]), snaps: Vec::new(), gizmo: Some([0.0; 3]), turn: None };
     let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 800.0))), ..Default::default() }, |ui| {
         mesh_view_editing(ui, &mesh, egui::vec2(600.0, 500.0), &overlay);
     });
     let lines = out.shapes.iter().filter(|s| matches!(s.shape, egui::Shape::LineSegment { .. })).count();
     out.textures_delta.clear();
     assert!(lines >= 6, "three axes and three arrows: {lines}");
+}
+
+#[test]
+fn views_given_the_same_place_are_turned_together() {
+    // Review R35.9: the preview window coupled to the 3D view keeps how it is turned where
+    // the view does; uncoupled it keeps its own.
+    let mut mesh = Mesh3d::default();
+    mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
+    let ctx = egui::Context::default();
+    let turn = egui::Id::unique("shared_turn");
+    ctx.data_mut(|d| d.insert_temp(turn, (1.0f32, 0.2f32, 2.0f32)));
+    let overlay = Overlay { turn: Some(turn), ..Default::default() };
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 800.0))), ..Default::default() }, |ui| {
+        mesh_view_editing(ui, &mesh, egui::vec2(300.0, 200.0), &overlay);
+        mesh_view_editing(ui, &mesh, egui::vec2(300.0, 200.0), &Overlay::default());
+    });
+    out.textures_delta.clear();
+    assert_eq!(ctx.data(|d| d.get_temp::<(f32, f32, f32)>(turn)), Some((1.0, 0.2, 2.0)), "read and kept where both look");
 }

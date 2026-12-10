@@ -126,6 +126,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // The 3D model of every socket outlet as data: frame, inserts, lids, housing.
     socket.bodies = openecraft_parts::bodies::socket_outlet().to_vec();
     socket.mounting = Mounting::Wall.key().into();
+    // Without an earth pin unless a family says so (type E): the name `pin` of the bodies
+    // is known to every socket outlet.
+    socket.constants.insert("pin".into(), 0.0);
     v.push(socket);
 
     // Type F (Schuko), the socket outlet of most of Europe; its key stays from the time it
@@ -156,6 +159,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
     type_e.presets = vec![outdoor_preset()];
     type_e.defaults.insert(tr_const!("Mounting style").into(), "flush".into());
     type_e.constants.insert("pin".into(), 1.0);
+    // The bodies of the socket outlets name the values it does not offer (R35.7).
+    type_e.constants.insert("usb".into(), 0.0);
+    type_e.constants.insert("spd".into(), 0.0);
     let pattern = "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
     type_e.pattern = pattern.into();
     type_e.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
@@ -163,6 +169,8 @@ fn builtin_families() -> Vec<DeviceFamily> {
 
     let mut cee = family("socket.cee", tr_const!("CEE socket outlet, three-phase"), "socket");
     cee.variants = vec![variant("16", "16 A", "GEN.SOCKET-CEE-16-5P", ""), variant("32", "32 A", "GEN.SOCKET-CEE-32-5P", "")];
+    // A body of its own, not that of the socket outlets with earthing clips.
+    cee.bodies = openecraft_parts::bodies::cee_outlet().to_vec();
     v.push(cee);
 
     let mut switch = family("switch", tr_const!("Installation switch"), "");
@@ -510,6 +518,18 @@ fn upgraded_family(prj: &Project, c: &FamilyChoice) -> FamilyChoice {
     let os = options(prj, &out.family);
     out.options = os.iter().map(|(_, o)| o.key.clone()).filter(|k| out.options.contains(k)).collect();
     out
+}
+
+/// The name of constant `key` of the bodies of a family in the language shown (the open
+/// point of review R34: the groups of the bodies were titled `pin`, `not pin`); a constant
+/// of the user by its key.
+pub fn constant_title(key: &str) -> String {
+    match key {
+        "pin" => tr("Earth pin").to_string(),
+        "usb" => tr("USB charger").to_string(),
+        "spd" => tr("Surge protection").to_string(),
+        _ => key.to_string(),
+    }
 }
 
 /// Where a value of a property a device of a family has comes from.

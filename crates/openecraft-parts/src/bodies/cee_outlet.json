@@ -1,0 +1,8 @@
+[
+  {"name": "CEE housing", "shape": "box", "size": [90, 110, 62], "at": [0, 0, 0], "color": [214, 216, 220]},
+  {"name": "Housing front", "shape": "box", "size": [84, 104, 2], "at": [3, 3, 62], "color": [204, 206, 210]},
+  {"name": "Socket collar", "shape": "cylinder", "r": 27, "len": 22, "axis": 2, "at": [45, 48, 64], "color": [196, 40, 36]},
+  {"name": "Socket opening", "shape": "cylinder", "r": 21, "len": 22, "axis": 2, "at": [45, 48, 66], "color": [60, 62, 66], "join": "difference"},
+  {"name": "Hinged lid", "shape": "cylinder", "r": 28.5, "len": 6, "axis": 2, "at": [45, 48, 86], "color": [196, 40, 36]},
+  {"name": "Lid hinge", "shape": "box", "size": [30, 8, 8], "at": [30, 78, 80], "color": [180, 36, 32]}
+]

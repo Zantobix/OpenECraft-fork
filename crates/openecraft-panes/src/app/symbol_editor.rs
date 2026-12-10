@@ -188,11 +188,18 @@ pub struct SymbolEditor {
     pub left_width: f32,
     /// The next click on the 3D model sets the zero point of the family (R33.3).
     pub zero_pick: bool,
-    /// The share of the pane Structure the list takes (the settings below it, R34.8).
-    pub split: f32,
-    /// The full preview (R34.19): the drawing or model as a device shows it, nothing
-    /// told apart, nothing edited.
-    pub full_preview: bool,
+    /// The previews of the view (R35.4, R35.5): without the blue of what is derived, the
+    /// copies repeated per piece marked, the variables filled in.
+    pub preview: family::Preview,
+    /// The layers of the number are seen whatever number of pieces is shown (R35.9).
+    pub all_counts: bool,
+    /// The preview window is open (R35.9), and turned with the 3D view (`preview_linked`).
+    pub preview_window: bool,
+    pub preview_linked: bool,
+    /// What the canvas draws this frame beside the grey elements: the copies of the layers
+    /// repeated per piece and the number filled into the texts (`None`: left as written).
+    pub copies: Vec<Prim>,
+    pub fill: Option<u32>,
     /// The place of the body chosen when its arrow began to be dragged (R34.13).
     pub body_drag: Option<[f32; 3]>,
     /// Closing was asked with unsaved changes: save, discard or stay.
@@ -213,9 +220,18 @@ pub struct SymbolEditor {
 /// Size of the drawing canvas in pixels a new symbol is fitted into.
 pub const CANVAS: egui::Vec2 = vec2(400.0, 340.0);
 
+/// The smallest and largest zoom of the canvas (pixels per millimetre); review R35.8: up
+/// to 400, so that small details of a symbol (0.1 mm) can be seen and grabbed.
+pub const ZOOM: (f32, f32) = (3.0, 400.0);
+
+/// Zoom `zoom` changed by `factor`, kept within [`ZOOM`].
+pub fn zoomed(zoom: f32, factor: f32) -> f32 {
+    (zoom * factor).clamp(ZOOM.0, ZOOM.1)
+}
+
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, split: 0.45, full_preview: false, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), all_counts: false, preview_window: false, preview_linked: false, copies: Vec::new(), fill: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new() }
     }
 }
 
@@ -1176,7 +1192,7 @@ pub fn navigate(ui: &egui::Ui, se: &mut SymbolEditor, resp: &egui::Response) -> 
     }
     if let (true, Some(at)) = (gesture.zooms(), gesture.at) {
         let before = (at - resp.rect.center() - se.pan) / se.zoom;
-        se.zoom = (se.zoom * gesture.zoom).clamp(3.0, 60.0);
+        se.zoom = zoomed(se.zoom, gesture.zoom);
         se.pan = at - resp.rect.center() - before * se.zoom;
     }
     let navigating = gesture.touch || (panning && resp.dragged_by(PointerButton::Primary));
@@ -1415,9 +1431,18 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // Drawing
     let mut d = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let inst = symbol_preview(u);
+    // What is derived in blue, or in its own colours (R35.4); the copies repeated per piece
+    // like it or in violet.
+    let derived = if se.preview.plain { None } else { Some(Ink::Ghost) };
     if !under.is_empty() {
-        let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
+        let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: derived, mirror: None, textures: None, links: Vec::new() };
         render::draw_prims(&mut g, under, &inst, Ink::Ghost);
+    }
+    let copies = std::mem::take(&mut se.copies);
+    if !copies.is_empty() {
+        let force = if se.preview.repeated { Some(Ink::Color(family::REPEATED)) } else { derived };
+        let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force, mirror: None, textures: None, links: Vec::new() };
+        render::draw_prims(&mut g, &copies, &inst, Ink::Ghost);
     }
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
@@ -1429,7 +1454,15 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             render::draw_prims(&mut h, std::slice::from_ref(&under[i]), &inst, Ink::Highlight);
         }
     }
-    render::draw_prims(&mut d, &u.prims, &inst, Ink::Line);
+    // The variables filled in (R35.5): drawn so, kept as written.
+    match se.fill.take() {
+        Some(n) => {
+            let mut shown = u.prims.clone();
+            openecraft_core::symbols::layers::fill_count(&mut shown, &n.to_string());
+            render::draw_prims(&mut d, &shown, &inst, Ink::Line);
+        }
+        None => render::draw_prims(&mut d, &u.prims, &inst, Ink::Line),
+    }
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {

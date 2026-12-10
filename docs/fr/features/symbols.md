@@ -131,8 +131,7 @@ de fois il est là (*Une fois*, *Une fois par nombre*, *Grandit avec le nombre*)
 corps intégrés s'affichent dans la langue du programme, ceux de l'utilisateur tels quels. L'éditeur s'ouvre sur sa page d'accueil
 *Bibliothèque* avec toutes les familles en arbre ; le chemin au-dessus du dessin
 (*Bibliothèque › Prise › Prise de type F*) y ramène, *Vue de la famille* passe de
-*Vue d'ensemble* à *2D* et *3D*, et le ruban montre *Dessiner* seulement en 2D et *3D*
-seulement en 3D.
+*Vue d'ensemble* à *2D* et *3D*, et les onglets du ruban s'appellent de même : *2D* seulement dans un dessin et *3D* seulement en 3D.
 
 Le **centre d'insertion** liste les familles en arbre (chaque famille, puis celles qui
 reposent sur elle, sous son nom ses paramètres : *Nombre de prises 1–4 · Indice de
@@ -156,8 +155,7 @@ onglets comme ceux de la fenêtre principale : déplacés, partagés, flottants 
 fenêtre dans l'éditeur (menu du volet *…*) et réancrés ; *Structure* se
 ferme par la croix de son onglet et se rouvre depuis le ruban. *Structure* liste ce
 que la vue montre : dans la vue 3D les corps du modèle, groupés par leur condition
-(*Toujours* d'abord), chacun avec son icône, son nom et son type, et sous la liste les
-propriétés du corps choisi ; dans un dessin ses éléments et points de connexion. Un clic
+(*Toujours* d'abord), chacun avec son icône, son nom et son type, dans un dessin ses éléments et points de connexion ; en dessous, un onglet ancré à part, le volet *Propriétés* montre les propriétés de ce qui est choisi. Un clic
 dans la liste choisit l'élément dans la vue, un clic sur un corps dans la vue 3D le
 choisit dans la liste (marqué en orange).
 
@@ -203,8 +201,7 @@ des éléments sont réordonnés ou supprimés.
 **Modifier une famille.** Le volet *Structure* à gauche liste en 3D les corps du
 modèle et dans un dessin tous ses éléments, groupés selon le moment où ils sont dessinés
 (*Toujours (graphique commun)*, chaque valeur, *Nombre > 1* ; un calque dessiné une fois
-par pièce est marqué *par pièce*). Sous la liste, derrière une barre que l'on fait
-glisser, il montre les réglages de ce qui est choisi : d'un corps, d'un élément, sinon de
+par pièce est marqué *par pièce*). En dessous, le volet *Propriétés*, un onglet ancré à part (la ligne entre les deux se fait glisser), montre les réglages de ce qui est choisi : d'un corps, d'un élément, sinon de
 la valeur modifiée et du symbole. Là, un élément reçoit sa *Condition* : toujours, à
 partir d'un nombre de pièces ou avec une valeur ; il va dans ce calque. *Paramètres* à
 droite ne contient plus que les paramètres : chaque dossier est d'abord fermé et montre
@@ -214,9 +211,7 @@ les valeurs se construisent de bas en haut. *Supprimer le paramètre* supprime l
 paramètre de la valeur choisie ; une seule valeur se supprime par un clic droit dessus
 (*Supprimer la valeur*). Le dossier du nombre a le décalage de chaque pièce suivante par
 dessin avec le menu *Calques par pièce*, qui coche les calques dessinés une fois par
-pièce. *Pièces affichées* et *Aperçu complet* au-dessus de la vue fixent combien de
-pièces elle montre et montrent l'appareil tel qu'il est ; pendant la modification, ce
-qu'ajoutent les autres calques et valeurs est dessiné en bleu. En 3D les positions des
+pièce. *Pièces affichées* au-dessus de la vue fixe combien de pièces elle montre, et *Toujours afficher les calques du nombre* dessine les calques du nombre quel que soit le nombre affiché (aussi dans le graphisme commun). Trois aperçus s'activent un par un ou tous à la fois avec *Tous les aperçus* (au-dessus de la vue et dans le groupe *Affichage* du ruban) : *Sans couleur d'héritage* dessine ce qu'ajoutent les autres calques et valeurs dans ses propres couleurs au lieu du bleu, *Colorer les répétitions* dessine en violet les copies de ce qui est répété par pièce et *Remplacer les variables* montre `{count}` comme le nombre affiché. *Fenêtre d'aperçu* ouvre une petite fenêtre avec l'appareil en 3D et dans les deux dessins, tournée seule ou avec la vue (*Tourner avec la vue*). *Pièces côte à côte* dans le dossier du nombre décale chaque pièce suivante du modèle 3D de la largeur d'une pièce au lieu d'un pas propre. L'en-tête d'un dossier est gris comme les valeurs, ses valeurs ne montent et ne descendent qu'à l'intérieur, et un choix ne devient pas des valeurs chacune oui ou non. En 3D les positions des
 corps comptent à partir du point zéro, dont les axes sont dessinés par-dessus le modèle ;
 un corps choisi a des flèches selon x, y et z qui le déplacent quand on les fait glisser,
 en s'accrochant aux points des autres corps, et *Choisir le point zéro* s'accroche aux

@@ -64,7 +64,7 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0])).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
-    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0), false, true)).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0), Preview::default(), true)).unwrap();
     assert!(m.colors.iter().all(|c| *c == CHOSEN));
     assert!((m.bounds().0[0] + 40.0).abs() < 1e-3);
 }
@@ -76,10 +76,10 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     let usb = Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let per = Body { repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let list = [always.clone(), usb.clone(), per.clone()];
-    let t = tinted(&list, &Row::Base, None);
+    let t = tinted(&list, &Row::Base, None, false);
     assert_eq!(t[0].color, always.color, "the common graphics edit what is always there");
     assert_ne!(t[1].color, usb.color);
-    let t = tinted(&list, &Row::Option("usb".into()), Some(2));
+    let t = tinted(&list, &Row::Option("usb".into()), Some(2), false);
     assert_eq!((t[1].color, t[2].color), (usb.color, CHOSEN));
     assert_ne!(t[0].color, always.color);
     assert!(own_body(&per, &Row::Variant("2".into())) && !own_body(&usb, &Row::Variant("2".into())));
@@ -89,8 +89,52 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     let mut f = families::editable(families::get(&prj, k).unwrap());
     f.bodies = list.to_vec();
     families::define(&mut prj, f).unwrap();
-    let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None, true, true)).unwrap();
+    let plain = Preview { plain: true, ..Default::default() };
+    let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None, plain, true)).unwrap();
     assert!(full.colors.iter().all(|c| *c == always.color));
+}
+
+#[test]
+fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
+    // Review R35.4: without the colour of what is derived, and with the copies of a body
+    // repeated per piece in a colour of their own; each by itself.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let always = Body::new(Shape::Box { size: [1.0; 3] });
+    let usb = Body { when: vec!["usb".into()], at: [5.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let per = Body { repeat: "count".into(), step: [3.0, 0.0, 0.0], at: [0.0, 5.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = vec![always.clone(), usb, per];
+    families::define(&mut prj, f).unwrap();
+    let shown = ["usb".to_string()];
+    let colours = |p: Preview| {
+        let m = model(&prj, k, ("3", &shown), (&Row::Base, None, p, false)).unwrap();
+        let mut c = m.colors.clone();
+        c.dedup();
+        (m.triangles.len(), c)
+    };
+    let (n, plain_off) = colours(Preview::default());
+    assert!(plain_off.iter().any(|c| *c != always.color), "derived in blue");
+    let (_, plain) = colours(Preview { plain: true, ..Default::default() });
+    assert!(plain.iter().all(|c| *c == always.color));
+    let (n2, marked) = colours(Preview { plain: true, repeated: true, filled: false });
+    assert_eq!(n2, n, "the same pieces, two of the three copies marked");
+    assert_eq!(marked.iter().filter(|c| **c == REPEATED).count(), 1);
+    let m = model(&prj, k, ("3", &shown), (&Row::Base, None, Preview { plain: true, repeated: true, filled: false }, false)).unwrap();
+    let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
+    assert_eq!(m.colors.iter().filter(|c| **c == REPEATED).count(), 2 * one, "the second and the third copy");
+}
+
+#[test]
+fn bodies_there_while_no_value_is_chosen_are_not_blue_in_the_common_graphics() {
+    // Review R35.14: the well, the child protection, the earthing clips and the flush box
+    // (`!ip44`, `!pin`, `!surface`) were blue in the common graphics with no value chosen.
+    let b = |when: &[&str]| Body { when: when.iter().map(|w| w.to_string()).collect(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    assert!(own_body(&b(&["!ip44", "!ip55"]), &Row::Base));
+    assert!(own_body(&b(&["!surface"]), &Row::Base));
+    assert!(!own_body(&b(&["usb"]), &Row::Base), "a value");
+    assert!(!own_body(&b(&["count>1"]), &Row::Base), "the number");
+    assert!(!own_body(&b(&["!ip44", "spd"]), &Row::Base));
 }
 
 #[test]
@@ -119,4 +163,47 @@ fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
     // The names the conditions may use: the values and the constants.
     let names = known_names(&prj, "socket.type_e");
     assert!(names.contains(&"pin".to_string()) && names.contains(&"surface".to_string()));
+}
+
+#[test]
+fn the_names_of_the_built_in_bodies_are_known_and_the_hint_says_the_same_as_the_check() {
+    // Review R35.7: the condition `ip44|ip55|lid` of the hinged lid was read out as
+    // "… or lid" while the check said "Unknown name: lid"; the hinged lid is part of IP44
+    // and IP55 since R31.8, so `lid` is gone from the built-in bodies, and a name the
+    // check does not know is marked in the hint too.
+    let prj = Project::default();
+    for k in ["socket.schuko", "socket.type_e"] {
+        let names = known_names(&prj, k);
+        let known: Vec<&str> = names.iter().map(String::as_str).collect();
+        for b in families::bodies_of(&prj, k) {
+            assert!(openecraft_parts::bodies::check_condition(&b.when, &known).is_empty(), "{k} {}: {:?}", b.name, b.when);
+            for n in [&b.repeat, &b.grow, &b.shift, &b.raise] {
+                assert!(openecraft_parts::bodies::check_number(n, &known).is_empty(), "{k} {}: {n}", b.name);
+            }
+        }
+    }
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        let when = vec!["ip44|ip55|lid".to_string()];
+        assert_eq!(condition_text(&prj, "socket.schuko", &when), "IP44 with hinged lid or IP55 with hinged lid or lid (unknown)");
+        let names = known_names(&prj, "socket.schuko");
+        let known: Vec<&str> = names.iter().map(String::as_str).collect();
+        assert_eq!(openecraft_parts::bodies::check_condition(&when, &known), [openecraft_parts::bodies::Problem::Unknown("lid".into())]);
+    });
+}
+
+#[test]
+fn the_constants_of_the_bodies_are_named_and_the_cee_socket_outlet_has_bodies_of_its_own() {
+    // Open points of review R34: the groups of the bodies were titled "pin" and "not pin",
+    // and the CEE socket outlet was drawn with the bodies of the outlets with earthing clips.
+    let prj = Project::default();
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        assert_eq!(condition_text(&prj, "socket.schuko", &["!pin".into()]), tr_fmt!("not {}", "Erdstift"));
+        assert_eq!(condition_text(&prj, "socket.type_e", &["pin".into()]), "Erdstift");
+    });
+    let cee = families::bodies_of(&prj, "socket.cee");
+    assert!(!cee.is_empty() && cee.iter().all(|b| !b.name.contains("Earthing")), "{:?}", cee.iter().map(|b| &b.name).collect::<Vec<_>>());
+    let names = known_names(&prj, "socket.cee");
+    let known: Vec<&str> = names.iter().map(String::as_str).collect();
+    assert!(cee.iter().all(|b| openecraft_parts::bodies::check_condition(&b.when, &known).is_empty()));
+    assert!(family_mesh(&prj, &Doc::Family("socket.cee".into()), "16", &[]).is_some_and(|m| !m.triangles.is_empty()));
 }

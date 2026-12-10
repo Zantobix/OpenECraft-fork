@@ -155,3 +155,99 @@ fn the_copies_of_a_repeated_layer_are_seen_while_another_one_is_edited() {
     assert_eq!(copies_seen(&layers, Some(1), (&["3"], &[]), 3).len(), 2, "another layer edited");
     assert!(copies_seen(&layers, None, (&["1"], &[]), 1).is_empty(), "one piece");
 }
+
+#[test]
+fn the_drawing_zooms_in_further_than_before() {
+    // Review R35.8: the zoom of the 2D drawing stopped at 60 pixels per millimetre.
+    let mut z = 12.0;
+    for _ in 0..40 {
+        z = zoomed(z, 1.25);
+    }
+    assert_eq!(z, ZOOM.1);
+    assert!(ZOOM.1 >= 400.0);
+    assert_eq!(zoomed(4.0, 0.1), ZOOM.0);
+}
+
+#[test]
+fn the_tabs_of_the_ribbon_are_named_as_the_views() {
+    // Review R35.10: the tab of the drawings said "Draw" (German "Zeichnen") while the
+    // button of the view said "2D".
+    for lang in [openecraft_i18n::Lang::En, openecraft_i18n::Lang::De, openecraft_i18n::Lang::Fr, openecraft_i18n::Lang::Es] {
+        openecraft_i18n::with_lang(lang, || {
+            assert_eq!(tab_title(1), tr("2D"));
+            assert_eq!(tab_title(2), tr("3D"));
+        });
+    }
+}
+
+#[test]
+fn the_bottom_value_of_a_parameter_cannot_be_moved_down() {
+    // Review R35.2: "Flush-mounted", the bottom value of the mounting, could still be moved
+    // down (it swapped with a value of another parameter); the same for the top one up.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    let k = "socket.schuko";
+    se.doc = Doc::Family(k.into());
+    let group_of = |prj: &Project, o: &str| families::options(prj, k).into_iter().find(|(_, x)| x.key == o).map(|(_, x)| x.group.clone()).unwrap();
+    let group = group_of(&prj, "flush");
+    let bottom = families::bottom_of(&prj, k, &group);
+    let doc = Doc::Family(k.into());
+    let (_, os) = members(&prj, &doc);
+    let n = os.iter().position(|o| o.key == bottom).unwrap();
+    let in_group: Vec<usize> = (0..os.len()).filter(|m| os[*m].group == group).collect();
+    let top = *in_group.last().unwrap();
+    // A copy of its own first: the built-in values are inherited by nothing here.
+    apply(&mut prj, &mut se, Edit::MoveOption(os[top].key.clone(), true)).unwrap();
+    let (_, os) = members(&prj, &doc);
+    assert!(!can_move(&os, n, false), "the bottom one");
+    assert!(can_move(&os, n, true));
+    assert!(!can_move(&os, top, true), "the top one");
+    let before: Vec<String> = families::options(&prj, k).into_iter().map(|(_, o)| o.key.clone()).collect();
+    apply(&mut prj, &mut se, Edit::MoveOption(bottom.clone(), false)).unwrap();
+    let after: Vec<String> = families::options(&prj, k).into_iter().map(|(_, o)| o.key.clone()).collect();
+    assert_eq!(before, after, "nothing moved");
+    assert_eq!(families::bottom_of(&prj, k, &group), bottom);
+}
+
+#[test]
+fn a_choice_is_not_turned_into_values_each_yes_or_no() {
+    // Review R35.3: the menu of the kind of a parameter offered "Each yes or no".
+    use families::ChoiceKind::{AtMost, Exactly, Together};
+    assert_eq!(kinds_offered(Exactly), [Exactly, AtMost]);
+    assert_eq!(kinds_offered(AtMost), [Exactly, AtMost]);
+    assert_eq!(kinds_offered(Together), [Exactly, AtMost, Together], "a folder of yes/no values keeps its kind");
+}
+
+#[test]
+fn the_pieces_are_put_side_by_side_by_a_switch_instead_of_a_step() {
+    // Review R35.11: a switch instead of the step: the pieces next to each other by the
+    // width of the device; switched off, the step is that width, so nothing moves.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    let k = "socket.schuko";
+    se.doc = Doc::Family(k.into());
+    assert!(!side_by_side(families::bodies_of(&prj, k)), "the outlets of the socket outlet keep their step of 71 mm");
+    apply(&mut prj, &mut se, Edit::SideBySide(true)).unwrap();
+    let list = families::bodies_of(&prj, k).to_vec();
+    assert!(side_by_side(&list));
+    let shown = |prj: &Project, n: &str| bodies::model(prj, k, (n, &[]), (&Row::Base, None, Preview::default(), false)).unwrap().bounds();
+    let (lo, hi) = shown(&prj, "2");
+    assert!((hi[0] - lo[0] - 160.0).abs() < 0.01, "two frames of 80 mm: {}", hi[0] - lo[0]);
+    apply(&mut prj, &mut se, Edit::SideBySide(false)).unwrap();
+    assert!(!side_by_side(families::bodies_of(&prj, k)));
+    assert!(families::bodies_of(&prj, k).iter().filter(|b| b.stepped()).all(|b| b.step == [80.0, 0.0, 0.0]));
+    let (lo2, hi2) = shown(&prj, "2");
+    assert_eq!((lo, hi), (lo2, hi2), "nothing moved");
+}
+
+#[test]
+fn the_wall_stays_when_the_flush_box_is_chosen() {
+    // Review R35.13: with the flush box chosen and "Mounted on" switched on, the wall was
+    // left out; it stays, with an opening for the box.
+    use openecraft_core::parts::reference::Reference;
+    assert_eq!(reference_kept(Some(Reference::Wall), true), Some(Reference::FlushBox));
+    assert_eq!(reference_kept(Some(Reference::FlushBox), true), Some(Reference::FlushBox));
+    assert_eq!(reference_kept(Some(Reference::Wall), false), Some(Reference::Wall));
+    assert_eq!(reference_kept(Some(Reference::Rail), true), Some(Reference::Rail));
+    assert_eq!(reference_kept(None, true), None);
+}

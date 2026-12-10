@@ -433,12 +433,17 @@ pub fn move_variant(prj: &mut Project, key: &str, v: &str, up: bool) -> Result<(
 pub fn move_option(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<(), String> {
     let f = own(prj, key)?;
     let i = f.options.iter().position(|x| x.key == o).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
-    let j = if up { i + 1 } else { i.wrapping_sub(1) };
-    if j < f.options.len() {
+    // Only inside its parameter (review R35.2): the next value of the same one above or
+    // below; at the end of the parameter nothing moves.
+    let group = super::translated(&f.options[i].group);
+    let same = |x: &&FamilyOption| super::translated(&x.group) == group;
+    let j = if up { f.options.iter().enumerate().skip(i + 1).find(|(_, x)| same(x)).map(|(j, _)| j) } else { f.options.iter().enumerate().take(i).rev().find(|(_, x)| same(x)).map(|(j, _)| j) };
+    if let Some(j) = j {
         f.options.swap(i, j);
     }
     sync(prj, key)
 }
+
 
 /// Moves option `o` of family `key` to place `to` of its list (dragged onto another).
 pub fn move_option_to(prj: &mut Project, key: &str, o: &str, to: usize) -> Result<(), String> {

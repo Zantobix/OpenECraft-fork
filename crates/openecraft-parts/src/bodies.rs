@@ -126,6 +126,12 @@ impl Body {
     /// The step of the copies for `values`: `steps` where set (with the size of the body
     /// as `width`, `height`, `depth`), else `step`.
     pub fn step_for(&self, values: &Values) -> [f32; 3] {
+        self.step_in(values, [0.0; 3])
+    }
+
+    /// [`Body::step_for`] with `piece` the size of one piece of the device along x, y, z
+    /// (the name `piece` of a step, review R35.11: the pieces side by side).
+    pub fn step_in(&self, values: &Values, piece: [f32; 3]) -> [f32; 3] {
         if no_steps(&self.steps) {
             return self.step;
         }
@@ -134,8 +140,50 @@ impl Body {
         for (k, name) in ["width", "height", "depth"].into_iter().enumerate() {
             own.insert(name.into(), size[k]);
         }
-        std::array::from_fn(|i| if self.steps[i].trim().is_empty() { self.step[i] } else { number(&self.steps[i], &own) })
+        std::array::from_fn(|i| {
+            if self.steps[i].trim().is_empty() {
+                self.step[i]
+            } else {
+                own.insert(PIECE.into(), piece[i]);
+                number(&self.steps[i], &own)
+            }
+        })
     }
+
+    /// Whether its pieces are put side by side (review R35.11): its step along x is the
+    /// width of one piece of the device, along y and z nothing.
+    pub fn side_by_side(&self) -> bool {
+        self.steps[0].trim() == PIECE && self.steps[1].trim().is_empty() && self.steps[2].trim().is_empty() && self.step[1] == 0.0 && self.step[2] == 0.0
+    }
+
+    /// Whether it is repeated, moved or grown by the number (it has a step).
+    pub fn stepped(&self) -> bool {
+        !self.repeat.trim().is_empty() || !self.grow.trim().is_empty() || !self.shift.trim().is_empty()
+    }
+}
+
+/// The name of a step that is the size of one piece of the device (review R35.11).
+pub const PIECE: &str = "piece";
+
+/// The size of one piece of the device made of `bodies` for `values` along x, y and z:
+/// the box round its bodies with the number 1, without those of its mounting.
+pub fn piece_size(bodies: &[Body], values: &Values) -> [f32; 3] {
+    let mut one = values.clone();
+    one.insert("count".into(), 1.0);
+    let alone: Vec<Body> = bodies.iter().filter(|b| !b.mounting).cloned().collect();
+    let made = pieces_at(&alone, &one, [0.0; 3]);
+    if made.is_empty() {
+        return [0.0; 3];
+    }
+    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+    for (p, _) in &made {
+        let (a, b) = p.bounds();
+        for k in 0..3 {
+            lo[k] = lo[k].min(a[k]);
+            hi[k] = hi[k].max(b[k]);
+        }
+    }
+    std::array::from_fn(|k| hi[k] - lo[k])
 }
 
 fn no_steps(s: &[String; 3]) -> bool {
@@ -241,6 +289,12 @@ impl Piece {
 type Made = (Piece, Option<(Shape, [f32; 3])>);
 
 fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
+    let piece = if bodies.iter().any(|b| b.steps.iter().any(|x| x.contains(PIECE))) { piece_size(bodies, values) } else { [0.0; 3] };
+    pieces_at(bodies, values, piece)
+}
+
+/// [`pieces`] with `piece` the size of one piece (the steps named `piece`).
+fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
     let mut out: Vec<Made> = Vec::new();
     for b in bodies.iter().filter(|b| holds(&b.when, values)) {
         let copies = if b.repeat.trim().is_empty() { 1 } else { number(&b.repeat, values).max(0.0).round() as usize };
@@ -248,7 +302,7 @@ fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
         let grow = number(&b.grow, values).max(0.0);
         let raise = number(&b.raise, values);
         let color = b.recolor.iter().find(|r| holds(&r.when, values)).map_or(b.color, |r| r.color);
-        let step = b.step_for(values);
+        let step = b.step_in(values, piece);
         for k in 0..copies {
             let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
             let wider: [f32; 3] = std::array::from_fn(|i| step[i].abs() * grow);
@@ -787,7 +841,7 @@ pub fn check_number(expr: &str, known: &[&str]) -> Vec<Problem> {
         for f in term.split('*').map(str::trim) {
             if f.is_empty() {
                 out.push(Problem::Unreadable(expr.to_string()));
-            } else if f.parse::<f32>().is_err() && !known_name(f, known) && !["width", "height", "depth"].contains(&f) {
+            } else if f.parse::<f32>().is_err() && !known_name(f, known) && !["width", "height", "depth", PIECE].contains(&f) {
                 out.push(Problem::Unknown(f.to_string()));
             }
         }
@@ -812,6 +866,14 @@ pub fn from_json(text: &str) -> Result<Vec<Body>, String> {
 pub fn socket_outlet() -> &'static [Body] {
     static BODIES: std::sync::OnceLock<Vec<Body>> = std::sync::OnceLock::new();
     BODIES.get_or_init(|| from_json(include_str!("bodies/socket_outlet.json")).expect("socket_outlet.json"))
+}
+
+/// The bodies of the CEE socket outlet, three-phase (device family `socket.cee`, open
+/// point of review R34): a surface-mounted housing with a red socket collar under its
+/// hinged lid, one piece whatever its variant.
+pub fn cee_outlet() -> &'static [Body] {
+    static BODIES: std::sync::OnceLock<Vec<Body>> = std::sync::OnceLock::new();
+    BODIES.get_or_init(|| from_json(include_str!("bodies/cee_outlet.json")).expect("cee_outlet.json"))
 }
 
 #[cfg(test)]

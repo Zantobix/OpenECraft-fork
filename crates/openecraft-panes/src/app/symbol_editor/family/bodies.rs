@@ -144,7 +144,9 @@ pub fn mentions(when: &[String], key: &str) -> bool {
 /// The others are drawn in the colour of what is derived.
 pub fn own_body(b: &Body, row: &Row) -> bool {
     match row {
-        Row::Family | Row::Base => b.when.is_empty(),
+        // Review R35.14: a body there while no value is chosen (`!ip44`, `!surface`) is
+        // part of the common graphics, not derived; one of a value or of the number is.
+        Row::Family | Row::Base => b.when.is_empty() || (!mentions(&b.when, "count") && openecraft_parts::bodies::holds(&b.when, &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]))),
         Row::Option(k) if k.starts_with(lay::COUNT_ABOVE) => mentions(&b.when, "count"),
         Row::Option(k) => mentions(&b.when, k),
         Row::Variant(_) => !b.repeat.trim().is_empty() || !b.grow.trim().is_empty() || !b.shift.trim().is_empty() || mentions(&b.when, "count"),
@@ -155,8 +157,8 @@ pub fn own_body(b: &Body, row: &Row) -> bool {
 pub const DERIVED: [u8; 3] = [90, 140, 235];
 
 /// `bodies` as the 3D view of row `row` draws them: those of other rows mixed with
-/// [`DERIVED`], the one `chosen` in [`CHOSEN`].
-pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>) -> Vec<Body> {
+/// [`DERIVED`] (unless `plain`, R35.4), the one `chosen` in [`CHOSEN`].
+pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, plain: bool) -> Vec<Body> {
     let mix = |c: [u8; 3]| -> [u8; 3] { std::array::from_fn(|k| ((c[k] as f32) * 0.4 + DERIVED[k] as f32 * 0.6) as u8) };
     bodies
         .iter()
@@ -166,7 +168,7 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>) -> Vec<Body> {
             if Some(i) == chosen {
                 b.color = CHOSEN;
                 b.recolor.clear();
-            } else if !own_body(&b, row) {
+            } else if !plain && !own_body(&b, row) {
                 b.color = mix(b.color);
                 b.recolor.iter_mut().for_each(|r| r.color = mix(r.color));
             }
@@ -182,12 +184,18 @@ pub const CHOSEN: [u8; 3] = [255, 150, 40];
 /// `key` (`usb` → USB charger, `!ip44` → not IP44 with hinged lid, `a|b` → a or b).
 pub fn condition_text(prj: &Project, key: &str, when: &[String]) -> String {
     let os = families::options(prj, key);
+    let known = known_names(prj, key);
     let name = |k: &str| -> String {
         if let Some(n) = k.strip_prefix("count") {
             let count = families::count_of(prj, key).map_or_else(|| tr("Number").to_string(), |(n, _)| n);
             return format!("{count} {}", n.trim());
         }
-        os.iter().find(|(_, o)| o.key == k).map_or_else(|| k.to_string(), |(f, o)| families::name_of(f, &o.name))
+        // A name that is no value is marked as the check below the field says (R35.7).
+        match os.iter().find(|(_, o)| o.key == k) {
+            Some((f, o)) => families::name_of(f, &o.name),
+            None if known.iter().any(|x| x == k) => families::constant_title(k),
+            None => tr_fmt!("{} (unknown)", k),
+        }
     };
     let term = |t: &str| -> String {
         let either: Vec<String> = t.split('|').map(|x| match x.strip_prefix('!') {
@@ -432,7 +440,12 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, value
     let zero = families::zero_of(prj, key);
     egui::Grid::new("symed_body_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Name"));
-        changed |= ui.add(egui::TextEdit::singleline(&mut b.name).desired_width(150.0)).changed();
+        // A built-in name in the language shown, as in the list (open point of R34).
+        let mut name = families::translated(&b.name);
+        if ui.add(egui::TextEdit::singleline(&mut name).desired_width(150.0)).changed() {
+            b.name = name;
+            changed = true;
+        }
         ui.end_row();
         match &mut b.shape {
             Shape::Box { size } => {
@@ -553,7 +566,7 @@ pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
             if ui.button(tr("A number")).clicked() {
                 pick = Some(String::new());
             }
-            for (t, what) in [("width", tr("Width of the body")), ("height", tr("Height of the body")), ("depth", tr("Depth of the body"))] {
+            for (t, what) in [("width", tr("Width of the body")), ("height", tr("Height of the body")), ("depth", tr("Depth of the body")), (openecraft_parts::bodies::PIECE, tr("Size of one piece of the device"))] {
                 if ui.button(format!("{what}  ({t})")).clicked() {
                     pick = Some(t.to_string());
                 }
@@ -576,22 +589,44 @@ pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
 }
 
 /// The 3D model of the bodies of family `key` for `look` with the options `shown`, the
-/// body `chosen` in [`CHOSEN`] and, unless `full`, the bodies of other rows than `row`
-/// in [`DERIVED`] (R34.19), moved to the family's zero point; with the bodies of the
+/// body `chosen` in [`CHOSEN`] and the bodies of other rows than `row` in [`DERIVED`]
+/// (R34.19) unless `preview.plain`, the copies repeated per piece in [`REPEATED`] when
+/// `preview.repeated` (R35.4), moved to the family's zero point; with the bodies of the
 /// mounting when `mounting`; `None` without bodies.
-pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen, full, mounting): (&Row, Option<usize>, bool, bool)) -> Option<openecraft_parts::Mesh3d> {
+pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen, preview, mounting): (&Row, Option<usize>, Preview, bool)) -> Option<openecraft_parts::Mesh3d> {
     let bodies = families::bodies_of(prj, key);
     if bodies.is_empty() {
         return None;
     }
     let values = values_for(prj, key, look, shown);
-    let mut drawn = if full { bodies.to_vec() } else { tinted(bodies, row, chosen) };
+    let mut drawn = tinted(bodies, row, chosen, preview.plain);
+    if preview.repeated {
+        drawn = repeated_marked(&drawn, &values, chosen);
+    }
     if !mounting {
         drawn.retain(|b| !b.mounting);
     }
     let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, key));
     Some(mesh)
+}
+
+/// `bodies` with the copies of each body repeated per piece after the first one in
+/// [`REPEATED`] (R35.4): such a body is split into its first piece and the others, moved
+/// on by one step. The body `chosen` and bodies that cut are left as they are.
+pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Values, chosen: Option<usize>) -> Vec<Body> {
+    let mut out = Vec::new();
+    for (i, b) in bodies.iter().enumerate() {
+        let copies = if b.repeat.trim().is_empty() { 1.0 } else { openecraft_parts::bodies::number(&b.repeat, values).round() };
+        if copies < 2.0 || Some(i) == chosen || b.join != Join::Union {
+            out.push(b.clone());
+            continue;
+        }
+        out.push(Body { repeat: "1".into(), ..b.clone() });
+        let shift = if b.shift.trim().is_empty() { "1".to_string() } else { format!("{}+1", b.shift) };
+        out.push(Body { repeat: format!("{}", copies - 1.0), shift, color: REPEATED, recolor: Vec::new(), ..b.clone() });
+    }
+    out
 }
 
 /// What the conditions of the bodies of family `key` see for `look` and `shown`.

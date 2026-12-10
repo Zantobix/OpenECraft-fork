@@ -127,7 +127,7 @@ los cuerpos integrados se muestran en el idioma del programa, los del usuario ta
 escribieron. El editor se abre en su
 página de inicio *Biblioteca* con todas las familias como árbol; la ruta sobre el dibujo
 (*Biblioteca › Toma › Toma tipo F*) lleva de vuelta, *Vista de la familia* cambia entre
-*Vista general*, *2D* y *3D*, y la cinta muestra *Dibujar* solo en 2D y *3D* solo en 3D.
+*Vista general*, *2D* y *3D*, y las pestañas de la cinta se llaman igual: *2D* solo en un dibujo y *3D* solo en 3D.
 
 El **centro de inserción** lista las familias como árbol (cada familia y después las que
 se basan en ella, bajo su nombre sus parámetros: *Número de tomas 1–4 · Grado de
@@ -151,8 +151,7 @@ flotantes como ventana dentro del editor (menú del panel *…*) y acoplados de 
 *Estructura* se cierra con la cruz de su pestaña y se abre de nuevo desde
 la cinta. *Estructura* lista lo que muestra la vista: en la vista 3D los cuerpos del
 modelo, agrupados por su condición (*Siempre* primero), cada uno con su icono, nombre y
-tipo, y bajo la lista las propiedades del cuerpo elegido; en un dibujo sus elementos y
-puntos de conexión. Un clic en la lista elige el elemento en la vista, un clic en un
+tipo, en un dibujo sus elementos y puntos de conexión; debajo, una pestaña acoplada propia, el panel *Propiedades* muestra las propiedades de lo elegido. Un clic en la lista elige el elemento en la vista, un clic en un
 cuerpo en la vista 3D lo elige en la lista (marcado en naranja).
 
 *Parámetros* muestra cada parámetro de la familia como una carpeta. Un **número** (las
@@ -196,8 +195,7 @@ correcto cuando se reordenan o eliminan elementos.
 **Editar una familia.** El panel *Estructura* a la izquierda lista en 3D los cuerpos
 del modelo y en un dibujo todos sus elementos, agrupados según cuándo se dibujan
 (*Siempre (gráfico común)*, cada valor, *Número > 1*; una capa dibujada una vez por pieza
-está marcada *por pieza*). Bajo la lista, detrás de una barra que se arrastra, muestra
-los ajustes de lo elegido: de un cuerpo, de un elemento, si no del valor editado y del
+está marcada *por pieza*). Debajo, el panel *Propiedades*, una pestaña acoplada propia (la línea entre ambos se arrastra), muestra los ajustes de lo elegido: de un cuerpo, de un elemento, si no del valor editado y del
 símbolo. Allí un elemento recibe su *Condición*: siempre, a partir de un número de piezas
 o con un valor; pasa a esa capa. *Parámetros* a la derecha contiene solo los parámetros:
 cada carpeta está cerrada al principio y muestra el modelo 3D, el símbolo del plano de
@@ -206,9 +204,7 @@ elección es su valor de abajo (*como máximo uno*: o ninguno): los valores se c
 de abajo arriba. *Eliminar parámetro* elimina el parámetro del valor elegido; un solo
 valor se elimina con un clic derecho sobre él (*Eliminar valor*). La carpeta del número
 tiene el desplazamiento de cada pieza siguiente por dibujo con el menú *Capas por
-pieza*, que marca las capas dibujadas una vez por pieza. *Piezas mostradas* y *Vista
-previa completa* encima de la vista fijan cuántas piezas muestra y muestran el aparato
-tal como es; al editar, lo que añaden otras capas y valores se dibuja en azul. En 3D las
+pieza*, que marca las capas dibujadas una vez por pieza. *Piezas mostradas* encima de la vista fija cuántas piezas muestra, y *Mostrar siempre las capas del número* dibuja las capas del número sea cual sea el número mostrado (también en los gráficos comunes). Tres vistas previas se activan una a una o todas a la vez con *Todas las vistas previas* (encima de la vista y en el grupo *Ver* de la cinta): *Sin color de herencia* dibuja lo que añaden otras capas y valores en sus propios colores en lugar de azul, *Colorear repeticiones* dibuja en violeta las copias de lo que se repite por pieza y *Sustituir variables* muestra `{count}` como el número mostrado. *Ventana de vista previa* abre una pequeña ventana con el aparato en 3D y en ambos dibujos, girada sola o con la vista (*Girar con la vista*). *Piezas una junto a otra* en la carpeta del número desplaza cada pieza siguiente del modelo 3D el ancho de una pieza en lugar de un paso propio. La cabecera de una carpeta es gris como los valores, sus valores solo suben y bajan dentro de ella, y una elección no se convierte en valores cada uno sí o no. En 3D las
 posiciones de los cuerpos cuentan desde el punto cero, cuyos ejes se dibujan sobre el
 modelo; un cuerpo elegido tiene flechas según x, y y z que lo mueven al arrastrarlas,
 ajustándose a los puntos de los demás cuerpos, y *Elegir punto cero* se ajusta a las

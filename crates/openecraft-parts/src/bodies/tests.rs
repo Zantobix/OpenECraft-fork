@@ -277,3 +277,33 @@ fn type_e_and_type_f_differ_in_the_earth_pin_and_the_clips() {
     let pin = all.iter().find(|b| b.name == "Earth pin").unwrap();
     assert!(pin.size()[0] >= 4.0 && pin.size()[2] >= 5.0, "{:?}", pin.size());
 }
+
+#[test]
+fn pieces_side_by_side_are_one_piece_wide_apart() {
+    // Review R35.11: instead of a step of its own, the pieces are put side by side: the
+    // step along x is the width of one piece of the device (its housing), its mounting
+    // left out.
+    let mut frame = body(Shape::Box { size: [80.0, 80.0, 2.0] });
+    frame.grow = "count-1".into();
+    let mut insert = body(Shape::Box { size: [50.0, 50.0, 1.0] });
+    insert.at = [15.0, 15.0, 2.0];
+    insert.repeat = "count".into();
+    let mut boxed = body(Shape::Cylinder { r: 30.0, len: 45.0, axis: 2 });
+    boxed.at = [40.0, 40.0, -45.0];
+    boxed.repeat = "count".into();
+    boxed.mounting = true;
+    let mut list = vec![frame, insert, boxed];
+    for b in &mut list {
+        b.steps = [PIECE.into(), String::new(), String::new()];
+        assert!(b.side_by_side());
+    }
+    let one = piece_size(&list, &values(&[]));
+    assert_eq!(one[0], 80.0, "the frame, not the flush box");
+    let m = mesh(&list, &values(&[("count", 3.0)]));
+    let (lo, hi) = m.bounds();
+    assert_eq!(hi[0] - lo[0], 240.0, "three frames side by side");
+    assert!(check_number("piece", &[]).is_empty());
+    let mut alone = list[1].clone();
+    alone.steps = Default::default();
+    assert!(!alone.side_by_side());
+}

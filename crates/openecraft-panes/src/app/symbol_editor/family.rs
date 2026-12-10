@@ -33,6 +33,9 @@ pub enum SidePane {
     #[default]
     Parameters,
     Structure,
+    /// The settings of what is chosen in the structure: a docked tab of its own below it
+    /// (review R35.6).
+    Settings,
 }
 
 impl SidePane {
@@ -40,6 +43,7 @@ impl SidePane {
         match self {
             SidePane::Parameters => tr_const!("Parameters"),
             SidePane::Structure => tr_const!("Structure"),
+            SidePane::Settings => tr_const!("Properties"),
         }
     }
 }
@@ -52,13 +56,25 @@ pub fn side_tree() -> egui_tiles::Tree<SidePane> {
     egui_tiles::Tree::new(egui::Id::unique("symed_side"), root, tiles)
 }
 
-/// The pane at the left (R33.7): the structure of what is edited, in a tab of its own to
-/// be floated as a window.
+/// The panel at the left (R33.7, R35.6): in two parts, each a docked tab as the panes of
+/// the main window are – the structure of what is edited at the top, the settings of what
+/// is chosen in it below; the line between them is dragged.
 pub fn left_tree() -> egui_tiles::Tree<SidePane> {
     let mut tiles = egui_tiles::Tiles::default();
-    let pane = tiles.insert_pane(SidePane::Structure);
-    let root = tiles.insert_tab_tile(vec![pane]);
+    let list = tiles.insert_pane(SidePane::Structure);
+    let settings = tiles.insert_pane(SidePane::Settings);
+    let top = tiles.insert_tab_tile(vec![list]);
+    let bottom = tiles.insert_tab_tile(vec![settings]);
+    let mut linear = egui_tiles::Linear::new(egui_tiles::LinearDir::Vertical, vec![top, bottom]);
+    linear.shares.set_share(top, 0.45);
+    linear.shares.set_share(bottom, 0.55);
+    let root = tiles.insert_container(linear);
     egui_tiles::Tree::new(egui::Id::unique("symed_left"), root, tiles)
+}
+
+/// Whether the panel at the left has both its panes (else it is arranged anew).
+pub fn left_tree_whole(tree: &egui_tiles::Tree<SidePane>) -> bool {
+    [SidePane::Structure, SidePane::Settings].iter().all(|p| tree.tiles.find_pane(p).is_some())
 }
 
 /// Shows the settings of what is chosen (a gear, a double click, the ribbon): the pane
@@ -122,7 +138,7 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
     /// The structure with the settings closes as the panes of the main window do; the
     /// parameters stay.
     fn is_tab_closable(&self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
-        matches!(tiles.get_pane(&tile), Some(SidePane::Structure))
+        matches!(tiles.get_pane(&tile), Some(SidePane::Structure | SidePane::Settings))
     }
 
     fn on_tab_close(&mut self, _tiles: &mut egui_tiles::Tiles<SidePane>, _tile: egui_tiles::TileId) -> bool {
@@ -185,6 +201,17 @@ pub fn side_split(tree: &mut egui_tiles::Tree<SidePane>, pane: SidePane, dir: eg
     }
 }
 
+/// The title of tab `tab` of the ribbon of the editor (0 Start, 1 the drawings, 2 the 3D
+/// model): the drawings' tab is named as the button of the view that shows them (review
+/// R35.10: it said "Draw" while the button said "2D").
+pub fn tab_title(tab: u8) -> &'static str {
+    match tab {
+        0 => tr("Start"),
+        1 => tr("2D"),
+        _ => tr("3D"),
+    }
+}
+
 /// The drawing shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum View {
@@ -239,6 +266,50 @@ pub struct Member {
     /// Options: the parameter it is a value of (the folder of its layers); empty: an
     /// option of its own, yes or no.
     pub group: String,
+}
+
+/// Whether value `n` of `os` can move one place up (`up`) or down inside its parameter
+/// (review R35.2: the bottom value of a folder could still be moved down): there is an
+/// own value of the same parameter above or below it.
+pub fn can_move(os: &[Member], n: usize, up: bool) -> bool {
+    let Some(o) = os.get(n) else { return false };
+    let group = families::translated(&o.group);
+    let same = |x: &Member| !x.inherited && families::translated(&x.group) == group;
+    !o.inherited && if up { os[n + 1..].iter().any(same) } else { os[..n].iter().any(same) }
+}
+
+/// Whether the pieces of the 3D model of `bodies` are put side by side (review R35.11):
+/// every body repeated, moved or grown by the number steps by the width of one piece.
+pub fn side_by_side(bodies: &[openecraft_parts::bodies::Body]) -> bool {
+    let mut stepped = bodies.iter().filter(|b| b.stepped()).peekable();
+    stepped.peek().is_some() && stepped.all(openecraft_parts::bodies::Body::side_by_side)
+}
+
+/// `bodies` put side by side (`on`) or given back a step of their own: the width of one
+/// piece, so that nothing moves when it is switched off.
+pub fn set_side_by_side(bodies: &mut [openecraft_parts::bodies::Body], on: bool) {
+    let width = openecraft_parts::bodies::piece_size(bodies, &openecraft_parts::bodies::Values::new())[0];
+    for b in bodies.iter_mut().filter(|b| b.stepped()) {
+        if on {
+            b.steps = [openecraft_parts::bodies::PIECE.into(), String::new(), String::new()];
+            b.step = [0.0; 3];
+        } else {
+            b.steps = Default::default();
+            b.step = [width, 0.0, 0.0];
+        }
+    }
+}
+
+/// The kinds the menu of a parameter offers when it is of kind `kind` (review R35.3): a
+/// choice of exactly or at most one value is not turned into values each yes or no (that
+/// changes what the values mean and how they build on each other); a folder of such values
+/// keeps its kind among them.
+pub fn kinds_offered(kind: families::ChoiceKind) -> Vec<families::ChoiceKind> {
+    let mut out = vec![families::ChoiceKind::Exactly, families::ChoiceKind::AtMost];
+    if kind == families::ChoiceKind::Together {
+        out.push(kind);
+    }
+    out
 }
 
 /// What is dragged to reorder the options (not taken for a variant).
@@ -343,6 +414,9 @@ pub enum Edit {
     RepeatLayer(Drawing, String, bool),
     /// The offset of each further piece of the number in the 3D model (x, y, z).
     CountStep3d([f32; 3]),
+    /// The pieces of the 3D model put side by side (`true`, review R35.11: the step is the
+    /// width of one piece) or a step of their own again.
+    SideBySide(bool),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -593,46 +667,34 @@ pub fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> Strin
     }
 }
 
-/// The pane Structure at the left (R33.7, R34.8): the list of what is edited at the top –
-/// in the 3D view the bodies of the family, in a drawing its elements – and the settings
-/// of what is chosen below it: of a body, of an element (with its layer), else of the
-/// value edited and of the symbol. The same in 2D and 3D; the line between the two is
-/// dragged.
-#[allow(clippy::too_many_arguments)]
-pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
-    let height = ui.available_height().max(240.0);
-    let top = (height * se.split.clamp(0.15, 0.85)).max(80.0);
-    let width = ui.available_width();
-    ui.allocate_ui(vec2(width, top), |ui| {
-        ui.set_min_height(top);
-        match (&se.doc, se.view) {
-            (Doc::Family(k), View::Model) => {
-                let k = k.clone();
-                let op = se.body_op.take();
-                bodies::structure(ui, prj, &k, (&mut se.body, op), edits);
-            }
-            (_, View::Model) => {
-                ui.weak(tr("A symbol has no 3D model."));
-            }
-            (_, _) => match edited.as_ref() {
-                Some(u) => {
-                    let u = u.clone();
-                    elements(ui, prj, se, &u, look);
-                }
-                None => {
-                    ui.weak(tr("Nothing drawn yet."));
-                }
-            },
+/// The pane Structure at the left (R33.7, R34.8): the list of what is edited – in the 3D
+/// view the bodies of the family, in a drawing its elements. The same in 2D and 3D.
+pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
+    match (&se.doc, se.view) {
+        (Doc::Family(k), View::Model) => {
+            let k = k.clone();
+            let op = se.body_op.take();
+            bodies::structure(ui, prj, &k, (&mut se.body, op), edits);
         }
-    });
-    // The line between list and settings: dragged, the list grows or shrinks.
-    let (line, drag) = ui.allocate_exact_size(vec2(width, 8.0), Sense::drag());
-    let drag = drag.on_hover_cursor(egui::CursorIcon::ResizeVertical).on_hover_text(tr("Drag: more room for the list or the settings"));
-    if drag.dragged() {
-        se.split = ((top + drag.drag_delta().y) / height).clamp(0.15, 0.85);
+        (_, View::Model) => {
+            ui.weak(tr("A symbol has no 3D model."));
+        }
+        (_, _) => match edited.as_ref() {
+            Some(u) => {
+                let u = u.clone();
+                elements(ui, prj, se, &u, look);
+            }
+            None => {
+                ui.weak(tr("Nothing drawn yet."));
+            }
+        },
     }
-    let stroke = if drag.hovered() || drag.dragged() { ui.visuals().widgets.hovered.bg_stroke } else { ui.visuals().widgets.noninteractive.bg_stroke };
-    ui.painter().hline(line.x_range(), line.center().y, stroke);
+}
+
+/// The pane Settings below the structure (R34.8, R35.6: a docked tab of its own): of a
+/// body, of an element (with its layer), else of the value edited and of the symbol.
+#[allow(clippy::too_many_arguments)]
+pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
@@ -647,9 +709,72 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
     });
 }
 
+/// Both panes at the left one below the other, in the window they float in.
+#[allow(clippy::too_many_arguments)]
+pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
+    let top = (ui.available_height() * 0.45).max(80.0);
+    let width = ui.available_width();
+    ui.allocate_ui(vec2(width, top), |ui| {
+        ui.set_min_height(top);
+        structure_list(ui, prj, se, look, edited, edits);
+    });
+    ui.separator();
+    settings_pane(ui, prj, se, look, (vs, os), shown, edited, edits);
+}
+
+/// The previews of the view (reviews R35.4, R35.5), each on or off by itself, the same in
+/// the drawings and the 3D model.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Preview {
+    /// What is derived (from other layers or values) in its own colours, not in blue.
+    pub plain: bool,
+    /// The copies of what is repeated per piece in a colour of their own ([`REPEATED`]).
+    pub repeated: bool,
+    /// The variables of the texts (`{count}`) filled in with the values shown.
+    pub filled: bool,
+}
+
+impl Preview {
+    /// Whether all three are on.
+    pub fn all(self) -> bool {
+        self.plain && self.repeated && self.filled
+    }
+
+    /// All three on, or all off when they are all on already (one button for all, R35.5).
+    pub fn toggle_all(&mut self) {
+        let on = !self.all();
+        *self = Preview { plain: on, repeated: on, filled: on };
+    }
+}
+
+/// The colour of the copies of what is repeated per piece while [`Preview::repeated`] is on.
+pub const REPEATED: [u8; 3] = [176, 70, 200];
+
+/// The buttons of the previews: all at once, then each by itself (R35.4, R35.5).
+pub fn preview_toggles(ui: &mut egui::Ui, p: &mut Preview) {
+    if ui.add(egui::Button::selectable(p.all(), tr("All previews"))).on_hover_text(tr("Switches the three previews on or off at once")).clicked() {
+        p.toggle_all();
+    }
+    preview_each(ui, p);
+}
+
+/// The buttons of the three previews, each by itself (R35.4, R35.5).
+pub fn preview_each(ui: &mut egui::Ui, p: &mut Preview) {
+    for (on, name, tip) in [
+        (&mut p.plain, tr("Without derived colour"), tr("Draws what comes from other layers or values in its own colours instead of blue")),
+        (&mut p.repeated, tr("Mark repeated"), tr("Draws the copies of what is repeated per piece in violet")),
+        (&mut p.filled, tr("Fill in variables"), tr("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
+    ] {
+        if ui.add(egui::Button::selectable(*on, name)).on_hover_text(tip).clicked() {
+            *on = !*on;
+        }
+    }
+}
+
 /// What the view shows (R34.7: a setting of the view, not of the parameter, the same over
 /// the drawings and the 3D model): the number of pieces shown of a family with a number
-/// (`range`) and the full preview (R34.19).
+/// (`range`) and whether the layers of the number are always seen (R35.9), the previews
+/// (R35.4, R35.5) and the preview window (R35.9).
 pub fn preview_controls(ui: &mut egui::Ui, se: &mut SymbolEditor, range: Option<(u32, u32)>, look: &str) {
     if let Some((lo, hi)) = range {
         ui.label(tr("Pieces shown")).on_hover_text(tr("How many pieces the drawing and the 3D model show here; a device gets its number when it is placed"));
@@ -657,14 +782,35 @@ pub fn preview_controls(ui: &mut egui::Ui, se: &mut SymbolEditor, range: Option<
         if openecraft_ui::stepper::number(ui, &mut n, (lo, hi)) {
             se.look = n.to_string();
         }
+        if ui.add(egui::Button::selectable(se.all_counts, tr("Always show number layers"))).on_hover_text(tr("Draws the elements of the layers of the number (Number > 1, …) whatever number of pieces is shown, also in the common graphics")).clicked() {
+            se.all_counts = !se.all_counts;
+        }
         ui.separator();
     }
-    if ui.add(egui::Button::selectable(se.full_preview, tr("Full preview"))).on_hover_text(tr("Shows the drawing or the 3D model as a device with the values shown has it: what is derived in its colours, nothing to edit")).clicked() {
-        se.full_preview = !se.full_preview;
+    preview_toggles(ui, &mut se.preview);
+    ui.separator();
+    if ui.add(egui::Button::selectable(se.preview_window, tr("Preview window"))).on_hover_text(tr("A small window with the device as it is shown, in 3D and both drawings, to be turned on its own or with the view")).clicked() {
+        se.preview_window = !se.preview_window;
     }
-    if !se.full_preview {
+    if !se.preview.plain {
         ui.weak(tr("blue: derived (other layers or values)"));
     }
+    if se.preview.repeated {
+        let [r, g, b] = REPEATED;
+        ui.colored_label(egui::Color32::from_rgb(r, g, b), tr("violet: repeated per piece"));
+    }
+}
+
+/// The variants a drawing is seen over (`variants`) with, while the layers of the number are
+/// always shown (R35.9), a number that shows each of them: one more than the largest
+/// `count>n` of `layers`.
+pub fn with_all_counts(layers: &[SymbolLayer], variants: &[String], look: &str) -> Vec<String> {
+    let most = layers.iter().filter_map(|l| l.key.strip_prefix(lay::COUNT_ABOVE)).filter_map(|n| n.trim().parse::<u32>().ok()).max();
+    let mut out = variants.to_vec();
+    if let Some(n) = most.filter(|n| lay::count(look).is_none_or(|c| c <= *n)) {
+        out.push((n + 1).to_string());
+    }
+    out
 }
 
 /// Whether the model in the 3D view sits in a flush box: by the values shown (surface
@@ -675,6 +821,16 @@ pub fn flush_mounted(active: &[String], part: Option<&str>) -> bool {
         return false;
     }
     active.iter().any(|o| o == "flush") || part.is_some_and(|d| d.to_lowercase().contains("flush"))
+}
+
+/// What the 3D view draws the model on (R35.13): the wall stays when a body of the
+/// mounting (the flush box) is chosen, with an opening for it instead of a solid wall.
+pub fn reference_kept(r: Option<openecraft_core::parts::reference::Reference>, chosen_mounting: bool) -> Option<openecraft_core::parts::reference::Reference> {
+    use openecraft_core::parts::reference::Reference;
+    match r {
+        Some(Reference::Wall) if chosen_mounting => Some(Reference::FlushBox),
+        r => r,
+    }
 }
 
 /// The zero point set by a click on the model at `at` (zero point `before`): across the
@@ -2146,7 +2302,12 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
         Edit::RepeatLayer(which, key, on) => repeat_layer(prj, k, which, &key, on)?,
         Edit::CountStep3d(step) => {
             let mut list = families::bodies_of(prj, k).to_vec();
-            list.iter_mut().filter(|b| !b.repeat.trim().is_empty() || !b.grow.trim().is_empty()).for_each(|b| b.step = step);
+            list.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);
+            drawings::own(prj, k)?.bodies = list;
+        }
+        Edit::SideBySide(on) => {
+            let mut list = families::bodies_of(prj, k).to_vec();
+            set_side_by_side(&mut list, on);
             drawings::own(prj, k)?.bodies = list;
         }
         Edit::Delete => {
