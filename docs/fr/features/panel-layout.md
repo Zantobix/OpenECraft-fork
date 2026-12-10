@@ -731,8 +731,23 @@ et des liaisons.
   angle pendant le glissement ; le pointeur devient la croix de déplacement sur les points
   d'ancrage et les murs. Murs et coins ne sont glissés que tant que tous les murs restent
   joints et les pièces fermées, séparées et d'au moins 1 m².
-- **Façade** (propriétés du mur, `set_facade`) : l'épaisseur de la façade à l'extérieur
-  d'un mur extérieur, en bande claire dans le plan ; les appareils extérieurs s'y posent.
+- **Façade** (propriétés du mur, `set_facade`) : activée par *Façade* et son épaisseur,
+  proposée seulement pour les murs extérieurs ; à l'extérieur du mur, en bande claire dans
+  le plan, dessinée sur les pages de plan et construite en 3D, remplie autour de l'angle de
+  la maison où deux façades se rencontrent ; les appareils extérieurs s'y posent.
+- **Limite de pièce** (*Tracer des chemins*, `add_room_boundary`) : une ligne en tirets,
+  pas un mur, qui ferme une pièce avec les murs (le côté ouvert d'un abri ou d'un carport) ;
+  elle n'a ni portes ni fenêtres, n'est pas construite en 3D et tient les appareils à
+  l'écart. Les pièces ne naissent que des murs et des limites de pièce.
+- **En traçant :** avant le premier clic, la plume montre où elle commence (un carré sur
+  une extrémité de mur) ; une longueur saisie (chiffres seuls, sans cliquer dans un champ)
+  et Entrée posent le mur suivant vers le pointeur. Les murs modifiés en glissant montrent
+  des lignes de cote et l'angle en arc. Un mur se déplace en travers (`move_wall`), une
+  clôture de jardin par ses extrémités (`move_fence_point`). *Supprimer* marque d'abord le
+  mur en rouge et ne le supprime qu'au second appui (*Oui, supprimer le mur*) ; les pièces
+  restent. Les portes et fenêtres des murs obliques tournent avec eux en 3D ; les appareils
+  et coffrets sur des murs obliques tournent avec le mur sur les pages de plan, et aucun
+  appareil n'est posé sur une façade vitrée.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de

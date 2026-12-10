@@ -632,8 +632,22 @@ hips dashed) with their roof windows, and the links.
   shows its length and angle while dragging; the pointer turns into the move cross over
   anchor points and walls. Walls and corners are dragged only as far as all walls stay
   joined and the rooms closed, apart and at least 1 m².
-- **Facade** (wall properties, `set_facade`): the thickness of the facade on the outside
-  of an outer wall, shown as a light band in the floor plan; devices outside sit on it.
+- **Facade** (wall properties, `set_facade`): switched on with *Facade* and its thickness,
+  offered only for outer walls; on the outside of the wall, shown as a light band in the
+  floor plan, drawn on the plan pages and built in 3D, filled round the corner of the house
+  where two facades meet; devices outside sit on it.
+- **Room boundary** (*Draw paths*, `add_room_boundary`): a dashed line, no wall, that
+  closes a room together with the walls (the open side of a shelter or carport); it has no
+  doors or windows, is not built in 3D and keeps devices off it. Rooms are only made from
+  walls and room boundaries.
+- **While drawing:** before the first click the pen shows where it starts (a square on a
+  wall end); a length typed (digits only, no field to click) and Enter set the next wall
+  towards the pointer. Walls changed by a drag show dimension lines and the angle as an
+  arc. A wall is moved across (`move_wall`), a garden fence by its ends
+  (`move_fence_point`). *Remove* marks the wall red first and removes it only when pressed
+  again (*Yes, remove the wall*); the rooms stay. Doors and windows in slanted walls turn
+  with them in 3D; devices and boards on slanted walls turn with the wall on the plan pages,
+  and no device is set on a window front.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

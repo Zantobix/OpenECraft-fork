@@ -714,9 +714,23 @@ de tejado, y los enlaces.
   longitud y ángulo al arrastrar; el puntero se vuelve la cruz de mover sobre puntos de
   anclaje y paredes. Paredes y esquinas se arrastran solo mientras todas las paredes siguen
   unidas y las salas cerradas, separadas y de al menos 1 m².
-- **Fachada** (propiedades de la pared, `set_facade`): el espesor de la fachada en el
-  exterior de un muro exterior, como banda clara en la planta; los aparatos exteriores se
-  colocan sobre ella.
+- **Fachada** (propiedades de la pared, `set_facade`): se activa con *Fachada* y su
+  espesor, solo en muros exteriores; en el exterior del muro, como banda clara en la planta,
+  dibujada en las páginas de plano y construida en 3D, rellena alrededor de la esquina de la
+  casa donde se encuentran dos fachadas; los aparatos exteriores se colocan sobre ella.
+- **Límite de estancia** (*Dibujar trazados*, `add_room_boundary`): una línea discontinua,
+  no un muro, que cierra una estancia junto con los muros (el lado abierto de un cobertizo
+  o una cochera); no tiene puertas ni ventanas, no se construye en 3D y mantiene alejados
+  los aparatos. Las estancias solo se forman con muros y límites de estancia.
+- **Al dibujar:** antes del primer clic la pluma muestra dónde empieza (un cuadrado en un
+  extremo de muro); una longitud tecleada (solo cifras, sin hacer clic en un campo) e Intro
+  colocan el muro siguiente hacia el puntero. Los muros cambiados al arrastrar muestran
+  líneas de cota y el ángulo como arco. Un muro se desplaza de través (`move_wall`), una
+  valla de jardín por sus extremos (`move_fence_point`). *Quitar* marca primero el muro en
+  rojo y solo lo quita al pulsarlo de nuevo (*Sí, quitar el muro*); las estancias quedan.
+  Las puertas y ventanas de muros oblicuos giran con ellos en 3D; los aparatos y cuadros en
+  muros oblicuos giran con el muro en las páginas de plano, y ningún aparato se coloca en
+  una fachada acristalada.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*

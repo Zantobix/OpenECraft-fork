@@ -90,3 +90,13 @@
   (`order_levels`), new as *Empty level* or *Level as projection* (`add_level_from`) and
   deleted from their context menu; a facade on the outside of outer walls (`set_facade`)
   carries the devices outside; routes through a room run straight along slanting walls.
+- **Room boundaries, facades and safer editing (review of 10.12.):** a *Room boundary*
+  pen (`add_room_boundary`) closes a room without a wall, and rooms are made only from
+  walls and room boundaries; the facade of an outer wall is switched on with its thickness,
+  filled round the corners of the house, drawn on the plan pages and built in 3D; a length
+  typed while drawing and Enter set the next wall; walls dragged show dimension lines and
+  angle arcs; walls are moved across (`move_wall`) and garden fences by their ends
+  (`move_fence_point`); removing a wall asks first, marking it red; walls ending apart fill
+  their corner; two window fronts meeting have glass round the corner; doors and windows of
+  slanted walls turn with them in 3D, devices and boards on the plan pages; no device goes
+  on a window front and no wall into a door or window.

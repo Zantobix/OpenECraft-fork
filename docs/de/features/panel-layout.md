@@ -716,8 +716,23 @@ und der Verbindungen.
   Winkel; über Ankerpunkten und Wänden wird der Mauszeiger zum Verschiebekreuz. Wände und
   Ecken werden nur so weit gezogen, wie alle Wände verbunden und die Räume geschlossen,
   getrennt und mindestens 1 m² groß bleiben.
-- **Fassade** (Wandeigenschaften, `set_facade`): die Stärke der Fassade außen an einer
-  Außenwand, im Grundriss als helles Band; Geräte außen sitzen darauf.
+- **Fassade** (Wandeigenschaften, `set_facade`): mit *Fassade* und ihrer Stärke
+  eingeschaltet, nur bei Außenwänden angeboten; außen an der Wand, im Grundriss als helles
+  Band, auf den Plan-Seiten gezeichnet und in 3D gebaut, um die Hausecke gefüllt, wo zwei
+  Fassaden zusammentreffen; Geräte außen sitzen darauf.
+- **Raumgrenze** (*Pfade zeichnen*, `add_room_boundary`): eine gestrichelte Linie, keine
+  Wand, die zusammen mit den Wänden einen Raum schließt (die offene Seite eines Unterstands
+  oder Carports); sie hat keine Türen oder Fenster, wird in 3D nicht gebaut und hält Geräte
+  fern. Räume entstehen nur aus Wänden und Raumgrenzen.
+- **Beim Zeichnen:** vor dem ersten Klick zeigt der Zeichenstift, wo er beginnt (ein
+  Quadrat auf einem Wandende); eine eingetippte Länge (nur Ziffern, kein Feld anklicken)
+  und Enter setzen die nächste Wand in Richtung des Mauszeigers. Durch Ziehen geänderte
+  Wände zeigen Maßlinien und den Winkel als Bogen. Eine Wand wird quer verschoben
+  (`move_wall`), ein Gartenzaun an seinen Enden (`move_fence_point`). *Entfernen* markiert
+  die Wand zuerst rot und entfernt sie erst beim zweiten Druck (*Ja, Wand entfernen*); die
+  Räume bleiben. Türen und Fenster in schrägen Wänden drehen sich in 3D mit; Geräte und
+  Verteiler an schrägen Wänden drehen sich auf den Plan-Seiten mit der Wand, und auf eine
+  Fensterfront wird kein Gerät gesetzt.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf
