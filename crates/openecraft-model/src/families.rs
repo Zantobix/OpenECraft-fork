@@ -1136,7 +1136,10 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     for f in lineage(prj, &choice.family).into_iter().rev() {
         out.extend(f.constants.iter().map(|(k, v)| (k.clone(), *v)));
     }
-    out.insert(COUNT_PARAMETER.into(), choice.variant.parse::<f32>().unwrap_or(1.0));
+    // The variant is the number only in a family with one (a CEE socket outlet of 16 A is
+    // one piece).
+    let n = if count_range(prj, &choice.family).is_some() { choice.variant.parse::<f32>().unwrap_or(1.0) } else { 1.0 };
+    out.insert(COUNT_PARAMETER.into(), n);
     // The value of a choice always chosen a device keeps unnamed is chosen too.
     for o in shown_options(prj, &choice.family, &choice.options) {
         out.insert(o, 1.0);

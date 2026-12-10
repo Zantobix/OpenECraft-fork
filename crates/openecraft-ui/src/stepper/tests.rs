@@ -19,7 +19,7 @@ fn a_dragged_number_changes_slowly() {
 fn clicks(mut n: u32, range: (u32, u32), up: bool, times: usize) -> Vec<u32> {
     use egui::{Event, PointerButton, RawInput};
     let ctx = egui::Context::default();
-    let mut frame = |events: Vec<Event>, n: &mut u32| -> [egui::Rect; 2] {
+    let frame = |events: Vec<Event>, n: &mut u32| -> [egui::Rect; 2] {
         let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 100.0))), events, ..Default::default() };
         let mut rects = [egui::Rect::NOTHING; 2];
         ctx.run_ui(input, |ui| rects = field(ui, n, range).1).textures_delta.clear();

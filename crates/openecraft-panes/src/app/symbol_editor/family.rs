@@ -768,7 +768,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             };
             let here = g == edited;
             ui.add_space(2.0);
-            let head = RichText::new(title).small();
+            let head = RichText::new(title);
             ui.add(egui::Label::new(if here { head.strong() } else { head.weak() }).truncate()).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") });
             ui.separator();
             if prims.is_empty() && pins.is_empty() {
@@ -833,6 +833,16 @@ pub fn element_conditions(prj: &Project, doc: &Doc, u: &UserSymbol) -> Vec<(Stri
         out.push((layer_title(prj, doc, l), ConditionTarget::Layer(i)));
     }
     out
+}
+
+/// The copies a layer repeated per piece adds for `n` pieces (none for a layer drawn once),
+/// shown derived while the layer is edited (R34.6).
+pub fn repeat_copies(l: &SymbolLayer, n: u32) -> Vec<Prim> {
+    if l.repeat.is_none() {
+        return Vec::new();
+    }
+    let one = l.prims.len();
+    lay::per_count(l, n).prims.into_iter().skip(one).collect()
 }
 
 /// Where an element goes when its condition is changed.
@@ -2125,25 +2135,8 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             }
             drawings::sync(prj, k)?;
         }
-        Edit::CountStep2d(which, [x, y]) => {
-            let sym = drawings::own_drawing(prj, k, which);
-            if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
-                for l in u.layers.iter_mut().filter(|l| l.repeat.is_some()) {
-                    l.repeat = Some(openecraft_core::geom::P { x, y });
-                }
-            }
-        }
-        Edit::RepeatLayer(which, key, on) => {
-            drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
-            let sym = drawings::drawing_of(prj, k, which);
-            if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
-                // The offset the drawing has, else one of 5 mm to the right.
-                let step = u.layers.iter().find_map(|l| l.repeat).unwrap_or(openecraft_core::geom::P { x: 5.0, y: 0.0 });
-                for l in u.layers.iter_mut().filter(|l| l.key == key) {
-                    l.repeat = on.then_some(step);
-                }
-            }
-        }
+        Edit::CountStep2d(which, step) => count_step_2d(prj, k, which, step),
+        Edit::RepeatLayer(which, key, on) => repeat_layer(prj, k, which, &key, on)?,
         Edit::CountStep3d(step) => {
             let mut list = families::bodies_of(prj, k).to_vec();
             list.iter_mut().filter(|b| !b.repeat.trim().is_empty() || !b.grow.trim().is_empty()).for_each(|b| b.step = step);
@@ -2158,6 +2151,30 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             se.row = Row::Base;
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// The offset of each further piece of the layers of drawing `which` repeated per piece.
+fn count_step_2d(prj: &mut Project, k: &str, which: Drawing, [x, y]: [f32; 2]) {
+    let sym = drawings::own_drawing(prj, k, which);
+    if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+        for l in u.layers.iter_mut().filter(|l| l.repeat.is_some()) {
+            l.repeat = Some(openecraft_core::geom::P { x, y });
+        }
+    }
+}
+
+/// Layer `key` of drawing `which` repeated per piece or not (R34.6), with the offset the
+/// drawing has, else one of 5 mm to the right.
+fn repeat_layer(prj: &mut Project, k: &str, which: Drawing, key: &str, on: bool) -> Result<(), String> {
+    drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+    let sym = drawings::drawing_of(prj, k, which);
+    if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+        let step = u.layers.iter().find_map(|l| l.repeat).unwrap_or(openecraft_core::geom::P { x: 5.0, y: 0.0 });
+        for l in u.layers.iter_mut().filter(|l| l.key == key) {
+            l.repeat = on.then_some(step);
+        }
     }
     Ok(())
 }

@@ -168,6 +168,9 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
 
 /// [`mesh_view_picking`] with `overlay` drawn over the model: the axes of the zero point
 /// always on top (R34.20), a marker on the point of `overlay.snaps` the pointer is near
+/// An arrow being dragged: its axis, where the drag began and the model's bounds then.
+type Grab = (usize, egui::Pos2, ([f32; 3], [f32; 3]));
+
 /// (R34.1) and the arrows of the body chosen, dragged along their axis (R34.13).
 #[allow(clippy::too_many_lines)]
 pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, overlay: &Overlay) -> MeshView {
@@ -185,7 +188,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     // An arrow being dragged: its axis, where the drag began and the model's bounds then
     // (the view stays put while the body moves).
     let grab_id = id.with("gizmo");
-    let mut grab: Option<(usize, egui::Pos2, ([f32; 3], [f32; 3]))> = ui.data(|d| d.get_temp(grab_id));
+    let mut grab: Option<Grab> = ui.data(|d| d.get_temp(grab_id));
     let bounds = grab.map_or_else(|| mesh.bounds(), |(_, _, b)| b);
     let centre_of = resp.rect.center();
     let cam0 = camera_of(bounds, (yaw, pitch, zoom), size);
@@ -230,7 +233,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
             d.insert_temp(grab_id, g);
         }),
         None => ui.data_mut(|d| {
-            d.remove::<(usize, egui::Pos2, ([f32; 3], [f32; 3]))>(grab_id);
+            d.remove::<Grab>(grab_id);
         }),
     }
     if resp.hovered() {

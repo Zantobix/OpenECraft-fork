@@ -258,7 +258,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
         for (when, list) in groups(&bodies) {
             ui.add_space(2.0);
             let title = if when.is_empty() { tr("Always").to_string() } else { condition_text(prj, key, &when) };
-            ui.add(egui::Label::new(RichText::new(title).small().weak()).truncate()).on_hover_text(if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") });
+            ui.add(egui::Label::new(RichText::new(title).weak()).truncate()).on_hover_text(if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") });
             ui.separator();
             for i in list {
                 let b = &bodies[i];
@@ -331,7 +331,7 @@ pub fn problems_text(problems: &[openecraft_parts::bodies::Problem]) -> Vec<Stri
 fn show_problems(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
     for m in problems_text(problems) {
         ui.label("");
-        ui.add(egui::Label::new(RichText::new(m).small().color(ui.visuals().error_fg_color)).wrap());
+        ui.add(egui::Label::new(RichText::new(m).color(ui.visuals().error_fg_color)).wrap());
         ui.end_row();
     }
 }

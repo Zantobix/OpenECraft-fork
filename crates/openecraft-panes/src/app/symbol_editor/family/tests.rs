@@ -127,3 +127,18 @@ fn layers_are_repeated_per_piece_and_offset_in_each_drawing_on_its_own() {
     apply(&mut prj, &mut se, Edit::RepeatLayer(Drawing::Plan, o.clone(), false)).unwrap();
     assert_eq!(repeat(&prj, Drawing::Plan), None);
 }
+
+#[test]
+fn the_copies_of_a_layer_repeated_per_piece_are_seen_while_it_is_edited() {
+    // Found while taking the pictures of R34.6: with three pieces shown, the edited layer
+    // was drawn once; its copies are drawn derived beside it.
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let mut l = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el], ..Default::default() };
+    assert!(repeat_copies(&l, 3).is_empty(), "not repeated");
+    l.repeat = Some(openecraft_core::geom::P { x: 5.0, y: 0.0 });
+    let copies = repeat_copies(&l, 3);
+    assert_eq!(copies.len(), 2);
+    let Prim::Poly { pts, .. } = &copies[1] else { panic!("{copies:?}") };
+    assert_eq!((pts[0].x, pts[1].x), (10.0, 14.0));
+    assert!(repeat_copies(&l, 1).is_empty());
+}

@@ -803,3 +803,14 @@ fn the_default_of_a_choice_is_its_bottom_value_or_none() {
     define(&mut prj, f).unwrap();
     assert_eq!(default_choices(&prj, k, "Mounting style"), opts(&["flush", "surface"]));
 }
+
+#[test]
+fn a_family_without_a_number_shows_one_piece_whatever_its_variant() {
+    // Found while taking the pictures of R34.17: the CEE socket outlet of 16 A was drawn
+    // with 16 sockets, its variant read as the number.
+    let prj = Project::default();
+    let cee = FamilyChoice { family: "socket.cee".into(), variant: "16".into(), ..Default::default() };
+    assert_eq!(body_values(&prj, &cee).get(COUNT_PARAMETER), Some(&1.0));
+    let schuko = FamilyChoice { family: "socket.schuko".into(), variant: "3".into(), ..Default::default() };
+    assert_eq!(body_values(&prj, &schuko).get(COUNT_PARAMETER), Some(&3.0));
+}

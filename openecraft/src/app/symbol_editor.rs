@@ -497,7 +497,10 @@ impl App {
                         let option = layer.filter(|i| u.layers[*i].role == LayerRole::Option);
                         if option.is_some() {
                             ui.horizontal(|ui| {
-                                ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
+                                let variants = u.layers.iter().any(|l| l.role == LayerRole::Variant);
+                                if variants {
+                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
+                                }
                                 let hidden = option.map_or(0, |i| u.layers[i].hides.len());
                                 if hidden > 0 {
                                     ui.weak(tr_fmt!("Hidden by the option: {}", hidden));
@@ -533,6 +536,11 @@ impl App {
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         if se.row != Row::Base {
                             under.extend(pins_around(u, layer, &look, &shown_now));
+                        }
+                        // The copies of a layer repeated per piece, derived, as many as the
+                        // pieces shown (R34.6).
+                        if let (Some(i), Some(n)) = (layer.filter(|_| counted.is_some()), look.parse::<u32>().ok()) {
+                            under.extend(repeat_copies(&u.layers[i], n));
                         }
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -655,6 +663,9 @@ impl App {
                         // A family's own model: its bodies, the one chosen marked (R33.8), those
                         // of other rows derived (R34.19), the flush box a body (R34.15).
                         let own_mounting = family_key.as_deref().is_some_and(|k| families::bodies_of(prj, k).iter().any(|b| b.mounting));
+                        // A body of the mounting chosen (the flush box) lies in the wall: shown
+                        // without it.
+                        let chosen_mounting = family_key.as_deref().is_some_and(|k| se.body.and_then(|i| families::bodies_of(prj, k).get(i)).is_some_and(|b| b.mounting));
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body.filter(|_| !se.full_preview), se.full_preview, shown)));
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
@@ -662,7 +673,7 @@ impl App {
                             Some(mesh) => {
                                 let base = openecraft_core::parts::Part::default();
                                 let with = match reference {
-                                    Some(r) if shown => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&base), mesh, r, !own_mounting, made.is_none())),
+                                    Some(r) if shown && !chosen_mounting => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&base), mesh, r, !own_mounting, made.is_none())),
                                     _ => None,
                                 };
                                 let drawn = with.as_ref().unwrap_or(mesh);
@@ -1157,68 +1168,68 @@ impl App {
                                         if (lo, hi, def) != (min, max, first) {
                                             (c.min, c.max, c.default) = (lo, hi, def.clamp(lo, hi));
                                         }
-                                        // The offset of each further piece in each drawing (R34.6: the
-                                        // installation plan and the schematic each their own), that of
-                                        // their layers repeated per piece; which layers, chosen here.
-                                        for (view, which) in [(View::Plan, drawings::Drawing::Plan), (View::Schematic, drawings::Drawing::Schematic)] {
-                                            let u = if se.view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
-                                            ui.label(tr_fmt!("Offset {} (mm)", tr(view.title()))).on_hover_text(tr("How far each further piece is moved in this drawing: all elements of the layers repeated per piece (chosen with the menu beside it)"));
-                                            ui.vertical(|ui| {
-                                                let repeated: Vec<(String, String)> = u.map(|u| u.layers.iter().filter(|l| l.repeat.is_some()).map(|l| (l.key.clone(), layer_title(prj, &se.doc, l))).collect()).unwrap_or_default();
-                                                ui.horizontal(|ui| {
-                                                    if let Some(p) = u.and_then(|u| u.layers.iter().find_map(|l| l.repeat)) {
-                                                        let mut v = [p.x, p.y];
-                                                        let mut changed = false;
-                                                        for x in &mut v {
-                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
-                                                        }
-                                                        if changed {
-                                                            edits.push(Edit::CountStep2d(which, v));
-                                                        }
-                                                    }
-                                                    // Which layers are repeated: each ticked or not.
-                                                    ui.menu_button(tr("Layers per piece"), |ui| {
-                                                        ui.weak(tr("The elements of a layer ticked are drawn once per piece, each moved by the offset"));
-                                                        for l in u.map(|u| u.layers.as_slice()).unwrap_or_default() {
-                                                            let mut on = l.repeat.is_some();
-                                                            if ui.checkbox(&mut on, layer_title(prj, &se.doc, l)).changed() {
-                                                                edits.push(Edit::RepeatLayer(which, l.key.clone(), on));
-                                                            }
-                                                        }
-                                                        if u.is_none_or(|u| u.layers.is_empty()) {
-                                                            ui.weak(tr("The drawing has no layers yet: add a parameter or give an element the condition Number > 1"));
-                                                        }
-                                                    });
-                                                });
-                                                if repeated.is_empty() {
-                                                    ui.add(egui::Label::new(RichText::new(tr("Nothing repeated: the symbol shows the number as text. To draw something once per piece, tick its layer under Layers per piece.")).weak().small()).wrap());
-                                                } else {
-                                                    ui.add(egui::Label::new(RichText::new(tr_fmt!("Repeated per piece: {}", repeated.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join(", "))).weak().small()).wrap());
-                                                }
-                                            });
-                                            ui.end_row();
-                                        }
-                                        ui.label(tr("Offset 3D (mm)")).on_hover_text(tr("How far each further piece is moved in the 3D model: the bodies repeated per piece or growing with the number"));
-                                        let bodies = families::bodies_of(prj, k);
-                                        match bodies.iter().find(|b| !b.repeat.trim().is_empty() || !b.grow.trim().is_empty()) {
-                                            Some(b) => {
-                                                let mut v = b.step;
-                                                ui.horizontal(|ui| {
+                                    });
+                                    // The offset of each further piece in each drawing (R34.6: the
+                                    // installation plan and the schematic each their own), that of
+                                    // their layers repeated per piece; which layers, chosen here.
+                                    for (view, which) in [(View::Plan, drawings::Drawing::Plan), (View::Schematic, drawings::Drawing::Schematic)] {
+                                        let u = if se.view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
+                                        ui.add_space(4.0);
+                                        ui.label(tr_fmt!("Offset {} (mm)", tr(view.title()))).on_hover_text(tr("How far each further piece is moved in this drawing: all elements of the layers repeated per piece (chosen with the menu beside it)"));
+                                        ui.vertical(|ui| {
+                                            let repeated: Vec<(String, String)> = u.map(|u| u.layers.iter().filter(|l| l.repeat.is_some()).map(|l| (l.key.clone(), layer_title(prj, &se.doc, l))).collect()).unwrap_or_default();
+                                            ui.horizontal(|ui| {
+                                                if let Some(p) = u.and_then(|u| u.layers.iter().find_map(|l| l.repeat)) {
+                                                    let mut v = [p.x, p.y];
                                                     let mut changed = false;
                                                     for x in &mut v {
                                                         changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
                                                     }
                                                     if changed {
-                                                        edits.push(Edit::CountStep3d(v));
+                                                        edits.push(Edit::CountStep2d(which, v));
+                                                    }
+                                                }
+                                                // Which layers are repeated: each ticked or not.
+                                                ui.menu_button(tr("Layers per piece"), |ui| {
+                                                    ui.weak(tr("The elements of a layer ticked are drawn once per piece, each moved by the offset"));
+                                                    for l in u.map(|u| u.layers.as_slice()).unwrap_or_default() {
+                                                        let mut on = l.repeat.is_some();
+                                                        if ui.checkbox(&mut on, layer_title(prj, &se.doc, l)).changed() {
+                                                            edits.push(Edit::RepeatLayer(which, l.key.clone(), on));
+                                                        }
+                                                    }
+                                                    if u.is_none_or(|u| u.layers.is_empty()) {
+                                                        ui.weak(tr("The drawing has no layers yet: add a parameter or give an element the condition Number > 1"));
                                                     }
                                                 });
+                                            });
+                                            if repeated.is_empty() {
+                                                ui.add(egui::Label::new(RichText::new(tr("Nothing repeated: the symbol shows the number as text. To draw something once per piece, tick its layer under Layers per piece.")).weak().small()).wrap());
+                                            } else {
+                                                ui.add(egui::Label::new(RichText::new(tr_fmt!("Repeated per piece: {}", repeated.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join(", "))).weak().small()).wrap());
                                             }
-                                            None => {
-                                                ui.add(egui::Label::new(RichText::new(tr("No body is repeated per piece yet (ribbon 3D › Once per number)")).weak()).wrap());
-                                            }
+                                        });
+                                    }
+                                    ui.add_space(4.0);
+                                    ui.label(tr("Offset 3D (mm)")).on_hover_text(tr("How far each further piece is moved in the 3D model: the bodies repeated per piece or growing with the number"));
+                                    let bodies = families::bodies_of(prj, k);
+                                    match bodies.iter().find(|b| !b.repeat.trim().is_empty() || !b.grow.trim().is_empty()) {
+                                        Some(b) => {
+                                            let mut v = b.step;
+                                            ui.horizontal(|ui| {
+                                                let mut changed = false;
+                                                for x in &mut v {
+                                                    changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
+                                                }
+                                                if changed {
+                                                    edits.push(Edit::CountStep3d(v));
+                                                }
+                                            });
                                         }
-                                        ui.end_row();
-                                    });
+                                        None => {
+                                            ui.add(egui::Label::new(RichText::new(tr("No body is repeated per piece yet (ribbon 3D › Once per number)")).weak()).wrap());
+                                        }
+                                    }
                                     if c != before {
                                         let mut f = families::editable(f);
                                         f.count = Some(c);
