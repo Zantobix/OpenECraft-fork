@@ -256,6 +256,17 @@ fn draw_under(d: &mut dyn Draw, prj: &Project, lv: &crate::model::panel::Level, 
             let (a, b) = (bp.apply([w.a[0], 0.0, w.a[1]]), bp.apply([w.b[0], 0.0, w.b[1]]));
             d.line(map.at([a[0], a[2]]), map.at([b[0], b[2]]), THIN, Ink::Line, true);
         }
+        // The facades of the outer walls: their outer line and their free ends (R15.25).
+        for w in lv.walls.iter().filter(|w| !w.bound && w.facade > 0.0) {
+            let Some((c, met)) = panel::walls::facade_band(lv, w) else { continue };
+            let at = |q: [f32; 2]| { let v = bp.apply([q[0], 0.0, q[1]]); map.at([v[0], v[2]]) };
+            d.line(at(c[2]), at(c[3]), THIN, Ink::Line, false);
+            for (k, (i, j)) in [(3, 0), (1, 2)].into_iter().enumerate() {
+                if !met[k] {
+                    d.line(at(c[i]), at(c[j]), THIN, Ink::Line, false);
+                }
+            }
+        }
     }
 }
 

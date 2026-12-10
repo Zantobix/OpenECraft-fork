@@ -7,6 +7,7 @@ struct Rec {
     fills: usize,
     colored: usize,
     dashed: usize,
+    lines: usize,
     links: Vec<usize>,
 }
 
@@ -14,6 +15,7 @@ impl Draw for Rec {
     fn line(&mut self, _: P, _: P, _: f32, ink: Ink, dashed: bool) {
         self.colored += usize::from(matches!(ink, Ink::Color(_)));
         self.dashed += usize::from(dashed);
+        self.lines += 1;
     }
     fn poly(&mut self, _: &[P], _: bool, _: f32, ink: Ink, fill: bool) {
         self.fills += usize::from(fill && ink == Ink::Fill);
@@ -1340,4 +1342,24 @@ fn a_symbol_on_a_slanted_wall_turns_with_it() {
         let r = p(c * a.x - s * a.y, s * a.x + c * a.y);
         assert!((r.x - b.x).abs() < 1e-3 && (r.y - b.y).abs() < 1e-3, "{a:?} → {b:?}, not {r:?}");
     }
+}
+
+#[test]
+fn the_facade_of_an_outer_wall_is_drawn_on_the_plan() {
+    // R15.25: a facade adds its outer line (and its free ends) to the page.
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let t = 365.0;
+    let front = panel::walls::add_wall(&mut prj, level, [0.0, 0.0], [5000.0, 0.0], t).unwrap();
+    panel::walls::add_wall(&mut prj, level, [5000.0, 0.0], [5000.0, 4000.0], t).unwrap();
+    panel::walls::add_wall(&mut prj, level, [5000.0, 4000.0], [0.0, 4000.0], t).unwrap();
+    panel::walls::add_wall(&mut prj, level, [0.0, 4000.0], [0.0, 0.0], t).unwrap();
+    panel::walls::add_space(&mut prj, level, "+WZ", Some([2500.0, 2000.0]), None, false).unwrap();
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "Ground floor", PageKind::InstallationPlan(level)));
+    let before = draw(&prj).lines;
+    panel::walls::set_facade(&mut prj, level, front, panel::walls::FACADE).unwrap();
+    // Its outer line and both free ends.
+    assert_eq!(draw(&prj).lines, before + 3);
 }

@@ -1277,3 +1277,24 @@ fn a_door_in_a_slanted_wall_is_turned_with_it() {
         assert!(turned_cutout(e, s, 0.5).is_none());
     }
 }
+
+#[test]
+fn the_facade_is_built_round_the_corner_and_open_at_the_windows() {
+    // R15.25: the front with a window and 140 mm of facade, the left wall with one too.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    set_facade(&mut prj, level, w[0], FACADE).unwrap();
+    set_facade(&mut prj, level, w[2], FACADE).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let front = lv.walls.iter().find(|x| x.id == w[0]).unwrap();
+    let ps = facade_pieces(lv, front, 2600.0);
+    assert_eq!(ps.len(), pieces(front, 2600.0).len());
+    // One piece reaches the corner of the house, all lie outside the wall.
+    let corner = [-OUTER_WALL - FACADE, -OUTER_WALL - FACADE];
+    assert!(ps.iter().flat_map(|(q, ..)| q).any(|q| (q[0] - corner[0]).abs() < 0.5 && (q[1] - corner[1]).abs() < 0.5), "{ps:?}");
+    assert!(ps.iter().flat_map(|(q, ..)| q).all(|q| q[1] <= -OUTER_WALL + 0.5), "{ps:?}");
+    // An inner wall has none.
+    let inner = lv.walls.iter().find(|x| facade_side(lv, x).is_none()).unwrap();
+    assert!(facade_pieces(lv, inner, 2600.0).is_empty());
+}

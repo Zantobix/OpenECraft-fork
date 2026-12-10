@@ -2282,6 +2282,10 @@ fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<
         let h = w.thickness / 2.0;
         solids.extend(panel::walls::pieces(w, top).into_iter().map(|(u0, u1, y0, y1)| (vec![w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)], y0, y1)));
     }
+    // The facades of the outer walls, round the corners (R15.25).
+    for w in lv.walls.iter().filter(|w| !w.bound && w.facade > 0.0) {
+        solids.extend(panel::walls::facade_pieces(lv, w, top));
+    }
     if lv.walls.iter().any(openecraft_core::model::panel::BuildingWall::slanted) {
         solids.extend(panel::walls::joints(&lv.walls).into_iter().map(|c| (c.to_vec(), 0.0, top)));
     }

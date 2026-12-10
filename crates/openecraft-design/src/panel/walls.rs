@@ -2003,6 +2003,26 @@ pub fn facade_band(lv: &Level, w: &BuildingWall) -> Option<([[f32; 2]; 4], [bool
     Some(([w.at(u0, inner), w.at(u1, inner), w.at(u1, out), w.at(u0, out)], [met0, met1]))
 }
 
+/// The facade of wall `w` of level `lv` as solids `height` mm high (R15.25): its band
+/// ([`facade_band`]) cut at the openings of the wall like the wall ([`pieces`]), each
+/// piece as its outline in the plan, from and to the height above the floor.
+pub fn facade_pieces(lv: &Level, w: &BuildingWall, height: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
+    let Some(([a, b, ..], _)) = facade_band(lv, w) else { return Vec::new() };
+    let Some(side) = facade_side(lv, w) else { return Vec::new() };
+    let d = w.dir();
+    let u_of = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+    let (start, end, len) = (u_of(a), u_of(b), w.length());
+    let (inner, out) = (side * w.thickness / 2.0, side * (w.thickness / 2.0 + w.facade));
+    pieces(w, height)
+        .into_iter()
+        .map(|(u0, u1, y0, y1)| {
+            let u0 = if u0 <= 0.5 { start } else { u0 };
+            let u1 = if u1 >= len - 0.5 { end } else { u1 };
+            (vec![w.at(u0, inner), w.at(u1, inner), w.at(u1, out), w.at(u0, out)], y0, y1)
+        })
+        .collect()
+}
+
 /// The window of wall `w` that makes it a window front: from the floor over nearly all
 /// its length.
 pub fn window_front(w: &BuildingWall) -> Option<&WallOpening> {
