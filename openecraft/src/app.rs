@@ -376,6 +376,7 @@ pub struct App {
     last_selection: (usize, Vec<u64>),
     /// The touch sizes of the tablet mode are applied (or not).
     tablet_applied: Option<bool>,
+    contrast_applied: Option<f32>,
     /// A part dropped onto a page that is being downloaded from the parts server.
     pending_drop: Option<crate::parts_ui::PendingDrop>,
     /// A part dropped into the enclosures of the panel layout that is being downloaded
@@ -722,6 +723,7 @@ impl App {
             scroll_nav: false,
             last_selection: (0, Vec::new()),
             tablet_applied: None,
+            contrast_applied: None,
             pending_drop: None,
             pending_enclosure: None,
             updater: crate::updater::Updater::default(),
@@ -1687,7 +1689,7 @@ impl App {
         ordered_page_tabs(&self.session.prj, &self.page_tabs)
     }
 
-    /// UI scale and theme of the shell (tablet mode enlarges everything).
+    /// UI scale, text contrast and theme of the shell (tablet mode enlarges everything).
     fn apply_scale(&mut self, ctx: &egui::Context) {
         let tablet = self.shell.tablet();
         let scale = if tablet { self.shell.ui_scale.max(1.4) } else { self.shell.ui_scale }.clamp(0.75, 2.0);
@@ -1697,6 +1699,10 @@ impl App {
         if self.tablet_applied != Some(tablet) {
             crate::style::touch(ctx, tablet);
             self.tablet_applied = Some(tablet);
+        }
+        if self.contrast_applied != Some(self.shell.text_contrast) {
+            crate::style::text_contrast(ctx, self.shell.text_contrast);
+            self.contrast_applied = Some(self.shell.text_contrast);
         }
     }
 }

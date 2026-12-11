@@ -1387,6 +1387,7 @@ Main working window	Ana çalışma penceresi
 Make the selected elements of this project equal to the compared ones	Bu projenin seçili öğelerini karşılaştırılanlarla aynı yap
 Maker	Üretici
 Makes the current page content of the option	Geçerli sayfayı seçeneğin içeriği yapar
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	Arayüz metnini koyu temada daha açık, açık temada daha koyu yapar
 Manage plugins	Eklentileri yönet
 Management	Yönetim
 Manufacturer's coordination tables	Üreticinin koordinasyon tabloları
@@ -2617,6 +2618,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	';' ile ayrılmış terimler: anahtar=değer (eşit), anahtar~metin (içerir) veya herhangi bir yerde bulunan metin
 Test connection	Bağlantıyı test et
 Test joints	Ölçü klemensleri
+Text contrast	Metin kontrastı
 Text offset	Metin kaydırması
 Text size	Metin boyutu
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal yalnızca parça arama ve okuma sunar: parçalarını eklemek için veri portalı penceresini açın.

@@ -1364,6 +1364,7 @@ Main working window	主工作窗口
 Make the selected elements of this project equal to the compared ones	使此项目中的所选元素与比较对象一致
 Maker	制造商
 Makes the current page content of the option	将当前页设为该选项的内容
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	在深色主题中使界面文字更浅，在浅色主题中使其更深
 Manage plugins	管理插件
 Management	管理
 Manufacturer's coordination tables	制造商配合表
@@ -2574,6 +2575,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	各条件以 ';' 分隔：键=值（等于）、键~文本（包含）或任意位置出现的文本
 Test connection	测试连接
 Test joints	测试接头
+Text contrast	文字对比度
 Text offset	文本偏移
 Text size	文本大小
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal 仅支持搜索和读取部件：请打开“数据门户”窗口以添加其部件。

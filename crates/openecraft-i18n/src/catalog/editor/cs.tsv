@@ -1387,6 +1387,7 @@ Main working window	Hlavní pracovní okno
 Make the selected elements of this project equal to the compared ones	Sladit vybrané prvky tohoto projektu s porovnávanými
 Maker	Výrobce
 Makes the current page content of the option	Udělá z aktuální stránky obsah volby
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	Zesvětlí text uživatelského rozhraní v tmavém motivu a ztmaví ho ve světlém motivu
 Manage plugins	Spravovat pluginy
 Management	Správa
 Manufacturer's coordination tables	Koordinační tabulky výrobců
@@ -2617,6 +2618,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	Výrazy oddělené ';': klíč=hodnota (rovná se), klíč~text (obsahuje) nebo text kdekoli
 Test connection	Otestovat připojení
 Test joints	Zkušební svorky
+Text contrast	Kontrast textu
 Text offset	Posun textu
 Text size	Velikost textu
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal nabízí pouze vyhledávání a čtení artiklů: chcete-li jeho artikly přidat, otevřete okno datového portálu.

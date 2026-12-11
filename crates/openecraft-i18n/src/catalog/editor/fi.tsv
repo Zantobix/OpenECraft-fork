@@ -1400,6 +1400,7 @@ Main working window	Päätyöikkuna
 Make the selected elements of this project equal to the compared ones	Tee tämän projektin valituista elementeistä samanlaiset kuin vertailtavat
 Maker	Valmistaja
 Makes the current page content of the option	Tekee nykyisestä sivusta vaihtoehdon sisältöä
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	Vaalentaa käyttöliittymän tekstiä tummassa teemassa ja tummentaa sitä vaaleassa teemassa
 Manage plugins	Hallitse laajennuksia
 Management	Hallinta
 Manufacturer's coordination tables	Valmistajan koordinaatiotaulukot
@@ -2647,6 +2648,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	Ehdot merkillä ';' erotettuina: avain=arvo (yhtä kuin), avain~teksti (sisältää) tai teksti missä tahansa
 Test connection	Testaa yhteys
 Test joints	Mittausliitokset
+Text contrast	Tekstin kontrasti
 Text offset	Tekstin siirtymä
 Text size	Tekstin koko
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal tarjoaa vain osien haun ja lukemisen: avaa dataportaalin ikkuna lisätäksesi sen osia.

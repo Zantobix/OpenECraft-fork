@@ -1387,6 +1387,7 @@ Main working window	Fereastra de lucru principală
 Make the selected elements of this project equal to the compared ones	Face elementele selectate ale acestui proiect egale cu cele comparate
 Maker	Producător
 Makes the current page content of the option	Face din pagina curentă conținut al opțiunii
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	Face textul interfeței mai deschis în tema întunecată și mai închis în tema luminoasă
 Manage plugins	Gestionare pluginuri
 Management	Gestionare
 Manufacturer's coordination tables	Tabelele de coordonare ale producătorilor
@@ -2617,6 +2618,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	Termeni separați prin ';': cheie=valoare (egal), cheie~text (conține) sau text găsit oriunde
 Test connection	Testare conexiune
 Test joints	Piese de separație
+Text contrast	Contrastul textului
 Text offset	Decalaj text
 Text size	Dimensiune text
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal oferă numai căutarea și citirea articolelor: deschideți fereastra portalului de date pentru a adăuga articolele sale.

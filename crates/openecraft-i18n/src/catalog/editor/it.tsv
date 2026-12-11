@@ -1387,6 +1387,7 @@ Main working window	Finestra di lavoro principale
 Make the selected elements of this project equal to the compared ones	Rendi gli elementi selezionati di questo progetto uguali a quelli confrontati
 Maker	Produttore
 Makes the current page content of the option	Rende la pagina corrente contenuto dell'opzione
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	Rende il testo dell'interfaccia più chiaro nel tema scuro e più scuro nel tema chiaro
 Manage plugins	Gestisci plugin
 Management	Gestione
 Manufacturer's coordination tables	Tabelle di coordinamento dei produttori
@@ -2617,6 +2618,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	Termini separati da ';': chiave=valore (uguale), chiave~testo (contiene) o testo in qualsiasi posizione
 Test connection	Verifica connessione
 Test joints	Giunti di misura
+Text contrast	Contrasto del testo
 Text offset	Spostamento del testo
 Text size	Dimensione testo
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	L'EPLAN Data Portal offre solo la ricerca e la lettura di articoli: apri la finestra del Data Portal per aggiungerne gli articoli.

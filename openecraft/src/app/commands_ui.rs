@@ -1054,6 +1054,11 @@ impl App {
                     ui.selectable_value(&mut self.shell.ui_scale, s, format!("{:.0} %", s * 100.0));
                 }
             }
+            Cmd::TextContrast => {
+                ui.add(egui::Slider::new(&mut self.shell.text_contrast, 0.0..=1.0).show_value(false));
+                let ratio = crate::style::text_ratio(ui.visuals().dark_mode, self.shell.text_contrast);
+                ui.label(format!("{ratio:.1} : 1"));
+            }
             Cmd::Language => {
                 for l in openecraft_i18n::Lang::ALL {
                     if ui.selectable_label(openecraft_i18n::lang() == l, l.native_name()).clicked() {

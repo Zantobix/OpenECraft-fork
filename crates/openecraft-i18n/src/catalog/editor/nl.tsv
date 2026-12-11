@@ -1387,6 +1387,7 @@ Main working window	Hoofdwerkvenster
 Make the selected elements of this project equal to the compared ones	De geselecteerde elementen van dit project gelijkmaken aan de vergeleken elementen
 Maker	Fabrikant
 Makes the current page content of the option	Maakt de huidige pagina tot inhoud van de optie
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	Maakt de tekst van de gebruikersinterface lichter in het donkere thema en donkerder in het lichte thema
 Manage plugins	Plugins beheren
 Management	Beheer
 Manufacturer's coordination tables	Coördinatietabellen van de fabrikanten
@@ -2617,6 +2618,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	Termen gescheiden door ';': sleutel=waarde (gelijk), sleutel~tekst (bevat) of tekst op een willekeurige plaats
 Test connection	Verbinding testen
 Test joints	Meetverbindingen
+Text contrast	Tekstcontrast
 Text offset	Tekstverschuiving
 Text size	Tekstgrootte
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	Het EPLAN Data Portal biedt alleen het zoeken en lezen van artikelen: open het venster Dataportaal om de artikelen ervan toe te voegen.

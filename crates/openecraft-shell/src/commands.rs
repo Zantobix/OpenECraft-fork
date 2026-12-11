@@ -194,6 +194,7 @@ pub enum Cmd {
     FullScreen,
     Theme,
     UiScale,
+    TextContrast,
     Language,
     MinimizeRibbon,
     // Devices, connections, project data, tools, master data
@@ -377,6 +378,7 @@ const WITHOUT_PROJECT: &[Cmd] = &[
     Cmd::CommandLine,
     Cmd::Theme,
     Cmd::UiScale,
+    Cmd::TextContrast,
     Cmd::Language,
     Cmd::MinimizeRibbon,
     Cmd::Shortcuts,
@@ -804,6 +806,9 @@ pub static ALL: &[Def] = &[
     d(C::FullScreen, "full_screen", tr_const!("Full screen"), I::FullScreen).keys("F11").tip(tr_const!("Shows the window in use full screen; F11 again ends it")),
     d(C::Theme, "theme", tr_const!("Theme"), I::Theme).menu(),
     d(C::UiScale, "ui_scale", tr_const!("UI scale"), I::Scale).menu(),
+    d(C::TextContrast, "text_contrast", tr_const!("Text contrast"), I::Theme)
+        .menu()
+        .tip(tr_const!("Makes the text of the user interface lighter in the dark theme and darker in the light theme")),
     d(C::Language, "language", tr_const!("Language"), I::Language).menu(),
     d(C::MinimizeRibbon, "minimize_ribbon", tr_const!("Minimize the ribbon"), I::ChevronUp).keys("Ctrl+F1"),
     // ---------------------------------------------------------------- engineering

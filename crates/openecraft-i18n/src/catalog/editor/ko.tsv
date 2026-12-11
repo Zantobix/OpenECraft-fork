@@ -1361,6 +1361,7 @@ Main working window	주 작업 창
 Make the selected elements of this project equal to the compared ones	이 프로젝트의 선택한 요소를 비교 대상과 같게 만듭니다
 Maker	제조업체
 Makes the current page content of the option	현재 페이지를 옵션의 내용으로 지정합니다
+Makes the text of the user interface lighter in the dark theme and darker in the light theme	어두운 테마에서는 화면 텍스트를 더 밝게, 밝은 테마에서는 더 어둡게 합니다
 Manage plugins	플러그인 관리
 Management	관리
 Manufacturer's coordination tables	제조업체 협조 표
@@ -2571,6 +2572,7 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	검색어는 ';'으로 구분: key=value(일치), key~text(포함) 또는 위치에 관계없이 찾을 텍스트
 Test connection	연결 테스트
 Test joints	시험 단자
+Text contrast	텍스트 대비
 Text offset	텍스트 오프셋
 Text size	텍스트 크기
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal은 부품 검색 및 읽기만 제공합니다. 부품을 추가하려면 데이터 포털 창을 여세요.
