@@ -57,3 +57,14 @@ fn a_family_built_on_another_takes_its_bodies_until_it_has_its_own() {
     let f = run(&mut s, "set_family_body", json!({ "family": key, "body": "0", "remove": true })).unwrap();
     assert_eq!(f["bodies"].as_array().map(Vec::len), Some(n - 1));
 }
+
+#[test]
+fn a_family_built_on_one_with_drawings_starts_with_them() {
+    // Review R39.10: built on a family, the 2D drawings of the base were missing.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Base", "key": "user.base_drawn", "base": true })).unwrap();
+    run(&mut s, "draw_family", json!({ "family": "user.base_drawn", "drawing": "schematic", "add": { "prims": [{ "Circle": { "c": { "x": 0.0, "y": 0.0 }, "r": 3.0, "fill": false } }], "pins": [{ "pos": { "x": -4.0, "y": 0.0 }, "label": "L" }] } })).unwrap();
+    let f = run(&mut s, "new_device_family", json!({ "name": "Child", "from": "user.base_drawn", "build_on": true })).unwrap();
+    let d = run(&mut s, "family_drawing", json!({ "family": f["key"], "drawing": "schematic" })).unwrap();
+    assert_eq!((d["prims"].as_array().map(Vec::len), d["pins"].as_array().map(Vec::len)), (Some(1), Some(1)), "{d}");
+}

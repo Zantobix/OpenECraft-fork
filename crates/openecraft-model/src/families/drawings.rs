@@ -81,6 +81,18 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         return Ok(u);
     }
     let name = editable(f).name;
+    // Built on a family with a drawing (review R39.10): its drawing is where this one starts.
+    let inherited = drawing_of(prj, key, which);
+    if let Some(base) = prj.symbols.iter().find(|u| !inherited.is_empty() && u.key == inherited) {
+        let mut u = base.clone();
+        u.key = symbol_key(key, which);
+        u.name = format!("{name} ({})", which.suffix());
+        u.library = tr_fmt!("Device family {}", name);
+        if counted {
+            flatten_numbers(&mut u);
+        }
+        return Ok(u);
+    }
     let mut u = UserSymbol {
         key: symbol_key(key, which),
         name: format!("{name} ({})", which.suffix()),

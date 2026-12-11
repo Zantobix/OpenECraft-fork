@@ -2088,7 +2088,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             ui.end_row();
             // The connections (reviews R39.1, R39.20): one list for the schematic symbol and
             // the 3D model, taken over from the base family until changed here.
-            ui.label(tr("Connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm, as the bodies) and the values it is there with"));
+            ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm, as the bodies) and the values it is there with"));
             ui.vertical(|ui| {
                 let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
                 let mut changed = false;
