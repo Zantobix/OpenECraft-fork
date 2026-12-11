@@ -286,6 +286,19 @@ fn plan_rooms(layout: &openecraft_core::model::panel::Layout, level: u64) -> Vec
     bld::rooms_with_outdoor(layout, level).into_iter().filter(|&k| grounds || layout.enclosures[k].level == level).collect()
 }
 
+/// Wall `id` of level `level` split at the walls across it (when any): the piece under
+/// point `at`, which is moved alone (R18.3).
+fn stretch_piece(prj: &mut Project, level: u64, id: u64, at: [f32; 2]) -> u64 {
+    let Ok(made) = walls::split_wall(prj, level, id) else { return id };
+    let lv = bld::level_by_id(&prj.layout, level);
+    made.into_iter()
+        .min_by(|x, y| {
+            let d = |k: u64| lv.and_then(|l| l.walls.iter().find(|w| w.id == k)).map_or(f32::MAX, |w| openecraft_core::geom::dist_to_segment(p(at[0], at[1]), p(w.a[0], w.a[1]), p(w.b[0], w.b[1])));
+            d(*x).total_cmp(&d(*y))
+        })
+        .unwrap_or(id)
+}
+
 fn level_below(prj: &Project, bi: usize, level: u64) -> Option<&openecraft_core::model::panel::Level> {
     let b = prj.layout.buildings.get(bi)?;
     let at = b.levels.iter().find(|l| l.id == level)?.elevation;
@@ -602,6 +615,7 @@ impl PanelUi {
                         place.map(|pl| Dragged::Cabinet { room, first, x: pl.x, z: pl.z })
                     } else if let Some((id, u, _)) = pressed.and_then(|q| wall_at(&lv.walls, q, pick)) {
                         self.level_wall = Some(id);
+                        self.level_wall_at = pressed.map(|q| [q.x, q.y]);
                         Some(opening_at(&lv.walls, id, u).map_or(Dragged::Wall(id), |(o, at)| Dragged::Opening { id: o, wall: id, at }))
                     } else {
                         None
@@ -638,8 +652,18 @@ impl PanelUi {
                                         }
                                     };
                                     reset(prj);
-                                    // The whole straight wall goes (R17.4); with Alt the stretch alone.
-                                    let mover: fn(&mut Project, u64, u64, f32) -> Result<f32, String> = if mods.alt { walls::move_stretch } else { walls::move_wall };
+                                    // The stretch between the walls across it alone, they follow
+                                    // (R18.3); with Alt the whole straight wall (R17.4).
+                                    let (alt, at) = (mods.alt, [drag.start.x, drag.start.y]);
+                                    let moved = std::cell::Cell::new(id);
+                                    let mover = |prj: &mut Project, _: u64, _: u64, by: f32| -> Result<f32, String> {
+                                        if alt {
+                                            return walls::move_wall(prj, level, id, by);
+                                        }
+                                        let piece = stretch_piece(prj, level, id, at);
+                                        moved.set(piece);
+                                        walls::move_stretch(prj, level, piece, by)
+                                    };
                                     self.status = match mover(prj, level, id, offset) {
                                         Ok(done) if (done - offset).abs() > 0.5 => tr_fmt!("Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm", format!("{done:.0}"), format!("{:.0}", walls::MIN_ROOM)),
                                         Ok(done) => tr_fmt!("Wall moved by {} mm", format!("{done:.0}")),
@@ -655,6 +679,8 @@ impl PanelUi {
                                             e
                                         }
                                     };
+                                    // The piece moved stays chosen.
+                                    self.level_wall = Some(moved.get());
                                 }
                             }
                         }
@@ -973,9 +999,23 @@ impl PanelUi {
         let rects: Vec<([f32; 2], [f32; 2])> = lv.walls.iter().map(BuildingWall::rect).collect();
         let any_slanted = lv.walls.iter().any(BuildingWall::slanted);
         let shapes = if any_slanted { walls::footprints(&lv.walls) } else { Vec::new() };
+        let mut glass_chosen = Vec::new();
         for (k, w) in lv.walls.iter().enumerate() {
             let (len, h) = (w.length(), w.thickness / 2.0);
-            let active = self.level_wall == Some(w.id) || hit_wall.is_some_and(|x| x.0 == w.id) || self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
+            let dragged = self.level_drag.as_ref().is_some_and(|d| d.wall() == Some(w.id));
+            let hovered = hit_wall.is_some_and(|x| x.0 == w.id);
+            let active = self.level_wall == Some(w.id) || hovered || dragged;
+            // Only the stretch between the walls across it under the pointer or where it was
+            // clicked is shown chosen: that stretch moves (R18.3).
+            let span = if dragged || !active {
+                (0.0, len)
+            } else {
+                let at = if hovered { plan.map(|q| [q.x, q.y]) } else { self.level_wall_at };
+                at.and_then(|q| walls::stretch_at(&lv.walls, w.id, q)).unwrap_or((0.0, len))
+            };
+            if active && w.glass {
+                glass_chosen.push((w.clone(), span));
+            }
             // A room boundary: dashed, nothing built (R16.10).
             if w.bound {
                 let color = if active { pal.selected } else { pal.line };
@@ -993,11 +1033,7 @@ impl PanelUi {
                 painter.extend(Shape::dashed_line(&[to_screen(w.a), to_screen(w.b)], Stroke::new(if active { 2.5 } else { 1.5 }, color), 8.0, 5.0));
                 continue;
             }
-            let fill = if active {
-                opaque(pal.canvas, pal.selected, 0.6)
-            } else {
-                opaque(pal.canvas, pal.line, 0.55)
-            };
+            let (fill, plain) = (opaque(pal.canvas, pal.selected, 0.6), opaque(pal.canvas, pal.line, 0.55));
             let mut ops: Vec<&openecraft_core::model::panel::WallOpening> = w.openings.iter().filter(|o| matches!(o.opening, Opening::Door | Opening::Window)).collect();
             ops.sort_by(|a, b| a.at.total_cmp(&b.at));
             let mut from = 0.0;
@@ -1013,7 +1049,12 @@ impl PanelUi {
             let spike = |u0: f32, u1: f32| joints.iter().any(|&(c0, c1)| u0 >= c0 - 0.5 && u1 <= c1 + 0.5);
             for (u0, u1) in pieces.into_iter().filter(|&(a, b)| b - a > 0.5 && !spike(a, b)) {
                 let c = [w.at(u0, h), w.at(u1, h), w.at(u1, -h), w.at(u0, -h)];
-                painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), fill, Stroke::NONE));
+                // Plain, the chosen stretch over it.
+                painter.add(Shape::convex_polygon(c.map(to_screen).to_vec(), if active && span == (0.0, len) { fill } else { plain }, Stroke::NONE));
+                let (s0, s1) = (u0.max(span.0), u1.min(span.1));
+                if active && span != (0.0, len) && s1 - s0 > 0.5 {
+                    painter.add(Shape::convex_polygon([w.at(s0, h), w.at(s1, h), w.at(s1, -h), w.at(s0, -h)].map(to_screen).to_vec(), fill, Stroke::NONE));
+                }
                 for e in 0..4 {
                     let parts = if any_slanted { walls::uncovered_by(c[e], c[(e + 1) % 4], &shapes, k) } else { uncovered(c[e], c[(e + 1) % 4], &rects, k) };
                     for (s0, s1) in parts {
@@ -1081,6 +1122,14 @@ impl PanelUi {
                     }
                 }
             }
+        }
+        // A window front chosen or under the pointer: framed, its glass covers it (R18.4).
+        for (w, (u0, u1)) in &glass_chosen {
+            let h = w.thickness / 2.0 + 2.0 / zoom;
+            let mut ring: Vec<Pos2> = [w.at(*u0, h), w.at(*u1, h), w.at(*u1, -h), w.at(*u0, -h)].map(to_screen).to_vec();
+            painter.add(Shape::convex_polygon(ring.clone(), pal.selected.gamma_multiply(0.25), Stroke::NONE));
+            ring.push(ring[0]);
+            painter.add(Shape::line(ring, Stroke::new(2.5, pal.selected)));
         }
         // Two window fronts meeting at a corner: glass round it, no wall between (R16.8).
         for (quads, lines) in walls::glass_corners(&lv) {

@@ -137,12 +137,47 @@ fn add_path_of(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thicknes
 pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, String> {
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
+    let spans = stretches(&lv.walls, &w);
+    if spans.len() < 2 {
+        return Err(tr("No wall across it to split it at").to_string());
+    }
+    let mut made = Vec::new();
+    let mut pieces = Vec::new();
+    let last = spans.len() - 1;
+    for (k, &(u0, u1)) in spans.iter().enumerate() {
+        let pid = if k == 0 { id } else { prj.new_id() };
+        // An opening goes with the piece its middle lies in (or the next one).
+        let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
+        let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
+        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound, glass: w.glass, fence: w.fence });
+        made.push(pid);
+    }
+    let lv = level_mut(prj, level)?;
+    lv.walls.retain(|x| x.id != id);
+    lv.walls.extend(pieces);
+    sync(prj, level)?;
+    Ok(made)
+}
+
+/// The stretch of wall `id` under point `q`: from the wall across it before `q` to the
+/// one after it (mm along the wall), the whole wall where none crosses it (R18.3).
+pub fn stretch_at(walls: &[BuildingWall], id: u64, q: [f32; 2]) -> Option<(f32, f32)> {
+    let w = walls.iter().find(|w| w.id == id)?;
+    let (u, _) = along_across(w, q);
+    let spans = stretches(walls, w);
+    spans.iter().copied().find(|&(u0, u1)| u >= u0 - 1.0 && u <= u1 + 1.0).or_else(|| spans.into_iter().min_by(|a, b| (a.0 - u).abs().min((a.1 - u).abs()).total_cmp(&(b.0 - u).abs().min((b.1 - u).abs()))))
+}
+
+/// The stretches of wall `w` between the walls across it (mm along it): split at the axes
+/// of those that end at it, and around those that cross it wholly (R8.11, R10.13).
+fn stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, f32)> {
+    let id = w.id;
+    let lv_walls = walls;
     let (d, n, len) = (w.dir(), w.left(), w.length());
     // Where each wall across it meets its axis: a cut there, or, where the wall crosses it
     // wholly, a gap as wide as that wall (the parts end at its faces as before they were
     // joined, R10.13).
-    let mut cuts: Vec<(f32, f32)> = lv
-        .walls
+    let mut cuts: Vec<(f32, f32)> = lv_walls
         .iter()
         .filter(|o| o.id != id && (o.dir()[0] * n[0] + o.dir()[1] * n[1]).abs() >= ACROSS)
         .filter_map(|o| {
@@ -164,9 +199,6 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
         .collect();
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     cuts.dedup_by(|a, b| (a.0 - b.0).abs() < 1.0);
-    if cuts.is_empty() {
-        return Err(tr("No wall across it to split it at").to_string());
-    }
     // The stretches between the cuts.
     let mut spans = Vec::new();
     let mut from = 0.0;
@@ -177,22 +209,7 @@ pub fn split_wall(prj: &mut Project, level: u64, id: u64) -> Result<Vec<u64>, St
         from = from.max(c1);
     }
     spans.push((from, len));
-    let mut made = Vec::new();
-    let mut pieces = Vec::new();
-    let last = spans.len() - 1;
-    for (k, &(u0, u1)) in spans.iter().enumerate() {
-        let pid = if k == 0 { id } else { prj.new_id() };
-        // An opening goes with the piece its middle lies in (or the next one).
-        let next = spans.get(k + 1).map_or(f32::MAX, |s| s.0);
-        let ops = w.openings.iter().filter(|o| { let m = o.at + o.width / 2.0; (m >= u0 || k == 0) && (m < next || k == last) }).map(|o| WallOpening { at: (o.at - u0).max(0.0), ..o.clone() }).collect();
-        pieces.push(BuildingWall { id: pid, a: w.at(u0, 0.0), b: w.at(u1, 0.0), thickness: w.thickness, openings: ops, apart: true, facade: w.facade, bound: w.bound, glass: w.glass, fence: w.fence });
-        made.push(pid);
-    }
-    let lv = level_mut(prj, level)?;
-    lv.walls.retain(|x| x.id != id);
-    lv.walls.extend(pieces);
-    sync(prj, level)?;
-    Ok(made)
+    spans
 }
 
 /// Joins wall `id` of level `level` again with the walls in line with it that it touches
@@ -1105,7 +1122,8 @@ fn clear_of_openings(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f
         })
         .collect();
     let fits = |off: f32| {
-        ends.iter().all(|&(o, u, k)| {
+        // (The glass of a window front it makes a corner with is fitted to it again, R18.5.)
+        ends.iter().filter(|&&(o, u, _)| !(o.glass && (u < o.thickness.max(w.thickness) || u > o.length() - o.thickness.max(w.thickness)))).all(|&(o, u, k)| {
             let half = w.thickness / 2.0 / k.abs();
             let (a, b) = (u + off / k - half, u + off / k + half);
             !o.openings.iter().any(|op| a < op.at + op.width && b > op.at)

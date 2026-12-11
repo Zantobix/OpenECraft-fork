@@ -1472,3 +1472,77 @@ fn a_stretch_of_a_wall_split_at_the_walls_across_moves_with_the_wall_in_line() {
     let zs: Vec<f32> = lv.walls.iter().filter(|w| w.thickness == 240.0 && (w.a[1] - w.b[1]).abs() < 0.5).map(|w| w.a[1]).collect();
     assert!(zs.iter().any(|z| (z - 5120.0).abs() < 0.5) && zs.iter().any(|z| ((z - 5120.0).abs() - 500.0).abs() < 0.5), "{zs:?}");
 }
+
+#[test]
+fn only_the_stretch_between_the_walls_across_it_is_chosen_and_moved() {
+    // R18.3: a click on a long wall chooses the piece between the walls across it under the
+    // pointer; moving it moves that piece only, the rest of the wall stays.
+    let (mut prj, level) = split_plan();
+    let all = rooms(&prj, level);
+    let h = wall_by(&prj, level, |w| (w.a[1] - 5000.0).abs() < 1.0 && (w.b[1] - 5000.0).abs() < 1.0);
+    let lv = level_of(&prj, level).unwrap();
+    let (u0, u1) = stretch_at(&lv.walls, h.id, [4500.0, 5000.0]).unwrap();
+    assert!(u1 - u0 < h.length() - 1.0, "a part, not the whole wall: {u0}..{u1} of {}", h.length());
+    let p0 = h.at(u0, 0.0)[0].min(h.at(u1, 0.0)[0]);
+    let p1 = h.at(u0, 0.0)[0].max(h.at(u1, 0.0)[0]);
+    assert!(p0 <= 4500.0 && p1 >= 4500.0, "{p0}..{p1} holds the point");
+    let parts = split_wall(&mut prj, level, h.id).unwrap();
+    let lv = level_of(&prj, level).unwrap();
+    let piece = lv.walls.iter().filter(|w| parts.contains(&w.id)).min_by(|a, b| mid_dist([4500.0, 5000.0], a).total_cmp(&mid_dist([4500.0, 5000.0], b))).unwrap().clone();
+    let others: Vec<_> = lv.walls.iter().filter(|w| parts.contains(&w.id) && w.id != piece.id).map(|w| (w.a, w.b)).collect();
+    move_wall(&mut prj, level, piece.id, 300.0).unwrap();
+    let lv = level_of(&prj, level).unwrap();
+    for (a, b) in others {
+        assert!(lv.walls.iter().any(|w| (w.a[1] - a[1]).abs() < 1.0 && (w.b[1] - b[1]).abs() < 1.0 && (w.a[1] - 5000.0).abs() < 1.0), "the other pieces stay at y 5000");
+    }
+    assert_eq!(rooms(&prj, level), all);
+}
+
+fn mid_dist(q: [f32; 2], w: &BuildingWall) -> f32 {
+    let m = [(w.a[0] + w.b[0]) / 2.0, (w.a[1] + w.b[1]) / 2.0];
+    (q[0] - m[0]).hypot(q[1] - m[1])
+}
+
+#[test]
+fn two_window_fronts_at_a_corner_move_and_stay_where_they_were_put() {
+    // R18.5: a wall made a window front moves as a wall does, also at a corner of glass.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    set_wall_kind(&mut prj, level, w[2], WallKind::WindowFront, None).unwrap();
+    set_wall_kind(&mut prj, level, w[0], WallKind::WindowFront, None).unwrap();
+    let x_of = |prj: &Project| {
+        let lv = level_of(prj, level).unwrap();
+        let v: Vec<_> = lv.walls.iter().filter(|x| x.glass && x.dir()[1].abs() > 0.99).map(|x| (x.id, x.a, x.b)).collect();
+        v
+    };
+    let y_of = |prj: &Project| {
+        let lv = level_of(prj, level).unwrap();
+        let v: Vec<_> = lv.walls.iter().filter(|x| x.glass && x.dir()[0].abs() > 0.99).map(|x| (x.id, x.a, x.b)).collect();
+        v
+    };
+
+    let left = x_of(&prj)[0];
+    let lw = level_of(&prj, level).unwrap().walls.iter().find(|x| x.id == left.0).unwrap().clone();
+    let out = if lw.left()[0] < 0.0 { 600.0 } else { -600.0 };
+    let done = move_wall(&mut prj, level, left.0, out).unwrap();
+
+    let v = x_of(&prj);
+    assert_eq!(v.len(), 1, "{v:?}");
+    assert!((v[0].1[0] - (left.1[0] - 600.0)).abs() < 1.0, "{v:?}");
+    let bottom = y_of(&prj)[0];
+    let bw = level_of(&prj, level).unwrap().walls.iter().find(|x| x.id == bottom.0).unwrap().clone();
+    let down = if bw.left()[1] < 0.0 { 400.0 } else { -400.0 };
+    move_wall(&mut prj, level, bottom.0, down).unwrap();
+
+    let v = y_of(&prj);
+    assert!((v[0].1[1] - (bottom.1[1] - 400.0)).abs() < 1.0, "{v:?}");
+    let v = x_of(&prj);
+    assert!((v[0].1[0] - (left.1[0] - 600.0)).abs() < 1.0, "the other stays: {v:?}");
+    // Inwards: the window front at its end gets shorter, its glass with it.
+    move_wall(&mut prj, level, left.0, -out * 2.0).unwrap();
+    let v = x_of(&prj);
+    assert!((v[0].1[0] - (left.1[0] + 600.0)).abs() < 1.0, "inwards: {v:?}");
+    move_wall(&mut prj, level, bottom.0, -down * 2.0).unwrap();
+    let v = y_of(&prj);
+    assert!((v[0].1[1] - (bottom.1[1] + 400.0)).abs() < 1.0, "inwards: {v:?}");
+}
