@@ -713,6 +713,9 @@ hips dashed) with their roof windows, and the links.
   level, e.g. `+H1 EG`), fitted onto the page together with the grounds; none ticked: the
   grounds alone. A garden fence stands in 3D as posts at most 2 m apart, two rails and the
   boards on them, in the colour of wood; the leaf of a gate is boarded the same way.
+- **No spikes at corners (review of 11.12., evening):** a corner dragged to another angle
+  keeps the end dragged at the outer face of the other wall, which turns along; no drag of an
+  anchor point, a wall or a stretch leaves the end of a wall standing out on its own.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

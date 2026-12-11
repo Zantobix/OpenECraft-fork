@@ -803,6 +803,10 @@ und der Verbindungen.
   angehakt: nur das Grundstück. Ein Gartenzaun steht in 3D als Pfosten im Abstand von
   höchstens 2 m, zwei Riegel und die Latten daran, in Holzfarbe; der Flügel eines Tors ist
   ebenso gelattet.
+- **Keine Spitzen an Ecken (Review vom 11.12., abends):** eine Ecke, die auf einen anderen
+  Winkel gezogen wird, hält das gezogene Ende an der Außenseite der anderen Wand, die sich
+  mitdreht; kein Ziehen eines Ankerpunkts, einer Wand oder eines Wandstücks lässt ein
+  Wandende frei überstehen.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

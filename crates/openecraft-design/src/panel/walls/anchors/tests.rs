@@ -81,7 +81,13 @@ fn a_corner_of_walls_ending_at_the_outer_face_of_each_other_is_one_anchor() {
     assert_eq!(move_anchor(&mut prj, level, [4000.0 + h, 0.0], [4500.0 + h, -500.0]).unwrap(), 2);
     let w = walls(&prj, level);
     assert!(w.iter().any(|x| same(x.b, [4500.0 + h, -500.0])), "{:?}", w.iter().map(|x| (x.a, x.b)).collect::<Vec<_>>());
-    assert!(w.iter().any(|x| same(x.a, [4500.0, -500.0 - h]) || same(x.b, [4500.0, -500.0 - h])));
+    // The other wall's end goes with it, and the end dragged stands out no further than the
+    // outer face of the other wall (R15.1, R20.8: no spike).
+    let top = w.iter().find(|x| same(x.b, [4500.0 + h, -500.0])).unwrap();
+    let side = w.iter().find(|x| x.id != top.id).unwrap();
+    let (f, e) = (side.dir(), top.b);
+    let off = ((e[0] - side.a[0]) * f[1] - (e[1] - side.a[1]) * f[0]).abs();
+    assert!(off <= h + 1.0, "the end dragged {off} mm from the axis of the other wall");
 }
 
 #[test]

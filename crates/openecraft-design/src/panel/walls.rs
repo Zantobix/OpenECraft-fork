@@ -820,7 +820,8 @@ pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Resu
         }
         let mut tidied = after.clone();
         tidy(&mut tidied);
-        (nodes::loose_ends(&tidied, None) <= nodes::loose_ends(&lv.walls, None) && nodes::rooms_closed(&lv.spaces, &lv.walls, &tidied)).then_some(after)
+        // (Nor an end standing out as a spike, R20.8.)
+        (nodes::loose_ends(&tidied, None) <= nodes::loose_ends(&lv.walls, None) && nodes::spikes(&tidied) <= nodes::spikes(&lv.walls) && nodes::rooms_closed(&lv.spaces, &lv.walls, &tidied)).then_some(after)
     };
     let mut walls = match tried(offset) {
         Some(walls) => walls,

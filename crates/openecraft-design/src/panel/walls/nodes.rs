@@ -292,6 +292,42 @@ pub(crate) fn trim_overhangs(walls: &mut [BuildingWall], id: u64) {
     }
 }
 
+/// The corner of two walls whose end `dragged` was dragged to another angle made again
+/// (R15.1, R20.8: both ends moved by as much, so that at the new angle the end dragged
+/// stood out beyond the other wall as a spike): the end dragged stays where it is, the
+/// other wall's end `other` goes onto its axis so far in that the end dragged is just at
+/// the outer face of the other wall.
+pub(crate) fn trim_corner(walls: &mut [BuildingWall], dragged: End, other: End) {
+    let (Some(k), Some(j)) = (walls.iter().position(|w| w.id == dragged.0), walls.iter().position(|w| w.id == other.0)) else { return };
+    let w = walls[k].clone();
+    let d = w.dir();
+    let out = if dragged.1 { [-d[0], -d[1]] } else { d };
+    let e = end_of(&w, dragged.1);
+    // Only where the end dragged stands out beyond the outer face of the other wall; ends
+    // in one point make a corner of their own.
+    let o = &walls[j];
+    if dist(e, end_of(o, other.1)) <= 1.0 {
+        return;
+    }
+    let sin = (out[0] * o.dir()[1] - out[1] * o.dir()[0]).abs();
+    let Some(t) = cross(e, out, o) else { return };
+    if sin < 0.2 || -t <= o.thickness / 2.0 / sin + 1.0 {
+        return;
+    }
+    // (The angle of the other wall changes with its end: a few rounds.)
+    for _ in 0..4 {
+        let f = walls[j].dir();
+        let sin = (out[0] * f[1] - out[1] * f[0]).abs();
+        if sin < 0.2 {
+            return;
+        }
+        let reach = walls[j].thickness / 2.0 / sin;
+        if !set_end(&mut walls[j], other.1, [e[0] - out[0] * reach, e[1] - out[1] * reach]) {
+            return;
+        }
+    }
+}
+
 /// Whether end `end` is joined to wall `to` at a node of `nodes`.
 pub(crate) fn linked(nodes: &[Node], end: End, to: u64) -> bool {
     nodes.iter().any(|n| match n {
@@ -308,6 +344,23 @@ pub(crate) fn loose_ends(walls: &[BuildingWall], but: Option<u64>) -> usize {
         .filter(|w| Some(w.id) != but)
         .flat_map(|w| [w.a, w.b].map(|p| (w, p)))
         .filter(|&(w, p)| !walls.iter().any(|o| o.id != w.id && (o.contains(p, -1.0) || [o.a, o.b].iter().any(|&q| meet(w, p, o, q)))))
+        .count()
+}
+
+/// The ends of `walls` that stand out from every other wall: farther from each than half
+/// their two thicknesses (R15.1, R20.8: a spike beyond a corner, a wall come off).
+pub(crate) fn spikes(walls: &[BuildingWall]) -> usize {
+    let seg = |q: [f32; 2], w: &BuildingWall| {
+        let (d, l) = (w.dir(), w.length());
+        let t = ((q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1]).clamp(0.0, l);
+        dist(q, [w.a[0] + d[0] * t, w.a[1] + d[1] * t])
+    };
+    let solid = |w: &&BuildingWall| !w.bound && !w.fence;
+    walls
+        .iter()
+        .filter(solid)
+        .flat_map(|w| [w.a, w.b].map(|p| (w, p)))
+        .filter(|&(w, p)| !walls.iter().filter(solid).any(|o| o.id != w.id && seg(p, o) <= (o.thickness + w.thickness) / 2.0 + 1.0))
         .count()
 }
 

@@ -803,6 +803,10 @@ de tejado, y los enlaces.
   Una valla de jardín se levanta en 3D como postes separados 2 m como máximo, dos
   travesaños y las tablas sobre ellos, en color madera; la hoja de un portón lleva tablas
   igual.
+- **Sin picos en las esquinas (revisión del 11.12., tarde):** una esquina arrastrada a otro
+  ángulo mantiene el extremo arrastrado en la cara exterior de la otra pared, que gira con
+  él; ningún arrastre de un punto de anclaje, una pared o un tramo deja sobresalir sola el
+  extremo de una pared.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*

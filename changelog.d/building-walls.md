@@ -144,3 +144,7 @@
   buildings ticked in its properties (*Floor plans*, `set_page levels=` with building and
   level), fitted onto the page with them; a garden fence stands in 3D as posts, two rails and
   boards in the colour of wood.
+- Wall artefacts: a corner dragged to another angle no longer leaves the end dragged standing
+  out beyond the other wall as a spike (the other wall turns so that the end is at its outer
+  face), and no drag of an anchor point, a wall or a stretch leaves an end standing free; a
+  test drags the walls of a house at random and checks every drag.

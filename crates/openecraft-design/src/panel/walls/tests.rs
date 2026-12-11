@@ -1888,6 +1888,7 @@ fn walls_dragged_at_random_leave_no_artefacts() {
             let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
             let ids: Vec<u64> = lv.walls.iter().filter(|w| !w.bound).map(|w| w.id).collect();
             let anchors = anchors(&lv.walls);
+            let prev: Vec<String> = lv.walls.iter().map(|w| format!("{} {:?}-{:?}", w.id, w.a, w.b)).collect();
             let off = next(1601) as f32 - 800.0;
             let what = match next(3) {
                 0 => {
@@ -1909,7 +1910,9 @@ fn walls_dragged_at_random_leave_no_artefacts() {
             };
             let found = artefacts(&prj, level, rooms);
             if !found.is_empty() {
-                seen.push(format!("seed {seed} step {step} {what}: {found:?}"));
+                let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+                let dump: Vec<String> = lv.walls.iter().map(|w| format!("{} {:?}-{:?} t{}", w.id, w.a, w.b, w.thickness)).collect();
+                seen.push(format!("seed {seed} step {step} {what}: {found:?}\n  {}\n before:\n  {}", dump.join("\n  "), prev.join("\n  ")));
                 break;
             }
         }

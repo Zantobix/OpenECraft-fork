@@ -155,6 +155,12 @@ fn anchor_moved(before: &[BuildingWall], spaces: &[Space], ends: &[(usize, bool)
             return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
         }
     }
+    // A corner of two walls at a new angle made again, before the walls ending at them
+    // follow (R15.1, R20.8).
+    if let [(i, a), (k, b)] = ends[..] {
+        let (dragged, other) = ((walls[i].id, a), (walls[k].id, b));
+        nodes::trim_corner(&mut walls, dragged, other);
+    }
     // The walls ending at the moved ones (T-joints) slide along themselves onto their new
     // axes, so that the rooms stay closed.
     let ids: Vec<u64> = moved.iter().map(|m| m.0.id).collect();
@@ -176,7 +182,7 @@ fn anchor_moved(before: &[BuildingWall], spaces: &[Space], ends: &[(usize, bool)
         check_wall(w.a, w.b, w.thickness)?;
     }
     tidy(&mut walls);
-    if nodes::loose_ends(&walls, None) > nodes::loose_ends(before, None) || !nodes::rooms_closed(spaces, before, &walls) {
+    if nodes::loose_ends(&walls, None) > nodes::loose_ends(before, None) || nodes::spikes(&walls) > nodes::spikes(before) || !nodes::rooms_closed(spaces, before, &walls) {
         return Err(tr("The walls would come apart there").to_string());
     }
     Ok(walls)

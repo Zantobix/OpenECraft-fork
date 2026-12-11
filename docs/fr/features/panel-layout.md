@@ -819,6 +819,10 @@ et des liaisons.
   `+H1 EG`), ajustés sur la page avec le terrain ; aucun coché : le terrain seul. Une
   clôture de jardin se dresse en 3D en poteaux espacés de 2 m au plus, deux lisses et les
   lattes posées dessus, couleur bois ; le vantail d’un portail est latté de même.
+- **Pas de pointes aux angles (revue du 11.12., soir) :** un angle tiré vers un autre angle
+  garde l’extrémité tirée sur la face extérieure de l’autre mur, qui pivote avec elle ; aucun
+  déplacement d’un point d’ancrage, d’un mur ou d’un tronçon ne laisse dépasser seule
+  l’extrémité d’un mur.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de
