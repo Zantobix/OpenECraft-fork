@@ -69,7 +69,8 @@ contextuel (*Famille d'appareils*), dans le schéma comme dans le bâtiment : l'
 ses accessoires, les symboles et les points de connexion suivent.
 Commandes : `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series` ; `place_installation`
-prend `family`, `variant`, `options` et `text`.
+prend `family`, `variant`, `options` et `text` ; `device_family` donne aussi les
+champs propres de la famille (`own`), pour la refaire champ par champ.
 Une famille se crée aussi pas à pas, comme dans l'éditeur de symboles et sans champ caché
 (plugin `device_families`) : `new_device_family`, `set_device_family`,
 `add_family_parameter`, `set_family_value`, `remove_family_parameter`,

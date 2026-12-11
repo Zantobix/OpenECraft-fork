@@ -180,3 +180,6 @@
   is all of them (a connection removed stays removed).
 - Symbol editor: the point of a connection is clicked on the 3D model; a double click
   on a hatched element of the drawing area changes it in the value edited.
+- `device_family` also answers with the family's own fields (`own`: bodies,
+  connections, constants, mounting, zero point, number, presets, values with groups and
+  properties), so that a family can be read and rebuilt field by field.

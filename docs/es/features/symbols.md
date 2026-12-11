@@ -68,7 +68,8 @@ propiedades o en su menú contextual (*Familia de dispositivos*), en el esquema 
 el edificio: el artículo, sus accesorios, los símbolos y los puntos de conexión siguen.
 Comandos: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
-toma `family`, `variant`, `options` y `text`.
+toma `family`, `variant`, `options` y `text`; `device_family` también da los campos
+propios de la familia (`own`), para rehacerla campo por campo.
 Una familia también se crea paso a paso, como en el editor de símbolos y sin campos ocultos
 (plugin `device_families`): `new_device_family`, `set_device_family`,
 `add_family_parameter`, `set_family_value`, `remove_family_parameter`,

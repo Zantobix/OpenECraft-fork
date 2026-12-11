@@ -59,7 +59,8 @@ properties or its context menu (*Device family*), in the schematic as in the
 building: the part, its accessories, the symbols and connection points follow.
 Commands: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
-takes `family`, `variant`, `options` and `text`.
+takes `family`, `variant`, `options` and `text`; `device_family` also gives the
+family's own fields (`own`), so that it can be rebuilt field by field.
 A family is also made step by step, as in the symbol editor and with nothing hidden
 (plugin `device_families`): `new_device_family`, `set_device_family`,
 `add_family_parameter`, `set_family_value`, `remove_family_parameter`,

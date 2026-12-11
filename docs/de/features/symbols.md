@@ -63,7 +63,8 @@ werden in seinen Eigenschaften oder seinem Kontextmenü (*Gerätefamilie*) geän
 Schaltplan wie im Gebäude: Artikel, Zubehör, Symbole und Anschlusspunkte folgen.
 Befehle: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
-nimmt `family`, `variant`, `options` und `text`.
+nimmt `family`, `variant`, `options` und `text`; `device_family` gibt auch die eigenen
+Felder der Familie aus (`own`), sodass sie Feld für Feld nachgebaut werden kann.
 Eine Familie entsteht auch Schritt für Schritt wie im Symboleditor, ohne verborgene
 Felder (Plugin `device_families`): `new_device_family`, `set_device_family`,
 `add_family_parameter`, `set_family_value`, `remove_family_parameter`,
