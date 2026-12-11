@@ -56,8 +56,7 @@ fn a_level_with_walls_is_shown_from_its_walls() {
     let old = bld::add_room(&mut prj, "+OLD", None).unwrap();
     assert_eq!(wall_level(&prj, old), None, "a room outside the buildings");
     // R19.1: the room shown first when the project opens shows its floor plan.
-    let mut ui_state = PanelUi::default();
-    ui_state.enclosure = ri;
+    let mut ui_state = PanelUi { enclosure: ri, ..Default::default() };
     ui_state.enclosure_index(&prj);
     assert!(ui_state.view == super::super::View::Plan, "the floor plan, not the view of a wall");
 }

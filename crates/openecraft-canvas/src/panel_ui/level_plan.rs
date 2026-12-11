@@ -1225,8 +1225,15 @@ impl PanelUi {
                 }
                 let angle = (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]);
                 let m = |x: f32| openecraft_i18n::decimal(f64::from(x) / 1000.0, 3);
+                // The clear length and the one outside only on the wall dragged (R19.5: the
+                // labels were too wide and too many), each on a line of its own.
+                let main = match drag.what {
+                    Dragged::Wall(id) => id == w.id,
+                    Dragged::Anchor(p) => drag.before.iter().any(|b| b.id == w.id && [b.a, b.b].iter().any(|e| (e[0] - p.x).hypot(e[1] - p.y) < 1.0)),
+                    _ => false,
+                };
                 let text = match walls::face_lengths(&lv.walls, w) {
-                    (inner, outer) if (outer - inner).abs() > 1.0 && inner > 0.5 => tr_fmt!("{} m (clear {} m, outside {} m)", m(len), m(inner), m(outer)),
+                    (inner, outer) if main && (outer - inner).abs() > 1.0 && inner > 0.5 => format!("{} m\n{}\n{}", m(len), tr_fmt!("clear {} m", m(inner)), tr_fmt!("outside {} m", m(outer))),
                     _ => format!("{} m", m(len)),
                 };
                 let galley = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), pal.text);
@@ -1242,33 +1249,33 @@ impl PanelUi {
                 placed.push(r);
                 painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
                 painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
-                // The angles at both ends (R18.2): from the line along x through the end round
-                // to the wall, and the angle beside it to the line the other way along x.
+                // One angle a wall turned (R18.2, R19.4: four at a corner were too many): at
+                // its end that stayed (where it turns about), the smaller one to the line along x.
                 if turn && len > 60.0 * px {
                     let radius = 34.0 * px;
-                    let back = (w.a[1] - w.b[1]).atan2(w.a[0] - w.b[0]);
-                    for (o, dir) in [(w.a, angle), (w.b, back)] {
-                        let at = |t: f32, r: f32| to_screen([o[0] + t.cos() * r, o[1] + t.sin() * r]);
-                        painter.extend(Shape::dashed_line(&[at(std::f32::consts::PI, radius * 1.4), at(0.0, radius * 1.4)], ink, 4.0, 3.0));
-                        // Round from +x to the wall, and from the wall on to -x.
-                        let side = if dir >= 0.0 { std::f32::consts::PI } else { -std::f32::consts::PI };
-                        for (from, to, r) in [(0.0, dir, radius), (dir, side, radius * 0.7)] {
-                            let arc: Vec<Pos2> = (0..=24).map(|k| at(from + (to - from) * k as f32 / 24.0, r)).collect();
-                            painter.add(Shape::line(arc, ink));
-                            let deg = (to - from).abs().to_degrees();
-                            let label = painter.layout_no_wrap(format!("{}°", openecraft_i18n::decimal(f64::from(deg), 1)), egui::FontId::proportional(11.0), pal.text);
-                            let c = at((from + to) / 2.0, r + 14.0 * px);
-                            let mut lr = Rect::from_center_size(c, label.size() + vec2(6.0, 2.0));
-                            for _ in 0..4 {
-                                if !placed.iter().any(|x| x.intersects(lr)) {
-                                    break;
-                                }
-                                lr = lr.translate(vec2(0.0, lr.height() + 1.0) * if (from + to) / 2.0 >= 0.0 { 1.0 } else { -1.0 });
+                    let before = drag.before.iter().find(|b| b.id == w.id);
+                    let moved = |p: [f32; 2], q: Option<[f32; 2]>| q.is_none_or(|q| (p[0] - q[0]).hypot(p[1] - q[1]) > 0.5);
+                    let (o, dir) = if moved(w.a, before.map(|b| b.a)) && !moved(w.b, before.map(|b| b.b)) { (w.b, (w.a[1] - w.b[1]).atan2(w.a[0] - w.b[0])) } else { (w.a, angle) };
+                    // (To the nearer side of the line along x.)
+                    let base = if dir.abs() <= std::f32::consts::FRAC_PI_2 { 0.0 } else if dir > 0.0 { std::f32::consts::PI } else { -std::f32::consts::PI };
+                    let at = |t: f32, r: f32| to_screen([o[0] + t.cos() * r, o[1] + t.sin() * r]);
+                    painter.extend(Shape::dashed_line(&[to_screen(o), at(base, radius * 1.4)], ink, 4.0, 3.0));
+                    let arc: Vec<Pos2> = (0..=24).map(|k| at(base + (dir - base) * k as f32 / 24.0, radius)).collect();
+                    painter.add(Shape::line(arc, ink));
+                    let deg = (dir - base).abs().to_degrees();
+                    if deg > 0.05 {
+                        let label = painter.layout_no_wrap(format!("{}°", openecraft_i18n::decimal(f64::from(deg), 1)), egui::FontId::proportional(11.0), pal.text);
+                        let c = at((base + dir) / 2.0, radius + 14.0 * px);
+                        let mut lr = Rect::from_center_size(c, label.size() + vec2(6.0, 2.0));
+                        for _ in 0..4 {
+                            if !placed.iter().any(|x| x.intersects(lr)) {
+                                break;
                             }
-                            placed.push(lr);
-                            painter.rect_filled(lr, 2.0, pal.paper.gamma_multiply(0.9));
-                            painter.galley(lr.min + vec2(3.0, 1.0), label, pal.text);
+                            lr = lr.translate(vec2(0.0, lr.height() + 1.0) * if (base + dir) / 2.0 >= 0.0 { 1.0 } else { -1.0 });
                         }
+                        placed.push(lr);
+                        painter.rect_filled(lr, 2.0, pal.paper.gamma_multiply(0.9));
+                        painter.galley(lr.min + vec2(3.0, 1.0), label, pal.text);
                     }
                 }
             }
@@ -1326,7 +1333,11 @@ impl PanelUi {
             let h = w.thickness / 2.0;
             [w.at(0.0, h), w.at(w.length(), h), w.at(w.length(), -h), w.at(0.0, -h)].map(to_screen).to_vec()
         }).collect();
-        draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names, &wall_shapes);
+        // Not while walls are dragged: then their dimensions are read (R19.5, R19.11: with the
+        // tags the plan was too full).
+        if !matches!(self.level_drag, Some(LevelDrag { what: Dragged::Wall(_) | Dragged::Anchor(_), .. })) {
+            draw_tags(&painter, &items.iter().map(|i| i.tag.as_str()).collect::<Vec<_>>(), &centres, 2.4 * symbol_zoom, zoom, pal.text.gamma_multiply(0.85), names, &wall_shapes);
+        }
         // A device being dragged: where it would go when let go (R17.2), on its wall.
         if let (Some(LevelDrag { what: Dragged::Device { room, item }, ghost, .. }), Some(q)) = (self.level_drag.as_mut(), plan) {
             let v = bp.apply([q.x, 0.0, q.y]);

@@ -3751,6 +3751,7 @@ both ends	beide Enden	les deux extrémités	ambos extremos
 built-in	eingebaut	intégrée	integrada
 by hand	von Hand	à la main	a mano
 changed in the library	in der Bibliothek geändert	modifiée dans la bibliothèque	modificada en la biblioteca
+clear {} m	lichte {} m	libre {} m	libre {} m
 compared with the documents	mit den Dokumenten abgeglichen	comparées aux documents	comparadas con los documentos
 computed	berechnet	calculé	calculado
 connection point	Anschluss	point de connexion	punto de conexión
@@ -3821,6 +3822,7 @@ not translated into {}	nicht übersetzt in {}	non traduit en {}	sin traducir al 
 of {}	von {}	sur {}	de {}
 only here: taking over removes it	nur hier: Übernehmen entfernt es	seulement ici : la reprise le supprime	solo aquí: adoptar lo elimina
 only there: taking over adds it	nur dort: Übernehmen fügt es hinzu	seulement là-bas : la reprise l'ajoute	solo allí: adoptar lo añade
+outside {} m	außen {} m	extérieur {} m	exterior {} m
 own class	eigene Klasse	classe propre	clase propia
 part number	Artikelnummer	numéro d'article	número de artículo
 part {} not found	Artikel {} nicht gefunden	article {} introuvable	artículo {} no encontrado
@@ -3992,7 +3994,6 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} items selected	{} Elemente ausgewählt	{} éléments sélectionnés	{} elementos seleccionados
 {} items, {} %	{} Elemente, {} %	{} éléments, {} %	{} elementos, {} %
 {} links created, {} function texts copied	{} Verknüpfungen erstellt, {} Funktionstexte übernommen	{} liens créés, {} textes de fonction copiés	{} vínculos creados, {} textos de función copiados
-{} m (clear {} m, outside {} m)	{} m (lichte {} m, außen {} m)	{} m (libre {} m, extérieur {} m)	{} m (libre {} m, exterior {} m)
 {} m of {} m wired	{} m von {} m verdrahtet	{} m sur {} m câblés	{} m de {} m cableados
 {} m: {} m east, {} m north, {}° from north	{} m: {} m nach Osten, {} m nach Norden, {}° von Norden	{} m : {} m vers l'est, {} m vers le nord, {}° depuis le nord	{} m: {} m al este, {} m al norte, {}° desde el norte
 {} macro boxes updated	{} Makrokästen aktualisiert	{} boîtes de macro mises à jour	{} cajas de macro actualizadas
