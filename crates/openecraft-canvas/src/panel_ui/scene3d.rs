@@ -767,6 +767,8 @@ const STAIR: Color32 = Color32::from_rgb(196, 184, 160);
 const SLAB: Color32 = Color32::from_rgb(168, 168, 172);
 /// The walls of a level drawn from walls.
 const WALL_BODY: Color32 = Color32::from_rgb(214, 210, 202);
+/// Colour of the wood of a garden fence in 3D (R21.2).
+const FENCE_WOOD: Color32 = Color32::from_rgb(168, 128, 86);
 
 /// Colour of the installation zones of a kind: horizontal blue, vertical green, in the
 /// floor and the ceiling orange.
@@ -884,6 +886,12 @@ impl PanelUi {
                     }
                 }
                 // The glass round the corners of window fronts (R17.5).
+                for (poly, y0, y1) in fence_solids(lv) {
+                    for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation + y0), Lin::constant(lv.elevation + y1), |_, _| true) {
+                        let n = turn(bp.turn(n));
+                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(FENCE_WOOD, n), 0, None, false);
+                    }
+                }
                 for (pts, n) in corner_glass(lv) {
                     let n = turn(bp.turn(n));
                     add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WINDOW_GLASS, n), 0, None, false);
@@ -2288,14 +2296,14 @@ fn corner_glass(lv: &openecraft_core::model::panel::Level) -> Vec<(Vec<V3>, V3)>
     panel::walls::glass_corners(lv).into_iter().flat_map(|(quads, _)| quads).flat_map(|q| roofs::prism(&q, y0, y1, |_, _| true)).collect()
 }
 
-/// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
-/// above the floor – the pieces between their doors and windows, above and below them,
-/// and the corner pieces of walls meeting at an angle.
 /// The posts on each side of a gate in a garden fence, mm square, and the gaps between
 /// them and its leaf.
 const GATE_POST: f32 = 100.0;
 const GATE_GAP: f32 = 15.0;
 
+/// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
+/// above the floor – the pieces between their doors and windows, above and below them,
+/// and the corner pieces of walls meeting at an angle.
 fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
     let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
     // (A room boundary is not built, R16.10.)
@@ -2337,31 +2345,81 @@ fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<
     if lv.walls.iter().any(openecraft_core::model::panel::BuildingWall::slanted) {
         solids.extend(panel::walls::joints(&lv.walls).into_iter().map(|c| (c.to_vec(), 0.0, top)));
     }
-    // The garden fences, low (R13.3), also those closing an area (R17.12).
+    solids
+}
+
+/// The garden fences of level `lv` (R13.3), also those closing an area (R17.12): posts,
+/// two rails and the boards on them (R21.2), as [`wall_solids`].
+fn fence_solids(lv: &openecraft_core::model::panel::Level) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
+    let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
+    // The garden fences, low (R13.3), also those closing an area (R17.12): posts, two
+    // rails and the boards on them (R21.2).
     // A gate in one (R19.14): a gap with a post on each side and its leaf in it.
     for f in lv.fences.iter().chain(lv.walls.iter().filter(|w| w.bound && w.fence)) {
         let (len, h) = (f.length(), f.thickness.min(panel::walls::FENCE) / 2.0);
-        let piece = |u0: f32, u1: f32, h: f32| vec![f.at(u0, h), f.at(u1, h), f.at(u1, -h), f.at(u0, -h)];
+        let piece = |u0: f32, u1: f32, v0: f32, v1: f32| vec![f.at(u0, v1), f.at(u1, v1), f.at(u1, v0), f.at(u0, v0)];
         let mut gates: Vec<(f32, f32, f32)> = f.openings.iter().filter(|o| o.opening == Opening::Door).map(|o| (o.at.max(0.0), (o.at + o.width).min(len), o.height)).filter(|g| g.1 - g.0 > 1.0).collect();
         gates.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut from = 0.0;
         for &(g0, g1, high) in &gates {
             if g0 - from > 0.5 {
-                solids.push((piece(from, g0, h), 0.0, panel::walls::FENCE_HEIGHT));
+                fence_run(&mut solids, &piece, (from, g0), h, panel::walls::FENCE_HEIGHT);
             }
             let post = GATE_POST.min((g1 - g0) / 4.0);
             let tall = high.max(panel::walls::FENCE_HEIGHT) + 100.0;
-            solids.push((piece(g0, g0 + post, post / 2.0), 0.0, tall));
-            solids.push((piece(g1 - post, g1, post / 2.0), 0.0, tall));
-            // The leaf, clear of the posts and the ground.
-            solids.push((piece(g0 + post + GATE_GAP, g1 - post - GATE_GAP, h.min(20.0)), 50.0, high.max(100.0)));
+            solids.push((piece(g0, g0 + post, -post / 2.0, post / 2.0), 0.0, tall));
+            solids.push((piece(g1 - post, g1, -post / 2.0, post / 2.0), 0.0, tall));
+            // The leaf, clear of the posts and the ground: boards on two rails.
+            let (l0, l1) = (g0 + post + GATE_GAP, g1 - post - GATE_GAP);
+            if l1 - l0 > 1.0 {
+                fence_boards(&mut solids, &piece, (l0, l1), h.min(20.0), (50.0, high.max(100.0)));
+            }
             from = g1;
         }
         if len - from > 0.5 {
-            solids.push((piece(from, len, h), 0.0, panel::walls::FENCE_HEIGHT));
+            fence_run(&mut solids, &piece, (from, len), h, panel::walls::FENCE_HEIGHT);
         }
     }
     solids
+}
+
+/// The posts of a garden fence, mm square, at most this far apart, and its boards: their
+/// width and the gap between them (R21.2).
+const FENCE_POST: f32 = 80.0;
+const FENCE_SPAN: f32 = 2000.0;
+const FENCE_BOARD: f32 = 80.0;
+const FENCE_BOARD_GAP: f32 = 60.0;
+
+/// A run of a garden fence along `u0`–`u1` (`h`: half its thickness) `high` mm high: posts
+/// at its ends and at most [`FENCE_SPAN`] apart, boards on two rails between them.
+fn fence_run(solids: &mut Vec<(Vec<[f32; 2]>, f32, f32)>, piece: &dyn Fn(f32, f32, f32, f32) -> Vec<[f32; 2]>, (u0, u1): (f32, f32), h: f32, high: f32) {
+    let len = u1 - u0;
+    let post = FENCE_POST.min(len / 3.0);
+    let n = (len / FENCE_SPAN).ceil().max(1.0) as usize;
+    for k in 0..=n {
+        let c = (u0 + post / 2.0 + (len - post) * k as f32 / n as f32).clamp(u0 + post / 2.0, u1 - post / 2.0);
+        solids.push((piece(c - post / 2.0, c + post / 2.0, -post / 2.0, post / 2.0), 0.0, high));
+    }
+    fence_boards(solids, piece, (u0, u1), h, (50.0, high - 30.0));
+}
+
+/// Boards along `u0`–`u1` from `y0` to `y1` on two rails behind them (`h`: half the
+/// thickness of the fence).
+fn fence_boards(solids: &mut Vec<(Vec<[f32; 2]>, f32, f32)>, piece: &dyn Fn(f32, f32, f32, f32) -> Vec<[f32; 2]>, (u0, u1): (f32, f32), h: f32, (y0, y1): (f32, f32)) {
+    let (rail, board) = (h * 0.5, h * 0.5);
+    let tall = y1 - y0;
+    for y in [y0 + tall * 0.15, y1 - tall * 0.15 - 70.0] {
+        solids.push((piece(u0, u1, -h, -h + rail * 2.0), y, y + 70.0));
+    }
+    let pitch = FENCE_BOARD + FENCE_BOARD_GAP;
+    let n = ((u1 - u0 + FENCE_BOARD_GAP) / pitch).floor().max(1.0) as usize;
+    // The boards spread evenly, the outer ones at the ends.
+    let width = FENCE_BOARD.min(u1 - u0);
+    let step = if n > 1 { (u1 - u0 - width) / (n - 1) as f32 } else { 0.0 };
+    for k in 0..n {
+        let a = u0 + step * k as f32;
+        solids.push((piece(a, a + width, -h + rail * 2.0, -h + rail * 2.0 + board * 2.0), y0, y1));
+    }
 }
 
 #[cfg(test)]
