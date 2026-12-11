@@ -436,6 +436,11 @@ fn mount(prj: &mut Project, ri: usize, part: &str, at: [f32; 2], height: Option<
             // (Not on a window front, R16.3.)
             .filter(|f| !panel::glazed(e, *f))
             .collect();
+        // Half of the wall: up to there a point on the wall itself goes to this face.
+        let half = |f: Face| match f {
+            Face::Wall(n) | Face::Outside(n) => e.outer.get(n as usize).copied().unwrap_or_else(|| e.wall()) / 2.0,
+            _ => 0.0,
+        };
         let near = faces
             .into_iter()
             .filter_map(|f| {
@@ -443,7 +448,7 @@ fn mount(prj: &mut Project, ri: usize, part: &str, at: [f32; 2], height: Option<
                 let (start, right) = (wall.start(), wall.right());
                 let along = (q[0] - start[0]) * right[0] + (q[1] - start[1]) * right[1];
                 let off = (q[0] - start[0]) * wall.normal[0] + (q[1] - start[1]) * wall.normal[1];
-                (along >= -50.0 && along <= wall.length() + 50.0 && off > -50.0).then_some((f, along.clamp(0.0, wall.length()), off.abs(), wall.length()))
+                (along >= -50.0 && along <= wall.length() + 50.0 && off > -(half(f) + 50.0)).then_some((f, along.clamp(0.0, wall.length()), off.abs(), wall.length()))
             })
             .min_by(|a, b| a.2.total_cmp(&b.2));
         let Some((face, along, _, len)) = near.filter(|n| n.2 <= WALL_REACH) else {
@@ -814,7 +819,9 @@ fn beyond_walls(e: &panel::Enclosure, q: [f32; 2]) -> bool {
         ((v[0] - t * d[0]).powi(2) + (v[1] - t * d[1]).powi(2)).sqrt()
     };
     let near = (0..pts.len()).map(|k| dist(pts[k], pts[(k + 1) % pts.len()])).fold(f32::INFINITY, f32::min);
-    near > (e.wall() / 2.0).max(20.0)
+    // (The walls as thick as they are: those of a building are, R18.1.)
+    let thick = e.outer.iter().copied().fold(e.wall(), f32::max);
+    near > (thick / 2.0).max(20.0)
 }
 
 /// The cable that feeds device `tag` of an installation and the device it comes from

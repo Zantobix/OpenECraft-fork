@@ -686,6 +686,21 @@ fn a_device_never_hangs_in_a_door_but_may_sit_above_it() {
     assert!((x_of(&prj, high) - 1450.0).abs() < 60.0, "above it it stays: {}", x_of(&prj, high));
 }
 
+#[test]
+fn a_device_let_go_on_the_wall_itself_goes_onto_its_face() {
+    let (mut prj, level, _) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let it = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [2000.0, 100.0], Some(300.0)).unwrap();
+    // Into the middle of the front wall (its inside face at z 0): no longer refused.
+    let at = [2500.0, -OUTER_WALL * 0.4];
+    let (_, pv) = crate::installation::move_preview(&prj, wz, it, at).expect("a preview on the wall");
+    assert!((pv.at[0] - 2500.0).abs() < 60.0, "along: {:?}", pv.at);
+    crate::installation::move_item(&mut prj, wz, it, at).unwrap();
+    let e = &prj.layout.enclosures[wz];
+    let now = crate::installation::placed(&prj, &crate::panel::site_poses(&prj), wz, e.item(it).unwrap()).unwrap();
+    assert!((now.at[0] - pv.at[0]).abs() < 1.0 && now.at[1].abs() < 60.0, "on the inside face: {:?}", now.at);
+}
+
 /// A room of five walls, one of them at an angle (from x 6000 z 3000 to x 2000 z 5000).
 fn slanted_house() -> (Project, u64, u64) {
     let mut prj = Project::default();
