@@ -2127,6 +2127,7 @@ fn recabinet(prj: &mut Project, level: u64, cabinets: &[Cabinet]) {
         let hung = super::wall_mounted(&prj.layout.enclosures[ci]);
         if hung {
             place = super::against_wall(prj, room, ci, place);
+            place = off_wall_openings(prj, level, room, ci, place);
         }
         if super::set_room(prj, ci, Some(room), Some(place)).is_err() || hung {
             continue;
@@ -2142,6 +2143,32 @@ fn recabinet(prj: &mut Project, level: u64, cabinets: &[Cabinet]) {
             let _ = super::set_room(prj, ci, Some(room), Some(place));
         }
     }
+}
+
+/// Place `place` of cabinet `ci` hanging on a wall of room `room` moved along that wall
+/// out of its doors and windows (R18.6, like the devices, R8.6): beside the nearer edge,
+/// 50 mm off; under a window it may stay.
+pub fn off_wall_openings(prj: &mut Project, level: u64, room: usize, ci: usize, mut place: SitePlace) -> SitePlace {
+    let Some(site) = prj.layout.enclosures[room].site else { return place };
+    let Ok(lv) = level_of(prj, level) else { return place };
+    let walls = lv.walls.clone();
+    let e = &prj.layout.enclosures[ci];
+    let top = e.elevation.unwrap_or(0.0) + e.height;
+    for _ in 0..4 {
+        let _ = super::set_room(prj, ci, Some(room), Some(place));
+        let f = super::footprint(prj, room, ci).map(|q| [q[0] + site.x, q[1] + site.z]);
+        let rear = [(f[0][0] + f[1][0]) / 2.0, (f[0][1] + f[1][1]) / 2.0];
+        let Some(w) = walls.iter().filter(|w| !w.glass && !w.bound).find(|w| axis_gap(w, rear) <= w.thickness / 2.0 + 50.0) else { break };
+        let d = w.dir();
+        let along = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+        let (lo, hi) = f.iter().map(|&q| along(q)).fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(x), b.max(x)));
+        let Some(o) = w.openings.iter().find(|o| (o.opening == Opening::Door || o.sill < top) && lo < o.at + o.width && hi > o.at) else { break };
+        let (before, after) = (o.at - 50.0 - hi, o.at + o.width + 50.0 - lo);
+        let by = if (before.abs() <= after.abs() && o.at - 50.0 - (hi - lo) >= 0.0) || o.at + o.width + 50.0 + (hi - lo) > w.length() { before } else { after };
+        place.x += d[0] * by;
+        place.z += d[1] * by;
+    }
+    place
 }
 
 /// The side of wall `w` of level `lv` its facade is on (R15.25): 1 to its left, -1 to its

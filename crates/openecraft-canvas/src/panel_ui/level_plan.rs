@@ -776,6 +776,8 @@ impl PanelUi {
                             // On a wall it stays on a wall, sliding along it (R11.3).
                             if panel::wall_mounted(&prj.layout.enclosures[first]) {
                                 place = panel::against_wall(prj, room, first, place);
+                                // Beside a door or window of it, not in it (R18.6).
+                                place = walls::off_wall_openings(prj, level, room, first, place);
                             }
                             prj.layout.enclosures[first].site = Some(place);
                         }

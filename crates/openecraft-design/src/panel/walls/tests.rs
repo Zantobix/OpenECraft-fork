@@ -1528,7 +1528,7 @@ fn two_window_fronts_at_a_corner_move_and_stay_where_they_were_put() {
     let left = x_of(&prj)[0];
     let lw = level_of(&prj, level).unwrap().walls.iter().find(|x| x.id == left.0).unwrap().clone();
     let out = if lw.left()[0] < 0.0 { 600.0 } else { -600.0 };
-    let done = move_wall(&mut prj, level, left.0, out).unwrap();
+    move_wall(&mut prj, level, left.0, out).unwrap();
 
     let v = x_of(&prj);
     assert_eq!(v.len(), 1, "{v:?}");
@@ -1549,4 +1549,39 @@ fn two_window_fronts_at_a_corner_move_and_stay_where_they_were_put() {
     move_wall(&mut prj, level, bottom.0, -down * 2.0).unwrap();
     let v = y_of(&prj);
     assert!((v[0].1[1] - (bottom.1[1] + 400.0)).abs() < 1.0, "inwards: {v:?}");
+}
+
+#[test]
+fn a_cabinet_on_an_outer_wall_goes_along_with_it_and_out_of_its_doors() {
+    // R18.6: a distribution board on a wall moves with the wall like the devices on it,
+    // and keeps out of a door or window of it.
+    let (mut prj, level, w) = house();
+    let wz = add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let cab = Enclosure { id: prj.new_id(), name: "+UV1".into(), width: 550.0, height: 1100.0, depth: 140.0, ..Default::default() };
+    prj.layout.enclosures.push(cab);
+    let ci = prj.layout.enclosures.len() - 1;
+    let on_wall = crate::panel::against_wall(&prj, wz, ci, SitePlace { x: 1500.0, z: 3000.0, angle: 180.0 });
+    crate::panel::set_room(&mut prj, ci, Some(wz), Some(on_wall)).unwrap();
+    let at = |prj: &Project| { let ri = crate::panel::room_of(&prj.layout, ci).unwrap(); let p = crate::panel::room_place(prj, ci).unwrap(); let s = prj.layout.enclosures[ri].site.unwrap(); (p.x + s.x, p.z + s.z) };
+    let before = at(&prj);
+    let top = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap().walls.iter().find(|x| x.id == w[1]).unwrap().clone();
+    let out = if top.left()[1] > 0.0 { 400.0 } else { -400.0 };
+    move_wall(&mut prj, level, w[1], out).unwrap();
+    let after = at(&prj);
+    assert!((after.1 - before.1 - 400.0).abs() < 1.0 && (after.0 - before.0).abs() < 1.0, "out with the wall: {before:?} → {after:?}");
+    move_wall(&mut prj, level, w[1], -out * 2.0).unwrap();
+    let back = at(&prj);
+    assert!((back.1 - before.1 + 400.0).abs() < 1.0, "in with the wall: {before:?} → {back:?}");
+    // A door put where it hangs: it goes beside it.
+    add_opening(&mut prj, level, w[1], Opening::Door, Some(before.0 + OUTER_WALL - 500.0), Some((1000.0, 2010.0)), None, Swing::LeftIn, true).unwrap();
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let wall = lv.walls.iter().find(|x| x.id == w[1]).unwrap();
+    let ri = crate::panel::room_of(&prj.layout, ci).unwrap();
+    let site = prj.layout.enclosures[ri].site.unwrap();
+    let f = crate::panel::footprint(&prj, ri, ci).map(|q| [q[0] + site.x, q[1] + site.z]);
+    let along = |q: [f32; 2]| (q[0] - wall.a[0]) * wall.dir()[0] + (q[1] - wall.a[1]) * wall.dir()[1];
+    let (lo, hi) = f.iter().map(|&q| along(q)).fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(x), b.max(x)));
+    for o in &wall.openings {
+        assert!(hi <= o.at + 1.0 || lo >= o.at + o.width - 1.0, "beside the door {}..{}: {lo}..{hi}", o.at, o.at + o.width);
+    }
 }
