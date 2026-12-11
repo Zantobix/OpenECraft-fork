@@ -75,7 +75,7 @@ pub static COMMANDS: &[CtxSpec] = &[
             param("building", Kind::Str, BUILDING),
             param("level", Kind::Str, LEVEL),
             param("wall", Kind::Int, WALL),
-            param("kind", Kind::Str, tr_const!("door, window, penetration or entry")),
+            param("kind", Kind::Str, tr_const!("door, window, penetration or entry; gate (a door) in a garden fence")),
             optional("at", Kind::Num, tr_const!("Left edge from the start of the wall (x1 / z1) along it in mm; centred without")),
             optional("width", Kind::Num, tr_const!("Width in mm")),
             optional("height", Kind::Num, tr_const!("Height in mm")),
@@ -498,7 +498,8 @@ fn side_arg(a: &Args) -> Result<Option<bool>, String> {
 fn add_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
     let wall = wall_id(a, "wall")?;
-    let kind = a.req("kind");
+    // (A gate is the door of a garden fence, R18.11.)
+    let kind = if a.req("kind") == "gate" { "door" } else { a.req("kind") };
     let opening = Opening::from_key(kind).filter(|o| !o.is_cutout()).ok_or_else(|| tr_fmt!("Unknown kind: {}", kind))?;
     let default = opening.size();
     let size = (a.num("width").is_some() || a.num("height").is_some()).then(|| (a.num("width").unwrap_or(default.0), a.num("height").unwrap_or(default.1)));

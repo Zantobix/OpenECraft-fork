@@ -85,6 +85,8 @@ pub fn add_wall(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2], thickne
 
 /// How thick a room boundary is drawn and counted where it closes a room, mm.
 pub const BOUND: f32 = 10.0;
+/// Width and height of a new gate in a garden fence, mm (R18.11).
+pub const GATE_SIZE: (f32, f32) = (1000.0, 1200.0);
 
 /// Adds a room boundary to level `level` from `a` to `b` (R16.10): no wall, a line that
 /// closes a room with the walls (the open side of a shelter). Gives its id.
@@ -1241,12 +1243,17 @@ pub fn room_face_of(prj: &Project, level: u64, id: u64, left: bool, u: f32) -> O
 pub fn add_opening(prj: &mut Project, level: u64, wall: u64, opening: Opening, at: Option<f32>, size: Option<(f32, f32)>, sill: Option<f32>, swing: Swing, left: bool) -> Result<u64, String> {
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == wall).ok_or_else(|| tr_fmt!("No wall {}", wall))?;
-    if w.bound || w.glass {
+    // A garden fence takes gates (R18.11): doors in it, no windows.
+    if w.fence && opening != Opening::Door {
+        return Err(tr("A garden fence takes gates only").to_string());
+    }
+    if (w.bound && !w.fence) || w.glass {
         return Err(tr("A room boundary or a window front takes no doors or windows").to_string());
     }
+    let gate = w.fence;
     let (width, height, sill) = match opening {
         Opening::Door => {
-            let (w, h) = size.unwrap_or(DOOR_SIZE);
+            let (w, h) = size.unwrap_or(if gate { GATE_SIZE } else { DOOR_SIZE });
             (w, h, 0.0)
         }
         Opening::Window => {
@@ -1405,7 +1412,7 @@ pub fn blocked_stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, 
 fn opening_fits(walls: &[BuildingWall], wall: u64, at: f32, width: f32, own: u64) -> Result<(), String> {
     let w = walls.iter().find(|w| w.id == wall).ok_or_else(|| tr_fmt!("No wall {}", wall))?;
     let len = w.length();
-    if w.bound {
+    if w.bound && !w.fence {
         return Err(tr("A room boundary has no doors or windows").to_string());
     }
     if width < 100.0 || at < -0.5 || at + width > len + 0.5 {

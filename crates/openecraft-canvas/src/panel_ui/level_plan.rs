@@ -1037,12 +1037,24 @@ impl PanelUi {
             if w.bound {
                 let color = if active { pal.selected } else { pal.line };
                 if w.fence {
-                    // A fence closing an area (R17.12): drawn like a garden fence.
-                    let (a, b) = (to_screen(w.a), to_screen(w.b));
-                    painter.line_segment([a, b], Stroke::new(if active { 3.0 } else { 1.5 }, color));
-                    let n = (len / 2000.0).ceil().max(1.0) as usize;
-                    for k in 0..=n {
-                        painter.circle_filled(a + (b - a) * (k as f32 / n as f32), (walls::FENCE / 2.0 * zoom).max(2.0), color);
+                    // A fence closing an area (R17.12): drawn like a garden fence, open at
+                    // its gates (R18.11), a post at each side of one.
+                    let mut gates: Vec<(f32, f32)> = w.openings.iter().filter(|o| o.opening == Opening::Door).map(|o| (o.at, o.at + o.width)).collect();
+                    gates.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    let mut from = 0.0;
+                    let mut runs = Vec::new();
+                    for &(g0, g1) in &gates {
+                        runs.push((from, g0.max(from)));
+                        from = from.max(g1);
+                    }
+                    runs.push((from, len));
+                    for (u0, u1) in runs.into_iter().filter(|r| r.1 - r.0 > 0.5) {
+                        let (a, b) = (to_screen(w.at(u0, 0.0)), to_screen(w.at(u1, 0.0)));
+                        painter.line_segment([a, b], Stroke::new(if active { 3.0 } else { 1.5 }, color));
+                        let n = ((u1 - u0) / 2000.0).ceil().max(1.0) as usize;
+                        for k in 0..=n {
+                            painter.circle_filled(a + (b - a) * (k as f32 / n as f32), (walls::FENCE / 2.0 * zoom).max(2.0), color);
+                        }
                     }
                     let _ = h;
                     continue;
@@ -1622,6 +1634,16 @@ impl PanelUi {
             let tip = if w.fence { tr("A garden fence: it closes in the area with the walls and fences round it") } else { tr("No wall: it closes the room with the walls; nothing is built or mounted on it") };
             ui.label(egui::RichText::new(tip).weak().small());
             ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
+            // A gate in a garden fence (R18.11): a door of it, dragged and removed like one.
+            if w.fence && ui.button(tr("Add gate")).on_hover_text(tr("A gate in the middle of the fence; drag it along the fence, Del removes it")).clicked() {
+                self.status = match walls::add_opening(prj, level, w.id, Opening::Door, None, None, None, openecraft_core::model::panel::Swing::default(), true) {
+                    Ok(id) => {
+                        self.level_opening = Some(id);
+                        tr("Gate added").to_string()
+                    }
+                    Err(e) => e,
+                };
+            }
             if ui.button(if w.fence { tr("Remove fence") } else { tr("Remove room boundary") }).on_hover_text(tr("Removes the room boundary; its room stays where it can (Del)")).clicked() {
                 self.status = self.remove_wall(prj, level, w.id);
             }

@@ -1585,3 +1585,24 @@ fn a_cabinet_on_an_outer_wall_goes_along_with_it_and_out_of_its_doors() {
         assert!(hi <= o.at + 1.0 || lo >= o.at + o.width - 1.0, "beside the door {}..{}: {lo}..{hi}", o.at, o.at + o.width);
     }
 }
+
+#[test]
+fn a_garden_fence_takes_gates_and_no_windows() {
+    // R18.11: the gate is to a fence what the door is to a wall.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let fence = add_fence_path(&mut prj, level, [0.0, 0.0], [6000.0, 0.0]).unwrap();
+    let gate = add_opening(&mut prj, level, fence, Opening::Door, None, None, None, Swing::default(), true).unwrap();
+    let lv = level_of(&prj, level).unwrap();
+    let o = lv.walls.iter().find(|w| w.id == fence).unwrap().openings.iter().find(|o| o.id == gate).unwrap().clone();
+    assert_eq!((o.width, o.height), GATE_SIZE);
+    assert!((o.at - 2500.0).abs() < 0.5, "in the middle: {}", o.at);
+    assert!(add_opening(&mut prj, level, fence, Opening::Window, None, None, None, Swing::default(), true).is_err());
+    move_opening(&mut prj, level, gate, 4000.0).unwrap();
+    assert!((wall_opening(&prj, level, gate).unwrap().1.at - 4000.0).abs() < 0.5);
+    remove_opening(&mut prj, level, gate).unwrap();
+    // A room boundary still takes none.
+    let bound = add_bound(&mut prj, level, [0.0, 3000.0], [6000.0, 3000.0]).unwrap();
+    assert!(add_opening(&mut prj, level, bound, Opening::Door, None, None, None, Swing::default(), true).is_err());
+}

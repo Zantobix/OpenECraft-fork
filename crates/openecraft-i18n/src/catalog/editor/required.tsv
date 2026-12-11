@@ -116,6 +116,7 @@ A format of more than {} steps is slow; one may take at most {}	Ein Format mit m
 A frame behind the door that swings out on its hinges: click the cabinet in the 3D view (or the face shown) to put it in, then drag its grips to move it	Rahmen hinter der Tür, der an seinen Scharnieren ausschwenkt: in der 3D-Ansicht auf den Schrank klicken (oder auf die gezeigte Fläche), um ihn einzusetzen; danach an seinen Griffen ziehen, um ihn zu verschieben	Cadre derrière la porte qui pivote sur ses charnières : cliquez sur l'armoire dans la vue 3D (ou sur la face affichée) pour le poser, puis faites glisser ses poignées pour le déplacer	Bastidor detrás de la puerta que pivota sobre sus bisagras: haga clic en el armario en la vista 3D (o en la cara mostrada) para colocarlo y arrastre después sus tiradores para moverlo
 A further view of the model beside the others, at the same scale	Eine weitere Ansicht des Modells neben den anderen, im gleichen Maßstab	Une vue supplémentaire du modèle à côté des autres, à la même échelle	Otra vista del modelo junto a las demás, a la misma escala
 A garden fence: it closes in the area with the walls and fences round it	Ein Gartenzaun: Er schließt die Fläche mit den Wänden und Zäunen ringsum ein	Une clôture de jardin : elle ferme la surface avec les murs et clôtures autour	Una valla de jardín: cierra el área con los muros y vallas de alrededor
+A gate in the middle of the fence; drag it along the fence, Del removes it	Ein Tor in der Mitte des Zauns; am Zaun entlang ziehen, Entf entfernt es	Un portail au milieu de la clôture ; le faire glisser le long de la clôture, Suppr le supprime	Un portón en el centro de la valla; arrástrelo a lo largo de la valla, Supr lo elimina
 A hidden or locked layer cannot take new items	Eine ausgeblendete oder gesperrte Ebene nimmt keine neuen Elemente auf	Un calque masqué ou verrouillé ne peut pas recevoir de nouveaux éléments	Una capa oculta o bloqueada no puede recibir elementos nuevos
 A large text across every page, e.g. DRAFT while a revision is being prepared; texts take placeholders, empty: no stamp.	Ein großer Text quer über jede Seite, z. B. ENTWURF, während eine Revision vorbereitet wird; Texte nehmen Platzhalter, leer: kein Stempel.	Un grand texte en travers de chaque page, p. ex. BROUILLON pendant la préparation d'une révision ; les textes acceptent des variables, vide : pas de tampon.	Un texto grande a través de cada página, p. ej. BORRADOR mientras se prepara una revisión; los textos admiten marcadores, vacío: sin sello.
 A level below the lowest one	Eine Etage unter der untersten	Un niveau sous le plus bas	Un nivel bajo el más bajo
@@ -188,6 +189,7 @@ Add default property	Standardeigenschaft hinzufügen	Ajouter une propriété par
 Add dimension	Bemaßung hinzufügen	Ajouter une cote	Añadir cota
 Add filter	Filter hinzufügen	Ajouter un filtre	Añadir filtro
 Add folder…	Ordner hinzufügen…	Ajouter un dossier…	Añadir carpeta…
+Add gate	Tor einsetzen	Ajouter un portail	Añadir portón
 Add group	Gruppe hinzufügen	Ajouter un groupe	Añadir grupo
 Add missing parts of the example catalog	Fehlende Artikel des Beispielkatalogs hinzufügen	Ajouter les articles manquants du catalogue d'exemple	Añadir los artículos que faltan del catálogo de ejemplo
 Add node	Knoten hinzufügen	Ajouter un nœud	Añadir nodo
@@ -1337,6 +1339,7 @@ Gap between docked texts	Abstand zwischen angedockten Texten	Écart entre textes
 Garden fence	Gartenzaun	Clôture de jardin	Valla de jardín
 Garden fence removed	Gartenzaun entfernt	Clôture de jardin supprimée	Valla de jardín eliminada
 Garden fence selected: Del removes it	Gartenzaun gewählt: Entf entfernt ihn	Clôture de jardin sélectionnée : Suppr la supprime	Valla de jardín seleccionada: Supr la elimina
+Gate added	Tor eingesetzt	Portail ajouté	Portón añadido
 Gather windows	Programmfenster einsammeln	Rassembler les fenêtres	Reunir las ventanas
 Gemini subscription (Gemini CLI)	Gemini-Abo (Gemini CLI)	Abonnement Gemini (Gemini CLI)	Suscripción de Gemini (Gemini CLI)
 General supply meter	Zähler Allgemeinstrom	Compteur des services généraux	Contador de servicios comunes
