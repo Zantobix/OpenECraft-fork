@@ -2003,7 +2003,7 @@ fn sync_moved(prj: &mut Project, level: u64, moved: Option<(&BuildingWall, [f32;
     let mut cabinets = cabinet_anchors(prj, level);
     // A cabinet hanging on the wall moved goes along with it (R16.20).
     if let Some((w, by)) = moved {
-        for c in cabinets.iter_mut().filter(|c| super::wall_mounted(&prj.layout.enclosures[c.0])) {
+        for c in cabinets.iter_mut().filter(|c| enclosure_by_id(prj, c.0).is_some_and(|ci| super::wall_mounted(&prj.layout.enclosures[ci]))) {
             if axis_gap(w, c.4) <= w.thickness / 2.0 + 50.0 {
                 for q in [&mut c.1, &mut c.3, &mut c.4] {
                     *q = [q[0] + by[0], q[1] + by[1]];
@@ -2103,7 +2103,7 @@ fn cabinet_anchors(prj: &Project, level: u64) -> Vec<Cabinet> {
                 let f = super::footprint(prj, ri, ci);
                 let mid = [(f[0][0] + f[2][0]) / 2.0 + site.x, (f[0][1] + f[2][1]) / 2.0 + site.z];
                 let rear = [(f[0][0] + f[1][0]) / 2.0 + site.x, (f[0][1] + f[1][1]) / 2.0 + site.z];
-                out.push((ci, [p.x + site.x, p.z + site.z], p.angle, mid, rear));
+                out.push((layout.enclosures[ci].id, [p.x + site.x, p.z + site.z], p.angle, mid, rear));
             }
         }
     }
@@ -2113,12 +2113,19 @@ fn cabinet_anchors(prj: &Project, level: u64) -> Vec<Cabinet> {
 /// The cabinets of `cabinets` at their place in the building again, in the room they
 /// stand in now, pushed back inside it where its walls moved in (R8.5: a cabinet never
 /// stands in a wall).
-/// A cabinet of [`cabinet_anchors`]: its index, rear left corner, angle, middle and
+/// A cabinet of [`cabinet_anchors`]: its id (rooms merged by a wall taken away shift
+/// the indices, R19), rear left corner, angle, middle and
 /// middle of its rear.
-type Cabinet = (usize, [f32; 2], f32, [f32; 2], [f32; 2]);
+type Cabinet = (u64, [f32; 2], f32, [f32; 2], [f32; 2]);
+
+/// The index of the enclosure `id` now.
+fn enclosure_by_id(prj: &Project, id: u64) -> Option<usize> {
+    prj.layout.enclosures.iter().position(|e| e.id == id)
+}
 
 fn recabinet(prj: &mut Project, level: u64, cabinets: &[Cabinet]) {
-    for &(ci, at, angle, mid, _) in cabinets {
+    for &(id, at, angle, mid, _) in cabinets {
+        let Some(ci) = enclosure_by_id(prj, id) else { continue };
         // In the room its middle is in now (a wall drawn across its room, R16.25), else
         // in its own.
         let Some(room) = room_with(prj, level, mid).or_else(|| super::room_of(&prj.layout, ci)) else { continue };

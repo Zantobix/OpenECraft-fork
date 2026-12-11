@@ -639,6 +639,24 @@ fn a_cabinet_keeps_its_place_and_out_of_a_moved_wall() {
 }
 
 #[test]
+fn taking_away_the_wall_between_two_rooms_keeps_their_cabinet() {
+    // R19: the rooms become one, the indices of the enclosures after them shift.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    let ku = add_space(&mut prj, level, "+KU", Some([5000.0, 1500.0]), None, false).unwrap();
+    let id = prj.new_id();
+    prj.layout.enclosures.push(Enclosure { id, name: "+UV1".into(), width: 550.0, height: 1100.0, depth: 140.0, ..Default::default() });
+    let ci = prj.layout.enclosures.len() - 1;
+    let on_wall = crate::panel::against_wall(&prj, ku, ci, SitePlace { x: 1000.0, z: 0.0, angle: 0.0 });
+    crate::panel::set_room(&mut prj, ci, Some(ku), Some(on_wall)).unwrap();
+    let rooms = crate::panel::rooms(&prj.layout).len();
+    set_wall(&mut prj, level, w[4], None, None, None, true).unwrap();
+    assert_eq!(crate::panel::rooms(&prj.layout).len(), rooms - 1, "one room now");
+    let ci = prj.layout.enclosures.iter().position(|e| e.id == id).expect("the cabinet is still there");
+    assert!(crate::panel::room_of(&prj.layout, ci).is_some(), "in the room");
+}
+
+#[test]
 fn a_cabinet_on_a_wall_turned_aslant_turns_with_it() {
     // R16.20: the end of the inner wall at the rear moved 600 mm along it.
     let (mut prj, level, w) = house();
