@@ -1211,18 +1211,34 @@ impl PanelUi {
                 placed.push(r);
                 painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
                 painter.galley(r.min + vec2(3.0, 1.0), galley, pal.text);
-                // The angle: from the line along x at its start round to the wall.
+                // The angles at both ends (R18.2): from the line along x through the end round
+                // to the wall, and the angle beside it to the line the other way along x.
                 if turn && len > 60.0 * px {
                     let radius = 34.0 * px;
-                    let at = |t: f32, r: f32| to_screen([w.a[0] + t.cos() * r, w.a[1] + t.sin() * r]);
-                    painter.extend(Shape::dashed_line(&[at(0.0, 0.0), at(0.0, radius * 1.4)], ink, 4.0, 3.0));
-                    let arc: Vec<Pos2> = (0..=24).map(|k| at(angle * k as f32 / 24.0, radius)).collect();
-                    painter.add(Shape::line(arc, ink));
-                    let label = painter.layout_no_wrap(format!("{}°", openecraft_i18n::decimal(f64::from(angle.to_degrees()), 1)), egui::FontId::proportional(11.0), pal.text);
-                    let c = at(angle / 2.0, radius + 14.0 * px);
-                    let r = Rect::from_center_size(c, label.size() + vec2(6.0, 2.0));
-                    painter.rect_filled(r, 2.0, pal.paper.gamma_multiply(0.9));
-                    painter.galley(r.min + vec2(3.0, 1.0), label, pal.text);
+                    let back = (w.a[1] - w.b[1]).atan2(w.a[0] - w.b[0]);
+                    for (o, dir) in [(w.a, angle), (w.b, back)] {
+                        let at = |t: f32, r: f32| to_screen([o[0] + t.cos() * r, o[1] + t.sin() * r]);
+                        painter.extend(Shape::dashed_line(&[at(std::f32::consts::PI, radius * 1.4), at(0.0, radius * 1.4)], ink, 4.0, 3.0));
+                        // Round from +x to the wall, and from the wall on to -x.
+                        let side = if dir >= 0.0 { std::f32::consts::PI } else { -std::f32::consts::PI };
+                        for (from, to, r) in [(0.0, dir, radius), (dir, side, radius * 0.7)] {
+                            let arc: Vec<Pos2> = (0..=24).map(|k| at(from + (to - from) * k as f32 / 24.0, r)).collect();
+                            painter.add(Shape::line(arc, ink));
+                            let deg = (to - from).abs().to_degrees();
+                            let label = painter.layout_no_wrap(format!("{}°", openecraft_i18n::decimal(f64::from(deg), 1)), egui::FontId::proportional(11.0), pal.text);
+                            let c = at((from + to) / 2.0, r + 14.0 * px);
+                            let mut lr = Rect::from_center_size(c, label.size() + vec2(6.0, 2.0));
+                            for _ in 0..4 {
+                                if !placed.iter().any(|x| x.intersects(lr)) {
+                                    break;
+                                }
+                                lr = lr.translate(vec2(0.0, lr.height() + 1.0) * if (from + to) / 2.0 >= 0.0 { 1.0 } else { -1.0 });
+                            }
+                            placed.push(lr);
+                            painter.rect_filled(lr, 2.0, pal.paper.gamma_multiply(0.9));
+                            painter.galley(lr.min + vec2(3.0, 1.0), label, pal.text);
+                        }
+                    }
                 }
             }
         }
