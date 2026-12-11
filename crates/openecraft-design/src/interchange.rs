@@ -5,9 +5,12 @@
 //! import would change ([`Proposal`]); [`apply`] makes the change, which the caller
 //! records as one step. A record that matches more than one object, or whose tag or
 //! foreign ID another record of the file names already, is listed as ambiguous, never
-//! guessed. Nothing is
-//! deleted: an object the file does not name stays.
+//! guessed. An [`ImportScheme`] of the project says which columns of the file hold the
+//! tag, the ID and the fields ([`map`], [`propose_with`]) and what happens to a device of
+//! the system the file no longer names: it stays, is listed, or is proposed for deletion.
+//! Without one an object the file does not name stays.
 
+use crate::model::integration::{ImportScheme, Missing};
 use crate::model::{DeviceData, PartRef, Project};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,6 +41,10 @@ pub struct Record {
     /// Field values by name ([`DEVICE_FIELDS`]); other names are listed as ignored.
     #[serde(default)]
     pub fields: BTreeMap<String, String>,
+    /// Every column of the record as the file names it, for an [`ImportScheme`]; empty:
+    /// the scheme reads `key` as the column `tag`, `foreign` as `id` and the fields.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub source: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +63,11 @@ pub enum Action {
     Unchanged,
     /// The record matches no object in one way: listed, not imported.
     Ambiguous,
+    /// A device of the system the file no longer names, listed (scheme rule `mark`, or
+    /// `delete` for a device used beside the device list).
+    Missing,
+    /// A device of the system the file no longer names, deleted when the row is chosen.
+    Delete,
 }
 
 /// How a record found its object.
@@ -103,6 +115,32 @@ pub struct Proposal {
     pub ignored: BTreeSet<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub left_out: Vec<String>,
+    /// The import scheme it was made with; empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub scheme: String,
+    /// What the scheme found of its columns in the file, and the columns it does not read.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub columns: Vec<ColumnStatus>,
+}
+
+/// A column of the file as an [`ImportScheme`] sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ColumnStatus {
+    pub column: String,
+    /// What the column fills: a field, `tag` or `id`; empty for an ignored column.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub field: String,
+    pub status: Status,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    Found,
+    /// The scheme names the column, the file has none of that name.
+    Missing,
+    /// The file has the column, the scheme does not read it.
+    Ignored,
 }
 
 impl Proposal {
@@ -112,13 +150,13 @@ impl Proposal {
 
     /// Whether applying it changes the project.
     pub fn changes_anything(&self) -> bool {
-        self.rows.iter().any(|r| matches!(r.action, Action::Add | Action::Change) || r.records_key)
+        self.rows.iter().any(|r| matches!(r.action, Action::Add | Action::Change | Action::Delete) || r.records_key)
     }
 
     /// The proposal with only the rows of the given device tags, the user's choice in a
     /// preview; ambiguous rows are left out, they change nothing anyway.
     pub fn only(&self, keys: &BTreeSet<String>) -> Proposal {
-        let rows = self.rows.iter().filter(|r| r.action != Action::Ambiguous && keys.contains(&r.key)).cloned().collect();
+        let rows = self.rows.iter().filter(|r| !matches!(r.action, Action::Ambiguous | Action::Missing) && keys.contains(&r.key)).cloned().collect();
         Proposal { rows, ..self.clone() }
     }
 }
@@ -126,20 +164,152 @@ impl Proposal {
 /// Reads a device list (CSV, separated by `;` or `,`, the first line naming the columns):
 /// `tag` (or `BMK`), `id` (the foreign ID, may be missing), the [`DEVICE_FIELDS`] and other
 /// columns, which [`propose`] lists as ignored. Column names are matched without case.
+/// Every column is kept as the file names it ([`Record::source`]), so that an
+/// [`ImportScheme`] can read a file whose columns have other names.
 pub fn device_csv(text: &str, system: &str) -> Result<Incoming, String> {
     let mut rows = openecraft_parts::parse_csv(text.trim_start_matches('\u{feff}')).into_iter();
-    let header: Vec<String> = rows.next().unwrap_or_default().iter().map(|h| h.trim().to_lowercase()).collect();
+    let names: Vec<String> = rows.next().unwrap_or_default().iter().map(|h| h.trim().to_string()).collect();
+    let header: Vec<String> = names.iter().map(|h| h.to_lowercase()).collect();
     let column = |names: &[&str]| header.iter().position(|h| names.contains(&h.as_str()));
-    let tag = column(&["tag", "bmk"]).ok_or_else(|| openecraft_i18n::tr_fmt!("The file has no column {}", "tag"))?;
-    let id = column(&["id"]);
+    let (tag, id) = (column(&["tag", "bmk"]), column(&["id"]));
     let records = rows
+        .filter(|row| row.iter().any(|c| !c.trim().is_empty()))
         .map(|row| {
             let cell = |i: usize| row.get(i).map_or("", |c| c.trim()).to_string();
-            let fields = header.iter().enumerate().filter(|(i, h)| *i != tag && Some(*i) != id && !h.is_empty()).map(|(i, h)| (h.clone(), cell(i))).collect();
-            Record { kind: Kind::Device, foreign: id.map(cell).unwrap_or_default(), key: cell(tag), fields }
+            let fields = header.iter().enumerate().filter(|(i, h)| Some(*i) != tag && Some(*i) != id && !h.is_empty()).map(|(i, h)| (h.clone(), cell(i))).collect();
+            let source = names.iter().enumerate().filter(|(_, n)| !n.is_empty()).map(|(i, n)| (n.clone(), cell(i))).collect();
+            Record { kind: Kind::Device, foreign: id.map(cell).unwrap_or_default(), key: tag.map(cell).unwrap_or_default(), fields, source }
         })
         .collect();
     Ok(Incoming { system: system.to_string(), records, left_out: Vec::new() })
+}
+
+/// Converts a value of the file by the steps of `expr`, separated by `|`: `trim`, `upper`,
+/// `lower`, `prefix:<text>` and `suffix:<text>` (added unless the value has it already),
+/// `strip:<text>` (removed from the start), `replace:<old>=<new>`. An empty value stays
+/// empty.
+pub fn convert(value: &str, expr: &str) -> Result<String, String> {
+    let mut v = value.trim().to_string();
+    for step in expr.split('|').map(str::trim).filter(|s| !s.is_empty()) {
+        let (name, arg) = step.split_once(':').unwrap_or((step, ""));
+        if v.is_empty() {
+            continue;
+        }
+        v = match name.trim() {
+            "trim" => v.trim().to_string(),
+            "upper" => v.to_uppercase(),
+            "lower" => v.to_lowercase(),
+            "prefix" if v.starts_with(arg) => v,
+            "prefix" => format!("{arg}{v}"),
+            "suffix" if v.ends_with(arg) => v,
+            "suffix" => format!("{v}{arg}"),
+            "strip" => v.strip_prefix(arg).map(str::to_string).unwrap_or(v),
+            "replace" => match arg.split_once('=') {
+                Some((old, new)) if !old.is_empty() => v.replace(old, new),
+                _ => return Err(openecraft_i18n::tr_fmt!("Unknown conversion: {}", step)),
+            },
+            _ => return Err(openecraft_i18n::tr_fmt!("Unknown conversion: {}", step)),
+        };
+    }
+    Ok(v)
+}
+
+/// Why a scheme cannot be used: no name, no tag column, an unknown field or conversion.
+pub fn check_scheme(s: &ImportScheme) -> Result<(), String> {
+    if s.name.trim().is_empty() {
+        return Err(openecraft_i18n::tr("An import scheme needs a name").to_string());
+    }
+    if s.key.is_empty() {
+        return Err(openecraft_i18n::tr("An import scheme needs the column of the device tag").to_string());
+    }
+    if let Some(f) = s.fields.iter().find(|f| !DEVICE_FIELDS.contains(&f.field.as_str())) {
+        return Err(openecraft_i18n::tr_fmt!("Unknown field: {}", f.field));
+    }
+    for c in std::iter::once(&s.key).chain([&s.id]).chain(s.fields.iter().map(|f| &f.from)) {
+        convert("x", &c.convert)?;
+    }
+    Ok(())
+}
+
+/// Adds the import scheme to the project, or replaces the one of its name; fields without a
+/// column are left out.
+pub fn put_scheme(prj: &mut Project, mut scheme: ImportScheme) -> Result<(), String> {
+    scheme.fields.retain(|f| !f.from.is_empty());
+    check_scheme(&scheme)?;
+    let schemes = &mut prj.integration.import_schemes;
+    match schemes.iter_mut().find(|s| s.name == scheme.name) {
+        Some(old) => *old = scheme,
+        None => schemes.push(scheme),
+    }
+    Ok(())
+}
+
+/// Removes the import scheme of the name; whether there was one.
+pub fn remove_scheme(prj: &mut Project, name: &str) -> bool {
+    let before = prj.integration.import_schemes.len();
+    prj.integration.import_schemes.retain(|s| s.name != name);
+    prj.integration.import_schemes.len() != before
+}
+
+/// The import scheme of the name in the project.
+pub fn scheme<'a>(prj: &'a Project, name: &str) -> Result<&'a ImportScheme, String> {
+    prj.integration.import_schemes.iter().find(|s| s.name == name).ok_or_else(|| openecraft_i18n::tr_fmt!("No import scheme named {}", name))
+}
+
+/// The columns of the file as it names them, sorted.
+pub fn file_columns(incoming: &Incoming) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for r in &incoming.records {
+        let names: Vec<&String> = if r.source.is_empty() { r.fields.keys().collect() } else { r.source.keys().collect() };
+        for n in names {
+            if !out.iter().any(|c| c.eq_ignore_ascii_case(n.trim())) {
+                out.push(n.trim().to_string());
+            }
+        }
+    }
+    out
+}
+
+/// The records of `incoming` read by `scheme`: tag, ID and fields from the columns it names,
+/// converted; and what it found of its columns in the file. A column is matched without case.
+pub fn map(incoming: &Incoming, scheme: &ImportScheme) -> Result<(Incoming, Vec<ColumnStatus>), String> {
+    check_scheme(scheme)?;
+    let source = |r: &Record| -> BTreeMap<String, String> {
+        if !r.source.is_empty() {
+            return r.source.iter().map(|(k, v)| (k.trim().to_lowercase(), v.clone())).collect();
+        }
+        let mut s: BTreeMap<String, String> = r.fields.iter().map(|(k, v)| (k.to_lowercase(), v.clone())).collect();
+        s.insert("tag".into(), r.key.clone());
+        s.insert("id".into(), r.foreign.clone());
+        s
+    };
+    let file = file_columns(incoming);
+    let wanted: Vec<(&str, &crate::model::integration::ColumnMap)> =
+        std::iter::once(("tag", &scheme.key)).chain((!scheme.id.is_empty()).then_some(("id", &scheme.id))).chain(scheme.fields.iter().map(|f| (f.field.as_str(), &f.from))).collect();
+    let has = |c: &str| incoming.records.iter().any(|r| source(r).contains_key(&c.trim().to_lowercase()));
+    let mut columns: Vec<ColumnStatus> = wanted
+        .iter()
+        .map(|(field, c)| ColumnStatus { column: c.column.trim().to_string(), field: field.to_string(), status: if has(&c.column) { Status::Found } else { Status::Missing } })
+        .collect();
+    if !incoming.records.is_empty() && !has(&scheme.key.column) {
+        return Err(openecraft_i18n::tr_fmt!("The file has no column {}", scheme.key.column.trim()));
+    }
+    columns.extend(file.iter().filter(|c| !wanted.iter().any(|(_, w)| w.column.trim().eq_ignore_ascii_case(c))).map(|c| ColumnStatus { column: c.clone(), field: String::new(), status: Status::Ignored }));
+    let value = |s: &BTreeMap<String, String>, c: &crate::model::integration::ColumnMap| convert(s.get(&c.column.trim().to_lowercase()).map_or("", String::as_str), &c.convert);
+    let mut records = Vec::with_capacity(incoming.records.len());
+    for r in &incoming.records {
+        let s = source(r);
+        let mut fields = BTreeMap::new();
+        for f in &scheme.fields {
+            if s.contains_key(&f.from.column.trim().to_lowercase()) {
+                fields.insert(f.field.clone(), value(&s, &f.from)?);
+            }
+        }
+        let foreign = if scheme.id.is_empty() { String::new() } else { value(&s, &scheme.id)? };
+        records.push(Record { kind: r.kind, foreign, key: value(&s, &scheme.key)?, fields, source: BTreeMap::new() });
+    }
+    let system = if scheme.system.trim().is_empty() { incoming.system.clone() } else { scheme.system.trim().to_string() };
+    Ok((Incoming { system, records, left_out: incoming.left_out.clone() }, columns))
 }
 
 /// The value of a field of a device row.
@@ -154,6 +324,77 @@ fn device_field(d: Option<&DeviceData>, field: &str) -> String {
 
 /// What importing `incoming` into `prj` would do.
 pub fn propose(prj: &Project, incoming: &Incoming) -> Result<Proposal, String> {
+    propose_with(prj, incoming, None)
+}
+
+/// What importing `incoming` into `prj` read by `scheme` ([`map`]) would do, with the rows of
+/// the devices of the system the file no longer names that its rule asks for.
+pub fn propose_with(prj: &Project, incoming: &Incoming, scheme: Option<&ImportScheme>) -> Result<Proposal, String> {
+    let Some(scheme) = scheme else {
+        if !incoming.records.is_empty() && incoming.records.iter().all(|r| r.key.trim().is_empty()) {
+            return Err(openecraft_i18n::tr_fmt!("The file has no column {}", "tag"));
+        }
+        return propose_records(prj, incoming);
+    };
+    let (mapped, columns) = map(incoming, scheme)?;
+    let mut out = propose_records(prj, &mapped)?;
+    out.scheme = scheme.name.clone();
+    out.columns = columns;
+    if scheme.missing != Missing::Leave {
+        missing_rows(prj, &mapped, scheme.missing, &mut out);
+    }
+    Ok(out)
+}
+
+/// The rows of the devices with a key of the system that no record of the file names.
+fn missing_rows(prj: &Project, incoming: &Incoming, rule: Missing, out: &mut Proposal) {
+    let named: BTreeSet<u64> = out.rows.iter().filter_map(|r| r.object).collect();
+    let foreigns: BTreeSet<&str> = incoming.records.iter().map(|r| r.foreign.trim()).collect();
+    let tags: BTreeSet<&str> = incoming.records.iter().map(|r| r.key.trim()).collect();
+    let tag_of: std::collections::HashMap<u64, &str> = prj.names.iter().map(|(t, id)| (*id, t.as_str())).collect();
+    let used = used_beside_device_list(prj);
+    for k in prj.foreign_keys.of_system(&out.system) {
+        let (foreign, object) = (k.foreign, k.object);
+        let Some(tag) = tag_of.get(&object).copied() else { continue };
+        if named.contains(&object) || foreigns.contains(foreign) || tags.contains(tag) || !prj.devices.contains_key(tag) {
+            continue;
+        }
+        let (action, reason) = match rule {
+            Missing::Delete if used.contains(tag) => (Action::Missing, openecraft_i18n::tr("Not in the file; it is used on pages or in the layout, so it is not deleted").to_string()),
+            Missing::Delete => (Action::Delete, openecraft_i18n::tr("Not in the file").to_string()),
+            _ => (Action::Missing, openecraft_i18n::tr("Not in the file").to_string()),
+        };
+        out.rows.push(Row { kind: Kind::Device, key: tag.to_string(), foreign: foreign.to_string(), action, object: Some(object), matched: Some(Matched::ForeignKey), changes: Vec::new(), reason, records_key: false });
+    }
+}
+
+/// The device tags used beside the device list: on pages, in the layout (also as owner), as
+/// terminal strips, plugs, PLC cards, in harnesses, at field accessories and in parked options
+/// (the holders `Project::bind_devices` binds). Deleting the row of such a device deletes nothing.
+fn used_beside_device_list(prj: &Project) -> BTreeSet<&str> {
+    let parked = prj.model_options.options.iter().flat_map(|o| &o.parked).flat_map(|p| match &p.item {
+        crate::model::options::Item::Symbol(s) => vec![s.tag.as_str()],
+        crate::model::options::Item::Page(pg) => pg.symbols.iter().map(|s| s.tag.as_str()).collect(),
+        _ => Vec::new(),
+    });
+    let harnesses = prj.harnesses.iter().flat_map(|h| {
+        let ends = h.connections.iter().flatten().map(|e| crate::model::device_ref::point_tag(e.as_str()));
+        ends.chain(h.nodes.iter().flat_map(|n| n.connectors.iter().map(|c| c.as_str()))).chain(h.ends.iter().map(|e| e.device.as_str()))
+    });
+    let layout = prj.layout.enclosures.iter().flat_map(|e| e.items.iter().flat_map(|i| [i.tag.as_str(), i.owner_device.as_str()]).chain([e.device_tag.as_str(), e.owner_device.as_str()]));
+    prj.pages
+        .iter()
+        .flat_map(|pg| pg.symbols.iter())
+        .map(|s| s.tag.as_str())
+        .chain(prj.strips.keys().chain(prj.plugs.keys()).chain(prj.plc_cards.keys()).map(String::as_str))
+        .chain(layout)
+        .chain(harnesses)
+        .chain(prj.field.accessories.iter().map(|a| a.at.as_str()))
+        .chain(parked)
+        .collect()
+}
+
+fn propose_records(prj: &Project, incoming: &Incoming) -> Result<Proposal, String> {
     let system = incoming.system.trim();
     if system.is_empty() {
         return Err(openecraft_i18n::tr_fmt!("Missing parameter: {}", "system"));
@@ -231,9 +472,14 @@ pub fn propose(prj: &Project, incoming: &Incoming) -> Result<Proposal, String> {
 }
 
 /// Makes the change of `proposal` (from [`propose`] on this project): new devices, changed
-/// fields and the foreign keys of the rows that record one. Ambiguous rows change nothing.
+/// fields, the foreign keys of the rows that record one and the deleted devices (their
+/// foreign key stays, so that a later import says the device was deleted here). Ambiguous
+/// and missing rows change nothing.
 pub fn apply(prj: &mut Project, proposal: &Proposal) {
-    for row in proposal.rows.iter().filter(|r| r.action != Action::Ambiguous) {
+    for row in proposal.rows.iter().filter(|r| r.action == Action::Delete) {
+        prj.devices.remove(&row.key);
+    }
+    for row in proposal.rows.iter().filter(|r| matches!(r.action, Action::Add | Action::Change | Action::Unchanged)) {
         let d = prj.devices.entry(row.key.clone()).or_default();
         for c in &row.changes {
             match c.field.as_str() {
@@ -247,7 +493,7 @@ pub fn apply(prj: &mut Project, proposal: &Proposal) {
         }
     }
     prj.sync_device_ids();
-    for row in proposal.rows.iter().filter(|r| r.records_key && r.action != Action::Ambiguous) {
+    for row in proposal.rows.iter().filter(|r| r.records_key && matches!(r.action, Action::Add | Action::Change | Action::Unchanged)) {
         if let Some(id) = prj.device_id(&row.key) {
             prj.foreign_keys.put(&proposal.system, &row.foreign, Some(id));
         }

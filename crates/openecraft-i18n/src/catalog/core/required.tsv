@@ -127,6 +127,8 @@ An address expected instead of {}	Statt {} wird eine Adresse erwartet	Une adress
 An enclosure or panel item shows a tag other than the name of its device	Ein Gehäuse oder Aufbauelement zeigt ein anderes Kennzeichen als der Name seines Betriebsmittels	Une enveloppe ou un élément d'implantation affiche un repère autre que le nom de son appareil	Una envolvente o un elemento de montaje muestra una designación distinta del nombre de su aparato
 An image of the PDF file cannot be read: {}	Ein Bild der PDF-Datei kann nicht gelesen werden: {}	Une image du fichier PDF ne peut pas être lue : {}	No se puede leer una imagen del archivo PDF: {}
 An image of the PDF file has no size or is too large	Ein Bild der PDF-Datei hat keine Größe oder ist zu groß	Une image du fichier PDF n'a pas de taille ou est trop grande	Una imagen del archivo PDF no tiene tamaño o es demasiado grande
+An import scheme needs a name	Ein Importschema braucht einen Namen	Un schéma d'importation a besoin d'un nom	Un esquema de importación necesita un nombre
+An import scheme needs the column of the device tag	Ein Importschema braucht die Spalte des Betriebsmittelkennzeichens	Un schéma d'importation a besoin de la colonne du repère d'appareil	Un esquema de importación necesita la columna de la designación de dispositivo
 An option cannot hide all pages	Eine Option kann nicht alle Seiten ausblenden	Une option ne peut pas masquer toutes les pages	Una opción no puede ocultar todas las páginas
 Analog input module	Analogeingabebaugruppe	Module d'entrées analogiques	Módulo de entradas analógicas
 Analog output module	Analogausgabebaugruppe	Module de sorties analogiques	Módulo de salidas analógicas
@@ -1445,6 +1447,7 @@ Not an Excel workbook (.xlsx)	Keine Excel-Arbeitsmappe (.xlsx)	Pas un classeur E
 Not an image	Kein Bild	Pas une image	No es una imagen
 Not bounds as min..max: {}	Keine Grenzen als min..max: {}	Pas des bornes de la forme min..max : {}	No son límites como min..max: {}
 Not connected	Nicht aufgelegt	Non raccordé	No conectado
+Not in the file; it is used on pages or in the layout, so it is not deleted	Nicht in der Datei; es wird auf Seiten oder im Aufbau verwendet und daher nicht gelöscht	Absent du fichier ; il est utilisé sur des pages ou dans l'implantation, il n'est donc pas supprimé	No está en el archivo; se usa en páginas o en la disposición, por lo que no se elimina
 Not in the single-line diagram	Nicht im Übersichtsschaltplan	Absent du schéma unifilaire	No está en el esquema unifilar
 Not of the form the reader takes: {}	Nicht in der Form, die der Leser annimmt: {}	Pas de la forme que le lecteur accepte : {}	No tiene la forma que acepta el lector: {}
 Nothing to show in this model view	Diese Modellansicht zeigt nichts	Rien à afficher dans cette vue du modèle	Esta vista del modelo no muestra nada
@@ -2575,6 +2578,7 @@ Units {} to {} are outside the rack ({} U)	Die Einheiten {} bis {} liegen außer
 Units {} to {} are taken by {}	Die Einheiten {} bis {} sind durch {} belegt	Les unités {} à {} sont occupées par {}	Las unidades {} a {} están ocupadas por {}
 Unknown attribute target: {} (tag, function_text, label, part or device.<property>)	Unbekanntes Attributziel: {} (tag, function_text, label, part oder device.<Eigenschaft>)	Cible d'attribut inconnue : {} (tag, function_text, label, part ou device.<propriété>)	Destino de atributo desconocido: {} (tag, function_text, label, part o device.<propiedad>)
 Unknown cable {}	Unbekanntes Kabel {}	Câble inconnu {}	Cable desconocido {}
+Unknown conversion: {}	Unbekannte Umrechnung: {}	Conversion inconnue : {}	Conversión desconocida: {}
 Unknown copy scope {}: give full, without_reports, header or interactive	Unbekannter Kopierumfang {}: full, without_reports, header oder interactive angeben	Étendue de copie {} inconnue : indiquez full, without_reports, header ou interactive	Alcance de copia {} desconocido: indique full, without_reports, header o interactive
 Unknown flag {} of a regular expression (use i, m, s or x)	Unbekannte Option {} eines regulären Ausdrucks (i, m, s oder x verwenden)	Option {} inconnue d'une expression régulière (utilisez i, m, s ou x)	Opción {} desconocida de una expresión regular (use i, m, s o x)
 Unknown function {}	Unbekannte Funktion {}	Fonction inconnue {}	Función desconocida {}

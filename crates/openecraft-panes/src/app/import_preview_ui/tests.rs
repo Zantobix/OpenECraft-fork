@@ -110,3 +110,48 @@ fn discarding_closes_the_preview() {
     st.discard();
     assert!(!st.open && st.source.is_none() && st.checked.is_empty());
 }
+
+const ERP: &str = "Kennzeichen;Materialnr;Bezeichnung\nK1;100;Main contactor\nF1;101;Breaker\n";
+
+#[test]
+fn a_scheme_is_edited_saved_as_one_step_and_reads_the_file() {
+    let mut session = Session::new(Project::default(), None);
+    let mut st = preview(&session, ERP);
+    assert!(matches!(st.proposal, Some(Err(_))), "no tag column without a scheme");
+    assert_eq!(st.file_columns(), ["Bezeichnung", "Kennzeichen", "Materialnr"]);
+    st.edit_scheme(&session);
+    let draft = st.draft.as_mut().unwrap();
+    assert_eq!(draft.fields.len(), interchange::DEVICE_FIELDS.len(), "a row for every field");
+    draft.name = "ERP".into();
+    draft.key = ColumnMap { column: "Kennzeichen".into(), convert: "prefix:-".into() };
+    draft.id.column = "Materialnr".into();
+    draft.fields[0].from.column = "Bezeichnung".into();
+    draft.missing = Missing::Delete;
+    let rev = session.history.rev;
+    st.save_draft(&mut session).unwrap();
+    assert_eq!(session.history.rev, rev + 1);
+    assert_eq!(session.history.log().entries().last().unwrap().txn.command, "set_import_scheme");
+    let saved = &session.prj.integration.import_schemes[0];
+    assert_eq!(saved.fields.len(), 1, "fields without a column are left out");
+    st.refresh(&session);
+    let p = st.proposal.as_ref().unwrap().as_ref().unwrap();
+    assert_eq!((p.scheme.as_str(), p.count(Action::Add)), ("ERP", 2), "{p:?}");
+    assert_eq!(st.checked, BTreeSet::from(["-F1".to_string(), "-K1".to_string()]));
+    st.apply(&mut session).unwrap();
+    assert_eq!(session.prj.foreign_keys.object("erp", "100"), session.prj.device_id("-K1"));
+
+    // The file no longer names -F1: its deletion is proposed, not ticked.
+    let mut st2 = preview(&session, "Kennzeichen;Materialnr\nK1;100\n");
+    st2.choose_scheme("ERP");
+    st2.refresh(&session);
+    let p = st2.proposal.as_ref().unwrap().as_ref().unwrap();
+    let f1 = p.rows.iter().find(|r| r.key == "-F1").unwrap();
+    assert_eq!(f1.action, Action::Delete);
+    assert!(selectable(f1) && !ticked_first(f1) && !st2.checked.contains("-F1"));
+    st2.checked.insert("-F1".into());
+    st2.apply(&mut session).unwrap();
+    assert!(session.prj.devices.get("-F1").is_none());
+
+    st2.remove_scheme(&mut session, "ERP").unwrap();
+    assert!(session.prj.integration.import_schemes.is_empty() && st2.scheme.is_empty());
+}

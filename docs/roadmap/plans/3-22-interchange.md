@@ -85,9 +85,19 @@ parameters, an edit of the project only matches again. Left for later: a dropped
 opening the preview, and a choice between two imports of one extension (the pane takes the first, `import_into` has
 `merger`).
 
-**PR 4 (M). Import schemes and the first users.** Schemes with key, field assignment, conversion and the rules of
-AG-22, stored in the project until 3.4 makes them library items. ERP/PLM import (`integration`) moves onto
-`Proposal` (its `Preview` and conflicts become rows), AutomationML import too; both record foreign keys.
+**PR 4 (M). Import schemes and the first users**, in two pull requests:
+
+- **4a (done). Import schemes.** `ImportScheme` (`Integration::import_schemes`, in the project until 3.4 makes
+  them library items): the columns of the device tag, the foreign ID and each field, each with a conversion (steps
+  `trim`, `upper`, `lower`, `prefix:`, `suffix:`, `strip:`, `replace:old=new`; the format language of 2.7 later),
+  and the rule for a device with a key of the system that the file no longer names: leave, mark (listed) or delete
+  (proposed, done only when chosen; a device used beside the device list is only listed, and its key stays, so that
+  a later import says it was deleted). An empty value keeps the filled one. `interchange::map` and `propose_with`,
+  the column status (found, missing, ignored) in the proposal; a merger keeps the columns as the file names them
+  (`Record::source`). Commands `set_import_scheme`, `list_import_schemes`, `remove_import_scheme`; `import_into`
+  takes `scheme` and deletes only what `only` names; the preview chooses and edits schemes.
+- **4b. The first users.** ERP/PLM import (`integration`) moves onto `Proposal` (its `Preview` and conflicts become
+  rows), AutomationML import too; both record foreign keys.
 
 **PR 5 (M). Export profiles.** A profile as parameters of an exporter, the characters of 4.16 in it, the system to
 write; derived GUIDs replace `aml::guid` names; the PLC exporters (1.10) take a profile. External editing: an export
@@ -113,6 +123,7 @@ after PR 1. 4.1 can record EPLAN object IDs as soon as PR 1 is merged.
 
 1. Name of the new extension kind (`Merger`, `ImportInto`, or `Importer` with a mode). Answered by PR 2: `Merger`
    (`Registry::merger`, the request `merge`), the command `import_into`.
-2. Whether schemes wait for 3.4 or live in the project first (proposed: in the project, moved by 3.4).
+2. Whether schemes wait for 3.4 or live in the project first (proposed: in the project, moved by 3.4). Answered
+   by PR 4a: in the project, `Integration::import_schemes`.
 3. Whether `import_sources` gets a link to the object whose record it keeps (useful for 4.17), or stays keyed by
    the importer.
