@@ -450,7 +450,7 @@ Cancel / select tool / clear selection	Abbrechen / Werkzeug wählen / Auswahl au
 Cancelling	Wird abgebrochen	Annulation en cours	Cancelando
 Card	Karte	Carte	Tarjeta
 Cards without station: {}	Karten ohne Station: {}	Cartes sans station : {}	Tarjetas sin estación: {}
-Catch wall ends	Wandenden fangen	Accrocher aux extrémités des murs	Enganchar en los extremos de muros
+Catch on	Fangen an	Accrocher à	Enganchar en
 Cavity plug	Blindstopfen	Bouchon d'alvéole	Tapón de cavidad
 Ceiling lights, downlights and wall lights	Deckenleuchten, Einbaustrahler und Wandleuchten	Plafonniers, spots encastrés et appliques	Luminarias de techo, downlights y apliques
 Ceilings	Decken	Plafonds	Techos
@@ -760,6 +760,8 @@ Corner added: drag it with the arrow	Ecke hinzugefügt: mit dem Pfeil ziehen	Coi
 Corner removed: the two walls are one now	Ecke entfernt: die beiden Wände sind jetzt eine	Coin supprimé : les deux murs n'en font plus qu'un	Esquina eliminada: las dos paredes son ahora una
 Corner selected: drag it to move the walls ending there, Del removes it (the two walls become one)	Ecke gewählt: ziehen verschiebt die dort endenden Wände, Entf entfernt sie (die beiden Wände werden eine)	Coin sélectionné : le faire glisser déplace les murs qui y finissent, Suppr le supprime (les deux murs n'en font plus qu'un)	Esquina seleccionada: arrastrarla mueve las paredes que terminan allí, Supr la elimina (las dos paredes se convierten en una)
 Corner: two wires at a right angle; with Auto-connect on, connection points facing its arms are wired to it	Ecke: zwei Verbindungslinien im rechten Winkel; bei eingeschaltetem Auto-Connect werden Anschlusspunkte, die ihren Armen gegenüberliegen, mit ihr verdrahtet	Coin : deux fils à angle droit ; avec l'auto-connexion activée, les points de connexion face à ses bras y sont reliés	Esquina: dos cables en ángulo recto; con la autoconexión activada, los puntos de conexión enfrentados a sus brazos se cablean a ella
+Corners and walls drawn or dragged catch in line with the faces and axes of the other walls	Gezeichnete oder gezogene Ecken und Wände fangen sich in der Flucht der Flächen und Achsen der anderen Wände	Les coins et murs dessinés ou déplacés s’accrochent dans l’alignement des faces et des axes des autres murs	Las esquinas y muros dibujados o arrastrados se enganchan en la alineación de las caras y ejes de los demás muros
+Corners and walls drawn or dragged catch on the lines of the grid near the pointer	Gezeichnete oder gezogene Ecken und Wände fangen sich an den Linien des Rasters nahe dem Zeiger	Les coins et murs dessinés ou déplacés s’accrochent aux lignes de la grille près du pointeur	Las esquinas y muros dibujados o arrastrados se enganchan en las líneas de la cuadrícula cerca del puntero
 Correct the element in its field, or switch to the Text tab to drop it.	Korrigieren Sie das Element in seinem Feld oder wechseln Sie zur Registerkarte Text, um es zu verwerfen.	Corrigez l'élément dans son champ ou passez à l'onglet Texte pour l'abandonner.	Corrija el elemento en su campo o cambie a la pestaña Texto para descartarlo.
 Could not acquire all locks. The cable was not renamed.	Nicht alle Sperren konnten übernommen werden. Das Kabel wurde nicht umbenannt.	Impossible d'obtenir tous les verrous. Le câble n'a pas été renommé.	No se pudieron obtener todos los bloqueos. El cable no se ha renombrado.
 Could not prepare the recovery data.	Die Wiederherstellungsdaten konnten nicht vorbereitet werden.	Impossible de préparer les données de récupération.	No se pudieron preparar los datos de recuperación.
@@ -1508,6 +1510,7 @@ Importing {} from the parts server…	{} wird vom Artikelserver übernommen…	I
 Import…	Importieren…	Importer…	Importar…
 In development: not released yet	In Entwicklung: noch nicht veröffentlicht	En développement : pas encore publiée	En desarrollo: aún no publicada
 In every section counting starts again after the section number (2.3.1).	In jedem Abschnitt beginnt die Zählung nach der Abschnittsnummer neu (2.3.1).	Dans chaque section, le comptage recommence après le numéro de la section (2.3.1).	En cada sección, la numeración vuelve a empezar tras el número de la sección (2.3.1).
+In line	Flucht	Alignement	Alineación
 In review	In Prüfung	En revue	En revisión
 In strip order, so that the first jumper is 1; their kinds go with them	In Leistenreihenfolge, die erste Brücke ist 1; ihre Art geht mit	Dans l'ordre du bornier, le premier pont est 1 ; leur type les suit	En el orden de la regleta, el primer puente es 1; su tipo va con ellos
 In strip order; PE and other non-numeric terminals keep their designation	In Leistenreihenfolge; PE und andere nicht numerische Klemmen behalten ihre Bezeichnung	Dans l'ordre du bornier ; PE et les autres bornes non numériques conservent leur désignation	En el orden de la regleta; PE y otros bornes no numéricos conservan su designación
@@ -3587,6 +3590,7 @@ Waiting for the model…	Warte auf das Modell…	En attente du modèle…	Espera
 Waiting for the previous autosave	Warten auf die vorherige automatische Speicherung	Attente de la sauvegarde automatique précédente	Esperando el guardado automático anterior
 Waiting for the server	Warten auf den Server	En attente du serveur	Esperando al servidor
 Wall added	Wand angelegt	Mur ajouté	Pared añadida
+Wall ends	Wandenden	Extrémités des murs	Extremos de muros
 Wall joined with {} walls	Wand mit {} Wänden verbunden	Mur joint à {} murs	Pared unida con {} paredes
 Wall moved by {} mm	Wand um {} mm verschoben	Mur déplacé de {} mm	Pared movida {} mm
 Wall moved by {} mm: it stops before the room beside it would be narrower than {} mm	Wand um {} mm verschoben: sie hält an, bevor der Raum daneben schmaler als {} mm würde	Mur déplacé de {} mm : il s’arrête avant que la pièce voisine ne soit plus étroite que {} mm	Pared movida {} mm: se detiene antes de que la sala de al lado sea más estrecha que {} mm

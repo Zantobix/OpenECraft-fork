@@ -832,6 +832,10 @@ pub struct PanelUi {
     wall_thickness: Option<f32>,
     /// Walls being drawn do not catch on the ends of other walls (R10.18).
     ends_free: bool,
+    /// Points catch on the lines of the grid (R18.8).
+    snap_grid: bool,
+    /// Points catch in line with the faces and axes of the walls (R18.8).
+    snap_flucht: bool,
     /// What the pen tool draws (R13.3): walls, window fronts or garden fences.
     pen_kind: level_plan::PenKind,
     /// The lines (x, z) a dragged corner lines up with (R15.2).
@@ -1098,6 +1102,8 @@ impl Default for PanelUi {
             level_open: None,
             wall_thickness: None,
             ends_free: false,
+            snap_grid: true,
+            snap_flucht: true,
             pen_kind: level_plan::PenKind::Wall,
             level_flucht: (None, None),
             pen_first: None,

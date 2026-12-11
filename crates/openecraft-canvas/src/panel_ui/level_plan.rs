@@ -244,20 +244,30 @@ fn straight(a: P, b: P, g: &Guides, tol: f32) -> P {
 
 /// Where the ends of walls being drawn catch: the faces, axes and ends of the walls of the
 /// level and of the level below (x, z of the building's floor plan), else the grid.
+/// With the catch on the lines of the grid (R18.8): their spacing.
 #[derive(Default)]
-struct Guides([Vec<f32>; 2], Vec<P>);
+struct Guides([Vec<f32>; 2], Vec<P>, Option<f32>);
 
 impl Guides {
-    fn of<'a>(walls: impl Iterator<Item = &'a BuildingWall>) -> Self {
-        let mut g = Guides::default();
+    /// The guides of `walls`: their faces and axes when `flucht` (R18.8), their ends; with
+    /// `grid` the lines of the grid that far apart too.
+    fn of<'a>(walls: impl Iterator<Item = &'a BuildingWall>, flucht: bool, grid: Option<f32>) -> Self {
+        let mut g = Guides { 2: grid, ..Guides::default() };
         for w in walls {
             let (lo, hi) = w.rect();
-            for k in 0..2 {
-                g.0[k].extend([lo[k], hi[k], (w.a[k] + w.b[k]) / 2.0]);
+            if flucht {
+                for k in 0..2 {
+                    g.0[k].extend([lo[k], hi[k], (w.a[k] + w.b[k]) / 2.0]);
+                }
             }
             g.1.extend([p(w.a[0], w.a[1]), p(w.b[0], w.b[1])]);
         }
         g
+    }
+
+    /// The line of the grid nearest to `v` within `tol`, with the grid caught on.
+    fn grid_near(&self, v: f32, tol: f32) -> Option<f32> {
+        self.2.map(|s| (v / s).round() * s).filter(|g| (g - v).abs() <= tol)
     }
 
     /// The end of a wall nearest to `q` within `tol`, if any: a wall drawn catches on it at
@@ -268,12 +278,12 @@ impl Guides {
 
     /// The guide of coordinate `k` nearest to `v` within `tol`, if any.
     fn near(&self, k: usize, v: f32, tol: f32) -> Option<f32> {
-        self.0[k].iter().copied().filter(|g| (g - v).abs() <= tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()))
+        self.0[k].iter().copied().chain(self.grid_near(v, tol)).filter(|g| (g - v).abs() <= tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()))
     }
 
     /// Coordinate `k` (0 x, 1 z) at `v`: the nearest guide within `tol`, else on the grid.
     fn snap(&self, k: usize, v: f32, tol: f32) -> f32 {
-        self.0[k].iter().copied().filter(|g| (g - v).abs() <= tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())).unwrap_or((v / GRID).round() * GRID)
+        self.near(k, v, tol).unwrap_or((v / GRID).round() * GRID)
     }
 }
 
@@ -363,7 +373,7 @@ impl PanelUi {
         // The walls of the level below, shown faint: wall ends catch on them and on those of
         // this level (8 px).
         let below: Vec<BuildingWall> = level_below(prj, bi, level).map(|l| l.walls.clone()).unwrap_or_default();
-        let guides = Guides::of(lv.walls.iter().chain(&below));
+        let guides = Guides::of(lv.walls.iter().chain(&below), self.snap_flucht, self.grid_catch());
         let snap_tol = 8.0 / self.zoom;
         // The room under the pointer (inside its outline); an outdoor area not inside a
         // building (it lies under them, R11.19).
@@ -634,7 +644,7 @@ impl PanelUi {
                                 let mut offset = ((axis + (q.x - drag.start.x) * n[0] + (q.y - drag.start.y) * n[1]) / SNAP).round() * SNAP - axis;
                                 // Its axis or a face catches on the walls of this level and the
                                 // one below (R7.5).
-                                let others = Guides::of(drag.before.iter().filter(|o| o.id != id).chain(&below));
+                                let others = Guides::of(drag.before.iter().filter(|o| o.id != id).chain(&below), self.snap_flucht, self.grid_catch());
                                 let k = if n[0].abs() > 0.5 { 0 } else { 1 };
                                 let c = w.a[k] + offset * n[k];
                                 let h = w.thickness / 2.0;
@@ -715,12 +725,16 @@ impl PanelUi {
                                     prj.layout = (**layout).clone();
                                 }
                             };
-                            let others = Guides::of(drag.before.iter().filter(|w| !(same(w.a, c) || same(w.b, c))).chain(&below));
-                            // Onto an end, else in line with one along x or z (R15.2), else the grid.
-                            let line = |k: usize, v: f32| others.1.iter().map(|e| if k == 0 { e.x } else { e.y }).filter(|g| (g - v).abs() <= snap_tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()));
-                            let end = others.end_near(q, snap_tol);
+                            let (flucht, grid) = (self.snap_flucht, self.grid_catch());
+                            let others = Guides::of(drag.before.iter().filter(|w| !(same(w.a, c) || same(w.b, c))).chain(&below), flucht, grid);
+                            // Onto an end, else in line with one along x or z (R15.2) where that
+                            // catch is on, else a line of the grid where that one is (R18.8), else
+                            // free in steps of 10 mm.
+                            let line = |k: usize, v: f32| others.1.iter().filter(|_| flucht).map(|e| if k == 0 { e.x } else { e.y }).filter(|g| (g - v).abs() <= snap_tol).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()));
+                            let end = (!self.ends_free).then(|| others.end_near(q, snap_tol)).flatten();
                             self.level_flucht = if end.is_some() { (None, None) } else { (line(0, q.x), line(1, q.y)) };
-                            let to = end.unwrap_or_else(|| p(self.level_flucht.0.unwrap_or((q.x / SNAP).round() * SNAP), self.level_flucht.1.unwrap_or((q.y / SNAP).round() * SNAP)));
+                            let on = |v: f32| others.grid_near(v, snap_tol).unwrap_or((v / SNAP).round() * SNAP);
+                            let to = end.unwrap_or_else(|| p(self.level_flucht.0.unwrap_or_else(|| on(q.x)), self.level_flucht.1.unwrap_or_else(|| on(q.y))));
                             if drag.last != Some([to.x, to.y]) {
                                 retry = Some([to.x, to.y]);
                                 reset(prj);
@@ -753,7 +767,8 @@ impl PanelUi {
                         }
                         Dragged::FencePoint(c) => {
                             // Onto an end of a wall or fence, else the grid.
-                            let to = Guides::of(drag.before.iter().chain(&below)).end_near(q, snap_tol).unwrap_or_else(|| p((q.x / SNAP).round() * SNAP, (q.y / SNAP).round() * SNAP));
+                            let g = Guides::of(drag.before.iter().chain(&below), false, self.grid_catch());
+                            let to = (!self.ends_free).then(|| g.end_near(q, snap_tol)).flatten().unwrap_or_else(|| p(g.grid_near(q.x, snap_tol).unwrap_or((q.x / SNAP).round() * SNAP), g.grid_near(q.y, snap_tol).unwrap_or((q.y / SNAP).round() * SNAP)));
                             if drag.last != Some([to.x, to.y]) {
                                 retry = Some([to.x, to.y]);
                                 if let Some(layout) = &drag.layout {
@@ -1382,6 +1397,7 @@ impl PanelUi {
         painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.85));
         painter.galley(at, galley, pal.text);
         self.wall_bar(ui, prj, level, rect);
+        self.snap_bar(ui, rect);
         if let Some(q) = plan {
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y)), egui::FontId::proportional(12.0), pal.text);
         }
@@ -1475,8 +1491,32 @@ impl PanelUi {
         self.pen_undo.clear();
     }
 
+    /// The spacing of the grid the points catch on, with that catch on (R18.8): the
+    /// lines drawn, a metre apart (10 m zoomed far out).
+    fn grid_catch(&self) -> Option<f32> {
+        self.snap_grid.then_some(if self.zoom * 1000.0 < 12.0 { 10000.0 } else { 1000.0 })
+    }
+
     fn catch_end(&self, guides: &Guides, q: P, tol: f32) -> Option<P> {
         (!self.ends_free).then(|| guides.end_near(q, tol)).flatten()
+    }
+
+    /// What points catch on while walls are drawn and dragged, each to switch off (R18.8):
+    /// the grid, the lines in line with the walls, the ends of walls. At the top right.
+    fn snap_bar(&mut self, ui: &mut egui::Ui, rect: Rect) {
+        let area = Rect::from_min_max(rect.left_top() + vec2(8.0, 40.0), rect.right_top() + vec2(-8.0, 72.0));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        egui::Frame::popup(child.style()).show(&mut child, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr("Catch on"));
+                ui.checkbox(&mut self.snap_grid, tr("Grid")).on_hover_text(tr("Corners and walls drawn or dragged catch on the lines of the grid near the pointer"));
+                ui.checkbox(&mut self.snap_flucht, tr("In line")).on_hover_text(tr("Corners and walls drawn or dragged catch in line with the faces and axes of the other walls"));
+                let mut catch = !self.ends_free;
+                if ui.checkbox(&mut catch, tr("Wall ends")).on_hover_text(tr("A wall drawn ends on the end of another wall near the pointer, at whatever angle")).changed() {
+                    self.ends_free = !catch;
+                }
+            });
+        });
     }
 
     /// While walls are drawn: the thickness of the new ones, under the floor plan.
@@ -1497,10 +1537,6 @@ impl PanelUi {
                     if thickness_picker(ui, "newwall", &mut t) {
                         self.wall_thickness = Some(t);
                     }
-                }
-                let mut catch = !self.ends_free;
-                if ui.checkbox(&mut catch, tr("Catch wall ends")).on_hover_text(tr("A wall drawn ends on the end of another wall near the pointer, at whatever angle")).changed() {
-                    self.ends_free = !catch;
                 }
                 // The next wall by dimension, from the end of the last one (R7.6).
                 if let Some(&from) = self.wall_points.last() {
