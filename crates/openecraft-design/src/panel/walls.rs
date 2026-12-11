@@ -777,6 +777,7 @@ pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Resu
     // there, or a short one put in, closes the step.
     let wd = w.dir();
     let in_line = |o: &BuildingWall| o.id != w.id && (o.dir()[0] * wd[0] + o.dir()[1] * wd[1]).abs() > 0.999;
+    nodes::tees_onto(&mut joints, &lv.walls, &w, in_line);
     let mut steps: Vec<([f32; 2], bool, f32)> = Vec::new();
     for node in &mut joints {
         let nodes::Node::Corner(ends) = node else { continue };

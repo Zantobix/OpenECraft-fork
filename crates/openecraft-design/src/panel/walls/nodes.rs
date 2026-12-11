@@ -240,6 +240,26 @@ pub(crate) fn rejoin(before: &[Node], walls: &mut [BuildingWall], pinned: &[End]
     }
 }
 
+/// The T-joints of `nodes` on a wall in line with wall `w` (`in_line`) whose end meets an
+/// end of `w`, made corners with that end of `w` (R19.11: a wall across ending on the face
+/// of `w` where `w` was split from the wall beside it was noted as standing on the piece
+/// beside it, and came loose when `w` was moved alone).
+pub(crate) fn tees_onto(nodes: &mut [Node], walls: &[BuildingWall], w: &BuildingWall, in_line: impl Fn(&BuildingWall) -> bool) {
+    let get = |id: u64| walls.iter().find(|o| o.id == id);
+    for node in nodes.iter_mut() {
+        let Node::Tee((x, e), h) = *node else { continue };
+        let (Some(xw), Some(host)) = (get(x), get(h)) else { continue };
+        let (d, f) = (xw.dir(), w.dir());
+        if x == w.id || !in_line(host) || (d[0] * f[0] + d[1] * f[1]).abs() > 0.5 {
+            continue;
+        }
+        let p = end_of(xw, e);
+        if let Some(wa) = [true, false].into_iter().find(|&wa| meet(w, end_of(w, wa), xw, p)) {
+            *node = Node::Corner(vec![(x, e), (w.id, wa)]);
+        }
+    }
+}
+
 /// Whether end `end` is joined to wall `to` at a node of `nodes`.
 pub(crate) fn linked(nodes: &[Node], end: End, to: u64) -> bool {
     nodes.iter().any(|n| match n {

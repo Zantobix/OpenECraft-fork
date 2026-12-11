@@ -1580,6 +1580,50 @@ fn a_stretch_between_walls_ending_on_it_from_one_side_moves_and_its_neighbours_s
     }
 }
 
+#[test]
+fn a_stretch_whose_walls_across_end_on_its_faces_moves_as_far_as_asked() {
+    // R19.11 (GUI, 11.12.): in the house of the test project the walls across end on the
+    // faces of the wall (not its axis); the piece over the WC stopped after 171 mm upwards.
+    for by in [-300.0, 400.0, 1000.0] {
+        let mut prj = Project::default();
+        let b = add_building(&mut prj, "+H1").unwrap();
+        let level = prj.layout.buildings[b].levels[0].id;
+        for (a, c, t) in [
+            ([0.0, 0.0], [10000.0, 0.0], 365.0),
+            ([10000.0, 0.0], [10000.0, 9000.0], 365.0),
+            ([10000.0, 9000.0], [0.0, 9000.0], 365.0),
+            ([0.0, 9000.0], [0.0, 0.0], 365.0),
+            ([0.0, 5120.0], [10000.0, 5120.0], 240.0),
+            ([6120.0, 0.0], [6120.0, 5240.0], 240.0),
+            ([3620.0, 5000.0], [3620.0, 9000.0], 240.0),
+            ([5660.0, 5000.0], [5660.0, 9000.0], 240.0),
+        ] {
+            add_wall(&mut prj, level, a, c, t).unwrap();
+        }
+        for (name, q) in [("+WZ", [2000.0, 2500.0]), ("+KU", [8000.0, 2500.0]), ("+DI", [1500.0, 7000.0]), ("+WC", [4600.0, 7000.0]), ("+HWR", [8000.0, 7000.0])] {
+            add_space(&mut prj, level, name, Some(q), None, false).unwrap();
+        }
+        let h = wall_by(&prj, level, |w| (w.a[1] - 5120.0).abs() < 1.0 && (w.b[1] - 5120.0).abs() < 1.0);
+        let parts = split_wall(&mut prj, level, h.id).unwrap();
+        let lv = level_of(&prj, level).unwrap();
+        let piece = lv.walls.iter().filter(|w| parts.contains(&w.id)).min_by(|a, b| mid_dist([4600.0, 5120.0], a).total_cmp(&mid_dist([4600.0, 5120.0], b))).unwrap().clone();
+        let all = rooms(&prj, level);
+        let moved = move_stretch(&mut prj, level, piece.id, by * piece.left()[1]).unwrap();
+        assert!((moved.abs() - by.abs()).abs() < 1.0, "moved {moved} for {by}");
+        let lv = level_of(&prj, level).unwrap();
+        for w in &lv.walls {
+            let d = w.dir();
+            assert!(d[0].abs() > 0.999 || d[1].abs() > 0.999, "no wall slanted ({by}): {:?} {:?}", w.a, w.b);
+        }
+        // The walls across reach the piece where it is now.
+        let z = 5120.0 + piece.left()[1] * moved;
+        for x in [3620.0, 5660.0] {
+            assert!(lv.walls.iter().any(|w| (w.a[0] - x).abs() < 1.0 && (w.b[0] - x).abs() < 1.0 && w.a[1].min(w.b[1]) <= z + 1.0), "the wall at x {x} reaches z {z} ({by})");
+        }
+        assert_eq!(rooms(&prj, level), all);
+    }
+}
+
 fn mid_dist(q: [f32; 2], w: &BuildingWall) -> f32 {
     let m = [(w.a[0] + w.b[0]) / 2.0, (w.a[1] + w.b[1]) / 2.0];
     (q[0] - m[0]).hypot(q[1] - m[1])
