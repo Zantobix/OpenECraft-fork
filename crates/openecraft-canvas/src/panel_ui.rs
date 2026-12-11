@@ -1891,9 +1891,7 @@ impl PanelUi {
         // Buildings on, in a new project too, so that the grounds and a building can be
         // started there (R15.23).
         let site = has_site(&prj.layout) || !self.buildings_off;
-        if site {
-            headings.push((0, 0, tr("Site").to_string(), Heading::Site));
-        }
+        if site { headings.push((0, 0, tr("Site").to_string(), Heading::Site)); }
         let d = usize::from(site);
         // (The grounds under the site's own heading below, R17.9.)
         for (bi, b) in prj.layout.buildings.iter().enumerate().filter(|(_, b)| !b.grounds) {
@@ -1909,18 +1907,14 @@ impl PanelUi {
                     room_rows(&mut rows, r, d + 2);
                 }
             }
-            if !ground {
-                headings.push((rows.len(), d + 1, tr("Ground level").to_string(), Heading::Ground(bi)));
-            }
+            if !ground { headings.push((rows.len(), d + 1, tr("Ground level").to_string(), Heading::Ground(bi))); }
         }
         let outside: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()).collect();
         let grounds = panel::buildings::grounds_level(&prj.layout);
         // Under a heading of their own, so that they do not look part of the last building;
         // the heading is the level of the grounds: a click opens its plan (R17.9, R18.9).
         let on_site = site && (!prj.layout.buildings.is_empty() || !self.buildings_off);
-        if !self.buildings_off && prj.layout.buildings.iter().all(|b| b.grounds) {
-            headings.push((rows.len(), d, tr("New building").to_string(), Heading::NoBuilding));
-        }
+        if !self.buildings_off && prj.layout.buildings.iter().all(|b| b.grounds) { headings.push((rows.len(), d, tr("New building").to_string(), Heading::NoBuilding)); }
         if on_site {
             headings.push((rows.len(), d, tr("Outdoor areas and rooms of the site").to_string(), Heading::OnSite));
         }
