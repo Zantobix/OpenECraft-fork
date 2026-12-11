@@ -766,5 +766,90 @@ fn bounds_2d(prims: &[Prim2d]) -> ([f32; 2], [f32; 2]) {
     (min, max)
 }
 
+/// Stripes laid over the triangles of one colour of a mesh (review R38.14): a mark that
+/// no colour of a body can be taken for. The triangles of colour `key` are cut along
+/// `dir` into bands `period` mm wide; the first `share` of each band gets `colors.0`, the
+/// rest `colors.1`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stripes {
+    pub key: [u8; 3],
+    pub dir: [f32; 3],
+    pub period: f32,
+    pub share: f32,
+    pub colors: ([u8; 3], [u8; 3]),
+}
+
+impl Mesh3d {
+    /// Lays `stripes` over the triangles of their colours (none: the mesh stays).
+    pub fn striped(&mut self, stripes: &[Stripes]) {
+        if self.colors.len() != self.triangles.len() || stripes.is_empty() {
+            return;
+        }
+        let mut triangles = Vec::with_capacity(self.triangles.len());
+        let mut colors = Vec::with_capacity(self.triangles.len());
+        for (t, c) in self.triangles.clone().into_iter().zip(self.colors.clone()) {
+            let Some(st) = stripes.iter().find(|st| st.key == c) else {
+                triangles.push(t);
+                colors.push(c);
+                continue;
+            };
+            let corners = t.map(|i| self.vertices[i as usize]);
+            let along = |q: [f32; 3]| (q[0] * st.dir[0] + q[1] * st.dir[1] + q[2] * st.dir[2]) / st.period.max(1e-3);
+            let s = corners.map(along);
+            let (lo, hi) = (s[0].min(s[1]).min(s[2]).floor(), s[0].max(s[1]).max(s[2]).ceil());
+            // Too many bands (a period far too small): one colour, not stripes.
+            if hi - lo > 4000.0 {
+                triangles.push(t);
+                colors.push(st.colors.1);
+                continue;
+            }
+            let mut k = lo;
+            while k < hi {
+                for (a, b, colour) in [(k, k + st.share, st.colors.0), (k + st.share, k + 1.0, st.colors.1)] {
+                    let part = clip_band(&corners, &s, a, b);
+                    if part.len() < 3 {
+                        continue;
+                    }
+                    let first = self.vertices.len() as u32;
+                    self.vertices.extend(part.iter().map(|(q, _)| *q));
+                    for j in 1..part.len() as u32 - 1 {
+                        triangles.push([first, first + j, first + j + 1]);
+                        colors.push(colour);
+                    }
+                }
+                k += 1.0;
+            }
+        }
+        self.triangles = triangles;
+        self.colors = colors;
+    }
+}
+
+/// The part of triangle `corners` (their places `s` across the bands) between `a` and `b`,
+/// as a polygon in the turn of the triangle.
+fn clip_band(corners: &[[f32; 3]; 3], s: &[f32; 3], a: f32, b: f32) -> Vec<([f32; 3], f32)> {
+    let mut poly: Vec<([f32; 3], f32)> = corners.iter().copied().zip(s.iter().copied()).collect();
+    for (edge, keep_above) in [(a, true), (b, false)] {
+        let inside = |v: f32| if keep_above { v >= edge } else { v <= edge };
+        let mut out = Vec::with_capacity(poly.len() + 2);
+        for i in 0..poly.len() {
+            let (p, sp) = poly[i];
+            let (q, sq) = poly[(i + 1) % poly.len()];
+            if inside(sp) {
+                out.push((p, sp));
+            }
+            if inside(sp) != inside(sq) {
+                let t = (edge - sp) / (sq - sp);
+                out.push((std::array::from_fn(|k| p[k] + (q[k] - p[k]) * t), edge));
+            }
+        }
+        poly = out;
+        if poly.len() < 3 {
+            return Vec::new();
+        }
+    }
+    poly
+}
+
 #[cfg(test)]
 mod tests;

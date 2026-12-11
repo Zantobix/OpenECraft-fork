@@ -10,6 +10,7 @@ use openecraft_core::families;
 use openecraft_core::installation;
 use openecraft_core::model::families::{DeviceFamily, Variant};
 use openecraft_core::symbols::layers::{self as lay, LayerRole, SymbolLayer};
+use crate::app::symbol_editor::marks::{self, Mark};
 
 /// An order number pattern as example (not translated: it is data).
 pub const PATTERN_EXAMPLE: &str = "0188{variant:1=03,2=10}{usb?=U}";
@@ -654,10 +655,11 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
 }
 
 /// A small picture of a drawing that can be clicked; framed when `on`. What a row takes
-/// over from under it (`ghost`) is grey, what it draws itself (`own`) black: so the
+/// over from under it (`ghost`) is marked as taken over, what the value changes of it
+/// (`changed`) as changed, what it draws itself (`own`) as it is (R38.17): so the
 /// pictures show what is inherited without saying it.
-pub fn thumb(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String)], on: bool, tip: &str) -> egui::Response {
-    thumb_sized(ui, (ghost, own), pins, on, vec2(58.0, 42.0)).on_hover_text(tip)
+pub fn thumb(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], &[Prim]), pins: &[(P, String)], on: bool, tip: &str) -> egui::Response {
+    thumb_sized(ui, (ghost, own, changed), pins, on, vec2(58.0, 42.0)).on_hover_text(tip)
 }
 
 /// The picture of family `family` in drawing `view` (schematic or installation plan) as
@@ -668,15 +670,15 @@ pub fn family_picture(ui: &mut egui::Ui, prj: &Project, family: &str, view: View
     let prims = lay::prims(&u.prims, &u.layers, variant, options).into_owned();
     let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
     pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
-    Some(thumb_sized(ui, (&[], &prims), &pins, false, size))
+    Some(thumb_sized(ui, (&[], &prims, &[]), &pins, false, size))
 }
 
-pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[(P, String)], on: bool, size: egui::Vec2) -> egui::Response {
+pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], &[Prim]), pins: &[(P, String)], on: bool, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
     let pal = Palette::new(ui.visuals().dark_mode);
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
     painter.rect(resp.rect, 3.0, pal.paper, stroke, egui::StrokeKind::Inside);
-    let all: Vec<Prim> = ghost.iter().chain(own).cloned().collect();
+    let all: Vec<Prim> = ghost.iter().chain(own).chain(changed).cloned().collect();
     // Texts count too (as long as they are written).
     let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
@@ -689,10 +691,10 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[
         let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0)).min(4.0 * (size.x / 58.0).max(1.0));
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
         let painter = painter.with_clip_rect(resp.rect);
-        let mut g = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
-        render::draw_prims(&mut g, ghost, &SymbolInst::default(), Ink::Line);
         let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-        render::draw_prims(&mut d, own, &SymbolInst::default(), Ink::Line);
+        marks::drawn(&mut d, ghost, Some(Mark::Inherited));
+        marks::drawn(&mut d, own, None);
+        marks::drawn(&mut d, changed, Some(Mark::Changed));
         // The connection points with their names (L, N, PE), as on the drawing area.
         for (q, label) in pins {
             pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
@@ -702,32 +704,42 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[
 }
 
 /// What the preview shows of drawing `u` (review R36.8): the elements of the other layers
-/// seen (derived), those of row `row` and the copies of the layers repeated per piece, for
-/// the variant or number `look` and the values `shown`; the variables filled in with
-/// `filled`. The device as it is, split by where its elements come from.
-pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]), filled: bool) -> [Vec<Prim>; 3] {
+/// seen (derived), those of row `row`, those of others row `row` changes (R38.17) and the
+/// copies of the layers repeated per piece, for the variant or number `look` and the
+/// values `shown`; the variables filled in with `filled`. The device as it is, split by
+/// where its elements come from.
+pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]), filled: bool) -> [Vec<Prim>; 4] {
     let layer = layer_of(u, row, look);
     let mut around: Vec<Prim> = lay::around_of(&u.prims, &u.layers, layer, &[look], shown).into_iter().map(|(_, q)| q).collect();
-    let mut own = match layer {
-        Some(i) => lay::own(&u.prims, &u.layers, i),
-        None => u.prims.clone(),
+    let (mut own, mut changed) = match layer {
+        Some(i) => own_and_changed(u, i),
+        None => (u.prims.clone(), Vec::new()),
     };
     let mut copies = lay::count(look).map(|n| copies_seen(&u.layers, layer, (&[look], shown), n)).unwrap_or_default();
     if filled {
-        for list in [&mut around, &mut own, &mut copies] {
+        for list in [&mut around, &mut own, &mut changed, &mut copies] {
             lay::fill_count(list, look);
         }
     }
-    [around, own, copies]
+    [around, own, changed, copies]
 }
 
-/// A picture of the result (`around`, `own`, `copies` of [`result_prims`]) in `size`, in
-/// the colours of the previews `p` (R36.8): what is derived in blue, the copies in violet.
-pub fn result_picture(ui: &mut egui::Ui, [around, own, copies]: &[Vec<Prim>; 3], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
+/// The elements of layer `i` of `u` itself and those of other layers it changes, as
+/// changed (review R38.10): [`lay::own`] split in two.
+pub fn own_and_changed(u: &UserSymbol, i: usize) -> (Vec<Prim>, Vec<Prim>) {
+    let mut own = lay::own(&u.prims, &u.layers, i);
+    let changed = own.split_off(u.layers[i].prims.len().min(own.len()));
+    (own, changed)
+}
+
+/// A picture of the result (`around`, `own`, `changed`, `copies` of [`result_prims`]) in
+/// `size`, with the marks of the previews `p` (R36.8, R38.17): what is taken over and what
+/// the value changes with [`Preview::derived`], the copies with [`Preview::repeated`].
+pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies]: &[Vec<Prim>; 4], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::hover());
     let pal = Palette::new(ui.visuals().dark_mode);
     painter.rect(resp.rect, 3.0, pal.paper, Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
-    let all: Vec<Prim> = around.iter().chain(own).chain(copies).cloned().collect();
+    let all: Vec<Prim> = around.iter().chain(own).chain(changed).chain(copies).cloned().collect();
     let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
@@ -740,15 +752,12 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, copies]: &[Vec<Prim>; 3],
     let zoom = ((size.x - 8.0) / b.width().max(1.0)).min((size.y - 8.0) / b.height().max(1.0));
     let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
     let painter = painter.with_clip_rect(resp.rect);
-    let (derived, ink) = crate::app::symbol_editor::derived_ink(pv);
-    let inst = SymbolInst::default();
-    let mut g = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: derived, mirror: None, textures: None, links: Vec::new() };
-    render::draw_prims(&mut g, around, &inst, ink);
-    let force = if pv.repeated { Some(Ink::Color(REPEATED)) } else { derived };
-    let mut c = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force, mirror: None, textures: None, links: Vec::new() };
-    render::draw_prims(&mut c, copies, &inst, ink);
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-    render::draw_prims(&mut d, own, &inst, Ink::Line);
+    let [taken, repeated] = marks_of(pv);
+    marks::drawn(&mut d, around, taken);
+    marks::drawn(&mut d, copies, repeated.or(taken));
+    marks::drawn(&mut d, own, None);
+    marks::drawn(&mut d, changed, taken.map(|_| Mark::Changed));
     for (q, label) in pins {
         pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
     }
@@ -880,7 +889,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
                 ui.label(RichText::new(tr("Properties of the body")).strong());
-                bodies::body_settings(ui, prj, k, i, (look, shown), edits);
+                bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
@@ -1014,14 +1023,17 @@ pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> 
     }
 }
 
-/// The colour of the copies of what is repeated per piece while [`Preview::repeated`] is on.
-pub const REPEATED: [u8; 3] = [176, 70, 200];
+/// The marks the preview `p` draws (R38.17): of what is taken over (and changed by the
+/// value) with [`Preview::derived`], of the copies with [`Preview::repeated`].
+pub fn marks_of(p: Preview) -> [Option<Mark>; 2] {
+    [p.derived.then_some(Mark::Inherited), p.repeated.then_some(Mark::Repeated)]
+}
 
 /// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
 pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 4] {
     [
-        (&mut p.derived, tr_const!("Colour inheritance"), Icon::Layer, tr_const!("Draws what comes from other layers or values in blue")),
-        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Draws the copies of what is repeated per piece in violet")),
+        (&mut p.derived, tr_const!("Mark inheritance"), Icon::Layer, tr_const!("Marks what comes from other layers or values (grey and yellow striped) and what the value changes (grey hatched in violet)")),
+        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey and turquoise striped across)")),
         (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
     ]
@@ -1059,11 +1071,21 @@ pub fn tool_after_key(moving: bool, select: bool, move_key: bool) -> bool {
 /// What the colours of the preview `p` mean, below it (R37.6): only while one is on, the
 /// lines broken where the pane is narrow instead of cut off.
 pub fn preview_legend(ui: &mut egui::Ui, p: Preview) {
-    for (on, [r, g, b], text) in [(p.derived, bodies::DERIVED, tr("blue: derived (other layers or values)")), (p.repeated, REPEATED, tr("violet: repeated per piece"))] {
+    for (on, mark) in [(p.derived, Mark::Inherited), (p.derived, Mark::Changed), (p.repeated, Mark::Repeated)] {
         if on {
-            ui.add(egui::Label::new(RichText::new(text).color(egui::Color32::from_rgb(r, g, b))).wrap());
+            legend_row(ui, mark);
         }
     }
+}
+
+/// A line of a legend: the pattern of `mark` and what it means, broken where the pane is
+/// narrow.
+pub fn legend_row(ui: &mut egui::Ui, mark: Mark) {
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(22.0, 11.0), Sense::hover());
+        marks::swatch(ui.painter(), r, mark);
+        ui.add(egui::Label::new(RichText::new(tr(mark.title())).small()).wrap());
+    });
 }
 
 /// Where the preview is (review R36.3): a window of its own or a pane of the panel at the
@@ -1319,7 +1341,8 @@ pub fn set_condition(u: &mut UserSymbol, from: Option<usize>, k: usize, to: Cond
 /// The 3D model of a device of family `doc` with `variant` and `options` made from the
 /// family's bodies, moved to its zero point; `None` for a symbol or a family without
 /// bodies (R33.14: the pictures of the list show the values chosen).
-pub fn family_mesh(prj: &Project, doc: &Doc, variant: &str, options: &[String]) -> Option<openecraft_parts::Mesh3d> {
+/// With `row`: marked as a card of that row shows it (R38.17).
+pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String]), row: Option<&Row>) -> Option<openecraft_parts::Mesh3d> {
     let Doc::Family(k) = doc else { return None };
     let bodies = families::bodies_of(prj, k);
     if bodies.is_empty() {
@@ -1330,7 +1353,9 @@ pub fn family_mesh(prj: &Project, doc: &Doc, variant: &str, options: &[String]) 
     if variant.parse::<u32>().is_err() {
         values.insert("count".into(), 1.0);
     }
-    let mut mesh = openecraft_parts::bodies::mesh(bodies, &values);
+    let marked = row.map(|r| bodies::tinted(bodies, r, None, true));
+    let mut mesh = openecraft_parts::bodies::mesh(marked.as_deref().unwrap_or(bodies), &values);
+    marks::striped(&mut mesh);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
     Some(mesh)
 }
@@ -2292,7 +2317,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 // Its 3D model as a device of it is made (R34.17: type E and F differ by the
                 // earth pin and the clips, which the drawings do not show).
                 let first = families::initial(prj, &f.key);
-                let mesh = family_mesh(prj, &Doc::Family(f.key.clone()), &first.variant, &first.options);
+                let mesh = family_mesh(prj, &Doc::Family(f.key.clone()), (&first.variant, &first.options), None);
                 if mesh.is_some() && model_cell(ui, prj, &f.key, mesh.as_ref(), false).clicked() {
                     open = Some((Doc::Family(f.key.clone()), None));
                 }

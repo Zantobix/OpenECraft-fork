@@ -5,7 +5,7 @@ fn values(pairs: &[(&str, f32)]) -> Values {
 }
 
 fn body(shape: Shape) -> Body {
-    Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default() }
+    Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default() }
 }
 
 fn x_extent(m: &Mesh3d) -> (f32, f32) {
@@ -47,7 +47,7 @@ fn a_body_is_repeated_per_count_and_a_frame_grows_with_it() {
 fn a_body_is_there_under_its_condition_and_coloured_by_it() {
     let mut lid = body(Shape::Box { size: [1.0; 3] });
     lid.when = vec!["ip44|ip55".into()];
-    lid.recolor = vec![Recolor { when: vec!["ip55".into()], color: [1, 2, 3] }];
+    lid.changes = vec![BodyChange { when: vec!["ip55".into()], color: [1, 2, 3] }];
     assert!(mesh(std::slice::from_ref(&lid), &values(&[])).triangles.is_empty());
     assert_eq!(mesh(std::slice::from_ref(&lid), &values(&[("ip44", 1.0)])).colors[0], white());
     assert_eq!(mesh(std::slice::from_ref(&lid), &values(&[("ip55", 1.0)])).colors[0], [1, 2, 3]);
@@ -306,4 +306,18 @@ fn pieces_side_by_side_are_one_piece_wide_apart() {
     let mut alone = list[1].clone();
     alone.steps = Default::default();
     assert!(!alone.side_by_side());
+}
+
+#[test]
+fn the_colours_under_a_condition_of_files_written_before_are_changes_by_the_value() {
+    // Review R38.13: `recolor` was a field no one could see; it is read as the change the
+    // value makes, written as such, and shown and edited with the value.
+    let old = r#"{"shape": "box", "size": [1, 1, 1], "recolor": [{"when": ["ip55"], "color": [1, 2, 3]}]}"#;
+    let b: Body = serde_json::from_str(old).unwrap();
+    assert_eq!(b.change_by("ip55").map(|c| c.color), Some([1, 2, 3]));
+    assert_eq!(b.change_by("ip44"), None);
+    let saved = serde_json::to_string(&b).unwrap();
+    assert!(saved.contains("\"changes\"") && !saved.contains("recolor"), "{saved}");
+    assert_eq!(b.color_in(&values(&[("ip55", 1.0)])), [1, 2, 3]);
+    assert_eq!(b.color_in(&values(&[])), white());
 }

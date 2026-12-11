@@ -76,12 +76,12 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     let usb = Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let per = Body { repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let list = [always.clone(), usb.clone(), per.clone()];
-    let t = tinted(&list, &Row::Base, None, Some(DERIVED));
+    let t = tinted(&list, &Row::Base, None, true);
     assert_eq!(t[0].color, always.color, "the common graphics edit what is always there");
-    assert_ne!(t[1].color, usb.color);
-    let t = tinted(&list, &Row::Option("usb".into()), Some(2), Some(DERIVED));
+    assert_eq!(t[1].color, Mark::Inherited.key());
+    let t = tinted(&list, &Row::Option("usb".into()), Some(2), true);
     assert_eq!((t[1].color, t[2].color), (usb.color, CHOSEN));
-    assert_ne!(t[0].color, always.color);
+    assert_eq!(t[0].color, Mark::Inherited.key());
     assert!(own_body(&per, &Row::Variant("2".into())) && !own_body(&usb, &Row::Variant("2".into())));
     assert!(mentions(&["!pin".into()], "pin") && mentions(&["count>1".into()], "count") && !mentions(&["usb".into()], "us"));
     let mut prj = Project::default();
@@ -114,15 +114,16 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
         (m.triangles.len(), c)
     };
     let (n, plain_off) = colours(Preview::default());
-    assert!(plain_off.iter().any(|c| *c != always.color), "derived in blue");
+    assert!(plain_off.contains(&Mark::Inherited.accent()), "taken over: striped");
     let (_, plain) = colours(Preview { derived: false, ..Default::default() });
     assert!(plain.iter().all(|c| *c == always.color));
     let (n2, marked) = colours(Preview { derived: false, repeated: true, ..Default::default() });
-    assert_eq!(n2, n, "the same pieces, two of the three copies marked");
-    assert_eq!(marked.iter().filter(|c| **c == REPEATED).count(), 1);
+    assert!(n2 > n, "the same pieces, two of the three copies marked by stripes");
+    assert!(marked.contains(&Mark::Repeated.accent()) && marked.contains(&marks::GREY));
     let m = model(&prj, k, ("3", &shown), (&Row::Base, None), Shown::Preview(Preview { derived: false, repeated: true, ..Default::default() })).unwrap();
-    let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
-    assert_eq!(m.colors.iter().filter(|c| **c == REPEATED).count(), 2 * one, "the second and the third copy");
+    // The copies right of the first piece only: x from 3 on.
+    let first_x = |c: [u8; 3]| m.triangles.iter().zip(&m.colors).filter(|(_, x)| **x == c).flat_map(|(t, _)| t.iter().map(|i| m.vertices[*i as usize][0])).fold(f32::INFINITY, f32::min);
+    assert!(first_x(Mark::Repeated.accent()) >= m.bounds().0[0] + 3.0 - 1e-3, "the second and the third copy");
 }
 
 #[test]
@@ -205,7 +206,7 @@ fn the_constants_of_the_bodies_are_named_and_the_cee_socket_outlet_has_bodies_of
     let names = known_names(&prj, "socket.cee");
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     assert!(cee.iter().all(|b| openecraft_parts::bodies::check_condition(&b.when, &known).is_empty()));
-    assert!(family_mesh(&prj, &Doc::Family("socket.cee".into()), "16", &[]).is_some_and(|m| !m.triangles.is_empty()));
+    assert!(family_mesh(&prj, &Doc::Family("socket.cee".into()), ("16", &[]), None).is_some_and(|m| !m.triangles.is_empty()));
 }
 
 #[test]
@@ -227,13 +228,18 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     assert_eq!(raw.triangles.len(), one, "only the USB body");
     assert!(raw.colors.iter().all(|c| *c == usb.color), "not blue");
     // The result: all bodies, the repeated one three times.
-    let all = model(&prj, k, ("3", &shown), (&row, None), Shown::Preview(Preview::default())).unwrap();
+    let all = model(&prj, k, ("3", &shown), (&row, None), Shown::Preview(Preview { derived: false, ..Preview::default() })).unwrap();
     assert_eq!(all.triangles.len(), 5 * one);
-    // Review R37.11: with the context the rest of the base configuration in grey, each
-    // body once, not to be chosen; the value edited in its colours.
+    // Review R37.11: with the context the rest of the base configuration, each body once,
+    // not to be chosen; R38.9, R38.17: grey and yellow striped, so that its edges are seen;
+    // the value edited in its colours.
     let context = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
-    assert_eq!(context.triangles.len(), 3 * one);
-    assert!(context.colors.contains(&CONTEXT) && context.colors.contains(&usb.color) && !context.colors.contains(&DERIVED));
+    assert_eq!(context.colors.iter().filter(|c| **c == usb.color).count(), one);
+    assert!(context.colors.contains(&Mark::Inherited.accent()) && context.colors.contains(&marks::GREY));
+    // The body repeated per piece (y from 50) once: no copy 20 mm further.
+    let zero = families::zero_of(&prj, k);
+    let per_x = context.vertices.iter().filter(|v| v[1] + zero[1] > 49.0).map(|v| v[0] + zero[0]).fold(f32::NEG_INFINITY, f32::max);
+    assert!(per_x <= 10.0 + 1e-3, "each body once: {per_x}");
     // The variant row (the number): the repeated body once.
     let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None), Shown::Canvas { context: false }).unwrap();
     assert_eq!(raw.triangles.len(), one);
@@ -273,4 +279,58 @@ fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
     });
     let all = texts.concat();
     assert!(all.starts_with("x 4.0") && all.contains("y 0.0") && all.contains("z 0.0"), "{texts:?}");
+}
+
+#[test]
+fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
+    // Review R38.10: with a value edited only the bodies it adds could be chosen; those it
+    // moves out, grows or colours are changed by it too.
+    let frame = Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
+    let lid = Body { changes: vec![openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], color: [1, 2, 3] }], at: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
+    let housing = Body { when: vec!["surface".into()], at: [40.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
+    let surface = Row::Option("surface".into());
+    assert!(changed_body(&frame, &surface) && !changed_body(&housing, &surface) && !changed_body(&lid, &surface));
+    assert!(changed_body(&lid, &Row::Option("ip55".into())) && !changed_body(&frame, &Row::Option("ip5".into())));
+    assert!(!changed_body(&frame, &Row::Base));
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = vec![frame, lid, housing];
+    families::define(&mut prj, f).unwrap();
+    let shown = ["surface".to_string()];
+    let m = model(&prj, k, ("1", &shown), (&surface, None), Shown::Canvas { context: false }).unwrap();
+    assert!(m.colors.contains(&Mark::Changed.accent()), "the frame hatched");
+    assert!(!m.colors.contains(&Mark::Inherited.accent()), "no context");
+    // Picked and snapped to like the bodies of the value.
+    let (list, _) = drawn_bodies(families::bodies_of(&prj, k), (&surface, None), true);
+    assert_eq!(list.iter().map(|(i, _)| *i).collect::<Vec<_>>(), [0, 2]);
+}
+
+#[test]
+fn the_colour_a_value_gives_a_body_is_set_and_taken_back_with_the_value() {
+    // Review R38.13: the grey of IP55 was in a field no one could see or change.
+    let prj = Project::default();
+    let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    let mut changed = false;
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        egui::Grid::new("g").show(ui, |ui| changed |= colour_changes(ui, &prj, ("socket.schuko", Some("ip55")), &mut b));
+    });
+    out.textures_delta.clear();
+    assert!(!changed && b.changes.is_empty(), "nothing changes by looking");
+    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+        _ => None,
+    }).collect();
+    assert!(texts.iter().any(|t| t.starts_with("Colour with")), "{texts:?}");
+    b.changes.push(openecraft_parts::bodies::BodyChange { when: vec!["ip44".into()], color: [9, 9, 9] });
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        egui::Grid::new("g").show(ui, |ui| changed |= colour_changes(ui, &prj, ("socket.schuko", Some("ip55")), &mut b));
+    });
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+        _ => None,
+    }).collect();
+    assert!(texts.iter().any(|t| t == "Changed by values"), "the change of another value is seen: {texts:?}");
 }

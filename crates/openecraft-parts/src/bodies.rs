@@ -90,9 +90,10 @@ pub struct Body {
     /// (in front of the housing of a surface-mounted device).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub raise: String,
-    /// Other colours under conditions, the first that holds (grey for IP55).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub recolor: Vec<Recolor>,
+    /// What values change of the body (review R38.13: its colour with IP55), the first
+    /// that holds; `recolor` in files written before.
+    #[serde(default, alias = "recolor", skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<BodyChange>,
     /// The step along x, y, z as a number of the values instead of `step` where it is not
     /// empty (review R34.11): `width`, `height` and `depth` are the size of the body, so
     /// that `width` puts the copies side by side.
@@ -103,7 +104,7 @@ pub struct Body {
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default() }
+        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default() }
     }
 
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
@@ -184,11 +185,24 @@ fn no_steps(s: &[String; 3]) -> bool {
     s.iter().all(|x| x.trim().is_empty())
 }
 
-/// A colour of a body under a condition.
+/// A change of a body by a value (review R38.13): its colour while `when` holds, mostly
+/// the key of the value alone (`ip55`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Recolor {
+pub struct BodyChange {
     pub when: Vec<String>,
     pub color: [u8; 3],
+}
+
+impl Body {
+    /// The change value `key` makes to the body, if it makes one.
+    pub fn change_by(&self, key: &str) -> Option<&BodyChange> {
+        self.changes.iter().find(|c| c.when.len() == 1 && c.when[0] == key)
+    }
+
+    /// The colour of the body while `values` hold.
+    pub fn color_in(&self, values: &Values) -> [u8; 3] {
+        self.changes.iter().find(|c| holds(&c.when, values)).map_or(self.color, |c| c.color)
+    }
 }
 
 fn white() -> [u8; 3] {
@@ -295,7 +309,7 @@ fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
         let shift = number(&b.shift, values);
         let grow = number(&b.grow, values).max(0.0);
         let raise = number(&b.raise, values);
-        let color = b.recolor.iter().find(|r| holds(&r.when, values)).map_or(b.color, |r| r.color);
+        let color = b.color_in(values);
         let step = b.step_in(values, piece);
         for k in 0..copies {
             let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
@@ -653,7 +667,7 @@ pub fn highlighted(bodies: &[Body], i: usize, color: [u8; 3]) -> Vec<Body> {
     let mut out = bodies.to_vec();
     if let Some(b) = out.get_mut(i) {
         b.color = color;
-        b.recolor.clear();
+        b.changes.clear();
     }
     out
 }

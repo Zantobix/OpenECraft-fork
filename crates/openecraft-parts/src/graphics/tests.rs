@@ -206,3 +206,31 @@ fn svg_curves_are_drawn_with_short_lines() {
     assert_eq!(quadratic.len(), 2 + 2 * CURVE_STEPS);
     assert!(close_2d(quadratic[CURVE_STEPS / 2], [5.0, 5.0]) && close_2d(quadratic[CURVE_STEPS + CURVE_STEPS / 2], [15.0, -5.0]), "{quadratic:?}");
 }
+
+#[test]
+fn stripes_cut_the_triangles_of_their_colour_into_bands_of_two_colours() {
+    // Review R38.14: a square 4 mm wide in the colour of the mark, bands 1 mm wide along x,
+    // the first quarter of each band in the colour of the mark, the rest grey.
+    let (key, mark, grey, other) = ([1, 2, 3], [200, 0, 200], [128, 128, 128], [9, 9, 9]);
+    let mut m = Mesh3d {
+        vertices: vec![[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 2.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 1.0], [0.0, 1.0, 1.0]],
+        triangles: vec![[0, 1, 2], [0, 2, 3], [4, 5, 6]],
+        colors: vec![key, key, other],
+    };
+    m.striped(&[Stripes { key, dir: [1.0, 0.0, 0.0], period: 1.0, share: 0.25, colors: (mark, grey) }]);
+    assert!(!m.colors.contains(&key));
+    assert_eq!(m.colors.iter().filter(|c| **c == other).count(), 1);
+    let area = |c: [u8; 3]| -> f32 {
+        m.triangles.iter().zip(&m.colors).filter(|(_, x)| **x == c).map(|(t, _)| {
+            let [a, b, d] = t.map(|i| m.vertices[i as usize]);
+            ((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1])).abs() / 2.0
+        }).sum()
+    };
+    assert!((area(mark) - 2.0).abs() < 1e-3, "{}", area(mark));
+    assert!((area(grey) - 6.0).abs() < 1e-3, "{}", area(grey));
+    // The turn of the faces stays (they face the same way).
+    for t in &m.triangles {
+        let [a, b, d] = t.map(|i| m.vertices[i as usize]);
+        assert!((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]) >= -1e-6);
+    }
+}

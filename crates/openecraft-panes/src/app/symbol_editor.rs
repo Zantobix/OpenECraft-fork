@@ -18,6 +18,7 @@ use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 
 pub mod family;
 pub mod library;
+pub mod marks;
 pub use family::{Doc, Row, View};
 
 /// A connection point with its name (review R38.18): the ring in `ring` (red), the name in
@@ -218,6 +219,9 @@ pub struct SymbolEditor {
     /// Graphic elements deleted in the drawing (their indices, highest first), for the
     /// elements options hide to follow.
     pub deleted: Vec<usize>,
+    /// While a value is edited: from which element on the elements of its layer on the
+    /// drawing area are those of others it changes (review R38.10), marked so.
+    pub changed_from: Option<usize>,
     /// The selection being turned as a whole: as it was, the middle it turns about and
     /// the turn of the pointer.
     pub group_turn: Option<(symlib::selection::Clip, P, Turn)>,
@@ -239,7 +243,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1439,11 +1443,10 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // Drawing
     let mut d = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let inst = symbol_preview(u);
-    // The context (review R37.11): the rest of the base configuration in grey, not to be
-    // chosen; `{count}` stays as written and no copies are drawn (R37.12).
+    // The context (review R37.11): the rest of the base configuration marked as taken over
+    // (R38.17), not to be chosen; `{count}` stays as written and no copies are drawn (R37.12).
     if !under.is_empty() {
-        let mut g = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Color(family::bodies::CONTEXT)), mirror: None, textures: None, links: Vec::new() };
-        render::draw_prims(&mut g, under, &inst, Ink::Line);
+        render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Inherited }, under, &inst, Ink::Line);
     }
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
@@ -1455,7 +1458,11 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             render::draw_prims(&mut h, std::slice::from_ref(&under[i]), &inst, Ink::Highlight);
         }
     }
-    render::draw_prims(&mut d, &u.prims, &inst, Ink::Line);
+    // What the value changes of other layers is on its layer, to be chosen, marked as
+    // changed (review R38.10).
+    let mine = se.changed_from.unwrap_or(u.prims.len()).min(u.prims.len());
+    render::draw_prims(&mut d, &u.prims[..mine], &inst, Ink::Line);
+    render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Changed }, &u.prims[mine..], &inst, Ink::Line);
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {
@@ -1781,9 +1788,3 @@ pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
     }
 }
 
-/// How the preview draws the elements of other layers and values (R35.4): in blue, or
-/// without the derived colour as the drawing has them (forced ink, ink of elements without
-/// a colour of their own).
-pub fn derived_ink(p: family::Preview) -> (Option<Ink>, Ink) {
-    if p.derived { (Some(Ink::Ghost), Ink::Ghost) } else { (None, Ink::Line) }
-}

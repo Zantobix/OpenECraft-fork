@@ -250,7 +250,7 @@ fn the_picture_of_each_value_shows_that_value_and_not_the_default() {
     let prj = Project::default();
     let k = "socket.schuko";
     let doc = Doc::Family(k.into());
-    let model = |with: &[String]| family_mesh(&prj, &doc, "1", &families::shown_options(&prj, k, with)).unwrap();
+    let model = |with: &[String]| family_mesh(&prj, &doc, ("1", &families::shown_options(&prj, k, with)), None).unwrap();
     let default = model(&[]);
     for (_, o) in families::options(&prj, k) {
         if families::shown_options(&prj, k, &[]).contains(&o.key) {
@@ -264,10 +264,11 @@ fn the_picture_of_each_value_shows_that_value_and_not_the_default() {
 #[test]
 fn without_the_derived_colour_the_other_elements_are_drawn_as_lines() {
     // Found while checking R35.4: elements without a colour of their own stayed blue with
-    // the preview without the derived colour.
-    use crate::app::symbol_editor::derived_ink;
-    assert_eq!(derived_ink(Preview { derived: false, ..Preview::default() }), (None, Ink::Line));
-    assert_eq!(derived_ink(Preview::default()), (Some(Ink::Ghost), Ink::Ghost));
+    // the preview without the derived colour. R38.17: marks instead of colours, each by
+    // its switch.
+    assert_eq!(marks_of(Preview { derived: false, ..Preview::default() }), [None, None]);
+    assert_eq!(marks_of(Preview::default()), [Some(Mark::Inherited), None]);
+    assert_eq!(marks_of(Preview { derived: false, repeated: true, ..Preview::default() }), [None, Some(Mark::Repeated)]);
 }
 
 #[test]
@@ -346,10 +347,10 @@ fn the_preview_shows_the_result_split_by_where_it_comes_from() {
     let text = Prim::Text { pos: openecraft_core::geom::p(0.0, 0.0), text: "{count}".into(), size: 1.0, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle };
     let per = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el.clone()], repeat: Some(openecraft_core::geom::P { x: 5.0, y: 0.0 }), ..Default::default() };
     let u = UserSymbol { prims: vec![text], layers: vec![per], ..Default::default() };
-    let [around, own, copies] = result_prims(&u, &Row::Base, ("3", &[]), false);
+    let [around, own, _, copies] = result_prims(&u, &Row::Base, ("3", &[]), false);
     assert_eq!((around.len(), own.len(), copies.len()), (1, 1, 2));
     assert!(matches!(&own[0], Prim::Text { text, .. } if text == "{count}"));
-    let [_, own, _] = result_prims(&u, &Row::Base, ("3", &[]), true);
+    let [_, own, _, _] = result_prims(&u, &Row::Base, ("3", &[]), true);
     assert!(matches!(&own[0], Prim::Text { text, .. } if text == "3"));
 }
 
@@ -478,4 +479,19 @@ fn a_choice_made_in_the_drawing_is_shown_once_in_the_list() {
     });
     out.textures_delta.clear();
     assert_eq!(answers, [true, false, true, false, true]);
+}
+
+#[test]
+fn what_a_value_changes_of_others_is_told_apart_from_what_it_draws() {
+    // Review R38.10, R38.17: the elements of the common graphics a value changes are on its
+    // layer while it is edited; they are marked as changed, in the pictures too.
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: false };
+    let ring = Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None };
+    let change = lay::Change { element: lay::Element { layer: String::new(), id: String::new(), index: 0 }, ..Default::default() };
+    let u = UserSymbol { prims: vec![line.clone()], layers: vec![SymbolLayer { key: "lid".into(), role: LayerRole::Option, prims: vec![ring.clone()], changes: vec![change], ..Default::default() }], ..Default::default() };
+    let (own, changed) = own_and_changed(&u, 0);
+    assert_eq!(own, [ring]);
+    assert_eq!(changed.len(), 1);
+    let [_, own, changed, _] = result_prims(&u, &Row::Option("lid".into()), ("1", &["lid".to_string()]), false);
+    assert_eq!((own.len(), changed.len()), (1, 1));
 }

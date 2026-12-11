@@ -284,7 +284,7 @@ impl App {
             // What the drawing area shows besides what is edited (R37.11, R37.15).
             ribbon_group(ui, tr("Drawing area"), |ui| {
                 ui.vertical(|ui| {
-                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows in grey what the base configuration draws besides what is edited; it cannot be chosen")).clicked() {
+                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, grey and yellow striped, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is hatched in violet and can be chosen")).clicked() {
                         se.canvas.context = !se.canvas.context;
                     }
                     if ui.add_enabled(in_model, egui::Button::selectable(se.canvas.mounting, tr("Show mounting"))).on_hover_text(tr("Shows the wall or the mounting rail the device is mounted on, always seen through")).clicked() {
@@ -563,7 +563,7 @@ impl App {
                                 if !se.canvas.context {
                                     ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)"));
                                 } else if variants {
-                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
+                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a striped element"));
                                 }
                                 let hidden = option.map_or(0, |i| u.layers[i].hides.len());
                                 if hidden > 0 {
@@ -612,7 +612,9 @@ impl App {
                             n
                         });
                         let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
+                        se.changed_from = own;
                         on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
+                        se.changed_from = None;
                         // Elements deleted from the common graphics or a variant: what the
                         // options hide follows.
                         let deleted = std::mem::take(&mut se.deleted);
@@ -642,7 +644,7 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · grey: the context of the base configuration, not to be chosen; the preview shows the result"));
+                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · grey and yellow striped: the context of the base configuration, not to be chosen · hatched in violet: changed by the value · the preview shows the result"));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -825,7 +827,7 @@ impl App {
                             let on = se.row == row && se.view == View::Model;
                             // The model of the family's bodies with the values shown (R33.14),
                             // else that of the part.
-                            let mesh = family_mesh(prj, &se.doc, variant, options);
+                            let mesh = family_mesh(prj, &se.doc, (variant, options), Some(&row));
                             if model_cell(ui, prj, part, mesh.as_ref(), on).clicked() {
                                 se.row = row.clone();
                                 se.view = View::Model;
@@ -846,23 +848,24 @@ impl App {
                             if unplaced && u.is_none_or(blank) {
                                 continue;
                             }
-                            let (mut ghost, mut own) = match (u, &row) {
-                                (Some(u), Row::Base) => (Vec::new(), u.prims.clone()),
+                            let (mut ghost, (mut own, mut changed)) = match (u, &row) {
+                                (Some(u), Row::Base) => (Vec::new(), (u.prims.clone(), Vec::new())),
                                 (Some(u), _) => match layer_of(u, &row, variant) {
-                                    Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), lay::own(&u.prims, &u.layers, i)),
-                                    None => (Vec::new(), lay::prims(&u.prims, &u.layers, variant, options).into_owned()),
+                                    Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), own_and_changed(u, i)),
+                                    None => (Vec::new(), (lay::prims(&u.prims, &u.layers, variant, options).into_owned(), Vec::new())),
                                 },
-                                (None, _) => (Vec::new(), Vec::new()),
+                                (None, _) => (Vec::new(), (Vec::new(), Vec::new())),
                             };
                             // The number shown in the texts (R33.14), not `{count}`.
                             lay::fill_count(&mut ghost, variant);
                             lay::fill_count(&mut own, variant);
+                            lay::fill_count(&mut changed, variant);
                             // The connection points of the row: the common ones and those of its layers.
                             let mut pins: Vec<(P, String)> = u.map(|u| u.pins.iter().map(|x| (x.pos, x.label.clone())).collect()).unwrap_or_default();
                             if let (Some(u), false) = (u, row == Row::Base) {
                                 pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
                             }
-                            if thumb(ui, (&ghost, &own), &pins, se.row == row && se.view == view, view.title()).clicked() {
+                            if thumb(ui, (&ghost, &own, &changed), &pins, se.row == row && se.view == view, view.title()).clicked() {
                                 if se.row != row || se.view != view {
                                     se.hit = None;
                                     se.start = None;
@@ -882,7 +885,7 @@ impl App {
                     ui.horizontal(|ui| {
                         align_pictures(ui);
                         if family {
-                            let mesh = family_mesh(prj, &se.doc, variant, options);
+                            let mesh = family_mesh(prj, &se.doc, (variant, options), None);
                             let part = vs.iter().find(|v| v.key == variant).map(|v| v.part.clone()).unwrap_or_default();
                             model_cell(ui, prj, &part, mesh.as_ref(), false).on_hover_text(tr("The default of the parameter as a device shows it"));
                         }
@@ -900,7 +903,7 @@ impl App {
                             lay::fill_count(&mut all, variant);
                             let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
                             pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
-                            thumb(ui, (&[], &all), &pins, false, view.title()).on_hover_text(tr("The default of the parameter as a device shows it"));
+                            thumb(ui, (&[], &all, &[]), &pins, false, view.title()).on_hover_text(tr("The default of the parameter as a device shows it"));
                         }
                     });
                 };
