@@ -375,7 +375,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	Чати
 Check	Перевірка
 Check ({} errors)	Перевірка (помилок: {})
+Check again	Перевірити знову
 Check all	Позначити все
+Check cancelled: the results shown are those of an earlier state	Перевірку скасовано: показано результати для попереднього стану
 Check for updates	Перевірити оновлення
 Check in project as new version of {}	Повернути проєкт як нову версію {}
 Check in to Vault	Помістити у Vault
@@ -385,6 +387,7 @@ Check scheme (JSON)	Схема перевірки (JSON)
 Check scheme taken over	Схему перевірки перенесено
 Check settings: checks, message levels, accepted messages	Параметри перевірки: перевірки, рівні повідомлень, прийняті повідомлення
 Check settings…	Параметри перевірки…
+Check the project as it is now	Перевірити проєкт у поточному стані
 Checked in {} as version {}	{} повернуто як версію {}
 Checked out	Отримано для редагування
 Checklist	Контрольний список
@@ -1636,6 +1639,7 @@ Not declared	Не вказано
 Not found: {}	Не знайдено: {}
 Not imported, as a standard of the project has them: {}	Не імпортовано, бо вони є у стандарті проєкту: {}
 Not in the project parts – synchronize in parts management	Немає у виробах проєкту – синхронізуйте в керуванні виробами
+Not known until the project is checked again	Невідомо, доки проєкт не буде перевірено знову
 Not led through its control points: see the messages	Не проходить через свої опорні точки: див. повідомлення
 Not on a wire	Не на проводі
 Not placed	Не розміщено
@@ -2160,6 +2164,7 @@ Restart and update	Перезапустити й оновити
 Restore	Відновити
 Restore down	Відновити
 Resulting: {} · {} · {} · {} m	Результат: {} · {} · {} · {} м
+Results of an earlier state: the project changed since it was last checked	Результати попереднього стану: проєкт змінився після останньої перевірки
 Results of the project check	Результати перевірки проєкту
 Retry connection	Повторити з'єднання
 Return path	Зворотний провідник
@@ -2511,6 +2516,7 @@ Still reported	Досі повідомляється
 Stock length	Складська довжина
 Stop placing for this device	Припинити розміщення для цього пристрою
 Stop request	Зупинити запит
+Stop the check at once; the results shown stay those of an earlier state until the next change	Негайно зупинити перевірку; до наступної зміни показуються результати для попереднього стану
 Stopped after {} requests to the model. Send a message to go on.	Зупинено після запитів до моделі: {}. Надішліть повідомлення, щоб продовжити.
 Stratification (factor c)	Розшарування (коефіцієнт c)
 Strings	Ланцюжки
@@ -2673,6 +2679,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	Бібліотека макросів не містить макросів сторінок (Макроси › Зберегти сторінку як макрос…).
 The macro {} is not a page macro	Макрос {} — не макрос сторінки
 The main project is closed: nothing can be copied into it.	Основний проєкт закрито: до нього нічого не можна скопіювати.
+The messages are those of an earlier state: check the project again before exporting them	Повідомлення стосуються попереднього стану: перед експортом перевірте проєкт знову
 The messages of the project check go along with the request	Повідомлення перевірки проєкту додаються до запиту
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Середина вигляду на сторінці в мм від лівого верхнього кута області креслення; інакше поруч з іншими виглядами
 The model declined the request.	Модель відхилила запит.
@@ -2730,6 +2737,8 @@ The project data of {} is locked by {}: nothing can be copied into it.	Дані 
 The project database needs the desktop version: the browser cannot search folders.	Для бази даних проєктів потрібна настільна версія: браузер не може шукати в папках.
 The project folder has a new project ID	Папка проєкту має новий ID проєкту
 The project has no reference drawings	У проєкті немає опорних креслень
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	Проєкт аналізується й перевіряється у фоновому режимі; до завершення показано результати для попереднього стану. Після додавання або видалення сторінок, пристроїв чи проводів види, яким потрібен аналіз, залишаються порожніми до його завершення.
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	Проєкт перевіряється у воркері поруч зі сторінкою; до завершення показано результати для попереднього стану. Після додавання або видалення сторінок, пристроїв чи проводів повідомлення, що вказують на місце, приховані до повторної перевірки проєкту.
 The project server does not answer: changes are not saved on it until the connection is back	Сервер проєктів не відповідає: зміни не зберігаються на ньому, доки з'єднання не відновиться
 The project server has confirmed no save of this session yet	Сервер проєктів ще не підтвердив жодного збереження в цьому сеансі
 The project server {} could not open {}.	Сервер проєктів {} не зміг відкрити {}.

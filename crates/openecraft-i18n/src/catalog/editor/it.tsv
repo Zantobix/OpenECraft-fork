@@ -375,7 +375,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	Chat
 Check	Verifica
 Check ({} errors)	Verifica ({} errori)
+Check again	Verifica di nuovo
 Check all	Seleziona tutto
+Check cancelled: the results shown are those of an earlier state	Verifica annullata: i risultati mostrati sono quelli di uno stato precedente
 Check for updates	Cerca aggiornamenti
 Check in project as new version of {}	Esegui il check-in del progetto come nuova versione di {}
 Check in to Vault	Archivia in Vault
@@ -385,6 +387,7 @@ Check scheme (JSON)	Schema di verifica (JSON)
 Check scheme taken over	Schema di verifica applicato
 Check settings: checks, message levels, accepted messages	Impostazioni della verifica: verifiche, livelli dei messaggi, messaggi accettati
 Check settings…	Impostazioni della verifica…
+Check the project as it is now	Verifica il progetto nello stato attuale
 Checked in {} as version {}	Check-in di {} eseguito come versione {}
 Checked out	Check-out eseguito
 Checklist	Lista di controllo
@@ -1637,6 +1640,7 @@ Not declared	Non dichiarata
 Not found: {}	Non trovato: {}
 Not imported, as a standard of the project has them: {}	Non importati, perché una norma del progetto li contiene: {}
 Not in the project parts – synchronize in parts management	Non presente negli articoli del progetto – sincronizza in Gestione articoli
+Not known until the project is checked again	Non noto finché il progetto non viene verificato di nuovo
 Not led through its control points: see the messages	Non passa per i suoi punti di passaggio: vedere i messaggi
 Not on a wire	Non su un conduttore
 Not placed	Non posizionato
@@ -2161,6 +2165,7 @@ Restart and update	Riavvia e aggiorna
 Restore	Ripristina
 Restore down	Ripristina
 Resulting: {} · {} · {} · {} m	Risultato: {} · {} · {} · {} m
+Results of an earlier state: the project changed since it was last checked	Risultati di uno stato precedente: il progetto è cambiato dall'ultima verifica
 Results of the project check	Risultati della verifica del progetto
 Retry connection	Riprova la connessione
 Return path	Conduttore di ritorno
@@ -2512,6 +2517,7 @@ Still reported	Ancora segnalato
 Stock length	Lunghezza di magazzino
 Stop placing for this device	Termina il posizionamento per questo dispositivo
 Stop request	Interrompi richiesta
+Stop the check at once; the results shown stay those of an earlier state until the next change	Interrompi subito la verifica; i risultati mostrati restano quelli di uno stato precedente fino alla prossima modifica
 Stopped after {} requests to the model. Send a message to go on.	Interrotto dopo {} richieste al modello. Invia un messaggio per continuare.
 Stratification (factor c)	Stratificazione (fattore c)
 Strings	Stringhe
@@ -2674,6 +2680,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	La libreria macro non contiene macro di pagina (Macro › Salva pagina come macro…).
 The macro {} is not a page macro	La macro {} non è una macro di pagina
 The main project is closed: nothing can be copied into it.	Il progetto principale è chiuso: non è possibile copiarvi nulla.
+The messages are those of an earlier state: check the project again before exporting them	I messaggi sono quelli di uno stato precedente: verifica di nuovo il progetto prima di esportarli
 The messages of the project check go along with the request	I messaggi della verifica del progetto accompagnano la richiesta
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Il centro della vista sulla pagina in mm dall'angolo superiore sinistro dell'area di disegno; altrimenti accanto alle altre viste
 The model declined the request.	Il modello ha rifiutato la richiesta.
@@ -2731,6 +2738,8 @@ The project data of {} is locked by {}: nothing can be copied into it.	I dati de
 The project database needs the desktop version: the browser cannot search folders.	Il database dei progetti richiede la versione desktop: il browser non può cercare nelle cartelle.
 The project folder has a new project ID	La cartella di progetto ha un nuovo ID progetto
 The project has no reference drawings	Il progetto non ha disegni di riferimento
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	Il progetto viene analizzato e verificato in background; i risultati mostrati sono quelli di uno stato precedente finché non termina. Dopo che pagine, dispositivi o fili sono stati aggiunti o eliminati, le viste che richiedono l'analisi restano vuote finché non è completata.
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	Il progetto viene verificato in un worker accanto alla pagina; i risultati mostrati sono quelli di uno stato precedente finché non termina. Dopo l'aggiunta o l'eliminazione di pagine, dispositivi o fili, i messaggi che indicano un punto restano nascosti finché il progetto non viene verificato di nuovo.
 The project server does not answer: changes are not saved on it until the connection is back	Il server dei progetti non risponde: le modifiche non vengono salvate lì finché la connessione non torna
 The project server has confirmed no save of this session yet	Il server di progetto non ha ancora confermato alcun salvataggio di questa sessione
 The project server {} could not open {}.	Il server dei progetti {} non ha potuto aprire {}.

@@ -369,7 +369,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	채팅
 Check	검사
 Check ({} errors)	검사(오류 {}개)
+Check again	다시 검사
 Check all	모두 선택
+Check cancelled: the results shown are those of an earlier state	검사가 취소되었습니다: 표시된 결과는 이전 상태의 것입니다
 Check for updates	업데이트 확인
 Check in project as new version of {}	프로젝트를 {}의 새 버전으로 체크 인
 Check in to Vault	Vault에 체크인
@@ -379,6 +381,7 @@ Check scheme (JSON)	검사 스키마(JSON)
 Check scheme taken over	검사 스키마를 적용했습니다
 Check settings: checks, message levels, accepted messages	검사 설정: 검사, 메시지 수준, 승인된 메시지
 Check settings…	검사 설정…
+Check the project as it is now	현재 상태의 프로젝트 검사
 Checked in {} as version {}	{}을(를) 버전 {}(으)로 체크 인했습니다
 Checked out	체크 아웃됨
 Checklist	체크리스트
@@ -1607,6 +1610,7 @@ Not connected yet: no device, no cable. Choose the protective device of its circ
 Not found: {}	찾을 수 없음: {}
 Not imported, as a standard of the project has them: {}	프로젝트의 표준에 있으므로 가져오지 않았습니다: {}
 Not in the project parts – synchronize in parts management	프로젝트 부품에 없음 – 부품 관리에서 동기화하세요
+Not known until the project is checked again	프로젝트를 다시 검사할 때까지 알 수 없음
 Not led through its control points: see the messages	경유점을 지나지 않음: 메시지를 확인하십시오
 Not on a wire	전선 위에 없음
 Not placed	배치 안 됨
@@ -2123,6 +2127,7 @@ Restart and update	다시 시작하여 업데이트
 Restore	복원
 Restore down	이전 크기로 복원
 Resulting: {} · {} · {} · {} m	결과: {} · {} · {} · {} m
+Results of an earlier state: the project changed since it was last checked	이전 상태의 결과입니다. 마지막 검사 이후 프로젝트가 변경되었습니다
 Results of the project check	프로젝트 검사 결과
 Retry connection	연결 다시 시도
 Return path	리턴 경로
@@ -2467,6 +2472,7 @@ Still reported	계속 보고됨
 Stock length	재고 길이
 Stop placing for this device	이 장치의 배치 중지
 Stop request	요청 중지
+Stop the check at once; the results shown stay those of an earlier state until the next change	검사를 즉시 중지합니다. 다음 변경까지 표시된 결과는 이전 상태의 것입니다
 Stopped after {} requests to the model. Send a message to go on.	모델에 {}번 요청한 후 중지했습니다. 계속하려면 메시지를 보내십시오.
 Stratification (factor c)	온도 성층(계수 c)
 Strings	스트링
@@ -2628,6 +2634,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	매크로 라이브러리에 페이지 매크로가 없습니다(매크로 › 페이지를 매크로로 저장…).
 The macro {} is not a page macro	매크로 {}은(는) 페이지 매크로가 아닙니다
 The main project is closed: nothing can be copied into it.	기본 프로젝트가 닫힘 상태입니다. 아무것도 복사할 수 없습니다.
+The messages are those of an earlier state: check the project again before exporting them	메시지는 이전 상태의 것입니다. 내보내기 전에 프로젝트를 다시 검사하십시오
 The messages of the project check go along with the request	프로젝트 검사 메시지를 요청과 함께 보냅니다
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	도면 영역 왼쪽 위 모서리로부터 페이지 위 뷰의 중심(mm). 그렇지 않으면 다른 뷰 옆
 The model declined the request.	모델이 요청을 거부했습니다.
@@ -2684,6 +2691,8 @@ The project data of {} is locked by {}: nothing can be copied into it.	{}의 프
 The project database needs the desktop version: the browser cannot search folders.	프로젝트 데이터베이스에는 데스크톱 버전이 필요합니다. 브라우저에서는 폴더를 검색할 수 없습니다.
 The project folder has a new project ID	프로젝트 폴더에 새 프로젝트 ID가 부여되었습니다
 The project has no reference drawings	프로젝트에 참조 도면이 없습니다
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	프로젝트를 백그라운드에서 분석하고 검사합니다. 끝날 때까지 표시된 결과는 이전 상태의 것입니다. 페이지, 장치 또는 전선을 추가하거나 삭제한 후에는 분석이 필요한 보기가 완료될 때까지 비어 있습니다.
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	프로젝트를 페이지 옆의 worker에서 검사합니다. 끝날 때까지 표시된 결과는 이전 상태의 것입니다. 페이지, 장치 또는 전선을 추가하거나 삭제한 후에는 위치를 가리키는 메시지가 프로젝트를 다시 검사할 때까지 숨겨집니다.
 The project server does not answer: changes are not saved on it until the connection is back	프로젝트 서버가 응답하지 않습니다: 연결이 돌아올 때까지 변경 사항이 서버에 저장되지 않습니다
 The project server has confirmed no save of this session yet	프로젝트 서버가 이 세션의 저장을 아직 확인하지 않았습니다
 The project server {} could not open {}.	프로젝트 서버 {}에서 {}을(를) 열 수 없습니다.

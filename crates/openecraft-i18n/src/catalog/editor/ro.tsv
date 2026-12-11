@@ -375,7 +375,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	Discuții
 Check	Verificare
 Check ({} errors)	Verificare ({} erori)
+Check again	Verifică din nou
 Check all	Bifare totală
+Check cancelled: the results shown are those of an earlier state	Verificare anulată: rezultatele afișate sunt ale unei stări anterioare
 Check for updates	Caută actualizări
 Check in project as new version of {}	Check-in proiect ca versiune nouă a {}
 Check in to Vault	Depunere în Vault
@@ -385,6 +387,7 @@ Check scheme (JSON)	Schemă de verificare (JSON)
 Check scheme taken over	Schemă de verificare preluată
 Check settings: checks, message levels, accepted messages	Setări de verificare: verificări, niveluri de mesaj, mesaje acceptate
 Check settings…	Setări de verificare…
+Check the project as it is now	Verifică proiectul în starea actuală
 Checked in {} as version {}	{} a fost înregistrat (check-in) ca versiunea {}
 Checked out	În check-out
 Checklist	Listă de verificare
@@ -1637,6 +1640,7 @@ Not declared	Nedeclarată
 Not found: {}	Negăsit: {}
 Not imported, as a standard of the project has them: {}	Neimportate, deoarece un standard al proiectului le are: {}
 Not in the project parts – synchronize in parts management	Nu se află în articolele proiectului – sincronizați în gestionarea articolelor
+Not known until the project is checked again	Necunoscut până când proiectul este verificat din nou
 Not led through its control points: see the messages	Nu trece prin punctele sale de trecere: vedeți mesajele
 Not on a wire	Nu se află pe un conductor
 Not placed	Neplasat
@@ -2161,6 +2165,7 @@ Restart and update	Repornește și actualizează
 Restore	Restaurare
 Restore down	Restabilire
 Resulting: {} · {} · {} · {} m	Rezultat: {} · {} · {} · {} m
+Results of an earlier state: the project changed since it was last checked	Rezultatele unei stări anterioare: proiectul s-a schimbat de la ultima verificare
 Results of the project check	Rezultatele verificării proiectului
 Retry connection	Reîncearcă conexiunea
 Return path	Conductor de întoarcere
@@ -2512,6 +2517,7 @@ Still reported	Încă raportat
 Stock length	Lungime de stoc
 Stop placing for this device	Oprire plasare pentru acest dispozitiv
 Stop request	Oprește cererea
+Stop the check at once; the results shown stay those of an earlier state until the next change	Oprește imediat verificarea; rezultatele afișate rămân ale unei stări anterioare până la următoarea modificare
 Stopped after {} requests to the model. Send a message to go on.	Oprit după {} cereri către model. Trimiteți un mesaj pentru a continua.
 Stratification (factor c)	Stratificare (factor c)
 Strings	Șiruri
@@ -2674,6 +2680,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	Biblioteca de macro-uri nu are macro-uri de pagină (Macro-uri › Salvare pagină ca macro…).
 The macro {} is not a page macro	Macro-ul {} nu este un macro de pagină
 The main project is closed: nothing can be copied into it.	Proiectul principal este închis: nu se poate copia nimic în el.
+The messages are those of an earlier state: check the project again before exporting them	Mesajele sunt ale unei stări anterioare: verificați din nou proiectul înainte de a le exporta
 The messages of the project check go along with the request	Mesajele verificării proiectului însoțesc cererea
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Mijlocul vederii pe pagină în mm din colțul stânga sus al zonei de desen; altfel lângă celelalte vederi
 The model declined the request.	Modelul a refuzat cererea.
@@ -2730,6 +2737,8 @@ The project data of {} is locked by {}: nothing can be copied into it.	Datele pr
 The project database needs the desktop version: the browser cannot search folders.	Baza de date de proiecte necesită versiunea desktop: browserul nu poate căuta în foldere.
 The project folder has a new project ID	Dosarul de proiect are un ID de proiect nou
 The project has no reference drawings	Proiectul nu are desene de referință
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	Proiectul este analizat și verificat în fundal; până la final, rezultatele afișate sunt ale unei stări anterioare. După ce pagini, dispozitive sau fire au fost adăugate sau șterse, vederile care au nevoie de analiză rămân goale până când aceasta se termină.
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	Proiectul este verificat într-un worker lângă pagină; până la final, rezultatele afișate sunt ale unei stări anterioare. După adăugarea sau ștergerea de pagini, dispozitive sau fire, mesajele care indică un loc sunt ascunse până când proiectul este verificat din nou.
 The project server does not answer: changes are not saved on it until the connection is back	Serverul de proiecte nu răspunde: modificările nu sunt salvate pe el până nu revine conexiunea
 The project server has confirmed no save of this session yet	Serverul de proiecte nu a confirmat încă nicio salvare a acestei sesiuni
 The project server {} could not open {}.	Serverul de proiecte {} nu a putut deschide {}.

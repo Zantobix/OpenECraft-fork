@@ -377,7 +377,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	Keskustelut
 Check	Tarkistus
 Check ({} errors)	Tarkistus ({} virhettä)
+Check again	Tarkista uudelleen
 Check all	Valitse kaikki
+Check cancelled: the results shown are those of an earlier state	Tarkistus peruttu: näytetyt tulokset ovat aiemmasta tilasta
 Check for updates	Tarkista päivitykset
 Check in project as new version of {}	Kirjaa projekti sisään tiedoston {} uutena versiona
 Check in to Vault	Kirjaa sisään Vaultiin
@@ -387,6 +389,7 @@ Check scheme (JSON)	Tarkistusskeema (JSON)
 Check scheme taken over	Tarkistusskeema otettiin käyttöön
 Check settings: checks, message levels, accepted messages	Tarkistusasetukset: tarkistukset, ilmoitustasot, hyväksytyt ilmoitukset
 Check settings…	Tarkistusasetukset…
+Check the project as it is now	Tarkista projekti nykyisessä tilassaan
 Checked in {} as version {}	{} kirjattiin sisään versiona {}
 Checked out	Uloskirjattu
 Checking the saved sign-in…	Tarkistetaan tallennettua kirjautumista…
@@ -1651,6 +1654,7 @@ Not declared	Ei ilmoitettu
 Not found: {}	Ei löytynyt: {}
 Not imported, as a standard of the project has them: {}	Ei tuotu, koska projektin standardissa on ne: {}
 Not in the project parts – synchronize in parts management	Ei projektin osissa – synkronoi osien hallinnassa
+Not known until the project is checked again	Ei tiedossa, ennen kuin projekti tarkistetaan uudelleen
 Not led through its control points: see the messages	Ei kulje ohjauspisteidensä kautta: katso viestit
 Not on a wire	Ei johdolla
 Not placed	Ei sijoitettu
@@ -2184,6 +2188,7 @@ Restart and update	Käynnistä uudelleen ja päivitä
 Restore	Palauta
 Restore down	Palauta
 Resulting: {} · {} · {} · {} m	Tulos: {} · {} · {} · {} m
+Results of an earlier state: the project changed since it was last checked	Aiemman tilan tulokset: projekti on muuttunut viimeisen tarkistuksen jälkeen
 Results of the project check	Projektin tarkistuksen tulokset
 Retry connection	Yritä yhteyttä uudelleen
 Return path	Paluujohdin
@@ -2541,6 +2546,7 @@ Still reported	Ilmoitetaan edelleen
 Stock length	Varastopituus
 Stop placing for this device	Lopeta tämän laitteen sijoittaminen
 Stop request	Pysäytä pyyntö
+Stop the check at once; the results shown stay those of an earlier state until the next change	Pysäytä tarkistus heti; näytetyt tulokset ovat aiemmasta tilasta seuraavaan muutokseen asti
 Stopped after {} requests to the model. Send a message to go on.	Pysäytetty {} mallille tehdyn pyynnön jälkeen. Jatka lähettämällä viesti.
 Stratification (factor c)	Kerrostuminen (kerroin c)
 Strings	Merkkijonot
@@ -2704,6 +2710,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	Makrokirjastossa ei ole sivumakroja (Makrot › Tallenna sivu makrona…).
 The macro {} is not a page macro	Makro {} ei ole sivumakro
 The main project is closed: nothing can be copied into it.	Pääprojekti on suljettu: siihen ei voi kopioida mitään.
+The messages are those of an earlier state: check the project again before exporting them	Viestit ovat aiemmasta tilasta: tarkista projekti uudelleen ennen niiden vientiä
 The messages of the project check go along with the request	Projektin tarkistuksen viestit lähetetään pyynnön mukana
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Näkymän keskikohta sivulla millimetreinä piirustusalueen vasemmasta yläkulmasta; muuten muiden näkymien vieressä
 The model declined the request.	Malli kieltäytyi pyynnöstä.
@@ -2760,7 +2767,9 @@ The project data of {} is locked by {}: nothing can be copied into it.	Projektin
 The project database needs the desktop version: the browser cannot search folders.	Projektitietokanta vaatii työpöytäversion: selain ei voi hakea kansioista.
 The project folder has a new project ID	Projektikansiolla on uusi projektitunnus
 The project has no reference drawings	Projektissa ei ole viitepiirustuksia
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	Projektia analysoidaan ja tarkistetaan taustalla; näytetyt tulokset ovat aiemmasta tilasta, kunnes se on valmis. Kun sivuja, laitteita tai johtimia on lisätty tai poistettu, analyysia tarvitsevat näkymät pysyvät tyhjinä, kunnes se on valmis.
 The project is being saved.	Projektia tallennetaan.
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	Projektia tarkistetaan workerissa sivun vieressä; näytetyt tulokset ovat aiemmasta tilasta, kunnes se on valmis. Kun sivuja, laitteita tai johtimia on lisätty tai poistettu, paikkaan osoittavat viestit ovat piilossa, kunnes projekti tarkistetaan uudelleen.
 The project is open on the project server again (a new session). Your changes are kept and lock again as needed.	Projekti on taas auki projektipalvelimella (uusi istunto). Muutoksesi säilyvät ja lukitaan tarvittaessa uudelleen.
 The project is open on the project server again. Changed by another user meanwhile: {}. Your version is kept in the Project server pane.	Projekti on taas auki projektipalvelimella. Toinen käyttäjä muutti sillä välin: {}. Oma versiosi säilyy Projektipalvelin-paneelissa.
 The project server does not answer: changes are not saved on it until the connection is back	Projektipalvelin ei vastaa: muutoksia ei tallenneta sinne ennen kuin yhteys palaa

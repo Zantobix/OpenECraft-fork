@@ -370,7 +370,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	对话
 Check	检查
 Check ({} errors)	检查（{} 个错误）
+Check again	重新检查
 Check all	全部勾选
+Check cancelled: the results shown are those of an earlier state	检查已取消：显示的结果属于较早的状态
 Check for updates	检查更新
 Check in project as new version of {}	将项目签入为 {} 的新版本
 Check in to Vault	签入到 Vault
@@ -380,6 +382,7 @@ Check scheme (JSON)	检查方案 (JSON)
 Check scheme taken over	已采用检查方案
 Check settings: checks, message levels, accepted messages	检查设置：检查、消息级别、已接受的消息
 Check settings…	检查设置…
+Check the project as it is now	按当前状态检查项目
 Checked in {} as version {}	已将 {} 签入为版本 {}
 Checked out	已签出
 Checklist	检查清单
@@ -1610,6 +1613,7 @@ Not connected yet: no device, no cable. Choose the protective device of its circ
 Not found: {}	未找到：{}
 Not imported, as a standard of the project has them: {}	未导入，因为项目的某个标准已有：{}
 Not in the project parts – synchronize in parts management	不在项目部件中 – 请在部件管理中同步
+Not known until the project is checked again	在再次检查项目之前未知
 Not led through its control points: see the messages	未经过其控制点：请查看消息
 Not on a wire	不在导线上
 Not placed	未放置
@@ -2127,6 +2131,7 @@ Restart and update	重新启动并更新
 Restore	恢复
 Restore down	向下还原
 Resulting: {} · {} · {} · {} m	结果：{} · {} · {} · {} m
+Results of an earlier state: the project changed since it was last checked	较早状态的结果：自上次检查以来项目已更改
 Results of the project check	项目检查的结果
 Retry connection	重试连接
 Return path	回线
@@ -2470,6 +2475,7 @@ Still reported	仍在报告
 Stock length	库存长度
 Stop placing for this device	停止为此设备放置
 Stop request	停止请求
+Stop the check at once; the results shown stay those of an earlier state until the next change	立即停止检查；在下次更改之前，显示的结果仍属于较早的状态
 Stopped after {} requests to the model. Send a message to go on.	向模型发出 {} 个请求后已停止。发送消息以继续。
 Stratification (factor c)	温度分层（系数 c）
 Strings	组串
@@ -2631,6 +2637,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	宏库没有页宏（宏 › 将页另存为宏…）。
 The macro {} is not a page macro	宏 {} 不是页宏
 The main project is closed: nothing can be copied into it.	主项目已关闭：无法向其中复制任何内容。
+The messages are those of an earlier state: check the project again before exporting them	这些消息属于较早的状态：导出前请重新检查项目
 The messages of the project check go along with the request	项目检查的消息随请求一起发送
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	视图中心在页面上的位置（mm，从绘图区左上角起算）；否则在其他视图旁边
 The model declined the request.	模型拒绝了请求。
@@ -2687,6 +2694,8 @@ The project data of {} is locked by {}: nothing can be copied into it.	{} 的项
 The project database needs the desktop version: the browser cannot search folders.	项目数据库需要桌面版：浏览器无法搜索文件夹。
 The project folder has a new project ID	项目文件夹已有新的项目 ID
 The project has no reference drawings	项目没有参考图纸
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	项目在后台进行分析和检查；在完成之前，显示的结果属于较早的状态。添加或删除页面、设备或导线后，需要分析的视图在分析完成之前保持为空。
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	项目在页面旁的 worker 中检查；在完成之前，显示的结果属于较早的状态。添加或删除页面、设备或导线后，指向某个位置的消息在项目再次检查之前会被隐藏。
 The project server does not answer: changes are not saved on it until the connection is back	项目服务器无响应：在连接恢复之前，更改不会保存到服务器上
 The project server has confirmed no save of this session yet	项目服务器尚未确认本次会话的任何保存
 The project server {} could not open {}.	项目服务器 {} 无法打开 {}。

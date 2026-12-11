@@ -375,7 +375,9 @@ Chat with an AI model of your choice that reads the project and changes it with 
 Chats	Chattar
 Check	Kontroll
 Check ({} errors)	Kontroll ({} fel)
+Check again	Kontrollera igen
 Check all	Markera alla
+Check cancelled: the results shown are those of an earlier state	Kontrollen avbröts: resultaten som visas gäller ett tidigare tillstånd
 Check for updates	Sök efter uppdateringar
 Check in project as new version of {}	Checka in projektet som ny version av {}
 Check in to Vault	Checka in i Vault
@@ -385,6 +387,7 @@ Check scheme (JSON)	Kontrollschema (JSON)
 Check scheme taken over	Kontrollschemat överfört
 Check settings: checks, message levels, accepted messages	Kontrollinställningar: kontroller, meddelandenivåer, godkända meddelanden
 Check settings…	Kontrollinställningar…
+Check the project as it is now	Kontrollera projektet som det är nu
 Checked in {} as version {}	{} incheckad som version {}
 Checked out	Utcheckad
 Checklist	Checklista
@@ -1637,6 +1640,7 @@ Not declared	Ej angiven
 Not found: {}	Hittades inte: {}
 Not imported, as a standard of the project has them: {}	Inte importerade, eftersom en standard i projektet har dem: {}
 Not in the project parts – synchronize in parts management	Inte bland projektets artiklar – synkronisera i artikelhanteringen
+Not known until the project is checked again	Okänt tills projektet kontrolleras igen
 Not led through its control points: see the messages	Inte dragen genom sina stödpunkter: se meddelandena
 Not on a wire	Inte på en ledning
 Not placed	Inte placerad
@@ -2161,6 +2165,7 @@ Restart and update	Starta om och uppdatera
 Restore	Återställ
 Restore down	Återställ
 Resulting: {} · {} · {} · {} m	Resultat: {} · {} · {} · {} m
+Results of an earlier state: the project changed since it was last checked	Resultat från ett tidigare tillstånd: projektet har ändrats sedan den senaste kontrollen
 Results of the project check	Resultat av projektkontrollen
 Retry connection	Försök ansluta igen
 Return path	Återledare
@@ -2512,6 +2517,7 @@ Still reported	Rapporteras fortfarande
 Stock length	Lagerlängd
 Stop placing for this device	Sluta placera för den här apparaten
 Stop request	Stoppa förfrågan
+Stop the check at once; the results shown stay those of an earlier state until the next change	Stoppa kontrollen direkt; resultaten som visas gäller ett tidigare tillstånd fram till nästa ändring
 Stopped after {} requests to the model. Send a message to go on.	Stoppade efter {} förfrågningar till modellen. Skicka ett meddelande för att fortsätta.
 Stratification (factor c)	Skiktning (faktor c)
 Strings	Strängar
@@ -2674,6 +2680,7 @@ The logos of the manufacturers' catalogs on the parts server, beside the details
 The macro library has no page macros (Macros › Save page as macro…).	Makrobiblioteket har inga sidmakron (Makron › Spara sida som makro…).
 The macro {} is not a page macro	Makro {} är inte ett sidmakro
 The main project is closed: nothing can be copied into it.	Huvudprojektet är stängt: inget kan kopieras dit.
+The messages are those of an earlier state: check the project again before exporting them	Meddelandena gäller ett tidigare tillstånd: kontrollera projektet igen innan du exporterar dem
 The messages of the project check go along with the request	Projektkontrollens meddelanden följer med förfrågan
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Vyns mitt på sidan i mm från ritytans övre vänstra hörn; annars bredvid de andra vyerna
 The model declined the request.	Modellen avböjde förfrågan.
@@ -2731,6 +2738,8 @@ The project data of {} is locked by {}: nothing can be copied into it.	Projektda
 The project database needs the desktop version: the browser cannot search folders.	Projektdatabasen kräver skrivbordsversionen: webbläsaren kan inte söka i mappar.
 The project folder has a new project ID	Projektmappen har ett nytt projekt-ID
 The project has no reference drawings	Projektet har inga referensritningar
+The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	Projektet analyseras och kontrolleras i bakgrunden; resultaten som visas gäller ett tidigare tillstånd tills det är klart. Efter att sidor, enheter eller ledare har lagts till eller tagits bort förblir vyerna som behöver analysen tomma tills den är klar.
+The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	Projektet kontrolleras i en worker bredvid sidan; resultaten som visas gäller ett tidigare tillstånd tills den är klar. Efter att sidor, enheter eller ledare har lagts till eller tagits bort är meddelanden som pekar på en plats dolda tills projektet kontrolleras igen.
 The project server does not answer: changes are not saved on it until the connection is back	Projektservern svarar inte: ändringar sparas inte där förrän anslutningen är tillbaka
 The project server has confirmed no save of this session yet	Projektservern har ännu inte bekräftat någon sparning i den här sessionen
 The project server {} could not open {}.	Projektservern {} kunde inte öppna {}.
