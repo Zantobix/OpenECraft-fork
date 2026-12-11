@@ -645,7 +645,9 @@ pub fn paint(ui: &egui::Ui, size: Rect, prj: &Project, plan: &SitePlan, pointer:
         let corners: Vec<[f32; 2]> = rooms.iter().filter(|r| bld::building_of(layout, r.0) == Some(bi)).flat_map(|r| r.1.iter().copied()).collect();
         let place = if corners.is_empty() { [b.site.x, b.site.z] } else { panel::bounds(&corners).0 };
         let color = if plan.building == Some(bi) || plan.building.is_none() { accent } else { weak };
-        painter.text(at(place) - vec2(0.0, 4.0), egui::Align2::LEFT_BOTTOM, b.name.as_str(), egui::FontId::proportional(13.0), color);
+        // The grounds as what they are, not by a name made up for them (R20.12).
+        let name = if b.grounds { tr("Site").to_string() } else { b.name.clone() };
+        painter.text(at(place) - vec2(0.0, 4.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(13.0), color);
     }
     // The cabinets standing outside the plot boundary.
     for f in plot::footprints(prj).into_iter().filter(|f| matches!(f.0, plot::Standing::Cabinet(_)) && outside.contains(&f.0)) {
