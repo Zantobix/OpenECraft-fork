@@ -68,3 +68,19 @@ fn a_family_built_on_one_with_drawings_starts_with_them() {
     let d = run(&mut s, "family_drawing", json!({ "family": f["key"], "drawing": "schematic" })).unwrap();
     assert_eq!((d["prims"].as_array().map(Vec::len), d["pins"].as_array().map(Vec::len)), (Some(1), Some(1)), "{d}");
 }
+
+#[test]
+fn the_zero_point_of_a_plan_symbol_is_its_point_on_the_wall_and_set_by_command() {
+    // Review R40.1: the zero point of a plan symbol lies on the wall, its connection point
+    // is where the lines of the plan end; both set over MCP as in the editor.
+    let mut s = with_project(Project::default());
+    let d = run(&mut s, "family_drawing", json!({ "family": "socket.schuko", "drawing": "plan" })).unwrap();
+    assert_eq!(d["wall_origin"], json!(true), "{d}");
+    // The connection point of the library symbol (4 mm above its middle) is now at the zero point.
+    assert_eq!(d["pins"][0]["pos"], json!({ "x": 0.0, "y": 0.0 }), "{d}");
+    // The zero point moved 1 mm down: the connection point lies 1 mm above it, towards the wall.
+    let d = run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "zero": "0,1" })).unwrap();
+    assert_eq!(d["pins"][0]["pos"], json!({ "x": 0.0, "y": -1.0 }), "{d}");
+    assert_eq!(d["wall_origin"], json!(true));
+    assert!(run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "zero": "1" })).is_err());
+}

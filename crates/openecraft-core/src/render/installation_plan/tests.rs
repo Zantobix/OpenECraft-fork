@@ -633,3 +633,51 @@ fn a_point_of_the_page_is_a_point_of_the_plant() {
     empty.layout.enclosures.retain(|e| e.level != level);
     assert!(page_map(&empty, &Analysis::build(&empty), i).is_none());
 }
+
+#[test]
+fn a_plan_symbol_lies_on_the_wall_at_its_zero_point_and_its_lines_end_at_its_connection_point() {
+    // Review R40.1: the zero point is the point on the wall, the connection point where
+    // the dashed lines end; an older symbol (the library's) stands 4 mm from the wall.
+    #[derive(Default)]
+    struct Pts(Vec<P>);
+    impl Draw for Pts {
+        fn line(&mut self, a: P, b: P, _: f32, _: Ink, _: bool) {
+            self.0.extend([a, b]);
+        }
+        fn poly(&mut self, pts: &[P], _: bool, _: f32, _: Ink, _: bool) {
+            self.0.extend_from_slice(pts);
+        }
+        fn circle(&mut self, c: P, _: f32, _: f32, _: Ink, _: bool) {
+            self.0.push(c);
+        }
+        fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
+    }
+    let mut prj = Project::default();
+    let mut old = Pts::default();
+    symbol(&mut old, &prj, "inst_socket", p(0.0, 0.0), Some(p(0.0, -1.0)), Ink::Line);
+    // The same symbol with its zero point moved onto the wall is drawn where it was.
+    let mut u = crate::symlib::from_def(&prj.symbol("inst_socket").unwrap(), &prj.symbols);
+    let key = u.key.clone();
+    assert!(crate::symlib::origin_to_wall(&mut u));
+    assert!(!crate::symlib::origin_to_wall(&mut u));
+    // A connection point 2 mm into the room, where the lines end.
+    u.pins[0].pos = p(0.0, 2.0);
+    prj.symbols.push(u);
+    let mut new = Pts::default();
+    symbol(&mut new, &prj, &key, p(0.0, 0.0), Some(p(0.0, -1.0)), Ink::Line);
+    assert_eq!(old.0.len(), new.0.len());
+    for (a, b) in old.0.iter().zip(&new.0) {
+        assert!((a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3, "{a:?} {b:?}");
+    }
+    let def = prj.symbol(&key).unwrap();
+    let k = LIBRARY_TO_PLAN;
+    let (o, pin) = crate::symlib::plan_points(&def, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
+    assert!(o.same(p(10.0, 0.0)) && pin.same(p(10.0, 2.0 * k)), "{o:?} {pin:?}");
+    // Turned to a wall on the right, the point 2 mm into the room lies left of the wall.
+    let (_, pin) = crate::symlib::plan_points(&def, p(10.0, 0.0), Some(p(1.0, 0.0)), 1, k);
+    assert!(pin.same(p(10.0 - 2.0 * k, 0.0)), "{pin:?}");
+    // The library symbol: its connection point is the point on the wall.
+    let lib = prj.symbol("inst_socket").unwrap();
+    let (o, pin) = crate::symlib::plan_points(&lib, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
+    assert!(o.same(p(10.0, 4.0 * k)) && pin.same(p(10.0, 0.0)), "{o:?} {pin:?}");
+}

@@ -138,6 +138,7 @@ impl Default for UserSymbol {
             directed_junction: false,
             bridges: Vec::new(),
             layers: Vec::new(),
+            wall_origin: false,
         }
     }
 }
@@ -206,6 +207,7 @@ pub fn to_def(u: &UserSymbol) -> SymbolDef {
         show_pin_labels: u.show_pin_labels,
         bounds: bounds_with_layers(&u.prims, &u.layers, u.pins.iter().map(|x| x.pos)),
         layers: u.layers.clone(),
+        wall_origin: u.wall_origin,
     }
 }
 
@@ -511,6 +513,7 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         directed_junction: def.directed_junction,
         bridges: def.bridges.clone(),
         layers: def.layers.clone(),
+        wall_origin: def.wall_origin,
     }
 }
 
@@ -692,6 +695,50 @@ pub fn round_arcs(symbols: &mut [UserSymbol]) -> usize {
         }
     }
     n
+}
+
+/// Moves the zero point of `u` to its point `to`: everything it draws and its connection
+/// points move by `-to` (review R40.1: the zero point of a plan symbol is its point on the
+/// wall).
+pub fn move_origin(u: &mut UserSymbol, to: P) {
+    let d = P { x: -to.x, y: -to.y };
+    u.prims.iter_mut().for_each(|q| translate(q, d));
+    u.pins.iter_mut().for_each(|x| x.pos = x.pos + d);
+    for l in &mut u.layers {
+        l.prims.iter_mut().for_each(|q| translate(q, d));
+        l.pins.iter_mut().for_each(|x| x.pos = x.pos + d);
+    }
+}
+
+/// Plan symbol `u` with its zero point on the wall (review R40.1): an older one, which
+/// stood [`crate::symbols::WALL_SETBACK`] mm from the wall with its top towards it, is
+/// moved so that it is drawn where it was. Whether it changed.
+pub fn origin_to_wall(u: &mut UserSymbol) -> bool {
+    if u.wall_origin {
+        return false;
+    }
+    move_origin(u, P { x: 0.0, y: -crate::symbols::WALL_SETBACK });
+    u.wall_origin = true;
+    true
+}
+
+/// Where a plan symbol `def` is drawn and where its lines end (review R40.1): its zero
+/// point, the point on the wall `at` (none: on the ceiling, its middle there) and the
+/// first connection point in plan coordinates, the symbol scaled by `k`, turned by `rot`
+/// quarter turns with its top towards the wall `up`. Older symbols stand
+/// [`crate::symbols::WALL_SETBACK`] mm from the wall; without connection points the lines
+/// end at `at`.
+pub fn plan_points(def: &SymbolDef, at: P, up: Option<P>, rot: u8, k: f32) -> (P, P) {
+    let back = if def.wall_origin { 0.0 } else { crate::symbols::WALL_SETBACK * k };
+    let o = match up {
+        Some(u) => P { x: at.x - u.x * back, y: at.y - u.y * back },
+        None => at,
+    };
+    let pin = def.pins.first().map_or(at, |x| {
+        let q = x.pos.transform(rot, false);
+        P { x: o.x + q.x * k, y: o.y + q.y * k }
+    });
+    (o, pin)
 }
 
 /// Moves a primitive by `d`.

@@ -210,6 +210,7 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
         Some(k) if view.circuit_colors => Ink::Color(circuit_color(k)),
         _ => Ink::Line,
     };
+    let sym = symbol_radius(page);
     if view.connections {
         for (k, c) in circuits.iter().enumerate().filter(|(k, _)| shown.contains(k)) {
             for l in &c.legs {
@@ -218,7 +219,12 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
                     continue;
                 }
                 let (Some(f), Some(t)) = (installation::plan_point(prj, &poses, &l.from), installation::plan_point(prj, &poses, &l.to)) else { continue };
-                let (f, t) = (map.at(f), map.at(t));
+                // At the connection points of the symbols (review R40.1).
+                let end = |tag: &str, q: [f32; 2]| match items.iter().find(|i| i.tag == tag) {
+                    Some(i) => line_end(prj, i, map.at(i.at), i.facing.map(|f| p(-f[0], -f[1])), sym),
+                    None => map.at(q),
+                };
+                let (f, t) = (end(&l.from, f), end(&l.to, t));
                 // Along the walls: first along x, then along y.
                 let corner = p(t.x, f.y);
                 d.line(f, corner, THIN, ink_of(Some(k)), true);
@@ -226,7 +232,6 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
             }
         }
     }
-    let sym = symbol_radius(page);
     for i in &items {
         let k = circuit_of(i.item);
         let c = map.at(i.at);
@@ -666,6 +671,19 @@ impl Draw for Scaled<'_> {
     }
 }
 
+/// Quarter turns clockwise that bring the top of a symbol (-y) to the wall side `up`.
+fn quarter_turns(up: Option<P>) -> u8 {
+    let u = up.unwrap_or(p(0.0, -1.0));
+    if u.y.abs() >= u.x.abs() { if u.y < 0.0 { 0 } else { 2 } } else if u.x > 0.0 { 1 } else { 3 }
+}
+
+/// Where the lines of the plan end at device `i` drawn at `c` facing `up` with symbols of
+/// radius `size` (review R40.1): at the connection point of its plan symbol.
+pub fn line_end(prj: &Project, i: &installation::Placed, c: P, up: Option<P>, size: f32) -> P {
+    let Some(def) = prj.symbol(&i.symbol) else { return c };
+    crate::symlib::plan_points(&def, c, up, quarter_turns(up), LIBRARY_TO_PLAN * size / SYMBOL).1
+}
+
 /// Size of the symbols of the library on a plan: their 4 mm from the connection
 /// point to the middle become [`SYMBOL`] mm.
 const LIBRARY_TO_PLAN: f32 = SYMBOL / 4.0;
@@ -703,14 +721,10 @@ pub fn symbol_filled(d: &mut dyn Draw, prj: &Project, (key, variant, options): (
         filled = x;
         &filled
     };
-    let u = up.unwrap_or(p(0.0, -1.0));
-    // Quarter turns clockwise that bring the top of the symbol (-y) to `u`.
-    let rot = if u.y.abs() >= u.x.abs() { if u.y < 0.0 { 0 } else { 2 } } else if u.x > 0.0 { 1 } else { 3 };
+    let rot = quarter_turns(up);
     let k = LIBRARY_TO_PLAN * size / SYMBOL;
-    let o = match up {
-        Some(u) => p(c.x - u.x * 4.0 * k, c.y - u.y * 4.0 * k),
-        None => c,
-    };
+    // The zero point on the wall, an older symbol 4 mm from it (review R40.1).
+    let (o, _) = crate::symlib::plan_points(def, c, up, rot, k);
     let inst = SymbolInst { sym: key.to_string(), pos: p(0.0, 0.0), rot, variant: variant.into(), options: options.to_vec(), ..Default::default() };
     draw_symbol(&mut Scaled { d, o, k }, def, &inst, ink);
 }

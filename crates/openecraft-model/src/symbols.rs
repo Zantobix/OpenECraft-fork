@@ -612,7 +612,15 @@ pub struct SymbolDef {
     pub bounds: R,
     /// Graphics of the variants and options of a device family over `prims` ([`layers`]).
     pub layers: Vec<SymbolLayer>,
+    /// On an installation plan the origin is the point on the wall (review R40.1); without
+    /// it (the symbols of the library, older drawings) the symbol stands
+    /// [`WALL_SETBACK`] mm from the wall, its top towards it.
+    pub wall_origin: bool,
 }
+
+/// How far a plan symbol whose origin is not on the wall stands from it: the 4 mm from
+/// the connection point at the top of the library symbols to their middle.
+pub const WALL_SETBACK: f32 = 4.0;
 
 /// The points of a Bézier curve (see `Prim::Curve`) as a polyline, `per` points a
 /// piece.
@@ -937,6 +945,7 @@ impl Def {
             show_pin_labels: self.show_pin_labels,
             bounds,
             layers: Vec::new(),
+            wall_origin: false,
         }
     }
 }

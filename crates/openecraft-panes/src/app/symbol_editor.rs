@@ -1266,6 +1266,12 @@ pub fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2)
     Handles::new(symbol_grips::grips(prim), turn, symbol_grips::frame(prim).map_or(0.0, |f| f.angle), to_screen)
 }
 
+/// Where the wall of plan symbol `u` lies in its coordinates (review R40.1): at its zero
+/// point, of an older drawing [`symbols::WALL_SETBACK`] mm above it.
+pub fn wall_line(u: &UserSymbol) -> f32 {
+    if u.wall_origin { 0.0 } else { -symbols::WALL_SETBACK }
+}
+
 /// The grey elements of the variants under an option being edited: where each is, and
 /// what was asked for one (hide it in the option, or change it there: `true`).
 pub struct Ghosts<'a> {
@@ -1300,6 +1306,22 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         let sy = origin.y + y * se.zoom;
         let c = if y.abs() < 1e-4 { pal.frame } else if major(y).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
         painter.line_segment([pos2(rect.left(), sy), pos2(rect.right(), sy)], Stroke::new(if y.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
+    }
+    // The wall of a plan symbol (review R40.1): at its zero point, of an older drawing
+    // 4 mm above it; the wall is on the side of the top.
+    if se.view == View::Plan {
+        let y = wall_line(u);
+        let sy = origin.y + y * se.zoom;
+        if sy > rect.top() && sy < rect.bottom() {
+            let wall = pal.frame.gamma_multiply(0.6);
+            painter.line_segment([pos2(rect.left(), sy), pos2(rect.right(), sy)], Stroke::new(3.0, wall));
+            let mut x = rect.left() - (rect.left() - origin.x).rem_euclid(12.0);
+            while x < rect.right() {
+                painter.line_segment([pos2(x, sy), pos2(x + 8.0, sy - 8.0)], Stroke::new(1.0, wall));
+                x += 12.0;
+            }
+            painter.text(pos2(rect.right() - 6.0, sy - 10.0), egui::Align2::RIGHT_BOTTOM, tr("Wall"), egui::FontId::proportional(11.0), pal.frame);
+        }
     }
     let ptr = resp.hover_pos().map(to_mm);
     se.guide = (None, None);

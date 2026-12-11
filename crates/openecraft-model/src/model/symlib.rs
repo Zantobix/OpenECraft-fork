@@ -94,6 +94,11 @@ pub struct UserSymbol {
     /// Graphics of the variants and options of a device family over `prims`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<SymbolLayer>,
+    /// An installation plan symbol whose origin (zero point) is the point on the wall
+    /// (review R40.1); its connection points are where the lines of the plan end. Older
+    /// drawings without it stand `symbols::WALL_SETBACK` mm from the wall.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub wall_origin: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

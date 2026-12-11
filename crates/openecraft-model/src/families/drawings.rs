@@ -179,6 +179,15 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         vs.clear();
     }
     sync_layers(&mut u.layers, &vs, &os);
+    // A new plan drawing has its zero point on the wall (review R40.1); one made from the
+    // symbols of the library, which stand 4 mm from it, is moved there.
+    if which == Drawing::Plan {
+        if defs.iter().flatten().next().is_some_and(|d| d.wall_origin) {
+            u.wall_origin = true;
+        } else {
+            crate::symlib::origin_to_wall(&mut u);
+        }
+    }
     Ok(u)
 }
 

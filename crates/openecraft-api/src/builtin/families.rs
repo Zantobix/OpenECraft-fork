@@ -102,6 +102,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("add", Kind::Object, tr_const!("What to add as JSON: prims (graphics as define_user_symbol takes them) and pins ([{pos: {x, y}, label}], connection points)")),
             optional("clear", Kind::Bool, tr_const!("Clear the layer first")),
             optional("repeat", Kind::Str, tr_const!("Repeat the layer per piece with this offset in mm, x,y; none: not repeated")),
+            optional("zero", Kind::Str, tr_const!("Move the zero point of the drawing to this point in mm, x,y (the plan symbol: its point on the wall; its first connection point is where the lines of the plan end)")),
         ],
         run: |c, a| c.edit(|p| draw_family(p, a)),
     },
@@ -394,7 +395,20 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
             Some(Some(openecraft_core::geom::P { x, y }))
         }
     };
+    let zero = match a.str("zero").map(str::trim).filter(|t| !t.is_empty()) {
+        None => None,
+        Some(t) => {
+            let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            let [x, y] = n[..] else { return Err(tr_fmt!("Not a point: {}", t)) };
+            Some(openecraft_core::geom::P { x, y })
+        }
+    };
     let sym = drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
+    if let Some(z) = zero {
+        let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;
+        openecraft_core::symlib::move_origin(u, z);
+        u.wall_origin |= w == Drawing::Plan;
+    }
     let is_option = families::options(prj, &key).iter().any(|(_, o)| o.key == layer);
     let count_layer = layer.starts_with(openecraft_core::symbols::layers::COUNT_ABOVE);
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;

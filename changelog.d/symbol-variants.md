@@ -166,3 +166,8 @@
 - Symbol editor: the preview shows any combination of values, chosen in its menu
   *Values* (all values at once, a choice as a choice, at most one with none, yes/no
   ticked), its 3D model and both drawings alike.
+- Installation plan symbols lie on the wall at their zero point; the dashed lines of
+  the plan end at their first connection point. Older drawings stand 4 mm from the wall
+  as before until their zero point is moved onto it (overview of the family,
+  `draw_family` with `zero`); the plan drawings made for the built-in families have it
+  there already. The drawing area shows the wall.

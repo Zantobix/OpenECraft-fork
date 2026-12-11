@@ -2273,6 +2273,9 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             let before = u.clone();
             ui.push_id(("symed_family_symbol", view.title()), |ui| {
                 ui.collapsing(tr(view.title()), |ui| {
+                    if view == View::Plan {
+                        plan_zero_point(ui, &mut u);
+                    }
                     symbol_properties(ui, prj, &mut u);
                     for msg in symlib::problems(&u) {
                         ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
@@ -2311,6 +2314,36 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
 
 /// The presets of family `f` (key `key`): named combinations of a variant and options,
 /// offered in the Insert center under the family; those of base families shown grey.
+/// The zero point of a plan symbol (review R40.1): the point on the wall; the connection
+/// point is where the lines of the installation plan end. An older drawing, which stands
+/// 4 mm from the wall, is moved onto it; the zero point is moved by a distance.
+pub fn plan_zero_point(ui: &mut egui::Ui, u: &mut UserSymbol) {
+    ui.label(tr("Zero point: the point on the wall; connection point: where the lines of the plan end")).on_hover_text(tr("The symbol lies on the wall at its zero point, its top towards the wall; the dashed lines of the installation plan end at its first connection point"));
+    if !u.wall_origin {
+        ui.horizontal_wrapped(|ui| {
+            ui.weak(tr("Older drawing: it stands 4 mm from the wall."));
+            if ui.button(tr("Zero point on the wall")).on_hover_text(tr("Moves the drawing so that its zero point is the point on the wall; it is drawn where it was")).clicked() {
+                symlib::origin_to_wall(u);
+            }
+        });
+        return;
+    }
+    let id = ui.scope_id().with("symed_plan_zero");
+    let mut by: [f32; 2] = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    ui.horizontal_wrapped(|ui| {
+        ui.label(tr("Move zero point by"));
+        for (v, axis) in by.iter_mut().zip(["x", "y"]) {
+            ui.label(axis);
+            ui.add(egui::DragValue::new(v).speed(0.1).suffix(" mm"));
+        }
+        if ui.add_enabled(by != [0.0, 0.0], egui::Button::new(tr("Move"))).on_hover_text(tr("The drawing and its connection points move against it, so that the zero point lies there; then it is the point on the wall")).clicked() {
+            symlib::move_origin(u, p(by[0], by[1]));
+            by = [0.0, 0.0];
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, by));
+}
+
 pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
     ui.label(RichText::new(tr("Presets")).strong()).on_hover_text(tr("Named combinations of a variant and options (an outdoor socket outlet: surface-mounted, hinged lid, IP55); the Insert center offers each under the family"));
     for (of, p) in families::presets(prj, key).into_iter().filter(|(of, _)| of.key != key) {
