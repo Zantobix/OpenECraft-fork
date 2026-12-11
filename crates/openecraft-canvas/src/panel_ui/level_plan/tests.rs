@@ -55,6 +55,21 @@ fn a_level_with_walls_is_shown_from_its_walls() {
     assert_eq!(wall_level(&prj, ri), Some((level, b)));
     let old = bld::add_room(&mut prj, "+OLD", None).unwrap();
     assert_eq!(wall_level(&prj, old), None, "a room outside the buildings");
+    // R19.1: the room shown first when the project opens shows its floor plan.
+    let mut ui_state = PanelUi::default();
+    ui_state.enclosure = ri;
+    ui_state.enclosure_index(&prj);
+    assert!(ui_state.view == super::super::View::Plan, "the floor plan, not the view of a wall");
+}
+
+#[test]
+fn an_outdoor_area_shows_the_plan_of_its_level_before_any_wall() {
+    // R19.2: chosen in the tree it showed the old view of a room.
+    let mut prj = Project::default();
+    let level = walls::grounds::add_grounds(&mut prj);
+    let b = bld::grounds(&prj.layout).unwrap();
+    let ga = walls::add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, 0.0], [6000.0, 0.0], [6000.0, 3000.0], [0.0, 3000.0]]), true).unwrap();
+    assert_eq!(wall_level(&prj, ga), Some((level, b)), "the plan of its level");
 }
 
 /// A frame of the floor plan of `ri` on level `level` with input `events`.

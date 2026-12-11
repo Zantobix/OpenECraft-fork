@@ -202,7 +202,9 @@ const GRID: f32 = 50.0;
 pub(super) fn wall_level(prj: &Project, ei: usize) -> Option<(u64, usize)> {
     let e = prj.layout.enclosures.get(ei).filter(|e| e.is_room())?;
     let (bi, li) = bld::find_level(&prj.layout, e.level)?;
-    (!prj.layout.buildings[bi].levels[li].walls.is_empty()).then_some((e.level, bi))
+    // (A room of the level, an outdoor area of the grounds too, also before any wall is
+    // drawn there: R19.2.)
+    (!prj.layout.buildings[bi].levels[li].walls.is_empty() || e.space != 0).then_some((e.level, bi))
 }
 
 /// The wall under point `q` (building floor plan), `pick` mm round it: its id, the place

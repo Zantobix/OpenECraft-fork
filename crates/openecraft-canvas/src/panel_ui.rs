@@ -1627,6 +1627,11 @@ impl PanelUi {
         }
         self.enclosure = self.enclosure.min(prj.layout.enclosures.len() - 1);
         let e = &prj.layout.enclosures[self.enclosure];
+        // A room shown first (the project opened) shows its floor plan, not the view of a
+        // wall (R19.1: a grey area).
+        if e.is_room() && !self.in_room && self.view == View::Front {
+            self.view = View::Plan;
+        }
         self.in_room = e.is_room();
         let faces = e.faces();
         if !faces.contains(&self.face) {
