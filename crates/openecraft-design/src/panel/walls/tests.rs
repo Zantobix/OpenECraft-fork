@@ -1819,3 +1819,100 @@ fn a_window_front_has_no_facade() {
     assert!(facade_side(lv, &front).is_none());
     assert!(set_facade(&mut prj, level, front.id, FACADE).is_err());
 }
+
+/// What is wrong with the walls of a level after a drag (R20.8): a stub, an end joined to
+/// nothing, two walls on each other, a step between two walls in line, a room lost.
+fn artefacts(prj: &Project, level: u64, rooms: usize) -> Vec<String> {
+    let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+    let walls: Vec<&BuildingWall> = lv.walls.iter().filter(|w| !w.bound && !w.fence).collect();
+    let mut out = Vec::new();
+    let seg = |q: [f32; 2], w: &BuildingWall| {
+        let (d, l) = (w.dir(), w.length());
+        let t = ((q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1]).clamp(0.0, l);
+        (q[0] - w.a[0] - d[0] * t).hypot(q[1] - w.a[1] - d[1] * t)
+    };
+    for w in &walls {
+        if w.length() < 20.0 {
+            out.push(format!("stub {} {:?}-{:?}", w.id, w.a, w.b));
+        }
+        for e in [w.a, w.b] {
+            if !walls.iter().any(|x| x.id != w.id && seg(e, x) <= (x.thickness + w.thickness) / 2.0 + 1.0) {
+                out.push(format!("loose end of {} at {e:?}", w.id));
+            }
+        }
+        for x in walls.iter().filter(|x| x.id > w.id) {
+            let (d, n) = (w.dir(), w.left());
+            if (x.dir()[0] * d[0] + x.dir()[1] * d[1]).abs() < 0.999 {
+                continue;
+            }
+            let across = (x.a[0] - w.a[0]) * n[0] + (x.a[1] - w.a[1]) * n[1];
+            let u = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+            let (lo, hi) = (u(x.a).min(u(x.b)), u(x.a).max(u(x.b)));
+            let overlap = hi.min(w.length()) - lo.max(0.0);
+            if across.abs() < (w.thickness + x.thickness) / 2.0 - 1.0 && overlap > 1.0 {
+                out.push(format!("walls {} and {} on each other", w.id, x.id));
+            }
+            let touch = [w.a, w.b].iter().any(|&p| [x.a, x.b].iter().any(|&q| (p[0] - q[0]).hypot(p[1] - q[1]) < w.thickness.max(x.thickness)));
+            if touch && across.abs() > 1.0 && across.abs() < w.thickness.max(x.thickness) && (w.thickness - x.thickness).abs() < 0.5 && overlap <= 1.0 {
+                out.push(format!("step between {} and {} ({across:.0} mm)", w.id, x.id));
+            }
+        }
+    }
+    let now = prj.layout.enclosures.iter().filter(|e| e.level == level && e.space != 0).count();
+    if now != rooms {
+        out.push(format!("{now} rooms instead of {rooms}"));
+    }
+    out
+}
+
+#[test]
+fn walls_dragged_at_random_leave_no_artefacts() {
+    // R20.8 and the drags before it (R12.7, R15.1, R16.15–R16.19): walls, stretches and
+    // anchor points of a house of four rooms dragged at random, each drag checked.
+    let mut seen = Vec::new();
+    for seed in 0..40u64 {
+        let (mut prj, level, w) = house();
+        add_wall(&mut prj, level, [0.0, 1500.0], [4000.0, 1500.0], INNER_WALL).unwrap();
+        for (n, at) in [("+WZ", [2000.0, 700.0]), ("+KU", [5500.0, 1500.0]), ("+BA", [2000.0, 2300.0])] {
+            add_space(&mut prj, level, n, Some(at), None, false).unwrap();
+        }
+        let _ = add_opening(&mut prj, level, w[4], Opening::Door, Some(500.0), None, None, Swing::LeftIn, false);
+        let rooms = prj.layout.enclosures.iter().filter(|e| e.level == level && e.space != 0).count();
+        assert!(artefacts(&prj, level, rooms).is_empty(), "{:?}", artefacts(&prj, level, rooms));
+        let mut r = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let mut next = |n: u64| {
+            r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (r >> 33) % n
+        };
+        for step in 0..25 {
+            let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
+            let ids: Vec<u64> = lv.walls.iter().filter(|w| !w.bound).map(|w| w.id).collect();
+            let anchors = anchors(&lv.walls);
+            let off = next(1601) as f32 - 800.0;
+            let what = match next(3) {
+                0 => {
+                    let id = ids[next(ids.len() as u64) as usize];
+                    let _ = move_wall(&mut prj, level, id, off);
+                    format!("move_wall {id} {off}")
+                }
+                1 => {
+                    let id = ids[next(ids.len() as u64) as usize];
+                    let _ = move_stretch(&mut prj, level, id, off);
+                    format!("move_stretch {id} {off}")
+                }
+                _ => {
+                    let at = anchors[next(anchors.len() as u64) as usize];
+                    let to = [at[0] + off, at[1] + next(1201) as f32 - 600.0];
+                    let _ = move_anchor(&mut prj, level, at, to);
+                    format!("move_anchor {at:?} {to:?}")
+                }
+            };
+            let found = artefacts(&prj, level, rooms);
+            if !found.is_empty() {
+                seen.push(format!("seed {seed} step {step} {what}: {found:?}"));
+                break;
+            }
+        }
+    }
+    assert!(seen.is_empty(), "{} of 40:\n{}", seen.len(), seen.join("\n"));
+}
