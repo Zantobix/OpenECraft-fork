@@ -89,7 +89,7 @@ pub static TABS: &[Tab] = &[
         key_tip: 'H',
         context: false,
         groups: &[
-            g("clipboard", tr_const!("Clipboard"), &[L(C::Paste), S(C::Cut), S(C::Copy), S(C::MultipleCopy)]),
+            g("clipboard", tr_const!("Clipboard"), &[L(C::Paste), S(C::Cut), S(C::Copy), S(C::MultipleCopy), S(C::CopyToProject)]),
             g(
                 "page",
                 tr_const!("Page"),
@@ -119,7 +119,7 @@ pub static TABS: &[Tab] = &[
             g(
                 "graphics",
                 tr_const!("Graphics"),
-                &[S(C::LineTool), S(C::RectTool), S(C::CircleTool), S(C::EllipseTool), S(C::ArcTool), S(C::PolylineTool), S(C::PolygonTool), S(C::InsertImage)],
+                &[S(C::LineTool), S(C::RectTool), S(C::CircleTool), S(C::EllipseTool), S(C::ArcTool), S(C::SectorTool), S(C::PolylineTool), S(C::PolygonTool), S(C::InsertImage)],
             ),
             g("dimensions", tr_const!("Dimension"), &[S(C::DimAligned), S(C::DimHorizontal), S(C::DimVertical)]),
             g("review", tr_const!("Review"), &[L(C::CommentTool), S(C::Markup)]),
@@ -139,6 +139,7 @@ pub static TABS: &[Tab] = &[
                 &[S(C::AutoConnect), S(C::KeepConnections), S(C::Route), S(C::AutoConnectSelection), S(C::JoinCollinear), S(C::ApplyConnDefs)],
             ),
             g("object_snap", tr_const!("Object snap"), &[S(C::SnapEndpoint), S(C::SnapMidpoint), S(C::SnapIntersection), S(C::SnapPerpendicular), S(C::SnapTangent), S(C::SnapCentre)]),
+            g("coordinates", tr_const!("Coordinates"), &[L(C::EnterCoordinates), S(C::SetBasePoint), S(C::ResetBasePoint), S(C::Increment), S(C::GridUnits)]),
             g("layer", tr_const!("Layer"), &[L(C::ActiveLayer), S(C::LayersPane)]),
             g("properties", tr_const!("Properties"), &[L(C::Properties), S(C::PropertiesPane)]),
         ],
@@ -170,7 +171,9 @@ pub static TABS: &[Tab] = &[
                     S(C::SaveWorkspace),
                 ],
             ),
-            g("appearance", tr_const!("Appearance"), &[S(C::Theme), S(C::UiScale), S(C::Language), S(C::MinimizeRibbon)]),
+            g("appearance", tr_const!("Appearance"), &[S(C::Theme), S(C::UiScale), S(C::Language), S(C::MinimizeRibbon), S(C::TextContrast)]),
+            // Last, so that the key tips of the groups before stay as they were.
+            g("history", tr_const!("History"), &[S(C::ViewBack), S(C::ViewForward)]),
         ],
     },
     Tab {
@@ -182,7 +185,7 @@ pub static TABS: &[Tab] = &[
         groups: &[
             g("navigators", tr_const!("Navigators"), &[S(C::DevicesPane), S(C::StripsPane), S(C::PlcPane)]),
             g("numbering", tr_const!("Numbering"), &[L(C::DeviceNumbering), S(C::RenameDevice)]),
-            g("terminals", tr_const!("Terminals"), &[L(C::TerminalStrips)]),
+            g("terminals", tr_const!("Terminals"), &[L(C::TerminalStrips), S(C::NewTerminalStrip)]),
             g("plugs", tr_const!("Plugs"), &[L(C::Plugs)]),
             g("plc", tr_const!("PLC"), &[L(C::PlcOverview), S(C::PlcHardware)]),
             g("parts", tr_const!("Parts"), &[L(C::PartSelection)]),
@@ -216,7 +219,7 @@ pub static TABS: &[Tab] = &[
         key_tip: 'P',
         context: false,
         groups: &[
-            g("check", tr_const!("Check"), &[L(C::MessagesPane), S(C::CheckSettings)]),
+            g("check", tr_const!("Check"), &[L(C::MessagesPane), S(C::CheckSettings), S(C::CheckAgain)]),
             g("reports", tr_const!("Reports"), &[L(C::ReportsPane), S(C::ReportBlocks), S(C::UpdateReportBlocks)]),
             g("revisions", tr_const!("Revisions"), &[L(C::Revisions), S(C::Compare), S(C::ChangeRequests)]),
             g("review", tr_const!("Review"), &[L(C::ReviewPane)]),
@@ -226,7 +229,7 @@ pub static TABS: &[Tab] = &[
             g(
                 "management",
                 tr_const!("Management"),
-                &[L(C::ProjectManagement), S(C::ProjectProperties), S(C::ExportSettings), S(C::ImportSettings)],
+                &[L(C::ProjectManagement), S(C::ProjectProperties), S(C::ProjectMaintenance), S(C::ExportSettings), S(C::ImportSettings)],
             ),
         ],
     },
@@ -403,6 +406,7 @@ pub static BACKSTAGE: &[Entry] = &[
     Entry::Command(C::SaveAs),
     Entry::Command(C::SaveAsSplit),
     Entry::Command(C::SaveAsProjectTemplate),
+    Entry::Command(C::CopyProject),
     Entry::Command(C::ShareLink),
     Entry::Command(C::CloseProject),
     Entry::Page(Page::Import),
@@ -450,10 +454,10 @@ impl Page {
             Page::Start => &[C::NewProject, C::ProjectWizard, C::Open, C::OpenDemo, C::NewFromTemplateFile, C::OpenExample, C::StartPage],
             Page::New => &[C::NewProject, C::ProjectWizard, C::NewFromTemplateFile, C::OpenDemo, C::OpenExample],
             Page::Open => &[C::Open, C::OpenInNewWindow, C::ProjectServer, C::Vault, C::ProjectManagement],
-            Page::Import => &[C::ImportProject, C::ImportDrawing, C::ImportKicadBoard, C::NewDocumentPage, C::ImportSettings, C::ImportPlotStyles, C::ImportParts, C::ImportMacros, C::ImportSymbols, C::ImportPageTemplates],
+            Page::Import => &[C::ImportProject, C::ImportInto, C::ImportDrawing, C::ImportKicadBoard, C::NewDocumentPage, C::ImportSettings, C::ImportPlotStyles, C::ImportParts, C::ImportMacros, C::ImportSymbols, C::ImportPageTemplates],
             Page::Export => &[C::ExportSettings, C::PdfInLanguage, C::CheckInVault],
             Page::Print => &[C::PrintAll, C::PrintPage],
-            Page::Info => &[C::ProjectProperties, C::ProjectManagement, C::MessagesPane, C::Revisions, C::NewProjectId],
+            Page::Info => &[C::ProjectProperties, C::ProjectMaintenance, C::ProjectManagement, C::MessagesPane, C::Revisions, C::NewProjectId],
             Page::Help => &[C::Help, C::Tutorial, C::Shortcuts, C::CommandSearch, C::CustomizeRibbon, C::About, C::VersionHistory, C::Legal, C::ReportBug, C::CheckForUpdates, C::InstallUpdate, C::DownloadUpdate, C::SkipUpdate, C::PostponeUpdate],
         }
     }

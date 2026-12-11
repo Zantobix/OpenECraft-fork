@@ -1,26 +1,16 @@
 #![allow(unused_imports)]
 use openecraft_core::ops::*;
 // uses of the module
-use openecraft_i18n::{tr, tr_const, tr_fmt};
-
-use openecraft_core::geom::{on_segment_interior, P, R, GRID};
-
-use openecraft_core::model::*;
-
-use openecraft_core::model::released::Refusal;
-
-use openecraft_core::model::structure::Aspect;
-
-use openecraft_core::sections;
-
-use openecraft_core::symlib::Symbols;
-
-use openecraft_core::symbols::{ContactKind, Func, PinKind, SymbolDef};
-
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-
-use openecraft_core::model::ops::Clip;
-
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+use openecraft_core::geom::{on_segment_interior, P, R, GRID};
+use openecraft_core::model::*;
+use openecraft_core::model::released::Refusal;
+use openecraft_core::model::structure::Aspect;
+use openecraft_core::sections;
+use openecraft_core::symlib::Symbols;
+use openecraft_core::symbols::{ContactKind, Func, PinKind, SymbolDef};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use openecraft_core::model::ops::Clip;
 use openecraft_core::ops::emit::{delete_ops, emit, move_ops, paste_ops, place_symbol_ops, rotate_ops};
 
 #[test]
@@ -1221,6 +1211,21 @@ fn a_core_designation_the_cable_has_twice_is_not_moved() {
     assert_eq!(core_step(&cores, 0, false), None);
     let cores: Vec<String> = ["BK", "GY", "BN"].map(String::from).to_vec();
     assert_eq!(core_step(&cores, 2, true), Some(("BN".into(), Some("GY".into()))));
+}
+
+#[test]
+fn a_pasted_copy_carries_no_foreign_key() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let (pi, id) = prj.pages.iter().enumerate().find_map(|(i, pg)| pg.symbols.first().map(|s| (i, s.id))).unwrap();
+    prj.foreign_keys.put("eplan", "O1", Some(id));
+    let keys = prj.foreign_keys.clone();
+    let sel = BTreeSet::from([id]);
+    let clip = copy(&prj.pages[pi], &sel);
+    assert!(!paste(&mut prj, pi, &clip, p(300.0, 200.0)).is_empty());
+    let m = openecraft_core::macros::from_selection(&prj.pages[pi], &sel, "M");
+    assert!(!paste(&mut prj, pi, &m.clip, p(340.0, 200.0)).is_empty());
+    // The copies are new objects for the other system: the keys stay those of the original.
+    assert_eq!(prj.foreign_keys, keys);
 }
 
 #[test]

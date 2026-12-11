@@ -112,33 +112,43 @@ impl App {
         });
     }
 
-    /// Projects opened or saved lately (desktop: open by click).
+    /// Projects opened or saved lately (desktop: open by click), pinned ones first, each
+    /// with the day it was last opened and how it is stored.
     pub(super) fn recent_list(&mut self, ui: &mut egui::Ui) {
         ui.label(RichText::new(tr("Recent projects")).strong());
         if self.recent.is_empty() {
             ui.weak(tr("Projects you open or save appear here."));
             return;
         }
-        let mut open = None;
-        let mut forget = None;
-        for path in &self.recent {
+        let (mut open, mut forget, mut pin) = (None, None, None);
+        for r in &self.recent {
             ui.horizontal(|ui| {
-                icons::show(ui, Icon::File, 16.0);
-                let r = ui.link(io::short_name(path)).on_hover_text(path);
-                if r.clicked() {
-                    open = Some(path.clone());
+                let (icon, tip) = if r.pinned { (Icon::StarFilled, tr("Unpin from the top of the list")) } else { (Icon::Star, tr("Pin to the top of the list")) };
+                if icons::button(ui, icon, tip).clicked() {
+                    pin = Some((r.path.clone(), !r.pinned));
+                }
+                let link = ui.link(io::short_name(&r.path)).on_hover_text(&r.path);
+                if link.clicked() {
+                    open = Some(r.path.clone());
                 }
                 if icons::button(ui, Icon::Close, tr("Remove from the list")).clicked() {
-                    forget = Some(path.clone());
+                    forget = Some(r.path.clone());
                 }
-                ui.add(egui::Label::new(RichText::new(path).weak()).truncate());
+                ui.weak(r.mode());
+                if !r.date.is_empty() {
+                    ui.weak(&r.date);
+                }
+                ui.add(egui::Label::new(RichText::new(&r.path).weak()).truncate());
             });
         }
         if let Some(p) = open {
             self.request_replace(&ui.ctx().clone(), Replace::Path(p));
         }
         if let Some(p) = forget {
-            self.recent.retain(|x| *x != p);
+            crate::recent::forget(&mut self.recent, &p);
+        }
+        if let Some((p, on)) = pin {
+            crate::recent::pin(&mut self.recent, &p, on);
         }
     }
 
@@ -171,6 +181,36 @@ impl App {
                 }
             }
         });
+        // The export profiles of the project: an export with its settings for one target.
+        let profiles = self.session.prj.integration.export_profiles.clone();
+        if profiles.is_empty() {
+            return;
+        }
+        ui.add_space(12.0);
+        ui.label(egui::RichText::new(tr("Export profiles of the project")).strong());
+        let mut chosen = None;
+        ui.horizontal_wrapped(|ui| {
+            for p in profiles {
+                let e = self.plugins.exporter(&p.exporter).cloned();
+                let (icon, extension) = e.as_ref().map_or((Icon::Download, String::new()), |e| (export_icon(e), e.extension.clone()));
+                if export_entry(ui, icon, &tr_fmt!("{} (profile)", p.name), &extension).clicked() {
+                    chosen = Some((p, e));
+                }
+            }
+        });
+        if let Some((p, e)) = chosen {
+            let ctx = ui.ctx().clone();
+            self.run_profile(&ctx, &p, e.as_ref());
+        }
+    }
+
+    /// Runs the export of a profile with its language, parameters and characters.
+    pub(super) fn run_profile(&mut self, ctx: &egui::Context, p: &openecraft_core::model::integration::ExportProfile, e: Option<&openecraft_api::Exporter>) {
+        let Some(e) = e else { return self.notify_error(ctx, tr_fmt!("Unknown format: {}", p.exporter)) };
+        match profile_run(p, e) {
+            Ok((lang, args)) => self.run_exporter_with(ctx, e, lang, args),
+            Err(err) => self.notify_error(ctx, err),
+        }
     }
 
     fn backstage_info(&mut self, ui: &mut egui::Ui) {
@@ -188,7 +228,7 @@ impl App {
                 (tr("Revision"), prj.info.revision.clone()),
                 (tr("Pages"), prj.pages.len().to_string()),
                 (tr("Devices"), self.session.index.devices.len().to_string()),
-                (tr("Messages"), super::errors_warnings(errors, warnings)),
+                (tr("Messages"), if !self.session.issues_outdated() { super::errors_warnings(errors, warnings) } else { format!("{} ?", super::errors_warnings(errors, warnings)) }),
                 (tr("File"), self.session.file_name.clone().unwrap_or_else(|| tr("unsaved").to_string())),
                 (tr("Saved to"), source.clone()),
             ] {
@@ -204,6 +244,21 @@ impl App {
             }
         });
     }
+}
+
+/// The language and the arguments an export runs with by a profile: its parameters, and
+/// its characters if the export writes names in those of its target. A parameter the
+/// export needs comes from the profile, except the page and the file name, which the
+/// editor gives.
+pub(super) fn profile_run<'a>(p: &'a openecraft_core::model::integration::ExportProfile, e: &openecraft_api::Exporter) -> Result<(Option<&'a str>, Map<String, serde_json::Value>), String> {
+    let mut args = openecraft_core::interchange::profile_args(p, &e.params)?;
+    if e.accepts.is_none() {
+        args.remove(openecraft_core::interchange::CHARSET);
+    }
+    if let Some(q) = e.params.iter().find(|q| q.required && q.name != "page" && q.name != "file" && !args.contains_key(q.name.as_ref())) {
+        return Err(tr_fmt!("Missing parameter: {}", q.name));
+    }
+    Ok((Some(p.language.as_str()).filter(|l| !l.is_empty()), args))
 }
 
 #[cfg(test)]

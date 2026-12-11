@@ -1,6 +1,6 @@
 //! Project tools: files, project properties, undo / redo.
 
-use super::{optional, param, Args, Kind, Param, Tool};
+use super::{edit_copy, optional, param, Args, Kind, Param, Tool};
 use crate::session::{Session, Upgrade};
 use openecraft_core::index::Index;
 use openecraft_core::model::*;
@@ -19,6 +19,8 @@ pub static TOOLS: &[Tool] = &[
         params: &[
             optional("path", Kind::Str, tr_const!("File to save the project to (.oec; .oecproj: a project folder; .oecp: a split project in the folder of the file)")),
             optional("name", Kind::Str, tr_const!("Project name")),
+            optional("creator", Kind::Str, tr_const!("Who creates the project (Created by)")),
+            optional("date", Kind::Str, tr_const!("Date of the project")),
             optional("demo", Kind::Bool, tr_const!("Start from the demo project")),
             optional("example", Kind::Str, tr_const!("Start from an example project (names: list_examples)")),
             optional("template", Kind::Str, tr_const!("Start from a project template (list_project_templates: the bundled ones such as Machine or Motor starter direct on line, and those of the templates folder) or a template file")),
@@ -57,6 +59,20 @@ pub static TOOLS: &[Tool] = &[
         ],
         needs_project: false,
         run: import_project,
+    },
+    Tool {
+        name: "import_into",
+        help: tr_const!("Imports a file of another system into the open project, e.g. a device list: matches its records to the objects by their foreign key, else by device tag, and lists what would be added and changed; with dry_run false it makes the change as one undo step and records the foreign keys of the new devices"),
+        params: &[
+            param("path", Kind::Str, tr_const!("File of the other system, e.g. a device list (.csv)")),
+            optional("merger", Kind::Str, tr_const!("Name of the import (default: chosen by the extension)")),
+            optional("options", Kind::Str, tr_const!("Parameters of the import as name=value, separated by commas, e.g. system=erp")),
+            optional("dry_run", Kind::Bool, tr_const!("Only list what the import would change (default: true)")),
+            optional("only", Kind::Str, tr_const!("Imports only the records of these device tags, separated by commas (default: all but deletions; a device is deleted only when its tag is named here)")),
+            optional("scheme", Kind::Str, tr_const!("Import scheme of the project that says which columns hold the tag, the ID and the fields (list_import_schemes)")),
+        ],
+        needs_project: true,
+        run: import_into,
     },
     Tool {
         name: "save_project",
@@ -158,10 +174,18 @@ fn new_project(s: &mut Session, a: &Args) -> Result<Value, String> {
     if let Some(name) = a.str("name") {
         prj.info.name = name.into();
     }
+    // Empty values, as MCP clients send for those not given, keep the template's.
+    if let Some(creator) = a.str("creator").filter(|v| !v.trim().is_empty()) {
+        prj.info.creator = creator.into();
+    }
+    if let Some(date) = a.str("date").filter(|v| !v.trim().is_empty()) {
+        prj.info.date = date.into();
+    }
     s.replace(prj, None);
     if let Some(path) = a.str("path") {
-        // A new project is a project folder unless the name asks for a file.
-        let path = if std::path::Path::new(path).extension().is_some() { path.to_string() } else { format!("{path}.{}", openecraft_core::store::layout::EXT) };
+        // A new project is a project folder unless the name asks for a file (a project
+        // extension or `.json`); a dot in a name is no extension.
+        let path = if path.to_lowercase().ends_with(".json") { path.to_string() } else { openecraft_core::projects::with_ext(path, openecraft_core::store::layout::EXT) };
         s.save(Some(&path))?;
     }
     summary(s)
@@ -273,6 +297,62 @@ fn import_project(s: &mut Session, a: &Args) -> Result<Value, String> {
     Ok(out)
 }
 
+fn import_into(s: &mut Session, a: &Args) -> Result<Value, String> {
+    use openecraft_core::interchange::{self, Action};
+    let path = a.req("path");
+    let known = || s.plugins.mergers().map(|m| format!("{} (.{})", m.name, m.extensions.join(", ."))).collect::<Vec<_>>().join("; ");
+    let merger = match a.str("merger") {
+        Some(name) => s.plugins.merger(name).ok_or_else(|| tr_fmt!("No import named {} (imports: {})", name, known()))?,
+        None => s.plugins.merger_for(path).ok_or_else(|| tr_fmt!("No import reads {} (imports: {})", path, known()))?,
+    }
+    .clone();
+    let bytes = std::fs::read(path).map_err(|e| tr_fmt!("Cannot read {}: {}", path, e))?;
+    let mut options = serde_json::Map::new();
+    for (k, v) in super::output::split_options(a.str("options").unwrap_or_default())? {
+        let p = merger.params.iter().find(|p| p.name == k).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
+        let value = p.kind.parse(&v).ok_or_else(|| tr_fmt!("Parameter {} has the wrong type", k))?;
+        options.insert(k, value);
+    }
+    let incoming = (merger.run)(&bytes, &openecraft_api::Args(&options))?;
+    let prj = s.project()?;
+    let scheme = a.str("scheme").filter(|n| !n.trim().is_empty()).map(|n| interchange::scheme(prj, n.trim())).transpose()?;
+    let mut proposal = interchange::propose_with(prj, &incoming, scheme)?;
+    // A deletion only when its tag is named.
+    let chosen = match a.str("only") {
+        Some(only) => only.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect(),
+        None => proposal.rows.iter().filter(|r| r.action != Action::Delete).map(|r| r.key.clone()).collect(),
+    };
+    let apply = proposal.only(&chosen);
+    if a.str("only").is_some() {
+        proposal = apply.clone();
+    }
+    let dry_run = a.value("dry_run").and_then(Value::as_bool).unwrap_or(true);
+    let applied = !dry_run && apply.changes_anything();
+    if applied {
+        edit_copy(s, "import_into", |prj| {
+            interchange::apply(prj, &apply);
+            Ok(())
+        })?;
+    }
+    Ok(json!({
+        "merger": merger.name,
+        "system": proposal.system,
+        "applied": applied,
+        "added": proposal.count(Action::Add),
+        "changed": proposal.count(Action::Change),
+        "unchanged": proposal.count(Action::Unchanged),
+        "ambiguous": proposal.count(Action::Ambiguous),
+        "not_in_file": proposal.count(Action::Missing),
+        "to_delete": proposal.count(Action::Delete),
+        "deleted": if applied { apply.count(Action::Delete) } else { 0 },
+        "scheme": proposal.scheme,
+        "columns": proposal.columns,
+        "rows": proposal.rows,
+        "ignored_fields": proposal.ignored,
+        "not_imported": proposal.left_out,
+    }))
+}
+
 fn save_project(s: &mut Session, a: &Args) -> Result<Value, String> {
     if a.flag("upgrade") {
         s.agree_upgrade();
@@ -298,53 +378,59 @@ fn project_info(s: &mut Session, _: &Args) -> Result<Value, String> {
 }
 
 fn set_project_info(s: &mut Session, a: &Args) -> Result<Value, String> {
-    let prj = s.legacy_mut()?;
-    let info = &mut prj.info;
-    for (name, field) in [
-        ("name", &mut info.name),
-        ("description", &mut info.description),
-        ("company", &mut info.company),
-        ("creator", &mut info.creator),
-        ("date", &mut info.date),
-        ("revision", &mut info.revision),
-    ] {
-        if let Some(v) = a.str(name) {
-            *field = v.into();
-        }
-    }
-    if let Some(Value::Object(props)) = a.value("properties") {
-        let mut values = Vec::new();
-        for (k, v) in props {
-            let text = match v {
-                Value::String(s) => s.clone(),
-                Value::Number(n) => n.to_string(),
-                Value::Bool(b) => b.to_string(),
-                Value::Null => String::new(),
-                _ => return Err(tr_fmt!("Property {} needs a text or a number", k)),
-            };
-            // A setting is checked as `set_setting` checks it, before a property is written.
-            if let Some(d) = openecraft_core::settings::defs().find(|d| d.key == *k) {
-                d.check(&text)?;
+    let logo = match a.str("logo") {
+        Some("") => Some(None),
+        Some(path) => Some(Some(super::sheets::read_picture(path)?)),
+        None => None,
+    };
+    edit_copy(s, "set_project_info", |prj| {
+        let info = &mut prj.info;
+        for (name, field) in [
+            ("name", &mut info.name),
+            ("description", &mut info.description),
+            ("company", &mut info.company),
+            ("creator", &mut info.creator),
+            ("date", &mut info.date),
+            ("revision", &mut info.revision),
+        ] {
+            if let Some(v) = a.str(name) {
+                *field = v.into();
             }
-            values.push((k.clone(), text));
         }
-        for (k, v) in values {
-            if openecraft_core::settings::defs().any(|d| d.key == k) {
-                openecraft_core::settings::set(prj, &k, &v)?;
-                continue;
+        if let Some(Value::Object(props)) = a.value("properties") {
+            let mut values = Vec::new();
+            for (k, v) in props {
+                let text = match v {
+                    Value::String(s) => s.clone(),
+                    Value::Number(n) => n.to_string(),
+                    Value::Bool(b) => b.to_string(),
+                    Value::Null => String::new(),
+                    _ => return Err(tr_fmt!("Property {} needs a text or a number", k)),
+                };
+                // A setting is checked as `set_setting` checks it, before a property is written.
+                if let Some(d) = openecraft_core::settings::defs().find(|d| d.key == *k) {
+                    openecraft_core::settings::check_project(&d.key, &text)?;
+                    d.check(&text)?;
+                }
+                values.push((k.clone(), text));
             }
-            let info = &mut prj.info;
-            match v.trim() {
-                "" => info.properties.remove(&k),
-                _ => info.properties.insert(k, v),
-            };
+            for (k, v) in values {
+                if openecraft_core::settings::defs().any(|d| d.key == k) {
+                    openecraft_core::settings::set(prj, &k, &v)?;
+                    continue;
+                }
+                let info = &mut prj.info;
+                match v.trim() {
+                    "" => info.properties.remove(&k),
+                    _ => info.properties.insert(k, v),
+                };
+            }
         }
-    }
-    match a.str("logo") {
-        Some("") => s.legacy_mut()?.info.logo = None,
-        Some(path) => s.legacy_mut()?.info.logo = Some(super::sheets::read_picture(path)?),
-        None => {}
-    }
+        if let Some(logo) = logo {
+            prj.info.logo = logo;
+        }
+        Ok(())
+    })?;
     summary(s)
 }
 

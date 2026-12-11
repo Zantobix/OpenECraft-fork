@@ -118,6 +118,8 @@ fn a_command_has_one_place_in_the_ribbon() {
         assert!(places(c).contains(&"view/zoom".to_string()), "{c:?}");
     }
     assert!(places(Cmd::DevicesPane).contains(&"devices/navigators".to_string()));
+    // The status bar and the Messages pane offer it after a cancelled check too (1.6).
+    assert!(places(Cmd::CheckAgain).contains(&"project_data/check".to_string()));
 }
 
 #[test]
@@ -143,4 +145,21 @@ fn arrow_keys_reach_every_tab_and_wrap() {
     // A hidden current tab starts at the first shown one.
     assert_eq!(step_tab(&[TabId::Home, TabId::Insert], TabId::Wiring, 1), Some(TabId::Home));
     assert_eq!(step_tab(&[], TabId::Home, 1), None);
+}
+
+/// The key tips of the View tab before View back, View forward and Text contrast came, in
+/// tab order (English titles).
+const VIEW_TIPS: &str = "FZOMPNECSDARGITVBWHJXUKLQY1234567890000000000000000";
+
+#[test]
+fn view_back_and_forward_leave_the_key_tips_of_the_view_tab_as_they_were() {
+    let view = tab(TabId::View);
+    let last = view.groups.last().unwrap();
+    assert_eq!(last.id, "history");
+    assert_eq!(last.items.iter().map(|i| i.cmd()).collect::<Vec<_>>(), [Cmd::ViewBack, Cmd::ViewForward]);
+    let titles: Vec<String> = view.groups.iter().flat_map(|g| g.items.iter().map(|i| commands::def(i.cmd()).title.to_string())).collect();
+    let tips: String = key_tips(&titles, &[]).into_iter().collect();
+    assert_eq!(tips.len(), VIEW_TIPS.len() + 3);
+    assert_eq!(&tips[..VIEW_TIPS.len()], VIEW_TIPS);
+    assert_eq!(&tips[VIEW_TIPS.len()..], "000", "no letter or digit is left for them");
 }

@@ -196,6 +196,9 @@ fn pages_with_contents_ask_and_released_or_locked_ones_cannot_be_deleted() {
     let empty = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "2", "", PageKind::Schematic)], ..Default::default() };
     let s = Session::new(empty, None);
     assert_eq!(s.page_items(1), 0, "an empty page is deleted without asking");
+    let mut regions = s.prj.clone();
+    regions.pages[1].regions.push(openecraft_core::model::region::Region { id: 50, ..Default::default() });
+    assert_eq!(Session::new(regions, None).page_items(1), 1, "a page with a region asks");
     assert!(s.may_delete_page(1, false));
     let mut one = s.prj.clone();
     one.pages.truncate(1);
@@ -214,6 +217,28 @@ fn the_guard_asks_only_with_unsaved_changes() {
     g.request(true, "close");
     assert_eq!(g.discard(), Some("close"));
     assert_eq!(g.pending(), None);
+}
+
+#[test]
+fn deleting_a_page_counts_its_drawn_items_and_its_document() {
+    use openecraft_core::document::Document;
+    use openecraft_core::model::{Dimension, ImageItem, RefDrawing, Shape};
+    let mut pg = Page::new(1, "1", "", PageKind::Document);
+    pg.graphics_mut().shapes_mut().push(Shape { id: 2, ..Default::default() });
+    pg.graphics_mut().dimensions_mut().push(Dimension { id: 3, ..Default::default() });
+    pg.graphics_mut().images_mut().push(ImageItem { id: 4, ..Default::default() });
+    pg.graphics_mut().ref_drawings_mut().push(RefDrawing { id: 6, ..Default::default() });
+    *pg.graphics_mut().document_mut() = Some(Document::new("a.txt", b"a"));
+    let mut only_drawing = Page::new(5, "2", "", PageKind::Schematic);
+    only_drawing.graphics_mut().ref_drawings_mut().push(RefDrawing { id: 7, ..Default::default() });
+    let s = Session::new(Project { pages: vec![pg, only_drawing, Page::new(8, "3", "", PageKind::Schematic)], ..Default::default() }, None);
+    assert_eq!(s.page_items(0), 5, "a shape, a dimension, an image, a reference drawing and the document");
+    assert_eq!(s.page_items(1), 1, "a page holding only a reference drawing asks");
+    assert_eq!(s.page_items(2), 0);
+    for page in 0..3 {
+        assert_eq!(s.page_items_ready(page), Some(s.page_items(page)), "loaded fields are counted for the confirmation too");
+    }
+    assert_eq!(s.page_items_ready(9), None, "no page");
 }
 
 #[test]
@@ -364,6 +389,18 @@ fn without_threads_the_opened_project_is_analysed_once_its_loading_screen_was_sh
     s.opening_shown();
     s.refresh(&plugins, false);
     assert!(s.opening().is_none() && !s.analysis.index.devices.is_empty());
+}
+
+#[test]
+fn waiting_for_the_opened_project_leaves_it_analysed() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    for threaded in [true, false] {
+        let mut s = Session::new(demo_project(), None);
+        s.threaded = threaded;
+        s.wait_opened(&plugins);
+        assert!(s.opening().is_none());
+        assert!(!s.analysis.index.devices.is_empty());
+    }
 }
 
 #[test]
@@ -719,6 +756,31 @@ fn edit_commits_one_named_undo_step_from_its_origin() {
     assert_eq!(s.prj.info.name, Project::default().info.name);
 }
 
+#[test]
+fn undo_and_redo_keep_the_current_page_inside_the_project() {
+    // Issue 785: a new section with its page at the end, shown, then undone from the ribbon: the panes
+    // drawn later in the frame read the current page, which was one past the last.
+    let mut s = Session::new(demo_project(), None);
+    let pages = s.prj.pages.len();
+    s.edit(openecraft_core::engine::Origin::default(), "new_section", |prj| {
+        let id = openecraft_core::sections::add(prj, 0, "");
+        openecraft_core::ops::add_page_in(prj, openecraft_core::model::PageKind::Schematic, id)
+    });
+    s.page = s.prj.pages.len() - 1;
+    assert_eq!(s.page, pages, "the new page is the last");
+    s.undo();
+    assert_eq!(s.prj.pages.len(), pages);
+    assert!(s.page < s.prj.pages.len());
+    // Redo of a step that removed the last page.
+    s.edit(openecraft_core::engine::Origin::default(), "delete_page", |prj| {
+        prj.pages.pop();
+    });
+    s.undo();
+    s.page = s.prj.pages.len() - 1;
+    s.redo();
+    assert!(s.page < s.prj.pages.len());
+}
+
 mod typed {
     use super::*;
     use openecraft_core::engine::{Op, Origin, PropRef, TypedOp, Value};
@@ -736,6 +798,31 @@ mod typed {
 
     fn set_pos(s: &Session, id: u64, x: f32) -> Op {
         Op::Typed(TypedOp::set(&s.prj, id, PropRef::SymbolPos, Value::Pos(p(x, 7.0))).unwrap())
+    }
+
+    #[test]
+    fn a_region_with_values_only_keeps_the_commit_of_typed_ops_to_their_pages() {
+        use openecraft_core::model::region::Region;
+        let (mut s, id) = session();
+        assert!(!s.prj.pages.iter().any(openecraft_core::structure::has_givers));
+        let pi = s.prj.pages.iter().position(|pg| pg.symbols.iter().any(|x| x.id == id)).unwrap();
+        let square = vec![p(0.0, 0.0), p(1000.0, 0.0), p(1000.0, 1000.0), p(0.0, 1000.0)];
+        let region = Region { id: 9_000_001, polygon: square, values: [("user.zone".to_string(), "Z1".to_string())].into(), ..Default::default() };
+        s.prj.legacy_mut().pages[pi].regions.push(region);
+        s.commit(true);
+        let before = s.prj.legacy_writes();
+        let op = set_pos(&s, id, 42.0);
+        s.apply_ops(vec![op]).unwrap();
+        s.commit(true);
+        assert_eq!(s.prj.legacy_writes(), before, "the typed ops name their page: no whole-project commit");
+        // A region that gives an identifier renames devices: the project is compared whole.
+        s.prj.legacy_mut().pages[pi].regions[0].assigns.location = "FIELD".into();
+        s.commit(true);
+        let before = s.prj.legacy_writes();
+        let op = set_pos(&s, id, 44.0);
+        s.apply_ops(vec![op]).unwrap();
+        s.commit(true);
+        assert_eq!(s.prj.legacy_writes(), before + 1);
     }
 
     #[test]
@@ -2258,4 +2345,571 @@ fn a_frame_value_changed_and_back_in_one_gesture_is_no_step_with_a_measure_that_
     s.commit(true);
     assert_eq!(s.history.rev, rev);
     assert!(!s.dirty());
+}
+
+/// A session of the browser: no threads, the checks in the worker of the page.
+fn checked_elsewhere() -> (Session, Plugins) {
+    let plugins = crate::worker::plugins(None);
+    let mut s = Session::new(demo_project(), None);
+    s.threaded = false;
+    s.refresh(&plugins, false);
+    s.opening_shown();
+    s.refresh(&plugins, false);
+    assert!(s.opening().is_none() && s.analysis_current());
+    s.check_elsewhere(true);
+    (s, plugins)
+}
+
+/// Places the first symbol of the project a second time: a device placed twice.
+fn place_twice(s: &mut Session) {
+    s.edit(openecraft_core::engine::Origin::default(), "place_twice", crate::testing::place_twice);
+}
+
+/// The issues of the project as the session finds them without a worker.
+fn found_here(s: &Session, plugins: &Plugins) -> Vec<Issue> {
+    crate::testing::found_here(&s.prj, plugins, openecraft_i18n::lang()).0
+}
+
+#[test]
+fn without_threads_the_checks_of_an_edit_run_in_the_worker() {
+    let (mut s, plugins) = checked_elsewhere();
+    // A device placed twice changes the places of the project: issues that point at one go.
+    let before: Vec<Issue> = s.analysis.issues.iter().filter(|i| i.target.is_none()).cloned().collect();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    assert!(s.analysis_current(), "the structure is built here");
+    assert_eq!(s.analysis.issues, before, "the issues before stay while the worker checks");
+    assert!(s.checking() && s.checks_in_worker());
+    let (job, input) = s.check_request(&plugins).expect("the checks go to the worker");
+    assert_eq!(s.checks_asked(), Some(job));
+    assert!(s.check_request(&plugins).is_none(), "sent once");
+    let answer = crate::worker::run(crate::worker::CHECK, &input);
+    s.checks_found(job, answer, &plugins);
+    assert!(!s.checking());
+    let expected = found_here(&s, &plugins);
+    assert_ne!(expected, before, "the edit changes what the checks find");
+    assert_eq!(s.analysis.issues, expected);
+}
+
+#[test]
+fn an_answer_for_an_earlier_state_is_not_shown() {
+    let (mut s, plugins) = checked_elsewhere();
+    // A device placed twice changes the places of the project: issues that point at one go.
+    let before: Vec<Issue> = s.analysis.issues.iter().filter(|i| i.target.is_none()).cloned().collect();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (first, input) = s.check_request(&plugins).unwrap();
+    rename(&mut s, "Later");
+    s.refresh(&plugins, false);
+    let (second, newer) = s.check_request(&plugins).expect("the newer state is checked");
+    assert_ne!(first, second);
+    s.checks_found(first, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert_eq!(s.analysis.issues, before, "the answer to the job before is ignored");
+    assert_eq!(s.checks_asked(), Some(second));
+    s.checks_found(second, crate::worker::run(crate::worker::CHECK, &newer), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+}
+
+#[test]
+fn cancelled_checks_are_not_sent_again_until_the_next_change() {
+    let (mut s, plugins) = checked_elsewhere();
+    // A device placed twice changes the places of the project: issues that point at one go.
+    let before: Vec<Issue> = s.analysis.issues.iter().filter(|i| i.target.is_none()).cloned().collect();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, input) = s.check_request(&plugins).unwrap();
+    s.cancel_checks();
+    assert!(!s.checking() && !s.checks_in_worker());
+    for _ in 0..3 {
+        s.refresh(&plugins, false);
+        assert!(s.check_request(&plugins).is_none(), "a frame after Cancel does not start the checks again");
+    }
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert_eq!(s.analysis.issues, before, "a late answer is not taken");
+    rename(&mut s, "Next");
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some(), "the next change is checked");
+}
+
+#[test]
+fn a_job_the_worker_lost_is_sent_again() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, _) = s.check_request(&plugins).unwrap();
+    s.checks_lost();
+    let (again, input) = s.check_request(&plugins).expect("sent again");
+    assert_ne!(job, again);
+    s.checks_found(again, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+}
+
+#[test]
+fn a_job_the_worker_refused_runs_here_and_so_do_the_checks_of_the_project_after_it() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, _) = s.check_request(&plugins).unwrap();
+    let refusal = format!("{}check", openecraft_jobs::remote::UNKNOWN_KIND);
+    s.checks_found(job, Err(refusal.clone()), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins), "checked here");
+    s.check_elsewhere(true);
+    rename(&mut s, "After");
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_none() && !s.checking(), "the checks of the next change run here");
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+    // Another project is checked in the worker again.
+    s.replace(crate::testing::with_errors(), None, None);
+    s.refresh(&plugins, false);
+    s.opening_shown();
+    s.refresh(&plugins, false);
+    assert!(s.opening().is_none() && s.checks_in_worker());
+    let (job, input) = s.check_request(&plugins).expect("the worker checks the project opened");
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+}
+
+#[test]
+fn a_job_that_failed_in_the_worker_is_checked_here_once_and_the_worker_stays() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, _) = s.check_request(&plugins).unwrap();
+    s.checks_found(job, Err("RuntimeError: unreachable".into()), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins), "checked here");
+    assert!(!s.checking());
+    rename(&mut s, "After");
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some(), "the next change goes to the worker");
+}
+
+#[test]
+fn a_project_with_a_number_json_does_not_have_is_checked_here_and_the_next_change_in_the_worker() {
+    let (mut s, plugins) = checked_elsewhere();
+    s.edit(openecraft_core::engine::Origin::default(), "nan", |p| {
+        let page = p.pages.iter().position(|p| !p.symbols.is_empty()).unwrap();
+        p.pages[page].symbols[0].pos.x = f32::NAN;
+    });
+    s.refresh(&plugins, false);
+    let (job, input) = s.check_request(&plugins).unwrap();
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert!(!s.checking() && s.issues_current(), "checked here");
+    assert!(s.checks_elsewhere && !s.checks_refused, "the worker stays on");
+    // The next build (a change of the plugins here) goes to the worker again.
+    s.plugins_changed();
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some(), "not latched as a refusal");
+}
+
+#[test]
+fn a_worker_without_the_texts_of_the_language_leaves_that_state_to_the_editor() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, _) = s.check_request(&plugins).unwrap();
+    s.checks_found(job, Err(format!("{}en", crate::worker::NO_TEXTS)), &plugins);
+    assert!(!s.checking() && s.issues_current(), "checked here");
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+    assert!(s.checks_elsewhere && !s.checks_refused, "the worker stays on");
+    rename(&mut s, "After");
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some(), "the next change goes to the worker again");
+}
+
+#[test]
+fn a_cancel_lasts_until_the_next_change_also_a_language_switched_back() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some());
+    s.cancel_checks();
+    assert!(s.issues_outdated());
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        s.refresh(&plugins, false);
+        let (job, input) = s.check_request(&plugins).expect("the language changed: checked again");
+        s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+        assert!(s.issues_current());
+    });
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some(), "the state cancelled before is checked when seen again");
+}
+
+#[test]
+fn a_worker_with_other_checks_than_the_editor_is_refused() {
+    let (mut s, mut plugins) = checked_elsewhere();
+    plugins.add(&crate::testing::Extra, openecraft_api::Origin::BuiltIn).unwrap();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, input) = s.check_request(&plugins).unwrap();
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins), "checked here");
+    rename(&mut s, "After");
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_none() && !s.checking(), "the editor checks the project itself from then on");
+}
+
+#[test]
+fn a_write_not_committed_yet_waits_and_never_reaches_the_worker() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    s.prj.legacy_mut().info.name = "Uncommitted".into();
+    assert!(s.check_request(&plugins).is_none(), "a drag or a field being typed in is not checked");
+    assert!(s.checks_in_worker(), "the check still waits");
+    s.commit(true);
+    s.refresh(&plugins, false);
+    let (_, input) = s.check_request(&plugins).unwrap();
+    assert!(input.contains("Uncommitted"), "the committed state is sent");
+}
+
+#[test]
+fn a_refusal_while_a_newer_state_waits_checks_that_state_here() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, _) = s.check_request(&plugins).unwrap();
+    rename(&mut s, "Newer");
+    s.refresh(&plugins, false);
+    assert!(s.checks_in_worker());
+    s.checks_found(job, Err(format!("{}check", openecraft_jobs::remote::UNKNOWN_KIND)), &plugins);
+    assert!(s.check_request(&plugins).is_none() && !s.checking(), "nothing is left waiting for the worker");
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins), "the newer state is checked here");
+}
+
+#[test]
+fn issues_that_point_at_a_place_go_when_the_pages_change_while_the_worker_checks() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    let (job, input) = s.check_request(&plugins).unwrap();
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert!(s.analysis.issues.iter().any(|i| i.target.is_some()));
+    rename(&mut s, "Out");
+    s.refresh(&plugins, false);
+    let (job, input) = s.check_request(&plugins).unwrap();
+    assert!(s.analysis.issues.iter().any(|i| i.target.is_some()), "the places are the same after a rename");
+    s.edit(openecraft_core::engine::Origin::default(), "delete_page", |p| {
+        p.pages.remove(0);
+    });
+    s.refresh(&plugins, false);
+    assert!(s.analysis.issues.iter().all(|i| i.target.is_none()), "no issue points at a page that moved");
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert!(s.analysis.issues.iter().all(|i| i.target.is_none()), "the answer for the state before is not shown");
+    s.cancel_checks();
+    assert!(s.analysis.issues.iter().all(|i| i.target.is_none()));
+}
+
+#[test]
+fn accepted_issues_are_not_offered_as_gone_while_the_worker_checks_or_after_cancel() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    assert!(!s.issues_current(), "the issues are of the state before");
+    let (job, input) = s.check_request(&plugins).unwrap();
+    assert!(!s.issues_current() && s.checking() && !s.issues_outdated(), "while the worker checks, the issues are not current");
+    assert!(s.stale_accepted().is_none(), "nor is known which accepted message is still reported");
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert!(s.issues_current() && s.stale_accepted().is_some());
+    let placed = s.analysis.issues.iter().find(|i| i.target.is_some()).unwrap().fingerprint();
+    // Accepting a message that points at a place, and a text added: the places change.
+    s.edit(openecraft_core::engine::Origin::default(), "accept", |p| {
+        p.check_settings.accepted.push(openecraft_core::model::checks::Accepted { id: placed.clone(), message: String::new(), note: String::new(), user: String::new(), date: String::new() });
+        p.pages[0].texts.push(Default::default());
+    });
+    s.refresh(&plugins, false);
+    s.cancel_checks();
+    assert!(!openecraft_core::checks::stale_accepted(&s.prj, &s.analysis.issues).is_empty(), "the message is hidden, not gone");
+    assert!(openecraft_core::checks::stale_accepted(&s.prj, &found_here(&s, &plugins)).is_empty());
+    assert!(!s.issues_current() && s.stale_accepted().is_none(), "so it is neither offered for removal nor shown as still reported");
+    assert!(s.issues_outdated(), "nothing checks: the front ends mark the results and offer Check again");
+}
+
+#[test]
+fn a_plugin_switched_off_or_check_again_after_cancel_checks_in_the_worker() {
+    let (mut s, mut plugins) = checked_elsewhere();
+    plugins.add(&crate::testing::Extra, openecraft_api::Origin::BuiltIn).unwrap();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    s.cancel_checks();
+    plugins.set_enabled("extra", false);
+    s.plugins_changed();
+    s.refresh(&plugins, false);
+    assert!(s.checks_in_worker(), "the plugins changed: the project is checked again");
+    s.cancel_checks();
+    assert!(!s.issues_current());
+    s.plugins_changed();
+    s.refresh(&plugins, false);
+    let (job, input) = s.check_request(&plugins).expect("Check again sends the checks");
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert!(s.issues_current());
+}
+
+#[test]
+fn accepted_issues_are_not_offered_as_gone_while_the_analysis_is_built_beside_the_window() {
+    let plugins = crate::worker::plugins(None);
+    let mut s = Session::new(crate::testing::with_errors(), None);
+    s.refresh(&plugins, false);
+    opened(&mut s, &plugins);
+    let placed = s.analysis.issues.iter().find(|i| i.target.is_some()).unwrap().fingerprint();
+    s.edit(openecraft_core::engine::Origin::default(), "accept", |p| {
+        p.check_settings.accepted.push(openecraft_core::model::checks::Accepted { id: placed.clone(), message: String::new(), note: String::new(), user: String::new(), date: String::new() });
+    });
+    s.refresh(&plugins, false);
+    assert!(s.issues_current() && s.stale_accepted().is_some_and(|v| v.is_empty()));
+    let (runner, queue) = queued();
+    s.set_runner(Some(runner));
+    s.threaded = true;
+    // A text added changes the places: the analysis shown is the empty one until the build is adopted.
+    s.edit(openecraft_core::engine::Origin::default(), "text", |p| p.pages[0].texts.push(Default::default()));
+    s.refresh(&plugins, false);
+    assert_eq!(s.analysis.id, 0);
+    assert!(!s.issues_current() && s.stale_accepted().is_none(), "the accepted message is not offered for removal");
+    drop(queue);
+}
+
+#[test]
+fn report_blocks_that_follow_without_a_change_do_not_hold_back_the_checks() {
+    use openecraft_core::model::ReportKind;
+    let (mut s, plugins) = checked_elsewhere();
+    let at = s.prj.pages.len();
+    openecraft_core::ops::add_page(s.prj.legacy_mut(), PageKind::Report(ReportKind::DeviceList.into()), at);
+    openecraft_core::report_blocks::continue_page(s.prj.legacy_mut(), &s.analysis, at, true).unwrap();
+    s.commit(true);
+    s.refresh(&plugins, false);
+    s.commit(true);
+    s.refresh(&plugins, false);
+    assert!(s.prj.report_blocks.iter().any(|b| b.auto));
+    rename(&mut s, "Renamed");
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some(), "the block changed nothing: no write waits for a commit");
+}
+
+#[test]
+fn a_routing_found_after_cancel_does_not_check_again() {
+    let (mut s, plugins) = checked_elsewhere();
+    s.search_routing_elsewhere(true);
+    let ei = s.prj.layout.enclosures.iter().position(|e| e.items.iter().any(|i| i.tag == "-K1")).unwrap();
+    s.prj.legacy_mut().layout.enclosures[ei].items.iter_mut().find(|i| i.tag == "-K1").unwrap().x += 25.0;
+    s.commit(true);
+    s.refresh(&plugins, false);
+    assert!(s.analysis.routes_pending && s.routing_wanted());
+    let found = search_routing(&serde_json::to_string(&*s.prj).unwrap(), openecraft_i18n::lang().code(), "").unwrap();
+    s.routing_asked();
+    s.cancel_checks();
+    s.routing_found(Some(&found));
+    s.refresh(&plugins, false);
+    assert!(!s.checks_in_worker() && s.check_request(&plugins).is_none(), "cancelled until the next change");
+    rename(&mut s, "After");
+    s.refresh(&plugins, false);
+    assert!(s.checks_in_worker(), "the next change is checked");
+}
+
+#[test]
+fn an_opened_project_and_another_language_are_checked_in_the_worker() {
+    let plugins = crate::worker::plugins(None);
+    let mut s = Session::new(crate::testing::with_errors(), None);
+    s.threaded = false;
+    s.check_elsewhere(true);
+    s.refresh(&plugins, false);
+    s.opening_shown();
+    s.refresh(&plugins, false);
+    assert!(s.opening().is_none() && s.analysis.issues.is_empty(), "the build of the opened project runs no check");
+    let (job, input) = s.check_request(&plugins).expect("the worker checks it");
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    let expected = found_here(&s, &plugins);
+    assert!(!expected.is_empty());
+    assert_eq!(s.analysis.issues, expected);
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        s.refresh(&plugins, false);
+        let (job, input) = s.check_request(&plugins).expect("another language is checked in the worker");
+        s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+        assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+    });
+}
+
+#[test]
+fn the_checks_wait_for_a_routing_searched_elsewhere() {
+    let (mut s, plugins) = checked_elsewhere();
+    s.search_routing_elsewhere(true);
+    let ei = s.prj.layout.enclosures.iter().position(|e| e.items.iter().any(|i| i.tag == "-K1")).unwrap();
+    s.prj.legacy_mut().layout.enclosures[ei].items.iter_mut().find(|i| i.tag == "-K1").unwrap().x += 25.0;
+    s.commit(true);
+    s.refresh(&plugins, false);
+    assert!(s.analysis.routes_pending && s.routing_wanted());
+    assert!(s.checks_in_worker() && s.check_request(&plugins).is_none(), "the checks wait while the routing is wanted");
+    let found = search_routing(&serde_json::to_string(&*s.prj).unwrap(), openecraft_i18n::lang().code(), "").unwrap();
+    s.routing_asked();
+    assert!(s.check_request(&plugins).is_none(), "and while it is searched");
+    s.routing_found(Some(&found));
+    s.refresh(&plugins, false);
+    assert!(!s.analysis.routes_pending);
+    let (job, input) = s.check_request(&plugins).expect("the analysis with the routing is checked");
+    assert!(input.contains("\"routing\":\""), "the worker takes the routing found");
+    s.checks_found(job, crate::worker::run(crate::worker::CHECK, &input), &plugins);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+}
+
+#[test]
+fn checks_waiting_for_the_worker_run_here_when_it_stops() {
+    let (mut s, plugins) = checked_elsewhere();
+    place_twice(&mut s);
+    s.refresh(&plugins, false);
+    assert!(s.check_request(&plugins).is_some());
+    s.check_elsewhere(false);
+    assert!(!s.checks_in_worker());
+    s.refresh(&plugins, false);
+    assert_eq!(s.analysis.issues, found_here(&s, &plugins));
+}
+
+#[test]
+fn a_part_file_another_program_changed_keeps_the_part_in_memory_in_the_parts_filter() {
+    let (_dir, manifest) = project_folder("parts-index");
+    let mut s = open_folder(&manifest);
+    s.attach_store();
+    let (number, old) = s.prj.parts.iter().find(|p| !p.description.is_empty()).map(|p| (p.number.clone(), p.description.clone())).unwrap();
+    // Another program (a pull) changes the part file behind the session.
+    let mut theirs = ProjectFolder::open(&manifest).unwrap().load().unwrap().project;
+    theirs.parts.iter_mut().find(|p| p.number == number).unwrap().description = "Kiwi".into();
+    ProjectFolder::open(&manifest).unwrap().save(&theirs).unwrap();
+    s.prj.legacy_mut().pages[0].name.push_str(" (edited)");
+    s.commit(true);
+    let index = s.parts_index().expect("a folder has an index");
+    let narrowing = index.narrowing(&s.prj.parts);
+    let kept: Vec<&str> = narrowing.filter_text(&old, &s.prj.parts).into_iter().map(|p| p.number.as_str()).collect();
+    assert!(kept.contains(&number.as_str()), "{kept:?}");
+    assert!(kept.len() < s.prj.parts.len(), "the index narrows the other parts");
+    let plain: Vec<&str> = s.prj.parts.iter().filter(|p| p.matches_text(&old)).map(|p| p.number.as_str()).collect();
+    assert_eq!(narrowing.filter_text(&old, &s.prj.parts).into_iter().filter(|p| p.matches_text(&old)).map(|p| p.number.as_str()).collect::<Vec<_>>(), plain);
+    assert!(Session::new(demo_project(), None).parts_index().is_none(), "no folder, no index");
+}
+
+#[test]
+fn a_part_edited_before_a_commit_is_filtered_by_its_text_in_memory() {
+    let (_dir, manifest) = project_folder("parts-index-uncommitted");
+    let mut s = open_folder(&manifest);
+    s.attach_store();
+    let index = s.parts_index().expect("a folder has an index");
+    let number = s.prj.parts[0].number.clone();
+    // The parts pane edits a part between commits: the index of this state still has the old text.
+    s.prj.legacy_mut().parts[0].description = "Dingo".into();
+    let again = s.parts_index().unwrap();
+    assert!(Arc::ptr_eq(&index, &again), "the disk index is kept for the state");
+    let kept: Vec<&str> = again.narrowing(&s.prj.parts).filter_text("dingo", &s.prj.parts).into_iter().map(|p| p.number.as_str()).collect();
+    assert!(kept.contains(&number.as_str()), "{kept:?}");
+    let narrowing = s.parts_narrowing().unwrap();
+    let kept: Vec<&str> = narrowing.filter_text("dingo", &s.prj.parts).into_iter().map(|p| p.number.as_str()).collect();
+    assert!(kept.contains(&number.as_str()), "{kept:?}");
+}
+
+#[test]
+fn the_narrowing_of_the_parts_is_kept_until_an_edit_changes_their_searched_text() {
+    let (_dir, manifest) = project_folder("parts-narrowing");
+    let mut s = open_folder(&manifest);
+    s.attach_store();
+    let first = s.parts_narrowing().expect("a folder has an index");
+    // Frames without an edit, or with one outside the searched fields, keep it.
+    assert!(Arc::ptr_eq(&first, &s.parts_narrowing().unwrap()));
+    s.prj.legacy_mut().parts[0].picture = "other".into();
+    assert!(Arc::ptr_eq(&first, &s.parts_narrowing().unwrap()));
+    // An edit of the pane before a commit builds it again.
+    let number = s.prj.parts[0].number.clone();
+    s.prj.legacy_mut().parts[0].description = "Numbat".into();
+    let second = s.parts_narrowing().unwrap();
+    assert!(!Arc::ptr_eq(&first, &second));
+    assert!(second.fits(&s.prj.parts));
+    let kept: Vec<&str> = second.filter_text("numbat", &s.prj.parts).into_iter().map(|p| p.number.as_str()).collect();
+    assert!(kept.contains(&number.as_str()), "{kept:?}");
+    assert!(Arc::ptr_eq(&second, &s.parts_narrowing().unwrap()));
+    // A committed edit (another state) builds it again too.
+    s.prj.legacy_mut().pages[0].name.push_str(" (edited)");
+    s.commit(true);
+    assert!(!Arc::ptr_eq(&second, &s.parts_narrowing().unwrap()));
+    assert!(Session::new(demo_project(), None).parts_narrowing().is_none(), "no folder, no narrowing");
+}
+
+#[test]
+fn a_review_value_changed_and_back_in_one_gesture_is_no_step_with_a_position_that_is_not_a_number() {
+    use openecraft_core::engine::{FieldValue, Op, TypedOp};
+    let mut prj = demo_project();
+    let page = prj.pages[0].id;
+    let id = openecraft_core::review::add_comment(&mut prj, page, openecraft_core::geom::p(f32::NAN, 1.0), "a", "d", "");
+    let mut s = Session::new(prj, None);
+    s.mark_saved();
+    let rev = s.history.rev;
+    for text in ["x", ""] {
+        let mut next = s.prj.review.clone();
+        next.comments.iter_mut().find(|c| c.id == id).unwrap().text = text.into();
+        let op = TypedOp::set_field(FieldValue::review(s.prj.review.clone()), FieldValue::review(next));
+        s.apply_ops(vec![Op::Typed(op)]).unwrap();
+    }
+    assert!(!s.has_open_ops());
+    s.commit(true);
+    assert_eq!(s.history.rev, rev);
+    assert!(!s.dirty());
+}
+
+#[test]
+fn an_edit_of_a_protected_page_is_taken_back_with_its_reason() {
+    use openecraft_core::model::protection::Source;
+    let mut prj = openecraft_core::sample::demo_project();
+    let id = prj.pages[0].id;
+    prj.protection.objects.insert(id, Source::Manual);
+    let mut s = Session::new(prj, None);
+    let before = s.prj.pages[0].clone();
+    s.prj.legacy_mut().pages[0].name.push_str(" (edited)");
+    assert!(s.commit(true));
+    assert_eq!(s.prj.pages[0], before);
+    assert_eq!(std::mem::take(&mut s.refused).len(), 1);
+    assert!(!s.history.can_undo(), "no step was made");
+    s.prj.legacy_mut().pages[1].name.push_str(" (edited)");
+    assert!(s.commit(true) && s.refused.is_empty());
+}
+
+#[test]
+fn protections_change_by_their_command_alone_undo_and_refuse_edits_with_the_reason() {
+    let mut s = Session::new(openecraft_core::sample::demo_project(), None);
+    let id = s.prj.pages[0].id;
+    s.prj.legacy_mut().pages[0].name.push_str(" (edited)");
+    assert!(s.commit(true));
+    s.prj.legacy_mut().protection.objects.insert(id, openecraft_core::model::protection::Source::Manual);
+    // Only set_protection changes the protections: as a plain edit it is taken back.
+    assert!(s.commit(true));
+    assert_eq!(std::mem::take(&mut s.refused).len(), 1);
+    s.edit(openecraft_core::engine::Origin::Editor, openecraft_core::model::protection::SET_PROTECTION, |p| p.protection.objects.insert(id, Default::default()));
+    assert!(s.refused.is_empty());
+    let edited = s.prj.pages[0].clone();
+    s.undo();
+    assert!(s.prj.protection.objects.is_empty(), "the protection step itself undoes");
+    s.redo();
+    assert!(s.prj.protection.objects.contains_key(&id) && s.refused.is_empty());
+    s.edit(openecraft_core::engine::Origin::Editor, "rename", |p| p.pages[0].name.push('!'));
+    assert_eq!(s.refused.len(), 1);
+    assert_eq!(s.prj.pages[0], edited);
+}
+
+#[test]
+fn typed_ops_on_a_protected_page_give_the_refusal_as_their_error() {
+    use openecraft_core::model::protection::Source;
+    let mut prj = openecraft_core::sample::demo_project();
+    let page = prj.pages.iter().position(|pg| !pg.symbols.is_empty()).unwrap();
+    let id = prj.pages[page].id;
+    prj.protection.objects.insert(id, Source::Manual);
+    let mut s = Session::new(prj, None);
+    let before = s.prj.pages[page].clone();
+    let sel = std::collections::BTreeSet::from([s.prj.pages[page].symbols[0].id]);
+    let ops = openecraft_core::ops::delete_ops(&s.prj, page, &sel).unwrap();
+    let e = s.edit_ops(openecraft_core::engine::Origin::Editor, "delete", ops).unwrap_err().to_string();
+    assert!(e.contains("protected"), "{e}");
+    assert_eq!(s.prj.pages[page], before);
+    assert!(s.refused.is_empty() && s.structure_kept.is_empty(), "the caller shows the error, no note of a step taken back");
+    assert!(!s.history.can_undo());
+}
+
+#[test]
+fn the_first_job_of_a_project_opened_says_so_once() {
+    let (mut s, _) = checked_elsewhere();
+    assert!(!s.checks_of_another_project());
+    s.replace(demo_project(), None, None);
+    assert!(s.checks_of_another_project(), "the worker stops the job of the project before at once");
+    assert!(!s.checks_of_another_project());
 }

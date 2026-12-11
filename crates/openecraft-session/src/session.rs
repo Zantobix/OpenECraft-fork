@@ -3,6 +3,7 @@
 //! page, when the analysis is rebuilt) are unit tested; `App` adds the windows.
 
 use openecraft_core::store::split_folder::Tracked;
+use openecraft_core::store::parts_index::{Narrowing, PartsIndex};
 use openecraft_core::store::{layout, ProjectFolderStore, ProjectStore};
 use openecraft_api::{Check, Plugins, Report};
 use openecraft_core::analysis::{self, Analysis, QueryDb, Issue, Progress, Step};
@@ -10,13 +11,14 @@ use openecraft_core::engine::{EngineError, Object, Op, TypedOp};
 use openecraft_core::history::History;
 use openecraft_core::index::Index;
 use openecraft_core::ext::CheckQueries;
-use openecraft_core::model::{PageKind, Project, ReportId};
+use openecraft_core::model::{Page, PageGraphics, PageKind, Project, ReportId};
 use openecraft_core::table::Table;
 use openecraft_core::working_copy;
 use crate::copies::{self, CopyNotice};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use crate::shape;
 use openecraft_jobs::{Ctx, Outcome, Runner, Slots};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// The open project: readable through `Deref`, writable only through [`Prj::legacy_mut`]
@@ -180,9 +182,35 @@ pub struct Session {
     /// The history revision and language whose 3D routing is being searched
     /// elsewhere ([`Session::routing_asked`]).
     asked: Option<(u64, openecraft_i18n::Lang)>,
+    /// Without threads the front end has the checks run in a worker
+    /// ([`Session::check_elsewhere`]); false once the worker refused a job of this project.
+    checks_elsewhere: bool,
+    /// What the front end asked for last with [`Session::check_elsewhere`].
+    checks_offered: bool,
+    /// The worker refused a job of this project (it has other checks): its checks run here.
+    checks_refused: bool,
+    /// The history revision and language whose checks are to be sent to the worker
+    /// ([`Session::check_request`]).
+    checks_wanted: Option<(u64, openecraft_i18n::Lang)>,
+    /// The job of the worker checking: its number, the history revision and the language.
+    checks_asked: Option<(u64, u64, openecraft_i18n::Lang)>,
+    /// The history revision and language whose checks were cancelled ([`Session::cancel_checks`]):
+    /// a build of the same state (the routing came) does not send them again.
+    checks_cancelled: Option<(u64, openecraft_i18n::Lang)>,
+    /// The project was replaced since the last job for the worker ([`Session::checks_of_another_project`]).
+    checks_replaced: bool,
+    /// The history revision and language the issues shown were found for ([`Session::issues_current`]).
+    issues_of: Option<(u64, openecraft_i18n::Lang)>,
+    /// The search index of the parts of the folder ([`Session::parts_index`]) at a history
+    /// state of the project of a file; none inside without a folder or index.
+    parts_index: Option<(u64, Option<String>, Option<Arc<PartsIndex>>)>,
+    /// The narrowing of the parts by it ([`Session::parts_narrowing`]) at a history state.
+    parts_narrowing: Option<(u64, Option<String>, Arc<Narrowing>)>,
     /// Devices that could not follow the structure box they were moved into (see
     /// `openecraft_core::structure_boxes::follow`), to be shown once.
     pub structure_kept: Vec<String>,
+    /// Edits taken back because they changed a protected object or device (roadmap 2.36), to be shown once.
+    pub refused: Vec<String>,
     /// The device probed in the views (schematic, layout, 3D, bill of materials, PLC).
     pub probe: openecraft_core::cross_select::probe::Probe,
 }
@@ -192,6 +220,9 @@ pub struct Session {
 struct Opening {
     rev: u64,
     lang: openecraft_i18n::Lang,
+    /// Built without the checks: the worker of the front end runs them
+    /// ([`Session::check_elsewhere`]).
+    checks_elsewhere: bool,
     /// Where the build is and, once it is done, its result.
     shared: Arc<Mutex<Built>>,
 }
@@ -329,7 +360,18 @@ impl Session {
             route_here: false,
             elsewhere: false,
             asked: None,
+            checks_elsewhere: false,
+            checks_offered: false,
+            checks_refused: false,
+            checks_wanted: None,
+            checks_asked: None,
+            checks_cancelled: None,
+            checks_replaced: false,
+            issues_of: None,
+            parts_index: None,
+            parts_narrowing: None,
             structure_kept: Vec::new(),
+            refused: Vec::new(),
             probe: Default::default(),
         }
     }
@@ -358,6 +400,13 @@ impl Session {
         self.cache_rev = None;
         self.opening = None;
         self.checking.cancel(&());
+        self.checks_wanted = None;
+        self.checks_asked = None;
+        self.checks_cancelled = None;
+        self.checks_replaced = true;
+        // A refusal of the worker was of the project before.
+        self.checks_refused = false;
+        self.checks_elsewhere = self.checks_offered;
         self.rebuilding.cancel(&());
         self.rebuilding_for = None;
         self.build_here = false;
@@ -471,6 +520,15 @@ impl Session {
         self.tracked = Some(tracked);
         self.page = self.page.min(self.prj.pages.len().saturating_sub(1));
         self.mark_saved();
+    }
+
+    /// Changes the project by `f` as a change the user did not make (the server of a shared project refused
+    /// edits, or gave the id counter): into the project and its undo and redo steps (`History::rebase`,
+    /// logged as one `Op::Rebase`), the route the server's newer states take. It is no undo step of its
+    /// own, so undo never brings back an edit the server refused. An edit still open stays open.
+    pub fn sync(&mut self, f: impl Fn(&Project) -> Project) {
+        self.history.rebase(&mut self.prj.project, f);
+        self.clamp_page();
     }
 
     /// The project was just read from, or saved to, its folder (`.oecproj`): from now on
@@ -605,6 +663,36 @@ impl Session {
         }
     }
 
+    /// The search index of the parts of the project folder (`.cache/parts-index.json`, roadmap
+    /// 3.10), brought up to date with the part files once per history state. A search narrows by
+    /// [`PartsIndex::narrowing`] of the parts as they are when it runs, so a part edited since
+    /// (also before a commit) or changed by another program is always searched. None without a
+    /// folder, or when the folder cannot hold the index. Reads the folder: call it only for a
+    /// search.
+    pub fn parts_index(&mut self) -> Option<Arc<PartsIndex>> {
+        let state = self.history.state();
+        if !self.parts_index.as_ref().is_some_and(|(at, file, _)| *at == state && *file == self.file_name) {
+            let folder = self.file_name.as_deref().filter(|_| self.stored.is_some()).and_then(|f| ProjectFolderStore::open(std::path::Path::new(f)).ok());
+            let index = folder.and_then(|store| store.parts_index()).map(|(index, _)| Arc::new(index));
+            self.parts_index = Some((state, self.file_name.clone(), index));
+        }
+        self.parts_index.as_ref().and_then(|(_, _, index)| index.clone())
+    }
+
+    /// [`PartsIndex::narrowing`] of the parts of the project by [`Session::parts_index`], kept
+    /// per history state and built again when an edit not committed yet (the parts pane edits
+    /// between commits) changed the searched text of a part ([`Narrowing::fits`]). None as
+    /// for the index.
+    pub fn parts_narrowing(&mut self) -> Option<Arc<Narrowing>> {
+        let index = self.parts_index()?;
+        let state = self.history.state();
+        let keep = self.parts_narrowing.as_ref().is_some_and(|(at, file, narrowing)| *at == state && *file == self.file_name && narrowing.fits(&self.prj.parts));
+        if !keep {
+            self.parts_narrowing = Some((state, self.file_name.clone(), Arc::new(index.narrowing(&self.prj.parts))));
+        }
+        self.parts_narrowing.as_ref().map(|(_, _, narrowing)| narrowing.clone())
+    }
+
     /// Changes since the last save (undo back to the saved state leaves none).
     pub fn dirty(&self) -> bool {
         self.saved != Some(self.history.state())
@@ -650,7 +738,8 @@ impl Session {
     /// revision is started for them (`openecraft_core::revision::start_next`) and `f` runs on the unlocked pages.
     /// When `f` fails nothing changed. Gives the name of the revision with `f`'s answer.
     pub fn edit_in_next_revision<R>(&mut self, origin: openecraft_core::engine::Origin, command: &str, refusal: &openecraft_core::model::released::Refusal, date: &str, f: impl FnOnce(&mut Project) -> Result<R, String>) -> Result<(String, R), String> {
-        self.edit(origin, command, |prj| {
+        let shown = self.refused.len();
+        let result = self.edit(origin, command, |prj| {
             let before = prj.clone();
             let author = prj.info.creator.clone();
             let result = openecraft_core::revision::start_next(prj, &refusal.pages, date, &author).and_then(|name| f(prj).map(|r| (name, r)));
@@ -658,7 +747,12 @@ impl Session {
                 *prj = before;
             }
             result
-        })
+        });
+        // An edit of a protected object was taken back: its reason is the answer, not a note.
+        match self.refused.len() > shown {
+            true => Err(self.refused.pop().unwrap_or_default()),
+            false => result,
+        }
     }
 
     /// Applies typed ops to the project and keeps them open: they become one undo step at
@@ -676,9 +770,9 @@ impl Session {
     pub fn edit_ops(&mut self, origin: openecraft_core::engine::Origin, command: &str, ops: Vec<Op>) -> Result<(), EngineError> {
         self.apply_ops(ops)?;
         let before = std::mem::replace(&mut self.history.origin, origin);
-        self.commit_as(true, command);
+        let committed = self.commit_checked(true, command);
         self.history.origin = before;
-        Ok(())
+        committed.map(|_| ()).map_err(EngineError::Invalid)
     }
 
     /// Whether [`Session::undo`] has something to take back: a step, or an edit still open.
@@ -773,6 +867,13 @@ impl Session {
         Ok(value)
     }
 
+    /// The warnings to show once: devices kept out of structure boxes, edits of protected objects taken back.
+    pub fn take_notes(&mut self) -> Vec<String> {
+        let mut notes = std::mem::take(&mut self.structure_kept);
+        notes.append(&mut self.refused);
+        notes
+    }
+
     /// Makes the finished edits one undo step (`can_commit` is false while the user
     /// is still dragging or typing).
     /// Returns whether a change was committed (the shell shows it at once). Devices
@@ -781,24 +882,34 @@ impl Session {
         self.commit_as(can_commit, "")
     }
 
+    /// [`Session::commit_checked`] where a refusal is kept to be shown ([`Session::take_notes`]).
     fn commit_as(&mut self, can_commit: bool, command: &str) -> bool {
+        self.commit_checked(can_commit, command).unwrap_or_else(|reason| {
+            self.refused.push(reason);
+            true
+        })
+    }
+
+    /// Commits as [`Session::commit`]; an edit of a protected object or device (roadmap 2.36) is taken
+    /// back and its reason given.
+    fn commit_checked(&mut self, can_commit: bool, command: &str) -> Result<bool, String> {
         // Nothing written since the last commit: no comparison of the project (an idle frame).
         if !can_commit {
-            return false;
+            return Ok(false);
         }
         if self.prj.writes() == self.committed_writes && self.open.is_empty() {
             // An undo, or a project still unsaved in its folder, goes to the files.
             self.flush_store();
-            return false;
+            return Ok(false);
         }
         // Typed ops alone since the last commit: they name the pages they changed, so the commit
-        // compares those and the fields beside the pages, not the project (roadmap 1.2). Structure boxes
-        // rename devices on other pages: with them the whole project is compared.
-        let boxes = |p: &Project| p.pages.iter().any(|pg| !pg.structure_boxes.is_empty());
+        // compares those and the fields beside the pages, not the project (roadmap 1.2). Structure boxes and regions that give
+        // identifiers rename devices on other pages: with them the whole project is compared.
+        let boxes = |p: &Project| p.pages.iter().any(openecraft_core::structure::has_givers);
         let named = (!self.open.is_empty() && self.prj.legacy_writes() == self.committed_legacy && !boxes(&self.prj) && !boxes(self.history.committed()))
             .then(|| openecraft_core::changes::ChangeSet::of_ops_in(&self.open, &self.prj).only_pages())
             .flatten();
-        {
+        let kept = {
             // Devices placed in any way get their hidden id now, so it stays the same in every save.
             let committed = self.history.committed();
             // The fixups change the fields beside the pages when the ops name their pages: that is no write that names nothing.
@@ -811,12 +922,21 @@ impl Session {
                 prj.follow_library_ids(committed);
             }
             let kept = openecraft_core::structure_boxes::follow(prj, committed);
-            self.structure_kept.extend(kept);
             // New cables leaving an enclosure get their cable glands.
             openecraft_core::routing3d::glands::follow(prj, committed, pages);
             // The fixups renamed devices: an identifier they no longer use is dropped in this step, not in the next one.
             prj.sync_device_ids();
+            kept
+        };
+        if let Some(reason) = openecraft_core::model::protection::refused(self.history.committed(), &self.prj, command) {
+            self.open.clear();
+            self.history.drop_uncommitted(&mut self.prj.project);
+            self.committed_writes = self.prj.writes();
+            self.committed_legacy = self.prj.legacy_writes();
+            return Err(reason);
         }
+        // Devices kept out of their structure box are shown for a step that stands only.
+        self.structure_kept.extend(kept);
         let changed = if !self.open.is_empty() {
             let ops = std::mem::take(&mut self.open);
             // The ops do not fit the committed project when an edit is still pending: commit the working copy whole, so nothing is lost.
@@ -828,7 +948,7 @@ impl Session {
         self.committed_writes = self.prj.writes();
         self.committed_legacy = self.prj.legacy_writes();
         self.flush_store();
-        changed
+        Ok(changed)
     }
 
     /// Rebuilds the analysis after a committed change or a change of the language
@@ -999,12 +1119,24 @@ impl Session {
             self.cache.set_changes(self.history.changes_since(rev));
         }
         let before = ((self.threaded || self.elsewhere) && !std::mem::take(&mut self.route_here)).then(|| self.earlier_routing(false));
+        // A cancel holds until the next change: a state seen again later (a language switched back) is checked.
+        if self.checks_cancelled.is_some_and(|c| c != (self.history.rev, lang)) {
+            self.checks_cancelled = None;
+        }
         match runner {
-            None => self.analysis = analyse(&self.prj, &mut self.cache, before.as_ref(), plugins.reports().cloned(), |p, a, q| plugins.check_in(q, p, a), &|_| {}),
+            // The worker of the front end checks the project as it is now, unless its checks were cancelled.
+            None if self.checks_elsewhere => {
+                self.build_keeping_issues(plugins, before);
+                if self.checks_cancelled.is_none() {
+                    self.checks_wanted = Some((self.history.rev, lang));
+                }
+            }
+            None => {
+                self.analysis = analyse(&self.prj, &mut self.cache, before.as_ref(), plugins.reports().cloned(), |p, a, q| plugins.check_in(q, p, a), &|_| {});
+                self.issues_of = Some((self.history.rev, lang));
+            }
             Some(runner) => {
-                let issues = std::mem::take(&mut self.analysis.issues);
-                self.analysis = analyse(&self.prj, &mut self.cache, before.as_ref(), plugins.reports().cloned(), |_, _, _| Vec::new(), &|_| {});
-                self.analysis.issues = issues;
+                self.build_keeping_issues(plugins, before);
                 // The copy is taken after the build: the project has not changed since, so the build of the job
                 // takes everything from the queries (no change to compute) and is quick.
                 let mut queries = self.cache.clone();
@@ -1025,6 +1157,16 @@ impl Session {
         }
         // A runner that runs at once (no threads) has the issues ready now.
         self.take_checked(plugins);
+    }
+
+    /// Builds the analysis without its checks: the issues of before stay until the checks end,
+    /// those that point at a place only while the places of the project are the same.
+    fn build_keeping_issues(&mut self, plugins: &Plugins, before: Option<openecraft_core::routing3d::Routing>) {
+        let shape = self.shown_shape;
+        let issues = std::mem::take(&mut self.analysis.issues);
+        self.analysis = analyse(&self.prj, &mut self.cache, before.as_ref(), plugins.reports().cloned(), |_, _, _| Vec::new(), &|_| {});
+        self.analysis.issues = issues;
+        self.drop_misplaced(shape);
     }
 
     /// Builds the structure of the analysis on a worker of `runner` ([`Session::set_runner`]), for the
@@ -1048,6 +1190,7 @@ impl Session {
             let old = std::mem::replace(&mut self.analysis, empty);
             self.discard(old);
             self.shown_shape = None;
+            self.issues_of = None;
         }
         self.stale = false;
         // The checks of the analysis before read a state that is gone.
@@ -1163,8 +1306,13 @@ impl Session {
     fn follow_report_blocks(&mut self) {
         if self.prj.report_blocks.iter().any(|b| b.auto) {
             let clean = self.prj == *self.history.committed();
-            if openecraft_core::report_blocks::follow(self.prj.legacy_mut(), &self.analysis) > 0 && clean {
-                self.history.amend(&self.prj);
+            // A write is counted only for pages added or removed: one that changes nothing would hold back
+            // the checks in a worker until a commit ([`Session::check_request`]).
+            if openecraft_core::report_blocks::follow(&mut self.prj.project, &self.analysis) > 0 {
+                self.prj.legacy_mut();
+                if clean {
+                    self.history.amend(&self.prj);
+                }
             }
         }
     }
@@ -1183,7 +1331,167 @@ impl Session {
     /// The checks of the analysis shown are running beside the window: its issues are
     /// those of an earlier state until they end.
     pub fn checking(&self) -> bool {
-        !self.checking.is_empty() || !self.rebuilding.is_empty()
+        !self.checking.is_empty() || !self.rebuilding.is_empty() || self.checks_in_worker()
+    }
+
+    /// Without threads (the browser) the front end runs the checks in a worker, where they
+    /// do not stop the window and are cancelled by stopping it: after an edit the analysis
+    /// is built here without them, the issues before stay, and the front end sends
+    /// [`Session::check_request`] to the worker and hands its answer to
+    /// [`Session::checks_found`]. Switched off (the worker failed), a job not answered yet
+    /// runs here. Ignored after the worker refused a job of this project
+    /// ([`crate::worker::refused`]).
+    pub fn check_elsewhere(&mut self, on: bool) {
+        self.checks_offered = on;
+        let on = on && !self.checks_refused;
+        if self.checks_elsewhere == on {
+            return;
+        }
+        self.checks_elsewhere = on;
+        if !on && (self.checks_wanted.take().is_some() | self.checks_asked.take().is_some()) {
+            self.invalidate();
+        }
+    }
+
+    /// The checks of the analysis shown are to run in the worker or run there
+    /// ([`Session::check_elsewhere`]): they are cancelled by stopping it.
+    pub fn checks_in_worker(&self) -> bool {
+        self.checks_wanted.is_some() || self.checks_asked.is_some()
+    }
+
+    /// The checks of the analysis shown are to run in the worker: the number of the job
+    /// and its input ([`crate::worker::check_input`]) to send there, for the plugins and the
+    /// language of now. A job sent before is of an earlier state: its answer is ignored.
+    /// While the 3D routing is searched elsewhere the checks wait for the analysis built
+    /// with it ([`Session::routing_found`]), so that the worker does not search it too, and
+    /// while the project has writes not committed yet (a drag, a field being typed in), so
+    /// that the worker checks the project the analysis was built of.
+    pub fn check_request(&mut self, plugins: &Plugins) -> Option<(u64, String)> {
+        let (rev, lang) = self.checks_wanted?;
+        if !self.checks_elsewhere || self.awaiting || (self.elsewhere && (self.analysis.routes_pending || self.asked.is_some())) {
+            return None;
+        }
+        if self.prj.writes() != self.committed_writes || !self.open.is_empty() {
+            return None;
+        }
+        self.checks_wanted = None;
+        if rev != self.history.rev || rev != self.analysis_rev || lang != self.analysis_lang || lang != openecraft_i18n::lang() {
+            return None;
+        }
+        let Ok(input) = crate::worker::check_input(&self.prj, plugins, &self.cache, lang) else {
+            self.check_here(plugins);
+            return None;
+        };
+        static JOBS: AtomicU64 = AtomicU64::new(0);
+        let job = JOBS.fetch_add(1, Ordering::Relaxed) + 1;
+        self.checks_asked = Some((job, rev, lang));
+        Some((job, input))
+    }
+
+    /// The job of [`Session::check_request`] is of another project than the one before
+    /// (opened since): the worker stops the one it runs at once. Once per project.
+    pub fn checks_of_another_project(&mut self) -> bool {
+        std::mem::take(&mut self.checks_replaced)
+    }
+
+    /// The number of the job checking in the worker ([`Session::check_request`]).
+    pub fn checks_asked(&self) -> Option<u64> {
+        self.checks_asked.map(|(job, _, _)| job)
+    }
+
+    /// The answer of the worker to job `job` ([`Session::check_request`]): the issues it
+    /// found ([`crate::worker::read_issues`]) replace those shown when they are of the analysis
+    /// shown. A job that failed there runs here; one the worker refused
+    /// ([`crate::worker::refused`]) too, and so do the checks of this project from then on.
+    pub fn checks_found(&mut self, job: u64, answer: Result<String, String>, plugins: &Plugins) {
+        let Some((asked, rev, lang)) = self.checks_asked else { return };
+        if asked != job {
+            return;
+        }
+        self.checks_asked = None;
+        let shown = rev == self.analysis_rev && lang == self.analysis_lang;
+        match answer.and_then(|text| crate::worker::read_issues(&text)) {
+            Ok(mut issues) if shown => {
+                issues.sort_by_key(|i| i.severity);
+                self.analysis.issues = issues;
+                self.issues_of = Some((rev, lang));
+            }
+            Ok(_) => self.drop_misplaced(self.shown_shape),
+            Err(error) => {
+                let now = (self.analysis_rev, self.analysis_lang);
+                let wanted_now = self.checks_wanted == Some(now);
+                if crate::worker::refused(&error) {
+                    self.checks_refused = true;
+                    self.checks_elsewhere = false;
+                    self.checks_wanted = None;
+                } else if wanted_now {
+                    // The analysis shown was built again since: the worker checks it.
+                    return;
+                }
+                if (shown || wanted_now) && self.analysis_current() {
+                    self.checks_wanted = None;
+                    self.check_here(plugins);
+                }
+            }
+        }
+    }
+
+    /// The worker lost the job checking (it was stopped or started again): it is sent
+    /// again if it is still of the analysis shown.
+    pub fn checks_lost(&mut self) {
+        if let Some((_, rev, lang)) = self.checks_asked.take() {
+            if rev == self.analysis_rev && lang == self.analysis_lang {
+                self.checks_wanted = Some((rev, lang));
+            }
+        }
+    }
+
+    /// Cancels the checks in the worker ([`Session::checks_in_worker`]; the front end stops
+    /// it): the issues shown stay those of an earlier state until the next change checks
+    /// the project again.
+    pub fn cancel_checks(&mut self) {
+        if self.checks_wanted.take().is_some() | self.checks_asked.take().is_some() {
+            self.checks_cancelled = Some((self.analysis_rev, self.analysis_lang));
+        }
+        self.drop_misplaced(self.shown_shape);
+    }
+
+    /// Drops the issues that point at a place when they were found in a project of another
+    /// shape than now (`shape`, [`shape::of`]): pages, devices or wires were added, deleted or
+    /// reordered since, so their places may hold other objects.
+    fn drop_misplaced(&mut self, shape: Option<u64>) {
+        if shape != Some(shape::of(&self.prj)) {
+            self.analysis.issues.retain(|i| i.target.is_none());
+        }
+    }
+
+    /// Runs the checks of the analysis shown here.
+    fn check_here(&mut self, plugins: &Plugins) {
+        let mut issues = plugins.check_in(self.cache.checks_mut(), &self.prj, &self.analysis);
+        issues.sort_by_key(|i| i.severity);
+        self.analysis.issues = issues;
+        self.issues_of = Some((self.analysis_rev, self.analysis_lang));
+    }
+
+    /// The issues shown were found in the analysis shown: false while its checks run or
+    /// after they were cancelled, when they are those of an earlier state (or fewer), so
+    /// that an accepted issue missing from them may still hold.
+    pub fn issues_current(&self) -> bool {
+        self.issues_of == Some((self.analysis_rev, self.analysis_lang))
+    }
+
+    /// The issues shown are of an earlier state and no check runs that brings the current
+    /// ones (its checks were cancelled): the front ends mark them and offer to check again
+    /// ([`Session::plugins_changed`]).
+    pub fn issues_outdated(&self) -> bool {
+        !self.issues_current() && !self.checking()
+    }
+
+    /// The ids of the accepted issues the checks no longer report; `None` while the issues
+    /// shown are not those of the analysis shown ([`Session::issues_current`]): then it is not
+    /// known whether an accepted issue is still reported.
+    pub fn stale_accepted(&self) -> Option<Vec<String>> {
+        self.issues_current().then(|| openecraft_core::checks::stale_accepted(&self.prj, &self.analysis.issues).into_iter().map(|a| a.id.clone()).collect())
     }
 
     /// Starts the checks of the analysis just built on `snapshot` (the project, the queries and the routing
@@ -1224,16 +1532,13 @@ impl Session {
                     *self.cache.checks_mut() = c.queries;
                     if c.rev == self.analysis_rev && c.lang == self.analysis_lang {
                         self.analysis.issues = c.issues;
+                        self.issues_of = Some((c.rev, c.lang));
                     }
                 }
                 Outcome::Cancelled => {}
                 // Run here, where a failure shows.
                 // Only for the state shown; otherwise the next job does it.
-                Outcome::Failed(_) if self.analysis_rev == self.history.rev && self.analysis_lang == openecraft_i18n::lang() => {
-                    let mut issues = plugins.check_in(self.cache.checks_mut(), &self.prj, &self.analysis);
-                    issues.sort_by_key(|i| i.severity);
-                    self.analysis.issues = issues;
-                }
+                Outcome::Failed(_) if self.analysis_rev == self.history.rev && self.analysis_lang == openecraft_i18n::lang() => self.check_here(plugins),
                 Outcome::Failed(_) => {}
             }
         }
@@ -1288,10 +1593,24 @@ impl Session {
         self.shown = self.waiting.is_some();
     }
 
+    /// Refreshes until the project just opened is analysed, as the window does while it
+    /// shows the loading screen (benchmarks and tests that start from an open project).
+    pub fn wait_opened(&mut self, plugins: &Plugins) {
+        self.refresh(plugins, false);
+        while self.opening().is_some() {
+            self.opening_shown();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            self.refresh(plugins, false);
+        }
+    }
+
     /// Starts building the analysis of the project on another thread, or (without
     /// threads) has the next `refresh` build it once the loading screen was shown
     /// ([`Session::opening_shown`]).
     fn open_in_background(&mut self, checks: Vec<Check>, reports: Vec<Report>) {
+        // Without threads the build waits for the loading screen; the worker of the front end runs the checks.
+        let checks_elsewhere = self.checks_elsewhere && !self.threaded;
+        let checks = if checks_elsewhere { Vec::new() } else { checks };
         let shared = Arc::new(Mutex::new(Built { progress: STARTED, result: None }));
         let (rev, lang) = (self.history.rev, openecraft_i18n::lang());
         let prj = self.prj.clone();
@@ -1325,7 +1644,7 @@ impl Session {
             self.waiting = Some(Box::new(job));
             self.shown = false;
         }
-        self.opening = Some(Opening { rev, lang, shared });
+        self.opening = Some(Opening { rev, lang, checks_elsewhere, shared });
     }
 
     /// Takes the analysis built in the background once it is ready (or builds it,
@@ -1339,7 +1658,7 @@ impl Session {
         }
         let Some(o) = &self.opening else { return };
         let Some(result) = o.shared.lock().ok().and_then(|mut b| b.result.take()) else { return };
-        let (rev, lang) = (o.rev, o.lang);
+        let (rev, lang, checks_elsewhere) = (o.rev, o.lang, o.checks_elsewhere);
         self.opening = None;
         match result {
             Ok((analysis, cache)) => {
@@ -1352,6 +1671,14 @@ impl Session {
                     self.analysis_lang = lang;
                     self.shown_shape = Some(shape::of(&self.prj));
                     self.replaced = false;
+                    if !checks_elsewhere {
+                        self.issues_of = Some((rev, lang));
+                    } else if self.checks_elsewhere {
+                        self.checks_wanted = Some((rev, lang));
+                    } else {
+                        // The worker stopped meanwhile: the next build checks here.
+                        self.invalidate();
+                    }
                 } else {
                     // Of another state or language: its routing is searched anew.
                     self.searched = false;
@@ -1416,22 +1743,34 @@ impl Session {
         self.stale = true;
     }
 
+    /// The plugins were switched on or off, or the user asks to check again: the next
+    /// `refresh` builds and checks the project, also after its checks were cancelled
+    /// ([`Session::cancel_checks`]).
+    pub fn plugins_changed(&mut self) {
+        self.checks_cancelled = None;
+        self.invalidate();
+    }
+
     /// Takes back the last step and drops the edit still open. With no step to take back the open
-    /// edit alone is dropped: the project goes back to the committed one.
+    /// edit alone is dropped: the project goes back to the committed one. The current page stays
+    /// inside the project: the panes drawn later in the frame read it (a page added by the step is gone).
     pub fn undo(&mut self) {
         if !self.open.is_empty() && !self.history.can_undo() {
             self.open.clear();
             self.history.drop_uncommitted(&mut self.prj.project);
-            return;
+        } else {
+            self.open.clear();
+            // The history applies the step: not a write to compare at the next commit.
+            self.refused.extend(self.history.undo(&mut self.prj.project));
         }
-        self.open.clear();
-        // The history applies the step: not a write to compare at the next commit.
-        self.history.undo(&mut self.prj.project);
+        self.clamp_page();
     }
 
+    /// Applies the step taken back last again; the current page stays inside the project as in [`Self::undo`].
     pub fn redo(&mut self) {
         self.open.clear();
-        self.history.redo(&mut self.prj.project);
+        self.refused.extend(self.history.redo(&mut self.prj.project));
+        self.clamp_page();
     }
 
     /// Whether the items of page `page` may be changed: not released, not generated
@@ -1448,10 +1787,24 @@ impl Session {
     }
 
     /// What deleting page `page` loses: its items (a document page counts its file);
-    /// an empty page is deleted without asking.
+    /// an empty page is deleted without asking. For the delete command: it takes the drawn
+    /// fields of the page.
     pub fn page_items(&self, page: usize) -> usize {
-        let Some(p) = self.prj.pages.get(page) else { return 0 };
-        p.symbols.len() + p.wires.len() + p.texts.len() + p.shapes.len() + p.dimensions.len() + p.images.len() + p.conn_defs.len() + p.cable_defs.len() + p.junctions.len() + p.macro_boxes.len() + p.structure_boxes.len() + usize::from(p.document.is_some())
+        self.page_items_with(page, |p| Some(p.graphics())).unwrap_or(0)
+    }
+
+    /// [`Self::page_items`] for painting (the confirmation of the delete): none while the drawn
+    /// fields of the page are not loaded, so that it never waits.
+    pub fn page_items_ready(&self, page: usize) -> Option<usize> {
+        self.page_items_with(page, Page::graphics_ready)
+    }
+
+    fn page_items_with<'a>(&'a self, page: usize, drawn: impl FnOnce(&'a Page) -> Option<PageGraphics<'a>>) -> Option<usize> {
+        let p = self.prj.pages.get(page)?;
+        // Every drawn field, from the one list of them, so that a new one is counted too.
+        let (document, shapes, dimensions, images, ref_drawings) = drawn(p)?.parts();
+        let drawn = usize::from(document.is_some()) + shapes.len() + dimensions.len() + images.len() + ref_drawings.len();
+        Some(drawn + p.symbols.len() + p.wires.len() + p.texts.len() + p.conn_defs.len() + p.cable_defs.len() + p.junctions.len() + p.macro_boxes.len() + p.structure_boxes.len() + p.regions.len())
     }
 }
 

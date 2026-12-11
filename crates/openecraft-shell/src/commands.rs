@@ -24,10 +24,12 @@ pub enum Cmd {
     SaveAs,
     SaveAsSplit,
     SaveAsProjectTemplate,
+    CopyProject,
     ShareLink,
     CloseProject,
     CheckInVault,
     ImportProject,
+    ImportInto,
     ImportDrawing,
     InsertRefDrawing,
     ReloadRefDrawings,
@@ -42,6 +44,7 @@ pub enum Cmd {
     PrintAll,
     PrintPage,
     ProjectProperties,
+    ProjectMaintenance,
     NewProjectId,
     Settings,
     Quit,
@@ -50,6 +53,7 @@ pub enum Cmd {
     Copy,
     Paste,
     MultipleCopy,
+    CopyToProject,
     NewSchematicPage,
     NewPage,
     NewSubPage,
@@ -101,6 +105,7 @@ pub enum Cmd {
     CircleTool,
     EllipseTool,
     ArcTool,
+    SectorTool,
     PolylineTool,
     PolygonTool,
     InsertImage,
@@ -119,6 +124,11 @@ pub enum Cmd {
     SnapPerpendicular,
     SnapTangent,
     SnapCentre,
+    EnterCoordinates,
+    SetBasePoint,
+    ResetBasePoint,
+    Increment,
+    GridUnits,
     AutoConnectSelection,
     JoinCollinear,
     ApplyConnDefs,
@@ -136,6 +146,8 @@ pub enum Cmd {
     ZoomActual,
     ZoomIn,
     ZoomOut,
+    ViewBack,
+    ViewForward,
     PreviousPage,
     NextPage,
     NextPane,
@@ -182,6 +194,7 @@ pub enum Cmd {
     FullScreen,
     Theme,
     UiScale,
+    TextContrast,
     Language,
     MinimizeRibbon,
     // Devices, connections, project data, tools, master data
@@ -190,6 +203,7 @@ pub enum Cmd {
     UpdateReportBlocks,
     PdfInLanguage,
     CheckSettings,
+    CheckAgain,
     CrossReferences,
     WireCrossings,
     Marking,
@@ -214,6 +228,7 @@ pub enum Cmd {
     CableEditor,
     Potentials,
     TerminalStrips,
+    NewTerminalStrip,
     Plugs,
     PlcOverview,
     PlcHardware,
@@ -370,6 +385,7 @@ const WITHOUT_PROJECT: &[Cmd] = &[
     Cmd::CommandLine,
     Cmd::Theme,
     Cmd::UiScale,
+    Cmd::TextContrast,
     Cmd::Language,
     Cmd::MinimizeRibbon,
     Cmd::Shortcuts,
@@ -440,6 +456,7 @@ pub fn changes_page(cmd: Cmd) -> bool {
             | Cmd::CircleTool
             | Cmd::EllipseTool
             | Cmd::ArcTool
+            | Cmd::SectorTool
             | Cmd::PolylineTool
             | Cmd::PolygonTool
             | Cmd::InsertImage
@@ -554,6 +571,8 @@ pub static ALL: &[Def] = &[
         .tip(tr_const!("A folder with one small file per page, device and part instead of one project file, for version control such as git")),
     d(C::SaveAsProjectTemplate, "save_as_project_template", tr_const!("Save as project template…"), I::Template)
         .tip(tr_const!("Saves the project without revisions, baselines, review and wiring marks as a template for new projects, in the templates folder beside the bundled ones")),
+    d(C::CopyProject, "copy_project", tr_const!("Copy project…"), I::Copy)
+        .tip(tr_const!("Saves a copy of the project under another name: the whole project, without reports, the header data only or the header data with the interactive pages")),
     d(C::ShareLink, "share_link", tr_const!("Copy share link"), I::Copy)
         .tip(tr_const!("Copies an address of the web editor that holds the whole project: whoever opens it sees the project in the browser, without a server or an account")),
     d(C::CloseProject, "close_project", tr_const!("Close project"), I::Close).keys("Ctrl+Shift+F4")
@@ -563,6 +582,8 @@ pub static ALL: &[Def] = &[
     d(C::CheckInVault, "check_in_vault", tr_const!("Check in to Vault"), I::Upload),
     d(C::ImportProject, "import_project", tr_const!("Import project of another program…"), I::Download)
         .tip(tr_const!("Opens the project file of another program, such as Elektroplanung (.epr), as a new project")),
+    d(C::ImportInto, "import_into", tr_const!("Import into open project"), I::Download).tool(ToolPane::ImportPreview)
+        .tip(tr_const!("Reads a file of another system, such as a device list, and shows what it would add and change in the open project before anything is imported")),
     d(C::ImportDrawing, "import_drawing", tr_const!("Import DXF / DWG as page…"), I::Download)
         .tip(tr_const!("An old drawing as graphics on a new schematic page (lines, arcs, texts, blocks)")),
     d(C::InsertRefDrawing, "insert_ref_drawing", tr_const!("Reference drawing…"), I::Layer)
@@ -582,6 +603,8 @@ pub static ALL: &[Def] = &[
     d(C::PrintAll, "print_all", tr_const!("Print all pages…"), I::Print).keys("Ctrl+P").tip(tr_const!("Opens the pages for printing in the browser with its print dialog")),
     d(C::PrintPage, "print_page", tr_const!("Print current page…"), I::Print),
     d(C::ProjectProperties, "project_properties", tr_const!("Project properties…"), I::Info),
+    d(C::ProjectMaintenance, "project_maintenance", tr_const!("Project maintenance…"), I::Settings)
+        .tip(tr_const!("Removes what the project no longer uses and the accepted check messages no finding matches any more")),
     d(C::NewProjectId, "new_project_id", tr_const!("New project ID"), I::Info)
         .tip(tr_const!("Gives the project folder a new project ID, e.g. a folder copied by hand that is to be a project of its own")),
     d(C::Settings, "settings", tr_const!("Settings…"), I::Settings).tip(tr_const!("Project and user settings in one dialog")),
@@ -591,7 +614,9 @@ pub static ALL: &[Def] = &[
     d(C::Copy, "copy", tr_const!("Copy"), I::Copy),
     d(C::Paste, "paste", tr_const!("Paste"), I::Paste).tip(tr_const!("Copy / cut / paste (devices get new tags)")),
     d(C::MultipleCopy, "multiple_copy", tr_const!("Multiple copy…"), I::MultiCopy),
-    d(C::NewSchematicPage, "new_schematic_page", tr_const!("New schematic page"), I::FileNew),
+    d(C::CopyToProject, "copy_to_project", tr_const!("Copy to project"), I::Copy).menu()
+        .tip(tr_const!("Copies the selection of the page, or the current page without one, into another open project with new ids, drawn in that project's standard; the selection goes onto the page shown in the other project's window (a schematic, overview or graphics page), where it was on its own page; a page can also be dragged from the page list onto the window of the other project. Needs a second project in a window of its own (View › Windows › Open project in new window…)")),
+    d(C::NewSchematicPage, "new_schematic_page", tr_const!("New schematic page"), I::SchematicPage),
     d(C::NewPage, "new_page", tr_const!("New page"), I::FileNew).menu().tip(tr_const!("Cover sheet, overview, graphics, report, mounting layout or a page template")),
     d(C::NewSubPage, "new_sub_page", tr_const!("New sub-page"), I::FileNew)
         .tip(tr_const!("A schematic page 3.1, 3.2, … after the current page, kept as sub-page when renumbering")),
@@ -659,6 +684,7 @@ pub static ALL: &[Def] = &[
     d(C::CircleTool, "circle_tool", tr_const!("Circle"), I::Circle),
     d(C::EllipseTool, "ellipse_tool", tr_const!("Ellipse"), I::Ellipse),
     d(C::ArcTool, "arc_tool", tr_const!("Arc"), I::Arc),
+    d(C::SectorTool, "sector_tool", tr_const!("Sector"), I::Sector).tip(tr_const!("Pie of a circle: centre, start point and end point")),
     d(C::PolylineTool, "polyline_tool", tr_const!("Polyline"), I::Polyline),
     d(C::PolygonTool, "polygon_tool", tr_const!("Polygon"), I::Polygon),
     d(C::InsertImage, "image", tr_const!("Image…"), I::Image).tip(tr_const!("PNG or JPEG bitmap, e.g. a logo or a photo")),
@@ -681,6 +707,15 @@ pub static ALL: &[Def] = &[
     d(C::SnapPerpendicular, "snap_perpendicular", tr_const!("Perpendicular"), I::SnapPerpendicular).toggle().tip(tr_const!("Snap to the point where a line from the last point meets a wire or line at a right angle")),
     d(C::SnapTangent, "snap_tangent", tr_const!("Tangent"), I::SnapTangent).toggle().tip(tr_const!("Snap to the point where a line from the last point touches a circle or arc")),
     d(C::SnapCentre, "snap_centre", tr_const!("Centre point"), I::SnapCentre).toggle().tip(tr_const!("Snap to the centre of circles, arcs and ellipses")),
+    d(C::EnterCoordinates, "enter_coordinates", tr_const!("Enter coordinates…"), I::Keyboard)
+        .keys("F8")
+        .tip(tr_const!("While a tool waits for a point: type it in mm as x y from the base point, @dx dy or @length<angle from the last point, or !x y on the page; it acts like a click")),
+    d(C::SetBasePoint, "set_base_point", tr_const!("Set base point"), I::Pin)
+        .toggle()
+        .tip(tr_const!("The next click or typed point becomes the base point of this page: the status bar shows the coordinates relative to it and typed x y start from it; !x y types a page point")),
+    d(C::ResetBasePoint, "reset_base_point", tr_const!("Reset base point"), I::Home).tip(tr_const!("The coordinates start from the page origin again")),
+    d(C::Increment, "increment", tr_const!("Increment"), I::Move).menu().tip(tr_const!("The step of the arrow keys that move the selection: the grid size or a step of its own")),
+    d(C::GridUnits, "grid_units", tr_const!("Coordinates in grid units"), I::Grid).toggle().tip(tr_const!("The status bar counts the coordinates in steps of the grid instead of mm")),
     d(C::AutoConnectSelection, "auto_connect_selection", tr_const!("Auto-connect selection"), I::AutoConnect)
         .tip(tr_const!("Connects free connection points of the selected symbols with facing ones")),
     d(C::JoinCollinear, "join_collinear", tr_const!("Join collinear wires"), I::Join).tip(tr_const!("Joins wire pieces in a line where nothing else connects (current page)")),
@@ -705,6 +740,10 @@ pub static ALL: &[Def] = &[
     d(C::ZoomActual, "zoom_actual", tr_const!("Zoom 100 %"), I::Scale).tip(tr_const!("Real size on a 96 dpi screen")),
     d(C::ZoomIn, "zoom_in", tr_const!("Zoom in"), I::ZoomIn),
     d(C::ZoomOut, "zoom_out", tr_const!("Zoom out"), I::ZoomOut),
+    d(C::ViewBack, "view_back", tr_const!("View back"), I::ChevronLeft)
+        .keys("Alt+Left")
+        .tip(tr_const!("Goes back to the view before: the page and the zoom shown before a fit, a jump to another page or item, or zooming and panning")),
+    d(C::ViewForward, "view_forward", tr_const!("View forward"), I::ChevronRight).keys("Alt+Right").tip(tr_const!("Goes forward to the view left by View back")),
     d(C::PreviousPage, "previous_page", tr_const!("Previous page"), I::Previous).keys("PageUp"),
     d(C::NextPage, "next_page", tr_const!("Next page"), I::Next).keys("PageDown"),
     d(C::NextPane, "next_pane", tr_const!("Next pane"), I::Panes).keys("F6"),
@@ -774,6 +813,9 @@ pub static ALL: &[Def] = &[
     d(C::FullScreen, "full_screen", tr_const!("Full screen"), I::FullScreen).keys("F11").tip(tr_const!("Shows the window in use full screen; F11 again ends it")),
     d(C::Theme, "theme", tr_const!("Theme"), I::Theme).menu(),
     d(C::UiScale, "ui_scale", tr_const!("UI scale"), I::Scale).menu(),
+    d(C::TextContrast, "text_contrast", tr_const!("Text contrast"), I::Theme)
+        .menu()
+        .tip(tr_const!("Makes the text of the user interface lighter in the dark theme and darker in the light theme")),
     d(C::Language, "language", tr_const!("Language"), I::Language).menu(),
     d(C::MinimizeRibbon, "minimize_ribbon", tr_const!("Minimize the ribbon"), I::ChevronUp).keys("Ctrl+F1"),
     // ---------------------------------------------------------------- engineering
@@ -783,6 +825,7 @@ pub static ALL: &[Def] = &[
     d(C::UpdateReportBlocks, "update_report_blocks", tr_const!("Update report blocks"), I::Report),
     d(C::PdfInLanguage, "pdf_in_language", tr_const!("Export as PDF in language"), I::Languages).menu(),
     d(C::CheckSettings, "check_settings", tr_const!("Check settings…"), I::Settings).tip(tr_const!("Check settings: checks, message levels, accepted messages")),
+    d(C::CheckAgain, "check_again", tr_const!("Check again"), I::Check).tip(tr_const!("Check the project as it is now")),
     d(C::CrossReferences, "cross_references", tr_const!("Cross references…"), I::CrossRef)
         .tip(tr_const!("Format of cross references, structure of the target page, interruption points, contact images")),
     d(C::WireCrossings, "wire_crossings", tr_const!("Wire crossings…"), I::Wire)
@@ -814,6 +857,7 @@ pub static ALL: &[Def] = &[
     d(C::CableEditor, "cables", tr_const!("Cables"), I::Cable).tool(ToolPane::Cables),
     d(C::Potentials, "potentials", tr_const!("Potentials"), I::Potential).tool(ToolPane::Potentials),
     d(C::TerminalStrips, "terminal_strips", tr_const!("Terminal strips"), I::Terminal).tool(ToolPane::TerminalStrips),
+    d(C::NewTerminalStrip, "new_terminal_strip", tr_const!("New terminal strip…"), I::Terminal).tip(tr_const!("A terminal strip without terminals: add spare terminals to it, or place terminals with its tag")),
     d(C::Plugs, "plugs", tr_const!("Plugs"), I::Plug).tool(ToolPane::Plugs),
     d(C::PlcOverview, "plc_overview", tr_const!("PLC overview"), I::Plc).tool(ToolPane::PlcOverview),
     d(C::PlcHardware, "plc_hardware", tr_const!("PLC hardware and bus topology"), I::Plc)

@@ -1,7 +1,7 @@
 //! The loaded plugins of a front end and the access to their extensions.
 
 use crate::params::{self, Args};
-use crate::{Check, Command, DeviceModel, Exporter, Importer, LetterScheme, Prompt, Registry, Report};
+use crate::{Check, Command, DeviceModel, Exporter, Importer, LetterScheme, Merger, Prompt, Registry, Report};
 use crate::{external, is_snake_case, Info, Plugin};
 use openecraft_core::engine::{Ctx, Origin as EngineOrigin};
 use openecraft_core::history::History;
@@ -81,6 +81,11 @@ impl Plugins {
                     return Err(tr_fmt!("Plugin {}: command {} is listed in builtin::TYPED but has no context body", info.id, c.name));
                 }
             }
+        }
+        // Without a project a command runs on an empty one that is thrown away: only one that
+        // reads may say it needs none, so that no change is lost without a word.
+        if let Some(c) = registry.commands.iter().find(|c| !c.needs_project && c.effect != crate::Effect::Read) {
+            return Err(tr_fmt!("Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project", info.id, c.name));
         }
         let mut seen: Vec<(&str, &str)> = Vec::new();
         for (kind, name) in registry.names() {
@@ -204,6 +209,20 @@ impl Plugins {
         self.importers().find(|i| i.reads(file))
     }
 
+    /// The readers of files imported into the open project.
+    pub fn mergers(&self) -> impl Iterator<Item = &Merger> {
+        self.enabled().flat_map(|r| &r.mergers)
+    }
+
+    pub fn merger(&self, name: &str) -> Option<&Merger> {
+        self.mergers().find(|m| m.name == name)
+    }
+
+    /// The merger that reads files with this name.
+    pub fn merger_for(&self, file: &str) -> Option<&Merger> {
+        self.mergers().find(|m| m.reads(file))
+    }
+
     /// The schemes of letter codes the plugins offer (the built-in ones first).
     pub fn letter_schemes(&self) -> impl Iterator<Item = &LetterScheme> {
         self.enabled().flat_map(|r| &r.letter_schemes)
@@ -248,6 +267,15 @@ impl Plugins {
         result.map_err(|e| openecraft_core::model::released::take(&e).map_or(e, |r| r.command_message()))
     }
 
+    /// Like [`Plugins::run`] for a command that only reads: it runs on one copy of `prj`,
+    /// which stays as it is whatever the command does.
+    pub fn run_read(&self, command: &Command, prj: &Project, args: &Map<String, Value>) -> Result<Value, String> {
+        let args = crate::builtin::current_names(&command.name, args);
+        params::check(&command.params, &args)?;
+        openecraft_core::model::released::clear();
+        (command.run)(&mut prj.clone(), &Args(&args)).map_err(|e| openecraft_core::model::released::take(&e).map_or(e, |r| r.command_message()))
+    }
+
     /// Like [`Plugins::run`], as one transaction of `history` named after the command and
     /// made by `origin`: a failing command changes neither the project nor the log, a
     /// successful one is one undo step together with the fixups that follow it (ids of new
@@ -276,6 +304,18 @@ impl Plugins {
             }
         }
         let (result, ops, fixups) = run;
+        // A step that changes a protected object or device is taken back (roadmap 2.36).
+        // A command with a context has its fixups in its ops already; a plain one is looked at after its fixups too.
+        let result = match result.map(|v| (v, openecraft_core::model::protection::refused(history.committed(), prj, &command.name))) {
+            Ok((_, Some(reason))) => {
+                if before.is_none() {
+                    let undo: Vec<_> = ops.iter().flatten().rev().map(openecraft_core::engine::Op::inverse).collect();
+                    prj.apply_step(&undo).map_err(|e| e.to_string())?;
+                }
+                Err(reason)
+            }
+            r => r.map(|(v, _)| v),
+        };
         let mut value = match result {
             Ok(v) => v,
             Err(e) => {
@@ -311,6 +351,12 @@ impl Plugins {
             if !glands.unplaced.is_empty() {
                 map.insert("glands_missing".into(), crate::builtin::panel::unplaced_json(&glands.unplaced));
             }
+        }
+        if let (None, Some(reason)) = (&command.ctx, openecraft_core::model::protection::refused(history.committed(), prj, &command.name)) {
+            if let Some(before) = before {
+                *prj = before;
+            }
+            return Err(reason);
         }
         let own = std::mem::replace(&mut history.origin, origin);
         match ops {
@@ -354,8 +400,8 @@ impl Plugins {
                 if result.is_ok() {
                     let before = history.committed();
                     let mut done = None;
-                    // Without structure boxes the devices do not follow them, and the glands look at the pages the ops name only: no copy of the project.
-                    let boxes = |p: &Project| p.pages.iter().any(|pg| !pg.structure_boxes.is_empty());
+                    // Without structure boxes or regions that give identifiers the devices do not follow them, and the glands look at the pages the ops name only: no copy of the project.
+                    let boxes = |p: &Project| p.pages.iter().any(openecraft_core::structure::has_givers);
                     let named = (!boxes(ctx.project()) && !boxes(before)).then(|| openecraft_core::changes::ChangeSet::of_ops_in(ctx.ops(), ctx.project()).only_pages()).flatten();
                     if named.is_some() {
                         ctx.beside_pages();

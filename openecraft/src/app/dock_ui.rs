@@ -279,8 +279,11 @@ impl App {
             T::PlcHardware => self.plc_hw_pane(ui),
             T::Macros => self.macros_pane(ui),
             T::Harnesses => {
-                let mut out = super::harness_ui::harness_pane(&mut self.session, &mut self.harness_ui, ui);
+                let mut out = super::harness_ui::harness_pane(&mut self.session, &self.plugins, &mut self.harness_ui, ui);
                 let ctx = ui.ctx().clone();
+                for e in out.errors.drain(..) {
+                    self.notify_error(&ctx, e);
+                }
                 if out.report {
                     self.report_kind = openecraft_core::model::ReportKind::HarnessData.into();
                     self.show_reports = true;
@@ -325,14 +328,33 @@ impl App {
                 if let Some(n) = out.notice {
                     self.notify(&ctx, n);
                 }
+                for e in out.errors {
+                    self.notify_error(&ctx, e);
+                }
                 if let Some(pi) = out.jump {
                     self.goto(pi, 0);
+                }
+            }
+            T::ImportPreview => {
+                let out = super::import_preview_ui::import_preview_pane(&mut self.session, &mut self.import_preview, ui);
+                let ctx = ui.ctx().clone();
+                if out.open_file {
+                    self.io.open(&ctx, Purpose::ImportInto);
+                }
+                if let Some(n) = out.notice {
+                    self.notify_ok(&ctx, n);
+                }
+                for e in out.errors {
+                    self.notify_error(&ctx, e);
                 }
             }
             T::ChangeRequests => {
                 let user = self.user_name();
                 let out = super::requests_ui::requests_pane(&mut self.session, &mut self.requests_ui, &user, ui);
                 let ctx = ui.ctx().clone();
+                for e in out.errors {
+                    self.notify_error(&ctx, e);
+                }
                 if out.import {
                     self.io.open(&ctx, Purpose::ChangeRequests);
                 }
@@ -343,7 +365,7 @@ impl App {
                     self.goto_page(pi, 0);
                 }
                 if let Some(hit) = out.review {
-                    self.review_ui.selected = Some(hit);
+                    self.review_ui.select(Some(hit));
                     self.show_tab(LeftTab::Review);
                 }
             }
@@ -402,6 +424,9 @@ impl App {
                 }
                 if let Some(n) = out.notice {
                     self.notify(&ctx, n);
+                }
+                for e in out.errors {
+                    self.notify_error(&ctx, e);
                 }
             }
             T::Configurator => self.config_pane(ui),
@@ -463,7 +488,11 @@ impl App {
             Pane::Properties => tr("Properties").into(),
             Pane::Navigator(LeftTab::Check) => {
                 let n = self.session.analysis.issues.iter().filter(|i| i.severity == Severity::Error && !i.accepted).count();
-                if n > 0 {
+                // After a cancelled check the count is of an earlier state.
+                if self.session.issues_outdated() {
+                    let title = if n > 0 { tr_fmt!("Messages ({})", n) } else { tr("Messages").to_string() };
+                    RichText::new(format!("{title} ?")).weak().into()
+                } else if n > 0 {
                     RichText::new(tr_fmt!("Messages ({})", n)).color(crate::style::colors(self.dark).error).into()
                 } else {
                     tr("Messages").into()
@@ -514,15 +543,13 @@ impl App {
             self.notify(&ctx, msg);
         }
         if let (Some(id), Some(part)) = (out.placed, out.placed_part) {
-            self.placed(page, id, &part);
+            self.placed(&ctx, page, id, &part);
             if matches!(self.editor.tool, Tool::Place(_)) {
-                self.arm_part(&part,None);
+                self.arm_part(&ctx, &part, None);
             }
         } else if let Some(id) = out.placed {
-            if let Some(s) = self.session.prj.pages[page].symbols.iter().find(|s| s.id == id && s.sym.starts_with("user:ema:")) {
-                let tag = s.tag.clone();
-                parts::link_unassigned_plc_parts(self.session.prj.legacy_mut(), &self.parts_db, Some(&tag));
-            }
+            let linked = link_placed_channel(&mut self.session, &self.parts_db, page, id);
+            self.follow_up_of_placing(&ctx, linked);
         }
         if let Some((number, at)) = out.dropped_part {
             self.drop_part(&ctx, page, number, at);
@@ -545,7 +572,7 @@ impl App {
             popup.show(|ui| self.page_context_menu(ui));
         }
         if let Some(input) = out.review {
-            self.review_input(input);
+            self.review_input(&ctx, input);
         } else if let Some(at) = out.clicked {
             if self.simulation.sim.running() {
                 self.simulation_click(&ctx, page, at);
@@ -557,11 +584,20 @@ impl App {
 
     /// A symbol was placed with a part chosen in the Insert center: the part goes to
     /// its device.
-    pub(super) fn placed(&mut self, page_i: usize, id: u64, number: &str) {
-        parts::assign_placed_function_part(self.session.prj.legacy_mut(), &self.parts_db, page_i, id, number);
+    pub(super) fn placed(&mut self, ctx: &egui::Context, page_i: usize, id: u64, number: &str) {
+        let assigned = assign_placed_part(&mut self.session, &self.parts_db, page_i, id, number);
+        self.follow_up_of_placing(ctx, assigned);
     }
 
-    /// Tabs of the pages opened lately; a click shows the page, the cross closes the tab.
+    /// The part or card link of a placed symbol that could not be written: the symbol stays placed.
+    fn follow_up_of_placing(&mut self, ctx: &egui::Context, done: Result<(), String>) {
+        if let Err(e) = done {
+            self.notify_failure(ctx, tr("The part of the placed symbol could not be assigned."), e);
+        }
+    }
+
+    /// Tabs of the pages opened lately, in the order of the pages; a click shows the page,
+    /// the cross closes the tab.
     fn page_tabs_bar(&mut self, ui: &mut egui::Ui) {
         let current = self.session.prj.pages.get(self.session.page).map(|p| p.id);
         let mut goto = None;
@@ -571,7 +607,7 @@ impl App {
         let (frozen, own_windows) = (self.page_frozen(), self.own_windows);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            for &id in &self.page_tabs {
+            for id in self.ordered_page_tabs() {
                 let Some((i, pg)) = self.session.prj.pages.iter().enumerate().find(|(_, p)| p.id == id) else { continue };
                 let name = structure::page_full_name(pg);
                 let full = if pg.description.is_empty() { name } else { format!("{name}  {}", pg.description) };

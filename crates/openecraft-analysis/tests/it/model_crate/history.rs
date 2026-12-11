@@ -38,6 +38,35 @@ fn undo_redo_roundtrip() {
 }
 
 #[test]
+fn rebase_drops_the_steps_it_leaves_without_a_change() {
+    let mut prj = Project::default();
+    let first = prj.info.name.clone();
+    let mut h = History::new(&prj);
+    prj.info.name = "A".into();
+    h.track(&prj, true);
+    prj.info.company = "mine".into();
+    h.track(&prj, true);
+    prj.info.name = "B".into();
+    h.track(&prj, true);
+    h.undo(&mut prj);
+    assert_eq!((h.undo_steps(), h.redo_steps()), (2, 1));
+    // The server refuses the company: the step that set it changes nothing any more.
+    h.rebase(&mut prj, |p| {
+        let mut p = p.clone();
+        p.info.company = String::new();
+        p
+    });
+    assert_eq!((h.undo_steps(), h.redo_steps()), (1, 1));
+    h.undo(&mut prj);
+    assert_eq!((prj.info.name.as_str(), prj.info.company.as_str()), (first.as_str(), ""));
+    assert!(!h.can_undo());
+    h.redo(&mut prj);
+    h.redo(&mut prj);
+    assert_eq!(prj.info.name, "B");
+    assert!(!h.can_redo());
+}
+
+#[test]
 fn rebase_changes_all_steps() {
     let mut prj = Project::default();
     let mut h = History::new(&prj);
@@ -330,50 +359,6 @@ fn replacing_the_project_clears_undo_and_logs_one_entry() {
 }
 
 #[test]
-fn a_group_of_changes_is_one_undo_step() {
-    let mut prj = Project::default();
-    let mut h = History::new(&prj);
-    prj.info.name = "A".into();
-    h.track(&prj, true);
-    h.begin_group();
-    assert!(!h.track(&prj, true) && h.in_group());
-    for name in ["B", "C", "D"] {
-        prj.info.name = name.into();
-        assert!(h.track(&prj, true));
-    }
-    h.end_group();
-    assert_eq!(h.undo_steps(), 2);
-    h.undo(&mut prj);
-    assert_eq!(prj.info.name, "A");
-    h.redo(&mut prj);
-    assert_eq!(prj.info.name, "D");
-    // After the group every change is a step again.
-    prj.info.name = "E".into();
-    h.track(&prj, true);
-    assert_eq!(h.undo_steps(), 3);
-}
-
-#[test]
-fn undo_inside_a_group_starts_a_new_step() {
-    let mut prj = Project::default();
-    let mut h = History::new(&prj);
-    let initial = prj.info.name.clone();
-    h.begin_group();
-    prj.info.name = "A".into();
-    h.track(&prj, true);
-    h.undo(&mut prj);
-    assert_eq!(prj.info.name, initial);
-    prj.info.name = "B".into();
-    h.track(&prj, true);
-    prj.info.name = "C".into();
-    h.track(&prj, true);
-    h.end_group();
-    assert_eq!(h.undo_steps(), 1);
-    h.undo(&mut prj);
-    assert_eq!(prj.info.name, initial);
-}
-
-#[test]
 fn a_step_known_to_hold_its_ops_only_compares_the_pages_they_name() {
     use openecraft_core::engine::{stats, PropRef, TypedOp, Value};
     let mut prj = openecraft_core::sample::bench_project(80, 1);
@@ -525,6 +510,32 @@ fn an_amended_change_is_undone_with_the_step_before() {
 }
 
 #[test]
+fn a_joined_step_is_undone_with_the_step_before() {
+    let mut prj = Project::default();
+    let mut h = History::new(&prj);
+    prj.info.name = "A".into();
+    h.track(&prj, true);
+    h.join_last();
+    assert_eq!(h.undo_steps(), 1, "one step: nothing to join");
+    let a = prj.clone();
+    prj.info.name = "B".into();
+    h.track(&prj, true);
+    prj.info.description = "follows from B".into();
+    h.track(&prj, true);
+    h.join_last();
+    assert_eq!(h.undo_steps(), 2, "B and what followed from it are one step");
+    let after = prj.clone();
+    h.undo(&mut prj);
+    assert_eq!(prj, a, "the change and what followed from it");
+    h.redo(&mut prj);
+    assert_eq!(prj, after);
+    h.undo(&mut prj);
+    h.undo(&mut prj);
+    assert_eq!(prj.info, Project::default().info);
+    assert!(!h.can_undo());
+}
+
+#[test]
 fn a_step_that_swaps_two_device_tags_is_undone_and_redone() {
     let mut prj = openecraft_core::sample::demo_project();
     prj.sync_device_ids();
@@ -603,4 +614,24 @@ fn a_renumbering_of_many_devices_in_one_step_binds_every_symbol_and_is_undone() 
     assert!(prj == before);
     h.redo(&mut prj);
     assert_eq!(tags(&prj), tags(&renumbered));
+}
+
+#[test]
+fn undo_of_another_clients_step_under_a_protection_is_refused() {
+    use openecraft_core::model::protection::{Source, SET_PROTECTION};
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut h = History::new(&prj);
+    prj.pages[0].name.push_str(" (edited)");
+    assert!(h.track(&prj, true));
+    let edited = prj.clone();
+    // Another client protects the page: the protection is in the committed project, not in this client's steps.
+    let id = prj.pages[0].id;
+    prj.protection.objects.insert(id, Source::Manual);
+    let me = h.client;
+    h.client = ClientId(7);
+    assert!(h.track_as(&prj, true, SET_PROTECTION));
+    h.client = me;
+    let reason = h.undo(&mut prj);
+    assert!(reason.is_some_and(|r| r.contains("protected")));
+    assert_eq!(prj.pages[0], edited.pages[0]);
 }

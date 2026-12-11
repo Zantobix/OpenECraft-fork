@@ -10,6 +10,45 @@ use openecraft_core::model::Project;
 use openecraft_core::panel::{self, buildings as bld, walls, Opening, OpeningExt, Swing};
 use openecraft_i18n::{tr, tr_fmt};
 
+/// What a click of the walls tools changes, run as a step of the Buildings pane
+/// ([`super::buildings_ui::Step::Walls`]) through an operation.
+#[derive(Clone, Debug)]
+pub enum WallEdit {
+    /// The rooms of the level with outlines of their own turned into walls.
+    FromRooms(u64),
+    /// A wall on the level from `a` to `b`; an area the walls close in then is a room.
+    Wall { level: u64, a: [f32; 2], b: [f32; 2], thickness: f32 },
+    /// A door, window or penetration into the wall at `at` along it, opening to the left side or not.
+    Opening { level: u64, wall: u64, opening: Opening, at: f32, left: bool },
+    /// A room or outdoor area named `name` round the point `at`.
+    Space { level: u64, name: String, at: [f32; 2], outdoor: bool },
+}
+
+impl WallEdit {
+    /// The name of its undo step.
+    pub fn command(&self) -> &'static str {
+        match self {
+            WallEdit::FromRooms(_) => "walls_from_rooms",
+            WallEdit::Wall { .. } => "add_wall",
+            WallEdit::Opening { .. } => "add_opening",
+            WallEdit::Space { .. } => "add_space",
+        }
+    }
+
+    /// Makes the change in the project.
+    pub fn apply(&self, prj: &mut Project) -> Result<(), String> {
+        match self {
+            WallEdit::FromRooms(level) => walls::walls_from_rooms(prj, *level).map(|_| ()),
+            WallEdit::Wall { level, a, b, thickness } => {
+                walls::add_wall(prj, *level, *a, *b, *thickness)?;
+                walls::close_areas(prj, *level).map(|_| ())
+            }
+            WallEdit::Opening { level, wall, opening, at, left } => walls::add_opening(prj, *level, *wall, *opening, Some(*at), None, None, Swing::LeftIn, *left).map(|_| ()),
+            WallEdit::Space { level, name, at, outdoor } => walls::add_space(prj, *level, name, Some(*at), None, *outdoor).map(|_| ()),
+        }
+    }
+}
+
 /// What clicks in the site plan do.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Tool {
@@ -57,7 +96,7 @@ impl WallsUi {
 
     /// The tools, the thickness of new walls and turning the rooms into walls; `true` when
     /// the level is to be opened in the floor plan of the panel layout to draw it there.
-    pub fn section(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64) -> bool {
+    pub fn section(&mut self, ui: &mut egui::Ui, prj: &Project, level: u64, steps: &mut Vec<WallEdit>) -> bool {
         ui.label(RichText::new(tr("Walls and rooms")).strong());
         let open = ui.button(tr("Draw the level in the floor plan")).on_hover_text(tr("Opens the floor plan of this level in the middle, large: draw outer and inner walls there (Layout space › Draw walls, Inner walls), doors and windows with a click on a wall; an area the walls close in becomes a room")).clicked();
         ui.horizontal_wrapped(|ui| {
@@ -80,10 +119,8 @@ impl WallsUi {
             openecraft_canvas::panel_ui::thickness_picker(ui, "pane", &mut self.thickness);
             let has_rooms = bld::rooms_on(&prj.layout, level).iter().any(|&ri| prj.layout.enclosures[ri].space == 0 && !prj.layout.enclosures[ri].outdoor);
             if ui.add_enabled(has_rooms, egui::Button::new(tr("Walls from rooms"))).on_hover_text(tr("Turns the rooms of this level that have outlines of their own into walls and rooms of the walls: one wall between neighbouring rooms, outer walls outside, a door entered in both rooms once")).clicked() {
-                self.status = match walls::walls_from_rooms(prj, level) {
-                    Ok(n) => tr_fmt!("{} walls made", n),
-                    Err(e) => e,
-                };
+                steps.push(WallEdit::FromRooms(level));
+                self.status.clear();
             }
         });
         if let Some(lv) = bld::level_by_id(&prj.layout, level) {
@@ -96,7 +133,7 @@ impl WallsUi {
     }
 
     /// The walls of the level over the site plan drawn in `size`, and the clicks on it.
-    pub fn overlay(&mut self, ui: &egui::Ui, prj: &mut Project, resp: &egui::Response, size: egui::Rect, bi: usize, level: u64) {
+    pub fn overlay(&mut self, ui: &egui::Ui, prj: &Project, resp: &egui::Response, size: egui::Rect, bi: usize, level: u64, steps: &mut Vec<WallEdit>) {
         let plan = site_plan::level_plan(prj, bi, level);
         let frame = site_plan::frame(size, prj, &plan);
         let Some(b) = prj.layout.buildings.get(bi) else { return };
@@ -151,11 +188,11 @@ impl WallsUi {
             return;
         }
         let Some(q) = resp.interact_pointer_pos().filter(|_| resp.clicked()).map(to_building) else { return };
-        self.click(prj, level, q);
+        self.click(prj, level, q, steps);
     }
 
     /// A click at `q` of the building's floor plan with the tool chosen.
-    fn click(&mut self, prj: &mut Project, level: u64, q: [f32; 2]) {
+    fn click(&mut self, prj: &Project, level: u64, q: [f32; 2], steps: &mut Vec<WallEdit>) {
         match self.tool {
             Tool::None => {}
             Tool::Wall => {
@@ -164,22 +201,10 @@ impl WallsUi {
                     None => self.first = Some(q),
                     Some(a) => {
                         let b = straight(a, q);
-                        self.status = match walls::add_wall(prj, level, a, b, self.thickness) {
-                            // The next wall starts where this one ends.
-                            Ok(_) => {
-                                self.first = Some(b);
-                                // An area the walls close in now is a room.
-                                match walls::close_areas(prj, level) {
-                                    Ok(made) if !made.is_empty() => tr_fmt!("Room {} made from the walls round it: rename it in its properties", prj.layout.enclosures[made[0]].name),
-                                    Ok(_) => tr("Wall added").to_string(),
-                                    Err(e) => e,
-                                }
-                            }
-                            Err(e) => {
-                                self.first = Some(a);
-                                e
-                            }
-                        };
+                        steps.push(WallEdit::Wall { level, a, b, thickness: self.thickness });
+                        // The next wall starts where this one ends.
+                        self.first = Some(b);
+                        self.status = tr("Wall added").to_string();
                     }
                 }
             }
@@ -189,18 +214,13 @@ impl WallsUi {
                     return;
                 };
                 let width = opening.size().0;
-                let at = (u - width / 2.0).max(0.0);
-                self.status = match walls::add_opening(prj, level, w, opening, Some(at), None, None, Swing::LeftIn, left) {
-                    Ok(_) => tr_fmt!("{} added", tr(opening.title())),
-                    Err(e) => e,
-                };
+                steps.push(WallEdit::Opening { level, wall: w, opening, at: (u - width / 2.0).max(0.0), left });
+                self.status = tr_fmt!("{} added", tr(opening.title()));
             }
             Tool::Room { outdoor } => {
                 let name = panel::free_name(&prj.layout, if outdoor { "+OUT" } else { "+ROOM" });
-                self.status = match walls::add_space(prj, level, &name, Some(q), None, outdoor) {
-                    Ok(_) => tr_fmt!("Room {} added: rename it in its properties", name),
-                    Err(e) => e,
-                };
+                self.status = tr_fmt!("Room {} added: rename it in its properties", name);
+                steps.push(WallEdit::Space { level, name, at: q, outdoor });
             }
         }
     }

@@ -711,6 +711,11 @@ pub struct PanelUi {
     /// The roof picked in the 3D view: the layout properties show it, a PV array or a roof
     /// window is added where it was clicked.
     pub selected_roof: Option<RoofTarget>,
+    /// The buildings plugin is switched off: New building of the navigator is unavailable.
+    pub buildings_off: bool,
+    /// New building was clicked in the navigator: the application adds it with the
+    /// command of the buildings plugin, then calls [`PanelUi::building_added`].
+    pub new_building: bool,
     /// Opacity of the walls seen from the outside in the 3D view, 0 … 1.
     pub wall_opacity: f32,
     /// The 3D view is drawn by the graphics card where it can (set by the application).
@@ -736,12 +741,17 @@ pub struct PanelUi {
     /// A part dropped into the navigator that the application imports from the parts
     /// server first (then [`PanelUi::drop_part`]).
     pub fetch_part: Option<PartDrop>,
+    /// An enclosure of a parts list of the editor dropped into the navigator, to be made by the application as one
+    /// undo step ([`PanelUi::drop_part_in`], [`PanelUi::enclosure_made`]).
+    pub drop_enclosure: Option<PartDrop>,
     /// The part being dragged over the views, for the places it fits.
     dragged: accessory_drop::Dragged,
     pub status: String,
     /// Why the last click placed nothing (a part not made for the face, an opening that
     /// does not fit), kept in the status before the position until the next one.
     notice: String,
+    /// A context menu asked for Delete completely ([`PanelUi::take_delete_request`]).
+    delete_requested: bool,
     /// Requests for the application.
     pub goto_schematic: Option<String>,
     /// Show in schematic: what is selected (a double-click with [`PanelUi::double_click_other`]).
@@ -1057,6 +1067,8 @@ impl Default for PanelUi {
             selected_array: None,
             selected_earthing: None,
             selected_roof: None,
+            buildings_off: false,
+            new_building: false,
             wall_opacity: WALL_OPACITY,
             gpu_3d: false,
             gpu: gpu3d::Gpu::default(),
@@ -1073,9 +1085,11 @@ impl Default for PanelUi {
             new_enclosure: None,
             enclosure_filter: None,
             fetch_part: None,
+            drop_enclosure: None,
             dragged: None,
             status: String::new(),
             notice: String::new(),
+            delete_requested: false,
             goto_schematic: None,
             show_schematic: false,
             double_click_other: false,
@@ -1531,7 +1545,7 @@ impl PanelUi {
             self.remove_selection(prj, ei);
             ui.close();
         }
-        self.delete_completely_entry(ui, prj);
+        self.delete_completely_entry(ui);
     }
 
     fn select_wire(&mut self, key: (String, String)) {
@@ -3358,9 +3372,10 @@ impl PanelUi {
             let ids: Vec<u64> = self.selection.iter().copied().collect();
             let name = name.trim().to_string();
             if let Some(m) = prj.layout.enclosures.get(self.enclosure).and_then(|e| panel::macro_from_items(e, &ids, &name)) {
-                prj.layout.macros.retain(|x| x.name != name);
-                prj.layout.macros.push(m);
-                self.status = tr_fmt!("3D macro {} saved", name);
+                self.status = match panel::save_macro(prj, m) {
+                    Ok(()) => tr_fmt!("3D macro {} saved", name),
+                    Err(e) => e,
+                };
             }
             self.save_macro = None;
         } else if !open {
@@ -3789,16 +3804,7 @@ impl PanelUi {
                     self.status = tr_fmt!("{} rooms and outdoor areas taken into the grounds plan: click a side to make it a wall, a room boundary or a garden fence", taken);
                 }
             }
-            NavAction::NewBuilding => {
-                let name = panel::buildings::free_building_name(&prj.layout);
-                match panel::buildings::add_building(prj, &name) {
-                    Ok(bi) => {
-                        self.show_site_plan(Some(bi));
-                        self.status = tr_fmt!("Building {} added with a level at ground level", name);
-                    }
-                    Err(e) => self.status = e,
-                }
-            }
+            NavAction::NewBuilding => self.new_building = true,
             NavAction::NewLevelFrom(bi) => {
                 let Some(top) = prj.layout.buildings.get(bi).and_then(|b| b.levels.last()).map(|l| l.id) else { return };
                 self.status = match panel::buildings::add_level_from(prj, bi, top) {
@@ -3890,6 +3896,13 @@ impl PanelUi {
         let Some((bi, _)) = panel::buildings::find_level(&prj.layout, id) else { return };
         self.show_site_plan(Some(bi));
         self.site_plan.level = id;
+    }
+
+    /// Building `bi` of `prj` was added for New building of the navigator: shown in the
+    /// site plan.
+    pub fn building_added(&mut self, prj: &Project, bi: usize) {
+        self.show_site_plan(Some(bi));
+        self.status = tr_fmt!("Building {} added with a level at ground level", prj.layout.buildings[bi].name);
     }
 
     /// Shows the site: its site plan, or all of the plant when the 3D view is shown;
@@ -4040,7 +4053,8 @@ impl PanelUi {
                     let r = ui.add(egui::Button::selectable(self.site && self.site_plan.building.is_none(), RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to show the site plan of the buildings, or all of the plant in the 3D view"));
                     let mut act = r.clicked().then_some(NavAction::Site(None));
                     r.context_menu(|ui| {
-                        if icons::text_button(ui, Icon::Plus, tr("New building")).on_hover_text(tr("A building with one level at ground level, beside what stands in the plant")).clicked() {
+                        let add = ui.add_enabled_ui(!self.buildings_off, |ui| icons::text_button(ui, Icon::Plus, tr("New building"))).inner;
+                        if add.on_hover_text(tr("A building with one level at ground level, beside what stands in the plant")).on_disabled_hover_text(tr("The plugin Buildings is switched off")).clicked() {
                             act = Some(NavAction::NewBuilding);
                             ui.close();
                         }
@@ -4710,13 +4724,15 @@ impl PanelUi {
                     self.set_tool(Tool::Macro(m.name.clone()));
                     ui.close();
                 }
-                if !m.is_builtin() && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Delete, tr("Delete macro")).clicked() {
+                if !m.is_builtin() && prj.shadowed("macro", &m.name).is_none() && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Delete, tr("Delete macro")).clicked() {
                     remove = Some(m.name.clone());
                 }
             });
         }
         if let Some(name) = remove {
-            prj.layout.macros.retain(|m| m.name != name);
+            if let Err(e) = panel::remove_macro(prj, &name) {
+                self.status = e;
+            }
         }
     }
 
