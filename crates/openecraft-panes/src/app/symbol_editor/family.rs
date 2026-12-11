@@ -654,6 +654,20 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
         .collect()
 }
 
+/// The layers of the number of drawing `u` the base configuration (`variant`, `options`)
+/// does not show, as written, `{count}` not filled in (review R39.17): the context of the
+/// drawing area shows them too, so that what a device of more pieces adds is seen; not the
+/// layer `edited`.
+pub fn count_layers_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
+    let shown = lay::visible(&u.layers, variant, options);
+    u.layers
+        .iter()
+        .enumerate()
+        .filter(|(j, l)| Some(*j) != edited && !shown.contains(j) && l.role == LayerRole::Option && lay::count_above(&l.key).is_some())
+        .flat_map(|(_, l)| l.prims.iter().cloned())
+        .collect()
+}
+
 /// A small picture of a drawing that can be clicked; framed when `on`. What a row takes
 /// over from under it (`ghost`) is marked as taken over, what the value changes of it
 /// (`changed`) as changed, what it draws itself (`own`) as it is (R38.17): so the
@@ -1134,6 +1148,16 @@ pub fn configuration(prj: &Project, doc: &Doc, row: &Row, (vs, os): (&[Member], 
     (look, shown)
 }
 
+/// The row the 3D view of `doc` starts with: the first variant of a family, the base
+/// configuration of a family with a number (its numbers are made, none is edited: found
+/// in R39, "Edited: Variant 1") or of a symbol.
+pub fn model_row(prj: &Project, doc: &Doc) -> Row {
+    match doc {
+        Doc::Family(k) if families::count_range(prj, k).is_none() => families::variants(prj, k).first().map_or(Row::Base, |(_, v)| Row::Variant(v.key.clone())),
+        _ => Row::Base,
+    }
+}
+
 /// The value or variant row `row` edits, in words (review R37.10: the head of the drawing
 /// area and the line of the preview say what is edited); none for the base configuration.
 pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> {
@@ -1162,8 +1186,8 @@ pub fn marks_of(p: Preview) -> [Option<Mark>; 2] {
 /// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
 pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 4] {
     [
-        (&mut p.derived, tr_const!("Mark inheritance"), Icon::Layer, tr_const!("Marks what comes from other layers or values (grey and yellow striped) and what the value changes (grey hatched in violet)")),
-        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey and turquoise striped across)")),
+        (&mut p.derived, tr_const!("Mark inheritance"), Icon::Layer, tr_const!("Marks what comes from other layers or values (hatched in yellow) and what the value changes (hatched in violet)")),
+        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (hatched in turquoise)")),
         (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
     ]
@@ -2101,10 +2125,22 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool) {
 /// The row of the connections of family `f` on its page (reviews R39.1, R39.20): one list
 /// for the schematic symbol and the 3D model, taken over from the base family until
 /// changed here.
+/// Point `at` of the bodies seen from the zero point `zero` (the places of the bodies and
+/// the points of the connections are shown so).
+pub fn from_zero(at: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
+    [0, 1, 2].map(|i| at[i] - zero[i])
+}
+
+/// Point `shown` from the zero point `zero` back as a point of the bodies.
+pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
+    [0, 1, 2].map(|i| shown[i] + zero[i])
+}
+
 fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
-    ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm, as the bodies) and the values it is there with"));
+    ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm from the zero point, as the places of the bodies) and the values it is there with"));
     ui.vertical(|ui| {
         let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
+        let zero = families::zero_of(prj, k);
         let mut changed = false;
         let mut gone = None;
         for (i, c) in list.iter_mut().enumerate() {
@@ -2115,8 +2151,13 @@ fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFami
                     c.at = placed.then_some([0.0; 3]);
                     changed = true;
                 }
+                // From the zero point, as the places of the bodies (found in R39).
                 if let Some(at) = c.at.as_mut() {
-                    changed |= bodies::triple(ui, at, false);
+                    let mut shown = from_zero(*at, zero);
+                    if bodies::triple(ui, &mut shown, false) {
+                        *at = to_bodies(shown, zero);
+                        changed = true;
+                    }
                 }
                 let mut when = c.when.join(",");
                 if ui.add(egui::TextEdit::singleline(&mut when).desired_width(60.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {

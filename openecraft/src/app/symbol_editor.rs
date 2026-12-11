@@ -166,10 +166,7 @@ impl App {
                         }
                         if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == View::Model, tr("3D"))).on_hover_text(tr("The 3D model and its bodies")).clicked() {
                             if matches!(se.row, Row::Family | Row::Base) {
-                                se.row = match &se.doc {
-                                    Doc::Family(k) => families::variants(prj, k).first().map_or(Row::Base, |(_, v)| Row::Variant(v.key.clone())),
-                                    _ => Row::Base,
-                                };
+                                se.row = model_row(prj, &se.doc);
                             }
                             se.view = View::Model;
                             tab = 2;
@@ -288,7 +285,7 @@ impl App {
             // What the drawing area shows besides what is edited (R37.11, R37.15).
             ribbon_group(ui, tr("Drawing area"), |ui| {
                 ui.vertical(|ui| {
-                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, grey and yellow striped, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is hatched in violet and can be chosen")).clicked() {
+                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, hatched in yellow, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is hatched in violet and can be chosen")).clicked() {
                         se.canvas.context = !se.canvas.context;
                     }
                     if ui.add_enabled(in_model, egui::Button::selectable(se.canvas.mounting, tr("Show mounting"))).on_hover_text(tr("Shows the wall or the mounting rail the device is mounted on, always seen through")).clicked() {
@@ -567,7 +564,7 @@ impl App {
                                 if !se.canvas.context {
                                     ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)"));
                                 } else if variants {
-                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a striped element"));
+                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a hatched element"));
                                 }
                                 let hidden = option.map_or(0, |i| u.layers[i].hides.len());
                                 if hidden > 0 {
@@ -603,6 +600,10 @@ impl App {
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         if se.row != Row::Base && se.canvas.context {
                             under.extend(pins_around(u, layer, &look, &active_now));
+                        }
+                        // The layers of the number with `{count}` as written (R39.17).
+                        if se.canvas.context {
+                            under.extend(count_layers_around(u, layer, &look, &active_now));
                         }
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -650,7 +651,7 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · grey and yellow striped: the context of the base configuration, not to be chosen · hatched in violet: changed by the value · the preview shows the result"));
+                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · the legend below names the marks · the preview shows the result"));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {

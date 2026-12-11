@@ -171,3 +171,7 @@
   as before until their zero point is moved onto it (overview of the family,
   `draw_family` with `zero`); the plan drawings made for the built-in families have it
   there already. The drawing area shows the wall.
+- Symbol editor: the context of the drawing area shows the layers of the number with
+  `{count}`; points of connections are given from the zero point like the places of
+  the bodies; a family with a number edits its base configuration in 3D; the hints
+  name the marks of the legend.

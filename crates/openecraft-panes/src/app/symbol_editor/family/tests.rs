@@ -532,3 +532,34 @@ fn the_preview_shows_all_values_or_a_free_combination_of_them() {
     let every = bodies::model(&prj, k, ("1", &all), (&Row::Base, None), bodies::Shown::Preview(Preview::default()));
     assert_ne!(base.map(|m| m.triangles.len()), every.map(|m| m.triangles.len()));
 }
+
+#[test]
+fn the_3d_view_of_a_family_with_a_number_edits_its_base_configuration_not_a_variant() {
+    // Found in R39: a base with a number showed "Edited: Variant 1" in 3D.
+    let prj = Project::default();
+    assert_eq!(model_row(&prj, &Doc::Family("socket.schuko".into())), Row::Base);
+    assert_eq!(model_row(&prj, &Doc::Family("switch".into())), Row::Variant("on_off".into()));
+    assert_eq!(model_row(&prj, &Doc::None), Row::Base);
+}
+
+#[test]
+fn connection_points_are_shown_from_the_zero_point_like_the_places_of_the_bodies() {
+    // Found in R39: the points of the connections were in the coordinates of the bodies,
+    // the places of the bodies from the zero point.
+    let zero = [40.0, 40.0, 0.0];
+    assert_eq!(from_zero([30.0, 25.0, -30.0], zero), [-10.0, -15.0, -30.0]);
+    assert_eq!(to_bodies(from_zero([30.0, 25.0, -30.0], zero), zero), [30.0, 25.0, -30.0]);
+}
+
+#[test]
+fn the_context_of_the_drawing_area_shows_the_layers_of_the_number_with_count_as_written() {
+    // Review R39.17: {count} was not seen in the base configuration (one piece).
+    let prj = Project::default();
+    let (u, _) = drawing(&prj, &Doc::Family("socket.schuko".into()), View::Plan).unwrap();
+    let around = count_layers_around(&u, None, "1", &["flush".to_string()]);
+    assert!(around.iter().any(|q| matches!(q, Prim::Text { text, .. } if text.contains("{count}"))), "{around:?}");
+    // Not the layer edited, and nothing a device of two pieces shows already.
+    let i = u.layers.iter().position(|l| lay::count_above(&l.key).is_some()).unwrap();
+    assert!(count_layers_around(&u, Some(i), "1", &[]).iter().all(|q| !matches!(q, Prim::Text { text, .. } if text.contains("{count}"))));
+    assert!(count_layers_around(&u, None, "2", &[]).is_empty());
+}
