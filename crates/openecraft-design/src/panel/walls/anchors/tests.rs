@@ -420,3 +420,22 @@ fn the_corners_of_a_fence_are_dragged_with_both_pieces() {
     assert!(move_fence_point(&mut prj, level, [7000.0, -2500.0], [6010.0, 4990.0]).is_err());
     assert!(move_fence_point(&mut prj, level, [1.0, 2.0], [3.0, 4.0]).is_err());
 }
+
+#[test]
+fn a_window_front_turns_upright_at_a_corner_dragged() {
+    // R20.2 (video 1): the slanted window front of a garden house is turned to 90° by
+    // dragging its corner; it gets shorter, its glass with it, and is not stopped.
+    let mut prj = Project::default();
+    let b = crate::panel::buildings::add_building(&mut prj, "+H2").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    let pts = [[0.0, 0.0], [4000.0, 0.0], [4000.0, 2000.0], [2500.0, 3500.0], [0.0, 3500.0]];
+    let ids: Vec<u64> = (0..5).map(|k| add_wall(&mut prj, level, pts[k], pts[(k + 1) % 5], 240.0).unwrap()).collect();
+    add_space(&mut prj, level, "+GH", Some([2000.0, 1500.0]), None, false).unwrap();
+    crate::panel::walls::set_wall_kind(&mut prj, level, ids[2], crate::panel::walls::WallKind::WindowFront, None).unwrap();
+    move_anchor(&mut prj, level, [2500.0, 3500.0], [4000.0, 3500.0]).unwrap();
+    let w = walls(&prj, level);
+    let front = w.iter().find(|x| x.glass).expect("the window front");
+    assert!(front.dir()[0].abs() < 0.01, "upright: {:?} {:?}", front.a, front.b);
+    assert!((front.length() - 1500.0).abs() < 1.0, "{}", front.length());
+    assert!(front.openings.iter().all(|o| o.at >= -0.5 && o.at + o.width <= front.length() + 0.5), "its glass fits: {:?}", front.openings);
+}

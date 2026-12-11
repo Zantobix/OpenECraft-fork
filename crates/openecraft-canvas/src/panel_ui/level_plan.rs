@@ -1328,6 +1328,49 @@ impl PanelUi {
                     }
                 }
             }
+            // The angle between the walls at the corner dragged (R20.1: the one in the middle
+            // was missing): the smaller one between the two that meet there.
+            if let Dragged::Anchor(p) = drag.what {
+                let px = 1.0 / zoom.max(1e-6);
+                // Each wall ending at the corner before: its end there now and its direction away from it.
+                let rays: Vec<([f32; 2], f32)> = drag
+                    .before
+                    .iter()
+                    .filter_map(|b| {
+                        let a_end = (b.a[0] - p.x).hypot(b.a[1] - p.y) < 1.0;
+                        let b_end = (b.b[0] - p.x).hypot(b.b[1] - p.y) < 1.0;
+                        if !(a_end || b_end) {
+                            return None;
+                        }
+                        let w = lv.walls.iter().find(|w| w.id == b.id)?;
+                        let (c, far) = if a_end { (w.a, w.b) } else { (w.b, w.a) };
+                        Some((c, (far[1] - c[1]).atan2(far[0] - c[0])))
+                    })
+                    .collect();
+                if let [(c, t0), (_, t1)] = rays[..] {
+                    let mut sweep = t1 - t0;
+                    while sweep > std::f32::consts::PI {
+                        sweep -= std::f32::consts::TAU;
+                    }
+                    while sweep < -std::f32::consts::PI {
+                        sweep += std::f32::consts::TAU;
+                    }
+                    let radius = 26.0 * px;
+                    let at = |t: f32, r: f32| to_screen([c[0] + t.cos() * r, c[1] + t.sin() * r]);
+                    let arc: Vec<Pos2> = (0..=24).map(|k| at(t0 + sweep * k as f32 / 24.0, radius)).collect();
+                    painter.add(Shape::line(arc, ink));
+                    let label = painter.layout_no_wrap(format!("{}°", openecraft_i18n::decimal(f64::from(sweep.abs().to_degrees()), 1)), egui::FontId::proportional(11.0), pal.text);
+                    let mut lr = Rect::from_center_size(at(t0 + sweep / 2.0, radius + 16.0 * px), label.size() + vec2(6.0, 2.0));
+                    for _ in 0..4 {
+                        if !placed.iter().any(|x| x.intersects(lr)) {
+                            break;
+                        }
+                        lr = lr.translate((at(t0 + sweep / 2.0, radius + 16.0 * px) - to_screen(c)).normalized() * (lr.height() + 1.0));
+                    }
+                    painter.rect_filled(lr, 2.0, pal.paper.gamma_multiply(0.9));
+                    painter.galley(lr.min + vec2(3.0, 1.0), label, pal.text);
+                }
+            }
         }
         // The ends of the fences while selecting: small squares like the corners of walls.
         if self.tool == Tool::Select {

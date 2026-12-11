@@ -116,7 +116,8 @@ fn anchor_moved(before: &[BuildingWall], spaces: &[Space], ends: &[(usize, bool)
             }
         }
         let len = w.length();
-        if let Some(o) = w.openings.iter().find(|o| o.at < -0.5 || o.at + o.width > len + 0.5) {
+        // (The glass of a window front is fitted to its new length afterwards, R20.2.)
+        if let Some(o) = w.openings.iter().find(|o| !w.glass && (o.at < -0.5 || o.at + o.width > len + 0.5)) {
             return Err(tr_fmt!("Opening {} would be beyond the end of the wall", o.id));
         }
     }
