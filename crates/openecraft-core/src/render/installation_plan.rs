@@ -90,6 +90,14 @@ struct Arranged<'a> {
     fixed: bool,
 }
 
+/// The distance of point `q` from the segment `a`–`b`.
+fn seg_dist(q: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l = dx * dx + dy * dy;
+    let t = if l > 0.0 { (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
+    (q[0] - a[0] - t * dx).hypot(q[1] - a[1] - t * dy)
+}
+
 /// What a page of level `level` shows instead of a plan.
 enum Empty {
     NoLevel,
@@ -103,9 +111,12 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     let dims = is_dimension_plan(page);
     let mut rooms = panel::buildings::rooms_with_outdoor(layout, level);
     let poses = panel::site_poses(prj);
-    // The outdoor areas of the site: only those at the building (within 2 m of its
-    // rooms), none on a dimension plan.
+    // The outdoor areas of the grounds (another level) are not drawn on the plan of a
+    // building, only their devices at it (R20.10); its own ones are.
     let own: Vec<[f32; 2]> = panel::buildings::rooms_on(layout, level).into_iter().filter(|&ri| !layout.enclosures[ri].outdoor).flat_map(|ri| panel::outline(&layout.enclosures[ri]).into_iter().map(move |q| (ri, q))).map(|(ri, q)| plant(&poses[ri], q)).collect();
+    let site: Vec<usize> = rooms.iter().copied().filter(|&ri| layout.enclosures[ri].outdoor && layout.enclosures[ri].level != level && panel::buildings::is_grounds_level(layout, layout.enclosures[ri].level)).collect();
+    // Those of the site drawn as rooms of their own (the old way): only those at the
+    // building (within 2 m of its rooms), none on a dimension plan.
     let near = |ri: usize| {
         let e = &layout.enclosures[ri];
         if own.is_empty() || e.level == level {
@@ -116,7 +127,7 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
         a[0] < d[0] + 2000.0 && b[0] > c[0] - 2000.0 && a[1] < d[1] + 2000.0 && b[1] > c[1] - 2000.0
     };
     // (One chosen for the page is on it wherever it is, R10.10: only the garden.)
-    rooms.retain(|&ri| !layout.enclosures[ri].outdoor || (!dims && (near(ri) || view.rooms.contains(&layout.enclosures[ri].name))));
+    rooms.retain(|&ri| !site.contains(&ri) && (!layout.enclosures[ri].outdoor || (!dims && (near(ri) || view.rooms.contains(&layout.enclosures[ri].name)))));
     if rooms.is_empty() {
         return Err(Empty::NoRooms);
     }
@@ -152,13 +163,35 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     } else {
         pts.extend(lv.walls.iter().flat_map(corners));
     }
-    let (lo, hi) = panel::bounds(&pts);
+    let (mut lo, mut hi) = panel::bounds(&pts);
     let circuits: Vec<installation::Circuit> = installation::circuits(prj, &an.netlist, &an.connections, None);
     // The ceiling view: only what is mounted on the ceilings.
     let ceiling = view.projection == crate::model::PlanProjection::Ceiling;
     let on_ceiling = |i: &Placed| layout.enclosures[i.room].item(i.item).is_some_and(|it| it.face == Face::Roof);
     // The dimension plan: no devices, room round the drawing for the dimension lines.
-    let items: Vec<Placed> = installation::items_of_level(prj, &poses, level).into_iter().filter(|i| !dims && (!ceiling || on_ceiling(i))).collect();
+    let mut items: Vec<Placed> = installation::items_of_level(prj, &poses, level).into_iter().filter(|i| !dims && (!ceiling || on_ceiling(i))).collect();
+    if !site.is_empty() {
+        // The devices of the grounds at the building: on the outside of its walls or in an
+        // area of the grounds within 1.5 m of it, shown while the area is ticked or nothing.
+        let ticked = |ri: usize| view.rooms.is_empty() || view.rooms.contains(&layout.enclosures[ri].name);
+        let areas: Vec<(usize, Vec<[f32; 2]>)> = site.iter().map(|&ri| (ri, panel::outline(&layout.enclosures[ri]).into_iter().map(|q| plant(&poses[ri], q)).collect())).collect();
+        let off = |o: &[[f32; 2]], q: [f32; 2]| if panel::inside_outline(o, q) { 0.0 } else { (0..o.len()).map(|k| seg_dist(q, o[k], o[(k + 1) % o.len()])).fold(f32::MAX, f32::min) };
+        let (c, d) = if own.is_empty() { ([0.0; 2], [0.0; 2]) } else { panel::bounds(&own) };
+        let at_building = |q: [f32; 2]| !own.is_empty() && q[0] > c[0] - 1500.0 && q[0] < d[0] + 1500.0 && q[1] > c[1] - 1500.0 && q[1] < d[1] + 1500.0;
+        items.retain(|i| {
+            if site.contains(&i.room) {
+                return at_building(i.at) && ticked(i.room);
+            }
+            let outside = layout.enclosures[i.room].item(i.item).is_some_and(|it| panel::is_outside(it.face));
+            match areas.iter().map(|(ri, o)| (*ri, off(o, i.at))).filter(|a| a.1 <= 1000.0).min_by(|a, b| a.1.total_cmp(&b.1)) {
+                Some((ri, _)) if outside => ticked(ri),
+                _ => true,
+            }
+        });
+        for i in items.iter().filter(|i| site.contains(&i.room)) {
+            (lo, hi) = ([lo[0].min(i.at[0] - 300.0), lo[1].min(i.at[1] - 300.0)], [hi[0].max(i.at[0] + 300.0), hi[1].max(i.at[1] + 300.0)]);
+        }
+    }
     let shown: Vec<usize> = (0..circuits.len()).filter(|k| items.iter().any(|i| about.contains(&i.room) && circuits[*k].has_item(i.item))).collect();
     let (lbox, bottom, (mut x0, mut y0, mut x1, mut y1)) = legend_layout(view, &circuits, &shown, frame);
     if dims {
@@ -315,7 +348,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
         let d = clip.d;
         let n_text = crate::graphics::scale_text(n);
         let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
-        let caption = format!("{} {}  -  {}  -  {}", building.name, lv.name, tr("Dimension plan"), scale);
+        let caption = format!("{}  -  {}  -  {}", panel::buildings::level_label(building, lv, " "), tr("Dimension plan"), scale);
         d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
         return;
     }
@@ -437,7 +470,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     }
     let n_text = crate::graphics::scale_text(n);
     let scale = if fixed { tr_fmt!("Scale {}", n_text) } else { tr_fmt!("Scale {} (fitted)", n_text) };
-    let caption = format!("{} {}  -  {}", building.name, lv.name, scale);
+    let caption = format!("{}  -  {}", panel::buildings::level_label(building, lv, " "), scale);
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
 }
 
@@ -1167,7 +1200,7 @@ pub fn symbol_sized(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option
 pub fn page_description(layout: &crate::model::panel::Layout, kind: PageKind, plan: &PlanView) -> Option<String> {
     let level = kind.plan_level()?;
     let (b, l) = layout.buildings.iter().find_map(|b| b.levels.iter().find(|l| l.id == level).map(|l| (b, l)))?;
-    let place = format!("{} {}", b.name, l.name);
+    let place = panel::buildings::level_label(b, l, " ");
     let dims = matches!(kind, PageKind::DimensionPlan(_)) || plan.projection == PlanProjection::Dimensions;
     let mut text = match &plan.projection {
         PlanProjection::Ceiling if !dims => tr_fmt!("Ceiling plan {}", place),

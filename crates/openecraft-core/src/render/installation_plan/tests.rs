@@ -1363,3 +1363,40 @@ fn the_facade_of_an_outer_wall_is_drawn_on_the_plan() {
     // Its outer line and both free ends.
     assert_eq!(draw(&prj).lines, before + 3);
 }
+
+#[test]
+fn a_building_plan_shows_of_the_grounds_only_the_devices_at_the_building() {
+    // R20.10: an outdoor area of the grounds is not drawn on the plan of a building, only
+    // its devices at the building; ticking the area switches them on and off.
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, -5000.0], [4000.0, -5000.0], [4000.0, -500.0], [0.0, -500.0]]), true).unwrap();
+    walls::grounds::rooms_into_grounds(&mut prj).unwrap();
+    let room = |prj: &Project, n: &str| prj.layout.enclosures.iter().position(|e| e.is_room() && e.name == n).unwrap();
+    let (wz, ga) = (room(&prj, "+WZ"), room(&prj, "+GA"));
+    assert_ne!(prj.layout.enclosures[ga].level, level, "on the grounds");
+    // A socket outlet on the outside of the wall to the garden, one far out in the garden.
+    let out = installation::place(&mut prj, wz, "GEN.SOCKET-F-UP", [2000.0, -300.0]).unwrap();
+    assert!(panel::is_outside(prj.layout.enclosures[wz].item(out).unwrap().face));
+    let far = installation::place(&mut prj, ga, "GEN.SOCKET-F-UP", [2000.0, -4700.0]).unwrap();
+    for (ri, id, tag) in [(wz, out, "-XD1"), (ga, far, "-XD9")] {
+        prj.layout.enclosures[ri].items.iter_mut().find(|i| i.id == id).unwrap().tag = tag.into();
+    }
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "", PageKind::InstallationPlan(level)));
+    let has = |t: &Texts, s: &str| t.0.iter().any(|x| x.1.contains(s));
+    let t = texts(&prj);
+    assert!(!t.0.iter().any(|x| x.1 == "+GA"), "the area itself is not drawn: {:?}", t.0);
+    assert!(has(&t, "-XD1") && !has(&t, "-XD9"), "{:?}", t.0);
+    let last = prj.pages.len() - 1;
+    prj.pages[last].plan.rooms = vec!["+WZ".into()];
+    assert!(!has(&texts(&prj), "-XD1"), "the garden not ticked: off");
+    prj.pages[last].plan.rooms = vec!["+WZ".into(), "+GA".into()];
+    assert!(has(&texts(&prj), "-XD1"), "ticked: on");
+}
