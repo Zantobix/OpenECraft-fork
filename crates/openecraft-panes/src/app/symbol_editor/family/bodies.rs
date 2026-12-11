@@ -642,11 +642,11 @@ fn fmt_mm(v: f32) -> String {
 /// height or depth of the body (R34.11); whether one changed.
 pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
     let mut changed = false;
-    for k in 0..3 {
+    for (k, axis) in AXES.iter().enumerate() {
         if b.steps[k].trim().is_empty() {
-            changed |= ui.add(egui::DragValue::new(&mut b.step[k]).speed(0.5).max_decimals(2).prefix(AXES[k])).changed();
+            changed |= ui.add(egui::DragValue::new(&mut b.step[k]).speed(0.5).max_decimals(2).prefix(*axis)).changed();
         } else {
-            ui.label(AXES[k].trim_end());
+            ui.label(axis.trim_end());
             changed |= ui.add(egui::TextEdit::singleline(&mut b.steps[k]).desired_width(48.0)).changed();
         }
         let r = ui.menu_button("⏷", |ui| {
