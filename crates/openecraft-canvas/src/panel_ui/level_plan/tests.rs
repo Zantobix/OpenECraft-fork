@@ -25,7 +25,7 @@ fn new_walls_run_along_x_or_z_on_the_grid() {
 #[test]
 fn wall_ends_catch_on_the_walls_of_this_level_and_the_one_below() {
     // A wall of the level below along z at x 5000, 365 mm thick.
-    let g = Guides::of([wall(1, [5000.0, 0.0], [5000.0, 4000.0], 365.0)].iter());
+    let g = Guides::of([wall(1, [5000.0, 0.0], [5000.0, 4000.0], 365.0)].iter(), true, None);
     // Its axis and its faces catch, close enough; farther off the grid.
     assert_eq!(straight(p(0.0, 0.0), p(4990.0, 20.0), &g, 30.0), p(5000.0, 0.0));
     assert_eq!(straight(p(0.0, 0.0), p(4810.0, 20.0), &g, 30.0), p(4817.5, 0.0));
@@ -246,7 +246,7 @@ fn a_door_is_picked_by_its_leaf_and_swing() {
 #[test]
 fn a_wall_drawn_catches_on_the_end_of_another_at_any_angle() {
     let walls = [wall(1, [0.0, 0.0], [4000.0, 0.0], 240.0), wall(2, [5000.0, 2500.0], [2000.0, 4000.0], 240.0)];
-    let g = Guides::of(walls.iter());
+    let g = Guides::of(walls.iter(), true, None);
     assert_eq!(g.end_near(p(2010.0, 3990.0), 20.0), Some(p(2000.0, 4000.0)));
     assert_eq!(g.end_near(p(3990.0, 5.0), 20.0), Some(p(4000.0, 0.0)));
     assert_eq!(g.end_near(p(3000.0, 1000.0), 20.0), None);
@@ -400,4 +400,20 @@ fn the_next_wall_is_set_by_dimension_of_the_kind_drawn() {
     assert!(walls::window_front(w).is_some(), "glazed");
     assert_eq!(ui.wall_points, vec![p(w.b[0], w.b[1])]);
     assert_eq!(ui.pen_undo.len(), 1, "taken back with Backspace");
+}
+
+#[test]
+fn points_catch_on_the_grid_and_in_line_only_where_switched_on() {
+    // R18.8: the catch on the lines of the grid and the one in line with the walls.
+    let walls = [wall(1, [5030.0, 0.0], [5030.0, 4000.0], 240.0)];
+    let both = Guides::of(walls.iter(), true, Some(1000.0));
+    assert_eq!(both.near(0, 5035.0, 20.0), Some(5030.0), "in line with the axis");
+    assert_eq!(both.near(0, 2990.0, 20.0), Some(3000.0), "on the grid");
+    let grid = Guides::of(walls.iter(), false, Some(1000.0));
+    assert_eq!(grid.near(0, 5035.0, 20.0), None, "not in line with it when off");
+    let none = Guides::of(walls.iter(), false, None);
+    assert_eq!(none.near(0, 2990.0, 20.0), None, "not on the grid when off");
+    // Free in steps of the fine grid then.
+    assert_eq!(none.snap(0, 2990.0, 20.0), 3000.0);
+    assert_eq!(none.end_near(p(5030.0, 10.0), 20.0), Some(p(5030.0, 0.0)), "wall ends stay");
 }
