@@ -170,16 +170,19 @@ pub fn changed_body(b: &Body, row: &Row) -> bool {
     matches!(row, Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) && changed_by(b, k)) && !own_body(b, row)
 }
 
-/// Body `b` in the colour of `mark` (its changes of colour left out).
+/// Body `b` in the colour of `mark` (its changes of colour left out; those of its place
+/// and size stay, review R39.9).
 fn marked_as(b: &mut Body, mark: Mark) {
     b.color = mark.key();
-    b.changes.clear();
+    b.changes.iter_mut().for_each(|c| c.color = None);
 }
 
-/// `bodies` as a 3D view of row `row` draws them (R38.17): with `marks`, those the value
-/// edited changes marked so, those of other rows as taken over (none: in their own
-/// colours, R35.4); the one `chosen` in [`CHOSEN`]. No colour of a body is taken for a
-/// mark ([`free_colour`]).
+/// `bodies` as a 3D view of row `row` draws them – the same rule on the drawing area and
+/// in the preview (reviews R38.17, R39.8): with `marks`, those the value edited changes
+/// marked as changed, those of other rows as taken over, or as per piece where they are
+/// repeated per piece; those of the row in their own colours (none: all in their own
+/// colours, R35.4); the one `chosen` in [`CHOSEN`]. No colour of a body is taken for a mark
+/// ([`free_colour`]).
 pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) -> Vec<Body> {
     bodies
         .iter()
@@ -187,14 +190,16 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
         .map(|(i, b)| {
             let mut b = b.clone();
             b.color = free_colour(b.color);
-            b.changes.iter_mut().for_each(|c| c.color = free_colour(c.color));
+            b.changes.iter_mut().for_each(|c| c.color = c.color.map(free_colour));
             if Some(i) == chosen {
                 b.color = CHOSEN;
-                b.changes.clear();
+                b.changes.iter_mut().for_each(|c| c.color = None);
             } else if marks && changed_body(&b, row) {
                 marked_as(&mut b, Mark::Changed);
             } else if marks && !own_body(&b, row) {
-                marked_as(&mut b, Mark::Inherited);
+                // Taken over and repeated per piece (R38.11): the pattern of the copies.
+                let mark = if b.repeat.trim().is_empty() { Mark::Inherited } else { Mark::Repeated };
+                marked_as(&mut b, mark);
             }
             b
         })
@@ -271,7 +276,7 @@ pub fn kind_text(b: &Body) -> String {
 /// of the one chosen are below it ([`body_settings`], R34.8).
 pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op): (&mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
-    let inherited = f.bodies.is_empty();
+    let inherited = f.bodies.is_none();
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
     let mut chosen = chosen_body.filter(|i| *i < bodies.len());
     let mut changed = false;
@@ -325,7 +330,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
     *chosen_body = chosen;
     if changed {
         let mut own = families::editable(f);
-        own.bodies.clone_from(&bodies);
+        own.bodies = Some(bodies);
         edits.push(Edit::Family(Box::new(own)));
     }
 }
@@ -342,9 +347,22 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
         Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) => Some(k.as_str()),
         _ => None,
     };
-    if settings(ui, prj, (key, value), b, &values) {
+    // Review R39.9: a body the value edited does not have itself is changed by it: what is
+    // set here is the change of the value (R39.5), the body itself stays.
+    let changed = match value {
+        Some(v) if !own_body(b, row) => {
+            let mut edited = b.changed_by_value(v);
+            let done = change_settings(ui, prj, (key, v), b, &mut edited);
+            if done {
+                b.set_change_by(v, &edited);
+            }
+            done
+        }
+        _ => settings(ui, prj, key, b, &values),
+    };
+    if changed {
         let mut own = families::editable(f);
-        own.bodies = bodies;
+        own.bodies = Some(bodies);
         edits.push(Edit::Family(Box::new(own)));
     }
 }
@@ -468,7 +486,7 @@ fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, 
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
 #[allow(clippy::too_many_lines)]
-pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, Option<&str>), b: &mut Body, values: &openecraft_parts::bodies::Values) -> bool {
+pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, values: &openecraft_parts::bodies::Values) -> bool {
     let mut changed = false;
     let names = known_names(prj, key);
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -530,7 +548,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, Option<&s
         ui.label(tr("Colour"));
         changed |= ui.color_edit_button_srgb(&mut b.color).changed();
         ui.end_row();
-        changed |= colour_changes(ui, prj, (key, value), b);
+        changed |= changes_list(ui, prj, key, b);
         ui.label(tr("Condition")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
         let mut when = b.when.join(" ");
         ui.horizontal(|ui| {
@@ -563,6 +581,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, Option<&s
         changed |= number_field(ui, prj, key, &mut b.repeat, &known);
         ui.label(tr("Grows by")).on_hover_text(tr("How many steps the body is longer, e.g. count-1: a frame around all outlets"));
         changed |= number_field(ui, prj, key, &mut b.grow, &known);
+        // Review R39.18: no field of a body the editor does not show.
+        ui.label(tr("Moved by steps")).on_hover_text(tr("How many steps the body is moved along, e.g. count: beside the outlets (a surge protection module)"));
+        changed |= number_field(ui, prj, key, &mut b.shift, &known);
         ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"));
         ui.horizontal(|ui| changed |= step_fields(ui, b));
         ui.end_row();
@@ -573,57 +594,98 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, Option<&s
     changed
 }
 
-/// The colours values give the body (review R38.13): each change with its value, its
-/// colour and a button that takes it back; while value `value` is edited, the colour it
-/// gives (taken over from the body until changed). Rows of the grid of [`settings`].
-fn colour_changes(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, Option<&str>), b: &mut Body) -> bool {
+/// The changes values make to the body (reviews R38.13, R39.5): each with its value, what
+/// it changes (a colour, the place, the size) and a button that takes it back; made by
+/// changing the body while a value is edited ([`change_settings`]). Rows of the grid of
+/// [`settings`].
+fn changes_list(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bool {
     let mut changed = false;
-    if let Some(v) = value {
-        let name = condition_text(prj, key, &[v.to_string()]);
-        ui.label(tr_fmt!("Colour with {}", name)).on_hover_text(tr("The colour the value edited gives the body; until it is changed, that of the body"));
-        ui.horizontal(|ui| {
-            let mut c = b.change_by(v).map_or(b.color, |c| c.color);
-            if ui.color_edit_button_srgb(&mut c).changed() {
-                match b.changes.iter_mut().find(|x| x.when.len() == 1 && x.when[0] == v) {
-                    Some(x) => x.color = c,
-                    None => b.changes.insert(0, openecraft_parts::bodies::BodyChange { when: vec![v.to_string()], color: c }),
-                }
-                changed = true;
-            }
-            if b.change_by(v).is_some() {
-                ui.weak(tr("changed"));
-                if ui.small_button(tr("Reset")).on_hover_text(tr("The body keeps its colour with this value")).clicked() {
-                    b.changes.retain(|x| !(x.when.len() == 1 && x.when[0] == v));
-                    changed = true;
-                }
-            }
-        });
-        ui.end_row();
+    if b.changes.is_empty() {
+        return false;
     }
-    // The changes of the other values, to be seen and taken back from here too.
-    let others: Vec<usize> = (0..b.changes.len()).filter(|i| value.is_none_or(|v| !(b.changes[*i].when.len() == 1 && b.changes[*i].when[0] == v))).collect();
-    if !others.is_empty() {
-        ui.label(tr("Changed by values")).on_hover_text(tr("Colours the body has with other values (the first that holds); edited with the value chosen in the pane Parameters"));
-        ui.vertical(|ui| {
-            let mut gone = None;
-            for i in others {
-                ui.horizontal(|ui| {
-                    let [r, g, bl] = b.changes[i].color;
+    ui.label(tr("Changed by values")).on_hover_text(tr("What values change of the body (the first that holds); changed by choosing the value in the pane Parameters and then the body"));
+    ui.vertical(|ui| {
+        let mut gone = None;
+        for (i, c) in b.changes.iter().enumerate() {
+            ui.horizontal(|ui| {
+                if let Some([r, g, bl]) = c.color {
                     let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                     ui.painter().rect_filled(rect, 2.0, egui::Color32::from_rgb(r, g, bl));
-                    ui.label(condition_text(prj, key, &b.changes[i].when));
-                    if icons::button(ui, Icon::Close, tr("Take back this change")).clicked() {
-                        gone = Some(i);
-                    }
-                });
-            }
-            if let Some(i) = gone {
-                b.changes.remove(i);
+                }
+                ui.label(condition_text(prj, key, &c.when));
+                ui.weak(change_text(c));
+                if icons::button(ui, Icon::Close, tr("Take back this change")).clicked() {
+                    gone = Some(i);
+                }
+            });
+        }
+        if let Some(i) = gone {
+            b.changes.remove(i);
+            changed = true;
+        }
+    });
+    ui.end_row();
+    changed
+}
+
+/// What change `c` changes, in words (colour, place, size).
+pub fn change_text(c: &openecraft_parts::bodies::BodyChange) -> String {
+    let mut what = Vec::new();
+    if c.color.is_some() {
+        what.push(tr("colour"));
+    }
+    if c.at.is_some() {
+        what.push(tr("place"));
+    }
+    if c.size.is_some() {
+        what.push(tr("size"));
+    }
+    what.join(", ")
+}
+
+/// The settings of body `b` the value `value` edited does not have itself (review R39.9):
+/// its size, place and colour as they are with the value (`edited`), each change made
+/// here a change of the body by the value (R39.5), with a button that takes them back.
+/// Whether something changed.
+pub fn change_settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, &str), b: &Body, edited: &mut Body) -> bool {
+    let mut changed = false;
+    let zero = families::zero_of(prj, key);
+    let name = condition_text(prj, key, &[value.to_string()]);
+    ui.add(egui::Label::new(RichText::new(tr_fmt!("Taken over: what is changed here, {} changes", name)).weak()).wrap());
+    egui::Grid::new("symed_body_change").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Name"));
+        ui.label(families::translated(&b.name));
+        ui.end_row();
+        ui.label(tr("Size (mm)")).on_hover_text(tr("Width, height, depth; none below zero"));
+        let mut size = edited.size();
+        ui.horizontal(|ui| {
+            if triple(ui, &mut size, true) {
+                edited.set_size(size);
                 changed = true;
             }
         });
         ui.end_row();
-    }
+        ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
+        let mut at: [f32; 3] = std::array::from_fn(|k| edited.at[k] - zero[k]);
+        ui.horizontal(|ui| {
+            if triple(ui, &mut at, false) {
+                edited.at = std::array::from_fn(|k| at[k] + zero[k]);
+                changed = true;
+            }
+        });
+        ui.end_row();
+        ui.label(tr("Colour"));
+        changed |= ui.color_edit_button_srgb(&mut edited.color).changed();
+        ui.end_row();
+        if b.change_by(value).is_some() {
+            ui.label("");
+            if ui.button(tr("Reset")).on_hover_text(tr("The body is with this value as it is without it")).clicked() {
+                *edited = Body { changes: Vec::new(), ..b.clone() };
+                changed = true;
+            }
+            ui.end_row();
+        }
+    });
     changed
 }
 
@@ -705,10 +767,6 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let mut list = tinted(&list, row, chosen.and_then(|c| kept.iter().position(|i| *i == c)), true);
             for b in &mut list {
-                // Taken over and repeated per piece (R38.11): the pattern of the copies.
-                if b.color == Mark::Inherited.key() && !b.repeat.trim().is_empty() {
-                    b.color = Mark::Repeated.key();
-                }
                 b.repeat.clear();
             }
             list
@@ -754,7 +812,9 @@ pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Value
         }
         out.push(Body { repeat: "1".into(), ..b.clone() });
         let shift = if b.shift.trim().is_empty() { "1".to_string() } else { format!("{}+1", b.shift) };
-        out.push(Body { repeat: format!("{}", copies - 1.0), shift, color: Mark::Repeated.key(), changes: Vec::new(), ..b.clone() });
+        let mut more = Body { repeat: format!("{}", copies - 1.0), shift, ..b.clone() };
+        marked_as(&mut more, Mark::Repeated);
+        out.push(more);
     }
     out
 }

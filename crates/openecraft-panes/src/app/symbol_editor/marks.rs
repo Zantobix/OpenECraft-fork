@@ -40,12 +40,22 @@ impl Mark {
         }
     }
 
-    /// What it means, for the legend.
+    /// What it means, for the legend (review R39.7: short; the pattern beside it says the
+    /// colours).
     pub fn title(self) -> &'static str {
         match self {
-            Mark::Inherited => tr_const!("grey and yellow striped: taken over (other layers, values or the base family)"),
-            Mark::Changed => tr_const!("grey hatched in violet: changed by the value"),
-            Mark::Repeated => tr_const!("grey and turquoise striped across: repeated per piece"),
+            Mark::Inherited => tr_const!("taken over"),
+            Mark::Changed => tr_const!("changed by the value"),
+            Mark::Repeated => tr_const!("per piece"),
+        }
+    }
+
+    /// What it means in a tip: where it comes from.
+    pub fn tip(self) -> &'static str {
+        match self {
+            Mark::Inherited => tr_const!("Taken over from other layers, values or the base family"),
+            Mark::Changed => tr_const!("Taken over and changed by the value edited"),
+            Mark::Repeated => tr_const!("Drawn once for each piece of the number"),
         }
     }
 
@@ -59,17 +69,11 @@ impl Mark {
         }
     }
 
-    /// The stripes of the mark on a model whose bands are `period` mm wide: diagonal
-    /// on every face, the hatching the other way and thin, the copies across.
+    /// The stripes of the mark on a model whose bands are `period` mm wide (review R39.2:
+    /// all of them diagonal the same way and as wide, only their colour tells them apart).
     pub fn stripes(self, period: f32) -> Stripes {
-        let (dir, share): ([f32; 3], f32) = match self {
-            Mark::Inherited => ([1.0, 1.0, 1.0], 0.5),
-            Mark::Changed => ([1.0, -1.0, 1.0], 0.3),
-            Mark::Repeated => ([1.0, 0.0, 0.3], 0.5),
-        };
-        let n = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
-        let dir = dir.map(|x| x / n);
-        Stripes { key: self.key(), dir, period, share, colors: (self.accent(), GREY) }
+        let n = 3.0_f32.sqrt();
+        Stripes { key: self.key(), dir: [1.0 / n; 3], period, share: 0.5, colors: (self.accent(), GREY) }
     }
 }
 
@@ -81,6 +85,12 @@ pub fn free_colour(c: [u8; 3]) -> [u8; 3] {
     } else {
         c
     }
+}
+
+/// The marks a model `mesh` made with [`striped`] shows (review R39.3: the legend names
+/// only those), in the order of [`Mark::ALL`].
+pub fn used_in_mesh(mesh: &Mesh3d) -> Vec<Mark> {
+    Mark::ALL.into_iter().filter(|m| mesh.colors.iter().any(|c| *c == m.accent() || *c == m.key())).collect()
 }
 
 /// Lays the patterns of the marks over the triangles of their colours in `mesh` (bands
@@ -120,29 +130,14 @@ impl PatternDraw<'_> {
         }
         let per = self.period();
         let at = |t: f32| p(a.x + (b.x - a.x) * t / len, a.y + (b.y - a.y) * t / len);
-        match self.mark {
-            Mark::Changed => {
-                // Grey, with short strokes slanted across (a hatching).
-                self.inner.line(a, b, width, grey, false);
-                let (ux, uy) = ((b.x - a.x) / len, (b.y - a.y) / len);
-                let h = per * 0.45;
-                let mut t = ((s0 - per * 0.5) / per).ceil() * per + per * 0.5 - s0;
-                while t < len {
-                    let c = at(t);
-                    let (dx, dy) = ((ux - uy) * h, (uy + ux) * h);
-                    self.inner.line(p(c.x - dx, c.y - dy), p(c.x + dx, c.y + dy), width, accent, false);
-                    t += per;
-                }
-            }
-            Mark::Inherited | Mark::Repeated => {
-                let mut t = 0.0;
-                while t < len {
-                    let k = ((s0 + t) / per + 1e-4).floor();
-                    let next = ((k + 1.0) * per - s0).min(len);
-                    self.inner.line(at(t), at(next), width, if k as i64 % 2 == 0 { accent } else { grey }, false);
-                    t = next;
-                }
-            }
+        // Review R39.2: one pattern for all marks, grey and the colour of the mark taking
+        // turns along the line; only the colour tells them apart.
+        let mut t = 0.0;
+        while t < len {
+            let k = ((s0 + t) / per + 1e-4).floor();
+            let next = ((k + 1.0) * per - s0).min(len);
+            self.inner.line(at(t), at(next), width, if k as i64 % 2 == 0 { accent } else { grey }, false);
+            t = next;
         }
     }
 
@@ -199,6 +194,19 @@ pub fn drawn(d: &mut dyn Draw, prims: &[Prim], mark: Option<Mark>) {
 }
 
 /// A small field painted with the pattern of `mark` in `rect` (the legend).
+/// The legend of the marks `used` painted into the lower left corner of `area` (the
+/// drawing area, review R39.3): a swatch and the short title of each.
+pub fn painted_legend(painter: &egui::Painter, area: egui::Rect, used: &[Mark], text: egui::Color32) {
+    let font = egui::FontId::proportional(11.0);
+    let shown: Vec<Mark> = Mark::ALL.into_iter().filter(|m| used.contains(m)).collect();
+    for (i, mark) in shown.iter().rev().enumerate() {
+        let y = area.bottom() - 8.0 - 16.0 * (i as f32 + 1.0);
+        let r = egui::Rect::from_min_size(egui::pos2(area.left() + 8.0, y), egui::vec2(22.0, 11.0));
+        swatch(painter, r, *mark);
+        painter.text(egui::pos2(r.right() + 6.0, r.center().y), egui::Align2::LEFT_CENTER, openecraft_i18n::tr(mark.title()), font.clone(), text);
+    }
+}
+
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
     let [r, g, b] = GREY;
     painter.rect_filled(rect, 1.0, egui::Color32::from_rgb(r, g, b));
@@ -208,12 +216,8 @@ pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
     let step = 5.0;
     let mut x = rect.left() - rect.height();
     while x < rect.right() + rect.height() {
-        let (a, b, w) = match mark {
-            Mark::Inherited => (egui::pos2(x, rect.bottom()), egui::pos2(x + rect.height(), rect.top()), 2.5),
-            Mark::Changed => (egui::pos2(x, rect.top()), egui::pos2(x + rect.height(), rect.bottom()), 1.2),
-            Mark::Repeated => (egui::pos2(x + rect.height() * 0.5, rect.top()), egui::pos2(x + rect.height() * 0.5, rect.bottom()), 2.5),
-        };
-        painter.line_segment([a, b], egui::Stroke::new(w, colour));
+        // The same diagonal stripes for every mark (review R39.2).
+        painter.line_segment([egui::pos2(x, rect.bottom()), egui::pos2(x + rect.height(), rect.top())], egui::Stroke::new(2.5, colour));
         x += step;
     }
 }

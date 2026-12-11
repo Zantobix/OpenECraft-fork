@@ -8,7 +8,7 @@ use crate::model::families::{DeviceFamily, FamilyOption, Variant};
 use crate::model::symlib::{UserPin, UserSymbol};
 use crate::model::Project;
 use crate::symbols::{Func, LayerRole, Prim, SymbolLayer};
-use openecraft_i18n::tr_fmt;
+use openecraft_i18n::{tr, tr_fmt};
 
 /// The two drawings of a family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -379,6 +379,131 @@ pub fn add_option(prj: &mut Project, key: &str, name: &str) -> Result<String, St
     own(prj, key)?.options.push(FamilyOption { key: k.clone(), name: name.into(), ..Default::default() });
     sync(prj, key)?;
     Ok(k)
+}
+
+/// The kinds of parameter of a family (R33.11), added by [`add_parameter`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParameterKind {
+    /// A number (the outlets of a socket outlet).
+    Count,
+    /// A choice of exactly one value, with a default.
+    Exactly,
+    /// A choice of none or one value.
+    AtMost,
+    /// Yes or no.
+    YesNo,
+}
+
+impl ParameterKind {
+    pub const ALL: [ParameterKind; 4] = [ParameterKind::Count, ParameterKind::Exactly, ParameterKind::AtMost, ParameterKind::YesNo];
+
+    /// Its key in commands: `count`, `exactly`, `at_most`, `yes_no`.
+    pub fn key(self) -> &'static str {
+        match self {
+            ParameterKind::Count => "count",
+            ParameterKind::Exactly => "exactly",
+            ParameterKind::AtMost => "at_most",
+            ParameterKind::YesNo => "yes_no",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<ParameterKind> {
+        ParameterKind::ALL.into_iter().find(|k| k.key() == key.trim())
+    }
+}
+
+/// Adds a parameter of kind `kind` to family `key` (R33.11, the pane Parameters and the
+/// command `add_family_parameter` alike): a number, a choice with its first values
+/// (exactly one: two of them and the first the default; at most one: one) or a yes/no;
+/// gives the key of its first value.
+pub fn add_parameter(prj: &mut Project, key: &str, kind: ParameterKind) -> Result<Option<String>, String> {
+    if kind == ParameterKind::Count {
+        if super::count_range(prj, key).is_some() {
+            return Err(tr("The family has a number already").into());
+        }
+        // Variants named by numbers (a new family's first one, `1`) become the numbers.
+        let numbers: Vec<u32> = variants(prj, key).iter().filter_map(|(_, v)| v.key.parse().ok()).collect();
+        if numbers.len() != variants(prj, key).len() {
+            return Err(tr("A family with variants of its own cannot have a number: delete its variants first").into());
+        }
+        let max = numbers.iter().copied().max().unwrap_or(0).max(4);
+        let f = own(prj, key)?;
+        f.count = Some(crate::model::families::Count { name: tr("Number of pieces").into(), max, ..Default::default() });
+        // Made from the number from now on; one with a part of its own stays.
+        f.variants.retain(|v| !v.part.is_empty());
+        sync(prj, key)?;
+        return Ok(None);
+    }
+    if kind == ParameterKind::YesNo {
+        let n = options(prj, key).len() + 1;
+        return add_option(prj, key, &tr_fmt!("Option {}", n)).map(Some);
+    }
+    let used: Vec<String> = options(prj, key).into_iter().map(|(_, o)| o.group.clone()).collect();
+    let group = (1..).map(|n| tr_fmt!("Parameter {}", n)).find(|g| !used.contains(g)).unwrap_or_default();
+    let n = if kind == ParameterKind::Exactly { 2 } else { 1 };
+    let mut keys = Vec::new();
+    for i in 1..=n {
+        keys.push(add_option(prj, key, &tr_fmt!("Value {}", i))?);
+    }
+    let f = own(prj, key)?;
+    f.options.iter_mut().filter(|o| keys.contains(&o.key)).for_each(|o| o.group.clone_from(&group));
+    if kind == ParameterKind::Exactly {
+        f.required.push(group.clone());
+        f.defaults.insert(group, keys[0].clone());
+    }
+    sync(prj, key)?;
+    Ok(keys.into_iter().next())
+}
+
+/// Adds a value named `name` to the choice `group` of family `key` (the button + of a
+/// folder of the pane Parameters); gives its key.
+pub fn add_value(prj: &mut Project, key: &str, group: &str, name: &str) -> Result<String, String> {
+    let o = add_option(prj, key, name)?;
+    own(prj, key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.group = group.to_string());
+    sync(prj, key)?;
+    Ok(o)
+}
+
+/// Removes the choice `group` of family `key` with all its values.
+pub fn remove_group(prj: &mut Project, key: &str, group: &str) -> Result<(), String> {
+    let keys: Vec<String> = options(prj, key).into_iter().filter(|(_, o)| o.group == group).map(|(_, o)| o.key.clone()).collect();
+    if keys.is_empty() {
+        return Err(tr_fmt!("Device family {} has no parameter {}", key, group));
+    }
+    for o in keys {
+        remove_option(prj, key, &o)?;
+    }
+    let f = own(prj, key)?;
+    f.required.retain(|g| g != group);
+    f.together.retain(|g| g != group);
+    f.defaults.remove(group);
+    Ok(())
+}
+
+/// Gives the choice `old` of family `key` the name `new` (its values, whether it is always
+/// chosen and its default follow; inherited values become the family's own).
+pub fn rename_group(prj: &mut Project, key: &str, old: &str, new: &str) -> Result<(), String> {
+    let new = new.trim().to_string();
+    if new.is_empty() || options(prj, key).iter().any(|(_, o)| o.group == new) {
+        return Err(tr_fmt!("A parameter named {} is there already", new));
+    }
+    let inherited: Vec<FamilyOption> = options(prj, key).into_iter().filter(|(of, o)| of.key != key && o.group == old).map(|(_, o)| o.clone()).collect();
+    let f = own(prj, key)?;
+    for o in inherited {
+        if !f.options.iter().any(|x| x.key == o.key) {
+            f.options.push(o);
+        }
+    }
+    f.options.iter_mut().filter(|o| o.group == old).for_each(|o| o.group.clone_from(&new));
+    for g in f.required.iter_mut().chain(f.together.iter_mut()) {
+        if g == old {
+            g.clone_from(&new);
+        }
+    }
+    if let Some(d) = f.defaults.remove(old) {
+        f.defaults.insert(new, d);
+    }
+    sync(prj, key)
 }
 
 /// Removes variant `v` of family `key` with its layers; the variants drawn over it are

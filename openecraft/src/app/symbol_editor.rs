@@ -681,7 +681,8 @@ impl App {
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
                         // Only the bodies drawn are picked and snapped to (R36.4).
-                        let drawn_only = Some((&se.row, se.body));
+                        // With the context shown every body drawn is chosen there too (R39.9).
+                        let drawn_only = (!se.canvas.context).then_some((&se.row, se.body));
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         match made.as_ref().or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
@@ -730,21 +731,41 @@ impl App {
                                 if !view.drawn {
                                     openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
                                 }
+                                // What the marks of the model mean, only those used (R39.3).
+                                if made.is_some() {
+                                    legend(ui, &marks::used_in_mesh(drawn));
+                                }
                                 // An arrow of the body chosen dragged (R34.13): moved along its
                                 // axis, snapping to the points of the other bodies, else to 1 mm.
                                 if let (Some((axis, mm, going)), Some(k), Some(i)) = (view.moved, family_key.as_deref(), se.body) {
                                     let list = families::bodies_of(prj, k);
                                     if let Some(b) = list.get(i) {
-                                        let start = *se.body_drag.get_or_insert(b.at);
+                                        // Where it is while the value edited is on (its change, R39.9).
+                                        let now = match &se.row {
+                                            Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !bodies::own_body(b, &se.row) => b.changed_by_value(v).at,
+                                            _ => b.at,
+                                        };
+                                        let start = *se.body_drag.get_or_insert(now);
                                         let zero = families::zero_of(prj, k);
                                         let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().filter(|(_, j)| *j != i).map(|(q, _)| q[axis] + zero[axis]).collect();
                                         let mut at = start;
                                         at[axis] = bodies::snap_value(start[axis] + mm, &targets, 1.0, 1.5);
-                                        if at != b.at {
+                                        if at != now {
                                             if let Some(f) = families::get(prj, k) {
                                                 let mut own = families::editable(f);
-                                                own.bodies = list.to_vec();
-                                                own.bodies[i].at = at;
+                                                let mut list = list.to_vec();
+                                                // Review R39.9: a body the value edited does not have
+                                                // itself is moved by it (its change), not for all.
+                                                match &se.row {
+                                                    Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !bodies::own_body(&list[i], &se.row) => {
+                                                        let mut edited = list[i].changed_by_value(v);
+                                                        edited.at = at;
+                                                        let v = v.clone();
+                                                        list[i].set_change_by(&v, &edited);
+                                                    }
+                                                    _ => list[i].at = at,
+                                                }
+                                                own.bodies = Some(list);
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -1770,17 +1791,33 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         Some(what) => tr_fmt!("Configuration: base configuration + {}", what),
         None => tr("Configuration: base configuration").to_string(),
     };
+    let made = match &se.doc {
+        Doc::Family(k) => bodies::model(prj, k, (&plook, active), (&se.row, None), bodies::Shown::Preview(p)),
+        _ => None,
+    };
+    let pictures: Vec<(View, [Vec<Prim>; 5], Vec<(P, String)>)> = views
+        .iter()
+        .map(|(view, u)| {
+            let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
+            pins.extend(lay::pins(&u.layers, &plook, active).iter().map(|x| (x.pos, x.label.clone())));
+            (*view, result_prims(u, &se.row, (&plook, active), p.filled), pins)
+        })
+        .collect();
+    // Only the marks the pictures show (R39.3).
+    let mut used: Vec<marks::Mark> = made.as_ref().map(marks::used_in_mesh).unwrap_or_default();
+    for (_, parts, _) in &pictures {
+        used.extend(used_in_result(parts, p));
+    }
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         ui.add(egui::Label::new(RichText::new(configuration).weak()).wrap());
         if p.coloured() {
-            ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| preview_legend(ui, p));
+            ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| legend(ui, &used));
         }
         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             let width = ui.available_width().max(120.0);
             let (upper, lower) = preview_split(ui.available_height() - 2.0 * ui.spacing().item_spacing.y);
             let lower = if family { lower } else { upper + lower };
             if let Doc::Family(k) = &se.doc {
-                let made = bodies::model(prj, k, (&plook, active), (&se.row, None), bodies::Shown::Preview(p));
                 let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
                 let reference = mounting_drawn(families::mounting_of(prj, k), found);
                 let size = vec2(width, upper.max(40.0));
@@ -1807,11 +1844,8 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             let each = ((width - 8.0 * (n - 1.0)) / n).max(40.0);
             let size = vec2(each, (each * 0.75).min(lower.max(30.0)));
             ui.horizontal(|ui| {
-                for (view, u) in views {
-                    let parts = result_prims(u, &se.row, (&plook, active), p.filled);
-                    let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
-                    pins.extend(lay::pins(&u.layers, &plook, active).iter().map(|x| (x.pos, x.label.clone())));
-                    result_picture(ui, &parts, &pins, p, size).on_hover_text(tr(view.title()));
+                for (view, parts, pins) in &pictures {
+                    result_picture(ui, parts, pins, p, size).on_hover_text(tr(view.title()));
                 }
             });
         });

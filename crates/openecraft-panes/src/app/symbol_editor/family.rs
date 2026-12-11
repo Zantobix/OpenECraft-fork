@@ -692,9 +692,10 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], 
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
         let painter = painter.with_clip_rect(resp.rect);
         let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-        marks::drawn(&mut d, ghost, Some(Mark::Inherited));
+        // Review R39.4: the pictures of the cards without patterns.
+        marks::drawn(&mut d, ghost, None);
         marks::drawn(&mut d, own, None);
-        marks::drawn(&mut d, changed, Some(Mark::Changed));
+        marks::drawn(&mut d, changed, None);
         // The connection points with their names (L, N, PE), as on the drawing area.
         for (q, label) in pins {
             pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
@@ -704,24 +705,46 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], 
 }
 
 /// What the preview shows of drawing `u` (review R36.8): the elements of the other layers
-/// seen (derived), those of row `row`, those of others row `row` changes (R38.17) and the
-/// copies of the layers repeated per piece, for the variant or number `look` and the
-/// values `shown`; the variables filled in with `filled`. The device as it is, split by
-/// where its elements come from.
-pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]), filled: bool) -> [Vec<Prim>; 4] {
+/// seen (derived), those of row `row`, those of others row `row` changes (R38.17), the
+/// copies of the layers repeated per piece, and of the elements derived those of layers
+/// repeated per piece (marked as such, as on the drawing area, R39.8), for the variant or
+/// number `look` and the values `shown`; the variables filled in with `filled`. The device
+/// as it is, split by where its elements come from.
+pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]), filled: bool) -> [Vec<Prim>; 5] {
     let layer = layer_of(u, row, look);
-    let mut around: Vec<Prim> = lay::around_of(&u.prims, &u.layers, layer, &[look], shown).into_iter().map(|(_, q)| q).collect();
+    // Of the elements taken over those of layers repeated per piece: what is not there
+    // without their elements (the elements of option layers have no name to tell them by).
+    let mut plain: Vec<Prim> = {
+        let mut layers = u.layers.clone();
+        for (j, l) in layers.iter_mut().enumerate() {
+            if l.repeat.is_some() && Some(j) != layer {
+                l.prims.clear();
+                l.ids.clear();
+            }
+        }
+        lay::around_of(&u.prims, &layers, layer, &[look], shown).into_iter().map(|(_, q)| q).collect()
+    };
+    let (mut around, mut around_repeated): (Vec<Prim>, Vec<Prim>) = (Vec::new(), Vec::new());
+    for (_, q) in lay::around_of(&u.prims, &u.layers, layer, &[look], shown) {
+        match plain.iter().position(|x| *x == q) {
+            Some(i) => {
+                plain.remove(i);
+                around.push(q);
+            }
+            None => around_repeated.push(q),
+        }
+    }
     let (mut own, mut changed) = match layer {
         Some(i) => own_and_changed(u, i),
         None => (u.prims.clone(), Vec::new()),
     };
     let mut copies = lay::count(look).map(|n| copies_seen(&u.layers, layer, (&[look], shown), n)).unwrap_or_default();
     if filled {
-        for list in [&mut around, &mut own, &mut changed, &mut copies] {
+        for list in [&mut around, &mut own, &mut changed, &mut copies, &mut around_repeated] {
             lay::fill_count(list, look);
         }
     }
-    [around, own, changed, copies]
+    [around, own, changed, copies, around_repeated]
 }
 
 /// The elements of layer `i` of `u` itself and those of other layers it changes, as
@@ -735,11 +758,11 @@ pub fn own_and_changed(u: &UserSymbol, i: usize) -> (Vec<Prim>, Vec<Prim>) {
 /// A picture of the result (`around`, `own`, `changed`, `copies` of [`result_prims`]) in
 /// `size`, with the marks of the previews `p` (R36.8, R38.17): what is taken over and what
 /// the value changes with [`Preview::derived`], the copies with [`Preview::repeated`].
-pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies]: &[Vec<Prim>; 4], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
+pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_repeated]: &[Vec<Prim>; 5], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::hover());
     let pal = Palette::new(ui.visuals().dark_mode);
     painter.rect(resp.rect, 3.0, pal.paper, Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
-    let all: Vec<Prim> = around.iter().chain(own).chain(changed).chain(copies).cloned().collect();
+    let all: Vec<Prim> = around.iter().chain(own).chain(changed).chain(copies).chain(around_repeated).cloned().collect();
     let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
@@ -755,6 +778,9 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies]: &[Vec<P
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let [taken, repeated] = marks_of(pv);
     marks::drawn(&mut d, around, taken);
+    // The same rule as on the drawing area (review R39.8): what is taken over and repeated
+    // per piece has the pattern of the copies.
+    marks::drawn(&mut d, around_repeated, taken.map(|_| Mark::Repeated));
     marks::drawn(&mut d, copies, repeated.or(taken));
     marks::drawn(&mut d, own, None);
     marks::drawn(&mut d, changed, taken.map(|_| Mark::Changed));
@@ -1068,14 +1094,29 @@ pub fn tool_after_key(moving: bool, select: bool, move_key: bool) -> bool {
     }
 }
 
-/// What the colours of the preview `p` mean, below it (R37.6): only while one is on, the
-/// lines broken where the pane is narrow instead of cut off.
-pub fn preview_legend(ui: &mut egui::Ui, p: Preview) {
-    for (on, mark) in [(p.derived, Mark::Inherited), (p.derived, Mark::Changed), (p.repeated, Mark::Repeated)] {
-        if on {
-            legend_row(ui, mark);
-        }
+/// What the marks shown mean (R37.6), below the preview and the drawing area: only those
+/// `used` in the picture (review R39.3), the lines broken where the pane is narrow.
+pub fn legend(ui: &mut egui::Ui, used: &[Mark]) {
+    for mark in Mark::ALL.into_iter().filter(|m| used.contains(m)) {
+        legend_row(ui, mark);
     }
+}
+
+/// The marks the 2D pictures of the preview `pv` show of `parts` (see [`result_prims`]).
+pub fn used_in_result(parts: &[Vec<Prim>; 5], pv: Preview) -> Vec<Mark> {
+    let [around, _, changed, copies, around_repeated] = parts;
+    let [taken, repeated] = marks_of(pv);
+    let mut out = Vec::new();
+    if taken.is_some() && !around.is_empty() {
+        out.push(Mark::Inherited);
+    }
+    if taken.is_some() && !changed.is_empty() {
+        out.push(Mark::Changed);
+    }
+    if (taken.is_some() && !around_repeated.is_empty()) || (!copies.is_empty() && repeated.or(taken).is_some()) {
+        out.push(if repeated.is_some() || copies.is_empty() { Mark::Repeated } else { Mark::Inherited });
+    }
+    out
 }
 
 /// A line of a legend: the pattern of `mark` and what it means, broken where the pane is
@@ -1085,7 +1126,9 @@ pub fn legend_row(ui: &mut egui::Ui, mark: Mark) {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 11.0), Sense::hover());
         marks::swatch(ui.painter(), r, mark);
         ui.add(egui::Label::new(RichText::new(tr(mark.title())).small()).wrap());
-    });
+    })
+    .response
+    .on_hover_text(tr(mark.tip()));
 }
 
 /// Where the preview is (review R36.3): a window of its own or a pane of the panel at the
@@ -1353,7 +1396,8 @@ pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String
     if variant.parse::<u32>().is_err() {
         values.insert("count".into(), 1.0);
     }
-    let marked = row.map(|r| bodies::tinted(bodies, r, None, true));
+    // Review R39.4: the pictures of the cards without patterns.
+    let marked = row.map(|r| bodies::tinted(bodies, r, None, false));
     let mut mesh = openecraft_parts::bodies::mesh(marked.as_deref().unwrap_or(bodies), &values);
     marks::striped(&mut mesh);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
@@ -2012,19 +2056,35 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             // What the devices are mounted on (R33.16): the height above the floor of a
             // wall device, the reference shown with the 3D model.
             ui.label(tr("Mounting")).on_hover_text(tr("What the devices of the family are mounted on: a wall, the ceiling, the floor, the ground outdoors, a mounting rail or the mounting plate of an enclosure"));
-            let inherited = if f.parent.is_empty() { None } else { families::mounting_of(prj, &f.parent) };
-            let shown = match (families::Mounting::from_key(&f.mounting), inherited) {
-                (Some(m), _) => tr(m.title()).to_string(),
-                (None, Some(m)) => tr_fmt!("As the base family ({})", tr(m.title())),
-                (None, None) => tr("Not set").to_string(),
+            // Several where a device may be mounted on either (review R39.21): ticked in the
+            // menu, the first the one it is drawn on.
+            let inherited = if f.parent.is_empty() { Vec::new() } else { families::mountings_of(prj, &f.parent) };
+            let mut own = families::mountings(&f.mounting);
+            let names = |l: &[families::Mounting]| l.iter().map(|m| tr(m.title()).to_string()).collect::<Vec<_>>().join(", ");
+            let shown = match (own.is_empty(), inherited.is_empty()) {
+                (false, _) => names(&own),
+                (true, false) => tr_fmt!("As the base family ({})", names(&inherited)),
+                (true, true) => tr("Not set").to_string(),
             };
             egui::ComboBox::from_id_salt("symed_family_mounting").selected_text(shown).width(320.0).show_ui(ui, |ui| {
-                let none = if inherited.is_some() { tr("As the base family") } else { tr("Not set") };
-                ui.selectable_value(&mut f.mounting, String::new(), none);
+                let none = if inherited.is_empty() { tr("Not set") } else { tr("As the base family") };
+                if ui.selectable_label(own.is_empty(), none).clicked() {
+                    own.clear();
+                }
                 for m in families::Mounting::ALL {
-                    ui.selectable_value(&mut f.mounting, m.key().to_string(), tr(m.title()));
+                    let mut on = own.contains(&m);
+                    if ui.checkbox(&mut on, tr(m.title())).changed() {
+                        if on {
+                            own.push(m);
+                        } else {
+                            own.retain(|x| *x != m);
+                        }
+                    }
                 }
             });
+            if families::mountings(&f.mounting) != own {
+                f.mounting = families::mounting_text(&own);
+            }
             ui.end_row();
         });
         if f.count.is_some() {
@@ -2579,57 +2639,21 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
         }
         Edit::AddValue(group) => {
             let n = families::options(prj, k).iter().filter(|(_, o)| o.group == group).count() + 1;
-            let o = drawings::add_option(prj, k, &tr_fmt!("Value {}", n))?;
-            drawings::own(prj, k)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.group.clone_from(&group));
-            drawings::sync(prj, k)?;
+            let o = drawings::add_value(prj, k, &group, &tr_fmt!("Value {}", n))?;
             se.row = Row::Option(o);
         }
         Edit::RemoveGroup(group) => {
-            let keys: Vec<String> = families::options(prj, k).into_iter().filter(|(_, o)| o.group == group).map(|(_, o)| o.key.clone()).collect();
-            for o in keys {
-                drawings::remove_option(prj, k, &o)?;
-            }
-            let f = drawings::own(prj, k)?;
-            f.required.retain(|g| *g != group);
-            f.together.retain(|g| *g != group);
-            f.defaults.remove(&group);
+            drawings::remove_group(prj, k, &group)?;
             se.row = Row::Base;
         }
-        Edit::RenameGroup(old, new) => {
-            let new = new.trim().to_string();
-            if new.is_empty() || families::options(prj, k).iter().any(|(_, o)| o.group == new) {
-                return Err(tr_fmt!("A parameter named {} is there already", new));
-            }
-            // Inherited values become the family's own to be renamed.
-            let inherited: Vec<openecraft_core::model::families::FamilyOption> = families::options(prj, k).into_iter().filter(|(of, o)| of.key != k && o.group == old).map(|(_, o)| o.clone()).collect();
-            let f = drawings::own(prj, k)?;
-            for o in inherited {
-                if !f.options.iter().any(|x| x.key == o.key) {
-                    f.options.push(o);
-                }
-            }
-            f.options.iter_mut().filter(|o| o.group == old).for_each(|o| o.group.clone_from(&new));
-            for g in f.required.iter_mut().chain(f.together.iter_mut()) {
-                if *g == old {
-                    g.clone_from(&new);
-                }
-            }
-            if let Some(d) = f.defaults.remove(&old) {
-                f.defaults.insert(new, d);
-            }
-            drawings::sync(prj, k)?;
-        }
+        Edit::RenameGroup(old, new) => drawings::rename_group(prj, k, &old, &new)?,
         Edit::CountStep2d(which, step) => count_step_2d(prj, k, which, step),
         Edit::RepeatLayer(which, key, on) => repeat_layer(prj, k, which, &key, on)?,
         Edit::CountStep3d(step) => {
-            let mut list = families::bodies_of(prj, k).to_vec();
-            list.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);
-            drawings::own(prj, k)?.bodies = list;
+            families::own_bodies(prj, k)?.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);
         }
         Edit::SideBySide(on) => {
-            let mut list = families::bodies_of(prj, k).to_vec();
-            set_side_by_side(&mut list, on);
-            drawings::own(prj, k)?.bodies = list;
+            set_side_by_side(families::own_bodies(prj, k)?, on);
         }
         Edit::Drawing(which, u) => replace_drawing(prj, k, which, *u)?,
         Edit::Delete => {
@@ -2692,47 +2716,16 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
     Ok(())
 }
 
-/// Adds a parameter of kind `kind` to family `k` (R33.11): a number, a choice with its
-/// first values (exactly one: two of them and the first the default; at most one: one)
-/// or a yes/no; gives the key of its first value.
+/// Adds a parameter of kind `kind` to family `k` (R33.11, `drawings::add_parameter`, as
+/// the command `add_family_parameter`); gives the key of its first value.
 pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<Option<String>, String> {
-    if kind == NewParameter::Count {
-        if families::count_range(prj, k).is_some() {
-            return Err(tr("The family has a number already").into());
-        }
-        // Variants named by numbers (a new family's first one, `1`) become the numbers.
-        let numbers: Vec<u32> = families::variants(prj, k).iter().filter_map(|(_, v)| v.key.parse().ok()).collect();
-        if numbers.len() != families::variants(prj, k).len() {
-            return Err(tr("A family with variants of its own cannot have a number: delete its variants first").into());
-        }
-        let max = numbers.iter().copied().max().unwrap_or(0).max(4);
-        let own = drawings::own(prj, k)?;
-        own.count = Some(openecraft_core::model::families::Count { name: tr("Number of pieces").into(), max, ..Default::default() });
-        // Made from the number from now on; one with a part of its own stays.
-        own.variants.retain(|v| !v.part.is_empty());
-        drawings::sync(prj, k)?;
-        return Ok(None);
-    }
-    if kind == NewParameter::YesNo {
-        let n = families::options(prj, k).len() + 1;
-        return drawings::add_option(prj, k, &tr_fmt!("Option {}", n)).map(Some);
-    }
-    let used: Vec<String> = families::options(prj, k).into_iter().map(|(_, o)| o.group.clone()).collect();
-    let group = (1..).map(|n| tr_fmt!("Parameter {}", n)).find(|g| !used.contains(g)).unwrap_or_default();
-    let n = if kind == NewParameter::Exactly { 2 } else { 1 };
-    let mut keys = Vec::new();
-    for i in 1..=n {
-        let o = drawings::add_option(prj, k, &tr_fmt!("Value {}", i))?;
-        keys.push(o);
-    }
-    let f = drawings::own(prj, k)?;
-    f.options.iter_mut().filter(|o| keys.contains(&o.key)).for_each(|o| o.group.clone_from(&group));
-    if kind == NewParameter::Exactly {
-        f.required.push(group.clone());
-        f.defaults.insert(group, keys[0].clone());
-    }
-    drawings::sync(prj, k)?;
-    Ok(keys.into_iter().next())
+    let kind = match kind {
+        NewParameter::Count => drawings::ParameterKind::Count,
+        NewParameter::Exactly => drawings::ParameterKind::Exactly,
+        NewParameter::AtMost => drawings::ParameterKind::AtMost,
+        NewParameter::YesNo => drawings::ParameterKind::YesNo,
+    };
+    drawings::add_parameter(prj, k, kind)
 }
 
 pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {

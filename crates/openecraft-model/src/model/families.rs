@@ -69,9 +69,16 @@ pub struct DeviceFamily {
     pub together: Vec<String>,
     /// The 3D model of its devices as data (R31.2): bodies placed from the mounting
     /// reference, each with a condition on the parameters, repeated or growing with the
-    /// number (`openecraft_parts::bodies`).
+    /// number (`openecraft_parts::bodies`). `None`: those of the base family; an empty
+    /// list: none (review R39.13: a family whose bodies were all deleted has none, it does
+    /// not take those of its base again).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bodies: Option<Vec<openecraft_parts::bodies::Body>>,
+    /// The connections of its devices (reviews R39.1, R39.20): one list of names (L, N, PE)
+    /// for the schematic symbol and the 3D model; the connection points of the schematic
+    /// symbol carry these names, the 3D model has a point for each here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub bodies: Vec<openecraft_parts::bodies::Body>,
+    pub connections: Vec<Connection>,
     /// Values the conditions of its bodies see beside the parameters (`pin` = 1: the
     /// earth pin of type E).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -87,7 +94,9 @@ pub struct DeviceFamily {
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub defaults: std::collections::BTreeMap<String, String>,
     /// What its devices are mounted on (R33.16, `families::Mounting`): `wall`, `ceiling`,
-    /// `floor`, `ground`, `rail`, `plate`; empty: as the base family.
+    /// `floor`, `ground`, `rail`, `plate`, several separated by commas where a device may be
+    /// mounted on either (review R39.21: a luminaire for the wall and the ceiling, the
+    /// first the one it is drawn on); empty: as the base family.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub mounting: String,
     /// The zero point of the 3D model (R33.3): the point of the bodies that sits at the
@@ -97,6 +106,21 @@ pub struct DeviceFamily {
     pub zero: [f32; 3],
     #[serde(skip)]
     pub builtin: bool,
+}
+
+/// A connection of the devices of a family (reviews R39.1, R39.20): its name, as the
+/// connection point of the schematic symbol is named, and its point on the 3D model.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Connection {
+    pub name: String,
+    /// Its point on the 3D model from the mounting reference (mm, as the bodies); `None`:
+    /// not placed in 3D.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at: Option<[f32; 3]>,
+    /// When it is there, as the condition of a body (`usb`); empty: always.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<String>,
 }
 
 fn is_zero3(v: &[f32; 3]) -> bool {

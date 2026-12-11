@@ -58,7 +58,7 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     let mut prj = Project::default();
     let k = "socket.schuko";
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = vec![Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }];
+    f.bodies = Some(vec![Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
     let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), None).unwrap();
@@ -87,7 +87,7 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     let mut prj = Project::default();
     let k = "socket.schuko";
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = list.to_vec();
+    f.bodies = Some(list.to_vec());
     families::define(&mut prj, f).unwrap();
     let plain = Preview { derived: false, ..Default::default() };
     let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None), Shown::Preview(plain)).unwrap();
@@ -104,7 +104,7 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
     let usb = Body { when: vec!["usb".into()], at: [5.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let per = Body { repeat: "count".into(), step: [3.0, 0.0, 0.0], at: [0.0, 5.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = vec![always.clone(), usb, per];
+    f.bodies = Some(vec![always.clone(), usb, per]);
     families::define(&mut prj, f).unwrap();
     let shown = ["usb".to_string()];
     let colours = |p: Preview| {
@@ -153,7 +153,7 @@ fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
     let mut prj = Project::default();
     let k = "socket.schuko";
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = vec![Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 2.0] }) }];
+    f.bodies = Some(vec![Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 2.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
     assert_eq!(anchor(&prj, k, ("1", &[]), 0), Some([-40.0, -40.0, 0.0]));
@@ -219,7 +219,7 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     let usb = Body { when: vec!["usb".into()], at: [50.0, 0.0, 0.0], color: [10, 200, 10], ..Body::new(Shape::Box { size: [10.0; 3] }) };
     let per = Body { repeat: "count".into(), step: [20.0, 0.0, 0.0], at: [0.0, 50.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = vec![always.clone(), usb.clone(), per];
+    f.bodies = Some(vec![always.clone(), usb.clone(), per]);
     families::define(&mut prj, f).unwrap();
     let shown = ["usb".to_string()];
     let row = Row::Option("usb".into());
@@ -286,7 +286,7 @@ fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
     // Review R38.10: with a value edited only the bodies it adds could be chosen; those it
     // moves out, grows or colours are changed by it too.
     let frame = Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
-    let lid = Body { changes: vec![openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], color: [1, 2, 3] }], at: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
+    let lid = Body { changes: vec![openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], color: Some([1, 2, 3]), ..Default::default() }], at: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
     let housing = Body { when: vec!["surface".into()], at: [40.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 2.0] }) };
     let surface = Row::Option("surface".into());
     assert!(changed_body(&frame, &surface) && !changed_body(&housing, &surface) && !changed_body(&lid, &surface));
@@ -295,7 +295,7 @@ fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
     let mut prj = Project::default();
     let k = "socket.schuko";
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = vec![frame, lid, housing];
+    f.bodies = Some(vec![frame, lid, housing]);
     families::define(&mut prj, f).unwrap();
     let shown = ["surface".to_string()];
     let m = model(&prj, k, ("1", &shown), (&surface, None), Shown::Canvas { context: false }).unwrap();
@@ -307,32 +307,35 @@ fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
 }
 
 #[test]
-fn the_colour_a_value_gives_a_body_is_set_and_taken_back_with_the_value() {
-    // Review R38.13: the grey of IP55 was in a field no one could see or change.
+fn what_a_value_changes_of_a_body_taken_over_is_shown_and_listed() {
+    // Reviews R38.13 and R39.9: the body taken over is edited with the value, its change
+    // listed with the value and taken back there.
     let prj = Project::default();
     let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    let mut edited = b.changed_by_value("ip55");
     let mut changed = false;
     let ctx = egui::Context::default();
+    let texts = |out: &egui::FullOutput| -> Vec<String> {
+        out.shapes.iter().filter_map(|c| match &c.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        }).collect()
+    };
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-        egui::Grid::new("g").show(ui, |ui| changed |= colour_changes(ui, &prj, ("socket.schuko", Some("ip55")), &mut b));
+        changed |= change_settings(ui, &prj, ("socket.schuko", "ip55"), &b, &mut edited);
     });
     out.textures_delta.clear();
     assert!(!changed && b.changes.is_empty(), "nothing changes by looking");
-    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
-        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
-        _ => None,
-    }).collect();
-    assert!(texts.iter().any(|t| t.starts_with("Colour with")), "{texts:?}");
-    b.changes.push(openecraft_parts::bodies::BodyChange { when: vec!["ip44".into()], color: [9, 9, 9] });
+    assert!(texts(&out).iter().any(|t| t.starts_with("Taken over")), "{:?}", texts(&out));
+    edited.color = [9, 9, 9];
+    edited.set_size([2.0; 3]);
+    b.set_change_by("ip55", &edited);
+    assert_eq!(b.changes.len(), 1);
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-        egui::Grid::new("g").show(ui, |ui| changed |= colour_changes(ui, &prj, ("socket.schuko", Some("ip55")), &mut b));
+        egui::Grid::new("g").show(ui, |ui| changed |= changes_list(ui, &prj, "socket.schuko", &mut b));
     });
     out.textures_delta.clear();
-    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
-        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
-        _ => None,
-    }).collect();
-    assert!(texts.iter().any(|t| t == "Changed by values"), "the change of another value is seen: {texts:?}");
+    assert!(texts(&out).iter().any(|t| t == "Changed by values"), "the change is listed: {:?}", texts(&out));
 }
 
 #[test]
@@ -343,8 +346,57 @@ fn the_context_repeated_per_piece_has_the_pattern_of_the_copies() {
     let per = Body { repeat: "count".into(), step: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
     let usb = Body { when: vec!["usb".into()], at: [0.0, 30.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
     let mut f = families::editable(families::get(&prj, k).unwrap());
-    f.bodies = vec![per, usb];
+    f.bodies = Some(vec![per, usb]);
     families::define(&mut prj, f).unwrap();
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Canvas { context: true }).unwrap();
     assert!(m.colors.contains(&Mark::Repeated.accent()) && !m.colors.contains(&Mark::Inherited.accent()));
+}
+
+#[test]
+fn a_copy_whose_bodies_are_all_deleted_has_none_and_does_not_take_its_bases_again() {
+    // Review R39.13: deleting the last body brought all those of the base family back.
+    let mut prj = Project::default();
+    let copy = families::derive(&prj, families::get(&prj, "socket.schuko").unwrap());
+    let k = copy.key.clone();
+    prj.property_db.families.push(copy);
+    let n = families::bodies_of(&prj, &k).len();
+    assert!(n > 1, "taken over from the base family");
+    families::own_bodies(&mut prj, &k).unwrap().truncate(1);
+    assert_eq!(families::bodies_of(&prj, &k).len(), 1);
+    families::own_bodies(&mut prj, &k).unwrap().clear();
+    assert!(families::bodies_of(&prj, &k).is_empty(), "none, not those of the base again");
+    let saved = serde_json::to_string(families::get(&prj, &k).unwrap()).unwrap();
+    let back: openecraft_core::model::families::DeviceFamily = serde_json::from_str(&saved).unwrap();
+    assert_eq!(back.bodies, Some(Vec::new()), "kept as none when saved");
+}
+
+#[test]
+fn a_family_may_be_mounted_on_several_and_is_drawn_on_the_first() {
+    // Review R39.21: a luminaire for the wall and the ceiling.
+    let list = families::mountings("ceiling, wall,ceiling,nothing");
+    assert_eq!(list, [families::Mounting::Ceiling, families::Mounting::Wall]);
+    assert_eq!(families::mounting_text(&list), "ceiling,wall");
+    let prj = Project::default();
+    assert_eq!(families::mountings_of(&prj, "light"), [families::Mounting::Ceiling, families::Mounting::Wall]);
+    assert_eq!(families::mounting_of(&prj, "light"), Some(families::Mounting::Ceiling));
+}
+
+#[test]
+fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
+    // Reviews R39.1, R39.20: the names of the schematic's connection points, a point on the
+    // 3D model each, inherited by name.
+    use openecraft_core::model::families::Connection;
+    let mut prj = Project::default();
+    let copy = families::derive(&prj, families::get(&prj, "socket.schuko").unwrap());
+    let k = copy.key.clone();
+    prj.property_db.families.push(copy);
+    let own = families::own_connections(&mut prj, &k).unwrap();
+    own.push(Connection { name: "L".into(), at: Some([1.0, 2.0, 3.0]), when: Vec::new() });
+    own.push(Connection { name: "USB".into(), at: Some([0.0; 3]), when: vec!["usb".into()] });
+    own.push(Connection { name: "N".into(), at: None, when: Vec::new() });
+    let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
+    let zero = families::zero_of(&prj, &k);
+    let points = families::connection_points(&prj, &choice);
+    assert_eq!(points, [("L".to_string(), [1.0 - zero[0], 2.0 - zero[1], 3.0 - zero[2]])], "not placed and not chosen left out");
+    assert_eq!(families::connections_of(&prj, &k).len(), 3);
 }

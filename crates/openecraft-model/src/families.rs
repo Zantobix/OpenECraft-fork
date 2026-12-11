@@ -49,7 +49,7 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         let v = builtin_families();
         let mut texts: Vec<&'static str> = Vec::new();
         for f in &v {
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(f.presets.iter().map(|p| &p.name)).chain(f.count.iter().map(|c| &c.name)).chain(f.bodies.iter().map(|b| &b.name).filter(|n| !n.is_empty()));
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(f.presets.iter().map(|p| &p.name)).chain(f.count.iter().map(|c| &c.name)).chain(f.bodies.iter().flatten().map(|b| &b.name).filter(|n| !n.is_empty()));
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));
@@ -124,7 +124,7 @@ fn builtin_families() -> Vec<DeviceFamily> {
     .map(String::from)
     .to_vec();
     // The 3D model of every socket outlet as data: frame, inserts, lids, housing.
-    socket.bodies = openecraft_parts::bodies::socket_outlet().to_vec();
+    socket.bodies = Some(openecraft_parts::bodies::socket_outlet().to_vec());
     socket.mounting = Mounting::Wall.key().into();
     // Without an earth pin unless a family says so (type E): the name `pin` of the bodies
     // is known to every socket outlet.
@@ -170,7 +170,7 @@ fn builtin_families() -> Vec<DeviceFamily> {
     let mut cee = family("socket.cee", tr_const!("CEE socket outlet, three-phase"), "socket");
     cee.variants = vec![variant("16", "16 A", "GEN.SOCKET-CEE-16-5P", ""), variant("32", "32 A", "GEN.SOCKET-CEE-32-5P", "")];
     // A body of its own, not that of the socket outlets with earthing clips.
-    cee.bodies = openecraft_parts::bodies::cee_outlet().to_vec();
+    cee.bodies = Some(openecraft_parts::bodies::cee_outlet().to_vec());
     v.push(cee);
 
     let mut switch = family("switch", tr_const!("Installation switch"), "");
@@ -193,7 +193,8 @@ fn builtin_families() -> Vec<DeviceFamily> {
         variant("recessed", tr_const!("Recessed"), "GEN.LAMP-DOWNLIGHT-LED", ""),
         variant("wall", tr_const!("Wall"), "GEN.LAMP-WALL-LED", ""),
     ];
-    light.mounting = Mounting::Ceiling.key().into();
+    // On the ceiling or the wall, drawn on the ceiling (review R39.21).
+    light.mounting = mounting_text(&[Mounting::Ceiling, Mounting::Wall]);
     v.push(light);
 
     let mut conn = family("connection_box", tr_const!("Device connection box"), "");
@@ -1013,9 +1014,31 @@ impl Mounting {
 }
 
 /// What devices of family `key` are mounted on: the family's setting or its base
-/// family's.
+/// family's; of several (review R39.21) the first.
 pub fn mounting_of(prj: &Project, key: &str) -> Option<Mounting> {
-    lineage(prj, key).into_iter().find_map(|f| Mounting::from_key(&f.mounting))
+    mountings_of(prj, key).into_iter().next()
+}
+
+/// All that devices of family `key` may be mounted on (review R39.21: a luminaire for the
+/// wall and the ceiling), the family's setting or its base family's.
+pub fn mountings_of(prj: &Project, key: &str) -> Vec<Mounting> {
+    lineage(prj, key).into_iter().map(|f| mountings(&f.mounting)).find(|m| !m.is_empty()).unwrap_or_default()
+}
+
+/// The mountings of a setting `text` (keys separated by commas), each once.
+pub fn mountings(text: &str) -> Vec<Mounting> {
+    let mut out: Vec<Mounting> = Vec::new();
+    for m in text.split(',').filter_map(|k| Mounting::from_key(k.trim())) {
+        if !out.contains(&m) {
+            out.push(m);
+        }
+    }
+    out
+}
+
+/// The setting of mountings `list` (keys separated by commas).
+pub fn mounting_text(list: &[Mounting]) -> String {
+    list.iter().map(|m| m.key()).collect::<Vec<_>>().join(",")
 }
 
 /// The zero point of the 3D model of family `key` (its own or a base family's, R33.3).
@@ -1144,9 +1167,46 @@ pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTre
 }
 
 /// The bodies of the 3D model of family `key` (of it or the nearest base family that
-/// has some).
+/// has a list of its own, review R39.13: an own empty list is none).
 pub fn bodies_of<'a>(prj: &'a Project, key: &str) -> &'a [openecraft_parts::bodies::Body] {
-    lineage(prj, key).into_iter().map(|f| f.bodies.as_slice()).find(|b| !b.is_empty()).unwrap_or_default()
+    lineage(prj, key).into_iter().find_map(|f| f.bodies.as_deref()).unwrap_or_default()
+}
+
+/// The bodies of family `key` as its own, to be changed (a list of its own made from the
+/// inherited ones first).
+pub fn own_bodies<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<openecraft_parts::bodies::Body>, String> {
+    let list = bodies_of(prj, key).to_vec();
+    let f = drawings::own(prj, key)?;
+    Ok(f.bodies.get_or_insert(list))
+}
+
+/// The connections of family `key` with those of its base families (one of a name of the
+/// family replaces one of a base), in the order of the base's first (reviews R39.1, R39.20).
+pub fn connections_of(prj: &Project, key: &str) -> Vec<crate::model::families::Connection> {
+    inherited(prj, key, |f| &f.connections, |c| &c.name).into_iter().map(|(_, c)| c.clone()).collect()
+}
+
+/// The connections of family `key` as its own, to be changed (made from the inherited
+/// ones first).
+pub fn own_connections<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<crate::model::families::Connection>, String> {
+    let list = connections_of(prj, key);
+    let f = drawings::own(prj, key)?;
+    if f.connections.is_empty() {
+        f.connections = list;
+    }
+    Ok(&mut f.connections)
+}
+
+/// The connection points of the 3D model of `choice` there with its values: name and
+/// point, moved to the zero point of the family as the model is.
+pub fn connection_points(prj: &Project, choice: &FamilyChoice) -> Vec<(String, [f32; 3])> {
+    let values = body_values(prj, choice);
+    let zero = zero_of(prj, &choice.family);
+    connections_of(prj, &choice.family)
+        .into_iter()
+        .filter(|c| openecraft_parts::bodies::holds(&c.when, &values))
+        .filter_map(|c| c.at.map(|at| (c.name, std::array::from_fn(|k| at[k] - zero[k]))))
+        .collect()
 }
 
 /// What the conditions and numbers of the bodies of `choice` see: `count` (the number),

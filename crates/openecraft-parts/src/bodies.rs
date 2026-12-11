@@ -185,12 +185,27 @@ fn no_steps(s: &[String; 3]) -> bool {
     s.iter().all(|x| x.trim().is_empty())
 }
 
-/// A change of a body by a value (review R38.13): its colour while `when` holds, mostly
-/// the key of the value alone (`ip55`).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// A change of a body by a value (reviews R38.13, R39.5, R39.9): while `when` holds (mostly
+/// the key of the value alone, `ip55`) the body has another colour, place or size – what
+/// a user changes of a body taken over while that value is edited. Unset: as the body.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BodyChange {
     pub when: Vec<String>,
-    pub color: [u8; 3],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<[u8; 3]>,
+    /// Its place from the mounting reference (mm), as [`Body::at`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<[f32; 3]>,
+    /// Its size along x, y and z (mm), as [`Body::size`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<[f32; 3]>,
+}
+
+impl BodyChange {
+    /// Whether it changes nothing.
+    pub fn is_empty(&self) -> bool {
+        self.color.is_none() && self.at.is_none() && self.size.is_none()
+    }
 }
 
 impl Body {
@@ -201,7 +216,80 @@ impl Body {
 
     /// The colour of the body while `values` hold.
     pub fn color_in(&self, values: &Values) -> [u8; 3] {
-        self.changes.iter().find(|c| holds(&c.when, values)).map_or(self.color, |c| c.color)
+        self.changes.iter().filter(|c| holds(&c.when, values)).find_map(|c| c.color).unwrap_or(self.color)
+    }
+
+    /// The body as it is while `values` hold: of every property the first change that
+    /// holds and sets it (review R39.5), the changes themselves left out.
+    pub fn applied(&self, values: &Values) -> Body {
+        let held: Vec<&BodyChange> = self.changes.iter().filter(|c| holds(&c.when, values)).collect();
+        self.with(&held)
+    }
+
+    /// The body with the change of value `key` alone applied (what it looks like while
+    /// that value is edited).
+    pub fn changed_by_value(&self, key: &str) -> Body {
+        self.with(&self.change_by(key).into_iter().collect::<Vec<_>>())
+    }
+
+    fn with(&self, changes: &[&BodyChange]) -> Body {
+        let mut out = Body { changes: Vec::new(), ..self.clone() };
+        if let Some(c) = changes.iter().find_map(|c| c.color) {
+            out.color = c;
+        }
+        if let Some(at) = changes.iter().find_map(|c| c.at) {
+            out.at = at;
+        }
+        if let Some(size) = changes.iter().find_map(|c| c.size) {
+            out.set_size(size);
+        }
+        out
+    }
+
+    /// Gives the body the size `size` along x, y and z (a cylinder: its length along its
+    /// axis, its diameter the larger of the two across; an outline: scaled).
+    pub fn set_size(&mut self, size: [f32; 3]) {
+        let now = self.size();
+        match &mut self.shape {
+            Shape::Box { size: s } => *s = std::array::from_fn(|k| size[k].abs().copysign(if s[k] == 0.0 { 1.0 } else { s[k] })),
+            Shape::Cylinder { r, len, axis } => {
+                let a = (*axis).min(2);
+                *len = size[a].abs();
+                *r = (0..3).filter(|k| *k != a).map(|k| size[k].abs()).fold(0.0, f32::max) / 2.0;
+            }
+            Shape::Extrusion { outline, depth } => {
+                for k in 0..2 {
+                    if now[k] > 1e-6 {
+                        let f = size[k].abs() / now[k];
+                        outline.iter_mut().for_each(|q| q[k] *= f);
+                    }
+                }
+                *depth = size[2].abs();
+            }
+        }
+    }
+
+    /// Makes the change of value `key` what `edited` (the body as it is edited while the
+    /// value is) differs from the body in: colour, place and size; none left when it
+    /// differs in nothing (review R39.9: a body taken over, changed while a value is
+    /// edited, is changed by that value).
+    pub fn set_change_by(&mut self, key: &str, edited: &Body) {
+        let near = |a: [f32; 3], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-4);
+        let ch = BodyChange {
+            when: vec![key.to_string()],
+            color: (edited.color != self.color).then_some(edited.color),
+            at: (!near(edited.at, self.at)).then_some(edited.at),
+            size: (!near(edited.size(), self.size())).then_some(edited.size()),
+        };
+        let i = self.changes.iter().position(|c| c.when.len() == 1 && c.when[0] == key);
+        match (i, ch.is_empty()) {
+            (Some(i), true) => {
+                self.changes.remove(i);
+            }
+            (Some(i), false) => self.changes[i] = ch,
+            (None, false) => self.changes.insert(0, ch),
+            (None, true) => {}
+        }
     }
 }
 
@@ -306,10 +394,11 @@ fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
     let mut out: Vec<Made> = Vec::new();
     for b in bodies.iter().filter(|b| holds(&b.when, values)) {
         let copies = if b.repeat.trim().is_empty() { 1 } else { number(&b.repeat, values).max(0.0).round() as usize };
+        let b = &b.applied(values);
         let shift = number(&b.shift, values);
         let grow = number(&b.grow, values).max(0.0);
         let raise = number(&b.raise, values);
-        let color = b.color_in(values);
+        let color = b.color;
         let step = b.step_in(values, piece);
         for k in 0..copies {
             let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
@@ -667,7 +756,7 @@ pub fn highlighted(bodies: &[Body], i: usize, color: [u8; 3]) -> Vec<Body> {
     let mut out = bodies.to_vec();
     if let Some(b) = out.get_mut(i) {
         b.color = color;
-        b.changes.clear();
+        b.changes.iter_mut().for_each(|c| c.color = None);
     }
     out
 }

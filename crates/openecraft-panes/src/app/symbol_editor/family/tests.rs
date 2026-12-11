@@ -347,10 +347,12 @@ fn the_preview_shows_the_result_split_by_where_it_comes_from() {
     let text = Prim::Text { pos: openecraft_core::geom::p(0.0, 0.0), text: "{count}".into(), size: 1.0, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle };
     let per = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el.clone()], repeat: Some(openecraft_core::geom::P { x: 5.0, y: 0.0 }), ..Default::default() };
     let u = UserSymbol { prims: vec![text], layers: vec![per], ..Default::default() };
-    let [around, own, _, copies] = result_prims(&u, &Row::Base, ("3", &[]), false);
-    assert_eq!((around.len(), own.len(), copies.len()), (1, 1, 2));
+    let [around, own, _, copies, around_repeated] = result_prims(&u, &Row::Base, ("3", &[]), false);
+    // Review R39.8: what is taken over from a layer repeated per piece is marked as such,
+    // as on the drawing area.
+    assert_eq!((around.len(), around_repeated.len(), own.len(), copies.len()), (0, 1, 1, 2));
     assert!(matches!(&own[0], Prim::Text { text, .. } if text == "{count}"));
-    let [_, own, _, _] = result_prims(&u, &Row::Base, ("3", &[]), true);
+    let [_, own, _, _, _] = result_prims(&u, &Row::Base, ("3", &[]), true);
     assert!(matches!(&own[0], Prim::Text { text, .. } if text == "3"));
 }
 
@@ -492,6 +494,6 @@ fn what_a_value_changes_of_others_is_told_apart_from_what_it_draws() {
     let (own, changed) = own_and_changed(&u, 0);
     assert_eq!(own, [ring]);
     assert_eq!(changed.len(), 1);
-    let [_, own, changed, _] = result_prims(&u, &Row::Option("lid".into()), ("1", &["lid".to_string()]), false);
+    let [_, own, changed, _, _] = result_prims(&u, &Row::Option("lid".into()), ("1", &["lid".to_string()]), false);
     assert_eq!((own.len(), changed.len()), (1, 1));
 }

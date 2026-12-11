@@ -39,15 +39,25 @@ fn a_line_taken_over_is_grey_and_yellow_in_turn() {
 }
 
 #[test]
-fn a_line_changed_by_the_value_is_grey_hatched_in_violet() {
-    let mut l = Lines::default();
-    let mut d = PatternDraw { inner: &mut l, mark: Mark::Changed };
-    d.line(p(0.0, 0.0), p(30.0, 0.0), 0.25, Ink::Line, false);
-    assert_eq!(l.0[0], (p(0.0, 0.0), p(30.0, 0.0), Ink::Color(GREY)));
-    let strokes: Vec<_> = l.0[1..].to_vec();
-    assert_eq!(strokes.len(), 5);
-    // Slanted across the line.
-    assert!(strokes.iter().all(|(a, b, ink)| *ink == Ink::Color(Mark::Changed.accent()) && (b.y - a.y).abs() > 1.0 && (b.x - a.x).abs() > 1.0));
+fn every_mark_has_the_same_pattern_only_its_colour_differs() {
+    // Review R39.2: not another direction or a hatching per mark, only another colour.
+    let lines = |mark: Mark| {
+        let mut l = Lines::default();
+        PatternDraw { inner: &mut l, mark }.line(p(0.0, 0.0), p(30.0, 0.0), 0.25, Ink::Line, false);
+        l.0
+    };
+    let inherited = lines(Mark::Inherited);
+    for m in [Mark::Changed, Mark::Repeated] {
+        let these = lines(m);
+        assert_eq!(these.len(), inherited.len());
+        for (a, b) in these.iter().zip(&inherited) {
+            assert_eq!((a.0, a.1), (b.0, b.1));
+            let colour = |i: Ink, mark: Mark| if i == Ink::Color(GREY) { 0 } else { assert_eq!(i, Ink::Color(mark.accent())); 1 };
+            assert_eq!(colour(a.2, m), colour(b.2, Mark::Inherited));
+        }
+        let (s, t) = (m.stripes(4.0), Mark::Inherited.stripes(4.0));
+        assert_eq!((s.dir, s.share, s.period), (t.dir, t.share, t.period));
+    }
 }
 
 #[test]
@@ -76,6 +86,6 @@ fn a_curve_of_short_pieces_keeps_its_pattern() {
     assert!((grey - 12.0).abs() < 1e-3, "grey {grey}");
     let mut l = Lines::default();
     PatternDraw { inner: &mut l, mark: Mark::Changed }.poly(&pts, false, 0.25, Ink::Line, false);
-    let strokes = l.0.iter().filter(|(_, _, i)| *i == Ink::Color(Mark::Changed.accent())).count();
-    assert_eq!(strokes, 5);
+    let violet: f32 = l.0.iter().filter(|(_, _, i)| *i == Ink::Color(Mark::Changed.accent())).map(|(a, b, _)| b.x - a.x).sum();
+    assert!((violet - 18.0).abs() < 1e-3, "violet {violet}");
 }

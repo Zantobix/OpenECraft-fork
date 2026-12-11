@@ -47,7 +47,7 @@ fn a_body_is_repeated_per_count_and_a_frame_grows_with_it() {
 fn a_body_is_there_under_its_condition_and_coloured_by_it() {
     let mut lid = body(Shape::Box { size: [1.0; 3] });
     lid.when = vec!["ip44|ip55".into()];
-    lid.changes = vec![BodyChange { when: vec!["ip55".into()], color: [1, 2, 3] }];
+    lid.changes = vec![BodyChange { when: vec!["ip55".into()], color: Some([1, 2, 3]), ..Default::default() }];
     assert!(mesh(std::slice::from_ref(&lid), &values(&[])).triangles.is_empty());
     assert_eq!(mesh(std::slice::from_ref(&lid), &values(&[("ip44", 1.0)])).colors[0], white());
     assert_eq!(mesh(std::slice::from_ref(&lid), &values(&[("ip55", 1.0)])).colors[0], [1, 2, 3]);
@@ -314,10 +314,37 @@ fn the_colours_under_a_condition_of_files_written_before_are_changes_by_the_valu
     // value makes, written as such, and shown and edited with the value.
     let old = r#"{"shape": "box", "size": [1, 1, 1], "recolor": [{"when": ["ip55"], "color": [1, 2, 3]}]}"#;
     let b: Body = serde_json::from_str(old).unwrap();
-    assert_eq!(b.change_by("ip55").map(|c| c.color), Some([1, 2, 3]));
+    assert_eq!(b.change_by("ip55").and_then(|c| c.color), Some([1, 2, 3]));
     assert_eq!(b.change_by("ip44"), None);
     let saved = serde_json::to_string(&b).unwrap();
     assert!(saved.contains("\"changes\"") && !saved.contains("recolor"), "{saved}");
     assert_eq!(b.color_in(&values(&[("ip55", 1.0)])), [1, 2, 3]);
     assert_eq!(b.color_in(&values(&[])), white());
+}
+
+#[test]
+fn a_body_taken_over_changed_while_a_value_is_edited_is_changed_by_that_value() {
+    // Review R39.5, R39.9: a colour, a place or a size set while value ip55 is edited is a
+    // change of the body by ip55, as a user makes it; nothing left over when it is undone.
+    let mut lid = body(Shape::Box { size: [10.0, 10.0, 2.0] });
+    let mut edited = lid.changed_by_value("ip55");
+    edited.color = [1, 2, 3];
+    edited.at = [0.0, 0.0, 5.0];
+    edited.set_size([10.0, 10.0, 4.0]);
+    lid.set_change_by("ip55", &edited);
+    let ch = lid.change_by("ip55").unwrap();
+    assert_eq!((ch.color, ch.at, ch.size), (Some([1, 2, 3]), Some([0.0, 0.0, 5.0]), Some([10.0, 10.0, 4.0])));
+    let with = lid.applied(&values(&[("ip55", 1.0)]));
+    assert_eq!((with.color, with.at, with.size()), ([1, 2, 3], [0.0, 0.0, 5.0], [10.0, 10.0, 4.0]));
+    assert!(with.changes.is_empty());
+    assert_eq!(lid.applied(&values(&[])).size(), [10.0, 10.0, 2.0]);
+    let m = mesh(std::slice::from_ref(&lid), &values(&[("ip55", 1.0)]));
+    assert_eq!((m.colors[0], m.bounds().1[2]), ([1, 2, 3], 9.0));
+    // Back as it was: the change goes.
+    lid.set_change_by("ip55", &lid.clone());
+    assert!(lid.changes.is_empty());
+    // A cylinder takes the size across as its diameter, along its axis as its length.
+    let mut c = body(Shape::Cylinder { r: 2.0, len: 3.0, axis: 2 });
+    c.set_size([8.0, 8.0, 6.0]);
+    assert_eq!(c.size(), [8.0, 8.0, 6.0]);
 }

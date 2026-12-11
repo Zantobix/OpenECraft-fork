@@ -1468,6 +1468,15 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let mine = se.changed_from.unwrap_or(u.prims.len()).min(u.prims.len());
     render::draw_prims(&mut d, &u.prims[..mine], &inst, Ink::Line);
     render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Changed }, &u.prims[mine..], &inst, Ink::Line);
+    // What the marks drawn mean, only those used (review R39.3).
+    let mut used = Vec::new();
+    for (i, _) in under.iter().enumerate() {
+        used.push(if se.repeated_under.get(i).copied().unwrap_or(false) { marks::Mark::Repeated } else { marks::Mark::Inherited });
+    }
+    if mine < u.prims.len() {
+        used.push(marks::Mark::Changed);
+    }
+    marks::painted_legend(&painter, rect, &used, pal.text);
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {
