@@ -63,7 +63,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "device_family",
-        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations, suggested texts and parameters (the variant and each option or group of options as a typed value); with a variant and options the part, symbols and marks they come to"),
+        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations, suggested texts and parameters (the variant and each option or group of options as a typed value), every field it holds itself (own); with a variant and options the part, symbols and marks they come to"),
         params: &[param("family", Kind::Str, FAMILY), optional("variant", Kind::Str, VARIANT), optional("options", Kind::Str, OPTIONS)],
         run: |c, a| device_family(c.project(), a),
     },
@@ -439,6 +439,9 @@ fn device_family(prj: &Project, a: &Args) -> Result<Value, String> {
     out["combinations"] = json!(combinations);
     out["texts"] = json!(families::texts(prj, key));
     out["parameters"] = json!(families::parameters(prj, key));
+    // Every field the family holds itself, as the project file keeps it (measured in R40:
+    // bodies, connections, constants, zero point, mounting and the rest could not be read).
+    out["own"] = serde_json::to_value(f).unwrap_or(Value::Null);
     let variant = a.str("variant").unwrap_or_default().trim().to_string();
     out["resolved"] = match families::resolve(prj, key, &variant, &options_arg(a).unwrap_or_default()) {
         Ok(r) => json!({ "variant": r.variant, "options": r.options, "part": r.part, "accessories": r.accessories, "plan_symbol": r.plan_symbol, "schematic_symbol": r.schematic_symbol, "marks": r.marks }),
