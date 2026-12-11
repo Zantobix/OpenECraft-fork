@@ -384,22 +384,29 @@ fn a_family_may_be_mounted_on_several_and_is_drawn_on_the_first() {
 #[test]
 fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
     // Reviews R39.1, R39.20: the names of the schematic's connection points, a point on the
-    // 3D model each, inherited by name.
+    // 3D model each; an own list is all of them (R39.18), made from the base's.
     use openecraft_core::model::families::Connection;
     let mut prj = Project::default();
     let copy = families::derive(&prj, families::get(&prj, "socket.schuko").unwrap());
     let k = copy.key.clone();
     prj.property_db.families.push(copy);
     let own = families::own_connections(&mut prj, &k).unwrap();
-    own.push(Connection { name: "L".into(), at: Some([1.0, 2.0, 3.0]), when: Vec::new() });
+    assert_eq!(own.len(), 3);
+    own[0].at = Some([1.0, 2.0, 3.0]);
+    own[1].at = None;
     own.push(Connection { name: "USB".into(), at: Some([0.0; 3]), when: vec!["usb".into()] });
-    own.push(Connection { name: "N".into(), at: None, when: Vec::new() });
+    let pe = own[2].at.unwrap();
     let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
     let zero = families::zero_of(&prj, &k);
     let points = families::connection_points(&prj, &choice);
-    assert_eq!(points, [("L".to_string(), [1.0 - zero[0], 2.0 - zero[1], 3.0 - zero[2]])], "not placed and not chosen left out");
+    let at = |q: [f32; 3]| [q[0] - zero[0], q[1] - zero[1], q[2] - zero[2]];
+    assert_eq!(points, [("L".to_string(), at([1.0, 2.0, 3.0])), ("PE".to_string(), at(pe))], "not placed and not chosen left out");
     let names: Vec<String> = families::connections_of(&prj, &k).into_iter().map(|c| c.name).collect();
-    assert_eq!(names, ["L", "N", "PE", "USB"], "those of the base replaced by name");
+    // A connection removed stays removed.
+    families::own_connections(&mut prj, &k).unwrap().retain(|c| c.name != "N");
+    let after: Vec<String> = families::connections_of(&prj, &k).into_iter().map(|c| c.name).collect();
+    assert_eq!(after, ["L", "PE", "USB"]);
+    assert_eq!(names, ["L", "N", "PE", "USB"]);
 }
 
 #[test]

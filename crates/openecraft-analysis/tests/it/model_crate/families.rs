@@ -816,3 +816,16 @@ fn a_family_without_a_number_shows_one_piece_whatever_its_variant() {
     let schuko = FamilyChoice { family: "socket.schuko".into(), variant: "3".into(), ..Default::default() };
     assert_eq!(body_values(&prj, &schuko).get(COUNT_PARAMETER), Some(&3.0));
 }
+
+#[test]
+fn the_connections_of_the_built_in_families_have_points_on_their_3d_models() {
+    // Review R39.18: every built-in family with a 3D model of bodies has its connections
+    // placed on it; the CEE socket outlet its five.
+    let prj = Project::default();
+    for f in openecraft_core::families::builtin().iter().filter(|f| !openecraft_core::families::bodies_of(&prj, &f.key).is_empty()) {
+        let list = openecraft_core::families::connections_of(&prj, &f.key);
+        assert!(!list.is_empty() && list.iter().all(|c| c.at.is_some()), "{}: {list:?}", f.key);
+    }
+    let names: Vec<String> = openecraft_core::families::connections_of(&prj, "socket.cee").into_iter().map(|c| c.name).collect();
+    assert_eq!(names, ["L1", "L2", "L3", "N", "PE"]);
+}

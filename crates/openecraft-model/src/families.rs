@@ -130,7 +130,10 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // is known to every socket outlet.
     socket.constants.insert("pin".into(), 0.0);
     // The connections of the schematic symbol, one list with the 3D model (review R39.18).
-    socket.connections = ["L", "N", "PE"].map(|n| crate::model::families::Connection { name: n.into(), ..Default::default() }).to_vec();
+    // Their points on the 3D model (R39.18): the terminals behind the contacts and the
+    // earth (in the flush box, as the bodies count: the frame at z 0).
+    let at = |name: &str, at: [f32; 3]| crate::model::families::Connection { name: name.into(), at: Some(at), ..Default::default() };
+    socket.connections = vec![at("L", [32.3, 40.0, -8.0]), at("N", [47.7, 40.0, -8.0]), at("PE", [40.0, 55.0, -8.0])];
     v.push(socket);
 
     // Type F (Schuko), the socket outlet of most of Europe; its key stays from the time it
@@ -173,6 +176,12 @@ fn builtin_families() -> Vec<DeviceFamily> {
     cee.variants = vec![variant("16", "16 A", "GEN.SOCKET-CEE-16-5P", ""), variant("32", "32 A", "GEN.SOCKET-CEE-32-5P", "")];
     // A body of its own, not that of the socket outlets with earthing clips.
     cee.bodies = Some(openecraft_parts::bodies::cee_outlet().to_vec());
+    // Three-phase: five terminals at the back of the housing (R39.18).
+    cee.connections = [("L1", 33.0), ("L2", 41.0), ("L3", 49.0), ("N", 57.0)]
+        .map(|(n, x)| crate::model::families::Connection { name: n.into(), at: Some([x, 40.0, 4.0]), ..Default::default() })
+        .into_iter()
+        .chain(std::iter::once(crate::model::families::Connection { name: "PE".into(), at: Some([45.0, 60.0, 4.0]), ..Default::default() }))
+        .collect();
     v.push(cee);
 
     let mut switch = family("switch", tr_const!("Installation switch"), "");
@@ -1182,10 +1191,12 @@ pub fn own_bodies<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<ope
     Ok(f.bodies.get_or_insert(list))
 }
 
-/// The connections of family `key` with those of its base families (one of a name of the
-/// family replaces one of a base), in the order of the base's first (reviews R39.1, R39.20).
+/// The connections of family `key`: its own list, else that of the nearest base family
+/// with one (reviews R39.1, R39.20).
 pub fn connections_of(prj: &Project, key: &str) -> Vec<crate::model::families::Connection> {
-    inherited(prj, key, |f| &f.connections, |c| &c.name).into_iter().map(|(_, c)| c.clone()).collect()
+    // A list of its own is all of them (R39.18: the CEE socket outlet has L1, L2, L3 and
+    // no L; a connection removed in the editor stays removed), else the base's.
+    lineage(prj, key).into_iter().find(|f| !f.connections.is_empty()).map(|f| f.connections.clone()).unwrap_or_default()
 }
 
 /// The connections of family `key` as its own, to be changed (made from the inherited

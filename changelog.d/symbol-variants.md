@@ -175,3 +175,6 @@
   `{count}`; points of connections are given from the zero point like the places of
   the bodies; a family with a number edits its base configuration in 3D; the hints
   name the marks of the legend.
+- The connections of the built-in socket outlets have their points on the 3D model;
+  the CEE socket outlet has L1, L2, L3, N and PE. A family's own list of connections
+  is all of them (a connection removed stays removed).
