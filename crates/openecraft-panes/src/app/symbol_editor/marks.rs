@@ -110,7 +110,9 @@ impl PatternDraw<'_> {
         (6.0 / px).clamp(0.05, 50.0)
     }
 
-    fn piece(&mut self, a: P, b: P, width: f32) {
+    /// The piece of a path from `a` to `b` that starts `s0` along the path: the pattern
+    /// runs on from one piece to the next, so that a curve of short pieces keeps it.
+    fn piece(&mut self, a: P, b: P, s0: f32, width: f32) {
         let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
         let (grey, accent) = (Ink::Color(GREY), Ink::Color(self.mark.accent()));
         if len <= 1e-6 {
@@ -124,7 +126,7 @@ impl PatternDraw<'_> {
                 self.inner.line(a, b, width, grey, false);
                 let (ux, uy) = ((b.x - a.x) / len, (b.y - a.y) / len);
                 let h = per * 0.45;
-                let mut t = per * 0.5;
+                let mut t = ((s0 - per * 0.5) / per).ceil() * per + per * 0.5 - s0;
                 while t < len {
                     let c = at(t);
                     let (dx, dy) = ((ux - uy) * h, (uy + ux) * h);
@@ -134,14 +136,22 @@ impl PatternDraw<'_> {
             }
             Mark::Inherited | Mark::Repeated => {
                 let mut t = 0.0;
-                let mut on = true;
                 while t < len {
-                    let next = (t + per).min(len);
-                    self.inner.line(at(t), at(next), width, if on { accent } else { grey }, false);
-                    on = !on;
+                    let k = ((s0 + t) / per + 1e-4).floor();
+                    let next = ((k + 1.0) * per - s0).min(len);
+                    self.inner.line(at(t), at(next), width, if k as i64 % 2 == 0 { accent } else { grey }, false);
                     t = next;
                 }
             }
+        }
+    }
+
+    /// The pieces of a path through `pts`, the pattern running on along it.
+    fn path(&mut self, pts: &[P], width: f32) {
+        let mut s = 0.0;
+        for w in pts.windows(2) {
+            self.piece(w[0], w[1], s, width);
+            s += ((w[1].x - w[0].x).powi(2) + (w[1].y - w[0].y).powi(2)).sqrt();
         }
     }
 }
@@ -151,7 +161,7 @@ impl Draw for PatternDraw<'_> {
         self.inner.view()
     }
     fn line(&mut self, a: P, b: P, width: f32, _: Ink, _: bool) {
-        self.piece(a, b, width);
+        self.piece(a, b, 0.0, width);
     }
     fn poly(&mut self, pts: &[P], closed: bool, width: f32, _: Ink, fill: bool) {
         if fill {
@@ -159,11 +169,12 @@ impl Draw for PatternDraw<'_> {
             faint.iter_mut().for_each(|c| *c = c.saturating_add(70));
             self.inner.poly(pts, closed, 0.0, Ink::Color(faint), true);
         }
-        for w in pts.windows(2) {
-            self.piece(w[0], w[1], width);
-        }
         if closed && pts.len() > 2 {
-            self.piece(pts[pts.len() - 1], pts[0], width);
+            let mut ring = pts.to_vec();
+            ring.push(pts[0]);
+            self.path(&ring, width);
+        } else {
+            self.path(pts, width);
         }
     }
     fn circle(&mut self, c: P, r: f32, width: f32, ink: Ink, fill: bool) {

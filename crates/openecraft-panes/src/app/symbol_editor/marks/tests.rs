@@ -64,3 +64,18 @@ fn the_marks_of_a_model_are_stripes_and_no_colour_of_a_body_is_taken_for_one() {
     assert!(mesh.colors.contains(&Mark::Inherited.accent()) && mesh.colors.contains(&GREY));
     assert!(!mesh.colors.contains(&Mark::Inherited.key()));
 }
+
+#[test]
+fn a_curve_of_short_pieces_keeps_its_pattern() {
+    // Review R38.17: an arc is drawn as many short lines, each shorter than a piece of the
+    // pattern; it was yellow all along, as every line started the pattern anew.
+    let pts: Vec<P> = (0..=30).map(|i| p(i as f32, 0.0)).collect();
+    let mut l = Lines::default();
+    PatternDraw { inner: &mut l, mark: Mark::Inherited }.poly(&pts, false, 0.25, Ink::Line, false);
+    let grey: f32 = l.0.iter().filter(|(_, _, i)| *i == Ink::Color(GREY)).map(|(a, b, _)| b.x - a.x).sum();
+    assert!((grey - 12.0).abs() < 1e-3, "grey {grey}");
+    let mut l = Lines::default();
+    PatternDraw { inner: &mut l, mark: Mark::Changed }.poly(&pts, false, 0.25, Ink::Line, false);
+    let strokes = l.0.iter().filter(|(_, _, i)| *i == Ink::Color(Mark::Changed.accent())).count();
+    assert_eq!(strokes, 5);
+}
