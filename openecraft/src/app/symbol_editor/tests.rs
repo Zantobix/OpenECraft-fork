@@ -39,3 +39,17 @@ fn looking_at_a_family_with_a_number_changes_nothing() {
         assert!(!app.library.unsaved(), "{row:?} {view:?}");
     }
 }
+
+/// Review R38.20: a click on a card picture changes the view within the frame; the
+/// drawings were taken for the view before, so they are shown for it, both of them.
+#[test]
+fn both_drawings_stay_shown_for_the_view_they_were_taken_for() {
+    let named = |n: &str| UserSymbol { name: n.into(), ..Default::default() };
+    // Taken in the plan view: the plan is the one edited, the schematic the stored one.
+    let edited = Some(named("plan"));
+    let (plan, schematic): (StoredDrawing, StoredDrawing) = (None, Some((named("schematic"), false)));
+    let names = |view| shown_drawings(view, &edited, (&plan, &schematic)).map(|d| d.map(|u| u.name.clone()));
+    assert_eq!(names(View::Plan), [Some("plan".to_string()), Some("schematic".to_string())]);
+    // Asked with the view the click switched to, the plan was missing for one frame.
+    assert_eq!(names(View::Schematic)[0], None);
+}

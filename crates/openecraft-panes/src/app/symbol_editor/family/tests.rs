@@ -370,12 +370,62 @@ fn the_preview_is_docked_below_what_is_in_the_panel_and_taken_out_again() {
 }
 
 #[test]
-fn the_3d_preview_takes_half_of_the_height_and_shrinks_with_the_pane() {
-    // Review R37.1, R37.7: 3D the upper half, the drawings the lower one, also when the
-    // pane is pushed down.
-    assert_eq!(preview_split(600.0), (300.0, 300.0));
-    assert_eq!(preview_split(101.0), (50.0, 50.0));
+fn the_3d_preview_takes_two_thirds_of_the_height_and_shrinks_with_the_pane() {
+    // Review R38.6 (R37.1 before: half): 3D the upper two thirds, the drawings the lower
+    // third, also when the pane is pushed down (R37.7).
+    assert_eq!(preview_split(600.0), (400.0, 200.0));
+    assert_eq!(preview_split(101.0), (68.0, 33.0));
     assert_eq!(preview_split(-5.0), (0.0, 0.0));
+}
+
+#[test]
+fn dragging_the_line_of_the_panel_at_the_right_leaves_that_at_the_left() {
+    // Review R38.8 (video 1): the lines between the panes of both panels had the same id,
+    // so that the line between the parameters and the preview moved the one between the
+    // structure and the properties as well.
+    let mut left = left_tree();
+    let mut right = side_tree();
+    side_keep(&mut right, SidePane::Preview, true);
+    let shares = |t: &egui_tiles::Tree<SidePane>| -> Vec<f32> {
+        t.tiles.tiles().filter_map(|tile| match tile {
+            egui_tiles::Tile::Container(egui_tiles::Container::Linear(l)) => Some(l.children.iter().map(|c| l.shares[*c]).collect::<Vec<f32>>()),
+            _ => None,
+        }).flatten().collect()
+    };
+    let before = (shares(&left), shares(&right));
+    let ctx = egui::Context::default();
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+    let frame = |events: Vec<egui::Event>, left: &mut egui_tiles::Tree<SidePane>, right: &mut egui_tiles::Tree<SidePane>| {
+        let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            ui.horizontal_top(|ui| {
+                for tree in [&mut *left, &mut *right] {
+                    ui.vertical(|ui| {
+                        ui.set_width(300.0);
+                        let mut draw = |_: &mut egui::Ui, _: SidePane| {};
+                        let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
+                        ui.allocate_ui(egui::vec2(300.0, 500.0), |ui| tree_ui(ui, tree, &mut behavior));
+                    });
+                }
+            });
+        });
+        out.textures_delta.clear();
+    };
+    frame(Vec::new(), &mut left, &mut right);
+    // The line of the panel at the right: where its two parts meet.
+    let line = right.tiles.tiles().find_map(|t| match t {
+        egui_tiles::Tile::Container(egui_tiles::Container::Linear(l)) => right.tiles.rect(l.children[0]).map(|r| egui::pos2(r.center().x, r.bottom() + 1.0)),
+        _ => None,
+    }).expect("the line between parameters and preview");
+    let press = |at: egui::Pos2, down: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: down, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(line)], &mut left, &mut right);
+    frame(vec![press(line, true)], &mut left, &mut right);
+    for k in 1..=6 {
+        frame(vec![egui::Event::PointerMoved(line + egui::vec2(0.0, 10.0 * k as f32))], &mut left, &mut right);
+    }
+    frame(vec![press(line + egui::vec2(0.0, 60.0), false)], &mut left, &mut right);
+    assert_ne!(shares(&right), before.1, "the line dragged moved");
+    assert_eq!(shares(&left), before.0, "the other panel stayed");
 }
 
 #[test]

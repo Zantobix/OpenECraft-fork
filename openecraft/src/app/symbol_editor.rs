@@ -416,6 +416,9 @@ impl App {
             se.look.clone_from(&look);
         }
         let current = drawing(prj, &se.doc, se.view);
+        // The view the drawings were taken for (review R38.20): a click on a picture changes
+        // `se.view` within the frame, the drawings stay those of this view until the next.
+        let shown_view = se.view;
         // Both drawings for the pictures in the lists (the edited one as it is edited below).
         // (in the 3D view neither drawing is edited: both are needed).
         let plan = if se.view == View::Plan { None } else { drawing(prj, &se.doc, View::Plan) };
@@ -478,14 +481,14 @@ impl App {
                         let mut draw = |ui: &mut egui::Ui, pane: SidePane| match pane {
                             SidePane::Settings => settings_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits),
                             SidePane::Preview => {
-                                let d = shown_drawings(se.view, &edited, (&plan, &schematic));
+                                let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
                                 preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                             }
                             _ => structure_list(ui, prj, se, &look, &mut edited, &mut edits),
                         };
                         let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
                         let height = ui.available_height().max(200.0);
-                        ui.allocate_ui(vec2(lw, height), |ui| ltree.ui(&mut behavior, ui));
+                        ui.allocate_ui(vec2(lw, height), |ui| tree_ui(ui, &mut ltree, &mut behavior));
                         out = behavior.request;
                     });
                     // Its edge: dragged, it widens or narrows the panel.
@@ -514,11 +517,11 @@ impl App {
                 ui.vertical(|ui| {
                     ui.set_width(lw);
                     let mut tree = lone_tree(SidePane::Preview, "symed_lone_left");
-                    let d = shown_drawings(se.view, &edited, (&plan, &schematic));
+                    let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
                     let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                     let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
                     let height = ui.available_height().max(200.0);
-                    ui.allocate_ui(vec2(lw, height), |ui| tree.ui(&mut behavior, ui));
+                    ui.allocate_ui(vec2(lw, height), |ui| tree_ui(ui, &mut tree, &mut behavior));
                     request = behavior.request;
                 });
                 let (edge, drag) = ui.allocate_exact_size(vec2(8.0, ui.available_height()), Sense::drag());
@@ -664,33 +667,9 @@ impl App {
                                     openecraft_core::parts::reference::Reference::Rail => tr("Mounting rail TS35, as in the panel layout"),
                                     _ => tr("Wall"),
                                 };
-                                ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through, and the zero point of its model (red x, green y, blue z): the point by which it is placed, at the face of the wall. The mounting is set in the overview of the family."));
+                                ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        // The zero point of the family's model (R33.3): typed or picked, the
-                        // pick snapping to corners and middles (R34.1).
-                        if let Some(f) = family_key.as_deref().filter(|k| !families::bodies_of(prj, k).is_empty()).and_then(|k| families::get(prj, k)) {
-                            ui.horizontal_wrapped(|ui| {
-                                ui.label(tr("Zero point (mm)")).on_hover_text(tr("The point of the model that sits at the mounting reference: for a flush-mounted device the face of the wall in the middle of the box. The places of the bodies count from it."));
-                                let mut zero = families::zero_of(prj, &f.key);
-                                let mut changed = false;
-                                for v in zero.iter_mut() {
-                                    changed |= ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1)).changed();
-                                }
-                                if zero != [0.0; 3] && ui.small_button(tr("Reset")).clicked() {
-                                    zero = [0.0; 3];
-                                    changed = true;
-                                }
-                                if changed {
-                                    let mut own = families::editable(f);
-                                    own.zero = zero;
-                                    edits.push(Edit::Family(Box::new(own)));
-                                }
-                                if se.zero_pick {
-                                    ui.colored_label(ui.visuals().selection.stroke.color, tr("Click on the model to set the zero point"));
-                                }
-                            });
-                        }
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -706,11 +685,12 @@ impl App {
                                     _ => None,
                                 };
                                 let drawn = with.as_ref().unwrap_or(mesh);
-                                // Over the model: the axes of the zero point (always on top,
-                                // R34.20), the points to snap to, the arrows of the body chosen.
+                                // With the model: the axes of the zero point (hidden by the bodies,
+                                // R38.1), the points to snap to, the arrows of the body chosen.
                                 let overlay = match family_key.as_deref().filter(|_| made.is_some()) {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
-                                        axes: Some([0.0; 3]),
+                                        // Only while the zero point is picked (R38.1).
+                                        axes: se.zero_pick.then_some([0.0; 3]),
                                         snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
                                         // The arrows only with the tool Move (R36.9).
                                         gizmo: se.body.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), i)),
@@ -718,6 +698,8 @@ impl App {
                                         compact: false,
                                         // The wall and the rail always seen through (R37.15, R37.16).
                                         see_through: SEEN_THROUGH.to_vec(),
+                                        // Fitted to the device, not to the wall (R38.7).
+                                        frame: Some(mesh.bounds()),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
@@ -725,8 +707,19 @@ impl App {
                                 if !ui.ctx().text_edit_focused() {
                                     let (v, m) = ui.input(|i| (i.key_pressed(egui::Key::V) || i.key_pressed(egui::Key::Escape), i.key_pressed(egui::Key::M)));
                                     se.moving = tool_after_key(se.moving, v, m);
+                                    if v || m {
+                                        se.zero_pick = false;
+                                    }
                                 }
+                                let corner = ui.cursor().min;
                                 let view = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
+                                // The menu of the tool Pick zero point (R38.2): picked on the
+                                // model or typed with an offset, over the top left of the view.
+                                if let (true, Some(k)) = (se.zero_pick, family_key.as_deref()) {
+                                    if let Some(own) = zero_menu(ctx, corner, prj, k, &mut se.zero_pick) {
+                                        edits.push(Edit::Family(Box::new(own)));
+                                    }
+                                }
                                 if !view.drawn {
                                     openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
                                 }
@@ -766,7 +759,6 @@ impl App {
                                                 own.zero = std::array::from_fn(|i| ((q[i] + zero[i]) * 10.0).round() / 10.0);
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
-                                            se.zero_pick = false;
                                         }
                                         (None, Some((_, at))) if se.zero_pick => {
                                             if let Some(f) = families::get(prj, k) {
@@ -774,7 +766,6 @@ impl App {
                                                 own.zero = picked_zero(families::zero_of(prj, k), at);
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
-                                            se.zero_pick = false;
                                         }
                                         (_, Some((i, _))) => {
                                             se.body = Some(i);
@@ -845,7 +836,7 @@ impl App {
                                 continue;
                             }
                             let u = match view {
-                                _ if view == se.view => edited.as_ref(),
+                                _ if view == shown_view => edited.as_ref(),
                                 View::Plan => plan.as_ref().map(|(u, _)| u),
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
@@ -894,7 +885,7 @@ impl App {
                                 continue;
                             }
                             let u = match view {
-                                _ if view == se.view => edited.as_ref(),
+                                _ if view == shown_view => edited.as_ref(),
                                 View::Plan => plan.as_ref().map(|(u, _)| u),
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
@@ -911,7 +902,7 @@ impl App {
                 let mut draw = |ui: &mut egui::Ui, pane: SidePane, se: &mut SymbolEditor| match pane {
                 SidePane::Structure | SidePane::Settings => {}
                 SidePane::Preview => {
-                    let d = shown_drawings(se.view, &edited, (&plan, &schematic));
+                    let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
                     preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                 }
                 SidePane::Parameters => {
@@ -1220,7 +1211,7 @@ impl App {
                                         // installation plan and the schematic each their own), that of
                                         // their layers repeated per piece; which layers, chosen here.
                                         for (view, which) in [(View::Plan, drawings::Drawing::Plan), (View::Schematic, drawings::Drawing::Schematic)] {
-                                            let u = if se.view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
+                                            let u = if shown_view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
                                             ui.add_space(4.0);
                                             ui.label(tr_fmt!("Offset {} (mm)", tr(view.title()))).on_hover_text(tr("How far each further piece is moved in this drawing: all elements of the layers repeated per piece (chosen with the menu beside it)"));
                                             ui.vertical(|ui| {
@@ -1394,7 +1385,7 @@ impl App {
                     let mut pane_draw = |ui: &mut egui::Ui, pane: SidePane| draw(ui, pane, &mut *se);
                     let mut behavior = SideTabs { draw: &mut pane_draw, request: None, floating: false };
                     let height = ui.available_height().max(200.0);
-                    ui.allocate_ui(vec2(side, height), |ui| tree.ui(&mut behavior, ui));
+                    ui.allocate_ui(vec2(side, height), |ui| tree_ui(ui, &mut tree, &mut behavior));
                     behavior.request
                 };
                 // Floating panes: windows inside the editor, docked back by a button.
@@ -1448,11 +1439,11 @@ impl App {
             let mut request = None;
             egui::Window::new(tr("Preview")).id(egui::Id::unique("symed_preview_window")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-360.0, 160.0)).show(ctx, |ui| {
                 let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
-                let d = shown_drawings(se.view, &edited, (&plan, &schematic));
+                let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
                 let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                 let mut behavior = SideTabs { draw: &mut draw, request: None, floating: true };
                 let size = ui.available_size().max(vec2(200.0, 240.0));
-                ui.allocate_ui(size, |ui| tree.ui(&mut behavior, ui));
+                ui.allocate_ui(size, |ui| tree_ui(ui, &mut tree, &mut behavior));
                 request = behavior.request;
             });
             if let Some(r) = request {
@@ -1630,6 +1621,49 @@ fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits
     }
 }
 
+/// The menu of the tool Pick zero point (review R38.2) over the 3D view at `corner`: what
+/// a click on the model does, the zero point of family `k` typed as x, y, z with its
+/// offset, back to 0 and the tool left (`picking`). Gives the family changed.
+fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::model::Project, k: &str, picking: &mut bool) -> Option<openecraft_core::model::families::DeviceFamily> {
+    let f = families::get(prj, k)?;
+    let mut zero = families::zero_of(prj, k);
+    let mut changed = false;
+    egui::Area::new(egui::Id::unique("symed_zero_menu")).order(egui::Order::Foreground).fixed_pos(corner + vec2(8.0, 8.0)).show(ctx, |ui| {
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.set_max_width(260.0);
+            ui.horizontal(|ui| {
+                ui.strong(tr("Zero point"));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if icons::button(ui, Icon::Close, tr("Leave the tool (Esc)")).clicked() {
+                        *picking = false;
+                    }
+                });
+            });
+            ui.add(egui::Label::new(RichText::new(tr("Click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point). Or type where it lies, from the zero point so far:")).weak().small()).wrap());
+            ui.horizontal(|ui| {
+                for (v, axis) in zero.iter_mut().zip(["x ", "y ", "z "]) {
+                    changed |= ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1).prefix(axis).suffix(" mm")).changed();
+                }
+            });
+            ui.add(egui::Label::new(RichText::new(tr("x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it")).weak().small()).wrap());
+            ui.horizontal(|ui| {
+                if ui.add_enabled(zero != [0.0; 3], egui::Button::new(tr("Reset"))).clicked() {
+                    zero = [0.0; 3];
+                    changed = true;
+                }
+                if ui.button(tr("Done")).clicked() {
+                    *picking = false;
+                }
+            });
+        });
+    });
+    changed.then(|| {
+        let mut own = families::editable(f);
+        own.zero = zero;
+        own
+    })
+}
+
 /// A drawing as `family::drawing` gives it, with whether the project has it already.
 type StoredDrawing = Option<(UserSymbol, bool)>;
 
@@ -1676,7 +1710,9 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     let plook = se.preview.look(look, counted);
     ui.horizontal_wrapped(|ui| {
         preview_icons(ui, &mut se.preview);
-        if family && icons::toggle_button(ui, Icon::Rotate, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
+        // A lock (review R38.5): the preview locked to the turn of the 3D view.
+        let lock = if se.preview_linked { Icon::Lock } else { Icon::Unlock };
+        if family && icons::toggle_button(ui, lock, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
             se.preview_linked = !se.preview_linked;
         }
         if let Some(range) = counted {
@@ -1712,7 +1748,8 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
                         };
                         let drawn = with.as_ref().unwrap_or(&mesh);
                         let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
-                        let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), ..Default::default() };
+                        // Fitted to the device, not to the wall around it (R38.7).
+                        let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(mesh.bounds()), ..Default::default() };
                         if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay).drawn {
                             openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
                         }

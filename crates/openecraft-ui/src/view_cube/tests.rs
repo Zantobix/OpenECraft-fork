@@ -113,3 +113,19 @@ fn the_axes_are_drawn() {
     out.textures_delta.clear();
     assert!(out.shapes.len() >= 7, "three lines, three letters and a dot");
 }
+
+#[test]
+fn the_cube_shows_its_axes_in_red_green_and_blue_with_their_names() {
+    // Review R38.3: the large and the small cube name the axes and colour them.
+    assert!(ViewCube::full().axes && ViewCube::small().axes);
+    // Seen from the front, x runs to the right, y up, z out of the screen (not seen along
+    // it, so it stays at the corner); beyond the cube.
+    let proj = Projection::new(0.0, 0.0, C, 30.0);
+    let lines = axis_lines(&proj);
+    assert_eq!(lines.iter().map(|l| l.4).collect::<Vec<_>>(), ["x", "y", "z"]);
+    let (from, to, at, colour, _) = lines[0];
+    assert!(to.x > C.x + 30.0 && (to.y - from.y).abs() < 1e-3 && at.x > to.x, "x to the right beyond the cube");
+    assert!(colour.r() > colour.g() && colour.r() > colour.b());
+    assert!(lines[1].1.y < C.y - 30.0, "y up");
+    assert!(lines[1].3.g() > lines[1].3.r() && lines[2].3.b() > lines[2].3.r());
+}

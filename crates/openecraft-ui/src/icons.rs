@@ -168,6 +168,8 @@ pub enum Icon {
     Float,
     Dot,
     Dots,
+    /// Two columns of three dots: a handle to drag a card by (review R38.15).
+    Grip,
     Keyboard,
     Book,
     Unplaced,
@@ -200,7 +202,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 183] = [
+    pub const ALL: [Icon; 184] = [
         Icon::File, Icon::FileNew, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -217,7 +219,7 @@ impl Icon {
         Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
         Icon::Mounting, Icon::Tablet, Icon::Star, Icon::StarFilled, Icon::Pin, Icon::Close, Icon::Filter, Icon::Tree, Icon::List,
         Icon::Lock, Icon::Unlock, Icon::Freeze, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::Float,
-        Icon::Dot, Icon::Dots, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
+        Icon::Dot, Icon::Dots, Icon::Grip, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
         Icon::ZoomOut,
         Icon::Building,
         Icon::DeviceBox,
@@ -416,6 +418,7 @@ impl Icon {
             Icon::Float => "R 2 4.5 9.5 9.5 ; M 8.5 1.5 14.5 1.5 14.5 7.5 ; M 14.5 1.5 7.5 8.5",
             Icon::Dot => "D 8 8 3.5",
             Icon::Dots => "D 3.5 8 1.1 ; D 8 8 1.1 ; D 12.5 8 1.1",
+            Icon::Grip => "D 6 3.5 1.2 ; D 10 3.5 1.2 ; D 6 8 1.2 ; D 10 8 1.2 ; D 6 12.5 1.2 ; D 10 12.5 1.2",
             Icon::Keyboard => "R 1.5 4 13 8 ; M 4 10 12 10 ; D 4 7 0.7 ; D 6.5 7 0.7 ; D 9 7 0.7 ; D 11.5 7 0.7",
             Icon::Book => "P 8 4 2 2.5 2 13 8 14.5 ; P 8 4 14 2.5 14 13 8 14.5",
             Icon::Unplaced => "M 1.5 4 1.5 1.5 4 1.5 ; M 6 1.5 8 1.5 9.5 1.5 9.5 4 ; M 9.5 6 9.5 9.5 6 9.5 ; M 4 9.5 1.5 9.5 1.5 6 ; M 12 8 12 14.5 ; M 8.5 11.5 15 11.5",

@@ -5,6 +5,7 @@
 //! (`openecraft_ui::part_editor::mesh_preview`).
 
 use super::gpu3d::{Camera, Frame, Gpu};
+use crate::gestures::MouseAction;
 use super::scene3d::{Scene3d, SceneFace, SceneSide, EQUIPMENT};
 use egui::{Color32, Sense};
 use openecraft_core::parts::vec3::{self, cross, dot, norm, sub, Orbit};
@@ -69,11 +70,17 @@ fn camera(mesh: &Mesh3d, turn: (f32, f32, f32), size: egui::Vec2) -> Camera {
 }
 
 /// [`camera`] for a model within `(lo, hi)`.
-fn camera_of((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f32), size: egui::Vec2) -> Camera {
+fn camera_of(bounds: ([f32; 3], [f32; 3]), turn: (f32, f32, f32), size: egui::Vec2) -> Camera {
+    camera_moved(bounds, turn, [0.0; 3], size)
+}
+
+/// [`camera_of`] looking at a point moved by `pan` (mm) from the middle of the model
+/// (review R38.16: the view moved with the middle mouse button, as in the editor).
+fn camera_moved((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f32), pan: [f32; 3], size: egui::Vec2) -> Camera {
     let c = [
-        (lo[0] + hi[0]) / 2.0,
-        (lo[1] + hi[1]) / 2.0,
-        (lo[2] + hi[2]) / 2.0,
+        (lo[0] + hi[0]) / 2.0 + pan[0],
+        (lo[1] + hi[1]) / 2.0 + pan[1],
+        (lo[2] + hi[2]) / 2.0 + pan[2],
     ];
     let radius = (0..3)
         .map(|i| (hi[i] - lo[i]).powi(2))
@@ -123,8 +130,8 @@ pub struct MeshView {
 /// R34.13, R34.20), in the coordinates of the mesh.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Overlay {
-    /// The zero point: its axes (red x, green y, blue z) drawn over the model, never
-    /// hidden by it.
+    /// The zero point: its axes (red x, green y, blue z) with their names, hidden where the
+    /// model lies in front of them (review R38.1; only while it is picked).
     pub axes: Option<[f32; 3]>,
     /// Points a click snaps to while the pointer is near one (a marker shows which).
     pub snaps: Vec<[f32; 3]>,
@@ -134,23 +141,79 @@ pub struct Overlay {
     /// turned together (review R35.9, the preview window coupled to the view); `None`: a
     /// place of its own.
     pub turn: Option<egui::Id>,
-    /// A small cube in a strip of its own at the right, the model fitted beside it (review
-    /// R36.7: the preview, where the large cube covered the model).
+    /// The small cube with its buttons, over the model at the top right (the preview;
+    /// review R38.7: the model fills the whole view, the cube may cover it).
     pub compact: bool,
     /// The faces of these colours are seen through (review R37.15: the wall and the
     /// mounting rail, always).
     pub see_through: Vec<[u8; 3]>,
+    /// What the view is fitted to (review R38.7: the device, not the wall around it);
+    /// `None`: the whole model.
+    pub frame: Option<([f32; 3], [f32; 3])>,
 }
 
-/// Where the model is drawn in the view `rect` and where the view cube `cube` sits: over
-/// the model at the top right, or (`compact`) in a strip of its own beside it.
-pub fn cube_place(rect: egui::Rect, cube: egui::Vec2, compact: bool) -> (egui::Rect, egui::Pos2) {
-    let centre = rect.right_top() + egui::vec2(-cube.x / 2.0 - 4.0, cube.y / 2.0 + 4.0);
-    if !compact {
-        return (rect, centre);
+/// Where the model is drawn in the view `rect` and where the view cube `cube` sits: the
+/// model fills the view, the cube over it at the top right (review R38.7: also the small
+/// one of the preview, whose strip of its own cut the model off).
+pub fn cube_place(rect: egui::Rect, cube: egui::Vec2) -> (egui::Rect, egui::Pos2) {
+    (rect, rect.right_top() + egui::vec2(-cube.x / 2.0 - 4.0, cube.y / 2.0 + 4.0))
+}
+
+/// The axes of the zero point `o` as thin bars `len` mm long (red x, green y, blue z),
+/// added to `mesh`: drawn by the graphics card with the model, they are hidden where it
+/// lies in front of them (review R38.1).
+pub fn with_axes(mesh: &Mesh3d, o: [f32; 3], len: f32) -> Mesh3d {
+    let mut out = mesh.clone();
+    if out.colors.len() < out.triangles.len() {
+        out.colors.resize(out.triangles.len(), UNPAINTED);
     }
-    let strip = (cube.x + 8.0).min(rect.width() / 3.0);
-    (egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x - strip, rect.max.y)), centre)
+    let t = (len * 0.025).max(0.2);
+    for (k, c) in AXES.iter().enumerate() {
+        let mut lo = o.map(|v| v - t);
+        let mut hi = o.map(|v| v + t);
+        lo[k] = o[k];
+        hi[k] = o[k] + len;
+        out.add_painted_box(lo, hi, [c.r(), c.g(), c.b()]);
+    }
+    out
+}
+
+/// How long the axes of the zero point are for a model within `(lo, hi)` (mm).
+pub fn axes_length((lo, hi): ([f32; 3], [f32; 3])) -> f32 {
+    let span = (0..3).map(|k| hi[k] - lo[k]).fold(0.0f32, f32::max);
+    (span * 0.35).max(5.0)
+}
+
+/// Whether a face of `mesh` lies between the eye `eye` and the point `q` (the name of an
+/// axis is not written where the model hides the axis, R38.1).
+pub fn hidden(mesh: &Mesh3d, eye: [f32; 3], q: [f32; 3]) -> bool {
+    let dir = sub(q, eye);
+    mesh.triangles.iter().any(|t| {
+        let [a, b, c] = t.map(|i| mesh.vertices[i as usize]);
+        let (e1, e2) = (sub(b, a), sub(c, a));
+        let p = cross(dir, e2);
+        let det = dot(e1, p);
+        if det.abs() < 1e-9 {
+            return false;
+        }
+        let s = sub(eye, a);
+        let u = dot(s, p) / det;
+        let qv = cross(s, e1);
+        let v = dot(dir, qv) / det;
+        let d = dot(e2, qv) / det;
+        u >= 0.0 && v >= 0.0 && u + v <= 1.0 && d > 1e-4 && d < 0.98
+    })
+}
+
+/// The camera after the zoom `factor` at `at` points from the middle of the view: what lies
+/// there at the depth of the middle of the model stays under the pointer, as in the
+/// editor's 3D view; gives the new zoom and pan.
+fn zoomed_at(cam: &Camera, (zoom, pan): (f32, [f32; 3]), factor: f32, at: egui::Vec2, dist: f32) -> (f32, [f32; 3]) {
+    let new = (zoom * factor).clamp(0.3, 40.0);
+    let (f0, f1) = (cam.f, cam.f * new / zoom);
+    let k = dist * (1.0 / f0 - 1.0 / f1);
+    let shift: [f32; 3] = std::array::from_fn(|i| (cam.right[i] * at.x - cam.up[i] * at.y) * k);
+    (new, std::array::from_fn(|i| pan[i] + shift[i]))
 }
 
 /// How near (points) the pointer has to come to a point to snap to it.
@@ -197,12 +260,13 @@ pub fn mesh_view_picking(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> 
     mesh_view_editing(ui, mesh, size, &Overlay::default())
 }
 
-/// [`mesh_view_picking`] with `overlay` drawn over the model: the axes of the zero point
-/// always on top (R34.20), a marker on the point of `overlay.snaps` the pointer is near
 /// An arrow being dragged: its axis, where the drag began and the model's bounds then.
 type Grab = (usize, egui::Pos2, ([f32; 3], [f32; 3]));
 
-/// (R34.1) and the arrows of the body chosen, dragged along their axis (R34.13).
+/// [`mesh_view_picking`] with `overlay` drawn over the model: the axes of the zero point
+/// hidden where the model is in front of them (R38.1), a marker on the point of
+/// `overlay.snaps` the pointer is near (R34.1) and the arrows of the body chosen, dragged
+/// along their axis (R34.13).
 #[allow(clippy::too_many_lines)]
 pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, overlay: &Overlay) -> MeshView {
     let gpu: Gpu = ui
@@ -214,7 +278,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("mesh_view_gpu"), gpu.clone()));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let cube = if overlay.compact { ViewCube::small() } else { ViewCube::full() };
-    let (view, centre) = cube_place(resp.rect, cube.size(), overlay.compact);
+    let (view, centre) = cube_place(resp.rect, cube.size());
     let size = view.size();
     // How it is turned is kept under `turn` (shared by views turned together); all else of
     // the view under its own id (review R37.2: the preview turned with the 3D view had its
@@ -227,9 +291,13 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     // (the view stays put while the body moves).
     let grab_id = id.with("gizmo");
     let mut grab: Option<Grab> = ui.data(|d| d.get_temp(grab_id));
-    let bounds = grab.map_or_else(|| mesh.bounds(), |(_, _, b)| b);
+    let fitted = overlay.frame.unwrap_or_else(|| mesh.bounds());
+    let bounds = grab.map_or(fitted, |(_, _, b)| b);
+    // Moved by the middle mouse button (R38.16): kept by the view alone.
+    let pan_id = id.with("pan");
+    let mut pan: [f32; 3] = ui.data(|d| d.get_temp(pan_id)).unwrap_or([0.0; 3]);
     let centre_of = view.center();
-    let cam0 = camera_of(bounds, (yaw, pitch, zoom), size);
+    let cam0 = camera_moved(bounds, (yaw, pitch, zoom), pan, size);
     // The arrows of the body chosen: from its place, some 60 points long.
     let arrows: Vec<(usize, egui::Pos2, egui::Pos2, f32)> = overlay
         .gizmo
@@ -248,7 +316,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     if resp.drag_started() {
         if let Some(at) = resp.interact_pointer_pos() {
             if let Some(&(k, ..)) = arrows.iter().filter(|(_, a, b, _)| to_segment(at, *a, *b) < 7.0).min_by(|x, y| to_segment(at, x.1, x.2).total_cmp(&to_segment(at, y.1, y.2))) {
-                grab = Some((k, at, mesh.bounds()));
+                grab = Some((k, at, fitted));
             }
         }
     }
@@ -261,10 +329,19 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         if !going {
             grab = None;
         }
-    } else if resp.dragged() {
-        let dl = resp.drag_delta();
-        yaw -= dl.x * 0.01;
-        pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
+    } else {
+        // The buttons of the editor's 3D view (R38.16): the gestures chosen for orbiting and
+        // moving it (left button; middle or right button, or Shift).
+        let mods = ui.input(|i| i.modifiers);
+        match crate::gestures::get(ui.ctx()).drag_of(&[MouseAction::Pan3d, MouseAction::Orbit3d], &resp, mods) {
+            Some(MouseAction::Pan3d) => pan = panned(&cam0, pan, resp.drag_delta(), distance(bounds)),
+            Some(_) => {
+                let dl = resp.drag_delta();
+                yaw -= dl.x * 0.01;
+                pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
+            }
+            None => {}
+        }
     }
     match grab {
         Some(g) => ui.data_mut(|d| {
@@ -274,15 +351,24 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
             d.remove::<Grab>(grab_id);
         }),
     }
-    if resp.hovered() {
-        let wheel = ui.input(|i| i.smooth_scroll_delta.y);
-        zoom = (zoom * (wheel * 0.002).exp()).clamp(0.3, 8.0);
+    // The wheel and the trackpad as in the editor's 3D view: zoom at the pointer, two
+    // fingers move.
+    let gesture = openecraft_ui::nav::read(ui, &resp);
+    if gesture.pans() {
+        pan = panned(&cam0, pan, gesture.pan, distance(bounds));
+    }
+    if gesture.zooms() {
+        let at = gesture.at.map_or(egui::Vec2::ZERO, |q| q - view.center());
+        (zoom, pan) = zoomed_at(&cam0, (zoom, pan), gesture.zoom, at, distance(bounds));
     }
     if resp.double_clicked() {
-        (yaw, pitch, zoom) = (VIEW.0, VIEW.1, 1.0);
+        (yaw, pitch, zoom, pan) = (VIEW.0, VIEW.1, 1.0, [0.0; 3]);
     }
-    ui.data_mut(|d| d.insert_temp(turn, (yaw, pitch, zoom)));
-    let cam = camera_of(bounds, (yaw, pitch, zoom), size);
+    ui.data_mut(|d| {
+        d.insert_temp(turn, (yaw, pitch, zoom));
+        d.insert_temp(pan_id, pan);
+    });
+    let cam = camera_moved(bounds, (yaw, pitch, zoom), pan, size);
     let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
     // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
     let near = resp.hover_pos().filter(|p| !on_cube(*p) && !overlay.snaps.is_empty()).and_then(|p| {
@@ -296,13 +382,17 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         None
     };
     let snapped = near.filter(|_| clicked.is_some()).map(|(q, _)| q);
+    // The axes of the zero point drawn with the model, hidden by it (R38.1).
+    let axis_len = axes_length(fitted);
+    let with = overlay.axes.map(|o| with_axes(mesh, o, axis_len));
+    let drawn = with.as_ref().unwrap_or(mesh);
     // The scene is built once per model (the graphics card keeps its upload by its id).
-    let key = overlay.see_through.iter().fold(mesh_key(mesh), |k, [r, g, b]| k.rotate_left(7) ^ 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([*r, *g, *b, 1, 0, 0, 0, 0]));
+    let key = overlay.see_through.iter().fold(mesh_key(drawn), |k, [r, g, b]| k.rotate_left(7) ^ 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([*r, *g, *b, 1, 0, 0, 0, 0]));
     let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(id.with("scene")))
     {
         Some((k, s)) if k == key => s,
         _ => {
-            let s = Arc::new(scene_seen_through(mesh, key, &overlay.see_through));
+            let s = Arc::new(scene_seen_through(drawn, key, &overlay.see_through));
             ui.data_mut(|d| d.insert_temp(id.with("scene"), (key, s.clone())));
             s
         }
@@ -313,23 +403,19 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         hide_front: false,
         background: background(ui.visuals().dark_mode),
     };
-    if overlay.compact {
-        painter.rect_filled(resp.rect, 0.0, background(ui.visuals().dark_mode));
-    }
     painter.add(gpu.shape(ui.ctx(), view, scene, frame));
-    // Over the model: the axes of the zero point, the arrows, the snapped point.
+    // Over the model: the names of the axes where they are seen, the arrows, the snapped point.
     let c = view.center();
     if let Some(o) = overlay.axes {
-        if let Some((p, z)) = cam.project(c, o) {
-            let len = 45.0 * z / cam.f;
-            for (k, colour) in AXES.iter().enumerate() {
-                let mut to = o;
-                to[k] += len;
-                if let Some((q, _)) = cam.project(c, to) {
-                    painter.line_segment([p, q], egui::Stroke::new(2.5, *colour));
-                }
+        for (k, colour) in AXES.iter().enumerate() {
+            let mut to = o;
+            to[k] += axis_len * 1.12;
+            if hidden(mesh, cam.eye, to) {
+                continue;
             }
-            painter.circle_filled(p, 3.5, Color32::WHITE);
+            if let Some((q, _)) = cam.project(c, to) {
+                painter.text(q, egui::Align2::CENTER_CENTER, ["x", "y", "z"][k], egui::FontId::proportional(13.0), *colour);
+            }
         }
     }
     let hover_arrow = resp.hover_pos().and_then(|h| arrows.iter().find(|(_, a, b, _)| to_segment(h, *a, *b) < 7.0).map(|x| x.0));
@@ -358,8 +444,8 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
             (yaw, pitch) = (y, p.clamp(-PITCH, PITCH));
         }
         Some(Action::Turn(q)) => yaw = vec3::quarter_turn(yaw, q),
-        Some(Action::Home) => (yaw, pitch, zoom) = (VIEW.0, VIEW.1, 1.0),
-        Some(Action::Fit) => zoom = 1.0,
+        Some(Action::Home) => (yaw, pitch, zoom, pan) = (VIEW.0, VIEW.1, 1.0, [0.0; 3]),
+        Some(Action::Fit) => (zoom, pan) = (1.0, [0.0; 3]),
         Some(Action::Orbit(dl)) => {
             yaw -= dl.x * 0.01;
             pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
@@ -367,10 +453,26 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         None => {}
     }
     if action.is_some() {
-        ui.data_mut(|d| d.insert_temp(turn, (yaw, pitch, zoom)));
+        ui.data_mut(|d| {
+            d.insert_temp(turn, (yaw, pitch, zoom));
+            d.insert_temp(pan_id, pan);
+        });
         ui.ctx().request_repaint();
     }
     MeshView { drawn: true, clicked, snapped, moved }
+}
+
+/// How far the camera is from the middle of a model within `bounds` (mm).
+fn distance((lo, hi): ([f32; 3], [f32; 3])) -> f32 {
+    let radius = (0..3).map(|i| (hi[i] - lo[i]).powi(2)).sum::<f32>().sqrt().max(1.0) / 2.0;
+    radius * 6.0 + super::gpu3d::NEAR
+}
+
+/// `pan` after a drag of `dl` points that moves the view: what lies at the middle of the
+/// model `dist` mm from the eye follows the pointer (as `nav3d::pan` of the editor).
+fn panned(cam: &Camera, pan: [f32; 3], dl: egui::Vec2, dist: f32) -> [f32; 3] {
+    let s = dist / cam.f;
+    std::array::from_fn(|i| pan[i] - cam.right[i] * dl.x * s + cam.up[i] * dl.y * s)
 }
 
 /// A small picture of `mesh` in `size` (the lists of a device family), drawn by the

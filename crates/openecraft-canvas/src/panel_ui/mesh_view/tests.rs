@@ -71,19 +71,66 @@ fn an_arrow_dragged_moves_along_its_axis_in_mm() {
 }
 
 #[test]
-fn the_axes_of_the_zero_point_are_drawn_over_the_model() {
-    // R34.20: on top, so that a surface-mounted housing does not hide them; and the arrows
-    // of a chosen body.
+fn the_axes_of_the_zero_point_are_drawn_with_the_model_and_hidden_by_it() {
+    // Review R38.1: the axes are no longer always on top but bars of the model, which the
+    // graphics card hides behind what lies in front; their names are left out there.
+    let mut mesh = Mesh3d::default();
+    mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
+    let with = with_axes(&mesh, [40.0, 40.0, 0.0], 20.0);
+    assert_eq!(with.triangles.len(), mesh.triangles.len() + 36, "three bars of twelve triangles");
+    assert_eq!(with.colors.len(), with.triangles.len());
+    let red = with.colors.iter().filter(|c| **c == [AXES[0].r(), AXES[0].g(), AXES[0].b()]).count();
+    assert_eq!(red, 12);
+    // Seen from the front, the tip of z (out of the face at 40) is free, that of x inside
+    // the box is hidden.
+    let eye = [40.0, 40.0, 400.0];
+    assert!(!hidden(&mesh, eye, [40.0, 40.0, 60.0]));
+    assert!(hidden(&mesh, eye, [60.0, 40.0, 0.0]));
+    assert!(axes_length(mesh.bounds()) > 20.0);
+}
+
+#[test]
+fn the_axes_and_the_arrows_are_shown_with_their_names() {
+    // R38.2: what each axis is is written beside it; the arrows of a chosen body stay
+    // over the model.
     let mut mesh = Mesh3d::default();
     mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
     let ctx = egui::Context::default();
-    let overlay = Overlay { axes: Some([40.0, 40.0, 20.0]), snaps: Vec::new(), gizmo: Some([0.0; 3]), turn: None, compact: false, see_through: Vec::new() };
+    let overlay = Overlay { axes: Some([40.0, 40.0, 40.0]), gizmo: Some([0.0; 3]), ..Default::default() };
     let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 800.0))), ..Default::default() }, |ui| {
         mesh_view_editing(ui, &mesh, egui::vec2(600.0, 500.0), &overlay);
     });
     let lines = out.shapes.iter().filter(|s| matches!(s.shape, egui::Shape::LineSegment { .. })).count();
+    let texts = out.shapes.iter().filter(|s| matches!(&s.shape, egui::Shape::Text(t) if ["x", "y", "z"].contains(&t.galley.text()))).count();
     out.textures_delta.clear();
-    assert!(lines >= 6, "three axes and three arrows: {lines}");
+    assert!(lines >= 3, "three arrows: {lines}");
+    assert!(texts >= 2, "the names of the axes seen: {texts}");
+}
+
+#[test]
+fn the_view_is_moved_and_zoomed_at_the_pointer() {
+    // Review R38.16: moved with the middle mouse button as the editor's 3D view, the
+    // point under the pointer staying there while zooming.
+    let bounds = ([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
+    let size = egui::vec2(400.0, 300.0);
+    let cam = camera_moved(bounds, (VIEW.0, VIEW.1, 1.0), [0.0; 3], size);
+    let centre = egui::pos2(200.0, 150.0);
+    let middle = [40.0, 40.0, 20.0];
+    let (at, _) = cam.project(centre, middle).unwrap();
+    // A drag of 30 points to the right: the middle follows.
+    let pan = panned(&cam, [0.0; 3], egui::vec2(30.0, 0.0), distance(bounds));
+    let moved = camera_moved(bounds, (VIEW.0, VIEW.1, 1.0), pan, size);
+    let (after, _) = moved.project(centre, middle).unwrap();
+    assert!((after.x - at.x - 30.0).abs() < 0.5 && (after.y - at.y).abs() < 0.5, "{at:?} {after:?}");
+    // Zoomed in twice at a point 50 points right of the middle: what lies there at the
+    // depth of the middle stays under the pointer.
+    let pointer = egui::vec2(50.0, -20.0);
+    let under = cam.unproject(pointer, distance(bounds));
+    let (zoom, pan) = zoomed_at(&cam, (1.0, [0.0; 3]), 2.0, pointer, distance(bounds));
+    assert!((zoom - 2.0).abs() < 1e-5);
+    let near = camera_moved(bounds, (VIEW.0, VIEW.1, zoom), pan, size);
+    let (q, _) = near.project(centre, under).unwrap();
+    assert!((q - (centre + pointer)).length() < 0.5, "{q:?}");
 }
 
 #[test]
@@ -105,20 +152,16 @@ fn views_given_the_same_place_are_turned_together() {
 }
 
 #[test]
-fn the_compact_cube_has_a_strip_of_its_own_beside_the_model() {
-    // Review R36.7: in the small preview the cube with its buttons covered the model.
+fn the_model_fills_the_view_and_the_small_cube_covers_it() {
+    // Review R38.7 (R36.7 before): the strip of the small cube cut the model off at the
+    // left; the model fills the whole view now and the cube lies over it at the top right.
     let rect = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(280.0, 200.0));
-    let cube = ViewCube::small().size();
-    let (view, centre) = cube_place(rect, cube, true);
-    let at = egui::Rect::from_center_size(centre, cube);
-    assert!(!view.intersects(at), "{view:?} {at:?}");
-    assert!(rect.contains_rect(at) && rect.contains_rect(view));
-    assert!(view.width() > rect.width() * 0.7, "the cube with its buttons (R37.2) leaves most of the width");
-    // Small: the strip takes a third at most.
-    let small = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(90.0, 60.0));
-    assert!(cube_place(small, cube, true).0.width() >= 60.0);
-    // The large views keep the cube over the model.
-    assert_eq!(cube_place(rect, ViewCube::full().size(), false).0, rect);
+    for cube in [ViewCube::small().size(), ViewCube::full().size()] {
+        let (view, centre) = cube_place(rect, cube);
+        assert_eq!(view, rect);
+        let at = egui::Rect::from_center_size(centre, cube);
+        assert!(rect.contains_rect(at) && at.right() > rect.right() - 10.0 && at.top() < rect.top() + 10.0);
+    }
 }
 
 #[test]

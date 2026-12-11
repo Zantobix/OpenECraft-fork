@@ -139,23 +139,26 @@ pub struct ViewCube {
     /// The buttons beside the cube: turn left and right, home and (with `fit`) fit.
     pub buttons: bool,
     pub fit: bool,
+    /// The axes x, y, z (red, green, blue) with their names from a corner of the cube
+    /// (review R38.3).
+    pub axes: bool,
 }
 
 impl ViewCube {
     /// The cube with labels and buttons of the large 3D views.
     pub fn full() -> Self {
-        ViewCube { half: 26.0, labels: true, buttons: true, fit: true }
+        ViewCube { half: 26.0, labels: true, buttons: true, fit: true, axes: true }
     }
 
     /// A small cube without labels and buttons (previews).
     pub fn compact() -> Self {
-        ViewCube { half: 10.0, labels: false, buttons: false, fit: false }
+        ViewCube { half: 10.0, labels: false, buttons: false, fit: false, axes: false }
     }
 
     /// A small cube with its buttons but without labels (the preview of the symbol
     /// editor, review R37.2: clicked like the large one, in a corner of its own).
     pub fn small() -> Self {
-        ViewCube { half: 12.0, labels: false, buttons: true, fit: true }
+        ViewCube { half: 12.0, labels: false, buttons: true, fit: true, axes: true }
     }
 
     /// Offset of the buttons from the centre, along both axes.
@@ -218,6 +221,12 @@ impl ViewCube {
         let selected = ui.visuals().selection.bg_fill;
         let outline = Stroke::new(1.0, if dark { Color32::from_gray(140) } else { Color32::from_gray(120) });
         let text = ui.visuals().strong_text_color();
+        // The axes from the corner left, bottom, rear (review R38.3): behind the cube, so
+        // that it covers what lies behind it, their names over it.
+        let axes = if self.axes { axis_lines(proj) } else { Vec::new() };
+        for (from, to, _, color, _) in &axes {
+            painter.line_segment([*from, *to], Stroke::new((self.half / 10.0).clamp(1.5, 2.5), *color));
+        }
         for r in regions {
             let k = proj.facing(FACES[r.face].n);
             let fill = if hover == Some(r.dir) {
@@ -240,7 +249,29 @@ impl ViewCube {
                 painter.add(face_label(ui, tr(face.label), proj.at(n), proj.dir(u), proj.dir(v), color));
             }
         }
+        let size = (self.half * 0.5).clamp(10.0, 13.0);
+        for (_, _, at, color, name) in axes {
+            painter.text(at, egui::Align2::CENTER_CENTER, name, FontId::proportional(size), color);
+        }
     }
+}
+
+/// The axes of the cube seen by `proj` (review R38.3): from the corner left, bottom, rear
+/// along its edges and a little beyond, each with where its name is written, its colour
+/// and its name.
+pub fn axis_lines(proj: &Projection) -> Vec<(Pos2, Pos2, Pos2, Color32, &'static str)> {
+    let corner = [-1.0, -1.0, -1.0];
+    AXES.iter()
+        .enumerate()
+        .map(|(k, (_, [r, g, b], _))| {
+            let along = |t: f32| {
+                let mut q = corner;
+                q[k] = t;
+                proj.at(q)
+            };
+            (proj.at(corner), along(1.55), along(1.95), Color32::from_rgb(*r, *g, *b), ["x", "y", "z"][k])
+        })
+        .collect()
 }
 
 /// `text` written on a face: centred at `at`, along `u` (one half side to the right on

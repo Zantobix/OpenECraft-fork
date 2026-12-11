@@ -245,6 +245,13 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
     }
 }
 
+/// Draws `tree` with `behavior` under an id of its own (review R38.8: the resize lines
+/// of the panels at the left and the right had the same id, so that dragging one moved the
+/// other: egui_tiles names them by the place of the `Ui` and the tile only).
+pub fn tree_ui(ui: &mut egui::Ui, tree: &mut egui_tiles::Tree<SidePane>, behavior: &mut dyn egui_tiles::Behavior<SidePane>) {
+    ui.push_id(tree.id(), |ui| tree.ui(behavior, ui));
+}
+
 /// What tells the menu buttons of the panes apart (R37.9).
 pub fn menu_salt(pane: SidePane) -> u8 {
     match pane {
@@ -1017,12 +1024,12 @@ pub fn preview_icons(ui: &mut egui::Ui, p: &mut Preview) {
     }
 }
 
-/// How the height `room` of the preview is shared (review R37.1): the 3D view the upper
-/// half, the installation plan and the schematic the lower one; smaller, both shrink
-/// (R37.7). Gives the heights of the 3D view and of the pictures.
+/// How the height `room` of the preview is shared (review R38.6, R37.1 before): the 3D
+/// view the upper two thirds, the installation plan and the schematic the lower third;
+/// smaller, both shrink (R37.7). Gives the heights of the 3D view and of the pictures.
 pub fn preview_split(room: f32) -> (f32, f32) {
-    let half = (room.max(0.0) / 2.0).floor();
-    (half, half)
+    let third = (room.max(0.0) / 3.0).floor();
+    (room.max(0.0).floor() - third, third)
 }
 
 /// Whether the tool Move of the 3D view is on after the keys pressed (R36.9): M takes it,
@@ -1971,17 +1978,6 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
                 ui.selectable_value(&mut f.mounting, String::new(), none);
                 for m in families::Mounting::ALL {
                     ui.selectable_value(&mut f.mounting, m.key().to_string(), tr(m.title()));
-                }
-            });
-            ui.end_row();
-            // The zero point of the 3D model (R33.3): also picked in the 3D view.
-            ui.label(tr("Zero point (mm)")).on_hover_text(tr("The point of the 3D model that sits at the mounting reference (for a flush-mounted device the face of the wall in the middle of the box): x to the right, y up, z out of the wall. In the 3D view: Pick zero point, then click on the model."));
-            ui.horizontal(|ui| {
-                for v in f.zero.iter_mut() {
-                    ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1));
-                }
-                if f.zero != [0.0; 3] && ui.small_button(tr("Reset")).clicked() {
-                    f.zero = [0.0; 3];
                 }
             });
             ui.end_row();
