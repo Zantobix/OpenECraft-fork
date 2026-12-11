@@ -101,6 +101,11 @@ una puntera doble). El símbolo *Borna con cuatro puntos de conexión* tiene dos
 cada lado: un conductor en cada uno, el plano de bornas nombra los dos conductores de un
 lado.
 
+Las **designaciones de los puntos de conexión** de una borna (p. ej. `a` / `b`, `a` … `d` en
+la borna con cuatro puntos de conexión) se introducen en *Propiedades › Puntos de conexión*
+y se dibujan en los extremos de sus conductores, colocadas como las de otros símbolos; en
+los informes, el número de borna sigue siendo la designación (#796).
+
 ## Conectores
 
 **Conectores** (*Dispositivos › Conectores…*, grupo de símbolos *Conectores*): macho y

@@ -103,6 +103,11 @@ oder eine Zwillingsaderendhülse). Das Symbol *Klemme mit vier Anschlusspunkten*
 Klemmstellen auf jeder Seite: an jeder ein Leiter, der Klemmenplan nennt beide Leiter
 einer Seite.
 
+**Anschlussbezeichnungen** einer Klemme (z. B. `a` / `b`, `a` … `d` an der Klemme mit
+vier Anschlusspunkten) werden in *Eigenschaften › Anschlusspunkte* eingetragen und an den
+Enden ihrer Zuleitungen gezeichnet, platziert wie die anderer Symbole; in den Berichten
+bleibt die Klemmennummer die Bezeichnung (#796).
+
 ## Stecker
 
 **Stecker** (*Betriebsmittel › Stecker…*, Symbolgruppe *Stecker*): Stift und Buchse

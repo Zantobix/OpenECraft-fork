@@ -102,6 +102,11 @@ plus de points de raccordement, un pont ou un embout double). Le symbole *Borne 
 points de raccordement* a deux points de serrage de chaque côté : un conducteur à chacun,
 le plan de bornes nomme les deux conducteurs d'un côté.
 
+Les **désignations des points de connexion** d'une borne (p. ex. `a` / `b`, `a` … `d` sur la
+borne à quatre points de connexion) se saisissent dans *Propriétés › Points de connexion*
+et sont dessinées aux extrémités de ses conducteurs, placées comme celles des autres
+symboles ; dans les rapports, le numéro de borne reste la désignation (#796).
+
 ## Connecteurs
 
 **Connecteurs** (*Appareils › Connecteurs…*, groupe de symboles *Connecteurs*) : broche
