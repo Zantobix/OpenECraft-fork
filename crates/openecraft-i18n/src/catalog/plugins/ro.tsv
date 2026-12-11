@@ -315,7 +315,6 @@ End holes from the bar end as a multiple of the width	Găurile de capăt de la c
 End: device tag and connection point, e.g. -S1:14	Sfârșit: identificator de dispozitiv și punct de conexiune, de ex. -S1:14
 Explain a page	Explică o pagină
 Explains the circuits and devices of a page	Explică circuitele și dispozitivele unei pagini
-Export name as shown by list_exports	Numele exportului, așa cum este afișat de list_exports
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Exportă proiectul într-un format din list_exports; formatele binare (dwg, jt) necesită un fișier de ieșire
 Face the plane is parallel to: plate, left, right, rear, roof or bottom (a swing frame: plate)	Fața cu care planul este paralel: plate, left, right, rear, roof sau bottom (un cadru rabatabil: plate)
 Face: plate, door, left, right, rear, roof or bottom	Față: plate, door, left, right, rear, roof sau bottom

@@ -108,6 +108,14 @@ variables d'automate, `with_max_len`). L'exportateur convertit ses noms avec
 l'éditeur affiche les noms modifiés après l'export, `export` de la ligne de commande et de
 MCP les liste sous `changed`, et `list_exports` indique l'`accepts` de chaque exportateur.
 
+Un profil d'exportation du projet (`set_export_profile`, `list_export_profiles`,
+`remove_export_profile` ; sous *Profils d'exportation du projet* dans Fichier › Exporter)
+est une exportation avec ses réglages pour une cible : l'exportateur, la langue, les
+valeurs de ses paramètres en texte et les caractères que la cible accepte. `export` le
+prend comme `profile` (les autres paramètres donnés l'emportent) ; un exportateur avec
+`accepts` reçoit alors ces caractères comme paramètre `charset` (le JSON de `accepts` ;
+`interchange::charset_of`) et écrit ses noms avec eux au lieu des siens.
+
 Les `keywords` sont des termes de recherche supplémentaires du rapport ajouté en dernier,
 non traduits : les normes qu'il suit et d'autres noms. Le volet *Rapports*, `list_reports`
 (`search`) et le site web trouvent un rapport par chaque mot de la recherche dans son titre
@@ -238,7 +246,7 @@ fonctionnalités à un éditeur plus ancien.
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` seulement si la commande l'a modifié |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` facultatifs ; `page` seul désigne la page, une page que le projet n'a pas ne désigne rien |
 | `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]], "targets": [{"page": <page index>, "item": <item id>}]}` – `targets` facultatif, un par ligne (`null` : aucun) : où mène la ligne, un lien sur la page de rapport et dans le PDF ; `item` facultatif, une page que le projet n'a pas ne mène nulle part |
-| `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content", "changed": [{"from", "to"}]}` (texte ; `changed` facultatif : les noms que le plugin a modifiés parce que la cible ne les accepte pas, comme le déclare `accepts` de `describe` (`{"extra": "_", "replacement": "_", "unicode", "max_len", "no_leading_digit", "collapse"}`) ; les interfaces les affichent ; `params` contient ce que l'interface a transmis : par convention `page`, le nom d'une page, et `file`, le nom du fichier) |
+| `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content", "changed": [{"from", "to"}]}` (texte ; `changed` facultatif : les noms que le plugin a modifiés parce que la cible ne les accepte pas, comme le déclare `accepts` de `describe` (`{"extra": "_", "replacement": "_", "unicode", "max_len", "no_leading_digit", "collapse"}`) ; les interfaces les affichent ; `params` contient ce que l'interface a transmis : par convention `page`, le nom d'une page, et `file`, le nom du fichier ; `charset`, les caractères d'un profil d'exportation, à un exportateur avec `accepts`) |
 | `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` est le contenu du fichier, encodé en base64 ; `left_out` (facultatif) dit en phrases ce que le fichier contient et que le projet ne contient pas |
 | `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – demandé seulement à un importateur décrit avec `"notes": true` : ce qu'il faut savoir du fichier avant de l'importer, en phrases ; une phrase peut être suivie de lignes de détails (après `\n`), que l'éditeur liste en dessous |
 | `{"method": "merge", "name", "params": {…}, "data": "<base64>"}` | `{"system": "…", "records": [{"kind": "device", "foreign": "…", "key": "…", "fields": {"description": "…", "part": "…"}, "source": {"<column>": "…"}}], "left_out": ["…"]}` – demandé seulement à un merger listé sous `mergers` ; `source` (facultatif) : les colonnes de l'enregistrement telles que le fichier les nomme, lues par un schéma d'importation ; `left_out` (facultatif) comme pour `import` |

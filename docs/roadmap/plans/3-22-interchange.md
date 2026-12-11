@@ -103,9 +103,17 @@ opening the preview, and a choice between two imports of one extension (the pane
   `import_automationml` takes `dry_run`, the editor shows an AutomationML file in the import preview first, and the
   ID of each module is a foreign key of the system `automationml`, so a card renamed since is found again.
 
-**PR 5 (M). Export profiles.** A profile as parameters of an exporter, the characters of 4.16 in it, the system to
-write; derived GUIDs replace `aml::guid` names; the PLC exporters (1.10) take a profile. External editing: an export
-with ObjectIds as keys of the system `openecraft`, then an import by that key, deleted objects reported.
+**PR 5 (M). Export profiles**, in two pull requests:
+
+- **5a (done). Profiles.** `ExportProfile` (`Integration::export_profiles`, in the project until 3.4 makes them
+  library items): the exporter, the language, the values of its parameters as text and the characters of 4.16.
+  Commands `set_export_profile`, `list_export_profiles`, `remove_export_profile`; `export` takes `profile` (the
+  parameters given win, `format` is optional then); an exporter with `accepts` gets the characters as the argument
+  `charset` (`interchange::charset_of`), and the PLC exporters (1.10) write their tags in them. File › Export lists
+  the profiles of the project.
+- **5b. IDs.** The system to write in the profile; derived GUIDs (a project ID is needed first) replace `aml::guid`
+  names. External editing: an export with ObjectIds as keys of the system `openecraft`, then an import by that key,
+  deleted objects reported.
 
 1.11 and 1.13 move onto this model in their own pull requests afterwards.
 

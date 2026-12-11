@@ -102,6 +102,14 @@ with the file as `Exported { content, changed }`; the editor shows the changed n
 the export, `export` of the command line and MCP lists them under `changed`, and
 `list_exports` names the `accepts` of every exporter.
 
+An export profile of the project (`set_export_profile`, `list_export_profiles`,
+`remove_export_profile`; under *Export profiles of the project* in File › Export) is an
+export with its settings for one target: the exporter, the language, the values of its
+parameters as text and the characters the target accepts. `export` takes it as `profile`
+(the other parameters given win); an exporter with `accepts` then gets those characters
+as the parameter `charset` (the JSON of `accepts`; `interchange::charset_of`) and writes
+its names in them instead of its own.
+
 `keywords` are further search terms of the report added last, not translated: the
 standards it follows and other names. The *Reports* pane, `list_reports` (`search`)
 and the website find a report by every word of the search in its title as shown, its
@@ -245,7 +253,7 @@ project; using a separate updated CLI does not give an older editor these featur
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` only if the command changed it |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` optional; `page` alone points at the page, a page the project does not have at nothing |
 | `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]], "targets": [{"page": <page index>, "item": <item id>}]}` – `targets` optional, one per row (`null`: none): where the row leads, a link on the report page and in the PDF; `item` optional, a page the project does not have leads nowhere |
-| `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content", "changed": [{"from", "to"}]}` (text; `changed` optional: the names the plugin changed because the target does not take them, as declared by `accepts` of `describe` (`{"extra": "_", "replacement": "_", "unicode", "max_len", "no_leading_digit", "collapse"}`); the front ends show them; `params` holds what the front end passed: by convention `page`, the name of one page, and `file`, the file name) |
+| `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content", "changed": [{"from", "to"}]}` (text; `changed` optional: the names the plugin changed because the target does not take them, as declared by `accepts` of `describe` (`{"extra": "_", "replacement": "_", "unicode", "max_len", "no_leading_digit", "collapse"}`); the front ends show them; `params` holds what the front end passed: by convention `page`, the name of one page, and `file`, the file name; `charset`, the characters of an export profile, to an exporter with `accepts`) |
 | `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` is the content of the file, base64 encoded; `left_out` (optional) says in sentences what the file holds and the project does not |
 | `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – only asked of an importer described with `"notes": true`: what to know about the file before it is imported, in sentences; a sentence may be followed by lines of details (after `\n`), which the editor lists below it |
 | `{"method": "merge", "name", "params": {…}, "data": "<base64>"}` | `{"system": "…", "records": [{"kind": "device", "foreign": "…", "key": "…", "fields": {"description": "…", "part": "…"}, "source": {"<column>": "…"}}], "left_out": ["…"]}` – only asked of a merger listed under `mergers`; `source` (optional): the columns of the record as the file names them, read by an import scheme; `left_out` (optional) as for `import` |

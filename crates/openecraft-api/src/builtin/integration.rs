@@ -117,7 +117,39 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             c.edit(|prj| if openecraft_core::interchange::remove_scheme(prj, &name) { Ok(json!({ "removed": name })) } else { Err(tr_fmt!("No import scheme named {}", name)) })
         },
     },
+    CtxSpec {
+        name: "list_export_profiles",
+        help: tr_const!("Lists the export profiles of the project: an export with its language, parameters and the characters its target accepts (export profile)"),
+        params: &[],
+        run: |c, _| Ok(json!({ "profiles": c.project().integration.export_profiles })),
+    },
+    CtxSpec {
+        name: "set_export_profile",
+        help: tr_const!("Adds an export profile to the project, or replaces the one of its name"),
+        params: &[param(
+            "profile",
+            Kind::Object,
+            tr_const!("The profile as JSON: name, exporter (list_exports), language, options (parameter names and values as text), charset (extra, replacement, unicode, max_len, no_leading_digit, collapse)"),
+        )],
+        run: set_export_profile,
+    },
+    CtxSpec {
+        name: "remove_export_profile",
+        help: tr_const!("Removes an export profile from the project"),
+        params: &[param("name", Kind::Str, tr_const!("Name of the export profile"))],
+        run: |c, a| {
+            let name = a.req("name").to_string();
+            c.edit(|prj| if openecraft_core::interchange::remove_profile(prj, &name) { Ok(json!({ "removed": name })) } else { Err(tr_fmt!("No export profile named {}", name)) })
+        },
+    },
 ];
+
+fn set_export_profile(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    let value = a.value("profile").cloned().unwrap_or_default();
+    let profile: openecraft_core::model::integration::ExportProfile = serde_json::from_value(value).map_err(|e| tr_fmt!("Parameter {} has the wrong type", format!("profile: {e}")))?;
+    let name = profile.name.trim().to_string();
+    ctx.edit(|prj| openecraft_core::interchange::put_profile(prj, profile).map(|()| json!({ "profile": name, "profiles": prj.integration.export_profiles.len() })))
+}
 
 fn set_import_scheme(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     let value = a.value("scheme").cloned().unwrap_or_default();

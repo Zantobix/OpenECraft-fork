@@ -315,7 +315,6 @@ End holes from the bar end as a multiple of the width	Végfuratok a sín végét
 End: device tag and connection point, e.g. -S1:14	Vég: készülékazonosító és csatlakozási pont, pl. -S1:14
 Explain a page	Oldal magyarázata
 Explains the circuits and devices of a page	Elmagyarázza egy oldal áramköreit és készülékeit
-Export name as shown by list_exports	Az export neve, ahogy a list_exports megjeleníti
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	A projektet a list_exports egyik formátumában exportálja; a bináris formátumokhoz (dwg, jt) kimeneti fájl szükséges
 Face the plane is parallel to: plate, left, right, rear, roof or bottom (a swing frame: plate)	A felület, amellyel a sík párhuzamos: plate, left, right, rear, roof vagy bottom (lengőkeret: plate)
 Face: plate, door, left, right, rear, roof or bottom	Felület: plate, door, left, right, rear, roof vagy bottom

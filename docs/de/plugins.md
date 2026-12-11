@@ -108,6 +108,14 @@ gibt sie mit der Datei als `Exported { content, changed }` zurück; der Editor z
 geänderten Namen nach dem Export, `export` der Kommandozeile und von MCP listet sie unter
 `changed`, und `list_exports` nennt das `accepts` jedes Exporters.
 
+Ein Exportprofil des Projekts (`set_export_profile`, `list_export_profiles`,
+`remove_export_profile`; unter *Exportprofile des Projekts* in Datei › Exportieren) ist ein
+Export mit seinen Einstellungen für ein Ziel: der Exporter, die Sprache, die Werte seiner
+Parameter als Text und die Zeichen, die das Ziel annimmt. `export` nimmt es als `profile`
+(die anderen angegebenen Parameter haben Vorrang); ein Exporter mit `accepts` bekommt diese
+Zeichen dann als Parameter `charset` (das JSON von `accepts`; `interchange::charset_of`) und
+schreibt seine Namen in ihnen statt in seinen eigenen.
+
 `keywords` sind weitere Suchbegriffe des zuletzt hinzugefügten Berichts, nicht
 übersetzt: die Normen, denen er folgt, und andere Namen. Der Bereich *Berichte*,
 `list_reports` (`search`) und die Website finden einen Bericht über jedes Wort der Suche
@@ -236,7 +244,7 @@ CLI gibt einem älteren Editor diese Merkmale nicht.
 | `{"method": "command", "name", "params": {…}, "project": {…}}` | `{"result": <any JSON>, "project": {…}}` – `project` nur, wenn der Befehl es geändert hat |
 | `{"method": "check", "name", "project"}` | `{"issues": [{"severity": "error" \| "warning" \| "info", "message", "page": <page index>, "item": <item id>}]}` – `page` / `item` optional; `page` allein zeigt auf die Seite, eine Seite, die das Projekt nicht hat, auf nichts |
 | `{"method": "report", "name", "project"}` | `{"headers": ["…"], "rows": [["…"]], "targets": [{"page": <page index>, "item": <item id>}]}` – `targets` optional, eines je Zeile (`null`: keines): wohin die Zeile führt, ein Link auf der Auswertungsseite und im PDF; `item` optional, eine Seite, die das Projekt nicht hat, führt nirgendwohin |
-| `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content", "changed": [{"from", "to"}]}` (Text; `changed` optional: die Namen, die das Plugin geändert hat, weil das Ziel sie nicht annimmt, wie es `accepts` von `describe` angibt (`{"extra": "_", "replacement": "_", "unicode", "max_len", "no_leading_digit", "collapse"}`); die Frontends zeigen sie an; `params` enthält, was das Frontend übergeben hat: nach Konvention `page`, der Name einer Seite, und `file`, der Dateiname) |
+| `{"method": "export", "name", "params": {…}, "project"}` | `{"content": "file content", "changed": [{"from", "to"}]}` (Text; `changed` optional: die Namen, die das Plugin geändert hat, weil das Ziel sie nicht annimmt, wie es `accepts` von `describe` angibt (`{"extra": "_", "replacement": "_", "unicode", "max_len", "no_leading_digit", "collapse"}`); die Frontends zeigen sie an; `params` enthält, was das Frontend übergeben hat: nach Konvention `page`, der Name einer Seite, und `file`, der Dateiname; `charset`, die Zeichen eines Exportprofils, an einen Exporter mit `accepts`) |
 | `{"method": "import", "name", "params": {…}, "data": "<base64>"}` | `{"project": {…}, "left_out": ["…"]}` – `data` ist der Inhalt der Datei, base64-kodiert; `left_out` (optional) sagt in Sätzen, was die Datei enthält und das Projekt nicht |
 | `{"method": "import_notes", "name", "data": "<base64>"}` | `{"notes": ["…"]}` – nur bei einem Importer, der mit `"notes": true` beschrieben ist: was über die Datei zu wissen ist, bevor sie importiert wird, in Sätzen; auf einen Satz können Zeilen mit Einzelheiten folgen (nach `\n`), die der Editor darunter auflistet |
 | `{"method": "merge", "name", "params": {…}, "data": "<base64>"}` | `{"system": "…", "records": [{"kind": "device", "foreign": "…", "key": "…", "fields": {"description": "…", "part": "…"}, "source": {"<column>": "…"}}], "left_out": ["…"]}` – nur an einen Merger gestellt, der unter `mergers` steht; `source` (optional): die Spalten des Datensatzes, wie die Datei sie nennt, von einem Importschema gelesen; `left_out` (optional) wie bei `import` |

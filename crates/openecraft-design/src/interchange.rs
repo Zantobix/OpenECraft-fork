@@ -10,7 +10,10 @@
 //! the system the file no longer names: it stays, is listed, or is proposed for deletion.
 //! Without one an object the file does not name stays.
 
-use crate::model::integration::{ImportScheme, Missing};
+use crate::charset::Charset;
+use crate::model::integration::{ExportProfile, ImportScheme, Missing};
+use openecraft_base::params::{Args, Param};
+use serde_json::{Map, Value};
 use crate::model::{DeviceData, PartRef, Project};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -278,6 +281,66 @@ pub fn remove_scheme(prj: &mut Project, name: &str) -> bool {
 /// The import scheme of the name in the project.
 pub fn scheme<'a>(prj: &'a Project, name: &str) -> Result<&'a ImportScheme, String> {
     prj.integration.import_schemes.iter().find(|s| s.name == name).ok_or_else(|| openecraft_i18n::tr_fmt!("No import scheme named {}", name))
+}
+
+/// Adds the export profile to the project, or replaces the one of its name; options
+/// without a value are dropped.
+pub fn put_profile(prj: &mut Project, mut profile: ExportProfile) -> Result<(), String> {
+    profile.name = profile.name.trim().to_string();
+    profile.options.retain(|_, v| !v.trim().is_empty());
+    if profile.name.is_empty() {
+        return Err(openecraft_i18n::tr("An export profile needs a name").to_string());
+    }
+    if profile.exporter.trim().is_empty() {
+        return Err(openecraft_i18n::tr("An export profile needs an export").to_string());
+    }
+    if let Some(c) = &profile.charset {
+        if !c.extra.contains(c.replacement) {
+            return Err(openecraft_i18n::tr_fmt!("The replacement {} must be one of the accepted characters", c.replacement));
+        }
+    }
+    let profiles = &mut prj.integration.export_profiles;
+    match profiles.iter_mut().find(|p| p.name == profile.name) {
+        Some(old) => *old = profile,
+        None => profiles.push(profile),
+    }
+    Ok(())
+}
+
+/// Removes the export profile of the name; whether there was one.
+pub fn remove_profile(prj: &mut Project, name: &str) -> bool {
+    let before = prj.integration.export_profiles.len();
+    prj.integration.export_profiles.retain(|p| p.name != name);
+    prj.integration.export_profiles.len() != before
+}
+
+/// The export profile of the name in the project.
+pub fn profile<'a>(prj: &'a Project, name: &str) -> Result<&'a ExportProfile, String> {
+    prj.integration.export_profiles.iter().find(|p| p.name == name).ok_or_else(|| openecraft_i18n::tr_fmt!("No export profile named {}", name))
+}
+
+/// The arguments an exporter with the parameters `params` gets from a profile: its
+/// options, read as the kinds of the parameters, and its characters as `charset`.
+pub fn profile_args(profile: &ExportProfile, params: &[Param]) -> Result<Map<String, Value>, String> {
+    let mut out = Map::new();
+    for (k, v) in &profile.options {
+        let p = params.iter().find(|p| p.name == k.as_str()).ok_or_else(|| openecraft_i18n::tr_fmt!("Unknown parameter: {}", k))?;
+        let value = p.kind.parse(v).ok_or_else(|| openecraft_i18n::tr_fmt!("Parameter {} has the wrong type", k))?;
+        out.insert(k.clone(), value);
+    }
+    if let Some(c) = &profile.charset {
+        out.insert(CHARSET.into(), serde_json::to_value(c).map_err(|e| e.to_string())?);
+    }
+    Ok(out)
+}
+
+/// The argument of an exporter with the characters its target accepts (from a profile).
+pub const CHARSET: &str = "charset";
+
+/// The characters an exporter writes names in: those of the argument `charset` (a
+/// profile), otherwise `default`.
+pub fn charset_of(a: &Args, default: Charset) -> Charset {
+    a.value(CHARSET).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or(default)
 }
 
 /// The columns of the file as it names them, sorted.

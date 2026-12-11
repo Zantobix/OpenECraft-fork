@@ -34,6 +34,29 @@ pub struct Integration {
     /// How files of other systems are read into the open project (roadmap 3.22), by name.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub import_schemes: Vec<ImportScheme>,
+    /// Exports with their settings for one target (roadmap 3.22), by name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub export_profiles: Vec<ExportProfile>,
+}
+
+/// An export with its settings for one target: the exporter, the language of the texts,
+/// the values of its parameters and the characters the target accepts in names (4.16;
+/// none: those the exporter declares). The host passes the characters to the exporter
+/// as the parameter `charset`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExportProfile {
+    pub name: String,
+    /// The name of the exporter (`list_exports`).
+    pub exporter: String,
+    /// A language of the project; empty: the source language.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub language: String,
+    /// The values of parameters of the exporter as text, by parameter name.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub charset: Option<openecraft_base::charset::Charset>,
 }
 
 /// How the records of a file of another system become devices of the project: which

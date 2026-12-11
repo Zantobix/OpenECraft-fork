@@ -312,7 +312,6 @@ End holes from the bar end as a multiple of the width	바 끝에서 끝 구멍�
 End: device tag and connection point, e.g. -S1:14	끝: 장치 태그 및 연결 지점(예: -S1:14)
 Explain a page	페이지 설명
 Explains the circuits and devices of a page	페이지의 회로와 장치를 설명합니다
-Export name as shown by list_exports	list_exports에 표시되는 내보내기 이름
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	list_exports의 형식으로 프로젝트를 내보냅니다. 이진 형식(dwg, jt)에는 출력 파일이 필요합니다
 Face the plane is parallel to: plate, left, right, rear, roof or bottom (a swing frame: plate)	장착면이 평행한 면: plate, left, right, rear, roof 또는 bottom(회전 프레임: plate)
 Face: plate, door, left, right, rear, roof or bottom	면: plate, door, left, right, rear, roof 또는 bottom
