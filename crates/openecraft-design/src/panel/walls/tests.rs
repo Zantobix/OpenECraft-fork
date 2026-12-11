@@ -1535,6 +1535,51 @@ fn only_the_stretch_between_the_walls_across_it_is_chosen_and_moved() {
     assert_eq!(rooms(&prj, level), all);
 }
 
+#[test]
+fn a_stretch_between_walls_ending_on_it_from_one_side_moves_and_its_neighbours_stay() {
+    // R19.11 (video 2): the walls across it end on it from below (a T-joint each), a third
+    // from above beside them; the piece between the two below moves up or down, the pieces
+    // beside it stay straight where they are and the walls across it close the step.
+    for by in [-400.0, 400.0] {
+        let mut prj = Project::default();
+        let b = add_building(&mut prj, "+H1").unwrap();
+        let level = prj.layout.buildings[b].levels[0].id;
+        for (a, c, t) in [
+            ([0.0, 0.0], [10000.0, 0.0], 365.0),
+            ([10000.0, 0.0], [10000.0, 9000.0], 365.0),
+            ([10000.0, 9000.0], [0.0, 9000.0], 365.0),
+            ([0.0, 9000.0], [0.0, 0.0], 365.0),
+            ([0.0, 5000.0], [10000.0, 5000.0], 240.0),
+            ([6120.0, 0.0], [6120.0, 5000.0], 240.0),
+            ([3620.0, 5000.0], [3620.0, 9000.0], 240.0),
+            ([5660.0, 5000.0], [5660.0, 9000.0], 240.0),
+        ] {
+            add_wall(&mut prj, level, a, c, t).unwrap();
+        }
+        for (name, q) in [("+WZ", [2000.0, 2500.0]), ("+KU", [8000.0, 2500.0]), ("+DI", [1500.0, 7000.0]), ("+WC", [4600.0, 7000.0]), ("+HWR", [8000.0, 7000.0])] {
+            add_space(&mut prj, level, name, Some(q), None, false).unwrap();
+        }
+        let all = rooms(&prj, level);
+        let h = wall_by(&prj, level, |w| (w.a[1] - 5000.0).abs() < 1.0 && (w.b[1] - 5000.0).abs() < 1.0);
+        let parts = split_wall(&mut prj, level, h.id).unwrap();
+        let lv = level_of(&prj, level).unwrap();
+        let piece = lv.walls.iter().filter(|w| parts.contains(&w.id)).min_by(|a, b| mid_dist([4600.0, 5000.0], a).total_cmp(&mid_dist([4600.0, 5000.0], b))).unwrap().clone();
+        let moved = move_stretch(&mut prj, level, piece.id, by).unwrap();
+        assert!((moved.abs() - 400.0).abs() < 1.0, "moved {moved} for {by}");
+        let lv = level_of(&prj, level).unwrap();
+        for w in &lv.walls {
+            let d = w.dir();
+            assert!(d[0].abs() > 0.999 || d[1].abs() > 0.999, "no wall slanted ({by}): {:?} {:?}", w.a, w.b);
+        }
+        let z = 5000.0 + piece.left()[1] * moved;
+        let at = |x: f32, z: f32| lv.walls.iter().any(|w| (w.a[1] - z).abs() < 1.0 && (w.b[1] - z).abs() < 1.0 && w.a[0].min(w.b[0]) <= x && w.a[0].max(w.b[0]) >= x);
+        assert!(at(4600.0, z), "the piece at z {z} ({by}): {:?}", lv.walls.iter().map(|w| (w.a, w.b)).collect::<Vec<_>>());
+        assert!(at(2000.0, 5000.0) && at(5900.0, 5000.0) && at(8000.0, 5000.0), "the pieces beside it stay at z 5000 ({by})");
+        assert!(!at(4600.0, 5000.0), "nothing left where the piece was ({by})");
+        assert_eq!(rooms(&prj, level), all);
+    }
+}
+
 fn mid_dist(q: [f32; 2], w: &BuildingWall) -> f32 {
     let m = [(w.a[0] + w.b[0]) / 2.0, (w.a[1] + w.b[1]) / 2.0];
     (q[0] - m[0]).hypot(q[1] - m[1])
@@ -1638,4 +1683,28 @@ fn a_garden_fence_takes_gates_and_no_windows() {
     // A room boundary still takes none.
     let bound = add_bound(&mut prj, level, [0.0, 3000.0], [6000.0, 3000.0]).unwrap();
     assert!(add_opening(&mut prj, level, bound, Opening::Door, None, None, None, Swing::default(), true).is_err());
+}
+
+#[test]
+fn a_window_front_moves_far_into_the_room_beside_another_one() {
+    // R19.12: the glass of the window front at its corner (as long as that one was) held it
+    // back after 403 mm; it is fitted to the shorter front instead.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    add_wall(&mut prj, level, [0.0, 0.0], [8000.0, 0.0], 365.0).unwrap();
+    add_wall(&mut prj, level, [8000.0, 0.0], [8000.0, 7000.0], 365.0).unwrap();
+    let back = add_wall(&mut prj, level, [8000.0, 7000.0], [0.0, 7000.0], 365.0).unwrap();
+    let left = add_wall(&mut prj, level, [0.0, 7000.0], [0.0, 0.0], 365.0).unwrap();
+    set_wall_kind(&mut prj, level, left, WallKind::WindowFront, None).unwrap();
+    set_wall_kind(&mut prj, level, back, WallKind::WindowFront, None).unwrap();
+    add_space(&mut prj, level, "+WZ", Some([4000.0, 3500.0]), None, false).unwrap();
+    let wall = level_of(&prj, level).unwrap().walls.iter().find(|x| x.id == left).unwrap().clone();
+    let inward = if wall.left()[0] > 0.0 { 2000.0 } else { -2000.0 };
+    assert!((move_wall(&mut prj, level, left, inward).unwrap() - inward).abs() < 1.0, "the whole way");
+    let lv = level_of(&prj, level).unwrap();
+    for w in lv.walls.iter().filter(|w| w.glass) {
+        assert!(w.openings.iter().all(|o| o.at >= 0.0 && o.at + o.width <= w.length() + 0.5), "glass fitted: {:?}", w);
+    }
+    assert!(lv.walls.iter().any(|w| w.id == left && (w.a[0] - 2000.0).abs() < 1.0), "at x 2000");
 }

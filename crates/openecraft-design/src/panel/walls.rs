@@ -761,6 +761,8 @@ fn in_line(walls: &[BuildingWall], id: u64) -> Vec<u64> {
 
 /// [`move_wall`] for wall `id` alone, the walls in line with it staying.
 pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Result<f32, String> {
+    // (Ids for the short walls that may close a step at its ends.)
+    let stub_ids = [prj.new_id(), prj.new_id()];
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     let n = w.left();
@@ -769,11 +771,45 @@ pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Resu
     // Back off to the largest offset at which no wall gets too short or turns over (R11.2:
     // a slanted neighbour sliding past its other end, a wall shrinking to nothing) and the
     // walls stay joined (R15.1).
-    let joints = nodes::nodes(&lv.walls);
+    let mut joints = nodes::nodes(&lv.walls);
+    // The walls in line with it at its ends stay where they are: they are no longer joined
+    // to its ends (R19.11: else they were pulled after it and turned aslant); a wall across
+    // there, or a short one put in, closes the step.
+    let wd = w.dir();
+    let in_line = |o: &BuildingWall| o.id != w.id && (o.dir()[0] * wd[0] + o.dir()[1] * wd[1]).abs() > 0.999;
+    let mut steps: Vec<([f32; 2], bool, f32)> = Vec::new();
+    for node in &mut joints {
+        let nodes::Node::Corner(ends) = node else { continue };
+        for wa in [true, false] {
+            if !ends.contains(&(w.id, wa)) {
+                continue;
+            }
+            let wall = |e: &(u64, bool)| lv.walls.iter().find(|o| o.id == e.0);
+            let beside: Vec<(u64, bool)> = ends.iter().copied().filter(|e| wall(e).is_some_and(in_line)).collect();
+            if beside.is_empty() {
+                continue;
+            }
+            let across = ends.iter().filter(|e| e.0 != w.id && !beside.contains(e)).filter_map(wall).map(|o| o.thickness).fold(0.0, f32::max);
+            ends.retain(|e| !beside.contains(e));
+            steps.push((if wa { w.a } else { w.b }, wa, if across > 0.0 { across } else { w.thickness }));
+        }
+    }
+    joints.retain(|node| !matches!(node, nodes::Node::Corner(ends) if ends.len() < 2));
+    let pins = [(w.id, true), (w.id, false)];
     let tried = |by: f32| {
         let mut after = moved_walls(&lv.walls, &w, by);
         // (Its ends slide along its axis too: none of them stays where it is.)
-        nodes::rejoin(&joints, &mut after, &[]);
+        nodes::rejoin(&joints, &mut after, if steps.is_empty() { &[] } else { &pins });
+        // A step at an end that no wall across it closes: a short wall from where the
+        // walls beside it end to its end.
+        for (k, &(at, wa, thickness)) in steps.iter().enumerate() {
+            let Some(m) = after.iter().find(|o| o.id == w.id) else { continue };
+            let to = if wa { m.a } else { m.b };
+            let closed = after.iter().any(|o| o.id != w.id && !in_line(o) && axis_gap(o, at) < 1.0 && axis_gap(o, to) < 1.0);
+            if (to[0] - at[0]).hypot(to[1] - at[1]) > 1.0 && !closed {
+                after.push(BuildingWall { id: stub_ids[k.min(1)], a: at, b: to, thickness, ..Default::default() });
+            }
+        }
         if !(sound(&lv.walls, &after) && nodes::joined(&joints, &after) && nodes::rooms_closed(&lv.spaces, &lv.walls, &after)) {
             return None;
         }
@@ -800,7 +836,7 @@ pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Resu
     let (d, len) = (w.dir(), w.length());
     for o in &walls {
         check_wall(o.a, o.b, o.thickness)?;
-        if let Some(op) = o.openings.iter().find(|op| op.at + op.width > o.length() + 0.5) {
+        if let Some(op) = o.openings.iter().find(|op| !o.glass && op.at + op.width > o.length() + 0.5) {
             return Err(tr_fmt!("Opening {} would be beyond the end of the wall", op.id));
         }
     }
@@ -972,7 +1008,8 @@ fn sound(before: &[BuildingWall], after: &[BuildingWall]) -> bool {
         let (d0, d1) = (b.dir(), o.dir());
         o.length() >= MIN_WALL - 0.01
             && d0[0] * d1[0] + d0[1] * d1[1] > 0.99
-            && o.openings.iter().all(|op| op.at + op.width <= o.length() + 0.5)
+            // (The glass of a window front is fitted to its new length afterwards, R19.12.)
+            && (o.glass || o.openings.iter().all(|op| op.at + op.width <= o.length() + 0.5))
     })
 }
 
