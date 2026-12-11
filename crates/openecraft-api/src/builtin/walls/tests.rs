@@ -233,3 +233,25 @@ fn what_the_editor_does_with_walls_the_command_line_does_too() {
     assert!((len(&mut s) - (was - 500.0)).abs() < 1.0, "{was} -> {}", len(&mut s));
     assert!(run(&mut s, "set_room_wall", json!({ "room": "+WZ", "wall": 1, "offset": 100 })).is_err());
 }
+
+#[test]
+fn a_cabinet_placed_on_a_wall_by_command_keeps_out_of_its_door() {
+    // R22.1: place_in_room puts a wall cabinet beside a door of the wall, as dragging it
+    // in the editor does (R18.6).
+    let mut s = with_project(Project::default());
+    house_with_two_rooms(&mut s);
+    let back = run(&mut s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap()["walls"].as_array().unwrap().iter().find(|w| (w["from"][1].as_f64().unwrap() - 3182.5).abs() < 1.0).unwrap()["id"].as_u64().unwrap();
+    run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": back, "kind": "door", "at": 1365, "width": 1000 })).unwrap();
+    let prj = s.project_mut().unwrap();
+    let id = prj.new_id();
+    prj.layout.enclosures.push(panel::Enclosure { id, name: "+UV1".into(), width: 550.0, height: 1100.0, depth: 140.0, ..Default::default() });
+    run(&mut s, "place_in_room", json!({ "enclosure": "+UV1", "room": "+WZ", "x": 1500, "z": 3000, "angle": 180 })).unwrap();
+    let prj = s.project().unwrap();
+    let ci = prj.layout.enclosures.iter().position(|e| e.name == "+UV1").unwrap();
+    let ri = panel::room_of(&prj.layout, ci).unwrap();
+    let site = prj.layout.enclosures[ri].site.unwrap();
+    let f = panel::footprint(prj, ri, ci).map(|q| [q[0] + site.x, q[1] + site.z]);
+    let (lo, hi) = f.iter().map(|q| q[0]).fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(x), b.max(x)));
+    // The door runs from x = 1000 to 2000 (the wall starts at x = -365).
+    assert!(hi <= 1001.0 || lo >= 1999.0, "beside the door 1000..2000: {lo}..{hi}");
+}

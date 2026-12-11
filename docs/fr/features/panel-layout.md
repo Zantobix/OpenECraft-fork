@@ -686,7 +686,7 @@ et des liaisons.
   (`add_space outdoor=true`) appartient au terrain, non à un bâtiment : le niveau du
   rez-de-chaussée de chaque bâtiment l’atteint, et le navigateur le range sous *Espaces
   extérieurs et pièces du terrain*. *Séparer aux murs transversaux* (`split_wall`) coupe un mur
-  là où des murs transversaux s’arrêtent ou le croisent ; les parties restent séparées jusqu’à ce que *Joindre dans l'alignement* (`join_wall`) joigne de nouveau un mur à ceux de son alignement. Tout ce que fait l’éditeur ici existe aussi comme commande : un pilier (`add_pillar`), une porte déplacée sur un autre mur (`move_wall_door wall=`), la longueur d’un mur d’une pièce faite de murs (`set_room_wall length=`). Un mur
+  là où des murs transversaux s’arrêtent ou le croisent ; les parties restent séparées jusqu’à ce que *Joindre dans l'alignement* (`join_wall`) joigne de nouveau un mur à ceux de son alignement. Tout ce que fait l’éditeur ici existe aussi comme commande : un pilier (`add_pillar`), une porte déplacée sur un autre mur (`move_wall_door wall=`), la longueur d’un mur d’une pièce faite de murs (`set_room_wall length=`) ; une armoire murale placée avec `place_in_room` évite ses portes et fenêtres comme lorsqu’on la fait glisser. Un mur
   rendu plus épais ou plus mince garde les murs qui s’y arrêtent raccordés ; un mur déplacé
   s’arrête avant de se trouver dans une porte ou une fenêtre d’un mur qu’il touche ou croise.
   Les appareils ne pendent jamais dans une porte ou une fenêtre (au-dessus ou en dessous ils le

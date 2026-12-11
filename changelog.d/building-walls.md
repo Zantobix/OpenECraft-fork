@@ -153,4 +153,5 @@
 - Everything the editor does with walls has a command for scripts and MCP too: `join_wall`
   joins split walls again, `add_pillar` sets a pillar, `move_wall_door wall=` moves a door or
   window onto another wall, and `set_room_wall length=` on a room drawn from walls moves the
-  wall of its level as its properties do.
+  wall of its level as its properties do; a cabinet on a wall placed with `place_in_room`
+  keeps out of its doors and windows as when it is dragged.

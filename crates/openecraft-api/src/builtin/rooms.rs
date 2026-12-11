@@ -441,6 +441,15 @@ fn place_in_room(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let room = a.str("room").map(str::trim).filter(|r| !r.is_empty()).map(|r| room_index(prj, r)).transpose()?;
         let before = prj.layout.clone();
         panel::set_room(prj, ei, room, place_arg(a, None))?;
+        // On a wall of a room drawn from walls it stays on the wall, beside its doors and
+        // windows, as when dragged in the editor (R11.3, R18.6, R22.1).
+        if let (Some(ri), Some(place)) = (room, prj.layout.enclosures[ei].site) {
+            let level = prj.layout.enclosures[ri].level;
+            if level != 0 && panel::wall_mounted(&prj.layout.enclosures[ei]) {
+                let place = panel::against_wall(prj, ri, ei, place);
+                prj.layout.enclosures[ei].site = Some(panel::walls::off_wall_openings(prj, level, ri, ei, place));
+            }
+        }
         if let Some(ri) = room {
             // The whole line-up must stand in the room.
             if let Some(ci) = panel::cabinets_in(&prj.layout, ri).into_iter().find(|&ci| !panel::stands_inside(prj, ri, ci)) {
