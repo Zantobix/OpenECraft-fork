@@ -563,3 +563,25 @@ fn the_context_of_the_drawing_area_shows_the_layers_of_the_number_with_count_as_
     assert!(count_layers_around(&u, Some(i), "1", &[]).iter().all(|q| !matches!(q, Prim::Text { text, .. } if text.contains("{count}"))));
     assert!(count_layers_around(&u, None, "2", &[]).is_empty());
 }
+
+#[test]
+fn a_double_click_on_a_grey_element_changes_it_in_the_value() {
+    // Review R39.9: an element taken over is changed by a click, not only by the menu.
+    let e = lay::Element { layer: String::new(), id: "e1".into(), index: 0 };
+    assert_eq!(crate::app::symbol_editor::changed_by_double_click(true, Some(&e)), Some((e.clone(), true)));
+    assert_eq!(crate::app::symbol_editor::changed_by_double_click(false, Some(&e)), None);
+    assert_eq!(crate::app::symbol_editor::changed_by_double_click(true, None), None);
+}
+
+#[test]
+fn the_point_of_a_connection_is_clicked_on_the_3d_model() {
+    // Review R39.1: the button beside a connection waits for a click on the 3D model.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Family, ..Default::default() };
+    apply(&mut prj, &mut se, Edit::PickConnection("N".into())).unwrap();
+    assert_eq!((se.view, se.connection_pick.as_deref()), (View::Model, Some("N")));
+    let f = connection_placed(&prj, "socket.schuko", "N", [1.04, 2.0, -3.0]).unwrap();
+    assert_eq!(f.connections.iter().find(|c| c.name == "N").and_then(|c| c.at), Some([1.0, 2.0, -3.0]));
+    assert_eq!(f.connections.len(), 3);
+    assert!(connection_placed(&prj, "socket.schuko", "X", [0.0; 3]).is_none());
+}

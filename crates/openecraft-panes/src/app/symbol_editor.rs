@@ -212,6 +212,8 @@ pub struct SymbolEditor {
     /// The values the preview shows, chosen in its menu (review R40.2): the family they are
     /// of and its values; none: those of the base configuration with the value edited.
     pub preview_values: Option<(String, Vec<String>)>,
+    /// The connection (its name) whose point the next click on the 3D model sets (R39.1).
+    pub connection_pick: Option<String>,
     /// The place of the body chosen when its arrow began to be dragged (R34.13).
     pub body_drag: Option<[f32; 3]>,
     /// Closing was asked with unsaved changes: save, discard or stay.
@@ -249,7 +251,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None, repeated_under: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, connection_pick: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None, repeated_under: Vec::new() }
     }
 }
 
@@ -1272,6 +1274,12 @@ pub fn wall_line(u: &UserSymbol) -> f32 {
     if u.wall_origin { 0.0 } else { -symbols::WALL_SETBACK }
 }
 
+/// What a double click (`double`) on the grey element `picked` asks for (review R39.9): to
+/// change it in the value edited, as the menu's *Change in this option* does.
+pub fn changed_by_double_click(double: bool, picked: Option<&openecraft_core::symbols::layers::Element>) -> Option<(openecraft_core::symbols::layers::Element, bool)> {
+    picked.filter(|_| double).map(|e| (e.clone(), true))
+}
+
 /// The grey elements of the variants under an option being edited: where each is, and
 /// what was asked for one (hide it in the option, or change it there: `true`).
 pub struct Ghosts<'a> {
@@ -1394,6 +1402,11 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                         }
                     }
                 }
+            }
+            // A double click on a grey element changes it in the value at once (review R39.9).
+            if let (Some(asked), Some(g)) = (changed_by_double_click(resp.double_clicked(), se.ghost_pick.as_ref()), ghosts.as_mut()) {
+                *g.asked = Some(asked);
+                se.ghost_pick = None;
             }
             resp.context_menu(|ui| {
                 if let (Some(e), Some(g)) = (se.ghost_pick.clone(), ghosts.as_mut()) {

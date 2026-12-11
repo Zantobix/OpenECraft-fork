@@ -178,3 +178,5 @@
 - The connections of the built-in socket outlets have their points on the 3D model;
   the CEE socket outlet has L1, L2, L3, N and PE. A family's own list of connections
   is all of them (a connection removed stays removed).
+- Symbol editor: the point of a connection is clicked on the 3D model; a double click
+  on a hatched element of the drawing area changes it in the value edited.

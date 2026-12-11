@@ -525,6 +525,8 @@ pub enum Edit {
     SideBySide(bool),
     /// The settings of a drawing of the family changed in its overview (R37.13).
     Drawing(Drawing, Box<UserSymbol>),
+    /// The point of a connection (its name) to be clicked on the 3D model (review R39.1).
+    PickConnection(String),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -2136,7 +2138,18 @@ pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
     [0, 1, 2].map(|i| shown[i] + zero[i])
 }
 
-fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+/// Family `k` with the point of its connection `name` at `at` (in the coordinates of the
+/// bodies, to a tenth of a millimetre), clicked on the 3D model (review R39.1); none for an
+/// unknown family or connection.
+pub fn connection_placed(prj: &Project, k: &str, name: &str, at: [f32; 3]) -> Option<DeviceFamily> {
+    let mut own = families::editable(families::get(prj, k)?);
+    let mut list = families::connections_of(prj, k);
+    list.iter_mut().find(|c| c.name == name)?.at = Some(at.map(|v| (v * 10.0).round() / 10.0));
+    own.connections = list;
+    Some(own)
+}
+
+fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, edits: &mut Vec<Edit>) {
     ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm from the zero point, as the places of the bodies) and the values it is there with"));
     ui.vertical(|ui| {
         let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
@@ -2163,6 +2176,10 @@ fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFami
                 if ui.add(egui::TextEdit::singleline(&mut when).desired_width(60.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
                     c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
                     changed = true;
+                }
+                // Its point clicked on the 3D model (review R39.1).
+                if !families::bodies_of(prj, k).is_empty() && icons::button(ui, Icon::SnapCentre, tr("Pick the point on the 3D model")).clicked() {
+                    edits.push(Edit::PickConnection(c.name.clone()));
                 }
                 if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
                     gone = Some(i);
@@ -2278,7 +2295,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             ui.end_row();
             // The connections (reviews R39.1, R39.20): one list for the schematic symbol and
             // the 3D model, taken over from the base family until changed here.
-            connections_row(ui, prj, k, &mut f);
+            connections_row(ui, prj, k, &mut f, edits);
             ui.end_row();
         });
         if f.count.is_some() {
@@ -2773,6 +2790,13 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             se.doc = doc;
             se.hit = None;
             se.body = None;
+        }
+        (doc @ Doc::Family(_), Edit::PickConnection(name)) => {
+            se.row = model_row(prj, doc);
+            se.view = View::Model;
+            se.zero_pick = false;
+            se.moving = false;
+            se.connection_pick = Some(name);
         }
         (Doc::Family(k), e) => apply_family(prj, se, k, e)?,
         (Doc::Symbol(k), e) => apply_symbol(prj, se, k, e)?,

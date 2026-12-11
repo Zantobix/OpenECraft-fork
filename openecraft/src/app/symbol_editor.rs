@@ -270,6 +270,7 @@ impl App {
                     if in_model {
                         se.moving = false;
                         se.zero_pick = false;
+                        se.connection_pick = None;
                     } else if in_drawing {
                         se.set_tool(SymTool::Select);
                     }
@@ -651,7 +652,7 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · the legend below names the marks · the preview shows the result"));
+                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a hatched element: change it in this value · the legend below names the marks · the preview shows the result"));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -682,6 +683,14 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
+                        if let Some(name) = se.connection_pick.clone() {
+                            ui.horizontal(|ui| {
+                                ui.colored_label(ui.visuals().warn_fg_color, tr_fmt!("Click on the model: the point of connection {}", name));
+                                if ui.small_button(tr("Cancel")).clicked() {
+                                    se.connection_pick = None;
+                                }
+                            });
+                        }
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -704,7 +713,7 @@ impl App {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
                                         // Only while the zero point is picked (R38.1).
                                         axes: se.zero_pick.then_some([0.0; 3]),
-                                        snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
+                                        snaps: if se.zero_pick || se.connection_pick.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
                                         // The arrows only with the tool Move (R36.9).
                                         gizmo: se.body.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), i)),
                                         turn: Some(egui::Id::unique(TURN)),
@@ -796,7 +805,19 @@ impl App {
                                     se.body_drag = None;
                                 }
                                 // A click on the model chooses the body there, or sets the zero point.
-                                if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
+                                if let (Some(ray), Some(k), Some(name)) = (view.clicked, family_key.as_deref(), se.connection_pick.clone()) {
+                                    // The point of a connection (review R39.1): snapped as the zero
+                                    // point, else where the model was hit.
+                                    let at = match (view.snapped, bodies::picked(prj, k, (&look, &active), ray, drawn_only)) {
+                                        (Some(q), _) => Some(to_bodies(q, families::zero_of(prj, k))),
+                                        (None, Some((_, at))) => Some(at),
+                                        _ => None,
+                                    };
+                                    if let Some(own) = at.and_then(|at| connection_placed(prj, k, &name, at)) {
+                                        edits.push(Edit::Family(Box::new(own)));
+                                        se.connection_pick = None;
+                                    }
+                                } else if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
                                     match (view.snapped, bodies::picked(prj, k, (&look, &active), ray, drawn_only)) {
                                         // Snapped: the point as it is (R34.1), in the coordinates of the bodies.
                                         (Some(q), _) if se.zero_pick => {
