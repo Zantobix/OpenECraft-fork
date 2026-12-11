@@ -52,6 +52,21 @@ pub struct Record {
 pub enum Kind {
     #[default]
     Device,
+    /// A part of the project, by part number (ERP, PDM, PLM).
+    Part,
+    /// The position of a device in the panel layout, by device tag.
+    Placement,
+    /// A routed wire, by its two ends.
+    Wire,
+    /// A page, by its full name.
+    Document,
+    Project,
+    /// A station of the PLC hardware, by name.
+    PlcStation,
+    /// A bus system of the PLC hardware, by name.
+    PlcNetwork,
+    /// A PLC card, by device tag.
+    PlcModule,
 }
 
 /// What an import would do with one record.
@@ -84,6 +99,9 @@ pub struct FieldChange {
     pub field: String,
     pub old: String,
     pub new: String,
+    /// The value changed in the project too since the last exchange.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub conflict: bool,
 }
 
 /// One row of a proposal: a record of the file and what happens to it.
@@ -115,12 +133,18 @@ pub struct Proposal {
     pub ignored: BTreeSet<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub left_out: Vec<String>,
+    /// What to know about the import beside its rows, in sentences (not what it leaves out).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
     /// The import scheme it was made with; empty: none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub scheme: String,
     /// What the scheme found of its columns in the file, and the columns it does not read.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<ColumnStatus>,
+    /// The import is applied as a whole: its rows cannot be chosen one by one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
 }
 
 /// A column of the file as an [`ImportScheme`] sees it.
@@ -458,7 +482,7 @@ fn propose_records(prj: &Project, incoming: &Incoming) -> Result<Proposal, Strin
                     let old = device_field(now, f);
                     // An empty value keeps the filled one.
                     if !new.is_empty() && new != old {
-                        row.changes.push(FieldChange { field: f.to_string(), old, new: new.to_string() });
+                        row.changes.push(FieldChange { field: f.to_string(), old, new: new.to_string(), conflict: false });
                     }
                 }
             }

@@ -354,6 +354,7 @@ Automatic mode pans with identified trackpad input, zooms with mouse-wheel input
 Automatic placement	Automatische Platzierung	Placement automatique	Colocación automática
 Automatic: as the part says – its tech data \"Distribution board overview: Show\" or \"Hide\", else its functions (protective, residual current, surge protective and arc fault detection devices, switches on the mains of a board)	Automatisch: wie das Bauteil sagt – seine technischen Daten „Distribution board overview: Show“ oder „Hide“, sonst seine Funktionen (Schutz-, Fehlerstrom-, Überspannungsschutz- und Brandschutzschalter, Schalter an der Einspeisung eines Verteilers)	Automatique : comme l'indique l'article – ses données techniques « Distribution board overview: Show » ou « Hide », sinon ses fonctions (appareils de protection, différentiels, parafoudres et détecteurs d'arc, interrupteurs sur l'arrivée d'un tableau)	Automático: según el artículo – sus datos técnicos «Distribution board overview: Show» o «Hide», si no sus funciones (aparatos de protección, diferenciales, protectores contra sobretensiones y detectores de arco, interruptores en la acometida de un cuadro)
 Automatic: {}	Automatisch: {}	Automatique : {}	Automático: {}
+AutomationML (PLC hardware)	AutomationML (SPS-Hardware)	AutomationML (matériel API)	AutomationML (hardware del PLC)
 Avoid:	Meiden:	Éviter :	Evitar:
 Back	Zurück	Retour	Atrás
 Back to a rectangle of the room's width and depth	Zurück zu einem Rechteck aus Breite und Tiefe des Raums	Revenir à un rectangle de la largeur et de la profondeur de la salle	Volver a un rectángulo del ancho y la profundidad de la sala
@@ -1460,6 +1461,7 @@ Import GSDML / ESI…	GSDML / ESI importieren…	Importer GSDML / ESI…	Importa
 Import KiCad board as device…	KiCad-Platine als Betriebsmittel importieren…	Importer une carte KiCad comme appareil…	Importar placa de KiCad como dispositivo…
 Import PDF comments…	PDF-Kommentare importieren…	Importer des commentaires PDF…	Importar comentarios PDF…
 Import a file of another system to see what it changes in the project.	Importieren Sie eine Datei eines anderen Systems, um zu sehen, was sie im Projekt ändert.	Importez un fichier d'un autre système pour voir ce qu'il modifie dans le projet.	Importe un archivo de otro sistema para ver qué cambia en el proyecto.
+Import all ({})	Alles importieren ({})	Tout importer ({})	Importar todo ({})
 Import changes	Importänderungen	Modifications importées	Cambios importados
 Import check scheme…	Prüfschema importieren…	Importer un schéma de vérification…	Importar un esquema de comprobación…
 Import failed: {}	Import fehlgeschlagen: {}	Échec de l'importation : {}	Error de importación: {}
@@ -1492,6 +1494,7 @@ Imported {} stations, {} modules, {} bus systems, {} connections; {} addresses a
 Imported {} title blocks and {} report schemes	{} Schriftfelder und {} Auswertungsschemata importiert	{} cartouches et {} schémas de rapport importés	{} cajetines y {} esquemas de informe importados
 Imported {}. Not imported: {}	{} importiert. Nicht importiert: {}	{} importé. Non importé : {}	{} importado. No importado: {}
 Importing {} from the parts server…	{} wird vom Artikelserver übernommen…	Importation de {} depuis le serveur d'articles…	Importando {} desde el servidor de artículos…
+Imports the file into the open project as one step that can be undone	Importiert die Datei als einen Schritt, der sich rückgängig machen lässt, in das offene Projekt	Importe le fichier dans le projet ouvert en une étape annulable	Importa el archivo en el proyecto abierto como un paso que se puede deshacer
 Imports the ticked rows into the open project as one step that can be undone	Importiert die angehakten Zeilen in das offene Projekt, als ein Schritt, der sich rückgängig machen lässt	Importe les lignes cochées dans le projet ouvert en une seule étape annulable	Importa las filas marcadas en el proyecto abierto en un solo paso que se puede deshacer
 Import…	Importieren…	Importer…	Importar…
 In development: not released yet	In Entwicklung: noch nicht veröffentlicht	En développement : pas encore publiée	En desarrollo: aún no publicada
@@ -2215,6 +2218,7 @@ PDF {}	PDF {}	PDF {}	PDF {}
 PE over the mounting rail	PE über die Tragschiene	PE par le rail de montage	PE por el carril de montaje
 PLC channels	SPS-Kanäle	Canaux API	Canales PLC
 PLC hardware and bus topology	SPS-Hardware und Bustopologie	Matériel automate et topologie de bus	Hardware PLC y topología de bus
+PLC hardware of {} imported	SPS-Hardware aus {} importiert	Matériel API de {} importé	Hardware del PLC de {} importado
 PLC overview	SPS-Übersicht	Vue d'ensemble API	Resumen PLC
 PLC program	SPS-Programm	Programme d'automate	Programa de PLC
 PNG or JPEG bitmap, e.g. a logo or a photo	PNG- oder JPEG-Bitmap, z. B. ein Logo oder ein Foto	Image PNG ou JPEG, p. ex. un logo ou une photo	Mapa de bits PNG o JPEG, p. ej. un logotipo o una foto
@@ -3249,8 +3253,10 @@ The enclosure stands with its left side against the right side of the chosen one
 The enclosures bayed with this one beside it, as they stand in the line-up	Die an dieses Gehäuse angereihten Gehäuse daneben, wie sie in der Anreihung stehen	Les armoires juxtaposées à celle-ci à côté d'elle, telles qu'elles se trouvent dans la juxtaposition	Las envolventes acopladas a esta a su lado, tal como están en la fila
 The endpoint cannot start: {}	Der Endpunkt kann nicht starten: {}	Le point d'accès ne peut pas démarrer : {}	El punto de acceso no puede iniciarse: {}
 The face of the cabinet the sheet is parallel to: its place and its distance are measured on and from that face	Die Fläche des Schaltschranks, zu der das Blech parallel liegt: Lage und Abstand werden auf und von dieser Fläche gemessen	La face de l'armoire à laquelle la tôle est parallèle : sa position et sa distance sont mesurées sur cette face et à partir d'elle	La cara del armario a la que la chapa es paralela: su posición y su distancia se miden sobre esa cara y desde ella
+The file changes nothing	Die Datei ändert nichts	Le fichier ne change rien	El archivo no cambia nada
 The file could not be imported as parts.	Die Datei konnte nicht als Artikel importiert werden.	Le fichier n'a pas pu être importé comme articles.	El archivo no se pudo importar como artículos.
 The file has no column of this name	Die Datei hat keine Spalte mit diesem Namen	Le fichier n'a pas de colonne de ce nom	El archivo no tiene ninguna columna con este nombre
+The file is imported as a whole: the rows show what changes.	Die Datei wird als Ganzes importiert: Die Zeilen zeigen, was sich ändert.	Le fichier est importé en entier : les lignes montrent ce qui change.	El archivo se importa completo: las filas muestran lo que cambia.
 The file is none of the formats parts are read from: CSV, JSON, BMEcat, EPLAN XML, EDZ or the ZIP package of an enclosure configurator.	Die Datei hat keines der Formate, aus denen Artikel gelesen werden: CSV, JSON, BMEcat, EPLAN-XML, EDZ oder das ZIP-Paket eines Gehäusekonfigurators.	Le fichier n'est dans aucun des formats lus pour les articles : CSV, JSON, BMEcat, XML EPLAN, EDZ ou le paquet ZIP d'un configurateur d'enveloppes.	El archivo no tiene ninguno de los formatos de los que se leen artículos: CSV, JSON, BMEcat, XML de EPLAN, EDZ o el paquete ZIP de un configurador de envolventes.
 The first hour	Die erste Stunde	La première heure	La primera hora
 The format changed while this dialog was open. Reopen it to edit the format.	Das Format wurde bei geöffnetem Dialog geändert. Öffnen Sie den Dialog erneut.	Le format a changé pendant que cette boîte de dialogue était ouverte. Rouvrez-la pour le modifier.	El formato cambió mientras este diálogo estaba abierto. Vuelva a abrirlo para editarlo.

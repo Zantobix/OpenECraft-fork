@@ -96,8 +96,12 @@ opening the preview, and a choice between two imports of one extension (the pane
   the column status (found, missing, ignored) in the proposal; a merger keeps the columns as the file names them
   (`Record::source`). Commands `set_import_scheme`, `list_import_schemes`, `remove_import_scheme`; `import_into`
   takes `scheme` and deletes only what `only` names; the preview chooses and edits schemes.
-- **4b. The first users.** ERP/PLM import (`integration`) moves onto `Proposal` (its `Preview` and conflicts become
-  rows), AutomationML import too; both record foreign keys.
+- **4b (done). The first users.** ERP/PLM import (`integration`) moves onto `Proposal` (its `Preview` and conflicts
+  become rows of the kinds part, placement, wire, document and project, `FieldChange::conflict`) and finds a renamed
+  page by its document number, a foreign key of the connector recorded at the export and the import. AutomationML
+  import too: `aml::propose` (rows of stations, bus systems and modules, `Proposal::whole`: applied as a whole),
+  `import_automationml` takes `dry_run`, the editor shows an AutomationML file in the import preview first, and the
+  ID of each module is a foreign key of the system `automationml`, so a card renamed since is found again.
 
 **PR 5 (M). Export profiles.** A profile as parameters of an exporter, the characters of 4.16 in it, the system to
 write; derived GUIDs replace `aml::guid` names; the PLC exporters (1.10) take a profile. External editing: an export

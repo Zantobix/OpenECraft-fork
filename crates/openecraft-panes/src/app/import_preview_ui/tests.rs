@@ -155,3 +155,30 @@ fn a_scheme_is_edited_saved_as_one_step_and_reads_the_file() {
     st2.remove_scheme(&mut session, "ERP").unwrap();
     assert!(session.prj.integration.import_schemes.is_empty() && st2.scheme.is_empty());
 }
+
+#[test]
+fn an_automationml_file_is_shown_first_and_imported_as_one_step() {
+    use openecraft_core::model::PlcCard;
+    use openecraft_core::plc_hw::{self, Station};
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.plc.stations.push(Station { name: "CPU".into(), tag: "-A0".into(), device: "GEN.CPU-PN".into(), ..Default::default() });
+    prj.plc_cards.insert("-A1".into(), PlcCard { station: "CPU".into(), ..Default::default() });
+    plc_hw::auto_configure(&mut prj, false);
+    let aml = openecraft_aml::aml::export(&prj, &openecraft_core::netlist::Netlist::build(&prj, true));
+    let mut session = Session::new(openecraft_core::sample::demo_project(), None);
+    let mut st = ImportPreviewUi::default();
+    st.set_automationml("plc.aml", aml.into_bytes());
+    st.refresh(&session);
+    assert!(st.whole() && st.file_columns().is_empty());
+    let p = st.proposal.as_ref().unwrap().as_ref().unwrap();
+    assert!(p.whole && p.rows.iter().any(|r| r.kind == Kind::PlcStation && r.key == "CPU" && r.action == Action::Add), "{p:?}");
+    assert!(!st.checked.is_empty() && session.prj.plc.stations.is_empty(), "shown, not imported");
+    st.checked.clear();
+    let rev = session.history.rev;
+    st.apply(&mut session).unwrap();
+    assert_eq!(session.history.rev, rev + 1, "one undo step, whatever is ticked");
+    assert_eq!(session.history.log().entries().last().unwrap().txn.command, "import_automationml");
+    assert_eq!(session.prj.plc.stations.len(), 1);
+    session.undo();
+    assert!(session.prj.plc.stations.is_empty());
+}

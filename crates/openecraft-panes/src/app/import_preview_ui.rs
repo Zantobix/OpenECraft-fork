@@ -9,17 +9,45 @@ use crate::session::Session;
 use egui::{Color32, RichText};
 use openecraft_api::params::text;
 use openecraft_api::{Args, Merger};
-use openecraft_core::interchange::{self, Action, Incoming, Proposal, Row, Status};
+use openecraft_core::interchange::{self, Action, Incoming, Kind, Proposal, Row, Status};
 use openecraft_core::model::integration::{ColumnMap, FieldMap, ImportScheme, Missing};
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
 use std::collections::BTreeSet;
 
+/// How a file is read.
+pub enum Reader {
+    /// An import of the registry: the records of the file, matched with the devices.
+    Merger(Merger),
+    /// The PLC hardware of an AutomationML file, imported as a whole (`openecraft_aml::aml`).
+    AutomationMl,
+}
+
 /// The file being imported and the import that reads it.
 pub struct Source {
-    pub merger: Merger,
+    pub reader: Reader,
     pub name: String,
     pub bytes: Vec<u8>,
+}
+
+impl Source {
+    fn params(&self) -> &[openecraft_api::params::Param] {
+        match &self.reader {
+            Reader::Merger(m) => &m.params,
+            Reader::AutomationMl => &[],
+        }
+    }
+
+    fn title(&self) -> String {
+        match &self.reader {
+            Reader::Merger(m) => text(&m.title).to_string(),
+            Reader::AutomationMl => tr("AutomationML (PLC hardware)").to_string(),
+        }
+    }
+
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.bytes).into_owned()
+    }
 }
 
 #[derive(Default)]
@@ -83,6 +111,21 @@ pub fn field_title(f: &str) -> &str {
     }
 }
 
+/// What a row of an import is about.
+pub fn kind_title(k: Kind) -> &'static str {
+    match k {
+        Kind::Device => tr("Device"),
+        Kind::Part => tr("Part"),
+        Kind::Placement => tr("Placement"),
+        Kind::Wire => tr("Wire"),
+        Kind::Document => tr("Document"),
+        Kind::Project => tr("Project"),
+        Kind::PlcStation => tr("Station"),
+        Kind::PlcNetwork => tr("Bus system"),
+        Kind::PlcModule => tr("Module"),
+    }
+}
+
 fn missing_title(m: Missing) -> &'static str {
     match m {
         Missing::Leave => tr("Leave it"),
@@ -116,8 +159,19 @@ fn action_color(a: Action) -> Color32 {
 impl ImportPreviewUi {
     /// Shows the proposal of a file that finished loading.
     pub fn set_file(&mut self, merger: Merger, name: &str, bytes: Vec<u8>) {
-        self.texts = merger.params.iter().map(|_| String::new()).collect();
-        self.source = Some(Source { merger, name: name.to_string(), bytes });
+        self.set_source(Source { reader: Reader::Merger(merger), name: name.to_string(), bytes });
+    }
+
+    /// Shows what importing an AutomationML file would change in the PLC hardware.
+    pub fn set_automationml(&mut self, name: &str, bytes: Vec<u8>) {
+        self.set_source(Source { reader: Reader::AutomationMl, name: name.to_string(), bytes });
+    }
+
+    fn set_source(&mut self, src: Source) {
+        self.texts = src.params().iter().map(|_| String::new()).collect();
+        self.scheme.clear();
+        self.draft = None;
+        self.source = Some(src);
         self.read = None;
         self.proposal = None;
         self.dirty = true;
@@ -136,7 +190,10 @@ impl ImportPreviewUi {
     pub fn refresh(&mut self, session: &Session) {
         let Some(src) = &self.source else { return };
         if self.read.is_none() || (self.dirty && self.texts != self.read_with) {
-            self.read = Some(super::plugins_ui::form_args(&src.merger.params, &self.texts).and_then(|args| (src.merger.run)(&src.bytes, &Args(&args))));
+            self.read = Some(match &src.reader {
+                Reader::Merger(m) => super::plugins_ui::form_args(&m.params, &self.texts).and_then(|args| (m.run)(&src.bytes, &Args(&args))),
+                Reader::AutomationMl => Ok(Incoming::default()),
+            });
             self.read_with = self.texts.clone();
             self.proposal = None;
         }
@@ -145,13 +202,16 @@ impl ImportPreviewUi {
             return;
         }
         let proposal = match &self.read {
+            Some(Ok(_)) if matches!(src.reader, Reader::AutomationMl) => openecraft_aml::aml::propose(&session.prj, &src.text()),
             Some(Ok(incoming)) if self.scheme.is_empty() => interchange::propose(&session.prj, incoming),
             Some(Ok(incoming)) => interchange::scheme(&session.prj, &self.scheme).and_then(|s| interchange::propose_with(&session.prj, incoming, Some(s))),
             Some(Err(e)) => Err(e.clone()),
             None => return,
         };
         if let Ok(p) = &proposal {
-            if self.fresh {
+            if p.whole {
+                self.checked = p.rows.iter().filter(|r| selectable(r)).map(|r| r.key.clone()).collect();
+            } else if self.fresh {
                 self.checked = p.rows.iter().filter(|r| ticked_first(r)).map(|r| r.key.clone()).collect();
             } else {
                 let ticks: BTreeSet<&String> = p.rows.iter().filter(|r| selectable(r)).map(|r| &r.key).collect();
@@ -213,16 +273,32 @@ impl ImportPreviewUi {
     /// The columns of the file read, for the choices of the scheme editor.
     pub fn file_columns(&self) -> Vec<String> {
         match &self.read {
-            Some(Ok(incoming)) => interchange::file_columns(incoming),
+            Some(Ok(incoming)) if !self.whole() => interchange::file_columns(incoming),
             _ => Vec::new(),
         }
     }
 
-    /// Applies the ticked rows as one undo step named `import_into`; gives the message.
+    /// The file is imported as a whole (no ticks, no import scheme).
+    pub fn whole(&self) -> bool {
+        self.source.as_ref().is_some_and(|s| matches!(s.reader, Reader::AutomationMl))
+    }
+
+    /// Applies the ticked rows as one undo step named `import_into` (a file imported as a
+    /// whole: all of it as one step named after its import); gives the message.
     pub fn apply(&mut self, session: &mut Session) -> Result<String, String> {
         let (Some(src), Some(Ok(p))) = (&self.source, &self.proposal) else { return Err(tr("There is nothing to import").to_string()) };
         if self.dirty || self.texts != self.read_with || self.rev != session.history.rev {
             return Err(tr("The project changed meanwhile; check the preview again").to_string());
+        }
+        if p.whole {
+            if !p.changes_anything() {
+                return Err(tr("The file changes nothing").to_string());
+            }
+            let text = src.text();
+            let name = src.name.clone();
+            edit_copy(session, "import_automationml", |prj| openecraft_aml::aml::import(prj, &text).map(|_| ()))?;
+            self.checked.clear();
+            return Ok(tr_fmt!("PLC hardware of {} imported", name));
         }
         let chosen = p.only(&self.checked);
         if !chosen.changes_anything() {
@@ -259,7 +335,7 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
         }
         if let Some(src) = &st.source {
             ui.label(RichText::new(&src.name).strong());
-            ui.weak(text(&src.merger.title));
+            ui.weak(src.title());
         }
     });
     let Some(src) = &st.source else {
@@ -267,12 +343,16 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
         return out;
     };
     let file_name = src.name.clone();
-    for (p, t) in src.merger.params.iter().zip(st.texts.iter_mut()) {
+    let whole = st.whole();
+    let params = src.params().to_vec();
+    for (p, t) in params.iter().zip(st.texts.iter_mut()) {
         if super::plugins_ui::param_row(ui, p, t) {
             st.dirty = true;
         }
     }
-    scheme_bar(session, st, ui, &mut out);
+    if !whole {
+        scheme_bar(session, st, ui, &mut out);
+    }
     ui.separator();
     match &st.proposal {
         None => {}
@@ -312,11 +392,17 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
             for note in &p.left_out {
                 ui.weak(tr_fmt!("Not imported: {}", note));
             }
+            for note in &p.notes {
+                ui.weak(note);
+            }
+            if p.whole {
+                ui.weak(tr("The file is imported as a whole: the rows show what changes."));
+            }
             ui.horizontal(|ui| {
-                if ui.small_button(tr("All")).clicked() {
+                if !p.whole && ui.small_button(tr("All")).clicked() {
                     st.checked = p.rows.iter().filter(|r| selectable(r)).map(|r| r.key.clone()).collect();
                 }
-                if ui.small_button(tr("None")).clicked() {
+                if !p.whole && ui.small_button(tr("None")).clicked() {
                     st.checked.clear();
                 }
                 ui.checkbox(&mut st.show_unchanged, tr("Show unchanged"));
@@ -335,7 +421,7 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
                 egui::Grid::new("import_preview_rows").striped(true).num_columns(4).show(ui, |ui| {
                     for r in rows {
                         let mut on = st.checked.contains(&r.key);
-                        if ui.add_enabled(selectable(r), egui::Checkbox::without_text(&mut on)).changed() {
+                        if ui.add_enabled(selectable(r) && !p.whole, egui::Checkbox::without_text(&mut on)).changed() {
                             if on {
                                 st.checked.insert(r.key.clone());
                             } else {
@@ -343,7 +429,8 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
                             }
                         }
                         ui.label(RichText::new(action_title(r.action)).color(action_color(r.action)));
-                        ui.label(&r.key).on_hover_text(if r.foreign.is_empty() { String::new() } else { tr_fmt!("ID {}", r.foreign) });
+                        let key = if p.whole { format!("{} {}", kind_title(r.kind), r.key) } else { r.key.clone() };
+                        ui.label(key).on_hover_text(if r.foreign.is_empty() { String::new() } else { tr_fmt!("ID {}", r.foreign) });
                         ui.vertical(|ui| {
                             for c in &r.changes {
                                 let old = if c.old.is_empty() { "-" } else { c.old.as_str() };
@@ -363,10 +450,13 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
     }
     ui.horizontal(|ui| {
         let n = st.checked.len();
-        apply = ui
-            .add_enabled(n > 0, egui::Button::new(tr_fmt!("Import selected ({})", n)))
-            .on_hover_text(tr("Imports the ticked rows into the open project as one step that can be undone"))
-            .clicked();
+        apply = if whole {
+            ui.add_enabled(n > 0, egui::Button::new(tr_fmt!("Import all ({})", n))).on_hover_text(tr("Imports the file into the open project as one step that can be undone")).clicked()
+        } else {
+            ui.add_enabled(n > 0, egui::Button::new(tr_fmt!("Import selected ({})", n)))
+                .on_hover_text(tr("Imports the ticked rows into the open project as one step that can be undone"))
+                .clicked()
+        };
         discard = ui.button(tr("Discard")).clicked();
     });
     if apply {

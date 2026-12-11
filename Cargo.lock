@@ -3655,6 +3655,9 @@ name = "openecraft-aml"
 version = "0.1.5"
 dependencies = [
  "openecraft-core",
+ "openecraft-i18n",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

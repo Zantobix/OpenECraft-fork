@@ -23,7 +23,7 @@ fn a_second_import_matches_by_foreign_key_and_proposes_only_changes() {
     let again = incoming(vec![record("4711", "-K1", &[("description", "Main contactor"), ("part", "3RT2016")]), record("4712", "-F1", &[("part", "5SY6")])]);
     let second = propose(&prj, &again).unwrap();
     assert!(second.rows.iter().all(|r| r.matched == Some(Matched::ForeignKey)), "{second:?}");
-    assert_eq!(second.rows[0].changes, [FieldChange { field: "part".into(), old: "3RT2015".into(), new: "3RT2016".into() }]);
+    assert_eq!(second.rows[0].changes, [FieldChange { field: "part".into(), old: "3RT2015".into(), new: "3RT2016".into(), conflict: false }]);
     assert_eq!(second.rows[1].action, Action::Unchanged);
     let before = prj.clone();
     apply(&mut prj, &second);
@@ -152,7 +152,7 @@ fn a_scheme_reads_columns_of_other_names_with_their_conversion() {
     let p = propose_with(&Project::default(), &file, Some(&scheme(Missing::Leave))).unwrap();
     assert_eq!((p.system.as_str(), p.scheme.as_str()), ("erp", "ERP"), "the scheme names the system");
     assert_eq!(p.rows.iter().map(|r| (r.key.as_str(), r.foreign.as_str())).collect::<Vec<_>>(), [("-K1", "100"), ("-F1", "101")]);
-    assert_eq!(p.rows[0].changes, [FieldChange { field: "description".into(), old: String::new(), new: "Main contactor".into() }]);
+    assert_eq!(p.rows[0].changes, [FieldChange { field: "description".into(), old: String::new(), new: "Main contactor".into(), conflict: false }]);
     let status = |c: &str| p.columns.iter().find(|s| s.column == c).map(|s| s.status);
     assert_eq!((status("Kennzeichen"), status("Artikel"), status("Lager")), (Some(Status::Found), Some(Status::Missing), Some(Status::Ignored)));
     assert!(propose_with(&Project::default(), &device_csv("Tag;Part\n-K1;x\n", "csv").unwrap(), Some(&scheme(Missing::Leave))).is_err(), "the tag column is missing");
