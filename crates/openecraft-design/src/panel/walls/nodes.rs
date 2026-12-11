@@ -320,9 +320,31 @@ pub(crate) fn joined(before: &[Node], walls: &[BuildingWall]) -> bool {
 /// inside where the space was, else the nearest such point inside its old outline; `None`
 /// where there is none (or the space has no point). A new point is none in the area of
 /// another of `spaces` (by its point).
+/// A point inside an outline and on none of the walls: its middle if that is one, else the
+/// one of a grid over it nearest the middle.
+pub(crate) fn inner_point(outline: &[[f32; 2]], walls: &[BuildingWall]) -> Option<[f32; 2]> {
+    if outline.len() < 3 {
+        return None;
+    }
+    let (lo, hi) = crate::panel::bounds(outline);
+    let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let free = |p: [f32; 2]| crate::panel::inside_outline(outline, p) && !walls.iter().any(|w| w.contains(p, -1.0));
+    if free(mid) {
+        return Some(mid);
+    }
+    let mut tries: Vec<[f32; 2]> = (1..16)
+        .flat_map(|i| (1..16).map(move |k| [lo[0] + (hi[0] - lo[0]) * i as f32 / 16.0, lo[1] + (hi[1] - lo[1]) * k as f32 / 16.0]))
+        .filter(|&p| free(p))
+        .collect();
+    tries.sort_by(|a, b| dist(*a, mid).total_cmp(&dist(*b, mid)));
+    tries.first().copied()
+}
+
 pub(crate) fn seed_after(s: &Space, spaces: &[Space], walls: &[BuildingWall]) -> Option<[f32; 2]> {
-    let q = s.seed?;
     let old = &s.outline;
+    // An area made without a point (taken over from a room drawn alone, R20.5): one inside
+    // its outline, away from the walls.
+    let q = s.seed.or_else(|| inner_point(old, walls))?;
     let within = |p: [f32; 2]| old.len() < 3 || crate::panel::inside_outline(old, p);
     let own = |p: [f32; 2]| {
         area_at(walls, p).is_ok_and(|a| !spaces.iter().any(|o| o.id != s.id && o.seed.is_some_and(|r| crate::panel::inside_outline(&a, r))))

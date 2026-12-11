@@ -1,4 +1,4 @@
-use super::super::{add_wall, close_areas, set_wall_kind, WallKind, BOUND};
+use super::super::{add_wall, close_areas, move_wall, set_wall_kind, WallKind, BOUND};
 use super::*;
 use crate::panel::buildings::{add_building, is_grounds_level, level_by_id, outdoor_for};
 
@@ -161,4 +161,32 @@ fn old_fences_taken_over_after_their_outdoor_area_become_its_boundaries() {
     assert_eq!(lv.walls.len(), 4, "{:?}", lv.walls);
     assert_eq!(lv.walls.iter().filter(|w| w.fence).count(), 3);
     assert!(prj.layout.enclosures.iter().any(|e| e.outdoor && e.level == g));
+}
+
+#[test]
+fn an_outdoor_area_follows_its_fence_dragged() {
+    // R20.5: the fence of an outdoor area moved (a corner, then the whole fence): the area
+    // follows it, as a room follows its walls.
+    let (mut prj, level, _) = site();
+    for (a, b) in [([0.0, -400.0], [0.0, -3500.0]), ([0.0, -3500.0], [6000.0, -3500.0]), ([6000.0, -3500.0], [6000.0, -400.0])] {
+        super::super::add_fence(&mut prj, level, a, b).unwrap();
+    }
+    rooms_into_grounds(&mut prj).unwrap();
+    fences_into_grounds(&mut prj);
+    let g = grounds_level(&prj.layout).unwrap();
+    let depth = |prj: &Project| {
+        let lv = level_by_id(&prj.layout, g).unwrap();
+        let s = lv.spaces.iter().find(|s| s.outdoor).unwrap();
+        let (lo, hi) = crate::panel::bounds(&s.outline);
+        hi[1] - lo[1]
+    };
+    // An area taken over without a point of its own (as in the test project) follows too.
+    let lv = prj.layout.buildings.iter_mut().flat_map(|b| b.levels.iter_mut()).find(|l| l.id == g).unwrap();
+    lv.spaces.iter_mut().for_each(|s| s.seed = None);
+    let before = depth(&prj);
+    let lv = level_by_id(&prj.layout, g).unwrap();
+    let far = lv.walls.iter().find(|w| w.fence && (w.a[1] + 3500.0).abs() < 40.0 && (w.b[1] + 3500.0).abs() < 40.0).unwrap().clone();
+    let by = -1000.0 * far.left()[1].signum();
+    move_wall(&mut prj, g, far.id, by).unwrap();
+    assert!((depth(&prj) - before - 1000.0).abs() < 50.0, "{} -> {}", before, depth(&prj));
 }
