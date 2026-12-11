@@ -37,13 +37,17 @@ fn a_double_socket_outlet_sits_on_two_flush_boxes_behind_the_wall() {
     let p = part("GEN.SOCKET-F-2X-UP");
     let mesh = p.model_3d.clone().unwrap();
     let m = with_reference(&p, &mesh, Reference::FlushBox);
-    let boxes: Vec<[f32; 3]> = m.triangles.iter().zip(&m.colors).filter(|(_, c)| **c == FLUSH_BOX).flat_map(|(t, _)| t.iter().map(|&i| m.vertices[i as usize])).collect();
+    // Only what the reference adds: the model of the part has a flush box of its own as a
+    // body of the device (review R37.16).
+    let n = mesh.triangles.len();
+    let boxes: Vec<[f32; 3]> = m.triangles[n..].iter().zip(&m.colors[n..]).filter(|(_, c)| **c == FLUSH_BOX).flat_map(|(t, _)| t.iter().map(|&i| m.vertices[i as usize])).collect();
+    assert!(!boxes.is_empty());
     assert!(boxes.iter().all(|v| v[2] <= 0.0 && v[2] >= -45.0));
     // Two boxes 71 mm apart: some of their points left, some right of the middle.
     let mid = p.width / 2.0;
     assert!(boxes.iter().any(|v| v[0] < mid - 30.0) && boxes.iter().any(|v| v[0] > mid + 30.0));
     let wall = with_reference(&p, &mesh, Reference::Wall);
-    assert!(wall.colors.contains(&WALL) && !wall.colors.contains(&FLUSH_BOX));
+    assert!(wall.colors.contains(&WALL) && !wall.colors[n..].contains(&FLUSH_BOX));
 }
 
 #[test]
@@ -53,6 +57,6 @@ fn the_reference_can_leave_out_its_flush_boxes_and_axes() {
     let mesh = p.model_3d.clone().unwrap();
     let m = with_reference_drawn(&p, &mesh, Reference::FlushBox, false, false);
     assert!(m.colors.contains(&WALL));
-    assert!(!m.colors.contains(&FLUSH_BOX));
+    assert!(!m.colors[mesh.triangles.len()..].contains(&FLUSH_BOX));
     assert!(AXES.iter().all(|c| !m.colors.contains(c)));
 }
