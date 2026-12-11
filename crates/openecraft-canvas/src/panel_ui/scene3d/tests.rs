@@ -171,3 +171,22 @@ fn ways_to_the_door_turn_with_it_and_bend_over_the_hinge() {
     assert!(vec3::dist(q, [-m[0], m[1], m[2]]) < 1e-4);
     assert!(vec3::dist(turn_about([-100.0, 0.0, -10.0], [0.0; 3], [0.0, 1.0, 0.0], 0.5), q) < 1e-3);
 }
+
+#[test]
+fn a_gate_in_a_garden_fence_stands_in_3d_with_its_posts_and_leaf() {
+    // R19.14: the fence is open at the gate, a post on each side, the leaf between them.
+    use openecraft_core::model::panel::{BuildingWall, Level, WallOpening};
+    let gate = WallOpening { opening: Opening::Door, at: 2000.0, width: 1000.0, height: 1200.0, ..Default::default() };
+    let fence = BuildingWall { id: 1, a: [0.0, 0.0], b: [5000.0, 0.0], thickness: 50.0, bound: true, fence: true, openings: vec![gate], ..Default::default() };
+    let lv = Level { walls: vec![fence], ..Default::default() };
+    let solids = wall_solids(&lv, 2500.0);
+    let span = |s: &(Vec<[f32; 2]>, f32, f32)| s.0.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| (lo.min(p[0]), hi.max(p[0])));
+    // Nothing of the fence across the opening but the leaf.
+    let across: Vec<_> = solids.iter().filter(|s| { let (lo, hi) = span(s); lo < 2400.0 && hi > 2600.0 }).collect();
+    assert_eq!(across.len(), 1, "{solids:?}");
+    let (lo, hi) = span(across[0]);
+    assert!(lo > 2100.0 && hi < 2900.0 && across[0].1 > 0.0, "the leaf clear of the posts and the ground: {:?}", across[0]);
+    // The posts, taller than the fence.
+    let posts = solids.iter().filter(|s| s.2 > panel::walls::FENCE_HEIGHT + 1.0).count();
+    assert_eq!(posts, 2, "{solids:?}");
+}

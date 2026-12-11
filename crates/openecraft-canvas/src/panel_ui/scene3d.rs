@@ -2291,6 +2291,11 @@ fn corner_glass(lv: &openecraft_core::model::panel::Level) -> Vec<(Vec<V3>, V3)>
 /// The solids of the walls of level `lv` (rooms `top` mm high): footprint, bottom and top
 /// above the floor – the pieces between their doors and windows, above and below them,
 /// and the corner pieces of walls meeting at an angle.
+/// The posts on each side of a gate in a garden fence, mm square, and the gaps between
+/// them and its leaf.
+const GATE_POST: f32 = 100.0;
+const GATE_GAP: f32 = 15.0;
+
 fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<[f32; 2]>, f32, f32)> {
     let mut solids: Vec<(Vec<[f32; 2]>, f32, f32)> = Vec::new();
     // (A room boundary is not built, R16.10.)
@@ -2333,9 +2338,28 @@ fn wall_solids(lv: &openecraft_core::model::panel::Level, top: f32) -> Vec<(Vec<
         solids.extend(panel::walls::joints(&lv.walls).into_iter().map(|c| (c.to_vec(), 0.0, top)));
     }
     // The garden fences, low (R13.3), also those closing an area (R17.12).
+    // A gate in one (R19.14): a gap with a post on each side and its leaf in it.
     for f in lv.fences.iter().chain(lv.walls.iter().filter(|w| w.bound && w.fence)) {
-        let h = f.thickness.min(panel::walls::FENCE) / 2.0;
-        solids.push((vec![f.at(0.0, h), f.at(f.length(), h), f.at(f.length(), -h), f.at(0.0, -h)], 0.0, panel::walls::FENCE_HEIGHT));
+        let (len, h) = (f.length(), f.thickness.min(panel::walls::FENCE) / 2.0);
+        let piece = |u0: f32, u1: f32, h: f32| vec![f.at(u0, h), f.at(u1, h), f.at(u1, -h), f.at(u0, -h)];
+        let mut gates: Vec<(f32, f32, f32)> = f.openings.iter().filter(|o| o.opening == Opening::Door).map(|o| (o.at.max(0.0), (o.at + o.width).min(len), o.height)).filter(|g| g.1 - g.0 > 1.0).collect();
+        gates.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut from = 0.0;
+        for &(g0, g1, high) in &gates {
+            if g0 - from > 0.5 {
+                solids.push((piece(from, g0, h), 0.0, panel::walls::FENCE_HEIGHT));
+            }
+            let post = GATE_POST.min((g1 - g0) / 4.0);
+            let tall = high.max(panel::walls::FENCE_HEIGHT) + 100.0;
+            solids.push((piece(g0, g0 + post, post / 2.0), 0.0, tall));
+            solids.push((piece(g1 - post, g1, post / 2.0), 0.0, tall));
+            // The leaf, clear of the posts and the ground.
+            solids.push((piece(g0 + post + GATE_GAP, g1 - post - GATE_GAP, h.min(20.0)), 50.0, high.max(100.0)));
+            from = g1;
+        }
+        if len - from > 0.5 {
+            solids.push((piece(from, len, h), 0.0, panel::walls::FENCE_HEIGHT));
+        }
     }
     solids
 }
