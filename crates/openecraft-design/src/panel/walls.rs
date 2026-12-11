@@ -196,7 +196,11 @@ fn stretches(walls: &[BuildingWall], w: &BuildingWall) -> Vec<(f32, f32)> {
             let (lo, hi) = (off(o.a).min(off(o.b)), off(o.a).max(off(o.b)));
             let crosses = lo < -w.thickness / 2.0 - 1.0 && hi > w.thickness / 2.0 + 1.0;
             let half = if crosses { o.thickness / 2.0 / k.abs() } else { 0.0 };
-            (t - half > 1.0 && t + half < len - 1.0).then_some((t - half, t + half))
+            // (No cut where the wall across stands at an end of this one, a corner: what
+            // reaches beyond its axis there lies within it and is no stretch of its own,
+            // R20.8.)
+            let within = o.thickness / 2.0 / k.abs();
+            (t - within > 1.0 && t + within < len - 1.0).then_some((t - half, t + half))
         })
         .collect();
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -834,6 +838,7 @@ pub fn move_stretch(prj: &mut Project, level: u64, id: u64, offset: f32) -> Resu
             tried(offset).unwrap_or_else(|| lv.walls.clone())
         }
     };
+    nodes::trim_overhangs(&mut walls, w.id);
     let (d, len) = (w.dir(), w.length());
     for o in &walls {
         check_wall(o.a, o.b, o.thickness)?;
@@ -1073,8 +1078,11 @@ fn offset_limit(walls: &[BuildingWall], w: &BuildingWall, offset: f32) -> f32 {
     for o in walls.iter().filter(|o| o.id != w.id && (o.dir()[0] * d[0] + o.dir()[1] * d[1]).abs() > 0.99) {
         let ua = (o.a[0] - w.a[0]) * d[0] + (o.a[1] - w.a[1]) * d[1];
         let ub = (o.b[0] - w.a[0]) * d[0] + (o.b[1] - w.a[1]) * d[1];
-        // Only those beside it along its length.
-        if ua.max(ub) <= 1.0 || ua.min(ub) >= len - 1.0 {
+        // Only those beside it along its length, not one overlapping it only where its end
+        // reaches into a wall across at a corner (R20.7: a stretch moved out could not come
+        // back in line with the walls beside it).
+        let overlap = ua.max(ub).min(len) - ua.min(ub).max(0.0);
+        if overlap <= w.thickness.max(o.thickness) / 2.0 + 1.0 {
             continue;
         }
         let pos = (o.a[0] - w.a[0]) * n[0] + (o.a[1] - w.a[1]) * n[1];

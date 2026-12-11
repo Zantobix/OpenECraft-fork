@@ -1624,6 +1624,59 @@ fn a_stretch_whose_walls_across_end_on_its_faces_moves_as_far_as_asked() {
     }
 }
 
+#[test]
+fn a_stretch_moved_out_comes_back_in_without_stubs() {
+    // R20.7/R20.8 (video 2): the piece over the WC moved out into the living room and then
+    // back in past its old line: it comes the whole way, no short pieces of it stay where
+    // its ends reached into the walls across, and nothing of it stands out beyond them.
+    for back in [1000.0, 1400.0] {
+        let mut prj = Project::default();
+        let b = add_building(&mut prj, "+H1").unwrap();
+        let level = prj.layout.buildings[b].levels[0].id;
+        for (a, c, t) in [
+            ([0.0, 0.0], [10000.0, 0.0], 365.0),
+            ([10000.0, 0.0], [10000.0, 9000.0], 365.0),
+            ([10000.0, 9000.0], [0.0, 9000.0], 365.0),
+            ([0.0, 9000.0], [0.0, 0.0], 365.0),
+            ([0.0, 5120.0], [10000.0, 5120.0], 240.0),
+            ([6120.0, 0.0], [6120.0, 5240.0], 240.0),
+            ([3620.0, 5000.0], [3620.0, 9000.0], 240.0),
+            ([5660.0, 5000.0], [5660.0, 9000.0], 240.0),
+        ] {
+            add_wall(&mut prj, level, a, c, t).unwrap();
+        }
+        for (name, q) in [("+WZ", [2000.0, 2500.0]), ("+KU", [8000.0, 2500.0]), ("+DI", [1500.0, 7000.0]), ("+WC", [4600.0, 7000.0]), ("+HWR", [8000.0, 7000.0])] {
+            add_space(&mut prj, level, name, Some(q), None, false).unwrap();
+        }
+        let all = rooms(&prj, level);
+        // As the editor does it: split at the walls across, move the piece under the pointer.
+        let piece_at = |prj: &mut Project, q: [f32; 2]| {
+            let lv = level_of(prj, level).unwrap();
+            let id = lv.walls.iter().min_by(|a, b| mid_dist(q, a).total_cmp(&mid_dist(q, b))).unwrap().id;
+            let parts = split_wall(prj, level, id).unwrap_or_default();
+            let lv = level_of(prj, level).unwrap();
+            lv.walls.iter().filter(|w| parts.contains(&w.id) || w.id == id).min_by(|a, b| mid_dist(q, a).total_cmp(&mid_dist(q, b))).unwrap().clone()
+        };
+        let piece = piece_at(&mut prj, [4600.0, 5120.0]);
+        assert!((move_stretch(&mut prj, level, piece.id, -1000.0 * piece.left()[1]).unwrap().abs() - 1000.0).abs() < 1.0);
+        let piece = piece_at(&mut prj, [4600.0, 4120.0]);
+        let moved = move_stretch(&mut prj, level, piece.id, back * piece.left()[1]).unwrap();
+        assert!((moved.abs() - back).abs() < 1.0, "back {moved} of {back}");
+        let lv = level_of(&prj, level).unwrap();
+        for w in &lv.walls {
+            assert!(w.length() > 300.0, "no stub ({back}): {:?} {:?}", w.a, w.b);
+        }
+        let z = 4120.0 + back;
+        let at = lv.walls.iter().find(|w| (w.a[1] - z).abs() < 1.0 && (w.b[1] - z).abs() < 1.0 && w.a[0].min(w.b[0]) <= 4600.0 && w.a[0].max(w.b[0]) >= 4600.0);
+        let at = at.unwrap_or_else(|| panic!("the piece at z {z}: {:?}", lv.walls.iter().map(|w| (w.a, w.b)).collect::<Vec<_>>()));
+        if back > 1000.0 {
+            assert!(at.a[0].min(at.b[0]) >= 3619.0 && at.a[0].max(at.b[0]) <= 5661.0, "not beyond the walls across: {:?} {:?}", at.a, at.b);
+        }
+        assert_eq!(super::nodes::loose_ends(&lv.walls, None), 0);
+        assert_eq!(rooms(&prj, level), all);
+    }
+}
+
 fn mid_dist(q: [f32; 2], w: &BuildingWall) -> f32 {
     let m = [(w.a[0] + w.b[0]) / 2.0, (w.a[1] + w.b[1]) / 2.0];
     (q[0] - m[0]).hypot(q[1] - m[1])

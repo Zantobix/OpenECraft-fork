@@ -260,6 +260,38 @@ pub(crate) fn tees_onto(nodes: &mut [Node], walls: &[BuildingWall], w: &Building
     }
 }
 
+/// The ends of wall `id` that reach past the axis of a wall across that passes wholly
+/// through it there (a corner before, a crossing now) cut back to that axis (R20.8: the end
+/// of a stretch moved along walls across stood out beyond them).
+pub(crate) fn trim_overhangs(walls: &mut [BuildingWall], id: u64) {
+    let Some(k) = walls.iter().position(|w| w.id == id) else { return };
+    for a in [true, false] {
+        let w = walls[k].clone();
+        let (p, d, n) = (end_of(&w, a), w.dir(), w.left());
+        let to = walls.iter().filter(|o| o.id != id).find_map(|o| {
+            let f = o.dir();
+            let sin = (d[0] * f[1] - d[1] * f[0]).abs();
+            if sin < 0.5 {
+                return None;
+            }
+            let t = cross(p, d, o)?;
+            let inward = if a { t } else { -t };
+            if inward <= 0.5 || inward > o.thickness / 2.0 / sin + 1.0 {
+                return None;
+            }
+            let c = [p[0] + d[0] * t, p[1] + d[1] * t];
+            let u = (c[0] - o.a[0]) * f[0] + (c[1] - o.a[1]) * f[1];
+            let off = |q: [f32; 2]| (q[0] - c[0]) * n[0] + (q[1] - c[1]) * n[1];
+            let (lo, hi) = (off(o.a).min(off(o.b)), off(o.a).max(off(o.b)));
+            let through = lo < -w.thickness / 2.0 - 1.0 && hi > w.thickness / 2.0 + 1.0;
+            (through && (0.0..=o.length()).contains(&u)).then_some(c)
+        });
+        if let Some(c) = to {
+            set_end(&mut walls[k], a, c);
+        }
+    }
+}
+
 /// Whether end `end` is joined to wall `to` at a node of `nodes`.
 pub(crate) fn linked(nodes: &[Node], end: End, to: u64) -> bool {
     nodes.iter().any(|n| match n {
