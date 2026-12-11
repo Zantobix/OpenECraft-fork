@@ -68,6 +68,13 @@ pub fn grounds_level(layout: &Layout) -> Option<u64> {
     grounds(layout).and_then(|bi| layout.buildings[bi].levels.first()).map(|l| l.id)
 }
 
+/// How level `l` of building `b` is named where it is chosen or written: the building
+/// and the level with `sep` between, the grounds as what they are (R20.12, no name made
+/// up for them).
+pub fn level_label(b: &Building, l: &Level, sep: &str) -> String {
+    if b.grounds { tr("Site").to_string() } else { format!("{}{sep}{}", b.name, l.name) }
+}
+
 /// Level `level` is that of the grounds ([`grounds`]).
 pub fn is_grounds_level(layout: &Layout, level: u64) -> bool {
     level != 0 && grounds_level(layout) == Some(level)

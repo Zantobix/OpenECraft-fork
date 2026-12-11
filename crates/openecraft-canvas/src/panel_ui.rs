@@ -2825,7 +2825,7 @@ impl PanelUi {
         let pose = panel::site_poses(prj)[ei];
         let mut site: Option<Option<SitePlace>> = None;
         // The levels of the buildings ("+B1 › L0") and the one the room is on.
-        let levels: Vec<(u64, String, f32)> = prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} › {}", b.name, l.name), l.height))).collect();
+        let levels: Vec<(u64, String, f32)> = prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, panel::buildings::level_label(b, l, " › "), l.height))).collect();
         let building = panel::buildings::find_level(&prj.layout, prj.layout.enclosures[ei].level).map(|(bi, _)| panel::buildings::building_pose(&prj.layout.buildings[bi]));
         let mut level: Option<Option<u64>> = None;
         let structures = &mut prj.structures;

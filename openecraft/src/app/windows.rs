@@ -516,7 +516,7 @@ impl App {
                 PageKind::InstallationPlan(level) | PageKind::DimensionPlan(level) => openecraft_core::panel::buildings::find_level(&self.session.prj.layout, level).map(|(bi, _)| openecraft_core::render::installation_plan::facade_picture(&self.session.prj, bi)).unwrap_or_default(),
                 _ => Default::default(),
             };
-            let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, format!("{} {}", b.name, l.name)))).collect();
+            let levels: Vec<(u64, String)> = self.session.prj.layout.buildings.iter().flat_map(|b| b.levels.iter().map(move |l| (l.id, openecraft_core::panel::buildings::level_label(b, l, " ")))).collect();
             let sections = (!self.session.prj.sections.is_empty()).then(|| (self.section_choices(), openecraft_core::sections::of_page(&self.session.prj, pi)));
             egui::ScrollArea::vertical().id_salt("page_properties").show(ui, |ui| {
                 let prj = self.session.prj.legacy_mut();

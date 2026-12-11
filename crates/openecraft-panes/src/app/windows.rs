@@ -550,7 +550,7 @@ pub fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Pag
     let wall = matches!(pg.plan.projection, openecraft_core::model::PlanProjection::Wall { .. });
     let building = openecraft_core::panel::buildings::find_level(layout, level).map(|(bi, _)| &layout.buildings[bi]);
     ui.horizontal(|ui| {
-        let name = |b: &openecraft_core::model::panel::Building, l: &openecraft_core::model::panel::Level| format!("{} {}", b.name, l.name);
+        let name = |b: &openecraft_core::model::panel::Building, l: &openecraft_core::model::panel::Level| openecraft_core::panel::buildings::level_label(b, l, " ");
         if facade {
             // A façade shows a side of the whole building: the building is chosen.
             ui.label(tr("Building"));
