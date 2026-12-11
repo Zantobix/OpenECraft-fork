@@ -150,6 +150,9 @@ pub struct Overlay {
     /// What the view is fitted to (review R38.7: the device, not the wall around it);
     /// `None`: the whole model.
     pub frame: Option<([f32; 3], [f32; 3])>,
+    /// Named points drawn over the model (reviews R39.1, R39.20: the connections of a
+    /// family), a ring with the name, seen through the model.
+    pub points: Vec<([f32; 3], String)>,
 }
 
 /// Where the model is drawn in the view `rect` and where the view cube `cube` sits: the
@@ -406,6 +409,13 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     painter.add(gpu.shape(ui.ctx(), view, scene, frame));
     // Over the model: the names of the axes where they are seen, the arrows, the snapped point.
     let c = view.center();
+    for (q, name) in &overlay.points {
+        if let Some((s, _)) = cam.project(c, *q) {
+            let colour = egui::Color32::from_rgb(220, 60, 160);
+            painter.circle_stroke(s, 5.0, egui::Stroke::new(2.0, colour));
+            painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(12.0), colour);
+        }
+    }
     if let Some(o) = overlay.axes {
         for (k, colour) in AXES.iter().enumerate() {
             let mut to = o;

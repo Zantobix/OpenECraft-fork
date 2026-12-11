@@ -129,6 +129,8 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // Without an earth pin unless a family says so (type E): the name `pin` of the bodies
     // is known to every socket outlet.
     socket.constants.insert("pin".into(), 0.0);
+    // The connections of the schematic symbol, one list with the 3D model (review R39.18).
+    socket.connections = ["L", "N", "PE"].map(|n| crate::model::families::Connection { name: n.into(), ..Default::default() }).to_vec();
     v.push(socket);
 
     // Type F (Schuko), the socket outlet of most of Europe; its key stays from the time it

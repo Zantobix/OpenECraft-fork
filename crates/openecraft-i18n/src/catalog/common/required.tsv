@@ -658,6 +658,7 @@ Remark	Bemerkung	Remarque	Observación
 Remove	Entfernen	Retirer	Quitar
 Remove from favorites	Aus Favoriten entfernen	Retirer des favoris	Quitar de favoritos
 Remove the boundary	Grenze entfernen	Supprimer la limite	Eliminar el límite
+Remove the connection	Den Anschluss entfernen	Supprimer le raccordement	Eliminar la conexión
 Remove the level	Ebene entfernen	Supprimer le niveau	Eliminar el nivel
 Remove the lightning protection system	Blitzschutzsystem entfernen	Supprimer le système de protection contre la foudre	Eliminar el sistema de protección contra el rayo
 Remove the reference point	Bezugspunkt entfernen	Supprimer le point de référence	Eliminar el punto de referencia
@@ -871,6 +872,7 @@ Users	Benutzer	Utilisateurs	Usuarios
 VAT ID	Umsatzsteuer-ID	Numéro de TVA	NIF-IVA
 Value	Wert	Valeur	Valor
 Value {}	Wert {}	Valeur {}	Valor {}
+Values it is there with, separated by commas; empty: always	Werte, bei denen er da ist, durch Kommas getrennt; leer: immer	Valeurs avec lesquelles il est là, séparées par des virgules ; vide : toujours	Valores con los que está, separados por comas; vacío: siempre
 Variant	Variante	Variante	Variante
 Variant of the macro (default: its first)	Variante des Makros (Standard: seine erste)	Variante de la macro (par défaut : la première)	Variante de la macro (por defecto: la primera)
 Variant {}	Variante {}	Variante {}	Variante {}

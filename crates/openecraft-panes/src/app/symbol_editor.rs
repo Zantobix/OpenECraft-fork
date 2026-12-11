@@ -1324,7 +1324,10 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // The keys of the editor work wherever its pointer is, unless a field is typed in.
     if !ui.ctx().text_edit_focused() {
         let drawing = !se.points.is_empty() || se.start.is_some();
-        if ui.input(|i| i.key_pressed(Key::Delete) || (!drawing && i.key_pressed(Key::Backspace))) {
+        // The keys of the command Delete of the shell (review R39.14); Backspace while
+        // drawing takes back the last point instead.
+        let keys = openecraft_shell::shortcuts::get(ui.ctx());
+        if ui.input(|i| keys.cmd_pressed(i, openecraft_shell::commands::Cmd::Delete) && !(drawing && i.key_pressed(Key::Backspace))) {
             delete_hit(se, u);
         }
         shortcuts(ui, se, u);

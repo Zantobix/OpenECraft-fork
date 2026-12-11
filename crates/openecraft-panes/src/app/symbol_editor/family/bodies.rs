@@ -594,6 +594,24 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, value
     changed
 }
 
+/// Family `key` without body `i` (review R39.14, the key Delete): removed from the list
+/// where the row edited has it itself or no value is edited; a body taken over while a
+/// value is edited is left out with the value (`!value` added to its condition).
+pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFamily> {
+    let f = families::get(prj, key)?;
+    let mut list = families::bodies_of(prj, key).to_vec();
+    let b = list.get_mut(i)?;
+    match row {
+        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.when.push(format!("!{v}")),
+        _ => {
+            list.remove(i);
+        }
+    }
+    let mut own = families::editable(f);
+    own.bodies = Some(list);
+    Some(own)
+}
+
 /// The changes values make to the body (reviews R38.13, R39.5): each with its value, what
 /// it changes (a colour, the place, the size) and a button that takes it back; made by
 /// changing the body while a value is edited ([`change_settings`]). Rows of the grid of

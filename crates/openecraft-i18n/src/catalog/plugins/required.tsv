@@ -1418,7 +1418,6 @@ Remove the PV array	Die PV-Anlage entfernen	Supprimer le champ photovoltaïque	E
 Remove the air-termination rod	Fangstange entfernen	Supprimer la tige captrice	Eliminar la punta captadora
 Remove the body, or with value its change by the value	Den Körper entfernen, mit value seine Änderung durch den Wert	Supprimer le corps, ou avec value sa modification par la valeur	Eliminar el cuerpo, o con value su cambio por el valor
 Remove the building	Gebäude entfernen	Supprimer le bâtiment	Eliminar el edificio
-Remove the connection	Den Anschluss entfernen	Supprimer le raccordement	Eliminar la conexión
 Remove the earth electrode	Erder entfernen	Supprimer la prise de terre	Eliminar el electrodo de tierra
 Remove the entry of pin_labels or contact_image instead	Stattdessen den Eintrag von pin_labels oder contact_image entfernen	Supprimer plutôt l'entrée de pin_labels ou de contact_image	Quitar en su lugar la entrada de pin_labels o contact_image
 Remove the entry of upstream and downstream	Eintrag von upstream und downstream entfernen	Supprimer l'entrée de upstream et downstream	Eliminar la entrada de upstream y downstream
@@ -1954,7 +1953,6 @@ Unknown zone kind: {}	Unbekannte Zonenart: {}	Type de zone inconnu : {}	Tipo de 
 Use this scheme for the marking export	Dieses Schema für den Beschriftungsexport verwenden	Utiliser ce schéma pour l'export du repérage	Usar este esquema para exportar el marcado
 Used (mm)	Verwendet (mm)	Utilisé (mm)	Usado (mm)
 Value while none is set	Wert, solange keiner gesetzt ist	Valeur tant qu'aucune n'est définie	Valor mientras no se establezca ninguno
-Values it is there with, separated by commas; empty: always	Werte, bei denen er da ist, durch Kommas getrennt; leer: immer	Valeurs avec lesquelles il est là, séparées par des virgules ; vide : toujours	Valores con los que está, separados por comas; vacío: siempre
 Values of a selection list separated by commas	Werte einer Auswahlliste durch Kommas getrennt	Valeurs d'une liste de sélection séparées par des virgules	Valores de una lista de selección separados por comas
 Variant (empty: the first)	Variante (leer: die erste)	Variante (vide : la première)	Variante (vacío: la primera)
 Variant key, e.g. 2 for a double socket outlet (default: the first)	Schlüssel der Variante, z. B. 2 für eine Zweifachsteckdose (Vorgabe: die erste)	Clé de la variante, p. ex. 2 pour une prise double (par défaut : la première)	Clave de la variante, p. ej. 2 para una toma doble (por defecto: la primera)

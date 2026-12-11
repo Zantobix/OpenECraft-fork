@@ -1545,27 +1545,10 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
         }
         return;
     }
-    // No element chosen (R37.13): what is edited – the layer of a value or variant with
-    // the drawings it has – else a short hint.
+    // No element chosen: a short hint; what is edited is said by the heading below and the
+    // drawings are switched in the drawing area (review R39.15).
     match row_title(&se.row, (vs, os)) {
-        Some(what) => {
-            ui.horizontal_wrapped(|ui| {
-                ui.strong(what);
-                ui.weak(tr("– layer (no element chosen)"));
-            });
-            ui.horizontal_wrapped(|ui| {
-                ui.label(tr("Drawings"));
-                let views: &[View] = if matches!(se.doc, Doc::Family(_)) { &[View::Model, View::Plan, View::Schematic] } else { &[View::Schematic] };
-                for v in views {
-                    if ui.selectable_label(se.view == *v, tr(v.title())).on_hover_text(tr("Shows this drawing of the value in the drawing area")).clicked() && se.view != *v {
-                        se.view = *v;
-                        se.hit = None;
-                        se.body = None;
-                    }
-                }
-            });
-            ui.add_space(8.0);
-        }
+        Some(_) => {}
         None if se.row == Row::Base => {
             ui.weak(tr("Nothing chosen: click an element in the drawing area to change it, or a value in the pane Parameters to edit it."));
         }
@@ -2085,6 +2068,65 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             if families::mountings(&f.mounting) != own {
                 f.mounting = families::mounting_text(&own);
             }
+            ui.end_row();
+            // Values the conditions of the bodies see beside the parameters (review R39.11,
+            // R39.18: the earth pin of type E was in a field no one could see).
+            ui.label(tr("Constants")).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
+            // Typed in a buffer of its own, taken when the field is left.
+            let id = ui.make_persistent_id(("symed_constants", k));
+            let shown: String = f.constants.iter().map(|(k, v)| format!("{k} = {v}")).collect::<Vec<_>>().join("\n");
+            let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| shown.clone());
+            let r = ui.add(egui::TextEdit::multiline(&mut text).desired_width(320.0).desired_rows(2));
+            if r.has_focus() {
+                ui.data_mut(|d| d.insert_temp(id, text));
+            } else if r.lost_focus() {
+                f.constants = text.lines().filter_map(|l| l.split_once('=')).filter_map(|(k, v)| Some((k.trim().to_string(), v.trim().parse::<f32>().ok()?))).filter(|(k, _)| !k.is_empty()).collect();
+                ui.data_mut(|d| d.remove::<String>(id));
+            } else {
+                ui.data_mut(|d| d.remove::<String>(id));
+            }
+            ui.end_row();
+            // The connections (reviews R39.1, R39.20): one list for the schematic symbol and
+            // the 3D model, taken over from the base family until changed here.
+            ui.label(tr("Connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm, as the bodies) and the values it is there with"));
+            ui.vertical(|ui| {
+                let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
+                let mut changed = false;
+                let mut gone = None;
+                for (i, c) in list.iter_mut().enumerate() {
+                    ui.horizontal(|ui| {
+                        changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(40.0)).changed();
+                        let mut placed = c.at.is_some();
+                        if ui.checkbox(&mut placed, tr("in 3D")).on_hover_text(tr("Placed on the 3D model")).changed() {
+                            c.at = placed.then_some([0.0; 3]);
+                            changed = true;
+                        }
+                        if let Some(at) = c.at.as_mut() {
+                            changed |= bodies::triple(ui, at, false);
+                        }
+                        let mut when = c.when.join(",");
+                        if ui.add(egui::TextEdit::singleline(&mut when).desired_width(60.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
+                            c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
+                            changed = true;
+                        }
+                        if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
+                            gone = Some(i);
+                        }
+                    });
+                }
+                if let Some(i) = gone {
+                    list.remove(i);
+                    changed = true;
+                }
+                if ui.button(tr("Add connection")).clicked() {
+                    let n = (1..).map(|n| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default();
+                    list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
+                    changed = true;
+                }
+                if changed {
+                    f.connections = list;
+                }
+            });
             ui.end_row();
         });
         if f.count.is_some() {

@@ -398,5 +398,21 @@ fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
     let zero = families::zero_of(&prj, &k);
     let points = families::connection_points(&prj, &choice);
     assert_eq!(points, [("L".to_string(), [1.0 - zero[0], 2.0 - zero[1], 3.0 - zero[2]])], "not placed and not chosen left out");
-    assert_eq!(families::connections_of(&prj, &k).len(), 3);
+    let names: Vec<String> = families::connections_of(&prj, &k).into_iter().map(|c| c.name).collect();
+    assert_eq!(names, ["L", "N", "PE", "USB"], "those of the base replaced by name");
+}
+
+#[test]
+fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
+    // Review R39.14.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let n = families::bodies_of(&prj, k).len();
+    let own = deleted(&prj, k, &Row::Base, 0).unwrap();
+    assert_eq!(own.bodies.as_ref().map(Vec::len), Some(n - 1));
+    let own = deleted(&prj, k, &Row::Option("usb".into()), 0).unwrap();
+    let list = own.bodies.unwrap();
+    assert_eq!(list.len(), n);
+    assert!(list[0].when.contains(&"!usb".to_string()), "{:?}", list[0].when);
+    assert!(deleted(&prj, k, &Row::Base, n).is_none());
 }

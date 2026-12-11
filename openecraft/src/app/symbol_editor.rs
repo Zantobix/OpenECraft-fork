@@ -708,9 +708,23 @@ impl App {
                                         see_through: SEEN_THROUGH.to_vec(),
                                         // Fitted to the device, not to the wall (R38.7).
                                         frame: Some(mesh.bounds()),
+                                        // The connections of the family placed in 3D (R39.1).
+                                        points: families::connection_points(prj, &openecraft_core::model::families::FamilyChoice { family: k.to_string(), variant: look.clone(), options: active.clone(), ..Default::default() }).into_iter().map(|(n, q)| (q, n)).collect(),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
+                                // The body chosen deleted by the keys of the command Delete
+                                // (review R39.14): of its own list, or taken over while a value
+                                // is edited, left out with the value.
+                                if let (false, Some(k), Some(i)) = (ui.ctx().text_edit_focused(), family_key.as_deref(), se.body) {
+                                    let keys = openecraft_shell::shortcuts::get(ui.ctx());
+                                    if ui.input(|inp| keys.cmd_pressed(inp, openecraft_shell::commands::Cmd::Delete)) {
+                                        if let Some(own) = bodies::deleted(prj, k, &se.row, i) {
+                                            edits.push(Edit::Family(Box::new(own)));
+                                            se.body = None;
+                                        }
+                                    }
+                                }
                                 // The tools of the 3D view by their keys (R36.9).
                                 if !ui.ctx().text_edit_focused() {
                                     let (v, m) = ui.input(|i| (i.key_pressed(egui::Key::V) || i.key_pressed(egui::Key::Escape), i.key_pressed(egui::Key::M)));
@@ -1022,14 +1036,6 @@ impl App {
                                         if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
                                             ui.data_mut(|d| d.insert_temp(id, !open));
                                         }
-                                        if own {
-                                            ui.dnd_drag_source(ui.scope_id().with(("symed_drag_parameter", &folder)), OptionDrag { key: o.key.clone(), parameter: true }, |ui| {
-                                                let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                                icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
-                                            })
-                                            .response
-                                            .on_hover_text(tr("Drag to change the order of the parameters: the parameter goes with all its values"));
-                                        }
                                         let title = families::translated(&folder);
                                         let renaming = se.renaming.as_ref().is_some_and(|(r, _, _)| *r == Row::Option(format!("group:{folder}")));
                                         if renaming || own {
@@ -1039,7 +1045,16 @@ impl App {
                                         } else {
                                             ui.strong(&title);
                                         }
+                                        // The grip right of the arrows (review R39.6).
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            if own {
+                                                ui.dnd_drag_source(ui.scope_id().with(("symed_drag_parameter", &folder)), OptionDrag { key: o.key.clone(), parameter: true }, |ui| {
+                                                    let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                                    icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
+                                                })
+                                                .response
+                                                .on_hover_text(tr("Drag to change the order of the parameters: the parameter goes with all its values"));
+                                            }
                                             parameter_arrows(ui, &os, n, &o.key, &mut edits);
                                         });
                                     });
@@ -1136,16 +1151,6 @@ impl App {
                             let width = (ui.available_width() - 14.0).max(160.0);
                             let (card_resp, ()) = card_with(ui, se.row == row, width, |ui| {
                                 ui.horizontal(|ui| {
-                                    if !o.inherited {
-                                        // A yes/no is a parameter of its own: it is moved among the parameters (R36.1).
-                                        let alone = o.group.is_empty() && family_key.is_some();
-                                        ui.dnd_drag_source(ui.scope_id().with(("symed_drag_option", &o.key)), OptionDrag { key: o.key.clone(), parameter: alone }, |ui| {
-                                            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                            icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
-                                        })
-                                        .response
-                                        .on_hover_text(if alone { tr("Drag to change the order of the parameters: the parameter goes with all its values") } else { tr("Drag to change the order (inside its parameter): values above win where they change the same") });
-                                    }
                                     if name_field(ui, se, &row, &o.name, !o.inherited, &mut edits) {
                                         se.row = row.clone();
                                         se.hit = None;
@@ -1155,6 +1160,16 @@ impl App {
                                     }
                                     // The settings in the menu of the card (R38.15).
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if !o.inherited {
+                                            // A yes/no is a parameter of its own: it is moved among the parameters (R36.1).
+                                            let alone = o.group.is_empty() && family_key.is_some();
+                                            ui.dnd_drag_source(ui.scope_id().with(("symed_drag_option", &o.key)), OptionDrag { key: o.key.clone(), parameter: alone }, |ui| {
+                                                let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                                icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
+                                            })
+                                            .response
+                                            .on_hover_text(if alone { tr("Drag to change the order of the parameters: the parameter goes with all its values") } else { tr("Drag to change the order (inside its parameter): values above win where they change the same") });
+                                        }
                                         if o.group.is_empty() && family_key.is_some() {
                                             parameter_arrows(ui, &os, n, &o.key, &mut edits);
                                         } else {
@@ -1345,20 +1360,20 @@ impl App {
                                 let width = (ui.available_width() - 14.0).max(160.0);
                                 let (card_resp, ()) = card_with(ui, se.row == row, width, |ui| {
                                     ui.horizontal(|ui| {
-                                        if !v.inherited {
-                                            ui.dnd_drag_source(ui.scope_id().with(("symed_drag", &v.key)), v.key.clone(), |ui| {
-                                                let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                                icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
-                                            })
-                                            .response
-                                            .on_hover_text(tr("Drag to change the order"));
-                                        }
                                         if name_field(ui, se, &row, &v.name, !v.inherited, &mut edits) {
                                             se.row = row.clone();
                                             se.look = v.key.clone();
                                             se.hit = None;
                                         }
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            if !v.inherited {
+                                                ui.dnd_drag_source(ui.scope_id().with(("symed_drag", &v.key)), v.key.clone(), |ui| {
+                                                    let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                                    icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
+                                                })
+                                                .response
+                                                .on_hover_text(tr("Drag to change the order"));
+                                            }
                                             if ui.add_enabled(!v.inherited && i > 0, egui::Button::new("⏷").small()).on_hover_text(tr("Move down")).clicked() {
                                                 edits.push(Edit::Move(v.key.clone(), false));
                                             }
