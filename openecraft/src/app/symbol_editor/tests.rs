@@ -48,7 +48,7 @@ fn both_drawings_stay_shown_for_the_view_they_were_taken_for() {
     // Taken in the plan view: the plan is the one edited, the schematic the stored one.
     let edited = Some(named("plan"));
     let (plan, schematic): (StoredDrawing, StoredDrawing) = (None, Some((named("schematic"), false)));
-    let names = |view| shown_drawings(view, &edited, (&plan, &schematic)).map(|d| d.map(|u| u.name.clone()));
+    let names = |view| shown_drawings((view, false), &edited, (&plan, &schematic)).map(|d| d.map(|u| u.name.clone()));
     assert_eq!(names(View::Plan), [Some("plan".to_string()), Some("schematic".to_string())]);
     // Asked with the view the click switched to, the plan was missing for one frame.
     assert_eq!(names(View::Schematic)[0], None);
@@ -71,4 +71,25 @@ fn the_note_of_a_folder_head_is_wrapped_and_never_cut() {
     assert_eq!(galleys.len(), 1);
     assert_eq!(galleys[0].text(), note);
     assert!(galleys[0].rows.len() > 1, "wrapped");
+}
+
+#[test]
+fn a_base_family_that_is_not_placed_shows_no_empty_drawings() {
+    // Review R38.21: the plain socket outlet showed two empty frames in its preview.
+    let empty = Some(UserSymbol::default());
+    let drawn = Some((UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 1.0, fill: false, color: None }], ..Default::default() }, true));
+    let none: StoredDrawing = None;
+    assert_eq!(shown_drawings((View::Plan, true), &empty, (&none, &drawn)).map(|d| d.is_some()), [false, true]);
+    assert_eq!(shown_drawings((View::Plan, false), &empty, (&none, &drawn)).map(|d| d.is_some()), [true, true]);
+}
+
+#[test]
+fn the_parameters_of_a_base_family_say_who_takes_them_over() {
+    // Review R38.21: the parameters of a base family are inherited (`families::options`
+    // goes through the base families), so the pane stays and says so.
+    let prj = openecraft_core::model::Project::default();
+    let note = base_note(&prj, &Doc::Family("socket".into())).expect("a base family");
+    let schuko = families::all(&prj).into_iter().find(|f| f.parent == "socket").map(families::title).unwrap();
+    assert!(note.contains(&schuko), "{note}");
+    assert_eq!(base_note(&prj, &Doc::Family("socket.schuko".into())), None);
 }

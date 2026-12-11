@@ -419,6 +419,9 @@ impl App {
         // The view the drawings were taken for (review R38.20): a click on a picture changes
         // `se.view` within the frame, the drawings stay those of this view until the next.
         let shown_view = se.view;
+        // A base family that is not placed (review R38.21): its drawings, empty, are not
+        // shown as pictures.
+        let unplaced = matches!(&se.doc, Doc::Family(k) if !families::placeable(prj, k));
         // Both drawings for the pictures in the lists (the edited one as it is edited below).
         // (in the 3D view neither drawing is edited: both are needed).
         let plan = if se.view == View::Plan { None } else { drawing(prj, &se.doc, View::Plan) };
@@ -481,7 +484,7 @@ impl App {
                         let mut draw = |ui: &mut egui::Ui, pane: SidePane| match pane {
                             SidePane::Settings => settings_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits),
                             SidePane::Preview => {
-                                let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
+                                let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                                 preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                             }
                             _ => structure_list(ui, prj, se, &look, &mut edited, &mut edits),
@@ -517,7 +520,7 @@ impl App {
                 ui.vertical(|ui| {
                     ui.set_width(lw);
                     let mut tree = lone_tree(SidePane::Preview, "symed_lone_left");
-                    let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
+                    let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                     let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                     let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
                     let height = ui.available_height().max(200.0);
@@ -840,6 +843,9 @@ impl App {
                                 View::Plan => plan.as_ref().map(|(u, _)| u),
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
+                            if unplaced && u.is_none_or(blank) {
+                                continue;
+                            }
                             let (mut ghost, mut own) = match (u, &row) {
                                 (Some(u), Row::Base) => (Vec::new(), u.prims.clone()),
                                 (Some(u), _) => match layer_of(u, &row, variant) {
@@ -889,7 +895,7 @@ impl App {
                                 View::Plan => plan.as_ref().map(|(u, _)| u),
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
-                            let Some(u) = u else { continue };
+                            let Some(u) = u.filter(|u| !(unplaced && blank(u))) else { continue };
                             let mut all = lay::prims(&u.prims, &u.layers, variant, options).into_owned();
                             lay::fill_count(&mut all, variant);
                             let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
@@ -902,10 +908,15 @@ impl App {
                 let mut draw = |ui: &mut egui::Ui, pane: SidePane, se: &mut SymbolEditor| match pane {
                 SidePane::Structure | SidePane::Settings => {}
                 SidePane::Preview => {
-                    let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
+                    let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                     preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                 }
                 SidePane::Parameters => {
+                // A base family (review R38.21): what it hands on to the families built on it.
+                if let Some(note) = base_note(prj, &se.doc) {
+                    ui.add(egui::Label::new(RichText::new(note).weak()).wrap());
+                    ui.add_space(4.0);
+                }
                 // What is added or deleted (R33.11): a parameter of a kind, or of a symbol
                 // without a family a variant or an option as before.
                 ui.horizontal_wrapped(|ui| {
@@ -1441,7 +1452,7 @@ impl App {
             let mut request = None;
             egui::Window::new(tr("Preview")).id(egui::Id::unique("symed_preview_window")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-360.0, 160.0)).show(ctx, |ui| {
                 let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
-                let d = shown_drawings(shown_view, &edited, (&plan, &schematic));
+                let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                 let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                 let mut behavior = SideTabs { draw: &mut draw, request: None, floating: true };
                 let size = ui.available_size().max(vec2(200.0, 240.0));
@@ -1679,12 +1690,30 @@ type StoredDrawing = Option<(UserSymbol, bool)>;
 
 /// The installation plan symbol and the schematic symbol as they are shown: the one edited
 /// in view `view` as it is edited (`edited`), the other one as stored.
-fn shown_drawings<'a>(view: View, edited: &'a Option<UserSymbol>, (plan, schematic): (&'a StoredDrawing, &'a StoredDrawing)) -> [Option<&'a UserSymbol>; 2] {
+/// `unplaced`: of a base family that is not placed, the drawings with nothing on them are
+/// left out (review R38.21).
+fn shown_drawings<'a>((view, unplaced): (View, bool), edited: &'a Option<UserSymbol>, (plan, schematic): (&'a StoredDrawing, &'a StoredDrawing)) -> [Option<&'a UserSymbol>; 2] {
     [View::Plan, View::Schematic].map(|v| match v {
         _ if v == view => edited.as_ref(),
         View::Plan => plan.as_ref().map(|(u, _)| u),
         _ => schematic.as_ref().map(|(u, _)| u),
-    })
+    }.filter(|u| !(unplaced && blank(u))))
+}
+
+/// What the pane Parameters says of a base family that is not placed (review R38.21):
+/// the families built on it take over its parameters and its 3D model.
+fn base_note(prj: &openecraft_core::model::Project, doc: &Doc) -> Option<String> {
+    let Doc::Family(k) = doc else { return None };
+    if families::placeable(prj, k) || !families::is_base(prj, k) {
+        return None;
+    }
+    let built: Vec<String> = families::all(prj).into_iter().filter(|f| f.parent == *k && f.key != *k).map(families::title).collect();
+    Some(tr_fmt!("A base family, not placed itself: the families built on it ({}) take over its parameters and the bodies of its 3D model. Its drawings are not shown here; each family built on it has its own.", built.join(", ")))
+}
+
+/// Whether nothing is drawn on drawing `u`: no element, no connection point, on no layer.
+fn blank(u: &UserSymbol) -> bool {
+    u.prims.is_empty() && u.pins.is_empty() && u.layers.iter().all(|l| l.prims.is_empty() && l.pins.is_empty())
 }
 
 /// What the drawing area says beside its name (review R37.10): the value or variant
