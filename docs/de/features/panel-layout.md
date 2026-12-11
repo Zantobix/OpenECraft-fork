@@ -783,6 +783,19 @@ und der Verbindungen.
   Außenanlagen und schließt dort einen Außenbereich ein; früher dort gezeichnete Zäune
   werden übernommen, sobald die Etage gezeigt wird (`rooms_into_grounds` nimmt sie mit).
   Raumgrenzen und Zäune haben Länge und Winkel in ihren Eigenschaften wie eine Wand.
+- **Zäune, Tore und Außenbereiche auf Plänen (Review vom 11.12., zweites):** beim Ziehen
+  einer Ecke steht der Winkel zwischen den beiden Wänden, die dort zusammentreffen, in der
+  Mitte der Ecke. Eine Fensterfront an einer gezogenen Ecke dreht sich wie eine Wand bis
+  senkrecht. Ein nach außen gezogenes Wandstück lässt sich ohne Wandstummel wieder
+  hineinziehen. Die Fassade ist auch über Fenstern gestrichelt, und eine Fensterfront hat
+  keine Fassade (`set_facade` lehnt sie ab). Ein Außenbereich der Außenanlagen folgt seinem
+  gezogenen Zaun, dem ganzen Zaun wie einer Wand oder über seine Ankerpunkte. Das Werkzeug
+  für Türen heißt *Tür/Tor*: an einem Gartenzaun setzt es ein Tor, das in 3D mit einem
+  Pfosten auf jeder Seite und seinem Flügel steht. Der Installationsplan eines Gebäudes
+  zeichnet einen Außenbereich der Außenanlagen nicht mehr als Ganzes: er zeigt nur die
+  Geräte am Gebäude (außen an seinen Wänden oder bis 1,5 m davon), an- und abgeschaltet mit
+  dem Haken des Bereichs unter *Räume*. Die Ebene der Außenanlagen heißt in der Auswahl der
+  Gebäudeebene *Grundstück*; dort wird ein Installationsplan der Außenanlagen gewählt.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

@@ -695,6 +695,18 @@ hips dashed) with their roof windows, and the links.
   is and closes in an outdoor area there; fences drawn there before are taken over when
   the level is shown (`rooms_into_grounds` takes them too). Room boundaries and fences
   have their length and angle in their properties like a wall.
+- **Fences, gates and outdoor areas on plans (review of 11.12., second):** while a corner is
+  dragged the angle between the two walls meeting there is shown in the middle of the
+  corner. A window front at a corner dragged turns upright like a wall. A stretch dragged
+  out comes back in without stubs of wall. The facade is dashed over windows too, and a
+  window front has no facade (`set_facade` refuses it). An outdoor area of the grounds
+  follows its fence dragged, the whole fence like a wall or by its anchor points. The tool
+  for doors is called *Door / gate*: on a garden fence it makes a gate, which stands in 3D
+  with a post on each side and its leaf. The installation plan of a building no longer
+  draws an outdoor area of the grounds as a whole: it shows only the devices at the
+  building (on the outside of its walls or within 1.5 m of it), switched on and off by
+  ticking the area under *Rooms*. The level of the grounds is called *Site* in the choice
+  of the building level, so an installation plan of the grounds is chosen there.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

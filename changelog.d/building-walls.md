@@ -132,3 +132,11 @@
   shows the outdoor areas of the grounds framed; garden fences on a level of a building go
   onto the grounds plan and close in an outdoor area there; room boundaries and fences have
   their length and angle in their properties.
+- Review of 11.12. (second): the angle between the two walls at a corner dragged is shown in
+  the middle; a window front at a corner dragged turns upright; a stretch dragged out comes
+  back in without stubs; the facade is dashed over windows too and a window front has none;
+  an outdoor area follows its fence dragged, also one taken over without a point of its own;
+  the door tool is called Door / gate; the plan of a building shows of an outdoor area of
+  the grounds only the devices at the building, switched on and off by ticking the area;
+  the level of the grounds is called Site where a level is chosen; a gate stands in 3D with
+  its posts and leaf.

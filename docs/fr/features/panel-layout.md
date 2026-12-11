@@ -800,6 +800,19 @@ et des liaisons.
   espace extérieur ; celles dessinées là auparavant sont reprises quand le niveau est
   montré (`rooms_into_grounds` les prend aussi). Limites de pièce et clôtures ont leur
   longueur et leur angle dans leurs propriétés comme un mur.
+- **Clôtures, portails et zones extérieures sur les plans (revue du 11.12., seconde) :**
+  pendant qu’un angle est tiré, l’angle entre les deux murs qui s’y rejoignent est indiqué
+  au milieu de l’angle. Une façade vitrée à un angle tiré se redresse comme un mur. Un
+  tronçon tiré vers l’extérieur revient vers l’intérieur sans bouts de mur. Le bardage est
+  aussi en tirets sur les fenêtres, et une façade vitrée n’en a pas (`set_facade` le
+  refuse). Une zone extérieure des abords suit sa clôture tirée, toute la clôture comme un
+  mur ou par ses points d’ancrage. L’outil des portes s’appelle *Porte / portail* : sur une
+  clôture de jardin il pose un portail, qui se dresse en 3D avec un poteau de chaque côté et
+  son vantail. Le plan d’installation d’un bâtiment ne dessine plus une zone extérieure des
+  abords en entier : il montre seulement les appareils au bâtiment (sur l’extérieur de ses
+  murs ou à 1,5 m au plus), affichés ou masqués en cochant la zone sous *Salles*. Le niveau
+  des abords s’appelle *Terrain* dans le choix du niveau du bâtiment ; on y choisit un plan
+  d’installation des abords.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de

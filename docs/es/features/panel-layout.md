@@ -782,6 +782,20 @@ de tejado, y los enlaces.
   antes allí se pasan cuando se muestra la planta (`rooms_into_grounds` también las
   toma). Límites de estancia y vallas tienen su longitud y su ángulo en sus propiedades
   como un muro.
+- **Vallas, portones y zonas exteriores en los planos (revisión del 11.12., segunda):**
+  mientras se arrastra una esquina, el ángulo entre las dos paredes que se unen allí se
+  muestra en el centro de la esquina. Un frente acristalado en una esquina arrastrada se
+  endereza como una pared. Un tramo arrastrado hacia fuera vuelve hacia dentro sin restos
+  de pared. El revestimiento también va a trazos sobre las ventanas, y un frente
+  acristalado no tiene revestimiento (`set_facade` lo rechaza). Una zona exterior de los
+  exteriores sigue a su valla arrastrada, toda la valla como una pared o por sus puntos de
+  anclaje. La herramienta de puertas se llama *Puerta / portón*: en una valla de jardín
+  pone un portón, que se levanta en 3D con un poste a cada lado y su hoja. El plano de
+  instalación de un edificio ya no dibuja entera una zona exterior de los exteriores: solo
+  muestra los aparatos junto al edificio (en el exterior de sus paredes o a 1,5 m como
+  máximo), activados y desactivados marcando la zona en *Salas*. El nivel de los
+  exteriores se llama *Parcela* en la elección de la planta del edificio; allí se elige un
+  plano de instalación de los exteriores.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*
