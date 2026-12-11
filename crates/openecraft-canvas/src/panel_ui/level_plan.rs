@@ -278,6 +278,14 @@ impl Guides {
 }
 
 /// The level of the building right below level `level` (the highest lower floor), if any.
+/// The rooms and outdoor areas shown in the plan of level `level`: on a level of a
+/// building only its own, not the outdoor areas of the site, which the grounds plan
+/// shows (R18.13).
+fn plan_rooms(layout: &openecraft_core::model::panel::Layout, level: u64) -> Vec<usize> {
+    let grounds = bld::is_grounds_level(layout, level);
+    bld::rooms_with_outdoor(layout, level).into_iter().filter(|&k| grounds || layout.enclosures[k].level == level).collect()
+}
+
 fn level_below(prj: &Project, bi: usize, level: u64) -> Option<&openecraft_core::model::panel::Level> {
     let b = prj.layout.buildings.get(bi)?;
     let at = b.levels.iter().find(|l| l.id == level)?.elevation;
@@ -301,7 +309,7 @@ impl PanelUi {
         };
         let lv = bld::level_by_id(&prj.layout, level).cloned().unwrap_or_default();
         // Rooms before the outdoor areas (picked first, R10.16).
-        let mut rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        let mut rooms = plan_rooms(&prj.layout, level);
         // The rooms of the other buildings as high: devices go there too (R11.9).
         rooms.extend(bld::rooms_alongside(&prj.layout, level));
         rooms.sort_by_key(|&k| prj.layout.enclosures[k].outdoor);
@@ -845,7 +853,7 @@ impl PanelUi {
             [v[0], v[2]]
         };
         // The outdoor areas first, in the background (R10.16).
-        let mut rooms = bld::rooms_with_outdoor(&prj.layout, level);
+        let mut rooms = plan_rooms(&prj.layout, level);
         rooms.extend(bld::rooms_alongside(&prj.layout, level));
         rooms.sort_by_key(|&k| !prj.layout.enclosures[k].outdoor);
         let hit_room = hit_room.filter(|&k| rooms.contains(&k));
@@ -874,10 +882,19 @@ impl PanelUi {
             let chosen = k == ei;
             // Opaque: the outdoor areas lie under the buildings, nothing of them shows
             // through a room (R12.10).
-            let fill = if chosen { pal.paper } else { opaque(pal.canvas, pal.paper, if hit_room == Some(k) { 0.75 } else { 0.5 }) };
+            // An outdoor area is see-through: the grid shows through it (R18.7).
+            let fill = if e.outdoor {
+                pal.paper.gamma_multiply(if chosen { 0.35 } else if hit_room == Some(k) { 0.28 } else { 0.18 })
+            } else if chosen {
+                pal.paper
+            } else {
+                opaque(pal.canvas, pal.paper, if hit_room == Some(k) { 0.75 } else { 0.5 })
+            };
             // (In triangles: a room may have walls at an angle.)
             super::plan::fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(in_building(k, q)))), fill);
-            if e.outdoor {
+            // (An outdoor area made of room boundaries and fences shows them, not an
+            // outline of its own beside them, R18.12.)
+            if e.outdoor && e.space == 0 {
                 for i in 0..ring.len() {
                     painter.extend(Shape::dashed_line(&[ring[i], ring[(i + 1) % ring.len()]], Stroke::new(1.5, pal.line.gamma_multiply(0.7)), 8.0, 5.0));
                 }

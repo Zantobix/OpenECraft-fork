@@ -74,3 +74,29 @@ fn an_area_closed_in_on_the_grounds_is_an_outdoor_area() {
     close_areas(&mut prj, g).unwrap();
     assert_eq!(level_by_id(&prj.layout, g).unwrap().spaces.len(), 2);
 }
+
+#[test]
+fn an_outdoor_area_follows_a_corner_of_its_boundaries_without_a_gap() {
+    // R18.12: after moving a corner, the outline of +GA and its boundaries lay apart.
+    let (mut prj, _, ga) = site();
+    let id = prj.layout.enclosures[ga].id;
+    rooms_into_grounds(&mut prj).unwrap();
+    let g = add_grounds(&mut prj);
+    let corner = super::super::anchors::anchors(&level_by_id(&prj.layout, g).unwrap().walls).into_iter().max_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1]))).unwrap();
+    super::super::anchors::move_anchor(&mut prj, g, corner, [corner[0] + 700.0, corner[1] + 400.0]).unwrap();
+    let lv = level_by_id(&prj.layout, g).unwrap().clone();
+    let ga = prj.layout.enclosures.iter().position(|e| e.id == id).unwrap();
+    let p = crate::panel::site_poses(&prj)[ga];
+    let bp = crate::panel::buildings::building_pose(&prj.layout.buildings[prj.layout.buildings.iter().position(|b| b.grounds).unwrap()]);
+    for q in crate::panel::outline(&prj.layout.enclosures[ga]) {
+        let v = bp.local(p.apply([q[0], 0.0, q[1]]));
+        let d = lv.walls.iter().map(|w| openecraft_core_dist(w.a, w.b, [v[0], v[2]])).fold(f32::MAX, f32::min);
+        assert!(d <= BOUND, "corner {v:?} of the outline lies {d} mm from the boundaries {:?}", lv.walls.iter().map(|w| (w.a, w.b)).collect::<Vec<_>>());
+    }
+}
+
+fn openecraft_core_dist(a: [f32; 2], b: [f32; 2], q: [f32; 2]) -> f32 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+    ((a[0] + t * dx - q[0]).powi(2) + (a[1] + t * dy - q[1]).powi(2)).sqrt()
+}

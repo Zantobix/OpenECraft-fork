@@ -464,15 +464,53 @@ pub fn close_areas(prj: &mut Project, level: u64) -> Result<Vec<usize>, String> 
     }
 }
 
+/// Point `q` along wall `w` from its start and across it to the left (mm).
+fn along_across(w: &BuildingWall, q: [f32; 2]) -> (f32, f32) {
+    let (d, l) = (w.dir(), w.left());
+    let v = [q[0] - w.a[0], q[1] - w.a[1]];
+    (v[0] * d[0] + v[1] * d[1], v[0] * l[0] + v[1] * l[1])
+}
+
+/// Where the line through `a` and `b` crosses the line through `c` and `d`; `None` when
+/// they run side by side.
+fn crossing(a: [f32; 2], b: [f32; 2], c: [f32; 2], d: [f32; 2]) -> Option<[f32; 2]> {
+    let (r, s) = ([b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]);
+    let den = r[0] * s[1] - r[1] * s[0];
+    if den.abs() < 1e-3 * r[0].hypot(r[1]) * s[0].hypot(s[1]) {
+        return None;
+    }
+    let t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+    Some([a[0] + t * r[0], a[1] + t * r[1]])
+}
+
 /// Changes a wall of level `level` (`None` keeps a value) or removes it with its doors
 /// and windows; the rooms of the level follow.
 pub fn set_wall(prj: &mut Project, level: u64, id: u64, a: Option<[f32; 2]>, b: Option<[f32; 2]>, thickness: Option<f32>, remove: bool) -> Result<(), String> {
     let lv = level_of(prj, level)?;
     let w = lv.walls.iter().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?.clone();
     if remove {
-        // An outer wall leaves a room boundary in its place, so that its room stays (R17.7).
+        // An outer wall leaves a room boundary in its place, so that its room stays (R17.7):
+        // a thin one on its middle line, the room grows by half the wall (R18).
         if !w.bound && outer_side(lv, &w).is_some() {
-            return set_wall_kind(prj, level, id, WallKind::Bound, None);
+            set_wall_kind(prj, level, id, WallKind::Bound, None)?;
+            let lv = level_mut(prj, level)?;
+            if let Some(b) = lv.walls.iter_mut().find(|x| x.id == id) {
+                b.thickness = BOUND;
+            }
+            // The walls that ended in it end on its middle line, so that the rooms stay
+            // apart and closed.
+            for o in lv.walls.iter_mut().filter(|o| o.id != id) {
+                for end in [0, 1] {
+                    let q = if end == 0 { o.a } else { o.b };
+                    let (u, d) = along_across(&w, q);
+                    if d.abs() > 0.5 && d.abs() <= w.thickness / 2.0 + 1.0 && u >= -w.thickness && u <= w.length() + w.thickness {
+                        if let Some(x) = crossing(o.a, o.b, w.a, w.b) {
+                            if end == 0 { o.a = x } else { o.b = x }
+                        }
+                    }
+                }
+            }
+            return sync(prj, level);
         }
         level_mut(prj, level)?.walls.retain(|w| w.id != id);
         return sync(prj, level);

@@ -1251,14 +1251,18 @@ fn rooms_stay_when_an_outer_wall_is_removed() {
     // R17.7: an outer wall removed leaves a room boundary; removed too, the rooms stay.
     set_wall(&mut prj, level, w[0], None, None, None, true).unwrap();
     let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
-    assert!(lv.walls.iter().find(|x| x.id == w[0]).is_some_and(|x| x.bound), "a room boundary in its place");
+    assert!(lv.walls.iter().find(|x| x.id == w[0]).is_some_and(|x| x.bound && (x.thickness - BOUND).abs() < 0.1), "a thin room boundary in its place");
+    // R18: on the middle line of the wall, the rooms grow by half of it and stay closed.
+    assert_eq!(lv.spaces.len(), 2, "{:?}", lv.spaces);
+    for (a, b) in before.iter().zip(&lv.spaces) {
+        let (ba, bb) = (bounds(&a.outline), bounds(&b.outline));
+        let grew = (bb.1[0] - bb.0[0]) * (bb.1[1] - bb.0[1]) - (ba.1[0] - ba.0[0]) * (ba.1[1] - ba.0[1]);
+        assert!(grew > 1000.0, "{} grew {grew} mm²: {ba:?} → {bb:?}", a.name);
+    }
     set_wall(&mut prj, level, w[0], None, None, None, true).unwrap();
     let lv = crate::panel::buildings::level_by_id(&prj.layout, level).unwrap();
     assert!(lv.walls.iter().all(|x| x.id != w[0]), "gone");
     assert_eq!(lv.spaces.len(), 2, "{:?}", lv.spaces);
-    for (a, b) in before.iter().zip(&lv.spaces) {
-        assert_eq!(bounds(&a.outline), bounds(&b.outline), "{}", a.name);
-    }
     assert_eq!(crate::panel::rooms(&prj.layout).len(), 2);
 }
 

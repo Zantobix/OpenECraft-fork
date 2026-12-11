@@ -46,7 +46,7 @@ impl PanelUi {
     /// left with the first one's bottom at y 0.
     /// The 3D view shows all of the plant: all enclosures, or the site is shown.
     pub(super) fn whole_site(&self) -> bool {
-        self.show_site || self.site
+        self.show_site || self.site || self.outdoor_3d
     }
 
     /// The level whose rooms the 3D view shows side by side (its id): the level clicked
@@ -112,6 +112,8 @@ impl PanelUi {
 
     #[allow(clippy::too_many_lines)]
     pub(super) fn view_3d(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize, an: &Analysis) {
+        // An outdoor area has no walls of its own to show: the whole site with it (R18.10).
+        self.outdoor_3d = prj.layout.enclosures.get(ei).is_some_and(|e| e.outdoor);
         let shown = self.shown_3d(prj, ei);
         let dark = ui.visuals().dark_mode;
         let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());

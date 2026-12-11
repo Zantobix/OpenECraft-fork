@@ -667,6 +667,8 @@ pub struct PanelUi {
     pub show_lineup: bool,
     /// The 3D view shows all enclosures at their places in the room.
     pub show_site: bool,
+    /// An outdoor area is shown in 3D: the view shows the whole site with it (R18.10).
+    outdoor_3d: bool,
     /// The site (the root of the navigator) is shown instead of an enclosure: the site
     /// plan of the buildings, or all of the plant in the 3D view.
     pub site: bool,
@@ -971,10 +973,9 @@ enum NavAction {
     MoveLevel(usize, u64, Option<u64>, bool),
     /// A tool of the site plan.
     SiteTool(SiteTool),
-    /// The plan of the grounds (R17.9), made where there is none yet.
+    /// The plan of the grounds (R17.9), made where there is none yet; the rooms and
+    /// outdoor areas of the site drawn the old way go into it (R18.9).
     Grounds,
-    /// The rooms and outdoor areas of the site into the plan of the grounds (R17.9).
-    IntoGrounds,
 }
 
 /// A heading of the navigator: the site, a building (index) or a level (id).
@@ -1012,6 +1013,7 @@ impl Default for PanelUi {
             show_heat: false,
             show_lineup: true,
             show_site: false,
+            outdoor_3d: false,
             site: false,
             site_plan: site_plan::SitePlan::default(),
             site_tool: SiteTool::Select,
@@ -1862,16 +1864,15 @@ impl PanelUi {
         }
         let outside: Vec<usize> = panel::rooms(&prj.layout).into_iter().filter(|&r| panel::buildings::building_of(&prj.layout, r).is_none()).collect();
         let grounds = panel::buildings::grounds_level(&prj.layout);
-        // Under a heading of their own, so that they do not look part of the last building.
-        if site && (!outside.is_empty() || grounds.is_some()) && !prj.layout.buildings.is_empty() {
+        // Under a heading of their own, so that they do not look part of the last building;
+        // the heading is the level of the grounds: a click opens its plan (R17.9, R18.9).
+        if site && !prj.layout.buildings.is_empty() {
             headings.push((rows.len(), d, tr("Outdoor areas and rooms of the site").to_string(), Heading::OnSite));
         }
         let indent = d + usize::from(site && !prj.layout.buildings.is_empty());
-        // The plan of the grounds with its outdoor areas (R17.9).
         if let Some(g) = grounds {
-            headings.push((rows.len(), indent, tr("Grounds plan").to_string(), Heading::Level(g)));
             for r in panel::buildings::rooms_on(&prj.layout, g) {
-                room_rows(&mut rows, r, indent + 1);
+                room_rows(&mut rows, r, indent);
             }
         }
         for r in outside {
@@ -3727,19 +3728,15 @@ impl PanelUi {
             NavAction::Site(b) => self.show_site_plan(b),
             NavAction::SiteTool(t) => self.choose_site_tool(t),
             NavAction::Grounds => {
+                // Outdoor areas drawn the old way go into it where they stand (R18.9).
+                let taken = panel::walls::grounds::rooms_into_grounds(prj).map_or(0, |(rooms, _)| rooms);
                 let g = panel::walls::grounds::add_grounds(prj);
                 self.nav_level = Some(g);
                 self.open_level(prj, g);
-            }
-            NavAction::IntoGrounds => match panel::walls::grounds::rooms_into_grounds(prj) {
-                Ok((rooms, _)) => {
-                    let g = panel::walls::grounds::add_grounds(prj);
-                    self.nav_level = Some(g);
-                    self.open_level(prj, g);
-                    self.status = tr_fmt!("{} rooms and outdoor areas taken into the grounds plan: click a side to make it a wall, a room boundary or a garden fence", rooms);
+                if taken > 0 {
+                    self.status = tr_fmt!("{} rooms and outdoor areas taken into the grounds plan: click a side to make it a wall, a room boundary or a garden fence", taken);
                 }
-                Err(e) => self.status = e,
-            },
+            }
             NavAction::NewBuilding => {
                 let name = panel::buildings::free_building_name(&prj.layout);
                 match panel::buildings::add_building(prj, &name) {
@@ -4003,10 +4000,6 @@ impl PanelUi {
                             act = Some(NavAction::SiteTool(SiteTool::Reference));
                             ui.close();
                         }
-                        if icons::text_button(ui, Icon::Plus, tr("Grounds plan")).on_hover_text(tr("The plan of the grounds: draw outdoor areas with garden fences, room boundaries and walls")).clicked() {
-                            act = Some(NavAction::Grounds);
-                            ui.close();
-                        }
                     });
                     return act;
                 }
@@ -4062,20 +4055,11 @@ impl PanelUi {
                     return act;
                 }
                 Heading::OnSite => {
-                    let r = ui.label(RichText::new(text).strong()).on_hover_text(tr("They belong to no building: an outdoor area is reached from the ground level of every building"));
-                    let mut act = None;
-                    // The outdoor areas drawn like the levels of a building (R17.9).
-                    let old = panel::rooms(&prj.layout).into_iter().any(|ri| prj.layout.enclosures[ri].level == 0);
-                    if old && ui.small_button(tr("Into the grounds plan")).on_hover_text(tr("Takes the rooms and outdoor areas of the site into the plan of the grounds, where their sides are drawn and changed like walls: walls, room boundaries or garden fences")).clicked() {
-                        act = Some(NavAction::IntoGrounds);
-                    }
-                    r.context_menu(|ui| {
-                        if icons::text_button(ui, Icon::Plus, tr("Grounds plan")).on_hover_text(tr("The plan of the grounds: draw outdoor areas with garden fences, room boundaries and walls")).clicked() {
-                            act = Some(NavAction::Grounds);
-                            ui.close();
-                        }
-                    });
-                    return act;
+                    // The outdoor areas drawn like the levels of a building: the heading opens
+                    // their plan (R17.9, R18.9).
+                    let open = panel::buildings::grounds_level(&prj.layout).is_some_and(|g| self.nav_level == Some(g));
+                    let r = ui.add(egui::Button::selectable(open, RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to open the plan of the grounds: draw outdoor areas there with garden fences, room boundaries and walls. They belong to no building: an outdoor area is reached from the ground level of every building"));
+                    return r.clicked().then_some(NavAction::Grounds);
                 }
             };
             let r = ui.add(egui::Button::selectable(self.nav_level == Some(id), RichText::new(text).strong()).truncate()).on_hover_text(tr("Click to open its floor plan and to put new rooms on it; drop rooms onto it to move them here; right-click to delete it"));
