@@ -24,6 +24,10 @@ const INDENT: i8 = 28;
 /// it, R35.9).
 const TURN: &str = "symed_3d_turn";
 
+/// A 2D picture of the preview: the drawing, its elements by where they come from, its
+/// connection points.
+type Picture = (View, [Vec<Prim>; 5], Vec<(P, String)>);
+
 impl App {
     /// Makes the bitmap `file` the fallback image of the part picture selected in the
     /// symbol editor (put in when its properties are next shown).
@@ -1810,7 +1814,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         Doc::Family(k) => bodies::model(prj, k, (&plook, active), (&se.row, None), bodies::Shown::Preview(p)),
         _ => None,
     };
-    let pictures: Vec<(View, [Vec<Prim>; 5], Vec<(P, String)>)> = views
+    let pictures: Vec<Picture> = views
         .iter()
         .map(|(view, u)| {
             let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();

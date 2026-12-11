@@ -1994,6 +1994,51 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool) {
     });
 }
 
+/// The row of the connections of family `f` on its page (reviews R39.1, R39.20): one list
+/// for the schematic symbol and the 3D model, taken over from the base family until
+/// changed here.
+fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+    ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm, as the bodies) and the values it is there with"));
+    ui.vertical(|ui| {
+        let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
+        let mut changed = false;
+        let mut gone = None;
+        for (i, c) in list.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(40.0)).changed();
+                let mut placed = c.at.is_some();
+                if ui.checkbox(&mut placed, tr("in 3D")).on_hover_text(tr("Placed on the 3D model")).changed() {
+                    c.at = placed.then_some([0.0; 3]);
+                    changed = true;
+                }
+                if let Some(at) = c.at.as_mut() {
+                    changed |= bodies::triple(ui, at, false);
+                }
+                let mut when = c.when.join(",");
+                if ui.add(egui::TextEdit::singleline(&mut when).desired_width(60.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
+                    c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
+                    changed = true;
+                }
+                if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
+                    gone = Some(i);
+                }
+            });
+        }
+        if let Some(i) = gone {
+            list.remove(i);
+            changed = true;
+        }
+        if ui.button(tr("Add connection")).clicked() {
+            let n = (1..).map(|n| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default();
+            list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
+            changed = true;
+        }
+        if changed {
+            f.connections = list;
+        }
+    });
+}
+
 /// The products of family `f`: the order number pattern, what each variant is in the
 /// parts list, and the parts made for combinations of a variant with options.
 /// The main page of family `k`: its name, base family, suggested texts, presets, values
@@ -2088,45 +2133,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             ui.end_row();
             // The connections (reviews R39.1, R39.20): one list for the schematic symbol and
             // the 3D model, taken over from the base family until changed here.
-            ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm, as the bodies) and the values it is there with"));
-            ui.vertical(|ui| {
-                let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
-                let mut changed = false;
-                let mut gone = None;
-                for (i, c) in list.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
-                        changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(40.0)).changed();
-                        let mut placed = c.at.is_some();
-                        if ui.checkbox(&mut placed, tr("in 3D")).on_hover_text(tr("Placed on the 3D model")).changed() {
-                            c.at = placed.then_some([0.0; 3]);
-                            changed = true;
-                        }
-                        if let Some(at) = c.at.as_mut() {
-                            changed |= bodies::triple(ui, at, false);
-                        }
-                        let mut when = c.when.join(",");
-                        if ui.add(egui::TextEdit::singleline(&mut when).desired_width(60.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
-                            c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
-                            changed = true;
-                        }
-                        if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
-                            gone = Some(i);
-                        }
-                    });
-                }
-                if let Some(i) = gone {
-                    list.remove(i);
-                    changed = true;
-                }
-                if ui.button(tr("Add connection")).clicked() {
-                    let n = (1..).map(|n| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default();
-                    list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
-                    changed = true;
-                }
-                if changed {
-                    f.connections = list;
-                }
-            });
+            connections_row(ui, prj, k, &mut f);
             ui.end_row();
         });
         if f.count.is_some() {

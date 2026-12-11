@@ -651,12 +651,12 @@ fn the_3d_model_of_a_family_is_made_of_its_bodies() {
     // A family of its own with a body: its own model; read back from JSON as it was.
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
     f.key = "user.box".into();
-    f.bodies = openecraft_parts::bodies::from_json(r#"[{"name":"box","shape":"box","size":[10,20,30],"grow":"count-1","step":[10,0,0]}]"#).unwrap();
+    f.bodies = Some(openecraft_parts::bodies::from_json(r#"[{"name":"box","shape":"box","size":[10,20,30],"grow":"count-1","step":[10,0,0]}]"#).unwrap());
     define(&mut prj, f).unwrap();
     let m = model(&prj, &FamilyChoice { family: "user.box".into(), variant: "2".into(), ..Default::default() }, [20.0, 20.0, 30.0]).unwrap().1;
     assert!((width(&m) - 20.0).abs() < 0.01, "{}", width(&m));
     let back: openecraft_core::model::families::DeviceFamily = serde_json::from_str(&serde_json::to_string(get(&prj, "user.box").unwrap()).unwrap()).unwrap();
-    assert_eq!(back.bodies.len(), 1);
+    assert_eq!(back.bodies.map(|b| b.len()), Some(1));
 }
 
 #[test]
