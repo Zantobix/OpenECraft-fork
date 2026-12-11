@@ -449,6 +449,8 @@ fn the_angle_at_a_corner_is_that_of_the_two_walls_meeting_there() {
     let (c, t0, t1) = corner_angle(&[top.clone(), side.clone()], top.b).expect("two walls meet");
     assert!((c[0] - 10000.0).abs() < 0.5 && c[1].abs() < 0.5, "{c:?}");
     assert!(((t1 - t0).abs().to_degrees() - 90.0).abs() < 0.1, "{t0} {t1}");
+    // From a point a little off the ends too (walls are trimmed to the faces after a drag).
+    assert!(corner_angle(&[top.clone(), side.clone()], [top.b[0] - 120.0, top.b[1] + 60.0]).is_some());
     // Turned: the side wall slanted, the angle follows.
     let slanted = BuildingWall { b: [10000.0 + 5000.0, 5000.0], ..side };
     let (_, t0, t1) = corner_angle(&[top.clone(), slanted], top.b).unwrap();
