@@ -451,6 +451,10 @@ fn the_angle_at_a_corner_is_that_of_the_two_walls_meeting_there() {
     assert!(((t1 - t0).abs().to_degrees() - 90.0).abs() < 0.1, "{t0} {t1}");
     // From a point a little off the ends too (walls are trimmed to the faces after a drag).
     assert!(corner_angle(&[top.clone(), side.clone()], [top.b[0] - 120.0, top.b[1] + 60.0]).is_some());
+    // Ends farther apart than joined (as after a drag): the two walls ending nearest still.
+    let apart = BuildingWall { a: [10000.0, -t * 1.2], ..side.clone() };
+    let (_, t0, t1) = corner_angle(&[top.clone(), apart], top.b).expect("the two nearest walls");
+    assert!(((t1 - t0).abs().to_degrees() - 90.0).abs() < 0.1, "{t0} {t1}");
     // Turned: the side wall slanted, the angle follows.
     let slanted = BuildingWall { b: [10000.0 + 5000.0, 5000.0], ..side };
     let (_, t0, t1) = corner_angle(&[top.clone(), slanted], top.b).unwrap();

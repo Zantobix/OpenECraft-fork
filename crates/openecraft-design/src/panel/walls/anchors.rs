@@ -46,13 +46,19 @@ fn corner(walls: &[BuildingWall], at: [f32; 2]) -> Vec<(usize, bool)> {
 /// radians; `None` at a free end or where more walls meet. The ends need not be one point,
 /// as where a wall ends at the outer face of the other.
 pub fn corner_angle(walls: &[BuildingWall], at: [f32; 2]) -> Option<([f32; 2], f32, f32)> {
-    // The end nearest to `at` within a wall's thickness: walls ending at the face of another
-    // are trimmed to it again after the corner moved, so their ends leave the point moved to.
-    let reach = walls.iter().map(|w| w.thickness).fold(0.0, f32::max);
-    let dist = |q: &[f32; 2]| (q[0] - at[0]).hypot(q[1] - at[1]);
-    let near = walls.iter().flat_map(|w| [w.a, w.b]).filter(|q| dist(q) <= reach).min_by(|x, y| dist(x).total_cmp(&dist(y)))?;
-    let [(i, ia), (j, ja)] = corner(walls, near)[..] else {
-        return None;
+    // The corner of the end nearest to `at`, else the two walls ending nearest to it: walls
+    // ending at the face of another are trimmed to it again after the corner moved, so their
+    // ends leave the point moved to and may lie farther apart than at a right angle.
+    let reach = walls.iter().map(|w| w.thickness).fold(0.0, f32::max) * 1.5;
+    let dist = |q: [f32; 2]| (q[0] - at[0]).hypot(q[1] - at[1]);
+    let mut ends: Vec<(f32, usize, bool)> = walls.iter().enumerate().flat_map(|(i, w)| [(dist(w.a), i, true), (dist(w.b), i, false)]).filter(|e| e.0 <= reach).collect();
+    ends.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let (_, i, ia) = *ends.first()?;
+    let own = corner(walls, if ia { walls[i].a } else { walls[i].b });
+    let (j, ja) = match own[..] {
+        [_, other] => other,
+        [_] => ends.iter().find(|e| e.1 != i).map(|e| (e.1, e.2))?,
+        _ => return None,
     };
     let (u, v) = (&walls[i], &walls[j]);
     let (pu, fu) = if ia { (u.a, u.b) } else { (u.b, u.a) };
