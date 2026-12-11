@@ -1332,21 +1332,33 @@ impl PanelUi {
             // was missing): the smaller one between the two that meet there.
             if let Dragged::Anchor(p) = drag.what {
                 let px = 1.0 / zoom.max(1e-6);
-                // Each wall ending at the corner before: its end there now and its direction away from it.
-                let rays: Vec<([f32; 2], f32)> = drag
-                    .before
+                // The corner now: the wall end nearest the pointer (the walls at a dragged corner
+                // are split and joined anew while dragging, so their ids change, R20.1); each wall
+                // ending there, its direction away from it.
+                let to = plan.map_or([p.x, p.y], |q| [q.x, q.y]);
+                let corner = lv
+                    .walls
                     .iter()
-                    .filter_map(|b| {
-                        let a_end = (b.a[0] - p.x).hypot(b.a[1] - p.y) < 1.0;
-                        let b_end = (b.b[0] - p.x).hypot(b.b[1] - p.y) < 1.0;
-                        if !(a_end || b_end) {
-                            return None;
-                        }
-                        let w = lv.walls.iter().find(|w| w.id == b.id)?;
-                        let (c, far) = if a_end { (w.a, w.b) } else { (w.b, w.a) };
-                        Some((c, (far[1] - c[1]).atan2(far[0] - c[0])))
+                    .flat_map(|w| [w.a, w.b])
+                    .min_by(|x, y| (x[0] - to[0]).hypot(x[1] - to[1]).total_cmp(&(y[0] - to[0]).hypot(y[1] - to[1])));
+                let rays: Vec<([f32; 2], f32)> = corner
+                    .filter(|c| (c[0] - to[0]).hypot(c[1] - to[1]) < 40.0 * px)
+                    .map(|c| {
+                        lv.walls
+                            .iter()
+                            .filter_map(|w| {
+                                let far = if (w.a[0] - c[0]).hypot(w.a[1] - c[1]) < 1.0 {
+                                    w.b
+                                } else if (w.b[0] - c[0]).hypot(w.b[1] - c[1]) < 1.0 {
+                                    w.a
+                                } else {
+                                    return None;
+                                };
+                                Some((c, (far[1] - c[1]).atan2(far[0] - c[0])))
+                            })
+                            .collect()
                     })
-                    .collect();
+                    .unwrap_or_default();
                 if let [(c, t0), (_, t1)] = rays[..] {
                     let mut sweep = t1 - t0;
                     while sweep > std::f32::consts::PI {
