@@ -197,7 +197,7 @@ pub static COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "add_fence",
-        help: tr_const!("Adds a garden fence to a level from x1 / z1 to x2 / z2 (50 mm thick, 1.2 m high); on a level of a building it bounds no room, on the grounds plan it closes in outdoor areas like a room boundary"),
+        help: tr_const!("Adds a garden fence to a level from x1 / z1 to x2 / z2 (50 mm thick, 1.2 m high); on a level of a building it goes onto the grounds plan (the place taken over), where it closes in outdoor areas like a room boundary"),
         params: &[
             param("building", Kind::Str, BUILDING),
             param("level", Kind::Str, LEVEL),
@@ -243,7 +243,7 @@ pub static COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "rooms_into_grounds",
-        help: tr_const!("Takes the rooms and outdoor areas of the site outside the buildings into the grounds plan where they stand: their sides become walls, an outdoor area's room boundaries"),
+        help: tr_const!("Takes the rooms and outdoor areas of the site outside the buildings into the grounds plan where they stand: their sides become walls, an outdoor area's room boundaries; the garden fences on the levels of the buildings go there too"),
         params: &[],
         run: |c, _| c.edit(rooms_into_grounds),
     },
@@ -411,8 +411,11 @@ fn add_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
         v["id"] = json!(id);
         return Ok(v);
     }
-    let id = walls::add_fence(prj, level, p("x1", "z1"), p("x2", "z2"))?;
-    Ok(json!({ "id": id }))
+    // On a level of a building: onto the grounds, where fences close in outdoor areas (R19.16).
+    let (g, id) = walls::grounds::fence_into_grounds(prj, level, p("x1", "z1"), p("x2", "z2"))?;
+    let mut v = walls_json(prj, g);
+    v["id"] = json!(id);
+    Ok(v)
 }
 
 fn add_grounds(prj: &mut Project) -> Result<Value, String> {
@@ -423,10 +426,16 @@ fn add_grounds(prj: &mut Project) -> Result<Value, String> {
 }
 
 fn rooms_into_grounds(prj: &mut Project) -> Result<Value, String> {
-    let (rooms, walls) = walls::grounds::rooms_into_grounds(prj)?;
+    // (The garden fences on the levels of buildings too, R19.16.)
+    let fences = walls::grounds::fences_into_grounds(prj);
+    let (rooms, walls) = match walls::grounds::rooms_into_grounds(prj) {
+        Err(_) if fences > 0 => (0, 0),
+        r => r?,
+    };
     let mut v = add_grounds(prj)?;
     v["rooms"] = json!(rooms);
     v["walls"] = json!(walls);
+    v["fences"] = json!(fences);
     Ok(v)
 }
 

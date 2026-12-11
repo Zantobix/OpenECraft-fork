@@ -431,3 +431,19 @@ fn points_catch_on_the_grid_and_in_line_only_where_switched_on() {
     assert_eq!(none.snap(0, 2990.0, 20.0), 3000.0);
     assert_eq!(none.end_near(p(5030.0, 10.0), 20.0), Some(p(5030.0, 0.0)), "wall ends stay");
 }
+
+#[test]
+fn the_ground_floor_shows_the_outdoor_areas_of_the_grounds_but_not_old_ones() {
+    // R19.15: shown on the level of a building again, framed (R19.13); R18.13: not one
+    // drawn the old way, outside the grounds plan.
+    let mut prj = Project::default();
+    let b = bld::add_building(&mut prj, "+H1").unwrap();
+    let eg = prj.layout.buildings[b].levels[0].id;
+    let old = walls::add_space(&mut prj, eg, "+OLD", None, Some(vec![[0.0, -3000.0], [4000.0, -3000.0], [4000.0, -500.0], [0.0, -500.0]]), true).unwrap();
+    let g = walls::grounds::add_grounds(&mut prj);
+    let ga = walls::add_space(&mut prj, g, "+GA", None, Some(vec![[0.0, 6000.0], [6000.0, 6000.0], [6000.0, 9000.0], [0.0, 9000.0]]), true).unwrap();
+    let shown = plan_rooms(&prj.layout, eg);
+    assert!(shown.contains(&ga) && !shown.contains(&old), "{shown:?}");
+    let upper = bld::add_level(&mut prj, b, Some("OG"), None, None).unwrap();
+    assert!(!plan_rooms(&prj.layout, upper).contains(&ga), "only on the ground floor");
+}

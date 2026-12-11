@@ -104,8 +104,27 @@ fn fence_path(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result
     if bld::is_grounds_level(&prj.layout, level) {
         walls::add_fence_path(prj, level, a, b).map(Some)
     } else {
-        walls::add_fence(prj, level, a, b).map(|_| None)
+        // (Onto the grounds, R19.16.)
+        walls::grounds::fence_into_grounds(prj, level, a, b).map(|_| None)
     }
+}
+
+/// The length and angle of wall `w` (rows of a grid), set by dimension (R7.6): its end
+/// moves, its start stays; for room boundaries and fences too (R19.8).
+fn length_and_angle(ui: &mut egui::Ui, prj: &mut Project, level: u64, w: &BuildingWall) -> Result<(), String> {
+    let (mut len, mut angle) = (w.length(), (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]).to_degrees());
+    ui.label(tr("Length"));
+    let l = ui.add(egui::DragValue::new(&mut len).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed();
+    ui.end_row();
+    ui.label(tr("Angle")).on_hover_text(tr("0° along x, 90° along z; its end turns about its start"));
+    let g = ui.add(egui::DragValue::new(&mut angle).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).max_decimals(1).suffix(" °").update_while_editing(false)).changed();
+    ui.end_row();
+    if l || g {
+        let r = angle.to_radians();
+        let to = [w.a[0] + len * r.cos(), w.a[1] + len * r.sin()];
+        walls::set_wall(prj, level, w.id, None, Some(to), None, false)?;
+    }
+    Ok(())
 }
 
 /// The side of a new pillar, mm (R15.8).
@@ -291,11 +310,11 @@ impl Guides {
 
 /// The level of the building right below level `level` (the highest lower floor), if any.
 /// The rooms and outdoor areas shown in the plan of level `level`: on a level of a
-/// building only its own, not the outdoor areas of the site, which the grounds plan
-/// shows (R18.13).
+/// building its own and the outdoor areas of the grounds plan where they are (R19.15), not
+/// those drawn the old way outside it (R18.13).
 fn plan_rooms(layout: &openecraft_core::model::panel::Layout, level: u64) -> Vec<usize> {
     let grounds = bld::is_grounds_level(layout, level);
-    bld::rooms_with_outdoor(layout, level).into_iter().filter(|&k| grounds || layout.enclosures[k].level == level).collect()
+    bld::rooms_with_outdoor(layout, level).into_iter().filter(|&k| grounds || layout.enclosures[k].level == level || bld::is_grounds_level(layout, layout.enclosures[k].level)).collect()
 }
 
 /// Wall `id` of level `level` split at the walls across it (when any): the piece under
@@ -321,6 +340,14 @@ impl PanelUi {
     #[allow(clippy::too_many_lines)]
     pub(super) fn level_view(&mut self, ui: &mut egui::Ui, prj: &mut Project, ei: usize, level: u64, bi: usize) {
         let pal = Palette::new(ui.visuals().dark_mode);
+        // Garden fences drawn on a level of a building before go onto the grounds, where they
+        // close in outdoor areas (R19.9, R19.16).
+        if bld::level_by_id(&prj.layout, level).is_some_and(|l| !l.fences.is_empty()) && !bld::is_grounds_level(&prj.layout, level) {
+            let n = walls::grounds::fences_into_grounds(prj);
+            if n > 0 {
+                self.status = tr_fmt!("{} garden fences moved onto the grounds plan, where they close in outdoor areas", n);
+            }
+        }
         let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
         crate::editor::take_keys(ui, &resp);
         let rect = resp.rect;
@@ -939,7 +966,8 @@ impl PanelUi {
             super::plan::fill_triangles(&painter, panel::floor_triangles(e).into_iter().map(|t| t.map(|q| to_screen(in_building(k, q)))), fill);
             // (An outdoor area made of room boundaries and fences shows them, not an
             // outline of its own beside them, R18.12.)
-            if e.outdoor && e.space == 0 {
+            // (Framed on a level of a building, where its fences are not drawn, R19.13.)
+            if e.outdoor && (e.space == 0 || e.level != level) {
                 for i in 0..ring.len() {
                     painter.extend(Shape::dashed_line(&[ring[i], ring[(i + 1) % ring.len()]], Stroke::new(1.5, pal.line.gamma_multiply(0.7)), 8.0, 5.0));
                 }
@@ -1001,11 +1029,32 @@ impl PanelUi {
         // Filled round the corners of the house where two facades meet (R16.28): their outer
         // lines and their free ends drawn.
         for w in &lv.walls {
-            let Some((c, met)) = walls::facade_band(&lv, w) else { continue };
-            let c = c.map(to_screen);
-            painter.add(Shape::convex_polygon(c.to_vec(), opaque(pal.canvas, pal.line, 0.2), Stroke::NONE));
+            let Some((cw, met)) = walls::facade_band(&lv, w) else { continue };
+            let c = cw.map(to_screen);
             let line = Stroke::new(0.8, pal.line);
-            painter.line_segment([c[3], c[2]], line);
+            // Not over a door (to the floor): there only its outer line, dashed (R19.6: a
+            // light above the door sits on the facade, not on the masonry).
+            let d = w.dir();
+            let along = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
+            let (u0, u1) = (along(cw[0]), along(cw[1]));
+            let mut doors: Vec<(f32, f32)> = w.openings.iter().filter(|o| o.sill < 1.0).map(|o| (o.at.max(u0), (o.at + o.width).min(u1))).filter(|(a, b)| b > a).collect();
+            doors.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let at = |u: f32, outer: bool| {
+                let t = ((u - u0) / (u1 - u0).max(1e-3)).clamp(0.0, 1.0);
+                let (p, q) = if outer { (c[3], c[2]) } else { (c[0], c[1]) };
+                p + (q - p) * t
+            };
+            let mut from = u0;
+            for (a, b) in doors.iter().copied().chain([(u1, u1)]) {
+                if a > from {
+                    painter.add(Shape::convex_polygon(vec![at(from, false), at(a, false), at(a, true), at(from, true)], opaque(pal.canvas, pal.line, 0.2), Stroke::NONE));
+                    painter.line_segment([at(from, true), at(a, true)], line);
+                }
+                if b > a {
+                    painter.extend(Shape::dashed_line(&[at(a, true), at(b, true)], line, 4.0, 3.0));
+                }
+                from = from.max(b);
+            }
             if !met[0] {
                 painter.line_segment([c[0], c[3]], line);
             }
@@ -1647,7 +1696,12 @@ impl PanelUi {
             // removed like a wall.
             let tip = if w.fence { tr("A garden fence: it closes in the area with the walls and fences round it") } else { tr("No wall: it closes the room with the walls; nothing is built or mounted on it") };
             ui.label(egui::RichText::new(tip).weak().small());
-            ui.label(tr_fmt!("Length {} mm", format!("{:.0}", w.length())));
+            // Its length and angle as a wall's (R19.8).
+            egui::Grid::new("levelbound").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+                if let Err(e) = length_and_angle(ui, prj, level, &w) {
+                    self.status = e;
+                }
+            });
             // A gate in a garden fence (R18.11): a door of it, dragged and removed like one.
             if w.fence && ui.button(tr("Add gate")).on_hover_text(tr("A gate in the middle of the fence; drag it along the fence, Del removes it")).clicked() {
                 self.status = match walls::add_opening(prj, level, w.id, Opening::Door, None, None, None, openecraft_core::model::panel::Swing::default(), true) {
@@ -1668,20 +1722,8 @@ impl PanelUi {
         // The sides as seen on the floor plan (z down).
         let side = |n: [f32; 2]| if n[1].abs() > 0.5 { if n[1] < 0.0 { tr("Clear width above") } else { tr("Clear width below") } } else if n[0] < 0.0 { tr("Clear width to the left") } else { tr("Clear width to the right") };
         egui::Grid::new("levelwall").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
-            // Length and angle by dimension (R7.6): its end moves, its start stays.
-            let (mut len, mut angle) = (w.length(), (w.b[1] - w.a[1]).atan2(w.b[0] - w.a[0]).to_degrees());
-            ui.label(tr("Length"));
-            let l = ui.add(egui::DragValue::new(&mut len).speed(10.0).range(panel::MIN_WALL..=100_000.0).clamp_existing_to_range(false).suffix(" mm").update_while_editing(false)).changed();
-            ui.end_row();
-            ui.label(tr("Angle")).on_hover_text(tr("0° along x, 90° along z; its end turns about its start"));
-            let g = ui.add(egui::DragValue::new(&mut angle).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).max_decimals(1).suffix(" °").update_while_editing(false)).changed();
-            ui.end_row();
-            if l || g {
-                let r = angle.to_radians();
-                let to = [w.a[0] + len * r.cos(), w.a[1] + len * r.sin()];
-                if let Err(e) = walls::set_wall(prj, level, w.id, None, Some(to), None, false) {
-                    self.status = e;
-                }
+            if let Err(e) = length_and_angle(ui, prj, level, &w) {
+                self.status = e;
             }
             ui.label(tr("Wall thickness")).on_hover_text(tr(THICKNESS_TIP));
             let mut t = w.thickness;

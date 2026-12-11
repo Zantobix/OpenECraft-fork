@@ -766,6 +766,22 @@ de tejado, y los enlaces.
   estancias contiguas crecen hasta él. Una valla de jardín admite portones (*Añadir
   portón* en sus propiedades, `add_wall_door` con `kind=gate`), arrastrados y eliminados
   como una puerta.
+- **Navegador, cotas y vallas (revisión del 11.12.):** las plantas del navegador tienen
+  una flecha que pliega sus estancias, y una estancia con envolventes otra que las pliega;
+  ambas están plegadas al principio, una planta pulsada se despliega. Estancias y
+  envolventes se eliminan desde su menú contextual (*Eliminar sala*, *Eliminar
+  envolvente*). Una estancia mostrada al abrir el proyecto muestra su plano, un área
+  exterior el de exteriores. Al arrastrar muros, un muro girado muestra un ángulo, en el
+  extremo sobre el que gira, hacia el lado más cercano de la línea a lo largo de x; las
+  longitudes libre y exterior van en líneas propias bajo la longitud, solo en el muro
+  arrastrado, y los identificadores de los aparatos se ocultan. La fachada no se dibuja
+  sobre una puerta: allí su línea exterior va a trazos. La planta baja de un edificio
+  vuelve a mostrar las áreas exteriores del plano de exteriores, enmarcadas con una línea
+  a trazos. Una valla de jardín dibujada en una planta de un edificio (`add_fence`) pasa
+  al mismo sitio del plano de exteriores y allí cierra un área exterior; las dibujadas
+  antes allí se pasan cuando se muestra la planta (`rooms_into_grounds` también las
+  toma). Límites de estancia y vallas tienen su longitud y su ángulo en sus propiedades
+  como un muro.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*

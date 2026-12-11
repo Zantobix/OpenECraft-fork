@@ -100,3 +100,27 @@ fn openecraft_core_dist(a: [f32; 2], b: [f32; 2], q: [f32; 2]) -> f32 {
     let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
     ((a[0] + t * dx - q[0]).powi(2) + (a[1] + t * dy - q[1]).powi(2)).sqrt()
 }
+
+#[test]
+fn garden_fences_of_a_building_level_go_onto_the_grounds_where_they_are() {
+    // R19.16: a fence drawn on the ground floor before stayed there, beside the outdoor
+    // area moved onto the grounds; R19.9: there it closes in an area like a boundary.
+    let mut prj = Project::default();
+    let b = add_building(&mut prj, "+H1").unwrap();
+    prj.layout.buildings[b].site.x = 2000.0;
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, -3000.0]), ([4000.0, -3000.0], [0.0, -3000.0]), ([0.0, -3000.0], [0.0, 0.0])] {
+        super::super::add_fence(&mut prj, level, a, z).unwrap();
+    }
+    assert_eq!(fences_into_grounds(&mut prj), 4);
+    assert!(level_by_id(&prj.layout, level).unwrap().fences.is_empty(), "gone from the ground floor");
+    let g = grounds_level(&prj.layout).unwrap();
+    let lv = level_by_id(&prj.layout, g).unwrap();
+    assert!(lv.walls.iter().all(|w| w.bound && w.fence) && !lv.walls.is_empty(), "fences of the grounds: {:?}", lv.walls);
+    // Where they were on the site (the house 2 m along x).
+    let xs: Vec<f32> = lv.walls.iter().flat_map(|w| [w.a[0], w.b[0]]).collect();
+    assert!(xs.iter().all(|x| (x - 2000.0).abs() < 1.0 || (x - 6000.0).abs() < 1.0), "{xs:?}");
+    // The area they close in is an outdoor area of its own.
+    assert!(prj.layout.enclosures.iter().any(|e| e.is_room() && e.level == g), "an area closed in");
+    assert_eq!(fences_into_grounds(&mut prj), 0, "nothing left");
+}

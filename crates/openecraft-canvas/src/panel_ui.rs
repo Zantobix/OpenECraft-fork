@@ -858,6 +858,9 @@ pub struct PanelUi {
     menu_face: Option<(usize, openecraft_core::panel::Face)>,
     /// Level selected in the navigator (its id): new rooms go onto it.
     nav_level: Option<u64>,
+    /// The levels (by id) and rooms (by enclosure id) unfolded in the navigator's tree:
+    /// folded at first (R19.7).
+    nav_open: BTreeSet<u64>,
     /// Circuits of the generic heating circuit manifold chosen in the installation menu.
     manifold_circuits: usize,
     installation: InstallationPick,
@@ -936,6 +939,20 @@ struct NavTree {
 }
 
 /// Marks a row of the navigator a dragged item can be dropped onto.
+/// The width of [`fold_arrow`].
+const FOLD_ARROW: f32 = 14.0;
+
+/// An arrow that folds or unfolds a part of the navigator's tree (R19.7): pointing right
+/// while folded, down while open; drawn, not a glyph.
+fn fold_arrow(ui: &mut egui::Ui, open: bool) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(vec2(FOLD_ARROW, FOLD_ARROW), Sense::click());
+    let color = if r.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().text_color() };
+    let (c, h) = (rect.center(), 3.5);
+    let points = if open { vec![c + vec2(-h, -h * 0.6), c + vec2(h, -h * 0.6), c + vec2(0.0, h * 0.8)] } else { vec![c + vec2(-h * 0.6, -h), c + vec2(h * 0.8, 0.0), c + vec2(-h * 0.6, h)] };
+    ui.painter().add(egui::Shape::convex_polygon(points, color, Stroke::NONE));
+    r
+}
+
 fn drop_highlight(ui: &egui::Ui, rect: Rect) {
     let v = ui.visuals();
     ui.painter().rect_filled(rect, 2.0, v.selection.bg_fill.gamma_multiply(0.4));
@@ -1114,6 +1131,7 @@ impl Default for PanelUi {
             pen_typed: String::new(),
             menu_face: None,
             nav_level: None,
+            nav_open: BTreeSet::new(),
             manifold_circuits: 6,
             installation: InstallationPick::default(),
             ghost: None,
@@ -1898,78 +1916,97 @@ impl PanelUi {
         }
         let mut act = None;
         let mut headings = headings.into_iter().peekable();
-        for (row, (indent, i)) in rows.into_iter().enumerate() {
+        // Folded (R19.7): the rooms of a level, the enclosures standing in a room.
+        let (mut level_folded, mut folded_below) = (false, None::<usize>);
+        for (row, &(indent, i)) in rows.iter().enumerate() {
             while let Some((_, depth, text, heading)) = headings.next_if(|h| h.0 <= row) {
+                level_folded = matches!(heading, Heading::Level(id) if !self.nav_open.contains(&id));
+                folded_below = None;
                 act = self.nav_heading(ui, prj, depth, text, heading).or(act);
             }
+            if level_folded || folded_below.is_some_and(|f| indent > f) {
+                continue;
+            }
+            folded_below = None;
             let e = &prj.layout.enclosures[i];
+            // A room with enclosures in it: an arrow to unfold them.
+            let inner = e.is_room() && rows.get(row + 1).is_some_and(|n| n.0 > indent && !headings.peek().is_some_and(|h| h.0 <= row + 1));
+            let open = self.nav_open.contains(&e.id);
+            if inner && !open {
+                folded_below = Some(indent);
+            }
             let level = (e.is_room() && panel::buildings::building_of(&prj.layout, i).is_some()).then_some(e.level);
+            let mut toggle = false;
             ui.horizontal(|ui| {
                 ui.add_space(14.0 * indent as f32);
+                if inner {
+                    toggle = fold_arrow(ui, open).on_hover_text(if open { tr("Fold the enclosures in it") } else { tr("Unfold the enclosures in it") }).clicked();
+                } else {
+                    ui.add_space(FOLD_ARROW);
+                }
                 let label = if e.is_room() {
                     tr_fmt!("{}  room {} × {} × {}", e.name, format!("{:.0}", e.width), format!("{:.0}", e.depth), format!("{:.0}", e.height))
                 } else {
                     format!("{}  {:.0}×{:.0}×{:.0}", e.name, e.width, e.height, e.depth)
                 };
-                // The delete button stays visible; a long name is shortened instead.
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let tip = if e.is_room() { tr("Delete room") } else { tr("Delete enclosure") };
-                    // (Not a room of walls: it comes and goes with the walls round it, R15.22.)
-                    if e.space == 0 && icons::button(ui, Icon::Delete, tip).clicked() {
-                        remove = Some(i);
+                // (Deleted from the context menu, R19.10; a long name is shortened.)
+                // Dragged onto another row to move it there, a room onto a level
+                // of a building.
+                let r = ui.add(egui::Button::selectable(i == self.enclosure && !self.site, label.as_str()).truncate()).on_hover_text(label.as_str()).interact(Sense::drag());
+                r.dnd_set_drag_payload(DraggedRow(i));
+                if r.clicked() {
+                    if e.is_room() {
+                        act = Some(NavAction::Open(i));
+                    } else {
+                        self.open_cabinet(i);
                     }
-                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        // Dragged onto another row to move it there, a room onto a level
-                        // of a building.
-                        let r = ui.add(egui::Button::selectable(i == self.enclosure && !self.site, label.as_str()).truncate()).on_hover_text(label.as_str()).interact(Sense::drag());
-                        r.dnd_set_drag_payload(DraggedRow(i));
-                        if r.clicked() {
-                            if e.is_room() {
-                                act = Some(NavAction::Open(i));
-                            } else {
-                                self.open_cabinet(i);
-                            }
-                        }
-                        // A part dropped onto a room, or onto a cabinet standing in one,
-                        // goes into that room.
-                        let room = if e.is_room() { Some(i) } else { panel::room_of(&prj.layout, i) };
-                        if r.dnd_hover_payload::<PartDrag>().is_some() {
-                            drop_highlight(ui, r.rect);
-                        }
-                        if let Some(d) = crate::dropped::<PartDrag>(&r) {
-                            tree.dropped = Some((d.number.clone(), room));
-                        }
-                        // A room goes only among the rooms: onto a room or a cabinet in one.
-                        let fits = |d: &DraggedRow| d.0 != i && prj.layout.enclosures.get(d.0).is_some_and(|f| !f.is_room() || room.is_some());
-                        if r.dnd_hover_payload::<DraggedRow>().is_some_and(|d| fits(&d)) {
-                            let after = drop_line(ui, r.rect);
-                            if let Some(d) = crate::dropped::<DraggedRow>(&r) {
-                                act = Some(NavAction::Move(d.0, i, after));
-                            }
-                        }
-                        r.context_menu(|ui| {
-                            let (text, tip) = if e.is_room() {
-                                (tr("New enclosure in this room…"), tr("A new enclosure standing in this room"))
-                            } else {
-                                (tr("New enclosure…"), tr("Search the enclosures of the parts database and the catalogs for a new one"))
-                            };
-                            if icons::text_button(ui, Icon::Enclosure, text).on_hover_text(tip).clicked() {
-                                tree.new_enclosure = Some(room);
-                                ui.close();
-                            }
-                            // (No new room on the level here: rooms come from the walls
-                            // round them, R16.9.)
-                            if level.is_none() {
-                                return;
-                            }
-                            if icons::text_button(ui, Icon::Close, tr("Take out of the building")).on_hover_text(tr("Take the room out of the building; it stays where it stands")).clicked() {
-                                act = Some(NavAction::TakeOut(i));
-                                ui.close();
-                            }
-                        });
-                    });
+                }
+                // A part dropped onto a room, or onto a cabinet standing in one,
+                // goes into that room.
+                let room = if e.is_room() { Some(i) } else { panel::room_of(&prj.layout, i) };
+                if r.dnd_hover_payload::<PartDrag>().is_some() {
+                    drop_highlight(ui, r.rect);
+                }
+                if let Some(d) = crate::dropped::<PartDrag>(&r) {
+                    tree.dropped = Some((d.number.clone(), room));
+                }
+                // A room goes only among the rooms: onto a room or a cabinet in one.
+                let fits = |d: &DraggedRow| d.0 != i && prj.layout.enclosures.get(d.0).is_some_and(|f| !f.is_room() || room.is_some());
+                if r.dnd_hover_payload::<DraggedRow>().is_some_and(|d| fits(&d)) {
+                    let after = drop_line(ui, r.rect);
+                    if let Some(d) = crate::dropped::<DraggedRow>(&r) {
+                        act = Some(NavAction::Move(d.0, i, after));
+                    }
+                }
+                r.context_menu(|ui| {
+                    // (Not a room of walls: it comes and goes with the walls round it, R15.22.)
+                    if e.space == 0 && icons::text_button(ui, Icon::Delete, if e.is_room() { tr("Delete room") } else { tr("Delete enclosure") }).clicked() {
+                        remove = Some(i);
+                        ui.close();
+                    }
+                    let (text, tip) = if e.is_room() {
+                        (tr("New enclosure in this room…"), tr("A new enclosure standing in this room"))
+                    } else {
+                        (tr("New enclosure…"), tr("Search the enclosures of the parts database and the catalogs for a new one"))
+                    };
+                    if icons::text_button(ui, Icon::Enclosure, text).on_hover_text(tip).clicked() {
+                        tree.new_enclosure = Some(room);
+                        ui.close();
+                    }
+                    // (No new room on the level here: rooms come from the walls
+                    // round them, R16.9.)
+                    if level.is_none() {
+                        return;
+                    }
+                    if icons::text_button(ui, Icon::Close, tr("Take out of the building")).on_hover_text(tr("Take the room out of the building; it stays where it stands")).clicked() {
+                        act = Some(NavAction::TakeOut(i));
+                        ui.close();
+                    }
                 });
             });
+            if toggle && !self.nav_open.remove(&e.id) {
+                self.nav_open.insert(e.id);
+            }
         }
         for (_, depth, text, heading) in headings {
             act = self.nav_heading(ui, prj, depth, text, heading).or(act);
@@ -3744,7 +3781,7 @@ impl PanelUi {
             NavAction::SiteTool(t) => self.choose_site_tool(t),
             NavAction::Grounds => {
                 // Outdoor areas drawn the old way go into it where they stand (R18.9).
-                let taken = panel::walls::grounds::rooms_into_grounds(prj).map_or(0, |(rooms, _)| rooms);
+                let taken = panel::walls::grounds::rooms_into_grounds(prj).map_or(0, |(rooms, _)| rooms) + panel::walls::grounds::fences_into_grounds(prj);
                 let g = panel::walls::grounds::add_grounds(prj);
                 self.nav_level = Some(g);
                 self.open_level(prj, g);
@@ -3995,7 +4032,7 @@ impl PanelUi {
 
     /// A heading of the navigator: a building, or a level (`level`) that is selected for
     /// new rooms by a click, takes rooms dropped onto it and has a context menu.
-    fn nav_heading(&self, ui: &mut egui::Ui, prj: &Project, depth: usize, text: String, heading: Heading) -> Option<NavAction> {
+    fn nav_heading(&mut self, ui: &mut egui::Ui, prj: &Project, depth: usize, text: String, heading: Heading) -> Option<NavAction> {
         ui.horizontal(|ui| {
             ui.add_space(14.0 * depth as f32);
             let id = match heading {
@@ -4041,7 +4078,14 @@ impl PanelUi {
                     });
                     return act;
                 }
-                Heading::Level(id) => id,
+                Heading::Level(id) => {
+                    // An arrow folds its rooms (R19.7); folded at first.
+                    let open = self.nav_open.contains(&id);
+                    if fold_arrow(ui, open).on_hover_text(if open { tr("Fold the rooms of the level") } else { tr("Unfold the rooms of the level") }).clicked() && !self.nav_open.remove(&id) {
+                        self.nav_open.insert(id);
+                    }
+                    id
+                }
                 Heading::Ground(bi) => {
                     // A line with its name; a level dropped onto it goes just above or below it.
                     // (Below it, on a line of its own, R17.8: the hint that no level is below it yet.)
@@ -4081,6 +4125,10 @@ impl PanelUi {
             let r = r.interact(Sense::drag());
             r.dnd_set_drag_payload(DraggedLevel(id));
             let mut act = r.clicked().then_some(NavAction::Level(id));
+            if r.clicked() {
+                // (Opened: its rooms are shown too.)
+                self.nav_open.insert(id);
+            }
             // Another level of the same building dropped: before or after it (R15.21).
             let same = |d: &DraggedLevel| d.0 != id && panel::buildings::find_level(&prj.layout, d.0).map(|f| f.0) == panel::buildings::find_level(&prj.layout, id).map(|f| f.0);
             if r.dnd_hover_payload::<DraggedLevel>().is_some_and(|d| same(&d)) {

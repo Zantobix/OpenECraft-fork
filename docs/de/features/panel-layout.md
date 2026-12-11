@@ -768,6 +768,21 @@ und der Verbindungen.
   ihrer Mittellinie, die Räume daneben wachsen bis an sie heran. Ein Gartenzaun nimmt Tore
   auf (*Tor einsetzen* in seinen Eigenschaften, `add_wall_door` mit `kind=gate`), gezogen
   und entfernt wie eine Tür.
+- **Navigator, Maße und Zäune (Review vom 11.12.):** die Etagen im Navigator haben einen
+  Pfeil, der ihre Räume einklappt, ein Raum mit Gehäusen darin einen, der diese einklappt;
+  beides ist zuerst eingeklappt, eine angeklickte Etage klappt auf. Räume und Gehäuse
+  werden über ihr Kontextmenü gelöscht (*Raum löschen*, *Gehäuse löschen*). Ein Raum, der
+  beim Öffnen des Projekts gezeigt wird, zeigt seinen Grundriss, ein Außenbereich den der
+  Außenanlagen. Beim Ziehen von Wänden zeigt eine gedrehte Wand einen Winkel, an dem
+  Ende, um das sie sich dreht, zur näheren Seite der Linie entlang x; lichtes und äußeres
+  Maß stehen in eigenen Zeilen unter der Länge, nur an der gezogenen Wand, und die BMK der
+  Geräte sind ausgeblendet. Die Fassade wird nicht über eine Tür gezeichnet: dort ist ihre
+  Außenlinie gestrichelt. Das Erdgeschoss eines Gebäudes zeigt die Außenbereiche des Plans
+  der Außenanlagen wieder, mit gestricheltem Rahmen. Ein Gartenzaun, der auf einer Etage
+  eines Gebäudes gezeichnet wird (`add_fence`), kommt an derselben Stelle in den Plan der
+  Außenanlagen und schließt dort einen Außenbereich ein; früher dort gezeichnete Zäune
+  werden übernommen, sobald die Etage gezeigt wird (`rooms_into_grounds` nimmt sie mit).
+  Raumgrenzen und Zäune haben Länge und Winkel in ihren Eigenschaften wie eine Wand.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

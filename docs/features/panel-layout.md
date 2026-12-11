@@ -681,6 +681,20 @@ hips dashed) with their roof windows, and the links.
   its middle line, the rooms beside it growing up to it. A garden fence takes gates
   (*Add gate* in its properties, `add_wall_door` with `kind=gate`), dragged and removed like
   a door.
+- **Navigator, dimensions and fences (review of 11.12.):** the levels in the navigator
+  have an arrow that folds their rooms, and a room with enclosures in it one that folds
+  them; both are folded at first, a level clicked unfolds. Rooms and enclosures are
+  deleted from their context menu (*Delete room*, *Delete enclosure*). A room shown when
+  the project opens shows its floor plan, an outdoor area that of the grounds. While walls
+  are dragged a turned wall shows one angle, at the end it turns about, to the nearer side
+  of the line along x; the clear and outside lengths stand on lines of their own under the
+  length, only on the wall dragged, and the tags of the devices are hidden. The facade is
+  not drawn over a door: there its outer line is dashed. The ground floor of a building
+  shows the outdoor areas of the grounds plan again, framed by a dashed line. A garden
+  fence drawn on a level of a building (`add_fence`) goes onto the grounds plan where it
+  is and closes in an outdoor area there; fences drawn there before are taken over when
+  the level is shown (`rooms_into_grounds` takes them too). Room boundaries and fences
+  have their length and angle in their properties like a wall.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

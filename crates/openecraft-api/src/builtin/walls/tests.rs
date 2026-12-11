@@ -99,11 +99,12 @@ fn corners_are_moved_and_removed_and_fences_drawn() {
     assert!(l["walls"].as_array().unwrap().iter().any(|w| w["to"] == json!([4500.0, 3500.0]) || w["from"] == json!([4500.0, 3500.0])), "{l}");
     let l = run(&mut s, "remove_wall_corner", json!({ "building": "+H1", "level": "1", "x": 4500, "z": 3500 })).unwrap();
     assert_eq!(l["walls"].as_array().unwrap().len(), 3);
-    let f = run(&mut s, "add_fence", json!({ "building": "+H1", "level": "1", "x1": -2000, "z1": -2000, "x2": 6000, "z2": -2000 })).unwrap()["id"].as_u64().unwrap();
+    // A fence on a level of a building goes onto the grounds plan (R19.16).
+    let l = run(&mut s, "add_fence", json!({ "building": "+H1", "level": "1", "x1": -2000, "z1": -2000, "x2": 6000, "z2": -2000 })).unwrap();
+    let f = l["id"].clone();
+    assert!(l["walls"].as_array().unwrap().iter().any(|w| w["id"] == f), "{l}");
     let l = run(&mut s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap();
-    assert_eq!(l["fences"].as_array().unwrap().len(), 1);
-    let l = run(&mut s, "remove_fence", json!({ "building": "+H1", "level": "1", "fence": f })).unwrap();
-    assert!(l["fences"].as_array().unwrap().is_empty());
+    assert!(l["fences"].as_array().is_none_or(|f| f.is_empty()), "{l}");
 }
 
 #[test]
@@ -145,7 +146,9 @@ fn walls_are_moved_across_and_fence_ends_dragged() {
     assert_eq!(l["moved"].as_f64().unwrap().abs(), 500.0, "{l}");
     let east = l["walls"].as_array().unwrap().iter().find(|w| w["id"] == json!(ids[1])).unwrap().clone();
     assert!((east["from"][0].as_f64().unwrap() - 4000.0).abs() == 500.0, "{east}");
-    run(&mut s, "add_fence", json!({ "building": "+H1", "level": "1", "x1": -2000, "z1": -2000, "x2": 6000, "z2": -2000 })).unwrap();
+    // (A fence of the level the old way, R15.6.)
+    let w = run(&mut s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": -2000, "z1": -2000, "x2": 6000, "z2": -2000, "thickness": 240 })).unwrap()["id"].as_u64().unwrap();
+    run(&mut s, "wall_to_fence", json!({ "building": "+H1", "level": "1", "wall": w })).unwrap();
     let l = run(&mut s, "move_fence_point", json!({ "building": "+H1", "level": "1", "x1": 6000, "z1": -2000, "x2": 6000, "z2": -3000 })).unwrap();
     assert_eq!(l["fences"][0]["to"], json!([6000.0, -3000.0]), "{l}");
     assert!(run(&mut s, "move_fence_point", json!({ "building": "+H1", "level": "1", "x1": 100, "z1": 100, "x2": 0, "z2": 0 })).is_err());

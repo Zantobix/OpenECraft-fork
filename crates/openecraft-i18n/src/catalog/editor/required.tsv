@@ -1264,6 +1264,8 @@ Flow: {} l/min	Durchfluss: {} l/min	Débit : {} l/min	Caudal: {} l/min
 Fluid and process	Fluid und Verfahrenstechnik	Fluide et procédé	Fluidos y proceso
 Flush in the wall: the cable runs in the installation zones; in the floor: in the screed, up the walls in the vertical zones	Unter Putz in der Wand: die Leitung läuft in den Installationszonen; im Boden: im Estrich, die Wände hoch in den senkrechten Zonen	Encastré dans le mur : le câble passe dans les zones d'installation ; dans le sol : dans la chape, le long des murs dans les zones verticales	Empotrado en la pared: el cable va por las zonas de instalación; en el suelo: en la solera, subiendo por las paredes en las zonas verticales
 Flush-mounted lines run in slots in the walls along the installation zones, or down into the floor and along its zone	Unterputzleitungen verlaufen in Schlitzen der Wände entlang der Installationszonen oder hinab in den Fußboden und entlang seiner Zone	Les lignes encastrées passent dans des saignées des murs le long des zones d'installation, ou descendent dans le sol et suivent sa zone	Las líneas empotradas van en rozas de las paredes a lo largo de las zonas de instalación, o bajan al suelo y siguen su zona
+Fold the enclosures in it	Gehäuse darin einklappen	Replier les enveloppes qu’elle contient	Plegar las envolventes que contiene
+Fold the rooms of the level	Räume der Etage einklappen	Replier les pièces du niveau	Plegar las estancias de la planta
 Folder containing plugin subfolders with plugin.json files	Ordner mit Plugin-Unterordnern und plugin.json-Dateien	Dossier contenant des sous-dossiers de plugins avec des fichiers plugin.json	Carpeta que contiene subcarpetas de plugins con archivos plugin.json
 Follows its condition: use Apply conditions	Folgt ihrer Bedingung: Verwenden Sie Bedingungen anwenden	Suit sa condition : utilisez Appliquer les conditions	Sigue su condición: use Aplicar condiciones
 Follows the project: pages added and removed with the rows	Folgt dem Projekt: Seiten werden mit den Zeilen angefügt und entfernt	Suit le projet : pages ajoutées et retirées avec les lignes	Sigue el proyecto: páginas añadidas y quitadas con las filas
@@ -3503,6 +3505,8 @@ Undo brings the page back.	Rückgängig holt die Seite zurück.	Annuler rétabli
 Undo list	Rückgängig-Liste	Liste d'annulation	Lista de deshacer
 Undo {} steps	{} Schritte rückgängig	Annuler {} étapes	Deshacer {} pasos
 Unexpected answer of the service: {}	Unerwartete Antwort des Dienstes: {}	Réponse inattendue du service : {}	Respuesta inesperada del servicio: {}
+Unfold the enclosures in it	Gehäuse darin ausklappen	Déplier les enveloppes qu’elle contient	Desplegar las envolventes que contiene
+Unfold the rooms of the level	Räume der Etage ausklappen	Déplier les pièces du niveau	Desplegar las estancias de la planta
 Ungroup	Gruppierung aufheben	Dissocier	Desagrupar
 Unlock all	Alle entsperren	Tout déverrouiller	Desbloquear todo
 Unplaced	Nicht platziert	Non placés	No colocados
@@ -3965,6 +3969,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} follows the PLC again	{} folgt wieder der SPS	{} suit de nouveau l'automate	{} vuelve a seguir al PLC
 {} found	{} gefunden	{} trouvés	{} encontrados
 {} function texts copied	{} Funktionstexte kopiert	{} textes de fonction copiés	{} textos de función copiados
+{} garden fences moved onto the grounds plan, where they close in outdoor areas	{} Gartenzäune in den Plan der Außenanlagen verschoben, wo sie Außenbereiche schließen	{} clôtures de jardin déplacées sur le plan des abords, où elles ferment des espaces extérieurs	{} vallas de jardín movidas al plano de exteriores, donde cierran zonas exteriores
 {} generated pages in the project (changes on them are replaced)	{} erzeugte Seiten im Projekt (Änderungen darauf werden ersetzt)	{} pages générées dans le projet (leurs modifications sont remplacées)	{} páginas generadas en el proyecto (sus cambios se reemplazan)
 {} grants on the project	{} Zuweisungen für das Projekt	{} attributions sur le projet	{} asignaciones en el proyecto
 {} has no function with a symbol; assign it to a device in its properties	{} hat keine Funktion mit Symbol; einem Gerät in dessen Eigenschaften zuweisen	{} n'a pas de fonction avec symbole ; affectez-le à un appareil dans ses propriétés	{} no tiene ninguna función con símbolo; asígnelo a un dispositivo en sus propiedades

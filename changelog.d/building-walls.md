@@ -121,3 +121,14 @@
   in the navigator opens (old areas taken over on the way); an outdoor area clicked in 3D
   shows the site; an outer wall removed becomes a thin room boundary; garden fences take
   gates (`add_wall_door` with `kind=gate`).
+- Review of 11.12.: the levels in the navigator and the rooms with enclosures in them fold
+  with an arrow, folded at first, and rooms and enclosures are deleted from their context
+  menu; a room shown when the project opens shows its floor plan, an outdoor area that of
+  the grounds; taking away the wall between two rooms no longer crashes; a stretch dragged
+  across between walls ending on it from both sides keeps its neighbours straight; a window
+  front moves freely beside another one; while walls are dragged a turned wall shows one
+  angle, the clear and outside lengths stand on lines of their own on the wall dragged and
+  the tags of the devices are hidden; the facade is dashed over doors; the ground floor
+  shows the outdoor areas of the grounds framed; garden fences on a level of a building go
+  onto the grounds plan and close in an outdoor area there; room boundaries and fences have
+  their length and angle in their properties.

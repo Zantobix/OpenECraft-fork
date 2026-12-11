@@ -65,5 +65,39 @@ pub fn rooms_into_grounds(prj: &mut Project) -> Result<(usize, usize), String> {
     }
 }
 
+/// A garden fence from `a` to `b` on level `level` of a building (its plan) put on the
+/// grounds instead, where fences close in outdoor areas (R19.9, R19.16): the level of the
+/// grounds ([`add_grounds`]) and the id of the fence there.
+pub fn fence_into_grounds(prj: &mut Project, level: u64, a: [f32; 2], b: [f32; 2]) -> Result<(u64, u64), String> {
+    let (bi, _) = super::find_level(&prj.layout, level).ok_or_else(|| tr("No such level").to_string())?;
+    let from = super::super::buildings::building_pose(&prj.layout.buildings[bi]);
+    let g = add_grounds(prj);
+    let gi = grounds(&prj.layout).unwrap_or_default();
+    let to = super::super::buildings::building_pose(&prj.layout.buildings[gi]);
+    let moved = |p: [f32; 2]| {
+        let q = to.local(from.apply([p[0], 0.0, p[1]]));
+        [q[0].round(), q[2].round()]
+    };
+    let id = super::add_fence_path(prj, g, moved(a), moved(b))?;
+    Ok((g, id))
+}
+
+/// The garden fences on the levels of the buildings (drawn there before R17.12) onto the
+/// grounds ([`fence_into_grounds`]); one that cannot go there stays. Gives how many went.
+pub fn fences_into_grounds(prj: &mut Project) -> usize {
+    let old: Vec<(u64, u64, [f32; 2], [f32; 2])> = prj.layout.buildings.iter().filter(|b| !b.grounds).flat_map(|b| b.levels.iter().flat_map(|l| l.fences.iter().map(|f| (l.id, f.id, f.a, f.b)))).collect();
+    let mut n = 0;
+    for (level, id, a, b) in old {
+        if fence_into_grounds(prj, level, a, b).is_ok() && super::remove_fence(prj, level, id).is_ok() {
+            n += 1;
+        }
+    }
+    // (What they close in an outdoor area, as when drawn there.)
+    if let (true, Some(g)) = (n > 0, grounds_level(&prj.layout)) {
+        let _ = super::close_areas(prj, g);
+    }
+    n
+}
+
 #[cfg(test)]
 mod tests;

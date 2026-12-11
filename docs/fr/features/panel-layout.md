@@ -784,6 +784,22 @@ et des liaisons.
   s'agrandissant jusqu'à elle. Une clôture de jardin reçoit des portails (*Ajouter un
   portail* dans ses propriétés, `add_wall_door` avec `kind=gate`), glissés et supprimés
   comme une porte.
+- **Navigateur, cotes et clôtures (revue du 11.12.) :** les étages du navigateur ont une
+  flèche qui replie leurs pièces, une pièce contenant des enveloppes une qui les replie ;
+  les deux sont repliés au départ, un étage cliqué se déplie. Pièces et enveloppes se
+  suppriment depuis leur menu contextuel (*Supprimer la salle*, *Supprimer l'enveloppe*).
+  Une pièce montrée à l'ouverture du projet montre son plan, un espace extérieur celui des
+  abords. Pendant qu'on fait glisser des murs, un mur tourné montre un angle, à
+  l'extrémité autour de laquelle il tourne, vers le côté le plus proche de la ligne selon
+  x ; les longueurs libre et extérieure sont sur leurs propres lignes sous la longueur,
+  seulement sur le mur glissé, et les repères des appareils sont masqués. La façade n'est
+  pas dessinée au-dessus d'une porte : sa ligne extérieure y est en tirets. Le
+  rez-de-chaussée d'un bâtiment montre de nouveau les espaces extérieurs du plan des
+  abords, encadrés d'une ligne en tirets. Une clôture de jardin dessinée sur un niveau
+  d'un bâtiment (`add_fence`) va au même endroit dans le plan des abords et y ferme un
+  espace extérieur ; celles dessinées là auparavant sont reprises quand le niveau est
+  montré (`rooms_into_grounds` les prend aussi). Limites de pièce et clôtures ont leur
+  longueur et leur angle dans leurs propriétés comme un mur.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de
