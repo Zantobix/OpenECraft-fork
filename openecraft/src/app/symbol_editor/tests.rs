@@ -53,3 +53,22 @@ fn both_drawings_stay_shown_for_the_view_they_were_taken_for() {
     // Asked with the view the click switched to, the plan was missing for one frame.
     assert_eq!(names(View::Schematic)[0], None);
 }
+
+/// Review R38.19: the kind and the default of a parameter were cut off in a narrow pane.
+#[test]
+fn the_note_of_a_folder_head_is_wrapped_and_never_cut() {
+    let note = "exactly one · default: a socket outlet with a hinged lid";
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        ui.set_width(120.0);
+        head_note(ui, note);
+    });
+    out.textures_delta.clear();
+    let galleys: Vec<_> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.clone()),
+        _ => None,
+    }).collect();
+    assert_eq!(galleys.len(), 1);
+    assert_eq!(galleys[0].text(), note);
+    assert!(galleys[0].rows.len() > 1, "wrapped");
+}

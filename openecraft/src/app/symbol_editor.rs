@@ -988,7 +988,7 @@ impl App {
                                         if own {
                                             ui.dnd_drag_source(ui.scope_id().with(("symed_drag_parameter", &folder)), OptionDrag { key: o.key.clone(), parameter: true }, |ui| {
                                                 let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                                icons::paint(ui.painter(), r, Icon::Move, ui.visuals().weak_text_color());
+                                                icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
                                             })
                                             .response
                                             .on_hover_text(tr("Drag to change the order of the parameters: the parameter goes with all its values"));
@@ -1002,17 +1002,18 @@ impl App {
                                         } else {
                                             ui.strong(&title);
                                         }
-                                        // The kind and the default in grey beside the name (R33.11).
-                                        let what = match kind {
-                                            families::ChoiceKind::Exactly => tr_fmt!("exactly one · default: {}", default_name),
-                                            families::ChoiceKind::AtMost => tr_fmt!("at most one · default: {}", default_name),
-                                            families::ChoiceKind::Together => tr("each yes or no").to_string(),
-                                        };
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                             parameter_arrows(ui, &os, n, &o.key, &mut edits);
-                                            ui.add(egui::Label::new(RichText::new(what).weak()).truncate());
                                         });
                                     });
+                                    // The kind and the default in grey under the name (R33.11),
+                                    // on a line of their own, wrapped, never cut (R38.19).
+                                    let what = match kind {
+                                        families::ChoiceKind::Exactly => tr_fmt!("exactly one · default: {}", default_name),
+                                        families::ChoiceKind::AtMost => tr_fmt!("at most one · default: {}", default_name),
+                                        families::ChoiceKind::Together => tr("each yes or no").to_string(),
+                                    };
+                                    head_note(ui, what);
                                     // The pictures of the default (R34.2), set in like the values.
                                     if kind != families::ChoiceKind::Together {
                                         egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &base_look, &base, &edited));
@@ -1103,7 +1104,7 @@ impl App {
                                         let alone = o.group.is_empty() && family_key.is_some();
                                         ui.dnd_drag_source(ui.scope_id().with(("symed_drag_option", &o.key)), OptionDrag { key: o.key.clone(), parameter: alone }, |ui| {
                                             let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                            icons::paint(ui.painter(), r, Icon::Move, ui.visuals().weak_text_color());
+                                            icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
                                         })
                                         .response
                                         .on_hover_text(if alone { tr("Drag to change the order of the parameters: the parameter goes with all its values") } else { tr("Drag to change the order (inside its parameter): values above win where they change the same") });
@@ -1115,12 +1116,8 @@ impl App {
                                     if family_key.as_deref().is_some_and(|k| kind != families::ChoiceKind::Together && families::default_of(prj, k, &o.group) == o.key) {
                                         ui.weak(tr("default"));
                                     }
+                                    // The settings in the menu of the card (R38.15).
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        if icons::button(ui, Icon::Settings, tr("Settings of the value: name, kind, mark, accessory, the variants it fits")).clicked() {
-                                            se.row = row.clone();
-                                            se.props = true;
-                                            se.hit = None;
-                                        }
                                         if o.group.is_empty() && family_key.is_some() {
                                             parameter_arrows(ui, &os, n, &o.key, &mut edits);
                                         } else {
@@ -1144,9 +1141,10 @@ impl App {
                                     edits.push(Edit::Remove(row.clone()));
                                     ui.close();
                                 }
-                                if ui.button(tr("Settings")).clicked() {
+                                if ui.button(tr("Settings")).on_hover_text(tr("Settings of the value: name, kind, mark, accessory, the variants it fits")).clicked() {
                                     se.row = row.clone();
                                     se.props = true;
+                                    se.hit = None;
                                     ui.close();
                                 }
                             });
@@ -1177,8 +1175,8 @@ impl App {
                                     ui.data_mut(|d| d.insert_temp(id, !open));
                                 }
                                 ui.strong(&name);
-                                ui.add(egui::Label::new(RichText::new(tr_fmt!("number {}–{} · default: {}", min, max, first)).weak()).truncate());
                             });
+                            head_note(ui, tr_fmt!("number {}–{} · default: {}", min, max, first));
                             // The default number as a device shows it (R34.2).
                             egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &first.to_string(), &base, &edited));
                             if open {
@@ -1297,23 +1295,23 @@ impl App {
                         head_card(ui, width, |ui| {
                             ui.horizontal(|ui| {
                                 ui.strong(tr("Variant"));
-                                let first = vs.first().map(|v| v.name.clone()).unwrap_or_default();
-                                ui.add(egui::Label::new(RichText::new(tr_fmt!("exactly one · default: {}", first)).weak()).truncate());
                                 if icons::button(ui, Icon::Plus, tr("A variant more")).clicked() {
                                     edits.push(Edit::AddVariant);
                                 }
                             });
+                            let first = vs.first().map(|v| v.name.clone()).unwrap_or_default();
+                            head_note(ui, tr_fmt!("exactly one · default: {}", first));
                         });
                         for (i, v) in vs.iter().enumerate().rev() {
                             let row = Row::Variant(v.key.clone());
                             let (_, dropped) = ui.dnd_drop_zone::<String, ()>(egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }), |ui| {
                                 let width = (ui.available_width() - 14.0).max(160.0);
-                                let (chosen, ()) = card(ui, se.row == row, width, |ui| {
+                                let (card_resp, ()) = card_with(ui, se.row == row, width, |ui| {
                                     ui.horizontal(|ui| {
                                         if !v.inherited {
                                             ui.dnd_drag_source(ui.scope_id().with(("symed_drag", &v.key)), v.key.clone(), |ui| {
                                                 let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                                icons::paint(ui.painter(), r, Icon::Move, ui.visuals().weak_text_color());
+                                                icons::paint(ui.painter(), r, Icon::Grip, ui.visuals().weak_text_color());
                                             })
                                             .response
                                             .on_hover_text(tr("Drag to change the order"));
@@ -1324,12 +1322,6 @@ impl App {
                                             se.hit = None;
                                         }
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            if icons::button(ui, Icon::Settings, tr("Settings of the variant: name, part, what it inherits from")).clicked() {
-                                                se.row = row.clone();
-                                                se.look = v.key.clone();
-                                                se.props = true;
-                                                se.hit = None;
-                                            }
                                             if ui.add_enabled(!v.inherited && i > 0, egui::Button::new("⏷").small()).on_hover_text(tr("Move down")).clicked() {
                                                 edits.push(Edit::Move(v.key.clone(), false));
                                             }
@@ -1341,7 +1333,17 @@ impl App {
                                     let (_, fitting) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
                                     pictures(ui, se, row.clone(), &v.part, &v.key, &fitting, &edited);
                                 });
-                                if chosen && se.row != row {
+                                // The settings in the menu of the card (R38.15).
+                                card_resp.context_menu(|ui| {
+                                    if ui.button(tr("Settings")).on_hover_text(tr("Settings of the variant: name, part, what it inherits from")).clicked() {
+                                        se.row = row.clone();
+                                        se.look = v.key.clone();
+                                        se.props = true;
+                                        se.hit = None;
+                                        ui.close();
+                                    }
+                                });
+                                if card_resp.clicked() && se.row != row {
                                     se.row = row.clone();
                                     se.look = v.key.clone();
                                     se.hit = None;
@@ -1358,21 +1360,21 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(tr("Base of all parameters")).small().weak())).on_hover_text(tr("The common graphics are drawn for every value and every number; what is drawn once per piece is marked in the list at the left (per piece)"));
                     ui.separator();
                     let width = (ui.available_width() - 14.0).max(160.0);
-                    let (chosen, ()) = card(ui, se.row == Row::Base, width, |ui| {
-                        ui.horizontal(|ui| {
-                            let text = if se.row == Row::Base { RichText::new(tr("Common graphics")).strong() } else { RichText::new(tr("Common graphics")) };
-                            ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if icons::button(ui, Icon::Settings, tr("Settings of the family and of the symbol")).clicked() {
-                                    se.row = Row::Base;
-                                    se.props = true;
-                                    se.hit = None;
-                                }
-                            });
-                        });
+                    let (card_resp, ()) = card_with(ui, se.row == Row::Base, width, |ui| {
+                        let text = if se.row == Row::Base { RichText::new(tr("Common graphics")).strong() } else { RichText::new(tr("Common graphics")) };
+                        ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
                         pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
                     });
-                    if chosen && se.row != Row::Base {
+                    // The settings in the menu of the card (R38.15).
+                    card_resp.context_menu(|ui| {
+                        if ui.button(tr("Settings")).on_hover_text(tr("Settings of the family and of the symbol")).clicked() {
+                            se.row = Row::Base;
+                            se.props = true;
+                            se.hit = None;
+                            ui.close();
+                        }
+                    });
+                    if card_resp.clicked() && se.row != Row::Base {
                         se.row = Row::Base;
                         se.hit = None;
                     }
@@ -1665,6 +1667,14 @@ fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::mod
 }
 
 /// A drawing as `family::drawing` gives it, with whether the project has it already.
+/// What a folder head says of its parameter in grey (kind, default; R33.11), on a line of
+/// its own under the name, wrapped and never cut (review R38.19).
+fn head_note(ui: &mut egui::Ui, what: impl Into<String>) {
+    egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| {
+        ui.add(egui::Label::new(RichText::new(what.into()).weak()).wrap());
+    });
+}
+
 type StoredDrawing = Option<(UserSymbol, bool)>;
 
 /// The installation plan symbol and the schematic symbol as they are shown: the one edited
