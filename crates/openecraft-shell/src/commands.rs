@@ -991,9 +991,9 @@ pub static ALL: &[Def] = &[
     d(C::LayoutInnerWalls, "layout_inner_walls", tr_const!("Inner walls"), I::Line)
         .toggle()
         .tip(tr_const!("Walls inside the room: click their ends in the floor plan, every click starts the next one; both sides carry rails, ducts, devices, doors and windows")),
-    d(C::LayoutRoomDoor, "layout_room_door", tr_const!("Door"), I::Door)
+    d(C::LayoutRoomDoor, "layout_room_door", tr_const!("Door / gate"), I::Door)
         .toggle()
-        .tip(tr_const!("Door in a wall of the room: click on the wall in the floor plan or in the view of the wall")),
+        .tip(tr_const!("Door in a wall or gate in a garden fence: click on the wall or the fence in the floor plan or in the view of the wall")),
     d(C::LayoutRoomWindow, "layout_room_window", tr_const!("Window"), I::Rect)
         .toggle()
         .tip(tr_const!("Window in a wall of the room: click on the wall in the floor plan or in the view of the wall")),

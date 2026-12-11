@@ -68,7 +68,7 @@ impl WallsUi {
                 }
             };
             tool(ui, Tool::Wall, tr("Wall"), tr("Two clicks in the site plan: the ends of the axis of a wall (along x or z, on a 50 mm grid)"));
-            tool(ui, Tool::Opening(Opening::Door), tr("Door"), tr("A click on a wall: a door there, opening into the side clicked"));
+            tool(ui, Tool::Opening(Opening::Door), tr("Door / gate"), tr("A click on a wall: a door there, opening into the side clicked; on a garden fence a gate"));
             tool(ui, Tool::Opening(Opening::Window), tr("Window"), tr("A click on a wall: a window there"));
             tool(ui, Tool::Opening(Opening::Penetration), tr("Wall penetration"), tr("A click on a wall: a wall penetration there"));
             tool(ui, Tool::Room { outdoor: false }, tr("Room"), tr("A click inside the walls: the area they close in becomes a room (it follows the walls)"));

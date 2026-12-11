@@ -101,6 +101,7 @@ A changed code makes the scheme the project's own; a project template passes it 
 A click inside the walls: the area they close in becomes a room (it follows the walls)	Ein Klick innerhalb der Wände: Die umschlossene Fläche wird ein Raum (er folgt den Wänden)	Un clic à l'intérieur des murs : la zone qu'ils enferment devient une pièce (elle suit les murs)	Un clic dentro de las paredes: la zona que encierran se convierte en una sala (sigue a las paredes)
 A click inside the walls: the area they close in becomes an outdoor area	Ein Klick innerhalb der Wände: Die umschlossene Fläche wird ein Außenbereich	Un clic à l'intérieur des murs : la zone qu'ils enferment devient une zone extérieure	Un clic dentro de las paredes: la zona que encierran se convierte en una zona exterior
 A click on a wall: a door there, opening into the side clicked	Ein Klick auf eine Wand: dort eine Tür, die zur angeklickten Seite aufgeht	Un clic sur un mur : une porte à cet endroit, s'ouvrant du côté cliqué	Un clic en una pared: una puerta allí, que abre hacia el lado pulsado
+A click on a wall: a door there, opening into the side clicked; on a garden fence a gate	Ein Klick auf eine Wand: dort eine Tür, die zur angeklickten Seite öffnet; an einem Gartenzaun ein Tor	Un clic sur un mur : une porte à cet endroit, qui s’ouvre du côté cliqué ; sur une clôture un portail	Un clic en un muro: una puerta allí, que abre hacia el lado pulsado; en una valla un portón
 A click on a wall: a wall penetration there	Ein Klick auf eine Wand: dort ein Wanddurchbruch	Un clic sur un mur : une traversée de mur à cet endroit	Un clic en una pared: un pasamuros allí
 A click on a wall: a window there	Ein Klick auf eine Wand: dort ein Fenster	Un clic sur un mur : une fenêtre à cet endroit	Un clic en una pared: una ventana allí
 A conveyor: direct-on-line motor starter with control circuit and PLC inputs and outputs.	Ein Förderband: Direktanlauf eines Motors mit Steuerstromkreis und SPS-Ein- und -Ausgängen.	Un convoyeur : démarrage direct d'un moteur avec circuit de commande et entrées et sorties d'automate.	Una cinta transportadora: arranque directo de un motor con circuito de mando y entradas y salidas de PLC.
@@ -986,12 +987,14 @@ Done ones too	Auch erledigte	Aussi les terminés	También los terminados
 Done.	Fertig.	Terminé.	Hecho.
 Door (front)	Tür (Vorderseite)	Porte (face avant)	Puerta (frente)
 Door (inside)	Tür (Innenseite)	Porte (face intérieure)	Puerta (interior)
+Door / gate	Tür/Tor	Porte / portail	Puerta / portón
 Door NC data (DWG)	Tür-NC-Daten (DWG)	Données CN de la porte (DWG)	Datos NC de la puerta (DWG)
 Door NC data (DXF)	Tür-NC-Daten (DXF)	Données CN de la porte (DXF)	Datos NC de la puerta (DXF)
 Door clearance	Türfreiraum	Dégagement de porte	Espacio libre de la puerta
 Door cutouts (CSV)	Türausschnitte (CSV)	Découpes de porte (CSV)	Recortes de puerta (CSV)
 Door hinge	Türanschlag	Charnières de la porte	Bisagras de la puerta
 Door in a wall of the room: click on the wall in the floor plan or in the view of the wall	Tür in einer Wand des Raums: im Grundriss oder in der Ansicht der Wand auf die Wand klicken	Porte dans un mur de la salle : cliquez sur le mur dans le plan ou dans la vue du mur	Puerta en una pared de la sala: haga clic en la pared en el plano o en la vista de la pared
+Door in a wall or gate in a garden fence: click on the wall or the fence in the floor plan or in the view of the wall	Tür in einer Wand oder Tor in einem Gartenzaun: im Grundriss oder in der Wandansicht auf die Wand bzw. den Zaun klicken	Porte dans un mur ou portail dans une clôture : cliquer sur le mur ou la clôture dans le plan ou dans la vue du mur	Puerta en un muro o portón en una valla: hacer clic en el muro o la valla en la planta o en la vista del muro
 Door open	Tür offen	Porte ouverte	Puerta abierta
 Door opening angle	Öffnungswinkel der Tür	Angle d'ouverture de la porte	Ángulo de apertura de la puerta
 Door or window removed	Tür oder Fenster entfernt	Porte ou fenêtre supprimée	Puerta o ventana quitada
