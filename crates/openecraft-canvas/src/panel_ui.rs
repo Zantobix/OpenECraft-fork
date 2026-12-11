@@ -1022,6 +1022,8 @@ enum Heading {
     Ground(usize),
     /// The rooms and outdoor areas of the site, in no building (R8.8).
     OnSite,
+    /// No building yet: the place to add one (R15.23).
+    NoBuilding,
 }
 
 impl Default for PanelUi {
@@ -1885,8 +1887,10 @@ impl PanelUi {
                 rows.extend(lu.iter().enumerate().map(|(k, &i)| (indent + 1 + usize::from(k > 0), i)));
             }
         };
-        // The site at the root: the buildings and the rooms outside them.
-        let site = has_site(&prj.layout);
+        // The site at the root: the buildings and the rooms outside them; with the plugin
+        // Buildings on, in a new project too, so that the grounds and a building can be
+        // started there (R15.23).
+        let site = has_site(&prj.layout) || !self.buildings_off;
         if site {
             headings.push((0, 0, tr("Site").to_string(), Heading::Site));
         }
@@ -1913,10 +1917,14 @@ impl PanelUi {
         let grounds = panel::buildings::grounds_level(&prj.layout);
         // Under a heading of their own, so that they do not look part of the last building;
         // the heading is the level of the grounds: a click opens its plan (R17.9, R18.9).
-        if site && !prj.layout.buildings.is_empty() {
+        let on_site = site && (!prj.layout.buildings.is_empty() || !self.buildings_off);
+        if !self.buildings_off && prj.layout.buildings.iter().all(|b| b.grounds) {
+            headings.push((rows.len(), d, tr("New building").to_string(), Heading::NoBuilding));
+        }
+        if on_site {
             headings.push((rows.len(), d, tr("Outdoor areas and rooms of the site").to_string(), Heading::OnSite));
         }
-        let indent = d + usize::from(site && !prj.layout.buildings.is_empty());
+        let indent = d + usize::from(on_site);
         if let Some(g) = grounds {
             for r in panel::buildings::rooms_on(&prj.layout, g) {
                 room_rows(&mut rows, r, indent);
@@ -4126,6 +4134,10 @@ impl PanelUi {
                         }
                     });
                     return act;
+                }
+                Heading::NoBuilding => {
+                    let r = icons::text_button(ui, Icon::Plus, &text).on_hover_text(tr("A building with one level at ground level, beside what stands in the plant"));
+                    return r.clicked().then_some(NavAction::NewBuilding);
                 }
                 Heading::OnSite => {
                     // The outdoor areas drawn like the levels of a building: the heading opens

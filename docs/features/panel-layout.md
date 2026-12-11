@@ -716,6 +716,10 @@ hips dashed) with their roof windows, and the links.
 - **No spikes at corners (review of 11.12., evening):** a corner dragged to another angle
   keeps the end dragged at the outer face of the other wall, which turns along; no drag of an
   anchor point, a wall or a stretch leaves the end of a wall standing out on its own.
+- **A new project starts with the site:** with the plugin Buildings on, the navigator of a
+  new project shows the site with *Outdoor areas and rooms of the site* (a click opens the
+  plan of the grounds) and an entry *New building*, so that outdoor areas and a building are
+  drawn from the start.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

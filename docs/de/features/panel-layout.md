@@ -807,6 +807,10 @@ und der Verbindungen.
   Winkel gezogen wird, hält das gezogene Ende an der Außenseite der anderen Wand, die sich
   mitdreht; kein Ziehen eines Ankerpunkts, einer Wand oder eines Wandstücks lässt ein
   Wandende frei überstehen.
+- **Ein neues Projekt beginnt mit dem Grundstück:** mit eingeschaltetem Plugin Gebäude zeigt
+  der Navigator eines neuen Projekts das Grundstück mit *Außenbereiche und Räume des
+  Grundstücks* (ein Klick öffnet den Plan der Außenanlagen) und einem Eintrag *Neues
+  Gebäude*, so dass Außenbereiche und ein Gebäude von Anfang an gezeichnet werden.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

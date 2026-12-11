@@ -823,6 +823,10 @@ et des liaisons.
   garde l’extrémité tirée sur la face extérieure de l’autre mur, qui pivote avec elle ; aucun
   déplacement d’un point d’ancrage, d’un mur ou d’un tronçon ne laisse dépasser seule
   l’extrémité d’un mur.
+- **Un nouveau projet commence par le terrain :** avec le plugin Bâtiments activé, le
+  navigateur d’un nouveau projet montre le terrain avec *Espaces extérieurs et pièces du
+  terrain* (un clic ouvre le plan des abords) et une entrée *Nouveau bâtiment*, pour dessiner
+  dès le départ les zones extérieures et un bâtiment.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de

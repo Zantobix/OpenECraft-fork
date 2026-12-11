@@ -148,3 +148,5 @@
   out beyond the other wall as a spike (the other wall turns so that the end is at its outer
   face), and no drag of an anchor point, a wall or a stretch leaves an end standing free; a
   test drags the walls of a house at random and checks every drag.
+- A new project shows the site in the navigator with the heading of the outdoor areas and an
+  entry *New building*, so that the grounds and a building are started there.

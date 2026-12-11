@@ -807,6 +807,10 @@ de tejado, y los enlaces.
   ángulo mantiene el extremo arrastrado en la cara exterior de la otra pared, que gira con
   él; ningún arrastre de un punto de anclaje, una pared o un tramo deja sobresalir sola el
   extremo de una pared.
+- **Un proyecto nuevo empieza por la parcela:** con el plugin Edificios activado, el
+  navegador de un proyecto nuevo muestra la parcela con *Áreas exteriores y salas del
+  terreno* (un clic abre el plano de los exteriores) y una entrada *Nuevo edificio*, para
+  dibujar desde el principio las zonas exteriores y un edificio.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*
