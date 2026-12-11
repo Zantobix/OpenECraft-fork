@@ -461,3 +461,21 @@ fn the_names_of_the_connection_points_are_written_in_the_colour_of_text() {
     pin_drawn(&mut d, p(0.0, 0.0), "PE", (0.6, 2.2), Ink::Pin);
     assert_eq!(d.0, vec![("circle", Ink::Pin, String::new()), ("text", Ink::Text, "PE".to_string())]);
 }
+
+#[test]
+fn a_choice_made_in_the_drawing_is_shown_once_in_the_list() {
+    // Review R38.4: chosen in the drawing or the model, the row in the list at the left is
+    // scrolled into view; chosen in the list itself, the list stays where it is.
+    let ctx = egui::Context::default();
+    let mut answers = Vec::new();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        answers.push(to_reveal(ui, "list", "Some(2)"));
+        answers.push(to_reveal(ui, "list", "Some(2)"));
+        answers.push(to_reveal(ui, "list", "Some(5)"));
+        seen(ui, "list", "Some(1)");
+        answers.push(to_reveal(ui, "list", "Some(1)"));
+        answers.push(to_reveal(ui, "other", "Some(1)"));
+    });
+    out.textures_delta.clear();
+    assert_eq!(answers, [true, false, true, false, true]);
+}

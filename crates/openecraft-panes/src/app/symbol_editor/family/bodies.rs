@@ -271,6 +271,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
     if bodies.is_empty() {
         ui.add(egui::Label::new(RichText::new(tr("No bodies yet: New box, New cylinder or New extrusion in the ribbon's tab 3D.")).weak()).wrap());
     }
+    // Chosen on the model: its row is scrolled into view (R38.4).
+    let reveal = to_reveal(ui, "symed_bodies", &format!("{chosen:?}"));
     egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
         for (when, list) in groups(&bodies) {
             ui.add_space(2.0);
@@ -295,8 +297,12 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
                     ui.add(egui::Label::new(RichText::new(kind_text(b)).weak().small()).truncate());
                     resp
                 });
+                if on && reveal {
+                    r.inner.scroll_to_me(Some(egui::Align::Center));
+                }
                 if r.inner.clicked() {
                     chosen = Some(i);
+                    seen(ui, "symed_bodies", &format!("{chosen:?}"));
                 }
             }
         }

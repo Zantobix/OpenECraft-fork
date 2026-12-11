@@ -755,6 +755,20 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, copies]: &[Vec<Prim>; 3],
     resp
 }
 
+/// Whether list `list` has still to show the choice `now` (review R38.4): chosen in the
+/// drawing or in the model, its row is scrolled into view once; chosen in the list itself
+/// it is seen already ([`seen`]).
+pub fn to_reveal(ui: &egui::Ui, list: &str, now: &str) -> bool {
+    let before = ui.data(|d| d.get_temp::<String>(egui::Id::unique((list, "revealed"))));
+    seen(ui, list, now);
+    before.as_deref() != Some(now)
+}
+
+/// The choice `now` of list `list` is in view (made there).
+pub fn seen(ui: &egui::Ui, list: &str, now: &str) {
+    ui.data_mut(|d| d.insert_temp(egui::Id::unique((list, "revealed")), now.to_string()));
+}
+
 /// A card of the lists (a variant, an option, the common graphics): clicked anywhere on
 /// its free space it is chosen, and then shown tinted.
 pub fn card<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (bool, R) {
@@ -1166,6 +1180,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("Grouped by when they are drawn: always, with a value, from a number on; a click chooses one in the drawing (one of another group switches to it)"));
     let sel = se.selection();
     let mut pick: Option<(Option<usize>, Hit)> = None;
+    let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
         // The common graphics, then the layers with something on them or edited now.
         let mut groups: Vec<Option<usize>> = vec![None];
@@ -1198,7 +1213,11 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
-                    if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
+                    let r = ui.add(egui::Button::selectable(on, name).truncate());
+                    if on && reveal {
+                        r.scroll_to_me(Some(egui::Align::Center));
+                    }
+                    if r.clicked() {
                         pick = Some((g, Hit::Prim(i)));
                     }
                 });
@@ -1209,7 +1228,11 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() }));
                     let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
-                    if ui.add(egui::Button::selectable(on, name).truncate()).clicked() {
+                    let r = ui.add(egui::Button::selectable(on, name).truncate());
+                    if on && reveal {
+                        r.scroll_to_me(Some(egui::Align::Center));
+                    }
+                    if r.clicked() {
                         pick = Some((g, Hit::Pin(i)));
                     }
                 });
@@ -1227,6 +1250,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             }
         }
         se.set_selection(vec![h]);
+        seen(ui, "symed_elements", &format!("{:?}{:?}", layer_of(u, &se.row, look), se.selection()));
     }
 }
 
