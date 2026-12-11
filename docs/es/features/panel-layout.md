@@ -796,6 +796,13 @@ de tejado, y los enlaces.
   máximo), activados y desactivados marcando la zona en *Salas*. El nivel de los
   exteriores se llama *Parcela* en la elección de la planta del edificio; allí se elige un
   plano de instalación de los exteriores.
+- **Plantas en la parcela y vallas en 3D (revisión del 11.12., tarde):** un plano de
+  instalación de la parcela dibuja las plantas de los niveles de los edificios marcados en
+  *Plantas* en sus propiedades (`set_page levels=` con el edificio y el nivel, p. ej.
+  `+H1 EG`), ajustadas a la página junto con la parcela; ninguno marcado: solo la parcela.
+  Una valla de jardín se levanta en 3D como postes separados 2 m como máximo, dos
+  travesaños y las tablas sobre ellos, en color madera; la hoja de un portón lleva tablas
+  igual.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*

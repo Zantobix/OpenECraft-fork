@@ -647,6 +647,24 @@ pub fn plan_page_options(ui: &mut egui::Ui, pg: &mut openecraft_core::model::Pag
             }
         });
     }
+    // The grounds: the floor plans of the buildings drawn with them (R21.1).
+    if !facade && !wall && building.is_some_and(|b| b.grounds) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("Floor plans")).on_hover_text(tr("The floor plans of the levels ticked are drawn with the grounds, the page fitted to them. None ticked: the grounds alone."));
+            for b in layout.buildings.iter().filter(|b| !b.grounds) {
+                for l in &b.levels {
+                    let name = openecraft_core::panel::buildings::level_label(b, l, " ");
+                    let mut on = pg.plan.levels.contains(&name);
+                    if ui.checkbox(&mut on, &name).changed() {
+                        pg.plan.levels.retain(|x| *x != name);
+                        if on {
+                            pg.plan.levels.push(name);
+                        }
+                    }
+                }
+            }
+        });
+    }
     if !wall {
         let rooms: Vec<&str> = levels.iter().flat_map(|&l| if facade { openecraft_core::panel::buildings::rooms_on(layout, l) } else { openecraft_core::panel::buildings::rooms_with_outdoor(layout, l) }).filter(|&ri| !facade || !layout.enclosures[ri].outdoor).map(|ri| layout.enclosures[ri].name.as_str()).collect();
         ui.horizontal_wrapped(|ui| {

@@ -1400,3 +1400,38 @@ fn a_building_plan_shows_of_the_grounds_only_the_devices_at_the_building() {
     prj.pages[last].plan.rooms = vec!["+WZ".into(), "+GA".into()];
     assert!(has(&texts(&prj), "-XD1"), "ticked: on");
 }
+
+#[test]
+fn the_grounds_show_the_floor_plans_of_the_buildings_ticked() {
+    // R21.1: a page of the grounds draws the walls and rooms of the levels of the
+    // buildings named in its levels, fitted onto it; none named: the grounds alone.
+    use crate::panel::walls;
+    let mut prj = Project::default();
+    let b = panel::buildings::add_building(&mut prj, "+H1").unwrap();
+    let level = prj.layout.buildings[b].levels[0].id;
+    for (a, z) in [([0.0, 0.0], [4000.0, 0.0]), ([4000.0, 0.0], [4000.0, 3000.0]), ([4000.0, 3000.0], [0.0, 3000.0]), ([0.0, 3000.0], [0.0, 0.0])] {
+        walls::add_wall(&mut prj, level, a, z, 240.0).unwrap();
+    }
+    walls::add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    walls::add_space(&mut prj, level, "+GA", None, Some(vec![[0.0, -5000.0], [4000.0, -5000.0], [4000.0, -500.0], [0.0, -500.0]]), true).unwrap();
+    walls::grounds::rooms_into_grounds(&mut prj).unwrap();
+    let grounds = panel::buildings::grounds_level(&prj.layout).expect("the grounds");
+    let id = prj.new_id();
+    prj.pages.push(Page::new(id, "IP1", "", PageKind::InstallationPlan(grounds)));
+    let alone = draw(&prj);
+    let last = prj.pages.len() - 1;
+    let label = panel::buildings::level_label(&prj.layout.buildings[b], &prj.layout.buildings[b].levels[0], " ");
+    prj.pages[last].plan.levels = vec![label];
+    let with = draw(&prj);
+    assert!(with.fills > alone.fills + 3, "the walls of the house drawn too: {} {}", with.fills, alone.fills);
+    // Fitted onto the page with the house.
+    let an = Analysis::build(&prj);
+    let map = page_map(&prj, &an, last).unwrap();
+    prj.pages[last].plan.levels.clear();
+    let map0 = page_map(&prj, &an, last).unwrap();
+    assert!(map.n > map0.n, "the drawing grows by the house: 1:{} 1:{}", map.n, map0.n);
+    // On the plan of the house the choice means nothing.
+    let lb = panel::buildings::level_label(&prj.layout.buildings[b], &prj.layout.buildings[b].levels[0], " ");
+    let h = &prj.layout.buildings[b];
+    assert!(levels_with_grounds(&prj.layout, h, &PlanView { levels: vec![lb], ..Default::default() }).is_empty());
+}

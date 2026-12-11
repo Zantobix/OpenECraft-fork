@@ -88,6 +88,19 @@ struct Arranged<'a> {
     area: (P, P),
     map: Map,
     fixed: bool,
+    /// On the grounds: the levels of the buildings whose floor plans are drawn with them
+    /// (R21.1).
+    others: Vec<&'a crate::model::panel::Level>,
+}
+
+/// The levels of the buildings a page of the grounds (`building`) shows the floor plans
+/// of: those named in [`PlanView::levels`] (as `level_label` names them), none on the
+/// plan of a building (R21.1).
+pub fn levels_with_grounds<'a>(layout: &'a crate::model::panel::Layout, building: &crate::model::panel::Building, view: &PlanView) -> Vec<&'a crate::model::panel::Level> {
+    if !building.grounds || view.levels.is_empty() {
+        return Vec::new();
+    }
+    layout.buildings.iter().filter(|b| !b.grounds).flat_map(|b| b.levels.iter().filter(move |l| view.levels.contains(&panel::buildings::level_label(b, l, " ")))).collect()
 }
 
 /// The distance of point `q` from the segment `a`–`b`.
@@ -128,7 +141,7 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     };
     // (One chosen for the page is on it wherever it is, R10.10: only the garden.)
     rooms.retain(|&ri| !site.contains(&ri) && (!layout.enclosures[ri].outdoor || (!dims && (near(ri) || view.rooms.contains(&layout.enclosures[ri].name)))));
-    if rooms.is_empty() {
+    if rooms.is_empty() && levels_with_grounds(layout, building, view).is_empty() {
         return Err(Empty::NoRooms);
     }
     // The rooms the page is about (all of the level when none of them is chosen).
@@ -162,6 +175,20 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
         pts.push([rhi[0] + t, rhi[1] + t]);
     } else {
         pts.extend(lv.walls.iter().flat_map(corners));
+    }
+    // The floor plans of the buildings shown on the grounds, fitted onto the page too.
+    let others = if dims { Vec::new() } else { levels_with_grounds(layout, building, view) };
+    for o in &others {
+        if let Some(ob) = layout.buildings.iter().find(|b| b.levels.iter().any(|l| l.id == o.id)) {
+            let obp = panel::buildings::building_pose(ob);
+            for w in &o.walls {
+                let (wlo, whi) = w.rect();
+                pts.extend([wlo, [wlo[0], whi[1]], whi, [whi[0], wlo[1]]].map(|q| { let v = obp.apply([q[0], 0.0, q[1]]); [v[0], v[2]] }));
+            }
+        }
+        for ri in panel::buildings::rooms_on(layout, o.id) {
+            pts.extend(panel::outline(&layout.enclosures[ri]).into_iter().map(|q| plant(&poses[ri], q)));
+        }
     }
     let (mut lo, mut hi) = panel::bounds(&pts);
     let circuits: Vec<installation::Circuit> = installation::circuits(prj, &an.netlist, &an.connections, None);
@@ -212,7 +239,7 @@ fn arrange<'a>(prj: &'a Project, an: &Analysis, page: &Page, level: u64, frame: 
     };
     // (The dimension lines lie round it.)
     let area = if dims { let m = dimensions::MARGIN; (p(area.0.x - m, area.0.y - m), p(area.1.x + m, area.1.y + m)) } else { area };
-    Ok(Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area, map, fixed })
+    Ok(Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area, map, fixed, others })
 }
 
 /// The legend of the circuits `shown` on a page: its box (top left, columns, column
@@ -303,6 +330,18 @@ fn draw_under(d: &mut dyn Draw, prj: &Project, lv: &crate::model::panel::Level, 
     }
 }
 
+/// The floor plans of the buildings on the grounds (R21.1): the walls and rooms of the
+/// levels `others`.
+fn draw_others(d: &mut dyn Draw, prj: &Project, others: &[&crate::model::panel::Level], poses: &[panel::SitePose], map: &Map) {
+    let layout = &prj.layout;
+    for o in others {
+        draw_under(d, prj, o, map, None);
+        for ri in panel::buildings::rooms_on(layout, o.id).into_iter().filter(|&ri| layout.enclosures[ri].space == 0 && !layout.enclosures[ri].outdoor) {
+            draw_room(d, prj, ri, &poses[ri], map);
+        }
+    }
+}
+
 /// The page is a dimension plan ([`PageKind::DimensionPlan`]; an installation plan page
 /// with the dimension view of before too).
 fn is_dimension_plan(page: &Page) -> bool {
@@ -329,7 +368,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
             return;
         }
     };
-    let Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area: (lo_area, hi_area), map, fixed } = ar;
+    let Arranged { building, level: lv, rooms, poses, circuits, items, shown, lbox, bottom, area: (lo_area, hi_area), map, fixed, others } = ar;
     let view = &page.plan;
     let circuit_of = |item: u64| circuits.iter().position(|c| c.has_item(item));
     let n = map.n;
@@ -337,6 +376,7 @@ pub(super) fn draw_page(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &P
     // What lies outside the drawing area (other rooms, a large scale) is cut off.
     let mut clip = Clip { d: &mut *d, lo: p(x0, y0), hi: p(x1, y1) };
     let d: &mut dyn Draw = &mut clip;
+    draw_others(d, prj, &others, &poses, &map);
     draw_under(d, prj, lv, &map, refs);
     for &ri in rooms.iter().filter(|&&ri| layout.enclosures[ri].space == 0 || layout.enclosures[ri].outdoor) {
         draw_room(d, prj, ri, &poses[ri], &map);

@@ -140,7 +140,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("symbol_scale", Kind::Num, tr_const!("Installation plan: size of the device symbols in % (100: the usual size)")),
             optional("cabinet_scale", Kind::Num, tr_const!("Installation plan: size of the cabinet symbols in % (100: their footprint)")),
             optional("rooms", Kind::Str, tr_const!("Installation plan: the rooms the page is about, comma separated (the rest of the level is cut off at the edge); empty: the whole level")),
-            optional("levels", Kind::Str, tr_const!("Installation plan of a façade: the levels it shows, comma separated, with the rooms named in rooms (of any level of the building); both empty: the whole façade")),
+            optional("levels", Kind::Str, tr_const!("Installation plan of a façade: the levels it shows, comma separated, with the rooms named in rooms (of any level of the building); both empty: the whole façade. Of the grounds: the levels of the buildings (building and level, e.g. +H1 EG) whose floor plans are drawn with them")),
             optional("projection", Kind::Str, tr_const!("Installation plan: what the page shows: floor (the floor plan), ceiling (what is on the ceilings), dimensions (makes it a dimension plan page: walls with lengths and angles, doors, windows, rooms), wall:<room>:<face> (a wall of a room, e.g. wall:+KIT:wall2, inner1a, outside3) or facade:front|right|rear|left (a side of the building from outside)")),
             optional("tag_parts", Kind::Str, tr_const!("Installation plan: the aspects of the device tags shown, comma separated (assignment, function, installation, location, other, product or ==, =, ++, +, #, -); all: the full tag")),
             optional("view", Kind::Str, tr_const!("Model view: the direction its first view looks from: front, back, left, right, top or iso (set_model_view for further views)")),
@@ -408,7 +408,13 @@ fn plan_of(prj: &Project, i: usize, a: &Args) -> Result<Option<(PlanView, PageKi
     if let Some(t) = a.str("levels") {
         let names: Vec<String> = t.split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
         let building = openecraft_core::panel::buildings::find_level(&prj.layout, level).map(|(bi, _)| &prj.layout.buildings[bi]);
-        if let Some(n) = names.iter().find(|n| !building.is_some_and(|b| b.levels.iter().any(|l| l.name == **n))) {
+        if building.is_some_and(|b| b.grounds) {
+            // The grounds: levels of the buildings, named with their building (R21.1).
+            let labels: Vec<String> = prj.layout.buildings.iter().filter(|b| !b.grounds).flat_map(|b| b.levels.iter().map(move |l| openecraft_core::panel::buildings::level_label(b, l, " "))).collect();
+            if let Some(n) = names.iter().find(|n| !labels.contains(n)) {
+                return Err(tr_fmt!("No level {} among the buildings: name the building and the level, e.g. {}", n, labels.first().map_or("+H1 EG", String::as_str)));
+            }
+        } else if let Some(n) = names.iter().find(|n| !building.is_some_and(|b| b.levels.iter().any(|l| l.name == **n))) {
             return Err(tr_fmt!("No level named {} in the building of the page", n));
         }
         plan.levels = names;

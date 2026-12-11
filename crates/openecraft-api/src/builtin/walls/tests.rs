@@ -164,3 +164,20 @@ fn room_boundaries_are_added_and_listed() {
     let b = l["walls"].as_array().unwrap().iter().find(|w| w["id"] == json!(id)).unwrap().clone();
     assert_eq!(b["bound"], json!(true), "{b}");
 }
+
+#[test]
+fn a_page_of_the_grounds_takes_the_floor_plans_of_the_buildings() {
+    // R21.1: set_page levels= on a page of the grounds names levels of the buildings.
+    let mut s = with_project(Project::default());
+    run(&mut s, "add_building", json!({ "name": "+H1" })).unwrap();
+    let g = run(&mut s, "add_grounds", json!({})).unwrap();
+    let level = g["id"].as_u64().unwrap();
+    let prj = s.project_mut().unwrap();
+    let id = prj.new_id();
+    prj.pages.push(openecraft_core::model::Page::new(id, "IP9", "", openecraft_core::model::PageKind::InstallationPlan(level)));
+    let first = s.project().unwrap().layout.buildings[0].levels[0].name.clone();
+    run(&mut s, "set_page", json!({ "page": "IP9", "levels": format!("+H1 {first}") })).unwrap();
+    assert_eq!(s.project().unwrap().pages.last().unwrap().plan.levels, vec![format!("+H1 {first}")]);
+    let e = run(&mut s, "set_page", json!({ "page": "IP9", "levels": first })).unwrap_err();
+    assert!(e.contains("+H1"), "{e}");
+}

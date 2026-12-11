@@ -140,3 +140,7 @@
   the grounds only the devices at the building, switched on and off by ticking the area;
   the level of the grounds is called Site where a level is chosen; a gate stands in 3D with
   its posts and leaf.
+- Review of 11.12. (evening): a page of the grounds draws the floor plans of the levels of the
+  buildings ticked in its properties (*Floor plans*, `set_page levels=` with building and
+  level), fitted onto the page with them; a garden fence stands in 3D as posts, two rails and
+  boards in the colour of wood.

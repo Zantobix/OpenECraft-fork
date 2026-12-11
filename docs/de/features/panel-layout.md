@@ -796,6 +796,13 @@ und der Verbindungen.
   Geräte am Gebäude (außen an seinen Wänden oder bis 1,5 m davon), an- und abgeschaltet mit
   dem Haken des Bereichs unter *Räume*. Die Ebene der Außenanlagen heißt in der Auswahl der
   Gebäudeebene *Grundstück*; dort wird ein Installationsplan der Außenanlagen gewählt.
+- **Grundrisse auf dem Grundstück und Zäune in 3D (Review vom 11.12., abends):** ein
+  Installationsplan des Grundstücks zeichnet die Grundrisse der Ebenen der Gebäude, die in
+  seinen Eigenschaften unter *Grundrisse* angehakt sind (`set_page levels=` mit Gebäude und
+  Ebene, z. B. `+H1 EG`), zusammen mit dem Grundstück auf die Seite eingepasst; keine
+  angehakt: nur das Grundstück. Ein Gartenzaun steht in 3D als Pfosten im Abstand von
+  höchstens 2 m, zwei Riegel und die Latten daran, in Holzfarbe; der Flügel eines Tors ist
+  ebenso gelattet.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

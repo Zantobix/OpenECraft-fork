@@ -879,19 +879,15 @@ impl PanelUi {
             // windows, above them and below the windows.
             for lv in b.levels.iter().filter(|l| level.is_none_or(|x| x.id == l.id)) {
                 let top = bld::room_height_on(layout, lv.id);
-                for (poly, y0, y1) in wall_solids(lv, top) {
+                // (The garden fences of wood, R21.2.)
+                let solids = wall_solids(lv, top).into_iter().map(|w| (w, WALL_BODY)).chain(fence_solids(lv).into_iter().map(|f| (f, FENCE_WOOD)));
+                for ((poly, y0, y1), colour) in solids {
                     for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation + y0), Lin::constant(lv.elevation + y1), |_, _| true) {
                         let n = turn(bp.turn(n));
-                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WALL_BODY, n), 0, None, false);
+                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(colour, n), 0, None, false);
                     }
                 }
                 // The glass round the corners of window fronts (R17.5).
-                for (poly, y0, y1) in fence_solids(lv) {
-                    for (pts, n) in roofs::prism(&poly, Lin::constant(lv.elevation + y0), Lin::constant(lv.elevation + y1), |_, _| true) {
-                        let n = turn(bp.turn(n));
-                        add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(FENCE_WOOD, n), 0, None, false);
-                    }
-                }
                 for (pts, n) in corner_glass(lv) {
                     let n = turn(bp.turn(n));
                     add_poly(s, &pts.iter().map(|&q| to_view(bp.apply(q))).collect::<Vec<V3>>(), n, lit(WINDOW_GLASS, n), 0, None, false);

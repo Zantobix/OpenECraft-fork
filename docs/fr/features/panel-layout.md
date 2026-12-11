@@ -813,6 +813,12 @@ et des liaisons.
   murs ou à 1,5 m au plus), affichés ou masqués en cochant la zone sous *Salles*. Le niveau
   des abords s’appelle *Terrain* dans le choix du niveau du bâtiment ; on y choisit un plan
   d’installation des abords.
+- **Plans sur le terrain et clôtures en 3D (revue du 11.12., soir) :** un plan
+  d’installation du terrain dessine les plans des niveaux des bâtiments cochés sous
+  *Plans* dans ses propriétés (`set_page levels=` avec le bâtiment et le niveau, p. ex.
+  `+H1 EG`), ajustés sur la page avec le terrain ; aucun coché : le terrain seul. Une
+  clôture de jardin se dresse en 3D en poteaux espacés de 2 m au plus, deux lisses et les
+  lattes posées dessus, couleur bois ; le vantail d’un portail est latté de même.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de

@@ -1832,7 +1832,7 @@ pub fn site_plan_section(ui: &mut egui::Ui, prj: &Project, st: &mut BuildingsUi,
     let (resp, size) = st.floor.site_plan(ui, prj, st.sel, st.level, installing || walling);
     if st.level != 0 && st.tab == Tab::Walls {
         let mut edits = Vec::new();
-        st.walls.overlay(ui, prj, &resp, size, st.sel, st.level, &mut edits);
+        st.walls.overlay(ui, prj, (&resp, size), (st.sel, st.level), &mut edits);
         steps.extend(edits.into_iter().map(Step::Walls));
     } else if st.level != 0 {
         if installing {

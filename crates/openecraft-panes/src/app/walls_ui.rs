@@ -132,8 +132,9 @@ impl WallsUi {
         open
     }
 
-    /// The walls of the level over the site plan drawn in `size`, and the clicks on it.
-    pub fn overlay(&mut self, ui: &egui::Ui, prj: &Project, resp: &egui::Response, size: egui::Rect, bi: usize, level: u64, steps: &mut Vec<WallEdit>) {
+    /// The walls of level `level` of building `bi` over the site plan drawn in `size`, and
+    /// the clicks on it.
+    pub fn overlay(&mut self, ui: &egui::Ui, prj: &Project, (resp, size): (&egui::Response, egui::Rect), (bi, level): (usize, u64), steps: &mut Vec<WallEdit>) {
         let plan = site_plan::level_plan(prj, bi, level);
         let frame = site_plan::frame(size, prj, &plan);
         let Some(b) = prj.layout.buildings.get(bi) else { return };

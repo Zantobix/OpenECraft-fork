@@ -707,6 +707,12 @@ hips dashed) with their roof windows, and the links.
   building (on the outside of its walls or within 1.5 m of it), switched on and off by
   ticking the area under *Rooms*. The level of the grounds is called *Site* in the choice
   of the building level, so an installation plan of the grounds is chosen there.
+- **Floor plans on the grounds and fences in 3D (review of 11.12., evening):** an
+  installation plan of the grounds draws the floor plans of the levels of the buildings
+  ticked under *Floor plans* in its properties (`set_page levels=` with the building and the
+  level, e.g. `+H1 EG`), fitted onto the page together with the grounds; none ticked: the
+  grounds alone. A garden fence stands in 3D as posts at most 2 m apart, two rails and the
+  boards on them, in the colour of wood; the leaf of a gate is boarded the same way.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from
