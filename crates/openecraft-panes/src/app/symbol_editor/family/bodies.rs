@@ -156,10 +156,16 @@ pub fn own_body(b: &Body, row: &Row) -> bool {
 /// The colour of what is derived (the grey elements of a drawing are drawn in it too).
 pub const DERIVED: [u8; 3] = [90, 140, 235];
 
-/// `bodies` as the 3D view of row `row` draws them: those of other rows mixed with
-/// [`DERIVED`] (unless `plain`, R35.4), the one `chosen` in [`CHOSEN`].
-pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, plain: bool) -> Vec<Body> {
-    let mix = |c: [u8; 3]| -> [u8; 3] { std::array::from_fn(|k| ((c[k] as f32) * 0.4 + DERIVED[k] as f32 * 0.6) as u8) };
+/// The grey of the context of the drawing area (review R37.11): what the base configuration
+/// shows beside what is edited, not to be chosen.
+pub const CONTEXT: [u8; 3] = [128, 130, 134];
+
+/// `bodies` as a 3D view of row `row` draws them: those of other rows mixed with `tint`
+/// (none: in their own colours, R35.4), the one `chosen` in [`CHOSEN`].
+pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, tint: Option<[u8; 3]>) -> Vec<Body> {
+    let plain = tint.is_none();
+    let t = tint.unwrap_or(DERIVED);
+    let mix = |c: [u8; 3]| -> [u8; 3] { std::array::from_fn(|k| ((c[k] as f32) * 0.4 + t[k] as f32 * 0.6) as u8) };
     bodies
         .iter()
         .enumerate()
@@ -533,9 +539,6 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, value
         for k in 0..3 {
             show_problems(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
         }
-        ui.label(tr("Mounting")).on_hover_text(tr("Part of what the device is mounted on (a flush box): shown here, not in the model and the front view of the device"));
-        changed |= ui.checkbox(&mut b.mounting, tr("Part of the mounting")).changed();
-        ui.end_row();
     });
     changed
 }
@@ -588,40 +591,70 @@ pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
     changed
 }
 
-/// The 3D model of the bodies of family `key` for `look` with the options `shown`, the
-/// body `chosen` in [`CHOSEN`] and the bodies of other rows than `row` in [`DERIVED`]
-/// (R34.19) unless `preview.plain`, the copies repeated per piece in [`REPEATED`] when
-/// `preview.repeated` (R35.4), moved to the family's zero point; with the bodies of the
-/// mounting when `mounting`; `None` without bodies.
-pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen, preview, mounting): (&Row, Option<usize>, Preview, bool)) -> Option<openecraft_parts::Mesh3d> {
+/// How a 3D view draws the bodies of a family (review R37.12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    /// The drawing area: the bodies of the row edited in their colours, each once (no
+    /// copies per piece), the one chosen in [`CHOSEN`]; the others, the context, in
+    /// [`CONTEXT`] when `context`, else left out (review R37.11).
+    Canvas { context: bool },
+    /// The preview: the device as it is, the copies per piece and the colours of the
+    /// preview `p` (blue of what is derived, violet copies).
+    Preview(Preview),
+}
+
+/// The 3D model of the bodies of family `key` for `look` with the options `shown`, drawn
+/// as `how` asks while row `row` is edited (the body `chosen` marked on the drawing area),
+/// moved to the family's zero point; `None` without bodies.
+pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Option<openecraft_parts::Mesh3d> {
     let bodies = families::bodies_of(prj, key);
     if bodies.is_empty() {
         return None;
     }
     let values = values_for(prj, key, look, shown);
-    let (list, chosen) = drawn_bodies(bodies, (row, chosen), preview.raw);
-    let list: Vec<Body> = list.into_iter().map(|(_, b)| b).collect();
-    let mut drawn = tinted(&list, row, chosen, !preview.derived);
-    if preview.repeated {
-        drawn = repeated_marked(&drawn, &values, chosen);
-    }
-    if !mounting {
-        drawn.retain(|b| !b.mounting);
-    }
+    let drawn = match how {
+        Shown::Canvas { context } => bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| {
+                let own = own_body(b, row);
+                let mut b = Body { repeat: String::new(), ..b.clone() };
+                if Some(i) == chosen {
+                    b.color = CHOSEN;
+                    b.recolor.clear();
+                } else if !own {
+                    // The context, in the order of the bodies (a cut still cuts).
+                    if !context {
+                        return None;
+                    }
+                    b.color = CONTEXT;
+                    b.recolor.clear();
+                }
+                Some(b)
+            })
+            .collect(),
+        Shown::Preview(p) => {
+            let mut drawn = tinted(bodies, row, None, p.derived.then_some(DERIVED));
+            if p.repeated {
+                drawn = repeated_marked(&drawn, &values, None);
+            }
+            drawn
+        }
+    };
     let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, key));
     Some(mesh)
 }
 
 /// The bodies of `bodies` the 3D view draws with their indices, and where the one chosen
-/// is among them: all of them, or in the raw view (`raw`, review R36.4) those of row `row`
-/// and the one chosen, each once (no copies per piece).
-pub fn drawn_bodies(bodies: &[Body], (row, chosen): (&Row, Option<usize>), raw: bool) -> (Vec<(usize, Body)>, Option<usize>) {
+/// is among them: all of them, or on the drawing area (`edited`, review R37.12) those of
+/// row `row` and the one chosen, each once (no copies per piece).
+pub fn drawn_bodies(bodies: &[Body], (row, chosen): (&Row, Option<usize>), edited: bool) -> (Vec<(usize, Body)>, Option<usize>) {
     let list: Vec<(usize, Body)> = bodies
         .iter()
         .enumerate()
-        .filter(|(i, b)| !raw || b.mounting || Some(*i) == chosen || own_body(b, row))
-        .map(|(i, b)| (i, if raw { Body { repeat: String::new(), ..b.clone() } } else { b.clone() }))
+        .filter(|(i, b)| !edited || Some(*i) == chosen || own_body(b, row))
+        .map(|(i, b)| (i, if edited { Body { repeat: String::new(), ..b.clone() } } else { b.clone() }))
         .collect();
     let at = chosen.and_then(|c| list.iter().position(|(i, _)| *i == c));
     (list, at)
@@ -674,8 +707,8 @@ pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from,
 
 /// The points of the bodies of family `key` the zero point and a dragged body snap to
 /// (R34.1), in the coordinates of the model drawn from the zero point; those of the
-/// mounting only when it is shown; of the bodies drawn only (`drawn`, as [`picked`]).
-pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), mounting: bool, drawn: Option<(&Row, Option<usize>)>) -> Vec<([f32; 3], usize)> {
+/// bodies drawn only (`drawn`, as [`picked`]).
+pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), drawn: Option<(&Row, Option<usize>)>) -> Vec<([f32; 3], usize)> {
     let zero = families::zero_of(prj, key);
     let bodies = families::bodies_of(prj, key);
     let kept: Vec<usize> = match drawn {
@@ -685,7 +718,6 @@ pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), mountin
     openecraft_parts::bodies::snap_points(bodies, &values_for(prj, key, look, shown))
         .into_iter()
         .filter(|(_, i)| kept.contains(i))
-        .filter(|(_, i)| mounting || !bodies[*i].mounting)
         .map(|(q, i)| (std::array::from_fn(|k| q[k] - zero[k]), i))
         .collect()
 }

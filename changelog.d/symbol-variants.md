@@ -33,7 +33,7 @@
   base families; a device can take another product series than the project's.
   The symbol editor and the Insert center show where a family comes from (built
   in, the user's library, the project); the 3D view of the symbol editor shows what the
-  part is mounted on (mounting rail TS35 as in the panel layout, flush box, wall) and the
+  part is mounted on (mounting rail TS35 as in the panel layout, or the wall) and the
   origin of its model. The product overview of a family is written in the normal size.
 - **Parameters of device families**: a number, choices and yes/no options, the
   product series last, listed in the Insert center and the properties as a scrollable
@@ -106,8 +106,7 @@
   zero point (axes drawn over the model), a chosen body is moved by dragging its
   arrows with snapping, *Pick zero point* snaps to corners and middles of edges and
   faces, sizes are never below zero, a step may be the body's own width, height or
-  depth, conditions and numbers are checked while typed (menu *+*), the flush box is a
-  body of the mounting and type E shows its earth pin. The arrows of number fields no
+  depth, conditions and numbers are checked while typed (menu *+*) and type E shows its earth pin. The arrows of number fields no
   longer go back and forth at the end of their range.
 - Device family editor (review R36): the editor shows what is edited – the elements of
   the layer or value chosen, variables as written, no copies, no colours – and
@@ -120,3 +119,21 @@
   in 3D a click only chooses a body, its arrows come with the tool *Move* (M), and the
   wall is seen through while its flush box is chosen; the stroke with the number of the
   built-in socket outlets is a layer of its own, not repeated per piece.
+- Device family editor (review R37): the drawing area edits and the preview shows the
+  result. The drawing area shows what is edited in colour and the rest of the base
+  configuration in grey, not to be chosen (*Show context*), and in 3D the wall or the
+  mounting rail, always seen through (*Show mounting*; ribbon Start › *Drawing area*,
+  beside the group *Tool* with *Select*, *Move* and *Pick zero point*); *Result in the
+  editor*, *All previews* and *Always show number layers* are gone. The preview shows
+  the base configuration with the value edited, its 3D model in the upper half and both
+  drawings side by side below, shrinking with its pane; its icons switch its colours,
+  the filled in variables, the mounting and turning with the view, its *Pieces* change
+  only the preview, its legend shows only while a colour is on, its small view cube
+  is clicked like the large one, and it floats, docks and closes by the menu of its tab
+  alone, without a title bar of its own. Every pane has its own menu button. The
+  pictures of the cards show the base configuration with only their value, a click on
+  a card edits it; *Properties* shows the element chosen, else the layer edited with
+  its drawings; the settings of the symbols of a family are in its overview. The flush
+  box and the surface box are bodies of the device like any other (*Part of the
+  mounting* is gone, older files still open): the zero point alone sets where the
+  device lies in the wall.

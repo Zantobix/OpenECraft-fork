@@ -15,14 +15,17 @@ fn looking_at_a_family_changes_nothing() {
 }
 
 #[test]
-fn a_surface_mounted_value_is_not_shown_in_a_flush_box() {
-    // Review R33: Surface-mounted chosen, the 3D view said "Mounted on: flush box"
-    // because the part of the number is the flush one.
-    let flush_part = Some("Socket outlet, flush-mounted");
-    assert!(!flush_mounted(&["surface".to_string()], flush_part));
-    assert!(flush_mounted(&["flush".to_string()], None));
-    assert!(flush_mounted(&[], flush_part));
-    assert!(!flush_mounted(&[], Some("Socket outlet")));
+fn the_3d_views_draw_the_device_on_the_wall_or_the_rail_never_a_box_of_their_own() {
+    // Review R37.16: the flush box and the surface box are bodies of the device like any
+    // other; the views draw only the wall or the mounting rail, the place in the wall
+    // follows from the zero point.
+    use openecraft_core::parts::reference::Reference;
+    assert_eq!(mounting_drawn(Some(families::Mounting::Rail), None), Some(Reference::Rail));
+    for m in families::Mounting::ALL.into_iter().filter(|m| *m != families::Mounting::Rail) {
+        assert_eq!(mounting_drawn(Some(m), None), Some(Reference::Wall), "{m:?}");
+    }
+    assert_eq!(mounting_drawn(None, None), None);
+    assert_eq!(SEEN_THROUGH, [openecraft_core::parts::reference::WALL, openecraft_core::parts::reference::RAIL]);
 }
 
 #[test]
@@ -230,7 +233,7 @@ fn the_pieces_are_put_side_by_side_by_a_switch_instead_of_a_step() {
     apply(&mut prj, &mut se, Edit::SideBySide(true)).unwrap();
     let list = families::bodies_of(&prj, k).to_vec();
     assert!(side_by_side(&list));
-    let shown = |prj: &Project, n: &str| bodies::model(prj, k, (n, &[]), (&Row::Base, None, Preview::default(), false)).unwrap().bounds();
+    let shown = |prj: &Project, n: &str| bodies::model(prj, k, (n, &[]), (&Row::Base, None), bodies::Shown::Preview(Preview::default())).unwrap().bounds();
     let (lo, hi) = shown(&prj, "2");
     assert!((hi[0] - lo[0] - 160.0).abs() < 0.01, "two frames of 80 mm: {}", hi[0] - lo[0]);
     apply(&mut prj, &mut se, Edit::SideBySide(false)).unwrap();
@@ -238,18 +241,6 @@ fn the_pieces_are_put_side_by_side_by_a_switch_instead_of_a_step() {
     assert!(families::bodies_of(&prj, k).iter().filter(|b| b.stepped()).all(|b| b.step == [80.0, 0.0, 0.0]));
     let (lo2, hi2) = shown(&prj, "2");
     assert_eq!((lo, hi), (lo2, hi2), "nothing moved");
-}
-
-#[test]
-fn the_wall_stays_when_the_flush_box_is_chosen() {
-    // Review R35.13: with the flush box chosen and "Mounted on" switched on, the wall was
-    // left out; it stays, with an opening for the box.
-    use openecraft_core::parts::reference::Reference;
-    assert_eq!(reference_kept(Some(Reference::Wall), true), Some(Reference::FlushBox));
-    assert_eq!(reference_kept(Some(Reference::FlushBox), true), Some(Reference::FlushBox));
-    assert_eq!(reference_kept(Some(Reference::Wall), false), Some(Reference::Wall));
-    assert_eq!(reference_kept(Some(Reference::Rail), true), Some(Reference::Rail));
-    assert_eq!(reference_kept(None, true), None);
 }
 
 #[test]
@@ -280,34 +271,50 @@ fn without_the_derived_colour_the_other_elements_are_drawn_as_lines() {
 }
 
 #[test]
-fn all_previews_set_back_the_combination_before() {
-    // Review R36.2: "All previews" keeps what was switched before and sets it back when
-    // pressed again; the derived colour is named as what it does (on: blue).
-    let mut p = Preview { derived: false, repeated: true, ..Preview::default() };
-    p.toggle_all();
-    assert!(p.all());
-    p.toggle_all();
-    assert_eq!((p.derived, p.repeated, p.filled), (false, true, false));
-    // All on before: pressed it switches all off.
-    let mut p = Preview { derived: true, repeated: true, filled: true, ..Preview::default() };
-    p.toggle_all();
-    assert_eq!((p.derived, p.repeated, p.filled), (false, false, false));
-    assert!(Preview::default().derived, "blue by default");
+fn the_pieces_of_the_preview_are_its_own_and_its_legend_only_shows_while_coloured() {
+    // Review R37.3: the number of pieces of the preview does not change the drawing area
+    // (it keeps that of the base configuration); R37.6: the legend only while a colour is on.
+    let p = Preview::default();
+    assert_eq!(p.look("2", Some((1, 4))), "2", "none set: that of the base configuration");
+    let p = Preview { pieces: Some(3), ..p };
+    assert_eq!(p.look("2", Some((1, 4))), "3");
+    assert_eq!(p.look("2", Some((1, 2))), "2", "within the range");
+    assert_eq!(p.look("v1", None), "v1", "a family without a number");
+    assert!(Preview::default().coloured() && Preview::default().mounting, "blue and the mounting by default");
+    assert!(!Preview { derived: false, ..Preview::default() }.coloured());
 }
 
 #[test]
-fn the_editor_shows_what_is_edited_unless_the_result_is_asked_for() {
-    // Review R36.4: the raw view by default; the button shows the result in the editor.
-    let p = Preview { repeated: true, filled: true, ..Preview::default() };
-    assert_eq!(p.in_editor(false), Preview::RAW);
-    assert_eq!(p.in_editor(true), p);
-    assert_eq!(derived_ink_of_raw(), (None, Ink::Line));
+fn the_drawing_area_shows_the_context_and_the_mounting_by_default() {
+    // Review R37.11, R37.12: the rest of the base configuration grey beside what is edited;
+    // the tools and switches of the drawing area are its own, the preview has its icons.
     let se = SymbolEditor::default();
-    assert!(!se.result && !se.moving);
+    assert_eq!(se.canvas, Canvas { context: true, mounting: true });
+    assert!(!se.moving && !se.zero_pick);
 }
 
-fn derived_ink_of_raw() -> (Option<Ink>, Ink) {
-    crate::app::symbol_editor::derived_ink(Preview::RAW)
+#[test]
+fn the_pictures_and_the_preview_show_the_base_configuration_with_the_value_edited() {
+    // Review R37.4, R37.12: fixed pictures – the base configuration with only the value of
+    // the card, whatever else was chosen; a layer of the number with enough pieces.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let doc = Doc::Family(k.into());
+    let (vs, os) = members(&prj, &doc);
+    let (_, _, def) = families::count_range(&prj, k).unwrap();
+    let base = families::shown_options(&prj, k, &[]);
+    assert_eq!(configuration(&prj, &doc, &Row::Base, (&vs, &os), ""), (def.to_string(), base.clone()));
+    let usb = os.iter().find(|o| o.key == "usb").expect("the USB charger");
+    let (look, shown) = configuration(&prj, &doc, &Row::Option(usb.key.clone()), (&vs, &os), "");
+    assert_eq!(look, def.to_string());
+    assert!(shown.contains(&"usb".to_string()));
+    assert!(base.iter().all(|o| shown.contains(o) || os.iter().any(|x| &x.key == o && !x.group.is_empty() && x.group == usb.group)), "{shown:?}");
+    let (look, _) = configuration(&prj, &doc, &Row::Option("count>2".into()), (&vs, &os), "");
+    assert_eq!(look, def.max(3).to_string());
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        assert_eq!(row_title(&Row::Option("count>2".into()), (&vs, &os)).as_deref(), Some("Number > 2"));
+        assert_eq!(row_title(&Row::Base, (&vs, &os)), None);
+    });
 }
 
 #[test]
@@ -363,9 +370,17 @@ fn the_preview_is_docked_below_what_is_in_the_panel_and_taken_out_again() {
 }
 
 #[test]
-fn the_3d_preview_leaves_room_for_the_pictures_of_a_docked_pane() {
-    assert_eq!(preview_height(300.0, 1000.0), 210.0);
-    assert_eq!(preview_height(300.0, 150.0), 150.0);
-    assert_eq!(preview_height(300.0, 20.0), 90.0);
-    assert_eq!(preview_height(900.0, 1000.0), 420.0);
+fn the_3d_preview_takes_half_of_the_height_and_shrinks_with_the_pane() {
+    // Review R37.1, R37.7: 3D the upper half, the drawings the lower one, also when the
+    // pane is pushed down.
+    assert_eq!(preview_split(600.0), (300.0, 300.0));
+    assert_eq!(preview_split(101.0), (50.0, 50.0));
+    assert_eq!(preview_split(-5.0), (0.0, 0.0));
+}
+
+#[test]
+fn every_pane_has_a_menu_button_of_its_own() {
+    // Review R37.9: the buttons of the tab bars of both panels had the same id.
+    let salts: std::collections::BTreeSet<u8> = [SidePane::Parameters, SidePane::Structure, SidePane::Settings, SidePane::Preview].into_iter().map(menu_salt).collect();
+    assert_eq!(salts.len(), 4);
 }

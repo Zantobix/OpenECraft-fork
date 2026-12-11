@@ -152,6 +152,12 @@ impl ViewCube {
         ViewCube { half: 10.0, labels: false, buttons: false, fit: false }
     }
 
+    /// A small cube with its buttons but without labels (the preview of the symbol
+    /// editor, review R37.2: clicked like the large one, in a corner of its own).
+    pub fn small() -> Self {
+        ViewCube { half: 12.0, labels: false, buttons: true, fit: true }
+    }
+
     /// Offset of the buttons from the centre, along both axes.
     fn button_offset(&self) -> f32 {
         self.half * 1.75 + 2.0

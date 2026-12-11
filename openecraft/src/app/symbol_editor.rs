@@ -192,15 +192,6 @@ impl App {
                     _ => &[],
                 };
                 let chosen = se.body.filter(|i| *i < list.len());
-                // A click chooses a body; its arrows only with the tool Move (R36.9).
-                ribbon_group(ui, tr("Tools"), |ui| {
-                    if super::ribbon_ui::large_widget(ui, Icon::Select, tr("Select"), !se.moving, true, false).on_hover_text(tr("A click on the model chooses a body, nothing else (V)")).clicked() {
-                        se.moving = false;
-                    }
-                    if super::ribbon_ui::large_widget(ui, Icon::Move, tr("Move"), se.moving, true, false).on_hover_text(tr("Shows the arrows of the body chosen: drag one to move the body along x, y or z (M)")).clicked() {
-                        se.moving = true;
-                    }
-                });
                 ribbon_group(ui, tr("Bodies"), |ui| {
                     for (icon, title, kind) in [(Icon::Cube, tr("New box"), bodies::NewBody::Box), (Icon::Circle, tr("New cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("New extrusion"), bodies::NewBody::Extrusion)] {
                         if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).clicked() {
@@ -264,34 +255,60 @@ impl App {
             });
             }
             if tab == 0 {
-            ribbon_group(ui, tr("View"), |ui| {
-                let structure = se.doc != Doc::None && !se.left_closed;
-                if super::ribbon_ui::large_widget(ui, Icon::Layer, tr("Structure"), structure, true, false).on_hover_text(tr("The pane at the left: the bodies of the 3D model or the elements of a drawing, and below them the settings of what is chosen (of a value, of the symbol)")).clicked() {
-                    se.left_closed = structure;
+            // The tools of the drawing area (review R37.12): the same in 2D and 3D where
+            // they mean the same; moving and the zero point are of the 3D model.
+            let in_model = family && se.view == View::Model && se.row != Row::Family;
+            let in_drawing = se.doc != Doc::None && se.view != View::Model && se.row != Row::Family;
+            let has_bodies = match &se.doc {
+                Doc::Family(k) => !families::bodies_of(prj, k).is_empty(),
+                _ => false,
+            };
+            ribbon_group(ui, tr("Tool"), |ui| {
+                let select = if in_model { !se.moving && !se.zero_pick } else { in_drawing && se.tool == SymTool::Select };
+                if super::ribbon_ui::large_widget(ui, Icon::Select, tr("Select"), select, in_model || in_drawing, false).on_hover_text(tr("A click chooses an element or a body, nothing else (V)")).clicked() {
+                    if in_model {
+                        se.moving = false;
+                        se.zero_pick = false;
+                    } else if in_drawing {
+                        se.set_tool(SymTool::Select);
+                    }
                 }
-                // The editor shows what is edited, the preview the result (R36.4, R36.8); the
-                // result in the editor too on request.
-                if super::ribbon_ui::large_widget(ui, Icon::Symbol, tr("Result in the editor"), se.result, se.doc != Doc::None, false).on_hover_text(tr("Off: the editor shows only what is edited – the elements of the layer or value chosen, the variables as written, no copies, no colours; the preview shows the result. On: the drawing and the 3D model show the other layers, the copies and the previews too")).clicked() {
-                    se.result = !se.result;
+                if super::ribbon_ui::large_widget(ui, Icon::Move, tr("Move"), in_model && se.moving, in_model && has_bodies, false).on_hover_text(tr("Shows the arrows of the body chosen: drag one to move the body along x, y or z (M). In a drawing the elements chosen are dragged with Select")).clicked() {
+                    se.moving = true;
+                    se.zero_pick = false;
                 }
-                if super::ribbon_ui::large_widget(ui, Icon::Panes, tr("Preview"), se.preview_window, se.doc != Doc::None, false).on_hover_text(tr("The device as it is shown, in 3D and both drawings: a window of its own, or docked at the left or the right (the menu of its tab)")).clicked() {
-                    se.preview_window = !se.preview_window;
+                if super::ribbon_ui::large_widget(ui, Icon::SnapCentre, tr("Pick zero point"), in_model && se.zero_pick, in_model && has_bodies, false).on_hover_text(tr("Then click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point); elsewhere the point clicked across the wall, the depth staying as typed. The zero point sits at the face of the wall: it alone sets where the device lies in the wall")).clicked() {
+                    se.zero_pick = !se.zero_pick;
                 }
-                // The previews (R35.4, R35.5, R36.2): all at once (pressed again: as before),
-                // each by itself; only here (R36.5) and as icons in the preview (R36.8).
-                if super::ribbon_ui::large_widget(ui, Icon::Eye, tr("All previews"), se.preview.all(), se.doc != Doc::None, false).on_hover_text(tr("Switches the three previews on at once; pressed again, they are set back as they were before. They apply to the preview and, with Result in the editor, to the drawing")).clicked() {
-                    se.preview.toggle_all();
-                }
+            });
+            // What the drawing area shows besides what is edited (R37.11, R37.15).
+            ribbon_group(ui, tr("Drawing area"), |ui| {
                 ui.vertical(|ui| {
-                    ui.add_enabled_ui(se.doc != Doc::None, |ui| preview_each(ui, &mut se.preview));
-                });
-                ui.vertical(|ui| {
-                    // The layers of the number whatever number is shown (R35.9): only seen
-                    // with the result in the editor.
-                    if ui.add_enabled(se.doc != Doc::None && se.result, egui::Button::selectable(se.all_counts, tr("Always show number layers"))).on_hover_text(tr("Draws the elements of the layers of the number (Number > 1, …) whatever number of pieces is shown, also in the common graphics")).clicked() {
-                        se.all_counts = !se.all_counts;
+                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows in grey what the base configuration draws besides what is edited; it cannot be chosen")).clicked() {
+                        se.canvas.context = !se.canvas.context;
+                    }
+                    if ui.add_enabled(in_model, egui::Button::selectable(se.canvas.mounting, tr("Show mounting"))).on_hover_text(tr("Shows the wall or the mounting rail the device is mounted on, always seen through")).clicked() {
+                        se.canvas.mounting = !se.canvas.mounting;
                     }
                 });
+            });
+            ribbon_group(ui, tr("Panes"), |ui| {
+                let structure = se.doc != Doc::None && !se.left_closed;
+                if super::ribbon_ui::large_widget(ui, Icon::Layer, tr("Structure"), structure, true, false).on_hover_text(tr("The pane at the left: the bodies of the 3D model or the elements of a drawing, and below them the properties of what is chosen")).clicked() {
+                    se.left_closed = structure;
+                }
+                if super::ribbon_ui::large_widget(ui, Icon::Properties, tr("Properties"), structure, se.doc != Doc::None, false).on_hover_text(tr("Shows the properties of what is chosen, below the structure")).clicked() {
+                    se.left_closed = false;
+                    se.left_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Settings)));
+                }
+                if super::ribbon_ui::large_widget(ui, Icon::List, tr("Parameters"), se.doc != Doc::None, se.doc != Doc::None, false).on_hover_text(tr("Shows the parameters of the family at the right")).clicked() {
+                    se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
+                }
+                if super::ribbon_ui::large_widget(ui, Icon::Panes, tr("Preview"), se.preview_window, se.doc != Doc::None, false).on_hover_text(tr("The device as it is inserted, in 3D and both drawings: a window of its own, or docked at the left or the right (the menu of its tab)")).clicked() {
+                    se.preview_window = !se.preview_window;
+                }
+            });
+            ribbon_group(ui, tr("Help"), |ui| {
                 if super::ribbon_ui::large_widget(ui, Icon::Help, tr("Help"), se.help, true, false).clicked() {
                     se.help = !se.help;
                 }
@@ -323,7 +340,6 @@ impl App {
                             }
                         });
                     });
-
                 });
             });
             }
@@ -393,30 +409,18 @@ impl App {
         if !valid_row {
             se.row = Row::Base;
         }
-        // An option is edited over a variant it is available for.
-        if let Row::Option(k) = &se.row {
-            let now = if se.look.is_empty() { vs.first().map(|v| v.key.as_str()).unwrap_or_default() } else { se.look.as_str() };
-            if !offered(&os, k, now) {
-                if let Some(v) = vs.iter().find(|v| offered(&os, k, &v.key)) {
-                    se.look.clone_from(&v.key);
-                }
-            }
+        // The base configuration with the value edited (review R37.12): what the drawing
+        // area shows grey around it and the preview shows as the device.
+        let (look, active_now) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
+        if matches!(se.row, Row::Option(_) | Row::Variant(_)) && vs.iter().any(|v| v.key == look) {
+            se.look.clone_from(&look);
         }
-        let look = if se.look.is_empty() { vs.first().map(|v| v.key.clone()).unwrap_or_default() } else { se.look.clone() };
         let current = drawing(prj, &se.doc, se.view);
         // Both drawings for the pictures in the lists (the edited one as it is edited below).
         // (in the 3D view neither drawing is edited: both are needed).
         let plan = if se.view == View::Plan { None } else { drawing(prj, &se.doc, View::Plan) };
         let schematic = if se.view == View::Schematic { None } else { drawing(prj, &se.doc, View::Schematic) };
         let mut edited = current.as_ref().map(|(u, _)| u.clone());
-        let mut shown_now: Vec<String> = se.shown.clone();
-        if let Row::Option(k) = &se.row {
-            if !shown_now.contains(k) {
-                shown_now.push(k.clone());
-            }
-        }
-        // Options are drawn over the variants they are available for only.
-        shown_now.retain(|o| offered(&os, o, &look));
         // What asked for the settings (a gear, a double click) shows them at the left,
         // below the list (R34.8): those of the value, not of a body chosen before.
         if se.props {
@@ -424,11 +428,6 @@ impl App {
             se.body = None;
             se.props = false;
         }
-        // The values the 3D model shows (with the defaults of the choices always chosen).
-        let active_now: Vec<String> = match &se.doc {
-            Doc::Family(k) => families::shown_options(prj, k, &shown_now),
-            _ => shown_now.clone(),
-        };
         // The number of the family (its name, smallest, largest and default one).
         let counted: Option<(String, (u32, u32, u32))> = match &se.doc {
             Doc::Family(k) => families::count_of(prj, k).map(|(n, _)| n).zip(families::count_range(prj, k)),
@@ -480,12 +479,11 @@ impl App {
                             SidePane::Settings => settings_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits),
                             SidePane::Preview => {
                                 let d = shown_drawings(se.view, &edited, (&plan, &schematic));
-                                // A low pane scrolls to the pictures below the 3D view.
-                                egui::ScrollArea::vertical().id_salt("symed_preview_scroll").show(ui, |ui| preview_pane(ui, prj, se, (&look, &active_now), counted_range, d));
+                                preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                             }
                             _ => structure_list(ui, prj, se, &look, &mut edited, &mut edits),
                         };
-                        let mut behavior = SideTabs { draw: &mut draw, request: None };
+                        let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
                         let height = ui.available_height().max(200.0);
                         ui.allocate_ui(vec2(lw, height), |ui| ltree.ui(&mut behavior, ui));
                         out = behavior.request;
@@ -517,8 +515,8 @@ impl App {
                     ui.set_width(lw);
                     let mut tree = lone_tree(SidePane::Preview, "symed_lone_left");
                     let d = shown_drawings(se.view, &edited, (&plan, &schematic));
-                    let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), counted_range, d);
-                    let mut behavior = SideTabs { draw: &mut draw, request: None };
+                    let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
+                    let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
                     let height = ui.available_height().max(200.0);
                     ui.allocate_ui(vec2(lw, height), |ui| tree.ui(&mut behavior, ui));
                     request = behavior.request;
@@ -546,18 +544,18 @@ impl App {
                     (Some(u), View::Plan | View::Schematic) => {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
-                            view_state(ui, se);
+                            edited_state(ui, se, (&vs, &os));
                         });
                         let layer = layer_of(u, &se.row, &look);
-                        // An option is seen over the variant looked at or over all of them at
-                        // once (their union); a right click on their grey elements hides or
-                        // changes them in the option.
+                        // An option is seen over the variant of the base configuration or over
+                        // all of them at once (their union); a right click on their grey
+                        // elements hides or changes them in the option.
                         let option = layer.filter(|i| u.layers[*i].role == LayerRole::Option);
                         if option.is_some() {
-                            ui.horizontal(|ui| {
+                            ui.horizontal_wrapped(|ui| {
                                 let variants = u.layers.iter().any(|l| l.role == LayerRole::Variant);
-                                if !se.result {
-                                    ui.weak(tr("Elements of the variants are hidden or changed for the option with Result in the editor (ribbon Start)"));
+                                if !se.canvas.context {
+                                    ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)"));
                                 } else if variants {
                                     ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
                                 }
@@ -573,45 +571,27 @@ impl App {
                             });
                         }
                         let keys: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).collect();
-                        // The common graphics are edited on their own; an option over the variant
-                        // looked at or all of them.
                         // An option is seen over the variants it is available for only.
                         let available: Option<Vec<String>> = match (&se.doc, &se.row) {
                             (Doc::Family(fk), Row::Option(o)) => families::options(prj, fk).into_iter().find(|(_, x)| &x.key == o).map(|(_, x)| x.variants.clone()).filter(|v| !v.is_empty()),
                             _ => None,
                         };
-                        let variants: Vec<String> = match (&se.row, option.is_some() && se.union) {
-                            // The common graphics with the values shown over them, grey
-                            // (R34.16: a value chosen above is seen here too).
-                            (Row::Base, _) if counted.is_some() => vec![look.clone()],
-                            (Row::Base, _) => Vec::new(),
-                            (_, true) => keys.iter().filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == *k))).cloned().collect(),
-                            (_, false) => vec![look.clone()],
+                        let variants: Vec<String> = match option.is_some() && se.union {
+                            true => keys.iter().filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == *k))).cloned().collect(),
+                            false => vec![look.clone()],
                         };
-                        // The layers of the number seen whatever number is shown (R35.9).
-                        let variants = if se.all_counts && counted.is_some() { with_all_counts(&u.layers, &variants, &look) } else { variants };
                         let variants: Vec<&str> = variants.iter().map(String::as_str).collect();
                         // Every element has a name, and what the options hide or change
                         // points at it (also after elements were reordered).
                         u.name_elements();
-                        // The raw view (R36.4): what is edited alone.
-                        let around = if se.result { lay::around_of(&u.prims, &u.layers, layer, &variants, &shown_now) } else { Vec::new() };
+                        // The context (R37.11): the rest of the base configuration, grey and not
+                        // to be chosen; the elements of the layer edited all of them, whatever
+                        // the number, `{count}` as written, no copies (R37.12).
+                        let around = if se.canvas.context { lay::around_of(&u.prims, &u.layers, layer, &variants, &active_now) } else { Vec::new() };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
-                        if se.row != Row::Base && se.result {
-                            under.extend(pins_around(u, layer, &look, &shown_now));
-                        }
-                        // The copies of the layers repeated per piece, derived, as many as the
-                        // pieces shown (R34.6): of the layer edited and of those seen under it;
-                        // in violet with the preview of them (R35.4).
-                        let shown_n = look.parse::<u32>().ok().filter(|_| counted.is_some());
-                        se.copies = shown_n.filter(|_| se.result).map(|n| copies_seen(&u.layers, layer, (&variants, &shown_now), n)).unwrap_or_default();
-                        // The variables filled in (R35.5): in the texts of the other layers and,
-                        // drawn only, in those of the layer edited.
-                        se.fill = shown_n.filter(|_| se.result && se.preview.filled);
-                        if se.fill.is_some() {
-                            lay::fill_count(&mut under, &look);
-                            lay::fill_count(&mut se.copies, &look);
+                        if se.row != Row::Base && se.canvas.context {
+                            under.extend(pins_around(u, layer, &look, &active_now));
                         }
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -625,7 +605,7 @@ impl App {
                             u.layers[i].prims.extend(changed);
                             n
                         });
-                        let ghosts = option.filter(|_| se.result).map(|_| Ghosts { sources: &sources, asked: &mut asked });
+                        let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
                         // Elements deleted from the common graphics or a variant: what the
                         // options hide follows.
@@ -656,7 +636,7 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements"));
+                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · grey: the context of the base configuration, not to be chosen; the preview shows the result"));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -670,36 +650,21 @@ impl App {
                             Doc::Family(k) => Some(k.clone()),
                             _ => None,
                         };
-                        // What the 3D model shows: the values shown (with the defaults of
-                        // the choices always chosen) and the value edited.
-                        let active = match &family_key {
-                            Some(k) => families::shown_options(prj, k, &shown_now),
-                            None => shown_now.clone(),
-                        };
-                        // What the part is mounted on (rail, flush box, wall, R33.16): the
-                        // family's mounting, else the part's; shown with the zero point.
-                        let mounting = family_key.as_deref().and_then(|k| families::mounting_of(prj, k));
-                        let flush = flush_mounted(&active, found.map(|p| p.description.as_str()));
-                        let reference = match mounting {
-                            Some(families::Mounting::Rail) => Some(openecraft_core::parts::reference::Reference::Rail),
-                            Some(_) if flush => Some(openecraft_core::parts::reference::Reference::FlushBox),
-                            Some(_) => Some(openecraft_core::parts::reference::Reference::Wall),
-                            None => found.and_then(openecraft_core::parts::reference::reference),
-                        };
-                        let shown_id = egui::Id::unique("symed_mounting_reference");
-                        let mut shown = ui.data(|d| d.get_temp::<bool>(shown_id)).unwrap_or(true);
+                        let active = active_now.clone();
+                        // What the device is mounted on (R33.16, R37.16): the rail or the wall,
+                        // seen through (R37.15), with the zero point; set in the ribbon Start ›
+                        // Drawing area.
+                        let reference = mounting_drawn(family_key.as_deref().and_then(|k| families::mounting_of(prj, k)), found);
+                        let shown = se.canvas.mounting;
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
-                            view_state(ui, se);
-                            if let Some(r) = reference {
+                            edited_state(ui, se, (&vs, &os));
+                            if let Some(r) = reference.filter(|_| shown) {
                                 let what = match r {
                                     openecraft_core::parts::reference::Reference::Rail => tr("Mounting rail TS35, as in the panel layout"),
-                                    openecraft_core::parts::reference::Reference::FlushBox => tr("Flush box in the wall"),
-                                    openecraft_core::parts::reference::Reference::Wall => tr("Wall (surface-mounted)"),
+                                    _ => tr("Wall"),
                                 };
-                                if ui.checkbox(&mut shown, tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("Shows what the part is mounted on and the zero point of its model (red x, green y, blue z): the point by which it is placed. The mounting is set in the overview of the family.")).changed() {
-                                    ui.data_mut(|d| d.insert_temp(shown_id, shown));
-                                }
+                                ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through, and the zero point of its model (red x, green y, blue z): the point by which it is placed, at the face of the wall. The mounting is set in the overview of the family."));
                             }
                         });
                         // The zero point of the family's model (R33.3): typed or picked, the
@@ -711,9 +676,6 @@ impl App {
                                 let mut changed = false;
                                 for v in zero.iter_mut() {
                                     changed |= ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1)).changed();
-                                }
-                                if ui.add(egui::Button::selectable(se.zero_pick, tr("Pick zero point"))).on_hover_text(tr("Then click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point); elsewhere the point clicked across the wall, the depth staying as typed")).clicked() {
-                                    se.zero_pick = !se.zero_pick;
                                 }
                                 if zero != [0.0; 3] && ui.small_button(tr("Reset")).clicked() {
                                     zero = [0.0; 3];
@@ -729,22 +691,18 @@ impl App {
                                 }
                             });
                         }
-                        // A family's own model: its bodies, the one chosen marked (R33.8), those
-                        // of other rows derived (R34.19), the flush box a body (R34.15).
-                        let own_mounting = family_key.as_deref().is_some_and(|k| families::bodies_of(prj, k).iter().any(|b| b.mounting));
-                        // A body of the mounting chosen (the flush box) lies in the wall: the
-                        // wall keeps an opening for it (R35.13).
-                        let chosen_mounting = family_key.as_deref().is_some_and(|k| se.body.and_then(|i| families::bodies_of(prj, k).get(i)).is_some_and(|b| b.mounting));
-                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body, se.preview.in_editor(se.result), shown)));
-                        // In the raw view only the bodies drawn are picked and snapped to (R36.4).
-                        let drawn_only = (!se.result).then_some((&se.row, se.body));
+                        // A family's own model (R37.1): all its bodies, the one chosen marked, those
+                        // of other rows as context or left out (Start › Drawing area).
+                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
+                        // Only the bodies drawn are picked and snapped to (R36.4).
+                        let drawn_only = Some((&se.row, se.body));
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         match made.as_ref().or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
                             Some(mesh) => {
                                 let base = openecraft_core::parts::Part::default();
-                                let with = match reference_kept(reference, chosen_mounting) {
-                                    Some(r) if shown => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&base), mesh, r, !own_mounting, made.is_none())),
+                                let with = match reference {
+                                    Some(r) if shown => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&base), mesh, r, false, made.is_none())),
                                     _ => None,
                                 };
                                 let drawn = with.as_ref().unwrap_or(mesh);
@@ -752,14 +710,14 @@ impl App {
                                 // R34.20), the points to snap to, the arrows of the body chosen.
                                 let overlay = match family_key.as_deref().filter(|_| made.is_some()) {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
-                                        axes: shown.then_some([0.0; 3]),
-                                        snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), shown, drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
+                                        axes: Some([0.0; 3]),
+                                        snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
                                         // The arrows only with the tool Move (R36.9).
                                         gizmo: se.body.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), i)),
                                         turn: Some(egui::Id::unique(TURN)),
                                         compact: false,
-                                        // The wall seen through while its flush box is chosen (R35.13).
-                                        see_through: (chosen_mounting && shown).then_some(openecraft_core::parts::reference::WALL),
+                                        // The wall and the rail always seen through (R37.15, R37.16).
+                                        see_through: SEEN_THROUGH.to_vec(),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
@@ -779,7 +737,7 @@ impl App {
                                     if let Some(b) = list.get(i) {
                                         let start = *se.body_drag.get_or_insert(b.at);
                                         let zero = families::zero_of(prj, k);
-                                        let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), shown, drawn_only).into_iter().filter(|(_, j)| *j != i).map(|(q, _)| q[axis] + zero[axis]).collect();
+                                        let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().filter(|(_, j)| *j != i).map(|(q, _)| q[axis] + zero[axis]).collect();
                                         let mut at = start;
                                         at[axis] = bodies::snap_value(start[axis] + mm, &targets, 1.0, 1.5);
                                         if at != b.at {
@@ -880,12 +838,6 @@ impl App {
                                 if let Row::Variant(k) = &row {
                                     se.look.clone_from(k);
                                 }
-                                // Clicked, the value is shown at once (R33.13).
-                                if let (Row::Option(o), Doc::Family(k)) = (&row, &se.doc) {
-                                    if !families::shown_options(prj, k, &se.shown).contains(o) {
-                                        se.shown = families::toggle(prj, k, &se.shown, o);
-                                    }
-                                }
                             }
                         }
                         for view in [View::Plan, View::Schematic] {
@@ -960,8 +912,7 @@ impl App {
                 SidePane::Structure | SidePane::Settings => {}
                 SidePane::Preview => {
                     let d = shown_drawings(se.view, &edited, (&plan, &schematic));
-                    // A low pane scrolls to the pictures below the 3D view.
-                    egui::ScrollArea::vertical().id_salt("symed_preview_scroll").show(ui, |ui| preview_pane(ui, prj, se, (&look, &active_now), counted_range, d));
+                    preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                 }
                 SidePane::Parameters => {
                 // What is added or deleted (R33.11): a parameter of a kind, or of a symbol
@@ -1004,19 +955,9 @@ impl App {
                         Doc::Family(k) => Some(k.clone()),
                         _ => None,
                     };
-                    // What the drawing shows of the options: of a family with the default of
-                    // each choice always chosen (R33.4, R33.11).
-                    let active: Vec<String> = match &family_key {
-                        Some(k) => families::shown_options(prj, k, &se.shown),
-                        None => se.shown.clone(),
-                    };
-                    let toggled = |shown: &[String], key: &str| -> Vec<String> {
-                        match &family_key {
-                            Some(k) => families::toggle(prj, k, shown, key),
-                            None if shown.iter().any(|x| x == key) => shown.iter().filter(|x| *x != key).cloned().collect(),
-                            None => shown.iter().cloned().chain(std::iter::once(key.to_string())).collect(),
-                        }
-                    };
+                    // The pictures of the cards show the base configuration with the value of
+                    // the card (R37.12); a click on a card edits that value.
+                    let (base_look, base) = configuration(prj, &se.doc, &Row::Base, (&vs, &os), &se.look);
                     // The options as layers, the top one first: a folder per choice (its
                     // values dragged only inside it, R31.4), a yes/no on its own.
                     let mut order: Vec<usize> = Vec::new();
@@ -1083,16 +1024,7 @@ impl App {
                                     });
                                     // The pictures of the default (R34.2), set in like the values.
                                     if kind != families::ChoiceKind::Together {
-                                        let others: Vec<String> = os.iter().filter(|x| x.group == folder).map(|x| x.key.clone()).collect();
-                                        let mut with: Vec<String> = se.shown.iter().filter(|x| !others.contains(x)).cloned().collect();
-                                        if !default.is_empty() {
-                                            with.push(default.clone());
-                                        }
-                                        let with = match &family_key {
-                                            Some(k) => families::shown_options(prj, k, &with),
-                                            None => with,
-                                        };
-                                        egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &look, &with, &edited));
+                                        egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &base_look, &base, &edited));
                                     }
                                     if open && own {
                                         if let Some(f) = family_key.as_deref().and_then(|k| families::get(prj, k)) {
@@ -1171,7 +1103,6 @@ impl App {
                             (Some(k), false) => families::choice_kind(prj, k, &o.group),
                             _ => families::ChoiceKind::Together,
                         };
-                        let on = active.contains(&o.key);
                         let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE.inner_margin(egui::Margin { left: indent, ..Default::default() }), |ui| {
                             let width = (ui.available_width() - 14.0).max(160.0);
                             let (card_resp, ()) = card_with(ui, se.row == row, width, |ui| {
@@ -1185,16 +1116,6 @@ impl App {
                                         })
                                         .response
                                         .on_hover_text(if alone { tr("Drag to change the order of the parameters: the parameter goes with all its values") } else { tr("Drag to change the order (inside its parameter): values above win where they change the same") });
-                                    }
-                                    // A value of a choice is a radio button (R33.4), a yes/no a check box.
-                                    let clicked = if kind == families::ChoiceKind::Together {
-                                        let mut now = on;
-                                        ui.checkbox(&mut now, "").on_hover_text(tr("Show the value in the drawing")).changed()
-                                    } else {
-                                        ui.radio(on, "").on_hover_text(tr("Show this value in the drawing: the other values of the parameter go")).clicked()
-                                    };
-                                    if clicked {
-                                        se.shown = toggled(&se.shown, &o.key);
                                     }
                                     if name_field(ui, se, &row, &o.name, !o.inherited, &mut edits) {
                                         se.row = row.clone();
@@ -1221,14 +1142,9 @@ impl App {
                                         }
                                     });
                                 });
-                                let over = if offered(&os, &o.key, &look) { look.clone() } else { vs.iter().find(|v| offered(&os, &o.key, &v.key)).map_or_else(|| look.clone(), |v| v.key.clone()) };
+                                // Its pictures: the base configuration with this value (R37.12).
+                                let (over, with) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
                                 let part = option_part(prj, &se.doc, o, &over);
-                                // Its pictures with the values shown now and this one (R33.14).
-                                let with = if on { active.clone() } else { toggled(&se.shown, &o.key) };
-                                let with = match &family_key {
-                                    Some(k) => families::shown_options(prj, k, &with),
-                                    None => with,
-                                };
                                 pictures(ui, se, row.clone(), &part, &over, &with, &edited);
                             });
                             // A value alone is deleted by its menu (R34.4).
@@ -1273,7 +1189,7 @@ impl App {
                                 ui.add(egui::Label::new(RichText::new(tr_fmt!("number {}–{} · default: {}", min, max, first)).weak()).truncate());
                             });
                             // The default number as a device shows it (R34.2).
-                            egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &first.to_string(), &active, &edited));
+                            egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &first.to_string(), &base, &edited));
                             if open {
                                 if let Some(f) = families::get(prj, k) {
                                     let own_count = f.count.is_some();
@@ -1411,9 +1327,6 @@ impl App {
                                             .response
                                             .on_hover_text(tr("Drag to change the order"));
                                         }
-                                        if ui.radio(look == v.key, "").on_hover_text(tr("Show this variant in the drawing")).clicked() {
-                                            se.look = v.key.clone();
-                                        }
                                         if name_field(ui, se, &row, &v.name, !v.inherited, &mut edits) {
                                             se.row = row.clone();
                                             se.look = v.key.clone();
@@ -1434,7 +1347,7 @@ impl App {
                                             }
                                         });
                                     });
-                                    let fitting: Vec<String> = active.iter().filter(|o| offered(&os, o, &v.key)).cloned().collect();
+                                    let (_, fitting) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
                                     pictures(ui, se, row.clone(), &v.part, &v.key, &fitting, &edited);
                                 });
                                 if chosen && se.row != row {
@@ -1466,8 +1379,7 @@ impl App {
                                 }
                             });
                         });
-                        let base_look = if counted.is_some() { look.clone() } else { String::new() };
-                        pictures(ui, se, Row::Base, "", &base_look, &active, &edited);
+                        pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
                     });
                     if chosen && se.row != Row::Base {
                         se.row = Row::Base;
@@ -1480,7 +1392,7 @@ impl App {
                 // split or floated (the pane menu of a tab bar).
                 let mut request = {
                     let mut pane_draw = |ui: &mut egui::Ui, pane: SidePane| draw(ui, pane, &mut *se);
-                    let mut behavior = SideTabs { draw: &mut pane_draw, request: None };
+                    let mut behavior = SideTabs { draw: &mut pane_draw, request: None, floating: false };
                     let height = ui.available_height().max(200.0);
                     ui.allocate_ui(vec2(side, height), |ui| tree.ui(&mut behavior, ui));
                     behavior.request
@@ -1531,25 +1443,20 @@ impl App {
         // the colours of the previews and with its number, turned on its own or with the
         // 3D view; docked at the left or right by its buttons.
         if preview_on && se.preview_dock == PreviewDock::Float {
-            let mut open = true;
-            let mut dock = None;
-            egui::Window::new(tr("Preview")).id(egui::Id::unique("symed_preview_window")).open(&mut open).collapsible(true).resizable(true).default_width(300.0).min_width(180.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-340.0, 160.0)).show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    for (to, name) in [(PreviewDock::Left, tr("Dock left")), (PreviewDock::Right, tr("Dock right"))] {
-                        if icons::text_button(ui, Icon::Panes, name).clicked() {
-                            dock = Some(to);
-                        }
-                    }
-                });
-                ui.separator();
+            // Without a title bar of its own: its tab is the bar, with the menu that docks
+            // or closes it (R37.8); dragged by the tab, sized at its edges.
+            let mut request = None;
+            egui::Window::new(tr("Preview")).id(egui::Id::unique("symed_preview_window")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-360.0, 160.0)).show(ctx, |ui| {
+                let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
                 let d = shown_drawings(se.view, &edited, (&plan, &schematic));
-                preview_pane(ui, prj, se, (&look, &active_now), counted_range, d);
+                let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
+                let mut behavior = SideTabs { draw: &mut draw, request: None, floating: true };
+                let size = ui.available_size().max(vec2(200.0, 240.0));
+                ui.allocate_ui(size, |ui| tree.ui(&mut behavior, ui));
+                request = behavior.request;
             });
-            if let Some(to) = dock {
-                se.preview_dock = to;
-            }
-            if !open {
-                se.preview_window = false;
+            if let Some(r) = request {
+                preview_request(se, &r);
             }
         }
         if se.help {
@@ -1736,15 +1643,14 @@ fn shown_drawings<'a>(view: View, edited: &'a Option<UserSymbol>, (plan, schemat
     })
 }
 
-/// What the view of the editor says beside its name (R36.5: the previews are switched in
-/// the ribbon only): the colours of the result, or that it shows only what is edited.
-fn view_state(ui: &mut egui::Ui, se: &SymbolEditor) {
+/// What the drawing area says beside its name (review R37.10): the value or variant
+/// edited, else that the base configuration is.
+fn edited_state(ui: &mut egui::Ui, se: &SymbolEditor, (vs, os): (&[Member], &[Member])) {
     ui.separator();
-    if se.result {
-        preview_legend(ui, se.preview);
-    } else {
-        ui.weak(tr("Only what is edited: the result is shown by the preview (ribbon Start › View)"));
-    }
+    match row_title(&se.row, (vs, os)) {
+        Some(what) => ui.weak(tr_fmt!("Edited: {}", what)),
+        None => ui.weak(tr("Edited: the base configuration")),
+    };
 }
 
 /// Does what a tab menu asked of the preview (R36.3): float it, dock it at a side, close
@@ -1760,56 +1666,77 @@ fn preview_request(se: &mut SymbolEditor, r: &SideRequest) -> bool {
     true
 }
 
-/// The preview (R35.9, R36.3–R36.8): the device as it is with the values shown – its 3D
-/// model and both drawings, the result of what the editor edits – with the icons of the
-/// previews and the number of pieces shown (`counted`: its range); fitted to the width it
-/// is given, floating or docked.
-fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, active): (&str, &[String]), counted: Option<(u32, u32)>, drawings: [Option<&UserSymbol>; 2]) {
+/// The preview (R35.9, R37.1–R37.7): the device as it is inserted – the base
+/// configuration `look`, `active` with the value edited – in its 3D model (the upper half)
+/// and both drawings side by side (the lower half), in the colours, number of pieces
+/// (`counted`: its range) and mounting of the icons of the preview alone; fitted to the
+/// room it is given, without scrolling.
+fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, active): (&str, &[String]), (vs, os): (&[Member], &[Member]), counted: Option<(u32, u32)>, drawings: [Option<&UserSymbol>; 2]) {
+    let family = matches!(se.doc, Doc::Family(_));
+    let plook = se.preview.look(look, counted);
     ui.horizontal_wrapped(|ui| {
         preview_icons(ui, &mut se.preview);
+        if family {
+            if icons::toggle_button(ui, Icon::Rotate, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
+                se.preview_linked = !se.preview_linked;
+            }
+        }
         if let Some(range) = counted {
             ui.separator();
-            pieces_shown(ui, se, range, look);
-        }
-        // Docked, the pane floats or goes to the other side from here too, beside its menu.
-        if se.preview_dock != PreviewDock::Float {
-            ui.separator();
-            if icons::button(ui, Icon::Float, tr("Float")).clicked() {
-                se.preview_dock = PreviewDock::Float;
-            }
-            let (to, name) = if se.preview_dock == PreviewDock::Left { (PreviewDock::Right, tr("Dock right")) } else { (PreviewDock::Left, tr("Dock left")) };
-            if icons::button(ui, Icon::Panes, name).clicked() {
-                se.preview_dock = to;
-            }
+            pieces_shown(ui, &mut se.preview, range, &plook);
         }
     });
-    let width = ui.available_width().max(120.0);
-    let p = Preview { raw: false, ..se.preview };
-    let family = matches!(se.doc, Doc::Family(_));
+    let p = se.preview;
     let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| family || *v == View::Schematic).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
-    let each = ((width - 8.0 * (views.len().max(1) - 1) as f32) / views.len().max(1) as f32).max(50.0);
-    // The 3D view takes what the pictures and the legend below leave of a docked pane.
-    let below = each * 0.75 + 3.0 * ui.spacing().interact_size.y + 16.0;
-    if let Doc::Family(k) = &se.doc {
-        if let Some(mesh) = bodies::model(prj, k, (look, active), (&se.row, None, p, false)) {
-            ui.checkbox(&mut se.preview_linked, tr("Turn with the view")).on_hover_text(tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)"));
-            let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
-            let size = vec2(width, preview_height(width, ui.available_height() - below));
-            let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, ..Default::default() };
-            if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, &mesh, size, &overlay).drawn {
-                openecraft_ui::part_editor::mesh_preview(ui, &mesh, size);
+    let configuration = match row_title(&se.row, (vs, os)) {
+        Some(what) => tr_fmt!("Configuration: base configuration + {}", what),
+        None => tr("Configuration: base configuration").to_string(),
+    };
+    ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+        ui.add(egui::Label::new(RichText::new(configuration).weak()).wrap());
+        if p.coloured() {
+            ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| preview_legend(ui, p));
+        }
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+            let width = ui.available_width().max(120.0);
+            let (upper, lower) = preview_split(ui.available_height() - 2.0 * ui.spacing().item_spacing.y);
+            let lower = if family { lower } else { upper + lower };
+            if let Doc::Family(k) = &se.doc {
+                let made = bodies::model(prj, k, (&plook, active), (&se.row, None), bodies::Shown::Preview(p));
+                let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
+                let reference = mounting_drawn(families::mounting_of(prj, k), found);
+                let size = vec2(width, upper.max(40.0));
+                match made {
+                    Some(mesh) => {
+                        let with = match reference {
+                            Some(r) if p.mounting => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&openecraft_core::parts::Part::default()), &mesh, r, false, false)),
+                            _ => None,
+                        };
+                        let drawn = with.as_ref().unwrap_or(&mesh);
+                        let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
+                        let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), ..Default::default() };
+                        if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay).drawn {
+                            openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
+                        }
+                    }
+                    None => {
+                        ui.allocate_exact_size(size, Sense::hover());
+                    }
+                }
             }
-        }
-    }
-    ui.horizontal(|ui| {
-        for (view, u) in views {
-            let parts = result_prims(u, &se.row, (look, active), p.filled);
-            let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
-            pins.extend(lay::pins(&u.layers, look, active).iter().map(|x| (x.pos, x.label.clone())));
-            result_picture(ui, &parts, &pins, p, vec2(each, each * 0.75)).on_hover_text(tr(view.title()));
-        }
+            let n = views.len().max(1) as f32;
+            let each = ((width - 8.0 * (n - 1.0)) / n).max(40.0);
+            let size = vec2(each, (each * 0.75).min(lower.max(30.0)));
+            ui.horizontal(|ui| {
+                for (view, u) in views {
+                    let parts = result_prims(u, &se.row, (&plook, active), p.filled);
+                    let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
+                    pins.extend(lay::pins(&u.layers, &plook, active).iter().map(|x| (x.pos, x.label.clone())));
+                    result_picture(ui, &parts, &pins, p, size).on_hover_text(tr(view.title()));
+                }
+            });
+        });
     });
-    ui.horizontal_wrapped(|ui| preview_legend(ui, p));
 }
 
 impl App {

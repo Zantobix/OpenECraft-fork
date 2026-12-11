@@ -5,7 +5,7 @@ fn values(pairs: &[(&str, f32)]) -> Values {
 }
 
 fn body(shape: Shape) -> Body {
-    Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default(), mounting: false }
+    Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default() }
 }
 
 fn x_extent(m: &Mesh3d) -> (f32, f32) {
@@ -250,19 +250,20 @@ fn conditions_and_numbers_are_checked_with_their_names() {
 }
 
 #[test]
-fn the_bodies_of_the_mounting_are_not_part_of_the_device() {
-    // R34.15: the flush box is a body (chosen, changed, moved in the editor) but the part
-    // of a socket outlet does not carry it into the building.
+fn the_flush_box_is_a_body_of_the_device_like_any_other() {
+    // Review R37.16: the flush box (and the surface housing) belongs to the device: it is in
+    // its model, the place in the wall follows from the zero point alone; seen from the
+    // front it lies behind the face of the wall and is left out of the front view.
     let all = socket_outlet();
     let flush = values(&[("count", 1.0)]);
-    let boxes = all.iter().filter(|b| b.mounting).count();
-    assert_eq!(boxes, 1, "the flush box");
-    let with = mesh(all, &flush);
-    let (_, device) = part_model(all, &flush, [80.0, 80.0, 40.0]);
-    assert!(with.vertices.iter().any(|v| v[2] < -40.0), "the box lies in the wall");
-    assert!(device.vertices.iter().all(|v| v[2] >= -1e-3), "the device stays in front of it");
-    // Surface-mounted there is no flush box.
+    let (front_view, device) = part_model(all, &flush, [80.0, 80.0, 40.0]);
+    assert!(device.vertices.iter().any(|v| v[2] < -40.0), "the box is part of the model");
+    assert!(!front_view.prims.iter().any(|q| matches!(q, Prim2d::Circle { r, .. } if *r > 29.0)), "the box is not seen from the front");
+    // Surface-mounted there is no flush box: the family draws none.
     assert!(mesh(all, &values(&[("count", 1.0), ("surface", 1.0)])).vertices.iter().all(|v| v[2] >= -1e-3));
+    // Files saved with the earlier flag are read as before.
+    let old: Body = serde_json::from_str(r#"{"name": "Flush box", "shape": "cylinder", "r": 30, "len": 45, "axis": 2, "at": [40, 40, -45], "mounting": true}"#).unwrap();
+    assert_eq!(old.name, "Flush box");
 }
 
 #[test]
@@ -281,8 +282,8 @@ fn type_e_and_type_f_differ_in_the_earth_pin_and_the_clips() {
 #[test]
 fn pieces_side_by_side_are_one_piece_wide_apart() {
     // Review R35.11: instead of a step of its own, the pieces are put side by side: the
-    // step along x is the width of one piece of the device (its housing), its mounting
-    // left out.
+    // step along x is the width of one piece of the device (its housing: the flush box
+    // inside it does not widen it).
     let mut frame = body(Shape::Box { size: [80.0, 80.0, 2.0] });
     frame.grow = "count-1".into();
     let mut insert = body(Shape::Box { size: [50.0, 50.0, 1.0] });
@@ -291,7 +292,6 @@ fn pieces_side_by_side_are_one_piece_wide_apart() {
     let mut boxed = body(Shape::Cylinder { r: 30.0, len: 45.0, axis: 2 });
     boxed.at = [40.0, 40.0, -45.0];
     boxed.repeat = "count".into();
-    boxed.mounting = true;
     let mut list = vec![frame, insert, boxed];
     for b in &mut list {
         b.steps = [PIECE.into(), String::new(), String::new()];

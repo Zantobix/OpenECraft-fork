@@ -64,7 +64,7 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), None).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
-    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0), Preview::default(), true)).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::Canvas { context: true }).unwrap();
     assert!(m.colors.iter().all(|c| *c == CHOSEN));
     assert!((m.bounds().0[0] + 40.0).abs() < 1e-3);
 }
@@ -76,10 +76,10 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     let usb = Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let per = Body { repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let list = [always.clone(), usb.clone(), per.clone()];
-    let t = tinted(&list, &Row::Base, None, false);
+    let t = tinted(&list, &Row::Base, None, Some(DERIVED));
     assert_eq!(t[0].color, always.color, "the common graphics edit what is always there");
     assert_ne!(t[1].color, usb.color);
-    let t = tinted(&list, &Row::Option("usb".into()), Some(2), false);
+    let t = tinted(&list, &Row::Option("usb".into()), Some(2), Some(DERIVED));
     assert_eq!((t[1].color, t[2].color), (usb.color, CHOSEN));
     assert_ne!(t[0].color, always.color);
     assert!(own_body(&per, &Row::Variant("2".into())) && !own_body(&usb, &Row::Variant("2".into())));
@@ -90,7 +90,7 @@ fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
     f.bodies = list.to_vec();
     families::define(&mut prj, f).unwrap();
     let plain = Preview { derived: false, ..Default::default() };
-    let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None, plain, true)).unwrap();
+    let full = model(&prj, k, ("1", &["usb".to_string()]), (&Row::Base, None), Shown::Preview(plain)).unwrap();
     assert!(full.colors.iter().all(|c| *c == always.color));
 }
 
@@ -108,7 +108,7 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
     families::define(&mut prj, f).unwrap();
     let shown = ["usb".to_string()];
     let colours = |p: Preview| {
-        let m = model(&prj, k, ("3", &shown), (&Row::Base, None, p, false)).unwrap();
+        let m = model(&prj, k, ("3", &shown), (&Row::Base, None), Shown::Preview(p)).unwrap();
         let mut c = m.colors.clone();
         c.dedup();
         (m.triangles.len(), c)
@@ -120,7 +120,7 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
     let (n2, marked) = colours(Preview { derived: false, repeated: true, ..Default::default() });
     assert_eq!(n2, n, "the same pieces, two of the three copies marked");
     assert_eq!(marked.iter().filter(|c| **c == REPEATED).count(), 1);
-    let m = model(&prj, k, ("3", &shown), (&Row::Base, None, Preview { derived: false, repeated: true, ..Default::default() }, false)).unwrap();
+    let m = model(&prj, k, ("3", &shown), (&Row::Base, None), Shown::Preview(Preview { derived: false, repeated: true, ..Default::default() })).unwrap();
     let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
     assert_eq!(m.colors.iter().filter(|c| **c == REPEATED).count(), 2 * one, "the second and the third copy");
 }
@@ -158,7 +158,7 @@ fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
     assert_eq!(anchor(&prj, k, ("1", &[]), 0), Some([-40.0, -40.0, 0.0]));
     assert_eq!(anchor(&prj, k, ("1", &["surface".to_string()]), 0), Some([-40.0, -40.0, 28.0]));
     // The snap points are given from the zero point too.
-    let pts = snaps(&prj, k, ("1", &[]), true, None);
+    let pts = snaps(&prj, k, ("1", &[]), None);
     assert!(pts.iter().any(|(q, _)| *q == [0.0, 0.0, 2.0]), "middle of the front");
     // The names the conditions may use: the values and the constants.
     let names = known_names(&prj, "socket.type_e");
@@ -223,14 +223,19 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     let shown = ["usb".to_string()];
     let row = Row::Option("usb".into());
     let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
-    let raw = model(&prj, k, ("3", &shown), (&row, None, Preview::RAW, false)).unwrap();
+    let raw = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: false }).unwrap();
     assert_eq!(raw.triangles.len(), one, "only the USB body");
     assert!(raw.colors.iter().all(|c| *c == usb.color), "not blue");
     // The result: all bodies, the repeated one three times.
-    let all = model(&prj, k, ("3", &shown), (&row, None, Preview::default(), false)).unwrap();
+    let all = model(&prj, k, ("3", &shown), (&row, None), Shown::Preview(Preview::default())).unwrap();
     assert_eq!(all.triangles.len(), 5 * one);
+    // Review R37.11: with the context the rest of the base configuration in grey, each
+    // body once, not to be chosen; the value edited in its colours.
+    let context = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
+    assert_eq!(context.triangles.len(), 3 * one);
+    assert!(context.colors.contains(&CONTEXT) && context.colors.contains(&usb.color) && !context.colors.contains(&DERIVED));
     // The variant row (the number): the repeated body once.
-    let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None, Preview::RAW, false)).unwrap();
+    let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None), Shown::Canvas { context: false }).unwrap();
     assert_eq!(raw.triangles.len(), one);
     // The body chosen is drawn too; a click through the body always there meets nothing
     // while it is not drawn.
@@ -240,5 +245,5 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     assert_eq!(picked(&prj, k, ("3", &shown), ray, None).map(|(i, _)| i), Some(0));
     assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, None))), None);
     assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, Some(0)))).map(|(i, _)| i), Some(0));
-    assert!(snaps(&prj, k, ("3", &shown), false, Some((&row, None))).iter().all(|(_, i)| *i == 1));
+    assert!(snaps(&prj, k, ("3", &shown), Some((&row, None))).iter().all(|(_, i)| *i == 1));
 }

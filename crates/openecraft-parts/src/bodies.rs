@@ -98,17 +98,12 @@ pub struct Body {
     /// that `width` puts the copies side by side.
     #[serde(default, skip_serializing_if = "no_steps")]
     pub steps: [String; 3],
-    /// Part of what the device is mounted on (review R34.15: the flush box in the wall),
-    /// not of the device: drawn in the editor with the mounting, left out of the model
-    /// and the front view of the part.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub mounting: bool,
 }
 
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default(), mounting: false }
+        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), recolor: Vec::new(), steps: Default::default() }
     }
 
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
@@ -166,12 +161,11 @@ impl Body {
 pub const PIECE: &str = "piece";
 
 /// The size of one piece of the device made of `bodies` for `values` along x, y and z:
-/// the box round its bodies with the number 1, without those of its mounting.
+/// the box round its bodies with the number 1.
 pub fn piece_size(bodies: &[Body], values: &Values) -> [f32; 3] {
     let mut one = values.clone();
     one.insert("count".into(), 1.0);
-    let alone: Vec<Body> = bodies.iter().filter(|b| !b.mounting).cloned().collect();
-    let made = pieces_at(&alone, &one, [0.0; 3]);
+    let made = pieces_at(bodies, &one, [0.0; 3]);
     if made.is_empty() {
         return [0.0; 3];
     }
@@ -667,13 +661,13 @@ pub fn highlighted(bodies: &[Body], i: usize, color: [u8; 3]) -> Vec<Body> {
 /// The front view of `bodies` for `values` (seen from out of the wall, y down from the top
 /// of a part `height` high): each box as a rectangle, each cylinder out of the wall as a
 /// circle, each outline as a polygon, of a cut body the faces it shows to the front,
-/// those standing furthest out drawn last.
+/// those standing furthest out drawn last; what lies behind the wall left out.
 pub fn front(bodies: &[Body], values: &Values, width: f32, height: f32) -> Model2d {
-    let bodies = &of_device(bodies)[..];
     let mut prims = Vec::new();
     // The front faces of cut bodies; where two pieces of a cut meet is a seam, not an outline.
     let mut faces: Vec<Face> = Vec::new();
-    for (p, src) in pieces(bodies, values) {
+    // What lies behind the face of the wall (a flush box) is not seen from the front.
+    for (p, src) in pieces(bodies, values).into_iter().filter(|(p, _)| p.bounds().1[2] > 1e-3) {
         match (p, src) {
             (Piece::Box { min, max, .. }, _) => prims.push(Prim2d::Rect { min: [min[0], height - max[1]], max: [max[0], height - min[1]], fill: false }),
             (Piece::Other(..), Some((Shape::Cylinder { r, axis: 2, .. }, at))) => prims.push(Prim2d::Circle { c: [at[0], height - at[1]], r, fill: false }),
@@ -737,7 +731,6 @@ fn outline(faces: &[Face]) -> Vec<([f32; 3], [f32; 3])> {
 /// `size` (width, height, depth, mm): the model as built, its front scaled to the width
 /// and height of the part.
 pub fn part_model(bodies: &[Body], values: &Values, [w, h, _]: [f32; 3]) -> (Model2d, Mesh3d) {
-    let bodies = &of_device(bodies)[..];
     let m = mesh(bodies, values);
     let (bw, bh) = m.vertices.iter().fold((0.0f32, 0.0f32), |(x, y), v| (x.max(v[0]), y.max(v[1])));
     let (sx, sy) = (w / bw.max(1.0), h / bh.max(1.0));
@@ -753,15 +746,6 @@ pub fn part_model(bodies: &[Body], values: &Values, [w, h, _]: [f32; 3]) -> (Mod
         })
         .collect();
     (Model2d { width: w, height: h, prims }, m)
-}
-
-/// The bodies of the device itself: without those of its mounting (the flush box).
-pub fn of_device(bodies: &[Body]) -> std::borrow::Cow<'_, [Body]> {
-    if bodies.iter().any(|b| b.mounting) {
-        std::borrow::Cow::Owned(bodies.iter().filter(|b| !b.mounting).cloned().collect())
-    } else {
-        std::borrow::Cow::Borrowed(bodies)
-    }
 }
 
 /// The points a click in the 3D view snaps to (review R34.1): the corners, the middles of

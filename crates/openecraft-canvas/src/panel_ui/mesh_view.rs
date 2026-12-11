@@ -17,12 +17,12 @@ const VIEW: (f32, f32) = (0.6, 0.35);
 
 /// The faces of `mesh` lit from the front above, in a scene of its own.
 fn scene_of(mesh: &Mesh3d, id: u64) -> Scene3d {
-    scene_seen_through(mesh, id, None)
+    scene_seen_through(mesh, id, &[])
 }
 
 /// [`scene_of`] with the faces of colour `glass` seen through (review R35.13: the wall in
 /// front of the flush box chosen).
-fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: Option<[u8; 3]>) -> Scene3d {
+fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: &[[u8; 3]]) -> Scene3d {
     let light = norm([0.35, 0.75, 0.55]);
     let mut s = Scene3d {
         id,
@@ -30,14 +30,14 @@ fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: Option<[u8; 3]>) -> Scene3d
     };
     let (lo, hi) = mesh.bounds();
     s.bounds = (lo, hi);
-    if glass.is_some() {
+    if !glass.is_empty() {
         s.sides.push(SceneSide { normal: [0.0, 0.0, 1.0], at: [0.0; 3], inside: EQUIPMENT, hideable: false, decal: false, glass: true });
     }
     for (k, t) in mesh.triangles.iter().enumerate() {
         let v = t.map(|i| mesh.vertices[i as usize]);
         let normal = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
         let [r, g, b] = mesh.colors.get(k).copied().unwrap_or(UNPAINTED);
-        let side = (glass == Some([r, g, b])).then_some(0);
+        let side = glass.contains(&[r, g, b]).then_some(0);
         // Bright where it faces the light, never black (a part is seen in a lit room).
         let shade = 0.45 + 0.55 * dot(normal, light).abs();
         let lit = |c: u8| (c as f32 * shade).clamp(0.0, 255.0) as u8;
@@ -137,9 +137,9 @@ pub struct Overlay {
     /// A small cube in a strip of its own at the right, the model fitted beside it (review
     /// R36.7: the preview, where the large cube covered the model).
     pub compact: bool,
-    /// The faces of this colour are seen through (review R35.13: the wall while the flush
-    /// box in it is chosen).
-    pub see_through: Option<[u8; 3]>,
+    /// The faces of these colours are seen through (review R37.15: the wall and the
+    /// mounting rail, always).
+    pub see_through: Vec<[u8; 3]>,
 }
 
 /// Where the model is drawn in the view `rect` and where the view cube `cube` sits: over
@@ -213,12 +213,16 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     }
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("mesh_view_gpu"), gpu.clone()));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
-    let cube = if overlay.compact { ViewCube::compact() } else { ViewCube::full() };
+    let cube = if overlay.compact { ViewCube::small() } else { ViewCube::full() };
     let (view, centre) = cube_place(resp.rect, cube.size(), overlay.compact);
     let size = view.size();
-    let id = overlay.turn.unwrap_or_else(|| resp.id.with("view"));
+    // How it is turned is kept under `turn` (shared by views turned together); all else of
+    // the view under its own id (review R37.2: the preview turned with the 3D view had its
+    // cube, its arrows and its model under the same id as the view).
+    let id = resp.id.with("view");
+    let turn = overlay.turn.unwrap_or(id);
     let (mut yaw, mut pitch, mut zoom): (f32, f32, f32) =
-        ui.data(|d| d.get_temp(id)).unwrap_or((VIEW.0, VIEW.1, 1.0));
+        ui.data(|d| d.get_temp(turn)).unwrap_or((VIEW.0, VIEW.1, 1.0));
     // An arrow being dragged: its axis, where the drag began and the model's bounds then
     // (the view stays put while the body moves).
     let grab_id = id.with("gizmo");
@@ -277,7 +281,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     if resp.double_clicked() {
         (yaw, pitch, zoom) = (VIEW.0, VIEW.1, 1.0);
     }
-    ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
+    ui.data_mut(|d| d.insert_temp(turn, (yaw, pitch, zoom)));
     let cam = camera_of(bounds, (yaw, pitch, zoom), size);
     let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
     // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
@@ -293,12 +297,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     };
     let snapped = near.filter(|_| clicked.is_some()).map(|(q, _)| q);
     // The scene is built once per model (the graphics card keeps its upload by its id).
-    let key = mesh_key(mesh) ^ overlay.see_through.map_or(0, |[r, g, b]| 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([r, g, b, 1, 0, 0, 0, 0]));
+    let key = overlay.see_through.iter().fold(mesh_key(mesh), |k, [r, g, b]| k.rotate_left(7) ^ 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([*r, *g, *b, 1, 0, 0, 0, 0]));
     let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(id.with("scene")))
     {
         Some((k, s)) if k == key => s,
         _ => {
-            let s = Arc::new(scene_seen_through(mesh, key, overlay.see_through));
+            let s = Arc::new(scene_seen_through(mesh, key, &overlay.see_through));
             ui.data_mut(|d| d.insert_temp(id.with("scene"), (key, s.clone())));
             s
         }
@@ -363,7 +367,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         None => {}
     }
     if action.is_some() {
-        ui.data_mut(|d| d.insert_temp(id, (yaw, pitch, zoom)));
+        ui.data_mut(|d| d.insert_temp(turn, (yaw, pitch, zoom)));
         ui.ctx().request_repaint();
     }
     MeshView { drawn: true, clicked, snapped, moved }

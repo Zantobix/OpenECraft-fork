@@ -147,6 +147,9 @@ pub enum SideRequest {
 pub struct SideTabs<'a> {
     pub draw: &'a mut dyn FnMut(&mut egui::Ui, SidePane),
     pub request: Option<SideRequest>,
+    /// The panes float in a window of their own (the preview, R37.8): their menu offers
+    /// docking, not floating.
+    pub floating: bool,
 }
 
 impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
@@ -178,9 +181,9 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
     }
 
     /// The structure with the settings closes as the panes of the main window do; the
-    /// parameters stay.
+    /// parameters stay, the preview closes by its menu (R37.8).
     fn is_tab_closable(&self, tiles: &egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
-        matches!(tiles.get_pane(&tile), Some(SidePane::Structure | SidePane::Settings | SidePane::Preview))
+        matches!(tiles.get_pane(&tile), Some(SidePane::Structure | SidePane::Settings))
     }
 
     fn on_tab_close(&mut self, tiles: &mut egui_tiles::Tiles<SidePane>, tile: egui_tiles::TileId) -> bool {
@@ -190,11 +193,31 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
         true
     }
 
-    fn top_bar_right_ui(&mut self, tiles: &egui_tiles::Tiles<SidePane>, ui: &mut egui::Ui, _tile: egui_tiles::TileId, tabs: &egui_tiles::Tabs, _scroll: &mut f32) {
+    fn top_bar_right_ui(&mut self, tiles: &egui_tiles::Tiles<SidePane>, ui: &mut egui::Ui, tile: egui_tiles::TileId, tabs: &egui_tiles::Tabs, _scroll: &mut f32) {
         let Some(pane) = tabs.active.and_then(|id| tiles.get_pane(&id)).copied() else { return };
         ui.add_space(4.0);
-        let r = icons::button(ui, Icon::Dots, tr("Pane menu"));
+        // An id of its own for the button of each pane (R37.9: the tab bars of two panels
+        // gave their buttons the same one, so both were lit and the menu did not open).
+        let r = ui.push_id(("symed_pane_menu", menu_salt(pane), tile), |ui| icons::button(ui, Icon::Dots, tr("Pane menu"))).inner;
         egui::Popup::menu(&r).show(|ui| {
+            // The preview: docked at either side, floating, closed – only here (R37.8).
+            if pane == SidePane::Preview {
+                for (to, icon, name) in [(PreviewDock::Left, Icon::ChevronLeft, tr("Dock left")), (PreviewDock::Right, Icon::ChevronRight, tr("Dock right"))] {
+                    if icons::text_button(ui, icon, name).clicked() {
+                        self.request = Some(SideRequest::Dock(to));
+                        ui.close();
+                    }
+                }
+                if !self.floating && icons::text_button(ui, Icon::Float, tr("Float")).on_hover_text(tr("Show the pane as a window inside the editor")).clicked() {
+                    self.request = Some(SideRequest::Float(pane));
+                    ui.close();
+                }
+                if icons::text_button(ui, Icon::Close, tr("Close")).clicked() {
+                    self.request = Some(SideRequest::Close(pane));
+                    ui.close();
+                }
+                return;
+            }
             if tabs.children.len() > 1 {
                 if icons::text_button(ui, Icon::SplitRight, tr("Split right")).on_hover_text(tr("Show the pane beside its tabs")).clicked() {
                     self.request = Some(SideRequest::Split(pane, egui_tiles::LinearDir::Horizontal));
@@ -210,15 +233,6 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
                 self.request = Some(SideRequest::Float(pane));
                 ui.close();
             }
-            // The preview goes to either side (R36.3).
-            if pane == SidePane::Preview {
-                for (to, name) in [(PreviewDock::Left, tr("Dock left")), (PreviewDock::Right, tr("Dock right"))] {
-                    if icons::text_button(ui, Icon::Panes, name).clicked() {
-                        self.request = Some(SideRequest::Dock(to));
-                        ui.close();
-                    }
-                }
-            }
             if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
                 self.request = Some(SideRequest::Help);
                 ui.close();
@@ -228,6 +242,16 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
 
     fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
         egui_tiles::SimplificationOptions { all_panes_must_have_tabs: true, ..Default::default() }
+    }
+}
+
+/// What tells the menu buttons of the panes apart (R37.9).
+pub fn menu_salt(pane: SidePane) -> u8 {
+    match pane {
+        SidePane::Parameters => 0,
+        SidePane::Structure => 1,
+        SidePane::Settings => 2,
+        SidePane::Preview => 3,
     }
 }
 
@@ -491,6 +515,8 @@ pub enum Edit {
     /// The pieces of the 3D model put side by side (`true`, review R35.11: the step is the
     /// width of one piece) or a step of their own again.
     SideBySide(bool),
+    /// The settings of a drawing of the family changed in its overview (R37.13).
+    Drawing(Drawing, Box<UserSymbol>),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -838,7 +864,6 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 bodies::body_settings(ui, prj, k, i, (look, shown), edits);
             }
             _ => {
-                ui.label(RichText::new(tr("Settings")).strong()).on_hover_text(tr("Of the element chosen in the list or the drawing, of the body chosen, else of the value edited and of the symbol"));
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
             }
         }
@@ -858,82 +883,132 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
     settings_pane(ui, prj, se, look, (vs, os), shown, edited, edits);
 }
 
-/// The previews (reviews R35.4, R35.5, R36.2), each on or off by itself, the same in the
-/// drawings and the 3D model: of the preview pane, and of the editor while it shows the
-/// result (R36.4).
+/// What the drawing area shows besides what is edited (review R37.12: the drawing area
+/// edits, the preview shows the result): the rest of the base configuration in grey, not
+/// to be chosen (`context`, R37.11), and in 3D the wall or the mounting rail, always seen
+/// through (`mounting`, R37.15). Set in the ribbon Start › Drawing area.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Canvas {
+    pub context: bool,
+    pub mounting: bool,
+}
+
+impl Default for Canvas {
+    fn default() -> Self {
+        Canvas { context: true, mounting: true }
+    }
+}
+
+/// The preview (review R37.12): the device as it is inserted – the base configuration with
+/// the value edited – in colours, numbers and pieces of its own, set by the icons of the
+/// preview only; nothing of it changes the drawing area.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preview {
-    /// What the editor edits alone (R36.4): the elements of the layer or value chosen,
-    /// the variables as written, no copies, no colours (the 3D model: the bodies of the
-    /// row chosen, once each).
-    pub raw: bool,
-    /// What is derived (from other layers or values) in blue (R36.2: named as what it
-    /// does, not as what it leaves out).
+    /// What is derived (from other layers or values) in blue (R36.2).
     pub derived: bool,
     /// The copies of what is repeated per piece in a colour of their own ([`REPEATED`]).
     pub repeated: bool,
     /// The variables of the texts (`{count}`) filled in with the values shown.
     pub filled: bool,
-    /// The three as they were before all were switched on at once (R36.2).
-    pub before: Option<[bool; 3]>,
+    /// The wall or the mounting rail shown, seen through (R37.14, R37.15).
+    pub mounting: bool,
+    /// The number of pieces of the preview alone (R37.3); none: that of the base
+    /// configuration.
+    pub pieces: Option<u32>,
 }
 
 impl Default for Preview {
     fn default() -> Self {
-        Preview { raw: false, derived: true, repeated: false, filled: false, before: None }
+        Preview { derived: true, repeated: false, filled: false, mounting: true, pieces: None }
     }
 }
 
 impl Preview {
-    /// What the editor shows of its own work (R36.4): only what is edited.
-    pub const RAW: Preview = Preview { raw: true, derived: false, repeated: false, filled: false, before: None };
-
-    /// Whether all three are on.
-    pub fn all(self) -> bool {
-        self.derived && self.repeated && self.filled
+    /// Whether a colour of the preview is on: only then its legend is shown (R37.6).
+    pub fn coloured(self) -> bool {
+        self.derived || self.repeated
     }
 
-    /// All three on, the combination before kept; pressed again the combination before
-    /// comes back (R36.2), else all go off.
-    pub fn toggle_all(&mut self) {
-        if self.all() {
-            let [d, r, f] = self.before.take().filter(|b| *b != [true; 3]).unwrap_or([false; 3]);
-            (self.derived, self.repeated, self.filled) = (d, r, f);
-        } else {
-            self.before = Some([self.derived, self.repeated, self.filled]);
-            (self.derived, self.repeated, self.filled) = (true, true, true);
+    /// The variant or number the preview shows: its own number of pieces within `range`
+    /// for a family with a number, else `look` (that of the base configuration).
+    pub fn look(self, look: &str, range: Option<(u32, u32)>) -> String {
+        match (self.pieces, range) {
+            (Some(n), Some((lo, hi))) => n.clamp(lo, hi.max(lo)).to_string(),
+            _ => look.to_string(),
         }
     }
+}
 
-    /// The previews as the editor uses them: these while it shows the result (`result`,
-    /// R36.4), else [`Preview::RAW`].
-    pub fn in_editor(self, result: bool) -> Preview {
-        if result { self } else { Preview::RAW }
+/// The base configuration of the family or symbol of `doc` with the value of row `row`
+/// (review R37.12): the variant or number it is seen with and the values that are on –
+/// the default of every choice, and the value edited. `variant` is the variant chosen
+/// last (of a family without a number); `vs`, `os` the variants and options.
+pub fn configuration(prj: &Project, doc: &Doc, row: &Row, (vs, os): (&[Member], &[Member]), variant: &str) -> (String, Vec<String>) {
+    let counted = match doc {
+        Doc::Family(k) => families::count_range(prj, k),
+        _ => None,
+    };
+    let first = vs.first().map(|v| v.key.clone()).unwrap_or_default();
+    let mut look = match (row, counted) {
+        (Row::Variant(v), _) => v.clone(),
+        (Row::Option(o), Some((lo, hi, def))) if lay::count_above(o).is_some() => (def.max(lay::count_above(o).unwrap_or(0) + 1)).clamp(lo, hi.max(lo)).to_string(),
+        (_, Some((_, _, def))) => def.to_string(),
+        _ if vs.iter().any(|v| v.key == variant) => variant.to_string(),
+        _ => first,
+    };
+    let edited: Vec<String> = match row {
+        Row::Option(o) if lay::count_above(o).is_none() => vec![o.clone()],
+        _ => Vec::new(),
+    };
+    // A value is seen over a variant it is offered for.
+    if let Some(o) = edited.first() {
+        if counted.is_none() && !offered(os, o, &look) {
+            if let Some(v) = vs.iter().find(|v| offered(os, o, &v.key)) {
+                look.clone_from(&v.key);
+            }
+        }
+    }
+    let mut shown = match doc {
+        Doc::Family(k) => families::shown_options(prj, k, &edited),
+        _ => edited,
+    };
+    shown.retain(|o| offered(os, o, &look));
+    (look, shown)
+}
+
+/// The value or variant row `row` edits, in words (review R37.10: the head of the drawing
+/// area and the line of the preview say what is edited); none for the base configuration.
+pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> {
+    let named = |m: &Member| if m.name.is_empty() { m.key.clone() } else { m.name.clone() };
+    match row {
+        Row::Variant(k) => Some(tr_fmt!("Variant {}", vs.iter().find(|v| &v.key == k).map_or_else(|| k.clone(), named))),
+        Row::Option(o) => Some(match lay::count_above(o) {
+            Some(n) if o.ends_with(lay::COUNT_MARK) => tr_fmt!("Number > {} (mark)", n),
+            Some(n) => tr_fmt!("Number > {}", n),
+            None => match os.iter().find(|m| &m.key == o) {
+                Some(m) if !m.group.is_empty() => format!("{} › {}", families::translated(&m.group), named(m)),
+                Some(m) => named(m),
+                None => o.clone(),
+            },
+        }),
+        Row::Base | Row::Family => None,
     }
 }
 
 /// The colour of the copies of what is repeated per piece while [`Preview::repeated`] is on.
 pub const REPEATED: [u8; 3] = [176, 70, 200];
 
-/// The three previews: their switch, name, icon (of the preview pane) and tip.
-pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 3] {
+/// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
+pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 4] {
     [
         (&mut p.derived, tr_const!("Colour inheritance"), Icon::Layer, tr_const!("Draws what comes from other layers or values in blue")),
         (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Draws the copies of what is repeated per piece in violet")),
         (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
+        (&mut p.mounting, tr_const!("Show mounting"), Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
     ]
 }
 
-/// The buttons of the three previews, each by itself (R35.4, R35.5; ribbon Start › View).
-pub fn preview_each(ui: &mut egui::Ui, p: &mut Preview) {
-    for (on, name, _, tip) in preview_switches(p) {
-        if ui.add(egui::Button::selectable(*on, tr(name))).on_hover_text(tr(tip)).clicked() {
-            *on = !*on;
-        }
-    }
-}
-
-/// The small icon buttons of the three previews in the preview pane (R36.8).
+/// The small icon buttons of the preview (R36.8).
 pub fn preview_icons(ui: &mut egui::Ui, p: &mut Preview) {
     for (on, name, icon, tip) in preview_switches(p) {
         if icons::toggle_button(ui, icon, &format!("{} – {}", tr(name), tr(tip)), *on).clicked() {
@@ -942,10 +1017,12 @@ pub fn preview_icons(ui: &mut egui::Ui, p: &mut Preview) {
     }
 }
 
-/// The height of the 3D view of the preview `width` wide when `room` is left beside the
-/// pictures below it: a docked pane shows all of it without scrolling.
-pub fn preview_height(width: f32, room: f32) -> f32 {
-    (width * 0.7).min(room).clamp(90.0, 420.0)
+/// How the height `room` of the preview is shared (review R37.1): the 3D view the upper
+/// half, the installation plan and the schematic the lower one; smaller, both shrink
+/// (R37.7). Gives the heights of the 3D view and of the pictures.
+pub fn preview_split(room: f32) -> (f32, f32) {
+    let half = (room.max(0.0) / 2.0).floor();
+    (half, half)
 }
 
 /// Whether the tool Move of the 3D view is on after the keys pressed (R36.9): M takes it,
@@ -960,15 +1037,13 @@ pub fn tool_after_key(moving: bool, select: bool, move_key: bool) -> bool {
     }
 }
 
-/// What the colours of the previews `p` mean, beside the drawing.
+/// What the colours of the preview `p` mean, below it (R37.6): only while one is on, the
+/// lines broken where the pane is narrow instead of cut off.
 pub fn preview_legend(ui: &mut egui::Ui, p: Preview) {
-    if p.derived {
-        let [r, g, b] = bodies::DERIVED;
-        ui.colored_label(egui::Color32::from_rgb(r, g, b), tr("blue: derived (other layers or values)"));
-    }
-    if p.repeated {
-        let [r, g, b] = REPEATED;
-        ui.colored_label(egui::Color32::from_rgb(r, g, b), tr("violet: repeated per piece"));
+    for (on, [r, g, b], text) in [(p.derived, bodies::DERIVED, tr("blue: derived (other layers or values)")), (p.repeated, REPEATED, tr("violet: repeated per piece"))] {
+        if on {
+            ui.add(egui::Label::new(RichText::new(text).color(egui::Color32::from_rgb(r, g, b))).wrap());
+        }
     }
 }
 
@@ -982,47 +1057,33 @@ pub enum PreviewDock {
     Right,
 }
 
-/// The number of pieces shown (R34.7, R36.6: in the preview pane): a stepper within
-/// `range` setting the variant looked at.
-pub fn pieces_shown(ui: &mut egui::Ui, se: &mut SymbolEditor, (lo, hi): (u32, u32), look: &str) {
-    ui.label(tr("Pieces shown")).on_hover_text(tr("How many pieces the drawing and the 3D model show here; a device gets its number when it is placed"));
+/// The number of pieces of the preview (R34.7, R36.6; R37.3: of the preview alone, the
+/// drawing area keeps its own): a stepper within `range`, starting at `look`.
+pub fn pieces_shown(ui: &mut egui::Ui, p: &mut Preview, (lo, hi): (u32, u32), look: &str) {
+    ui.label(tr("Pieces")).on_hover_text(tr("How many pieces the preview shows; the drawing area and the device are not changed (a device gets its number when it is placed)"));
     let mut n: u32 = lay::count(look).unwrap_or(lo).clamp(lo, hi.max(lo));
     if openecraft_ui::stepper::number(ui, &mut n, (lo, hi)) {
-        se.look = n.to_string();
+        p.pieces = Some(n);
     }
 }
 
-/// The variants a drawing is seen over (`variants`) with, while the layers of the number are
-/// always shown (R35.9), a number that shows each of them: one more than the largest
-/// `count>n` of `layers`.
-pub fn with_all_counts(layers: &[SymbolLayer], variants: &[String], look: &str) -> Vec<String> {
-    let most = layers.iter().filter_map(|l| lay::count_above(&l.key)).max();
-    let mut out = variants.to_vec();
-    if let Some(n) = most.filter(|n| lay::count(look).is_none_or(|c| c <= *n)) {
-        out.push((n + 1).to_string());
-    }
-    out
+/// What a 3D view of a family draws the device on (reviews R37.14–R37.16): the mounting
+/// rail for a family on a rail, else the wall (by the family's mounting `mounting`, else by
+/// the part `part`); the flush box or the surface box is a body of the family like any
+/// other (drawn or not), the place in the wall follows from the zero point alone.
+pub fn mounting_drawn(mounting: Option<families::Mounting>, part: Option<&openecraft_core::parts::Part>) -> Option<openecraft_core::parts::reference::Reference> {
+    use openecraft_core::parts::reference::{self, Reference};
+    let r = match mounting {
+        Some(families::Mounting::Rail) => Some(Reference::Rail),
+        Some(_) => Some(Reference::Wall),
+        None => part.and_then(reference::reference),
+    };
+    r.map(|r| if r == Reference::Rail { Reference::Rail } else { Reference::Wall })
 }
 
-/// Whether the model in the 3D view sits in a flush box: by the values shown (surface
-/// mounted wins over the part of the number, which is the flush one), else by the
-/// description of the part.
-pub fn flush_mounted(active: &[String], part: Option<&str>) -> bool {
-    if active.iter().any(|o| o == "surface") {
-        return false;
-    }
-    active.iter().any(|o| o == "flush") || part.is_some_and(|d| d.to_lowercase().contains("flush"))
-}
-
-/// What the 3D view draws the model on (R35.13): the wall stays when a body of the
-/// mounting (the flush box) is chosen, with an opening for it instead of a solid wall.
-pub fn reference_kept(r: Option<openecraft_core::parts::reference::Reference>, chosen_mounting: bool) -> Option<openecraft_core::parts::reference::Reference> {
-    use openecraft_core::parts::reference::Reference;
-    match r {
-        Some(Reference::Wall) if chosen_mounting => Some(Reference::FlushBox),
-        r => r,
-    }
-}
+/// The colours of what a device is mounted on that are seen through (review R37.15):
+/// the wall and the mounting rail.
+pub const SEEN_THROUGH: [[u8; 3]; 2] = [openecraft_core::parts::reference::WALL, openecraft_core::parts::reference::RAIL];
 
 /// The zero point set by a click on the model at `at` (zero point `before`): across the
 /// wall where clicked, rounded to 0.1 mm; the depth stays (a click hits the front of
@@ -1240,7 +1301,7 @@ pub fn family_mesh(prj: &Project, doc: &Doc, variant: &str, options: &[String]) 
     if variant.parse::<u32>().is_err() {
         values.insert("count".into(), 1.0);
     }
-    let mut mesh = openecraft_parts::bodies::mesh(&openecraft_parts::bodies::of_device(bodies), &values);
+    let mut mesh = openecraft_parts::bodies::mesh(bodies, &values);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
     Some(mesh)
 }
@@ -1318,7 +1379,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 se.ghost_ask = Some(true);
             }
         });
-        section(ui);
+        ui.add_space(8.0);
     }
     // A selected element first: what was just drawn or clicked is changed here.
     if let (Some(u), Some(hit)) = (edited.as_mut(), se.hit) {
@@ -1386,13 +1447,39 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
             }
         }
-        section(ui);
+        return;
+    }
+    // No element chosen (R37.13): what is edited – the layer of a value or variant with
+    // the drawings it has – else a short hint.
+    match row_title(&se.row, (vs, os)) {
+        Some(what) => {
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(what);
+                ui.weak(tr("– layer (no element chosen)"));
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.label(tr("Drawings"));
+                let views: &[View] = if matches!(se.doc, Doc::Family(_)) { &[View::Model, View::Plan, View::Schematic] } else { &[View::Schematic] };
+                for v in views {
+                    if ui.selectable_label(se.view == *v, tr(v.title())).on_hover_text(tr("Shows this drawing of the value in the drawing area")).clicked() && se.view != *v {
+                        se.view = *v;
+                        se.hit = None;
+                        se.body = None;
+                    }
+                }
+            });
+            ui.add_space(8.0);
+        }
+        None if se.row == Row::Base => {
+            ui.weak(tr("Nothing chosen: click an element in the drawing area to change it, or a value in the pane Parameters to edit it."));
+        }
+        None => {}
     }
     // A layer drawn once per outlet or growing with the number (R31.5).
     if let Some(u) = edited.as_mut() {
         if let Some(i) = layer_of(u, &se.row, look).filter(|_| matches!(se.row, Row::Variant(_) | Row::Option(_))) {
             per_number(ui, &mut u.layers[i]);
-            section(ui);
+            ui.add_space(8.0);
         }
     }
     // The key of a variant or option is changed when it is typed out (Enter or leaving the field).
@@ -1412,10 +1499,6 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
             let Some(f) = families::get(prj, k) else { return };
             let before = families::editable(f);
             let mut f = before.clone();
-            if matches!(se.row, Row::Family | Row::Base) {
-                ui.weak(tr("The settings of the device family (name, base, product series, presets, values, products) are in its overview: View of the family › Overview."));
-            }
-            section(ui);
             let row = se.row.clone();
             match &row {
                 Row::Variant(v) => {
@@ -1435,7 +1518,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             }
                             ui.end_row();
                         });
-                        section(ui);
+                        ui.add_space(8.0);
                         ui.label(RichText::new(tr("Inherits from")).strong()).on_hover_text(tr("The variants under this one whose drawing it takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
                         // One block per drawing, set apart by lines.
                         for view in [View::Plan, View::Schematic] {
@@ -1450,14 +1533,14 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                                 }
                                 ui.end_row();
                             });
-                            subsection(ui);
+                            ui.add_space(4.0);
                         }
                         egui::Grid::new("symed_inherit_3d").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             ui.label(tr("3D model"));
                             ui.weak(tr("the model of the part of the variant"));
                             ui.end_row();
                         });
-                        section(ui);
+                        ui.add_space(8.0);
                         let above = families::values(prj, k, "", &[]);
                         values_section(ui, prj, &mut f.variants[i].values, &above, (k, "variant"));
                     } else if vs.iter().any(|x| &x.key == v) {
@@ -1520,7 +1603,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         if icons::text_button(ui, Icon::Delete, tr("Delete value")).on_hover_text(tr("Deletes this value with its layers; the other values of the parameter stay")).clicked() {
                             edits.push(Edit::Remove(Row::Option(o.clone())));
                         }
-                        section(ui);
+                        ui.add_space(8.0);
                         let above = families::values(prj, k, look, &[]);
                         values_section(ui, prj, &mut f.options[i].values, &above, (k, "option"));
                         if let (Some(u), false) = (edited.as_ref(), look.is_empty()) {
@@ -1543,12 +1626,6 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
             }
             if f != before {
                 edits.push(Edit::Family(Box::new(f)));
-            }
-            if families::overrides_builtin(prj, k) || !families::get(prj, k).is_some_and(|f| f.builtin) {
-                section(ui);
-                if ui.button(if families::overrides_builtin(prj, k) { tr("Reset to built-in") } else { tr("Delete device family") }).clicked() {
-                    edits.push(Edit::Delete);
-                }
             }
         }
         Doc::Symbol(_) => {
@@ -1579,37 +1656,29 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             ui.end_row();
                         }
                     });
-                    section(ui);
+                    ui.add_space(8.0);
                 }
             }
         }
         Doc::None => return,
     }
-    if let Some(u) = edited.as_mut() {
-        section(ui);
+    // The settings of the symbol: of a symbol here, of a family in its overview (R37.13).
+    if let (Some(u), Doc::Symbol(_)) = (edited.as_mut(), &se.doc) {
+        ui.add_space(8.0);
         ui.collapsing(tr("Symbol"), |ui| {
             symbol_properties(ui, prj, u);
             for msg in symlib::problems(u) {
                 ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
             }
-            if matches!(se.doc, Doc::Symbol(_)) {
-                ui.horizontal(|ui| {
-                    if ui.button(tr("Duplicate")).clicked() {
-                        edits.push(Edit::Duplicate);
-                    }
-                    if icons::text_button(ui, Icon::Delete, tr("Delete")).clicked() {
-                        edits.push(Edit::Delete);
-                    }
-                });
-            }
-        });
-        // The selected element is shown first (above).
-        if se.hit.is_none() {
-            let layer = layer_of(u, &se.row, look);
-            egui::CollapsingHeader::new(tr("Selected element")).default_open(true).show(ui, |ui| {
-                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+            ui.horizontal(|ui| {
+                if ui.button(tr("Duplicate")).clicked() {
+                    edits.push(Edit::Duplicate);
+                }
+                if icons::text_button(ui, Icon::Delete, tr("Delete")).clicked() {
+                    edits.push(Edit::Delete);
+                }
             });
-        }
+        });
     }
 }
 
@@ -1941,6 +2010,24 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         }
         if !families::placeable(prj, k) {
             ui.weak(tr("A base family: it has no variants of its own and is not placed; the families built on it take over what it holds."));
+        }
+        // The settings of both drawings (R37.13: no more in the properties of a layer).
+        section(ui);
+        ui.label(RichText::new(tr("Symbols")).strong()).on_hover_text(tr("The settings of the installation plan symbol and of the schematic symbol of the family"));
+        for view in [View::Plan, View::Schematic] {
+            let (Some(which), Some((mut u, _))) = (view.drawing(), drawing(prj, &Doc::Family(k.to_string()), view)) else { continue };
+            let before = u.clone();
+            ui.push_id(("symed_family_symbol", view.title()), |ui| {
+                ui.collapsing(tr(view.title()), |ui| {
+                    symbol_properties(ui, prj, &mut u);
+                    for msg in symlib::problems(&u) {
+                        ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
+                    }
+                });
+            });
+            if u != before {
+                edits.push(Edit::Drawing(which, Box::new(u)));
+            }
         }
         section(ui);
         presets_section(ui, prj, &mut f, k, vs, os);
@@ -2502,6 +2589,12 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             let mut list = families::bodies_of(prj, k).to_vec();
             set_side_by_side(&mut list, on);
             drawings::own(prj, k)?.bodies = list;
+        }
+        Edit::Drawing(which, u) => {
+            drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+            if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
+                *x = *u;
+            }
         }
         Edit::Delete => {
             // Its drawings go with it.
