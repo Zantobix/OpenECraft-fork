@@ -965,7 +965,6 @@ Device connection point: placed on a device box it is a connection of its device
 Device description (GSDML, ESI)	Gerätebeschreibung (GSDML, ESI)	Description d'appareil (GSDML, ESI)	Descripción de dispositivo (GSDML, ESI)
 Device descriptions	Gerätebeschreibungen	Descriptions d'appareils	Descripciones de dispositivos
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Gerätebeschreibungen von PROFINET- (GSDML) und EtherCAT-Geräten (ESI)	Descriptions d'appareils PROFINET (GSDML) et EtherCAT (ESI)	Descripciones de dispositivos PROFINET (GSDML) y EtherCAT (ESI)
-Device families	Gerätefamilien	Familles d'appareils	Familias de dispositivos
 Device families ({})	Gerätefamilien ({})	Familles d’appareils ({})	Familias de aparatos ({})
 Device families with their variants, options, drawings, properties and products are edited in the symbol editor.	Gerätefamilien mit ihren Varianten, Optionen, Zeichnungen, Eigenschaften und Produkten werden im Symboleditor bearbeitet.	Les familles d’appareils avec leurs variantes, options, dessins, propriétés et produits se modifient dans l’éditeur de symboles.	Las familias de aparatos con sus variantes, opciones, dibujos, propiedades y productos se editan en el editor de símbolos.
 Device family	Gerätefamilie	Famille d'appareils	Familia de dispositivos

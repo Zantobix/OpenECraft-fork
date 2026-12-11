@@ -154,3 +154,12 @@
   model is shown in the list of *Structure*. A base family that is not placed says what
   it hands on instead of empty pictures. Dragging the line of the right panel no longer
   moves the left one, and the pictures no longer flicker when the view changes.
+- Device families, review R39: everything a family of the symbol editor has is made by
+  commands too (plugin `device_families`: new family, settings, parameters and values,
+  drawings, 3D bodies, connections). A body taken over is changed while a value is
+  chosen (size, place, colour as a change by the value, listed and taken back with the
+  body); a copy whose bodies were all deleted keeps none. Every mark has the same
+  diagonal pattern in its own colour, the legend names only the marks shown, on the
+  drawing area too; drawing area and preview mark by one rule; card pictures have no
+  patterns. Families have one list of connections with points on the 3D model and may
+  be mounted on several (a luminaire on the ceiling or the wall).

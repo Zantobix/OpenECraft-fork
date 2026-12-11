@@ -1,0 +1,59 @@
+use super::*;
+use crate::builtin::testing::*;
+
+#[test]
+fn a_family_is_made_from_nothing_step_by_step_as_in_the_editor() {
+    // Review R39.12: a socket outlet made only through commands, nothing copied.
+    let mut s = with_project(Project::default());
+    let f = run(&mut s, "new_device_family", json!({ "name": "Socket MCP", "key": "user.socket_mcp" })).unwrap();
+    assert_eq!(f["key"], "user.socket_mcp");
+    let f = run(&mut s, "set_device_family", json!({ "family": "user.socket_mcp", "fields": { "mounting": "wall, ceiling", "constants": { "pin": 1.0 } } })).unwrap();
+    assert_eq!((f["mounting"].as_str(), f["constants"]["pin"].as_f64()), (Some("wall,ceiling"), Some(1.0)));
+    assert!(run(&mut s, "set_device_family", json!({ "family": "user.socket_mcp", "fields": { "mounting": "sky" } })).is_err());
+    let c = run(&mut s, "add_family_parameter", json!({ "family": "user.socket_mcp", "kind": "count", "name": "Outlets", "min": 1, "max": 4 })).unwrap();
+    assert_eq!(c["values"], json!([]));
+    let ip = run(&mut s, "add_family_parameter", json!({ "family": "user.socket_mcp", "kind": "at_most", "name": "Protection", "values": "IP44, IP55 with lid", "keys": "ip44,ip55" })).unwrap();
+    assert_eq!(ip["values"], json!(["ip44", "ip55"]));
+    let m = run(&mut s, "add_family_parameter", json!({ "family": "user.socket_mcp", "kind": "exactly", "name": "Mounting type", "values": "Flush,Surface,Pattress", "keys": "flush,surface,pattress" })).unwrap();
+    assert_eq!(m["values"], json!(["flush", "surface", "pattress"]));
+    let usb = run(&mut s, "add_family_parameter", json!({ "family": "user.socket_mcp", "kind": "yes_no", "name": "USB", "keys": "usb" })).unwrap();
+    assert_eq!(usb["values"], json!(["usb"]));
+    let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip55", "mark": "IP55" })).unwrap();
+    assert!(f["options"].as_array().unwrap().iter().any(|o| o["key"] == "ip55" && o["mark"] == "IP55"), "{f}");
+    let f = run(&mut s, "device_family", json!({ "family": "user.socket_mcp" })).unwrap();
+    assert!(f.to_string().contains("Mounting type"), "{f}");
+    let prj = s.project().unwrap();
+    assert_eq!(families::get(prj, "user.socket_mcp").unwrap().defaults.get("Mounting type").map(String::as_str), Some("flush"));
+    // Drawings: common graphics with connection points, a layer per piece.
+    let d = run(&mut s, "draw_family", json!({ "family": "user.socket_mcp", "drawing": "schematic", "add": { "prims": [{ "Circle": { "c": { "x": 0.0, "y": 0.0 }, "r": 3.0, "fill": false } }], "pins": [{ "pos": { "x": -4.0, "y": 0.0 }, "label": "L" }] } })).unwrap();
+    assert_eq!(d["prims"].as_array().map(Vec::len), Some(1), "{d}");
+    let d = run(&mut s, "draw_family", json!({ "family": "user.socket_mcp", "drawing": "plan", "layer": "usb", "add": { "prims": [{ "Line": { "a": { "x": 0.0, "y": 0.0 }, "b": { "x": 2.0, "y": 0.0 }, "dashed": false } }] } })).unwrap();
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["key"] == "usb" && l["prims"].as_array().map(Vec::len) == Some(1)), "{d}");
+    assert!(run(&mut s, "draw_family", json!({ "family": "user.socket_mcp", "drawing": "plan", "layer": "nothing" })).is_err());
+    // Bodies, one changed by a value, connections in 3D.
+    let b = run(&mut s, "add_family_body", json!({ "family": "user.socket_mcp", "body": { "name": "Frame", "shape": "box", "size": [80.0, 80.0, 10.0], "color": [240, 240, 240] } })).unwrap();
+    assert_eq!(b["body"], 0);
+    run(&mut s, "add_family_body", json!({ "family": "user.socket_mcp", "body": { "name": "Lid", "shape": "box", "size": [70.0, 70.0, 5.0], "when": ["ip44|ip55"] } })).unwrap();
+    let f = run(&mut s, "set_family_body", json!({ "family": "user.socket_mcp", "body": "Frame", "value": "ip55", "fields": { "color": [120, 120, 120] } })).unwrap();
+    assert_eq!(f["bodies"][0]["changes"][0]["color"], json!([120, 120, 120]), "{f}");
+    let f = run(&mut s, "set_family_body", json!({ "family": "user.socket_mcp", "body": "0", "value": "ip55", "remove": true })).unwrap();
+    assert!(f["bodies"][0].get("changes").is_none(), "{f}");
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.socket_mcp", "name": "L", "at": "-10,0,5" })).unwrap();
+    assert_eq!(f["connections"][0]["at"], json!([-10.0, 0.0, 5.0]));
+    let f = run(&mut s, "remove_family_parameter", json!({ "family": "user.socket_mcp", "parameter": "Protection" })).unwrap();
+    assert!(!f["options"].as_array().unwrap().iter().any(|o| o["key"] == "ip44"), "{f}");
+    let f = run(&mut s, "remove_family_parameter", json!({ "family": "user.socket_mcp", "parameter": "count" })).unwrap();
+    assert!(f.get("count").is_none());
+}
+
+#[test]
+fn a_family_built_on_another_takes_its_bodies_until_it_has_its_own() {
+    let mut s = with_project(Project::default());
+    let f = run(&mut s, "new_device_family", json!({ "name": "Mine", "from": "socket.schuko", "build_on": true })).unwrap();
+    let key = f["key"].as_str().unwrap().to_string();
+    assert_eq!(f["parent"], "socket.schuko");
+    assert!(f.get("bodies").is_none() && !f["bodies_seen"].as_array().unwrap().is_empty(), "inherited: {f}");
+    let n = f["bodies_seen"].as_array().unwrap().len();
+    let f = run(&mut s, "set_family_body", json!({ "family": key, "body": "0", "remove": true })).unwrap();
+    assert_eq!(f["bodies"].as_array().map(Vec::len), Some(n - 1));
+}

@@ -69,6 +69,12 @@ el edificio: el artículo, sus accesorios, los símbolos y los puntos de conexi�
 Comandos: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
 toma `family`, `variant`, `options` y `text`.
+Una familia también se crea paso a paso, como en el editor de símbolos y sin campos ocultos
+(plugin `device_families`): `new_device_family`, `set_device_family`,
+`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (con `value`: lo que
+el valor cambia de un cuerpo heredado) y `set_family_connection` (las conexiones del
+símbolo del esquema con sus puntos en el modelo 3D).
 
 La toma tipo F tiene su tapa abatible (IP44), su cargador USB y su protección contra
 sobretensiones (un módulo propio, una posición más) como opciones de cada variante,

@@ -60,6 +60,12 @@ building: the part, its accessories, the symbols and connection points follow.
 Commands: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
 takes `family`, `variant`, `options` and `text`.
+A family is also made step by step, as in the symbol editor and with nothing hidden
+(plugin `device_families`): `new_device_family`, `set_device_family`,
+`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (with `value`: what
+the value changes of a body taken over) and `set_family_connection` (the connections of
+the schematic symbol with their points on the 3D model).
 
 The socket outlet type F has its hinged lid (IP44), its USB charger and its surge
 protection (a module of its own, one position more) as options of every variant, in

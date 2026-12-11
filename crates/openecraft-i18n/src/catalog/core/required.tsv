@@ -552,7 +552,6 @@ Device family {}	Gerätefamilie {}	Famille d'appareils {}	Familia de aparatos {}
 Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
 Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
 Device family {} has no option {}	Gerätefamilie {} hat keine Option {}	La famille d'appareils {} n'a pas d'option {}	La familia de dispositivos {} no tiene la opción {}
-Device family {} has no parameter {}	Die Gerätefamilie {} hat keinen Parameter {}	La famille d'appareils {} n'a pas de paramètre {}	La familia de dispositivos {} no tiene el parámetro {}
 Device family {} has no product series {}	Gerätefamilie {} hat keine Produktserie {}	La famille d’appareils {} n’a pas de série de produits {}	La familia de aparatos {} no tiene la serie de productos {}
 Device family {} has no variant {}	Gerätefamilie {} hat keine Variante {}	La famille d'appareils {} n'a pas de variante {}	La familia de dispositivos {} no tiene la variante {}
 Device family {} has no variants	Gerätefamilie {} hat keine Varianten	La famille d'appareils {} n'a pas de variantes	La familia de dispositivos {} no tiene variantes

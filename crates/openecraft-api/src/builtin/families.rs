@@ -1,0 +1,529 @@
+//! Device family commands (review R39.5, R39.12): everything a family of the symbol
+//! editor has, made step by step from the command line and by AI agents – a new family,
+//! its settings, parameters and values, its drawings in the plan and the schematic, the
+//! bodies of its 3D model with what values change of them, its connections – as in the
+//! editor, without fields only one of them knows.
+
+use crate::params::{optional, param, Args, Kind};
+use crate::{Info, Plugin, Registry};
+use super::{add_ctx_commands, info, CtxSpec};
+use openecraft_core::families::{self, drawings};
+use openecraft_core::families::drawings::{Drawing, ParameterKind};
+use openecraft_core::installation;
+use openecraft_core::model::families::{Connection, DeviceFamily, Variant};
+use openecraft_core::model::Project;
+use openecraft_core::symbols::layers::{LayerPin, LayerRole};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+use serde_json::{json, Value};
+
+pub struct Families;
+
+impl Plugin for Families {
+    fn info(&self) -> Info {
+        info("device_families", tr_const!("Device families"), tr_const!("Device families made and changed step by step as in the symbol editor: settings, parameters, drawings, 3D bodies and connections"))
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        add_ctx_commands(reg, CTX_COMMANDS)
+    }
+}
+
+const FAMILY: &str = tr_const!("Device family key, e.g. socket.schuko");
+const DRAWING: &str = tr_const!("Which drawing: schematic or plan");
+
+pub static CTX_COMMANDS: &[CtxSpec] = &[
+    CtxSpec {
+        name: "new_device_family",
+        help: tr_const!("Makes a new device family of the project, as the symbol editor does: empty (a first variant 1, or none for a base family), a copy of a family or one built on it that inherits its parameters, drawings and bodies; answers its key"),
+        params: &[
+            param("name", Kind::Str, tr_const!("Name of the new family")),
+            optional("key", Kind::Str, tr_const!("Key of the new family (default: a free user.family<n>)")),
+            optional("from", Kind::Str, tr_const!("Key of the family to copy or to build on")),
+            optional("build_on", Kind::Bool, tr_const!("With from: build on it (inherit) instead of copying it")),
+            optional("base", Kind::Bool, tr_const!("A base family without variants, for others to build on")),
+        ],
+        run: |c, a| c.edit(|p| new_device_family(p, a)),
+    },
+    CtxSpec {
+        name: "set_device_family",
+        help: tr_const!("Changes settings of a device family (the project's own version of a built-in one): the fields given replace those of the family, the others stay; answers the family as JSON with every field"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("fields", Kind::Object, tr_const!("Fields as JSON: name, parent (base family), mounting (wall, ceiling, floor, ground, rail, plate; several separated by commas, the first the one it is drawn on), zero ([x, y, z], the point of the bodies at the face of the wall), constants ({name: number}, values the conditions of the bodies see), texts (suggested texts), values ({property: value}), count ({name, min, max, default, plan_symbol, schematic_symbol, part}), required (choices one value of which is always chosen), together (choices whose values do not exclude each other), defaults ({choice: value}), presets, pattern, series"))],
+        run: |c, a| c.edit(|p| set_device_family(p, a)),
+    },
+    CtxSpec {
+        name: "add_family_parameter",
+        help: tr_const!("Adds a parameter to a device family as the pane Parameters does: the number of pieces, a choice of exactly one or at most one of its values, or a yes/no; answers the keys of its values"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("kind", Kind::Str, tr_const!("count (number of pieces), exactly (exactly one value), at_most (at most one value) or yes_no")),
+            param("name", Kind::Str, tr_const!("Name of the parameter (the choice), of the yes/no or of the number")),
+            optional("values", Kind::Str, tr_const!("Names of the values of a choice separated by commas, the first the default of exactly one")),
+            optional("keys", Kind::Str, tr_const!("Keys of the values (or of the yes/no) separated by commas, as the conditions of bodies name them, e.g. ip44,ip55; default: made from the family")),
+            optional("min", Kind::Int, tr_const!("Smallest number of pieces")),
+            optional("max", Kind::Int, tr_const!("Largest number of pieces")),
+            optional("default", Kind::Int, tr_const!("Number of pieces of a new device")),
+        ],
+        run: |c, a| c.edit(|p| add_family_parameter(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_value",
+        help: tr_const!("Changes a value of a parameter (or a yes/no) of a device family: its name, the mark at the symbol, the accessory part and the properties it sets"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("value", Kind::Str, tr_const!("Key of the value (see device_family)")),
+            optional("name", Kind::Str, tr_const!("New name")),
+            optional("mark", Kind::Str, tr_const!("Mark at the symbol, e.g. IP44")),
+            optional("accessory", Kind::Str, tr_const!("Part number of its accessory")),
+            optional("properties", Kind::Object, tr_const!("Properties it sets as JSON, {property: value}")),
+        ],
+        run: |c, a| c.edit(|p| set_family_value(p, a)),
+    },
+    CtxSpec {
+        name: "remove_family_parameter",
+        help: tr_const!("Removes a parameter of a device family with all its values: the number of pieces, a choice by its name or a yes/no or value by its key"),
+        params: &[param("family", Kind::Str, FAMILY), param("parameter", Kind::Str, tr_const!("count, the name of a choice or the key of a value"))],
+        run: |c, a| c.edit(|p| remove_family_parameter(p, a)),
+    },
+    CtxSpec {
+        name: "family_drawing",
+        help: tr_const!("Shows a drawing of a device family as JSON (as the symbol editor would make it): its common graphics and connection points and its layers of the variants, values and numbers"),
+        params: &[param("family", Kind::Str, FAMILY), param("drawing", Kind::Str, DRAWING)],
+        run: |c, a| family_drawing(c.project(), a),
+    },
+    CtxSpec {
+        name: "draw_family",
+        help: tr_const!("Draws on a layer of a drawing of a device family as the symbol editor does: adds graphics and connection points, clears it first if asked, repeats it per piece; the family gets its own drawing first"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("drawing", Kind::Str, DRAWING),
+            optional("layer", Kind::Str, tr_const!("Layer: empty for the common graphics of all, a variant key, a value key, or count>1 for what is drawn from two pieces on")),
+            optional("add", Kind::Object, tr_const!("What to add as JSON: prims (graphics as define_user_symbol takes them) and pins ([{pos: {x, y}, label}], connection points)")),
+            optional("clear", Kind::Bool, tr_const!("Clear the layer first")),
+            optional("repeat", Kind::Str, tr_const!("Repeat the layer per piece with this offset in mm, x,y; none: not repeated")),
+        ],
+        run: |c, a| c.edit(|p| draw_family(p, a)),
+    },
+    CtxSpec {
+        name: "add_family_body",
+        help: tr_const!("Adds a body to the 3D model of a device family; answers its index"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("body", Kind::Object, tr_const!("The body as JSON: name, shape (box with size [w, h, d], cylinder with r, len, axis, or extrusion with outline, depth), at [x, y, z], color [r, g, b], when (values it is there with, ! before one: without it), repeat (count: once per piece), step [x, y, z], steps, shift (steps it is moved by), grow, raise"))],
+        run: |c, a| c.edit(|p| add_family_body(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_body",
+        help: tr_const!("Changes or removes a body of the 3D model of a device family; with a value its colour, place and size there, as the editor does while the value is chosen (a change of the body by the value)"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("body", Kind::Str, tr_const!("Index or name of the body")),
+            optional("fields", Kind::Object, tr_const!("Fields to change as JSON, as add_family_body takes them; with value only at, size and color")),
+            optional("value", Kind::Str, tr_const!("Key of the value that changes the body")),
+            optional("remove", Kind::Bool, tr_const!("Remove the body, or with value its change by the value")),
+        ],
+        run: |c, a| c.edit(|p| set_family_body(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_connection",
+        help: tr_const!("Sets a connection of a device family: one list for the schematic symbol (its connection points carry the names) and the 3D model (a point on it each)"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("name", Kind::Str, tr_const!("Name of the connection, e.g. L, N, PE")),
+            optional("at", Kind::Str, tr_const!("Point on the 3D model in mm as the bodies, x,y,z; empty: not placed in 3D")),
+            optional("when", Kind::Str, tr_const!("Values it is there with, separated by commas; empty: always")),
+            optional("remove", Kind::Bool, tr_const!("Remove the connection")),
+        ],
+        run: |c, a| c.edit(|p| set_family_connection(p, a)),
+    },
+];
+
+/// The family `key` as JSON with every field (nothing hidden, review R39.5).
+fn family_value(prj: &Project, key: &str) -> Result<Value, String> {
+    let f = families::get(prj, key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    let mut v = serde_json::to_value(f).map_err(|e| e.to_string())?;
+    v["bodies_seen"] = serde_json::to_value(families::bodies_of(prj, key)).unwrap_or_default();
+    v["connections_seen"] = serde_json::to_value(families::connections_of(prj, key)).unwrap_or_default();
+    Ok(v)
+}
+
+fn known(prj: &Project, a: &Args) -> Result<String, String> {
+    let key = a.req("family").trim().to_string();
+    families::get(prj, &key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    Ok(key)
+}
+
+fn new_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let name = a.req("name").trim().to_string();
+    let key = match a.str("from").map(str::trim).filter(|s| !s.is_empty()) {
+        Some(from) => {
+            let k = families::new_from(prj, from, a.flag("build_on"))?;
+            drawings::own(prj, &k)?.name.clone_from(&name);
+            match a.str("key").map(str::trim).filter(|s| !s.is_empty()) {
+                Some(want) if want != k => rekey(prj, &k, want)?,
+                _ => k,
+            }
+        }
+        None => {
+            let key = match a.str("key").map(str::trim).filter(|s| !s.is_empty()) {
+                Some(k) if families::get(prj, k).is_some() => return Err(tr_fmt!("Device family {} is there already", k)),
+                Some(k) => k.to_string(),
+                None => (1..).map(|n| format!("user.family{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default(),
+            };
+            let variants = if a.flag("base") { Vec::new() } else { vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }] };
+            families::define(prj, DeviceFamily { key: key.clone(), name, variants, ..Default::default() })?;
+            key
+        }
+    };
+    family_value(prj, &key)
+}
+
+/// Family `from` under key `to` (a new family only, nothing names it yet).
+fn rekey(prj: &mut Project, from: &str, to: &str) -> Result<String, String> {
+    if families::get(prj, to).is_some() {
+        return Err(tr_fmt!("Device family {} is there already", to));
+    }
+    let mut f = families::get(prj, from).cloned().ok_or_else(|| tr_fmt!("Unknown device family {}", from))?;
+    families::remove(prj, from)?;
+    f.key = to.to_string();
+    for which in Drawing::ALL {
+        let sym = match which {
+            Drawing::Schematic => &mut f.schematic,
+            Drawing::Plan => &mut f.plan,
+        };
+        if *sym == drawings::symbol_key(from, which) {
+            let new = drawings::symbol_key(to, which);
+            prj.symbols.iter_mut().filter(|u| u.key == *sym).for_each(|u| u.key.clone_from(&new));
+            *sym = new;
+        }
+    }
+    families::define(prj, f)?;
+    Ok(to.to_string())
+}
+
+fn set_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let fields = a.value("fields").cloned().unwrap_or(Value::Null);
+    let Value::Object(fields) = fields else { return Err(tr("The fields are a JSON object").into()) };
+    if fields.contains_key("key") {
+        return Err(tr("The key of a family is not changed").into());
+    }
+    let own = drawings::own(prj, &key)?.clone();
+    let mut v = serde_json::to_value(&own).map_err(|e| e.to_string())?;
+    for (k, x) in fields {
+        v[k] = x;
+    }
+    let mut f: DeviceFamily = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid device family: {}", e))?;
+    // Mountings as the editor keeps them: known keys, each once.
+    if !f.mounting.is_empty() {
+        let list = families::mountings(&f.mounting);
+        if list.is_empty() {
+            return Err(tr_fmt!("Unknown mounting {}", f.mounting));
+        }
+        f.mounting = families::mounting_text(&list);
+    }
+    families::define(prj, f)?;
+    drawings::sync(prj, &key)?;
+    family_value(prj, &key)
+}
+
+fn add_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let kind = ParameterKind::from_key(a.req("kind")).ok_or_else(|| tr_fmt!("Unknown kind of parameter {}", a.req("kind")))?;
+    let name = a.req("name").trim().to_string();
+    let names: Vec<String> = a.str("values").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+    let wanted: Vec<String> = a.str("keys").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+    let first = drawings::add_parameter(prj, &key, kind)?;
+    let mut keys: Vec<String> = Vec::new();
+    match (kind, first) {
+        (ParameterKind::Count, _) => {
+            let f = drawings::own(prj, &key)?;
+            if let Some(c) = f.count.as_mut() {
+                c.name.clone_from(&name);
+                if let Some(n) = a.int("min") {
+                    c.min = n.max(0) as u32;
+                }
+                if let Some(n) = a.int("max") {
+                    c.max = n.max(0) as u32;
+                }
+                if let Some(n) = a.int("default") {
+                    c.default = n.max(0) as u32;
+                }
+            }
+        }
+        (ParameterKind::YesNo, Some(o)) => {
+            drawings::own(prj, &key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name));
+            keys.push(match wanted.first() {
+                Some(k) => drawings::rename_option(prj, &key, &o, k).map(|()| k.clone())?,
+                None => o,
+            });
+        }
+        (_, Some(o)) => {
+            let group = families::options(prj, &key).into_iter().find(|(_, x)| x.key == o).map(|(_, x)| x.group.clone()).unwrap_or_default();
+            drawings::rename_group(prj, &key, &group, &name)?;
+            let made: Vec<String> = families::options(prj, &key).into_iter().filter(|(_, x)| x.group == name).map(|(_, x)| x.key.clone()).collect();
+            for (i, n) in names.iter().enumerate() {
+                let k = match made.get(i) {
+                    Some(k) => {
+                        drawings::own(prj, &key)?.options.iter_mut().filter(|x| &x.key == k).for_each(|x| x.name.clone_from(n));
+                        k.clone()
+                    }
+                    None => drawings::add_value(prj, &key, &name, n)?,
+                };
+                keys.push(match wanted.get(i) {
+                    Some(w) if *w != k => drawings::rename_option(prj, &key, &k, w).map(|()| w.clone())?,
+                    _ => k,
+                });
+            }
+            // Values asked for fewer than made: the others go.
+            for k in made.iter().skip(names.len().max(1)) {
+                drawings::remove_option(prj, &key, k)?;
+            }
+            if names.is_empty() {
+                keys = made.into_iter().take(1).collect();
+            }
+            let f = drawings::own(prj, &key)?;
+            if let (Some(d), Some(k)) = (f.defaults.get_mut(&name), keys.first()) {
+                d.clone_from(k);
+            }
+        }
+        (_, None) => {}
+    }
+    drawings::sync(prj, &key)?;
+    Ok(json!({ "family": key, "parameter": name, "values": keys }))
+}
+
+fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let value = a.req("value").trim().to_string();
+    if !families::options(prj, &key).iter().any(|(_, o)| o.key == value) {
+        return Err(tr_fmt!("Device family {} has no value {}", key, value));
+    }
+    if let Some(n) = a.str("name").map(str::trim).filter(|s| !s.is_empty()) {
+        drawings::own(prj, &key)?;
+        if !drawings::own(prj, &key)?.options.iter().any(|o| o.key == value) {
+            // A value of a base family: the family's own version of it first.
+            let o = families::options(prj, &key).into_iter().find(|(_, o)| o.key == value).map(|(_, o)| o.clone());
+            drawings::own(prj, &key)?.options.extend(o);
+        }
+        drawings::own(prj, &key)?.options.iter_mut().filter(|o| o.key == value).for_each(|o| o.name = n.to_string());
+    }
+    let mark = a.str("mark").map(str::to_string);
+    let accessory = a.str("accessory").map(str::to_string);
+    let properties: Option<std::collections::BTreeMap<String, String>> = match a.value("properties") {
+        Some(v) => Some(serde_json::from_value(v.clone()).map_err(|e| e.to_string())?),
+        None => None,
+    };
+    if mark.is_some() || accessory.is_some() || properties.is_some() {
+        if !drawings::own(prj, &key)?.options.iter().any(|o| o.key == value) {
+            let o = families::options(prj, &key).into_iter().find(|(_, o)| o.key == value).map(|(_, o)| o.clone());
+            drawings::own(prj, &key)?.options.extend(o);
+        }
+        for o in drawings::own(prj, &key)?.options.iter_mut().filter(|o| o.key == value) {
+            if let Some(m) = &mark {
+                o.mark.clone_from(m);
+            }
+            if let Some(x) = &accessory {
+                o.accessory.clone_from(x);
+            }
+            if let Some(p) = &properties {
+                o.values.clone_from(p);
+            }
+        }
+    }
+    drawings::sync(prj, &key)?;
+    family_value(prj, &key)
+}
+
+fn remove_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let what = a.req("parameter").trim().to_string();
+    if what == families::COUNT_PARAMETER {
+        let f = drawings::own(prj, &key)?;
+        if f.count.take().is_none() {
+            return Err(tr_fmt!("Device family {} has no parameter {}", key, what));
+        }
+        if f.variants.is_empty() {
+            f.variants.push(Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() });
+        }
+    } else if families::options(prj, &key).iter().any(|(_, o)| o.group == what && !what.is_empty()) {
+        drawings::remove_group(prj, &key, &what)?;
+    } else if families::options(prj, &key).iter().any(|(_, o)| o.key == what) {
+        drawings::remove_option(prj, &key, &what)?;
+    } else {
+        return Err(tr_fmt!("Device family {} has no parameter {}", key, what));
+    }
+    drawings::sync(prj, &key)?;
+    family_value(prj, &key)
+}
+
+fn which(a: &Args) -> Result<Drawing, String> {
+    match a.req("drawing").trim() {
+        "schematic" => Ok(Drawing::Schematic),
+        "plan" => Ok(Drawing::Plan),
+        other => Err(tr_fmt!("Unknown drawing {}", other)),
+    }
+}
+
+fn family_drawing(prj: &Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let u = drawings::draft(prj, &key, which(a)?, &installation::current_drawing_of(which(a)?))?;
+    serde_json::to_value(u).map_err(|e| e.to_string())
+}
+
+fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let w = which(a)?;
+    let layer = a.str("layer").unwrap_or_default().trim().to_string();
+    let add = a.value("add").cloned().unwrap_or(Value::Null);
+    let prims: Vec<openecraft_core::symbols::Prim> = match add.get("prims") {
+        Some(v) => serde_json::from_value(v.clone()).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))?,
+        None => Vec::new(),
+    };
+    let pins: Vec<LayerPin> = match add.get("pins") {
+        Some(v) => serde_json::from_value(v.clone()).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))?,
+        None => Vec::new(),
+    };
+    let repeat = match a.str("repeat").map(str::trim) {
+        None => None,
+        Some("") => Some(None),
+        Some(t) => {
+            let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            let [x, y] = n[..] else { return Err(tr_fmt!("Not a point: {}", t)) };
+            Some(Some(openecraft_core::geom::P { x, y }))
+        }
+    };
+    let sym = drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
+    let is_option = families::options(prj, &key).iter().any(|(_, o)| o.key == layer);
+    let count_layer = layer.starts_with(openecraft_core::symbols::layers::COUNT_ABOVE);
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;
+    let target = if layer.is_empty() {
+        None
+    } else {
+        let at = u.layers.iter().position(|l| l.key == layer && (l.role == LayerRole::Variant || l.variant.is_empty()));
+        match at {
+            Some(i) => Some(i),
+            None if is_option || count_layer => {
+                u.layers.push(openecraft_core::symbols::layers::SymbolLayer { key: layer.clone(), name: layer.clone(), role: LayerRole::Option, ..Default::default() });
+                Some(u.layers.len() - 1)
+            }
+            None => return Err(tr_fmt!("Device family {} has no layer {}", key, layer)),
+        }
+    };
+    match target {
+        None => {
+            if a.flag("clear") {
+                u.prims.clear();
+                u.pins.clear();
+                u.ids.clear();
+            }
+            u.prims.extend(prims);
+            u.pins.extend(pins.into_iter().map(|p| openecraft_core::symlib::UserPin { pos: p.pos, label: p.label, internal: p.internal }));
+        }
+        Some(i) => {
+            let l = &mut u.layers[i];
+            if a.flag("clear") {
+                l.prims.clear();
+                l.pins.clear();
+                l.ids.clear();
+            }
+            l.prims.extend(prims);
+            l.pins.extend(pins);
+            if let Some(r) = repeat {
+                l.repeat = r;
+            }
+        }
+    }
+    drawings::sync(prj, &key)?;
+    family_drawing(prj, a)
+}
+
+fn add_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let body: openecraft_core::parts::bodies::Body = serde_json::from_value(a.value("body").cloned().unwrap_or(Value::Null)).map_err(|e| tr_fmt!("Not a valid body: {}", e))?;
+    let list = families::own_bodies(prj, &key)?;
+    list.push(body);
+    Ok(json!({ "family": key, "body": list.len() - 1 }))
+}
+
+fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let which = a.req("body").trim().to_string();
+    let value = a.str("value").map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    if let Some(v) = &value {
+        if !families::options(prj, &key).iter().any(|(_, o)| &o.key == v) {
+            return Err(tr_fmt!("Device family {} has no value {}", key, v));
+        }
+    }
+    let list = families::own_bodies(prj, &key)?;
+    let i = which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|b| b.name == which)).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
+    let fields = a.value("fields").cloned();
+    match (value, a.flag("remove")) {
+        (None, true) => {
+            list.remove(i);
+        }
+        (Some(v), true) => list[i].changes.retain(|c| c.when != [v.clone()]),
+        (None, false) => {
+            let mut b = serde_json::to_value(&list[i]).map_err(|e| e.to_string())?;
+            if let Some(Value::Object(f)) = fields {
+                for (k, x) in f {
+                    b[k] = x;
+                }
+            }
+            list[i] = serde_json::from_value(b).map_err(|e| tr_fmt!("Not a valid body: {}", e))?;
+        }
+        (Some(v), false) => {
+            // As the editor while the value is chosen (review R39.9): the body as it is
+            // with the value, changed there.
+            let mut edited = list[i].changed_by_value(&v);
+            if let Some(Value::Object(f)) = fields {
+                let num3 = |x: &Value| -> Option<[f32; 3]> { serde_json::from_value(x.clone()).ok() };
+                if let Some(at) = f.get("at").and_then(num3) {
+                    edited.at = at;
+                }
+                if let Some(size) = f.get("size").and_then(num3) {
+                    edited.set_size(size);
+                }
+                if let Some(c) = f.get("color").and_then(|x| serde_json::from_value::<[u8; 3]>(x.clone()).ok()) {
+                    edited.color = c;
+                }
+            }
+            list[i].set_change_by(&v, &edited);
+        }
+    }
+    family_value(prj, &key)
+}
+
+fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let name = a.req("name").trim().to_string();
+    if name.is_empty() {
+        return Err(tr("A connection needs a name").into());
+    }
+    let at = match a.str("at").map(str::trim).filter(|s| !s.is_empty()) {
+        None => None,
+        Some(t) => {
+            let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            let [x, y, z] = n[..] else { return Err(tr_fmt!("Not a point: {}", t)) };
+            Some([x, y, z])
+        }
+    };
+    let when: Vec<String> = a.str("when").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+    let list = families::own_connections(prj, &key)?;
+    if a.flag("remove") {
+        list.retain(|c| c.name != name);
+    } else {
+        match list.iter_mut().find(|c| c.name == name) {
+            Some(c) => {
+                c.at = at;
+                c.when = when;
+            }
+            None => list.push(Connection { name, at, when }),
+        }
+    }
+    family_value(prj, &key)
+}
+
+#[cfg(test)]
+mod tests;

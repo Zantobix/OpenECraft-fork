@@ -64,6 +64,12 @@ Schaltplan wie im Gebäude: Artikel, Zubehör, Symbole und Anschlusspunkte folge
 Befehle: `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
 nimmt `family`, `variant`, `options` und `text`.
+Eine Familie entsteht auch Schritt für Schritt wie im Symboleditor, ohne verborgene
+Felder (Plugin `device_families`): `new_device_family`, `set_device_family`,
+`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (mit `value`: was
+der Wert an einem übernommenen Körper ändert) und `set_family_connection` (die Anschlüsse
+des Schaltplansymbols mit ihren Punkten am 3D-Modell).
 
 Die Steckdose Typ F hat Klappdeckel (IP44), USB-Ladegerät und Überspannungsschutz
 (ein eigenes Modul, eine Stelle mehr) als Optionen jeder Variante, im

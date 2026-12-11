@@ -70,6 +70,12 @@ ses accessoires, les symboles et les points de connexion suivent.
 Commandes : `list_device_families`, `device_family`, `define_device_family`,
 `remove_device_family`, `set_device_variant`, `set_product_series` ; `place_installation`
 prend `family`, `variant`, `options` et `text`.
+Une famille se crée aussi pas à pas, comme dans l'éditeur de symboles et sans champ caché
+(plugin `device_families`) : `new_device_family`, `set_device_family`,
+`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (avec `value` : ce
+que la valeur modifie d'un corps repris) et `set_family_connection` (les raccordements du
+symbole du schéma avec leurs points sur le modèle 3D).
 
 La prise de type F a son couvercle à clapet (IP44), son chargeur USB et sa protection
 contre les surtensions (un module à part, une position de plus) comme options de
