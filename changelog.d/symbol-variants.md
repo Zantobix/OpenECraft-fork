@@ -163,3 +163,6 @@
   drawing area too; drawing area and preview mark by one rule; card pictures have no
   patterns. Families have one list of connections with points on the 3D model and may
   be mounted on several (a luminaire on the ceiling or the wall).
+- Symbol editor: the preview shows any combination of values, chosen in its menu
+  *Values* (all values at once, a choice as a choice, at most one with none, yes/no
+  ticked), its 3D model and both drawings alike.

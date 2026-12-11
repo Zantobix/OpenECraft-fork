@@ -497,3 +497,38 @@ fn what_a_value_changes_of_others_is_told_apart_from_what_it_draws() {
     let [_, own, changed, _, _] = result_prims(&u, &Row::Option("lid".into()), ("1", &["lid".to_string()]), false);
     assert_eq!((own.len(), changed.len()), (1, 1));
 }
+
+#[test]
+fn the_preview_shows_all_values_or_a_free_combination_of_them() {
+    // Review R40.2 (R39.16): all values at once or any combination in the preview; a
+    // choice of exactly one stays a choice, of at most one a choice with none, yes/no free.
+    let prj = Project::default();
+    let doc = Doc::Family("socket.schuko".into());
+    let (_, os) = members(&prj, &doc);
+    let k = "socket.schuko";
+    let ps = preview_parameters(&prj, k, &os, "1");
+    let kind_of = |key: &str| ps.iter().find(|p| p.values.iter().any(|v| v.key == key)).map(|p| p.kind);
+    assert_eq!(kind_of("ip44"), Some(families::ChoiceKind::AtMost));
+    assert_eq!(kind_of("flush"), Some(families::ChoiceKind::Exactly));
+    assert_eq!(kind_of("usb"), Some(families::ChoiceKind::Together));
+    // All: every yes/no, the top value of each choice.
+    let all = all_values(&prj, k, &os, "1");
+    for key in ["usb", "spd", "ip55", "surface"] {
+        assert!(all.contains(&key.to_string()), "{all:?}");
+    }
+    assert!(!all.contains(&"ip44".to_string()) && !all.contains(&"flush".to_string()), "{all:?}");
+    // Without a choice of its own the preview follows the drawing area.
+    let active = vec!["flush".to_string()];
+    assert_eq!(preview_values(&prj, k, &os, "1", &active, None), active);
+    // A free combination: USB without surge protection, no protection, the default
+    // mounting added since one is always chosen.
+    let chosen = (k.to_string(), vec!["usb".to_string()]);
+    assert_eq!(preview_values(&prj, k, &os, "1", &active, Some(&chosen)), vec!["usb".to_string(), "flush".to_string()]);
+    // Values of another family are not taken over.
+    let other = ("socket.type_e".to_string(), vec!["usb".to_string()]);
+    assert_eq!(preview_values(&prj, k, &os, "1", &active, Some(&other)), active);
+    // The 3D model of all values differs from that of the base configuration.
+    let base = bodies::model(&prj, k, ("1", &active), (&Row::Base, None), bodies::Shown::Preview(Preview::default()));
+    let every = bodies::model(&prj, k, ("1", &all), (&Row::Base, None), bodies::Shown::Preview(Preview::default()));
+    assert_ne!(base.map(|m| m.triangles.len()), every.map(|m| m.triangles.len()));
+}

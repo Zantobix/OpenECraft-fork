@@ -1789,9 +1789,16 @@ fn preview_request(se: &mut SymbolEditor, r: &SideRequest) -> bool {
 /// and both drawings side by side (the lower half), in the colours, number of pieces
 /// (`counted`: its range) and mounting of the icons of the preview alone; fitted to the
 /// room it is given, without scrolling.
-fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, active): (&str, &[String]), (vs, os): (&[Member], &[Member]), counted: Option<(u32, u32)>, drawings: [Option<&UserSymbol>; 2]) {
+fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, base_active): (&str, &[String]), (vs, os): (&[Member], &[Member]), counted: Option<(u32, u32)>, drawings: [Option<&UserSymbol>; 2]) {
     let family = matches!(se.doc, Doc::Family(_));
     let plook = se.preview.look(look, counted);
+    // The values of the preview: chosen in its menu, else the base configuration (R40.2).
+    let chosen: Vec<String> = match &se.doc {
+        Doc::Family(k) => preview_values(prj, k, os, &plook, base_active, se.preview_values.as_ref()),
+        _ => base_active.to_vec(),
+    };
+    let free = matches!(&se.doc, Doc::Family(k) if se.preview_values.as_ref().is_some_and(|(f, _)| f == k));
+    let active = chosen.as_slice();
     ui.horizontal_wrapped(|ui| {
         preview_icons(ui, &mut se.preview);
         // A lock (review R38.5): the preview locked to the turn of the 3D view.
@@ -1803,10 +1810,21 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             ui.separator();
             pieces_shown(ui, &mut se.preview, range, &plook);
         }
+        if let Doc::Family(k) = &se.doc {
+            if !os.is_empty() {
+                ui.separator();
+                let k = k.clone();
+                preview_values_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
+            }
+        }
     });
     let p = se.preview;
     let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| family || *v == View::Schematic).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
     let configuration = match row_title(&se.row, (vs, os)) {
+        _ if free => {
+            let names: Vec<String> = active.iter().map(|o| os.iter().find(|m| &m.key == o).map_or_else(|| o.clone(), |m| m.name.clone())).collect();
+            if names.is_empty() { tr("Configuration: chosen in the preview, no values").to_string() } else { tr_fmt!("Configuration: chosen in the preview: {}", names.join(", ")) }
+        }
         Some(what) => tr_fmt!("Configuration: base configuration + {}", what),
         None => tr("Configuration: base configuration").to_string(),
     };

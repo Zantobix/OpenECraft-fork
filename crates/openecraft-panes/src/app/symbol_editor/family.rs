@@ -993,6 +993,110 @@ impl Preview {
     }
 }
 
+/// A parameter of the menu of values of the preview (review R40.2, R39.16): its name (empty
+/// for a yes/no of its own), how its values are chosen and its values offered.
+#[derive(Clone, Debug)]
+pub struct PreviewParameter {
+    pub name: String,
+    pub kind: families::ChoiceKind,
+    pub values: Vec<Member>,
+}
+
+/// The parameters of family `k` the menu of values of the preview offers for the variant
+/// or number `look` (review R40.2): every folder of values and every yes/no, in the order
+/// of the list; a yes/no of its own and a folder of values each yes or no are chosen
+/// freely, a choice of exactly or at most one keeps its kind.
+pub fn preview_parameters(prj: &Project, k: &str, os: &[Member], look: &str) -> Vec<PreviewParameter> {
+    let groups: Vec<&str> = os.iter().map(|o| o.group.as_str()).collect();
+    drawings::parameter_blocks(&groups)
+        .into_iter()
+        .filter_map(|b| {
+            let values: Vec<Member> = b.iter().map(|i| os[*i].clone()).filter(|o| offered(os, &o.key, look)).collect();
+            let first = values.first()?;
+            let kind = if first.group.is_empty() { families::ChoiceKind::Together } else { families::choice_kind(prj, k, &first.group) };
+            Some(PreviewParameter { name: first.group.clone(), kind, values })
+        })
+        .collect()
+}
+
+/// Every value of family `k` at once (review R40.2: "all options at the same time"): every
+/// yes/no on, of a choice of exactly or at most one its top value (the one that builds on
+/// the others below it).
+pub fn all_values(prj: &Project, k: &str, os: &[Member], look: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for p in preview_parameters(prj, k, os, look) {
+        match p.kind {
+            families::ChoiceKind::Together => out.extend(p.values.iter().map(|v| v.key.clone())),
+            _ => out.extend(p.values.last().map(|v| v.key.clone())),
+        }
+    }
+    families::shown_options(prj, k, &out)
+}
+
+/// The values the preview of family `k` shows (review R40.2): those chosen in its menu
+/// (`chosen`, kept for the family of the key it names), the default of every choice of
+/// exactly one added and what does not fit `look` left out; none chosen: `active`, those
+/// of the base configuration with the value edited.
+pub fn preview_values(prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: Option<&(String, Vec<String>)>) -> Vec<String> {
+    match chosen {
+        Some((family, values)) if family == k => {
+            let mut out = families::shown_options(prj, k, values);
+            out.retain(|o| offered(os, o, look));
+            out
+        }
+        _ => active.to_vec(),
+    }
+}
+
+/// The menu of values of the preview (review R40.2): back to the base configuration, all
+/// values, and per parameter a choice (exactly one), a choice with none (at most one) or
+/// ticks (yes/no). Changes `chosen` (the family `k` and its values) only.
+pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: &mut Option<(String, Vec<String>)>) {
+    let mine = chosen.as_ref().is_some_and(|(f, _)| f == k);
+    let now = preview_values(prj, k, os, look, active, chosen.as_ref());
+    let title = if mine { tr("Values: chosen") } else { tr("Values: as the drawing area") };
+    ui.menu_button(title, |ui| {
+        ui.set_min_width(220.0);
+        let mut set: Option<Option<Vec<String>>> = None;
+        if ui.radio(!mine, tr("As the drawing area")).on_hover_text(tr("The preview shows the base configuration with the value edited")).clicked() {
+            set = Some(None);
+        }
+        if ui.button(tr("All values")).on_hover_text(tr("Every yes/no on, of every choice its top value")).clicked() {
+            set = Some(Some(all_values(prj, k, os, look)));
+        }
+        for p in preview_parameters(prj, k, os, look) {
+            ui.separator();
+            if !p.name.is_empty() {
+                ui.label(RichText::new(families::translated(&p.name)).strong());
+            }
+            let on = |key: &str| now.iter().any(|x| x == key);
+            match p.kind {
+                families::ChoiceKind::Together => {
+                    for v in &p.values {
+                        let mut tick = on(&v.key);
+                        if ui.checkbox(&mut tick, &v.name).changed() {
+                            set = Some(Some(families::switch_option(prj, k, &now, &v.key, tick)));
+                        }
+                    }
+                }
+                kind => {
+                    if kind == families::ChoiceKind::AtMost && ui.radio(p.values.iter().all(|v| !on(&v.key)), tr("None")).clicked() {
+                        set = Some(Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect()));
+                    }
+                    for v in &p.values {
+                        if ui.radio(on(&v.key), &v.name).clicked() {
+                            set = Some(Some(families::switch_option(prj, k, &now, &v.key, true)));
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(to) = set {
+            *chosen = to.map(|v| (k.to_string(), v));
+        }
+    });
+}
+
 /// The base configuration of the family or symbol of `doc` with the value of row `row`
 /// (review R37.12): the variant or number it is seen with and the values that are on –
 /// the default of every choice, and the value edited. `variant` is the variant chosen
