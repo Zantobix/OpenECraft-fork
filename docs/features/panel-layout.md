@@ -606,7 +606,7 @@ hips dashed) with their roof windows, and the links.
   mitred at their corners (floor plan, installation plan, 3D), and a room closed by a
   slanted wall has that side as one of its walls. The symbols and tags grow with the zoom; a tag without a free place beside its
   symbol is left out until zoomed in. Walls being drawn catch on the ends of the other walls at
-  any angle (*Catch wall ends* in the bar below the plan, on by default). The walls ending at a
+  any angle (*Wall ends* in the bar *Catch on* at the top of the plan, on by default). The walls ending at a
   wall moved or turned keep their angle and only get longer or shorter. A cabinet is selected
   and dragged in the floor plan like a device; a door is picked by its leaf and swing; a
   window or penetration selected is drawn in the colour of the selection. Outdoor areas lie
@@ -655,16 +655,32 @@ hips dashed) with their roof windows, and the links.
   boundary made a wall gets the thickness chosen. A window front (`add_window_front`) is
   a kind of its own: its glass follows its length, it takes no other doors or windows and
   has no window width to set; walls join at its ends and no wall stands at a corner where
-  two fronts meet. A straight wall split by the walls across it moves as one when dragged
-  across (`move_wall`; *Alt* or `alone=true` moves the stretch alone). While dragging,
+  two fronts meet. A wall dragged across moves its stretch between the walls across it,
+  which follow (`move_wall` with `alone=true`); *Alt* moves the whole straight wall
+  (`move_wall`). While dragging,
   only the walls that change show their dimension, the angle arc only where one turns,
   with the clear and outside lengths where they differ; a device dragged shows where it
   will sit. A cabinet on a wall stays where it is when a wall is drawn across its room.
-  *Grounds plan* (context menu of the site, `add_grounds`) is a level of its own for the
-  outdoor areas: garden fences drawn there close in areas, which become outdoor areas
-  (`+OUT…`); *Into the grounds plan* (`rooms_into_grounds`) takes the rooms and outdoor
-  areas of the site drawn the old way into it where they stand, an outdoor area closed
-  in by room boundaries that are switched to fences.
+  The grounds plan (`add_grounds`) is a level of its own for the outdoor areas, opened by
+  the heading *Outdoor areas and rooms of the site* in the navigator: garden fences drawn
+  there close in areas, which become outdoor areas (`+OUT…`). Opening it takes the rooms
+  and outdoor areas of the site drawn the old way into it where they stand
+  (`rooms_into_grounds`), an outdoor area closed in by room boundaries that are switched
+  to fences.
+- **Stretches, catches, gates (review of 10.12., evening):** a wall clicked is chosen
+  only between the walls across it, the piece under the pointer, and a window front chosen
+  is framed. While a wall is dragged its angle is shown at both ends, with the angle
+  beside it. A window front moves past the glass of the window front at its corner. A
+  device dragged is shown only where it can go: beside a door or window it would hang in,
+  else as a cross. A cabinet on a wall goes along with the wall and keeps out of its doors
+  and windows. The bar *Catch on* at the top of the plan switches the catches: *Grid*
+  (the lines of the grid), *In line* (in line with the faces and axes of the walls) and
+  *Wall ends*. Outdoor areas are drawn see-through over the grid, with no second outline
+  inside their boundaries, and only on the grounds plan, not on the levels of a building;
+  one clicked in 3D shows the site. An outer wall removed becomes a thin room boundary on
+  its middle line, the rooms beside it growing up to it. A garden fence takes gates
+  (*Add gate* in its properties, `add_wall_door` with `kind=gate`), dragged and removed like
+  a door.
 - **Levels round the ground level:** the navigator shows a line *Ground level* in every
   building; levels are dragged above or below it and their elevations follow
   (`order_levels`). The context menu of a building has *Empty level* (drawn from

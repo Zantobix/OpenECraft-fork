@@ -688,7 +688,7 @@ und der Verbindungen.
   Installationsplan, 3D), und ein Raum mit schräger Wand hat diese Seite als eine seiner
   Wände. Symbole und BMK wachsen mit dem Zoom; ein BMK ohne freien Platz
   neben seinem Symbol bleibt weg, bis man hineinzoomt. Neue Wände fangen in jedem Winkel an den
-  Enden der anderen Wände (*Wandenden fangen* in der Leiste unter dem Plan, eingeschaltet). Die an
+  Enden der anderen Wände (*Wandenden* in der Leiste *Fangen an* oben im Plan, eingeschaltet). Die an
   einer verschobenen oder gedrehten Wand endenden Wände behalten ihren Winkel und werden nur
   länger oder kürzer. Ein Schrank wird im Grundriss wie ein Gerät gewählt und gezogen; eine Tür
   wird an Blatt und Schwenkbereich gewählt; ein gewähltes Fenster oder ein Wanddurchbruch
@@ -741,17 +741,33 @@ und der Verbindungen.
   (`add_window_front`) ist eine eigene Art: ihr Glas folgt ihrer Länge, sie nimmt keine
   weiteren Türen oder Fenster auf und hat keine einstellbare Fensterbreite; Wände schließen
   an ihren Enden an, und wo zwei Fronten an einer Ecke zusammentreffen, steht keine Wand.
-  Eine gerade Wand, die von quer laufenden Wänden geteilt ist, wird beim Querziehen als
-  Ganzes verschoben (`move_wall`; *Alt* oder `alone=true` verschiebt nur das Teilstück).
+  Eine quer gezogene Wand verschiebt ihr Stück zwischen den quer laufenden Wänden, die
+  folgen (`move_wall` mit `alone=true`); *Alt* verschiebt die ganze gerade Wand
+  (`move_wall`).
   Beim Ziehen zeigen nur die Wände ihr Maß, die sich ändern, den Winkelbogen nur, wo sich
   eine dreht, mit lichtem und äußerem Maß, wo sie sich unterscheiden; ein gezogenes Gerät
   zeigt, wo es sitzen wird. Ein Verteiler an einer Wand bleibt, wo er ist, wenn eine Wand
-  durch seinen Raum gezogen wird. *Plan der Außenanlagen* (Kontextmenü des Grundstücks,
-  `add_grounds`) ist eine eigene Etage für die Außenbereiche: dort gezeichnete Gartenzäune
-  schließen Flächen ein, die Außenbereiche werden (`+OUT…`); *In den Plan der
-  Außenanlagen* (`rooms_into_grounds`) übernimmt die auf alte Weise gezeichneten Räume und
-  Außenbereiche des Grundstücks dort, wo sie stehen, einen Außenbereich mit Raumgrenzen
-  ringsum, die sich auf Zaun umstellen lassen.
+  durch seinen Raum gezogen wird. Der Plan der Außenanlagen (`add_grounds`) ist eine eigene
+  Etage für die Außenbereiche, geöffnet mit der Überschrift *Außenbereiche und Räume des
+  Grundstücks* im Navigator: dort gezeichnete Gartenzäune schließen Flächen ein, die
+  Außenbereiche werden (`+OUT…`). Beim Öffnen werden die auf alte Weise gezeichneten Räume
+  und Außenbereiche des Grundstücks dort übernommen, wo sie stehen (`rooms_into_grounds`),
+  ein Außenbereich mit Raumgrenzen ringsum, die sich auf Zaun umstellen lassen.
+- **Teilstücke, Fang, Tore (Review vom 10.12., abends):** eine angeklickte Wand ist nur
+  zwischen den quer laufenden Wänden gewählt, das Stück unter dem Zeiger, und eine gewählte
+  Fensterfront ist umrahmt. Beim Ziehen einer Wand steht ihr Winkel an beiden Enden, mit
+  dem Gegenwinkel. Eine Fensterfront lässt sich am Glas der Fensterfront an ihrer Ecke
+  vorbei verschieben. Ein gezogenes Gerät wird nur gezeigt, wo es hin kann: neben einer
+  Tür oder einem Fenster, in dem es hinge, sonst als Kreuz. Ein Verteiler an einer Wand
+  geht mit der Wand mit und hält sich aus ihren Türen und Fenstern heraus. Die Leiste
+  *Fangen an* oben im Plan schaltet den Fang: *Raster* (die Linien des Rasters), *Flucht*
+  (in der Flucht der Flächen und Achsen der Wände) und *Wandenden*. Außenbereiche liegen
+  durchscheinend über dem Raster, ohne zweite Umrisslinie innerhalb ihrer Grenzen, und nur
+  im Plan der Außenanlagen, nicht in den Etagen eines Gebäudes; einer, der in 3D angeklickt
+  wird, zeigt das Grundstück. Eine entfernte Außenwand wird zu einer dünnen Raumgrenze auf
+  ihrer Mittellinie, die Räume daneben wachsen bis an sie heran. Ein Gartenzaun nimmt Tore
+  auf (*Tor einsetzen* in seinen Eigenschaften, `add_wall_door` mit `kind=gate`), gezogen
+  und entfernt wie eine Tür.
 - **Etagen um das Geländeniveau:** der Navigator zeigt in jedem Gebäude eine Linie
   *Geländeniveau*; Etagen werden darüber oder darunter gezogen, ihre Höhen folgen
   (`order_levels`). Das Kontextmenü eines Gebäudes hat *Leere Etage* (von Grund auf

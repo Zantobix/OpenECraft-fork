@@ -110,3 +110,14 @@
   where it is when a wall is drawn across its room; no wall stands at a corner of two
   window fronts in 3D; the *Grounds plan* (`add_grounds`, `rooms_into_grounds`) draws the
   outdoor areas from garden fences, room boundaries and walls like a level of a building.
+- **Stretches, catches and gates (review of 10.12., evening):** a wall dragged moves only
+  its stretch between the walls across it (*Alt* the whole straight wall), and only that
+  stretch is shown chosen; a window front chosen is framed and moves past the glass at its
+  corner; the angle of a turned wall is shown at both ends with the angle beside it; a
+  device dragged is shown only where it can go; a cabinet on a wall goes along with it and
+  keeps out of its doors and windows; the catches on the grid (new), in line with the walls
+  and on wall ends are switched in a bar at the top of the plan; outdoor areas are drawn
+  see-through, without a second outline and only on the grounds plan, which their heading
+  in the navigator opens (old areas taken over on the way); an outdoor area clicked in 3D
+  shows the site; an outer wall removed becomes a thin room boundary; garden fences take
+  gates (`add_wall_door` with `kind=gate`).

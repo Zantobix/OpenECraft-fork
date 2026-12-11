@@ -685,8 +685,8 @@ de tejado, y los enlaces.
   plano de instalación, 3D), y una sala cerrada por una pared inclinada tiene ese lado como
   una de sus paredes. Los símbolos y las referencias crecen con el zoom; una referencia sin
   sitio libre junto a su símbolo se omite hasta acercar el zoom. Las paredes que se dibujan se
-  enganchan con cualquier ángulo en los extremos de las demás paredes (*Enganchar en los extremos
-  de muros* en la barra bajo la planta, activado por defecto). Las paredes que terminan en una
+  enganchan con cualquier ángulo en los extremos de las demás paredes (*Extremos
+  de muros* en la barra *Enganchar en* arriba en la planta, activado por defecto). Las paredes que terminan en una
   pared movida o girada conservan su ángulo y solo se alargan o acortan. Un armario se selecciona
   y se arrastra en la planta como un equipo; una puerta se elige por su hoja y su barrido; una
   ventana o un pasamuros seleccionado toma el color de la selección. Las áreas exteriores quedan
@@ -740,16 +740,32 @@ de tejado, y los enlaces.
   (`add_window_front`) es un tipo propio: su vidrio sigue su longitud, no admite otras
   puertas ni ventanas y no tiene anchura de ventana ajustable; los muros se unen en sus
   extremos y no queda ningún muro en una esquina donde se encuentran dos ventanales. Un
-  muro recto dividido por los muros que lo cruzan se mueve entero al arrastrarlo de través
-  (`move_wall`; *Alt* o `alone=true` mueve solo el tramo). Al arrastrar, solo los muros
+  muro arrastrado de través mueve su tramo entre los muros que lo cruzan, que lo siguen
+  (`move_wall` con `alone=true`); *Alt* mueve todo el muro recto (`move_wall`). Al arrastrar, solo los muros
   que cambian muestran su cota, el arco del ángulo solo donde uno gira, con las longitudes
   interior y exterior cuando difieren; un aparato arrastrado muestra dónde quedará. Un
   cuadro en un muro se queda donde está cuando se dibuja un muro a través de su estancia.
-  *Plano de exteriores* (menú contextual del terreno, `add_grounds`) es una planta propia
-  para las áreas exteriores: las vallas de jardín dibujadas allí cierran áreas, que pasan a
-  ser áreas exteriores (`+OUT…`); *Al plano de exteriores* (`rooms_into_grounds`) pasa a
-  él, donde están, las salas y áreas exteriores del terreno dibujadas a la antigua, un
-  área exterior cerrada por límites de estancia que se cambian a vallas.
+  El plano de exteriores (`add_grounds`) es una planta propia para las áreas exteriores,
+  abierta con el título *Áreas exteriores y salas del terreno* en el navegador: las vallas
+  de jardín dibujadas allí cierran áreas, que pasan a ser áreas exteriores (`+OUT…`). Al
+  abrirlo, las salas y áreas exteriores del terreno dibujadas a la antigua pasan a él donde
+  están (`rooms_into_grounds`), un área exterior cerrada por límites de estancia que se
+  cambian a vallas.
+- **Tramos, enganche, portones (revisión del 10.12., noche):** un muro pulsado solo se
+  elige entre los muros que lo cruzan, el tramo bajo el puntero, y un ventanal elegido se
+  enmarca. Al arrastrar un muro, su ángulo se muestra en ambos extremos, con el ángulo
+  suplementario. Un ventanal se mueve más allá del vidrio del ventanal de su esquina. Un
+  aparato arrastrado solo se muestra donde puede ir: junto a una puerta o ventana en la que
+  quedaría, si no como una cruz. Un cuadro en un muro sigue al muro y se mantiene fuera de
+  sus puertas y ventanas. La barra *Enganchar en* arriba en la planta activa el enganche:
+  *Cuadrícula* (las líneas de la cuadrícula), *Alineación* (en la alineación de las caras y
+  ejes de los muros) y *Extremos de muros*. Las áreas exteriores se dibujan transparentes
+  sobre la cuadrícula, sin un segundo contorno dentro de sus límites, y solo en el plano de
+  exteriores, no en las plantas de un edificio; una pulsada en 3D muestra el terreno. Un
+  muro exterior eliminado pasa a ser un límite de estancia fino en su línea central, y las
+  estancias contiguas crecen hasta él. Una valla de jardín admite portones (*Añadir
+  portón* en sus propiedades, `add_wall_door` con `kind=gate`), arrastrados y eliminados
+  como una puerta.
 - **Plantas alrededor del nivel del terreno:** el navegador muestra una línea *Nivel del
   terreno* en cada edificio; las plantas se arrastran por encima o por debajo y sus alturas
   siguen (`order_levels`). El menú contextual de un edificio tiene *Planta vacía*

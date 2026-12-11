@@ -702,8 +702,8 @@ et des liaisons.
   d’installation, 3D), et une pièce fermée par un mur oblique a ce côté comme l’un de ses
   murs. Les symboles et repères grandissent avec le zoom ; un repère sans place
   libre à côté de son symbole est omis jusqu’à ce qu’on zoome. Les murs dessinés s’accrochent sous
-  n’importe quel angle aux extrémités des autres murs (*Accrocher aux extrémités des murs* dans la
-  barre sous le plan, activé par défaut). Les murs qui aboutissent à un mur déplacé ou tourné
+  n’importe quel angle aux extrémités des autres murs (*Extrémités des murs* dans la
+  barre *Accrocher à* en haut du plan, activé par défaut). Les murs qui aboutissent à un mur déplacé ou tourné
   gardent leur angle et ne font que s’allonger ou se raccourcir. Une armoire se sélectionne et se
   tire dans le plan comme un appareil ; une porte se choisit par son vantail et son débattement ;
   une fenêtre ou une traversée sélectionnée prend la couleur de la sélection. Les espaces
@@ -756,17 +756,34 @@ et des liaisons.
   (`add_window_front`) est un type à part : son vitrage suit sa longueur, elle ne prend pas
   d'autres portes ou fenêtres et n'a pas de largeur de fenêtre à régler ; les murs se
   raccordent à ses extrémités et aucun mur ne reste à un angle où deux façades se
-  rejoignent. Un mur droit coupé par les murs qui le croisent se déplace d'un seul bloc
-  quand on le glisse en travers (`move_wall` ; *Alt* ou `alone=true` ne déplace que le
-  tronçon). Pendant le glissement, seuls les murs qui changent montrent leur cote, l'arc
+  rejoignent. Un mur glissé en travers déplace son tronçon entre les murs qui le
+  croisent, qui suivent (`move_wall` avec `alone=true`) ; *Alt* déplace tout le mur droit
+  (`move_wall`). Pendant le glissement, seuls les murs qui changent montrent leur cote, l'arc
   d'angle seulement là où l'un tourne, avec les longueurs intérieure et extérieure quand
   elles diffèrent ; un appareil glissé montre où il se placera. Un coffret sur un mur reste
-  en place quand un mur traverse sa pièce. *Plan des abords* (menu contextuel du terrain,
-  `add_grounds`) est un niveau propre aux espaces extérieurs : les clôtures de jardin qui y
-  sont dessinées ferment des surfaces, qui deviennent des espaces extérieurs (`+OUT…`) ;
-  *Dans le plan des abords* (`rooms_into_grounds`) y reprend, là où ils se trouvent, les
-  pièces et espaces extérieurs du terrain dessinés à l'ancienne, un espace extérieur fermé
-  par des limites de pièce que l'on change en clôtures.
+  en place quand un mur traverse sa pièce. Le plan des abords (`add_grounds`) est un niveau
+  propre aux espaces extérieurs, ouvert par le titre *Espaces extérieurs et pièces du
+  terrain* dans le navigateur : les clôtures de jardin qui y sont dessinées ferment des
+  surfaces, qui deviennent des espaces extérieurs (`+OUT…`). À l'ouverture, les pièces et
+  espaces extérieurs du terrain dessinés à l'ancienne y sont repris là où ils se trouvent
+  (`rooms_into_grounds`), un espace extérieur fermé par des limites de pièce que l'on change
+  en clôtures.
+- **Tronçons, accrochage, portails (revue du 10.12., soir) :** un mur cliqué n'est
+  sélectionné qu'entre les murs qui le croisent, le tronçon sous le pointeur, et une façade
+  vitrée sélectionnée est encadrée. Pendant le glissement d'un mur, son angle est affiché
+  aux deux extrémités, avec l'angle supplémentaire. Une façade vitrée se déplace au-delà du
+  vitrage de la façade vitrée à son angle. Un appareil glissé n'est montré que là où il
+  peut aller : à côté d'une porte ou d'une fenêtre où il serait, sinon par une croix. Un
+  coffret sur un mur suit le mur et reste hors de ses portes et fenêtres. La barre
+  *Accrocher à* en haut du plan règle l'accrochage : *Grille* (les lignes de la grille),
+  *Alignement* (dans l'alignement des faces et des axes des murs) et *Extrémités des murs*.
+  Les espaces extérieurs sont dessinés en transparence sur la grille, sans second contour
+  à l'intérieur de leurs limites, et seulement dans le plan des abords, pas dans les
+  étages d'un bâtiment ; un espace cliqué en 3D montre le terrain. Un mur extérieur
+  supprimé devient une fine limite de pièce sur sa ligne médiane, les pièces voisines
+  s'agrandissant jusqu'à elle. Une clôture de jardin reçoit des portails (*Ajouter un
+  portail* dans ses propriétés, `add_wall_door` avec `kind=gate`), glissés et supprimés
+  comme une porte.
 - **Étages autour du niveau du sol :** le navigateur montre une ligne *Niveau du sol* dans
   chaque bâtiment ; les étages sont glissés au-dessus ou en dessous et leurs hauteurs
   suivent (`order_levels`). Le menu contextuel d'un bâtiment a *Étage vide* (dessiné de
