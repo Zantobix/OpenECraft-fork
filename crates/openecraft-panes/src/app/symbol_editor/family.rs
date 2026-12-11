@@ -695,8 +695,7 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own): (&[Prim], &[Prim]), pins: &[
         render::draw_prims(&mut d, own, &SymbolInst::default(), Ink::Line);
         // The connection points with their names (L, N, PE), as on the drawing area.
         for (q, label) in pins {
-            d.circle(*q, 0.6, 0.2, Ink::Pin, false);
-            d.text(*q + p(1.0, -0.9), label, 2.2, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
+            pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
         }
     }
     resp
@@ -751,8 +750,7 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, copies]: &[Vec<Prim>; 3],
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     render::draw_prims(&mut d, own, &inst, Ink::Line);
     for (q, label) in pins {
-        d.circle(*q, 0.6, 0.2, Ink::Pin, false);
-        d.text(*q + p(1.0, -0.9), label, 2.2, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
+        pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
     }
     resp
 }
@@ -1359,10 +1357,8 @@ pub fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
                 *value = on.then_some(P { x: 5.0, y: 0.0 });
             }
             if let Some(v) = value.as_mut() {
-                ui.label("x");
-                ui.add(egui::DragValue::new(&mut v.x).speed(0.1));
-                ui.label("y");
-                ui.add(egui::DragValue::new(&mut v.y).speed(0.1));
+                ui.add(egui::DragValue::new(&mut v.x).speed(0.1).prefix(bodies::AXES[0]));
+                ui.add(egui::DragValue::new(&mut v.y).speed(0.1).prefix(bodies::AXES[1]));
             }
         });
     };

@@ -1220,8 +1220,8 @@ impl App {
                                                     if let Some(p) = u.and_then(|u| u.layers.iter().find_map(|l| l.repeat)) {
                                                         let mut v = [p.x, p.y];
                                                         let mut changed = false;
-                                                        for x in &mut v {
-                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
+                                                        for (x, axis) in v.iter_mut().zip(bodies::AXES) {
+                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1).prefix(axis)).changed();
                                                         }
                                                         if changed {
                                                             edits.push(Edit::CountStep2d(which, v));
@@ -1261,8 +1261,8 @@ impl App {
                                                 ui.horizontal(|ui| {
                                                     let mut changed = false;
                                                     ui.add_enabled_ui(!lined, |ui| {
-                                                        for x in &mut v {
-                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1)).changed();
+                                                        for (x, axis) in v.iter_mut().zip(bodies::AXES) {
+                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1).prefix(axis)).changed();
                                                         }
                                                     });
                                                     if changed && !lined {

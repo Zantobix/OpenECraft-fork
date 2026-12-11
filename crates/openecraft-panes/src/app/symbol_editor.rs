@@ -19,6 +19,13 @@ use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 pub mod family;
 pub mod library;
 pub use family::{Doc, Row, View};
+
+/// A connection point with its name (review R38.18): the ring in `ring` (red), the name in
+/// the colour of text, on the drawing area and in the pictures alike.
+pub fn pin_drawn(d: &mut dyn Draw, q: P, label: &str, (r, size): (f32, f32), ring: Ink) {
+    d.circle(q, r, 0.2, ring, false);
+    d.text(q + p(1.0, -0.9), label, size, Anchor::Left, VAnchor::Middle, Ink::Text);
+}
 pub use library::Library;
 
 
@@ -1476,8 +1483,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
     for (i, pin) in u.pins.iter().enumerate() {
         let ink = if sel.contains(&Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
-        d.circle(pin.pos, 0.7, 0.2, ink, false);
-        d.text(pin.pos + p(1.0, -0.9), &pin.label, 1.6, Anchor::Left, VAnchor::Middle, Ink::CrossRef);
+        pin_drawn(&mut d, pin.pos, &pin.label, (0.7, 1.6), ink);
     }
     previews(se, &painter, &pal, (origin, rect, ptr, snapped), modifiers, to_screen);
     if let (Some(q), true) = (snapped, !matches!(se.tool, SymTool::Select | SymTool::Direct)) {

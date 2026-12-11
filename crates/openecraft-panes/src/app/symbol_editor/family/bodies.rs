@@ -105,12 +105,15 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
     }
 }
 
-/// Three numbers side by side; `sizes`: none below zero (review R34.14), else any (a place
+/// The names of the axes before the fields of a place, size or step (review R38.12).
+pub const AXES: [&str; 3] = ["x ", "y ", "z "];
+
+/// Three numbers side by side, named x, y, z; `sizes`: none below zero (review R34.14), else any (a place
 /// may lie left of or below the zero point).
 pub fn triple(ui: &mut egui::Ui, v: &mut [f32; 3], sizes: bool) -> bool {
     let mut changed = false;
-    for x in v.iter_mut() {
-        let field = egui::DragValue::new(x).speed(0.5).max_decimals(2);
+    for (x, axis) in v.iter_mut().zip(AXES) {
+        let field = egui::DragValue::new(x).speed(0.5).max_decimals(2).prefix(axis);
         changed |= ui.add(if sizes { field.range(0.0..=SIZE_MAX) } else { field }).changed();
     }
     changed
@@ -560,8 +563,9 @@ pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
     let mut changed = false;
     for k in 0..3 {
         if b.steps[k].trim().is_empty() {
-            changed |= ui.add(egui::DragValue::new(&mut b.step[k]).speed(0.5).max_decimals(2)).changed();
+            changed |= ui.add(egui::DragValue::new(&mut b.step[k]).speed(0.5).max_decimals(2).prefix(AXES[k])).changed();
         } else {
+            ui.label(AXES[k].trim_end());
             changed |= ui.add(egui::TextEdit::singleline(&mut b.steps[k]).desired_width(48.0)).changed();
         }
         let r = ui.menu_button("⏷", |ui| {

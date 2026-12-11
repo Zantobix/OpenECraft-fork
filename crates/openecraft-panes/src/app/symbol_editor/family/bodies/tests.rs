@@ -247,3 +247,30 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, Some(0)))).map(|(i, _)| i), Some(0));
     assert!(snaps(&prj, k, ("3", &shown), Some((&row, None))).iter().all(|(_, i)| *i == 1));
 }
+
+/// The texts a piece of interface shows.
+fn texts_of(add: impl FnMut(&mut egui::Ui)) -> Vec<String> {
+    let ctx = egui::Context::default();
+    let mut add = add;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| add(ui));
+    out.textures_delta.clear();
+    out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+        _ => None,
+    }).collect()
+}
+
+#[test]
+fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
+    // Review R38.12: three numbers side by side, which is which?
+    let texts = texts_of(|ui| {
+        triple(ui, &mut [1.0, 2.0, 3.0], true);
+    });
+    assert_eq!(texts.concat(), "x 1.0y 2.0z 3.0");
+    let mut b = Body { step: [4.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let texts = texts_of(|ui| {
+        step_fields(ui, &mut b);
+    });
+    let all = texts.concat();
+    assert!(all.starts_with("x 4.0") && all.contains("y 0.0") && all.contains("z 0.0"), "{texts:?}");
+}

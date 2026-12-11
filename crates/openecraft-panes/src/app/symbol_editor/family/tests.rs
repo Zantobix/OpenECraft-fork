@@ -434,3 +434,30 @@ fn every_pane_has_a_menu_button_of_its_own() {
     let salts: std::collections::BTreeSet<u8> = [SidePane::Parameters, SidePane::Structure, SidePane::Settings, SidePane::Preview].into_iter().map(menu_salt).collect();
     assert_eq!(salts.len(), 4);
 }
+
+/// What a drawing draws: each stroke and text with its ink.
+#[derive(Default)]
+struct Drawn(Vec<(&'static str, Ink, String)>);
+
+impl Draw for Drawn {
+    fn line(&mut self, _: P, _: P, _: f32, ink: Ink, _: bool) {
+        self.0.push(("line", ink, String::new()));
+    }
+    fn poly(&mut self, _: &[P], _: bool, _: f32, ink: Ink, _: bool) {
+        self.0.push(("poly", ink, String::new()));
+    }
+    fn circle(&mut self, _: P, _: f32, _: f32, ink: Ink, _: bool) {
+        self.0.push(("circle", ink, String::new()));
+    }
+    fn text(&mut self, _: P, text: &str, _: f32, _: Anchor, _: VAnchor, ink: Ink) {
+        self.0.push(("text", ink, text.to_string()));
+    }
+}
+
+#[test]
+fn the_names_of_the_connection_points_are_written_in_the_colour_of_text() {
+    // Review R38.18: the ring stays red, the name was blue.
+    let mut d = Drawn::default();
+    pin_drawn(&mut d, p(0.0, 0.0), "PE", (0.6, 2.2), Ink::Pin);
+    assert_eq!(d.0, vec![("circle", Ink::Pin, String::new()), ("text", Ink::Text, "PE".to_string())]);
+}
