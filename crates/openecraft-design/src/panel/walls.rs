@@ -2235,7 +2235,7 @@ pub fn off_wall_openings(prj: &mut Project, level: u64, room: usize, ci: usize, 
 /// right, the side with no room where the other one has one; `None` for a wall with no
 /// facade, between two rooms or with no room beside it.
 pub fn facade_side(lv: &Level, w: &BuildingWall) -> Option<f32> {
-    if w.facade <= 0.0 {
+    if w.facade <= 0.0 || w.glass {
         return None;
     }
     outer_side(lv, w)
@@ -2437,6 +2437,9 @@ pub fn set_wall_kind(prj: &mut Project, level: u64, id: u64, kind: WallKind, thi
             }
             (w.bound, w.fence) = (false, false);
             w.glass = kind == WallKind::WindowFront;
+            if w.glass {
+                w.facade = 0.0;
+            }
             if was == WallKind::WindowFront || kind == WallKind::WindowFront {
                 w.openings.clear();
             }
@@ -2574,6 +2577,10 @@ pub fn outer_side(lv: &Level, w: &BuildingWall) -> Option<f32> {
 /// (R15.25); the rooms of the level follow (their outside faces lie on it).
 pub fn set_facade(prj: &mut Project, level: u64, id: u64, facade: f32) -> Result<(), String> {
     let w = level_mut(prj, level)?.walls.iter_mut().find(|w| w.id == id).ok_or_else(|| tr_fmt!("No wall {}", id))?;
+    // (Glass has no facade, R20.4.)
+    if w.glass && facade > 0.0 {
+        return Err(tr("A window front has no facade").to_string());
+    }
     w.facade = facade.clamp(0.0, 1000.0);
     sync(prj, level)
 }

@@ -1032,12 +1032,12 @@ impl PanelUi {
             let Some((cw, met)) = walls::facade_band(&lv, w) else { continue };
             let c = cw.map(to_screen);
             let line = Stroke::new(0.8, pal.line);
-            // Not over a door (to the floor): there only its outer line, dashed (R19.6: a
+            // Not over a door or a window: there only its outer line, dashed (R19.6, R20.3: a
             // light above the door sits on the facade, not on the masonry).
             let d = w.dir();
             let along = |q: [f32; 2]| (q[0] - w.a[0]) * d[0] + (q[1] - w.a[1]) * d[1];
             let (u0, u1) = (along(cw[0]), along(cw[1]));
-            let mut doors: Vec<(f32, f32)> = w.openings.iter().filter(|o| o.sill < 1.0).map(|o| (o.at.max(u0), (o.at + o.width).min(u1))).filter(|(a, b)| b > a).collect();
+            let mut doors: Vec<(f32, f32)> = w.openings.iter().filter(|o| matches!(o.opening, openecraft_core::model::panel::Opening::Door | openecraft_core::model::panel::Opening::Window)).map(|o| (o.at.max(u0), (o.at + o.width).min(u1))).filter(|(a, b)| b > a).collect();
             doors.sort_by(|a, b| a.0.total_cmp(&b.0));
             let at = |u: f32, outer: bool| {
                 let t = ((u - u0) / (u1 - u0).max(1e-3)).clamp(0.0, 1.0);
@@ -1783,7 +1783,8 @@ impl PanelUi {
             }
             ui.end_row();
             // The facade on its outside (R15.25), switched on and set for an outer wall (R16.12).
-            if bld::level_by_id(&prj.layout, level).is_some_and(|lv| walls::outer_side(lv, &w).is_some()) {
+            // (Not for a window front: glass has no facade, R20.4.)
+            if !w.glass && bld::level_by_id(&prj.layout, level).is_some_and(|lv| walls::outer_side(lv, &w).is_some()) {
                 let mut on = w.facade > 0.0;
                 ui.checkbox(&mut on, tr("Facade")).on_hover_text(tr("Thickness of the facade (insulation, cladding) on the outside of an outer wall: devices outside sit on it"));
                 let mut f = w.facade;

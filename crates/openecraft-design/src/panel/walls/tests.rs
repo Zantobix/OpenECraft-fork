@@ -1805,3 +1805,17 @@ fn a_window_front_moves_far_into_the_room_beside_another_one() {
     }
     assert!(lv.walls.iter().any(|w| w.id == left && (w.a[0] - 2000.0).abs() < 1.0), "at x 2000");
 }
+
+#[test]
+fn a_window_front_has_no_facade() {
+    // R20.4: glass gets no facade; a wall made a window front loses its own.
+    let (mut prj, level, w) = house();
+    add_space(&mut prj, level, "+WZ", Some([2000.0, 1500.0]), None, false).unwrap();
+    set_facade(&mut prj, level, w[2], FACADE).unwrap();
+    set_wall_kind(&mut prj, level, w[2], WallKind::WindowFront, None).unwrap();
+    let lv = level_of(&prj, level).unwrap();
+    let front = lv.walls.iter().find(|x| x.glass).unwrap().clone();
+    assert!(front.facade <= 0.0);
+    assert!(facade_side(lv, &front).is_none());
+    assert!(set_facade(&mut prj, level, front.id, FACADE).is_err());
+}
