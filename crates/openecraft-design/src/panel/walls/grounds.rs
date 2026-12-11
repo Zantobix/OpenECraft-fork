@@ -56,13 +56,48 @@ pub fn rooms_into_grounds(prj: &mut Project) -> Result<(usize, usize), String> {
         let place = prj.layout.enclosures[ri].site;
         super::super::buildings::set_room_level(prj, ri, Some(level), place)
     });
-    match result.and_then(|()| rooms_to_walls(prj, level, true)) {
+    match result.and_then(|()| rooms_to_walls(prj, level, true)).and_then(|n| fences_onto_bounds(prj, level).map(|()| n)) {
         Ok(n) => Ok((site.len(), n)),
         Err(e) => {
             prj.layout = before;
             Err(e)
         }
     }
+}
+
+/// A garden fence along a room boundary of level `level` (within a few centimetres, over
+/// nearly all of it: one taken over from the ground floor beside the boundary of the
+/// outdoor area taken over, R19.16) makes that boundary a fence: one path, not two.
+fn fences_onto_bounds(prj: &mut Project, level: u64) -> Result<(), String> {
+    let lv = super::level_mut(prj, level)?;
+    let along = |w: &crate::model::panel::BuildingWall, q: [f32; 2]| (q[0] - w.a[0]) * w.dir()[0] + (q[1] - w.a[1]) * w.dir()[1];
+    let across = |w: &crate::model::panel::BuildingWall, q: [f32; 2]| ((q[0] - w.a[0]) * w.left()[0] + (q[1] - w.a[1]) * w.left()[1]).abs();
+    let mut gone = Vec::new();
+    for f in lv.walls.iter().filter(|f| f.bound && f.fence) {
+        let twin = lv.walls.iter().position(|b| {
+            if !b.bound || b.fence || gone.contains(&b.id) || (b.dir()[0] * f.dir()[0] + b.dir()[1] * f.dir()[1]).abs() < 0.999 || across(b, f.a) > 30.0 || across(b, f.b) > 30.0 {
+                return false;
+            }
+            let (u, v) = (along(b, f.a), along(b, f.b));
+            let overlap = u.max(v).min(b.length()) - u.min(v).max(0.0);
+            overlap >= 0.9 * b.length().min(f.length())
+        });
+        if let Some(k) = twin {
+            gone.push(lv.walls[k].id);
+            gone.push(f.id);
+        }
+    }
+    if gone.is_empty() {
+        return Ok(());
+    }
+    // (The boundary stays, a fence now; the fence beside it goes.)
+    let fences: Vec<u64> = lv.walls.iter().filter(|w| w.fence && gone.contains(&w.id)).map(|w| w.id).collect();
+    lv.walls.retain(|w| !fences.contains(&w.id));
+    for w in lv.walls.iter_mut().filter(|w| gone.contains(&w.id)) {
+        w.fence = true;
+        w.thickness = super::FENCE;
+    }
+    super::sync(prj, level)
 }
 
 /// A garden fence from `a` to `b` on level `level` of a building (its plan) put on the
@@ -94,6 +129,7 @@ pub fn fences_into_grounds(prj: &mut Project) -> usize {
     }
     // (What they close in an outdoor area, as when drawn there.)
     if let (true, Some(g)) = (n > 0, grounds_level(&prj.layout)) {
+        let _ = fences_onto_bounds(prj, g);
         let _ = super::close_areas(prj, g);
     }
     n

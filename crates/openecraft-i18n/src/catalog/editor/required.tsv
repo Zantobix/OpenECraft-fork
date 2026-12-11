@@ -1341,6 +1341,8 @@ Gap between docked texts	Abstand zwischen angedockten Texten	Écart entre textes
 Garden fence	Gartenzaun	Clôture de jardin	Valla de jardín
 Garden fence removed	Gartenzaun entfernt	Clôture de jardin supprimée	Valla de jardín eliminada
 Garden fence selected: Del removes it	Gartenzaun gewählt: Entf entfernt ihn	Clôture de jardin sélectionnée : Suppr la supprime	Valla de jardín seleccionada: Supr la elimina
+Garden fence {} m: drag to move it (the fences and walls ending at it follow), Del removes it	Gartenzaun {} m: ziehen verschiebt ihn (anschließende Zäune und Wände folgen), Entf entfernt ihn	Clôture de jardin {} m : la faire glisser la déplace (les clôtures et murs qui y aboutissent suivent), Suppr la supprime	Valla de jardín {} m: arrastrarla la mueve (las vallas y muros que terminan en ella la siguen), Supr la elimina
+Gate	Tor	Portail	Portón
 Gate added	Tor eingesetzt	Portail ajouté	Portón añadido
 Gather windows	Programmfenster einsammeln	Rassembler les fenêtres	Reunir las ventanas
 Gemini subscription (Gemini CLI)	Gemini-Abo (Gemini CLI)	Abonnement Gemini (Gemini CLI)	Suscripción de Gemini (Gemini CLI)

@@ -124,3 +124,41 @@ fn garden_fences_of_a_building_level_go_onto_the_grounds_where_they_are() {
     assert!(prj.layout.enclosures.iter().any(|e| e.is_room() && e.level == g), "an area closed in");
     assert_eq!(fences_into_grounds(&mut prj), 0, "nothing left");
 }
+
+#[test]
+fn a_fence_on_the_side_of_an_outdoor_area_taken_over_is_one_path() {
+    // R19.16: the fence of the old ground floor and the boundary of the outdoor area taken
+    // over lie on the same line: one fence, not two paths on each other.
+    let (mut prj, level, _) = site();
+    for (a, b) in [([0.0, -400.0], [0.0, -3500.0]), ([0.0, -3500.0], [6000.0, -3500.0]), ([6000.0, -3500.0], [6000.0, -400.0])] {
+        let (_, id) = fence_into_grounds(&mut prj, level, a, b).unwrap();
+        assert!(id != 0);
+    }
+    rooms_into_grounds(&mut prj).unwrap();
+    let g = grounds_level(&prj.layout).unwrap();
+    let lv = level_by_id(&prj.layout, g).unwrap();
+    // (Within a few centimetres of the line: the boundary lies half its thickness out.)
+    let along_z = |z: f32| lv.walls.iter().filter(|w| (w.a[1] - z).abs() < 30.0 && (w.b[1] - z).abs() < 30.0).map(|w| (w.fence, w.bound)).collect::<Vec<_>>();
+    let along_x = |x: f32| lv.walls.iter().filter(|w| (w.a[0] - x).abs() < 30.0 && (w.b[0] - x).abs() < 30.0).map(|w| (w.fence, w.bound)).collect::<Vec<_>>();
+    assert_eq!(along_z(-3500.0), vec![(true, true)], "{:?}", lv.walls);
+    assert_eq!((along_x(0.0), along_x(6000.0)), (vec![(true, true)], vec![(true, true)]), "{:?}", lv.walls);
+    assert_eq!(along_z(-400.0), vec![(false, true)], "the open side a boundary");
+    assert!(prj.layout.enclosures.iter().any(|e| e.outdoor && e.level == g), "still an outdoor area");
+}
+
+#[test]
+fn old_fences_taken_over_after_their_outdoor_area_become_its_boundaries() {
+    // R19.16 the other way round (as when the grounds plan is opened): the outdoor area
+    // first, then the fences of the ground floor beside its boundaries.
+    let (mut prj, level, _) = site();
+    for (a, b) in [([0.0, -400.0], [0.0, -3500.0]), ([0.0, -3500.0], [6000.0, -3500.0]), ([6000.0, -3500.0], [6000.0, -400.0])] {
+        super::super::add_fence(&mut prj, level, a, b).unwrap();
+    }
+    rooms_into_grounds(&mut prj).unwrap();
+    assert_eq!(fences_into_grounds(&mut prj), 3);
+    let g = grounds_level(&prj.layout).unwrap();
+    let lv = level_by_id(&prj.layout, g).unwrap();
+    assert_eq!(lv.walls.len(), 4, "{:?}", lv.walls);
+    assert_eq!(lv.walls.iter().filter(|w| w.fence).count(), 3);
+    assert!(prj.layout.enclosures.iter().any(|e| e.outdoor && e.level == g));
+}

@@ -1452,7 +1452,13 @@ impl PanelUi {
         // Under the pointer: the wall with its length and thickness.
         if let Some((id, _, _)) = hit_wall.filter(|_| self.level_drag.is_none() && self.tool == Tool::Select) {
             if let Some(w) = lv.walls.iter().find(|w| w.id == id) {
-                resp.clone().on_hover_text_at_pointer(tr_fmt!("Wall {} m, {} mm thick: drag to move it (the walls ending at it and the rooms follow), a double-click shows the side clicked in the wall view, Del removes it", format!("{:.2}", w.length() / 1000.0), format!("{:.0}", w.thickness)));
+                let len = format!("{:.2}", w.length() / 1000.0);
+                // (A garden fence as one, R19.14.)
+                if w.fence {
+                    resp.clone().on_hover_text_at_pointer(tr_fmt!("Garden fence {} m: drag to move it (the fences and walls ending at it follow), Del removes it", len));
+                } else {
+                    resp.clone().on_hover_text_at_pointer(tr_fmt!("Wall {} m, {} mm thick: drag to move it (the walls ending at it and the rooms follow), a double-click shows the side clicked in the wall view, Del removes it", len, format!("{:.0}", w.thickness)));
+                }
             }
         } else if let Some(k) = hit_room.filter(|_| self.tool == Tool::Select) {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a click shows its properties", prj.layout.enclosures[k].name));
@@ -1829,7 +1835,8 @@ impl PanelUi {
     /// The door, window, penetration or entry `o` of wall `w` selected: its width,
     /// height, sill, how a door opens and the side it opens to.
     fn opening_properties(&mut self, ui: &mut egui::Ui, prj: &mut Project, level: u64, w: &BuildingWall, o: &openecraft_core::model::panel::WallOpening) {
-        ui.label(egui::RichText::new(tr(o.opening.title())).strong());
+        // (A door of a garden fence is its gate, R19.14.)
+        ui.label(egui::RichText::new(if w.fence { tr("Gate") } else { tr(o.opening.title()) }).strong());
         let (mut width, mut height, mut sill, mut swing, mut at) = (o.width, o.height, o.sill, o.swing, o.at);
         let mut changed = false;
         egui::Grid::new("levelopening").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
