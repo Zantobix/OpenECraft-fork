@@ -1676,10 +1676,8 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     let plook = se.preview.look(look, counted);
     ui.horizontal_wrapped(|ui| {
         preview_icons(ui, &mut se.preview);
-        if family {
-            if icons::toggle_button(ui, Icon::Rotate, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
-                se.preview_linked = !se.preview_linked;
-            }
+        if family && icons::toggle_button(ui, Icon::Rotate, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
+            se.preview_linked = !se.preview_linked;
         }
         if let Some(range) = counted {
             ui.separator();

@@ -2590,12 +2590,7 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             set_side_by_side(&mut list, on);
             drawings::own(prj, k)?.bodies = list;
         }
-        Edit::Drawing(which, u) => {
-            drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
-            if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
-                *x = *u;
-            }
-        }
+        Edit::Drawing(which, u) => replace_drawing(prj, k, which, *u)?,
         Edit::Delete => {
             // Its drawings go with it.
             let drawings: Vec<String> = prj.property_db.families.iter().filter(|f| f.key == k).flat_map(|f| [f.schematic.clone(), f.plan.clone()]).filter(|d| !d.is_empty()).collect();
@@ -2610,6 +2605,14 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
 }
 
 /// The offset of each further piece of the layers of drawing `which` repeated per piece.
+fn replace_drawing(prj: &mut Project, k: &str, which: Drawing, u: UserSymbol) -> Result<(), String> {
+    drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+    if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
+        *x = u;
+    }
+    Ok(())
+}
+
 fn count_step_2d(prj: &mut Project, k: &str, which: Drawing, [x, y]: [f32; 2]) {
     let sym = drawings::own_drawing(prj, k, which);
     if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
