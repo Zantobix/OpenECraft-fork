@@ -137,3 +137,20 @@
   box and the surface box are bodies of the device like any other (*Part of the
   mounting* is gone, older files still open): the zero point alone sets where the
   device lies in the wall.
+- Device family editor (review R38): what is taken over, what the value edited changes
+  and what is repeated per piece are marked by patterns no colour of a body can be
+  taken for (grey and yellow striped, hatched grey and violet, grey and turquoise
+  striped across), alike in the pictures of the cards, the preview and the drawing
+  area, in 2D and in 3D, so that the edges of the context are seen; what the value
+  changes can be chosen. The colour a value gives a body (grey with IP55) is set with
+  the value in the properties of the body. The zero point is shown, hidden by the
+  bodies, only while *Pick zero point* is on, with a small menu to type it; the view
+  cubes name their axes in red, green and blue; the 3D view pans with the middle mouse
+  button and zooms at the pointer, the model fills it. The preview gives two thirds of
+  its height to the 3D model and links to the view by a lock. Parameter cards are
+  dragged by a grip and keep their settings in the menu of a right click; the kind and
+  default of a parameter are wrapped under its name; fields name their axes x, y, z;
+  names of connection points are in the colour of text; a choice in the drawing or the
+  model is shown in the list of *Structure*. A base family that is not placed says what
+  it hands on instead of empty pictures. Dragging the line of the right panel no longer
+  moves the left one, and the pictures no longer flicker when the view changes.
