@@ -181,3 +181,55 @@ fn a_page_of_the_grounds_takes_the_floor_plans_of_the_buildings() {
     let e = run(&mut s, "set_page", json!({ "page": "IP9", "levels": first })).unwrap_err();
     assert!(e.contains("+H1"), "{e}");
 }
+
+/// The house of the first test: four outer walls, an inner wall between +WZ and +KU.
+fn house_with_two_rooms(s: &mut crate::builtin::testing::Session) -> u64 {
+    run(s, "add_building", json!({ "name": "+H1" })).unwrap();
+    let wall = |s: &mut crate::builtin::testing::Session, x1: f32, z1: f32, x2: f32, z2: f32, t: f32| run(s, "add_wall", json!({ "building": "+H1", "level": "1", "x1": x1, "z1": z1, "x2": x2, "z2": z2, "thickness": t })).unwrap()["id"].as_u64().unwrap();
+    let o = 365.0;
+    wall(s, -o, -o / 2.0, 7115.0 + o, -o / 2.0, o);
+    wall(s, -o, 3000.0 + o / 2.0, 7115.0 + o, 3000.0 + o / 2.0, o);
+    wall(s, -o / 2.0, -o, -o / 2.0, 3000.0 + o, o);
+    wall(s, 7115.0 + o / 2.0, -o, 7115.0 + o / 2.0, 3000.0 + o, o);
+    let inner = wall(s, 4057.5, 0.0, 4057.5, 3000.0, 115.0);
+    run(s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+WZ", "x": 2000, "z": 1500 })).unwrap();
+    run(s, "add_space", json!({ "building": "+H1", "level": "1", "name": "+KU", "x": 5000, "z": 1500 })).unwrap();
+    inner
+}
+
+#[test]
+fn what_the_editor_does_with_walls_the_command_line_does_too() {
+    // R22.1: joining walls, pillars, a door onto another wall and the length of a wall of
+    // a room drawn from walls, as in the editor.
+    let mut s = with_project(Project::default());
+    let inner = house_with_two_rooms(&mut s);
+    let count = |s: &mut crate::builtin::testing::Session| run(s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap()["walls"].as_array().unwrap().len();
+    let before = count(&mut s);
+    let front = run(&mut s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap()["walls"][0]["id"].as_u64().unwrap();
+    let parts = run(&mut s, "split_wall", json!({ "building": "+H1", "level": "1", "wall": front })).unwrap();
+    assert!(parts["walls"].as_array().unwrap().len() > 1, "{parts}");
+    assert!(count(&mut s) > before);
+    let first = parts["walls"][0].as_u64().unwrap();
+    let joined = run(&mut s, "join_wall", json!({ "building": "+H1", "level": "1", "wall": first })).unwrap();
+    assert!(joined["joined"].as_u64().unwrap() >= 1, "{joined}");
+    assert_eq!(count(&mut s), before);
+    // A pillar in the living room: a short wall as thick as it is long.
+    let p = run(&mut s, "add_pillar", json!({ "building": "+H1", "level": "1", "x": 1000, "z": 1000, "size": 250 })).unwrap();
+    let id = p["pillar"].as_u64().unwrap();
+    let w = p["walls"].as_array().unwrap().iter().find(|w| w["id"].as_u64() == Some(id)).unwrap().clone();
+    assert_eq!(w["thickness"].as_f64(), Some(250.0), "{w}");
+    assert!(run(&mut s, "add_pillar", json!({ "building": "+H1", "level": "1", "x": 1000, "z": 1000, "size": 0 })).is_err());
+    // A door moved from the inner wall onto the back wall.
+    let door = run(&mut s, "add_wall_door", json!({ "building": "+H1", "level": "1", "wall": inner, "kind": "door", "at": 1000 })).unwrap()["id"].as_u64().unwrap();
+    let back = run(&mut s, "list_walls", json!({ "building": "+H1", "level": "1" })).unwrap()["walls"].as_array().unwrap().iter().find(|w| (w["from"][1].as_f64().unwrap() - 3182.5).abs() < 1.0).unwrap()["id"].as_u64().unwrap();
+    let l = run(&mut s, "move_wall_door", json!({ "building": "+H1", "level": "1", "id": door, "at": 500, "wall": back })).unwrap();
+    let on_back = l["walls"].as_array().unwrap().iter().find(|w| w["id"].as_u64() == Some(back)).unwrap()["openings"].as_array().map_or(0, Vec::len);
+    assert_eq!(on_back, 1, "{l}");
+    // The first wall of the living room 500 mm shorter: the wall of the level at its next
+    // wall moves, as when the length is typed into its properties.
+    let len = |s: &mut crate::builtin::testing::Session| run(s, "list_rooms", json!({ "room": "+WZ" })).unwrap()[0]["walls"][0]["length"].as_f64().unwrap();
+    let was = len(&mut s);
+    run(&mut s, "set_room_wall", json!({ "room": "+WZ", "wall": 1, "length": was - 500.0 })).unwrap();
+    assert!((len(&mut s) - (was - 500.0)).abs() < 1.0, "{was} -> {}", len(&mut s));
+    assert!(run(&mut s, "set_room_wall", json!({ "room": "+WZ", "wall": 1, "offset": 100 })).is_err());
+}

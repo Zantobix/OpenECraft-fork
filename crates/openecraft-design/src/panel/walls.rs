@@ -25,6 +25,8 @@ pub use anchors::{add_anchor, add_fence, anchors, corner_angle, fence_points, fe
 
 /// Thickness of a new outer wall and of a new inner wall, mm.
 pub const OUTER_WALL: f32 = 365.0;
+/// The side of a new pillar, mm (R15.8).
+pub const PILLAR: f32 = 300.0;
 pub const INNER_WALL: f32 = 115.0;
 /// Thickest wall, mm.
 pub const MAX_THICKNESS: f32 = 1000.0;

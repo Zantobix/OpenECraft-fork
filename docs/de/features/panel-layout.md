@@ -672,7 +672,7 @@ und der Verbindungen.
   Stromkreise. Ein *Außenbereich* (`add_space outdoor=true`) gehört zum Grundstück, nicht zu
   einem Gebäude: die Erdgeschoss-Ebene jedes Gebäudes reicht an ihn, und der Navigator führt
   ihn unter *Außenbereiche und Räume des Grundstücks*. *An Querwänden trennen* (`split_wall`)
-  trennt eine Wand dort, wo Querwände enden oder kreuzen; die Teile bleiben getrennt, bis *In Linie verbinden* eine Wand wieder mit denen in ihrer Flucht verbindet. Eine dicker
+  trennt eine Wand dort, wo Querwände enden oder kreuzen; die Teile bleiben getrennt, bis *In Linie verbinden* (`join_wall`) eine Wand wieder mit denen in ihrer Flucht verbindet. Alles, was der Editor hier tut, gibt es auch als Befehl: eine Säule (`add_pillar`), eine Tür auf eine andere Wand (`move_wall_door wall=`), die Länge einer Wand eines Raums aus Wänden (`set_room_wall length=`). Eine dicker
   oder dünner gemachte Wand behält die an ihr endenden Wände angeschlossen; eine verschobene Wand
   hält an, bevor sie in einer Tür oder einem Fenster einer Wand stünde, an der sie endet oder die
   sie kreuzt. Geräte hängen nie in einer Tür oder einem Fenster (darüber oder darunter dürfen

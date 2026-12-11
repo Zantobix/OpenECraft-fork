@@ -593,7 +593,7 @@ hips dashed) with their roof windows, and the links.
   area* (`add_space outdoor=true`) belongs to the site, not to a building: the ground level
   of every building reaches it, and the navigator lists it under *Outdoor areas and rooms of the
   site*. *Split at the walls across* (`split_wall`) cuts a wall where walls across it end or
-  cross; the parts stay apart until *Join in line* joins a wall with those in line with it again. A wall made thicker or thinner keeps the walls ending at it
+  cross; the parts stay apart until *Join in line* (`join_wall`) joins a wall with those in line with it again. Everything the editor does here has a command too: a pillar (`add_pillar`), a door moved onto another wall (`move_wall_door wall=`), the length of a wall of a room drawn from walls (`set_room_wall length=`). A wall made thicker or thinner keeps the walls ending at it
   joined; a wall moved stops before it would stand in a door or window of a wall it ends at or
   crosses. Devices never hang in a door or window (above or below one they may), devices on the
   outside of a wall sit on its outer face, cabinets keep out of moved walls. A device selected

@@ -150,3 +150,7 @@
   test drags the walls of a house at random and checks every drag.
 - A new project shows the site in the navigator with the heading of the outdoor areas and an
   entry *New building*, so that the grounds and a building are started there.
+- Everything the editor does with walls has a command for scripts and MCP too: `join_wall`
+  joins split walls again, `add_pillar` sets a pillar, `move_wall_door wall=` moves a door or
+  window onto another wall, and `set_room_wall length=` on a room drawn from walls moves the
+  wall of its level as its properties do.

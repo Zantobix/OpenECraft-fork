@@ -670,7 +670,7 @@ de tejado, y los enlaces.
   (`add_space outdoor=true`) pertenece al terreno, no a un edificio: el nivel de planta baja
   de cada edificio llega a ella, y el navegador la muestra bajo *Áreas exteriores y salas del
   terreno*. *Separar en las paredes transversales* (`split_wall`) corta una pared donde terminan
-  o la cruzan paredes transversales; las partes quedan separadas hasta que *Unir en línea* vuelve a unir una pared con las que están en línea con ella. Una pared más gruesa o más
+  o la cruzan paredes transversales; las partes quedan separadas hasta que *Unir en línea* (`join_wall`) vuelve a unir una pared con las que están en línea con ella. Todo lo que hace aquí el editor existe también como comando: un pilar (`add_pillar`), una puerta movida a otra pared (`move_wall_door wall=`), la longitud de una pared de una sala hecha de paredes (`set_room_wall length=`). Una pared más gruesa o más
   delgada mantiene unidas las paredes que terminan en ella; una pared movida se detiene antes de
   quedar en una puerta o ventana de una pared en la que termina o que cruza. Los equipos nunca
   cuelgan en una puerta o ventana (encima o debajo sí), los del exterior de una pared quedan en su

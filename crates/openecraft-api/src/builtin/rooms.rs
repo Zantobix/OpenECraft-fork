@@ -411,6 +411,17 @@ fn set_room_wall(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let ri = room_index(prj, a.req("room"))?;
         let wall = (int_in(a, "wall", 1, NO_LIMIT)?.unwrap_or(1) - 1) as usize;
+        // A room of a level drawn from walls has no outline of its own: the wall of the
+        // level moves, as in its properties (R22.1).
+        if prj.layout.enclosures[ri].space != 0 {
+            if a.num("offset").is_some() {
+                return Err(tr("This room is closed in by the walls of its level: move the wall with move_wall").to_string());
+            }
+            if let Some(length) = a.num("length") {
+                panel::walls::set_room_wall_length(prj, ri, wall, length)?;
+            }
+            return Ok(room_json(prj, ri));
+        }
         let e = &mut prj.layout.enclosures[ri];
         let mut corners = panel::outline(e);
         if let Some(offset) = a.num("offset") {

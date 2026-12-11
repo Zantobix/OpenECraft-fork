@@ -127,9 +127,6 @@ fn length_and_angle(ui: &mut egui::Ui, prj: &mut Project, level: u64, w: &Buildi
     Ok(())
 }
 
-/// The side of a new pillar, mm (R15.8).
-const PILLAR: f32 = 300.0;
-
 /// The readout beside the pointer while a piece is drawn (as in vector drawing programs):
 /// its length, angle and the offsets along x and z.
 pub(super) fn measure_label(a: P, b: P) -> String {
@@ -500,7 +497,7 @@ impl PanelUi {
                     self.pen_end();
                 } else if let (true, Some(q), PenKind::Pillar) = (resp.clicked_by(PointerButton::Primary), plan, self.pen_kind) {
                     // A pillar where clicked, square, on the grid (R15.8).
-                    let t = self.wall_thickness.unwrap_or(PILLAR);
+                    let t = self.wall_thickness.unwrap_or(walls::PILLAR);
                     let c = p(guides.snap(0, q.x, snap_tol), guides.snap(1, q.y, snap_tol));
                     self.status = match walls::add_wall(prj, level, [c.x - t / 2.0, c.y], [c.x + t / 2.0, c.y], t) {
                         Ok(id) => {

@@ -93,8 +93,14 @@ pub static COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "move_wall_door",
-        help: tr_const!("Moves a door, window, wall penetration or building entry along its wall: its start mm from the start of the wall"),
-        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)")), param("at", Kind::Num, tr_const!("Start of the opening along the wall, mm from its first end"))],
+        help: tr_const!("Moves a door, window, wall penetration or building entry along its wall, or onto another wall: its start mm from the start of the wall"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("id", Kind::Int, tr_const!("Id of the door or window (as listed by list_walls)")),
+            param("at", Kind::Num, tr_const!("Start of the opening along the wall, mm from its first end")),
+            optional("wall", Kind::Int, tr_const!("Another wall to move it onto (its id as listed by list_walls); at is then along that wall")),
+        ],
         run: |c, a| c.edit(|prj| move_wall_door(prj, a)),
     },
     CtxSpec {
@@ -102,6 +108,24 @@ pub static COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Splits a wall where walls across it end at it or cross it; the parts stay apart, not joined in line again"),
         params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("wall", Kind::Int, WALL)],
         run: |c, a| c.edit(|prj| split_wall(prj, a)),
+    },
+    CtxSpec {
+        name: "join_wall",
+        help: tr_const!("Joins a wall again with the walls in line with it that it touches (or reaches through walls across it), undoing split_wall; gives how many it joined"),
+        params: &[param("building", Kind::Str, BUILDING), param("level", Kind::Str, LEVEL), param("wall", Kind::Int, WALL)],
+        run: |c, a| c.edit(|prj| join_wall(prj, a)),
+    },
+    CtxSpec {
+        name: "add_pillar",
+        help: tr_const!("Sets a square pillar on a level, centred at x / z: a short wall as thick as it is long"),
+        params: &[
+            param("building", Kind::Str, BUILDING),
+            param("level", Kind::Str, LEVEL),
+            param("x", Kind::Num, X),
+            param("z", Kind::Num, Z),
+            optional("size", Kind::Num, tr_const!("Side of the pillar in mm (default 300)")),
+        ],
+        run: |c, a| c.edit(|prj| add_pillar(prj, a)),
     },
     CtxSpec {
         name: "set_wall_door",
@@ -473,8 +497,33 @@ fn remove_fence(prj: &mut Project, a: &Args) -> Result<Value, String> {
 
 fn move_wall_door(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let level = level_arg(prj, a)?;
-    walls::move_opening(prj, level, wall_id(a, "id")?, a.num("at").unwrap_or_default())?;
+    let (id, at) = (wall_id(a, "id")?, a.num("at").unwrap_or_default());
+    match a.int("wall") {
+        Some(_) => walls::opening_to_wall(prj, level, id, wall_id(a, "wall")?, at.max(0.0))?,
+        None => walls::move_opening(prj, level, id, at)?,
+    }
     Ok(walls_json(prj, level))
+}
+
+fn join_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let joined = walls::join_wall(prj, level, wall_id(a, "wall")?)?;
+    let mut v = walls_json(prj, level);
+    v["joined"] = json!(joined);
+    Ok(v)
+}
+
+fn add_pillar(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let level = level_arg(prj, a)?;
+    let t = a.num("size").unwrap_or(walls::PILLAR);
+    if t.is_nan() || t <= 0.0 {
+        return Err(tr("size must be more than 0").to_string());
+    }
+    let (x, z) = (a.num("x").unwrap_or(0.0), a.num("z").unwrap_or(0.0));
+    let id = walls::add_wall(prj, level, [x - t / 2.0, z], [x + t / 2.0, z], t)?;
+    let mut v = walls_json(prj, level);
+    v["pillar"] = json!(id);
+    Ok(v)
 }
 
 fn split_wall(prj: &mut Project, a: &Args) -> Result<Value, String> {
