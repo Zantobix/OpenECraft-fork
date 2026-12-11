@@ -704,7 +704,13 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
             let kept: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let mut list = tinted(&list, row, chosen.and_then(|c| kept.iter().position(|i| *i == c)), true);
-            list.iter_mut().for_each(|b| b.repeat.clear());
+            for b in &mut list {
+                // Taken over and repeated per piece (R38.11): the pattern of the copies.
+                if b.color == Mark::Inherited.key() && !b.repeat.trim().is_empty() {
+                    b.color = Mark::Repeated.key();
+                }
+                b.repeat.clear();
+            }
             list
         }
         Shown::Preview(p) => {

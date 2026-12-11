@@ -334,3 +334,17 @@ fn the_colour_a_value_gives_a_body_is_set_and_taken_back_with_the_value() {
     }).collect();
     assert!(texts.iter().any(|t| t == "Changed by values"), "the change of another value is seen: {texts:?}");
 }
+
+#[test]
+fn the_context_repeated_per_piece_has_the_pattern_of_the_copies() {
+    // Review R38.11: on the drawing area too, what is repeated per piece is told apart.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let per = Body { repeat: "count".into(), step: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
+    let usb = Body { when: vec!["usb".into()], at: [0.0, 30.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = vec![per, usb];
+    families::define(&mut prj, f).unwrap();
+    let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Canvas { context: true }).unwrap();
+    assert!(m.colors.contains(&Mark::Repeated.accent()) && !m.colors.contains(&Mark::Inherited.accent()));
+}

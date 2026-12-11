@@ -595,6 +595,7 @@ impl App {
                         // the number, `{count}` as written, no copies (R37.12).
                         let around = if se.canvas.context { lay::around_of(&u.prims, &u.layers, layer, &variants, &active_now) } else { Vec::new() };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
+                        se.repeated_under = sources.iter().map(|e| e.as_ref().is_some_and(|e| !e.layer.is_empty() && u.layers.iter().any(|l| l.key == e.layer && l.repeat.is_some()))).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         if se.row != Row::Base && se.canvas.context {
                             under.extend(pins_around(u, layer, &look, &active_now));
@@ -615,6 +616,7 @@ impl App {
                         se.changed_from = own;
                         on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
                         se.changed_from = None;
+                        se.repeated_under.clear();
                         // Elements deleted from the common graphics or a variant: what the
                         // options hide follows.
                         let deleted = std::mem::take(&mut se.deleted);

@@ -222,6 +222,9 @@ pub struct SymbolEditor {
     /// While a value is edited: from which element on the elements of its layer on the
     /// drawing area are those of others it changes (review R38.10), marked so.
     pub changed_from: Option<usize>,
+    /// Which elements of the context of the drawing area are of layers repeated per piece
+    /// (review R38.11), marked so; empty: none.
+    pub repeated_under: Vec<bool>,
     /// The selection being turned as a whole: as it was, the middle it turns about and
     /// the turn of the pointer.
     pub group_turn: Option<(symlib::selection::Clip, P, Turn)>,
@@ -243,7 +246,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None, repeated_under: Vec::new() }
     }
 }
 
@@ -1445,8 +1448,10 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let inst = symbol_preview(u);
     // The context (review R37.11): the rest of the base configuration marked as taken over
     // (R38.17), not to be chosen; `{count}` stays as written and no copies are drawn (R37.12).
-    if !under.is_empty() {
-        render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Inherited }, under, &inst, Ink::Line);
+    for (i, q) in under.iter().enumerate() {
+        // Of a layer repeated per piece (R38.11): the pattern of the copies.
+        let mark = if se.repeated_under.get(i).copied().unwrap_or(false) { marks::Mark::Repeated } else { marks::Mark::Inherited };
+        render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark }, std::slice::from_ref(q), &inst, Ink::Line);
     }
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
