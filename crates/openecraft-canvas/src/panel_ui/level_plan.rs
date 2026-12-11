@@ -1519,14 +1519,15 @@ impl PanelUi {
         let area = Rect::from_min_max(rect.left_top() + vec2(8.0, 40.0), rect.right_top() + vec2(-8.0, 72.0));
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::right_to_left(egui::Align::Center)));
         egui::Frame::popup(child.style()).show(&mut child, |ui| {
+            // (Laid out from the right: added last to first, read "Catch on: Grid, In line, Wall ends".)
             ui.horizontal(|ui| {
-                ui.label(tr("Catch on"));
-                ui.checkbox(&mut self.snap_grid, tr("Grid")).on_hover_text(tr("Corners and walls drawn or dragged catch on the lines of the grid near the pointer"));
-                ui.checkbox(&mut self.snap_flucht, tr("In line")).on_hover_text(tr("Corners and walls drawn or dragged catch in line with the faces and axes of the other walls"));
                 let mut catch = !self.ends_free;
                 if ui.checkbox(&mut catch, tr("Wall ends")).on_hover_text(tr("A wall drawn ends on the end of another wall near the pointer, at whatever angle")).changed() {
                     self.ends_free = !catch;
                 }
+                ui.checkbox(&mut self.snap_flucht, tr("In line")).on_hover_text(tr("Corners and walls drawn or dragged catch in line with the faces and axes of the other walls"));
+                ui.checkbox(&mut self.snap_grid, tr("Grid")).on_hover_text(tr("Corners and walls drawn or dragged catch on the lines of the grid near the pointer"));
+                ui.label(tr("Catch on"));
             });
         });
     }
