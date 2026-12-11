@@ -21,7 +21,7 @@ use openecraft_i18n::{tr, tr_fmt};
 pub mod anchors;
 pub mod grounds;
 mod nodes;
-pub use anchors::{add_anchor, add_fence, anchors, fence_points, fence_to_wall, move_anchor, move_fence_point, remove_anchor, remove_fence, wall_to_fence, FENCE, FENCE_HEIGHT};
+pub use anchors::{add_anchor, add_fence, anchors, corner_angle, fence_points, fence_to_wall, move_anchor, move_fence_point, remove_anchor, remove_fence, wall_to_fence, FENCE, FENCE_HEIGHT};
 
 /// Thickness of a new outer wall and of a new inner wall, mm.
 pub const OUTER_WALL: f32 = 365.0;

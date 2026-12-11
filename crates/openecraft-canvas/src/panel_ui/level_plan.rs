@@ -1330,34 +1330,14 @@ impl PanelUi {
             }
             // The angle between the walls at the corner dragged (R20.1: the one in the middle
             // was missing): the smaller one between the two that meet there.
-            if let Dragged::Anchor(p) = drag.what {
+            if let Dragged::Anchor(_) = drag.what {
                 let px = 1.0 / zoom.max(1e-6);
-                // The corner now: the wall end nearest the pointer (the walls at a dragged corner
-                // are split and joined anew while dragging, so their ids change, R20.1); each wall
-                // ending there, its direction away from it.
-                let to = plan.map_or([p.x, p.y], |q| [q.x, q.y]);
-                let corner = lv
-                    .walls
-                    .iter()
-                    .flat_map(|w| [w.a, w.b])
-                    .min_by(|x, y| (x[0] - to[0]).hypot(x[1] - to[1]).total_cmp(&(y[0] - to[0]).hypot(y[1] - to[1])));
-                let rays: Vec<([f32; 2], f32)> = corner
-                    .filter(|c| (c[0] - to[0]).hypot(c[1] - to[1]) < 40.0 * px)
-                    .map(|c| {
-                        lv.walls
-                            .iter()
-                            .filter_map(|w| {
-                                let far = if (w.a[0] - c[0]).hypot(w.a[1] - c[1]) < 1.0 {
-                                    w.b
-                                } else if (w.b[0] - c[0]).hypot(w.b[1] - c[1]) < 1.0 {
-                                    w.a
-                                } else {
-                                    return None;
-                                };
-                                Some((c, (far[1] - c[1]).atan2(far[0] - c[0])))
-                            })
-                            .collect()
-                    })
+                // The corner where it is now (the walls there are split and joined anew while
+                // dragging, so their ids change) and the two walls meeting there (R20.1).
+                let rays: Vec<([f32; 2], f32)> = self
+                    .level_anchor
+                    .and_then(|at| walls::corner_angle(&lv.walls, [at.x, at.y]))
+                    .map(|(c, t0, t1)| vec![(c, t0), (c, t1)])
                     .unwrap_or_default();
                 if let [(c, t0), (_, t1)] = rays[..] {
                     let mut sweep = t1 - t0;

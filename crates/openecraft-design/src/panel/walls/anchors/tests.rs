@@ -439,3 +439,26 @@ fn a_window_front_turns_upright_at_a_corner_dragged() {
     assert!((front.length() - 1500.0).abs() < 1.0, "{}", front.length());
     assert!(front.openings.iter().all(|o| o.at >= -0.5 && o.at + o.width <= front.length() + 0.5), "its glass fits: {:?}", front.openings);
 }
+
+#[test]
+fn the_angle_at_a_corner_is_that_of_the_two_walls_meeting_there() {
+    // A wall ending at the outer face of the other (the ends are not one point, R20.1).
+    let t = 365.0;
+    let top = BuildingWall { id: 1, a: [0.0, 0.0], b: [10000.0 + t / 2.0, 0.0], thickness: t, openings: Vec::new(), apart: false, facade: 0.0, bound: false, glass: false, fence: false };
+    let side = BuildingWall { id: 2, a: [10000.0, -t / 2.0], b: [10000.0, 5000.0], thickness: t, ..top.clone() };
+    let (c, t0, t1) = corner_angle(&[top.clone(), side.clone()], top.b).expect("two walls meet");
+    assert!((c[0] - 10000.0).abs() < 0.5 && c[1].abs() < 0.5, "{c:?}");
+    assert!(((t1 - t0).abs().to_degrees() - 90.0).abs() < 0.1, "{t0} {t1}");
+    // Turned: the side wall slanted, the angle follows.
+    let slanted = BuildingWall { b: [10000.0 + 5000.0, 5000.0], ..side };
+    let (_, t0, t1) = corner_angle(&[top.clone(), slanted], top.b).unwrap();
+    let mut d = (t1 - t0).to_degrees().abs();
+    if d > 180.0 {
+        d = 360.0 - d;
+    }
+    // Back along the top wall and out at about 46 degrees: 134 degrees between them.
+    let want = 180.0 - (5000.0f32 + t / 2.0).atan2(5000.0).to_degrees();
+    assert!((d - want).abs() < 0.5, "{d} {want}");
+    // A free end has none.
+    assert!(corner_angle(std::slice::from_ref(&top), top.a).is_none());
+}

@@ -41,6 +41,29 @@ fn corner(walls: &[BuildingWall], at: [f32; 2]) -> Vec<(usize, bool)> {
     out
 }
 
+/// The angle at corner `at` where exactly two walls meet (R20.1: shown while the corner is
+/// dragged): the point their axes cross and the direction of each wall away from it, in
+/// radians; `None` at a free end or where more walls meet. The ends need not be one point,
+/// as where a wall ends at the outer face of the other.
+pub fn corner_angle(walls: &[BuildingWall], at: [f32; 2]) -> Option<([f32; 2], f32, f32)> {
+    let [(i, ia), (j, ja)] = corner(walls, at)[..] else {
+        return None;
+    };
+    let (u, v) = (&walls[i], &walls[j]);
+    let (pu, fu) = if ia { (u.a, u.b) } else { (u.b, u.a) };
+    let (pv, fv) = if ja { (v.a, v.b) } else { (v.b, v.a) };
+    let (du, dv) = ([fu[0] - pu[0], fu[1] - pu[1]], [fv[0] - pv[0], fv[1] - pv[1]]);
+    let cross = du[0] * dv[1] - du[1] * dv[0];
+    // Where the axes cross (in line: at the end dragged).
+    let c = if cross.abs() < 1e-6 * du[0].hypot(du[1]) * dv[0].hypot(dv[1]) {
+        pu
+    } else {
+        let t = ((pv[0] - pu[0]) * dv[1] - (pv[1] - pu[1]) * dv[0]) / cross;
+        [pu[0] + du[0] * t, pu[1] + du[1] * t]
+    };
+    Some((c, (fu[1] - c[1]).atan2(fu[0] - c[0]), (fv[1] - c[1]).atan2(fv[0] - c[0])))
+}
+
 /// The anchor points of the walls of a level: one end of every corner (the ends of walls
 /// meeting there count once, R13.4), every free end.
 pub fn anchors(walls: &[BuildingWall]) -> Vec<[f32; 2]> {
