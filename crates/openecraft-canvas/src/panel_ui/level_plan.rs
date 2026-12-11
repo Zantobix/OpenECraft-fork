@@ -1307,10 +1307,17 @@ impl PanelUi {
                 });
                 *ghost = Some((key, to));
             }
-            let target = ghost.as_ref().and_then(|g| g.1).unwrap_or([q.x, q.y]);
-            painter.line_segment([to_screen([q.x, q.y]), to_screen(target)], Stroke::new(1.0, pal.ghost));
-            painter.circle_filled(to_screen(target), 2.4 * symbol_zoom, pal.selected.gamma_multiply(0.35));
-            painter.circle_stroke(to_screen(target), 2.4 * symbol_zoom, Stroke::new(1.5, pal.selected));
+            // Only where it can go (R18.1): there, else a cross at the pointer.
+            if let Some(target) = ghost.as_ref().and_then(|g| g.1) {
+                painter.line_segment([to_screen([q.x, q.y]), to_screen(target)], Stroke::new(1.0, pal.ghost));
+                painter.circle_filled(to_screen(target), 2.4 * symbol_zoom, pal.selected.gamma_multiply(0.35));
+                painter.circle_stroke(to_screen(target), 2.4 * symbol_zoom, Stroke::new(1.5, pal.selected));
+            } else {
+                let (c, r) = (to_screen([q.x, q.y]), 2.4 * symbol_zoom * 0.7);
+                let bad = Stroke::new(2.0, pal.error);
+                painter.line_segment([c + vec2(-r, -r), c + vec2(r, r)], bad);
+                painter.line_segment([c + vec2(-r, r), c + vec2(r, -r)], bad);
+            }
         }
         // A wall being drawn.
         if let (Some(a), Some(q)) = (self.wall_points.last().copied(), plan) {

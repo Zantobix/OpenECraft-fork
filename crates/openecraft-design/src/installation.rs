@@ -613,7 +613,9 @@ pub fn move_preview(prj: &Project, ri: usize, item: u64, at: [f32; 2]) -> Option
     let poses = panel::site_poses(prj);
     let height = placed(prj, &poses, ri, &old)?.height;
     let to = target_room(prj, ri, &old, at);
-    let pv = preview(prj, to, &old.part, at, (old.face != Face::Roof).then_some(height)).ok()?;
+    let mut pv = preview(prj, to, &old.part, at, (old.face != Face::Roof).then_some(height)).ok()?;
+    // Where it goes when let go: beside a door or window it would hang in (R18.1).
+    panel::off_openings(&prj.layout.enclosures[to], &mut pv);
     Some((to, placed(prj, &poses, to, &pv)?))
 }
 

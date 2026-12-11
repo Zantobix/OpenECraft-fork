@@ -674,11 +674,15 @@ fn a_device_never_hangs_in_a_door_but_may_sit_above_it() {
     let low = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 100.0], Some(300.0)).unwrap();
     let high = crate::installation::place_at(&mut prj, wz, "GEN.SOCKET-F-UP", [3000.0, 100.0], Some(2300.0)).unwrap();
     let x_of = |prj: &Project, id: u64| { let e = &prj.layout.enclosures[wz]; let it = e.item(id).unwrap(); crate::installation::placed(prj, &crate::panel::site_poses(prj), wz, it).unwrap().at[0] };
+    // R18.1: the preview while dragging shows it beside the door, where it goes.
+    let (_, pv) = crate::installation::move_preview(&prj, wz, low, [1450.0, 100.0]).unwrap();
+    assert!(!(1000.0..=1900.0).contains(&pv.at[0]), "preview not in the door: {}", pv.at[0]);
     // Both dragged into the middle of the door.
     crate::installation::move_item(&mut prj, wz, low, [1450.0, 100.0]).unwrap();
     crate::installation::move_item(&mut prj, wz, high, [1450.0, 100.0]).unwrap();
     let xl = x_of(&prj, low);
     assert!(!(1000.0..=1900.0).contains(&xl), "not in the door: {xl}");
+    assert!((xl - pv.at[0]).abs() < 1.0, "where the preview showed: {xl} {}", pv.at[0]);
     assert!((x_of(&prj, high) - 1450.0).abs() < 60.0, "above it it stays: {}", x_of(&prj, high));
 }
 
