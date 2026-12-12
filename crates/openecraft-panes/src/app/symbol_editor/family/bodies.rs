@@ -183,10 +183,12 @@ pub fn own_body(b: &Body, row: &Row) -> bool {
 }
 
 /// Whether value `k` changes body `b` (review R38.10): its colour (R38.13), or a number of
-/// it (moved out, repeated, moved, grown, its steps) names the value.
+/// it (moved out, moved, grown, its steps) names the value. How often it is repeated does
+/// not change the body (review R42.2: the flush box repeated `count+spd` times is the same
+/// box; the value only adds a copy of it).
 pub fn changed_by(b: &Body, k: &str) -> bool {
     let names = |e: &str| e.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|t| t == k);
-    b.changes.iter().any(|c| mentions(&c.when, k)) || [&b.raise, &b.repeat, &b.shift, &b.grow].into_iter().chain(b.steps.iter()).any(|e| names(e))
+    b.changes.iter().any(|c| mentions(&c.when, k)) || [&b.raise, &b.shift, &b.grow].into_iter().chain(b.steps.iter()).any(|e| names(e))
 }
 
 /// Whether body `b` is one the value row `row` edits changes without having it (review

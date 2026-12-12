@@ -220,3 +220,6 @@
   longer loses the value it depends on.
 - Symbol editor: the text box of a text no longer covers the row below it (*Position*)
   beside the menu of the variables.
+- Symbol editor: a body repeated once more for a value (the flush box of the socket
+  outlet, repeated `count+spd` times) is no longer hatched as changed by that value; it
+  is marked as taken over like the other bodies the value leaves alone.

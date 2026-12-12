@@ -461,3 +461,19 @@ fn a_body_put_after_the_pieces_is_moved_on_by_the_number() {
     apply(&mut list, &BodyOp::Repeat(0, Repeat::Once), Some(0));
     assert!(list[0].shift.is_empty());
 }
+
+#[test]
+fn a_body_repeated_once_more_for_a_value_is_not_changed_by_it() {
+    // Review R42.2: the flush box of the socket outlet is repeated `count+spd` times; with
+    // the surge protection edited it was hatched as changed, though no value changes it.
+    let k = "socket.schuko";
+    let prj = Project::default();
+    let all = families::bodies_of(&prj, k);
+    let flush = all.iter().find(|b| b.repeat == "count+spd").expect("the flush box of the built-in socket outlet");
+    let frame = all.iter().find(|b| b.grow == "count+spd-1" && b.when.is_empty()).expect("the frame");
+    let spd = Row::Option("spd".into());
+    assert!(!changed_body(flush, &spd), "repeated once more, not changed");
+    assert!(changed_body(frame, &spd), "the frame grows with the value: changed");
+    let tinted = tinted(std::slice::from_ref(flush), &spd, None, true);
+    assert_eq!(tinted[0].color, Mark::Inherited.key(), "taken over, as the other bodies the value leaves alone");
+}
