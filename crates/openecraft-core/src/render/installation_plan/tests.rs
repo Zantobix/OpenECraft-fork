@@ -671,13 +671,13 @@ fn a_plan_symbol_lies_on_the_wall_at_its_zero_point_and_its_lines_end_at_its_con
     }
     let def = prj.symbol(&key).unwrap();
     let k = LIBRARY_TO_PLAN;
-    let (o, pin) = crate::symlib::plan_points(&def, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
+    let (o, pin) = crate::symbols::plan_points(&def, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
     assert!(o.same(p(10.0, 0.0)) && pin.same(p(10.0, 2.0 * k)), "{o:?} {pin:?}");
     // Turned to a wall on the right, the point 2 mm into the room lies left of the wall.
-    let (_, pin) = crate::symlib::plan_points(&def, p(10.0, 0.0), Some(p(1.0, 0.0)), 1, k);
+    let (_, pin) = crate::symbols::plan_points(&def, p(10.0, 0.0), Some(p(1.0, 0.0)), 1, k);
     assert!(pin.same(p(10.0 - 2.0 * k, 0.0)), "{pin:?}");
     // The library symbol: its connection point is the point on the wall.
     let lib = prj.symbol("inst_socket").unwrap();
-    let (o, pin) = crate::symlib::plan_points(&lib, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
+    let (o, pin) = crate::symbols::plan_points(&lib, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
     assert!(o.same(p(10.0, 4.0 * k)) && pin.same(p(10.0, 0.0)), "{o:?} {pin:?}");
 }

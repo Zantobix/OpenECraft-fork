@@ -722,25 +722,6 @@ pub fn origin_to_wall(u: &mut UserSymbol) -> bool {
     true
 }
 
-/// Where a plan symbol `def` is drawn and where its lines end (review R40.1): its zero
-/// point, the point on the wall `at` (none: on the ceiling, its middle there) and the
-/// first connection point in plan coordinates, the symbol scaled by `k`, turned by `rot`
-/// quarter turns with its top towards the wall `up`. Older symbols stand
-/// [`crate::symbols::WALL_SETBACK`] mm from the wall; without connection points the lines
-/// end at `at`.
-pub fn plan_points(def: &SymbolDef, at: P, up: Option<P>, rot: u8, k: f32) -> (P, P) {
-    let back = if def.wall_origin { 0.0 } else { crate::symbols::WALL_SETBACK * k };
-    let o = match up {
-        Some(u) => P { x: at.x - u.x * back, y: at.y - u.y * back },
-        None => at,
-    };
-    let pin = def.pins.first().map_or(at, |x| {
-        let q = x.pos.transform(rot, false);
-        P { x: o.x + q.x * k, y: o.y + q.y * k }
-    });
-    (o, pin)
-}
-
 /// Moves a primitive by `d`.
 pub fn translate(prim: &mut Prim, d: P) {
     match prim {
