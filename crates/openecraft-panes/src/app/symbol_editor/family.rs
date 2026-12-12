@@ -1306,6 +1306,18 @@ pub fn mounting_drawn(mounting: Option<families::Mounting>, part: Option<&openec
 /// the wall and the mounting rail.
 pub const SEEN_THROUGH: [[u8; 3]; 2] = [openecraft_core::parts::reference::WALL, openecraft_core::parts::reference::RAIL];
 
+/// Family `key` with connection point `i` dragged onto `at` on the model (review R42.1: set
+/// freely as in 2D; coordinates of the bodies); `None` where it stays where it is (to the
+/// tenth of a millimetre it is stored to), so that a drag that does not move it changes nothing.
+pub fn dragged_connection(prj: &Project, key: &str, i: usize, at: [f32; 3]) -> Option<DeviceFamily> {
+    let tenth = |q: [f32; 3]| q.map(|v| (v * 10.0).round() as i64);
+    let now = families::connection_point(prj, key, i)?;
+    if tenth(now) == tenth(at) {
+        return None;
+    }
+    families::connection_moved(prj, key, i, Some(at))
+}
+
 /// The zero point set by a click on the model at `at` (zero point `before`): across the
 /// wall where clicked, rounded to 0.1 mm; the depth stays (a click hits the front of
 /// the device, which would put it into the wall), it is typed in its field.

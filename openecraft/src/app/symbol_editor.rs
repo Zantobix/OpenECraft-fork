@@ -727,7 +727,9 @@ impl App {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
                                         // Only while the zero point is picked (R38.1).
                                         axes: se.zero_pick.then_some([0.0; 3]),
-                                        snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
+                                        // Also while a connection point is chosen: dragged itself it
+                                        // snaps to them (review R42.1).
+                                        snaps: if se.zero_pick || se.connection.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
                                         // The arrows of a body only with the tool Move (R36.9); of a
                                         // connection point chosen always (review R41.2: it is only moved).
                                         gizmo: match se.connection {
@@ -784,7 +786,16 @@ impl App {
                                 }
                                 // An arrow of the body chosen dragged (R34.13): moved along its
                                 // axis, snapping to the points of the other bodies, else to 1 mm.
-                                if let (Some((axis, mm, going)), Some(k), Some(c)) = (view.moved, family_key.as_deref(), se.connection) {
+                                if let (Some((ray, snapped, _)), Some(k), Some(c)) = (view.point_dragged, family_key.as_deref(), se.connection) {
+                                    // The connection point dragged itself (review R42.1: set freely
+                                    // as in 2D): onto the point it snaps to, else onto the face
+                                    // under the pointer; off the model it stays where it is.
+                                    let zero = families::zero_of(prj, k);
+                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only).map(|(_, at)| at));
+                                    if let Some(own) = to.and_then(|at| dragged_connection(prj, k, c, at)) {
+                                        edits.push(Edit::Family(Box::new(own)));
+                                    }
+                                } else if let (Some((axis, mm, going)), Some(k), Some(c)) = (view.moved, family_key.as_deref(), se.connection) {
                                     // A connection point dragged by its arrow (review R41.2), live,
                                     // snapping to the points of the bodies, else to 0.5 mm.
                                     if let Some(now) = families::connection_point(prj, k, c) {

@@ -223,3 +223,6 @@
 - Symbol editor: a body repeated once more for a value (the flush box of the socket
   outlet, repeated `count+spd` times) is no longer hatched as changed by that value; it
   is marked as taken over like the other bodies the value leaves alone.
+- Symbol editor: a connection point chosen on the 3D model is dragged itself over the
+  faces of the model, snapping to their corners and middles, as in the 2D drawings; its
+  arrows still move it along one axis and its place can be typed.

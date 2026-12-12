@@ -699,3 +699,25 @@ fn the_text_box_of_a_text_does_not_cover_the_row_below() {
     }
     assert!(below.top() >= edit.bottom() - 0.5, "{edit:?} {below:?}");
 }
+
+#[test]
+fn a_connection_point_dragged_onto_a_face_of_the_model_lies_there() {
+    // Review R42.1: the 3D connection points are set freely as in 2D – dragged onto the
+    // model, where they stay; where they lie by themselves is only where they start.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let before = families::connection_point(&prj, k, 0).expect("L");
+    // A ray from in front of the model straight at the wall, through the middle of the
+    // first outlet (coordinates from the zero point, as the view gives them).
+    let zero = families::zero_of(&prj, k);
+    let ray = ([40.0 - zero[0], 40.0 - zero[1], 200.0], [0.0, 0.0, -1.0]);
+    let (_, at) = bodies::picked(&prj, k, ("1", &[]), ray, None).expect("the front of the socket outlet");
+    let own = dragged_connection(&prj, k, 0, at).expect("moved");
+    let mut moved = prj.clone();
+    families::define(&mut moved, own).unwrap();
+    let now = families::connection_point(&moved, k, 0).unwrap();
+    assert!((now[0] - 40.0).abs() < 0.1 && (now[1] - 40.0).abs() < 0.1, "{now:?}");
+    assert!(now[2] > 0.0 && now != before, "on the front, not where it lay by itself: {now:?} {before:?}");
+    // Dragged where it is already: nothing changes.
+    assert!(dragged_connection(&moved, k, 0, now).is_none());
+}

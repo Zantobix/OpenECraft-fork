@@ -461,7 +461,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
             edits.push(Edit::Family(Box::new(own)));
         }
     }
-    ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family; drag its arrows in the view to move it.")).weak().small()).wrap());
+    ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak().small()).wrap());
 }
 
 /// The names the conditions and numbers of the bodies of family `key` may use: its values

@@ -211,3 +211,12 @@ fn a_body_moved_in_a_large_model_is_drawn_anew_while_it_moves() {
     mesh.vertices[5][1] += 1.0;
     assert_ne!(mesh_key(&mesh), before);
 }
+
+#[test]
+fn a_chosen_point_is_dragged_on_its_ring_and_its_arrows_further_out() {
+    // Review R42.1: the point itself is dragged (set freely as in 2D) when the drag begins
+    // on its ring; further out its arrows are.
+    let s = egui::pos2(100.0, 100.0);
+    assert!(on_ring(s, egui::pos2(104.0, 103.0)));
+    assert!(!on_ring(s, egui::pos2(130.0, 100.0)));
+}

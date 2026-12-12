@@ -111,6 +111,10 @@ pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
     mesh_view_picking(ui, mesh, size).drawn
 }
 
+/// A drag of a connection point itself: the ray through the pointer, the snap point near
+/// it and whether the drag goes on ([`MeshView::point_dragged`]).
+pub type PointDrag = (([f32; 3], [f32; 3]), Option<[f32; 3]>, bool);
+
 /// What [`mesh_view_picking`] did.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct MeshView {
@@ -127,6 +131,11 @@ pub struct MeshView {
     /// The point of [`Overlay::points`] clicked (review R41.2: a connection point chosen on
     /// the model); then [`MeshView::clicked`] is `None`.
     pub point: Option<usize>,
+    /// The point [`Overlay::chosen_point`] dragged itself, not by an arrow (review R42.1:
+    /// set freely as in 2D): the ray through the pointer (eye and direction, as
+    /// [`MeshView::clicked`]), the point of [`Overlay::snaps`] the pointer is near, the
+    /// drag still going on (`false`: let go in this frame).
+    pub point_dragged: Option<PointDrag>,
 }
 
 /// What a view of a model of the symbol editor draws over it and offers (reviews R34.1,
@@ -247,6 +256,12 @@ pub fn along(drag: egui::Vec2, arrow: egui::Vec2, len: f32) -> f32 {
     drag.dot(arrow / l) * len / l
 }
 
+/// Whether the pointer `at` is on the ring of a named point drawn at `s` (review R42.1: the
+/// point is dragged there; further out its arrows are).
+pub fn on_ring(s: egui::Pos2, at: egui::Pos2) -> bool {
+    s.distance(at) <= 7.0
+}
+
 /// The distance of `p` from the segment `a`–`b`.
 fn to_segment(p: egui::Pos2, a: egui::Pos2, b: egui::Pos2) -> f32 {
     let ab = b - a;
@@ -321,15 +336,24 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
                 .collect()
         })
         .unwrap_or_default();
+    // The chosen point dragged itself (review R42.1): taken when the drag begins on its ring.
+    let point_grab_id = id.with("point_grab");
+    let mut point_grab: bool = ui.data(|d| d.get_temp(point_grab_id)).unwrap_or(false);
+    let chosen_at = overlay.chosen_point.and_then(|i| overlay.points.get(i)).and_then(|(q, _)| cam0.project(centre_of, *q)).map(|(s, _)| s);
     if resp.drag_started() {
         if let Some(at) = resp.interact_pointer_pos() {
-            if let Some(&(k, ..)) = arrows.iter().filter(|(_, a, b, _)| to_segment(at, *a, *b) < 7.0).min_by(|x, y| to_segment(at, x.1, x.2).total_cmp(&to_segment(at, y.1, y.2))) {
+            if chosen_at.is_some_and(|s| on_ring(s, at)) {
+                point_grab = true;
+            } else if let Some(&(k, ..)) = arrows.iter().filter(|(_, a, b, _)| to_segment(at, *a, *b) < 7.0).min_by(|x, y| to_segment(at, x.1, x.2).total_cmp(&to_segment(at, y.1, y.2))) {
                 grab = Some((k, at, fitted));
             }
         }
     }
     let mut moved = None;
-    if let Some((k, from, _)) = grab {
+    let point_going = point_grab && (resp.dragged() || ui.input(|i| i.pointer.primary_down()));
+    if point_grab {
+        // The view stays put while the point is dragged.
+    } else if let Some((k, from, _)) = grab {
         let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(from);
         let mm = arrows.iter().find(|a| a.0 == k).map_or(0.0, |(_, a, b, len)| along(now - from, *b - *a, *len));
         let going = resp.dragged() || ui.input(|i| i.pointer.primary_down());
@@ -395,6 +419,16 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         None
     };
     let snapped = near.filter(|_| clicked.is_some()).map(|(q, _)| q);
+    let point_dragged = if point_grab {
+        let at = ui.input(|i| i.pointer.interact_pos()).or(resp.hover_pos());
+        at.map(|p| ((cam.eye, cam.ray(p - view.center())), near.map(|(q, _)| q), point_going))
+    } else {
+        None
+    };
+    if point_grab && !point_going {
+        point_grab = false;
+    }
+    ui.data_mut(|d| d.insert_temp(point_grab_id, point_grab));
     // The axes of the zero point drawn with the model, hidden by it (R38.1).
     let axis_len = axes_length(fitted);
     let with = overlay.axes.map(|o| with_axes(mesh, o, axis_len));
@@ -441,6 +475,9 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
             }
         }
     }
+    if point_grab || resp.hover_pos().zip(chosen_at).is_some_and(|(h, s)| on_ring(s, h)) {
+        ui.ctx().set_cursor_icon(if point_grab { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab });
+    }
     let hover_arrow = resp.hover_pos().and_then(|h| arrows.iter().find(|(_, a, b, _)| to_segment(h, *a, *b) < 7.0).map(|x| x.0));
     for (k, a, b, _) in &arrows {
         let strong = grab.is_some_and(|g| g.0 == *k) || hover_arrow == Some(*k);
@@ -482,7 +519,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).
