@@ -76,6 +76,20 @@ pub struct SymbolLayer {
     /// all outlets).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grow: Option<P>,
+    /// Drawn once after the pieces (concept v2 0.2, "after the pieces"): moved by this much
+    /// for each piece more than one (a closing frame behind the last outlet).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<P>,
+    /// The condition the layer is drawn under (concept v2 3.2: the same terms as the
+    /// condition of a body, `ip55`, `!surface`, `ip44|ip55`, `count>=2`, a constant); empty:
+    /// the one its key and role give ([`condition`]). A layer with a condition of its own
+    /// is drawn whenever it holds, whatever the variant and the options chosen otherwise.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<String>,
+    /// A group made by the user (concept v2 0.8): it keeps its name and stays when it is
+    /// empty; its condition is that of all its elements.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub group: bool,
 }
 
 /// How an option changes an element of a variant: moved by `shift` and turned and sized
@@ -474,7 +488,156 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
             }
         }
     }
+    // Layers with a condition of their own (concept v2 3.2).
+    if layers.iter().any(|l| !l.when.is_empty()) {
+        let values = values_of(layers, variant, options);
+        for (i, l) in layers.iter().enumerate().filter(|(_, l)| !l.when.is_empty()) {
+            on[i] = openecraft_parts::bodies::holds(&l.when, &values);
+        }
+    }
     (0..layers.len()).filter(|i| on[*i]).collect()
+}
+
+/// What the conditions of layers see for a variant and options (concept v2 3.2): `count`
+/// (the number the variant is, else 1), the variant chosen and each option (and constant
+/// named among them, `name` or `name=value`) as 1.
+pub fn values_of(layers: &[SymbolLayer], variant: &str, options: &[String]) -> openecraft_parts::bodies::Values {
+    let mut v = openecraft_parts::bodies::Values::new();
+    v.insert("count".into(), count(variant).unwrap_or(1) as f32);
+    if let Some(l) = variant_of(layers, variant) {
+        v.insert(l.key.clone(), 1.0);
+    } else if !variant.is_empty() && count(variant).is_none() {
+        v.insert(variant.to_string(), 1.0);
+    }
+    for o in options {
+        match o.split_once('=') {
+            Some((k, n)) => {
+                v.insert(k.trim().to_string(), n.trim().parse().unwrap_or(0.0));
+            }
+            None => {
+                v.insert(o.clone(), 1.0);
+            }
+        }
+    }
+    v
+}
+
+/// The condition layer `l` is drawn under, as the terms of a body's condition (concept v2
+/// 3.2): its own, else `count>n` for a layer of the number, the key of an option (with the
+/// variant it is drawn for), the key of a variant. `None` for a variant layer, whose
+/// drawing builds on other variants and cannot be said as a condition alone.
+pub fn condition(l: &SymbolLayer) -> Option<Vec<String>> {
+    if !l.when.is_empty() {
+        return Some(l.when.clone());
+    }
+    match l.role {
+        LayerRole::Variant => None,
+        LayerRole::Option => {
+            if let Some(n) = count_above(&l.key) {
+                return Some(vec![format!("count>{n}")]);
+            }
+            let mut out = vec![l.key.clone()];
+            if !l.variant.is_empty() {
+                out.push(l.variant.clone());
+            }
+            Some(out)
+        }
+    }
+}
+
+/// How the elements of a layer follow the number of the device (concept v2 0.2), the same
+/// four ways as a body.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Repeat {
+    #[default]
+    Once,
+    PerPiece,
+    Grows,
+    After,
+}
+
+/// How layer `l` follows the number, with its offset.
+pub fn repeat_of(l: &SymbolLayer) -> (Repeat, P) {
+    match (l.repeat, l.grow, l.after) {
+        (Some(s), _, _) => (Repeat::PerPiece, s),
+        (_, Some(g), _) => (Repeat::Grows, g),
+        (_, _, Some(a)) => (Repeat::After, a),
+        _ => (Repeat::Once, P::default()),
+    }
+}
+
+/// Lets layer `l` follow the number as `r` with offset `by`.
+pub fn set_repeat(l: &mut SymbolLayer, r: Repeat, by: P) {
+    l.repeat = (r == Repeat::PerPiece).then_some(by);
+    l.grow = (r == Repeat::Grows).then_some(by);
+    l.after = (r == Repeat::After).then_some(by);
+}
+
+/// The key of a layer of a condition of its own (concept v2 3.2): `?1`, `?2`, …
+pub const WHEN_LAYER: char = '?';
+
+/// The layer of `u` drawn under condition `when` that follows the number as `r` with offset
+/// `by` (concept v2 3.2: one layer for each condition and way of repeating), put in when it
+/// is not there; gives its index, `None` for no condition repeated once (the common
+/// graphics). A plain option layer serves its own key (`[ip55]` drawn once: layer `ip55`).
+pub fn layer_for(layers: &mut Vec<SymbolLayer>, when: &[String], r: Repeat, by: P) -> Option<usize> {
+    let when: Vec<String> = when.iter().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect();
+    if when.is_empty() && r == Repeat::Once {
+        return None;
+    }
+    let same_repeat = |l: &SymbolLayer| {
+        let (lr, lb) = repeat_of(l);
+        lr == r && (r == Repeat::Once || (lb.x - by.x).abs() < 1e-4 && (lb.y - by.y).abs() < 1e-4)
+    };
+    if let Some(i) = layers.iter().position(|l| !l.group && condition(l).is_some_and(|c| c == when) && l.variant.is_empty() && !l.replaces && same_repeat(l)) {
+        return Some(i);
+    }
+    let n = (1..).find(|n| !layers.iter().any(|l| l.key == format!("{WHEN_LAYER}{n}"))).unwrap_or(1);
+    let mut l = SymbolLayer { key: format!("{WHEN_LAYER}{n}"), name: when.join(" · "), role: LayerRole::Option, when: if when.is_empty() { vec![] } else { when }, ..Default::default() };
+    // A layer repeated without a condition is drawn always.
+    if l.when.is_empty() {
+        l.when = vec![ALWAYS.into()];
+    }
+    set_repeat(&mut l, r, by);
+    layers.push(l);
+    Some(layers.len() - 1)
+}
+
+/// The term that always holds: the condition of a layer drawn always that is not the
+/// common graphics (a group without a condition, an element repeated without one).
+pub const ALWAYS: &str = "count>=1";
+
+/// Condition `when` as a user sees it: without [`ALWAYS`].
+pub fn shown_condition(when: &[String]) -> Vec<String> {
+    when.iter().filter(|t| t.trim() != ALWAYS).cloned().collect()
+}
+
+/// Element `index` of layer `from` (`None`: the common graphics) put under condition `when`
+/// and repeated as `r` by `by` (concept v2 3.2, 3.4): moved to the layer of that condition
+/// and repetition, made when it is not there; layers of a condition of their own left
+/// empty go. Gives the layer it is on now and its index there.
+pub fn set_element_condition(base: &mut Vec<Prim>, ids: &mut Vec<String>, layers: &mut Vec<SymbolLayer>, (from, index): (Option<usize>, usize), when: &[String], (r, by): (Repeat, P)) -> Option<(Option<usize>, usize)> {
+    let to = layer_for(layers, when, r, by);
+    let at = if from == to { index } else { move_element(base, ids, layers, (from, index), to)? };
+    let key = to.map(|t| layers[t].key.clone());
+    drop_empty(layers);
+    let to = key.and_then(|k| layers.iter().position(|l| l.key == k && (l.role == LayerRole::Option)));
+    Some((to, at))
+}
+
+/// A new group of the user in `layers` (concept v2 0.8): named `name`, drawn while `when`
+/// holds (empty: always); gives its index.
+pub fn new_group(layers: &mut Vec<SymbolLayer>, name: &str, when: &[String]) -> usize {
+    let n = (1..).find(|n| !layers.iter().any(|l| l.key == format!("{WHEN_LAYER}{n}"))).unwrap_or(1);
+    let when = if when.is_empty() { vec![ALWAYS.to_string()] } else { when.to_vec() };
+    layers.push(SymbolLayer { key: format!("{WHEN_LAYER}{n}"), name: name.into(), role: LayerRole::Option, when, group: true, ..Default::default() });
+    layers.len() - 1
+}
+
+/// Takes layers of a condition of their own that hold no element any more out of `layers`
+/// (not the groups of the user).
+pub fn drop_empty(layers: &mut Vec<SymbolLayer>) {
+    layers.retain(|l| !(l.key.starts_with(WHEN_LAYER) && !l.group && l.prims.is_empty() && l.pins.is_empty()));
 }
 
 /// `prim` with each of its points `f` of the point (moved, not turned or sized).
@@ -504,6 +667,10 @@ pub fn per_count(l: &SymbolLayer, n: u32) -> SymbolLayer {
         let grow = |q: P| P { x: if q.x > 1e-4 { q.x + g.x * more } else { q.x }, y: if q.y > 1e-4 { q.y + g.y * more } else { q.y } };
         out.prims = out.prims.iter().map(|q| map_points(q, &grow)).collect();
     }
+    if let Some(a) = l.after {
+        let by = P { x: a.x * more, y: a.y * more };
+        out.prims = out.prims.iter().map(|q| map_points(q, &|x| x + by)).collect();
+    }
     if let Some(step) = l.repeat {
         let one = out.prims.clone();
         for i in 1..n {
@@ -524,7 +691,7 @@ pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, option
     // Layers repeated or grown by the number.
     let expanded: Vec<SymbolLayer>;
     let layers = match count(variant) {
-        Some(n) if n > 1 && layers.iter().any(|l| l.repeat.is_some() || l.grow.is_some()) => {
+        Some(n) if n > 1 && layers.iter().any(|l| l.repeat.is_some() || l.grow.is_some() || l.after.is_some()) => {
             expanded = layers.iter().map(|l| per_count(l, n)).collect();
             &expanded[..]
         }

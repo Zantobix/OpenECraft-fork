@@ -423,6 +423,7 @@ None	无
 Not OK	不合格
 Not a language code: {}	不是语言代码：{}
 Not a macro file: {}	不是宏文件：{}
+Not a number: {}	不是数字：{}
 Not a settings file: {}	不是设置文件：{}
 Not a symbol id: {}	不是符号 ID：{}
 Not a title block file: {}	不是标题栏文件：{}

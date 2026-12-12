@@ -128,7 +128,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "set_family_element",
-        help: tr_const!("Changes an element of a drawing of a device family as the symbol editor does: puts it under another condition (its layer: always, a value, a number of pieces, a variant), hides it or moves it while a value is chosen, or moves a connection point"),
+        help: tr_const!("Changes an element of a drawing of a device family as the symbol editor does: puts it under another condition (a condition as a body's, or its layer: always, a value, a number of pieces, a variant) or into a group, repeats it per piece, hides it or moves it while a value is chosen, or moves a connection point"),
         params: &[
             param("family", Kind::Str, FAMILY),
             param("drawing", Kind::Str, DRAWING),
@@ -140,6 +140,10 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("shift", Kind::Str, tr_const!("With change_in: how far it is moved then, x,y in mm")),
             optional("pin", Kind::Str, tr_const!("Name of a connection point to move instead of an element")),
             optional("at", Kind::Str, tr_const!("With pin: where the connection point goes, x,y in mm")),
+            optional("when", Kind::Str, tr_const!("The condition it gets, terms separated by commas as a body's (ip55, !surface, ip44|ip55, count>=2, a constant); empty: always")),
+            optional("repeat", Kind::Str, tr_const!("How it follows the number of pieces: once, per_piece, grows or after (once after the pieces)")),
+            optional("offset", Kind::Str, tr_const!("With repeat: the offset per piece, x,y in mm")),
+            optional("group", Kind::Str, tr_const!("Name of a group of the drawing it goes to (it takes the condition of the group)")),
         ],
         run: |c, a| c.edit(|p| set_family_element(p, a)),
     },
@@ -173,8 +177,45 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("when", Kind::Str, tr_const!("Values it is there with, separated by commas; empty: always")),
             optional("rename", Kind::Str, tr_const!("New name of the connection (its point in the schematic symbol is renamed with it)")),
             optional("remove", Kind::Bool, tr_const!("Remove the connection (and its point in the schematic symbol)")),
+            optional("potential", Kind::Str, tr_const!("Potential or conductor: L, L1, L2, L3, N, PE, control, data; empty: as the base family")),
+            optional("direction", Kind::Str, tr_const!("Direction: in, out or through (a device on a mounting rail: inputs at the top, outputs at the bottom); empty: as the base family")),
+            optional("voltage", Kind::Str, tr_const!("Rated voltage in V; empty: as the base family")),
+            optional("section", Kind::Str, tr_const!("Largest cross-section in mm²; empty: as the base family")),
+            optional("position", Kind::Int, tr_const!("Place of the connection in the list, 0 the first")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_pieces",
+        help: tr_const!("Sets the number of pieces of a device family, smallest to largest (a property of every family, 1 to 1 for one piece): the bodies and elements repeated per piece follow it"),
+        params: &[param("family", Kind::Str, FAMILY), param("min", Kind::Int, tr_const!("Smallest number of pieces")), param("max", Kind::Int, tr_const!("Largest number of pieces"))],
+        run: |c, a| c.edit(|p| set_family_pieces(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_zero",
+        help: tr_const!("Sets a zero point of a device family that holds for some values (surface-mounted another than flush), or without when the zero point of all"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            optional("when", Kind::Str, tr_const!("Condition the zero point holds with, terms separated by commas as a body's (surface, !ip55, ip44|ip55); empty: the zero point of all")),
+            optional("at", Kind::Str, tr_const!("The zero point in mm as the bodies, x,y,z")),
+            optional("remove", Kind::Bool, tr_const!("Remove the zero point of this condition")),
+        ],
+        run: |c, a| c.edit(|p| set_family_zero(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_group",
+        help: tr_const!("Makes, changes or removes a group of a device family: of bodies of the 3D model or of elements of a drawing; a condition of the group holds for all that lies in it"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("drawing", Kind::Str, tr_const!("Which: model (the 3D model), schematic or plan")),
+            param("group", Kind::Str, tr_const!("Name of the group")),
+            optional("when", Kind::Str, tr_const!("Condition of the group, terms separated by commas as a body's; empty: always")),
+            optional("rename", Kind::Str, tr_const!("New name of the group")),
+            optional("parent", Kind::Str, tr_const!("3D model: the group it lies in; empty: none")),
+            optional("bodies", Kind::Str, tr_const!("3D model: indices or names of bodies put into the group, separated by commas")),
+            optional("remove", Kind::Bool, tr_const!("Remove the group (what lies in it stays, without its condition)")),
+        ],
+        run: |c, a| c.edit(|p| set_family_group(p, a)),
     },
 ];
 
@@ -670,6 +711,48 @@ fn set_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
         u.layers[i].changes.retain(|c| !c.element.same(&element));
         u.layers[i].changes.push(lay::Change { element: element.clone(), shift, ..Default::default() });
     }
+    if a.str("when").is_some() || a.str("repeat").is_some() || a.str("group").is_some_and(|g| !g.trim().is_empty()) {
+        let mut layers = std::mem::take(&mut u.layers);
+        let now = from.and_then(|i| layers.get(i));
+        let when = match a.str("when") {
+            Some(t) => terms(t),
+            None => now.and_then(lay::condition).unwrap_or_default(),
+        };
+        let (r0, by0) = now.map(lay::repeat_of).unwrap_or_default();
+        let r = match a.str("repeat").map(str::trim) {
+            None => r0,
+            Some("once") | Some("") => lay::Repeat::Once,
+            Some("per_piece") => lay::Repeat::PerPiece,
+            Some("grows") => lay::Repeat::Grows,
+            Some("after") => lay::Repeat::After,
+            Some(other) => {
+                u.layers = layers;
+                return Err(tr_fmt!("Unknown repeat {}", other));
+            }
+        };
+        let by = match a.str("offset").map(str::trim).filter(|t| !t.is_empty()) {
+            Some(t) => point_of(t)?,
+            None if by0 != openecraft_core::geom::P::default() => by0,
+            None => openecraft_core::geom::P { x: 5.0, y: 0.0 },
+        };
+        match a.str("group").map(str::trim).filter(|g| !g.is_empty()) {
+            Some(g) => {
+                let Some(to) = layers.iter().position(|l| l.group && l.name == g) else {
+                    u.layers = layers;
+                    return Err(tr_fmt!("No group {}", g));
+                };
+                if from != Some(to) {
+                    lay::move_element(&mut u.prims, &mut u.ids, &mut layers, (from, index), Some(to));
+                }
+                lay::drop_empty(&mut layers);
+            }
+            None => {
+                lay::set_element_condition(&mut u.prims, &mut u.ids, &mut layers, (from, index), &when, (r, by));
+            }
+        }
+        u.layers = layers;
+        return family_drawing_value(prj, &key, w);
+    }
     if let Some(cond) = a.str("condition").map(str::trim) {
         let mut layers = std::mem::take(&mut u.layers);
         let before = layers.len();
@@ -729,12 +812,175 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 if let Some(r) = rename {
                     c.name = r;
                 }
+                electrical(c, a)?;
             }
-            None => list.push(Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default() }),
+            None => {
+                let mut c = Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default(), ..Default::default() };
+                electrical(&mut c, a)?;
+                list.push(c);
+            }
+        }
+        if let Some(to) = a.int("position") {
+            if let Some(i) = list.iter().position(|c| c.name == a.req("name").trim() || Some(c.name.as_str()) == a.str("rename").map(str::trim)) {
+                let c = list.remove(i);
+                list.insert(usize::try_from(to).unwrap_or(0).min(list.len()), c);
+            }
         }
     }
     drawings::follow_connections(prj, &key, &old)?;
     family_value(prj, &key)
+}
+
+/// The electrical properties of connection `c` given in `a` (concept v2 0.6): what is
+/// given empty is inherited again.
+fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
+    if let Some(p) = a.str("potential") {
+        let p = p.trim();
+        if !p.is_empty() && !POTENTIALS.contains(&p) {
+            return Err(tr_fmt!("Unknown potential {}", p));
+        }
+        c.potential = p.into();
+    }
+    if let Some(d) = a.str("direction") {
+        let d = d.trim();
+        if !d.is_empty() && !["in", "out", "through"].contains(&d) {
+            return Err(tr_fmt!("Unknown direction {}", d));
+        }
+        c.direction = d.into();
+    }
+    let number = |name: &str| -> Result<Option<Option<f32>>, String> {
+        match a.str(name).map(str::trim) {
+            None => Ok(None),
+            Some("") => Ok(Some(None)),
+            Some(t) => t.replace(',', ".").parse::<f32>().map(|v| Some(Some(v))).map_err(|_| tr_fmt!("Not a number: {}", t)),
+        }
+    };
+    if let Some(v) = number("voltage")? {
+        c.voltage = v;
+    }
+    if let Some(v) = number("section")? {
+        c.section = v;
+    }
+    Ok(())
+}
+
+/// The potentials a connection can have (concept v2 0.6).
+pub const POTENTIALS: [&str; 8] = ["L", "L1", "L2", "L3", "N", "PE", "control", "data"];
+
+fn terms(t: &str) -> Vec<String> {
+    t.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
+}
+
+fn set_family_pieces(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let min = u32::try_from(a.int("min").unwrap_or(1)).unwrap_or(1);
+    let max = u32::try_from(a.int("max").unwrap_or(1)).unwrap_or(1);
+    drawings::set_pieces(prj, &key, min, max)?;
+    family_value(prj, &key)
+}
+
+fn point3(t: &str) -> Result<[f32; 3], String> {
+    let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let [x, y, z] = n[..] else { return Err(tr_fmt!("Not a point: {}", t)) };
+    Ok([x, y, z])
+}
+
+fn set_family_zero(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let when = terms(a.str("when").unwrap_or_default());
+    let at = a.str("at").map(str::trim).filter(|t| !t.is_empty()).map(point3).transpose()?;
+    let f = drawings::own(prj, &key)?;
+    if when.is_empty() {
+        if let Some(at) = at {
+            f.zero = at;
+        }
+    } else if a.flag("remove") {
+        f.zero_at.retain(|z| z.when != when);
+    } else {
+        let at = at.ok_or_else(|| tr("Where: at is missing"))?;
+        match f.zero_at.iter_mut().find(|z| z.when == when) {
+            Some(z) => z.zero = at,
+            None => f.zero_at.push(openecraft_core::model::families::ZeroAt { when, zero: at }),
+        }
+    }
+    family_value(prj, &key)
+}
+
+fn set_family_group(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    use openecraft_core::symbols::layers as lay;
+    let key = known(prj, a)?;
+    let name = a.req("group").trim().to_string();
+    if name.is_empty() {
+        return Err(tr("A group needs a name").into());
+    }
+    let when = a.str("when").map(terms);
+    let rename = a.str("rename").map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
+    if a.req("drawing").trim() == "model" {
+        let groups = families::body_groups(prj, &key).into_iter().map(|(_, g)| g.clone()).collect::<Vec<_>>();
+        let gkey = groups.iter().find(|g| g.name == name || g.key == name).map(|g| g.key.clone());
+        let f = drawings::own(prj, &key)?;
+        if f.groups.is_empty() {
+            f.groups = groups;
+        }
+        if a.flag("remove") {
+            let gone = gkey.ok_or_else(|| tr_fmt!("No group {}", name))?;
+            f.groups.retain(|g| g.key != gone);
+            if let Some(b) = f.bodies.as_mut() {
+                b.iter_mut().filter(|b| b.group == gone).for_each(|b| b.group.clear());
+            }
+            return family_value(prj, &key);
+        }
+        let gk = match gkey {
+            Some(k) => k,
+            None => {
+                let k = (1..).map(|n| format!("g{n}")).find(|k| !f.groups.iter().any(|g| &g.key == k)).unwrap_or_default();
+                f.groups.push(openecraft_core::model::families::BodyGroup { key: k.clone(), name: name.clone(), ..Default::default() });
+                k
+            }
+        };
+        let parent = a.str("parent").map(str::trim).map(|p| f.groups.iter().find(|g| g.name == p || g.key == p).map(|g| g.key.clone()).unwrap_or_default());
+        if let Some(g) = f.groups.iter_mut().find(|g| g.key == gk) {
+            if let Some(w) = when {
+                g.when = w;
+            }
+            if let Some(r) = rename {
+                g.name = r;
+            }
+            if let Some(p) = parent.filter(|p| *p != gk) {
+                g.parent = p;
+            }
+        }
+        if let Some(list) = a.str("bodies") {
+            let names: Vec<String> = terms(list);
+            let bodies = families::own_bodies(prj, &key)?;
+            for n in names {
+                let i = n.parse::<usize>().ok().filter(|i| *i < bodies.len()).or_else(|| bodies.iter().position(|b| b.name == n)).ok_or_else(|| tr_fmt!("No body {}", n))?;
+                bodies[i].group.clone_from(&gk);
+            }
+        }
+        return family_value(prj, &key);
+    }
+    let w = which(a)?;
+    let sym = drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;
+    let at = u.layers.iter().position(|l| l.group && l.name == name);
+    if a.flag("remove") {
+        let i = at.ok_or_else(|| tr_fmt!("No group {}", name))?;
+        // What lay in it keeps its condition on a layer of its own.
+        let g = u.layers[i].clone();
+        u.layers[i].group = false;
+        u.layers[i].name = lay::shown_condition(&g.when).join(" · ");
+        lay::drop_empty(&mut u.layers);
+        return family_drawing_value(prj, &key, w);
+    }
+    let i = at.unwrap_or_else(|| lay::new_group(&mut u.layers, &name, &[]));
+    if let Some(w) = when {
+        u.layers[i].when = if w.is_empty() { vec![lay::ALWAYS.to_string()] } else { w };
+    }
+    if let Some(r) = rename {
+        u.layers[i].name = r;
+    }
+    family_drawing_value(prj, &key, w)
 }
 
 #[cfg(test)]

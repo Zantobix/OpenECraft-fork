@@ -132,7 +132,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
     // The connections of the schematic symbol, one list with the 3D model (review R39.18).
     // Their points on the 3D model (R39.18): the terminals behind the contacts and the
     // earth (in the flush box, as the bodies count: the frame at z 0).
-    let at = |name: &str, at: [f32; 3]| crate::model::families::Connection { name: name.into(), at: Some(at), ..Default::default() };
+    // Their electrical properties (concept v2 0.6): potential, an input, 230 V, 2.5 mm²;
+    // the families building on it take them over.
+    let at = |name: &str, at: [f32; 3]| crate::model::families::Connection { name: name.into(), at: Some(at), potential: name.into(), direction: "in".into(), voltage: (name != "PE").then_some(230.0), section: Some(2.5), ..Default::default() };
     socket.connections = vec![at("L", [32.3, 40.0, -8.0]), at("N", [47.7, 40.0, -8.0]), at("PE", [40.0, 55.0, -8.0])];
     v.push(socket);
 
@@ -178,9 +180,9 @@ fn builtin_families() -> Vec<DeviceFamily> {
     cee.bodies = Some(openecraft_parts::bodies::cee_outlet().to_vec());
     // Three-phase: five terminals at the back of the housing (R39.18).
     cee.connections = [("L1", 33.0), ("L2", 41.0), ("L3", 49.0), ("N", 57.0)]
-        .map(|(n, x)| crate::model::families::Connection { name: n.into(), at: Some([x, 40.0, 4.0]), ..Default::default() })
+        .map(|(n, x)| crate::model::families::Connection { name: n.into(), at: Some([x, 40.0, 4.0]), potential: n.into(), direction: "in".into(), voltage: Some(if n == "N" { 230.0 } else { 400.0 }), section: Some(6.0), ..Default::default() })
         .into_iter()
-        .chain(std::iter::once(crate::model::families::Connection { name: "PE".into(), at: Some([45.0, 60.0, 4.0]), ..Default::default() }))
+        .chain(std::iter::once(crate::model::families::Connection { name: "PE".into(), at: Some([45.0, 60.0, 4.0]), potential: "PE".into(), direction: "in".into(), section: Some(6.0), ..Default::default() }))
         .collect();
     v.push(cee);
 
@@ -393,7 +395,7 @@ pub fn variants<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a V
 }
 
 /// The family of the lineage of `key` that has the number parameter, with it.
-fn count_def<'a>(prj: &'a Project, key: &str) -> Option<(&'a DeviceFamily, &'a crate::model::families::Count)> {
+pub(crate) fn count_def<'a>(prj: &'a Project, key: &str) -> Option<(&'a DeviceFamily, &'a crate::model::families::Count)> {
     lineage(prj, key).into_iter().find_map(|f| f.count.as_ref().map(|c| (f, c)))
 }
 
@@ -1195,14 +1197,102 @@ pub fn own_bodies<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<ope
 /// with one (reviews R39.1, R39.20).
 pub fn connections_of(prj: &Project, key: &str) -> Vec<crate::model::families::Connection> {
     // A list of its own is all of them (R39.18: the CEE socket outlet has L1, L2, L3 and
-    // no L; a connection removed in the editor stays removed), else the base's.
-    lineage(prj, key).into_iter().find(|f| !f.connections.is_empty()).map(|f| f.connections.clone()).unwrap_or_default()
+    // no L; a connection removed in the editor stays removed), else the base's. What a
+    // connection of its own leaves unset it takes from the connection of the same name of
+    // the base families (concept v2 0.6: inherited field by field).
+    let line = lineage(prj, key);
+    let Some(at) = line.iter().position(|f| !f.connections.is_empty()) else { return Vec::new() };
+    line[at]
+        .connections
+        .iter()
+        .map(|c| {
+            let mut c = c.clone();
+            for base in &line[at + 1..] {
+                if let Some(b) = base.connections.iter().find(|b| b.name == c.name) {
+                    inherit_connection(&mut c, b);
+                }
+            }
+            c
+        })
+        .collect()
+}
+
+/// Fills what connection `c` leaves unset from `base` (the connection of the same name of
+/// a base family).
+pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &crate::model::families::Connection) {
+    if c.potential.is_empty() {
+        c.potential.clone_from(&base.potential);
+    }
+    if c.direction.is_empty() {
+        c.direction.clone_from(&base.direction);
+    }
+    if c.voltage.is_none() {
+        c.voltage = base.voltage;
+    }
+    if c.section.is_none() {
+        c.section = base.section;
+    }
+    if c.at.is_none() {
+        c.at = base.at;
+    }
+    if c.when.is_empty() {
+        c.when.clone_from(&base.when);
+    }
+}
+
+/// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
+/// family whose value it has, by field (`potential`, `direction`, `voltage`, `section`,
+/// `at`); empty for a field set nowhere.
+pub fn connection_origin(prj: &Project, key: &str, name: &str) -> std::collections::BTreeMap<&'static str, String> {
+    let mut out = std::collections::BTreeMap::new();
+    for f in lineage(prj, key) {
+        let Some(c) = f.connections.iter().find(|c| c.name == name) else { continue };
+        for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("at", c.at.is_some())] {
+            if set {
+                out.entry(field).or_insert_with(|| f.key.clone());
+            }
+        }
+    }
+    out
+}
+
+/// The zero point of family `key` for the values of `choice` (concept v2 0.7): the first
+/// zero point for values of the family or its bases whose condition holds, else
+/// [`zero_of`].
+pub fn zero_for(prj: &Project, choice: &FamilyChoice) -> [f32; 3] {
+    let values = body_values(prj, choice);
+    zero_in(prj, &choice.family, &values)
+}
+
+/// [`zero_for`] with the values given.
+pub fn zero_in(prj: &Project, key: &str, values: &openecraft_parts::bodies::Values) -> [f32; 3] {
+    lineage(prj, key).into_iter().flat_map(|f| f.zero_at.iter()).find(|z| openecraft_parts::bodies::holds(&z.when, values)).map(|z| z.zero).unwrap_or_else(|| zero_of(prj, key))
+}
+
+/// The groups of bodies of family `key` (its own and its bases', concept v2 0.8).
+pub fn body_groups<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a crate::model::families::BodyGroup)> {
+    inherited(prj, key, |f| &f.groups, |g| &g.key)
+}
+
+/// The number of pieces of family `key` as a property of every family (concept v2 0.2):
+/// smallest and largest, 1 to 1 for a family without a number.
+pub fn pieces(prj: &Project, key: &str) -> (u32, u32) {
+    count_range(prj, key).map_or((1, 1), |(lo, hi, _)| (lo, hi))
+}
+
+/// The list of connections family `key` keeps as its own: the one it has, else the names
+/// of the inherited ones, every field of them still inherited (concept v2 0.6).
+pub fn own_connection_list(prj: &Project, key: &str) -> Vec<crate::model::families::Connection> {
+    match get(prj, key) {
+        Some(f) if !f.connections.is_empty() => f.connections.clone(),
+        _ => connections_of(prj, key).into_iter().map(|c| crate::model::families::Connection { name: c.name, ..Default::default() }).collect(),
+    }
 }
 
 /// The connections of family `key` as its own, to be changed (made from the inherited
 /// ones first).
 pub fn own_connections<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<crate::model::families::Connection>, String> {
-    let list = connections_of(prj, key);
+    let list = own_connection_list(prj, key);
     let f = drawings::own(prj, key)?;
     if f.connections.is_empty() {
         f.connections = list;
@@ -1221,7 +1311,7 @@ pub fn connection_points(prj: &Project, choice: &FamilyChoice) -> Vec<(String, [
 /// [`connection_points`] with the place of each in the list of connections of the family.
 pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(usize, String, [f32; 3])> {
     let values = body_values(prj, choice);
-    let zero = zero_of(prj, &choice.family);
+    let zero = zero_in(prj, &choice.family, &values);
     connections_of(prj, &choice.family)
         .into_iter()
         .enumerate()
@@ -1237,7 +1327,7 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
 /// a millimetre; `None`: back where it lies by itself), as its own family to be defined.
 pub fn connection_moved(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>) -> Option<DeviceFamily> {
     let mut own = editable(get(prj, key)?);
-    let mut list = connections_of(prj, key);
+    let mut list = own_connection_list(prj, key);
     let c = list.get_mut(i)?;
     *c = crate::model::families::Connection { at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..c.clone() };
     own.connections = list;
@@ -1257,8 +1347,20 @@ pub fn default_connection_point(prj: &Project, key: &str, i: usize) -> [f32; 3] 
     }
     let (lo, hi) = mesh.bounds();
     let inset = |a: f32, b: f32| ((b - a) * 0.1).min(5.0);
+    let list = connections_of(prj, key);
+    // A device on a mounting rail (concept v2, F6): the inputs in a row at the top of its
+    // front, the outputs at the bottom, each row spread over the width.
+    if mounting_of(prj, key) == Some(Mounting::Rail) {
+        let out = |c: &crate::model::families::Connection| c.direction == "out" || (c.direction.is_empty() && c.name.parse::<u32>().is_ok_and(|n| n % 2 == 0));
+        let below = list.get(i).is_some_and(out);
+        let row: Vec<usize> = (0..list.len()).filter(|j| out(&list[*j]) == below).collect();
+        let k = row.iter().position(|j| *j == i).unwrap_or(0);
+        let x = lo[0] + (hi[0] - lo[0]) * (k as f32 + 0.5) / row.len().max(1) as f32;
+        let y = if below { lo[1] + inset(lo[1], hi[1]) } else { hi[1] - inset(lo[1], hi[1]) };
+        return [x, y, hi[2]];
+    }
     // All of them on the front: closer together on a small model.
-    let n = connections_of(prj, key).len().max(1);
+    let n = list.len().max(1);
     let room = hi[0] - lo[0] - 2.0 * inset(lo[0], hi[0]);
     let step = if n > 1 { (room / (n - 1) as f32).clamp(0.0, 6.0) } else { 0.0 };
     [lo[0] + inset(lo[0], hi[0]) + step * i as f32, hi[1] - inset(lo[1], hi[1]), hi[2]]
@@ -1286,7 +1388,33 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     for o in shown_options(prj, &choice.family, &choice.options) {
         out.insert(o, 1.0);
     }
+    group_values(prj, &choice.family, &mut out);
     out
+}
+
+/// Puts into `values` whether the condition of each group of bodies of family `key` holds
+/// (`group:<key>`, concept v2 0.8): its own and those of the groups it lies in.
+pub fn group_values(prj: &Project, key: &str, values: &mut openecraft_parts::bodies::Values) {
+    let groups = body_groups(prj, key);
+    if groups.is_empty() {
+        return;
+    }
+    let holds = |g: &crate::model::families::BodyGroup| -> bool {
+        let mut at = Some(g);
+        let mut seen = 0;
+        while let Some(x) = at {
+            if !openecraft_parts::bodies::holds(&x.when, values) || seen > groups.len() {
+                return false;
+            }
+            seen += 1;
+            at = if x.parent.is_empty() { None } else { groups.iter().map(|(_, g)| *g).find(|p| p.key == x.parent) };
+        }
+        true
+    };
+    let all: Vec<(String, bool)> = groups.iter().map(|(_, g)| (openecraft_parts::bodies::group_value(&g.key), holds(g))).collect();
+    for (k, on) in all {
+        values.insert(k, if on { 1.0 } else { 0.0 });
+    }
 }
 
 /// The front view and 3D model of a device of `choice` made from the bodies of its
@@ -1296,8 +1424,9 @@ pub fn model(prj: &Project, choice: &FamilyChoice, size: [f32; 3]) -> Option<(op
     if bodies.is_empty() {
         return None;
     }
-    let (front, mut mesh) = openecraft_parts::bodies::part_model(bodies, &body_values(prj, choice), size);
-    shift_to_zero(&mut mesh, zero_of(prj, &choice.family));
+    let values = body_values(prj, choice);
+    let (front, mut mesh) = openecraft_parts::bodies::part_model(bodies, &values, size);
+    shift_to_zero(&mut mesh, zero_in(prj, &choice.family, &values));
     Some((front, mesh))
 }
 

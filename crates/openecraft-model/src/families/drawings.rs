@@ -423,8 +423,15 @@ pub fn sync_layers(layers: &mut Vec<SymbolLayer>, vs: &[Variant], os: &[FamilyOp
         }
         layers.extend(own);
     }
-    // The layers shown by the number stay as they are.
-    layers.extend(old.into_iter().filter(is_count_layer));
+    // The layers shown by the number, those of a condition of their own and the groups of
+    // the user stay as they are (concept v2 3.2, 0.8).
+    layers.extend(old.into_iter().filter(|l| is_count_layer(l) || is_when_layer(l)));
+}
+
+/// Whether layer `l` has a condition of its own or is a group of the user (concept v2 3.2,
+/// 0.8) rather than the layer of a variant or an option.
+pub fn is_when_layer(l: &SymbolLayer) -> bool {
+    l.key.starts_with(crate::symbols::layers::WHEN_LAYER) || l.group
 }
 
 /// Whether layer `l` is shown by the number of a family (`count>1`, see
@@ -500,6 +507,30 @@ impl ParameterKind {
     pub fn from_key(key: &str) -> Option<ParameterKind> {
         ParameterKind::ALL.into_iter().find(|k| k.key() == key.trim())
     }
+}
+
+/// Sets the number of pieces of family `key` (concept v2 0.2: a property of every family,
+/// 1 to 1 without a number): a family without a number gets one when more than one piece
+/// is allowed; the default stays within the range.
+pub fn set_pieces(prj: &mut Project, key: &str, min: u32, max: u32) -> Result<(), String> {
+    let min = min.max(1);
+    let max = max.max(min);
+    if super::count_range(prj, key).is_none() {
+        if max == 1 {
+            return Ok(());
+        }
+        add_parameter(prj, key, ParameterKind::Count)?;
+    }
+    let c = super::count_def(prj, key).map(|(_, c)| c.clone()).ok_or_else(|| tr("The family has no number").to_string())?;
+    let f = own(prj, key)?;
+    let mut c = f.count.clone().unwrap_or(c);
+    c.min = if min == 1 { 0 } else { min };
+    c.max = max;
+    if c.default != 0 {
+        c.default = c.default.clamp(min, max);
+    }
+    f.count = Some(c);
+    sync(prj, key)
 }
 
 /// Adds a parameter of kind `kind` to family `key` (R33.11, the pane Parameters and the

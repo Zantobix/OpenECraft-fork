@@ -407,3 +407,85 @@ fn the_number_of_a_layer_of_the_number_is_read_with_a_word_after_it() {
     assert_eq!(visible(&layers, "2", &[]), [0]);
     assert_eq!(visible(&layers, "3", &[]), [0, 1]);
 }
+
+#[test]
+fn a_layer_with_a_condition_of_its_own_is_drawn_when_it_holds() {
+    let mut layers = socket();
+    let i = layer_for(&mut layers, &["usb|lid".into(), "!ip55".into()], Repeat::Once, P::default()).unwrap();
+    layers[i].prims = vec![line(30.0)];
+    assert!(xs(&[], &layers, "1", &["usb"]).contains(&30.0));
+    assert!(xs(&[], &layers, "1", &["lid"]).contains(&30.0));
+    assert!(!xs(&[], &layers, "1", &["lid", "ip55"]).contains(&30.0));
+    assert!(!xs(&[], &layers, "1", &[]).contains(&30.0));
+    // The same condition again: the same layer.
+    assert_eq!(layer_for(&mut layers, &["usb|lid".into(), "!ip55".into()], Repeat::Once, P::default()), Some(i));
+    // A plain option drawn once is its own layer; nothing repeated once is the common graphics.
+    assert_eq!(layer_for(&mut layers, &["lid".into()], Repeat::Once, P::default()), Some(5));
+    assert_eq!(layer_for(&mut layers, &[], Repeat::Once, P::default()), None);
+}
+
+#[test]
+fn a_condition_on_the_number_and_a_constant_is_seen_by_a_layer() {
+    let mut layers = socket();
+    let i = layer_for(&mut layers, &["count>=3".into(), "pin".into()], Repeat::Once, P::default()).unwrap();
+    layers[i].prims = vec![line(40.0)];
+    assert!(!xs(&[], &layers, "2", &["pin"]).contains(&40.0));
+    assert!(xs(&[], &layers, "3", &["pin=1"]).contains(&40.0));
+    assert!(!xs(&[], &layers, "3", &["pin=0"]).contains(&40.0));
+}
+
+#[test]
+fn every_layer_says_its_condition() {
+    let layers = socket();
+    assert_eq!(condition(&layers[0]), None);
+    assert_eq!(condition(&layers[3]), Some(vec!["usb".to_string()]));
+    assert_eq!(condition(&layers[4]), Some(vec!["usb".to_string(), "3".to_string()]));
+    let count = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, ..Default::default() };
+    assert_eq!(condition(&count), Some(vec!["count>1".to_string()]));
+}
+
+#[test]
+fn a_layer_after_the_pieces_moves_once_behind_the_last() {
+    let mut layers = vec![layer("1", LayerRole::Variant, "", "", 0.0), layer("2", LayerRole::Variant, "", "1", 0.0), layer("3", LayerRole::Variant, "", "2", 0.0)];
+    let i = layer_for(&mut layers, &[], Repeat::After, P { x: 10.0, y: 0.0 }).unwrap();
+    layers[i].prims = vec![line(5.0)];
+    assert_eq!(repeat_of(&layers[i]).0, Repeat::After);
+    assert!(xs(&[], &layers, "1", &[]).contains(&5.0));
+    let three = xs(&[], &layers, "3", &[]);
+    assert!(three.contains(&25.0) && !three.contains(&5.0) && !three.contains(&15.0));
+    drop_empty(&mut layers);
+    assert_eq!(layers.len(), 4);
+    layers[3].prims.clear();
+    drop_empty(&mut layers);
+    assert_eq!(layers.len(), 3);
+}
+
+#[test]
+fn an_element_put_under_a_condition_goes_to_its_layer_and_back() {
+    let mut layers = socket();
+    let mut base = vec![line(1.5), line(2.5)];
+    let mut ids = vec!["e1".to_string(), "e2".to_string()];
+    let (to, at) = set_element_condition(&mut base, &mut ids, &mut layers, (None, 1), &["ip55".into(), "!surface".into()], (Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
+    let to = to.unwrap();
+    assert_eq!((layers[to].when.clone(), repeat_of(&layers[to]).0, at), (vec!["ip55".to_string(), "!surface".to_string()], Repeat::PerPiece, 0));
+    assert_eq!(layers[to].ids, vec!["e2".to_string()]);
+    let n = layers.len();
+    // Back to always: the layer left empty goes.
+    let (back, _) = set_element_condition(&mut base, &mut ids, &mut layers, (Some(to), 0), &[], (Repeat::Once, P::default())).unwrap();
+    assert_eq!((back, layers.len(), base.len()), (None, n - 1, 2));
+}
+
+#[test]
+fn a_group_keeps_its_name_and_condition_also_empty() {
+    let mut layers = socket();
+    let g = new_group(&mut layers, "Cover", &[]);
+    assert!(layers[g].group && shown_condition(&layers[g].when).is_empty());
+    layers[g].prims = vec![line(50.0)];
+    assert!(xs(&[], &layers, "1", &[]).contains(&50.0));
+    layers[g].when = vec!["lid".into()];
+    assert!(!xs(&[], &layers, "1", &[]).contains(&50.0));
+    assert!(xs(&[], &layers, "1", &["lid"]).contains(&50.0));
+    layers[g].prims.clear();
+    drop_empty(&mut layers);
+    assert!(layers.iter().any(|l| l.name == "Cover"));
+}

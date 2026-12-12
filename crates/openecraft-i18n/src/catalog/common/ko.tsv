@@ -423,6 +423,7 @@ None	없음
 Not OK	OK 아님
 Not a language code: {}	언어 코드가 아님: {}
 Not a macro file: {}	매크로 파일이 아님: {}
+Not a number: {}	숫자가 아님: {}
 Not a settings file: {}	설정 파일이 아님: {}
 Not a symbol id: {}	심볼 ID가 아닙니다: {}
 Not a title block file: {}	표제란 파일이 아님: {}

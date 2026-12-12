@@ -829,3 +829,73 @@ fn the_connections_of_the_built_in_families_have_points_on_their_3d_models() {
     let names: Vec<String> = openecraft_core::families::connections_of(&prj, "socket.cee").into_iter().map(|c| c.name).collect();
     assert_eq!(names, ["L1", "L2", "L3", "N", "PE"]);
 }
+
+#[test]
+fn a_connection_of_a_family_takes_what_it_leaves_unset_from_its_base() {
+    let mut prj = Project::default();
+    let key = new_from(&mut prj, "socket.schuko", true).unwrap();
+    // Type F has no list of its own: the base's, with its properties.
+    let l = connections_of(&prj, &key).into_iter().find(|c| c.name == "L").unwrap();
+    assert_eq!((l.potential.as_str(), l.direction.as_str(), l.voltage, l.section), ("L", "in", Some(230.0), Some(2.5)));
+    // A list of its own sets one field; the others stay inherited.
+    let own = own_connections(&mut prj, &key).unwrap();
+    assert!(own.iter().all(|c| c.potential.is_empty() && c.voltage.is_none()));
+    own.iter_mut().find(|c| c.name == "L").unwrap().section = Some(4.0);
+    let l = connections_of(&prj, &key).into_iter().find(|c| c.name == "L").unwrap();
+    assert_eq!((l.potential.as_str(), l.section), ("L", Some(4.0)));
+    let from = connection_origin(&prj, &key, "L");
+    assert_eq!(from.get("section").map(String::as_str), Some(key.as_str()));
+    assert_eq!(from.get("potential").map(String::as_str), Some("socket"));
+}
+
+#[test]
+fn a_zero_point_of_its_own_holds_for_a_value() {
+    let mut prj = Project::default();
+    let key = new_from(&mut prj, "socket.schuko", true).unwrap();
+    let flush = FamilyChoice { family: key.clone(), variant: "1".into(), ..Default::default() };
+    let surface = FamilyChoice { options: opts(&["surface"]), ..flush.clone() };
+    let before = zero_for(&prj, &flush);
+    let mut f = editable(get(&prj, &key).unwrap());
+    f.zero_at.push(ZeroAt { when: opts(&["surface"]), zero: [1.0, 2.0, 30.0] });
+    define(&mut prj, f).unwrap();
+    assert_eq!(zero_for(&prj, &surface), [1.0, 2.0, 30.0]);
+    assert_eq!(zero_for(&prj, &flush), before);
+}
+
+#[test]
+fn the_condition_of_a_group_of_bodies_holds_for_all_its_bodies() {
+    let mut prj = Project::default();
+    let key = new_from(&mut prj, "socket.schuko", true).unwrap();
+    let mut f = editable(get(&prj, &key).unwrap());
+    let mut bodies = bodies_of(&prj, &key).to_vec();
+    let n = bodies.len();
+    bodies.iter_mut().take(2).for_each(|b| b.group = "cover".into());
+    f.bodies = Some(bodies);
+    f.groups.push(BodyGroup { key: "cover".into(), name: "Cover".into(), when: opts(&["ip55"]), parent: String::new() });
+    define(&mut prj, f).unwrap();
+    let plain = FamilyChoice { family: key.clone(), variant: "1".into(), ..Default::default() };
+    let ip55 = FamilyChoice { options: opts(&["ip55"]), ..plain.clone() };
+    let count = |c: &FamilyChoice| {
+        let v = body_values(&prj, c);
+        bodies_of(&prj, &key).iter().filter(|b| openecraft_parts::bodies::present(b, &v)).count()
+    };
+    assert!(count(&ip55) > count(&plain));
+    assert!(n >= 2);
+}
+
+#[test]
+fn every_family_has_a_number_of_pieces_from_to() {
+    let mut prj = Project::default();
+    let plain = families_new(&mut prj);
+    assert_eq!(pieces(&prj, &plain), (1, 1));
+    openecraft_core::families::drawings::set_pieces(&mut prj, &plain, 1, 3).unwrap();
+    assert_eq!(pieces(&prj, &plain), (1, 3));
+    openecraft_core::families::drawings::set_pieces(&mut prj, &plain, 2, 3).unwrap();
+    assert_eq!(pieces(&prj, &plain), (2, 3));
+}
+
+fn families_new(prj: &mut Project) -> String {
+    let f = DeviceFamily { key: "plain".into(), name: "Plain".into(), variants: vec![variant("1", "1", "", "")], ..Default::default() };
+    define(prj, f).unwrap();
+    "plain".into()
+}

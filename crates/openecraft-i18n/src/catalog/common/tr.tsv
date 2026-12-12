@@ -429,6 +429,7 @@ None	Yok
 Not OK	Tamam değil
 Not a language code: {}	Dil kodu değil: {}
 Not a macro file: {}	Makro dosyası değil: {}
+Not a number: {}	Sayı değil: {}
 Not a settings file: {}	Ayar dosyası değil: {}
 Not a symbol id: {}	Sembol kimliği değil: {}
 Not a title block file: {}	Antet dosyası değil: {}

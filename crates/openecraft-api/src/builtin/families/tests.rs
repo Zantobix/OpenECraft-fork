@@ -157,3 +157,38 @@ fn values_and_variants_are_ordered_renamed_and_grouped_by_command_as_in_the_pane
     assert!(run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "9" })).is_err());
     assert!(run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "1", "bases": "double" })).is_err(), "bases without a drawing");
 }
+
+#[test]
+fn concept_v2_settings_are_commands_too() {
+    // Concept v2: the number of pieces, electrical properties of connections, a zero point
+    // for a value, conditions and repetition of elements, groups in 2D and 3D.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "V2", "key": "user.v2" })).unwrap();
+    let f = run(&mut s, "set_family_pieces", json!({ "family": "user.v2", "min": 1, "max": 3 })).unwrap();
+    assert_eq!(f["count"]["max"], 3, "{f}");
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "L", "potential": "L", "direction": "in", "voltage": "230", "section": "2,5" })).unwrap();
+    let l = &f["connections"][0];
+    assert_eq!((l["potential"].as_str(), l["direction"].as_str(), l["voltage"].as_f64(), l["section"].as_f64()), (Some("L"), Some("in"), Some(230.0), Some(2.5)), "{f}");
+    assert!(run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "L", "potential": "X9" })).is_err());
+    run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "N", "position": 0 })).unwrap();
+    let f = run(&mut s, "device_family", json!({ "family": "user.v2" })).unwrap();
+    assert!(f.to_string().contains("\"N\""), "{f}");
+    let f = run(&mut s, "set_family_zero", json!({ "family": "user.v2", "when": "surface", "at": "0,0,28" })).unwrap();
+    assert_eq!(f["zero_at"][0]["zero"], json!([0.0, 0.0, 28.0]), "{f}");
+    let f = run(&mut s, "set_family_zero", json!({ "family": "user.v2", "when": "surface", "remove": true })).unwrap();
+    assert!(f.get("zero_at").is_none(), "{f}");
+    run(&mut s, "draw_family", json!({ "family": "user.v2", "drawing": "plan", "add": { "prims": [{ "Line": { "a": { "x": 0.0, "y": 0.0 }, "b": { "x": 2.0, "y": 0.0 }, "dashed": false } }] } })).unwrap();
+    let d = run(&mut s, "set_family_element", json!({ "family": "user.v2", "drawing": "plan", "element": 0, "when": "ip44|ip55,!surface", "repeat": "per_piece", "offset": "6,0" })).unwrap();
+    let l = d["layers"].as_array().unwrap().iter().find(|l| l["when"] == json!(["ip44|ip55", "!surface"])).unwrap_or_else(|| panic!("{d}"));
+    assert_eq!(l["repeat"], json!({ "x": 6.0, "y": 0.0 }), "{d}");
+    let key = l["key"].as_str().unwrap().to_string();
+    let d = run(&mut s, "set_family_group", json!({ "family": "user.v2", "drawing": "plan", "group": "Cover", "when": "lid" })).unwrap();
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["name"] == "Cover" && l["group"] == true), "{d}");
+    let d = run(&mut s, "set_family_element", json!({ "family": "user.v2", "drawing": "plan", "layer": key, "element": 0, "group": "Cover" })).unwrap();
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["name"] == "Cover" && l["prims"].as_array().map(Vec::len) == Some(1)), "{d}");
+    run(&mut s, "add_family_body", json!({ "family": "user.v2", "body": { "name": "Box", "shape": "box", "size": [10.0, 10.0, 10.0] } })).unwrap();
+    let f = run(&mut s, "set_family_group", json!({ "family": "user.v2", "drawing": "model", "group": "Lid", "when": "ip55", "bodies": "Box" })).unwrap();
+    assert_eq!((f["groups"][0]["when"].clone(), f["bodies"][0]["group"].clone()), (json!(["ip55"]), json!("g1")), "{f}");
+    let f = run(&mut s, "set_family_group", json!({ "family": "user.v2", "drawing": "model", "group": "Lid", "remove": true })).unwrap();
+    assert!(f.get("groups").is_none() && f["bodies"][0].get("group").is_none(), "{f}");
+}

@@ -99,12 +99,16 @@ pub struct Body {
     /// that `width` puts the copies side by side.
     #[serde(default, skip_serializing_if = "no_steps")]
     pub steps: [String; 3],
+    /// The group of the family it belongs to (concept v2 0.8); its condition holds for the
+    /// body too: the values hold `group:<key>` as 0 while it does not. Empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
 }
 
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default() }
+        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new() }
     }
 
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
@@ -305,6 +309,17 @@ fn is_zero(v: &[f32; 3]) -> bool {
     *v == [0.0; 3]
 }
 
+/// The name under which the values hold whether the condition of group `key` holds.
+pub fn group_value(key: &str) -> String {
+    format!("group:{key}")
+}
+
+/// Whether body `b` is there for `values`: its condition holds and that of its group (a
+/// group the values say nothing of holds).
+pub fn present(b: &Body, values: &Values) -> bool {
+    holds(&b.when, values) && (b.group.is_empty() || values.get(&group_value(&b.group)).is_none_or(|v| *v != 0.0))
+}
+
 /// Whether condition `when` holds for `values` (a term `ip44|ip55`: one of them).
 pub fn holds(when: &[String], values: &Values) -> bool {
     when.iter().all(|t| t.split('|').any(|t| term(t, values)))
@@ -392,7 +407,7 @@ fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
 /// [`pieces`] with `piece` the size of one piece (the steps named `piece`).
 fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
     let mut out: Vec<Made> = Vec::new();
-    for b in bodies.iter().filter(|b| holds(&b.when, values)) {
+    for b in bodies.iter().filter(|b| present(b, values)) {
         let copies = if b.repeat.trim().is_empty() { 1 } else { number(&b.repeat, values).max(0.0).round() as usize };
         let b = &b.applied(values);
         let shift = number(&b.shift, values);

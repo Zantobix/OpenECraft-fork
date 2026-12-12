@@ -1440,7 +1440,6 @@ Not a comparison: {}	Kein Vergleich: {}	Pas une comparaison : {}	No es una compa
 Not a connection point: {}	Kein Anschlusspunkt: {}	Pas un point de connexion : {}	No es un punto de conexión: {}
 Not a current in A: {}	Kein Strom in A: {}	Pas un courant en A : {}	No es una corriente en A: {}
 Not a number	Keine Zahl	Pas un nombre	No es un número
-Not a number: {}	Keine Zahl: {}	Pas un nombre : {}	No es un número: {}
 Not a packed project	Kein gepacktes Projekt	Pas un projet compressé	No es un proyecto comprimido
 Not a plot style table	Keine Plotstiltabelle	Ce n'est pas une table de styles de tracé	No es una tabla de estilos de trazado
 Not a project database: {}	Keine Projektdatenbank: {}	Pas une base de données de projets : {}	No es una base de datos de proyectos: {}
@@ -2334,6 +2333,7 @@ The embedded copy of the reference drawing is damaged	Die eingebettete Kopie der
 The embedded document {} is damaged	Das eingebettete Dokument {} ist beschädigt	Le document intégré {} est endommagé	El documento incrustado {} está dañado
 The export holds no schematic pages	Der Export enthält keine Stromlaufplanseiten	L'export ne contient aucune page de schéma	La exportación no contiene páginas de esquema
 The family has a number already	Die Familie hat schon eine Anzahl	La famille a déjà un nombre	La familia ya tiene un número
+The family has no number	Die Familie hat keine Stückzahl	La famille n’a pas de nombre	La familia no tiene número
 The file is damaged or not a project of Elektroplanung	Die Datei ist beschädigt oder kein Projekt von Elektroplanung	Le fichier est endommagé ou n'est pas un projet d'Elektroplanung	El archivo está dañado o no es un proyecto de Elektroplanung
 The file is empty	Die Datei ist leer	Le fichier est vide	El archivo está vacío
 The file is from an earlier extraction of subproject {}	Die Datei stammt aus einer früheren Auslagerung von Teilprojekt {}	Le fichier provient d'une extraction antérieure du sous-projet {}	El archivo procede de una extracción anterior del subproyecto {}

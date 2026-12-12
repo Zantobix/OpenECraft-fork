@@ -429,6 +429,7 @@ None	Ei mitään
 Not OK	Ei OK
 Not a language code: {}	Ei kielikoodi: {}
 Not a macro file: {}	Ei makrotiedosto: {}
+Not a number: {}	Ei luku: {}
 Not a settings file: {}	Ei asetustiedosto: {}
 Not a symbol id: {}	Ei symbolin tunnus: {}
 Not a title block file: {}	Ei nimiötiedosto: {}

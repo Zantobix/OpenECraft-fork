@@ -429,6 +429,7 @@ None	Нет
 Not OK	Не OK
 Not a language code: {}	Не код языка: {}
 Not a macro file: {}	Не файл макросов: {}
+Not a number: {}	Не число: {}
 Not a settings file: {}	Не файл настроек: {}
 Not a symbol id: {}	Не идентификатор символа: {}
 Not a title block file: {}	Не файл основных надписей: {}

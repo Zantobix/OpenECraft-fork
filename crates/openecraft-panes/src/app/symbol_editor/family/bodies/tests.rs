@@ -400,7 +400,7 @@ fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
     assert_eq!(own.len(), 3);
     own[0].at = Some([1.0, 2.0, 3.0]);
     own[1].at = None;
-    own.push(Connection { name: "USB".into(), at: Some([0.0; 3]), when: vec!["usb".into()] });
+    own.push(Connection { name: "USB".into(), at: Some([0.0; 3]), when: vec!["usb".into()], ..Default::default() });
     let pe = own[2].at.unwrap();
     let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
     let zero = families::zero_of(&prj, &k);

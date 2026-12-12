@@ -104,6 +104,14 @@ pub struct DeviceFamily {
     /// drawn from it.
     #[serde(default, skip_serializing_if = "is_zero3")]
     pub zero: [f32; 3],
+    /// Zero points of its own for values (concept v2 0.7, review R43.7: surface-mounted
+    /// another than flush), the first whose condition holds; else `zero`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zero_at: Vec<ZeroAt>,
+    /// Groups of bodies of the 3D model (concept v2 0.8, review R43.13): a condition put on
+    /// the group holds for every body of it (`Body::group`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<BodyGroup>,
     #[serde(skip)]
     pub builtin: bool,
 }
@@ -121,6 +129,44 @@ pub struct Connection {
     /// When it is there, as the condition of a body (`usb`); empty: always.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub when: Vec<String>,
+    /// Its potential or conductor (concept v2 0.6, review R43.1): `L`, `L1`, `L2`, `L3`,
+    /// `N`, `PE`, `control`, `data`; empty: not set (a family building on another takes
+    /// that of the connection of the same name there).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub potential: String,
+    /// Its direction: `in`, `out`, `through`; empty: not set (inherited, see `potential`).
+    /// A device on a mounting rail has its inputs at the top, its outputs at the bottom.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub direction: String,
+    /// Its rated voltage (V); `None`: not set (inherited).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub voltage: Option<f32>,
+    /// The largest cross-section it takes (mm²); `None`: not set (inherited).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub section: Option<f32>,
+}
+
+/// A zero point of a family for some values (concept v2 0.7).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ZeroAt {
+    /// The condition, as a body's (`surface`).
+    pub when: Vec<String>,
+    pub zero: [f32; 3],
+}
+
+/// A group of bodies of a family (concept v2 0.8): its name, the condition that holds for
+/// all its bodies and the group it lies in.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct BodyGroup {
+    pub key: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<String>,
+    /// The group it lies in; empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub parent: String,
 }
 
 fn is_zero3(v: &[f32; 3]) -> bool {

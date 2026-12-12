@@ -337,7 +337,7 @@ fn a_renamed_value_is_renamed_in_the_conditions_and_numbers_naming_it() {
     b.repeat = format!("count+{k}");
     let f = own(&mut prj, "user.box").unwrap();
     f.bodies = Some(vec![b]);
-    f.connections.push(openecraft_core::model::families::Connection { name: "L".into(), at: None, when: vec![k.clone()] });
+    f.connections.push(openecraft_core::model::families::Connection { name: "L".into(), at: None, when: vec![k.clone()], ..Default::default() });
     rename_option(&mut prj, "user.box", &k, "spd").unwrap();
     let f = get(&prj, "user.box").unwrap();
     let b = &f.bodies.as_ref().unwrap()[0];
