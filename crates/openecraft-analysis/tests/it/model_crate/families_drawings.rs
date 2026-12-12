@@ -323,3 +323,23 @@ fn the_stroke_with_the_number_is_a_layer_of_its_own_not_repeated_per_piece() {
     let texts = def.visible_prims("3", &[]).iter().filter(|q| matches!(q, Prim::Text { text, .. } if text.contains('3') || text.contains("{count}"))).count();
     assert_eq!(texts, 1);
 }
+
+#[test]
+fn a_renamed_value_is_renamed_in_the_conditions_and_numbers_naming_it() {
+    assert_eq!(rename_word("count+spd", "spd", "surge"), "count+surge");
+    assert_eq!(rename_word("!spd|spd2", "spd", "surge"), "!surge|spd2");
+    assert_eq!(rename_word("28*surface", "spd", "surge"), "28*surface");
+    let mut prj = Project::default();
+    family(&mut prj);
+    let k = add_option(&mut prj, "user.box", "SPD").unwrap();
+    let mut b = openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [1.0; 3] });
+    b.when = vec![format!("!{k}")];
+    b.repeat = format!("count+{k}");
+    let f = own(&mut prj, "user.box").unwrap();
+    f.bodies = Some(vec![b]);
+    f.connections.push(openecraft_core::model::families::Connection { name: "L".into(), at: None, when: vec![k.clone()] });
+    rename_option(&mut prj, "user.box", &k, "spd").unwrap();
+    let f = get(&prj, "user.box").unwrap();
+    let b = &f.bodies.as_ref().unwrap()[0];
+    assert_eq!((b.when.clone(), b.repeat.as_str(), f.connections[0].when.clone()), (vec!["!spd".to_string()], "count+spd", vec!["spd".to_string()]));
+}

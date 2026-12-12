@@ -67,7 +67,9 @@ nimmt `family`, `variant`, `options` und `text`; `device_family` gibt auch die e
 Felder der Familie aus (`own`), sodass sie Feld für Feld nachgebaut werden kann.
 Eine Familie entsteht auch Schritt für Schritt wie im Symboleditor, ohne verborgene
 Felder (Plugin `device_families`): `new_device_family`, `set_device_family`,
-`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`add_family_parameter`, `set_family_value` (auch sein Schlüssel, seine Auswahl, sein Platz,
+der Platz seines Parameters und die Varianten, für die er erhältlich ist), `set_family_variant`
+(Name, Schlüssel, Platz und die Varianten, über die sie gezeichnet wird), `remove_family_parameter`,
 `family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (mit `value`: was
 der Wert an einem übernommenen Körper ändert), `set_family_connection` (die Anschlüsse
 der Familie: Namen und Bedingungen; ihre Punkte werden von selbst platziert und nur verschoben) und

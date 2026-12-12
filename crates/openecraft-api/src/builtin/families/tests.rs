@@ -117,3 +117,43 @@ fn elements_get_conditions_and_connections_are_placed_by_themselves() {
     let d = run(&mut s, "family_drawing", json!({ "family": "user.s", "drawing": "schematic" })).unwrap();
     assert!(!d["pins"].as_array().unwrap().iter().any(|p| p["label"] == "L1"), "{d}");
 }
+
+#[test]
+fn values_and_variants_are_ordered_renamed_and_grouped_by_command_as_in_the_pane() {
+    // The fields of a value and of a variant the pane Parameters changes (mcp_abdeckung, R41.18).
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Socket MCP", "key": "user.socket_mcp" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.socket_mcp", "kind": "exactly", "name": "Mounting type", "values": "Flush,Surface", "keys": "flush,surface" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.socket_mcp", "kind": "at_most", "name": "Protection", "values": "IP44,IP55", "keys": "ip44,ip55" })).unwrap();
+    run(&mut s, "add_family_body", json!({ "family": "user.socket_mcp", "body": { "name": "Lid", "shape": "box", "size": [70.0, 70.0, 5.0], "when": ["ip55"] } })).unwrap();
+    let keys = |f: &Value| f["options"].as_array().unwrap().iter().map(|o| o["key"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    // The key follows into the conditions of the bodies.
+    let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip55", "key": "ip55_lid" })).unwrap();
+    assert_eq!(keys(&f), ["flush", "surface", "ip44", "ip55_lid"]);
+    assert_eq!(f["bodies"][0]["when"], json!(["ip55_lid"]), "{f}");
+    // Place inside the parameter and of the parameter.
+    let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "surface", "position": 0 })).unwrap();
+    assert_eq!(keys(&f), ["surface", "flush", "ip44", "ip55_lid"]);
+    let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip44", "parameter_position": 0 })).unwrap();
+    assert_eq!(keys(&f), ["ip44", "ip55_lid", "surface", "flush"]);
+    // Group, change and the variants it is available for.
+    run(&mut s, "set_device_family", json!({ "family": "user.socket_mcp", "fields": { "variants": [{ "key": "1", "name": "Single" }, { "key": "2", "name": "Double" }] } })).unwrap();
+    let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip44", "group": "", "change": true, "variants": "2" })).unwrap();
+    let o = f["options"].as_array().unwrap().iter().find(|o| o["key"] == "ip44").unwrap().clone();
+    assert_eq!((o.get("group"), o["change"].as_bool(), o["variants"].clone()), (None, Some(true), json!(["2"])), "{o}");
+    assert!(run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip44", "variants": "9" })).is_err());
+    assert!(run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip44", "key": "flush" })).is_err());
+    // Variants: drawn over another, renamed (the values fitting it follow), moved.
+    run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "2", "drawing": "plan", "bases": "1" })).unwrap();
+    let d = run(&mut s, "family_drawing", json!({ "family": "user.socket_mcp", "drawing": "plan" })).unwrap();
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["key"] == "2" && l["base"] == "1"), "{d}");
+    assert!(run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "1", "drawing": "plan", "bases": "2" })).is_err());
+    let f = run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "2", "key": "double", "name": "Twin", "position": 0 })).unwrap();
+    assert_eq!((f["variants"][0]["key"].as_str(), f["variants"][0]["name"].as_str()), (Some("double"), Some("Twin")), "{f}");
+    assert!(f["options"].as_array().unwrap().iter().any(|o| o["key"] == "ip44" && o["variants"] == json!(["double"])), "{f}");
+    let d = run(&mut s, "family_drawing", json!({ "family": "user.socket_mcp", "drawing": "plan" })).unwrap();
+    // Moved above the variant it was drawn over: it is drawn alone (only variants above are bases).
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["key"] == "double" && l.get("base").is_none()), "{d}");
+    assert!(run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "9" })).is_err());
+    assert!(run(&mut s, "set_family_variant", json!({ "family": "user.socket_mcp", "variant": "1", "bases": "double" })).is_err(), "bases without a drawing");
+}

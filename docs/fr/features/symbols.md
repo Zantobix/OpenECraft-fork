@@ -73,7 +73,9 @@ prend `family`, `variant`, `options` et `text` ; `device_family` donne aussi les
 champs propres de la famille (`own`), pour la refaire champ par champ.
 Une famille se crée aussi pas à pas, comme dans l'éditeur de symboles et sans champ caché
 (plugin `device_families`) : `new_device_family`, `set_device_family`,
-`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`add_family_parameter`, `set_family_value` (aussi sa clé, son choix, sa place, la place de son
+paramètre et les variantes pour lesquelles elle est disponible), `set_family_variant` (nom, clé,
+place et les variantes sur lesquelles elle est dessinée), `remove_family_parameter`,
 `family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (avec `value` : ce
 que la valeur modifie d'un corps repris), `set_family_connection` (les raccordements
 de la famille : noms et conditions ; leurs points sont placés automatiquement et seulement déplacés) et

@@ -176,6 +176,7 @@ Device connection point	Geräteanschlusspunkt	Point de connexion d'appareil	Punt
 Device description	Gerätebeschreibung	Description d'appareil	Descripción de dispositivo
 Device families	Gerätefamilien	Familles d'appareils	Familias de dispositivos
 Device family {} has no parameter {}	Die Gerätefamilie {} hat keinen Parameter {}	La famille d'appareils {} n'a pas de paramètre {}	La familia de dispositivos {} no tiene el parámetro {}
+Device family {} has no variant {}	Gerätefamilie {} hat keine Variante {}	La famille d'appareils {} n'a pas de variante {}	La familia de dispositivos {} no tiene la variante {}
 Device tag	Betriebsmittelkennzeichen	Repère d'appareil	Designación de dispositivo
 Device tag of the board (default: the next free one)	Betriebsmittelkennzeichen der Platine (Standard: das nächste freie)	Repère d'appareil de la carte (par défaut : le prochain libre)	Identificador del equipo de la placa (por defecto: el siguiente libre)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Gerät, zu dem der Erdungsleiter der Unterkonstruktion führt (Erdungs- oder Potentialausgleichsschiene); leer: keines	Appareil auquel mène le conducteur de terre du support (barre de terre ou de liaison équipotentielle) ; vide : aucun	Equipo al que va el conductor de tierra de la estructura (barra de tierra o de equipotencialidad); vacío: ninguno

@@ -63,7 +63,9 @@ takes `family`, `variant`, `options` and `text`; `device_family` also gives the
 family's own fields (`own`), so that it can be rebuilt field by field.
 A family is also made step by step, as in the symbol editor and with nothing hidden
 (plugin `device_families`): `new_device_family`, `set_device_family`,
-`add_family_parameter`, `set_family_value`, `remove_family_parameter`,
+`add_family_parameter`, `set_family_value` (also its key, choice, place, the place of its
+parameter and the variants it is available for), `set_family_variant` (name, key, place and
+the variants it is drawn over), `remove_family_parameter`,
 `family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (with `value`: what
 the value changes of a body taken over), `set_family_connection` (the connections of
 the family: names and conditions; their points are placed by themselves and only moved) and

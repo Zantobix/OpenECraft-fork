@@ -211,3 +211,10 @@
   pushed out of the pane; the connection points placed by themselves stay on the front
   of a small model; the hints of the 3D view without bodies name the buttons that add
   one.
+- Command line / MCP: `set_family_value` also changes the key, the choice, the place of
+  a value and of its parameter, whether it changes the drawing and the variants it is
+  available for; the new command `set_family_variant` renames, moves and bases a
+  variant – the fields of the pane Parameters the commands lacked. Renaming a value
+  now also renames it in the conditions and numbers of the bodies, their changes, the
+  connections, the presets and the defaults (in the editor too), so that a body no
+  longer loses the value it depends on.

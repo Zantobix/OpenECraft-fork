@@ -775,6 +775,26 @@ pub fn rename_option(prj: &mut Project, key: &str, old: &str, new: &str) -> Resu
             *x = new.into();
         }
     }
+    // The conditions and numbers naming it follow (bodies, their changes, connections,
+    // presets, defaults), so that nothing loses its value.
+    for p in &mut f.presets {
+        for x in p.options.iter_mut().filter(|x| *x == old) {
+            *x = new.into();
+        }
+    }
+    for d in f.defaults.values_mut().filter(|d| *d == old) {
+        *d = new.into();
+    }
+    let w = |t: &mut String| *t = rename_word(t, old, new);
+    for b in f.bodies.iter_mut().flatten() {
+        b.when.iter_mut().for_each(w);
+        b.changes.iter_mut().flat_map(|c| c.when.iter_mut()).for_each(w);
+        [&mut b.repeat, &mut b.shift, &mut b.grow, &mut b.raise].into_iter().for_each(w);
+        b.steps.iter_mut().for_each(w);
+    }
+    for c in &mut f.connections {
+        c.when.iter_mut().for_each(w);
+    }
     for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
         if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
             for l in u.layers.iter_mut().filter(|l| l.role == LayerRole::Option && l.key == old) {
@@ -783,6 +803,22 @@ pub fn rename_option(prj: &mut Project, key: &str, old: &str, new: &str) -> Resu
         }
     }
     sync(prj, key)
+}
+
+/// `text` (a condition or a number of the values) with the word `old` replaced by `new`.
+pub fn rename_word(text: &str, old: &str, new: &str) -> String {
+    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '.';
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find(|c: char| word(c)) {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let end = rest.find(|c: char| !word(c)).unwrap_or(rest.len());
+        out.push_str(if &rest[..end] == old { new } else { &rest[..end] });
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Lets variant `v` of family `key` be drawn over the variants `bases` in drawing `which`

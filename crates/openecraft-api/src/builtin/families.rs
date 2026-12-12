@@ -69,7 +69,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "set_family_value",
-        help: tr_const!("Changes a value of a parameter (or a yes/no) of a device family: its name, the mark at the symbol, the accessory part and the properties it sets"),
+        help: tr_const!("Changes a value of a parameter (or a yes/no) of a device family as the pane Parameters does: its name, its key, its choice, its place, the variants it is available for, the mark at the symbol, the accessory part and the properties it sets"),
         params: &[
             param("family", Kind::Str, FAMILY),
             param("value", Kind::Str, tr_const!("Key of the value (see device_family)")),
@@ -77,8 +77,28 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("mark", Kind::Str, tr_const!("Mark at the symbol, e.g. IP44")),
             optional("accessory", Kind::Str, tr_const!("Part number of its accessory")),
             optional("properties", Kind::Object, tr_const!("Properties it sets as JSON, {property: value}")),
+            optional("key", Kind::Str, tr_const!("New key of the value (the conditions of bodies and drawings follow)")),
+            optional("group", Kind::Str, tr_const!("Name of the choice it belongs to (values of one choice exclude each other); empty: a yes/no of its own")),
+            optional("change", Kind::Bool, tr_const!("The value changes the drawing of the variant instead of adding to it")),
+            optional("variants", Kind::Str, tr_const!("Keys of the variants it is available for, separated by commas; empty: all")),
+            optional("position", Kind::Int, tr_const!("Place of the value among the values of its parameter, 0 the first")),
+            optional("parameter_position", Kind::Int, tr_const!("Place of its parameter among the parameters, 0 the first (drawn first, listed at the bottom of the pane Parameters)")),
         ],
         run: |c, a| c.edit(|p| set_family_value(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_variant",
+        help: tr_const!("Changes a variant of a device family as the pane Parameters does: its name, its key, its place in the list and the variants it is drawn over"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("variant", Kind::Str, tr_const!("Key of the variant")),
+            optional("name", Kind::Str, tr_const!("New name")),
+            optional("key", Kind::Str, tr_const!("New key (its layers, combinations and the values fitting it follow)")),
+            optional("position", Kind::Int, tr_const!("Place of the variant in the list, 0 the first")),
+            optional("drawing", Kind::Str, tr_const!("With bases: which drawing, schematic or plan")),
+            optional("bases", Kind::Str, tr_const!("Keys of the variants it is drawn over (inherits from) in the drawing, separated by commas; empty: none")),
+        ],
+        run: |c, a| c.edit(|p| set_family_variant(p, a)),
     },
     CtxSpec {
         name: "remove_family_parameter",
@@ -315,40 +335,104 @@ fn add_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
 
 fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
-    let value = a.req("value").trim().to_string();
+    let mut value = a.req("value").trim().to_string();
     if !families::options(prj, &key).iter().any(|(_, o)| o.key == value) {
         return Err(tr_fmt!("Device family {} has no value {}", key, value));
     }
-    if let Some(n) = a.str("name").map(str::trim).filter(|s| !s.is_empty()) {
-        drawings::own(prj, &key)?;
-        if !drawings::own(prj, &key)?.options.iter().any(|o| o.key == value) {
-            // A value of a base family: the family's own version of it first.
-            let o = families::options(prj, &key).into_iter().find(|(_, o)| o.key == value).map(|(_, o)| o.clone());
-            drawings::own(prj, &key)?.options.extend(o);
-        }
-        drawings::own(prj, &key)?.options.iter_mut().filter(|o| o.key == value).for_each(|o| o.name = n.to_string());
-    }
+    let name = a.str("name").map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let mark = a.str("mark").map(str::to_string);
     let accessory = a.str("accessory").map(str::to_string);
     let properties: Option<std::collections::BTreeMap<String, String>> = match a.value("properties") {
         Some(v) => Some(serde_json::from_value(v.clone()).map_err(|e| e.to_string())?),
         None => None,
     };
-    if mark.is_some() || accessory.is_some() || properties.is_some() {
-        if !drawings::own(prj, &key)?.options.iter().any(|o| o.key == value) {
-            let o = families::options(prj, &key).into_iter().find(|(_, o)| o.key == value).map(|(_, o)| o.clone());
-            drawings::own(prj, &key)?.options.extend(o);
+    let group = a.str("group").map(|s| s.trim().to_string());
+    let change = a.value("change").and_then(Value::as_bool);
+    let fits: Option<Vec<String>> = a.str("variants").map(|s| s.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect());
+    if let Some(v) = &fits {
+        let known: Vec<String> = families::variants(prj, &key).into_iter().map(|(_, v)| v.key.clone()).collect();
+        if let Some(x) = v.iter().find(|x| !known.contains(x)) {
+            return Err(tr_fmt!("Device family {} has no variant {}", key, x));
         }
-        for o in drawings::own(prj, &key)?.options.iter_mut().filter(|o| o.key == value) {
-            if let Some(m) = &mark {
-                o.mark.clone_from(m);
-            }
-            if let Some(x) = &accessory {
-                o.accessory.clone_from(x);
-            }
-            if let Some(p) = &properties {
-                o.values.clone_from(p);
-            }
+    }
+    let new_key = a.str("key").map(str::trim).filter(|s| !s.is_empty() && *s != value).map(str::to_string);
+    let edits = name.is_some() || mark.is_some() || accessory.is_some() || properties.is_some() || group.is_some() || change.is_some() || fits.is_some() || new_key.is_some() || a.int("position").is_some() || a.int("parameter_position").is_some();
+    if edits && !drawings::own(prj, &key)?.options.iter().any(|o| o.key == value) {
+        // A value of a base family: the family's own version of it first.
+        let o = families::options(prj, &key).into_iter().find(|(_, o)| o.key == value).map(|(_, o)| o.clone());
+        drawings::own(prj, &key)?.options.extend(o);
+    }
+    for o in drawings::own(prj, &key)?.options.iter_mut().filter(|o| o.key == value) {
+        if let Some(n) = &name {
+            o.name.clone_from(n);
+        }
+        if let Some(m) = &mark {
+            o.mark.clone_from(m);
+        }
+        if let Some(x) = &accessory {
+            o.accessory.clone_from(x);
+        }
+        if let Some(p) = &properties {
+            o.values.clone_from(p);
+        }
+        if let Some(g) = &group {
+            o.group.clone_from(g);
+        }
+        if let Some(c) = change {
+            o.change = c;
+        }
+        if let Some(v) = &fits {
+            o.variants.clone_from(v);
+        }
+    }
+    if let Some(k) = new_key {
+        drawings::rename_option(prj, &key, &value, &k)?;
+        value = k;
+    }
+    if let Some(n) = a.int("position") {
+        let f = drawings::own(prj, &key)?;
+        let group = f.options.iter().find(|o| o.key == value).map(|o| families::translated(&o.group)).unwrap_or_default();
+        let same: Vec<usize> = f.options.iter().enumerate().filter(|(_, o)| (!group.is_empty() && families::translated(&o.group) == group) || o.key == value).map(|(i, _)| i).collect();
+        let to = same[(n.max(0) as usize).min(same.len() - 1)];
+        drawings::move_option_to(prj, &key, &value, to)?;
+    }
+    if let Some(n) = a.int("parameter_position") {
+        let f = drawings::own(prj, &key)?;
+        let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
+        let blocks = drawings::parameter_blocks(&groups);
+        let target = f.options[blocks[(n.max(0) as usize).min(blocks.len() - 1)][0]].key.clone();
+        drawings::move_parameter_to(prj, &key, &value, &target)?;
+    }
+    drawings::sync(prj, &key)?;
+    family_value(prj, &key)
+}
+
+fn set_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let mut variant = a.req("variant").trim().to_string();
+    if !drawings::own(prj, &key)?.variants.iter().any(|v| v.key == variant) {
+        return Err(tr_fmt!("Device family {} has no variant {}", key, variant));
+    }
+    if let Some(n) = a.str("name").map(str::trim).filter(|s| !s.is_empty()) {
+        drawings::own(prj, &key)?.variants.iter_mut().filter(|v| v.key == variant).for_each(|v| v.name = n.to_string());
+    }
+    if let Some(k) = a.str("key").map(str::trim).filter(|s| !s.is_empty() && *s != variant) {
+        drawings::rename_variant(prj, &key, &variant, k)?;
+        variant = k.to_string();
+    }
+    if let Some(n) = a.int("position") {
+        drawings::move_variant_to(prj, &key, &variant, n.max(0) as usize)?;
+    }
+    if let Some(b) = a.str("bases") {
+        let w = which(a)?;
+        let bases: Vec<String> = b.split(',').map(str::trim).filter(|x| !x.is_empty() && *x != variant).map(str::to_string).collect();
+        drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
+        drawings::set_variant_bases(prj, &key, w, &variant, &bases)?;
+        // Only variants above it in the list and without a cycle are taken (as in the pane).
+        let sym = drawings::own_drawing(prj, &key, w);
+        let taken: Vec<String> = prj.symbols.iter().find(|u| u.key == sym).and_then(|u| u.layers.iter().find(|l| l.role == LayerRole::Variant && l.key == variant)).map(|l| std::iter::once(l.base.clone()).chain(l.more.iter().cloned()).collect()).unwrap_or_default();
+        if let Some(b) = bases.iter().find(|b| !taken.contains(b)) {
+            return Err(tr_fmt!("Variant {} cannot be drawn over variant {}", variant, b));
         }
     }
     drawings::sync(prj, &key)?;
