@@ -57,6 +57,13 @@ pub fn with_reference(p: &Part, mesh: &Mesh3d, r: Reference) -> Mesh3d {
     with_reference_drawn(p, mesh, r, true, true)
 }
 
+/// How far the wall drawn round a model of `size` (its larger side, mm) reaches beyond it
+/// and how thick it is (review R41.17: a wall of 60 mm round a first body of 10 mm filled
+/// the view).
+pub fn wall_around(size: f32) -> (f32, f32) {
+    ((size * 0.75).clamp(2.0, 60.0), (size * 0.25).clamp(1.0, 20.0))
+}
+
 /// [`with_reference`] without the flush boxes (`flush_boxes` false: the model has its
 /// own, review R34.15) and without the axes of the origin (`axes` false: the view draws
 /// them over the model, R34.20).
@@ -85,8 +92,10 @@ pub fn with_reference_drawn(p: &Part, mesh: &Mesh3d, r: Reference, flush_boxes: 
             m.add_painted_box([xa, c - 13.5, top - 7.5], [xb, c + 13.5, top - 6.5], RAIL);
         }
         Reference::FlushBox | Reference::Wall => {
-            let (xa, xb, ya, yb) = (x0 - 60.0, x1 + 60.0, y0 - 60.0, y1 + 60.0);
-            let t = 20.0;
+            // Review R41.17: around a small model a small piece of wall (60 mm round a
+            // device of 80 mm, less round a smaller one), 20 mm thick at most.
+            let (margin, t) = wall_around(w.max(h));
+            let (xa, xb, ya, yb) = (x0 - margin, x1 + margin, y0 - margin, y1 + margin);
             if r == Reference::Wall {
                 m.add_painted_box([xa, ya, -t], [xb, yb, 0.0], WALL);
             } else {

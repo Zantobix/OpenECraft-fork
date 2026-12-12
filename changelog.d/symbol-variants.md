@@ -183,3 +183,25 @@
 - `device_family` also answers with the family's own fields (`own`: bodies,
   connections, constants, mounting, zero point, number, presets, values with groups and
   properties), so that a family can be read and rebuilt field by field.
+- Symbol editor (review 41): only Del deletes, not the backspace key; a copy whose
+  bodies are all deleted has an empty model (no part model in its place); the
+  configuration under the preview is no longer cut off; the wall around a small model
+  is small; the arrows of the Move tool sit on the middle of the body and the view
+  follows while dragging; a body made while a value is edited belongs to that value
+  alone; a parameter is deleted by the menu of a right click on its head.
+- Symbol editor: every setting of a body can depend on values (*Changed by values*:
+  colour, place and size, each under its condition, added with *Add a change by a
+  value*); a body taken over shows all its settings; *Repeat* has *After the pieces*.
+- Connections: the page of the family sets only their number, names and conditions;
+  each gets its point by itself in the schematic symbol and on the 3D model, listed in
+  *Structure*, chosen in the list or by a click on its ring in 3D and moved by its
+  arrows, never deleted. The connection point tool is gone for families; older files
+  keep their points. `set_family_connection` keeps the point when `at` is not given and
+  renames (`rename`); `set_family_element` puts an element of a drawing under a
+  condition, hides or moves it with a value or moves a connection point.
+- Symbol editor: *Show mounting* also shows the wall of the plan drawing; a click on
+  `{count}` in the context edits its layer; text fields offer the variables (`{count}`,
+  the parameters) in a menu; what is taken over is marked as taken over also when it
+  is repeated per piece.
+- The flush box of the built-in socket outlets is repeated for the surge protection
+  module too (`count+spd`), as its frame grows.

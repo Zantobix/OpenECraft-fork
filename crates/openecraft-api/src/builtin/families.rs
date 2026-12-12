@@ -107,6 +107,23 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| draw_family(p, a)),
     },
     CtxSpec {
+        name: "set_family_element",
+        help: tr_const!("Changes an element of a drawing of a device family as the symbol editor does: puts it under another condition (its layer: always, a value, a number of pieces, a variant), hides it or moves it while a value is chosen, or moves a connection point"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("drawing", Kind::Str, DRAWING),
+            optional("layer", Kind::Str, tr_const!("Layer the element is on: empty for the common graphics, a variant key, a value key, or count>1")),
+            optional("element", Kind::Int, tr_const!("Index of the element on its layer (see family_drawing)")),
+            optional("condition", Kind::Str, tr_const!("The condition it gets, the layer it goes to: empty (always), a value key, count>1 (from two pieces on) or a variant key")),
+            optional("hide_in", Kind::Str, tr_const!("Key of a value the element is not drawn with")),
+            optional("change_in", Kind::Str, tr_const!("Key of a value the element is drawn changed with (moved by shift)")),
+            optional("shift", Kind::Str, tr_const!("With change_in: how far it is moved then, x,y in mm")),
+            optional("pin", Kind::Str, tr_const!("Name of a connection point to move instead of an element")),
+            optional("at", Kind::Str, tr_const!("With pin: where the connection point goes, x,y in mm")),
+        ],
+        run: |c, a| c.edit(|p| set_family_element(p, a)),
+    },
+    CtxSpec {
         name: "add_family_body",
         help: tr_const!("Adds a body to the 3D model of a device family; answers its index"),
         params: &[
@@ -128,13 +145,14 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "set_family_connection",
-        help: tr_const!("Sets a connection of a device family: one list for the schematic symbol (its connection points carry the names) and the 3D model (a point on it each)"),
+        help: tr_const!("Sets a connection of a device family: one list for the schematic symbol and the 3D model; each connection gets its point in both by itself (the schematic symbol: above its top left corner, the 3D model: top left of its front), to be moved"),
         params: &[
             param("family", Kind::Str, FAMILY),
             param("name", Kind::Str, tr_const!("Name of the connection, e.g. L, N, PE")),
-            optional("at", Kind::Str, tr_const!("Point on the 3D model in mm as the bodies, x,y,z; empty: not placed in 3D")),
+            optional("at", Kind::Str, tr_const!("Point on the 3D model in mm as the bodies, x,y,z, where it is moved to; empty: where it lies by itself (top left of the front); not given: as it is")),
             optional("when", Kind::Str, tr_const!("Values it is there with, separated by commas; empty: always")),
-            optional("remove", Kind::Bool, tr_const!("Remove the connection")),
+            optional("rename", Kind::Str, tr_const!("New name of the connection (its point in the schematic symbol is renamed with it)")),
+            optional("remove", Kind::Bool, tr_const!("Remove the connection (and its point in the schematic symbol)")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
     },
@@ -509,6 +527,90 @@ fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
     family_value(prj, &key)
 }
 
+fn family_drawing_value(prj: &mut Project, key: &str, w: Drawing) -> Result<Value, String> {
+    drawings::sync(prj, key)?;
+    let u = drawings::draft(prj, key, w, &installation::current_drawing_of(w))?;
+    serde_json::to_value(u).map_err(|e| e.to_string())
+}
+
+fn point_of(t: &str) -> Result<openecraft_core::geom::P, String> {
+    let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let [x, y] = n[..] else { return Err(tr_fmt!("Not a point: {}", t)) };
+    Ok(openecraft_core::geom::P { x, y })
+}
+
+/// Review R41.12: what the editor does to an element of a drawing by the mouse (its
+/// condition, hidden or changed with a value, a connection point moved) by a command too.
+fn set_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    use openecraft_core::symbols::layers as lay;
+    let key = known(prj, a)?;
+    let w = which(a)?;
+    let sym = drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;
+    let find = |u: &openecraft_core::symlib::UserSymbol, layer: &str| -> Result<Option<usize>, String> {
+        if layer.is_empty() {
+            return Ok(None);
+        }
+        u.layers.iter().position(|l| l.key == layer && (l.role == LayerRole::Variant || l.variant.is_empty())).map(Some).ok_or_else(|| tr_fmt!("Device family {} has no layer {}", key, layer))
+    };
+    if let Some(label) = a.str("pin").map(str::trim).filter(|t| !t.is_empty()) {
+        let at = point_of(a.str("at").unwrap_or_default())?;
+        let pin = u.pins.iter_mut().map(|x| (&x.label, &mut x.pos)).chain(u.layers.iter_mut().flat_map(|l| l.pins.iter_mut().map(|x| (&x.label, &mut x.pos)))).find(|(l, _)| l.as_str() == label);
+        match pin {
+            Some((_, pos)) => *pos = at,
+            None => return Err(tr_fmt!("No connection point {}", label)),
+        }
+        return family_drawing_value(prj, &key, w);
+    }
+    let from = find(u, a.str("layer").unwrap_or_default().trim())?;
+    let index = usize::try_from(a.int("element").unwrap_or(-1)).map_err(|_| tr("Which element: element is missing"))?;
+    let count = |u: &openecraft_core::symlib::UserSymbol| from.map_or(u.prims.len(), |i| u.layers[i].prims.len());
+    if index >= count(u) {
+        return Err(tr_fmt!("No element {}", index));
+    }
+    u.name_elements();
+    let element = lay::Element { layer: from.map(|i| u.layers[i].key.clone()).unwrap_or_default(), id: from.map_or_else(|| u.ids.get(index).cloned(), |i| u.layers[i].ids.get(index).cloned()).unwrap_or_default(), index };
+    let option_layer = |u: &openecraft_core::symlib::UserSymbol, v: &str| u.layers.iter().position(|l| l.role == LayerRole::Option && l.key == v && l.variant.is_empty()).ok_or_else(|| tr_fmt!("Device family {} has no layer {}", key, v));
+    if let Some(v) = a.str("hide_in").map(str::trim).filter(|t| !t.is_empty()) {
+        let i = option_layer(u, v)?;
+        if !u.layers[i].hides.iter().any(|h| h.same(&element)) {
+            u.layers[i].hides.push(element.clone());
+        }
+    }
+    if let Some(v) = a.str("change_in").map(str::trim).filter(|t| !t.is_empty()) {
+        let i = option_layer(u, v)?;
+        let shift = match a.str("shift").map(str::trim).filter(|t| !t.is_empty()) {
+            Some(t) => point_of(t)?,
+            None => openecraft_core::geom::P::default(),
+        };
+        u.layers[i].changes.retain(|c| !c.element.same(&element));
+        u.layers[i].changes.push(lay::Change { element: element.clone(), shift, ..Default::default() });
+    }
+    if let Some(cond) = a.str("condition").map(str::trim) {
+        let mut layers = std::mem::take(&mut u.layers);
+        let before = layers.len();
+        let to = if cond.is_empty() {
+            None
+        } else if let Some(n) = lay::count_above(cond) {
+            Some(lay::count_layer(&mut layers, n))
+        } else {
+            match layers.iter().position(|l| l.key == cond && (l.role == LayerRole::Variant || l.variant.is_empty())) {
+                Some(i) => Some(i),
+                None => {
+                    u.layers = layers;
+                    return Err(tr_fmt!("Device family {} has no layer {}", key, cond));
+                }
+            }
+        };
+        let from = from.map(|f| if layers.len() > before { f + 1 } else { f });
+        if from != to {
+            lay::move_element(&mut u.prims, &mut u.ids, &mut layers, (from, index), to);
+        }
+        u.layers = layers;
+    }
+    family_drawing_value(prj, &key, w)
+}
+
 fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let name = a.req("name").trim().to_string();
@@ -523,19 +625,31 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
             Some([x, y, z])
         }
     };
-    let when: Vec<String> = a.str("when").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+    let when: Option<Vec<String>> = a.str("when").map(|w| w.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect());
+    let rename = a.str("rename").map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    let old = families::connections_of(prj, &key);
     let list = families::own_connections(prj, &key)?;
     if a.flag("remove") {
         list.retain(|c| c.name != name);
     } else {
+        // Review R41.15: a connection is placed by itself; `at` moves it, `at` empty puts it
+        // back where it lies by itself; what is not given stays.
         match list.iter_mut().find(|c| c.name == name) {
             Some(c) => {
-                c.at = at;
-                c.when = when;
+                if a.str("at").is_some() {
+                    c.at = at;
+                }
+                if let Some(w) = when {
+                    c.when = w;
+                }
+                if let Some(r) = rename {
+                    c.name = r;
+                }
             }
-            None => list.push(Connection { name, at, when }),
+            None => list.push(Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default() }),
         }
     }
+    drawings::follow_connections(prj, &key, &old)?;
     family_value(prj, &key)
 }
 

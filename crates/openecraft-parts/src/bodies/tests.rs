@@ -348,3 +348,14 @@ fn a_body_taken_over_changed_while_a_value_is_edited_is_changed_by_that_value() 
     c.set_size([8.0, 8.0, 6.0]);
     assert_eq!(c.size(), [8.0, 8.0, 6.0]);
 }
+
+#[test]
+fn the_surge_protection_module_of_the_socket_outlet_has_a_flush_box_too() {
+    // Review R41.8: the frame grows by the module (count+spd), the flush boxes were only
+    // one per outlet (count): the module sat on the wall without a box behind it.
+    let flush = socket_outlet().iter().find(|b| b.name == "Flush box").unwrap();
+    let values = Values::from([("count".to_string(), 1.0), ("spd".to_string(), 1.0)]);
+    assert_eq!(number(&flush.repeat, &values), 2.0);
+    let one = Values::from([("count".to_string(), 2.0)]);
+    assert_eq!(number(&flush.repeat, &one), 2.0);
+}

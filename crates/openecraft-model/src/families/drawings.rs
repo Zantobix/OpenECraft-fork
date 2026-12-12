@@ -8,6 +8,8 @@ use crate::model::families::{DeviceFamily, FamilyOption, Variant};
 use crate::model::symlib::{UserPin, UserSymbol};
 use crate::model::Project;
 use crate::symbols::{Func, LayerRole, Prim, SymbolLayer};
+use crate::symbols::layers::LayerPin;
+use crate::model::families::Connection;
 use openecraft_i18n::{tr, tr_fmt};
 
 /// The two drawings of a family.
@@ -78,6 +80,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         if counted {
             flatten_numbers(&mut u);
         }
+        place_pins(&mut u, which, &super::connections_of(prj, key));
         return Ok(u);
     }
     let name = editable(f).name;
@@ -91,6 +94,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         if counted {
             flatten_numbers(&mut u);
         }
+        place_pins(&mut u, which, &super::connections_of(prj, key));
         return Ok(u);
     }
     let mut u = UserSymbol {
@@ -188,6 +192,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
             crate::symlib::origin_to_wall(&mut u);
         }
     }
+    place_pins(&mut u, which, &super::connections_of(prj, key));
     Ok(u)
 }
 
@@ -308,16 +313,80 @@ pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
     if counted {
         vs.clear();
     }
-    let keys: Vec<String> = Drawing::ALL.iter().map(|w| own_drawing(prj, key, *w)).filter(|k| !k.is_empty()).collect();
-    for sym in keys {
+    let list = super::connections_of(prj, key);
+    let keys: Vec<(Drawing, String)> = Drawing::ALL.iter().map(|w| (*w, own_drawing(prj, key, *w))).filter(|(_, k)| !k.is_empty()).collect();
+    for (which, sym) in keys {
         if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
             if counted {
                 flatten_numbers(u);
             }
             sync_layers(&mut u.layers, &vs, &os);
+            place_pins(u, which, &list);
         }
     }
     Ok(())
+}
+
+/// The connection points of drawing `u` for the connections `list` of its family (review
+/// R41.15: they are placed, not drawn with a tool, and only moved): the schematic symbol
+/// gets a point for each connection it lacks – on the layer of the value the connection is
+/// there with, else with the common graphics – in a row above the top left corner of what
+/// is drawn, on the 4 mm grid; the plan symbol always has its point where the lines of the
+/// plan end (at the zero point, when it has none).
+pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
+    let has = |u: &UserSymbol, label: &str| u.pins.iter().any(|x| x.label == label) || u.layers.iter().any(|l| l.pins.iter().any(|x| x.label == label));
+    match which {
+        Drawing::Plan => {
+            if u.pins.is_empty() && u.layers.iter().all(|l| l.pins.is_empty()) {
+                u.pins.push(UserPin { pos: Default::default(), label: "1".into(), internal: false });
+            }
+        }
+        Drawing::Schematic => {
+            let missing: Vec<&Connection> = list.iter().filter(|c| !c.name.is_empty() && !has(u, &c.name)).collect();
+            if missing.is_empty() {
+                return;
+            }
+            let all: Vec<Prim> = u.prims.iter().chain(u.layers.iter().flat_map(|l| l.prims.iter())).cloned().collect();
+            let pins: Vec<_> = u.pins.iter().map(|x| x.pos).chain(u.layers.iter().flat_map(|l| l.pins.iter().map(|x| x.pos))).collect();
+            let b = crate::symbols::bounds_of(&all, pins.into_iter());
+            let grid = |v: f32| (v / 4.0).floor() * 4.0;
+            let (x0, y0) = if b.min.x.is_finite() && b.min.y.is_finite() && b.min.x <= b.max.x { (grid(b.min.x), grid(b.min.y) - 4.0) } else { (0.0, -4.0) };
+            for (n, c) in missing.into_iter().enumerate() {
+                let mut pos = b.min;
+                (pos.x, pos.y) = (x0 + 4.0 * n as f32, y0);
+                let layer = match c.when.as_slice() {
+                    [one] => u.layers.iter().position(|l| l.role == LayerRole::Option && &l.key == one && l.variant.is_empty()),
+                    _ => None,
+                };
+                match layer {
+                    Some(i) => u.layers[i].pins.push(LayerPin { pos, label: c.name.clone(), internal: false }),
+                    None => u.pins.push(UserPin { pos, label: c.name.clone(), internal: false }),
+                }
+            }
+        }
+    }
+}
+
+/// The connection points of the drawings of family `key` after its connections changed
+/// from `old` (review R41.15): a connection renamed renames its point (same place in the
+/// list), one removed takes its point along, a new one is placed ([`place_pins`]).
+pub fn follow_connections(prj: &mut Project, key: &str, old: &[Connection]) -> Result<(), String> {
+    let new = super::connections_of(prj, key);
+    let sym = own_drawing(prj, key, Drawing::Schematic);
+    if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+        let renamed: Vec<(String, String)> = if old.len() == new.len() { old.iter().zip(&new).filter(|(a, b)| a.name != b.name).map(|(a, b)| (a.name.clone(), b.name.clone())).collect() } else { Vec::new() };
+        let gone: Vec<&str> = old.iter().filter(|c| !new.iter().any(|n| n.name == c.name) && !renamed.iter().any(|(a, _)| *a == c.name)).map(|c| c.name.as_str()).collect();
+        let rename = |label: &mut String| {
+            if let Some((_, to)) = renamed.iter().find(|(a, _)| a == label) {
+                label.clone_from(to);
+            }
+        };
+        u.pins.iter_mut().for_each(|x| rename(&mut x.label));
+        u.layers.iter_mut().flat_map(|l| l.pins.iter_mut()).for_each(|x| rename(&mut x.label));
+        u.pins.retain(|x| !gone.contains(&x.label.as_str()));
+        u.layers.iter_mut().for_each(|l| l.pins.retain(|x| !gone.contains(&x.label.as_str())));
+    }
+    sync(prj, key)
 }
 
 /// Layers that follow variants `vs` and options `os`: a layer for each (a new variant over

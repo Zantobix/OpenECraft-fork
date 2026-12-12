@@ -226,7 +226,7 @@ impl App {
                 });
                 ribbon_group(ui, tr("Repeat"), |ui| {
                     ui.vertical(|ui| {
-                        for (r, name) in [(bodies::Repeat::Once, tr("Once")), (bodies::Repeat::PerCount, tr("Once per number")), (bodies::Repeat::Grows, tr("Grows with the number"))] {
+                        for (r, name) in [(bodies::Repeat::Once, tr("Once")), (bodies::Repeat::PerCount, tr("Once per number")), (bodies::Repeat::Grows, tr("Grows with the number")), (bodies::Repeat::After, tr("After the pieces"))] {
                             if ui.add_enabled(body.is_some(), egui::Button::selectable(body.is_some_and(|b| bodies::repeat_of(b) == r), name)).clicked() {
                                 se.body_op = chosen.map(|i| bodies::BodyOp::Repeat(i, r));
                             }
@@ -236,7 +236,9 @@ impl App {
             }
             if tab == 1 {
             ribbon_group(ui, tr("Draw"), |ui| {
-                for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large()) {
+                // Review R41.15: a family's connection points are placed by themselves, no tool.
+                let family_doc = matches!(se.doc, Doc::Family(_));
+                for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !(family_doc && *t == SymTool::Pin)) {
                     let tip = match t.key() {
                         Some((_, k)) => format!("{} ({k})", tr(tip)),
                         None => tr(tip).to_string(),
@@ -246,7 +248,7 @@ impl App {
                     }
                 }
                 ui.vertical(|ui| {
-                    for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large()) {
+                    for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large() && !(family_doc && *t == SymTool::Pin)) {
                         if ui.add_enabled(drawing_view, egui::Button::selectable(se.tool == t, tool_title(label))).on_hover_text(tr(tip)).clicked() {
                             se.set_tool(t);
                         }
@@ -270,7 +272,6 @@ impl App {
                     if in_model {
                         se.moving = false;
                         se.zero_pick = false;
-                        se.connection_pick = None;
                     } else if in_drawing {
                         se.set_tool(SymTool::Select);
                     }
@@ -289,7 +290,9 @@ impl App {
                     if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, hatched in yellow, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is hatched in violet and can be chosen")).clicked() {
                         se.canvas.context = !se.canvas.context;
                     }
-                    if ui.add_enabled(in_model, egui::Button::selectable(se.canvas.mounting, tr("Show mounting"))).on_hover_text(tr("Shows the wall or the mounting rail the device is mounted on, always seen through")).clicked() {
+                    // Review R41.3: also the wall of the plan symbol in 2D.
+                    let plan = in_drawing && se.view == View::Plan;
+                    if ui.add_enabled(in_model || plan, egui::Button::selectable(se.canvas.mounting, tr("Show mounting"))).on_hover_text(tr("Shows the wall or the mounting rail the device is mounted on (3D: always seen through; plan symbol: the line of the wall)")).clicked() {
                         se.canvas.mounting = !se.canvas.mounting;
                     }
                 });
@@ -597,14 +600,18 @@ impl App {
                         // the number, `{count}` as written, no copies (R37.12).
                         let around = if se.canvas.context { lay::around_of(&u.prims, &u.layers, layer, &variants, &active_now) } else { Vec::new() };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
-                        se.repeated_under = sources.iter().map(|e| e.as_ref().is_some_and(|e| !e.layer.is_empty() && u.layers.iter().any(|l| l.key == e.layer && l.repeat.is_some()))).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         if se.row != Row::Base && se.canvas.context {
                             under.extend(pins_around(u, layer, &look, &active_now));
                         }
-                        // The layers of the number with `{count}` as written (R39.17).
+                        // The layers of the number with `{count}` as written (R39.17), each
+                        // to be clicked and edited on its layer (R41.4).
+                        se.count_under.clear();
                         if se.canvas.context {
-                            under.extend(count_layers_around(u, layer, &look, &active_now));
+                            for (key, i, q) in count_layers_around_indexed(u, layer, &look, &active_now) {
+                                se.count_under.push((under.len(), key, i));
+                                under.push(q);
+                            }
                         }
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -622,7 +629,17 @@ impl App {
                         se.changed_from = own;
                         on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
                         se.changed_from = None;
-                        se.repeated_under.clear();
+                        se.count_under.clear();
+                        // An element of a layer of the number clicked (R41.4): edited there.
+                        if let Some((key, i)) = se.count_pick.take() {
+                            if let Some(n) = lay::count_above(&key) {
+                                if lay::count(&se.look).is_none_or(|c| c <= n) {
+                                    se.look = (n + 1).to_string();
+                                }
+                            }
+                            se.row = Row::Option(key);
+                            se.set_selection(vec![Hit::Prim(i)]);
+                        }
                         // Elements deleted from the common graphics or a variant: what the
                         // options hide follows.
                         let deleted = std::mem::take(&mut se.deleted);
@@ -683,14 +700,6 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        if let Some(name) = se.connection_pick.clone() {
-                            ui.horizontal(|ui| {
-                                ui.colored_label(ui.visuals().warn_fg_color, tr_fmt!("Click on the model: the point of connection {}", name));
-                                if ui.small_button(tr("Cancel")).clicked() {
-                                    se.connection_pick = None;
-                                }
-                            });
-                        }
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -699,7 +708,11 @@ impl App {
                         let drawn_only = (!se.canvas.context).then_some((&se.row, se.body));
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
-                        match made.as_ref().or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
+                        // Review R41.14: a family with a list of bodies of its own, all of
+                        // them deleted, has an empty model, not that of its part.
+                        let own_list = own_model(prj, &se.doc);
+                        let fallback = if own_list { None } else { found.and_then(|p| p.model_3d.as_deref()).or(boxed.as_ref()) };
+                        match made.as_ref().or(fallback) {
                             Some(mesh) => {
                                 let base = openecraft_core::parts::Part::default();
                                 let with = match reference {
@@ -709,21 +722,27 @@ impl App {
                                 let drawn = with.as_ref().unwrap_or(mesh);
                                 // With the model: the axes of the zero point (hidden by the bodies,
                                 // R38.1), the points to snap to, the arrows of the body chosen.
+                                let points: Vec<(usize, String, [f32; 3])> = family_key.as_deref().map(|k| families::connection_points_indexed(prj, &openecraft_core::model::families::FamilyChoice { family: k.to_string(), variant: look.clone(), options: active.clone(), ..Default::default() })).unwrap_or_default();
                                 let overlay = match family_key.as_deref().filter(|_| made.is_some()) {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
                                         // Only while the zero point is picked (R38.1).
                                         axes: se.zero_pick.then_some([0.0; 3]),
-                                        snaps: if se.zero_pick || se.connection_pick.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
-                                        // The arrows only with the tool Move (R36.9).
-                                        gizmo: se.body.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), i)),
+                                        snaps: if se.zero_pick { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
+                                        // The arrows of a body only with the tool Move (R36.9); of a
+                                        // connection point chosen always (review R41.2: it is only moved).
+                                        gizmo: match se.connection {
+                                            Some(c) => points.iter().find(|(i, _, _)| *i == c).map(|(_, _, q)| *q),
+                                            None => se.body.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), (&se.row, i))),
+                                        },
                                         turn: Some(egui::Id::unique(TURN)),
                                         compact: false,
                                         // The wall and the rail always seen through (R37.15, R37.16).
                                         see_through: SEEN_THROUGH.to_vec(),
                                         // Fitted to the device, not to the wall (R38.7).
                                         frame: Some(mesh.bounds()),
-                                        // The connections of the family placed in 3D (R39.1).
-                                        points: families::connection_points(prj, &openecraft_core::model::families::FamilyChoice { family: k.to_string(), variant: look.clone(), options: active.clone(), ..Default::default() }).into_iter().map(|(n, q)| (q, n)).collect(),
+                                        // The connections of the family, each with its point (R39.1, R41.15).
+                                        points: points.iter().map(|(_, n, q)| (*q, n.clone())).collect(),
+                                        chosen_point: se.connection.and_then(|c| points.iter().position(|(i, _, _)| *i == c)),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
@@ -731,8 +750,8 @@ impl App {
                                 // (review R39.14): of its own list, or taken over while a value
                                 // is edited, left out with the value.
                                 if let (false, Some(k), Some(i)) = (ui.ctx().text_edit_focused(), family_key.as_deref(), se.body) {
-                                    let keys = openecraft_shell::shortcuts::get(ui.ctx());
-                                    if ui.input(|inp| keys.cmd_pressed(inp, openecraft_shell::commands::Cmd::Delete)) {
+                                    // Only Del, not Backspace (review R41.5).
+                                    if ui.input(openecraft_panes::app::symbol_editor::deletes) {
                                         if let Some(own) = bodies::deleted(prj, k, &se.row, i) {
                                             edits.push(Edit::Family(Box::new(own)));
                                             se.body = None;
@@ -765,7 +784,25 @@ impl App {
                                 }
                                 // An arrow of the body chosen dragged (R34.13): moved along its
                                 // axis, snapping to the points of the other bodies, else to 1 mm.
-                                if let (Some((axis, mm, going)), Some(k), Some(i)) = (view.moved, family_key.as_deref(), se.body) {
+                                if let (Some((axis, mm, going)), Some(k), Some(c)) = (view.moved, family_key.as_deref(), se.connection) {
+                                    // A connection point dragged by its arrow (review R41.2), live,
+                                    // snapping to the points of the bodies, else to 0.5 mm.
+                                    if let Some(now) = families::connection_point(prj, k, c) {
+                                        let start = *se.body_drag.get_or_insert(now);
+                                        let zero = families::zero_of(prj, k);
+                                        let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q[axis] + zero[axis]).collect();
+                                        let mut at = start;
+                                        at[axis] = bodies::snap_value(start[axis] + mm, &targets, 0.5, 1.5);
+                                        if at != now {
+                                            if let Some(own) = families::connection_moved(prj, k, c, Some(at)) {
+                                                edits.push(Edit::Family(Box::new(own)));
+                                            }
+                                        }
+                                    }
+                                    if !going {
+                                        se.body_drag = None;
+                                    }
+                                } else if let (Some((axis, mm, going)), Some(k), Some(i)) = (view.moved, family_key.as_deref(), se.body) {
                                     let list = families::bodies_of(prj, k);
                                     if let Some(b) = list.get(i) {
                                         // Where it is while the value edited is on (its change, R39.9).
@@ -805,18 +842,11 @@ impl App {
                                     se.body_drag = None;
                                 }
                                 // A click on the model chooses the body there, or sets the zero point.
-                                if let (Some(ray), Some(k), Some(name)) = (view.clicked, family_key.as_deref(), se.connection_pick.clone()) {
-                                    // The point of a connection (review R39.1): snapped as the zero
-                                    // point, else where the model was hit.
-                                    let at = match (view.snapped, bodies::picked(prj, k, (&look, &active), ray, drawn_only)) {
-                                        (Some(q), _) => Some(to_bodies(q, families::zero_of(prj, k))),
-                                        (None, Some((_, at))) => Some(at),
-                                        _ => None,
-                                    };
-                                    if let Some(own) = at.and_then(|at| connection_placed(prj, k, &name, at)) {
-                                        edits.push(Edit::Family(Box::new(own)));
-                                        se.connection_pick = None;
-                                    }
+                                if let Some(i) = view.point.and_then(|n| points.get(n)).map(|(i, _, _)| *i) {
+                                    // A connection point clicked (review R41.2): chosen, to be moved.
+                                    se.connection = Some(i);
+                                    se.body = None;
+                                    se.left_closed = false;
                                 } else if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
                                     match (view.snapped, bodies::picked(prj, k, (&look, &active), ray, drawn_only)) {
                                         // Snapped: the point as it is (R34.1), in the coordinates of the bodies.
@@ -837,14 +867,19 @@ impl App {
                                         }
                                         (_, Some((i, _))) => {
                                             se.body = Some(i);
+                                            se.connection = None;
                                             se.left_closed = false;
                                         }
-                                        (_, None) => se.body = None,
+                                        (_, None) => {
+                                            se.body = None;
+                                            se.connection = None;
+                                        }
                                     }
                                 }
                             }
                             None => {
                                 let why = match (&se.row, found) {
+                                    _ if own_list => tr("No bodies: the model is empty.").to_string(),
                                     (Row::Base, _) => tr("The common graphics have no 3D model: it is that of the part of each variant.").to_string(),
                                     (_, None) if part.is_empty() => tr("No part yet: choose it in the settings (gear).").to_string(),
                                     (_, None) => tr_fmt!("Unknown part: {}", part),
@@ -856,7 +891,9 @@ impl App {
                             }
                         }
                         if made.is_some() {
-                            ui.weak(tr("Drag: turn · wheel: zoom · click: choose a body (orange, also in the list at the left) · tool Move (M): drag its arrows along x, y, z · cube: look from a side"));
+                            ui.weak(tr("Drag: turn · wheel: zoom · click: choose a body (orange, also in the list at the left) · tool Move (M): drag its arrows along x, y, z · a click on a ring chooses a connection point, its arrows move it · cube: look from a side"));
+                        } else if own_list {
+                            ui.weak(tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one."));
                         } else {
                             ui.weak(tr("The 3D model is that of the part of the variant; of an option that of the part the variant with the option comes to (else of its accessory). It cannot be changed per option here yet: choose the parts in the properties. Without a model the part is drawn as a box of its size."));
                         }
@@ -891,7 +928,7 @@ impl App {
                             // The model of the family's bodies with the values shown (R33.14),
                             // else that of the part.
                             let mesh = family_mesh(prj, &se.doc, (variant, options), Some(&row));
-                            if model_cell(ui, prj, part, mesh.as_ref(), on).clicked() {
+                            if model_cell(ui, prj, if own_model(prj, &se.doc) { "" } else { part }, mesh.as_ref(), on).clicked() {
                                 se.row = row.clone();
                                 se.view = View::Model;
                                 if let Row::Variant(k) = &row {
@@ -950,7 +987,7 @@ impl App {
                         if family {
                             let mesh = family_mesh(prj, &se.doc, (variant, options), None);
                             let part = vs.iter().find(|v| v.key == variant).map(|v| v.part.clone()).unwrap_or_default();
-                            model_cell(ui, prj, &part, mesh.as_ref(), false).on_hover_text(tr("The default of the parameter as a device shows it"));
+                            model_cell(ui, prj, if own_model(prj, &se.doc) { "" } else { &part }, mesh.as_ref(), false).on_hover_text(tr("The default of the parameter as a device shows it"));
                         }
                         for view in [View::Plan, View::Schematic] {
                             if !family && view == View::Plan {
@@ -1057,7 +1094,7 @@ impl App {
                                 // The parameter as a whole: dragged onto another or moved by
                                 // its arrows (R36.1).
                                 let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE, |ui| {
-                                head_card(ui, width, |ui| {
+                                let (head, ()) = head_card(ui, width, |ui| {
                                     ui.horizontal(|ui| {
                                         if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
                                             ui.data_mut(|d| d.insert_temp(id, !open));
@@ -1155,6 +1192,18 @@ impl App {
                                                 }
                                             });
                                         }
+                                    }
+                                });
+                                // Review R41.13: the parameter with all its values deleted by a
+                                // right click on its head too.
+                                head.context_menu(|ui| {
+                                    if ui.add_enabled(own, egui::Button::new(tr("Delete parameter"))).on_hover_text(tr("Delete the parameter with all its values")).clicked() {
+                                        edits.push(Edit::RemoveGroup(folder.clone()));
+                                        ui.close();
+                                    }
+                                    if ui.add_enabled(own, egui::Button::new(tr("A value more"))).clicked() {
+                                        edits.push(Edit::AddValue(folder.clone()));
+                                        ui.close();
                                     }
                                 });
                                 });

@@ -60,3 +60,16 @@ fn the_reference_can_leave_out_its_flush_boxes_and_axes() {
     assert!(!m.colors[mesh.triangles.len()..].contains(&FLUSH_BOX));
     assert!(AXES.iter().all(|c| !m.colors.contains(c)));
 }
+
+#[test]
+fn the_wall_round_a_small_model_is_small() {
+    // Review R41.17: a first body of 10 mm stood on 130 mm of wall 20 mm thick.
+    assert_eq!(wall_around(80.0), (60.0, 20.0));
+    assert_eq!(wall_around(10.0), (7.5, 2.5));
+    let mut cube = Mesh3d::default();
+    cube.add_box([0.0, 0.0, 0.0], [10.0, 10.0, 10.0]);
+    let drawn = with_reference_drawn(&Part::default(), &cube, Reference::Wall, false, false);
+    let (lo, hi) = drawn.bounds();
+    assert!(hi[0] - lo[0] < 30.0, "{lo:?} {hi:?}");
+    assert!(lo[2] > -3.0);
+}

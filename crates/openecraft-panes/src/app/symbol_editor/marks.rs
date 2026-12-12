@@ -55,7 +55,7 @@ impl Mark {
         match self {
             Mark::Inherited => tr_const!("Taken over from other layers, values or the base family"),
             Mark::Changed => tr_const!("Taken over and changed by the value edited"),
-            Mark::Repeated => tr_const!("Drawn once for each piece of the number"),
+            Mark::Repeated => tr_const!("The copies of what is drawn once for each piece, from the second piece on; what is taken over is marked as taken over"),
         }
     }
 

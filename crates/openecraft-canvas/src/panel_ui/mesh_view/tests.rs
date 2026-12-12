@@ -198,3 +198,16 @@ fn a_view_turned_with_another_keeps_a_cube_of_its_own_with_its_buttons() {
     let scenes = ctx.data(|d| d.count::<(u64, Arc<Scene3d>)>());
     assert_eq!(scenes, 2, "a scene per view");
 }
+
+#[test]
+fn a_body_moved_in_a_large_model_is_drawn_anew_while_it_moves() {
+    // Review R41.19: the key looked at some points only; a body dragged among many others
+    // was seen at its new place only after it was let go.
+    let mut mesh = Mesh3d::default();
+    for i in 0..2000 {
+        mesh.vertices.push([i as f32, 0.0, 0.0]);
+    }
+    let before = mesh_key(&mesh);
+    mesh.vertices[5][1] += 1.0;
+    assert_ne!(mesh_key(&mesh), before);
+}

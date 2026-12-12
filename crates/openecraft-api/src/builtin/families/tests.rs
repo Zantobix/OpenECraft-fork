@@ -84,3 +84,36 @@ fn the_zero_point_of_a_plan_symbol_is_its_point_on_the_wall_and_set_by_command()
     assert_eq!(d["wall_origin"], json!(true));
     assert!(run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "zero": "1" })).is_err());
 }
+
+#[test]
+fn elements_get_conditions_and_connections_are_placed_by_themselves() {
+    // Reviews R41.12, R41.15: what the editor does to an element and a connection point
+    // with the mouse is a command too.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Socket", "key": "user.s" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.s", "kind": "yes_no", "name": "USB", "keys": "usb" })).unwrap();
+    run(&mut s, "draw_family", json!({ "family": "user.s", "drawing": "plan", "add": { "prims": [{ "Line": { "a": { "x": 0.0, "y": 0.0 }, "b": { "x": 2.0, "y": 0.0 }, "dashed": false } }, { "Circle": { "c": { "x": 0.0, "y": 4.0 }, "r": 1.0, "fill": false } }] } })).unwrap();
+    // The circle only with USB.
+    let d = run(&mut s, "set_family_element", json!({ "family": "user.s", "drawing": "plan", "element": 1, "condition": "usb" })).unwrap();
+    assert_eq!(d["prims"].as_array().map(Vec::len), Some(1), "{d}");
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["key"] == "usb" && l["prims"].as_array().map(Vec::len) == Some(1)), "{d}");
+    // The line hidden with USB.
+    let d = run(&mut s, "set_family_element", json!({ "family": "user.s", "drawing": "plan", "element": 0, "hide_in": "usb" })).unwrap();
+    assert!(d["layers"].as_array().unwrap().iter().any(|l| l["key"] == "usb" && l["hides"].as_array().map(Vec::len) == Some(1)), "{d}");
+    // The plan symbol has its point where the lines end.
+    assert!(d["pins"].as_array().is_some_and(|p| !p.is_empty()), "{d}");
+    // A connection is placed in the schematic symbol and in 3D by itself, then moved.
+    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L" })).unwrap();
+    let d = run(&mut s, "family_drawing", json!({ "family": "user.s", "drawing": "schematic" })).unwrap();
+    assert!(d["pins"].as_array().unwrap().iter().any(|p| p["label"] == "L"), "{d}");
+    run(&mut s, "draw_family", json!({ "family": "user.s", "drawing": "schematic", "add": {} })).unwrap();
+    let d = run(&mut s, "set_family_element", json!({ "family": "user.s", "drawing": "schematic", "pin": "L", "at": "8,4" })).unwrap();
+    assert!(d["pins"].as_array().unwrap().iter().any(|p| p["label"] == "L" && p["pos"]["x"] == 8.0), "{d}");
+    // Renamed and removed with the connection.
+    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "rename": "L1" })).unwrap();
+    let d = run(&mut s, "family_drawing", json!({ "family": "user.s", "drawing": "schematic" })).unwrap();
+    assert!(d["pins"].as_array().unwrap().iter().any(|p| p["label"] == "L1" && p["pos"]["x"] == 8.0), "{d}");
+    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L1", "remove": true })).unwrap();
+    let d = run(&mut s, "family_drawing", json!({ "family": "user.s", "drawing": "schematic" })).unwrap();
+    assert!(!d["pins"].as_array().unwrap().iter().any(|p| p["label"] == "L1"), "{d}");
+}

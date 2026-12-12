@@ -1211,15 +1211,61 @@ pub fn own_connections<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Ve
 }
 
 /// The connection points of the 3D model of `choice` there with its values: name and
-/// point, moved to the zero point of the family as the model is.
+/// point, moved to the zero point of the family as the model is. A connection not placed
+/// yet is placed in the top left corner of the front of the model (review R41.15: every
+/// connection has a point, to be moved, not to be set first).
 pub fn connection_points(prj: &Project, choice: &FamilyChoice) -> Vec<(String, [f32; 3])> {
+    connection_points_indexed(prj, choice).into_iter().map(|(_, n, q)| (n, q)).collect()
+}
+
+/// [`connection_points`] with the place of each in the list of connections of the family.
+pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(usize, String, [f32; 3])> {
     let values = body_values(prj, choice);
     let zero = zero_of(prj, &choice.family);
     connections_of(prj, &choice.family)
         .into_iter()
-        .filter(|c| openecraft_parts::bodies::holds(&c.when, &values))
-        .filter_map(|c| c.at.map(|at| (c.name, std::array::from_fn(|k| at[k] - zero[k]))))
+        .enumerate()
+        .filter(|(_, c)| openecraft_parts::bodies::holds(&c.when, &values))
+        .map(|(i, c)| {
+            let at = c.at.unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
+            (i, c.name, std::array::from_fn(|k| at[k] - zero[k]))
+        })
         .collect()
+}
+
+/// Family `key` with connection `i` moved to `at` (coordinates of the bodies, to a tenth of
+/// a millimetre; `None`: back where it lies by itself), as its own family to be defined.
+pub fn connection_moved(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>) -> Option<DeviceFamily> {
+    let mut own = editable(get(prj, key)?);
+    let mut list = connections_of(prj, key);
+    let c = list.get_mut(i)?;
+    *c = crate::model::families::Connection { at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..c.clone() };
+    own.connections = list;
+    Some(own)
+}
+
+/// Where connection `i` of family `key` lies until it is moved (review R41.15), in the
+/// coordinates of the bodies: in a row at the top left of the front of the model with one
+/// piece and no value, 6 mm apart; at the zero point without bodies.
+pub fn default_connection_point(prj: &Project, key: &str, i: usize) -> [f32; 3] {
+    let mut values = body_values(prj, &FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
+    values.insert(COUNT_PARAMETER.into(), 1.0);
+    let mesh = openecraft_parts::bodies::mesh(bodies_of(prj, key), &values);
+    let step = 6.0 * i as f32;
+    if mesh.vertices.is_empty() {
+        let zero = zero_of(prj, key);
+        return [zero[0] + step, zero[1], zero[2]];
+    }
+    let (lo, hi) = mesh.bounds();
+    let inset = |a: f32, b: f32| ((b - a) * 0.1).min(5.0);
+    [lo[0] + inset(lo[0], hi[0]) + step, hi[1] - inset(lo[1], hi[1]), hi[2]]
+}
+
+/// Point `i` of the connections of family `key` as it is now (placed, or where it lies
+/// until it is moved), in the coordinates of the bodies.
+pub fn connection_point(prj: &Project, key: &str, i: usize) -> Option<[f32; 3]> {
+    let c = connections_of(prj, key).into_iter().nth(i)?;
+    Some(c.at.unwrap_or_else(|| default_connection_point(prj, key, i)))
 }
 
 /// What the conditions and numbers of the bodies of `choice` see: `count` (the number),

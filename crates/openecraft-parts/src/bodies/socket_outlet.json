@@ -20,5 +20,5 @@
   {"name": "Surge protection", "shape": "box", "size": [53.4, 53.4, 2.9], "at": [13.3, 13.3, 4.3], "color": [230, 232, 234], "when": ["spd"], "shift": "count", "step": [71, 0, 0], "changes": [{"when": ["ip55"], "color": [142, 143, 144]}], "raise": "28*surface"},
   {"name": "Indicator window", "shape": "box", "size": [23.5, 11.7, 0.7], "at": [28.3, 44.3, 7.2], "color": [60, 64, 70], "when": ["spd"], "shift": "count", "step": [71, 0, 0], "raise": "28*surface"},
   {"name": "Indicator lamp", "shape": "cylinder", "r": 2.7, "len": 0.5, "axis": 2, "at": [40, 50.1, 7.9], "color": [40, 170, 70], "when": ["spd"], "shift": "count", "step": [71, 0, 0], "raise": "28*surface"},
-  {"name": "Flush box", "shape": "cylinder", "r": 30, "len": 45, "axis": 2, "at": [40, 40, -45], "color": [70, 110, 170], "when": ["!surface"], "repeat": "count", "step": [71, 0, 0]}
+  {"name": "Flush box", "shape": "cylinder", "r": 30, "len": 45, "axis": 2, "at": [40, 40, -45], "color": [70, 110, 170], "when": ["!surface"], "repeat": "count+spd", "step": [71, 0, 0]}
 ]

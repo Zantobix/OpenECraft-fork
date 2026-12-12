@@ -124,6 +124,9 @@ pub struct MeshView {
     /// An arrow of [`Overlay::gizmo`] dragged (R34.13): its axis and how far (mm) since the
     /// drag began, the drag still going on (`false`: let go in this frame).
     pub moved: Option<(usize, f32, bool)>,
+    /// The point of [`Overlay::points`] clicked (review R41.2: a connection point chosen on
+    /// the model); then [`MeshView::clicked`] is `None`.
+    pub point: Option<usize>,
 }
 
 /// What a view of a model of the symbol editor draws over it and offers (reviews R34.1,
@@ -153,6 +156,8 @@ pub struct Overlay {
     /// Named points drawn over the model (reviews R39.1, R39.20: the connections of a
     /// family), a ring with the name, seen through the model.
     pub points: Vec<([f32; 3], String)>,
+    /// The point of [`Overlay::points`] chosen, drawn filled (review R41.2).
+    pub chosen_point: Option<usize>,
 }
 
 /// Where the model is drawn in the view `rect` and where the view cube `cube` sits: the
@@ -379,7 +384,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         nearest(&screen, p, SNAP_RADIUS).map(|i| (overlay.snaps[i], screen[i].unwrap_or(p)))
     });
     let clicked_now = resp.clicked() && !resp.double_clicked();
-    let clicked = if clicked_now {
+    // A named point clicked (review R41.2): it is chosen, not the body behind it.
+    let point = resp.interact_pointer_pos().filter(|p| clicked_now && !on_cube(*p)).and_then(|p| {
+        let screen: Vec<Option<egui::Pos2>> = overlay.points.iter().map(|(q, _)| cam.project(view.center(), *q).map(|(s, _)| s)).collect();
+        nearest(&screen, p, SNAP_RADIUS)
+    });
+    let clicked = if clicked_now && point.is_none() {
         resp.interact_pointer_pos().filter(|p| !on_cube(*p)).map(|p| (cam.eye, cam.ray(p - view.center())))
     } else {
         None
@@ -409,9 +419,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     painter.add(gpu.shape(ui.ctx(), view, scene, frame));
     // Over the model: the names of the axes where they are seen, the arrows, the snapped point.
     let c = view.center();
-    for (q, name) in &overlay.points {
+    for (i, (q, name)) in overlay.points.iter().enumerate() {
         if let Some((s, _)) = cam.project(c, *q) {
             let colour = egui::Color32::from_rgb(220, 60, 160);
+            if overlay.chosen_point == Some(i) {
+                painter.circle_filled(s, 5.0, colour);
+            }
             painter.circle_stroke(s, 5.0, egui::Stroke::new(2.0, colour));
             painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(12.0), colour);
         }
@@ -469,7 +482,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved }
+    MeshView { drawn: true, clicked, snapped, moved, point }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).
@@ -522,16 +535,13 @@ pub fn background(dark: bool) -> Color32 {
     if dark { Color32::from_rgb(30, 32, 36) } else { Color32::from_rgb(232, 235, 240) }
 }
 
-/// Tells models apart cheaply: their size and some of their points.
+/// Tells models apart: their size and all their points (review R41.19: with only some of
+/// them a body dragged in a large model was seen moved only after it was let go).
 fn mesh_key(mesh: &Mesh3d) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (mesh.vertices.len(), mesh.triangles.len()).hash(&mut h);
-    for v in mesh
-        .vertices
-        .iter()
-        .step_by((mesh.vertices.len() / 64).max(1))
-    {
+    for v in &mesh.vertices {
         v.map(f32::to_bits).hash(&mut h);
     }
     // The colours too: a body marked in another colour is another picture (R33.8).

@@ -147,7 +147,7 @@ fn a_dragged_body_snaps_to_the_points_of_others_else_to_the_grid() {
 }
 
 #[test]
-fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
+fn places_count_from_the_zero_point_and_the_arrows_start_at_the_middle_of_the_body() {
     // R34.12: a frame at 0 of the bodies with the zero point in the middle lies at -40;
     // moved out by 28 for a surface-mounted one, its arrows start there.
     let mut prj = Project::default();
@@ -156,8 +156,9 @@ fn places_count_from_the_zero_point_and_the_arrows_start_where_the_body_lies() {
     f.bodies = Some(vec![Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 2.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    assert_eq!(anchor(&prj, k, ("1", &[]), 0), Some([-40.0, -40.0, 0.0]));
-    assert_eq!(anchor(&prj, k, ("1", &["surface".to_string()]), 0), Some([-40.0, -40.0, 28.0]));
+    // Review R41.19: the arrows start at the middle of the body, not at its corner.
+    assert_eq!(anchor(&prj, k, ("1", &[]), (&Row::Base, 0)), Some([0.0, 0.0, 1.0]));
+    assert_eq!(anchor(&prj, k, ("1", &["surface".to_string()]), (&Row::Base, 0)), Some([0.0, 0.0, 29.0]));
     // The snap points are given from the zero point too.
     let pts = snaps(&prj, k, ("1", &[]), None);
     assert!(pts.iter().any(|(q, _)| *q == [0.0, 0.0, 2.0]), "middle of the front");
@@ -332,15 +333,16 @@ fn what_a_value_changes_of_a_body_taken_over_is_shown_and_listed() {
     b.set_change_by("ip55", &edited);
     assert_eq!(b.changes.len(), 1);
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-        egui::Grid::new("g").show(ui, |ui| changed |= changes_list(ui, &prj, "socket.schuko", &mut b));
+        egui::Grid::new("g").show(ui, |ui| changed |= changes_list(ui, &prj, ("socket.schuko", &[]), &mut b));
     });
     out.textures_delta.clear();
     assert!(texts(&out).iter().any(|t| t == "Changed by values"), "the change is listed: {:?}", texts(&out));
 }
 
 #[test]
-fn the_context_repeated_per_piece_has_the_pattern_of_the_copies() {
-    // Review R38.11: on the drawing area too, what is repeated per piece is told apart.
+fn the_context_repeated_per_piece_is_marked_as_taken_over() {
+    // Reviews R41.7, R41.10 (before R38.11): taken over wins; the drawing area draws each
+    // body once, so the pattern of the copies is left to the copies in the preview.
     let mut prj = Project::default();
     let k = "socket.schuko";
     let per = Body { repeat: "count".into(), step: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
@@ -349,7 +351,11 @@ fn the_context_repeated_per_piece_has_the_pattern_of_the_copies() {
     f.bodies = Some(vec![per, usb]);
     families::define(&mut prj, f).unwrap();
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Canvas { context: true }).unwrap();
-    assert!(m.colors.contains(&Mark::Repeated.accent()) && !m.colors.contains(&Mark::Inherited.accent()));
+    assert!(m.colors.contains(&Mark::Inherited.accent()) && !m.colors.contains(&Mark::Repeated.accent()));
+    // In the preview with the copies marked: the first piece taken over, the second a copy.
+    let pv = Preview { derived: true, repeated: true, ..Preview::default() };
+    let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Preview(pv)).unwrap();
+    assert!(m.colors.contains(&Mark::Inherited.accent()) && m.colors.contains(&Mark::Repeated.accent()));
 }
 
 #[test]
@@ -400,7 +406,9 @@ fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
     let zero = families::zero_of(&prj, &k);
     let points = families::connection_points(&prj, &choice);
     let at = |q: [f32; 3]| [q[0] - zero[0], q[1] - zero[1], q[2] - zero[2]];
-    assert_eq!(points, [("L".to_string(), at([1.0, 2.0, 3.0])), ("PE".to_string(), at(pe))], "not placed and not chosen left out");
+    // Review R41.15: a connection not placed lies where it is put by itself.
+    let n = families::default_connection_point(&prj, &k, 1);
+    assert_eq!(points, [("L".to_string(), at([1.0, 2.0, 3.0])), ("N".to_string(), at(n)), ("PE".to_string(), at(pe))], "not chosen left out");
     let names: Vec<String> = families::connections_of(&prj, &k).into_iter().map(|c| c.name).collect();
     // A connection removed stays removed.
     families::own_connections(&mut prj, &k).unwrap().retain(|c| c.name != "N");
@@ -422,4 +430,34 @@ fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
     assert_eq!(list.len(), n);
     assert!(list[0].when.contains(&"!usb".to_string()), "{:?}", list[0].when);
     assert!(deleted(&prj, k, &Row::Base, n).is_none());
+}
+
+#[test]
+fn a_body_made_while_a_value_is_edited_belongs_to_that_value_alone() {
+    // Review R41.21: a body set in an option was one of the common graphics as well (the
+    // option showed it as taken over, the base had it too).
+    let row = Row::Option("spd".into());
+    let mut list: Vec<Body> = Vec::new();
+    let at = apply(&mut list, &BodyOp::AddWhen(NewBody::Box, condition_of_row(&row)), None).unwrap();
+    assert_eq!(list[at].when, vec!["spd".to_string()]);
+    assert!(own_body(&list[at], &row), "the option's own body");
+    assert!(!own_body(&list[at], &Row::Base), "not in the common graphics");
+    assert!(condition_of_row(&Row::Base).is_empty());
+    assert_eq!(condition_of_row(&Row::Option("count>1".into())), vec!["count>1".to_string()]);
+    assert_eq!(condition_of_row(&Row::Variant("2".into())), vec!["count=2".to_string()]);
+}
+
+#[test]
+fn a_body_put_after_the_pieces_is_moved_on_by_the_number() {
+    // Review R41.20: a surge protection module made by the user sits after the outlets,
+    // not between the copies.
+    let mut list = vec![Body::new(Shape::Box { size: [71.0, 71.0, 10.0] })];
+    apply(&mut list, &BodyOp::Repeat(0, Repeat::After), Some(0));
+    assert_eq!(repeat_of(&list[0]), Repeat::After);
+    assert_eq!((list[0].shift.as_str(), list[0].repeat.as_str(), list[0].step), ("count", "", [71.0, 0.0, 0.0]));
+    let two = openecraft_parts::bodies::Values::from([("count".to_string(), 2.0)]);
+    let (lo, _) = openecraft_parts::bodies::mesh(&list, &two).bounds();
+    assert_eq!(lo[0], 142.0, "after two pieces");
+    apply(&mut list, &BodyOp::Repeat(0, Repeat::Once), Some(0));
+    assert!(list[0].shift.is_empty());
 }

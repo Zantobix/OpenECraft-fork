@@ -525,8 +525,6 @@ pub enum Edit {
     SideBySide(bool),
     /// The settings of a drawing of the family changed in its overview (R37.13).
     Drawing(Drawing, Box<UserSymbol>),
-    /// The point of a connection (its name) to be clicked on the 3D model (review R39.1).
-    PickConnection(String),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -661,12 +659,18 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
 /// drawing area shows them too, so that what a device of more pieces adds is seen; not the
 /// layer `edited`.
 pub fn count_layers_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
+    count_layers_around_indexed(u, edited, variant, options).into_iter().map(|(_, _, q)| q).collect()
+}
+
+/// [`count_layers_around`] with the key of the layer of each element and its index there
+/// (review R41.4: a click on one edits it on its layer).
+pub fn count_layers_around_indexed(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<(String, usize, Prim)> {
     let shown = lay::visible(&u.layers, variant, options);
     u.layers
         .iter()
         .enumerate()
         .filter(|(j, l)| Some(*j) != edited && !shown.contains(j) && l.role == LayerRole::Option && lay::count_above(&l.key).is_some())
-        .flat_map(|(_, l)| l.prims.iter().cloned())
+        .flat_map(|(_, l)| l.prims.iter().enumerate().map(|(i, q)| (l.key.clone(), i, q.clone())))
         .collect()
 }
 
@@ -794,9 +798,9 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_r
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let [taken, repeated] = marks_of(pv);
     marks::drawn(&mut d, around, taken);
-    // The same rule as on the drawing area (review R39.8): what is taken over and repeated
-    // per piece has the pattern of the copies.
-    marks::drawn(&mut d, around_repeated, taken.map(|_| Mark::Repeated));
+    // The same rule as on the drawing area (reviews R39.8, R41.7): what is taken over is
+    // marked so, also when it is repeated per piece; its copies have the pattern of copies.
+    marks::drawn(&mut d, around_repeated, taken);
     marks::drawn(&mut d, copies, repeated.or(taken));
     marks::drawn(&mut d, own, None);
     marks::drawn(&mut d, changed, taken.map(|_| Mark::Changed));
@@ -906,7 +910,7 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
         (Doc::Family(k), View::Model) => {
             let k = k.clone();
             let op = se.body_op.take();
-            bodies::structure(ui, prj, &k, (&mut se.body, op), edits);
+            bodies::structure(ui, prj, (&k, &se.row.clone()), (&mut se.body, &mut se.connection, op), edits);
         }
         (_, View::Model) => {
             ui.weak(tr("A symbol has no 3D model."));
@@ -929,6 +933,9 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
 pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
         match (&se.doc.clone(), se.view, se.body) {
+            (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
+                bodies::connection_settings(ui, prj, k, se.connection.unwrap_or_default(), edits);
+            }
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
                 ui.label(RichText::new(tr("Properties of the body")).strong());
                 bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), edits);
@@ -1237,14 +1244,14 @@ pub fn used_in_result(parts: &[Vec<Prim>; 5], pv: Preview) -> Vec<Mark> {
     let [around, _, changed, copies, around_repeated] = parts;
     let [taken, repeated] = marks_of(pv);
     let mut out = Vec::new();
-    if taken.is_some() && !around.is_empty() {
+    if taken.is_some() && (!around.is_empty() || !around_repeated.is_empty()) {
         out.push(Mark::Inherited);
     }
     if taken.is_some() && !changed.is_empty() {
         out.push(Mark::Changed);
     }
-    if (taken.is_some() && !around_repeated.is_empty()) || (!copies.is_empty() && repeated.or(taken).is_some()) {
-        out.push(if repeated.is_some() || copies.is_empty() { Mark::Repeated } else { Mark::Inherited });
+    if !copies.is_empty() && repeated.or(taken).is_some() {
+        out.push(if repeated.is_some() { Mark::Repeated } else { Mark::Inherited });
     }
     out
 }
@@ -1532,6 +1539,13 @@ pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String
     marks::striped(&mut mesh);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
     Some(mesh)
+}
+
+/// Whether the 3D model of `doc` is that of its bodies alone (review R41.14): its family or
+/// a base family has a list of bodies of its own, even an empty one; then no model of a
+/// part stands in for it.
+pub fn own_model(prj: &Project, doc: &Doc) -> bool {
+    matches!(doc, Doc::Family(k) if families::lineage(prj, k).iter().any(|f| f.bodies.is_some()))
 }
 
 pub fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, made: Option<&openecraft_parts::Mesh3d>, on: bool) -> egui::Response {
@@ -2138,48 +2152,19 @@ pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
     [0, 1, 2].map(|i| shown[i] + zero[i])
 }
 
-/// Family `k` with the point of its connection `name` at `at` (in the coordinates of the
-/// bodies, to a tenth of a millimetre), clicked on the 3D model (review R39.1); none for an
-/// unknown family or connection.
-pub fn connection_placed(prj: &Project, k: &str, name: &str, at: [f32; 3]) -> Option<DeviceFamily> {
-    let mut own = families::editable(families::get(prj, k)?);
-    let mut list = families::connections_of(prj, k);
-    list.iter_mut().find(|c| c.name == name)?.at = Some(at.map(|v| (v * 10.0).round() / 10.0));
-    own.connections = list;
-    Some(own)
-}
-
-fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, edits: &mut Vec<Edit>) {
-    ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: their names are those of the connection points of the schematic symbol, each with its point on the 3D model (mm from the zero point, as the places of the bodies) and the values it is there with"));
+fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+    ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: how many and their names, with the values each is there with. Their points are placed by themselves in the schematic symbol and on the 3D model and are moved there (the list Structure at the left), not deleted"));
     ui.vertical(|ui| {
         let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
-        let zero = families::zero_of(prj, k);
         let mut changed = false;
         let mut gone = None;
         for (i, c) in list.iter_mut().enumerate() {
             ui.horizontal(|ui| {
-                changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(40.0)).changed();
-                let mut placed = c.at.is_some();
-                if ui.checkbox(&mut placed, tr("in 3D")).on_hover_text(tr("Placed on the 3D model")).changed() {
-                    c.at = placed.then_some([0.0; 3]);
-                    changed = true;
-                }
-                // From the zero point, as the places of the bodies (found in R39).
-                if let Some(at) = c.at.as_mut() {
-                    let mut shown = from_zero(*at, zero);
-                    if bodies::triple(ui, &mut shown, false) {
-                        *at = to_bodies(shown, zero);
-                        changed = true;
-                    }
-                }
+                changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(48.0)).changed();
                 let mut when = c.when.join(",");
-                if ui.add(egui::TextEdit::singleline(&mut when).desired_width(60.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
+                if ui.add(egui::TextEdit::singleline(&mut when).desired_width(80.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
                     c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
                     changed = true;
-                }
-                // Its point clicked on the 3D model (review R39.1).
-                if !families::bodies_of(prj, k).is_empty() && icons::button(ui, Icon::SnapCentre, tr("Pick the point on the 3D model")).clicked() {
-                    edits.push(Edit::PickConnection(c.name.clone()));
                 }
                 if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
                     gone = Some(i);
@@ -2195,6 +2180,7 @@ fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFami
             list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
             changed = true;
         }
+        ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak().small()).wrap());
         if changed {
             f.connections = list;
         }
@@ -2295,7 +2281,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             ui.end_row();
             // The connections (reviews R39.1, R39.20): one list for the schematic symbol and
             // the 3D model, taken over from the base family until changed here.
-            connections_row(ui, prj, k, &mut f, edits);
+            connections_row(ui, prj, k, &mut f);
             ui.end_row();
         });
         if f.count.is_some() {
@@ -2790,13 +2776,7 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             se.doc = doc;
             se.hit = None;
             se.body = None;
-        }
-        (doc @ Doc::Family(_), Edit::PickConnection(name)) => {
-            se.row = model_row(prj, doc);
-            se.view = View::Model;
-            se.zero_pick = false;
-            se.moving = false;
-            se.connection_pick = Some(name);
+            se.connection = None;
         }
         (Doc::Family(k), e) => apply_family(prj, se, k, e)?,
         (Doc::Symbol(k), e) => apply_symbol(prj, se, k, e)?,
@@ -2859,8 +2839,10 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             drawings::sync(prj, k)?;
         }
         Edit::Family(f) => {
+            // The points of the connections follow the list (review R41.15).
+            let old = families::connections_of(prj, k);
             *drawings::own(prj, k)? = DeviceFamily { builtin: false, ..*f };
-            drawings::sync(prj, k)?;
+            drawings::follow_connections(prj, k, &old)?;
         }
         Edit::OwnLayer(o, v) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);

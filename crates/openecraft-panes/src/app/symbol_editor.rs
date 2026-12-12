@@ -212,8 +212,15 @@ pub struct SymbolEditor {
     /// The values the preview shows, chosen in its menu (review R40.2): the family they are
     /// of and its values; none: those of the base configuration with the value edited.
     pub preview_values: Option<(String, Vec<String>)>,
-    /// The connection (its name) whose point the next click on the 3D model sets (R39.1).
-    pub connection_pick: Option<String>,
+    /// The elements of the layers of the number in the context of the drawing area (review
+    /// R41.4): their place among the elements drawn under, the key of their layer and their
+    /// index there.
+    pub count_under: Vec<(usize, String, usize)>,
+    /// One of them clicked: edited on its layer next.
+    pub count_pick: Option<(String, usize)>,
+    /// The connection chosen in the 3D view (review R41.2): its place in the list of the
+    /// family's connections; its point is moved by its arrows.
+    pub connection: Option<usize>,
     /// The place of the body chosen when its arrow began to be dragged (R34.13).
     pub body_drag: Option<[f32; 3]>,
     /// Closing was asked with unsaved changes: save, discard or stay.
@@ -227,9 +234,6 @@ pub struct SymbolEditor {
     /// While a value is edited: from which element on the elements of its layer on the
     /// drawing area are those of others it changes (review R38.10), marked so.
     pub changed_from: Option<usize>,
-    /// Which elements of the context of the drawing area are of layers repeated per piece
-    /// (review R38.11), marked so; empty: none.
-    pub repeated_under: Vec<bool>,
     /// The selection being turned as a whole: as it was, the middle it turns about and
     /// the turn of the pointer.
     pub group_turn: Option<(symlib::selection::Clip, P, Turn)>,
@@ -251,7 +255,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, connection_pick: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None, repeated_under: Vec::new() }
+        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), count_pick: None, connection: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -613,10 +617,26 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 }
                 Prim::Text { pos, text, size, anchor, valign, .. } => {
                     ui.label(tr("Text"));
-                    let r = ui.text_edit_multiline(text);
-                    if std::mem::take(&mut se.focus_text) {
-                        r.request_focus();
-                    }
+                    ui.horizontal(|ui| {
+                        let r = ui.text_edit_multiline(text);
+                        if std::mem::take(&mut se.focus_text) {
+                            r.request_focus();
+                        }
+                        // Review R41.11: the variables a text may hold, to be put in.
+                        let vars = text_variables(prj, &se.doc);
+                        ui.menu_button("{…}", |ui| {
+                            for (place, what) in &vars {
+                                if ui.button(format!("{place}  {what}")).clicked() {
+                                    text.push_str(place);
+                                    ui.close();
+                                }
+                            }
+                            ui.separator();
+                            ui.weak(tr("Device tag and label: the tools Tag field and Label field"));
+                        })
+                        .response
+                        .on_hover_text(tr("Variables filled in where the device is drawn: the number of pieces and the values of the parameters"));
+                    });
                     ui.end_row();
                     point_edit(ui, tr("Position"), pos, 0.1);
                     points_size(ui, size);
@@ -911,7 +931,10 @@ pub fn anchor_edit(ui: &mut egui::Ui, anchor: &mut Anchor) {
 }
 
 pub fn delete_hit(se: &mut SymbolEditor, u: &mut UserSymbol) {
-    let sel = se.selection();
+    // Review R41.15: the connection points of a family are placed by themselves and only
+    // moved; they are not deleted with the other elements.
+    let family = matches!(se.doc, family::Doc::Family(_));
+    let sel: Vec<Hit> = se.selection().into_iter().filter(|h| !(family && matches!(h, Hit::Pin(_)))).collect();
     let mut gone: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).filter(|i| *i < u.prims.len()).collect();
     gone.sort_unstable_by(|a, b| b.cmp(a));
     gone.dedup();
@@ -1120,7 +1143,8 @@ pub fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
 pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let (plain, shift, ctrl) = ui.input(|i| (i.modifiers.is_none(), i.modifiers.shift, i.modifiers.command));
     if plain && se.points.is_empty() && se.start.is_none() {
-        let picked = SymTool::ALL.iter().find_map(|(t, _, _)| t.key().filter(|(k, _)| ui.input(|i| i.key_pressed(*k))).map(|_| *t));
+        let family = matches!(se.doc, family::Doc::Family(_));
+        let picked = SymTool::ALL.iter().filter(|(t, _, _)| !(family && *t == SymTool::Pin)).find_map(|(t, _, _)| t.key().filter(|(k, _)| ui.input(|i| i.key_pressed(*k))).map(|_| *t));
         if let Some(t) = picked {
             se.set_tool(t);
             return;
@@ -1290,7 +1314,10 @@ pub struct Ghosts<'a> {
 #[allow(clippy::too_many_lines)]
 pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim], mut ghosts: Option<Ghosts>) {
     let pal = Palette::new(ui.visuals().dark_mode);
-    let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - 22.0).clamp(300.0, 900.0));
+    // Room below for the hint of two lines (review R41.16: wrapped, it ran out of the window
+    // and took the bottom of the panes beside it along).
+    let below = 2.0 * ui.text_style_height(&egui::TextStyle::Body) + 3.0 * ui.spacing().item_spacing.y;
+    let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - below).clamp(300.0, 900.0));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
     painter.rect_filled(rect, 4.0, pal.paper);
@@ -1317,7 +1344,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     // The wall of a plan symbol (review R40.1): at its zero point, of an older drawing
     // 4 mm above it; the wall is on the side of the top.
-    if se.view == View::Plan {
+    if se.view == View::Plan && se.canvas.mounting {
         let y = wall_line(u);
         let sy = origin.y + y * se.zoom;
         if sy > rect.top() && sy < rect.bottom() {
@@ -1356,11 +1383,9 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     // The keys of the editor work wherever its pointer is, unless a field is typed in.
     if !ui.ctx().text_edit_focused() {
-        let drawing = !se.points.is_empty() || se.start.is_some();
-        // The keys of the command Delete of the shell (review R39.14); Backspace while
-        // drawing takes back the last point instead.
-        let keys = openecraft_shell::shortcuts::get(ui.ctx());
-        if ui.input(|i| keys.cmd_pressed(i, openecraft_shell::commands::Cmd::Delete) && !(drawing && i.key_pressed(Key::Backspace))) {
+        // Del deletes (review R39.14), Backspace not (review R41.5: while drawing it takes
+        // back the last point).
+        if ui.input(deletes) {
             delete_hit(se, u);
         }
         shortcuts(ui, se, u);
@@ -1400,6 +1425,16 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                         if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
                             se.ghost_pick = g.sources.get(i).cloned().flatten();
                         }
+                    }
+                }
+            }
+            // Review R41.4: a click on an element of a layer of the number shown in the
+            // context (`{count}` from two pieces on) edits it there.
+            if clicked && ghosts.is_none() && !se.count_under.is_empty() {
+                if let Some(q) = ptr.filter(|q| symlib::hit(u, *q, 6.0 / se.zoom).is_none()) {
+                    let grey = UserSymbol { prims: se.count_under.iter().filter_map(|(i, _, _)| under.get(*i).cloned()).collect(), ..Default::default() };
+                    if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
+                        se.count_pick = se.count_under.get(i).map(|(_, k, j)| (k.clone(), *j));
                     }
                 }
             }
@@ -1489,11 +1524,9 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let inst = symbol_preview(u);
     // The context (review R37.11): the rest of the base configuration marked as taken over
     // (R38.17), not to be chosen; `{count}` stays as written and no copies are drawn (R37.12).
-    for (i, q) in under.iter().enumerate() {
-        // Of a layer repeated per piece (R38.11): the pattern of the copies.
-        let mark = if se.repeated_under.get(i).copied().unwrap_or(false) { marks::Mark::Repeated } else { marks::Mark::Inherited };
-        render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark }, std::slice::from_ref(q), &inst, Ink::Line);
-    }
+    // Taken over wins over repeated per piece (reviews R41.7, R41.10): each element is drawn
+    // once here, the copies only in the preview.
+    render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Inherited }, under, &inst, Ink::Line);
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
     if let Some(g) = &ghosts {
@@ -1511,8 +1544,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Changed }, &u.prims[mine..], &inst, Ink::Line);
     // What the marks drawn mean, only those used (review R39.3).
     let mut used = Vec::new();
-    for (i, _) in under.iter().enumerate() {
-        used.push(if se.repeated_under.get(i).copied().unwrap_or(false) { marks::Mark::Repeated } else { marks::Mark::Inherited });
+    if !under.is_empty() {
+        used.push(marks::Mark::Inherited);
     }
     if mine < u.prims.len() {
         used.push(marks::Mark::Changed);
@@ -1834,6 +1867,27 @@ pub fn add_block(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
         pos, step: p(0., 3.), size: 2.5, anchor: Anchor::Left, angle: 0., align: BlockAlign::Start, color: None,
     }));
     se.hit = Some(Hit::Prim(u.prims.len() - 1));
+}
+
+/// The variables the texts of `doc` may hold (review R41.11), each with what it is filled
+/// in with: `{count}` and the parameters of a family by their keys (a choice by its name).
+pub fn text_variables(prj: &Project, doc: &family::Doc) -> Vec<(String, String)> {
+    let mut out = vec![(symbols::layers::COUNT_TEXT.to_string(), tr("the number of pieces").to_string())];
+    if let family::Doc::Family(k) = doc {
+        for p in openecraft_core::families::parameters(prj, k) {
+            let place = format!("{{{}}}", p.key);
+            if !out.iter().any(|(x, _)| *x == place) {
+                out.push((place, openecraft_core::families::translated(&p.name)));
+            }
+        }
+    }
+    out
+}
+
+/// Whether the keys pressed delete the selection in the symbol editor: Del only, not
+/// Backspace (review R41.5).
+pub fn deletes(i: &egui::InputState) -> bool {
+    i.key_pressed(Key::Delete) && !i.key_pressed(Key::Backspace)
 }
 
 pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {

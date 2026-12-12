@@ -574,14 +574,76 @@ fn a_double_click_on_a_grey_element_changes_it_in_the_value() {
 }
 
 #[test]
-fn the_point_of_a_connection_is_clicked_on_the_3d_model() {
-    // Review R39.1: the button beside a connection waits for a click on the 3D model.
+fn connections_are_placed_by_themselves_and_only_moved() {
+    // Review R41.15: the family page sets how many connections and their names; each has
+    // a point in the schematic symbol and on the 3D model at once, to be moved.
     let mut prj = Project::default();
-    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Family, ..Default::default() };
-    apply(&mut prj, &mut se, Edit::PickConnection("N".into())).unwrap();
-    assert_eq!((se.view, se.connection_pick.as_deref()), (View::Model, Some("N")));
-    let f = connection_placed(&prj, "socket.schuko", "N", [1.04, 2.0, -3.0]).unwrap();
-    assert_eq!(f.connections.iter().find(|c| c.name == "N").and_then(|c| c.at), Some([1.0, 2.0, -3.0]));
-    assert_eq!(f.connections.len(), 3);
-    assert!(connection_placed(&prj, "socket.schuko", "X", [0.0; 3]).is_none());
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    f.connections = vec![openecraft_core::model::families::Connection { name: "A".into(), ..Default::default() }, openecraft_core::model::families::Connection { name: "B".into(), ..Default::default() }];
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), row: Row::Family, ..Default::default() };
+    apply(&mut prj, &mut se, Edit::Family(Box::new(f))).unwrap();
+    let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
+    let pts = families::connection_points(&prj, &choice);
+    assert_eq!(pts.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["A", "B"]);
+    assert_ne!(pts[0].1, pts[1].1, "side by side");
+    let (u, _) = drawing(&prj, &se.doc, View::Schematic).unwrap();
+    for n in ["A", "B"] {
+        assert!(u.pins.iter().any(|x| x.label == n), "{n} in the schematic symbol: {:?}", u.pins);
+    }
+    let f = families::connection_moved(&prj, &k, 1, Some([1.04, 2.0, -3.0])).unwrap();
+    assert_eq!(f.connections[1].at, Some([1.0, 2.0, -3.0]));
+    assert!(families::connection_moved(&prj, &k, 5, None).is_none());
+}
+
+#[test]
+fn only_del_deletes_in_the_symbol_editor_not_backspace() {
+    // Review R41.5.
+    let press = |key: egui::Key| {
+        let ctx = egui::Context::default();
+        let mut raw = egui::RawInput::default();
+        raw.events.push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE });
+        let mut out = false;
+        ctx.run_ui(raw, |ui| out = ui.input(crate::app::symbol_editor::deletes)).textures_delta.clear();
+        out
+    };
+    assert!(press(egui::Key::Delete));
+    assert!(!press(egui::Key::Backspace));
+}
+
+#[test]
+fn a_copy_with_all_bodies_deleted_has_an_empty_model() {
+    // Review R41.14: after deleting every body of a copy the view showed the model of the
+    // part again; an own list, even an empty one, is the model.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let doc = Doc::Family(k.clone());
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    f.bodies = Some(Vec::new());
+    families::define(&mut prj, f).unwrap();
+    assert!(own_model(&prj, &doc));
+    assert!(family_mesh(&prj, &doc, ("1", &[]), None).is_none());
+}
+
+#[test]
+fn the_elements_of_the_number_around_the_common_graphics_know_their_layer() {
+    // Review R41.4: `{count}` shown with the common graphics is clicked and edited on the
+    // layer of the number it is on.
+    let text = Prim::Text { pos: P::default(), text: "{count}".into(), size: 2.0, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle };
+    let u = UserSymbol { layers: vec![SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![text.clone()], ..Default::default() }], ..Default::default() };
+    let around = count_layers_around_indexed(&u, None, "1", &[]);
+    assert_eq!(around, vec![("count>1".to_string(), 0, text)]);
+    assert!(count_layers_around_indexed(&u, Some(0), "1", &[]).is_empty(), "not while the layer is edited");
+}
+
+#[test]
+fn texts_offer_the_variables_of_the_family() {
+    // Review R41.11.
+    let prj = Project::default();
+    let vars = crate::app::symbol_editor::text_variables(&prj, &Doc::Family("socket.schuko".into()));
+    assert_eq!(vars[0].0, "{count}");
+    assert!(vars.len() > 2, "{vars:?}");
+    assert!(vars.iter().all(|(p, _)| p.starts_with('{') && p.ends_with('}')));
+    let one = crate::app::symbol_editor::text_variables(&prj, &Doc::Symbol("x".into()));
+    assert_eq!(one.len(), 1);
 }

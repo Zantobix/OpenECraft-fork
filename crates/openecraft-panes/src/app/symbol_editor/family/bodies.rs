@@ -22,6 +22,9 @@ pub enum Repeat {
     PerCount,
     /// Once, longer by a step for each further number (`grow: count-1`).
     Grows,
+    /// Once, moved on by a step for each number (`shift: count`): after the pieces, as a
+    /// surge protection module beside the outlets (review R41.20).
+    After,
 }
 
 /// A change of the list of bodies (from the ribbon's tab 3D).
@@ -29,6 +32,9 @@ pub enum Repeat {
 pub enum BodyOp {
     /// A new body after the chosen one.
     Add(NewBody),
+    /// A new body with a condition (review R41.21: made while a value is edited, it is
+    /// that value's alone, not one of the common graphics).
+    AddWhen(NewBody, Vec<String>),
     Remove(usize),
     /// One place up (`true`, drawn later) or down.
     Move(usize, bool),
@@ -44,6 +50,8 @@ pub fn repeat_of(b: &Body) -> Repeat {
         Repeat::PerCount
     } else if !b.grow.trim().is_empty() {
         Repeat::Grows
+    } else if !b.shift.trim().is_empty() {
+        Repeat::After
     } else {
         Repeat::Once
     }
@@ -61,6 +69,11 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             let at = chosen.map_or(bodies.len(), |i| (i + 1).min(bodies.len()));
             let name = tr_fmt!("Body {}", bodies.len() + 1);
             bodies.insert(at, Body { name, ..Body::new(shape) });
+            Some(at)
+        }
+        BodyOp::AddWhen(kind, ref when) => {
+            let at = apply(bodies, &BodyOp::Add(kind), chosen)?;
+            bodies[at].when.clone_from(when);
             Some(at)
         }
         BodyOp::Remove(i) if i < bodies.len() => {
@@ -87,10 +100,11 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         }
         BodyOp::Repeat(i, how) if i < bodies.len() => {
             let b = &mut bodies[i];
-            (b.repeat, b.grow) = match how {
-                Repeat::Once => (String::new(), String::new()),
-                Repeat::PerCount => ("count".into(), String::new()),
-                Repeat::Grows => (String::new(), "count-1".into()),
+            (b.repeat, b.grow, b.shift) = match how {
+                Repeat::Once => (String::new(), String::new(), String::new()),
+                Repeat::PerCount => ("count".into(), String::new(), String::new()),
+                Repeat::Grows => (String::new(), "count-1".into(), String::new()),
+                Repeat::After => (String::new(), String::new(), "count".into()),
             };
             // Without a step the copies would lie on each other: one width to the right.
             if how != Repeat::Once && b.step == [0.0; 3] {
@@ -140,6 +154,17 @@ pub fn mentions(when: &[String], key: &str) -> bool {
         let name = t.split(['<', '>', '=']).next().unwrap_or_default().trim();
         name == key
     })
+}
+
+/// The condition a body or setting made while row `row` is edited starts with (reviews
+/// R41.12, R41.21): the value edited, `count>1` and so on for a layer of the number, a
+/// number of pieces for a variant of the number; nothing for the common graphics.
+pub fn condition_of_row(row: &Row) -> Vec<String> {
+    match row {
+        Row::Option(k) => vec![k.clone()],
+        Row::Variant(k) if k.parse::<u32>().is_ok() => vec![format!("count={k}")],
+        _ => Vec::new(),
+    }
 }
 
 /// Whether body `b` belongs to what row `row` edits (R34.19): the common graphics have
@@ -197,9 +222,10 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
             } else if marks && changed_body(&b, row) {
                 marked_as(&mut b, Mark::Changed);
             } else if marks && !own_body(&b, row) {
-                // Taken over and repeated per piece (R38.11): the pattern of the copies.
-                let mark = if b.repeat.trim().is_empty() { Mark::Inherited } else { Mark::Repeated };
-                marked_as(&mut b, mark);
+                // Taken over, also when repeated per piece (reviews R41.7, R41.10: taken over
+                // wins; the pattern of the copies only marks the further pieces in the
+                // preview, `repeated_marked`).
+                marked_as(&mut b, Mark::Inherited);
             }
             b
         })
@@ -260,6 +286,7 @@ pub fn kind_text(b: &Body) -> String {
     match repeat_of(b) {
         Repeat::PerCount => parts.push(tr("per piece")),
         Repeat::Grows => parts.push(tr("grows")),
+        Repeat::After => parts.push(tr("after the pieces")),
         Repeat::Once => {}
     }
     match b.join {
@@ -274,14 +301,18 @@ pub fn kind_text(b: &Body) -> String {
 /// list grouped by condition with separators, each row with an icon, its name and what
 /// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
 /// of the one chosen are below it ([`body_settings`], R34.8).
-pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op): (&mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
+pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let inherited = f.bodies.is_none();
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
     let mut chosen = chosen_body.filter(|i| *i < bodies.len());
     let mut changed = false;
     if let Some(op) = &op {
-        chosen = apply(&mut bodies, op, chosen);
+        let op = match op {
+            BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
+            other => other.clone(),
+        };
+        chosen = apply(&mut bodies, &op, chosen);
         changed = true;
     }
     ui.label(RichText::new(tr("Bodies of the 3D model")).strong()).on_hover_text(tr("Boxes, cylinders and outlines placed from the zero point; each with a condition on the parameters, repeated or growing with the number. A click here or on the model chooses one."));
@@ -322,7 +353,31 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, key: &str, (chosen_body, op):
                 }
                 if r.inner.clicked() {
                     chosen = Some(i);
+                    *chosen_point = None;
                     seen(ui, "symed_bodies", &format!("{chosen:?}"));
+                }
+            }
+        }
+        // The connection points (reviews R41.1, R41.15): placed by themselves, chosen here or
+        // on the model and moved by their arrows; not deleted (the family page sets them).
+        let points = families::connections_of(prj, key);
+        if !points.is_empty() {
+            ui.add_space(2.0);
+            ui.add(egui::Label::new(RichText::new(tr("Connection points")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the model, moved by its arrows, not deleted"));
+            ui.separator();
+            for (i, c) in points.iter().enumerate() {
+                let on = *chosen_point == Some(i);
+                let r = ui.horizontal(|ui| {
+                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                    icons::paint(ui.painter(), rect, Icon::Pins, if on { ui.visuals().selection.stroke.color } else { egui::Color32::from_rgb(220, 60, 160) });
+                    let resp = ui.add(egui::Button::selectable(on, tr_fmt!("Connection point {}", c.name)).truncate());
+                    let state = if c.at.is_some() { tr("moved") } else { tr("placed by itself") };
+                    ui.add(egui::Label::new(RichText::new(state).weak().small()).truncate());
+                    resp
+                });
+                if r.inner.clicked() {
+                    *chosen_point = Some(i);
+                    chosen = None;
                 }
             }
         }
@@ -349,22 +404,62 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     };
     // Review R39.9: a body the value edited does not have itself is changed by it: what is
     // set here is the change of the value (R39.5), the body itself stays.
+    let prefill = condition_of_row(row);
     let changed = match value {
         Some(v) if !own_body(b, row) => {
             let mut edited = b.changed_by_value(v);
-            let done = change_settings(ui, prj, (key, v), b, &mut edited);
+            let mut done = change_settings(ui, prj, (key, v), b, &mut edited);
             if done {
                 b.set_change_by(v, &edited);
             }
+            // Review R41.9: all settings of the body taken over (size, place, repeat, its
+            // condition …), for every value; folded, so that what the value changes comes first.
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new(tr("All settings of the body (for every value)")).id_salt("symed_body_all").show(ui, |ui| {
+                done |= settings(ui, prj, (key, &prefill), b, &values);
+            });
             done
         }
-        _ => settings(ui, prj, key, b, &values),
+        _ => settings(ui, prj, (key, &prefill), b, &values),
     };
     if changed {
         let mut own = families::editable(f);
         own.bodies = Some(bodies);
         edits.push(Edit::Family(Box::new(own)));
     }
+}
+
+/// The settings of connection point `i` of family `key` in the 3D view (reviews R41.2,
+/// R41.15): its name (set on the family page), its place from the zero point, and back to
+/// where it lies by itself. It is not deleted here.
+pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
+    let Some(c) = families::connections_of(prj, key).into_iter().nth(i) else { return };
+    let Some(now) = families::connection_point(prj, key, i) else { return };
+    let zero = families::zero_of(prj, key);
+    ui.label(RichText::new(tr_fmt!("Connection point {}", c.name)).strong());
+    egui::Grid::new("symed_connection_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
+        let mut at: [f32; 3] = std::array::from_fn(|k| now[k] - zero[k]);
+        ui.horizontal(|ui| {
+            if triple(ui, &mut at, false) {
+                if let Some(own) = families::connection_moved(prj, key, i, Some(std::array::from_fn(|k| at[k] + zero[k]))) {
+                    edits.push(Edit::Family(Box::new(own)));
+                }
+            }
+        });
+        ui.end_row();
+        if !c.when.is_empty() {
+            ui.label(tr("Condition"));
+            ui.label(condition_text(prj, key, &c.when));
+            ui.end_row();
+        }
+    });
+    if c.at.is_some() && ui.button(tr("Back where it lies by itself")).on_hover_text(tr("The point goes back to the top left of the front of the model")).clicked() {
+        if let Some(own) = families::connection_moved(prj, key, i, None) {
+            edits.push(Edit::Family(Box::new(own)));
+        }
+    }
+    ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family; drag its arrows in the view to move it.")).weak().small()).wrap());
 }
 
 /// The names the conditions and numbers of the bodies of family `key` may use: its values
@@ -486,7 +581,7 @@ fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, 
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
 #[allow(clippy::too_many_lines)]
-pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, values: &openecraft_parts::bodies::Values) -> bool {
+pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body, values: &openecraft_parts::bodies::Values) -> bool {
     let mut changed = false;
     let names = known_names(prj, key);
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -548,7 +643,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, value
         ui.label(tr("Colour"));
         changed |= ui.color_edit_button_srgb(&mut b.color).changed();
         ui.end_row();
-        changed |= changes_list(ui, prj, key, b);
+        changed |= changes_list(ui, prj, (key, prefill), b);
         ui.label(tr("Condition")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
         let mut when = b.when.join(" ");
         ui.horizontal(|ui| {
@@ -612,33 +707,85 @@ pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFa
     Some(own)
 }
 
-/// The changes values make to the body (reviews R38.13, R39.5): each with its value, what
-/// it changes (a colour, the place, the size) and a button that takes it back; made by
-/// changing the body while a value is edited ([`change_settings`]). Rows of the grid of
-/// [`settings`].
-fn changes_list(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bool {
+/// The changes values make to the body (reviews R38.13, R39.5, R41.12): each with its
+/// condition (a field and the menu "+" of the values), what it changes – colour, place,
+/// size, each switched on by its box – and a button that takes it back; a new change
+/// starts with the condition `prefill` (the value edited). Also made by changing the body
+/// while a value is edited ([`change_settings`]). Rows of the grid of [`settings`].
+fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body) -> bool {
     let mut changed = false;
-    if b.changes.is_empty() {
-        return false;
-    }
-    ui.label(tr("Changed by values")).on_hover_text(tr("What values change of the body (the first that holds); changed by choosing the value in the pane Parameters and then the body"));
+    let names = known_names(prj, key);
+    let known: Vec<&str> = names.iter().map(String::as_str).collect();
+    let zero = families::zero_of(prj, key);
+    ui.label(tr("Changed by values")).on_hover_text(tr("What values change of the body (the first that holds): its colour, place or size under a condition; also made by choosing the value in the pane Parameters and then changing the body"));
     ui.vertical(|ui| {
         let mut gone = None;
-        for (i, c) in b.changes.iter().enumerate() {
-            ui.horizontal(|ui| {
-                if let Some([r, g, bl]) = c.color {
-                    let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                    ui.painter().rect_filled(rect, 2.0, egui::Color32::from_rgb(r, g, bl));
+        let (colour, at, size) = (b.color, b.at, b.size());
+        for (i, c) in b.changes.iter_mut().enumerate() {
+            let title = tr_fmt!("If {}: {}", condition_text(prj, key, &c.when), change_text(c));
+            egui::CollapsingHeader::new(title).id_salt(("symed_body_change_row", i)).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(tr("Condition"));
+                    let mut when = c.when.join(" ");
+                    if ui.add(egui::TextEdit::singleline(&mut when).desired_width(110.0)).changed() {
+                        c.when = when.split_whitespace().map(String::from).collect();
+                        changed = true;
+                    }
+                    if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
+                        c.when.retain(|w| *w != t);
+                        c.when.push(t);
+                        changed = true;
+                    }
+                });
+                for m in problems_text(&openecraft_parts::bodies::check_condition(&c.when, &known)) {
+                    ui.colored_label(ui.visuals().error_fg_color, m);
                 }
-                ui.label(condition_text(prj, key, &c.when));
-                ui.weak(change_text(c));
-                if icons::button(ui, Icon::Close, tr("Take back this change")).clicked() {
+                ui.horizontal(|ui| {
+                    let mut on = c.color.is_some();
+                    if ui.checkbox(&mut on, tr("Colour")).changed() {
+                        c.color = on.then_some(colour);
+                        changed = true;
+                    }
+                    if let Some(rgb) = c.color.as_mut() {
+                        changed |= ui.color_edit_button_srgb(rgb).changed();
+                    }
+                });
+                ui.horizontal(|ui| {
+                    let mut on = c.at.is_some();
+                    if ui.checkbox(&mut on, tr("Place (mm)")).changed() {
+                        c.at = on.then_some(at);
+                        changed = true;
+                    }
+                    if let Some(q) = c.at.as_mut() {
+                        let mut from: [f32; 3] = std::array::from_fn(|k| q[k] - zero[k]);
+                        if triple(ui, &mut from, false) {
+                            *q = std::array::from_fn(|k| from[k] + zero[k]);
+                            changed = true;
+                        }
+                    }
+                });
+                ui.horizontal(|ui| {
+                    let mut on = c.size.is_some();
+                    if ui.checkbox(&mut on, tr("Size (mm)")).changed() {
+                        c.size = on.then_some(size);
+                        changed = true;
+                    }
+                    if let Some(v) = c.size.as_mut() {
+                        changed |= triple(ui, v, true);
+                    }
+                });
+                if ui.button(tr("Take back this change")).clicked() {
                     gone = Some(i);
                 }
             });
         }
         if let Some(i) = gone {
             b.changes.remove(i);
+            changed = true;
+        }
+        let tip = if prefill.is_empty() { tr("A colour, place or size of the body under a condition, chosen with + (e.g. grey with IP55)").to_string() } else { tr_fmt!("A colour, place or size of the body under a condition, starting with: {}", condition_text(prj, key, prefill)) };
+        if ui.button(tr("Add a change by a value")).on_hover_text(tip).clicked() {
+            b.changes.push(openecraft_parts::bodies::BodyChange { when: prefill.to_vec(), color: Some(b.color), ..Default::default() });
             changed = true;
         }
     });
@@ -881,13 +1028,27 @@ pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), drawn: 
         .collect()
 }
 
-/// Where the arrows of body `i` of family `key` start (R34.13): its place moved out as
-/// the values shown move it, in the coordinates of the model drawn from the zero point.
-pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), i: usize) -> Option<[f32; 3]> {
+/// Where the arrows of body `i` of family `key` start (R34.13): the middle of the body as
+/// it is drawn with the values shown (review R41.19: at the body, not at its corner `at`),
+/// in the coordinates of the model drawn from the zero point; `row` edited (a body taken
+/// over: as the value edited changes it).
+pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, i): (&Row, usize)) -> Option<[f32; 3]> {
     let b = families::bodies_of(prj, key).get(i)?;
+    let b = match row {
+        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v),
+        _ => b.clone(),
+    };
     let zero = families::zero_of(prj, key);
-    let raise = openecraft_parts::bodies::number(&b.raise, &values_for(prj, key, look, shown));
-    Some(std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 }))
+    let mut values = values_for(prj, key, look, shown);
+    values.insert("count".into(), 1.0);
+    let one = Body { repeat: String::new(), join: Join::Union, when: Vec::new(), ..b.clone() };
+    let mesh = openecraft_parts::bodies::mesh(std::slice::from_ref(&one), &values);
+    if mesh.vertices.is_empty() {
+        let raise = openecraft_parts::bodies::number(&b.raise, &values);
+        return Some(std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 }));
+    }
+    let (lo, hi) = mesh.bounds();
+    Some(std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0 - zero[k]))
 }
 
 #[cfg(test)]
