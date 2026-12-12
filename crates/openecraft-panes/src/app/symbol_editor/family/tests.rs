@@ -647,3 +647,32 @@ fn texts_offer_the_variables_of_the_family() {
     let one = crate::app::symbol_editor::text_variables(&prj, &Doc::Symbol("x".into()));
     assert_eq!(one.len(), 1);
 }
+
+#[test]
+fn the_group_of_a_value_is_taken_over_when_its_field_is_left() {
+    // Found when rebuilding a socket outlet with the mouse (R41.18): typing "Montageart"
+    // moved the value to the parameters "M", "Mo", … one by one.
+    assert_eq!(group_typed(true, false, "Mon".into()), (Some("Mon".into()), None));
+    assert_eq!(group_typed(false, true, "Montageart ".into()), (None, Some("Montageart".into())));
+    assert_eq!(group_typed(false, false, "x".into()), (None, None));
+}
+
+#[test]
+fn the_connection_points_placed_by_themselves_stay_on_a_small_model() {
+    // Found when rebuilding a socket outlet with the mouse (R41.18): on a box of 10 mm the
+    // third point lay beside it.
+    use openecraft_core::model::families::Connection;
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![Body::new(Shape::Box { size: [10.0, 10.0, 10.0] })]);
+    f.connections = ["L", "N", "PE"].iter().map(|n| Connection { name: (*n).into(), ..Default::default() }).collect();
+    families::define(&mut prj, f).unwrap();
+    for i in 0..3 {
+        let q = families::default_connection_point(&prj, k, i);
+        assert!((1.0..=9.0).contains(&q[0]), "point {i} at {q:?}");
+        assert_eq!(q[2], 10.0);
+    }
+    assert!(families::default_connection_point(&prj, k, 2)[0] > families::default_connection_point(&prj, k, 1)[0]);
+}

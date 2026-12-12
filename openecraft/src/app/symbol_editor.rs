@@ -880,7 +880,7 @@ impl App {
                             None => {
                                 let why = match (&se.row, found) {
                                     _ if own_list => tr("No bodies: the model is empty.").to_string(),
-                                    (Row::Base, _) => tr("The common graphics have no 3D model: it is that of the part of each variant.").to_string(),
+                                    (Row::Base, _) => tr("No bodies yet: the 3D model is that of the part of each variant.").to_string(),
                                     (_, None) if part.is_empty() => tr("No part yet: choose it in the settings (gear).").to_string(),
                                     (_, None) => tr_fmt!("Unknown part: {}", part),
                                     (_, Some(_)) => tr_fmt!("{} has no 3D model", part),
@@ -895,7 +895,7 @@ impl App {
                         } else if own_list {
                             ui.weak(tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one."));
                         } else {
-                            ui.weak(tr("The 3D model is that of the part of the variant; of an option that of the part the variant with the option comes to (else of its accessory). It cannot be changed per option here yet: choose the parts in the properties. Without a model the part is drawn as a box of its size."));
+                            ui.weak(tr("Without bodies the 3D model is that of the part of the variant (of an option: of the part the variant with the option comes to, else of its accessory), without a part model a box of its size. New box, New cylinder or New extrusion in the ribbon's tab 3D make a model of bodies instead, changed per value."));
                         }
                     }
                     _ => {

@@ -618,7 +618,8 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 Prim::Text { pos, text, size, anchor, valign, .. } => {
                     ui.label(tr("Text"));
                     ui.horizontal(|ui| {
-                        let r = ui.text_edit_multiline(text);
+                        // Room for the menu of the variables beside it (R41.11).
+                        let r = ui.add(egui::TextEdit::multiline(text).desired_width((ui.available_width() - 40.0).max(60.0)));
                         if std::mem::take(&mut se.focus_text) {
                             r.request_focus();
                         }

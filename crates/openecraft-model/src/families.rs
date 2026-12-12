@@ -1246,19 +1246,22 @@ pub fn connection_moved(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>
 
 /// Where connection `i` of family `key` lies until it is moved (review R41.15), in the
 /// coordinates of the bodies: in a row at the top left of the front of the model with one
-/// piece and no value, 6 mm apart; at the zero point without bodies.
+/// piece and no value, 6 mm apart or closer to stay on it; at the zero point without bodies.
 pub fn default_connection_point(prj: &Project, key: &str, i: usize) -> [f32; 3] {
     let mut values = body_values(prj, &FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
     values.insert(COUNT_PARAMETER.into(), 1.0);
     let mesh = openecraft_parts::bodies::mesh(bodies_of(prj, key), &values);
-    let step = 6.0 * i as f32;
     if mesh.vertices.is_empty() {
         let zero = zero_of(prj, key);
-        return [zero[0] + step, zero[1], zero[2]];
+        return [zero[0] + 6.0 * i as f32, zero[1], zero[2]];
     }
     let (lo, hi) = mesh.bounds();
     let inset = |a: f32, b: f32| ((b - a) * 0.1).min(5.0);
-    [lo[0] + inset(lo[0], hi[0]) + step, hi[1] - inset(lo[1], hi[1]), hi[2]]
+    // All of them on the front: closer together on a small model.
+    let n = connections_of(prj, key).len().max(1);
+    let room = hi[0] - lo[0] - 2.0 * inset(lo[0], hi[0]);
+    let step = if n > 1 { (room / (n - 1) as f32).clamp(0.0, 6.0) } else { 0.0 };
+    [lo[0] + inset(lo[0], hi[0]) + step * i as f32, hi[1] - inset(lo[1], hi[1]), hi[2]]
 }
 
 /// Point `i` of the connections of family `key` as it is now (placed, or where it lies

@@ -1794,7 +1794,22 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             ui.text_edit_singleline(&mut f.options[i].accessory).on_hover_text(tr("Part added to the device with the option"));
                             ui.end_row();
                             ui.label(tr("Group"));
-                            ui.text_edit_singleline(&mut f.options[i].group).on_hover_text(tr("Options of one group exclude each other (the colours of a range): choosing one takes the others off. Empty: none"));
+                            // Taken over when the field is left, not with every key: each
+                            // name typed on the way would be a parameter of its own.
+                            let id = ui.make_persistent_id(("symed_option_group", o));
+                            let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| f.options[i].group.clone());
+                            let r = ui.text_edit_singleline(&mut text).on_hover_text(tr("Options of one group exclude each other (the colours of a range): choosing one takes the others off. Empty: none. Taken over when the field is left; the parameter itself is renamed by a click on its name in the pane Parameters"));
+                            let (buffer, done) = group_typed(r.has_focus(), r.lost_focus(), text);
+                            if let Some(group) = done {
+                                f.options[i].group = group;
+                            }
+                            ui.data_mut(|d| {
+                                if let Some(t) = buffer {
+                                    d.insert_temp(id, t);
+                                } else {
+                                    d.remove::<String>(id);
+                                }
+                            });
                             ui.end_row();
                             ui.label(tr("Available for")).on_hover_text(tr("The variants the option is offered with: a device of another variant cannot have it"));
                             ui.vertical(|ui| {
@@ -2185,6 +2200,18 @@ fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFami
             f.connections = list;
         }
     });
+}
+
+/// What the field of the group of a value does with `text` typed (focus on it, just
+/// `left`): kept as typed while it has the focus, taken over when it is left (review
+/// R41.18: a name typed key by key would move the value to a parameter of each prefix).
+/// Answers (text to keep typed, group to take over).
+pub fn group_typed(focus: bool, left: bool, text: String) -> (Option<String>, Option<String>) {
+    match (focus, left) {
+        (_, true) => (None, Some(text.trim().to_string())),
+        (true, false) => (Some(text), None),
+        _ => (None, None),
+    }
 }
 
 /// The products of family `f`: the order number pattern, what each variant is in the

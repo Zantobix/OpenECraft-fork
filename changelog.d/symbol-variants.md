@@ -205,3 +205,9 @@
   is repeated per piece.
 - The flush box of the built-in socket outlets is repeated for the surge protection
   module too (`count+spd`), as its frame grows.
+- Symbol editor, found when rebuilding a socket outlet with the mouse alone: the group
+  of a value is taken over when its field is left (typing a name no longer makes a
+  parameter of every prefix); the menu of the variables beside a text is no longer
+  pushed out of the pane; the connection points placed by themselves stay on the front
+  of a small model; the hints of the 3D view without bodies name the buttons that add
+  one.
