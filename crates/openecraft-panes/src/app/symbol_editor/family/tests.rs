@@ -676,3 +676,26 @@ fn the_connection_points_placed_by_themselves_stay_on_a_small_model() {
     }
     assert!(families::default_connection_point(&prj, k, 2)[0] > families::default_connection_point(&prj, k, 1)[0]);
 }
+
+#[test]
+fn the_text_box_of_a_text_does_not_cover_the_row_below() {
+    // Found rebuilding a socket outlet with the mouse (R41.18): beside the menu of the
+    // variables the box was centred on its row and drawn over the row below it.
+    let ctx = egui::Context::default();
+    let mut text = "{count} St.".to_string();
+    let (mut edit, mut below) = (egui::Rect::NOTHING, egui::Rect::NOTHING);
+    for _ in 0..3 {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::Grid::new("props").num_columns(2).show(ui, |ui| {
+                ui.label("Text");
+                edit = crate::app::symbol_editor::text_with_variables(ui, &mut text, &[("{count}".into(), "pieces".into())], false).1;
+                ui.end_row();
+                ui.label("Position");
+                below = ui.label("x 9.0").rect;
+                ui.end_row();
+            });
+        });
+        out.textures_delta.clear();
+    }
+    assert!(below.top() >= edit.bottom() - 0.5, "{edit:?} {below:?}");
+}

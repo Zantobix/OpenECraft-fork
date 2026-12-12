@@ -617,27 +617,8 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 }
                 Prim::Text { pos, text, size, anchor, valign, .. } => {
                     ui.label(tr("Text"));
-                    ui.horizontal(|ui| {
-                        // Room for the menu of the variables beside it (R41.11).
-                        let r = ui.add(egui::TextEdit::multiline(text).desired_width((ui.available_width() - 40.0).max(60.0)));
-                        if std::mem::take(&mut se.focus_text) {
-                            r.request_focus();
-                        }
-                        // Review R41.11: the variables a text may hold, to be put in.
-                        let vars = text_variables(prj, &se.doc);
-                        ui.menu_button("{…}", |ui| {
-                            for (place, what) in &vars {
-                                if ui.button(format!("{place}  {what}")).clicked() {
-                                    text.push_str(place);
-                                    ui.close();
-                                }
-                            }
-                            ui.separator();
-                            ui.weak(tr("Device tag and label: the tools Tag field and Label field"));
-                        })
-                        .response
-                        .on_hover_text(tr("Variables filled in where the device is drawn: the number of pieces and the values of the parameters"));
-                    });
+                    let vars = text_variables(prj, &se.doc);
+                    text_with_variables(ui, text, &vars, std::mem::take(&mut se.focus_text));
                     ui.end_row();
                     point_edit(ui, tr("Position"), pos, 0.1);
                     points_size(ui, size);
@@ -1872,6 +1853,33 @@ pub fn add_block(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
 
 /// The variables the texts of `doc` may hold (review R41.11), each with what it is filled
 /// in with: `{count}` and the parameters of a family by their keys (a choice by its name).
+/// The text box of a text with the menu of the variables beside it (review R41.11); gives
+/// the rectangles of the row and of the box. Top aligned: centred, the box grew over the
+/// row below it.
+pub fn text_with_variables(ui: &mut egui::Ui, text: &mut String, vars: &[(String, String)], focus: bool) -> (egui::Rect, egui::Rect) {
+    let row = ui.horizontal_top(|ui| {
+        // Room for the menu beside it.
+        let r = ui.add(egui::TextEdit::multiline(text).desired_width((ui.available_width() - 40.0).max(60.0)));
+        if focus {
+            r.request_focus();
+        }
+        ui.menu_button("{…}", |ui| {
+            for (place, what) in vars {
+                if ui.button(format!("{place}  {what}")).clicked() {
+                    text.push_str(place);
+                    ui.close();
+                }
+            }
+            ui.separator();
+            ui.weak(tr("Device tag and label: the tools Tag field and Label field"));
+        })
+        .response
+        .on_hover_text(tr("Variables filled in where the device is drawn: the number of pieces and the values of the parameters"));
+        r.rect
+    });
+    (row.response.rect, row.inner)
+}
+
 pub fn text_variables(prj: &Project, doc: &family::Doc) -> Vec<(String, String)> {
     let mut out = vec![(symbols::layers::COUNT_TEXT.to_string(), tr("the number of pieces").to_string())];
     if let family::Doc::Family(k) = doc {

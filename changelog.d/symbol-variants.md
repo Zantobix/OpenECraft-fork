@@ -218,3 +218,5 @@
   now also renames it in the conditions and numbers of the bodies, their changes, the
   connections, the presets and the defaults (in the editor too), so that a body no
   longer loses the value it depends on.
+- Symbol editor: the text box of a text no longer covers the row below it (*Position*)
+  beside the menu of the variables.
