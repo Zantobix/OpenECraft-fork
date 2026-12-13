@@ -1167,7 +1167,11 @@ impl App {
                                 continue;
                             }
                             let (mut ghost, (mut own, mut changed)) = match (u, &row) {
-                                (Some(u), Row::Base) => (Vec::new(), (u.prims.clone(), Vec::new())),
+                                // The elements repeated per piece without a condition belong to the base form.
+                                (Some(u), Row::Base) => {
+                                    let like: Vec<_> = u.layers.iter().filter(|l| lay::base_like(l)).cloned().collect();
+                                    (Vec::new(), (lay::prims(&u.prims, &like, variant, options).into_owned(), Vec::new()))
+                                }
                                 (Some(u), _) => match layer_of(u, &row, variant) {
                                     Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), own_and_changed(u, i)),
                                     None => (Vec::new(), (lay::prims(&u.prims, &u.layers, variant, options).into_owned(), Vec::new())),
