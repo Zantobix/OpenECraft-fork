@@ -356,11 +356,18 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
     h.finish()
 }
 
-/// The drawing `key` of a built-in device family as a symbol
-/// ([`crate::families::builtin_drawings`]).
+/// The drawings of the built-in families (concept v2 step 7, review R43.11): drawn element
+/// by element as the symbol editor draws (`draw_family`), so that they open there as any
+/// drawing of a family does; keys `user:builtin:<family>:<plan|schematic>`.
+pub fn builtin_drawings() -> &'static [UserSymbol] {
+    static DRAWINGS: OnceLock<Vec<UserSymbol>> = OnceLock::new();
+    DRAWINGS.get_or_init(|| serde_json::from_str(include_str!("symlib/builtin_drawings.json")).unwrap_or_default())
+}
+
+/// The drawing `key` of a built-in device family as a symbol ([`builtin_drawings`]).
 pub fn family_drawing(key: &str) -> Option<&'static SymbolDef> {
     static DEFS: OnceLock<Vec<SymbolDef>> = OnceLock::new();
-    DEFS.get_or_init(|| crate::families::builtin_drawings().iter().map(to_def).collect()).iter().find(|d| d.key == key)
+    DEFS.get_or_init(|| builtin_drawings().iter().map(to_def).collect()).iter().find(|d| d.key == key)
 }
 
 /// User symbol definitions by key.

@@ -108,13 +108,7 @@ fn outdoor_preset() -> Preset {
     Preset { key: "outdoor".into(), name: tr_const!("Outdoor socket outlet").into(), variant: String::new(), options: ["ip55", "surface"].map(String::from).to_vec() }
 }
 
-/// The drawings of the built-in families (concept v2 step 7, review R43.11): drawn element
-/// by element as the symbol editor draws (`draw_family`), so that they open there as any
-/// drawing of a family does; keys `user:builtin:<family>:<plan|schematic>`.
-pub fn builtin_drawings() -> &'static [crate::model::symlib::UserSymbol] {
-    static DRAWINGS: OnceLock<Vec<crate::model::symlib::UserSymbol>> = OnceLock::new();
-    DRAWINGS.get_or_init(|| serde_json::from_str(include_str!("families/builtin_drawings.json")).unwrap_or_default())
-}
+pub use crate::symlib::builtin_drawings;
 
 /// A drawing of a built-in family by its key (see [`builtin_drawings`]).
 pub fn builtin_drawing(key: &str) -> Option<&'static crate::model::symlib::UserSymbol> {
