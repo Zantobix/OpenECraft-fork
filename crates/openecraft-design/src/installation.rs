@@ -1321,7 +1321,9 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     // again (with their protective device); checked before anything changes.
     let sym = match r.schematic_symbol.as_str() {
         "" => symbol_for(prj, kind, Some(&new)),
-        s => prj.symbol(s).map(|d| {
+        // A drawing of a family whose variants have connection points of their own: the
+        // symbol of the variant chosen (the three-phase connection box has five).
+        s => prj.symbol(s).map(|d| if crate::symbols::layers::has_pins(&d.layers) { prj.symbol(&crate::symbols::layers::variant_key(s, &r.variant, &r.options)).unwrap_or(d) } else { d }).map(|d| {
             let labels = d.pins.iter().map(|x| x.label.to_string()).collect();
             (d, labels)
         }),
@@ -1437,7 +1439,11 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
         }
     }
     if !it.tag.is_empty() {
-        change.symbols += show_variant(prj, &it.tag, &r.variant, &r.options);
+        // A drawing of a family drawn again above shows the variant already (not counted twice).
+        let shown = show_variant(prj, &it.tag, &r.variant, &r.options);
+        if change.symbols == 0 {
+            change.symbols = shown;
+        }
         text_to_schematic(prj, &it.tag, &before.text, &family_text(prj, id));
     }
     Ok(change)

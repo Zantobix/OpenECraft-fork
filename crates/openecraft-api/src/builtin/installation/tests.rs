@@ -464,7 +464,8 @@ fn a_circuit_breaker_of_a_distribution_board_changes_its_poles() {
     assert_eq!(out["parts"], json!(["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]));
     let prj = s.project().unwrap();
     let sym = prj.pages[0].symbols.iter().find(|x| x.tag == "-F7").unwrap();
-    assert_eq!(sym.sym, "cb3");
+    // The drawing of the built-in family (concept v2 step 7) with three poles and the auxiliary contact.
+    assert_eq!(sym.sym, "user:builtin:mcb:schematic#3p+aux");
     assert!(run(&mut s, "set_device_variant", json!({"device":"-F7","variant":"9p"})).is_err());
 }
 

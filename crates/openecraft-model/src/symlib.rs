@@ -74,9 +74,15 @@ pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
 /// connection points of its visible layers, with no layers of its own (see
 /// `symbols::layers::variant_key`).
 pub fn variant_def(def: &SymbolDef, key: &str, variant: &str, options: &[String]) -> SymbolDef {
-    let prims = def.visible_prims(variant, options).into_owned();
+    let mut prims = def.visible_prims(variant, options).into_owned();
     let mut pins = def.pins.clone();
     pins.extend(symbols::layers::pins(&def.layers, variant, options).into_iter().map(|x| PinDef { pos: x.pos, label: intern(&x.label), internal: x.internal }));
+    // The zero point of the value chosen (review R43.7).
+    if let Some(o) = symbols::layers::origin(&def.layers, variant, options) {
+        let d = P { x: -o.x, y: -o.y };
+        prims.iter_mut().for_each(|q| translate(q, d));
+        pins.iter_mut().for_each(|x| x.pos = x.pos + d);
+    }
     SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, layers: Vec::new(), ..def.clone() }
 }
 
@@ -350,6 +356,13 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
     h.finish()
 }
 
+/// The drawing `key` of a built-in device family as a symbol
+/// ([`crate::families::builtin_drawings`]).
+pub fn family_drawing(key: &str) -> Option<&'static SymbolDef> {
+    static DEFS: OnceLock<Vec<SymbolDef>> = OnceLock::new();
+    DEFS.get_or_init(|| crate::families::builtin_drawings().iter().map(to_def).collect()).iter().find(|d| d.key == key)
+}
+
 /// User symbol definitions by key.
 type Defs = Arc<HashMap<String, Arc<SymbolDef>>>;
 
@@ -419,13 +432,19 @@ impl Symbols {
         if !key.starts_with(PREFIX) {
             return None;
         }
-        let user = self.user.as_ref()?;
-        if let Some(d) = user.get(key) {
+        let user = self.user.as_ref();
+        if let Some(d) = user.and_then(|u| u.get(key)) {
             return Some(SymbolRef::User(d.clone()));
         }
+        if let Some(d) = family_drawing(key) {
+            return Some(SymbolRef::Builtin(d));
+        }
+        // The definition of a symbol a variant or a scale is made of: a user symbol or the
+        // drawing of a built-in family.
+        let base_def = |base: &str| -> Option<&SymbolDef> { user.and_then(|u| u.get(base)).map(|d| &**d).or_else(|| family_drawing(base)) };
         // A variant of a symbol whose layers add connection points.
         if let Some((base, variant, options)) = symbols::layers::parse_variant_key(key) {
-            let def = user.get(base)?;
+            let def = base_def(base)?;
             let mut made = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
             if made.len() >= MAX_SCALED && !made.contains_key(key) {
                 made.clear();
@@ -434,7 +453,7 @@ impl Symbols {
             return Some(SymbolRef::User(d.clone()));
         }
         let (base, factor) = scale_of(key);
-        let def = user.get(base)?;
+        let def = base_def(base)?;
         let mut scaled = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
         if scaled.len() >= MAX_SCALED && !scaled.contains_key(key) {
             scaled.clear();
@@ -707,6 +726,7 @@ pub fn move_origin(u: &mut UserSymbol, to: P) {
     for l in &mut u.layers {
         l.prims.iter_mut().for_each(|q| translate(q, d));
         l.pins.iter_mut().for_each(|x| x.pos = x.pos + d);
+        l.origin = l.origin.map(|o| o + d);
     }
 }
 

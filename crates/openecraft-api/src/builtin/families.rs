@@ -123,6 +123,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("clear", Kind::Bool, tr_const!("Clear the layer first")),
             optional("repeat", Kind::Str, tr_const!("Repeat the layer per piece with this offset in mm, x,y; none: not repeated")),
             optional("zero", Kind::Str, tr_const!("Move the zero point of the drawing to this point in mm, x,y (the plan symbol: its point on the wall; its first connection point is where the lines of the plan end)")),
+            optional("layer_zero", Kind::Str, tr_const!("The zero point while the layer is drawn, x,y in mm in the drawing (surface-mounted another than flush); empty: that of the drawing again")),
         ],
         run: |c, a| c.edit(|p| draw_family(p, a)),
     },
@@ -546,6 +547,14 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
             Some(openecraft_core::geom::P { x, y })
         }
     };
+    let layer_zero = match a.str("layer_zero").map(str::trim) {
+        None => None,
+        Some("") => Some(None),
+        Some(t) => Some(Some(point_of(t)?)),
+    };
+    if layer_zero.is_some() && layer.is_empty() {
+        return Err(tr("A zero point of a layer needs the layer").to_string());
+    }
     let sym = drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
     if let Some(z) = zero {
         let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;
@@ -589,6 +598,9 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
             l.pins.extend(pins);
             if let Some(r) = repeat {
                 l.repeat = r;
+            }
+            if let Some(z) = layer_zero {
+                l.origin = z;
             }
         }
     }

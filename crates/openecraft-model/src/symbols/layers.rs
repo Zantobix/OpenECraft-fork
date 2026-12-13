@@ -90,6 +90,10 @@ pub struct SymbolLayer {
     /// empty; its condition is that of all its elements.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub group: bool,
+    /// The zero point of the drawing while the layer is drawn (review R43.7: surface-mounted
+    /// another than flush), in the coordinates of the drawing; `None`: that of the drawing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<P>,
 }
 
 /// How an option changes an element of a variant: moved by `shift` and turned and sized
@@ -496,6 +500,12 @@ pub fn visible(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec
         }
     }
     (0..layers.len()).filter(|i| on[*i]).collect()
+}
+
+/// The zero point of the drawing for a variant and options (review R43.7): that of the
+/// topmost layer shown that has one of its own; `None`: the origin of the drawing.
+pub fn origin(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Option<P> {
+    visible(layers, variant, options).into_iter().rev().find_map(|i| layers[i].origin)
 }
 
 /// What the conditions of layers see for a variant and options (concept v2 3.2): `count`

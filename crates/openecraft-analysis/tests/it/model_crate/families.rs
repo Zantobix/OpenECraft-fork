@@ -213,13 +213,14 @@ fn a_device_of_a_distribution_board_changes_its_variant() {
     assert_eq!(d.parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]);
     assert_eq!((d.family.variant.as_str(), of_device(&prj, "-F1").variant.as_str()), ("3p", "3p"));
     let s = &prj.pages.last().unwrap().symbols;
-    assert_eq!(s[0].sym, "cb3");
+    // Drawn with the drawing of the built-in family (concept v2 step 7), its pins those of cb3.
+    assert_eq!(s[0].sym, "user:builtin:mcb:schematic#3p+aux");
     assert_eq!(s[0].pins.len(), prj.symbol("cb3").unwrap().pins.len());
     assert_eq!(s[1].sym, "coil", "a symbol of another kind stays");
     // Back to one pole without the auxiliary switch.
     set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "1p".into(), ..Default::default() }).unwrap();
     assert_eq!(prj.devices["-F1"].parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-1P-B16"]);
-    assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "cb1");
+    assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "user:builtin:mcb:schematic#1p");
     assert!(set_device(&mut prj, "-F9", FamilyChoice { family: "mcb".into(), ..Default::default() }).is_err());
 }
 
@@ -491,9 +492,9 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
     let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-SPD-3X-AP").unwrap();
     assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "3"));
     assert_eq!(c.options, opts(&["ip55", "spd", "surface"]));
-    // Type E beside type F: the same plan symbols, its own parts, the same preset.
+    // Type E beside type F: its own drawing (concept v2 step 7), its own parts, the same preset.
     let r = resolve(&prj, "socket.type_e", "1", &opts(&["ip44", "surface"])).unwrap();
-    assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-IP44-LID-AP", "inst_socket"));
+    assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-IP44-LID-AP", "user:builtin:socket.type_e:plan"));
     assert_eq!(presets(&prj, "socket.type_e").len(), 1);
     for k in ["socket.schuko", "socket.type_e"] {
         let missing: Vec<String> = products(&prj, k).into_iter().flat_map(|r| r.series).filter(|(_, ok)| !ok).map(|(n, _)| n).collect();

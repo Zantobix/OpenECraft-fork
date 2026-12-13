@@ -257,3 +257,13 @@
 - Symbol editor help: a topic with a picture for each part of the editor (families, levels,
   base form and values, pieces, conditions, groups, inheritance, zero point,
   connections, keys, saving), opened at its topic by the *?* of the panes.
+- The drawings of the built-in device families are drawings of the symbol editor, drawn
+  again element by element with its operations: devices of built-in families are drawn
+  with them and editing a family starts from them (the installation switch keeps its
+  seven variants); a variant symbol chosen in a family of the project still wins.
+- Symbol editor: the tool *Zero point* sets the zero point of the value edited in the
+  drawings too (surface-mounted another than flush; *Reset* takes it back; MCP
+  `draw_family` `layer_zero`); *Visible when* in Expert shows the values by their names
+  (*Keys* for the text); *Pieces side by side* is beside the number of pieces again; a
+  group is one for the 3D model and both drawings (made, renamed, given a condition in
+  one, so in the others).

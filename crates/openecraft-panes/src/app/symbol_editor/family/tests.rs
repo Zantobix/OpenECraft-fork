@@ -835,6 +835,32 @@ fn groups_are_made_with_the_mouse_in_2d_and_3d() {
 }
 
 #[test]
+fn a_group_is_one_for_the_3d_model_and_both_drawings() {
+    // Review R43.13 ("for 3D and both 2D"): made, renamed or given another condition in one
+    // view, the group of the same name in the others follows.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut se = SymbolEditor { doc: Doc::Family(k.into()), ..Default::default() };
+    let plan = drawings::ensure(&mut prj, k, Drawing::Plan, &installation::current_drawing_of(Drawing::Plan)).unwrap();
+    // A group of bodies made in 3D is a group of the plan drawing too.
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    let taken: Vec<_> = families::body_groups(&prj, k).into_iter().map(|(_, g)| g.clone()).collect();
+    bodies::add_group(&mut f, &taken, "Lid", &["ip55".into()]);
+    apply(&mut prj, &mut se, Edit::Family(Box::new(f))).unwrap();
+    let layer = |prj: &Project, name: &str| prj.symbols.iter().find(|u| u.key == plan).unwrap().layers.iter().find(|l| l.group && l.name == name).cloned();
+    assert_eq!(layer(&prj, "Lid").map(|l| l.when), Some(vec!["ip55".to_string()]));
+    // Renamed and given another condition in the drawing: so in 3D.
+    let mut u = prj.symbols.iter().find(|u| u.key == plan).unwrap().clone();
+    let l = u.layers.iter_mut().find(|l| l.group && l.name == "Lid").unwrap();
+    l.name = "Cover".into();
+    l.when = vec!["ip44".into()];
+    apply(&mut prj, &mut se, Edit::Drawing(Drawing::Plan, Box::new(u))).unwrap();
+    let g: Vec<_> = families::body_groups(&prj, k).into_iter().filter(|(_, g)| g.name == "Cover" || g.name == "Lid").map(|(_, g)| (g.name.clone(), g.when.clone())).collect();
+    assert_eq!(g, vec![("Cover".to_string(), vec!["ip44".to_string()])]);
+    assert!(layer(&prj, "Lid").is_none() && layer(&prj, "Cover").is_some());
+}
+
+#[test]
 fn the_overview_of_the_conditions_shows_each_body_with_each_value() {
     // Mock 17: rows the bodies, columns the base form and each value.
     let prj = Project::default();

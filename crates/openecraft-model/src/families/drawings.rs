@@ -22,7 +22,7 @@ pub enum Drawing {
 impl Drawing {
     pub const ALL: [Drawing; 2] = [Drawing::Schematic, Drawing::Plan];
 
-    fn suffix(self) -> &'static str {
+    pub fn suffix(self) -> &'static str {
         match self {
             Drawing::Schematic => "schematic",
             Drawing::Plan => "plan",
@@ -38,9 +38,13 @@ pub fn symbol_key(family: &str, which: Drawing) -> String {
     format!("{DRAWING}{family}:{}", which.suffix())
 }
 
-/// Whether the user symbol `key` is a drawing of a family (not a symbol of its own).
+/// Key prefix of the drawings of the built-in families (concept v2 step 7).
+pub const BUILTIN: &str = "user:builtin:";
+
+/// Whether the user symbol `key` is a drawing of a family (not a symbol of its own), also
+/// one of a built-in family.
 pub fn is_drawing(key: &str) -> bool {
-    key.starts_with(DRAWING)
+    key.starts_with(DRAWING) || key.starts_with(BUILTIN)
 }
 
 /// Key of the user symbol holding a drawing of the family or its base families; empty
@@ -52,9 +56,15 @@ pub fn drawing_of(prj: &Project, family: &str, which: Drawing) -> String {
             Drawing::Schematic => &f.schematic,
             Drawing::Plan => &f.plan,
         })
-        .find(|k| !k.is_empty() && prj.symbols.iter().any(|u| &u.key == *k))
+        .find(|k| !k.is_empty() && stored(prj, k).is_some())
         .cloned()
         .unwrap_or_default()
+}
+
+/// The user symbol `key` of the project, else the drawing of a built-in family with that
+/// key ([`super::builtin_drawings`]).
+pub fn stored<'a>(prj: &'a Project, key: &str) -> Option<&'a UserSymbol> {
+    prj.symbols.iter().find(|u| u.key == key).or_else(|| super::builtin_drawing(key))
 }
 
 /// The project's own version of family `key` (a built-in one is copied into the project).
@@ -85,8 +95,15 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
     }
     let name = editable(f).name;
     // Built on a family with a drawing (review R39.10): its drawing is where this one starts.
-    let inherited = drawing_of(prj, key, which);
-    if let Some(base) = prj.symbols.iter().find(|u| !inherited.is_empty() && u.key == inherited) {
+    // A built-in family starts from its built-in drawing (concept v2 step 7).
+    let inherited = match drawing_of(prj, key, which) {
+        _ if super::builtin_drawing(&have).is_some() => have,
+        // Else the drawing of the built-in family it builds on, also one that is not drawn
+        // with it (the schematic of a socket outlet).
+        d if d.is_empty() => super::lineage(prj, key).into_iter().map(|f| super::builtin_drawing_key(&f.key, which)).find(|k| super::builtin_drawing(k).is_some()).unwrap_or_default(),
+        d => d,
+    };
+    if let Some(base) = stored(prj, &inherited).filter(|_| !inherited.is_empty()) {
         let mut u = base.clone();
         u.key = symbol_key(key, which);
         u.name = format!("{name} ({})", which.suffix());

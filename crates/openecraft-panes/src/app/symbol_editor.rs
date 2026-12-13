@@ -243,6 +243,9 @@ pub struct SymbolEditor {
     pub left_width: f32,
     /// The next click on the 3D model sets the zero point of the family (R33.3).
     pub zero_pick: bool,
+    /// The layer of a value edited in a drawing: the tool Zero point sets its zero point,
+    /// not that of the drawing (review R43.7).
+    pub zero_layer: Option<usize>,
     /// The preview (review R37.12): the device as it is inserted, with its own colours,
     /// mounting and number of pieces.
     pub preview: family::Preview,
@@ -306,7 +309,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1391,6 +1394,14 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             painter.text(pos2(rect.right() - 6.0, sy - 10.0), egui::Align2::RIGHT_BOTTOM, tr("Wall"), egui::FontId::proportional(11.0), pal.frame);
         }
     }
+    // The zero point of the value edited (review R43.7): a cross in a circle.
+    if let Some(o) = se.zero_layer.and_then(|i| u.layers.get(i)).and_then(|l| l.origin) {
+        let c = to_screen(o);
+        let mark = Stroke::new(1.5, pal.selected);
+        painter.circle_stroke(c, 6.0, mark);
+        painter.line_segment([c - egui::vec2(9.0, 0.0), c + egui::vec2(9.0, 0.0)], mark);
+        painter.line_segment([c - egui::vec2(0.0, 9.0), c + egui::vec2(0.0, 9.0)], mark);
+    }
     let ptr = resp.hover_pos().map(to_mm);
     se.guide = (None, None);
     let snapped = match (ptr, se.tool) {
@@ -1443,7 +1454,11 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         // The tool Zero point (O) in 2D as in 3D (concept v2 0.5): the point clicked is the
         // new zero point of the drawing.
         (_, Some(q)) if se.zero_pick && clicked => {
-            symlib::move_origin(u, q);
+            match se.zero_layer.filter(|i| *i < u.layers.len()) {
+                // Of the value edited only (review R43.7).
+                Some(i) => u.layers[i].origin = Some(q),
+                None => symlib::move_origin(u, q),
+            }
             se.zero_pick = false;
         }
         (SymTool::Select | SymTool::Direct, _) => {

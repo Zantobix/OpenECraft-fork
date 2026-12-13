@@ -83,6 +83,13 @@ fn the_zero_point_of_a_plan_symbol_is_its_point_on_the_wall_and_set_by_command()
     assert_eq!(d["pins"][0]["pos"], json!({ "x": 0.0, "y": -1.0 }), "{d}");
     assert_eq!(d["wall_origin"], json!(true));
     assert!(run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "zero": "1" })).is_err());
+    // Review R43.7: surface-mounted has a zero point of its own, also in the drawing.
+    let d = run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "layer": "surface", "layer_zero": "0,3" })).unwrap();
+    let surface = |d: &Value| d["layers"].as_array().unwrap().iter().find(|l| l["key"] == "surface").unwrap()["origin"].clone();
+    assert_eq!(surface(&d), json!({ "x": 0.0, "y": 3.0 }), "{d}");
+    let d = run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "layer": "surface", "layer_zero": "" })).unwrap();
+    assert_eq!(surface(&d), Value::Null, "{d}");
+    assert!(run(&mut s, "draw_family", json!({ "family": "socket.schuko", "drawing": "plan", "layer_zero": "0,3" })).is_err());
 }
 
 #[test]

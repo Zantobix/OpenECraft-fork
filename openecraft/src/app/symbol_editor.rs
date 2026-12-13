@@ -651,6 +651,16 @@ impl App {
                                 }
                             });
                         }
+                        // The zero point of the value edited, set with the tool Zero point
+                        // (review R43.7), taken back here.
+                        if let Some(i) = layer.filter(|i| !base_like && u.layers[*i].origin.is_some()) {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.weak(tr("This value has a zero point of its own (marked)"));
+                                if ui.small_button(tr("Reset")).on_hover_text(tr("The value gets the zero point of the drawing again")).clicked() {
+                                    u.layers[i].origin = None;
+                                }
+                            });
+                        }
                         let keys: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).collect();
                         // An option is seen over the variants it is available for only.
                         let available: Option<Vec<String>> = match (&se.doc, &se.row) {
@@ -740,7 +750,9 @@ impl App {
                         });
                         let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         se.changed_from = own;
+                        se.zero_layer = layer.filter(|_| !base_like);
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
+                        se.zero_layer = None;
                         if moded {
                             mode_frame(ui, area);
                         }
@@ -1268,6 +1280,16 @@ impl App {
                                         f.count = Some(c);
                                         edits.push(Edit::Family(Box::new(f)));
                                     }
+                                }
+                            }
+                            // The pieces of the 3D model side by side (review R35.11), for all
+                            // bodies repeated per piece at once; each body's step is in its
+                            // properties.
+                            let list = families::bodies_of(prj, k);
+                            if max > 1 && list.iter().any(|b| b.stepped()) {
+                                let mut on = side_by_side(list);
+                                if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Puts the pieces next to each other without a gap: each further piece moved by the width of one piece of the device, instead of a step of its own")).changed() {
+                                    edits.push(Edit::SideBySide(on));
                                 }
                             }
                         });

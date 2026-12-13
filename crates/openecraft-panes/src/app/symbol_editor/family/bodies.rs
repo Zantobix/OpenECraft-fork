@@ -264,6 +264,57 @@ pub fn condition_text(prj: &Project, key: &str, when: &[String]) -> String {
     when.iter().map(|t| term(t)).collect::<Vec<_>>().join(" · ")
 }
 
+/// The field Visible when in Expert (concept v2 3.2, review R43.2): each term of `when` by
+/// the names of the values (a click takes it out), + the menu of the values, and the keys
+/// as text to type behind the button Keys (a|b, !a, count>1). Whether `when` changed.
+pub fn condition_field(ui: &mut egui::Ui, prj: &Project, key: &str, id: egui::Id, when: &mut Vec<String>) -> bool {
+    let typing_id = id.with("keys");
+    let mut typing: bool = ui.data(|d| d.get_temp(typing_id)).unwrap_or(false);
+    let mut out: Option<Vec<String>> = None;
+    ui.horizontal_wrapped(|ui| {
+        if typing {
+            let text_id = id.with("text");
+            let mut text: String = ui.data(|d| d.get_temp(text_id)).unwrap_or_else(|| when.join(" "));
+            let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(140.0).hint_text(tr("always")));
+            if r.changed() {
+                ui.data_mut(|d| d.insert_temp(text_id, text.clone()));
+            }
+            if r.lost_focus() {
+                ui.data_mut(|d| d.remove::<String>(text_id));
+                out = Some(text.split_whitespace().map(String::from).collect());
+            }
+        } else {
+            if when.is_empty() {
+                ui.weak(tr("always"));
+            }
+            for (i, t) in when.iter().enumerate() {
+                if ui.small_button(condition_text(prj, key, std::slice::from_ref(t))).on_hover_text(tr_fmt!("{}: a click takes it out of the condition", t)).clicked() {
+                    let mut new = when.clone();
+                    new.remove(i);
+                    out = Some(new);
+                }
+            }
+        }
+        if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
+            let mut new = out.clone().unwrap_or_else(|| when.clone());
+            new.retain(|w| *w != t);
+            new.push(t);
+            out = Some(new);
+        }
+        if ui.selectable_label(typing, tr("Keys")).on_hover_text(tr("Write the condition with the keys of the values: space: and; a|b: either; !a: not; count>1: the number")).clicked() {
+            typing = !typing;
+            ui.data_mut(|d| d.insert_temp(typing_id, typing));
+        }
+    });
+    match out {
+        Some(new) if new != *when => {
+            *when = new;
+            true
+        }
+        _ => false,
+    }
+}
+
 /// The bodies of `bodies` grouped by their condition (R33.7), in the order the groups
 /// first come: those always there first, then each condition with its bodies.
 pub fn groups(bodies: &[Body]) -> Vec<(Vec<String>, Vec<usize>)> {
@@ -1064,29 +1115,12 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         // Conditions: a field of their own in Expert; in Advanced the layer says when.
         if expert {
             ui.label(tr("Visible when")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
-            let mut when = b.when.join(" ");
-            ui.horizontal(|ui| {
-                if ui.add(egui::TextEdit::singleline(&mut when).desired_width(120.0).hint_text(tr("always"))).changed() {
-                    b.when = when.split_whitespace().map(String::from).collect();
-                    changed = true;
-                }
-                // The values of the parameters to choose from, instead of typing their keys.
-                if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
-                    b.when.retain(|w| *w != t);
-                    b.when.push(t);
-                    changed = true;
-                }
-            });
+            changed |= condition_field(ui, prj, key, ui.scope_id().with("body_when"), &mut b.when);
             ui.end_row();
             show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
         } else if !b.when.is_empty() && !basic {
             ui.label(tr("Layer"));
             ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).wrap()).on_hover_text(tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
-            ui.end_row();
-        }
-        if !b.when.is_empty() && expert {
-            ui.label("");
-            ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak().small()).wrap());
             ui.end_row();
         }
         if expert {

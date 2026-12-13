@@ -83,7 +83,8 @@ fn a_change_replaces_or_is_kept_as_a_copy() {
     assert_eq!(c.plan, drawings::symbol_key(&copy, Drawing::Plan));
     assert!(c.name.ends_with("(copy)"));
     assert_eq!(now.symbols.len(), 1);
-    assert_eq!(now.symbols[0].layers[0].prims, vec![line(1.0)]);
+    // The drawing starts as the built-in one (concept v2 step 7), the line added last.
+    assert_eq!(now.symbols[0].layers[0].prims.last(), Some(&line(1.0)));
     assert!(changed(&before, &now).is_empty());
 }
 
@@ -111,4 +112,50 @@ fn a_family_says_whether_it_is_built_in_of_the_library_or_of_the_project_only() 
     adopt(&mut lib, &prj, "user.x");
     assert_eq!(origin(&lib, &prj, "user.x").short(), "library + project");
     assert!(origin(&lib, &prj, "nope").describe().is_empty());
+}
+
+#[test]
+fn the_built_in_families_are_drawn_with_drawings_of_the_symbol_editor() {
+    // Concept v2 step 7 (review R43.11): each drawing of a built-in family is one of the
+    // symbol editor, found as a symbol of every project.
+    let prj = Project::default();
+    assert_eq!(super::super::builtin_drawings().len(), 15);
+    for f in super::super::all(&prj) {
+        for (which, field) in [(Drawing::Plan, &f.plan), (Drawing::Schematic, &f.schematic)] {
+            let key = format!("user:builtin:{}:{}", f.key, which.suffix());
+            if super::super::builtin_drawing(&key).is_some() {
+                // In the schematic only where the variants name a symbol (else the part's).
+                let named = which == Drawing::Plan || f.variants.iter().any(|v| !v.schematic_symbol.is_empty());
+                assert_eq!(field == &key, named, "{key}");
+                assert!(prj.symbol(&key).is_some(), "{key}");
+            }
+        }
+    }
+    // The installation switch keeps its seven variants (F5), each a symbol of its own.
+    let switch = super::super::builtin_drawing("user:builtin:switch:plan").unwrap();
+    assert_eq!(switch.layers.iter().filter(|l| l.role == crate::symbols::layers::LayerRole::Variant).count(), 7);
+    let two_way = crate::symbols::layers::variant_key("user:builtin:switch:plan", "two_way", &[]);
+    let on_off = crate::symbols::layers::variant_key("user:builtin:switch:plan", "on_off", &[]);
+    assert_ne!(prj.symbol(&two_way).unwrap().prims, prj.symbol(&on_off).unwrap().prims);
+    // Edited, a drawing starts as the built-in one under the family's own key.
+    let u = drawings::draft(&prj, "socket.schuko", Drawing::Plan, &|_, _| None).unwrap();
+    assert_eq!(u.key, drawings::symbol_key("socket.schuko", Drawing::Plan));
+    assert_eq!(u.prims, super::super::builtin_drawing("user:builtin:socket.schuko:plan").unwrap().prims);
+    let u = drawings::draft(&prj, "switch", Drawing::Schematic, &|_, _| None).unwrap();
+    assert_eq!(u.layers.len(), super::super::builtin_drawing("user:builtin:switch:schematic").unwrap().layers.len());
+}
+
+#[test]
+fn a_value_has_a_zero_point_of_its_own_in_2d() {
+    // Review R43.7: surface-mounted another than flush, also in the drawings.
+    let mut u = UserSymbol { key: "user:z".into(), prims: vec![line(2.0)], ..Default::default() };
+    u.layers.push(crate::symbols::layers::SymbolLayer { key: "surface".into(), role: crate::symbols::layers::LayerRole::Option, origin: Some(p(0.0, 4.0)), ..Default::default() });
+    let def = crate::symlib::to_def(&u);
+    let flush = crate::symlib::variant_def(&def, "user:z#", "", &[]);
+    let surface = crate::symlib::variant_def(&def, "user:z#+surface", "", &["surface".into()]);
+    assert_eq!(flush.prims, vec![line(2.0)]);
+    assert_eq!(surface.prims, vec![Prim::Line { a: p(2.0, -4.0), b: p(2.0, -3.0), dashed: false }]);
+    // Moving the zero point of the drawing moves that of the value with it.
+    crate::symlib::move_origin(&mut u, p(1.0, 1.0));
+    assert_eq!(u.layers[0].origin, Some(p(-1.0, 3.0)));
 }

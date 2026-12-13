@@ -1678,36 +1678,30 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
         if expert {
             ui.label(tr("Visible when")).on_hover_text(tr("When the element is drawn: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number"));
             let id = ui.scope_id().with(("symed_element_when", layer, k));
-            let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| when.join(" "));
-            ui.horizontal(|ui| {
-                let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(120.0).hint_text(tr("always")));
-                if r.changed() {
-                    ui.data_mut(|d| d.insert_temp(id, text.clone()));
-                }
-                if r.lost_focus() {
-                    ui.data_mut(|d| d.remove::<String>(id));
-                    let new: Vec<String> = text.split_whitespace().map(String::from).collect();
-                    if new != when {
+            match doc {
+                // The values by their names, as in 3D (review R43.2).
+                Doc::Family(key) => {
+                    let mut new = when.clone();
+                    if bodies::condition_field(ui, prj, key, id, &mut new) {
                         to = Some((new, now, step));
                     }
                 }
-                // The values of the parameters by their names, as in 3D, instead of typing keys.
-                if let Doc::Family(key) = doc {
-                    if let Some(t) = ui.menu_button("+", |ui| bodies::condition_menu(ui, prj, key)).inner.flatten() {
-                        let mut new = when.clone();
-                        new.retain(|w| *w != t);
-                        new.push(t);
-                        to = Some((new, now, step));
+                _ => {
+                    let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| when.join(" "));
+                    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(120.0).hint_text(tr("always")));
+                    if r.changed() {
+                        ui.data_mut(|d| d.insert_temp(id, text.clone()));
+                    }
+                    if r.lost_focus() {
+                        ui.data_mut(|d| d.remove::<String>(id));
+                        let new: Vec<String> = text.split_whitespace().map(String::from).collect();
+                        if new != when {
+                            to = Some((new, now, step));
+                        }
                     }
                 }
-            });
-            ui.end_row();
-            // What the keys mean, by the names of the values.
-            if let (Doc::Family(key), false) = (doc, when.is_empty()) {
-                ui.label("");
-                ui.add(egui::Label::new(RichText::new(bodies::condition_text(prj, key, &when)).weak().small()).wrap());
-                ui.end_row();
             }
+            ui.end_row();
         }
     });
     let (when, r, by) = to?;
@@ -2432,7 +2426,7 @@ impl HelpTopic {
             HelpTopic::Levels => tr_const!("At the top right of the ribbon. Basic: the base form only, as a plain symbol. Advanced: a value of a parameter is a layer; what is drawn while it is edited applies only with it. Expert: a condition of its own on every body, element and connection. One family, three views of it: a family opens at the level it needs."),
             HelpTopic::Layers => tr_const!("The base form applies to all values. A click on a value in Parameters edits it: the violet bar over the drawing area and the violet frame say so, new things and changes apply only with that value. What the base form or other values draw is grey and pale, what the value changes green. Back to the base form: the button in the violet bar."),
             HelpTopic::Pieces => tr_const!("The number of pieces from–to is set at the top of Parameters. Every body and element repeats Once, Per piece (each further piece moved by the step), Grows with (longer by a step for each further piece: a frame) or After the pieces (moved on: beside them); chosen in its properties, without a layer of its own. The further pieces are grey and dashed."),
-            HelpTopic::Conditions => tr_const!("In Expert each body, element and connection has a field Visible when: all terms hold (space: and), a|b either, !a not, count>1 from two pieces on; + lists the values by their names. The keys of the values are written in the field, their names below it."),
+            HelpTopic::Conditions => tr_const!("In Expert each body, element and connection has a field Visible when: all terms hold (space: and), a|b either, !a not, count>1 from two pieces on; + lists the values by their names. The field shows the values by their names (a click takes one out); Keys writes the condition with their keys."),
             HelpTopic::Groups => tr_const!("A group holds bodies or elements that come and go together, with one condition for all of them. New group above the list of bodies (or as the layer of an element) makes one seen with the value edited; a right click on its title renames it, sets when it is seen or deletes it; a body goes into a group in its properties."),
             HelpTopic::Inheritance => tr_const!("A family built on another (Base family on its page) takes over everything of it: parameters, bodies, connections, drawings. What it sets itself is listed on its page under What this family does differently from its base, each with an arrow that takes it back. A connection field taken over says from which family."),
             HelpTopic::Zero => tr_const!("The zero point is where the device sits at the face of the wall; the tool Zero point (O) in 2D and 3D sets it with a click on the model. While a value is edited it sets the zero point of that value only (surface-mounted another than flush); Reset gives the value that of the base form again."),
@@ -3423,7 +3417,97 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
     Ok(())
 }
 
+/// The groups of family `k` (concept v2 0.8): those of its bodies and those of its own
+/// drawings, each by key with its name and condition.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Groups {
+    pub bodies: Vec<(String, String, Vec<String>)>,
+    pub drawings: Vec<(Drawing, String, String, Vec<String>)>,
+}
+
+pub fn groups_of(prj: &Project, k: &str) -> Groups {
+    let bodies = families::body_groups(prj, k).into_iter().map(|(_, g)| (g.key.clone(), g.name.clone(), g.when.clone())).collect();
+    let mut drawings_ = Vec::new();
+    for which in [Drawing::Plan, Drawing::Schematic] {
+        let sym = drawings::own_drawing(prj, k, which);
+        if let Some(u) = prj.symbols.iter().find(|u| !sym.is_empty() && u.key == sym) {
+            drawings_.extend(u.layers.iter().filter(|l| l.group).map(|l| (which, l.key.clone(), l.name.clone(), lay::shown_condition(&l.when))));
+        }
+    }
+    Groups { bodies, drawings: drawings_ }
+}
+
+/// One group for the 3D model and both drawings (review R43.13): a group made, renamed or
+/// given another condition in one of them is so in the others too, found by its name. A
+/// group deleted stays in the others (its elements are not lost).
+pub fn share_groups(prj: &mut Project, k: &str, before: &Groups) -> Result<(), String> {
+    let now = groups_of(prj, k);
+    if now == *before {
+        return Ok(());
+    }
+    // (name before, name, condition) of each group made or changed.
+    let mut changes: Vec<(Option<String>, String, Vec<String>)> = Vec::new();
+    for (key, name, when) in &now.bodies {
+        match before.bodies.iter().find(|b| &b.0 == key) {
+            Some(b) if &b.1 == name && &b.2 == when => {}
+            b => changes.push((b.map(|b| b.1.clone()), name.clone(), when.clone())),
+        }
+    }
+    for (w, key, name, when) in &now.drawings {
+        match before.drawings.iter().find(|b| b.0 == *w && &b.1 == key) {
+            Some(b) if &b.2 == name && &b.3 == when => {}
+            b => changes.push((b.map(|b| b.2.clone()), name.clone(), when.clone())),
+        }
+    }
+    for (old, name, when) in changes {
+        let was = old.clone().unwrap_or_else(|| name.clone());
+        // The bodies' group.
+        let taken: Vec<openecraft_core::model::families::BodyGroup> = families::body_groups(prj, k).into_iter().map(|(_, g)| g.clone()).collect();
+        match taken.iter().position(|g| g.name == was || g.name == name) {
+            Some(i) if taken[i].name != name || taken[i].when != when => {
+                let f = drawings::own(prj, k)?;
+                if f.groups.is_empty() {
+                    f.groups = taken.clone();
+                }
+                if let Some(g) = f.groups.get_mut(i) {
+                    g.name.clone_from(&name);
+                    g.when.clone_from(&when);
+                }
+            }
+            Some(_) => {}
+            None if old.is_none() => {
+                let f = drawings::own(prj, k)?;
+                bodies::add_group(f, &taken, &name, &when);
+            }
+            None => {}
+        }
+        // The group layers of the drawings the family has of its own.
+        for which in [Drawing::Plan, Drawing::Schematic] {
+            let sym = drawings::own_drawing(prj, k, which);
+            let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) else { continue };
+            let layered = if when.is_empty() { vec![lay::ALWAYS.to_string()] } else { when.clone() };
+            match u.layers.iter_mut().find(|l| l.group && (l.name == was || l.name == name)) {
+                Some(l) => {
+                    l.name.clone_from(&name);
+                    l.when = layered;
+                }
+                None if old.is_none() => {
+                    lay::new_group(&mut u.layers, &name, &when);
+                }
+                None => {}
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {
+    let groups = groups_of(prj, k);
+    apply_family_edit(prj, se, k, e)?;
+    share_groups(prj, k, &groups)
+}
+
+fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {
     match e {
         Edit::AddVariant => {
             let n = families::variants(prj, k).len() + 1;

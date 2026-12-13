@@ -108,7 +108,42 @@ fn outdoor_preset() -> Preset {
     Preset { key: "outdoor".into(), name: tr_const!("Outdoor socket outlet").into(), variant: String::new(), options: ["ip55", "surface"].map(String::from).to_vec() }
 }
 
+/// The drawings of the built-in families (concept v2 step 7, review R43.11): drawn element
+/// by element as the symbol editor draws (`draw_family`), so that they open there as any
+/// drawing of a family does; keys `user:builtin:<family>:<plan|schematic>`.
+pub fn builtin_drawings() -> &'static [crate::model::symlib::UserSymbol] {
+    static DRAWINGS: OnceLock<Vec<crate::model::symlib::UserSymbol>> = OnceLock::new();
+    DRAWINGS.get_or_init(|| serde_json::from_str(include_str!("families/builtin_drawings.json")).unwrap_or_default())
+}
+
+/// A drawing of a built-in family by its key (see [`builtin_drawings`]).
+pub fn builtin_drawing(key: &str) -> Option<&'static crate::model::symlib::UserSymbol> {
+    builtin_drawings().iter().find(|u| u.key == key)
+}
+
 fn builtin_families() -> Vec<DeviceFamily> {
+    let mut v = builtin_family_list();
+    // The families draw with their drawings (concept v2 step 7); in the schematic only those
+    // whose variants name a symbol: the others are drawn with the symbol of their part,
+    // whose connection points the wiring of the installation pages takes.
+    for f in &mut v {
+        let named = f.variants.iter().any(|x| !x.schematic_symbol.is_empty());
+        for (which, field) in [(drawings::Drawing::Plan, &mut f.plan), (drawings::Drawing::Schematic, &mut f.schematic)] {
+            let key = builtin_drawing_key(&f.key, which);
+            if builtin_drawing(&key).is_some() && (which == drawings::Drawing::Plan || named) {
+                *field = key;
+            }
+        }
+    }
+    v
+}
+
+/// The key of the drawing `which` of built-in family `family` (concept v2 step 7).
+pub fn builtin_drawing_key(family: &str, which: drawings::Drawing) -> String {
+    format!("{}{family}:{}", drawings::BUILTIN, which.suffix())
+}
+
+fn builtin_family_list() -> Vec<DeviceFamily> {
     let mut v = Vec::new();
     let mut socket = family("socket", tr_const!("Socket outlet"), "");
     socket.texts = [
@@ -700,11 +735,39 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
         part,
         accessories,
         // The drawing of the family, once it has one, holds the symbols of its variants.
-        plan_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Plan)).filter(|d| !d.is_empty()).unwrap_or_else(|| v.plan_symbol.clone()),
-        schematic_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Schematic)).filter(|d| !d.is_empty()).unwrap_or_else(|| v.schematic_symbol.clone()),
+        plan_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Plan)).filter(|d| !d.is_empty() && !chosen_over(d, &v.plan_symbol)).unwrap_or_else(|| v.plan_symbol.clone()),
+        schematic_symbol: Some(drawings::drawing_of(prj, key, drawings::Drawing::Schematic)).filter(|d| !d.is_empty() && !chosen_over(d, &v.schematic_symbol)).unwrap_or_else(|| v.schematic_symbol.clone()),
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
         number,
     })
+}
+
+/// Whether `symbol`, the symbol a variant names, was chosen over `drawing`, the drawing of a
+/// built-in family (concept v2 step 7): a symbol none of the variants and the number of the
+/// built-in family names. The drawing of a family of the user always holds its symbols.
+fn chosen_over(drawing: &str, symbol: &str) -> bool {
+    static NAMED: OnceLock<Vec<(String, Vec<String>)>> = OnceLock::new();
+    let Some(family) = drawing.strip_prefix(drawings::BUILTIN).and_then(|r| r.rsplit_once(':')).map(|(f, _)| f) else { return false };
+    if symbol.is_empty() {
+        return false;
+    }
+    let named = NAMED.get_or_init(|| {
+        let list = builtin_family_list();
+        let own = |f: &DeviceFamily| -> Vec<String> { f.variants.iter().flat_map(|v| [v.plan_symbol.clone(), v.schematic_symbol.clone()]).chain(f.count.iter().flat_map(|c| [c.plan_symbol.clone(), c.schematic_symbol.clone()])).filter(|s| !s.is_empty()).collect() };
+        list.iter()
+            .map(|f| {
+                // Its own and those of the built-in families it builds on.
+                let mut all = own(f);
+                let mut at = f.parent.clone();
+                while let Some(p) = list.iter().find(|x| !at.is_empty() && x.key == at) {
+                    all.extend(own(p));
+                    at = p.parent.clone();
+                }
+                (f.key.clone(), all)
+            })
+            .collect()
+    });
+    named.iter().find(|(k, _)| k == family).is_some_and(|(_, all)| !all.iter().any(|s| s == symbol))
 }
 
 /// Part `number` is in the built-in catalog (looked up by a set: asked each frame).
