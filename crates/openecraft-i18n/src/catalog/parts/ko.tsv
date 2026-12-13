@@ -51,7 +51,6 @@ Battery monitor	배터리 모니터
 Better kept in an environment variable of the server	서버의 환경 변수에 두는 것을 권장합니다
 Bind name of a user without service account; {user} is replaced	서비스 계정이 없을 때 사용자의 바인딩 이름. {user}가 대체됩니다
 Block ball valves	블록 볼 밸브
-Body	본체
 Brake motor	브레이크 모터
 Built-in	기본 제공
 Bundled catalogs	포함된 카탈로그

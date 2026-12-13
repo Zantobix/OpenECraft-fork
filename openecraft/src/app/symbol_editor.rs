@@ -107,6 +107,7 @@ impl App {
                 }
                 // The level in the top right corner (concept v2 0.1, review R43.2).
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    family::help_button(ui, se, family::HelpTopic::Levels);
                     for l in Level::ALL.iter().rev() {
                         if ui.add(egui::Button::selectable(se.level == *l, tr(l.title()))).on_hover_text(tr(l.tip())).clicked() {
                             se.level = *l;
@@ -614,13 +615,23 @@ impl App {
                             ui.label(RichText::new(se.view.title()).strong());
                         });
                         // A layer of an element's condition of its own is named by the condition.
-                        let named = layer_of(u, &se.row, &look).map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
-                        let moded = mode_bar(ui, se, (&vs, &os), named);
-                        let layer = layer_of(u, &se.row, &look);
+                        let mut layer = layer_of(u, &se.row, &look);
+                        // What is drawn new goes to the common graphics, not to the elements
+                        // repeated per piece chosen before.
+                        if layer.is_some_and(|i| lay::base_like(&u.layers[i])) && !matches!(se.tool, SymTool::Select | SymTool::Direct) {
+                            se.row = Row::Base;
+                            se.set_selection(Vec::new());
+                            layer = None;
+                        }
+                        // Elements repeated without a condition are the base form (concept v2
+                        // 0.4): no layer of their own is shown, no mode changes.
+                        let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
+                        let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
+                        let moded = mode_bar(ui, se, (&vs, &os), named, base_like);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
                         // elements hides or changes them in the option.
-                        let option = layer.filter(|i| u.layers[*i].role == LayerRole::Option);
+                        let option = layer.filter(|i| u.layers[*i].role == LayerRole::Option && !base_like);
                         if option.is_some() {
                             ui.horizontal_wrapped(|ui| {
                                 let variants = u.layers.iter().any(|l| l.role == LayerRole::Variant);
@@ -657,7 +668,23 @@ impl App {
                         // The context (R37.11): the rest of the base configuration, grey and not
                         // to be chosen; the elements of the layer edited all of them, whatever
                         // the number, `{count}` as written, no copies (R37.12).
-                        let around = if se.canvas.context { lay::around_of(&u.prims, &u.layers, layer, &variants, &active_now) } else { Vec::new() };
+                        // What belongs to the base form with the edited elements is drawn as
+                        // they are below, not as taken over.
+                        let peered = layer.is_none() || base_like;
+                        let around = match (se.canvas.context, peered) {
+                            (false, _) => Vec::new(),
+                            (true, false) => lay::around_of(&u.prims, &u.layers, layer, &variants, &active_now),
+                            (true, true) => {
+                                let mut rest = u.layers.clone();
+                                for (j, l) in rest.iter_mut().enumerate() {
+                                    if Some(j) != layer && lay::base_like(l) {
+                                        l.prims.clear();
+                                    }
+                                }
+                                let base: &[Prim] = if base_like { &[] } else { &u.prims };
+                                lay::around_of(base, &rest, layer, &variants, &active_now)
+                            }
+                        };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         if se.row != Row::Base && se.canvas.context {
@@ -670,6 +697,27 @@ impl App {
                             for (key, i, q) in count_layers_around_indexed(u, layer, &look, &active_now) {
                                 se.count_under.push((under.len(), key, i));
                                 under.push(q);
+                            }
+                        }
+                        // The rest of the base form, drawn as the own elements and chosen with
+                        // a click (the common graphics: key empty).
+                        se.peer_from = None;
+                        if peered {
+                            let from = under.len();
+                            if base_like {
+                                for (i, q) in u.prims.iter().enumerate() {
+                                    se.count_under.push((under.len(), String::new(), i));
+                                    under.push(q.clone());
+                                }
+                            }
+                            for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != layer && lay::base_like(l)) {
+                                for (i, q) in l.prims.iter().enumerate() {
+                                    se.count_under.push((under.len(), l.key.clone(), i));
+                                    under.push(q.clone());
+                                }
+                            }
+                            if under.len() > from {
+                                se.peer_from = Some(from);
                             }
                         }
                         let mut asked = None;
@@ -692,6 +740,7 @@ impl App {
                         }
                         se.changed_from = None;
                         se.count_under.clear();
+                        se.peer_from = None;
                         // A pin drawn in a drawing of a family is a connection of its list too.
                         if let Some(name) = se.new_pin.take() {
                             edits.push(Edit::AddConnection(name, None));
@@ -703,7 +752,7 @@ impl App {
                                     se.look = (n + 1).to_string();
                                 }
                             }
-                            se.row = Row::Option(key);
+                            se.row = if key.is_empty() { Row::Base } else { Row::Option(key) };
                             se.set_selection(vec![Hit::Prim(i)]);
                         }
                         // Elements deleted from the common graphics or a variant: what the
@@ -765,7 +814,7 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        let moded = mode_bar(ui, se, (&vs, &os), None);
+                        let moded = mode_bar(ui, se, (&vs, &os), None, false);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -792,7 +841,11 @@ impl App {
                                 let overlay = match family_key.as_deref().filter(|_| made.is_some()) {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
                                         // Only while the zero point is picked (R38.1).
-                                        axes: se.zero_pick.then_some([0.0; 3]),
+                                        axes: se.zero_pick.then(|| {
+                                            // Where the zero point of the value edited lies (review R43.7).
+                                            let (own, base) = (zero_shown(prj, k, zero_value(prj, k, &se.row).as_deref()), families::zero_of(prj, k));
+                                            std::array::from_fn(|i| own[i] - base[i])
+                                        }),
                                         // Also while a connection point is chosen: dragged itself it
                                         // snaps to them (review R42.1).
                                         snaps: if se.zero_pick || se.connection_tool || se.connection.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
@@ -847,16 +900,19 @@ impl App {
                                 // The menu of the tool Pick zero point (R38.2): picked on the
                                 // model or typed with an offset, over the top left of the view.
                                 if let (true, Some(k)) = (se.zero_pick, family_key.as_deref()) {
-                                    if let Some(own) = zero_menu(ctx, corner, prj, k, &mut se.zero_pick) {
+                                    let value = zero_value(prj, k, &se.row);
+                                    if let Some(own) = zero_menu(ctx, corner, prj, (k, value.as_deref()), &mut se.zero_pick) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
                                 }
                                 if !view.drawn {
                                     openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
                                 }
-                                // What the marks of the model mean, only those used (R39.3).
+                                // What the marks of the model mean, only those used (R39.3):
+                                // in the view at its bottom left as in 2D, so that the line of
+                                // hints below keeps its place.
                                 if made.is_some() {
-                                    legend(ui, &marks::used_in_mesh(drawn));
+                                    marks::painted_legend(ui.painter(), egui::Rect::from_min_size(corner, size), &marks::used_in_mesh(drawn), ui.visuals().text_color());
                                 }
                                 // An arrow of the body chosen dragged (R34.13): moved along its
                                 // axis, snapping to the points of the other bodies, else to 1 mm.
@@ -981,18 +1037,21 @@ impl App {
                                     } else {
                                     match (view.snapped, hit) {
                                         // Snapped: the point as it is (R34.1), in the coordinates of the bodies.
+                                        // Of the value edited, if one is (review R43.7).
                                         (Some(q), _) if se.zero_pick => {
                                             if let Some(f) = families::get(prj, k) {
                                                 let zero = families::zero_of(prj, k);
                                                 let mut own = families::editable(f);
-                                                own.zero = std::array::from_fn(|i| ((q[i] + zero[i]) * 10.0).round() / 10.0);
+                                                let value = zero_value(prj, k, &se.row);
+                                                set_zero(&mut own, value.as_deref(), Some(std::array::from_fn(|i| ((q[i] + zero[i]) * 10.0).round() / 10.0)));
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
                                         (None, Some((_, at))) if se.zero_pick => {
                                             if let Some(f) = families::get(prj, k) {
                                                 let mut own = families::editable(f);
-                                                own.zero = picked_zero(families::zero_of(prj, k), at);
+                                                let value = zero_value(prj, k, &se.row);
+                                                set_zero(&mut own, value.as_deref(), Some(picked_zero(zero_shown(prj, k, value.as_deref()), at)));
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -1187,6 +1246,20 @@ impl App {
                             ui.add(egui::DragValue::new(&mut lo).range(1..=99).clamp_existing_to_range(false));
                             ui.label(tr("to"));
                             ui.add(egui::DragValue::new(&mut hi).range(1..=99).clamp_existing_to_range(false));
+                            // The number of a new device, once the family has more than one.
+                            if let Some((_, (_, _, first))) = counted.as_ref().filter(|_| max > 1) {
+                                let mut def = *first;
+                                ui.label(tr("Default")).on_hover_text(tr("The number of a new device"));
+                                if ui.add(egui::DragValue::new(&mut def).range(min..=max).clamp_existing_to_range(false)).changed() {
+                                    if let Some(f) = families::get(prj, k) {
+                                        let mut f = families::editable(f);
+                                        let mut c = f.count.clone().unwrap_or_else(|| families::lineage(prj, k).into_iter().find_map(|x| x.count.clone()).unwrap_or_default());
+                                        c.default = def.clamp(min, max);
+                                        f.count = Some(c);
+                                        edits.push(Edit::Family(Box::new(f)));
+                                    }
+                                }
+                            }
                         });
                     });
                     if (lo, hi) != (min, max) {
@@ -1195,6 +1268,7 @@ impl App {
                     ui.add_space(4.0);
                 }
                 ui.horizontal_wrapped(|ui| {
+                    family::help_button(ui, se, family::HelpTopic::Layers);
                     if family {
                         ui.menu_button(tr("New parameter"), |ui| {
                             for kind in NewParameter::ALL.into_iter().filter(|k| *k != NewParameter::Count) {
@@ -1462,131 +1536,9 @@ impl App {
                         }
                     }
                     ui.add_space(4.0);
-                    // The number (R33.2): its range, default and the offset of each further
-                    // piece; its layers (count>1) inside.
-                    if let (Some(k), Some((name, (min, max, first)))) = (&family_key, counted.clone()) {
-                        let id = ui.make_persistent_id("symed_count_folder");
-                        let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-                        let width = (ui.available_width() - 14.0).max(160.0);
-                        head_card(ui, width, |ui| {
-                            ui.horizontal(|ui| {
-                                if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the settings of the number")).clicked() {
-                                    ui.data_mut(|d| d.insert_temp(id, !open));
-                                }
-                                ui.strong(&name);
-                            });
-                            head_note(ui, tr_fmt!("number {}–{} · default: {}", min, max, first));
-                            // The default number as a device shows it (R34.2).
-                            egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| still(ui, se, &first.to_string(), &base, &edited));
-                            if open {
-                                if let Some(f) = families::get(prj, k) {
-                                    let own_count = f.count.is_some();
-                                    egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }).show(ui, |ui| {
-                                        let mut c = families::editable(f).count.unwrap_or_else(|| families::lineage(prj, k).into_iter().find_map(|x| x.count.clone()).unwrap_or_default());
-                                        let before = c.clone();
-                                        egui::Grid::new("symed_count_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-                                            ui.label(tr("Name"));
-                                            ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(180.0));
-                                            ui.end_row();
-                                            let (mut lo, mut hi, mut def) = (min, max, first);
-                                            ui.label(tr("Smallest"));
-                                            openecraft_ui::stepper::number(ui, &mut lo, (1, hi));
-                                            ui.end_row();
-                                            ui.label(tr("Largest"));
-                                            openecraft_ui::stepper::number(ui, &mut hi, (lo, lo + 63));
-                                            ui.end_row();
-                                            ui.label(tr("Default")).on_hover_text(tr("The number of a new device"));
-                                            openecraft_ui::stepper::number(ui, &mut def, (lo, hi));
-                                            ui.end_row();
-                                            // Only what was changed is written: a family with the range
-                                            // left open (0) stays so when looked at.
-                                            if (lo, hi, def) != (min, max, first) {
-                                                (c.min, c.max, c.default) = (lo, hi, def.clamp(lo, hi));
-                                            }
-                                        });
-                                        // The offset of each further piece in each drawing (R34.6: the
-                                        // installation plan and the schematic each their own), that of
-                                        // their layers repeated per piece; which layers, chosen here.
-                                        for (view, which) in [(View::Plan, drawings::Drawing::Plan), (View::Schematic, drawings::Drawing::Schematic)] {
-                                            let u = if shown_view == view { edited.as_ref() } else if view == View::Plan { plan.as_ref().map(|(u, _)| u) } else { schematic.as_ref().map(|(u, _)| u) };
-                                            ui.add_space(4.0);
-                                            ui.label(tr_fmt!("Offset {} (mm)", tr(view.title()))).on_hover_text(tr("How far each further piece is moved in this drawing: all elements of the layers repeated per piece (chosen with the menu beside it)"));
-                                            ui.vertical(|ui| {
-                                                let repeated: Vec<(String, String)> = u.map(|u| u.layers.iter().filter(|l| l.repeat.is_some()).map(|l| (l.key.clone(), layer_title(prj, &se.doc, l))).collect()).unwrap_or_default();
-                                                ui.horizontal(|ui| {
-                                                    if let Some(p) = u.and_then(|u| u.layers.iter().find_map(|l| l.repeat)) {
-                                                        let mut v = [p.x, p.y];
-                                                        let mut changed = false;
-                                                        for (x, axis) in v.iter_mut().zip(bodies::AXES) {
-                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1).prefix(axis)).changed();
-                                                        }
-                                                        if changed {
-                                                            edits.push(Edit::CountStep2d(which, v));
-                                                        }
-                                                    }
-                                                    // Which layers are repeated: each ticked or not.
-                                                    ui.menu_button(tr("Layers per piece"), |ui| {
-                                                        ui.weak(tr("The elements of a layer ticked are drawn once per piece, each moved by the offset"));
-                                                        for l in u.map(|u| u.layers.as_slice()).unwrap_or_default() {
-                                                            let mut on = l.repeat.is_some();
-                                                            if ui.checkbox(&mut on, layer_title(prj, &se.doc, l)).changed() {
-                                                                edits.push(Edit::RepeatLayer(which, l.key.clone(), on));
-                                                            }
-                                                        }
-                                                        if u.is_none_or(|u| u.layers.is_empty()) {
-                                                            ui.weak(tr("The drawing has no layers yet: add a parameter or give an element the condition Number > 1"));
-                                                        }
-                                                    });
-                                                });
-                                                if repeated.is_empty() {
-                                                    ui.add(egui::Label::new(RichText::new(tr("Nothing repeated: the symbol shows the number as text. To draw something once per piece, tick its layer under Layers per piece.")).weak().small()).wrap());
-                                                } else {
-                                                    ui.add(egui::Label::new(RichText::new(tr_fmt!("Repeated per piece: {}", repeated.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join(", "))).weak().small()).wrap());
-                                                }
-                                            });
-                                        }
-                                        ui.add_space(4.0);
-                                        ui.label(tr("Offset 3D (mm)")).on_hover_text(tr("How far each further piece is moved in the 3D model: the bodies repeated per piece or growing with the number"));
-                                        let bodies = families::bodies_of(prj, k);
-                                        match bodies.iter().find(|b| b.stepped()) {
-                                            Some(b) => {
-                                                // Side by side (R35.11): the step is the width of one piece, the fields
-                                                // only show it.
-                                                let lined = side_by_side(bodies);
-                                                let none = openecraft_parts::bodies::Values::new();
-                                                let mut v = if lined { b.step_in(&none, openecraft_parts::bodies::piece_size(bodies, &none)) } else { b.step };
-                                                ui.horizontal(|ui| {
-                                                    let mut changed = false;
-                                                    ui.add_enabled_ui(!lined, |ui| {
-                                                        for (x, axis) in v.iter_mut().zip(bodies::AXES) {
-                                                            changed |= ui.add(egui::DragValue::new(x).speed(0.25).max_decimals(1).prefix(axis)).changed();
-                                                        }
-                                                    });
-                                                    if changed && !lined {
-                                                        edits.push(Edit::CountStep3d(v));
-                                                    }
-                                                });
-                                                let mut on = lined;
-                                                if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Puts the pieces next to each other without a gap: each further piece moved by the width of one piece of the device, instead of a step of its own")).changed() {
-                                                    edits.push(Edit::SideBySide(on));
-                                                }
-                                            }
-                                            None => {
-                                                ui.add(egui::Label::new(RichText::new(tr("No body is repeated per piece yet (ribbon 3D › Once per number)")).weak()).wrap());
-                                            }
-                                        }
-                                        if c != before {
-                                            let mut f = families::editable(f);
-                                            f.count = Some(c);
-                                            edits.push(Edit::Family(Box::new(f)));
-                                        }
-                                        if !own_count {
-                                            ui.weak(tr("Taken over from the base family: a change makes it the family's own."));
-                                        }
-                                    });
-                                }
-                            }
-                        });
+                    // The number is set above the list (review R43.5: no folder of its own,
+                    // the offsets are in the properties of each element and body).
+                    if counted.is_some() {
                     } else if !vs.is_empty() {
                         // The variants of a family without a number: a choice of exactly one,
                         // the first one the default; the one shown is chosen by its button.
@@ -1753,7 +1705,7 @@ impl App {
         }
         if se.help {
             let mut open = true;
-            help_window(ctx, &mut open);
+            help_window(ctx, &mut open, &mut se.help_topic);
             se.help = open;
         }
         // ------------------------------------------------ apply
@@ -1925,10 +1877,12 @@ fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits
 /// The menu of the tool Pick zero point (review R38.2) over the 3D view at `corner`: what
 /// a click on the model does, the zero point of family `k` typed as x, y, z with its
 /// offset, back to 0 and the tool left (`picking`). Gives the family changed.
-fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::model::Project, k: &str, picking: &mut bool) -> Option<openecraft_core::model::families::DeviceFamily> {
+fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::model::Project, (k, value): (&str, Option<&str>), picking: &mut bool) -> Option<openecraft_core::model::families::DeviceFamily> {
     let f = families::get(prj, k)?;
-    let mut zero = families::zero_of(prj, k);
+    let mut zero = zero_shown(prj, k, value);
+    let own_one = value.is_some_and(|v| families::lineage(prj, k).into_iter().flat_map(|f| f.zero_at.iter()).any(|z| z.when == [v.to_string()]));
     let mut changed = false;
+    let mut reset = false;
     egui::Area::new(egui::Id::unique("symed_zero_menu")).order(egui::Order::Foreground).fixed_pos(corner + vec2(8.0, 8.0)).show(ctx, |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_max_width(260.0);
@@ -1940,6 +1894,11 @@ fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::mod
                     }
                 });
             });
+            // Of the value edited (review R43.7): only with it, the base form keeps its own.
+            if let Some(v) = value {
+                let name = families::options(prj, k).into_iter().find(|(_, o)| o.key == v).map_or_else(|| v.to_string(), |(f, o)| families::name_of(f, &o.name));
+                ui.add(egui::Label::new(RichText::new(if own_one { tr_fmt!("Only with {}: a zero point of its own", name) } else { tr_fmt!("Only with {}: the zero point of the base form so far; a click gives the value one of its own", name) }).small()).wrap());
+            }
             ui.add(egui::Label::new(RichText::new(tr("Click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point). Or type where it lies, from the zero point so far:")).weak().small()).wrap());
             ui.horizontal(|ui| {
                 for (v, axis) in zero.iter_mut().zip(["x ", "y ", "z "]) {
@@ -1948,9 +1907,10 @@ fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::mod
             });
             ui.add(egui::Label::new(RichText::new(tr("x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it")).weak().small()).wrap());
             ui.horizontal(|ui| {
-                if ui.add_enabled(zero != [0.0; 3], egui::Button::new(tr("Reset"))).clicked() {
+                if ui.add_enabled(if value.is_some() { own_one } else { zero != [0.0; 3] }, egui::Button::new(tr("Reset"))).on_hover_text(if value.is_some() { tr("The value takes the zero point of the base form again") } else { tr("The zero point at the origin of the bodies") }).clicked() {
                     zero = [0.0; 3];
                     changed = true;
+                    reset = true;
                 }
                 if ui.button(tr("Done")).clicked() {
                     *picking = false;
@@ -1960,7 +1920,7 @@ fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::mod
     });
     changed.then(|| {
         let mut own = families::editable(f);
-        own.zero = zero;
+        set_zero(&mut own, value, (!reset || value.is_none()).then_some(zero));
         own
     })
 }
@@ -2008,11 +1968,11 @@ fn blank(u: &UserSymbol) -> bool {
 /// violet, not to be overlooked): "Layer: IP55 · new things and changes apply only with
 /// IP55" with a button back to the base form; over the base form a quiet line. Basic shows
 /// none. Gives whether a layer is edited (the drawing area gets a violet frame then).
-fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>) -> bool {
+fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>, base: bool) -> bool {
     if se.level == Level::Basic {
         return false;
     }
-    let Some(what) = named.or_else(|| row_title(&se.row, (vs, os))) else {
+    let Some(what) = named.or_else(|| row_title(&se.row, (vs, os))).filter(|_| !base) else {
         ui.weak(tr("Base form · applies to all values"));
         return false;
     };

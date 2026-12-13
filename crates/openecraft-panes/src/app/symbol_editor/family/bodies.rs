@@ -299,6 +299,139 @@ pub fn kind_text(b: &Body) -> String {
     parts.join(" · ")
 }
 
+/// What the list of the structure shows (concept v2, Mock 17): all, what is seen with the
+/// value edited, what has a condition, what is taken over from the base, what is the
+/// family's own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Filter {
+    #[default]
+    All,
+    Value,
+    Conditioned,
+    Inherited,
+    Own,
+}
+
+impl Filter {
+    pub const ALL: [Filter; 5] = [Filter::All, Filter::Value, Filter::Conditioned, Filter::Inherited, Filter::Own];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Filter::All => tr_const!("All"),
+            Filter::Value => tr_const!("With the value"),
+            Filter::Conditioned => tr_const!("With a condition"),
+            Filter::Inherited => tr_const!("Taken over"),
+            Filter::Own => tr_const!("Own"),
+        }
+    }
+}
+
+/// Whether body `b` is listed under `filter` with `search` (part of its name, any case);
+/// `value` is the value edited, `inherited` whether the bodies come from the base family.
+/// A body hidden by the value (`!value`) is listed too, under "hidden" ([`hidden_by`]).
+pub fn listed(b: &Body, (filter, search): (Filter, &str), value: Option<&str>, inherited: bool) -> bool {
+    let name = families::translated(&b.name).to_lowercase();
+    if !search.trim().is_empty() && !name.contains(&search.trim().to_lowercase()) && !b.name.to_lowercase().contains(&search.trim().to_lowercase()) {
+        return false;
+    }
+    match filter {
+        Filter::All => true,
+        Filter::Value => value.is_none_or(|v| b.when.is_empty() || mentions(&b.when, v) || changed_by(b, v)),
+        Filter::Conditioned => !b.when.is_empty(),
+        Filter::Inherited => inherited,
+        Filter::Own => !inherited,
+    }
+}
+
+/// Whether body `b` is hidden while `value` is chosen (its condition says `!value`).
+pub fn hidden_by(b: &Body, value: &str) -> bool {
+    b.when.iter().any(|t| t.split('|').all(|x| x == format!("!{value}")))
+}
+
+/// Family `f` with a new group of bodies named `name`, seen while `when` holds (empty:
+/// always), the groups of its base family taken over first; gives its key.
+pub fn add_group(f: &mut DeviceFamily, taken: &[openecraft_core::model::families::BodyGroup], name: &str, when: &[String]) -> String {
+    if f.groups.is_empty() {
+        f.groups = taken.to_vec();
+    }
+    let key = (1..).map(|n| format!("g{n}")).find(|k| !f.groups.iter().any(|g| &g.key == k)).unwrap_or_default();
+    f.groups.push(openecraft_core::model::families::BodyGroup { key: key.clone(), name: name.into(), when: when.to_vec(), ..Default::default() });
+    key
+}
+
+/// What a cell of the overview of the conditions says (Mock 17): the body is there with
+/// the value, is changed by it, or is not there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cell {
+    Seen,
+    Changed,
+    Hidden,
+}
+
+/// The overview of the conditions of family `key` (concept v2, Mock 17, Expert): its
+/// columns, the base form and each value (with the names shown), its rows, each body with
+/// what it does in each column, `look` the variant looked at.
+pub fn conditions_table(prj: &Project, key: &str, look: &str) -> (Vec<String>, Vec<(String, Vec<Cell>)>) {
+    let os = families::options(prj, key);
+    let mut columns = vec![tr("Base form").to_string()];
+    columns.extend(os.iter().map(|(f, o)| families::name_of(f, &o.name)));
+    let groups = families::body_groups(prj, key);
+    let rows = families::bodies_of(prj, key)
+        .iter()
+        .map(|b| {
+            let group_when: Vec<String> = groups.iter().find(|(_, g)| g.key == b.group).map(|(_, g)| g.when.clone()).unwrap_or_default();
+            let cell = |shown: &[String], value: Option<&str>| {
+                let values = values_for(prj, key, look, shown);
+                if !openecraft_parts::bodies::holds(&b.when, &values) || !openecraft_parts::bodies::holds(&group_when, &values) {
+                    Cell::Hidden
+                } else if value.is_some_and(|v| changed_by(b, v)) {
+                    Cell::Changed
+                } else {
+                    Cell::Seen
+                }
+            };
+            let mut cells = vec![cell(&[], None)];
+            cells.extend(os.iter().map(|(_, o)| cell(std::slice::from_ref(&o.key), Some(&o.key))));
+            (families::translated(&b.name), cells)
+        })
+        .collect();
+    (columns, rows)
+}
+
+/// The groups of a family with the key of the one just made.
+type MadeGroup = (Vec<openecraft_core::model::families::BodyGroup>, String);
+
+/// The search, the filters (Mock 17) and the button New group above the list of bodies;
+/// gives the filter, the search and the groups of the family with the key of a group
+/// made (review R43.13: with the mouse, seen with the value edited).
+fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued: bool) -> (Filter, String, Option<MadeGroup>) {
+    let fid = ui.make_persistent_id("symed_bodies_filter");
+    let (mut filter, mut search): (Filter, String) = ui.data(|d| d.get_temp(fid)).unwrap_or_default();
+    let mut made = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut search).desired_width(110.0).hint_text(tr("Search")));
+        for x in Filter::ALL.into_iter().filter(|x| *x != Filter::Value || valued) {
+            if ui.selectable_label(filter == x, tr(x.title())).clicked() {
+                filter = x;
+            }
+        }
+        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A group of bodies seen while the value edited is chosen (always over the base form); the body chosen goes into it")).clicked() {
+            if let Some(f) = families::get(prj, key) {
+                let mut own = families::editable(f);
+                let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
+                let n = taken.len() + 1;
+                let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", n), &condition_of_row(row));
+                made = Some((own.groups, g));
+            }
+        }
+    });
+    if filter == Filter::Value && !valued {
+        filter = Filter::All;
+    }
+    ui.data_mut(|d| d.insert_temp(fid, (filter, search.clone())));
+    (filter, search, made)
+}
+
 /// The bodies of family `key` as the pane Structure at the left lists them (R33.7): a
 /// list grouped by condition with separators, each row with an icon, its name and what
 /// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
@@ -324,28 +457,68 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
     if bodies.is_empty() {
         ui.add(egui::Label::new(RichText::new(tr("No bodies yet: New box, New cylinder or New extrusion in the ribbon's tab 3D.")).weak()).wrap());
     }
+    // Search and filter (Mock 17), kept while the editor is open; a new group.
+    let value = match row {
+        Row::Option(v) if !v.starts_with(openecraft_core::symbols::layers::COUNT_ABOVE) => Some(v.clone()),
+        _ => None,
+    };
+    let (filter, search, made) = filter_bar(ui, prj, (key, row), value.is_some());
+    let mut new_groups: Option<Vec<openecraft_core::model::families::BodyGroup>> = None;
+    if let Some((groups, g)) = made {
+        if let Some(i) = chosen {
+            bodies[i].group = g;
+            changed = true;
+        }
+        new_groups = Some(groups);
+    }
     // Chosen on the model: its row is scrolled into view (R38.4).
     let reveal = to_reveal(ui, "symed_bodies", &format!("{chosen:?}"));
     egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
         // The groups of the family first (concept v2 3.4, Mock 17), each with its condition,
         // then the other bodies by their condition.
         let family_groups = families::body_groups(prj, key);
-        let mut sections: Vec<(String, String, Vec<usize>)> = family_groups
+        let mut sections: Vec<(String, String, Vec<usize>, Option<String>)> = family_groups
             .iter()
             .map(|(_, g)| {
                 let when = if g.when.is_empty() { tr("always").to_string() } else { condition_text(prj, key, &g.when) };
-                (tr_fmt!("Group {} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect())
+                (tr_fmt!("Group {} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect(), Some(g.key.clone()))
             })
             .collect();
         let grouped = |b: &Body| family_groups.iter().any(|(_, g)| g.key == b.group);
         for (when, list) in groups(&bodies) {
             let list: Vec<usize> = list.into_iter().filter(|i| !grouped(&bodies[*i])).collect();
             let title = if when.is_empty() { tr("Always").to_string() } else { condition_text(prj, key, &when) };
-            sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list));
+            sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list, None));
         }
-        for (title, tip, list) in sections.into_iter().filter(|(_, _, l)| !l.is_empty()) {
+        // Filtered (Mock 17): what is hidden with the value comes last, under a title of its own.
+        let mut hidden: Vec<usize> = Vec::new();
+        for (_, _, list, _) in sections.iter_mut() {
+            list.retain(|i| {
+                let b = &bodies[*i];
+                if let (Filter::Value, Some(v)) = (filter, value.as_deref()) {
+                    if hidden_by(b, v) {
+                        hidden.push(*i);
+                        return false;
+                    }
+                }
+                listed(b, (filter, &search), value.as_deref(), inherited)
+            });
+        }
+        if let (false, Some(v)) = (hidden.is_empty(), value.as_deref()) {
+            sections.push((tr_fmt!("Hidden with {}", condition_text(prj, key, &[v.to_string()])), String::new(), hidden, None));
+        }
+        // A group is shown also while it is empty: its menu (right click) renames it, sets
+        // when it is seen or deletes it.
+        for (title, tip, list, group) in sections.into_iter().filter(|(_, _, l, g)| !l.is_empty() || (g.is_some() && filter == Filter::All && search.is_empty())) {
             ui.add_space(2.0);
-            ui.add(egui::Label::new(RichText::new(title).weak()).truncate()).on_hover_text(tip);
+            let head = ui.add(egui::Label::new(RichText::new(title).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() });
+            if let Some(gk) = &group {
+                head.context_menu(|ui| {
+                    if let Some(g) = group_menu(ui, prj, key, gk) {
+                        new_groups = Some(g);
+                    }
+                });
+            }
             ui.separator();
             for i in list {
                 let b = &bodies[i];
@@ -400,11 +573,46 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
         }
     });
     *chosen_body = chosen;
-    if changed {
+    if changed || new_groups.is_some() {
         let mut own = families::editable(f);
         own.bodies = Some(bodies);
+        if let Some(g) = new_groups {
+            own.groups = g;
+        }
         edits.push(Edit::Family(Box::new(own)));
     }
+}
+
+/// The menu of group `gk` of family `key` (review R43.13): its name, when it is seen,
+/// delete; gives the groups of the family when one was changed.
+fn group_menu(ui: &mut egui::Ui, prj: &Project, key: &str, gk: &str) -> Option<Vec<openecraft_core::model::families::BodyGroup>> {
+    let mut groups: Vec<openecraft_core::model::families::BodyGroup> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
+    let i = groups.iter().position(|g| g.key == gk)?;
+    let before = groups.clone();
+    ui.horizontal(|ui| {
+        ui.label(tr("Name"));
+        let mut name = families::translated(&groups[i].name);
+        if ui.add(egui::TextEdit::singleline(&mut name).desired_width(140.0)).changed() {
+            groups[i].name = name;
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label(tr("Seen when")).on_hover_text(tr("When the bodies of the group are there: all terms hold"));
+        let when = if groups[i].when.is_empty() { tr("always").to_string() } else { condition_text(prj, key, &groups[i].when) };
+        ui.weak(when);
+        if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
+            groups[i].when.retain(|w| *w != t);
+            groups[i].when.push(t);
+        }
+        if ui.add_enabled(!groups[i].when.is_empty(), egui::Button::new(tr("Always"))).clicked() {
+            groups[i].when.clear();
+        }
+    });
+    if ui.button(tr("Delete group")).on_hover_text(tr("Its bodies stay, without a group")).clicked() {
+        groups.remove(i);
+        ui.close();
+    }
+    (groups != before).then_some(groups)
 }
 
 /// The settings of body `i` of family `key` below the list (R34.8); `look` and `shown`
@@ -439,6 +647,21 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
         }
         _ => settings(ui, prj, (key, &prefill), b, &values, level),
     };
+    // The group of the body (review R43.13), once the family has one.
+    let mut changed = changed;
+    let gs = families::body_groups(prj, key);
+    if level != crate::app::symbol_editor::Level::Basic && !gs.is_empty() {
+        ui.horizontal(|ui| {
+            ui.label(tr("Group")).on_hover_text(tr("The group the body lies in: it is seen while the condition of the group holds"));
+            let name_of = |k: &str| gs.iter().find(|(_, g)| g.key == k).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
+            egui::ComboBox::from_id_salt("symed_body_group").selected_text(name_of(&b.group)).show_ui(ui, |ui| {
+                changed |= ui.selectable_value(&mut b.group, String::new(), tr("none")).changed();
+                for (_, g) in &gs {
+                    changed |= ui.selectable_value(&mut b.group, g.key.clone(), families::translated(&g.name)).changed();
+                }
+            });
+        });
+    }
     if changed {
         let mut own = families::editable(f);
         own.bodies = Some(bodies);

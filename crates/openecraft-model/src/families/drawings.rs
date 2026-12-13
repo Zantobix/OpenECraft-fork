@@ -549,7 +549,9 @@ pub fn add_parameter(prj: &mut Project, key: &str, kind: ParameterKind) -> Resul
         }
         let max = numbers.iter().copied().max().unwrap_or(0).max(4);
         let f = own(prj, key)?;
-        f.count = Some(crate::model::families::Count { name: tr("Number of pieces").into(), max, ..Default::default() });
+        // No name: shown as "Number of pieces" in the language of whoever looks (a name
+        // stored here kept the language of the one who made it, e.g. an MCP server).
+        f.count = Some(crate::model::families::Count { max, ..Default::default() });
         // Made from the number from now on; one with a part of its own stays.
         f.variants.retain(|v| !v.part.is_empty());
         sync(prj, key)?;

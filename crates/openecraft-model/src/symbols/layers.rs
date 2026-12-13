@@ -612,6 +612,13 @@ pub fn shown_condition(when: &[String]) -> Vec<String> {
     when.iter().filter(|t| t.trim() != ALWAYS).cloned().collect()
 }
 
+/// Whether layer `l` only holds elements repeated without a condition of their own: in the
+/// editor they belong to the base form (concept v2 0.4: repeating is a property of the
+/// element, not a layer), its key `?n` is never shown.
+pub fn base_like(l: &SymbolLayer) -> bool {
+    l.key.starts_with(WHEN_LAYER) && !l.group && l.role == LayerRole::Option && l.variant.is_empty() && condition(l).is_some_and(|w| shown_condition(&w).is_empty())
+}
+
 /// Element `index` of layer `from` (`None`: the common graphics) put under condition `when`
 /// and repeated as `r` by `by` (concept v2 3.2, 3.4): moved to the layer of that condition
 /// and repetition, made when it is not there; layers of a condition of their own left

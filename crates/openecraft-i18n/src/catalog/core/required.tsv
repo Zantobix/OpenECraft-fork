@@ -226,9 +226,9 @@ Building the netlists	Netzlisten werden erstellt	Construction des listes de rés
 Building {} is defined more than once	Gebäude {} ist mehrfach definiert	Le bâtiment {} est défini plusieurs fois	El edificio {} está definido más de una vez
 Buildings, levels and shafts	Gebäude, Ebenen und Schächte	Bâtiments, niveaux et gaines	Edificios, niveles y patinillos
 Built-in device family, changed in the open project only	Eingebaute Gerätefamilie, nur im geöffneten Projekt geändert	Famille d'appareils intégrée, modifiée seulement dans le projet ouvert	Familia de equipos integrada, modificada solo en el proyecto abierto
-Built-in device family, changed in your library	Eingebaute Gerätefamilie, in deiner Bibliothek geändert	Famille d'appareils intégrée, modifiée dans votre bibliothèque	Familia de equipos integrada, modificada en su biblioteca
-Built-in device family, changed in your library and used so by the open project	Eingebaute Gerätefamilie, in deiner Bibliothek geändert und so im geöffneten Projekt verwendet	Famille d'appareils intégrée, modifiée dans votre bibliothèque et utilisée ainsi par le projet ouvert	Familia de equipos integrada, modificada en su biblioteca y usada así por el proyecto abierto
-Built-in device family, changed in your library; the open project has another version	Eingebaute Gerätefamilie, in deiner Bibliothek geändert; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils intégrée, modifiée dans votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos integrada, modificada en su biblioteca; el proyecto abierto tiene otra versión
+Built-in device family, changed in your library	Eingebaute Gerätefamilie, in der eigenen Bibliothek geändert	Famille d'appareils intégrée, modifiée dans votre bibliothèque	Familia de equipos integrada, modificada en su biblioteca
+Built-in device family, changed in your library and used so by the open project	Eingebaute Gerätefamilie, in der eigenen Bibliothek geändert und so im geöffneten Projekt verwendet	Famille d'appareils intégrée, modifiée dans votre bibliothèque et utilisée ainsi par le projet ouvert	Familia de equipos integrada, modificada en su biblioteca y usada así por el proyecto abierto
+Built-in device family, changed in your library; the open project has another version	Eingebaute Gerätefamilie, in der eigenen Bibliothek geändert; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils intégrée, modifiée dans votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos integrada, modificada en su biblioteca; el proyecto abierto tiene otra versión
 Built-in device family, unchanged	Eingebaute Gerätefamilie, unverändert	Famille d'appareils intégrée, inchangée	Familia de equipos integrada, sin cambios
 Bundle	Bündel	Faisceau	Haz
 Bundle list	Bündelliste	Liste des faisceaux	Lista de haces
@@ -544,10 +544,10 @@ Device connection diagram	Geräteanschlussplan	Plan de raccordement des appareil
 Device connection outlet	Geräteanschlussdose	Boîte de raccordement d'appareil	Caja de conexión de aparato
 Device data of {} without symbol or panel item	Gerätedaten von {} ohne Symbol oder Aufbauelement	Données d'appareil de {} sans symbole ni élément d'implantation	Datos de dispositivo de {} sin símbolo ni elemento de montaje
 Device description file	Gerätebeschreibungsdatei	Fichier de description d'appareil	Archivo de descripción del equipo
-Device family of the open project only, not in your library	Gerätefamilie nur des geöffneten Projekts, nicht in deiner Bibliothek	Famille d'appareils du projet ouvert seulement, absente de votre bibliothèque	Familia de equipos solo del proyecto abierto, no está en su biblioteca
-Device family of your library, not in the open project	Gerätefamilie deiner Bibliothek, nicht im geöffneten Projekt	Famille d'appareils de votre bibliothèque, absente du projet ouvert	Familia de equipos de su biblioteca, no está en el proyecto abierto
-Device family of your library, used by the open project	Gerätefamilie deiner Bibliothek, im geöffneten Projekt verwendet	Famille d'appareils de votre bibliothèque, utilisée par le projet ouvert	Familia de equipos de su biblioteca, usada por el proyecto abierto
-Device family of your library; the open project has another version	Gerätefamilie deiner Bibliothek; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils de votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos de su biblioteca; el proyecto abierto tiene otra versión
+Device family of the open project only, not in your library	Gerätefamilie nur des geöffneten Projekts, nicht in der eigenen Bibliothek	Famille d'appareils du projet ouvert seulement, absente de votre bibliothèque	Familia de equipos solo del proyecto abierto, no está en su biblioteca
+Device family of your library, not in the open project	Gerätefamilie der eigenen Bibliothek, nicht im geöffneten Projekt	Famille d'appareils de votre bibliothèque, absente du projet ouvert	Familia de equipos de su biblioteca, no está en el proyecto abierto
+Device family of your library, used by the open project	Gerätefamilie der eigenen Bibliothek, im geöffneten Projekt verwendet	Famille d'appareils de votre bibliothèque, utilisée par le projet ouvert	Familia de equipos de su biblioteca, usada por el proyecto abierto
+Device family of your library; the open project has another version	Gerätefamilie der eigenen Bibliothek; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils de votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos de su biblioteca; el proyecto abierto tiene otra versión
 Device family {}	Gerätefamilie {}	Famille d'appareils {}	Familia de aparatos {}
 Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
 Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
@@ -2104,7 +2104,6 @@ Smoke detector	Rauchmelder	Détecteur de fumée	Detector de humo
 Socket collar	Steckdosenkragen	Collerette de prise	Collar de la toma
 Socket insert	Steckdoseneinsatz	Mécanisme de prise	Mecanismo de toma
 Socket opening	Steckdosenöffnung	Ouverture de prise	Abertura de la toma
-Socket outlet	Steckdose	Prise de courant	Toma de corriente
 Socket outlet three-phase	Steckdose dreiphasig	Prise de courant triphasée	Toma de corriente trifásica
 Socket outlet type E (FR/BE)	Steckdose Typ E (FR/BE)	Prise type E (FR/BE)	Toma tipo E (FR/BE)
 Socket outlet type F	Schutzkontakt-Steckdose	Prise de type F	Toma tipo F

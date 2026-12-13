@@ -866,7 +866,10 @@ pub const PRODUCT_PARAMETER: &str = "product";
 pub fn count_of(prj: &Project, key: &str) -> Option<(String, u32)> {
     let (of, c) = count_def(prj, key)?;
     let (_, max, _) = count_range(prj, key)?;
-    Some((name_of(of, &c.name), max))
+    // Without a name of its own (or the English one an earlier version stored) in the
+    // language shown.
+    let name = if c.name.trim().is_empty() || c.name == "Number of pieces" { tr("Number of pieces").to_string() } else { name_of(of, &c.name) };
+    Some((name, max))
 }
 
 /// How the values of a choice (a group of options) of a family are chosen (R33.11).

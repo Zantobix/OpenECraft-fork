@@ -476,6 +476,21 @@ fn an_element_put_under_a_condition_goes_to_its_layer_and_back() {
 }
 
 #[test]
+fn an_element_repeated_without_a_condition_belongs_to_the_base_form() {
+    let mut layers = socket();
+    let mut base = vec![line(1.5), line(2.5)];
+    let mut ids = vec!["e1".to_string(), "e2".to_string()];
+    let (to, _) = set_element_condition(&mut base, &mut ids, &mut layers, (None, 0), &[], (Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
+    assert!(base_like(&layers[to.unwrap()]));
+    // With a condition, a group or a plain option it is a layer of its own.
+    let (when, _) = set_element_condition(&mut base, &mut ids, &mut layers, (None, 0), &["ip55".into()], (Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
+    assert!(!base_like(&layers[when.unwrap()]));
+    let g = new_group(&mut layers, "Cover", &[]);
+    assert!(!base_like(&layers[g]));
+    assert!(layers.iter().filter(|l| !l.key.starts_with(WHEN_LAYER)).all(|l| !base_like(l)));
+}
+
+#[test]
 fn a_group_keeps_its_name_and_condition_also_empty() {
     let mut layers = socket();
     let g = new_group(&mut layers, "Cover", &[]);

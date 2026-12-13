@@ -742,3 +742,107 @@ fn a_layer_of_an_element_of_its_own_is_named_by_its_condition_and_a_named_varian
         assert_eq!(row_title(&Row::Variant("2".into()), (&vs, &[])).as_deref(), Some("Variant 2"));
     });
 }
+
+#[test]
+fn an_element_repeated_per_piece_stays_in_the_base_form_and_offers_no_layer_of_its_own() {
+    // The walk with the mouse: "Per piece" in 2D put the element in a layer "Always · per
+    // piece" of its own and the editor switched to it; in 3D it is a property of the body.
+    let prj = Project::default();
+    let doc = Doc::Family("socket.schuko".into());
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ids: vec!["e1".into()], ..Default::default() };
+    let (at_layer, _) = lay::set_element_condition(&mut u.prims, &mut u.ids, &mut u.layers, (None, 0), &[], (lay::Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
+    let i = at_layer.unwrap();
+    assert!(lay::base_like(&u.layers[i]));
+    let choices = element_conditions(&prj, &doc, &u);
+    assert!(!choices.iter().any(|(_, t)| *t == ConditionTarget::Layer(i)), "{choices:?}");
+}
+
+#[test]
+fn the_zero_point_tool_sets_the_zero_point_of_the_value_edited() {
+    // Review R43.7: surface-mounted another zero point than flush, set with the mouse.
+    let mut prj = Project::default();
+    let key = "socket.schuko";
+    let surface = families::options(&prj, key).into_iter().map(|(_, o)| o.key.clone()).find(|k| k == "surface").expect("surface-mounted");
+    assert_eq!(zero_value(&prj, key, &Row::Option(surface.clone())).as_deref(), Some(surface.as_str()));
+    assert_eq!(zero_value(&prj, key, &Row::Base), None);
+    assert_eq!(zero_value(&prj, key, &Row::Option("count>1".into())), None);
+    let mut f = families::editable(families::get(&prj, key).unwrap());
+    set_zero(&mut f, Some(&surface), Some([0.0, 0.0, 30.0]));
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(zero_shown(&prj, key, Some(&surface)), [0.0, 0.0, 30.0]);
+    assert_eq!(zero_shown(&prj, key, None), families::zero_of(&prj, key));
+    let mut f = families::editable(families::get(&prj, key).unwrap());
+    set_zero(&mut f, Some(&surface), None);
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(zero_shown(&prj, key, Some(&surface)), families::zero_of(&prj, key));
+}
+
+#[test]
+fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
+    // Concept v2 5, Mock 19: the overview names each thing of its own with an arrow back.
+    let mut prj = Project::default();
+    let f = DeviceFamily { key: "my.socket".into(), name: "My socket".into(), parent: "socket.schuko".into(), constants: [("pin".to_string(), 1.0)].into_iter().collect(), zero: [0.0, 0.0, 5.0], ..Default::default() };
+    families::define(&mut prj, f).unwrap();
+    let own = differences(&prj, "my.socket");
+    assert!(own.iter().any(|(_, o)| *o == Own::Constant("pin".into())), "{own:?}");
+    assert!(own.iter().any(|(_, o)| *o == Own::Zero), "{own:?}");
+    let mut f = families::get(&prj, "my.socket").unwrap().clone();
+    take_back(&mut f, &Own::Constant("pin".into()));
+    take_back(&mut f, &Own::Zero);
+    families::define(&mut prj, f).unwrap();
+    assert!(differences(&prj, "my.socket").is_empty(), "{:?}", differences(&prj, "my.socket"));
+    // A family without a base does nothing differently.
+    let root = families::lineage(&prj, "socket.schuko").into_iter().find(|x| x.parent.is_empty()).map(|x| x.key.clone()).unwrap();
+    assert!(differences(&prj, &root).is_empty());
+}
+
+#[test]
+fn groups_are_made_with_the_mouse_in_2d_and_3d() {
+    // Review R43.13: a group not only by MCP.
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ids: vec!["e1".into()], ..Default::default() };
+    let (row, at) = set_condition(&mut u, None, 0, ConditionTarget::NewGroup).unwrap();
+    let g = u.layers.iter().position(|l| l.group).expect("a group");
+    assert_eq!((row, at, u.prims.len(), u.layers[g].prims.len()), (row_of_layer(&u.layers[g]), 0, 0, 1));
+    let mut f = DeviceFamily::default();
+    let taken = vec![openecraft_core::model::families::BodyGroup { key: "g1".into(), name: "Cover".into(), ..Default::default() }];
+    let k = bodies::add_group(&mut f, &taken, "Lid", &["ip55".into()]);
+    assert_eq!((k.as_str(), f.groups.len(), f.groups[1].when.clone()), ("g2", 2, vec!["ip55".to_string()]));
+    // The filter of the list (Mock 17).
+    let mut b = openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [1.0; 3] });
+    b.name = "Frame".into();
+    b.when = vec!["!ip55".into()];
+    assert!(bodies::hidden_by(&b, "ip55"));
+    assert!(!bodies::listed(&b, (bodies::Filter::All, "lid"), None, false));
+    assert!(bodies::listed(&b, (bodies::Filter::Conditioned, "fra"), None, false));
+    assert!(!bodies::listed(&b, (bodies::Filter::Inherited, ""), None, false));
+}
+
+#[test]
+fn the_overview_of_the_conditions_shows_each_body_with_each_value() {
+    // Mock 17: rows the bodies, columns the base form and each value.
+    let prj = Project::default();
+    let key = "socket.schuko";
+    let look = families::variants(&prj, key).first().map(|(_, v)| v.key.clone()).unwrap();
+    let (columns, rows) = bodies::conditions_table(&prj, key, &look);
+    assert_eq!(columns.len(), families::options(&prj, key).len() + 1);
+    assert!(!rows.is_empty() && rows.iter().all(|(_, c)| c.len() == columns.len()));
+    // Something is there with a value only (the hinged lid, the surface housing …).
+    assert!(rows.iter().any(|(_, c)| c[0] == bodies::Cell::Hidden && c[1..].contains(&bodies::Cell::Seen)), "{rows:?}");
+}
+
+#[test]
+fn every_topic_of_the_help_has_a_title_a_text_and_a_picture() {
+    // Review R43.8: the help planned with the editor, each topic with a picture.
+    let ctx = egui::Context::default();
+    let mut titles = Vec::new();
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        for t in HelpTopic::ALL {
+            assert!(!t.text().is_empty());
+            assert!(!titles.contains(&t.title()), "{t:?}");
+            titles.push(t.title());
+            help_picture(ui.painter(), egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(420.0, 120.0)), t, true);
+        }
+    });
+    out.textures_delta.clear();
+    assert_eq!(titles.len(), HelpTopic::ALL.len());
+}

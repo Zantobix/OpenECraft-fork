@@ -915,6 +915,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
     match (&se.doc, se.view) {
         (Doc::Family(k), View::Model) => {
             let k = k.clone();
+            ui.horizontal(|ui| {
+                help_button(ui, se, HelpTopic::Groups);
+                help_button(ui, se, HelpTopic::Pieces);
+            });
             let op = se.body_op.take();
             bodies::structure(ui, prj, (&k, &se.row.clone()), (&mut se.body, &mut se.connection, op), edits);
         }
@@ -1380,6 +1384,37 @@ pub fn picked_zero(before: [f32; 3], at: [f32; 3]) -> [f32; 3] {
     [round(at[0]), round(at[1]), before[2]]
 }
 
+/// The value whose zero point the tool Zero point sets while row `row` is edited (review
+/// R43.7: surface-mounted another than flush): the option edited, none for the base form,
+/// a variant, the number or a layer of an element's own.
+pub fn zero_value(prj: &Project, key: &str, row: &Row) -> Option<String> {
+    match row {
+        Row::Option(v) => families::options(prj, key).into_iter().any(|(_, o)| &o.key == v).then(|| v.clone()),
+        _ => None,
+    }
+}
+
+/// The zero point of family `key` for `value` (none: the base form): its own when it has
+/// one, else that of the base form.
+pub fn zero_shown(prj: &Project, key: &str, value: Option<&str>) -> [f32; 3] {
+    let own = value.and_then(|v| families::lineage(prj, key).into_iter().flat_map(|f| f.zero_at.iter()).find(|z| z.when.len() == 1 && z.when[0] == v).map(|z| z.zero));
+    own.unwrap_or_else(|| families::zero_of(prj, key))
+}
+
+/// Family `f` with the zero point `at` for `value` (none: the base form); `None` as `at`
+/// takes the value's own one away again.
+pub fn set_zero(f: &mut DeviceFamily, value: Option<&str>, at: Option<[f32; 3]>) {
+    match (value, at) {
+        (None, Some(at)) => f.zero = at,
+        (None, None) => f.zero = [0.0; 3],
+        (Some(v), None) => f.zero_at.retain(|z| !(z.when.len() == 1 && z.when[0] == v)),
+        (Some(v), Some(at)) => match f.zero_at.iter_mut().find(|z| z.when.len() == 1 && z.when[0] == v) {
+            Some(z) => z.zero = at,
+            None => f.zero_at.push(openecraft_core::model::families::ZeroAt { when: vec![v.to_string()], zero: at }),
+        },
+    }
+}
+
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
     match q {
@@ -1412,6 +1447,12 @@ pub fn layer_title(prj: &Project, doc: &Doc, l: &SymbolLayer) -> String {
         }
         // A layer of an element's condition of its own (concept v2 3.4): named by that
         // condition as the user reads it, never by its key `?n`.
+        // A group of the user: its name and when it is drawn (review R43.13).
+        (Doc::Family(k), LayerRole::Option) if l.group => {
+            let when = lay::shown_condition(&l.when);
+            let cond = if when.is_empty() { tr("always").to_string() } else { bodies::condition_text(prj, k, &when) };
+            tr_fmt!("Group {} · {}", l.name, cond)
+        }
         (Doc::Family(k), LayerRole::Option) if l.key.starts_with(lay::WHEN_LAYER) => {
             let when = lay::shown_condition(&l.when);
             if when.is_empty() { tr("Always").to_string() } else { bodies::condition_text(prj, k, &when) }
@@ -1452,31 +1493,45 @@ pub fn row_of_layer(l: &SymbolLayer) -> Row {
 /// another layer goes over to edit that layer.
 pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &UserSymbol, look: &str) {
     let edited = layer_of(u, &se.row, look);
+    ui.horizontal(|ui| {
+        help_button(ui, se, HelpTopic::Pieces);
+        help_button(ui, se, HelpTopic::Groups);
+    });
     ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("Grouped by when they are drawn: always, with a value, from a number on; a click chooses one in the drawing (one of another group switches to it)"));
     let sel = se.selection();
     let mut pick: Option<(Option<usize>, Hit)> = None;
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
-        // The common graphics, then the layers with something on them or edited now.
-        let mut groups: Vec<Option<usize>> = vec![None];
-        groups.extend((0..u.layers.len()).filter(|i| !u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited).map(Some));
-        for g in groups {
-            let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match g.and_then(|i| u.layers.get(i)) {
-                Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
-                None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
-            };
-            let title = match g.and_then(|i| u.layers.get(i)) {
+        // The common graphics with the elements repeated without a condition (they are
+        // the base form, concept v2 0.4), then the layers with something on them or edited now.
+        let mut sections: Vec<Vec<Option<usize>>> = vec![std::iter::once(None).chain((0..u.layers.len()).filter(|i| lay::base_like(&u.layers[*i])).map(Some)).collect()];
+        sections.extend((0..u.layers.len()).filter(|i| !lay::base_like(&u.layers[*i]) && (!u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited)).map(|i| vec![Some(i)]));
+        for section in sections {
+            let title = match section[0].and_then(|i| u.layers.get(i)) {
                 Some(l) => layer_title(prj, &se.doc, l),
                 None => tr("Always (common graphics)").to_string(),
             };
-            let here = g == edited;
+            let here = section.contains(&edited);
             ui.add_space(2.0);
             let head = RichText::new(title);
             ui.add(egui::Label::new(if here { head.strong() } else { head.weak() }).truncate()).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") });
             ui.separator();
-            if prims.is_empty() && pins.is_empty() {
+            if section.iter().all(|g| g.and_then(|i| u.layers.get(i)).map_or(u.prims.is_empty() && u.pins.is_empty(), |l| l.prims.is_empty() && l.pins.is_empty())) {
                 ui.weak(tr("Nothing drawn on this layer yet."));
             }
+            for g in section {
+            let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match g.and_then(|i| u.layers.get(i)) {
+                Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
+                None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
+            };
+            let here = g == edited;
+            // An element repeated per piece says so after its name.
+            let repeated = g.and_then(|i| u.layers.get(i)).filter(|l| lay::base_like(l)).map(|l| match lay::repeat_of(l).0 {
+                lay::Repeat::PerPiece => tr("per piece").to_string(),
+                lay::Repeat::Grows => tr("grows").to_string(),
+                lay::Repeat::After => tr("after the pieces").to_string(),
+                lay::Repeat::Once => String::new(),
+            }).filter(|x| !x.is_empty());
             for (i, q) in prims.iter().enumerate() {
                 let (icon, kind) = element_kind(q);
                 let on = here && sel.contains(&Hit::Prim(i));
@@ -1484,6 +1539,10 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
                     (Some(id), _) => format!("{kind} {id}"),
                     (None, _) => format!("{kind} {}", i + 1),
+                };
+                let name = match &repeated {
+                    Some(r) => format!("{name} · {r}"),
+                    None => name,
                 };
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
@@ -1512,6 +1571,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                         pick = Some((g, Hit::Pin(i)));
                     }
                 });
+            }
             }
         }
     });
@@ -1542,9 +1602,10 @@ pub fn element_conditions(prj: &Project, doc: &Doc, u: &UserSymbol) -> Vec<(Stri
     if counted || u.layers.iter().any(drawings::is_count_layer) {
         out.push((tr_fmt!("Number > {}", 1), ConditionTarget::Count(1)));
     }
-    for (i, l) in u.layers.iter().enumerate().filter(|(_, l)| !drawings::is_count_layer(l)) {
+    for (i, l) in u.layers.iter().enumerate().filter(|(_, l)| !drawings::is_count_layer(l) && !lay::base_like(l)) {
         out.push((layer_title(prj, doc, l), ConditionTarget::Layer(i)));
     }
+    out.push((tr("New group").to_string(), ConditionTarget::NewGroup));
     out
 }
 
@@ -1572,6 +1633,9 @@ pub enum ConditionTarget {
     /// The layer `count>n`, made when it is not there.
     Count(u32),
     Layer(usize),
+    /// A new group of the user (review R43.13), drawn under the condition of the layer the
+    /// element comes from.
+    NewGroup,
 }
 
 /// Element `k` of layer `from` of `u` put under condition `to` (R34.8); gives the row that
@@ -1615,18 +1679,35 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
             ui.label(tr("Visible when")).on_hover_text(tr("When the element is drawn: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number"));
             let id = ui.scope_id().with(("symed_element_when", layer, k));
             let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| when.join(" "));
-            let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(140.0).hint_text(tr("always")));
-            if r.changed() {
-                ui.data_mut(|d| d.insert_temp(id, text.clone()));
-            }
-            if r.lost_focus() {
-                ui.data_mut(|d| d.remove::<String>(id));
-                let new: Vec<String> = text.split_whitespace().map(String::from).collect();
-                if new != when {
-                    to = Some((new, now, step));
+            ui.horizontal(|ui| {
+                let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(120.0).hint_text(tr("always")));
+                if r.changed() {
+                    ui.data_mut(|d| d.insert_temp(id, text.clone()));
                 }
-            }
+                if r.lost_focus() {
+                    ui.data_mut(|d| d.remove::<String>(id));
+                    let new: Vec<String> = text.split_whitespace().map(String::from).collect();
+                    if new != when {
+                        to = Some((new, now, step));
+                    }
+                }
+                // The values of the parameters by their names, as in 3D, instead of typing keys.
+                if let Doc::Family(key) = doc {
+                    if let Some(t) = ui.menu_button("+", |ui| bodies::condition_menu(ui, prj, key)).inner.flatten() {
+                        let mut new = when.clone();
+                        new.retain(|w| *w != t);
+                        new.push(t);
+                        to = Some((new, now, step));
+                    }
+                }
+            });
             ui.end_row();
+            // What the keys mean, by the names of the values.
+            if let (Doc::Family(key), false) = (doc, when.is_empty()) {
+                ui.label("");
+                ui.add(egui::Label::new(RichText::new(bodies::condition_text(prj, key, &when)).weak().small()).wrap());
+                ui.end_row();
+            }
         }
     });
     let (when, r, by) = to?;
@@ -1648,9 +1729,14 @@ pub fn set_condition(u: &mut UserSymbol, from: Option<usize>, k: usize, to: Cond
         ConditionTarget::Common => None,
         ConditionTarget::Count(n) => Some(lay::count_layer(&mut layers, n)),
         ConditionTarget::Layer(i) => Some(i),
+        ConditionTarget::NewGroup => {
+            let when = from.and_then(|f| layers.get(f)).and_then(lay::condition).map(|w| lay::shown_condition(&w)).unwrap_or_default();
+            let n = layers.iter().filter(|l| l.group).count() + 1;
+            Some(lay::new_group(&mut layers, &tr_fmt!("Group {}", n), &when))
+        }
     };
-    // A layer put in at the top moves the others down by one.
-    let from = from.map(|f| if layers.len() > before { f + 1 } else { f });
+    // A layer put in at the top moves the others down by one (a group goes at the end).
+    let from = from.map(|f| if layers.len() > before && to != ConditionTarget::NewGroup { f + 1 } else { f });
     let at = lay::move_element(&mut u.prims, &mut u.ids, &mut layers, (from, k), target);
     let row = target.and_then(|t| layers.get(t)).map_or(Row::Base, row_of_layer);
     u.layers = layers;
@@ -1818,6 +1904,8 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     let choices = element_conditions(prj, &se.doc, u);
                     let now = match layer {
                         None => ConditionTarget::Common,
+                        // Repeated without a condition: the base form (concept v2 0.4).
+                        Some(i) if lay::base_like(&u.layers[i]) => ConditionTarget::Common,
                         Some(i) if drawings::is_count_layer(&u.layers[i]) => ConditionTarget::Count(lay::count_above(&u.layers[i].key).unwrap_or(1)),
                         Some(i) => ConditionTarget::Layer(i),
                     };
@@ -2289,29 +2377,220 @@ pub fn take_changes(u: &mut UserSymbol, i: usize, n: usize, deleted: &[usize], s
     }
 }
 
-/// The help of the editor: what device families, layers, options and properties are and
-/// the keys of drawing.
-pub fn help_window(ctx: &egui::Context, open: &mut bool) {
-    const PARTS: [(&str, &str); 9] = [
-        (tr_const!("Device families"), tr_const!("A family is one thing in all its forms: the variants (single, double … socket outlet) and the options (hinged lid, USB charger). What is set for the family (the card Common graphics, gear) holds for all of them.")),
-        (tr_const!("Layers and inheritance"), tr_const!("Every variant is a layer over the common graphics, as in a drawing program; the list runs from the bottom up. A variant builds on the variants under it that it inherits from (gear: Inherits from): what they draw shows through grey while it is edited, and it draws only what it adds. In the small pictures what is inherited is grey, what a row draws itself black; the card names what it builds on.")),
-        (tr_const!("Options"), tr_const!("An option is drawn over every variant, or differently on one (Own drawing for variant). It adds to the variant or changes it, and can hide or change single elements of the variants: tick All variants and click a grey element (it turns magenta), then Hide or Change in this option in the properties or the right click menu.")),
-        (tr_const!("Settings of an option"), tr_const!("Kind: Addition draws the option over the variant, Change instead of it while the option is chosen. Mark: a short text beside the installation plan symbol (IP44). Accessory: a part added to the device. Group: options of one group exclude each other (the colours of a range). Available for: the variants the option is offered with (a hinged lid only for the single socket outlet); All variants offers it with every one.")),
-        (tr_const!("Changing an element in an option"), tr_const!("Change in this option keeps the element of the variant and stores what the option does with it: moved, turned, sized, another line width, line type or fill. The properties list each of them; the arrow beside one takes it back, Remove the change all of them. When the element changes in the variant, the option follows. When several options change one element, what they change is combined (one turns it, another dashes it); where they change the same property, the upper option in the list wins (it overrides the ones below; arrows on the cards).")),
-        (tr_const!("Common graphics and own drawings"), tr_const!("The common graphics are what every variant draws (often only the connection points); a variant that is the base of the others stays a layer of its own. Own drawing for variant gives an option a drawing for the variant shown only; Remove the own drawing takes it back.")),
-        (tr_const!("Properties of devices"), tr_const!("Values set at the family hold for every device; a variant or an option sets its own over them (grey: taken over, the tooltip says from where). Devices of the project take them once the family is used there (menu Project).")),
-        (tr_const!("Drawing and keys"), tr_const!("V select (a frame around the selection: its grips stretch it, Shift evenly, Alt from the middle; its round handle turns it), A direct selection (points and handles; Alt and drag on a point pulls handles out, double click: round or corner), P curve (click: corner, drag: round; Alt splits the handles, Shift in 45° steps, Backspace or Ctrl+Z: last point back), T text, M rectangle, L ellipse, backslash line. Arrows move the selection (Shift: ten steps), Del deletes, Ctrl+C / X / V / D / A, Ctrl+] / [ to the front / back, Ctrl+Z / Y undo / redo.")),
-        (tr_const!("Saving"), tr_const!("The editor edits your library, not the project. Save library keeps it; when the open project uses changed families, you are asked whether they are replaced there (the devices are drawn anew).")),
+/// A topic of the help of the symbol editor (review R43.8: the help planned with the
+/// editor, each topic with a picture); opened at its topic by the "?" of a pane.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HelpTopic {
+    #[default]
+    Families,
+    Levels,
+    Layers,
+    Pieces,
+    Conditions,
+    Groups,
+    Inheritance,
+    Zero,
+    Connections,
+    Keys,
+    Saving,
+}
+
+impl HelpTopic {
+    pub const ALL: [HelpTopic; 11] = [
+        HelpTopic::Families,
+        HelpTopic::Levels,
+        HelpTopic::Layers,
+        HelpTopic::Pieces,
+        HelpTopic::Conditions,
+        HelpTopic::Groups,
+        HelpTopic::Inheritance,
+        HelpTopic::Zero,
+        HelpTopic::Connections,
+        HelpTopic::Keys,
+        HelpTopic::Saving,
     ];
-    egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(520.0).max_width(560.0).order(egui::Order::Foreground).show(ctx, |ui| {
-        egui::ScrollArea::vertical().max_height(560.0).show(ui, |ui| {
-            for (head, text) in PARTS {
-                ui.label(RichText::new(tr(head)).strong());
-                ui.label(tr(text));
-                ui.add_space(8.0);
+
+    pub fn title(self) -> &'static str {
+        match self {
+            HelpTopic::Families => tr_const!("Device families"),
+            HelpTopic::Levels => tr_const!("Levels: Basic, Advanced, Expert"),
+            HelpTopic::Layers => tr_const!("Base form and values"),
+            HelpTopic::Pieces => tr_const!("Number of pieces and repeating"),
+            HelpTopic::Conditions => tr_const!("Conditions"),
+            HelpTopic::Groups => tr_const!("Groups"),
+            HelpTopic::Inheritance => tr_const!("Base families and inheritance"),
+            HelpTopic::Zero => tr_const!("Zero point"),
+            HelpTopic::Connections => tr_const!("Connections"),
+            HelpTopic::Keys => tr_const!("Drawing and keys"),
+            HelpTopic::Saving => tr_const!("Saving"),
+        }
+    }
+
+    pub fn text(self) -> &'static str {
+        match self {
+            HelpTopic::Families => tr_const!("A family is one thing in all its forms: a socket outlet single to fourfold, with or without hinged lid, flush or surface-mounted. Its parameters (a choice of values or a yes/no) and its number of pieces make the forms; the schematic symbol, the installation plan symbol and the 3D model are drawn once for all of them."),
+            HelpTopic::Levels => tr_const!("At the top right of the ribbon. Basic: the base form only, as a plain symbol. Advanced: a value of a parameter is a layer; what is drawn while it is edited applies only with it. Expert: a condition of its own on every body, element and connection. One family, three views of it: a family opens at the level it needs."),
+            HelpTopic::Layers => tr_const!("The base form applies to all values. A click on a value in Parameters edits it: the violet bar over the drawing area and the violet frame say so, new things and changes apply only with that value. What the base form or other values draw is grey and pale, what the value changes green. Back to the base form: the button in the violet bar."),
+            HelpTopic::Pieces => tr_const!("The number of pieces from–to is set at the top of Parameters. Every body and element repeats Once, Per piece (each further piece moved by the step), Grows with (longer by a step for each further piece: a frame) or After the pieces (moved on: beside them); chosen in its properties, without a layer of its own. The further pieces are grey and dashed."),
+            HelpTopic::Conditions => tr_const!("In Expert each body, element and connection has a field Visible when: all terms hold (space: and), a|b either, !a not, count>1 from two pieces on; + lists the values by their names. The keys of the values are written in the field, their names below it."),
+            HelpTopic::Groups => tr_const!("A group holds bodies or elements that come and go together, with one condition for all of them. New group above the list of bodies (or as the layer of an element) makes one seen with the value edited; a right click on its title renames it, sets when it is seen or deletes it; a body goes into a group in its properties."),
+            HelpTopic::Inheritance => tr_const!("A family built on another (Base family on its page) takes over everything of it: parameters, bodies, connections, drawings. What it sets itself is listed on its page under What this family does differently from its base, each with an arrow that takes it back. A connection field taken over says from which family."),
+            HelpTopic::Zero => tr_const!("The zero point is where the device sits at the face of the wall; the tool Zero point (O) in 2D and 3D sets it with a click on the model. While a value is edited it sets the zero point of that value only (surface-mounted another than flush); Reset gives the value that of the base form again."),
+            HelpTopic::Connections => tr_const!("The connections are set on the page of the family; each has a point in the schematic symbol and on the 3D model, a red ring with its name, set by itself and moved with the tool Connection (C) or by dragging. Potential, direction, voltage and cross section are taken over from the base family until set."),
+            HelpTopic::Keys => tr_const!("V select, M move, O zero point, C connection (in the tabs 2D and 3D at the same place), A direct selection, P curve, T text, rectangle, ellipse, line. Arrows move the selection (Shift: ten steps), Del deletes, Ctrl+C / X / V / D / A, Ctrl+Z / Y undo / redo."),
+            HelpTopic::Saving => tr_const!("The editor edits the library, not the project. Save library keeps it; when the open project uses changed families, a question follows whether they are replaced there (the devices are drawn anew)."),
+        }
+    }
+}
+
+/// The picture of help topic `t` in `rect`: drawn with the colours of the editor (violet:
+/// the mode, green: changed by a value, grey dashed: further pieces, red ring: connection).
+pub fn help_picture(painter: &egui::Painter, rect: egui::Rect, t: HelpTopic, dark: bool) {
+    let ink = if dark { egui::Color32::from_gray(220) } else { egui::Color32::from_gray(40) };
+    let grey = egui::Color32::from_gray(140);
+    let rgb = |c: [u8; 3]| egui::Color32::from_rgb(c[0], c[1], c[2]);
+    let (violet, green) = (rgb(marks::MODE), rgb(marks::CHANGED));
+    let red = openecraft_canvas::panel_ui::mesh_view::connection_colour(dark);
+    let line = |c: egui::Color32| Stroke::new(1.5, c);
+    let at = |x: f32, y: f32| rect.min + vec2(rect.width() * x, rect.height() * y);
+    let r = |x0: f32, y0: f32, x1: f32, y1: f32| egui::Rect::from_two_pos(at(x0, y0), at(x1, y1));
+    let font = egui::FontId::proportional(11.0);
+    let text = |x: f32, y: f32, s: &str, c: egui::Color32| {
+        painter.text(at(x, y), egui::Align2::LEFT_CENTER, s, font.clone(), c);
+    };
+    painter.rect_stroke(rect, 3.0, Stroke::new(1.0, grey.gamma_multiply(0.5)), egui::StrokeKind::Inside);
+    let socket = |x: f32, c: egui::Color32| {
+        painter.rect_stroke(r(x, 0.3, x + 0.18, 0.8), 2.0, line(c), egui::StrokeKind::Inside);
+        painter.circle_stroke(at(x + 0.09, 0.55), rect.height() * 0.13, line(c));
+    };
+    match t {
+        HelpTopic::Families => {
+            for (i, x) in [0.06, 0.3, 0.54, 0.78].into_iter().enumerate() {
+                for k in 0..=i.min(1) {
+                    socket(x + 0.02 * k as f32, if k == 0 { ink } else { grey });
+                }
             }
+        }
+        HelpTopic::Levels => {
+            for (i, name) in [tr("Basic"), tr("Advanced"), tr("Expert")].into_iter().enumerate() {
+                let x = 0.05 + 0.31 * i as f32;
+                let on = i == 1;
+                painter.rect(r(x, 0.3, x + 0.27, 0.7), 4.0, if on { violet.gamma_multiply(0.3) } else { egui::Color32::TRANSPARENT }, line(if on { violet } else { grey }), egui::StrokeKind::Inside);
+                painter.text(r(x, 0.3, x + 0.27, 0.7).center(), egui::Align2::CENTER_CENTER, name, font.clone(), ink);
+            }
+        }
+        HelpTopic::Layers => {
+            painter.rect_filled(r(0.03, 0.06, 0.97, 0.22), 3.0, violet.gamma_multiply(0.3));
+            text(0.05, 0.14, &tr_fmt!("Layer: {}", "IP55"), violet);
+            painter.rect_stroke(r(0.03, 0.26, 0.97, 0.95), 2.0, Stroke::new(2.0, violet), egui::StrokeKind::Inside);
+            socket(0.2, grey);
+            painter.rect_stroke(r(0.17, 0.32, 0.41, 0.88), 2.0, line(green), egui::StrokeKind::Inside);
+            text(0.5, 0.45, tr("grey: taken over"), grey);
+            text(0.5, 0.7, tr("green: changed by the value"), green);
+        }
+        HelpTopic::Pieces => {
+            socket(0.08, ink);
+            for i in 1..4 {
+                let x = 0.08 + 0.22 * i as f32;
+                let rr = r(x, 0.3, x + 0.18, 0.8);
+                let mut y = rr.top();
+                while y < rr.bottom() {
+                    for xx in [rr.left(), rr.right()] {
+                        painter.line_segment([egui::pos2(xx, y), egui::pos2(xx, (y + 4.0).min(rr.bottom()))], line(grey));
+                    }
+                    y += 7.0;
+                }
+                painter.line_segment([rr.left_top(), rr.right_top()], line(grey));
+                painter.line_segment([rr.left_bottom(), rr.right_bottom()], line(grey));
+            }
+            painter.arrow(at(0.17, 0.92), vec2(rect.width() * 0.2, 0.0), line(ink));
+            text(0.42, 0.92, tr("step"), ink);
+        }
+        HelpTopic::Conditions => {
+            for (i, (s, c)) in [("surface", green), ("ip44|ip55", ink), ("!usb", ink), ("count>1", grey)].into_iter().enumerate() {
+                let x = 0.04 + 0.24 * i as f32;
+                painter.rect_stroke(r(x, 0.35, x + 0.22, 0.65), 8.0, line(c), egui::StrokeKind::Inside);
+                painter.text(r(x, 0.35, x + 0.22, 0.65).center(), egui::Align2::CENTER_CENTER, s, font.clone(), c);
+            }
+        }
+        HelpTopic::Groups => {
+            painter.rect_stroke(r(0.05, 0.15, 0.62, 0.9), 6.0, Stroke::new(1.5, violet), egui::StrokeKind::Inside);
+            text(0.08, 0.25, &tr_fmt!("Group {}", "1"), violet);
+            socket(0.1, ink);
+            socket(0.38, ink);
+            text(0.68, 0.55, &tr_fmt!("Seen when {}", "ip55"), ink);
+        }
+        HelpTopic::Inheritance => {
+            text(0.05, 0.2, tr("Socket outlet"), ink);
+            painter.line_segment([at(0.1, 0.3), at(0.1, 0.75)], line(grey));
+            painter.line_segment([at(0.1, 0.75), at(0.2, 0.75)], line(grey));
+            text(0.22, 0.75, tr("Type E: own value"), green);
+            painter.arrow(at(0.85, 0.75), vec2(0.0, -rect.height() * 0.45), line(violet));
+        }
+        HelpTopic::Zero => {
+            painter.rect_stroke(r(0.2, 0.25, 0.6, 0.85), 2.0, line(ink), egui::StrokeKind::Inside);
+            for (p0, c) in [(at(0.2, 0.85), violet), (at(0.6, 0.85), green)] {
+                painter.line_segment([p0, p0 + vec2(30.0, 0.0)], Stroke::new(2.0, c));
+                painter.line_segment([p0, p0 - vec2(0.0, 30.0)], Stroke::new(2.0, c));
+            }
+            text(0.65, 0.4, tr("surface-mounted"), green);
+        }
+        HelpTopic::Connections => {
+            socket(0.1, ink);
+            for (x, name) in [(0.45, "L"), (0.6, "N"), (0.75, "PE")] {
+                painter.circle_stroke(at(x, 0.55), 6.0, Stroke::new(2.0, red));
+                text(x - 0.02, 0.8, name, ink);
+            }
+        }
+        HelpTopic::Keys => {
+            for (i, k) in ["V", "M", "O", "C"].into_iter().enumerate() {
+                let x = 0.08 + 0.22 * i as f32;
+                painter.rect_stroke(r(x, 0.3, x + 0.14, 0.7), 4.0, line(ink), egui::StrokeKind::Inside);
+                painter.text(r(x, 0.3, x + 0.14, 0.7).center(), egui::Align2::CENTER_CENTER, k, font.clone(), ink);
+            }
+        }
+        HelpTopic::Saving => {
+            painter.rect_stroke(r(0.08, 0.25, 0.4, 0.8), 3.0, line(ink), egui::StrokeKind::Inside);
+            text(0.1, 0.52, tr("Library"), ink);
+            painter.arrow(at(0.45, 0.52), vec2(rect.width() * 0.12, 0.0), line(violet));
+            painter.rect_stroke(r(0.6, 0.25, 0.92, 0.8), 3.0, line(grey), egui::StrokeKind::Inside);
+            text(0.62, 0.52, tr("Project"), grey);
+        }
+    }
+}
+
+/// The help of the editor (review R43.8): its topics at the left, the one chosen with its
+/// picture at the right; opened at `topic` by the "?" of a pane.
+pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic) {
+    egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(640.0).order(egui::Order::Foreground).show(ctx, |ui| {
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(170.0);
+                for t in HelpTopic::ALL {
+                    if ui.selectable_label(*topic == t, tr(t.title())).clicked() {
+                        *topic = t;
+                    }
+                }
+            });
+            ui.separator();
+            ui.vertical(|ui| {
+                ui.set_width(420.0);
+                ui.label(RichText::new(tr(topic.title())).strong());
+                let (rect, _) = ui.allocate_exact_size(vec2(420.0, 120.0), Sense::hover());
+                help_picture(ui.painter(), rect, *topic, ui.visuals().dark_mode);
+                ui.add_space(6.0);
+                ui.add(egui::Label::new(tr(topic.text())).wrap());
+            });
         });
     });
+}
+
+/// The small "?" of a pane: opens the help at `t`.
+pub fn help_button(ui: &mut egui::Ui, se: &mut SymbolEditor, t: HelpTopic) {
+    if icons::button(ui, Icon::Help, &tr_fmt!("Help: {}", tr(t.title()))).clicked() {
+        se.help = true;
+        se.help_topic = t;
+    }
 }
 
 /// The row of the connections of family `f` on its page (reviews R39.1, R39.20): one list
@@ -2372,6 +2651,175 @@ pub fn group_typed(focus: bool, left: bool, text: String) -> (Option<String>, Op
         (_, true) => (None, Some(text.trim().to_string())),
         (true, false) => (Some(text), None),
         _ => (None, None),
+    }
+}
+
+/// What a family of its own holds instead of taking it over from its base family (concept
+/// v2 5, Mock 19), each to be taken back alone.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Own {
+    Option(String),
+    Variant(String),
+    Default(String),
+    Bodies,
+    Connection(String),
+    Constant(String),
+    Mounting,
+    Zero,
+    ZeroAt(Vec<String>),
+    Count,
+    Group(String),
+    Texts,
+    Value(String),
+}
+
+/// What family `key` does differently from its base family (Mock 19: "what this family
+/// does differently"), in words, each with what takes it back; empty for a family without
+/// a base.
+pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
+    let Some(f) = families::get(prj, key) else { return Vec::new() };
+    if f.parent.is_empty() {
+        return Vec::new();
+    }
+    let base_options = families::options(prj, &f.parent);
+    let base_variants = families::variants(prj, &f.parent);
+    let base_connections = families::connections_of(prj, &f.parent);
+    let mut out = Vec::new();
+    for o in &f.options {
+        let name = families::name_of(f, &o.name);
+        let text = if base_options.iter().any(|(_, b)| b.key == o.key) { tr_fmt!("Value {} changed", name) } else { tr_fmt!("Value {} added", name) };
+        out.push((text, Own::Option(o.key.clone())));
+    }
+    if f.count.is_none() {
+        for v in &f.variants {
+            let name = families::name_of(f, &v.name);
+            let text = if base_variants.iter().any(|(_, b)| b.key == v.key) { tr_fmt!("Variant {} changed", name) } else { tr_fmt!("Variant {} added", name) };
+            out.push((text, Own::Variant(v.key.clone())));
+        }
+    }
+    for (group, value) in &f.defaults {
+        let shown = families::options(prj, key).into_iter().find(|(_, o)| &o.key == value).map_or_else(|| value.clone(), |(of, o)| families::name_of(of, &o.name));
+        out.push((tr_fmt!("Default of {}: {}", families::translated(group), shown), Own::Default(group.clone())));
+    }
+    if f.count.is_some() {
+        let (lo, hi) = families::pieces(prj, key);
+        out.push((tr_fmt!("Number of pieces {}–{}", lo, hi), Own::Count));
+    }
+    if f.bodies.is_some() {
+        out.push((tr_fmt!("3D model of its own ({} bodies)", f.bodies.as_ref().map_or(0, Vec::len)), Own::Bodies));
+    }
+    for c in &f.connections {
+        let text = if base_connections.iter().any(|b| b.name == c.name) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
+        out.push((text, Own::Connection(c.name.clone())));
+    }
+    for (name, v) in &f.constants {
+        out.push((tr_fmt!("Constant {} = {}", name, v), Own::Constant(name.clone())));
+    }
+    for g in &f.groups {
+        out.push((tr_fmt!("Group {} added", g.name), Own::Group(g.key.clone())));
+    }
+    if !f.mounting.is_empty() {
+        out.push((tr("Mounting of its own").to_string(), Own::Mounting));
+    }
+    if f.zero != [0.0; 3] {
+        out.push((tr("Zero point of its own").to_string(), Own::Zero));
+    }
+    for z in &f.zero_at {
+        out.push((tr_fmt!("Zero point with {}", bodies::condition_text(prj, key, &z.when)), Own::ZeroAt(z.when.clone())));
+    }
+    if !f.texts.is_empty() {
+        out.push((tr("Suggested texts of its own").to_string(), Own::Texts));
+    }
+    for k in f.values.keys() {
+        out.push((tr_fmt!("Property {} set", k), Own::Value(k.clone())));
+    }
+    out
+}
+
+/// Family `f` with `own` taken back: what its base family holds applies again.
+pub fn take_back(f: &mut DeviceFamily, own: &Own) {
+    match own {
+        Own::Option(k) => f.options.retain(|o| &o.key != k),
+        Own::Variant(k) => f.variants.retain(|v| &v.key != k),
+        Own::Default(g) => {
+            f.defaults.remove(g);
+        }
+        Own::Bodies => f.bodies = None,
+        Own::Connection(n) => f.connections.retain(|c| &c.name != n),
+        Own::Constant(n) => {
+            f.constants.remove(n);
+        }
+        Own::Mounting => f.mounting.clear(),
+        Own::Zero => f.zero = [0.0; 3],
+        Own::ZeroAt(w) => f.zero_at.retain(|z| &z.when != w),
+        Own::Count => f.count = None,
+        Own::Group(k) => f.groups.retain(|g| &g.key != k),
+        Own::Texts => f.texts.clear(),
+        Own::Value(k) => {
+            f.values.remove(k);
+        }
+    }
+}
+
+/// What family `k` does differently from its base (concept v2 5, Mock 19) on its page,
+/// each taken back in `f` with its arrow.
+fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+    // What this family does differently from its base (concept v2 5, Mock 19), each
+    // taken back with its arrow.
+    let own = differences(prj, k);
+    if !own.is_empty() {
+        section(ui);
+        ui.label(RichText::new(tr("What this family does differently from its base")).strong()).on_hover_text(tr("What the family holds itself instead of taking it over from its base family; the arrow takes one back"));
+        let mut back: Option<Own> = None;
+        for (text, o) in &own {
+            ui.horizontal(|ui| {
+                ui.label(format!("· {text}"));
+                if icons::button(ui, Icon::Undo, tr("Take back: as the base family")).clicked() {
+                    back = Some(o.clone());
+                }
+            });
+        }
+        if ui.button(tr("Take back everything of its own")).on_hover_text(tr("The family takes over all of its base family again; its own values, bodies and connections are gone (Ctrl+Z takes it back)")).clicked() {
+            for (_, o) in &own {
+                take_back(f, o);
+            }
+        }
+        if let Some(o) = back {
+            take_back(f, &o);
+        }
+    }
+}
+
+/// The overview of the conditions of family `k` on its page (Mock 17).
+fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
+    // The overview of the conditions (Mock 17): each body with each value at a glance.
+    let look = families::variants(prj, k).first().map(|(_, v)| v.key.clone()).unwrap_or_default();
+    let (columns, rows) = bodies::conditions_table(prj, k, &look);
+    if !rows.is_empty() && columns.len() > 1 {
+        section(ui);
+        egui::CollapsingHeader::new(RichText::new(tr("Overview of the conditions")).strong()).id_salt("symed_conditions_table").show(ui, |ui| {
+            ui.add(egui::Label::new(RichText::new(tr("Rows: the bodies of the 3D model; columns: the base form and each value alone. ✔ there, – not there, green: changed by the value.")).weak().small()).wrap());
+            egui::ScrollArea::horizontal().id_salt("symed_conditions_scroll").show(ui, |ui| {
+                egui::Grid::new("symed_conditions_grid").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
+                    ui.strong(tr("Body"));
+                    for c in &columns {
+                        ui.strong(c);
+                    }
+                    ui.end_row();
+                    for (name, cells) in &rows {
+                        ui.label(name);
+                        for c in cells {
+                            match c {
+                                bodies::Cell::Seen => ui.label("✔"),
+                                bodies::Cell::Changed => ui.colored_label({ let [r, g, b] = marks::CHANGED; egui::Color32::from_rgb(r, g, b) }, "✔"),
+                                bodies::Cell::Hidden => ui.weak("–"),
+                            };
+                        }
+                        ui.end_row();
+                    }
+                });
+            });
+        });
     }
 }
 
@@ -2475,6 +2923,8 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         if f.count.is_some() {
             ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
         }
+        differences_section(ui, prj, k, &mut f);
+        conditions_section(ui, prj, k);
         // The families built on this one (R33.9): opened from here as from the library.
         let below: Vec<&DeviceFamily> = families::tree_order(&families::all(prj)).into_iter().filter(|x| x.key != k && families::lineage(prj, &x.key).iter().any(|y| y.key == k)).collect();
         if !below.is_empty() {

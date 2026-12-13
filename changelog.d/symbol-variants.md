@@ -243,3 +243,17 @@
   badges) are at the same place in the tabs *2D* and *3D*; a connection is a red ring
   with its name in 3D as in 2D; the 3D view is perspective or orthographic and keeps
   its place while the values change.
+- Symbol editor, groups and inheritance: an element repeated per piece without a
+  condition stays in the base form in 2D as a body does in 3D (no layer of its own, no
+  change of mode); groups are made with the mouse (*New group* above the bodies and as
+  the layer of an element; renamed, given a condition or deleted by a right click), the
+  list of bodies has a search and filters, the family page an *Overview of the
+  conditions* and, for a family built on another, *What this family does differently
+  from its base* with an arrow back for each; the tool *Zero point* sets the zero point
+  of the value edited; *Visible when* of an element offers the values by name; the
+  number of pieces has no folder of its own any more (its default is set beside
+  from–to) and is named in the language shown; the 3D legend lies in the view; German
+  texts are impersonal (checked by a test).
+- Symbol editor help: a topic with a picture for each part of the editor (families, levels,
+  base form and values, pieces, conditions, groups, inheritance, zero point,
+  connections, keys, saving), opened at its topic by the *?* of the panes.
