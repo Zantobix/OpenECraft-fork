@@ -812,9 +812,15 @@ fn groups_are_made_with_the_mouse_in_2d_and_3d() {
     b.name = "Frame".into();
     b.when = vec!["!ip55".into()];
     assert!(bodies::hidden_by(&b, "ip55"));
-    assert!(!bodies::listed(&b, (bodies::Filter::All, "lid"), None, false));
-    assert!(bodies::listed(&b, (bodies::Filter::Conditioned, "fra"), None, false));
-    assert!(!bodies::listed(&b, (bodies::Filter::Inherited, ""), None, false));
+    assert!(!bodies::listed(&b, &[], (bodies::Filter::All, "lid"), None, false));
+    assert!(bodies::listed(&b, &[], (bodies::Filter::Conditioned, "fra"), None, false));
+    assert!(!bodies::listed(&b, &[], (bodies::Filter::Inherited, ""), None, false));
+    // A body without a condition of its own in a group seen with a value has a condition
+    // (found in the walk of f0b50302: "With a condition" left it out).
+    b.when.clear();
+    assert!(!bodies::listed(&b, &[], (bodies::Filter::Conditioned, ""), None, false));
+    assert!(bodies::listed(&b, &["surface".into()], (bodies::Filter::Conditioned, ""), None, false));
+    assert!(bodies::listed(&b, &["surface".into()], (bodies::Filter::Value, ""), Some("surface"), false));
 }
 
 #[test]

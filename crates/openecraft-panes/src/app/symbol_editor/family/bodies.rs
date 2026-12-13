@@ -329,15 +329,17 @@ impl Filter {
 /// Whether body `b` is listed under `filter` with `search` (part of its name, any case);
 /// `value` is the value edited, `inherited` whether the bodies come from the base family.
 /// A body hidden by the value (`!value`) is listed too, under "hidden" ([`hidden_by`]).
-pub fn listed(b: &Body, (filter, search): (Filter, &str), value: Option<&str>, inherited: bool) -> bool {
+/// `group` is the condition of the group of the body: a body of a group with a condition
+/// has a condition too.
+pub fn listed(b: &Body, group: &[String], (filter, search): (Filter, &str), value: Option<&str>, inherited: bool) -> bool {
     let name = families::translated(&b.name).to_lowercase();
     if !search.trim().is_empty() && !name.contains(&search.trim().to_lowercase()) && !b.name.to_lowercase().contains(&search.trim().to_lowercase()) {
         return false;
     }
     match filter {
         Filter::All => true,
-        Filter::Value => value.is_none_or(|v| b.when.is_empty() || mentions(&b.when, v) || changed_by(b, v)),
-        Filter::Conditioned => !b.when.is_empty(),
+        Filter::Value => value.is_none_or(|v| (b.when.is_empty() && group.is_empty()) || mentions(&b.when, v) || mentions(group, v) || changed_by(b, v)),
+        Filter::Conditioned => !b.when.is_empty() || !group.is_empty(),
         Filter::Inherited => inherited,
         Filter::Own => !inherited,
     }
@@ -501,7 +503,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                         return false;
                     }
                 }
-                listed(b, (filter, &search), value.as_deref(), inherited)
+                let group: &[String] = family_groups.iter().find(|(_, g)| g.key == b.group).map_or(&[], |(_, g)| &g.when);
+                listed(b, group, (filter, &search), value.as_deref(), inherited)
             });
         }
         if let (false, Some(v)) = (hidden.is_empty(), value.as_deref()) {
