@@ -151,6 +151,26 @@ pub struct MeshView {
     /// [`MeshView::clicked`]), the point of [`Overlay::snaps`] the pointer is near, the
     /// drag still going on (`false`: let go in this frame).
     pub point_dragged: Option<PointDrag>,
+    /// The body of [`Overlay::chosen_box`] dragged itself (concept v2 F8): how far (mm, in the
+    /// plane of the screen) since the drag began, the drag still going on.
+    pub body_dragged: Option<([f32; 3], bool)>,
+}
+
+/// Where the ray from `eye` along `dir` enters the box `(lo, hi)`, as a distance along it.
+pub fn ray_box(eye: [f32; 3], dir: [f32; 3], (lo, hi): ([f32; 3], [f32; 3])) -> Option<f32> {
+    let (mut near, mut far) = (f32::MIN, f32::MAX);
+    for k in 0..3 {
+        if dir[k].abs() < 1e-9 {
+            if eye[k] < lo[k] || eye[k] > hi[k] {
+                return None;
+            }
+            continue;
+        }
+        let (a, b) = ((lo[k] - eye[k]) / dir[k], (hi[k] - eye[k]) / dir[k]);
+        near = near.max(a.min(b));
+        far = far.min(a.max(b));
+    }
+    (near <= far && far >= 0.0).then_some(near.max(0.0))
 }
 
 /// What a view of a model of the symbol editor draws over it and offers (reviews R34.1,
@@ -184,6 +204,9 @@ pub struct Overlay {
     pub chosen_point: Option<usize>,
     /// The view without perspective (concept v2 5).
     pub orthographic: bool,
+    /// The box around the body chosen: a drag that begins on it moves the body, one beside
+    /// it turns the view (concept v2 F8).
+    pub chosen_box: Option<([f32; 3], [f32; 3])>,
 }
 
 /// Where the model is drawn in the view `rect` and where the view cube `cube` sits: the
@@ -357,19 +380,41 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let point_grab_id = id.with("point_grab");
     let mut point_grab: bool = ui.data(|d| d.get_temp(point_grab_id)).unwrap_or(false);
     let chosen_at = overlay.chosen_point.and_then(|i| overlay.points.get(i)).and_then(|(q, _)| cam0.project(centre_of, *q)).map(|(s, _)| s);
+    // The body chosen dragged itself (concept v2 F8): where the drag began and the model's
+    // bounds then.
+    let body_grab_id = id.with("body_grab");
+    let mut body_grab: Option<(egui::Pos2, ([f32; 3], [f32; 3]))> = ui.data(|d| d.get_temp(body_grab_id));
     if resp.drag_started() {
         if let Some(at) = resp.interact_pointer_pos() {
             if chosen_at.is_some_and(|s| on_ring(s, at)) {
                 point_grab = true;
             } else if let Some(&(k, ..)) = arrows.iter().filter(|(_, a, b, _)| to_segment(at, *a, *b) < 7.0).min_by(|x, y| to_segment(at, x.1, x.2).total_cmp(&to_segment(at, y.1, y.2))) {
                 grab = Some((k, at, fitted));
+            } else if ui.input(|i| i.pointer.primary_down()) && overlay.chosen_box.is_some_and(|b| ray_box(cam0.eye, cam0.ray(at - centre_of), b).is_some()) {
+                body_grab = Some((at, fitted));
             }
         }
     }
+    let bounds = body_grab.map_or(bounds, |(_, b)| b);
+    let cam0 = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
     let mut moved = None;
+    let mut body_dragged = None;
     let point_going = point_grab && (resp.dragged() || ui.input(|i| i.pointer.primary_down()));
     if point_grab {
         // The view stays put while the point is dragged.
+    } else if let (Some((from, _)), Some((lo, hi))) = (body_grab, overlay.chosen_box) {
+        // In the plane of the screen through the middle of the body, as far as the pointer went.
+        let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(from);
+        let c: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
+        let depth = (0..3).map(|k| (c[k] - cam0.eye[k]) * cam0.fwd[k]).sum::<f32>().max(1.0);
+        let per = depth / cam0.f;
+        let d = now - from;
+        let by: [f32; 3] = std::array::from_fn(|k| cam0.right[k] * d.x * per - cam0.up[k] * d.y * per);
+        let going = resp.dragged() || ui.input(|i| i.pointer.primary_down());
+        body_dragged = Some((by, going));
+        if !going {
+            body_grab = None;
+        }
     } else if let Some((k, from, _)) = grab {
         let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(from);
         let mm = arrows.iter().find(|a| a.0 == k).map_or(0.0, |(_, a, b, len)| along(now - from, *b - *a, *len));
@@ -391,6 +436,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
             }
             None => {}
         }
+    }
+    match body_grab {
+        Some(g) => ui.data_mut(|d| {
+            d.insert_temp(body_grab_id, g);
+        }),
+        None => ui.data_mut(|d| d.remove::<(egui::Pos2, ([f32; 3], [f32; 3]))>(body_grab_id)),
     }
     match grab {
         Some(g) => ui.data_mut(|d| {
@@ -539,7 +590,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).

@@ -327,10 +327,25 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
     // Chosen on the model: its row is scrolled into view (R38.4).
     let reveal = to_reveal(ui, "symed_bodies", &format!("{chosen:?}"));
     egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
+        // The groups of the family first (concept v2 3.4, Mock 17), each with its condition,
+        // then the other bodies by their condition.
+        let family_groups = families::body_groups(prj, key);
+        let mut sections: Vec<(String, String, Vec<usize>)> = family_groups
+            .iter()
+            .map(|(_, g)| {
+                let when = if g.when.is_empty() { tr("always").to_string() } else { condition_text(prj, key, &g.when) };
+                (tr_fmt!("Group {} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect())
+            })
+            .collect();
+        let grouped = |b: &Body| family_groups.iter().any(|(_, g)| g.key == b.group);
         for (when, list) in groups(&bodies) {
-            ui.add_space(2.0);
+            let list: Vec<usize> = list.into_iter().filter(|i| !grouped(&bodies[*i])).collect();
             let title = if when.is_empty() { tr("Always").to_string() } else { condition_text(prj, key, &when) };
-            ui.add(egui::Label::new(RichText::new(title).weak()).truncate()).on_hover_text(if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") });
+            sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list));
+        }
+        for (title, tip, list) in sections.into_iter().filter(|(_, _, l)| !l.is_empty()) {
+            ui.add_space(2.0);
+            ui.add(egui::Label::new(RichText::new(title).weak()).truncate()).on_hover_text(tip);
             ui.separator();
             for i in list {
                 let b = &bodies[i];
@@ -1188,6 +1203,13 @@ pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), drawn: 
 /// in the coordinates of the model drawn from the zero point; `row` edited (a body taken
 /// over: as the value edited changes it).
 pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, i): (&Row, usize)) -> Option<[f32; 3]> {
+    let (lo, hi) = chosen_box(prj, key, (look, shown), (row, i))?;
+    Some(std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0))
+}
+
+/// The box around body `i` (one piece of it) in the coordinates of the view (from the zero
+/// point): where a drag on the body takes it (concept v2 F8).
+pub fn chosen_box(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, i): (&Row, usize)) -> Option<([f32; 3], [f32; 3])> {
     let b = families::bodies_of(prj, key).get(i)?;
     let b = match row {
         Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v),
@@ -1200,10 +1222,11 @@ pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
     let mesh = openecraft_parts::bodies::mesh(std::slice::from_ref(&one), &values);
     if mesh.vertices.is_empty() {
         let raise = openecraft_parts::bodies::number(&b.raise, &values);
-        return Some(std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 }));
+        let at: [f32; 3] = std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 });
+        return Some((at, at));
     }
     let (lo, hi) = mesh.bounds();
-    Some(std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0 - zero[k]))
+    Some((std::array::from_fn(|k| lo[k] - zero[k]), std::array::from_fn(|k| hi[k] - zero[k])))
 }
 
 #[cfg(test)]

@@ -220,3 +220,12 @@ fn a_chosen_point_is_dragged_on_its_ring_and_its_arrows_further_out() {
     assert!(on_ring(s, egui::pos2(104.0, 103.0)));
     assert!(!on_ring(s, egui::pos2(130.0, 100.0)));
 }
+
+#[test]
+fn a_ray_enters_the_box_it_points_at_and_misses_one_beside_it() {
+    let b = ([0.0, 0.0, 0.0], [10.0, 10.0, 10.0]);
+    assert_eq!(ray_box([5.0, 5.0, 50.0], [0.0, 0.0, -1.0], b), Some(40.0));
+    assert_eq!(ray_box([20.0, 5.0, 50.0], [0.0, 0.0, -1.0], b), None);
+    // Behind the eye it is not hit.
+    assert_eq!(ray_box([5.0, 5.0, 50.0], [0.0, 0.0, 1.0], b), None);
+}

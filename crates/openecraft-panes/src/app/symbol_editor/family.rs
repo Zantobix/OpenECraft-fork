@@ -1659,6 +1659,17 @@ pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String
     let mut mesh = openecraft_parts::bodies::mesh(marked.as_deref().unwrap_or(bodies), &values);
     marks::striped(&mut mesh);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
+    // The pictures of the cards show the connections (concept v2 6.1): a small red mark each.
+    if row.is_some() && !mesh.triangles.is_empty() {
+        let (lo, hi) = mesh.bounds();
+        let t = ((0..3).map(|i| hi[i] - lo[i]).fold(0.0f32, f32::max) * 0.035).max(1.0);
+        if mesh.colors.len() < mesh.triangles.len() {
+            mesh.colors.resize(mesh.triangles.len(), openecraft_parts::UNPAINTED);
+        }
+        for (_, q) in families::connection_points(prj, &choice) {
+            mesh.add_painted_box(q.map(|v| v - t), q.map(|v| v + t), [210, 30, 30]);
+        }
+    }
     Some(mesh)
 }
 

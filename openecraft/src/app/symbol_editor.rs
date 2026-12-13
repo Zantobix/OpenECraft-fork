@@ -812,6 +812,8 @@ impl App {
                                         points: points.iter().map(|(_, n, q)| (*q, n.clone())).collect(),
                                         chosen_point: se.connection.and_then(|c| points.iter().position(|(i, _, _)| *i == c)),
                                         orthographic: se.orthographic,
+                                        // Dragging the body chosen moves it (concept v2 F8).
+                                        chosen_box: se.body.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
@@ -883,6 +885,44 @@ impl App {
                                     if !going {
                                         se.body_drag = None;
                                     }
+                                } else if let (Some((by, going)), Some(k), Some(i)) = (view.body_dragged, family_key.as_deref(), se.body) {
+                                    // The body chosen dragged itself (concept v2 F8): moved in the
+                                    // plane of the screen, snapping on each axis.
+                                    let list = families::bodies_of(prj, k);
+                                    if let Some(b) = list.get(i) {
+                                        let changed = matches!(&se.row, Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !bodies::own_body(b, &se.row));
+                                        let now = match &se.row {
+                                            Row::Option(v) if changed => b.changed_by_value(v).at,
+                                            _ => b.at,
+                                        };
+                                        let start = *se.body_drag.get_or_insert(now);
+                                        let zero = families::zero_of(prj, k);
+                                        let snaps = bodies::snaps(prj, k, (&look, &active), drawn_only);
+                                        let at: [f32; 3] = std::array::from_fn(|axis| {
+                                            let targets: Vec<f32> = snaps.iter().filter(|(_, j)| *j != i).map(|(q, _)| q[axis] + zero[axis]).collect();
+                                            if by[axis].abs() < 0.25 { start[axis] } else { bodies::snap_value(start[axis] + by[axis], &targets, 1.0, 1.5) }
+                                        });
+                                        if at != now {
+                                            if let Some(f) = families::get(prj, k) {
+                                                let mut own = families::editable(f);
+                                                let mut list = list.to_vec();
+                                                match &se.row {
+                                                    Row::Option(v) if changed => {
+                                                        let mut edited = list[i].changed_by_value(v);
+                                                        edited.at = at;
+                                                        let v = v.clone();
+                                                        list[i].set_change_by(&v, &edited);
+                                                    }
+                                                    _ => list[i].at = at,
+                                                }
+                                                own.bodies = Some(list);
+                                                edits.push(Edit::Family(Box::new(own)));
+                                            }
+                                        }
+                                    }
+                                    if !going {
+                                        se.body_drag = None;
+                                    }
                                 } else if let (Some((axis, mm, going)), Some(k), Some(i)) = (view.moved, family_key.as_deref(), se.body) {
                                     let list = families::bodies_of(prj, k);
                                     if let Some(b) = list.get(i) {
@@ -919,7 +959,7 @@ impl App {
                                     if !going {
                                         se.body_drag = None;
                                     }
-                                } else if se.body_drag.is_some() && view.moved.is_none() {
+                                } else if se.body_drag.is_some() && view.moved.is_none() && view.body_dragged.is_none() {
                                     se.body_drag = None;
                                 }
                                 // A click on the model chooses the body there, or sets the zero point.
@@ -981,7 +1021,7 @@ impl App {
                             }
                         }
                         if made.is_some() {
-                            ui.weak(tr("Drag: turn · wheel: zoom · click: choose a body (orange, also in the list at the left) · tool Move (M): drag its arrows along x, y, z · a click on a ring chooses a connection point, its arrows move it · cube: look from a side"));
+                            ui.weak(tr("Click: choose a body (orange, also in the list at the left) · drag the body chosen: move it · drag beside it: turn · wheel: zoom · a red ring is a connection, a click chooses it · tool Connection (C): a click sets a new one · cube: look from a side"));
                         } else if own_list {
                             ui.weak(tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one."));
                         } else {
