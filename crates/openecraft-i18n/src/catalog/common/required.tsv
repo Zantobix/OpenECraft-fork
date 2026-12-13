@@ -128,6 +128,7 @@ Contactor	Schütz	Contacteur	Contactor
 Contacts bounce when they close	Kontakte prellen beim Schließen	Les contacts rebondissent à la fermeture	Los contactos rebotan al cerrarse
 Content	Inhalt	Contenu	Contenido
 Control	Steuerung	Commande	Control
+Control circuit	Steuerstromkreis	Circuit de commande	Circuito de mando
 Control voltage	Steuerspannung	Tension de commande	Tensión de mando
 Controller	Steuerung	Contrôleur	Controlador
 Cooling	Kühlung	Refroidissement	Refrigeración
@@ -156,6 +157,7 @@ DCavg (%)	DCavg (%)	DCavg (%)	DCavg (%)
 DWG drawing	DWG-Zeichnung	Dessin DWG	Dibujo DWG
 DXF drawing	DXF-Zeichnung	Dessin DXF	Dibujo DXF
 Dark	Dunkel	Sombre	Oscuro
+Data	Daten	Données	Datos
 Data portal	Data Portal	Portail de données	Portal de datos
 Data type	Datentyp	Type de données	Tipo de datos
 Date	Datum	Date	Fecha
@@ -915,6 +917,7 @@ approved	genehmigt	approuvé	aprobado
 bonded	angeschlossen	relié	conectado
 built-in	eingebaut	intégrée	integrada
 file or folder not found	Datei oder Ordner nicht gefunden	fichier ou dossier introuvable	archivo o carpeta no encontrado
+free	frei	libre	libre
 k / c / d / x	k / c / d / x	k / c / d / x	k / c / d / x
 landscape	quer	paysage	horizontal
 left	nach links	vers la gauche	hacia la izquierda

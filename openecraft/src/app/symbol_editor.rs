@@ -613,7 +613,9 @@ impl App {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
                         });
-                        let moded = mode_bar(ui, se, (&vs, &os));
+                        // A layer of an element's condition of its own is named by the condition.
+                        let named = layer_of(u, &se.row, &look).map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
+                        let moded = mode_bar(ui, se, (&vs, &os), named);
                         let layer = layer_of(u, &se.row, &look);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
@@ -763,7 +765,7 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        let moded = mode_bar(ui, se, (&vs, &os));
+                        let moded = mode_bar(ui, se, (&vs, &os), None);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -1042,7 +1044,14 @@ impl App {
                     ui.set_width(side.min(260.0));
                     egui::Frame::group(ui.style()).show(ui, |ui| {
                         ui.label(RichText::new(tr("Parameters?")).strong());
-                        ui.add(egui::Label::new(tr("A simple symbol has none. With parameters (number of pieces, mounting, degree of protection …) a value shows, hides or changes things: that is the level Advanced.")).wrap());
+                        // A family with parameters says so instead of "has none".
+                        let has = !os.is_empty() || vs.len() > 1 || matches!(&se.doc, Doc::Family(k) if families::pieces(prj, k).1 > 1);
+                        let text = if has {
+                            tr("This family has parameters (number of pieces, values): they are shown and edited in the level Advanced.")
+                        } else {
+                            tr("A simple symbol has none. With parameters (number of pieces, mounting, degree of protection …) a value shows, hides or changes things: that is the level Advanced.")
+                        };
+                        ui.add(egui::Label::new(text).wrap());
                         if ui.button(tr("Switch to Advanced")).clicked() {
                             se.level = Level::Advanced;
                         }
@@ -1999,11 +2008,11 @@ fn blank(u: &UserSymbol) -> bool {
 /// violet, not to be overlooked): "Layer: IP55 · new things and changes apply only with
 /// IP55" with a button back to the base form; over the base form a quiet line. Basic shows
 /// none. Gives whether a layer is edited (the drawing area gets a violet frame then).
-fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member])) -> bool {
+fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>) -> bool {
     if se.level == Level::Basic {
         return false;
     }
-    let Some(what) = row_title(&se.row, (vs, os)) else {
+    let Some(what) = named.or_else(|| row_title(&se.row, (vs, os))) else {
         ui.weak(tr("Base form · applies to all values"));
         return false;
     };

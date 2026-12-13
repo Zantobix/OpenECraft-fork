@@ -721,3 +721,24 @@ fn a_connection_point_dragged_onto_a_face_of_the_model_lies_there() {
     // Dragged where it is already: nothing changes.
     assert!(dragged_connection(&moved, k, 0, now).is_none());
 }
+
+#[test]
+fn a_layer_of_an_element_of_its_own_is_named_by_its_condition_and_a_named_variant_by_its_name() {
+    // The walk with the mouse showed "Layer: ?2" in the mode bar and the list, and
+    // "Variant Variant 1" for a new family.
+    let prj = Project::default();
+    let doc = Doc::Family("socket.schuko".into());
+    let usb = families::options(&prj, "socket.schuko").into_iter().map(|(_, o)| o).find(|o| o.key == "usb").expect("the USB charger");
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        let own = SymbolLayer { key: "?2".into(), role: LayerRole::Option, when: vec!["usb".into()], ..Default::default() };
+        let title = layer_title(&prj, &doc, &own);
+        assert!(!title.contains("?2"), "{title}");
+        assert!(title.contains(&families::name_of(families::get(&prj, "socket.schuko").unwrap(), &usb.name)), "{title}");
+        let always = SymbolLayer { key: "?1".into(), role: LayerRole::Option, repeat: Some(Default::default()), ..Default::default() };
+        assert_eq!(layer_title(&prj, &doc, &always), "Always · per piece");
+        assert_eq!(layer_title(&prj, &Doc::None, &SymbolLayer { key: "?3".into(), role: LayerRole::Option, ..Default::default() }), "Always");
+        let vs = vec![Member { key: "1".into(), name: "Variant 1".into(), ..Default::default() }, Member { key: "2".into(), ..Default::default() }];
+        assert_eq!(row_title(&Row::Variant("1".into()), (&vs, &[])).as_deref(), Some("Variant 1"));
+        assert_eq!(row_title(&Row::Variant("2".into()), (&vs, &[])).as_deref(), Some("Variant 2"));
+    });
+}

@@ -1221,7 +1221,12 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
 pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> {
     let named = |m: &Member| if m.name.is_empty() { m.key.clone() } else { m.name.clone() };
     match row {
-        Row::Variant(k) => Some(tr_fmt!("Variant {}", vs.iter().find(|v| &v.key == k).map_or_else(|| k.clone(), named))),
+        // A variant with a name of its own is called by it alone ("Variant 1", not "Variant
+        // Variant 1"); one without by its key.
+        Row::Variant(k) => Some(match vs.iter().find(|v| &v.key == k) {
+            Some(v) if !v.name.is_empty() => v.name.clone(),
+            _ => tr_fmt!("Variant {}", k),
+        }),
         Row::Option(o) => Some(match lay::count_above(o) {
             Some(n) if o.ends_with(lay::COUNT_MARK) => tr_fmt!("Number > {} (mark)", n),
             Some(n) => tr_fmt!("Number > {}", n),
@@ -1405,6 +1410,13 @@ pub fn layer_title(prj: &Project, doc: &Doc, l: &SymbolLayer) -> String {
             let n = lay::count_above(&l.key).unwrap_or(1);
             if l.key.ends_with(lay::COUNT_MARK) { tr_fmt!("Number > {} (mark)", n) } else { tr_fmt!("Number > {}", n) }
         }
+        // A layer of an element's condition of its own (concept v2 3.4): named by that
+        // condition as the user reads it, never by its key `?n`.
+        (Doc::Family(k), LayerRole::Option) if l.key.starts_with(lay::WHEN_LAYER) => {
+            let when = lay::shown_condition(&l.when);
+            if when.is_empty() { tr("Always").to_string() } else { bodies::condition_text(prj, k, &when) }
+        }
+        (_, LayerRole::Option) if l.key.starts_with(lay::WHEN_LAYER) && l.name.is_empty() => tr("Always").to_string(),
         (Doc::Family(k), LayerRole::Option) => families::options(prj, k).into_iter().find(|(_, o)| o.key == l.key).map_or_else(|| l.key.clone(), |(f, o)| {
             let name = families::name_of(f, &o.name);
             if o.group.is_empty() { name } else { format!("{} › {name}", families::translated(&o.group)) }

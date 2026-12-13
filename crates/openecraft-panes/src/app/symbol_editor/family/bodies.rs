@@ -482,7 +482,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
 
 /// The potentials a connection can have (concept v2 0.3, Mock 47), as the command
 /// `set_family_connection` takes them.
-pub const POTENTIALS: [(&str, &str); 9] = [("", "free"), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", "control"), ("data", "data")];
+pub const POTENTIALS: [(&str, &str); 9] = [("", tr_const!("free")), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", tr_const!("Control circuit")), ("data", tr_const!("Data"))];
 
 /// Family `key` with connection `i` of its own list changed by `change`.
 pub fn connection_changed(prj: &Project, key: &str, i: usize, change: impl FnOnce(&mut openecraft_core::model::families::Connection)) -> Option<DeviceFamily> {

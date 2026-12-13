@@ -111,9 +111,6 @@ fn camera_seen((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f3
     }
 }
 
-/// The view of `mesh` in `size`; `false` when the graphics card cannot draw it (the
-/// caller paints it then).
-
 /// The colour of a connection point in 3D as in the drawings (concept v2 6.1): red.
 pub fn connection_colour(dark: bool) -> egui::Color32 {
     if dark { egui::Color32::from_rgb(255, 90, 90) } else { egui::Color32::from_rgb(200, 0, 0) }
@@ -122,6 +119,8 @@ pub fn connection_colour(dark: bool) -> egui::Color32 {
 /// The ring round a chosen connection point: the orange of a selection.
 pub const CHOSEN_RING: egui::Color32 = egui::Color32::from_rgb(255, 150, 40);
 
+/// The view of `mesh` in `size`; `false` when the graphics card cannot draw it (the
+/// caller paints it then).
 pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
     mesh_view_picking(ui, mesh, size).drawn
 }
@@ -129,6 +128,9 @@ pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
 /// A drag of a connection point itself: the ray through the pointer, the snap point near
 /// it and whether the drag goes on ([`MeshView::point_dragged`]).
 pub type PointDrag = (([f32; 3], [f32; 3]), Option<[f32; 3]>, bool);
+
+/// A drag of the chosen body: where it began and the frame kept meanwhile.
+type BodyGrab = (egui::Pos2, ([f32; 3], [f32; 3]));
 
 /// What [`mesh_view_picking`] did.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -383,7 +385,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     // The body chosen dragged itself (concept v2 F8): where the drag began and the model's
     // bounds then.
     let body_grab_id = id.with("body_grab");
-    let mut body_grab: Option<(egui::Pos2, ([f32; 3], [f32; 3]))> = ui.data(|d| d.get_temp(body_grab_id));
+    let mut body_grab: Option<BodyGrab> = ui.data(|d| d.get_temp(body_grab_id));
     if resp.drag_started() {
         if let Some(at) = resp.interact_pointer_pos() {
             if chosen_at.is_some_and(|s| on_ring(s, at)) {
@@ -444,7 +446,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         Some(g) => ui.data_mut(|d| {
             d.insert_temp(body_grab_id, g);
         }),
-        None => ui.data_mut(|d| d.remove::<(egui::Pos2, ([f32; 3], [f32; 3]))>(body_grab_id)),
+        None => ui.data_mut(|d| d.remove::<BodyGrab>(body_grab_id)),
     }
     match grab {
         Some(g) => ui.data_mut(|d| {
