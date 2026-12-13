@@ -345,6 +345,13 @@ pub fn listed(b: &Body, group: &[String], (filter, search): (Filter, &str), valu
     }
 }
 
+/// Whether body `b` of family `key` is one of its base family as it is: a change of
+/// another body makes the whole list the family's own, this one stays inherited (found in
+/// the walk of f0b50302: the filter "Own" listed the bodies taken over).
+pub fn taken_over(prj: &Project, key: &str, b: &Body) -> bool {
+    families::get(prj, key).is_some_and(|f| !f.parent.is_empty() && families::bodies_of(prj, &f.parent).contains(b))
+}
+
 /// Whether body `b` is hidden while `value` is chosen (its condition says `!value`).
 pub fn hidden_by(b: &Body, value: &str) -> bool {
     b.when.iter().any(|t| t.split('|').all(|x| x == format!("!{value}")))
@@ -504,7 +511,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                     }
                 }
                 let group: &[String] = family_groups.iter().find(|(_, g)| g.key == b.group).map_or(&[], |(_, g)| &g.when);
-                listed(b, group, (filter, &search), value.as_deref(), inherited)
+                listed(b, group, (filter, &search), value.as_deref(), inherited || taken_over(prj, key, b))
             });
         }
         if let (false, Some(v)) = (hidden.is_empty(), value.as_deref()) {

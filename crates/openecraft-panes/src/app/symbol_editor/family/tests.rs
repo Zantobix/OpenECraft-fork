@@ -791,6 +791,17 @@ fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
     take_back(&mut f, &Own::Zero);
     families::define(&mut prj, f).unwrap();
     assert!(differences(&prj, "my.socket").is_empty(), "{:?}", differences(&prj, "my.socket"));
+    // A body of its own list the base has as it is stays inherited; a new one is its own.
+    let mut f = families::get(&prj, "my.socket").unwrap().clone();
+    let mut list = families::bodies_of(&prj, "my.socket").to_vec();
+    assert!(!list.is_empty());
+    let mut pin = openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [2.0; 3] });
+    pin.name = "Earth pin".into();
+    list.push(pin.clone());
+    f.bodies = Some(list.clone());
+    families::define(&mut prj, f).unwrap();
+    assert!(bodies::taken_over(&prj, "my.socket", &list[0]));
+    assert!(!bodies::taken_over(&prj, "my.socket", &pin));
     // A family without a base does nothing differently.
     let root = families::lineage(&prj, "socket.schuko").into_iter().find(|x| x.parent.is_empty()).map(|x| x.key.clone()).unwrap();
     assert!(differences(&prj, &root).is_empty());
