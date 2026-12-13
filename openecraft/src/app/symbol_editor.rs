@@ -235,7 +235,7 @@ impl App {
                     for (i, (icon, title, on, enabled, key, tip)) in tools.into_iter().enumerate() {
                         let r = super::ribbon_ui::large_widget(ui, icon, title, on, enabled, false).on_hover_text(tip);
                         // The key as a small symbol, not in the text (review R43.15).
-                        openecraft_panes::app::ribbon_ui::key_tip(ui, r.rect.right_top() + vec2(-7.0, 7.0), egui::Align2::CENTER_CENTER, key);
+                        tool_badge(ui, r.rect.right_top() + vec2(-7.0, 7.0), key);
                         if r.clicked() && enabled {
                             match (in_model, i) {
                                 (true, 0) => {
@@ -687,8 +687,11 @@ impl App {
                         };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
-                        if se.row != Row::Base && se.canvas.context {
-                            under.extend(pins_around(u, layer, &look, &active_now));
+                        // The connection points around the edited layer; with the elements
+                        // repeated per piece they are those of the base form (drawn as own below).
+                        let pins_grey = if se.row != Row::Base && se.canvas.context { pins_around(u, layer, &look, &active_now) } else { Vec::new() };
+                        if !base_like {
+                            under.extend(pins_grey.iter().cloned());
                         }
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
@@ -715,6 +718,9 @@ impl App {
                                     se.count_under.push((under.len(), l.key.clone(), i));
                                     under.push(q.clone());
                                 }
+                            }
+                            if base_like {
+                                under.extend(pins_grey);
                             }
                             if under.len() > from {
                                 se.peer_from = Some(from);
@@ -1611,8 +1617,10 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(tr("Base of all parameters")).small().weak())).on_hover_text(tr("The common graphics are drawn for every value and every number; what is drawn once per piece is marked in the list at the left (per piece)"));
                     ui.separator();
                     let width = (ui.available_width() - 14.0).max(160.0);
-                    let (card_resp, ()) = card_with(ui, se.row == Row::Base, width, |ui| {
-                        let text = if se.row == Row::Base { RichText::new(tr("Common graphics")).strong() } else { RichText::new(tr("Common graphics")) };
+                    // The elements repeated per piece without a condition are the base form too.
+                    let base_on = se.row == Row::Base || matches!(&se.row, Row::Option(k) if edited.as_ref().is_some_and(|u| u.layers.iter().any(|l| &l.key == k && lay::base_like(l))));
+                    let (card_resp, ()) = card_with(ui, base_on, width, |ui| {
+                        let text = if base_on { RichText::new(tr("Common graphics")).strong() } else { RichText::new(tr("Common graphics")) };
                         ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
                         pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
                     });
@@ -1990,6 +1998,15 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
         });
     });
     true
+}
+
+/// The key of a tool as a small mark at its button (review R43.15), drawn with the ribbon:
+/// windows over it (the help) cover it.
+fn tool_badge(ui: &egui::Ui, pos: egui::Pos2, c: char) {
+    let galley = ui.painter().layout_no_wrap(c.to_string(), egui::FontId::monospace(10.0), ui.visuals().strong_text_color());
+    let r = egui::Align2::CENTER_CENTER.anchor_size(pos, galley.size() + vec2(6.0, 2.0));
+    ui.painter().rect(r, 2.0, ui.visuals().extreme_bg_color, ui.visuals().widgets.active.bg_stroke, egui::StrokeKind::Inside);
+    ui.painter().galley(r.min + vec2(3.0, 1.0), galley, ui.visuals().strong_text_color());
 }
 
 /// The violet frame round the drawing area while a layer is edited (concept v2 0.10).

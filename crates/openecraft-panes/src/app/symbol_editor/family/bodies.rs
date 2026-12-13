@@ -481,7 +481,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
             .iter()
             .map(|(_, g)| {
                 let when = if g.when.is_empty() { tr("always").to_string() } else { condition_text(prj, key, &g.when) };
-                (tr_fmt!("Group {} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect(), Some(g.key.clone()))
+                (format!("{} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect(), Some(g.key.clone()))
             })
             .collect();
         let grouped = |b: &Body| family_groups.iter().any(|(_, g)| g.key == b.group);

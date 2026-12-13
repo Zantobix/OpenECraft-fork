@@ -1451,7 +1451,7 @@ pub fn layer_title(prj: &Project, doc: &Doc, l: &SymbolLayer) -> String {
         (Doc::Family(k), LayerRole::Option) if l.group => {
             let when = lay::shown_condition(&l.when);
             let cond = if when.is_empty() { tr("always").to_string() } else { bodies::condition_text(prj, k, &when) };
-            tr_fmt!("Group {} · {}", l.name, cond)
+            format!("{} · {}", l.name, cond)
         }
         (Doc::Family(k), LayerRole::Option) if l.key.starts_with(lay::WHEN_LAYER) => {
             let when = lay::shown_condition(&l.when);
