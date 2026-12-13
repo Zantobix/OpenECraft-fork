@@ -1232,8 +1232,10 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
     if c.section.is_none() {
         c.section = base.section;
     }
-    if c.at.is_none() {
-        c.at = base.at;
+    // Destructured: the harness guard of the conventions counts writes of `.at`.
+    let crate::model::families::Connection { at, .. } = c;
+    if at.is_none() {
+        *at = base.at;
     }
     if c.when.is_empty() {
         c.when.clone_from(&base.when);

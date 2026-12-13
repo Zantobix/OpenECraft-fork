@@ -105,8 +105,53 @@ impl SymTool {
     ];
 }
 
+/// The level of the editor (concept v2 0.1, review R43.2): how much of the one model of a
+/// family it shows. Switched in the top right corner at any time, nothing lost.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Level {
+    /// A simple symbol: the base form, no conditions, no layers.
+    Basic,
+    /// Layers as a view: a value shows, hides and adds things, changes values of them.
+    #[default]
+    Advanced,
+    /// A condition on every thing and field, groups.
+    Expert,
+}
+
+impl Level {
+    pub const ALL: [Level; 3] = [Level::Basic, Level::Advanced, Level::Expert];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Level::Basic => tr_const!("Basic"),
+            Level::Advanced => tr_const!("Advanced"),
+            Level::Expert => tr_const!("Expert"),
+        }
+    }
+
+    pub fn tip(self) -> &'static str {
+        match self {
+            Level::Basic => tr_const!("A simple symbol: the base form only, without parameters, layers and conditions"),
+            Level::Advanced => tr_const!("Layers: a value of a parameter shows, hides and adds things and changes their settings; what only Expert can say is shown read only"),
+            Level::Expert => tr_const!("A condition on every thing and every setting, groups with a condition, the overview of the conditions"),
+        }
+    }
+}
+
 pub struct SymbolEditor {
     pub open: bool,
+    /// The level shown (concept v2 0.1) and the family or symbol it was raised for when
+    /// opened (raised as far as it needs, never lowered by itself).
+    pub level: Level,
+    pub level_for: String,
+    /// The 3D view is orthographic (concept v2 0.7, review R43.3) instead of in perspective.
+    pub orthographic: bool,
+    /// The tool Connection of the 3D view (concept v2 0.5, review R43.12): a click on the
+    /// model sets a new connection there.
+    pub connection_tool: bool,
+    /// A connection point set with the tool Connection in the schematic symbol of a family:
+    /// its name, for the connection to be added to the family's list.
+    pub new_pin: Option<String>,
     /// The fallback image of the selected part picture is to be chosen (a file dialog).
     pub pick_picture: bool,
     /// The key of a block property whose format is to be edited (the format dialog).
@@ -255,7 +300,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), count_pick: None, connection: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), count_pick: None, connection: None, body_drag: None, zero_pick: false, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1389,6 +1434,12 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let modifiers = ui.input(|i| (i.modifiers.shift, i.modifiers.alt));
     match (se.tool, snapped) {
         _ if navigating => {}
+        // The tool Zero point (O) in 2D as in 3D (concept v2 0.5): the point clicked is the
+        // new zero point of the drawing.
+        (_, Some(q)) if se.zero_pick && clicked => {
+            symlib::move_origin(u, q);
+            se.zero_pick = false;
+        }
         (SymTool::Select | SymTool::Direct, _) => {
             select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked));
             // Asked in the properties for the picked grey element.
@@ -1901,8 +1952,13 @@ pub fn deletes(i: &egui::InputState) -> bool {
 
 pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
     if !u.pins.iter().any(|pin| pin.pos.same(pos)) {
-        u.pins.push(UserPin { pos, label: symlib::next_pin_label(u), internal: false });
+        let label = symlib::next_pin_label(u);
+        u.pins.push(UserPin { pos, label: label.clone(), internal: false });
         se.hit = Some(Hit::Pin(u.pins.len() - 1));
+        // Of a family: a connection of its list too (concept v2 0.5).
+        if matches!(se.doc, family::Doc::Family(_)) {
+            se.new_pin = Some(label);
+        }
     }
 }
 

@@ -76,7 +76,13 @@ fn camera_of(bounds: ([f32; 3], [f32; 3]), turn: (f32, f32, f32), size: egui::Ve
 
 /// [`camera_of`] looking at a point moved by `pan` (mm) from the middle of the model
 /// (review R38.16: the view moved with the middle mouse button, as in the editor).
-fn camera_moved((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f32), pan: [f32; 3], size: egui::Vec2) -> Camera {
+fn camera_moved(bounds: ([f32; 3], [f32; 3]), turn: (f32, f32, f32), pan: [f32; 3], size: egui::Vec2) -> Camera {
+    camera_seen(bounds, turn, pan, size, false)
+}
+
+/// [`camera_moved`], `parallel`: from far away with a long lens, so that the edges of the
+/// model stay parallel (concept v2 5: the view orthographic).
+fn camera_seen((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f32), pan: [f32; 3], size: egui::Vec2, parallel: bool) -> Camera {
     let c = [
         (lo[0] + hi[0]) / 2.0 + pan[0],
         (lo[1] + hi[1]) / 2.0 + pan[1],
@@ -88,7 +94,7 @@ fn camera_moved((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f
         .sqrt()
         .max(1.0)
         / 2.0;
-    let dist = radius * 6.0 + super::gpu3d::NEAR;
+    let dist = radius * if parallel { 200.0 } else { 6.0 } + super::gpu3d::NEAR;
     let (eye, right, up, fwd) = Orbit {
         yaw,
         pitch,
@@ -107,6 +113,15 @@ fn camera_moved((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f
 
 /// The view of `mesh` in `size`; `false` when the graphics card cannot draw it (the
 /// caller paints it then).
+
+/// The colour of a connection point in 3D as in the drawings (concept v2 6.1): red.
+pub fn connection_colour(dark: bool) -> egui::Color32 {
+    if dark { egui::Color32::from_rgb(255, 90, 90) } else { egui::Color32::from_rgb(200, 0, 0) }
+}
+
+/// The ring round a chosen connection point: the orange of a selection.
+pub const CHOSEN_RING: egui::Color32 = egui::Color32::from_rgb(255, 150, 40);
+
 pub fn mesh_view(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2) -> bool {
     mesh_view_picking(ui, mesh, size).drawn
 }
@@ -167,6 +182,8 @@ pub struct Overlay {
     pub points: Vec<([f32; 3], String)>,
     /// The point of [`Overlay::points`] chosen, drawn filled (review R41.2).
     pub chosen_point: Option<usize>,
+    /// The view without perspective (concept v2 5).
+    pub orthographic: bool,
 }
 
 /// Where the model is drawn in the view `rect` and where the view cube `cube` sits: the
@@ -320,7 +337,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let pan_id = id.with("pan");
     let mut pan: [f32; 3] = ui.data(|d| d.get_temp(pan_id)).unwrap_or([0.0; 3]);
     let centre_of = view.center();
-    let cam0 = camera_moved(bounds, (yaw, pitch, zoom), pan, size);
+    let cam0 = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
     // The arrows of the body chosen: from its place, some 60 points long.
     let arrows: Vec<(usize, egui::Pos2, egui::Pos2, f32)> = overlay
         .gizmo
@@ -400,7 +417,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         d.insert_temp(turn, (yaw, pitch, zoom));
         d.insert_temp(pan_id, pan);
     });
-    let cam = camera_moved(bounds, (yaw, pitch, zoom), pan, size);
+    let cam = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
     let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
     // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
     let near = resp.hover_pos().filter(|p| !on_cube(*p) && !overlay.snaps.is_empty()).and_then(|p| {
@@ -455,12 +472,15 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let c = view.center();
     for (i, (q, name)) in overlay.points.iter().enumerate() {
         if let Some((s, _)) = cam.project(c, *q) {
-            let colour = egui::Color32::from_rgb(220, 60, 160);
+            // Concept v2 5 (review R42.4): a red ring with its name in the colour of texts,
+            // filled with an orange ring when chosen, as in the drawings.
+            let colour = connection_colour(ui.visuals().dark_mode);
             if overlay.chosen_point == Some(i) {
                 painter.circle_filled(s, 5.0, colour);
+                painter.circle_stroke(s, 7.0, egui::Stroke::new(2.0, CHOSEN_RING));
             }
             painter.circle_stroke(s, 5.0, egui::Stroke::new(2.0, colour));
-            painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(12.0), colour);
+            painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(12.0), ui.visuals().text_color());
         }
     }
     if let Some(o) = overlay.axes {

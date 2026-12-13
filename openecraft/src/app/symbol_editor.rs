@@ -75,6 +75,17 @@ impl App {
         if !family {
             se.view = View::Schematic;
         }
+        // Concept v2 0.1: opened, the level rises as far as the family needs, never falls
+        // by itself.
+        let doc_key = format!("{:?}", se.doc);
+        if se.level_for != doc_key {
+            se.level = se.level.max(needed_level(prj, &se.doc));
+            se.level_for = doc_key;
+        }
+        // Basic edits the base form only.
+        if se.level == Level::Basic && matches!(se.row, Row::Option(_) | Row::Variant(_)) {
+            se.row = Row::Base;
+        }
         // ------------------------------------------------ ribbon (as the main window's)
         // Tabs of the ribbon (R31.13): Start always, 2D in a drawing, 3D in the 3D view;
         // named as the views of the family are (R35.10: not "Draw" above and "2D" below).
@@ -94,6 +105,15 @@ impl App {
                 if in_3d {
                     ui.selectable_value(&mut tab, 2, tab_title(2));
                 }
+                // The level in the top right corner (concept v2 0.1, review R43.2).
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    for l in Level::ALL.iter().rev() {
+                        if ui.add(egui::Button::selectable(se.level == *l, tr(l.title()))).on_hover_text(tr(l.tip())).clicked() {
+                            se.level = *l;
+                        }
+                    }
+                    ui.weak(tr("Level"));
+                });
             });
             // A narrow window scrolls the ribbon instead of breaking its texts into letters.
             egui::ScrollArea::horizontal().id_salt("symed_ribbon_scroll").show(ui, |ui| { ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend); ui.horizontal_top(|ui| {
@@ -185,9 +205,78 @@ impl App {
             }
             // The drawing tools (in the 3D view there is nothing to draw).
             let drawing_view = se.view != View::Model && se.doc != Doc::None;
+            let in_model = family && se.view == View::Model && se.row != Row::Family;
+            let in_drawing = se.doc != Doc::None && se.view != View::Model && se.row != Row::Family;
+            let has_bodies = match &se.doc {
+                Doc::Family(k) => !families::bodies_of(prj, k).is_empty(),
+                _ => false,
+            };
+            // Concept v2 0.5 (reviews R43.6, R43.12, R43.15): the tools in the tabs 2D and 3D,
+            // the same group at the same place – Select, Move, Zero point, Connection.
+            if (tab == 1 && in_drawing) || (tab == 2 && in_model) {
+                let family_doc = matches!(se.doc, Doc::Family(_));
+                ribbon_group(ui, tr("Tool"), |ui| {
+                    let (select, moving, zero, connection) = if in_model {
+                        (!se.moving && !se.zero_pick && !se.connection_tool, se.moving && !se.zero_pick && !se.connection_tool, se.zero_pick, se.connection_tool)
+                    } else {
+                        let sel = se.tool == SymTool::Select && !se.zero_pick;
+                        (sel && !se.moving, sel && se.moving, se.zero_pick, se.tool == SymTool::Pin)
+                    };
+                    // A connection of a family is set in its schematic symbol and in 3D; the
+                    // plan symbol has its one point where the lines end.
+                    let can_connect = in_model || !family_doc || se.view == View::Schematic;
+                    let tools = [
+                        (Icon::Select, tr("Select"), select, true, 'V', tr("A click chooses an element or a body; dragging the one chosen moves it")),
+                        (Icon::Move, tr("Move"), moving, !in_model || has_bodies, 'M', tr("Shows the arrows of what is chosen: one dragged moves it along x, y or z; dragging it itself moves it too")),
+                        (Icon::SnapCentre, tr("Zero point"), zero, !in_model || has_bodies, 'O', tr("Then click: near a corner, the middle of an edge or a face it snaps there. In 3D it is the point at the face of the wall, in the plan symbol the point on the wall, in the schematic symbol its origin. Over a layer of a value it is the zero point with that value")),
+                        (Icon::Pins, tr("Connection"), connection, can_connect, 'C', tr("A click sets a new connection there and puts it into the list of connections (in 3D on the model, in the schematic symbol on the grid)")),
+                    ];
+                    for (i, (icon, title, on, enabled, key, tip)) in tools.into_iter().enumerate() {
+                        let r = super::ribbon_ui::large_widget(ui, icon, title, on, enabled, false).on_hover_text(tip);
+                        // The key as a small symbol, not in the text (review R43.15).
+                        openecraft_panes::app::ribbon_ui::key_tip(ui, r.rect.right_top() + vec2(-7.0, 7.0), egui::Align2::CENTER_CENTER, key);
+                        if r.clicked() && enabled {
+                            match (in_model, i) {
+                                (true, 0) => {
+                                    se.moving = false;
+                                    se.zero_pick = false;
+                                    se.connection_tool = false;
+                                }
+                                (true, 1) => {
+                                    se.moving = true;
+                                    se.zero_pick = false;
+                                    se.connection_tool = false;
+                                }
+                                (true, 2) => {
+                                    se.zero_pick = !se.zero_pick;
+                                    se.connection_tool = false;
+                                }
+                                (true, _) => {
+                                    se.connection_tool = !se.connection_tool;
+                                    se.zero_pick = false;
+                                }
+                                (false, 0 | 1) => {
+                                    se.set_tool(SymTool::Select);
+                                    se.moving = i == 1;
+                                    se.zero_pick = false;
+                                }
+                                (false, 2) => {
+                                    se.set_tool(SymTool::Select);
+                                    se.zero_pick = !se.zero_pick;
+                                }
+                                (false, _) => {
+                                    se.set_tool(SymTool::Pin);
+                                    se.zero_pick = false;
+                                }
+                            }
+                        }
+                    }
+                });
+            }
             if tab == 2 {
-                // The tools of the bodies of the family (R32.2): the list beside the model
-                // shows them and the settings of the one chosen.
+                // The bodies of the family (R32.2): what is made, copied, deleted, ordered.
+                // Join and Repeat are settings of a body, in its properties only (concept v2
+                // 0.4, review R43.9).
                 let list = match &se.doc {
                     Doc::Family(k) => families::bodies_of(prj, k),
                     _ => &[],
@@ -199,6 +288,8 @@ impl App {
                             se.body_op = Some(bodies::BodyOp::Add(kind));
                         }
                     }
+                });
+                ribbon_group(ui, tr("Arrange"), |ui| {
                     if super::ribbon_ui::large_widget(ui, Icon::Delete, tr("Delete"), false, chosen.is_some(), false).clicked() {
                         se.body_op = chosen.map(bodies::BodyOp::Remove);
                     }
@@ -214,41 +305,33 @@ impl App {
                         }
                     });
                 });
-                let body = chosen.and_then(|i| list.get(i));
-                ribbon_group(ui, tr("Join"), |ui| {
+                ribbon_group(ui, tr("View"), |ui| {
                     ui.vertical(|ui| {
-                        for (j, name) in [(openecraft_parts::bodies::Join::Union, tr("Add")), (openecraft_parts::bodies::Join::Difference, tr("Cut away")), (openecraft_parts::bodies::Join::Intersection, tr("Keep the common part"))] {
-                            if ui.add_enabled(body.is_some(), egui::Button::selectable(body.is_some_and(|b| b.join == j), name)).clicked() {
-                                se.body_op = chosen.map(|i| bodies::BodyOp::Join(i, j));
-                            }
+                        // Concept v2 0.7 (review R43.3).
+                        if ui.add(egui::Button::selectable(!se.orthographic, tr("Perspective"))).on_hover_text(tr("The 3D view in perspective")).clicked() {
+                            se.orthographic = false;
                         }
-                    });
-                });
-                ribbon_group(ui, tr("Repeat"), |ui| {
-                    ui.vertical(|ui| {
-                        for (r, name) in [(bodies::Repeat::Once, tr("Once")), (bodies::Repeat::PerCount, tr("Once per number")), (bodies::Repeat::Grows, tr("Grows with the number")), (bodies::Repeat::After, tr("After the pieces"))] {
-                            if ui.add_enabled(body.is_some(), egui::Button::selectable(body.is_some_and(|b| bodies::repeat_of(b) == r), name)).clicked() {
-                                se.body_op = chosen.map(|i| bodies::BodyOp::Repeat(i, r));
-                            }
+                        if ui.add(egui::Button::selectable(se.orthographic, tr("Orthographic"))).on_hover_text(tr("The 3D view without perspective: from the front or the side of the cube clicked, all edges parallel")).clicked() {
+                            se.orthographic = true;
                         }
                     });
                 });
             }
             if tab == 1 {
             ribbon_group(ui, tr("Draw"), |ui| {
-                // Review R41.15: a family's connection points are placed by themselves, no tool.
-                let family_doc = matches!(se.doc, Doc::Family(_));
-                for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !(family_doc && *t == SymTool::Pin)) {
-                    let tip = match t.key() {
-                        Some((_, k)) => format!("{} ({k})", tr(tip)),
-                        None => tr(tip).to_string(),
-                    };
-                    if super::ribbon_ui::large_widget(ui, t.icon(), &tool_title(label), se.tool == t, drawing_view, false).on_hover_text(tip).clicked() && drawing_view {
+                // The tool Connection is in the group Tool (concept v2 0.5).
+                for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !matches!(t, SymTool::Pin | SymTool::Select)) {
+                    let r = super::ribbon_ui::large_widget(ui, t.icon(), &tool_title(label), se.tool == t, drawing_view, false).on_hover_text(tr(tip));
+                    if let Some((_, k)) = t.key() {
+                        openecraft_panes::app::ribbon_ui::key_tip(ui, r.rect.right_top() + vec2(-7.0, 7.0), egui::Align2::CENTER_CENTER, k.chars().next().unwrap_or(' '));
+                    }
+                    if r.clicked() && drawing_view {
                         se.set_tool(t);
+                        se.zero_pick = false;
                     }
                 }
                 ui.vertical(|ui| {
-                    for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large() && !(family_doc && *t == SymTool::Pin)) {
+                    for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large()) {
                         if ui.add_enabled(drawing_view, egui::Button::selectable(se.tool == t, tool_title(label))).on_hover_text(tr(tip)).clicked() {
                             se.set_tool(t);
                         }
@@ -258,36 +341,10 @@ impl App {
             });
             }
             if tab == 0 {
-            // The tools of the drawing area (review R37.12): the same in 2D and 3D where
-            // they mean the same; moving and the zero point are of the 3D model.
-            let in_model = family && se.view == View::Model && se.row != Row::Family;
-            let in_drawing = se.doc != Doc::None && se.view != View::Model && se.row != Row::Family;
-            let has_bodies = match &se.doc {
-                Doc::Family(k) => !families::bodies_of(prj, k).is_empty(),
-                _ => false,
-            };
-            ribbon_group(ui, tr("Tool"), |ui| {
-                let select = if in_model { !se.moving && !se.zero_pick } else { in_drawing && se.tool == SymTool::Select };
-                if super::ribbon_ui::large_widget(ui, Icon::Select, tr("Select"), select, in_model || in_drawing, false).on_hover_text(tr("A click chooses an element or a body, nothing else (V)")).clicked() {
-                    if in_model {
-                        se.moving = false;
-                        se.zero_pick = false;
-                    } else if in_drawing {
-                        se.set_tool(SymTool::Select);
-                    }
-                }
-                if super::ribbon_ui::large_widget(ui, Icon::Move, tr("Move"), in_model && se.moving, in_model && has_bodies, false).on_hover_text(tr("Shows the arrows of the body chosen: drag one to move the body along x, y or z (M). In a drawing the elements chosen are dragged with Select")).clicked() {
-                    se.moving = true;
-                    se.zero_pick = false;
-                }
-                if super::ribbon_ui::large_widget(ui, Icon::SnapCentre, tr("Pick zero point"), in_model && se.zero_pick, in_model && has_bodies, false).on_hover_text(tr("Then click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point); elsewhere the point clicked across the wall, the depth staying as typed. The zero point sits at the face of the wall: it alone sets where the device lies in the wall")).clicked() {
-                    se.zero_pick = !se.zero_pick;
-                }
-            });
             // What the drawing area shows besides what is edited (R37.11, R37.15).
             ribbon_group(ui, tr("Drawing area"), |ui| {
                 ui.vertical(|ui| {
-                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, hatched in yellow, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is hatched in violet and can be chosen")).clicked() {
+                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, grey, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is green and can be chosen")).clicked() {
                         se.canvas.context = !se.canvas.context;
                     }
                     // Review R41.3: also the wall of the plan symbol in 2D.
@@ -409,7 +466,7 @@ impl App {
             Row::Family => family,
             Row::Base => true,
             Row::Variant(k) => vs.iter().any(|v| &v.key == k),
-            Row::Option(k) => os.iter().any(|o| &o.key == k) || k.starts_with(lay::COUNT_ABOVE),
+            Row::Option(k) => os.iter().any(|o| &o.key == k) || k.starts_with(lay::COUNT_ABOVE) || (k.starts_with(lay::WHEN_LAYER) && se.view != View::Model),
         };
         if !valid_row {
             se.row = Row::Base;
@@ -444,7 +501,7 @@ impl App {
             Doc::Family(k) => families::count_of(prj, k).map(|(n, _)| n).zip(families::count_range(prj, k)),
             _ => None,
         };
-        let side = se.side_width.clamp(260.0, (ui.available_width() * 0.6).max(260.0));
+        let side = if se.level == Level::Basic { 260.0 } else { se.side_width.clamp(260.0, (ui.available_width() * 0.6).max(260.0)) };
         // The width is shared out once: a drawing taking what is left would widen a
         // floating window a little every frame.
         // The pane at the left (R33.7): the bodies of the 3D model, the elements of a drawing.
@@ -555,8 +612,8 @@ impl App {
                     (Some(u), View::Plan | View::Schematic) => {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
-                            edited_state(ui, se, (&vs, &os));
                         });
+                        let moded = mode_bar(ui, se, (&vs, &os));
                         let layer = layer_of(u, &se.row, &look);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
@@ -568,7 +625,7 @@ impl App {
                                 if !se.canvas.context {
                                     ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)"));
                                 } else if variants {
-                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a hatched element"));
+                                    ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
                                 }
                                 let hidden = option.map_or(0, |i| u.layers[i].hides.len());
                                 if hidden > 0 {
@@ -627,9 +684,16 @@ impl App {
                         });
                         let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         se.changed_from = own;
-                        on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts));
+                        let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
+                        if moded {
+                            mode_frame(ui, area);
+                        }
                         se.changed_from = None;
                         se.count_under.clear();
+                        // A pin drawn in a drawing of a family is a connection of its list too.
+                        if let Some(name) = se.new_pin.take() {
+                            edits.push(Edit::AddConnection(name, None));
+                        }
                         // An element of a layer of the number clicked (R41.4): edited there.
                         if let Some((key, i)) = se.count_pick.take() {
                             if let Some(n) = lay::count_above(&key) {
@@ -669,7 +733,7 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a hatched element: change it in this value · the legend below names the marks · the preview shows the result"));
+                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a grey element: change it in this value · the legend below names the marks · the preview shows the result"));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -691,7 +755,6 @@ impl App {
                         let shown = se.canvas.mounting;
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
-                            edited_state(ui, se, (&vs, &os));
                             if let Some(r) = reference.filter(|_| shown) {
                                 let what = match r {
                                     openecraft_core::parts::reference::Reference::Rail => tr("Mounting rail TS35, as in the panel layout"),
@@ -700,6 +763,7 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
+                        let moded = mode_bar(ui, se, (&vs, &os));
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -729,7 +793,7 @@ impl App {
                                         axes: se.zero_pick.then_some([0.0; 3]),
                                         // Also while a connection point is chosen: dragged itself it
                                         // snaps to them (review R42.1).
-                                        snaps: if se.zero_pick || se.connection.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
+                                        snaps: if se.zero_pick || se.connection_tool || se.connection.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
                                         // The arrows of a body only with the tool Move (R36.9); of a
                                         // connection point chosen always (review R41.2: it is only moved).
                                         gizmo: match se.connection {
@@ -741,10 +805,13 @@ impl App {
                                         // The wall and the rail always seen through (R37.15, R37.16).
                                         see_through: SEEN_THROUGH.to_vec(),
                                         // Fitted to the device, not to the wall (R38.7).
-                                        frame: Some(mesh.bounds()),
+                                        // and kept while the values change (concept v2 5: view
+                                        // and zoom stay), grown only when the model outgrows it.
+                                        frame: Some(kept_frame(ui.ctx(), k, mesh.bounds())),
                                         // The connections of the family, each with its point (R39.1, R41.15).
                                         points: points.iter().map(|(_, n, q)| (*q, n.clone())).collect(),
                                         chosen_point: se.connection.and_then(|c| points.iter().position(|(i, _, _)| *i == c)),
+                                        orthographic: se.orthographic,
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
@@ -770,6 +837,9 @@ impl App {
                                 }
                                 let corner = ui.cursor().min;
                                 let view = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
+                                if moded {
+                                    mode_frame(ui, egui::Rect::from_min_size(corner, size));
+                                }
                                 // The menu of the tool Pick zero point (R38.2): picked on the
                                 // model or typed with an offset, over the top left of the view.
                                 if let (true, Some(k)) = (se.zero_pick, family_key.as_deref()) {
@@ -859,7 +929,15 @@ impl App {
                                     se.body = None;
                                     se.left_closed = false;
                                 } else if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
-                                    match (view.snapped, bodies::picked(prj, k, (&look, &active), ray, drawn_only)) {
+                                    let hit = bodies::picked(prj, k, (&look, &active), ray, drawn_only);
+                                    if se.connection_tool {
+                                        // The tool Connection (C): a new connection where the model is clicked.
+                                        let zero = families::zero_of(prj, k);
+                                        if let Some(at) = view.snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or(hit.map(|(_, at)| at)) {
+                                            edits.push(Edit::AddConnection(next_connection_name(prj, k), Some(at)));
+                                        }
+                                    } else {
+                                    match (view.snapped, hit) {
                                         // Snapped: the point as it is (R34.1), in the coordinates of the bodies.
                                         (Some(q), _) if se.zero_pick => {
                                             if let Some(f) = families::get(prj, k) {
@@ -885,6 +963,7 @@ impl App {
                                             se.body = None;
                                             se.connection = None;
                                         }
+                                    }
                                     }
                                 }
                             }
@@ -915,6 +994,20 @@ impl App {
                 }
             });
             if se.doc == Doc::None {
+                return;
+            }
+            // Basic (concept v2 0.1): no parameters, only a card that leads to Advanced.
+            if se.level == Level::Basic {
+                ui.vertical(|ui| {
+                    ui.set_width(side.min(260.0));
+                    egui::Frame::group(ui.style()).show(ui, |ui| {
+                        ui.label(RichText::new(tr("Parameters?")).strong());
+                        ui.add(egui::Label::new(tr("A simple symbol has none. With parameters (number of pieces, mounting, degree of protection …) a value shows, hides or changes things: that is the level Advanced.")).wrap());
+                        if ui.button(tr("Switch to Advanced")).clicked() {
+                            se.level = Level::Advanced;
+                        }
+                    });
+                });
                 return;
             }
             // The edge of the panel at the right: dragged, it widens or narrows it.
@@ -1033,10 +1126,29 @@ impl App {
                 }
                 // What is added or deleted (R33.11): a parameter of a kind, or of a symbol
                 // without a family a variant or an option as before.
+                // The number of pieces from–to: a property of the family of its own, above
+                // its parameters (concept v2 0.2).
+                if let (true, Doc::Family(k)) = (family, &se.doc) {
+                    let (min, max) = families::pieces(prj, k);
+                    let (mut lo, mut hi) = (min, max);
+                    egui::Frame::group(ui.style()).show(ui, |ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(tr("Number of pieces")).strong()).on_hover_text(tr("How many pieces a device of the family can have (the outlets of a socket outlet): each number is a variant; bodies and elements are repeated per piece in their properties"));
+                            ui.label(tr("from"));
+                            ui.add(egui::DragValue::new(&mut lo).range(1..=99).clamp_existing_to_range(false));
+                            ui.label(tr("to"));
+                            ui.add(egui::DragValue::new(&mut hi).range(1..=99).clamp_existing_to_range(false));
+                        });
+                    });
+                    if (lo, hi) != (min, max) {
+                        edits.push(Edit::Pieces(lo, hi.max(lo)));
+                    }
+                    ui.add_space(4.0);
+                }
                 ui.horizontal_wrapped(|ui| {
                     if family {
                         ui.menu_button(tr("New parameter"), |ui| {
-                            for kind in NewParameter::ALL {
+                            for kind in NewParameter::ALL.into_iter().filter(|k| *k != NewParameter::Count) {
                                 if ui.button(tr(kind.title())).on_hover_text(tr(kind.hint())).clicked() {
                                     edits.push(Edit::AddParameter(kind));
                                     ui.close();
@@ -1843,14 +1955,38 @@ fn blank(u: &UserSymbol) -> bool {
     u.prims.is_empty() && u.pins.is_empty() && u.layers.iter().all(|l| l.prims.is_empty() && l.pins.is_empty())
 }
 
-/// What the drawing area says beside its name (review R37.10): the value or variant
-/// edited, else that the base configuration is.
-fn edited_state(ui: &mut egui::Ui, se: &SymbolEditor, (vs, os): (&[Member], &[Member])) {
-    ui.separator();
-    match row_title(&se.row, (vs, os)) {
-        Some(what) => ui.weak(tr_fmt!("Edited: {}", what)),
-        None => ui.weak(tr("Edited: the base configuration")),
+/// The bar over the drawing area that says which layer is edited (concept v2 0.1, 0.10:
+/// violet, not to be overlooked): "Layer: IP55 · new things and changes apply only with
+/// IP55" with a button back to the base form; over the base form a quiet line. Basic shows
+/// none. Gives whether a layer is edited (the drawing area gets a violet frame then).
+fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member])) -> bool {
+    if se.level == Level::Basic {
+        return false;
+    }
+    let Some(what) = row_title(&se.row, (vs, os)) else {
+        ui.weak(tr("Base form · applies to all values"));
+        return false;
     };
+    let [r, g, b] = marks::MODE;
+    let violet = egui::Color32::from_rgb(r, g, b);
+    egui::Frame::NONE.fill(violet.gamma_multiply(0.22)).stroke(egui::Stroke::new(1.0, violet)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(8, 3)).show(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(tr_fmt!("Layer: {}", what)).strong().color(violet));
+            ui.label(tr_fmt!("New things and changes apply only with {}", what));
+            if ui.small_button(tr("Back to the base form")).on_hover_text(tr("Edits the base form again: what is drawn then applies to all values")).clicked() {
+                se.row = Row::Base;
+                se.set_selection(Vec::new());
+                se.body = None;
+            }
+        });
+    });
+    true
+}
+
+/// The violet frame round the drawing area while a layer is edited (concept v2 0.10).
+fn mode_frame(ui: &egui::Ui, rect: egui::Rect) {
+    let [r, g, b] = marks::MODE;
+    ui.painter().rect_stroke(rect.expand(1.0), 2.0, egui::Stroke::new(2.0, egui::Color32::from_rgb(r, g, b)), egui::StrokeKind::Outside);
 }
 
 /// Does what a tab menu asked of the preview (R36.3): float it, dock it at a side, close
@@ -2037,3 +2173,13 @@ impl App {
 
 #[cfg(test)]
 mod tests;
+
+/// The part of space the 3D view of family `key` is fitted to: what it was fitted to
+/// before, grown by `bounds` (concept v2 5: the view stays while the values change).
+fn kept_frame(ctx: &egui::Context, key: &str, bounds: ([f32; 3], [f32; 3])) -> ([f32; 3], [f32; 3]) {
+    let id = egui::Id::unique("symbol_editor_frame").with(key);
+    let kept: Option<([f32; 3], [f32; 3])> = ctx.data(|d| d.get_temp(id));
+    let frame = kept.map_or(bounds, |(lo, hi)| (std::array::from_fn(|i| lo[i].min(bounds.0[i])), std::array::from_fn(|i| hi[i].max(bounds.1[i]))));
+    ctx.data_mut(|d| d.insert_temp(id, frame));
+    frame
+}

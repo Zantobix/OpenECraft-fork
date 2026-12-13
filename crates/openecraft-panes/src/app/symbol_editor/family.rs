@@ -525,6 +525,12 @@ pub enum Edit {
     SideBySide(bool),
     /// The settings of a drawing of the family changed in its overview (R37.13).
     Drawing(Drawing, Box<UserSymbol>),
+    /// A connection more (the tool Connection, concept v2 0.5): its name and its point on
+    /// the 3D model (none: where it lies by itself).
+    AddConnection(String, Option<[f32; 3]>),
+    /// The number of pieces of the family from–to (concept v2 0.2: a property of the
+    /// family, not a parameter).
+    Pieces(u32, u32),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -938,7 +944,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             }
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
                 ui.label(RichText::new(tr("Properties of the body")).strong());
-                bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), edits);
+                bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level == crate::app::symbol_editor::Level::Expert, edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
@@ -1167,6 +1173,49 @@ pub fn model_row(prj: &Project, doc: &Doc) -> Row {
     }
 }
 
+/// A name for a new connection of family `key`: the next free number.
+pub fn next_connection_name(prj: &Project, key: &str) -> String {
+    let list = families::connections_of(prj, key);
+    (1..).map(|n: u32| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default()
+}
+
+/// The level family or symbol `doc` needs to be shown without anything read only (concept
+/// v2 0.1): Expert for conditions with "or", several terms, constants or groups; Advanced
+/// for parameters, a number of pieces or conditions of one value; else Basic.
+pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Level {
+    use crate::app::symbol_editor::Level;
+    let expert_terms = |when: &[String], constants: &[String]| {
+        let shown = lay::shown_condition(when);
+        shown.len() > 1 || shown.iter().any(|t| t.contains('|') || constants.iter().any(|c| t.trim_start_matches('!') == c))
+    };
+    match doc {
+        Doc::Symbol(k) => match prj.symbols.iter().find(|u| &u.key == k) {
+            Some(u) if u.layers.iter().any(|l| l.group || l.when.len() > 1) => Level::Expert,
+            Some(u) if !u.layers.is_empty() => Level::Advanced,
+            _ => Level::Basic,
+        },
+        Doc::Family(k) => {
+            let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| f.constants.keys().cloned()).collect();
+            let bodies = families::bodies_of(prj, k);
+            let drawings: Vec<UserSymbol> = [View::Plan, View::Schematic].into_iter().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
+            let f = families::get(prj, k);
+            let expert = !families::body_groups(prj, k).is_empty()
+                || bodies.iter().any(|b| expert_terms(&b.when, &constants) || b.changes.iter().any(|c| expert_terms(&c.when, &constants)))
+                || drawings.iter().any(|u| u.layers.iter().any(|l| l.group || expert_terms(&l.when, &constants)))
+                || families::connections_of(prj, k).iter().any(|c| !c.when.is_empty())
+                || f.is_some_and(|f| f.zero_at.iter().any(|z| expert_terms(&z.when, &constants)));
+            if expert {
+                Level::Expert
+            } else if !families::options(prj, k).is_empty() || families::pieces(prj, k).1 > 1 || families::variants(prj, k).len() > 1 || bodies.iter().any(|b| !b.when.is_empty()) {
+                Level::Advanced
+            } else {
+                Level::Basic
+            }
+        }
+        Doc::None => Level::Basic,
+    }
+}
+
 /// The value or variant row `row` edits, in words (review R37.10: the head of the drawing
 /// area and the line of the preview say what is edited); none for the base configuration.
 pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> {
@@ -1195,8 +1244,8 @@ pub fn marks_of(p: Preview) -> [Option<Mark>; 2] {
 /// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
 pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 4] {
     [
-        (&mut p.derived, tr_const!("Mark inheritance"), Icon::Layer, tr_const!("Marks what comes from other layers or values (hatched in yellow) and what the value changes (hatched in violet)")),
-        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (hatched in turquoise)")),
+        (&mut p.derived, tr_const!("Mark inheritance"), Icon::Layer, tr_const!("Marks what comes from other layers or values (grey) and what the value changes (green)")),
+        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
         (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
     ]
@@ -1440,7 +1489,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 let on = here && sel.contains(&Hit::Pin(i));
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() }));
+                    // Concept v2 5: the red ring of a connection point, as in the 3D list.
+                    ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
                     let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
                     let r = ui.add(egui::Button::selectable(on, name).truncate());
                     if on && reveal {
@@ -1514,6 +1564,65 @@ pub enum ConditionTarget {
 
 /// Element `k` of layer `from` of `u` put under condition `to` (R34.8); gives the row that
 /// edits it there and its index.
+/// How element `k` of layer `layer` of drawing `u` repeats with the number of pieces and,
+/// in Expert, its condition of its own (concept v2 3.2, 3.4); gives the row and index it
+/// has after a change.
+pub fn element_repeat(ui: &mut egui::Ui, u: &mut UserSymbol, layer: Option<usize>, k: usize, expert: bool) -> Option<(Row, usize)> {
+    if layer.is_some_and(|i| u.layers[i].role == LayerRole::Variant) {
+        return None;
+    }
+    let (now, by) = layer.map_or((lay::Repeat::Once, P::default()), |i| lay::repeat_of(&u.layers[i]));
+    let when: Vec<String> = layer.and_then(|i| lay::condition(&u.layers[i])).map(|w| lay::shown_condition(&w)).unwrap_or_default();
+    let step = if now == lay::Repeat::Once { u.layers.iter().find_map(|l| l.repeat.or(l.grow).or(l.after)).unwrap_or(P { x: 5.0, y: 0.0 }) } else { by };
+    let mut to = None;
+    egui::Grid::new("symed_element_repeat").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Repeat")).on_hover_text(tr("How the element follows the number of pieces of the family (set at the top of the pane Parameters)"));
+        ui.vertical(|ui| {
+            for (r, name) in [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))] {
+                if ui.radio(now == r, name).clicked() && now != r {
+                    to = Some((when.clone(), r, step));
+                }
+            }
+        });
+        ui.end_row();
+        if now != lay::Repeat::Once {
+            ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x and y"));
+            let (mut x, mut y) = (by.x, by.y);
+            ui.horizontal(|ui| {
+                let a = ui.add(egui::DragValue::new(&mut x).prefix("x ").speed(0.5)).changed();
+                let b = ui.add(egui::DragValue::new(&mut y).prefix("y ").speed(0.5)).changed();
+                if a || b {
+                    if let Some(i) = layer {
+                        lay::set_repeat(&mut u.layers[i], now, P { x, y });
+                    }
+                }
+            });
+            ui.end_row();
+        }
+        if expert {
+            ui.label(tr("Visible when")).on_hover_text(tr("When the element is drawn: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number"));
+            let id = ui.scope_id().with(("symed_element_when", layer, k));
+            let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| when.join(" "));
+            let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(140.0).hint_text(tr("always")));
+            if r.changed() {
+                ui.data_mut(|d| d.insert_temp(id, text.clone()));
+            }
+            if r.lost_focus() {
+                ui.data_mut(|d| d.remove::<String>(id));
+                let new: Vec<String> = text.split_whitespace().map(String::from).collect();
+                if new != when {
+                    to = Some((new, now, step));
+                }
+            }
+            ui.end_row();
+        }
+    });
+    let (when, r, by) = to?;
+    let (at_layer, at) = lay::set_element_condition(&mut u.prims, &mut u.ids, &mut u.layers, (layer, k), &when, (r, by))?;
+    let row = at_layer.and_then(|t| u.layers.get(t)).map_or(Row::Base, row_of_layer);
+    Some((row, at))
+}
+
 pub fn set_condition(u: &mut UserSymbol, from: Option<usize>, k: usize, to: ConditionTarget) -> Option<(Row, usize)> {
     let mut layers = std::mem::take(&mut u.layers);
     let before = layers.len();
@@ -1662,6 +1771,16 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
             }
             _ => {
                 ui.label(RichText::new(tr("Selected element")).strong());
+                // In the order of what depends on what (concept v2 0.3): the element itself,
+                // then how it repeats, then when it is drawn.
+                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+                if let (Hit::Prim(k), true) = (hit, se.more.is_empty() && k_in(u, layer, hit)) {
+                    if let Some((row, at)) = element_repeat(ui, u, layer, k, se.level == crate::app::symbol_editor::Level::Expert) {
+                        se.row = row;
+                        se.set_selection(vec![Hit::Prim(at)]);
+                        return;
+                    }
+                }
                 // When it is drawn (R34.8): always, from two pieces on, with a value – the
                 // condition of an element, as of a body in 3D.
                 if let (Hit::Prim(k), true) = (hit, se.more.is_empty() && k_in(u, layer, hit)) {
@@ -1696,7 +1815,6 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         }
                     }
                 }
-                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
             }
         }
         return;
@@ -2920,6 +3038,15 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
         }
         Edit::RenameGroup(old, new) => drawings::rename_group(prj, k, &old, &new)?,
         Edit::CountStep2d(which, step) => count_step_2d(prj, k, which, step),
+        Edit::Pieces(min, max) => drawings::set_pieces(prj, k, min, max)?,
+        Edit::AddConnection(name, at) => {
+            let old = families::connections_of(prj, k);
+            let list = families::own_connections(prj, k)?;
+            if !list.iter().any(|c| c.name == name) {
+                list.push(openecraft_core::model::families::Connection { name, at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..Default::default() });
+            }
+            drawings::follow_connections(prj, k, &old)?;
+        }
         Edit::RepeatLayer(which, key, on) => repeat_layer(prj, k, which, &key, on)?,
         Edit::CountStep3d(step) => {
             families::own_bodies(prj, k)?.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);

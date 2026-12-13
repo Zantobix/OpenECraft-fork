@@ -1,7 +1,8 @@
-//! The marks of the symbol editor (review R38.14, R38.17): what a row takes over, what a
-//! value changes and what is repeated per piece are shown by patterns, never by a plain
-//! colour a body or an element could have itself. The same pattern everywhere: the
-//! pictures of the cards, the preview and the drawing area, in 2D and in 3D.
+//! The marks of the symbol editor (concept v2 0.10, F1, F2): what does not belong to the
+//! layer edited is grey and pale, what a value changes is green, the further pieces are
+//! grey and dashed; no stripes. The same everywhere: the pictures of the cards, the
+//! preview and the drawing area, in 2D and in 3D. Violet is the layer edited (its bar and
+//! frame, `MODE`).
 
 use openecraft_core::geom::{p, P, R};
 use openecraft_core::model::SymbolInst;
@@ -9,34 +10,39 @@ use openecraft_core::render::{self, Draw, Ink, VAnchor};
 use openecraft_core::symbols::Prim;
 use openecraft_core::symbols::Anchor;
 use openecraft_i18n::tr_const;
-use openecraft_parts::{Mesh3d, Stripes};
+use openecraft_parts::Mesh3d;
 
 /// A mark of the symbol editor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
-    /// Taken over: what the row edited does not draw itself (other layers, the base
-    /// configuration, base families): grey and yellow striped.
+    /// Not of the layer edited (the base form, other values): grey and pale.
     Inherited,
     /// Changed by the value edited (an element it changes, a body it colours, moves or
-    /// grows): grey hatched in violet.
+    /// grows): green.
     Changed,
-    /// Repeated per piece: the copies of what is drawn once for each piece, grey and
-    /// turquoise striped across.
+    /// Repeated per piece: the copies of what is drawn once for each piece, grey dashed.
     Repeated,
 }
 
-/// The grey of the marks (that of the context of the drawing area, R37.11).
-pub const GREY: [u8; 3] = [128, 130, 134];
+/// The grey of the context (concept v2 6.1).
+pub const GREY: [u8; 3] = [110, 113, 120];
+
+/// The green of what a value changes (concept v2 0.10, F2).
+pub const CHANGED: [u8; 3] = [52, 178, 92];
+
+/// The violet of the layer edited: its bar, the frame of the drawing area, its card
+/// (concept v2 0.10, F2).
+pub const MODE: [u8; 3] = [150, 92, 220];
 
 impl Mark {
     pub const ALL: [Mark; 3] = [Mark::Inherited, Mark::Changed, Mark::Repeated];
 
-    /// The colour of the pattern beside [`GREY`].
+    /// The colour it is drawn in.
     pub fn accent(self) -> [u8; 3] {
         match self {
-            Mark::Inherited => [222, 178, 0],
-            Mark::Changed => [156, 88, 214],
-            Mark::Repeated => [0, 172, 182],
+            Mark::Inherited => GREY,
+            Mark::Changed => CHANGED,
+            Mark::Repeated => [150, 153, 160],
         }
     }
 
@@ -44,18 +50,18 @@ impl Mark {
     /// colours).
     pub fn title(self) -> &'static str {
         match self {
-            Mark::Inherited => tr_const!("taken over"),
+            Mark::Inherited => tr_const!("not of this layer"),
             Mark::Changed => tr_const!("changed by the value"),
-            Mark::Repeated => tr_const!("per piece"),
+            Mark::Repeated => tr_const!("further pieces"),
         }
     }
 
     /// What it means in a tip: where it comes from.
     pub fn tip(self) -> &'static str {
         match self {
-            Mark::Inherited => tr_const!("Taken over from other layers, values or the base family"),
-            Mark::Changed => tr_const!("Taken over and changed by the value edited"),
-            Mark::Repeated => tr_const!("The copies of what is drawn once for each piece, from the second piece on; what is taken over is marked as taken over"),
+            Mark::Inherited => tr_const!("Grey and pale: the base form and other values, seen around what is edited"),
+            Mark::Changed => tr_const!("Green: changed by the value edited (colour, place, size)"),
+            Mark::Repeated => tr_const!("Grey and dashed: the further pieces of what is repeated per piece"),
         }
     }
 
@@ -67,13 +73,6 @@ impl Mark {
             Mark::Changed => [3, 1, 254],
             Mark::Repeated => [254, 3, 1],
         }
-    }
-
-    /// The stripes of the mark on a model whose bands are `period` mm wide (review R39.2:
-    /// all of them diagonal the same way and as wide, only their colour tells them apart).
-    pub fn stripes(self, period: f32) -> Stripes {
-        let n = 3.0_f32.sqrt();
-        Stripes { key: self.key(), dir: [1.0 / n; 3], period, share: 0.5, colors: (self.accent(), GREY) }
     }
 }
 
@@ -93,16 +92,14 @@ pub fn used_in_mesh(mesh: &Mesh3d) -> Vec<Mark> {
     Mark::ALL.into_iter().filter(|m| mesh.colors.iter().any(|c| *c == m.accent() || *c == m.key())).collect()
 }
 
-/// Lays the patterns of the marks over the triangles of their colours in `mesh` (bands
-/// a twelfth of the size of the model wide, at least 2 mm).
+/// Gives the triangles of the colours of the marks in `mesh` the colour each is drawn in
+/// (concept v2 F1: no stripes).
 pub fn striped(mesh: &mut Mesh3d) {
-    if !mesh.colors.iter().any(|c| Mark::ALL.iter().any(|m| m.key() == *c)) {
-        return;
+    for c in &mut mesh.colors {
+        if let Some(m) = Mark::ALL.iter().find(|m| m.key() == *c) {
+            *c = m.accent();
+        }
     }
-    let (lo, hi) = mesh.bounds();
-    let span = (0..3).map(|k| hi[k] - lo[k]).fold(0.0_f32, f32::max);
-    let period = (span / 12.0).max(2.0);
-    mesh.striped(&Mark::ALL.map(|m| m.stripes(period)));
 }
 
 /// Draws through `inner` with the pattern of `mark`: lines broken into grey and coloured
@@ -120,28 +117,32 @@ impl PatternDraw<'_> {
         (6.0 / px).clamp(0.05, 50.0)
     }
 
-    /// The piece of a path from `a` to `b` that starts `s0` along the path: the pattern
-    /// runs on from one piece to the next, so that a curve of short pieces keeps it.
+    /// A line from `a` to `b` in the colour of the mark; the further pieces dashed.
     fn piece(&mut self, a: P, b: P, s0: f32, width: f32) {
         let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
-        let (grey, accent) = (Ink::Color(GREY), Ink::Color(self.mark.accent()));
+        let ink = Ink::Color(self.mark.accent());
         if len <= 1e-6 {
+            return;
+        }
+        if self.mark != Mark::Repeated {
+            self.inner.line(a, b, width, ink, false);
             return;
         }
         let per = self.period();
         let at = |t: f32| p(a.x + (b.x - a.x) * t / len, a.y + (b.y - a.y) * t / len);
-        // Review R39.2: one pattern for all marks, grey and the colour of the mark taking
-        // turns along the line; only the colour tells them apart.
+        // Dashes that run on along a path of short pieces.
         let mut t = 0.0;
         while t < len {
             let k = ((s0 + t) / per + 1e-4).floor();
             let next = ((k + 1.0) * per - s0).min(len);
-            self.inner.line(at(t), at(next), width, if k as i64 % 2 == 0 { accent } else { grey }, false);
+            if k as i64 % 2 == 0 {
+                self.inner.line(at(t), at(next), width, ink, false);
+            }
             t = next;
         }
     }
 
-    /// The pieces of a path through `pts`, the pattern running on along it.
+    /// The pieces of a path through `pts`, the dashes running on along it.
     fn path(&mut self, pts: &[P], width: f32) {
         let mut s = 0.0;
         for w in pts.windows(2) {
@@ -160,7 +161,7 @@ impl Draw for PatternDraw<'_> {
     }
     fn poly(&mut self, pts: &[P], closed: bool, width: f32, _: Ink, fill: bool) {
         if fill {
-            let mut faint = GREY;
+            let mut faint = self.mark.accent();
             faint.iter_mut().for_each(|c| *c = c.saturating_add(70));
             self.inner.poly(pts, closed, 0.0, Ink::Color(faint), true);
         }
@@ -181,7 +182,7 @@ impl Draw for PatternDraw<'_> {
         self.poly(&pts, true, width, ink, fill);
     }
     fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, _: Ink) {
-        self.inner.text(pos, text, size, h, v, Ink::Color(GREY));
+        self.inner.text(pos, text, size, h, v, Ink::Color(self.mark.accent()));
     }
 }
 
@@ -208,17 +209,17 @@ pub fn painted_legend(painter: &egui::Painter, area: egui::Rect, used: &[Mark], 
 }
 
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
-    let [r, g, b] = GREY;
-    painter.rect_filled(rect, 1.0, egui::Color32::from_rgb(r, g, b));
     let [r, g, b] = mark.accent();
     let colour = egui::Color32::from_rgb(r, g, b);
-    let painter = painter.with_clip_rect(rect);
-    let step = 5.0;
-    let mut x = rect.left() - rect.height();
-    while x < rect.right() + rect.height() {
-        // The same diagonal stripes for every mark (review R39.2).
-        painter.line_segment([egui::pos2(x, rect.bottom()), egui::pos2(x + rect.height(), rect.top())], egui::Stroke::new(2.5, colour));
-        x += step;
+    let y = rect.center().y;
+    if mark == Mark::Repeated {
+        let mut x = rect.left();
+        while x < rect.right() {
+            painter.line_segment([egui::pos2(x, y), egui::pos2((x + 4.0).min(rect.right()), y)], egui::Stroke::new(2.5, colour));
+            x += 7.0;
+        }
+    } else {
+        painter.rect_filled(rect.shrink2(egui::vec2(0.0, 2.0)), 2.0, colour);
     }
 }
 

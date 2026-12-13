@@ -371,7 +371,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                 let on = *chosen_point == Some(i);
                 let r = ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    icons::paint(ui.painter(), rect, Icon::Pins, if on { ui.visuals().selection.stroke.color } else { egui::Color32::from_rgb(220, 60, 160) });
+                    ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
                     let resp = ui.add(egui::Button::selectable(on, tr_fmt!("Connection point {}", c.name)).truncate());
                     let state = if c.at.is_some() { tr("moved") } else { tr("placed by itself") };
                     ui.add(egui::Label::new(RichText::new(state).weak().small()).truncate());
@@ -395,7 +395,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
 /// The settings of body `i` of family `key` below the list (R34.8); `look` and `shown`
 /// are what the model shows (where the body lies now).
 /// `row`: the row edited (a value: its change of the colour, R38.13).
-pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), i: usize, (look, shown): (&str, &[String]), edits: &mut Vec<Edit>) {
+pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), i: usize, (look, shown): (&str, &[String]), expert: bool, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
     let Some(b) = bodies.get_mut(i) else { return };
@@ -418,11 +418,11 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
             // condition …), for every value; folded, so that what the value changes comes first.
             ui.add_space(4.0);
             egui::CollapsingHeader::new(tr("All settings of the body (for every value)")).id_salt("symed_body_all").show(ui, |ui| {
-                done |= settings(ui, prj, (key, &prefill), b, &values);
+                done |= settings(ui, prj, (key, &prefill), b, &values, expert);
             });
             done
         }
-        _ => settings(ui, prj, (key, &prefill), b, &values),
+        _ => settings(ui, prj, (key, &prefill), b, &values, expert),
     };
     if changed {
         let mut own = families::editable(f);
@@ -456,12 +456,114 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
             ui.end_row();
         }
     });
+    electrical_settings(ui, prj, key, i, edits);
     if c.at.is_some() && ui.button(tr("Back where it lies by itself")).on_hover_text(tr("The point goes back to the top left of the front of the model")).clicked() {
         if let Some(own) = families::connection_moved(prj, key, i, None) {
             edits.push(Edit::Family(Box::new(own)));
         }
     }
     ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak().small()).wrap());
+}
+
+/// The potentials a connection can have (concept v2 0.3, Mock 47), as the command
+/// `set_family_connection` takes them.
+pub const POTENTIALS: [(&str, &str); 9] = [("", "free"), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", "control"), ("data", "data")];
+
+/// Family `key` with connection `i` of its own list changed by `change`.
+pub fn connection_changed(prj: &Project, key: &str, i: usize, change: impl FnOnce(&mut openecraft_core::model::families::Connection)) -> Option<DeviceFamily> {
+    let mut own = families::editable(families::get(prj, key)?);
+    let mut list = families::own_connection_list(prj, key);
+    change(list.get_mut(i)?);
+    own.connections = list;
+    Some(own)
+}
+
+/// Where the field `field` of connection `name` of family `key` comes from: `None` its
+/// own value (or none at all), else the name of the base family it inherits it from.
+pub fn inherited_from(prj: &Project, key: &str, name: &str, field: &str) -> Option<String> {
+    let origin = families::connection_origin(prj, key, name);
+    origin.get(field).filter(|k| k.as_str() != key).map(|k| families::get(prj, k).map_or_else(|| k.clone(), |f| families::translated(&f.name)))
+}
+
+/// The electrical properties of connection `i` of family `key` (concept v2 0.3, Mock 47):
+/// potential, direction, voltage (only of L, N and control) and cross section (not of data),
+/// each taken from the base family until set here ("own value", back with ↺).
+pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
+    let Some(c) = families::connections_of(prj, key).into_iter().nth(i) else { return };
+    let own = families::own_connection_list(prj, key).into_iter().nth(i).unwrap_or_default();
+    // The mark of a field: inherited (grey, from where) or an own value over the base's (↺).
+    let mark = |ui: &mut egui::Ui, field: &str, set: bool, edits: &mut Vec<Edit>, reset: &dyn Fn(&mut openecraft_core::model::families::Connection)| {
+        let has_base = families::lineage(prj, key).iter().skip(1).any(|f| f.connections.iter().any(|b| b.name == c.name));
+        if !set {
+            if let Some(from) = inherited_from(prj, key, &c.name, field) {
+                ui.label(RichText::new(tr_fmt!("from {}", from)).weak().small());
+            }
+        } else if has_base {
+            ui.label(RichText::new(tr("own value")).small().color(egui::Color32::from_rgb(52, 178, 92)));
+            if openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked() {
+                if let Some(f) = connection_changed(prj, key, i, |c| reset(c)) {
+                    edits.push(Edit::Family(Box::new(f)));
+                }
+            }
+        }
+    };
+    ui.add_space(4.0);
+    ui.label(RichText::new(tr("Electrical")).strong());
+    egui::Grid::new("symed_connection_electrical").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Potential"));
+        ui.horizontal(|ui| {
+            let shown = POTENTIALS.iter().find(|(k, _)| *k == c.potential).map_or(c.potential.clone(), |(_, t)| tr(t).to_string());
+            egui::ComboBox::from_id_salt("symed_potential").selected_text(shown).show_ui(ui, |ui| {
+                for (k, t) in POTENTIALS {
+                    if ui.selectable_label(c.potential == k, tr(t)).clicked() {
+                        if let Some(f) = connection_changed(prj, key, i, |c| c.potential = k.into()) {
+                            edits.push(Edit::Family(Box::new(f)));
+                        }
+                    }
+                }
+            });
+            mark(ui, "potential", !own.potential.is_empty(), edits, &|c| c.potential.clear());
+        });
+        ui.end_row();
+        ui.label(tr("Direction"));
+        ui.horizontal(|ui| {
+            for (k, t) in [("in", tr("Input")), ("out", tr("Output")), ("through", tr("Through"))] {
+                if ui.radio(c.direction == k, t).clicked() {
+                    if let Some(f) = connection_changed(prj, key, i, |c| c.direction = k.into()) {
+                        edits.push(Edit::Family(Box::new(f)));
+                    }
+                }
+            }
+            mark(ui, "direction", !own.direction.is_empty(), edits, &|c| c.direction.clear());
+        });
+        ui.end_row();
+        if matches!(c.potential.as_str(), "L" | "L1" | "L2" | "L3" | "N" | "control") {
+            ui.label(tr("Voltage (V)"));
+            ui.horizontal(|ui| {
+                let mut v = c.voltage.unwrap_or(0.0);
+                if ui.add(egui::DragValue::new(&mut v).range(0.0..=1000.0).speed(1.0).clamp_existing_to_range(false)).changed() {
+                    if let Some(f) = connection_changed(prj, key, i, |c| c.voltage = Some(v)) {
+                        edits.push(Edit::Family(Box::new(f)));
+                    }
+                }
+                mark(ui, "voltage", own.voltage.is_some(), edits, &|c| c.voltage = None);
+            });
+            ui.end_row();
+        }
+        if c.potential != "data" {
+            ui.label(tr("Cross section (mm²)"));
+            ui.horizontal(|ui| {
+                let mut v = c.section.unwrap_or(0.0);
+                if ui.add(egui::DragValue::new(&mut v).range(0.0..=300.0).speed(0.1).clamp_existing_to_range(false)).changed() {
+                    if let Some(f) = connection_changed(prj, key, i, |c| c.section = Some(v)) {
+                        edits.push(Edit::Family(Box::new(f)));
+                    }
+                }
+                mark(ui, "section", own.section.is_some(), edits, &|c| c.section = None);
+            });
+            ui.end_row();
+        }
+    });
 }
 
 /// The names the conditions and numbers of the bodies of family `key` may use: its values
@@ -583,11 +685,15 @@ fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, 
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
 #[allow(clippy::too_many_lines)]
-pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body, values: &openecraft_parts::bodies::Values) -> bool {
+pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body, values: &openecraft_parts::bodies::Values, expert: bool) -> bool {
+    // In the order of what depends on what (concept v2 0.3): Name, Form, Join, Colour (only
+    // added bodies have one), Size, Place, Repeat, Step and Grows (only when repeated),
+    // Conditions (Expert). Settings without effect are left out.
     let mut changed = false;
     let names = known_names(prj, key);
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     let zero = families::zero_of(prj, key);
+    let (_, max) = families::pieces(prj, key);
     egui::Grid::new("symed_body_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Name"));
         // A built-in name in the language shown, as in the list (open point of R34).
@@ -597,6 +703,21 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             changed = true;
         }
         ui.end_row();
+        ui.label(tr("Form"));
+        ui.label(kind_text(&Body { repeat: String::new(), grow: String::new(), shift: String::new(), join: Join::Union, ..b.clone() }));
+        ui.end_row();
+        ui.label(tr("Join")).on_hover_text(tr("How the body is joined to the bodies before it in the list"));
+        ui.vertical(|ui| {
+            for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
+                changed |= ui.radio_value(&mut b.join, j, name).changed();
+            }
+        });
+        ui.end_row();
+        if b.join == Join::Union {
+            ui.label(tr("Colour"));
+            changed |= ui.color_edit_button_srgb(&mut b.color).changed();
+            ui.end_row();
+        }
         match &mut b.shape {
             Shape::Box { size } => {
                 ui.label(tr("Size (mm)")).on_hover_text(tr("Width, height, depth; none below zero"));
@@ -642,50 +763,82 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         ui.label("");
         ui.add(egui::Label::new(RichText::new(tr_fmt!("Lies now at {} / {} / {} mm from the zero point", fmt_mm(now[0]), fmt_mm(now[1]), fmt_mm(now[2]))).weak().small()).wrap());
         ui.end_row();
-        ui.label(tr("Colour"));
-        changed |= ui.color_edit_button_srgb(&mut b.color).changed();
-        ui.end_row();
-        changed |= changes_list(ui, prj, (key, prefill), b);
-        ui.label(tr("Condition")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
-        let mut when = b.when.join(" ");
-        ui.horizontal(|ui| {
-            if ui.add(egui::TextEdit::singleline(&mut when).desired_width(120.0).hint_text(tr("always"))).changed() {
-                b.when = when.split_whitespace().map(String::from).collect();
-                changed = true;
+        // Repeat: one choice (concept v2 0.4: only here, no more in the ribbon); its fields
+        // only where they matter.
+        let how = repeat_of(b);
+        ui.label(tr("Repeat")).on_hover_text(tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"));
+        ui.vertical(|ui| {
+            for (r, name, tip) in [
+                (Repeat::Once, tr("Once"), tr("The body is there once")),
+                (Repeat::PerCount, tr("Per piece"), tr("Once per piece, each moved by the step")),
+                (Repeat::Grows, tr("Grows with"), tr("Once, longer by a step for each further piece: a frame around all pieces")),
+                (Repeat::After, tr("After the pieces"), tr("Once, moved on by a step for each piece: beside the pieces")),
+            ] {
+                if ui.radio(how == r, name).on_hover_text(tip).clicked() && how != r {
+                    let mut list = vec![b.clone()];
+                    apply(&mut list, &BodyOp::Repeat(0, r), Some(0));
+                    *b = list.remove(0);
+                    changed = true;
+                }
             }
-            // The values of the parameters to choose from, instead of typing their keys.
-            if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
-                b.when.retain(|w| *w != t);
-                b.when.push(t);
-                changed = true;
+            if max <= 1 {
+                ui.add(egui::Label::new(RichText::new(tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies.")).weak().small()).wrap());
             }
         });
         ui.end_row();
-        if !b.when.is_empty() {
+        if how != Repeat::Once {
+            match how {
+                Repeat::PerCount => {
+                    ui.label(tr("How many times")).on_hover_text(tr("How many times, e.g. count: once per outlet, each moved by the step"));
+                    changed |= number_field(ui, prj, key, &mut b.repeat, &known);
+                }
+                Repeat::Grows => {
+                    ui.label(tr("Grows by")).on_hover_text(tr("How many steps the body is longer, e.g. count-1: a frame around all outlets"));
+                    changed |= number_field(ui, prj, key, &mut b.grow, &known);
+                }
+                _ => {
+                    // Review R39.18: no field of a body the editor does not show.
+                    ui.label(tr("Moved by steps")).on_hover_text(tr("How many steps the body is moved along, e.g. count: beside the outlets (a surge protection module)"));
+                    changed |= number_field(ui, prj, key, &mut b.shift, &known);
+                }
+            }
+            ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"));
+            ui.horizontal(|ui| changed |= step_fields(ui, b));
+            ui.end_row();
+            for k in 0..3 {
+                show_problems(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
+            }
+        }
+        // Conditions: a field of their own in Expert; in Advanced the layer says when.
+        if expert {
+            ui.label(tr("Visible when")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
+            let mut when = b.when.join(" ");
+            ui.horizontal(|ui| {
+                if ui.add(egui::TextEdit::singleline(&mut when).desired_width(120.0).hint_text(tr("always"))).changed() {
+                    b.when = when.split_whitespace().map(String::from).collect();
+                    changed = true;
+                }
+                // The values of the parameters to choose from, instead of typing their keys.
+                if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
+                    b.when.retain(|w| *w != t);
+                    b.when.push(t);
+                    changed = true;
+                }
+            });
+            ui.end_row();
+            show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
+        } else if !b.when.is_empty() {
+            ui.label(tr("Layer"));
+            ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).wrap()).on_hover_text(tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
+            ui.end_row();
+        }
+        if !b.when.is_empty() && expert {
             ui.label("");
             ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak().small()).wrap());
             ui.end_row();
         }
-        show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
-        ui.label(tr("Join"));
-        ui.vertical(|ui| {
-            for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
-                changed |= ui.radio_value(&mut b.join, j, name).changed();
-            }
-        });
-        ui.end_row();
-        ui.label(tr("Repeat")).on_hover_text(tr("How many times, e.g. count: once per outlet, each moved by the step"));
-        changed |= number_field(ui, prj, key, &mut b.repeat, &known);
-        ui.label(tr("Grows by")).on_hover_text(tr("How many steps the body is longer, e.g. count-1: a frame around all outlets"));
-        changed |= number_field(ui, prj, key, &mut b.grow, &known);
-        // Review R39.18: no field of a body the editor does not show.
-        ui.label(tr("Moved by steps")).on_hover_text(tr("How many steps the body is moved along, e.g. count: beside the outlets (a surge protection module)"));
-        changed |= number_field(ui, prj, key, &mut b.shift, &known);
-        ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"));
-        ui.horizontal(|ui| changed |= step_fields(ui, b));
-        ui.end_row();
-        for k in 0..3 {
-            show_problems(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
+        if expert {
+            changed |= changes_list(ui, prj, (key, prefill), b);
         }
     });
     changed

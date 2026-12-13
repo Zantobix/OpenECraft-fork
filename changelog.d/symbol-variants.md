@@ -226,3 +226,20 @@
 - Symbol editor: a connection point chosen on the 3D model is dragged itself over the
   faces of the model, snapping to their corners and middles, as in the 2D drawings; its
   arrows still move it along one axis and its place can be typed.
+- Symbol editor, levels and conditions (concept v2): the levels *Basic*, *Advanced* and
+  *Expert* at the top right of the ribbon; a violet bar and frame say which layer is
+  edited (*Layer: IP55 · New things and changes apply only with IP55*); the stripes of
+  the marks are gone: other layers grey and pale, what the value changes green, further
+  pieces grey and dashed. The number of pieces from–to is a property of the family at
+  the top of *Parameters* (`set_family_pieces`), no longer a kind of parameter; bodies
+  and elements repeat *Once*, *Per piece*, *Grows with* or *After the pieces* in their
+  properties (the ribbon no longer has *Join* and *Repeat*), which are ordered by what
+  depends on what. Conditions on elements of a drawing (`set_family_element` with
+  `when`, `repeat`, `offset`, `group`), groups with a condition (`set_family_group`), a
+  zero point per value (`set_family_zero`); connections have a potential, direction,
+  voltage and cross section, inherited field by field from the base family, and on a
+  mounting rail their inputs lie at the top and their outputs at the bottom. The tools
+  *Select*, *Move*, *Zero point* and *Connection* (keys V, M, O, C shown as small
+  badges) are at the same place in the tabs *2D* and *3D*; a connection is a red ring
+  with its name in 3D as in 2D; the 3D view is perspective or orthographic and keeps
+  its place while the values change.

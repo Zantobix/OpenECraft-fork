@@ -114,12 +114,12 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
         (m.triangles.len(), c)
     };
     let (n, plain_off) = colours(Preview::default());
-    assert!(plain_off.contains(&Mark::Inherited.accent()), "taken over: striped");
+    assert!(plain_off.contains(&Mark::Inherited.accent()), "taken over: grey");
     let (_, plain) = colours(Preview { derived: false, ..Default::default() });
     assert!(plain.iter().all(|c| *c == always.color));
     let (n2, marked) = colours(Preview { derived: false, repeated: true, ..Default::default() });
-    assert!(n2 > n, "the same pieces, two of the three copies marked by stripes");
-    assert!(marked.contains(&Mark::Repeated.accent()) && marked.contains(&marks::GREY));
+    assert_eq!(n2, n, "the same pieces, two of the three copies marked (concept v2 F1: no stripes)");
+    assert!(marked.contains(&Mark::Repeated.accent()));
     let m = model(&prj, k, ("3", &shown), (&Row::Base, None), Shown::Preview(Preview { derived: false, repeated: true, ..Default::default() })).unwrap();
     // The copies right of the first piece only: x from 3 on.
     let first_x = |c: [u8; 3]| m.triangles.iter().zip(&m.colors).filter(|(_, x)| **x == c).flat_map(|(t, _)| t.iter().map(|i| m.vertices[*i as usize][0])).fold(f32::INFINITY, f32::min);
@@ -396,18 +396,20 @@ fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
     let copy = families::derive(&prj, families::get(&prj, "socket.schuko").unwrap());
     let k = copy.key.clone();
     prj.property_db.families.push(copy);
+    let base: Vec<Connection> = families::connections_of(&prj, &k);
     let own = families::own_connections(&mut prj, &k).unwrap();
     assert_eq!(own.len(), 3);
+    // Concept v2 0.6: a list of its own keeps only the names, every field inherited.
+    assert!(own.iter().all(|c| c.at.is_none()));
     own[0].at = Some([1.0, 2.0, 3.0]);
-    own[1].at = None;
     own.push(Connection { name: "USB".into(), at: Some([0.0; 3]), when: vec!["usb".into()], ..Default::default() });
-    let pe = own[2].at.unwrap();
+    let pe = base[2].at.unwrap();
     let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
     let zero = families::zero_of(&prj, &k);
     let points = families::connection_points(&prj, &choice);
     let at = |q: [f32; 3]| [q[0] - zero[0], q[1] - zero[1], q[2] - zero[2]];
-    // Review R41.15: a connection not placed lies where it is put by itself.
-    let n = families::default_connection_point(&prj, &k, 1);
+    // A point not set is that of the base family.
+    let n = base[1].at.unwrap();
     assert_eq!(points, [("L".to_string(), at([1.0, 2.0, 3.0])), ("N".to_string(), at(n)), ("PE".to_string(), at(pe))], "not chosen left out");
     let names: Vec<String> = families::connections_of(&prj, &k).into_iter().map(|c| c.name).collect();
     // A connection removed stays removed.
