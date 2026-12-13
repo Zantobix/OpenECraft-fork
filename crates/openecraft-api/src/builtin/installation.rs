@@ -63,7 +63,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "device_family",
-        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations, suggested texts and parameters (the variant and each option or group of options as a typed value), every field it holds itself (own); with a variant and options the part, symbols and marks they come to"),
+        help: tr_const!("Shows a device family: its variants and options (those of its base families too), combinations, suggested texts, parameters (the variant and each option or group of options as a typed value), its connections with the family each field comes from, every field it holds itself (own); with a variant and options the part, symbols and marks they come to"),
         params: &[param("family", Kind::Str, FAMILY), optional("variant", Kind::Str, VARIANT), optional("options", Kind::Str, OPTIONS)],
         run: |c, a| device_family(c.project(), a),
     },
@@ -439,6 +439,17 @@ fn device_family(prj: &Project, a: &Args) -> Result<Value, String> {
     out["combinations"] = json!(combinations);
     out["texts"] = json!(families::texts(prj, key));
     out["parameters"] = json!(families::parameters(prj, key));
+    // The connections as the family has them, inherited field by field, and where each field
+    // comes from (concept v2 0.6: what the symbol editor shows as "from …").
+    out["connections"] = json!(families::connections_of(prj, key)
+        .into_iter()
+        .map(|c| {
+            let from = families::connection_origin(prj, key, &c.name);
+            let mut v = serde_json::to_value(&c).unwrap_or(Value::Null);
+            v["from"] = json!(from);
+            v
+        })
+        .collect::<Vec<_>>());
     // Every field the family holds itself, as the project file keeps it (measured in R40:
     // bodies, connections, constants, zero point, mounting and the rest could not be read).
     out["own"] = serde_json::to_value(f).unwrap_or(Value::Null);

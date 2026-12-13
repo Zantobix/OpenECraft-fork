@@ -944,7 +944,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             }
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
                 ui.label(RichText::new(tr("Properties of the body")).strong());
-                bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level == crate::app::symbol_editor::Level::Expert, edits);
+                bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
@@ -1567,7 +1567,7 @@ pub enum ConditionTarget {
 /// How element `k` of layer `layer` of drawing `u` repeats with the number of pieces and,
 /// in Expert, its condition of its own (concept v2 3.2, 3.4); gives the row and index it
 /// has after a change.
-pub fn element_repeat(ui: &mut egui::Ui, u: &mut UserSymbol, layer: Option<usize>, k: usize, expert: bool) -> Option<(Row, usize)> {
+pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut UserSymbol, layer: Option<usize>, k: usize, expert: bool) -> Option<(Row, usize)> {
     if layer.is_some_and(|i| u.layers[i].role == LayerRole::Variant) {
         return None;
     }
@@ -1619,6 +1619,12 @@ pub fn element_repeat(ui: &mut egui::Ui, u: &mut UserSymbol, layer: Option<usize
     });
     let (when, r, by) = to?;
     let (at_layer, at) = lay::set_element_condition(&mut u.prims, &mut u.ids, &mut u.layers, (layer, k), &when, (r, by))?;
+    // A layer of a condition of its own is named by its condition, as the user reads it.
+    if let (Some(t), Doc::Family(key)) = (at_layer, doc) {
+        if u.layers[t].key.starts_with(lay::WHEN_LAYER) {
+            u.layers[t].name = if when.is_empty() { tr("Always").to_string() } else { bodies::condition_text(prj, key, &when) };
+        }
+    }
     let row = at_layer.and_then(|t| u.layers.get(t)).map_or(Row::Base, row_of_layer);
     Some((row, at))
 }
@@ -1785,8 +1791,10 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 // In the order of what depends on what (concept v2 0.3): the element itself,
                 // then how it repeats, then when it is drawn.
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
-                if let (Hit::Prim(k), true) = (hit, se.more.is_empty() && k_in(u, layer, hit)) {
-                    if let Some((row, at)) = element_repeat(ui, u, layer, k, se.level == crate::app::symbol_editor::Level::Expert) {
+                // Basic (concept v2 0.1): the base form only, no repetition and no layers.
+                let basic = se.level == crate::app::symbol_editor::Level::Basic;
+                if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
+                    if let Some((row, at)) = element_repeat(ui, (prj, &se.doc), u, layer, k, se.level == crate::app::symbol_editor::Level::Expert) {
                         se.row = row;
                         se.set_selection(vec![Hit::Prim(at)]);
                         return;
@@ -1794,7 +1802,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 }
                 // When it is drawn (R34.8): always, from two pieces on, with a value – the
                 // condition of an element, as of a body in 3D.
-                if let (Hit::Prim(k), true) = (hit, se.more.is_empty() && k_in(u, layer, hit)) {
+                if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
                     let choices = element_conditions(prj, &se.doc, u);
                     let now = match layer {
                         None => ConditionTarget::Common,
@@ -1803,7 +1811,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     };
                     let mut to = now;
                     ui.horizontal(|ui| {
-                        ui.label(tr("Condition")).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
+                        ui.label(tr("Layer")).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
                         let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
                         egui::ComboBox::from_id_salt("symed_element_condition").width(170.0).truncate().selected_text(current).show_ui(ui, |ui| {
                             for (name, t) in &choices {

@@ -409,7 +409,10 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         let depth = (0..3).map(|k| (c[k] - cam0.eye[k]) * cam0.fwd[k]).sum::<f32>().max(1.0);
         let per = depth / cam0.f;
         let d = now - from;
-        let by: [f32; 3] = std::array::from_fn(|k| cam0.right[k] * d.x * per - cam0.up[k] * d.y * per);
+        let mut by: [f32; 3] = std::array::from_fn(|k| cam0.right[k] * d.x * per - cam0.up[k] * d.y * per);
+        // Along the two axes that face the screen most, not into it (from the front: x and y).
+        let deep = (0..3).max_by(|a, b| cam0.fwd[*a].abs().total_cmp(&cam0.fwd[*b].abs())).unwrap_or(2);
+        by[deep] = 0.0;
         let going = resp.dragged() || ui.input(|i| i.pointer.primary_down());
         body_dragged = Some((by, going));
         if !going {

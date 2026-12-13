@@ -410,7 +410,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
 /// The settings of body `i` of family `key` below the list (R34.8); `look` and `shown`
 /// are what the model shows (where the body lies now).
 /// `row`: the row edited (a value: its change of the colour, R38.13).
-pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), i: usize, (look, shown): (&str, &[String]), expert: bool, edits: &mut Vec<Edit>) {
+pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), i: usize, (look, shown): (&str, &[String]), level: crate::app::symbol_editor::Level, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
     let Some(b) = bodies.get_mut(i) else { return };
@@ -433,11 +433,11 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
             // condition …), for every value; folded, so that what the value changes comes first.
             ui.add_space(4.0);
             egui::CollapsingHeader::new(tr("All settings of the body (for every value)")).id_salt("symed_body_all").show(ui, |ui| {
-                done |= settings(ui, prj, (key, &prefill), b, &values, expert);
+                done |= settings(ui, prj, (key, &prefill), b, &values, level);
             });
             done
         }
-        _ => settings(ui, prj, (key, &prefill), b, &values, expert),
+        _ => settings(ui, prj, (key, &prefill), b, &values, level),
     };
     if changed {
         let mut own = families::editable(f);
@@ -700,7 +700,9 @@ fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, 
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
 #[allow(clippy::too_many_lines)]
-pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body, values: &openecraft_parts::bodies::Values, expert: bool) -> bool {
+pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body, values: &openecraft_parts::bodies::Values, level: crate::app::symbol_editor::Level) -> bool {
+    use crate::app::symbol_editor::Level;
+    let (expert, basic) = (level == Level::Expert, level == Level::Basic);
     // In the order of what depends on what (concept v2 0.3): Name, Form, Join, Colour (only
     // added bodies have one), Size, Place, Repeat, Step and Grows (only when repeated),
     // Conditions (Expert). Settings without effect are left out.
@@ -781,6 +783,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         // Repeat: one choice (concept v2 0.4: only here, no more in the ribbon); its fields
         // only where they matter.
         let how = repeat_of(b);
+        if !basic {
         ui.label(tr("Repeat")).on_hover_text(tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"));
         ui.vertical(|ui| {
             for (r, name, tip) in [
@@ -824,6 +827,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 show_problems(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
             }
         }
+        }
         // Conditions: a field of their own in Expert; in Advanced the layer says when.
         if expert {
             ui.label(tr("Visible when")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
@@ -842,7 +846,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             });
             ui.end_row();
             show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
-        } else if !b.when.is_empty() {
+        } else if !b.when.is_empty() && !basic {
             ui.label(tr("Layer"));
             ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).wrap()).on_hover_text(tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
             ui.end_row();

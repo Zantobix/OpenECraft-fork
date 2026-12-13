@@ -192,3 +192,19 @@ fn concept_v2_settings_are_commands_too() {
     let f = run(&mut s, "set_family_group", json!({ "family": "user.v2", "drawing": "model", "group": "Lid", "remove": true })).unwrap();
     assert!(f.get("groups").is_none() && f["bodies"][0].get("group").is_none(), "{f}");
 }
+
+#[test]
+fn device_family_lists_the_connections_inherited_with_where_each_field_comes_from() {
+    // Found when rebuilding the CEE socket outlet over MCP: a family built on another showed
+    // no connections, so the inherited ones could not be read nor removed.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "B", "key": "user.b", "base": true })).unwrap();
+    run(&mut s, "set_family_connection", json!({ "family": "user.b", "name": "L", "potential": "L", "voltage": "230" })).unwrap();
+    run(&mut s, "new_device_family", json!({ "name": "C", "key": "user.c", "from": "user.b", "build_on": true })).unwrap();
+    let f = run(&mut s, "device_family", json!({ "family": "user.c" })).unwrap();
+    let l = &f["connections"][0];
+    assert_eq!((l["name"].as_str(), l["voltage"].as_f64(), l["from"]["voltage"].as_str()), (Some("L"), Some(230.0), Some("user.b")), "{f}");
+    run(&mut s, "set_family_connection", json!({ "family": "user.c", "name": "L", "voltage": "400" })).unwrap();
+    let f = run(&mut s, "device_family", json!({ "family": "user.c" })).unwrap();
+    assert_eq!((f["connections"][0]["voltage"].as_f64(), f["connections"][0]["from"]["voltage"].as_str()), (Some(400.0), Some("user.c")), "{f}");
+}

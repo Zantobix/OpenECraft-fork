@@ -112,7 +112,7 @@ impl App {
                             se.level = *l;
                         }
                     }
-                    ui.weak(tr("Level"));
+                    ui.weak(tr("Editing level"));
                 });
             });
             // A narrow window scrolls the ribbon instead of breaking its texts into letters.
