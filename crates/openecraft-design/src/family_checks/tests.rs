@@ -42,3 +42,15 @@ fn a_choice_of_exactly_one_without_default_and_a_value_without_effect_are_report
     assert!(all.iter().any(|m| m.contains("has no default")), "{all:?}");
     assert!(all.iter().any(|m| m.contains("no element and no change")), "{all:?}");
 }
+
+#[test]
+fn a_connection_placed_beside_the_3d_model_is_reported() {
+    // Mock 32: "connection outside".
+    let mut prj = project();
+    assert!(!messages(&prj).iter().any(|m| m.contains("outside")));
+    let mut list = families::connections_of(&prj, "my.socket");
+    list[0].at = Some([500.0, 0.0, 0.0]);
+    drawings::own(&mut prj, "my.socket").unwrap().connections = list;
+    let all = problems(&prj);
+    assert!(all.iter().any(|i| i.severity == Severity::Warning && i.message().contains("outside the 3D model")), "{all:?}");
+}

@@ -1,6 +1,7 @@
 //! Checks of the device families of a project (concept v2, Mock 32): a condition that
 //! names no value of the family, two values of one choice that are never chosen
-//! together, a value that changes nothing and a choice of exactly one without a default.
+//! together, a value that changes nothing, a choice of exactly one without a default and
+//! a connection beside the 3D model.
 //! The editor shows them for the family edited, the check `device_families` for all the
 //! project's own families.
 
@@ -89,9 +90,25 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
             v.push(crate::issue!(Severity::Warning, None, "Family {}: the choice {} of exactly one value has no default", family, g));
         }
     }
+    // A connection placed in 3D away from the model (Mock 32: "connection outside").
+    let mut values = families::body_values(prj, &crate::model::families::FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
+    values.insert(families::COUNT_PARAMETER.into(), 1.0);
+    let mesh = openecraft_parts::bodies::mesh(bodies, &values);
+    if !mesh.vertices.is_empty() {
+        let (lo, hi) = mesh.bounds();
+        for (i, c) in families::connections_of(prj, key).iter().enumerate() {
+            let Some(q) = c.at.and_then(|_| families::connection_point(prj, key, i)) else { continue };
+            if (0..3).any(|a| q[a] < lo[a] - OUTSIDE || q[a] > hi[a] + OUTSIDE) {
+                v.push(crate::issue!(Severity::Warning, None, "Family {}: the connection {} lies outside the 3D model", family, c.name));
+            }
+        }
+    }
     v.dedup();
     v
 }
+
+/// How far a connection may lie beside the 3D model (mm).
+const OUTSIDE: f32 = 1.0;
 
 #[cfg(test)]
 mod tests;
