@@ -1434,6 +1434,30 @@ pub fn problems_text(problems: &[openecraft_parts::bodies::Problem]) -> Vec<Stri
 }
 
 /// Shows `problems` in red under a field (rows of the grid).
+/// The first two terms of condition `when` of family `key` that are values of one
+/// parameter of which only one is chosen (Mock 32): the condition never holds.
+pub fn never_true(prj: &Project, key: &str, when: &[String]) -> Option<(usize, usize)> {
+    let os = families::options(prj, key);
+    let together = families::together_groups(prj, key);
+    let group = |t: &str| os.iter().find(|(_, o)| o.key == t).map(|(_, o)| o.group.clone()).filter(|g| !g.is_empty() && !together.contains(g));
+    for x in 0..when.len() {
+        let Some(gx) = group(&when[x]) else { continue };
+        for y in x + 1..when.len() {
+            if when[y] != when[x] && group(&when[y]).as_deref() == Some(gx.as_str()) {
+                return Some((x, y));
+            }
+        }
+    }
+    None
+}
+
+/// Terms `x` and `y` of `when` joined to one: either of them (`x|y`, at the place of `x`).
+pub fn either(when: &mut Vec<String>, x: usize, y: usize) {
+    let joined = format!("{}|{}", when[x], when[y]);
+    when[x] = joined;
+    when.remove(y);
+}
+
 fn show_problems(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
     for m in problems_text(problems) {
         ui.label("");
@@ -1710,6 +1734,18 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             changed |= condition_field(ui, prj, key, ui.scope_id().with("body_when"), &mut b.when);
             ui.end_row();
             show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
+            // Mock 32: two values of one parameter that exclude each other never hold together.
+            if let Some((x, y)) = never_true(prj, key, &b.when) {
+                ui.label("");
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(tr_fmt!("Never true: {} and {} are never chosen together", b.when[x], b.when[y])).color(ui.visuals().warn_fg_color));
+                    if ui.button(tr_fmt!("Either: {}|{}", b.when[x], b.when[y])).on_hover_text(tr("Visible with either of the two values")).clicked() {
+                        either(&mut b.when, x, y);
+                        changed = true;
+                    }
+                });
+                ui.end_row();
+            }
         } else if !b.when.is_empty() && !basic {
             ui.label(tr("Visible when"));
             ui.horizontal(|ui| {

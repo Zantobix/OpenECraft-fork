@@ -672,3 +672,17 @@ fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() 
     assert_eq!(list[0].when, vec!["!ip55".to_string()]);
     assert!(ctx.data(|d| d.get_temp::<crate::app::symbol_editor::family::Toast>(egui::Id::unique("symed_toast"))).is_some());
 }
+
+#[test]
+fn a_condition_of_two_values_of_one_parameter_is_never_true_and_offered_as_either() {
+    // Review R47.25 (Mock 32): IP44 and IP55 are never chosen together; "Either" makes
+    // them one term ip44|ip55. A value with a value of another parameter is fine.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let mut when = vec!["ip44".to_string(), "spd".to_string(), "ip55".to_string()];
+    assert_eq!(never_true(&prj, k, &when), Some((0, 2)));
+    either(&mut when, 0, 2);
+    assert_eq!(when, vec!["ip44|ip55".to_string(), "spd".to_string()]);
+    assert_eq!(never_true(&prj, k, &when), None);
+    assert_eq!(never_true(&prj, k, &["ip44".into(), "spd".into()]), None);
+}

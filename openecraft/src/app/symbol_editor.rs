@@ -1737,6 +1737,9 @@ impl App {
                                 });
                                 // What the layer holds (Mock 44): its elements and changes.
                                 ui.label(RichText::new(family::counts_text(family::layer_counts(prj, &se.doc, edited.as_ref(), &o.key))).weak().small());
+                                if family::without_effect(prj, &se.doc, edited.as_ref(), &o.key) {
+                                    ui.label(RichText::new(tr("No effect yet: nothing is drawn, changed or hidden with this value")).color(ui.visuals().warn_fg_color).small());
+                                }
                                 // Its pictures: the base configuration with this value (R37.12).
                                 let (over, with) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
                                 let part = option_part(prj, &se.doc, o, &over);

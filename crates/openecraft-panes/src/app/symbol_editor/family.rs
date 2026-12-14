@@ -966,6 +966,21 @@ pub fn layer_counts(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str)
 }
 
 /// [`layer_counts`] in words.
+/// Whether value `key` changes nothing of the drawings (Mock 32, review R47.25): no
+/// element, change or hidden element of its own, no body shown or left out with it.
+pub fn without_effect(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str) -> bool {
+    if key.is_empty() || layer_counts(prj, doc, u, key) != (0, 0) {
+        return false;
+    }
+    let names = |when: &[String]| when.iter().any(|t| t.split('|').any(|x| x.trim_start_matches('!') == key));
+    let bodies = match doc {
+        Doc::Family(k) => families::bodies_of(prj, k).iter().any(|b| names(&b.when) || b.changes.iter().any(|c| names(&c.when))),
+        _ => false,
+    };
+    let hides = u.is_some_and(|u| u.layers.iter().any(|l| l.key == key && !l.hides.is_empty()));
+    !bodies && !hides
+}
+
 pub fn counts_text((elements, changes): (usize, usize)) -> String {
     // Mock 28, 44: "6 elements · 1 change", one and more each a sentence of its own.
     let e = if elements == 1 { tr("1 element").to_string() } else { tr_fmt!("{} elements", elements) };

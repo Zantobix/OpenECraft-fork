@@ -1321,3 +1321,18 @@ fn the_overview_of_the_conditions_says_what_a_value_changes() {
     assert_eq!(bodies::changed_fields(&b, "spd"), "place");
     assert_eq!(bodies::changed_fields(&b, "usb"), "");
 }
+
+#[test]
+fn a_value_that_draws_changes_and_hides_nothing_is_without_effect() {
+    // Review R47.25 (Mock 32): the card of a value says when it has no effect yet.
+    let prj = Project::default();
+    let doc = Doc::Family("socket.schuko".into());
+    let mut u = UserSymbol::default();
+    assert!(!without_effect(&prj, &doc, Some(&u), "ip55"), "bodies are shown with IP55");
+    let none = Doc::Symbol("x".into());
+    assert!(without_effect(&prj, &none, Some(&u), "usb"));
+    let e = lay::Element { layer: String::new(), id: String::new(), index: 0 };
+    u.layers.push(SymbolLayer { key: "usb".into(), role: LayerRole::Option, hides: vec![e], ..Default::default() });
+    assert!(!without_effect(&prj, &none, Some(&u), "usb"), "hiding is an effect");
+    assert!(!without_effect(&prj, &none, Some(&u), ""), "the base form is never without effect");
+}
