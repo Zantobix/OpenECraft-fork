@@ -1494,18 +1494,18 @@ pub fn legend_line(ui: &mut egui::Ui) {
         let small = |ui: &mut egui::Ui, t: &str| ui.label(RichText::new(t).small().weak());
         let (r, _) = ui.allocate_exact_size(vec2(14.0, 10.0), Sense::hover());
         ui.painter().rect_stroke(r, 1.0, Stroke::new(1.5, rgb(marks::MODE)), egui::StrokeKind::Inside);
-        small(ui, &tr("layer edited"));
+        small(ui, tr("layer edited"));
         for mark in [Mark::Changed, Mark::Repeated] {
             let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
             marks::swatch(ui.painter(), r, mark);
-            small(ui, &tr(mark.title()));
+            small(ui, tr(mark.title()));
         }
         let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
         ui.painter().circle_stroke(r.center(), 3.5, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(dark)));
-        small(ui, &tr("connection point"));
+        small(ui, tr("connection point"));
         let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
         ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(2.0, rgb(marks::TAKEN)));
-        small(ui, &tr("taken over"));
+        small(ui, tr("taken over"));
     });
 }
 
@@ -1799,7 +1799,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
                 let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
                 let r = ui.add(egui::Button::selectable(on, name).truncate());
-                bodies::tag_chip(ui, &tr("set"), bodies::Tag::Repeat);
+                bodies::tag_chip(ui, tr("set"), bodies::Tag::Repeat);
                 if let Some(with) = &with {
                     bodies::tag_chip(ui, with, bodies::Tag::Changed);
                 }

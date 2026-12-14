@@ -2270,9 +2270,6 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
     edited
 }
 
-/// The key of a tool as a small mark at its button (review R43.15), drawn with the ribbon:
-/// windows over it (the help) cover it.
-
 /// The violet frame round the drawing area while a layer is edited (concept v2 0.10).
 fn mode_frame(ui: &egui::Ui, rect: egui::Rect) {
     let [r, g, b] = marks::MODE;

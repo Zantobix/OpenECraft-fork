@@ -522,7 +522,7 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
         (Icon::ChevronUp, tr("Move up"), BodyOp::Move(i, true)),
         (Icon::ChevronDown, tr("Move down"), BodyOp::Move(i, false)),
     ] {
-        if icons::text_button(ui, icon, &text).clicked() {
+        if icons::text_button(ui, icon, text).clicked() {
             out = Some(op);
             ui.close();
         }
@@ -587,7 +587,7 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
             out = Some(BodyOp::IntoGroup(i, String::new()));
             ui.close();
         }
-        if icons::text_button(ui, Icon::Plus, &tr("New group")).on_hover_text(tr("A new group with this body in it, seen while the value edited is chosen")).clicked() {
+        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A new group with this body in it, seen while the value edited is chosen")).clicked() {
             out = Some(BodyOp::Group(i));
             ui.close();
         }
@@ -806,6 +806,7 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
 /// list grouped by condition with separators, each row with an icon, its name and what
 /// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
 /// of the one chosen are below it ([`body_settings`], R34.8).
+#[allow(clippy::too_many_lines)]
 pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &Row, bool), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let inherited = f.bodies.is_none();
@@ -969,7 +970,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
                     let resp = ui.add(egui::Button::selectable(on, tr_fmt!("Connection point {}", c.name)).truncate());
                     let state = if c.at.is_some() { tr("set") } else { tr("by itself") };
-                    tag_chip(ui, &state, Tag::Repeat);
+                    tag_chip(ui, state, Tag::Repeat);
                     for m in &c.moved {
                         tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &m.when)), Tag::Changed);
                     }
@@ -1251,7 +1252,7 @@ pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
                 super::chain_mark(ui, &from);
             }
         } else if has_base {
-            tag_chip(ui, &tr("own value"), Tag::Taken);
+            tag_chip(ui, tr("own value"), Tag::Taken);
             if openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked() {
                 if let Some(f) = connection_changed(prj, key, i, |c| reset(c)) {
                     edits.push(Edit::Family(Box::new(f)));
@@ -1643,7 +1644,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             ui.label(tr("Visible when"));
             ui.horizontal(|ui| {
                 ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).wrap());
-                super::expert_link(ui, &tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
+                super::expert_link(ui, tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
             });
             ui.end_row();
         }

@@ -917,8 +917,7 @@ fn the_middle_and_the_right_button_move_the_view_of_the_drawing_area() {
     // Review R44.17: the view is moved with the middle button (and the right one), also
     // with a drawing tool and over an element, which stays where it is.
     for (tool, button) in [(SymTool::Select, egui::PointerButton::Middle), (SymTool::Line, egui::PointerButton::Middle), (SymTool::Select, egui::PointerButton::Secondary)] {
-        let mut se = SymbolEditor::default();
-        se.tool = tool;
+        let mut se = SymbolEditor { tool, ..Default::default() };
         let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -10.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: false }], ..Default::default() };
         let before = u.prims.clone();
         canvas_frames(&mut se, &mut u, button_drag(button, egui::pos2(400.0, 280.0), egui::vec2(90.0, 60.0)));
