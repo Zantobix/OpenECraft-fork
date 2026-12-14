@@ -74,6 +74,11 @@ pub struct DeviceFamily {
     /// not take those of its base again).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bodies: Option<Vec<openecraft_parts::bodies::Body>>,
+    /// Without a list of its own: what it changes of the bodies of its base family, body
+    /// by body (concept v2 3.6): a body of the same id or name replaces that body, one
+    /// `hidden` takes it away, the others are added.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub body_overrides: Vec<openecraft_parts::bodies::Body>,
     /// The connections of its devices (reviews R39.1, R39.20): one list of names (L, N, PE)
     /// for the schematic symbol and the 3D model; the connection points of the schematic
     /// symbol carry these names, the 3D model has a point for each here.

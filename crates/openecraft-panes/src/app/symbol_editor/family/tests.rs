@@ -229,7 +229,7 @@ fn the_pieces_are_put_side_by_side_by_a_switch_instead_of_a_step() {
     let mut se = SymbolEditor::default();
     let k = "socket.schuko";
     se.doc = Doc::Family(k.into());
-    assert!(!side_by_side(families::bodies_of(&prj, k)), "the outlets of the socket outlet keep their step of 71 mm");
+    assert!(!side_by_side(&families::bodies_of(&prj, k)), "the outlets of the socket outlet keep their step of 71 mm");
     apply(&mut prj, &mut se, Edit::SideBySide(true)).unwrap();
     let list = families::bodies_of(&prj, k).to_vec();
     assert!(side_by_side(&list));
@@ -237,7 +237,7 @@ fn the_pieces_are_put_side_by_side_by_a_switch_instead_of_a_step() {
     let (lo, hi) = shown(&prj, "2");
     assert!((hi[0] - lo[0] - 160.0).abs() < 0.01, "two frames of 80 mm: {}", hi[0] - lo[0]);
     apply(&mut prj, &mut se, Edit::SideBySide(false)).unwrap();
-    assert!(!side_by_side(families::bodies_of(&prj, k)));
+    assert!(!side_by_side(&families::bodies_of(&prj, k)));
     assert!(families::bodies_of(&prj, k).iter().filter(|b| b.stepped()).all(|b| b.step == [80.0, 0.0, 0.0]));
     let (lo2, hi2) = shown(&prj, "2");
     assert_eq!((lo, hi), (lo2, hi2), "nothing moved");

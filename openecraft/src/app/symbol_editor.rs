@@ -226,7 +226,7 @@ impl App {
                 let family_doc = matches!(se.doc, Doc::Family(_));
                 let list = match &se.doc {
                     Doc::Family(k) => families::bodies_of(prj, k),
-                    _ => &[],
+                    _ => Vec::new(),
                 };
                 let chosen = se.body.filter(|i| *i < list.len());
                 let selected = if in_model { chosen.is_some() } else { se.hit.is_some() };
@@ -1104,7 +1104,7 @@ impl App {
                                                     }
                                                     _ => list[i].at = at,
                                                 }
-                                                own.bodies = Some(list);
+                                                families::put_bodies(prj, &mut own, list);
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -1140,7 +1140,7 @@ impl App {
                                                     }
                                                     _ => list[i].at = at,
                                                 }
-                                                own.bodies = Some(list);
+                                                families::put_bodies(prj, &mut own, list);
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -1413,7 +1413,7 @@ impl App {
                             let in_2d = drawn.iter().any(|u| !repeated_2d(u).is_empty());
                             if max > 1 && (list.iter().any(|b| b.stepped()) || in_2d) {
                                 let side_2d = drawn.iter().all(|u| repeated_2d(u).iter().all(|by| (by.x - family::piece_width_2d(u)).abs() < 1e-3 && by.y.abs() < 1e-3));
-                                let mut on = if list.iter().any(|b| b.stepped()) { side_by_side(list) && side_2d } else { side_2d };
+                                let mut on = if list.iter().any(|b| b.stepped()) { side_by_side(&list) && side_2d } else { side_2d };
                                 if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Each further piece is drawn one piece wide further right, in the schematic symbol, the plan symbol and the 3D model; what grows with the number grows by as much. Switched off, the steps stay as they are and can be set in the properties")).changed() {
                                     edits.push(Edit::SideBySide(on));
                                 }

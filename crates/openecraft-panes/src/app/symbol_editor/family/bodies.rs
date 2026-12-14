@@ -1006,7 +1006,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
     *chosen_body = chosen;
     if changed || new_groups.is_some() {
         let mut own = families::editable(f);
-        own.bodies = Some(bodies);
+        families::put_bodies(prj, &mut own, bodies);
         if let Some(g) = new_groups {
             own.groups = g;
         }
@@ -1122,7 +1122,7 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
         super::toast(ui.ctx(), tr_fmt!("The element now applies in {}", name).to_string(), true);
         b.when = w;
         let mut own = families::editable(f);
-        own.bodies = Some(bodies);
+        families::put_bodies(prj, &mut own, bodies);
         edits.push(Edit::Family(Box::new(own)));
         return;
     }
@@ -1160,7 +1160,7 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     }
     if changed {
         let mut own = families::editable(f);
-        own.bodies = Some(bodies);
+        families::put_bodies(prj, &mut own, bodies);
         edits.push(Edit::Family(Box::new(own)));
     }
 }
@@ -1673,7 +1673,7 @@ pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFa
         }
     }
     let mut own = families::editable(f);
-    own.bodies = Some(list);
+    families::put_bodies(prj, &mut own, list);
     Some(own)
 }
 
@@ -1897,7 +1897,7 @@ pub enum Shown {
 /// as `how` asks while row `row` is edited (the body `chosen` marked on the drawing area),
 /// moved to the family's zero point; `None` without bodies.
 pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Option<openecraft_parts::Mesh3d> {
-    let bodies = families::bodies_of(prj, key);
+    let bodies = &families::bodies_of(prj, key);
     if bodies.is_empty() {
         return None;
     }
@@ -1979,7 +1979,7 @@ pub fn values_for(prj: &Project, key: &str, look: &str, shown: &[String]) -> ope
 pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), drawn: Option<(&Row, Option<usize>)>) -> Option<(usize, [f32; 3])> {
     let zero = families::zero_of(prj, key);
     let from = [from[0] + zero[0], from[1] + zero[1], from[2] + zero[2]];
-    let all = families::bodies_of(prj, key);
+    let all = &families::bodies_of(prj, key);
     let (list, _) = match drawn {
         Some(d) => drawn_bodies(all, d, true),
         None => drawn_bodies(all, (&Row::Base, None), false),
@@ -1993,7 +1993,7 @@ pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from,
 /// bodies drawn only (`drawn`, as [`picked`]).
 pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), drawn: Option<(&Row, Option<usize>)>) -> Vec<([f32; 3], usize)> {
     let zero = families::zero_of(prj, key);
-    let bodies = families::bodies_of(prj, key);
+    let bodies = &families::bodies_of(prj, key);
     let kept: Vec<usize> = match drawn {
         Some(d) => drawn_bodies(bodies, d, true).0.into_iter().map(|(i, _)| i).collect(),
         None => (0..bodies.len()).collect(),
@@ -2017,7 +2017,8 @@ pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
 /// The box around body `i` (one piece of it) in the coordinates of the view (from the zero
 /// point): where a drag on the body takes it (concept v2 F8).
 pub fn chosen_box(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, i): (&Row, usize)) -> Option<([f32; 3], [f32; 3])> {
-    let b = families::bodies_of(prj, key).get(i)?;
+    let all = families::bodies_of(prj, key);
+    let b = all.get(i)?;
     let b = match row {
         Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v),
         _ => b.clone(),

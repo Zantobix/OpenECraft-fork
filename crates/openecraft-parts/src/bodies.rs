@@ -59,6 +59,13 @@ pub struct Body {
     /// Its name in the tree of bodies (e.g. `frame`, `outlet`, `lid`).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// What a family built on its family names it by where it is renamed there (concept v2
+    /// 3.6); empty: its name.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    /// In a family built on another: the body of the base family is not there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
     #[serde(flatten)]
     pub shape: Shape,
     /// Where it starts from the mounting reference (mm).
@@ -108,7 +115,7 @@ pub struct Body {
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new() }
+        Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new() }
     }
 
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).

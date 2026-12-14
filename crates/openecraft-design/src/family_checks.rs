@@ -40,7 +40,7 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     let groups: Vec<_> = families::lineage(prj, key).into_iter().flat_map(|x| x.groups.iter()).collect();
     // Every condition with the name of what it belongs to.
     let mut conditions: Vec<(String, Vec<String>)> = Vec::new();
-    for b in bodies {
+    for b in &bodies {
         conditions.push((b.name.clone(), b.when.clone()));
         for c in &b.changes {
             conditions.push((b.name.clone(), c.when.clone()));
@@ -93,7 +93,7 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     // A connection placed in 3D away from the model (Mock 32: "connection outside").
     let mut values = families::body_values(prj, &crate::model::families::FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
     values.insert(families::COUNT_PARAMETER.into(), 1.0);
-    let mesh = openecraft_parts::bodies::mesh(bodies, &values);
+    let mesh = openecraft_parts::bodies::mesh(&bodies, &values);
     if !mesh.vertices.is_empty() {
         let (lo, hi) = mesh.bounds();
         for (i, c) in families::connections_of(prj, key).iter().enumerate() {

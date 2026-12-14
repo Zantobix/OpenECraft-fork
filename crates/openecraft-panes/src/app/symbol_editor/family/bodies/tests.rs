@@ -303,7 +303,7 @@ fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
     assert!(m.colors.contains(&Mark::Changed.accent()), "the frame hatched");
     assert!(!m.colors.contains(&Mark::Inherited.accent()), "no context");
     // Picked and snapped to like the bodies of the value.
-    let (list, _) = drawn_bodies(families::bodies_of(&prj, k), (&surface, None), true);
+    let (list, _) = drawn_bodies(&families::bodies_of(&prj, k), (&surface, None), true);
     assert_eq!(list.iter().map(|(i, _)| *i).collect::<Vec<_>>(), [0, 2]);
 }
 

@@ -900,3 +900,79 @@ fn families_new(prj: &mut Project) -> String {
     define(prj, f).unwrap();
     "plain".into()
 }
+
+fn body_named(name: &str, x: f32) -> openecraft_parts::bodies::Body {
+    openecraft_parts::bodies::Body { name: name.into(), at: [x, 0.0, 0.0], ..openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [10.0, 10.0, 10.0] }) }
+}
+
+fn base_and_child() -> Project {
+    let mut prj = Project::default();
+    define(&mut prj, DeviceFamily { key: "my.base".into(), name: "Base".into(), bodies: Some(vec![body_named("a", 0.0), body_named("b", 20.0)]), ..Default::default() }).unwrap();
+    define(&mut prj, DeviceFamily { key: "my.child".into(), name: "Child".into(), parent: "my.base".into(), ..Default::default() }).unwrap();
+    prj
+}
+
+fn names_of(prj: &Project, key: &str) -> Vec<String> {
+    bodies_of(prj, key).iter().map(|b| b.name.clone()).collect()
+}
+
+#[test]
+fn a_family_built_on_another_changes_its_bodies_one_by_one_and_takes_the_rest_from_the_base() {
+    // Concept v2 3.6: a body changed in the family built on the base is its own, the
+    // others stay those of the base, also when the base changes them later.
+    let mut prj = base_and_child();
+    let mut list = bodies_of(&prj, "my.child");
+    list[1].color = [255, 0, 0];
+    set_bodies(&mut prj, "my.child", list).unwrap();
+    let f = get(&prj, "my.child").unwrap();
+    assert!(f.bodies.is_none());
+    assert_eq!(f.body_overrides.len(), 1);
+    let mut base = bodies_of(&prj, "my.base");
+    base[0].at = [5.0, 0.0, 0.0];
+    set_bodies(&mut prj, "my.base", base).unwrap();
+    let seen = bodies_of(&prj, "my.child");
+    assert_eq!(seen[0].at, [5.0, 0.0, 0.0], "a change of the base reaches the body taken over");
+    assert_eq!(seen[1].color, [255, 0, 0], "the body changed keeps its own colour");
+}
+
+#[test]
+fn a_body_of_the_base_is_hidden_renamed_or_added_to_without_a_list_of_its_own() {
+    let mut prj = base_and_child();
+    // Hidden.
+    let list = vec![body_named("b", 20.0)];
+    set_bodies(&mut prj, "my.child", list).unwrap();
+    assert_eq!(names_of(&prj, "my.child"), ["b"]);
+    assert!(get(&prj, "my.child").unwrap().body_overrides.iter().any(|b| b.hidden && b.name == "a"));
+    // Renamed and one added.
+    let same = bodies_of(&prj, "my.base");
+    set_bodies(&mut prj, "my.child", same).unwrap();
+    assert!(get(&prj, "my.child").unwrap().body_overrides.is_empty(), "the same bodies as the base change nothing");
+    let mut list = bodies_of(&prj, "my.child");
+    list[1].name = "lid".into();
+    list.push(body_named("c", 40.0));
+    set_bodies(&mut prj, "my.child", list).unwrap();
+    assert_eq!(names_of(&prj, "my.child"), ["a", "lid", "c"]);
+    assert!(get(&prj, "my.child").unwrap().bodies.is_none());
+    // The base moves "b": the renamed body follows nothing of it but keeps its place.
+    let mut base = bodies_of(&prj, "my.base");
+    base.push(body_named("d", 60.0));
+    set_bodies(&mut prj, "my.base", base).unwrap();
+    assert_eq!(names_of(&prj, "my.child"), ["a", "lid", "d", "c"]);
+}
+
+#[test]
+fn bodies_put_in_another_order_or_a_list_of_its_own_from_before_stay_a_list_of_its_own() {
+    let mut prj = base_and_child();
+    let mut list = bodies_of(&prj, "my.child");
+    list.swap(0, 1);
+    set_bodies(&mut prj, "my.child", list).unwrap();
+    let f = get(&prj, "my.child").unwrap();
+    assert!(f.bodies.is_some() && f.body_overrides.is_empty());
+    assert_eq!(names_of(&prj, "my.child"), ["b", "a"]);
+    // A family saved before with a list of its own keeps it.
+    let old: DeviceFamily = serde_json::from_str(r#"{"key":"my.old","name":"Old","parent":"my.base","bodies":[]}"#).unwrap();
+    assert!(old.body_overrides.is_empty());
+    define(&mut prj, old).unwrap();
+    set_bodies(&mut prj, "my.old", vec![body_named("x", 0.0)]).unwrap();
+    assert_eq!(get(&prj, "my.old").unwrap().bodies.as_ref().map(Vec::len), Some(1));
+}

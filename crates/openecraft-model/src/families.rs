@@ -1250,15 +1250,135 @@ pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTre
 
 /// The bodies of the 3D model of family `key` (of it or the nearest base family that
 /// has a list of its own, review R39.13: an own empty list is none).
-pub fn bodies_of<'a>(prj: &'a Project, key: &str) -> &'a [openecraft_parts::bodies::Body] {
-    lineage(prj, key).into_iter().find_map(|f| f.bodies.as_deref()).unwrap_or_default()
+pub fn bodies_of(prj: &Project, key: &str) -> Vec<openecraft_parts::bodies::Body> {
+    // The nearest list of its own, then the changes of the families built on it, body by
+    // body (concept v2 3.6).
+    let line = lineage(prj, key);
+    let at = line.iter().position(|f| f.bodies.is_some()).unwrap_or(line.len());
+    let mut list = line.get(at).and_then(|f| f.bodies.clone()).unwrap_or_default();
+    for f in line[..at].iter().rev() {
+        list = with_body_overrides(&list, &f.body_overrides);
+    }
+    list
+}
+
+/// What names body `b` among the bodies of its family: its id, else its name.
+pub fn body_id(b: &openecraft_parts::bodies::Body) -> &str {
+    if b.id.is_empty() { &b.name } else { &b.id }
+}
+
+/// The bodies `base` with the changes `overrides` of a family built on them: a body of
+/// the same id or name (the first not changed yet) replaces it or, hidden, takes it away;
+/// the others are added at the end.
+pub fn with_body_overrides(base: &[openecraft_parts::bodies::Body], overrides: &[openecraft_parts::bodies::Body]) -> Vec<openecraft_parts::bodies::Body> {
+    let mut out: Vec<Option<openecraft_parts::bodies::Body>> = base.iter().cloned().map(Some).collect();
+    let mut used = vec![false; base.len()];
+    let mut added = Vec::new();
+    for o in overrides {
+        match (0..base.len()).find(|&i| !used[i] && body_id(&base[i]) == body_id(o)) {
+            Some(i) => {
+                used[i] = true;
+                out[i] = (!o.hidden).then(|| o.clone());
+            }
+            None if !o.hidden => added.push(o.clone()),
+            None => {}
+        }
+    }
+    out.into_iter().flatten().chain(added).collect()
+}
+
+/// The changes that make the bodies `base` of the base family into `list`, body by body;
+/// `None` when that cannot be said so (the order of the inherited bodies changed, or a
+/// body was added before them): the family then needs a list of its own.
+pub fn body_overrides(base: &[openecraft_parts::bodies::Body], list: &[openecraft_parts::bodies::Body]) -> Option<Vec<openecraft_parts::bodies::Body>> {
+    let mut used = vec![false; base.len()];
+    let mut matched: Vec<Option<usize>> = list
+        .iter()
+        .map(|b| {
+            let i = (0..base.len()).find(|&i| !used[i] && body_id(&base[i]) == body_id(b));
+            if let Some(i) = i {
+                used[i] = true;
+            }
+            i
+        })
+        .collect();
+    // Renamed: a body at the place of a body of the base not found by name.
+    for (j, m) in matched.iter_mut().enumerate() {
+        if m.is_none() && j < base.len() && !used[j] {
+            used[j] = true;
+            *m = Some(j);
+        }
+    }
+    let places: Vec<usize> = matched.iter().flatten().copied().collect();
+    let first_added = matched.iter().position(Option::is_none).unwrap_or(matched.len());
+    if places.windows(2).any(|w| w[0] > w[1]) || matched[first_added..].iter().any(Option::is_some) {
+        return None;
+    }
+    let mut out = Vec::new();
+    for (b, m) in list.iter().zip(&matched) {
+        match m {
+            Some(i) if b == &base[*i] => {}
+            Some(i) => {
+                let mut o = b.clone();
+                if body_id(&o) != body_id(&base[*i]) {
+                    o.id = body_id(&base[*i]).to_string();
+                }
+                o.hidden = false;
+                out.push(o);
+            }
+            None => {
+                let mut o = b.clone();
+                o.hidden = false;
+                if base.iter().any(|x| body_id(x) == body_id(&o)) {
+                    let mut n = 2;
+                    while base.iter().chain(list.iter()).any(|x| body_id(x) == format!("{} {n}", body_id(b))) {
+                        n += 1;
+                    }
+                    o.id = format!("{} {n}", body_id(b));
+                }
+                out.push(o);
+            }
+        }
+    }
+    for b in base.iter().zip(&used).filter(|(_, u)| !**u).map(|(b, _)| b) {
+        out.push(openecraft_parts::bodies::Body { hidden: true, ..b.clone() });
+    }
+    Some(out)
+}
+
+/// Sets the bodies of family `key` to `list` (see [`put_bodies`]).
+pub fn set_bodies(prj: &mut Project, key: &str, list: Vec<openecraft_parts::bodies::Body>) -> Result<(), String> {
+    let mut f = get(prj, key).cloned().ok_or_else(|| format!("no device family {key}"))?;
+    put_bodies(prj, &mut f, list);
+    let own = drawings::own(prj, key)?;
+    own.bodies = f.bodies;
+    own.body_overrides = f.body_overrides;
+    Ok(())
+}
+
+/// Gives family `f` the bodies `list`: as changes of the bodies of its base family where
+/// it has no list of its own and they can be said so (concept v2 3.6), else as a list of
+/// its own.
+pub fn put_bodies(prj: &Project, f: &mut DeviceFamily, list: Vec<openecraft_parts::bodies::Body>) {
+    let over = if f.bodies.is_some() || f.parent.is_empty() { None } else { body_overrides(&bodies_of(prj, &f.parent), &list) };
+    match over {
+        Some(o) => {
+            f.bodies = None;
+            f.body_overrides = o;
+        }
+        None => {
+            f.bodies = Some(list);
+            f.body_overrides.clear();
+        }
+    }
 }
 
 /// The bodies of family `key` as its own, to be changed (a list of its own made from the
 /// inherited ones first).
 pub fn own_bodies<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<openecraft_parts::bodies::Body>, String> {
-    let list = bodies_of(prj, key).to_vec();
+    let list = bodies_of(prj, key);
     let f = drawings::own(prj, key)?;
+    f.body_overrides.clear();
     Ok(f.bodies.get_or_insert(list))
 }
 
@@ -1434,7 +1554,7 @@ pub fn connection_moved_with(prj: &Project, key: &str, i: usize, at: Option<[f32
 pub fn default_connection_point(prj: &Project, key: &str, i: usize) -> [f32; 3] {
     let mut values = body_values(prj, &FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
     values.insert(COUNT_PARAMETER.into(), 1.0);
-    let mesh = openecraft_parts::bodies::mesh(bodies_of(prj, key), &values);
+    let mesh = openecraft_parts::bodies::mesh(&bodies_of(prj, key), &values);
     if mesh.vertices.is_empty() {
         let zero = zero_of(prj, key);
         return [zero[0] + 6.0 * i as f32, zero[1], zero[2]];
@@ -1526,7 +1646,7 @@ pub fn model(prj: &Project, choice: &FamilyChoice, size: [f32; 3]) -> Option<(op
         return None;
     }
     let values = body_values(prj, choice);
-    let (front, mut mesh) = openecraft_parts::bodies::part_model(bodies, &values, size);
+    let (front, mut mesh) = openecraft_parts::bodies::part_model(&bodies, &values, size);
     shift_to_zero(&mut mesh, zero_in(prj, &choice.family, &values));
     Some((front, mesh))
 }

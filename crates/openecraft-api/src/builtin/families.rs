@@ -585,9 +585,11 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn add_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let body: openecraft_core::parts::bodies::Body = serde_json::from_value(a.value("body").cloned().unwrap_or(Value::Null)).map_err(|e| tr_fmt!("Not a valid body: {}", e))?;
-    let list = families::own_bodies(prj, &key)?;
+    let mut list = families::bodies_of(prj, &key);
     list.push(body);
-    Ok(json!({ "family": key, "body": list.len() - 1 }))
+    let n = list.len() - 1;
+    families::set_bodies(prj, &key, list)?;
+    Ok(json!({ "family": key, "body": n }))
 }
 
 fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
@@ -599,7 +601,7 @@ fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
             return Err(tr_fmt!("Device family {} has no value {}", key, v));
         }
     }
-    let list = families::own_bodies(prj, &key)?;
+    let mut list = families::bodies_of(prj, &key);
     let i = which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|b| b.name == which)).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
     let fields = a.value("fields").cloned();
     match (value, a.flag("remove")) {
@@ -635,6 +637,7 @@ fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
             list[i].set_change_by(&v, &edited);
         }
     }
+    families::set_bodies(prj, &key, list)?;
     family_value(prj, &key)
 }
 
@@ -948,11 +951,12 @@ fn set_family_group(prj: &mut Project, a: &Args) -> Result<Value, String> {
         }
         if let Some(list) = a.str("bodies") {
             let names: Vec<String> = terms(list);
-            let bodies = families::own_bodies(prj, &key)?;
+            let mut bodies = families::bodies_of(prj, &key);
             for n in names {
                 let i = n.parse::<usize>().ok().filter(|i| *i < bodies.len()).or_else(|| bodies.iter().position(|b| b.name == n)).ok_or_else(|| tr_fmt!("No body {}", n))?;
                 bodies[i].group.clone_from(&gk);
             }
+            families::set_bodies(prj, &key, bodies)?;
         }
         return family_value(prj, &key);
     }

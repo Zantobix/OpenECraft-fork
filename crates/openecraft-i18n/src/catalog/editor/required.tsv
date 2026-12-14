@@ -486,6 +486,7 @@ Bend radius wires	Biegeradius Drähte	Rayon de courbure fils	Radio de curvatura 
 Block {}	Block {}	Bloc {}	Bloque {}
 Blocked	Blockiert	Bloqué	Bloqueado
 Bodies	Körper	Corps	Cuerpos
+Bodies changed, added or hidden: {}	Körper geändert, ergänzt oder ausgeblendet: {}	Corps modifiés, ajoutés ou masqués : {}	Cuerpos cambiados, añadidos u ocultos: {}
 Bodies of the 3D model	Körper des 3D-Modells	Corps du modèle 3D	Cuerpos del modelo 3D
 Bodies without a condition	Körper ohne Bedingung	Corps sans condition	Cuerpos sin condición
 Body	Korpus	Corps	Carcasa

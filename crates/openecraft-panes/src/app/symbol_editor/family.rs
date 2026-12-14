@@ -1428,7 +1428,7 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
         },
         Doc::Family(k) => {
             let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| f.constants.keys().cloned()).collect();
-            let bodies = families::bodies_of(prj, k);
+            let bodies = &families::bodies_of(prj, k);
             let drawings: Vec<UserSymbol> = [View::Plan, View::Schematic].into_iter().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
             let f = families::get(prj, k);
             let expert = !families::body_groups(prj, k).is_empty()
@@ -2046,7 +2046,7 @@ pub fn set_condition(u: &mut UserSymbol, from: Option<usize>, k: usize, to: Cond
 /// With `row`: marked as a card of that row shows it (R38.17).
 pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String]), row: Option<&Row>) -> Option<openecraft_parts::Mesh3d> {
     let Doc::Family(k) = doc else { return None };
-    let bodies = families::bodies_of(prj, k);
+    let bodies = &families::bodies_of(prj, k);
     if bodies.is_empty() {
         return None;
     }
@@ -3237,7 +3237,7 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
         ui.strong(tr("Used in"));
         ui.end_row();
         let used = |ui: &mut egui::Ui, name: &str| {
-            let list = used_in(families::bodies_of(prj, k), name);
+            let list = used_in(&families::bodies_of(prj, k), name);
             let r = if list.is_empty() { ui.weak("–") } else { ui.label(list.len().to_string()) };
             r.on_hover_text(if list.is_empty() { tr("No body uses it yet").to_string() } else { list.join(", ") });
         };
@@ -3352,6 +3352,8 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     }
     if f.bodies.is_some() {
         out.push((tr_fmt!("3D model of its own ({} bodies)", f.bodies.as_ref().map_or(0, Vec::len)), Own::Bodies));
+    } else if !f.body_overrides.is_empty() {
+        out.push((tr_fmt!("Bodies changed, added or hidden: {}", f.body_overrides.len()), Own::Bodies));
     }
     for c in &f.connections {
         let text = if base_connections.iter().any(|b| b.name == c.name) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
@@ -3389,7 +3391,10 @@ pub fn take_back(f: &mut DeviceFamily, own: &Own) {
         Own::Default(g) => {
             f.defaults.remove(g);
         }
-        Own::Bodies => f.bodies = None,
+        Own::Bodies => {
+            f.bodies = None;
+            f.body_overrides.clear();
+        }
         Own::Connection(n) => f.connections.retain(|c| &c.name != n),
         Own::Constant(n) => {
             f.constants.remove(n);
@@ -4271,10 +4276,14 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         }
         Edit::RepeatLayer(which, key, on) => repeat_layer(prj, k, which, &key, on)?,
         Edit::CountStep3d(step) => {
-            families::own_bodies(prj, k)?.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);
+            let mut list = families::bodies_of(prj, k);
+            list.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);
+            families::set_bodies(prj, k, list)?;
         }
         Edit::SideBySide(on) => {
-            set_side_by_side(families::own_bodies(prj, k)?, on);
+            let mut list = families::bodies_of(prj, k);
+            set_side_by_side(&mut list, on);
+            families::set_bodies(prj, k, list)?;
             // The drawings too (review R46.11); switched off, their steps stay as they are.
             if on {
                 for which in [Drawing::Schematic, Drawing::Plan] {
