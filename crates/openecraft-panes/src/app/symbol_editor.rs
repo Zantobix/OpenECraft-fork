@@ -132,8 +132,8 @@ impl Level {
     pub fn tip(self) -> &'static str {
         match self {
             Level::Basic => tr_const!("A simple symbol: the base form only, without parameters, layers and conditions"),
-            Level::Advanced => tr_const!("Layers: a value of a parameter shows, hides and adds things and changes their settings; what only Expert can say is shown read only"),
-            Level::Expert => tr_const!("A condition on every thing and every setting, groups with a condition, the overview of the conditions"),
+            Level::Advanced => tr_const!("Layers: a value of a parameter shows, hides and adds elements and changes their settings; what only Expert can say is shown read only"),
+            Level::Expert => tr_const!("A condition on every element and every setting, groups with a condition, the overview of the conditions"),
         }
     }
 }

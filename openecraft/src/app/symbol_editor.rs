@@ -241,7 +241,7 @@ impl App {
                     }
                     // In 3D at the same place, not offered (concept v2 Mock 33).
                     let direct = !in_model && se.tool == SymTool::Direct;
-                    if super::ribbon_ui::large_widget(ui, Icon::Polyline, tr("Direct"), direct, !in_model, false).on_hover_text(if in_model { tr("Points and handles of an element: in the drawings only").to_string() } else { keyed(tr("Click an element to show its points: drag a point, or a round handle of a curve to bend it (Alt: the handle alone, without its opposite one)").to_string(), "A") }).clicked() && !in_model {
+                    if super::ribbon_ui::large_widget(ui, Icon::Polyline, tr("Direct selection"), direct, !in_model, false).on_hover_text(if in_model { tr("Points and handles of an element: in the drawings only").to_string() } else { keyed(tr("Click an element to show its points: drag a point, or a round handle of a curve to bend it (Alt: the handle alone, without its opposite one)").to_string(), "A") }).clicked() && !in_model {
                         se.set_tool(SymTool::Direct);
                         se.zero_pick = false;
                     }
@@ -333,7 +333,7 @@ impl App {
                     });
                 }
                 ribbon_group(ui, tr("Arrange"), |ui| {
-                    let (up_title, down_title) = if in_model { (tr("Up"), tr("Down")) } else { (tr("Forward"), tr("Backward")) };
+                    let (up_title, down_title) = if in_model { (tr("Move up"), tr("Move down")) } else { (tr("Bring forward"), tr("Send backward")) };
                     let (up_on, down_on) = if in_model { (chosen.is_some_and(|i| i + 1 < list.len()), chosen.is_some_and(|i| i > 0)) } else { (selected, selected) };
                     if super::ribbon_ui::large_widget(ui, Icon::ChevronUp, up_title, false, up_on, false).on_hover_text(if in_model { tr("Drawn after the next body: a cut acts on it too").to_string() } else { keyed(tr("Drawn over the others").to_string(), "Ctrl+]") }).clicked() && up_on {
                         if in_model {
@@ -1176,7 +1176,7 @@ impl App {
                         let text = if has {
                             tr("This family has parameters (number of pieces, values): they are shown and edited in the level Advanced.")
                         } else {
-                            tr("A simple symbol has none. With parameters (number of pieces, mounting, degree of protection …) a value shows, hides or changes things: that is the level Advanced.")
+                            tr("A simple symbol has none. With parameters (number of pieces, mounting, degree of protection …) a value shows, hides or changes elements: that is the level Advanced.")
                         };
                         ui.add(egui::Label::new(text).wrap());
                         if ui.button(tr("Switch to Advanced")).clicked() {
@@ -2065,7 +2065,7 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
     egui::Frame::NONE.fill(violet.gamma_multiply(0.22)).stroke(egui::Stroke::new(1.0, violet)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(8, 3)).show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr_fmt!("Layer: {}", what)).strong().color(violet));
-            ui.label(tr_fmt!("New things and changes apply only with {}", what));
+            ui.label(tr_fmt!("New elements and changes apply only with {}", what));
             if ui.small_button(tr("Back to the base form")).on_hover_text(tr("Edits the base form again: what is drawn then applies to all values")).clicked() {
                 se.row = Row::Base;
                 se.set_selection(Vec::new());
