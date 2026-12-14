@@ -143,6 +143,10 @@ impl App {
                 });
             });
             ribbon_group(ui, tr("Library"), |ui| {
+                // Mock 3, 10: New first (a family of its own in the library).
+                if super::ribbon_ui::large_widget(ui, Icon::Plus, tr("New"), false, true, false).on_hover_text(tr("A new device family in the library of the user")).clicked() {
+                    edits.push(Edit::NewFamily);
+                }
                 if super::ribbon_ui::large_widget(ui, Icon::Save, tr("Save library"), false, true, false).on_hover_text(tr("Saves the families and symbols in the library of the user (independent of the project)")).clicked() {
                     action = Some(Action::Save);
                 }
@@ -168,7 +172,16 @@ impl App {
                     });
                 });
             });
-            // Which view of a family: its overview (main page), a drawing, the 3D model.
+            ribbon_group(ui, tr("Edit"), |ui| {
+                if super::ribbon_ui::large_widget(ui, Icon::Undo, tr("Undo"), false, can_undo, false).on_hover_text(tr("Undo (Ctrl+Z)")).clicked() && can_undo {
+                    action = Some(Action::Undo);
+                }
+                if super::ribbon_ui::large_widget(ui, Icon::Redo, tr("Redo"), false, can_redo, false).on_hover_text(tr("Redo (Ctrl+Y)")).clicked() && can_redo {
+                    action = Some(Action::Redo);
+                }
+            });
+            // Which view of a family: its overview (main page), the schematic symbol, the
+            // plan symbol, the 3D model (Mock 3, 10).
             if family {
                 ribbon_group(ui, tr("View of the family"), |ui| {
                     ui.vertical(|ui| {
@@ -176,15 +189,17 @@ impl App {
                             se.row = Row::Family;
                             se.hit = None;
                         }
-                        if ui.add(egui::Button::selectable(se.row != Row::Family && se.view != View::Model, tr("2D"))).on_hover_text(tr("The installation plan symbol and the schematic symbol")).clicked() {
-                            if se.row == Row::Family {
-                                se.row = Row::Base;
+                        ui.horizontal(|ui| {
+                            for (view, title, tip) in [(View::Schematic, tr("Schematic"), tr("The schematic symbol")), (View::Plan, tr("Plan"), tr("The installation plan symbol"))] {
+                                if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == view, title)).on_hover_text(tip).clicked() {
+                                    if se.row == Row::Family {
+                                        se.row = Row::Base;
+                                    }
+                                    se.view = view;
+                                    tab = 1;
+                                }
                             }
-                            if se.view == View::Model {
-                                se.view = View::Plan;
-                            }
-                            tab = 1;
-                        }
+                        });
                         if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == View::Model, tr("3D"))).on_hover_text(tr("The 3D model and its bodies")).clicked() {
                             if matches!(se.row, Row::Family | Row::Base) {
                                 se.row = model_row(prj, &se.doc);
@@ -195,14 +210,6 @@ impl App {
                     });
                 });
             }
-            ribbon_group(ui, tr("Edit"), |ui| {
-                if super::ribbon_ui::large_widget(ui, Icon::Undo, tr("Undo"), false, can_undo, false).on_hover_text(tr("Undo (Ctrl+Z)")).clicked() && can_undo {
-                    action = Some(Action::Undo);
-                }
-                if super::ribbon_ui::large_widget(ui, Icon::Redo, tr("Redo"), false, can_redo, false).on_hover_text(tr("Redo (Ctrl+Y)")).clicked() && can_redo {
-                    action = Some(Action::Redo);
-                }
-            });
             }
             // The drawing tools (in the 3D view there is nothing to draw).
             let drawing_view = se.view != View::Model && se.doc != Doc::None;
@@ -409,6 +416,10 @@ impl App {
             ribbon_group(ui, tr("Help"), |ui| {
                 if super::ribbon_ui::large_widget(ui, Icon::Help, tr("Help"), se.help, true, false).clicked() {
                     se.help = !se.help;
+                }
+                if super::ribbon_ui::large_widget(ui, Icon::Keyboard, tr("Shortcuts"), se.help && se.help_topic == family::HelpTopic::Keys, true, false).on_hover_text(tr("The keys and mouse buttons of the symbol editor")).clicked() {
+                    se.help = true;
+                    se.help_topic = family::HelpTopic::Keys;
                 }
                 ui.vertical(|ui| {
                     ui.menu_button(tr("Project"), |ui| {
