@@ -396,6 +396,34 @@ pub fn set_side_by_side(bodies: &mut [openecraft_parts::bodies::Body], on: bool)
     }
 }
 
+/// The width of one piece of drawing `u`: what is drawn for a device of one piece (the
+/// common graphics and the layers drawn always), as [`openecraft_parts::bodies::piece_size`]
+/// for the 3D model.
+pub fn piece_width_2d(u: &UserSymbol) -> f32 {
+    let mut all: Vec<Prim> = u.prims.clone();
+    for l in u.layers.iter().filter(|l| lay::base_like(l)) {
+        all.extend(lay::per_count(l, 1).prims);
+    }
+    let b = openecraft_core::symbols::bounds_of(&all, u.pins.iter().map(|x| x.pos));
+    if b.is_valid() { b.max.x - b.min.x } else { 0.0 }
+}
+
+/// The elements of drawing `u` repeated, grown or moved by the number put side by side
+/// (review R46.11: the switch acted on the 3D model only): each further piece one width of
+/// a piece to the right.
+pub fn set_side_by_side_2d(u: &mut UserSymbol) {
+    let w = piece_width_2d(u);
+    if w <= 0.0 {
+        return;
+    }
+    for l in &mut u.layers {
+        let (r, _) = lay::repeat_of(l);
+        if r != lay::Repeat::Once {
+            lay::set_repeat(l, r, openecraft_core::geom::P { x: w, y: 0.0 });
+        }
+    }
+}
+
 /// The kinds the menu of a parameter offers when it is of kind `kind` (review R35.3): a
 /// choice of exactly or at most one value is not turned into values each yes or no (that
 /// changes what the values mean and how they build on each other); a folder of such values
@@ -4039,6 +4067,19 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         }
         Edit::SideBySide(on) => {
             set_side_by_side(families::own_bodies(prj, k)?, on);
+            // The drawings too (review R46.11); switched off, their steps stay as they are.
+            if on {
+                for which in [Drawing::Schematic, Drawing::Plan] {
+                    if drawings::drawing_of(prj, k, which).is_empty() {
+                        continue;
+                    }
+                    drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+                    let sym = drawings::drawing_of(prj, k, which);
+                    if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+                        set_side_by_side_2d(u);
+                    }
+                }
+            }
         }
         Edit::Drawing(which, u) => replace_drawing(prj, k, which, *u)?,
         Edit::Delete => {

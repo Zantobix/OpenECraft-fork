@@ -1351,9 +1351,13 @@ impl App {
                             // bodies repeated per piece at once; each body's step is in its
                             // properties.
                             let list = families::bodies_of(prj, k);
-                            if max > 1 && list.iter().any(|b| b.stepped()) {
-                                let mut on = side_by_side(list);
-                                if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Puts the pieces next to each other without a gap: each further piece moved by the width of one piece of the device, instead of a step of its own")).changed() {
+                            let drawn: Vec<&UserSymbol> = [drawings::Drawing::Schematic, drawings::Drawing::Plan].into_iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, w))).collect();
+                            let repeated_2d = |u: &UserSymbol| u.layers.iter().filter(|l| lay::repeat_of(l).0 != lay::Repeat::Once).map(|l| lay::repeat_of(l).1).collect::<Vec<_>>();
+                            let in_2d = drawn.iter().any(|u| !repeated_2d(u).is_empty());
+                            if max > 1 && (list.iter().any(|b| b.stepped()) || in_2d) {
+                                let side_2d = drawn.iter().all(|u| repeated_2d(u).iter().all(|by| (by.x - family::piece_width_2d(u)).abs() < 1e-3 && by.y.abs() < 1e-3));
+                                let mut on = if list.iter().any(|b| b.stepped()) { side_by_side(list) && side_2d } else { side_2d };
+                                if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Each further piece is drawn one piece wide further right, in the schematic symbol, the plan symbol and the 3D model; what grows with the number grows by as much. Switched off, the steps stay as they are and can be set in the properties")).changed() {
                                     edits.push(Edit::SideBySide(on));
                                 }
                             }
