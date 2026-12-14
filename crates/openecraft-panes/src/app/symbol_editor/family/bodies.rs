@@ -1092,11 +1092,12 @@ pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     let mark = |ui: &mut egui::Ui, field: &str, set: bool, edits: &mut Vec<Edit>, reset: &dyn Fn(&mut openecraft_core::model::families::Connection)| {
         let has_base = families::lineage(prj, key).iter().skip(1).any(|f| f.connections.iter().any(|b| b.name == c.name));
         if !set {
+            // Taken over: the blue chain, the family in its tooltip (concept v2 0.6, Mock 19).
             if let Some(from) = inherited_from(prj, key, &c.name, field) {
-                ui.label(RichText::new(tr_fmt!("from {}", from)).weak().small());
+                super::chain_mark(ui, &from);
             }
         } else if has_base {
-            ui.label(RichText::new(tr("own value")).small().color(egui::Color32::from_rgb(52, 178, 92)));
+            tag_chip(ui, &tr("own value"), Tag::Taken);
             if openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked() {
                 if let Some(f) = connection_changed(prj, key, i, |c| reset(c)) {
                     edits.push(Edit::Family(Box::new(f)));
@@ -1159,8 +1160,42 @@ pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
                 mark(ui, "section", own.section.is_some(), edits, &|c| c.section = None);
             });
             ui.end_row();
+            ui.label(tr("Terminal points")).on_hover_text(tr("How many conductors the terminal of the connection takes"));
+            ui.horizontal(|ui| {
+                let mut v = c.terminals.unwrap_or(1);
+                if ui.add(egui::DragValue::new(&mut v).range(1..=10).clamp_existing_to_range(false)).changed() {
+                    if let Some(f) = connection_changed(prj, key, i, |c| c.terminals = Some(v)) {
+                        edits.push(Edit::Family(Box::new(f)));
+                    }
+                }
+                mark(ui, "terminals", own.terminals.is_some(), edits, &|c| c.terminals = None);
+            });
+            ui.end_row();
+        }
+        // The colour of the conductor its potential gives (Mock 47), not set by hand.
+        if let Some(colour) = potential_colour(&c.potential) {
+            ui.label(tr("Colour"));
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(28.0, 14.0), Sense::hover());
+                ui.painter().rect_filled(rect, 3.0, egui::Color32::from_rgb(colour[0], colour[1], colour[2]));
+                ui.weak(tr("by the potential"));
+            });
+            ui.end_row();
         }
     });
+}
+
+/// The colour of a conductor of potential `p` (IEC 60445): L brown, L2 black, L3 grey,
+/// N blue, PE green-yellow (drawn green); none for the others.
+pub fn potential_colour(p: &str) -> Option<[u8; 3]> {
+    match p {
+        "L" | "L1" => Some([139, 90, 43]),
+        "L2" => Some([30, 30, 30]),
+        "L3" => Some([128, 128, 128]),
+        "N" => Some([40, 100, 220]),
+        "PE" => Some([90, 170, 60]),
+        _ => None,
+    }
 }
 
 /// The names the conditions and numbers of the bodies of family `key` may use: its values

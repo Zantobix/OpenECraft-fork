@@ -2067,6 +2067,17 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 // In the order of what depends on what (concept v2 0.3): the element itself,
                 // then how it repeats, then when it is drawn.
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+                // A connection point of a family (review R44.5, Mock 47): the electrical
+                // properties of its connection, as in 3D.
+                if let (Hit::Pin(k), Doc::Family(key)) = (hit, &se.doc) {
+                    let label = match layer.and_then(|i| u.layers.get(i)) {
+                        Some(l) => l.pins.get(k).map(|x| x.label.clone()),
+                        None => u.pins.get(k).map(|x| x.label.clone()),
+                    };
+                    if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
+                        bodies::electrical_settings(ui, prj, key, i, edits);
+                    }
+                }
                 // Basic (concept v2 0.1): the base form only, no repetition and no layers.
                 let basic = se.level == crate::app::symbol_editor::Level::Basic;
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {

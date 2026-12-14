@@ -194,6 +194,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("direction", Kind::Str, tr_const!("Direction: in, out or through (a device on a mounting rail: inputs at the top, outputs at the bottom); empty: as the base family")),
             optional("voltage", Kind::Str, tr_const!("Rated voltage in V; empty: as the base family")),
             optional("section", Kind::Str, tr_const!("Largest cross-section in mm²; empty: as the base family")),
+            optional("terminals", Kind::Str, tr_const!("How many conductors its terminal takes; empty: as the base family")),
             optional("position", Kind::Int, tr_const!("Place of the connection in the list, 0 the first")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
@@ -908,6 +909,9 @@ fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
     }
     if let Some(v) = number("section")? {
         c.section = v;
+    }
+    if let Some(v) = number("terminals")? {
+        c.terminals = v.map(|n| n.round().clamp(1.0, 10.0) as u32);
     }
     Ok(())
 }

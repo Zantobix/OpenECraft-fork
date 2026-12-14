@@ -144,6 +144,9 @@ pub struct Connection {
     /// The largest cross-section it takes (mm²); `None`: not set (inherited).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section: Option<f32>,
+    /// How many conductors its terminal takes (Mock 47); `None`: not set (inherited).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terminals: Option<u32>,
     /// Its point on the 3D model while a value holds (review R46.6: changed "with IP55" as
     /// any field); the first that holds wins, else `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]

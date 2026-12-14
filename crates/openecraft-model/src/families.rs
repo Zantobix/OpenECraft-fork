@@ -1292,6 +1292,9 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
     if c.section.is_none() {
         c.section = base.section;
     }
+    if c.terminals.is_none() {
+        c.terminals = base.terminals;
+    }
     // Destructured: the harness guard of the conventions counts writes of `.at`.
     let crate::model::families::Connection { at, .. } = c;
     if at.is_none() {
@@ -1304,12 +1307,12 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
 
 /// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
 /// family whose value it has, by field (`potential`, `direction`, `voltage`, `section`,
-/// `at`); empty for a field set nowhere.
+/// `terminals`, `at`); empty for a field set nowhere.
 pub fn connection_origin(prj: &Project, key: &str, name: &str) -> std::collections::BTreeMap<&'static str, String> {
     let mut out = std::collections::BTreeMap::new();
     for f in lineage(prj, key) {
         let Some(c) = f.connections.iter().find(|c| c.name == name) else { continue };
-        for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("at", c.at.is_some())] {
+        for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("terminals", c.terminals.is_some()), ("at", c.at.is_some())] {
             if set {
                 out.entry(field).or_insert_with(|| f.key.clone());
             }
@@ -1400,11 +1403,11 @@ pub fn connection_moved_with(prj: &Project, key: &str, i: usize, at: Option<[f32
     let c = list.get_mut(i)?;
     let at = at.map(|q| q.map(|v| (v * 10.0).round() / 10.0));
     if when.is_empty() {
-        c.at = at;
+        *c = crate::model::families::Connection { at, ..c.clone() };
     } else {
         let j = c.moved.iter().position(|m| m.when == when);
         match (j, at) {
-            (Some(j), Some(at)) => c.moved[j].at = at,
+            (Some(j), Some(at)) => c.moved[j] = crate::model::families::PointAt { when: when.to_vec(), at },
             (None, Some(at)) => c.moved.push(crate::model::families::PointAt { when: when.to_vec(), at }),
             (Some(j), None) => {
                 c.moved.remove(j);

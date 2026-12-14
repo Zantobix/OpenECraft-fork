@@ -243,6 +243,8 @@ fn a_connection_point_is_moved_with_a_value_alone() {
     let c = &families::connections_of(s.project().unwrap(), "user.s")[0];
     assert_eq!(c.at, Some([1.0, 2.0, 3.0]), "{f}");
     assert_eq!(c.moved, vec![openecraft_core::model::families::PointAt { when: vec!["ip55".into()], at: [5.0, 2.0, 3.0] }]);
-    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "", "at_with": "ip55" })).unwrap();
-    assert!(families::connections_of(s.project().unwrap(), "user.s")[0].moved.is_empty());
+    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "", "at_with": "ip55", "terminals": "2" })).unwrap();
+    let c = &families::connections_of(s.project().unwrap(), "user.s")[0];
+    assert!(c.moved.is_empty());
+    assert_eq!(c.terminals, Some(2), "Mock 47: terminals");
 }

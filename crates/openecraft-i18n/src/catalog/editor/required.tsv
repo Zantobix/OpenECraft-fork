@@ -1641,6 +1641,7 @@ How far outside the outer walls	Wie weit außerhalb der Außenwände	Distance à
 How far the enclosure door opens in the 3D view of the panel layout	Wie weit sich die Gehäusetür in der 3D-Ansicht des Aufbauplans öffnet	Jusqu'où la porte de l'armoire s'ouvre dans la vue 3D de l'implantation	Cuánto se abre la puerta de la envolvente en la vista 3D de la disposición del armario
 How far the parts move apart (0: not exploded)	Wie weit die Teile auseinanderrücken (0: nicht auseinandergezogen)	De combien les pièces s'écartent (0 : pas éclatée)	Cuánto se separan las piezas (0: sin explosionar)
 How fast the time of the simulation runs: slower to watch relays and timers	Wie schnell die Zeit der Simulation läuft: langsamer, um Relais und Zeitrelais zu beobachten	À quelle vitesse s'écoule le temps de la simulation : plus lentement pour observer les relais et les temporisations	A qué velocidad corre el tiempo de la simulación: más despacio para observar relés y temporizadores
+How many conductors the terminal of the connection takes	Wie viele Leiter die Klemme des Anschlusses aufnimmt	Combien de conducteurs la borne du raccordement reçoit	Cuántos conductores admite el borne de la conexión
 How many pieces a device of the family can have (the outlets of a socket outlet): each number is a variant; bodies and elements are repeated per piece in their properties	Wie viele Stücke ein Gerät der Familie haben kann (die Steckplätze einer Steckdose): jede Zahl ist eine Variante; Körper und Elemente werden in ihren Eigenschaften je Stück wiederholt	Combien de pièces un appareil de la famille peut avoir (les prises d’un socle) : chaque nombre est une variante ; corps et éléments sont répétés par pièce dans leurs propriétés	Cuántas piezas puede tener un aparato de la familia (las tomas de un enchufe): cada número es una variante; cuerpos y elementos se repiten por pieza en sus propiedades
 How many pieces the preview shows; the drawing area and the device are not changed (a device gets its number when it is placed)	Wie viele Stück die Vorschau zeigt; Zeichenfläche und Gerät ändern sich nicht (ein Gerät bekommt seine Anzahl beim Platzieren)	Combien de pièces l'aperçu montre ; la zone de dessin et l'appareil ne changent pas (un appareil reçoit son nombre quand il est placé)	Cuántas piezas muestra la vista previa; el área de dibujo y el aparato no cambian (un aparato recibe su número al colocarlo)
 How many steps the body is longer, e.g. count-1: a frame around all outlets	Um wie viele Schritte der Körper länger ist, z. B. count-1: ein Rahmen um alle Steckplätze	De combien de pas le corps est plus long, p. ex. count-1 : un cadre autour de toutes les prises	Cuántos pasos es más largo el cuerpo, p. ej. count-1: un marco alrededor de todas las tomas
@@ -3602,6 +3603,7 @@ Template {} saved	Vorlage {} gespeichert	Modèle {} enregistré	Plantilla {} gua
 Templates	Vorlagen	Modèles	Plantillas
 Terminal markers	Klemmenmarkierer	Repères de bornes	Marcadores de bornas
 Terminal number, PLC address, potential name …	Klemmennummer, SPS-Adresse, Potenzialname …	Numéro de borne, adresse API, nom du potentiel …	Número de borne, dirección PLC, nombre del potencial …
+Terminal points	Klemmstellen	Points de serrage	Puntos de apriete
 Terminal strips, plugs and PLC cards keep their tags	Klemmleisten, Stecker und SPS-Karten behalten ihre Kennzeichen	Les borniers, connecteurs et cartes d'API gardent leurs repères	Las regletas, conectores y tarjetas PLC conservan sus identificaciones
 Terminals and pins	Klemmen und Pins	Bornes et broches	Bornes y pines
 Terminals and plugs	Klemmen und Stecker	Bornes et connecteurs	Bornes y conectores
@@ -4270,6 +4272,7 @@ at most one · default: {}	höchstens eine · Standard: {}	au plus une · par d�
 both ends	beide Enden	les deux extrémités	ambos extremos
 by hand	von Hand	à la main	a mano
 by itself	von selbst	automatique	automático
+by the potential	nach dem Potential	selon le potentiel	según el potencial
 changed by the value	durch Wert geändert	modifié par la valeur	cambiado por el valor
 changed in the library	in der Bibliothek geändert	modifiée dans la bibliothèque	modificada en la biblioteca
 colour	Farbe	couleur	color
