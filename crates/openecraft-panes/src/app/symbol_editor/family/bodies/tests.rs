@@ -504,6 +504,11 @@ fn two_values_changing_one_field_are_shown_with_the_one_that_wins() {
     let hint = conflict_text(&prj, "none", &b, Field::Colour).unwrap();
     assert!(hint.find("ip55") < hint.find("surface"), "{hint}");
     assert!(conflict_text(&prj, "none", &b, Field::Place).is_none());
+    // Mock 13: Change the order lets the other win.
+    assert!(swap_first_changes(&mut b, Field::Colour));
+    let hint = conflict_text(&prj, "none", &b, Field::Colour).unwrap();
+    assert!(hint.find("surface") < hint.find("ip55"), "{hint}");
+    assert!(!swap_first_changes(&mut b, Field::Size));
 }
 
 #[test]

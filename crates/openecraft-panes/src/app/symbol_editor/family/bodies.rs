@@ -541,6 +541,24 @@ fn field_marks(ui: &mut egui::Ui, prj: &Project, key: &str, b: &Body, field: Fie
     }
 }
 
+/// The first two changes of body `b` that set `field` swapped (Mock 13: "Change the
+/// order"); gives whether there were two.
+pub fn swap_first_changes(b: &mut Body, field: Field) -> bool {
+    let sets = |c: &openecraft_parts::bodies::BodyChange| match field {
+        Field::Colour => c.color.is_some(),
+        Field::Place => c.at.is_some(),
+        Field::Size => c.size.is_some(),
+    };
+    let found: Vec<usize> = b.changes.iter().enumerate().filter(|(_, c)| sets(c)).map(|(i, _)| i).take(2).collect();
+    match found[..] {
+        [i, j] => {
+            b.changes.swap(i, j);
+            true
+        }
+        _ => false,
+    }
+}
+
 /// The hint of a field two values change (Mock 13, concept v2 3.5): which one wins.
 pub fn conflict_text(prj: &Project, key: &str, b: &Body, field: Field) -> Option<String> {
     let list = field_changes(b, field);
@@ -1429,6 +1447,10 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 ui.label("");
                 egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().warn_fg_color)).corner_radius(4.0).inner_margin(4).show(ui, |ui| {
                     ui.add(egui::Label::new(RichText::new(t).small().color(ui.visuals().warn_fg_color)).wrap());
+                    // Mock 13: the order decides; the link lets the other win.
+                    if ui.link(tr("Change the order")).on_hover_text(tr("The second change comes first and wins")).clicked() {
+                        changed |= swap_first_changes(b, field);
+                    }
                 });
                 ui.end_row();
             }
