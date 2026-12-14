@@ -1846,6 +1846,11 @@ impl App {
                     ui.add_space(8.0);
                     ui.separator();
                     base_card(ui, se);
+                    // Expert (concept v3 F14): the overview of the conditions under the
+                    // parameters, instead of layers.
+                    if let (false, Some(k)) = (layers_view, family_key.as_deref()) {
+                        family::conditions_section(ui, prj, k);
+                    }
                 });
                 }
                 };

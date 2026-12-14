@@ -3405,7 +3405,7 @@ fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
 }
 
 /// The overview of the conditions of family `k` on its page (Mock 17).
-fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
+pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
     // The overview of the conditions (Mock 17): each body with each value at a glance.
     let look = families::variants(prj, k).first().map(|(_, v)| v.key.clone()).unwrap_or_default();
     let (columns, rows) = bodies::conditions_table(prj, k, &look);
