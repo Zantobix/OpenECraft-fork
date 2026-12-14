@@ -118,15 +118,15 @@ fn the_view_is_moved_and_zoomed_at_the_pointer() {
     let middle = [40.0, 40.0, 20.0];
     let (at, _) = cam.project(centre, middle).unwrap();
     // A drag of 30 points to the right: the middle follows.
-    let pan = panned(&cam, [0.0; 3], egui::vec2(30.0, 0.0), distance(bounds));
+    let pan = panned(&cam, [0.0; 3], egui::vec2(30.0, 0.0), view_distance(bounds, false));
     let moved = camera_moved(bounds, (VIEW.0, VIEW.1, 1.0), pan, size);
     let (after, _) = moved.project(centre, middle).unwrap();
     assert!((after.x - at.x - 30.0).abs() < 0.5 && (after.y - at.y).abs() < 0.5, "{at:?} {after:?}");
     // Zoomed in twice at a point 50 points right of the middle: what lies there at the
     // depth of the middle stays under the pointer.
     let pointer = egui::vec2(50.0, -20.0);
-    let under = cam.unproject(pointer, distance(bounds));
-    let (zoom, pan) = zoomed_at(&cam, (1.0, [0.0; 3]), 2.0, pointer, distance(bounds));
+    let under = cam.unproject(pointer, view_distance(bounds, false));
+    let (zoom, pan) = zoomed_at(&cam, (1.0, [0.0; 3]), 2.0, pointer, view_distance(bounds, false));
     assert!((zoom - 2.0).abs() < 1e-5);
     let near = camera_moved(bounds, (VIEW.0, VIEW.1, zoom), pan, size);
     let (q, _) = near.project(centre, under).unwrap();
@@ -228,4 +228,63 @@ fn a_ray_enters_the_box_it_points_at_and_misses_one_beside_it() {
     assert_eq!(ray_box([20.0, 5.0, 50.0], [0.0, 0.0, -1.0], b), None);
     // Behind the eye it is not hit.
     assert_eq!(ray_box([5.0, 5.0, 50.0], [0.0, 0.0, 1.0], b), None);
+}
+
+#[test]
+fn the_orthographic_view_moves_one_to_one_with_the_pointer() {
+    // Review R46.3: in the orthographic view the eye is far away; a drag of 30 points still
+    // moves the middle of the model by 30 points, not by a thirtieth of them.
+    let bounds = ([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
+    let size = egui::vec2(400.0, 300.0);
+    let cam = camera_seen(bounds, (VIEW.0, VIEW.1, 1.0), [0.0; 3], size, true);
+    let centre = egui::pos2(200.0, 150.0);
+    let middle = [40.0, 40.0, 20.0];
+    let (at, _) = cam.project(centre, middle).unwrap();
+    let pan = panned(&cam, [0.0; 3], egui::vec2(30.0, 0.0), view_distance(bounds, true));
+    let (after, _) = camera_seen(bounds, (VIEW.0, VIEW.1, 1.0), pan, size, true).project(centre, middle).unwrap();
+    assert!((after.x - at.x - 30.0).abs() < 0.5 && (after.y - at.y).abs() < 0.5, "{at:?} {after:?}");
+    // Zoomed at the pointer: the point under it stays there.
+    let pointer = egui::vec2(60.0, 25.0);
+    let under = cam.unproject(pointer, view_distance(bounds, true));
+    let (zoom, pan) = zoomed_at(&cam, (1.0, [0.0; 3]), 2.0, pointer, view_distance(bounds, true));
+    let (q, _) = camera_seen(bounds, (VIEW.0, VIEW.1, zoom), pan, size, true).project(centre, under).unwrap();
+    assert!((q - (centre + pointer)).length() < 0.5, "{q:?}");
+}
+
+#[test]
+fn from_above_the_orthographic_view_shows_no_side() {
+    // Review R46.2: straight from above the sides of a box fall on its outline.
+    let bounds = ([0.0, 0.0, 0.0], [80.0, 30.0, 40.0]);
+    let size = egui::vec2(400.0, 400.0);
+    let (yaw, pitch) = vec3::view_from([0, 1, 0], 0.0);
+    let cam = camera_seen(bounds, (yaw, pitch.clamp(-PITCH, PITCH), 1.0), [0.0; 3], size, true);
+    let centre = egui::pos2(200.0, 200.0);
+    let (top, _) = cam.project(centre, [0.0, 30.0, 0.0]).unwrap();
+    let (bottom, _) = cam.project(centre, [0.0, 0.0, 0.0]).unwrap();
+    assert!(top.distance(bottom) < 0.3, "{top:?} {bottom:?}");
+}
+
+#[test]
+fn a_view_fitted_anew_fills_itself_with_the_model() {
+    // Review R46.7: Home and Fit fill the view but for a narrow margin.
+    let bounds = ([0.0, 0.0, 0.0], [80.0, 80.0, 10.0]);
+    let size = egui::vec2(600.0, 400.0);
+    for parallel in [false, true] {
+        let zoom = fill_zoom(bounds, VIEW, size, parallel);
+        let cam = camera_seen(bounds, (VIEW.0, VIEW.1, zoom), [0.0; 3], size, parallel);
+        let centre = egui::pos2(300.0, 200.0);
+        let pts: Vec<egui::Pos2> = (0..8).map(|c| std::array::from_fn(|k| if c >> k & 1 == 0 { bounds.0[k] } else { bounds.1[k] })).map(|q| cam.project(centre, q).unwrap().0).collect();
+        let r = egui::Rect::from_points(&pts);
+        assert!(r.width() <= 600.0 * 0.93 && r.height() <= 400.0 * 0.93, "{r:?}");
+        assert!(r.width() >= 600.0 * 0.85 || r.height() >= 400.0 * 0.85, "{r:?}");
+    }
+}
+
+#[test]
+fn the_axes_of_the_zero_point_are_short_on_the_screen() {
+    // Review R46.5: some 36 points, in steps, whatever the zoom.
+    for (z, f) in [(500.0, 1000.0), (2000.0, 800.0), (40000.0, 30000.0)] {
+        let len = axes_on_screen(z, f) * f / z;
+        assert!((28.0..46.0).contains(&len), "{len}");
+    }
 }

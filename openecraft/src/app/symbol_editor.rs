@@ -964,8 +964,9 @@ impl App {
                                     }
                                     let turn = egui::Id::unique(TURN);
                                     if let Some((yaw, pitch, _)) = ctx.data(|d| d.get_temp::<(f32, f32, f32)>(turn)) {
-                                        ctx.data_mut(|d| d.insert_temp(turn, (yaw, pitch, 1.0f32)));
+                                        ctx.data_mut(|d| d.insert_temp(turn, (yaw, pitch, openecraft_canvas::panel_ui::mesh_view::FIT)));
                                     }
+                                    ctx.data_mut(|d| d.insert_temp(turn.with("pan"), [0.0f32; 3]));
                                 }
                                 let corner = ui.cursor().min;
                                 let view = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
@@ -2257,7 +2258,9 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
                         let drawn = with.as_ref().unwrap_or(&mesh);
                         let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
                         // Fitted to the device, not to the wall around it (R38.7).
-                        let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(mesh.bounds()), ..Default::default() };
+                        // Linked, it shows what the drawing area shows: the same frame (review R46.9).
+                        let frame = if se.preview_linked { ui.ctx().data(|d| d.get_temp::<([f32; 3], [f32; 3])>(egui::Id::unique("symbol_editor_frame").with(k.as_str()))) } else { None };
+                        let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(frame.unwrap_or_else(|| mesh.bounds())), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
                         if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay).drawn {
                             openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
                         }

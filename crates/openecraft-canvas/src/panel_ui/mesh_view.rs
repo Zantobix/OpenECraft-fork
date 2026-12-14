@@ -94,7 +94,7 @@ fn camera_seen((lo, hi): ([f32; 3], [f32; 3]), (yaw, pitch, zoom): (f32, f32, f3
         .sqrt()
         .max(1.0)
         / 2.0;
-    let dist = radius * if parallel { 200.0 } else { 6.0 } + super::gpu3d::NEAR;
+    let dist = view_distance((lo, hi), parallel);
     let (eye, right, up, fwd) = Orbit {
         yaw,
         pitch,
@@ -243,6 +243,13 @@ pub fn axes_length((lo, hi): ([f32; 3], [f32; 3])) -> f32 {
     (span * 0.35).max(5.0)
 }
 
+/// How long (mm) the axes of the zero point are at depth `z` of a camera of focal length `f`
+/// to be some 36 points long on the screen, rounded to steps of a quarter more.
+pub fn axes_on_screen(z: f32, f: f32) -> f32 {
+    let mm = (36.0 * z / f.max(1e-3)).max(1e-3);
+    1.25f32.powf((mm.ln() / 1.25f32.ln()).round())
+}
+
 /// Whether a face of `mesh` lies between the eye `eye` and the point `q` (the name of an
 /// axis is not written where the model hides the axis, R38.1).
 pub fn hidden(mesh: &Mesh3d, eye: [f32; 3], q: [f32; 3]) -> bool {
@@ -314,8 +321,38 @@ fn to_segment(p: egui::Pos2, a: egui::Pos2, b: egui::Pos2) -> f32 {
 /// The colours of the axes x, y, z.
 const AXES: [Color32; 3] = [Color32::from_rgb(230, 70, 60), Color32::from_rgb(70, 190, 90), Color32::from_rgb(70, 120, 240)];
 
-/// The pitch of a view straight from above or below, a little less than a quarter turn.
-const PITCH: f32 = 1.5;
+/// The pitch of a view straight from above or below: a quarter turn, but for a hair that
+/// keeps the side of the view defined (review R46.2: from above no side face is seen in
+/// the orthographic view).
+const PITCH: f32 = std::f32::consts::FRAC_PI_2 - 1e-4;
+
+/// The zoom kept for a view to be fitted anew (Home, Fit, a double click, the first look):
+/// the zoom that fills the view with the model is worked out where it is drawn.
+pub const FIT: f32 = 0.0;
+
+/// The zoom at which the box `bounds`, turned by `yaw` and `pitch`, fills a view of
+/// `size` but for a narrow margin (review R46.7: the sphere round the box left a wide one).
+pub fn fill_zoom(bounds: ([f32; 3], [f32; 3]), (yaw, pitch): (f32, f32), size: egui::Vec2, parallel: bool) -> f32 {
+    let cam = camera_seen(bounds, (yaw, pitch, 1.0), [0.0; 3], size, parallel);
+    let (lo, hi) = bounds;
+    let mut f = f32::MAX;
+    for corner in 0..8 {
+        let q: [f32; 3] = std::array::from_fn(|k| if corner >> k & 1 == 0 { lo[k] } else { hi[k] });
+        let v: [f32; 3] = std::array::from_fn(|k| q[k] - cam.eye[k]);
+        let dot = |a: [f32; 3]| v[0] * a[0] + v[1] * a[1] + v[2] * a[2];
+        let (x, y, z) = (dot(cam.right).abs(), dot(cam.up).abs(), dot(cam.fwd).max(super::gpu3d::NEAR));
+        if x > 1e-3 {
+            f = f.min(0.46 * size.x * z / x);
+        }
+        if y > 1e-3 {
+            f = f.min(0.46 * size.y * z / y);
+        }
+    }
+    if f == f32::MAX {
+        return 1.0;
+    }
+    (f / cam.f).clamp(0.3, 40.0)
+}
 
 /// The view of `mesh` in `size` with a view cube at its top right corner (review R33.12:
 /// a click on a face, edge or corner looks from there), turned by dragging, zoomed by the
@@ -351,16 +388,22 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let id = resp.id.with("view");
     let turn = overlay.turn.unwrap_or(id);
     let (mut yaw, mut pitch, mut zoom): (f32, f32, f32) =
-        ui.data(|d| d.get_temp(turn)).unwrap_or((VIEW.0, VIEW.1, 1.0));
+        ui.data(|d| d.get_temp(turn)).unwrap_or((VIEW.0, VIEW.1, FIT));
     // An arrow being dragged: its axis, where the drag began and the model's bounds then
     // (the view stays put while the body moves).
     let grab_id = id.with("gizmo");
     let mut grab: Option<Grab> = ui.data(|d| d.get_temp(grab_id));
     let fitted = overlay.frame.unwrap_or_else(|| mesh.bounds());
     let bounds = grab.map_or(fitted, |(_, _, b)| b);
-    // Moved by the middle mouse button (R38.16): kept by the view alone.
-    let pan_id = id.with("pan");
+    // The first look, Home or Fit: the model fills the view (review R46.7).
+    if zoom <= FIT {
+        zoom = fill_zoom(bounds, (yaw, pitch), size, overlay.orthographic);
+    }
+    // Moved by the middle mouse button (R38.16): kept with the turn, so that views turned
+    // together show the same part of the model (review R46.9).
+    let pan_id = turn.with("pan");
     let mut pan: [f32; 3] = ui.data(|d| d.get_temp(pan_id)).unwrap_or([0.0; 3]);
+    let parallel = overlay.orthographic;
     let centre_of = view.center();
     let cam0 = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
     // The arrows of the body chosen: from its place, some 60 points long.
@@ -433,7 +476,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         // moving it (left button; middle or right button, or Shift).
         let mods = ui.input(|i| i.modifiers);
         match crate::gestures::get(ui.ctx()).drag_of(&[MouseAction::Pan3d, MouseAction::Orbit3d], &resp, mods) {
-            Some(MouseAction::Pan3d) => pan = panned(&cam0, pan, resp.drag_delta(), distance(bounds)),
+            Some(MouseAction::Pan3d) => pan = panned(&cam0, pan, resp.drag_delta(), view_distance(bounds, parallel)),
             Some(_) => {
                 let dl = resp.drag_delta();
                 yaw -= dl.x * 0.01;
@@ -460,14 +503,15 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     // fingers move.
     let gesture = openecraft_ui::nav::read(ui, &resp);
     if gesture.pans() {
-        pan = panned(&cam0, pan, gesture.pan, distance(bounds));
+        pan = panned(&cam0, pan, gesture.pan, view_distance(bounds, parallel));
     }
     if gesture.zooms() {
         let at = gesture.at.map_or(egui::Vec2::ZERO, |q| q - view.center());
-        (zoom, pan) = zoomed_at(&cam0, (zoom, pan), gesture.zoom, at, distance(bounds));
+        (zoom, pan) = zoomed_at(&cam0, (zoom, pan), gesture.zoom, at, view_distance(bounds, parallel));
     }
     if resp.double_clicked() {
-        (yaw, pitch, zoom, pan) = (VIEW.0, VIEW.1, 1.0, [0.0; 3]);
+        (yaw, pitch, pan) = (VIEW.0, VIEW.1, [0.0; 3]);
+        zoom = fill_zoom(bounds, (yaw, pitch), size, parallel);
     }
     ui.data_mut(|d| {
         d.insert_temp(turn, (yaw, pitch, zoom));
@@ -502,8 +546,10 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         point_grab = false;
     }
     ui.data_mut(|d| d.insert_temp(point_grab_id, point_grab));
-    // The axes of the zero point drawn with the model, hidden by it (R38.1).
-    let axis_len = axes_length(fitted);
+    // The axes of the zero point drawn with the model, hidden by it (R38.1); some 36
+    // points long whatever the zoom (review R46.5: a third of the model was too much), in
+    // steps so that the model is not built anew at every turn of the wheel.
+    let axis_len = overlay.axes.and_then(|o| cam.project(view.center(), o)).map_or_else(|| axes_length(fitted), |(_, z)| axes_on_screen(z, cam.f));
     let with = overlay.axes.map(|o| with_axes(mesh, o, axis_len));
     let drawn = with.as_ref().unwrap_or(mesh);
     // The scene is built once per model (the graphics card keeps its upload by its id).
@@ -580,8 +626,8 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
             (yaw, pitch) = (y, p.clamp(-PITCH, PITCH));
         }
         Some(Action::Turn(q)) => yaw = vec3::quarter_turn(yaw, q),
-        Some(Action::Home) => (yaw, pitch, zoom, pan) = (VIEW.0, VIEW.1, 1.0, [0.0; 3]),
-        Some(Action::Fit) => (zoom, pan) = (1.0, [0.0; 3]),
+        Some(Action::Home) => (yaw, pitch, zoom, pan) = (VIEW.0, VIEW.1, FIT, [0.0; 3]),
+        Some(Action::Fit) => (zoom, pan) = (FIT, [0.0; 3]),
         Some(Action::Orbit(dl)) => {
             yaw -= dl.x * 0.01;
             pitch = (pitch + dl.y * 0.01).clamp(-PITCH, PITCH);
@@ -599,9 +645,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).
-fn distance((lo, hi): ([f32; 3], [f32; 3])) -> f32 {
+/// How far the eye is from the middle of the model `(lo, hi)`: far away with a long lens
+/// for the orthographic view (review R46.3: moving and zooming took the distance of the
+/// view in perspective and were slow there).
+fn view_distance((lo, hi): ([f32; 3], [f32; 3]), parallel: bool) -> f32 {
     let radius = (0..3).map(|i| (hi[i] - lo[i]).powi(2)).sum::<f32>().sqrt().max(1.0) / 2.0;
-    radius * 6.0 + super::gpu3d::NEAR
+    radius * if parallel { 2000.0 } else { 6.0 } + super::gpu3d::NEAR
 }
 
 /// `pan` after a drag of `dl` points that moves the view: what lies at the middle of the
