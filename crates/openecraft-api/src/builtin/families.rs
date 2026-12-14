@@ -53,6 +53,17 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| set_device_family(p, a)),
     },
     CtxSpec {
+        name: "set_family_preset",
+        help: tr_const!("Keeps values of a device family as a preset, as Save as preset in the menu Values of the preview does: a preset of the same name is replaced; answers its key"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("name", Kind::Str, tr_const!("Name of the preset")),
+            optional("values", Kind::Str, tr_const!("Keys of the values chosen, separated by commas")),
+            optional("variant", Kind::Str, tr_const!("Key of the variant (default: the first)")),
+        ],
+        run: |c, a| c.edit(|p| set_family_preset(p, a)),
+    },
+    CtxSpec {
         name: "add_family_parameter",
         help: tr_const!("Adds a parameter to a device family as the pane Parameters does: the number of pieces, a choice of exactly one or at most one of its values, or a yes/no; answers the keys of its values"),
         params: &[
@@ -307,6 +318,23 @@ fn set_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
     families::define(prj, f)?;
     drawings::sync(prj, &key)?;
     family_value(prj, &key)
+}
+
+fn set_family_preset(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let name = a.req("name").trim().to_string();
+    if name.is_empty() {
+        return Err(tr("The preset needs a name").into());
+    }
+    let values: Vec<String> = a.str("values").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+    let known_values: Vec<String> = families::options(prj, &key).into_iter().map(|(_, o)| o.key.clone()).collect();
+    if let Some(v) = values.iter().find(|v| !known_values.contains(v)) {
+        return Err(tr_fmt!("Unknown value {}", v));
+    }
+    let variant = a.str("variant").unwrap_or_default().to_string();
+    let f = drawings::own(prj, &key)?;
+    let preset = families::set_preset(f, &name, &variant, &values);
+    Ok(serde_json::json!({ "preset": preset }))
 }
 
 fn add_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {

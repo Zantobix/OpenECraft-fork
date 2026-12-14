@@ -479,3 +479,29 @@ fn a_body_repeated_once_more_for_a_value_is_not_changed_by_it() {
     let tinted = tinted(std::slice::from_ref(flush), &spd, None, true);
     assert_eq!(tinted[0].color, Mark::Inherited.key(), "taken over, as the other bodies the value leaves alone");
 }
+
+#[test]
+fn the_marks_of_a_row_say_how_it_repeats_and_with_which_value_it_changes() {
+    // Review R44.8: the labels of the structure ("grows", "with IP55").
+    let prj = Project::default();
+    let mut b = Body { grow: "count-1".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    b.changes.push(openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], color: Some([1, 2, 3]), ..Default::default() });
+    let marks = row_marks(&prj, "none", &b);
+    assert_eq!(marks.iter().map(|(_, t)| *t).collect::<Vec<_>>(), vec![Tag::Repeat, Tag::Changed]);
+    assert!(marks[1].0.contains("ip55"), "{marks:?}");
+}
+
+#[test]
+fn two_values_changing_one_field_are_shown_with_the_one_that_wins() {
+    // Review R44.10, concept v2 3.5: the first change that holds wins; the hint says so.
+    let prj = Project::default();
+    let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    for v in ["ip55", "surface"] {
+        b.changes.push(openecraft_parts::bodies::BodyChange { when: vec![v.into()], color: Some([1, 2, 3]), ..Default::default() });
+    }
+    assert_eq!(field_changes(&b, Field::Colour).len(), 2);
+    assert!(field_changes(&b, Field::Size).is_empty());
+    let hint = conflict_text(&prj, "none", &b, Field::Colour).unwrap();
+    assert!(hint.find("ip55") < hint.find("surface"), "{hint}");
+    assert!(conflict_text(&prj, "none", &b, Field::Place).is_none());
+}

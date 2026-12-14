@@ -2002,3 +2002,26 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
     Ok(n)
 }
 
+
+/// Sets preset `name` of family `f` to `variant` with `options` (concept v2 3.8, "Save as
+/// preset"): a preset of the same name is replaced, else a new one gets a free key made
+/// from the name. Answers its key.
+pub fn set_preset(f: &mut DeviceFamily, name: &str, variant: &str, options: &[String]) -> String {
+    let base: String = name.trim().chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
+    let base = if base.trim_matches('_').is_empty() { "preset".to_string() } else { base };
+    let key = f.presets.iter().find(|p| p.name == name).map(|p| p.key.clone()).unwrap_or_else(|| {
+        let mut key = base.clone();
+        let mut n = 2;
+        while f.presets.iter().any(|p| p.key == key) {
+            key = format!("{base}_{n}");
+            n += 1;
+        }
+        key
+    });
+    let preset = crate::model::families::Preset { key: key.clone(), name: name.to_string(), variant: variant.to_string(), options: options.to_vec() };
+    match f.presets.iter_mut().find(|p| p.key == key) {
+        Some(p) => *p = preset,
+        None => f.presets.push(preset),
+    }
+    key
+}

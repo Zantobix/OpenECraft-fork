@@ -926,3 +926,29 @@ fn the_middle_and_the_right_button_move_the_view_of_the_drawing_area() {
         assert_eq!(u.prims, before, "{tool:?} {button:?}: the element stays");
     }
 }
+
+#[test]
+fn a_layer_card_counts_its_elements_and_changes() {
+    // Mock 44: "1 element · 1 change" on the card of a value.
+    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 0.0 }, dashed: false }], layers: vec![SymbolLayer { key: "ip55".into(), role: LayerRole::Option, prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 1.0 }, dashed: false }; 2], ..Default::default() }], ..Default::default() };
+    let prj = Project::default();
+    assert_eq!(layer_counts(&prj, &Doc::None, Some(&u), ""), (1, 0));
+    assert_eq!(layer_counts(&prj, &Doc::None, Some(&u), "ip55"), (2, 0));
+    assert_eq!(layer_counts(&prj, &Doc::None, Some(&u), "usb"), (0, 0));
+}
+
+#[test]
+fn the_eye_of_a_card_hides_its_layer_and_shows_it_again() {
+    let mut se = SymbolEditor::default();
+    let ctx = egui::Context::default();
+    let click = |se: &mut SymbolEditor| {
+        for events in [vec![], vec![egui::Event::PointerMoved(egui::pos2(8.0, 8.0))], vec![egui::Event::PointerButton { pos: egui::pos2(8.0, 8.0), button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }], vec![egui::Event::PointerButton { pos: egui::pos2(8.0, 8.0), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]] {
+            let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| eye(ui, se, "ip55"));
+            out.textures_delta.clear();
+        }
+    };
+    click(&mut se);
+    assert_eq!(se.hidden, vec!["ip55".to_string()]);
+    click(&mut se);
+    assert!(se.hidden.is_empty());
+}

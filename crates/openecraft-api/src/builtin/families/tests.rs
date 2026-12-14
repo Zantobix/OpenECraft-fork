@@ -215,3 +215,20 @@ fn device_family_lists_the_connections_inherited_with_where_each_field_comes_fro
     let f = run(&mut s, "device_family", json!({ "family": "user.c" })).unwrap();
     assert_eq!((f["connections"][0]["voltage"].as_f64(), f["connections"][0]["from"]["voltage"].as_str()), (Some(400.0), Some("user.c")), "{f}");
 }
+
+#[test]
+fn values_are_kept_as_a_preset_and_a_preset_of_the_same_name_replaced() {
+    // Review R44.15, concept v2 3.8: Save as preset, the same as a command.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Socket", "key": "user.socket" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.socket", "kind": "at_most", "name": "Protection", "values": "IP44,IP55", "keys": "ip44,ip55" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.socket", "kind": "yes_no", "name": "USB", "keys": "usb" })).unwrap();
+    let p = run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": "Outside", "values": "ip55,usb" })).unwrap();
+    assert_eq!(p["preset"], "outside");
+    run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": "Outside", "values": "ip44" })).unwrap();
+    let f = families::get(s.project().unwrap(), "user.socket").unwrap();
+    assert_eq!(f.presets.len(), 1);
+    assert_eq!(f.presets[0].options, vec!["ip44".to_string()]);
+    assert!(run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": "Wrong", "values": "ip99" })).is_err());
+    assert!(run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": " " })).is_err());
+}

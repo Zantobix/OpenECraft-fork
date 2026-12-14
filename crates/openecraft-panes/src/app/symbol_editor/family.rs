@@ -1206,10 +1206,42 @@ pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Memb
                 }
             }
         }
+        // Save as preset and the presets (Mock 27, concept v2 3.8, review R44.15).
+        ui.separator();
+        ui.label(RichText::new(tr("Presets")).strong());
+        for p in families::get(prj, k).map(|f| f.presets.clone()).unwrap_or_default() {
+            if ui.button(families::translated(&p.name)).on_hover_text(tr("Shows the values of the preset")).clicked() {
+                set = Some(Some(p.options.clone()));
+            }
+        }
+        let id = ui.make_persistent_id(("symed_preset_name", k));
+        let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut name).desired_width(140.0).hint_text(tr("Name of the preset")));
+            if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Save as preset"))).on_hover_text(tr("Keeps the values shown as a preset of the family: offered when a device is placed")).clicked() {
+                if let Some(f) = with_preset(prj, k, name.trim(), look, &now) {
+                    ui.data_mut(|d| d.insert_temp(egui::Id::unique(PRESET_SAVED), f));
+                }
+                name.clear();
+            }
+        });
+        ui.data_mut(|d| d.insert_temp(id, name));
         if let Some(to) = set {
             *chosen = to.map(|v| (k.to_string(), v));
         }
     });
+}
+
+/// Where the menu Values leaves a family with a new preset for the editor.
+pub const PRESET_SAVED: &str = "symed_preset_saved";
+
+/// Family `k` with a preset `name` of the values `options` over variant `look` (a preset of
+/// the same name is replaced).
+pub fn with_preset(prj: &Project, k: &str, name: &str, look: &str, options: &[String]) -> Option<DeviceFamily> {
+    let mut f = families::editable(families::get(prj, k)?);
+    let variant = if families::variants(prj, k).iter().any(|(_, v)| v.key == look) { look } else { "" };
+    families::set_preset(&mut f, name, variant, options);
+    Some(f)
 }
 
 /// The base configuration of the family or symbol of `doc` with the value of row `row`
