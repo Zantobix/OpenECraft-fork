@@ -1002,20 +1002,21 @@ impl App {
                                     // under the pointer; off the model it stays where it is.
                                     let zero = families::zero_of(prj, k);
                                     let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only).map(|(_, at)| at));
-                                    if let Some(own) = to.and_then(|at| dragged_connection(prj, k, c, at)) {
+                                    if let Some(own) = to.and_then(|at| dragged_connection(prj, k, c, at, &bodies::condition_of_row(&se.row))) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
                                 } else if let (Some((axis, mm, going)), Some(k), Some(c)) = (view.moved, family_key.as_deref(), se.connection) {
                                     // A connection point dragged by its arrow (review R41.2), live,
                                     // snapping to the points of the bodies, else to 0.5 mm.
-                                    if let Some(now) = families::connection_point(prj, k, c) {
+                                    let when = bodies::condition_of_row(&se.row);
+                                    if let Some(now) = families::connection_point_with(prj, k, c, &when) {
                                         let start = *se.body_drag.get_or_insert(now);
                                         let zero = families::zero_of(prj, k);
                                         let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q[axis] + zero[axis]).collect();
                                         let mut at = start;
                                         at[axis] = bodies::snap_value(start[axis] + mm, &targets, 0.5, 1.5);
                                         if at != now {
-                                            if let Some(own) = families::connection_moved(prj, k, c, Some(at)) {
+                                            if let Some(own) = families::connection_moved_with(prj, k, c, Some(at), &when) {
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }

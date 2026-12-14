@@ -864,6 +864,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                     let resp = ui.add(egui::Button::selectable(on, tr_fmt!("Connection point {}", c.name)).truncate());
                     let state = if c.at.is_some() { tr("set") } else { tr("by itself") };
                     tag_chip(ui, &state, Tag::Repeat);
+                    for m in &c.moved {
+                        tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &m.when)), Tag::Changed);
+                    }
                     resp
                 });
                 if r.inner.clicked() {
@@ -1008,30 +1011,50 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
 /// The settings of connection point `i` of family `key` in the 3D view (reviews R41.2,
 /// R41.15): its name (set on the family page), its place from the zero point, and back to
 /// where it lies by itself. It is not deleted here.
-pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
+pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, when: &[String], edits: &mut Vec<Edit>) {
     let Some(c) = families::connections_of(prj, key).into_iter().nth(i) else { return };
-    let Some(now) = families::connection_point(prj, key, i) else { return };
+    let Some(now) = families::connection_point_with(prj, key, i, when) else { return };
     let zero = families::zero_of(prj, key);
+    // Its own point with the value edited (review R46.6).
+    let own_with = !when.is_empty() && c.moved.iter().any(|m| m.when == when);
     ui.label(RichText::new(tr_fmt!("Connection point {}", c.name)).strong());
     egui::Grid::new("symed_connection_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
         let mut at: [f32; 3] = std::array::from_fn(|k| now[k] - zero[k]);
         ui.horizontal(|ui| {
             if triple(ui, &mut at, false) {
-                if let Some(own) = families::connection_moved(prj, key, i, Some(std::array::from_fn(|k| at[k] + zero[k]))) {
+                if let Some(own) = families::connection_moved_with(prj, key, i, Some(std::array::from_fn(|k| at[k] + zero[k])), when) {
                     edits.push(Edit::Family(Box::new(own)));
                 }
             }
+            if own_with {
+                tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, when)), Tag::Changed);
+            }
         });
         ui.end_row();
+        for m in c.moved.iter().filter(|m| m.when != when) {
+            ui.label("");
+            tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &m.when)), Tag::Changed).on_hover_text(tr("Another place while this value is chosen: edit the value to move it"));
+            ui.end_row();
+        }
         if !c.when.is_empty() {
             ui.label(tr("Condition"));
             ui.label(condition_text(prj, key, &c.when));
             ui.end_row();
         }
     });
+    if !when.is_empty() {
+        let text = if own_with { tr_fmt!("Moved here, the point has this place with {} only", condition_text(prj, key, when)) } else { tr_fmt!("Moved here, the point gets a place of its own with {}", condition_text(prj, key, when)) };
+        ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
+    }
     electrical_settings(ui, prj, key, i, edits);
-    if c.at.is_some() && ui.button(tr("Back where it lies by itself")).on_hover_text(tr("The point goes back to the top left of the front of the model")).clicked() {
+    if own_with {
+        if ui.button(tr("Back to the place of the base form")).on_hover_text(tr("The point lies with this value where it lies with all others")).clicked() {
+            if let Some(own) = families::connection_moved_with(prj, key, i, None, when) {
+                edits.push(Edit::Family(Box::new(own)));
+            }
+        }
+    } else if c.at.is_some() && when.is_empty() && ui.button(tr("Back where it lies by itself")).on_hover_text(tr("The point goes back to the top left of the front of the model")).clicked() {
         if let Some(own) = families::connection_moved(prj, key, i, None) {
             edits.push(Edit::Family(Box::new(own)));
         }

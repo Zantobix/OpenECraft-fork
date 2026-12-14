@@ -232,3 +232,17 @@ fn values_are_kept_as_a_preset_and_a_preset_of_the_same_name_replaced() {
     assert!(run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": "Wrong", "values": "ip99" })).is_err());
     assert!(run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": " " })).is_err());
 }
+
+#[test]
+fn a_connection_point_is_moved_with_a_value_alone() {
+    // Review R46.6: at_with gives the point a place of its own with the values.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "S", "key": "user.s" })).unwrap();
+    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "1,2,3" })).unwrap();
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "5,2,3", "at_with": "ip55" })).unwrap();
+    let c = &families::connections_of(s.project().unwrap(), "user.s")[0];
+    assert_eq!(c.at, Some([1.0, 2.0, 3.0]), "{f}");
+    assert_eq!(c.moved, vec![openecraft_core::model::families::PointAt { when: vec!["ip55".into()], at: [5.0, 2.0, 3.0] }]);
+    run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "", "at_with": "ip55" })).unwrap();
+    assert!(families::connections_of(s.project().unwrap(), "user.s")[0].moved.is_empty());
+}

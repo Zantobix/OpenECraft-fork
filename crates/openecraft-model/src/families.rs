@@ -1379,7 +1379,8 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
         .enumerate()
         .filter(|(_, c)| openecraft_parts::bodies::holds(&c.when, &values))
         .map(|(i, c)| {
-            let at = c.at.unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
+            let moved = c.moved.iter().find(|m| openecraft_parts::bodies::holds(&m.when, &values)).map(|m| m.at);
+            let at = moved.or(c.at).unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
             (i, c.name, std::array::from_fn(|k| at[k] - zero[k]))
         })
         .collect()
@@ -1388,10 +1389,29 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
 /// Family `key` with connection `i` moved to `at` (coordinates of the bodies, to a tenth of
 /// a millimetre; `None`: back where it lies by itself), as its own family to be defined.
 pub fn connection_moved(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>) -> Option<DeviceFamily> {
+    connection_moved_with(prj, key, i, at, &[])
+}
+
+/// [`connection_moved`] while the values `when` hold (review R46.6: the point "with IP55";
+/// empty: the point of the connection itself); `None` takes the point with `when` back.
+pub fn connection_moved_with(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>, when: &[String]) -> Option<DeviceFamily> {
     let mut own = editable(get(prj, key)?);
     let mut list = own_connection_list(prj, key);
     let c = list.get_mut(i)?;
-    *c = crate::model::families::Connection { at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..c.clone() };
+    let at = at.map(|q| q.map(|v| (v * 10.0).round() / 10.0));
+    if when.is_empty() {
+        c.at = at;
+    } else {
+        let j = c.moved.iter().position(|m| m.when == when);
+        match (j, at) {
+            (Some(j), Some(at)) => c.moved[j].at = at,
+            (None, Some(at)) => c.moved.push(crate::model::families::PointAt { when: when.to_vec(), at }),
+            (Some(j), None) => {
+                c.moved.remove(j);
+            }
+            (None, None) => {}
+        }
+    }
     own.connections = list;
     Some(own)
 }
@@ -1431,8 +1451,15 @@ pub fn default_connection_point(prj: &Project, key: &str, i: usize) -> [f32; 3] 
 /// Point `i` of the connections of family `key` as it is now (placed, or where it lies
 /// until it is moved), in the coordinates of the bodies.
 pub fn connection_point(prj: &Project, key: &str, i: usize) -> Option<[f32; 3]> {
+    connection_point_with(prj, key, i, &[])
+}
+
+/// [`connection_point`] while the values `when` are edited (review R46.6): its point with
+/// them where it has one of its own.
+pub fn connection_point_with(prj: &Project, key: &str, i: usize, when: &[String]) -> Option<[f32; 3]> {
     let c = connections_of(prj, key).into_iter().nth(i)?;
-    Some(c.at.unwrap_or_else(|| default_connection_point(prj, key, i)))
+    let own = c.moved.iter().find(|m| !when.is_empty() && m.when == when).map(|m| m.at);
+    Some(own.or(c.at).unwrap_or_else(|| default_connection_point(prj, key, i)))
 }
 
 /// What the conditions and numbers of the bodies of `choice` see: `count` (the number),

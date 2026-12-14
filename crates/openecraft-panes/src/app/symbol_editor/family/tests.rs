@@ -712,14 +712,14 @@ fn a_connection_point_dragged_onto_a_face_of_the_model_lies_there() {
     let zero = families::zero_of(&prj, k);
     let ray = ([40.0 - zero[0], 40.0 - zero[1], 200.0], [0.0, 0.0, -1.0]);
     let (_, at) = bodies::picked(&prj, k, ("1", &[]), ray, None).expect("the front of the socket outlet");
-    let own = dragged_connection(&prj, k, 0, at).expect("moved");
+    let own = dragged_connection(&prj, k, 0, at, &[]).expect("moved");
     let mut moved = prj.clone();
     families::define(&mut moved, own).unwrap();
     let now = families::connection_point(&moved, k, 0).unwrap();
     assert!((now[0] - 40.0).abs() < 0.1 && (now[1] - 40.0).abs() < 0.1, "{now:?}");
     assert!(now[2] > 0.0 && now != before, "on the front, not where it lay by itself: {now:?} {before:?}");
     // Dragged where it is already: nothing changes.
-    assert!(dragged_connection(&moved, k, 0, now).is_none());
+    assert!(dragged_connection(&moved, k, 0, now, &[]).is_none());
 }
 
 #[test]
@@ -975,4 +975,27 @@ fn side_by_side_puts_the_pieces_of_the_drawings_next_to_each_other_too() {
     let u = prj.symbols.iter().find(|u| u.key == key).unwrap();
     let l = u.layers.iter().find(|l| l.key == "?9").unwrap();
     assert_eq!(lay::repeat_of(l), (lay::Repeat::PerPiece, openecraft_core::geom::P { x: w, y: 0.0 }));
+}
+
+#[test]
+fn a_connection_point_moves_with_a_value_alone() {
+    // Review R46.6: dragged while IP55 is edited, the point lies elsewhere with IP55 only.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let base = families::connection_point(&prj, k, 0).unwrap();
+    let to = [base[0] + 7.0, base[1], base[2]];
+    let ip55 = vec!["ip55".to_string()];
+    let own = dragged_connection(&prj, k, 0, to, &ip55).expect("moved");
+    families::define(&mut prj, own).unwrap();
+    assert_eq!(families::connection_point(&prj, k, 0), Some(base), "without the value it stays");
+    assert_eq!(families::connection_point_with(&prj, k, 0, &ip55), Some(to));
+    let with = |v: &str| families::connection_points(&prj, &openecraft_core::model::families::FamilyChoice { family: k.into(), variant: "1".into(), options: if v.is_empty() { vec![] } else { vec![v.into()] }, ..Default::default() });
+    let name = families::connections_of(&prj, k)[0].name.clone();
+    let p_with = with("ip55").into_iter().find(|(n, _)| *n == name).unwrap().1;
+    let p_without = with("").into_iter().find(|(n, _)| *n == name).unwrap().1;
+    assert!((p_with[0] - p_without[0] - 7.0).abs() < 1e-3, "{p_with:?} {p_without:?}");
+    // Back to the place of the base form.
+    let back = families::connection_moved_with(&prj, k, 0, None, &ip55).unwrap();
+    families::define(&mut prj, back).unwrap();
+    assert_eq!(families::connection_point_with(&prj, k, 0, &ip55), Some(base));
 }

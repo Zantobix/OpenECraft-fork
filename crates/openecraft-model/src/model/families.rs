@@ -144,6 +144,19 @@ pub struct Connection {
     /// The largest cross-section it takes (mm²); `None`: not set (inherited).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section: Option<f32>,
+    /// Its point on the 3D model while a value holds (review R46.6: changed "with IP55" as
+    /// any field); the first that holds wins, else `at`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub moved: Vec<PointAt>,
+}
+
+/// A point of a connection for some values (review R46.6).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct PointAt {
+    /// The condition, as a body's (`ip55`).
+    pub when: Vec<String>,
+    pub at: [f32; 3],
 }
 
 /// A zero point of a family for some values (concept v2 0.7).

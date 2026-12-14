@@ -187,6 +187,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             param("name", Kind::Str, tr_const!("Name of the connection, e.g. L, N, PE")),
             optional("at", Kind::Str, tr_const!("Point on the 3D model in mm as the bodies, x,y,z, where it is moved to; empty: where it lies by itself (top left of the front); not given: as it is")),
             optional("when", Kind::Str, tr_const!("Values it is there with, separated by commas; empty: always")),
+            optional("at_with", Kind::Str, tr_const!("Values the point of at holds with, separated by commas: the point moves with them alone, at empty takes that point back; not given: the point of the connection itself")),
             optional("rename", Kind::Str, tr_const!("New name of the connection (its point in the schematic symbol is renamed with it)")),
             optional("remove", Kind::Bool, tr_const!("Remove the connection (and its point in the schematic symbol)")),
             optional("potential", Kind::Str, tr_const!("Potential or conductor: L, L1, L2, L3, N, PE, control, data; empty: as the base family")),
@@ -843,8 +844,15 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
         // back where it lies by itself; what is not given stays.
         match list.iter_mut().find(|c| c.name == name) {
             Some(c) => {
-                if a.str("at").is_some() {
+                let at_with: Vec<String> = a.str("at_with").map(|w| w.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default();
+                if a.str("at").is_some() && at_with.is_empty() {
                     c.at = at;
+                } else if a.str("at").is_some() {
+                    // Review R46.6: a point of its own with these values.
+                    c.moved.retain(|m| m.when != at_with);
+                    if let Some(at) = at {
+                        c.moved.push(openecraft_core::model::families::PointAt { when: at_with, at });
+                    }
                 }
                 if let Some(w) = when {
                     c.when = w;

@@ -1054,7 +1054,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
-                bodies::connection_settings(ui, prj, k, se.connection.unwrap_or_default(), edits);
+                bodies::connection_settings(ui, prj, k, se.connection.unwrap_or_default(), &bodies::condition_of_row(&se.row), edits);
             }
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
                 ui.label(RichText::new(tr("Properties of the body")).strong());
@@ -1509,13 +1509,14 @@ pub const SEEN_THROUGH: [[u8; 3]; 2] = [openecraft_core::parts::reference::WALL,
 /// Family `key` with connection point `i` dragged onto `at` on the model (review R42.1: set
 /// freely as in 2D; coordinates of the bodies); `None` where it stays where it is (to the
 /// tenth of a millimetre it is stored to), so that a drag that does not move it changes nothing.
-pub fn dragged_connection(prj: &Project, key: &str, i: usize, at: [f32; 3]) -> Option<DeviceFamily> {
+/// While a value is edited (`when`, review R46.6) the point moves with that value only.
+pub fn dragged_connection(prj: &Project, key: &str, i: usize, at: [f32; 3], when: &[String]) -> Option<DeviceFamily> {
     let tenth = |q: [f32; 3]| q.map(|v| (v * 10.0).round() as i64);
-    let now = families::connection_point(prj, key, i)?;
+    let now = families::connection_point_with(prj, key, i, when)?;
     if tenth(now) == tenth(at) {
         return None;
     }
-    families::connection_moved(prj, key, i, Some(at))
+    families::connection_moved_with(prj, key, i, Some(at), when)
 }
 
 /// The zero point set by a click on the model at `at` (zero point `before`): across the
