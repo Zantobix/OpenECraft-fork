@@ -1244,9 +1244,7 @@ fn expert_edits_no_value_as_a_layer_only_its_settings() {
 fn delete_on_a_grey_element_of_the_base_form_hides_it_in_the_layer() {
     // Review R47.14 (concept v3 F13): in a layer, Delete on a grey element of the base form
     // hides it there; the drawing itself keeps it.
-    let mut se = SymbolEditor::default();
-    se.doc = Doc::Family("socket.schuko".into());
-    se.row = Row::Option("ip44".into());
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Option("ip44".into()), ..Default::default() };
     se.ghost_pick = Some(lay::Element { layer: String::new(), id: String::new(), index: 0 });
     let mut u = UserSymbol { prims: vec![Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None }], ..Default::default() };
     crate::app::symbol_editor::delete_hit(&mut se, &mut u);
