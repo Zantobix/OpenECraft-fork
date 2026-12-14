@@ -284,5 +284,5 @@
   has the menu of a body; the menus of the drawing area name the element and share
   their buttons; a body that cuts away is drawn transparent with dashed edges; the
   overview of the conditions says what a value changes; hints for a condition never
-  true (*Either*) and for a value without effect; the size of a piece comes from the
+  true (*Either of them*) and for a value without effect; the size of a piece comes from the
   base form only.

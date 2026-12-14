@@ -1736,14 +1736,15 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
             // Mock 32: two values of one parameter that exclude each other never hold together.
             if let Some((x, y)) = never_true(prj, key, &b.when) {
+                let (a, c) = (condition_text(prj, key, &b.when[x..=x]), condition_text(prj, key, &b.when[y..=y]));
                 ui.label("");
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(tr_fmt!("Never true: {} and {} are never chosen together", b.when[x], b.when[y])).color(ui.visuals().warn_fg_color));
-                    if ui.button(tr_fmt!("Either: {}|{}", b.when[x], b.when[y])).on_hover_text(tr("Visible with either of the two values")).clicked() {
-                        either(&mut b.when, x, y);
-                        changed = true;
-                    }
-                });
+                ui.add(egui::Label::new(RichText::new(tr_fmt!("Never true: {} and {} are never chosen together", a, c)).color(ui.visuals().warn_fg_color)).wrap());
+                ui.end_row();
+                ui.label("");
+                if ui.button(tr("Either of them")).on_hover_text(tr("Visible with either of the two values")).clicked() {
+                    either(&mut b.when, x, y);
+                    changed = true;
+                }
                 ui.end_row();
             }
         } else if !b.when.is_empty() && !basic {
