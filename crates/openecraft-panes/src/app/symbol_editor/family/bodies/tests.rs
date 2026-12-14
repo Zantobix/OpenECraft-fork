@@ -651,3 +651,24 @@ fn a_body_that_cuts_away_is_seen_through_with_dashed_edges_on_the_drawing_area()
     assert!(!preview.colors.contains(&CUT));
     assert_ne!(crate::app::symbol_editor::marks::free_colour(CUT), CUT, "a colour of the user is never taken for it");
 }
+
+#[test]
+fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() {
+    // Review R47.14: as the key Delete, the menu Delete hides a body of the base form with
+    // the value edited and keeps it in the base form; the message offers Undo (R47.25).
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![Body { name: "Plate".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }]);
+    families::define(&mut prj, f).unwrap();
+    let ctx = egui::Context::default();
+    let mut edits = Vec::new();
+    let (mut body, mut point) = (Some(0), None);
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| structure(ui, &prj, (k, &Row::Option("ip55".into()), false), (&mut body, &mut point, Some(BodyOp::Remove(0))), &mut edits));
+    out.textures_delta.clear();
+    let Some(Edit::Family(own)) = edits.first() else { panic!("no edit: {}", edits.len()) };
+    let list = own.bodies.clone().unwrap_or_default();
+    assert_eq!(list.len(), 1, "kept in the base form");
+    assert_eq!(list[0].when, vec!["!ip55".to_string()]);
+    assert!(ctx.data(|d| d.get_temp::<crate::app::symbol_editor::family::Toast>(egui::Id::unique("symed_toast"))).is_some());
+}

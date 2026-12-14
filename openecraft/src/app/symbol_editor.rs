@@ -826,6 +826,7 @@ impl App {
                         } else {
                             Vec::new()
                         };
+                        let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         // Changed or hidden with a value from that menu: on the layer of the
                         // value, the change chosen there at once.
@@ -896,6 +897,11 @@ impl App {
                             } else if !u.layers[i].hides.iter().any(|h| h.same(&e)) {
                                 u.layers[i].hides.push(e);
                             }
+                        }
+                        // Hidden with a value (R47.14): said, with Undo (R47.25).
+                        if let Some(l) = u.layers.iter().zip(hides_before.iter().copied().chain(std::iter::repeat(0))).find(|(l, n)| l.hides.len() > *n).map(|(l, _)| l) {
+                            let name = os.iter().find(|o| o.key == l.key).map_or_else(|| l.name.clone(), |o| o.name.clone());
+                            family::toast(ui.ctx(), tr_fmt!("Element hidden with {}", name).to_string(), true);
                         }
                         if matches!(se.doc, Doc::Family(_)) {
                             family::legend_line(ui);
@@ -999,6 +1005,12 @@ impl App {
                                     // Only Del, not Backspace (review R41.5).
                                     if ui.input(openecraft_panes::app::symbol_editor::deletes) {
                                         if let Some(own) = bodies::deleted(prj, k, &se.row, i) {
+                                            // Hidden with the value edited: said, with Undo (R47.25).
+                                            if let (Row::Option(v), Some(b)) = (&se.row, families::bodies_of(prj, k).get(i)) {
+                                                if !bodies::own_body(b, &se.row) && !v.starts_with(lay::COUNT_ABOVE) {
+                                                    bodies::hidden_message(ui.ctx(), prj, k, &b.name, v);
+                                                }
+                                            }
                                             edits.push(Edit::Family(Box::new(own)));
                                             se.body = None;
                                         }

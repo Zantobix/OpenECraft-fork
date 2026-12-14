@@ -310,6 +310,12 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
         .collect()
 }
 
+/// The short message with Undo after body `name` of family `key` was hidden with value `v`
+/// (review R47.25, Mock e08).
+pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, name: &str, v: &str) {
+    super::toast(ctx, tr_fmt!("{} hidden with {}", families::translated(name), condition_text(prj, key, &[v.to_string()])).to_string(), true);
+}
+
 /// The colour of the body chosen in the 3D view (R33.8).
 pub const CHOSEN: [u8; 3] = [255, 150, 40];
 
@@ -904,6 +910,18 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
             // Changed with a value (Mock e29): that value edited, the body still chosen.
             chosen = Some(*i);
             ui.data_mut(|d| d.insert_temp(egui::Id::unique(ROW_REQUEST), Row::Option(v.clone())));
+        } else if let (BodyOp::Remove(i), Row::Option(v)) = (&op, row) {
+            // Review R47.14: deleted while a value is edited, a body taken over is hidden
+            // with the value, as the key Delete does.
+            match bodies.get_mut(*i) {
+                Some(b) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => {
+                    b.when.push(format!("!{v}"));
+                    hidden_message(ui.ctx(), prj, key, &b.name, v);
+                    chosen = None;
+                }
+                _ => chosen = apply(&mut bodies, &op, chosen),
+            }
+            changed = true;
         } else {
             chosen = apply(&mut bodies, &op, chosen);
             changed = true;
