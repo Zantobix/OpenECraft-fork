@@ -138,6 +138,8 @@ pub enum SideRequest {
     Float(SidePane),
     Split(SidePane, egui_tiles::LinearDir),
     Help,
+    /// The "?" of a pane: its page of the help.
+    HelpFor(SidePane),
     /// A pane closed by the cross of its tab.
     Close(SidePane),
     /// The preview docked at the other side (R36.3).
@@ -200,6 +202,10 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
         // An id of its own for the button of each pane (R37.9: the tab bars of two panels
         // gave their buttons the same one, so both were lit and the menu did not open).
         let r = ui.push_id(("symed_pane_menu", menu_salt(pane), tile), |ui| icons::button(ui, Icon::Dots, tr("Pane menu"))).inner;
+        // Concept v2 0.9 (review R44.7): a "?" in the head of every pane opens its page.
+        if ui.push_id(("symed_pane_help", menu_salt(pane), tile), |ui| icons::button(ui, Icon::Help, &tr_fmt!("Help: {}", tr(HelpTopic::of_pane(pane).title())))).inner.clicked() {
+            self.request = Some(SideRequest::HelpFor(pane));
+        }
         egui::Popup::menu(&r).show(|ui| {
             // The preview: docked at either side, floating, closed – only here (R37.8).
             if pane == SidePane::Preview {
@@ -1903,7 +1909,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         Some(i) if drawings::is_count_layer(&u.layers[i]) => ConditionTarget::Count(lay::count_above(&u.layers[i].key).unwrap_or(1)),
                         Some(i) => ConditionTarget::Layer(i),
                     };
-                    let mut to = now;
+                    let mut to = if std::mem::take(&mut se.group_request) { ConditionTarget::NewGroup } else { now };
                     ui.horizontal(|ui| {
                         ui.label(tr("Layer")).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
                         let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
@@ -2387,10 +2393,15 @@ pub enum HelpTopic {
     Connections,
     Keys,
     Saving,
+    /// The panes (concept v2 0.9: a "?" in the head of every pane opens its page).
+    Overview,
+    Structure,
+    Properties,
+    Preview,
 }
 
 impl HelpTopic {
-    pub const ALL: [HelpTopic; 11] = [
+    pub const ALL: [HelpTopic; 15] = [
         HelpTopic::Families,
         HelpTopic::Levels,
         HelpTopic::Layers,
@@ -2402,7 +2413,83 @@ impl HelpTopic {
         HelpTopic::Connections,
         HelpTopic::Keys,
         HelpTopic::Saving,
+        HelpTopic::Overview,
+        HelpTopic::Structure,
+        HelpTopic::Properties,
+        HelpTopic::Preview,
     ];
+
+    /// The page of the "?" in the head of pane `pane`.
+    pub fn of_pane(pane: SidePane) -> HelpTopic {
+        match pane {
+            SidePane::Parameters => HelpTopic::Layers,
+            SidePane::Structure => HelpTopic::Structure,
+            SidePane::Settings => HelpTopic::Properties,
+            SidePane::Preview => HelpTopic::Preview,
+        }
+    }
+
+    /// Where the page is in the help (Mock 53: Help › Symbol editor › page).
+    pub fn level(self) -> Option<&'static str> {
+        match self {
+            HelpTopic::Layers | HelpTopic::Pieces => Some(tr_const!("Advanced")),
+            HelpTopic::Conditions | HelpTopic::Groups => Some(tr_const!("Expert")),
+            _ => None,
+        }
+    }
+
+    /// What the numbered marks of the picture show, in the order of their numbers.
+    pub fn steps(self) -> [&'static str; 3] {
+        match self {
+            HelpTopic::Families => [tr_const!("Library: New device family, or Build on of a family there."), tr_const!("Overview: name, base family, number of pieces, drawings."), tr_const!("Parameters at the right: + Parameter, then draw for each value.")],
+            HelpTopic::Levels => [tr_const!("At the top right of the ribbon: Basic, Advanced or Expert."), tr_const!("Advanced shows the layers, Expert the conditions of each element."), tr_const!("Switched back: nothing is lost, what a level cannot show is locked.")],
+            HelpTopic::Layers => [tr_const!("At the right a click on the card of a value."), tr_const!("Draw, or change an element of the base form: it applies only with the value."), tr_const!("Back with Base form in the violet bar (Esc).")],
+            HelpTopic::Pieces => [tr_const!("Number of pieces from–to at the top of Layers or in the overview."), tr_const!("An element chosen: Repeat Once, Per piece, Grows with or After the pieces."), tr_const!("The further pieces are dashed on the drawing area.")],
+            HelpTopic::Conditions => [tr_const!("Level Expert, an element chosen."), tr_const!("Visible when: + adds a value, a click on a value takes it out."), tr_const!("Keys writes the condition as text (a|b, !a, count>1).")],
+            HelpTopic::Groups => [tr_const!("Choose an element, then Arrange › Group in the ribbon."), tr_const!("Right click on the group in the structure: name, Visible when, delete."), tr_const!("A group of the same name holds in 3D and both drawings.")],
+            HelpTopic::Inheritance => [tr_const!("Overview: Base family, or Build on in the library."), tr_const!("What is taken over has a blue chain; a field changed is an own value."), tr_const!("The arrow takes an own value back to the one taken over.")],
+            HelpTopic::Zero => [tr_const!("Points › Zero point in the ribbon (O)."), tr_const!("A click on the model or the drawing: it snaps to corners and middles."), tr_const!("Over a layer of a value it applies to that value only; Reset in the properties.")],
+            HelpTopic::Connections => [tr_const!("Overview › Device connections: name, potential, direction, voltage, cross section."), tr_const!("Points › Connection (C) sets a further one with a click."), tr_const!("A red ring chosen and dragged moves its point.")],
+            HelpTopic::Keys => [tr_const!("The key of a button is in its tooltip."), tr_const!("Arrows move what is chosen, Shift ten steps."), tr_const!("Esc ends a drawing, then goes to the base form.")],
+            HelpTopic::Saving => [tr_const!("Save library in the tab Start."), tr_const!("The project asks whether its devices take the change."), tr_const!("Discard changes goes back to the library as saved.")],
+            HelpTopic::Overview => [tr_const!("Start › Overview: name, base family, drawings, number of pieces."), tr_const!("The tables of the constants, the device connections and the conditions."), tr_const!("What this family does differently from its base, each with an arrow back.")],
+            HelpTopic::Structure => [tr_const!("The elements of what is edited, by group or condition."), tr_const!("A click chooses one on the drawing area; a right click opens its menu."), tr_const!("Reference: the zero point, chosen as an element.")],
+            HelpTopic::Properties => [tr_const!("From top to bottom in the order of what depends on what."), tr_const!("A green mark at a field: changed with that value; a blue chain: taken over."), tr_const!("With values: every value of a field with its condition.")],
+            HelpTopic::Preview => [tr_const!("The device as it is placed, with the values of the menu Values."), tr_const!("Save as preset keeps the values shown as a preset of the family."), tr_const!("The lock turns the preview with the 3D view.")],
+        }
+    }
+
+    /// The pages it refers to (Mock 53: See also).
+    pub fn see_also(self) -> &'static [HelpTopic] {
+        match self {
+            HelpTopic::Families => &[HelpTopic::Levels, HelpTopic::Layers, HelpTopic::Inheritance],
+            HelpTopic::Levels => &[HelpTopic::Layers, HelpTopic::Conditions],
+            HelpTopic::Layers => &[HelpTopic::Levels, HelpTopic::Pieces, HelpTopic::Conditions],
+            HelpTopic::Pieces => &[HelpTopic::Layers, HelpTopic::Groups],
+            HelpTopic::Conditions => &[HelpTopic::Levels, HelpTopic::Groups],
+            HelpTopic::Groups => &[HelpTopic::Structure, HelpTopic::Conditions],
+            HelpTopic::Inheritance => &[HelpTopic::Overview, HelpTopic::Properties],
+            HelpTopic::Zero => &[HelpTopic::Structure, HelpTopic::Layers],
+            HelpTopic::Connections => &[HelpTopic::Overview, HelpTopic::Properties],
+            HelpTopic::Keys => &[HelpTopic::Structure],
+            HelpTopic::Saving => &[HelpTopic::Families],
+            HelpTopic::Overview => &[HelpTopic::Connections, HelpTopic::Inheritance],
+            HelpTopic::Structure => &[HelpTopic::Groups, HelpTopic::Zero],
+            HelpTopic::Properties => &[HelpTopic::Conditions, HelpTopic::Pieces],
+            HelpTopic::Preview => &[HelpTopic::Families],
+        }
+    }
+
+    /// The picture drawn for the page (the panes show the one closest to them).
+    fn picture(self) -> HelpTopic {
+        match self {
+            HelpTopic::Overview => HelpTopic::Families,
+            HelpTopic::Structure => HelpTopic::Groups,
+            HelpTopic::Properties => HelpTopic::Conditions,
+            HelpTopic::Preview => HelpTopic::Pieces,
+            t => t,
+        }
+    }
 
     pub fn title(self) -> &'static str {
         match self {
@@ -2417,6 +2504,10 @@ impl HelpTopic {
             HelpTopic::Connections => tr_const!("Connections"),
             HelpTopic::Keys => tr_const!("Drawing and keys"),
             HelpTopic::Saving => tr_const!("Saving"),
+            HelpTopic::Overview => tr_const!("Overview"),
+            HelpTopic::Structure => tr_const!("Structure"),
+            HelpTopic::Properties => tr_const!("Properties"),
+            HelpTopic::Preview => tr_const!("Preview"),
         }
     }
 
@@ -2433,6 +2524,10 @@ impl HelpTopic {
             HelpTopic::Connections => tr_const!("The connections are set on the page of the family; each has a point in the schematic symbol and on the 3D model, a red ring with its name, set by itself and moved with the tool Connection (C) or by dragging. Potential, direction, voltage and cross section are taken over from the base family until set."),
             HelpTopic::Keys => tr_const!("V select, M move, O zero point, C connection (in the tabs 2D and 3D at the same place), A direct selection, P curve, T text, rectangle, ellipse, line. Arrows move the selection (Shift: ten steps), Del deletes, Ctrl+C / X / V / D / A, Ctrl+Z / Y undo / redo."),
             HelpTopic::Saving => tr_const!("The editor edits the library, not the project. Save library keeps it; when the open project uses changed families, a question follows whether they are replaced there (the devices are drawn anew)."),
+            HelpTopic::Overview => tr_const!("The overview is the page of the family: its name, the family it builds on, its drawings and its number of pieces, and as tables its constants, its device connections and the conditions of its elements."),
+            HelpTopic::Structure => tr_const!("The structure lists the elements of what is edited: in 3D the bodies, in a drawing its lines, texts and areas, grouped by their condition or by the groups of the user, then the connections and the zero point. Marks at a row say how it repeats and with which value it changes."),
+            HelpTopic::Properties => tr_const!("The properties show what is chosen from top to bottom in the order of what depends on what: form, how it is joined, colour, size, place, repeating, then when it is seen. A field changed with a value has a green mark with that value."),
+            HelpTopic::Preview => tr_const!("The preview shows the device as it is placed in a project, with the values chosen in its menu; it shows no marks. The values shown are kept as a preset with Save as preset."),
         }
     }
 }
@@ -2440,6 +2535,7 @@ impl HelpTopic {
 /// The picture of help topic `t` in `rect`: drawn with the colours of the editor (violet:
 /// the mode, green: changed by a value, grey dashed: further pieces, red ring: connection).
 pub fn help_picture(painter: &egui::Painter, rect: egui::Rect, t: HelpTopic, dark: bool) {
+    let t = t.picture();
     let ink = if dark { egui::Color32::from_gray(220) } else { egui::Color32::from_gray(40) };
     let grey = egui::Color32::from_gray(140);
     let rgb = |c: [u8; 3]| egui::Color32::from_rgb(c[0], c[1], c[2]);
@@ -2550,13 +2646,14 @@ pub fn help_picture(painter: &egui::Painter, rect: egui::Rect, t: HelpTopic, dar
             painter.rect_stroke(r(0.6, 0.25, 0.92, 0.8), 3.0, line(grey), egui::StrokeKind::Inside);
             text(0.62, 0.52, tr("Project"), grey);
         }
+        HelpTopic::Overview | HelpTopic::Structure | HelpTopic::Properties | HelpTopic::Preview => {}
     }
 }
 
 /// The help of the editor (review R43.8): its topics at the left, the one chosen with its
 /// picture at the right; opened at `topic` by the "?" of a pane.
 pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic) {
-    egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(640.0).order(egui::Order::Foreground).show(ctx, |ui| {
+    egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(660.0).order(egui::Order::Foreground).show(ctx, |ui| {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(170.0);
@@ -2568,15 +2665,45 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic) 
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.set_width(420.0);
-                ui.label(RichText::new(tr(topic.title())).strong());
-                let (rect, _) = ui.allocate_exact_size(vec2(420.0, 120.0), Sense::hover());
-                help_picture(ui.painter(), rect, *topic, ui.visuals().dark_mode);
-                ui.add_space(6.0);
+                ui.set_width(440.0);
+                // Mock 53: the path, the title, a picture with numbered marks, the steps
+                // of the marks, the text and the pages referred to.
+                let page = match topic.level() {
+                    Some(l) => format!("{} ({})", tr(topic.title()), tr(l)),
+                    None => tr(topic.title()).to_string(),
+                };
+                ui.label(RichText::new(format!("{} › {} › {}", tr("Help"), tr("Symbol editor"), page)).color(ui.visuals().hyperlink_color));
+                ui.label(RichText::new(tr(topic.title())).strong().size(16.0));
                 ui.add(egui::Label::new(tr(topic.text())).wrap());
+                ui.add_space(4.0);
+                let (rect, _) = ui.allocate_exact_size(vec2(440.0, 130.0), Sense::hover());
+                help_picture(ui.painter(), rect, *topic, ui.visuals().dark_mode);
+                for (n, at) in [(1, 0.12), (2, 0.5), (3, 0.88)] {
+                    number_mark(ui.painter(), rect.left_top() + vec2(rect.width() * at as f32, 10.0), n);
+                }
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("Steps")).strong());
+                for (n, step) in topic.steps().iter().enumerate() {
+                    ui.add(egui::Label::new(format!("{}. {}", n + 1, tr(step))).wrap());
+                }
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tr("See also:"));
+                    for t in topic.see_also() {
+                        if ui.link(tr(t.title())).clicked() {
+                            *topic = *t;
+                        }
+                    }
+                });
             });
         });
     });
+}
+
+/// A numbered mark (yellow circle) of a help picture, as in the tutorials.
+pub fn number_mark(painter: &egui::Painter, at: egui::Pos2, n: usize) {
+    painter.circle(at, 8.0, egui::Color32::from_rgb(250, 210, 70), Stroke::new(1.0, egui::Color32::from_rgb(120, 90, 0)));
+    painter.text(at, egui::Align2::CENTER_CENTER, n.to_string(), egui::FontId::proportional(11.0), egui::Color32::BLACK);
 }
 
 /// The small "?" of a pane: opens the help at `t`.

@@ -183,6 +183,10 @@ pub enum Icon {
     StructureBox,
     TurnLeft,
     TurnRight,
+    /// Taken over from the base family (concept v2 6.1: blue chain).
+    Chain,
+    /// Not shown (the eye of a layer switched off).
+    EyeOff,
     Bug,
     Assistant,
     SplitRight,
@@ -202,7 +206,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 184] = [
+    pub const ALL: [Icon; 186] = [
         Icon::File, Icon::FileNew, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -227,6 +231,8 @@ impl Icon {
         Icon::StructureBox,
         Icon::TurnLeft,
         Icon::TurnRight,
+        Icon::Chain,
+        Icon::EyeOff,
         Icon::Bug,
         Icon::Assistant,
         Icon::SplitRight,
@@ -432,6 +438,8 @@ impl Icon {
             Icon::StructureBox => "M 1.5 1.5 6 1.5 ; M 7.5 1.5 8.5 1.5 ; M 10 1.5 14.5 1.5 14.5 6 ; M 14.5 7.5 14.5 8.5 ; M 14.5 10 14.5 14.5 10 14.5 ; M 8.5 14.5 7.5 14.5 ; M 6 14.5 1.5 14.5 1.5 10 ; M 1.5 8.5 1.5 7.5 ; M 1.5 6 1.5 1.5 ; M 4 4.5 7.5 4.5 ; M 4 6.5 7.5 6.5 ; R 8 9 4 3",
             Icon::TurnLeft => "A 8 9 5.5 200 340 ; M 5.6 5.4 2.8 7.1 1.8 4",
             Icon::TurnRight => "A 8 9 5.5 200 340 ; M 10.4 5.4 13.2 7.1 14.2 4",
+            Icon::Chain => "B 5.5 8 4 2.5 0 360 ; B 10.5 8 4 2.5 0 360",
+            Icon::EyeOff => "B 8 8 6.5 4 180 360 ; B 8 8 6.5 4 0 180 ; C 8 8 2 ; M 2.5 13.5 13.5 2.5",
         }
     }
 }

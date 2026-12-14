@@ -42,6 +42,12 @@ pub enum BodyOp {
     /// How the body is joined to the ones before it.
     Join(usize, Join),
     Repeat(usize, Repeat),
+    /// A quarter turn about the axis out of the wall, about its own middle.
+    Turn(usize),
+    /// Mirrored left to right about the zero point of the model.
+    Mirror(usize),
+    /// A new group of the user (review R43.13) with the body in it.
+    Group(usize),
 }
 
 /// How often `b` is there.
@@ -113,6 +119,40 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
                     Shape::Cylinder { r, .. } => 2.0 * r,
                     Shape::Extrusion { outline, .. } => outline.iter().map(|p| p[0]).fold(f32::MIN, f32::max) - outline.iter().map(|p| p[0]).fold(f32::MAX, f32::min),
                 };
+            }
+            Some(i)
+        }
+        BodyOp::Turn(i) if i < bodies.len() => {
+            let b = &mut bodies[i];
+            match &mut b.shape {
+                Shape::Box { size } => {
+                    let c = [b.at[0] + size[0] / 2.0, b.at[1] + size[1] / 2.0];
+                    size.swap(0, 1);
+                    b.at[0] = c[0] - size[0] / 2.0;
+                    b.at[1] = c[1] - size[1] / 2.0;
+                }
+                Shape::Cylinder { axis, .. } if *axis < 2 => *axis = 1 - *axis,
+                Shape::Cylinder { .. } => {}
+                Shape::Extrusion { outline, .. } => {
+                    let (lo_x, lo_y) = (outline.iter().map(|q| q[0]).fold(f32::MAX, f32::min), outline.iter().map(|q| q[1]).fold(f32::MAX, f32::min));
+                    let turned: Vec<[f32; 2]> = outline.iter().map(|q| [-q[1], q[0]]).collect();
+                    let (nx, ny) = (turned.iter().map(|q| q[0]).fold(f32::MAX, f32::min), turned.iter().map(|q| q[1]).fold(f32::MAX, f32::min));
+                    *outline = turned.into_iter().map(|q| [q[0] - nx + lo_x, q[1] - ny + lo_y]).collect();
+                }
+            }
+            Some(i)
+        }
+        BodyOp::Mirror(i) if i < bodies.len() => {
+            let b = &mut bodies[i];
+            match &mut b.shape {
+                Shape::Box { size } => b.at[0] = -(b.at[0] + size[0]),
+                Shape::Cylinder { len, axis: 0, .. } => b.at[0] = -(b.at[0] + *len),
+                Shape::Cylinder { .. } => b.at[0] = -b.at[0],
+                Shape::Extrusion { outline, .. } => {
+                    outline.iter_mut().for_each(|q| q[0] = -q[0]);
+                    outline.reverse();
+                    b.at[0] = -b.at[0];
+                }
             }
             Some(i)
         }
@@ -502,13 +542,23 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
     let mut chosen = chosen_body.filter(|i| *i < bodies.len());
     let mut changed = false;
+    let mut grouped_by_ribbon: Option<MadeGroup> = None;
     if let Some(op) = &op {
         let op = match op {
             BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
             other => other.clone(),
         };
-        chosen = apply(&mut bodies, &op, chosen);
-        changed = true;
+        if let BodyOp::Group(i) = op {
+            // Arrange › Group (concept v2 0.5): a new group with the body chosen in it.
+            let mut own = families::editable(f);
+            let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
+            let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", taken.len() + 1), &condition_of_row(row));
+            chosen = Some(i);
+            grouped_by_ribbon = Some((own.groups, g));
+        } else {
+            chosen = apply(&mut bodies, &op, chosen);
+            changed = true;
+        }
     }
     ui.label(RichText::new(tr("Bodies of the 3D model")).strong()).on_hover_text(tr("Boxes, cylinders and outlines placed from the zero point; each with a condition on the parameters, repeated or growing with the number. A click here or on the model chooses one."));
     if inherited && !bodies.is_empty() {
@@ -523,6 +573,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
         _ => None,
     };
     let (filter, search, made) = filter_bar(ui, prj, (key, row), value.is_some());
+    let made = made.or(grouped_by_ribbon);
     let mut new_groups: Option<Vec<openecraft_core::model::families::BodyGroup>> = None;
     if let Some((groups, g)) = made {
         if let Some(i) = chosen {

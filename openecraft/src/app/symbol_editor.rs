@@ -212,134 +212,169 @@ impl App {
                 Doc::Family(k) => !families::bodies_of(prj, k).is_empty(),
                 _ => false,
             };
-            // Concept v2 0.5 (reviews R43.6, R43.12, R43.15): the tools in the tabs 2D and 3D,
-            // the same group at the same place – Select, Move, Zero point, Connection.
+            // Concept v2 0.5 (reviews R43.6, R43.12, R43.15, R44.3): the tabs 2D and 3D with the
+            // same groups in the same order – Selection, Edit, Points, Draw or Bodies, Arrange,
+            // View; each button a symbol and a short word, its key only in the tooltip.
             if (tab == 1 && in_drawing) || (tab == 2 && in_model) {
                 let family_doc = matches!(se.doc, Doc::Family(_));
-                ribbon_group(ui, tr("Tool"), |ui| {
-                    let (select, moving, zero, connection) = if in_model {
-                        (!se.moving && !se.zero_pick && !se.connection_tool, se.moving && !se.zero_pick && !se.connection_tool, se.zero_pick, se.connection_tool)
-                    } else {
-                        let sel = se.tool == SymTool::Select && !se.zero_pick;
-                        (sel && !se.moving, sel && se.moving, se.zero_pick, se.tool == SymTool::Pin)
-                    };
-                    // A connection of a family is set in its schematic symbol and in 3D; the
-                    // plan symbol has its one point where the lines end.
-                    let can_connect = in_model || !family_doc || se.view == View::Schematic;
-                    let tools = [
-                        (Icon::Select, tr("Select"), select, true, 'V', tr("A click chooses an element or a body; dragging the one chosen moves it")),
-                        (Icon::Move, tr("Move"), moving, !in_model || has_bodies, 'M', tr("Shows the arrows of what is chosen: one dragged moves it along x, y or z; dragging it itself moves it too")),
-                        (Icon::SnapCentre, tr("Zero point"), zero, !in_model || has_bodies, 'O', tr("Then click: near a corner, the middle of an edge or a face it snaps there. In 3D it is the point at the face of the wall, in the plan symbol the point on the wall, in the schematic symbol its origin. Over a layer of a value it is the zero point with that value")),
-                        (Icon::Pins, tr("Connection"), connection, can_connect, 'C', tr("A click sets a new connection there and puts it into the list of connections (in 3D on the model, in the schematic symbol on the grid)")),
-                    ];
-                    for (i, (icon, title, on, enabled, key, tip)) in tools.into_iter().enumerate() {
-                        let r = super::ribbon_ui::large_widget(ui, icon, title, on, enabled, false).on_hover_text(tip);
-                        // The key as a small symbol, not in the text (review R43.15).
-                        tool_badge(ui, r.rect.right_top() + vec2(-7.0, 7.0), key);
-                        if r.clicked() && enabled {
-                            match (in_model, i) {
-                                (true, 0) => {
-                                    se.moving = false;
-                                    se.zero_pick = false;
-                                    se.connection_tool = false;
-                                }
-                                (true, 1) => {
-                                    se.moving = true;
-                                    se.zero_pick = false;
-                                    se.connection_tool = false;
-                                }
-                                (true, 2) => {
-                                    se.zero_pick = !se.zero_pick;
-                                    se.connection_tool = false;
-                                }
-                                (true, _) => {
-                                    se.connection_tool = !se.connection_tool;
-                                    se.zero_pick = false;
-                                }
-                                (false, 0 | 1) => {
-                                    se.set_tool(SymTool::Select);
-                                    se.moving = i == 1;
-                                    se.zero_pick = false;
-                                }
-                                (false, 2) => {
-                                    se.set_tool(SymTool::Select);
-                                    se.zero_pick = !se.zero_pick;
-                                }
-                                (false, _) => {
-                                    se.set_tool(SymTool::Pin);
-                                    se.zero_pick = false;
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-            if tab == 2 {
-                // The bodies of the family (R32.2): what is made, copied, deleted, ordered.
-                // Join and Repeat are settings of a body, in its properties only (concept v2
-                // 0.4, review R43.9).
                 let list = match &se.doc {
                     Doc::Family(k) => families::bodies_of(prj, k),
                     _ => &[],
                 };
                 let chosen = se.body.filter(|i| *i < list.len());
-                ribbon_group(ui, tr("Bodies"), |ui| {
-                    for (icon, title, kind) in [(Icon::Cube, tr("New box"), bodies::NewBody::Box), (Icon::Circle, tr("New cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("New extrusion"), bodies::NewBody::Extrusion)] {
-                        if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).clicked() {
-                            se.body_op = Some(bodies::BodyOp::Add(kind));
+                let selected = if in_model { chosen.is_some() } else { se.hit.is_some() };
+                let (select, moving, zero, connection) = if in_model {
+                    (!se.moving && !se.zero_pick && !se.connection_tool, se.moving && !se.zero_pick && !se.connection_tool, se.zero_pick, se.connection_tool)
+                } else {
+                    let sel = se.tool == SymTool::Select && !se.zero_pick;
+                    (sel && !se.moving, sel && se.moving, se.zero_pick, se.tool == SymTool::Pin)
+                };
+                let keyed = |text: String, key: &str| format!("{text} ({key})");
+                ribbon_group(ui, tr("Selection"), |ui| {
+                    if super::ribbon_ui::large_widget(ui, Icon::Select, tr("Select"), select, true, false).on_hover_text(keyed(tr("A click chooses an element or a body; dragging the one chosen moves it").to_string(), "V")).clicked() {
+                        se.moving = false;
+                        se.zero_pick = false;
+                        se.connection_tool = false;
+                        if !in_model {
+                            se.set_tool(SymTool::Select);
                         }
                     }
-                });
-                ribbon_group(ui, tr("Arrange"), |ui| {
-                    if super::ribbon_ui::large_widget(ui, Icon::Delete, tr("Delete"), false, chosen.is_some(), false).clicked() {
-                        se.body_op = chosen.map(bodies::BodyOp::Remove);
-                    }
-                    ui.vertical(|ui| {
-                        if ui.add_enabled(chosen.is_some(), egui::Button::new(tr("Duplicate"))).clicked() {
-                            se.body_op = chosen.map(bodies::BodyOp::Duplicate);
-                        }
-                        if ui.add_enabled(chosen.is_some_and(|i| i + 1 < list.len()), egui::Button::new(tr("Move up"))).clicked() {
-                            se.body_op = chosen.map(|i| bodies::BodyOp::Move(i, true));
-                        }
-                        if ui.add_enabled(chosen.is_some_and(|i| i > 0), egui::Button::new(tr("Move down"))).clicked() {
-                            se.body_op = chosen.map(|i| bodies::BodyOp::Move(i, false));
-                        }
-                    });
-                });
-                ribbon_group(ui, tr("View"), |ui| {
-                    ui.vertical(|ui| {
-                        // Concept v2 0.7 (review R43.3).
-                        if ui.add(egui::Button::selectable(!se.orthographic, tr("Perspective"))).on_hover_text(tr("The 3D view in perspective")).clicked() {
-                            se.orthographic = false;
-                        }
-                        if ui.add(egui::Button::selectable(se.orthographic, tr("Orthographic"))).on_hover_text(tr("The 3D view without perspective: from the front or the side of the cube clicked, all edges parallel")).clicked() {
-                            se.orthographic = true;
-                        }
-                    });
-                });
-            }
-            if tab == 1 {
-            ribbon_group(ui, tr("Draw"), |ui| {
-                // The tool Connection is in the group Tool (concept v2 0.5).
-                for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !matches!(t, SymTool::Pin | SymTool::Select)) {
-                    let r = super::ribbon_ui::large_widget(ui, t.icon(), &tool_title(label), se.tool == t, drawing_view, false).on_hover_text(tr(tip));
-                    if let Some((_, k)) = t.key() {
-                        openecraft_panes::app::ribbon_ui::key_tip(ui, r.rect.right_top() + vec2(-7.0, 7.0), egui::Align2::CENTER_CENTER, k.chars().next().unwrap_or(' '));
-                    }
-                    if r.clicked() && drawing_view {
-                        se.set_tool(t);
+                    // In 3D at the same place, not offered (concept v2 Mock 33).
+                    let direct = !in_model && se.tool == SymTool::Direct;
+                    if super::ribbon_ui::large_widget(ui, Icon::Polyline, tr("Direct"), direct, !in_model, false).on_hover_text(if in_model { tr("Points and handles of an element: in the drawings only").to_string() } else { keyed(tr("Click an element to show its points: drag a point, or a round handle of a curve to bend it (Alt: the handle alone, without its opposite one)").to_string(), "A") }).clicked() && !in_model {
+                        se.set_tool(SymTool::Direct);
                         se.zero_pick = false;
                     }
-                }
-                ui.vertical(|ui| {
-                    for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large()) {
-                        if ui.add_enabled(drawing_view, egui::Button::selectable(se.tool == t, tool_title(label))).on_hover_text(tr(tip)).clicked() {
-                            se.set_tool(t);
+                });
+                ribbon_group(ui, tr("Edit"), |ui| {
+                    let move_tip = if in_model { keyed(tr("Shows the arrows of what is chosen: one dragged moves it along x, y or z; dragging it itself moves it too").to_string(), "M") } else { tr("Shows the arrows of what is chosen: one dragged moves it along x, y or z; dragging it itself moves it too").to_string() };
+                    if super::ribbon_ui::large_widget(ui, Icon::Move, tr("Move"), moving, !in_model || has_bodies, false).on_hover_text(move_tip).clicked() {
+                        se.moving = true;
+                        se.zero_pick = false;
+                        se.connection_tool = false;
+                        if !in_model {
+                            se.set_tool(SymTool::Select);
+                            se.moving = true;
                         }
                     }
-                    grid_menu(ui, se);
+                    let tools: [(Icon, String, String, u8); 4] = [
+                        (Icon::Rotate, tr("Rotate").to_string(), tr("A quarter turn of what is chosen").to_string(), 0),
+                        (Icon::Mirror, tr("Mirror").to_string(), tr("Mirrors what is chosen from left to right").to_string(), 1),
+                        (Icon::Copy, tr("Duplicate").to_string(), keyed(tr("A copy of what is chosen beside it").to_string(), "Ctrl+D"), 2),
+                        (Icon::Delete, tr("Delete").to_string(), keyed(tr("Deletes what is chosen").to_string(), "Del"), 3),
+                    ];
+                    for (icon, title, tip, n) in tools {
+                        if super::ribbon_ui::large_widget(ui, icon, &title, false, selected, false).on_hover_text(tip).clicked() && selected {
+                            if in_model {
+                                se.body_op = chosen.map(|i| match n {
+                                    0 => bodies::BodyOp::Turn(i),
+                                    1 => bodies::BodyOp::Mirror(i),
+                                    2 => bodies::BodyOp::Duplicate(i),
+                                    _ => bodies::BodyOp::Remove(i),
+                                });
+                            } else {
+                                se.do_request = Some(match n {
+                                    0 => openecraft_panes::app::symbol_editor::Do::Turn,
+                                    1 => openecraft_panes::app::symbol_editor::Do::Mirror,
+                                    2 => openecraft_panes::app::symbol_editor::Do::Duplicate,
+                                    _ => openecraft_panes::app::symbol_editor::Do::Delete,
+                                });
+                            }
+                        }
+                    }
                 });
-            });
+                // A connection of a family is set in its schematic symbol and in 3D; the
+                // plan symbol has its one point where the lines end.
+                let can_connect = in_model || !family_doc || se.view == View::Schematic;
+                ribbon_group(ui, tr("Points"), |ui| {
+                    if super::ribbon_ui::large_widget(ui, Icon::Pins, tr("Connection"), connection, can_connect, false).on_hover_text(tr("A click sets a new connection there and puts it into the list of connections (in 3D on the model, in the schematic symbol on the grid)")).clicked() && can_connect {
+                        if in_model {
+                            se.connection_tool = !se.connection_tool;
+                        } else {
+                            se.set_tool(SymTool::Pin);
+                        }
+                        se.zero_pick = false;
+                    }
+                    if super::ribbon_ui::large_widget(ui, Icon::SnapCentre, tr("Zero point"), zero, !in_model || has_bodies, false).on_hover_text(keyed(tr("Then click: near a corner, the middle of an edge or a face it snaps there. In 3D it is the point at the face of the wall, in the plan symbol the point on the wall, in the schematic symbol its origin. Over a layer of a value it is the zero point with that value").to_string(), "O")).clicked() {
+                        if !in_model {
+                            se.set_tool(SymTool::Select);
+                        }
+                        se.zero_pick = !se.zero_pick;
+                        se.connection_tool = false;
+                    }
+                });
+                if tab == 2 {
+                    ribbon_group(ui, tr("Bodies"), |ui| {
+                        for (icon, title, kind) in [(Icon::Cube, tr("Box"), bodies::NewBody::Box), (Icon::Circle, tr("Cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("Extrusion"), bodies::NewBody::Extrusion)] {
+                            if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).on_hover_text(tr("A new body after the one chosen, of the layer edited")).clicked() {
+                                se.body_op = Some(bodies::BodyOp::Add(kind));
+                            }
+                        }
+                    });
+                } else {
+                    ribbon_group(ui, tr("Draw"), |ui| {
+                        for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !matches!(t, SymTool::Pin | SymTool::Select | SymTool::Direct)) {
+                            let tip = match t.key() {
+                                Some((_, k)) => keyed(tr(tip).to_string(), k),
+                                None => tr(tip).to_string(),
+                            };
+                            if super::ribbon_ui::large_widget(ui, t.icon(), &tool_title(label), se.tool == t, drawing_view, false).on_hover_text(tip).clicked() && drawing_view {
+                                se.set_tool(t);
+                                se.zero_pick = false;
+                            }
+                        }
+                        ui.vertical(|ui| {
+                            for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| !t.large()) {
+                                if ui.add_enabled(drawing_view, egui::Button::selectable(se.tool == t, tool_title(label))).on_hover_text(tr(tip)).clicked() {
+                                    se.set_tool(t);
+                                }
+                            }
+                        });
+                    });
+                }
+                ribbon_group(ui, tr("Arrange"), |ui| {
+                    let (up_title, down_title) = if in_model { (tr("Up"), tr("Down")) } else { (tr("Forward"), tr("Backward")) };
+                    let (up_on, down_on) = if in_model { (chosen.is_some_and(|i| i + 1 < list.len()), chosen.is_some_and(|i| i > 0)) } else { (selected, selected) };
+                    if super::ribbon_ui::large_widget(ui, Icon::ChevronUp, up_title, false, up_on, false).on_hover_text(if in_model { tr("Drawn after the next body: a cut acts on it too").to_string() } else { keyed(tr("Drawn over the others").to_string(), "Ctrl+]") }).clicked() && up_on {
+                        if in_model {
+                            se.body_op = chosen.map(|i| bodies::BodyOp::Move(i, true));
+                        } else {
+                            se.do_request = Some(openecraft_panes::app::symbol_editor::Do::Front);
+                        }
+                    }
+                    if super::ribbon_ui::large_widget(ui, Icon::ChevronDown, down_title, false, down_on, false).on_hover_text(if in_model { tr("Drawn before the body before it").to_string() } else { keyed(tr("Drawn under the others").to_string(), "Ctrl+[") }).clicked() && down_on {
+                        if in_model {
+                            se.body_op = chosen.map(|i| bodies::BodyOp::Move(i, false));
+                        } else {
+                            se.do_request = Some(openecraft_panes::app::symbol_editor::Do::Back);
+                        }
+                    }
+                    let can_group = family_doc && selected && se.level != Level::Basic;
+                    if super::ribbon_ui::large_widget(ui, Icon::StructureBox, tr("Group"), false, can_group, false).on_hover_text(tr("A new group in the structure with what is chosen in it: renamed, given a condition or a repetition there for all in it")).clicked() && can_group {
+                        if in_model {
+                            se.body_op = chosen.map(bodies::BodyOp::Group);
+                        } else {
+                            se.group_request = true;
+                        }
+                    }
+                });
+                ribbon_group(ui, tr("View"), |ui| {
+                    if tab == 2 {
+                        // Concept v2 0.7 (review R43.3).
+                        if super::ribbon_ui::large_widget(ui, Icon::Cube, tr("Perspective"), !se.orthographic, true, false).on_hover_text(tr("The 3D view in perspective")).clicked() {
+                            se.orthographic = false;
+                        }
+                        if super::ribbon_ui::large_widget(ui, Icon::Front, tr("Orthographic"), se.orthographic, true, false).on_hover_text(tr("The 3D view without perspective: from the front or the side of the cube clicked, all edges parallel")).clicked() {
+                            se.orthographic = true;
+                        }
+                    }
+                    if super::ribbon_ui::large_widget(ui, Icon::Fit, tr("Fit"), false, true, false).on_hover_text(tr("The whole drawing or model in the view")).clicked() {
+                        se.fit_request = true;
+                    }
+                    if tab == 1 {
+                        ui.vertical(|ui| grid_menu(ui, se));
+                    }
+                });
             }
             if tab == 0 {
             // What the drawing area shows besides what is edited (R37.11, R37.15).
@@ -908,6 +943,21 @@ impl App {
                                     se.moving = tool_after_key(se.moving, v, m);
                                     if v || m {
                                         se.zero_pick = false;
+                                    }
+                                    // O: the zero point, as in 2D (concept v2 4.12).
+                                    if ui.input(|i| i.modifiers.is_none() && i.key_pressed(egui::Key::O)) {
+                                        se.zero_pick = !se.zero_pick;
+                                        se.connection_tool = false;
+                                    }
+                                }
+                                // View › Fit: the model in the view again, the turn kept.
+                                if std::mem::take(&mut se.fit_request) {
+                                    if let Some(k) = family_key.as_deref() {
+                                        ctx.data_mut(|d| d.remove::<([f32; 3], [f32; 3])>(egui::Id::unique("symbol_editor_frame").with(k)));
+                                    }
+                                    let turn = egui::Id::unique(TURN);
+                                    if let Some((yaw, pitch, _)) = ctx.data(|d| d.get_temp::<(f32, f32, f32)>(turn)) {
+                                        ctx.data_mut(|d| d.insert_temp(turn, (yaw, pitch, 1.0f32)));
                                     }
                                 }
                                 let corner = ui.cursor().min;
@@ -2028,12 +2078,6 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
 
 /// The key of a tool as a small mark at its button (review R43.15), drawn with the ribbon:
 /// windows over it (the help) cover it.
-fn tool_badge(ui: &egui::Ui, pos: egui::Pos2, c: char) {
-    let galley = ui.painter().layout_no_wrap(c.to_string(), egui::FontId::monospace(10.0), ui.visuals().strong_text_color());
-    let r = egui::Align2::CENTER_CENTER.anchor_size(pos, galley.size() + vec2(6.0, 2.0));
-    ui.painter().rect(r, 2.0, ui.visuals().extreme_bg_color, ui.visuals().widgets.active.bg_stroke, egui::StrokeKind::Inside);
-    ui.painter().galley(r.min + vec2(3.0, 1.0), galley, ui.visuals().strong_text_color());
-}
 
 /// The violet frame round the drawing area while a layer is edited (concept v2 0.10).
 fn mode_frame(ui: &egui::Ui, rect: egui::Rect) {
@@ -2049,6 +2093,10 @@ fn preview_request(se: &mut SymbolEditor, r: &SideRequest) -> bool {
         SideRequest::Dock(to) => se.preview_dock = *to,
         SideRequest::Close(SidePane::Preview) => se.preview_window = false,
         SideRequest::Help => se.help = true,
+        SideRequest::HelpFor(pane) => {
+            se.help = true;
+            se.help_topic = family::HelpTopic::of_pane(*pane);
+        }
         _ => return false,
     }
     true

@@ -242,6 +242,17 @@ pub struct SymbolEditor {
     pub left_closed: bool,
     pub left_width: f32,
     /// The next click on the 3D model sets the zero point of the family (R33.3).
+    /// Arrange › Group in the tab 2D (concept v2 0.5): the element chosen goes into a new
+    /// group, done where its properties are shown.
+    pub group_request: bool,
+    /// A command of the ribbon on the selection of a drawing (Rotate, Mirror, …), done by
+    /// the canvas that holds the drawing.
+    pub do_request: Option<Do>,
+    /// View › Fit of the ribbon, done by the view shown.
+    pub fit_request: bool,
+    /// The zero point chosen in the structure (concept v2 0.7, review R44.1): its
+    /// properties are shown.
+    pub zero_chosen: bool,
     pub zero_pick: bool,
     /// The layer of a value edited in a drawing: the tool Zero point sets its zero point,
     /// not that of the drawing (review R43.7).
@@ -309,7 +320,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1072,6 +1083,10 @@ pub enum Do {
     Back,
     /// Lines, polylines and circles become curves with points and handles.
     ToCurve,
+    /// A quarter turn to the left about the middle of the selection.
+    Turn,
+    /// Mirrored left to right about the middle of the selection.
+    Mirror,
 }
 
 pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
@@ -1105,6 +1120,16 @@ pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
         Do::Front | Do::Back => {
             let moved = s::restack(u, &sel, what == Do::Front);
             se.set_selection(moved);
+        }
+        Do::Turn | Do::Mirror => {
+            let from = s::copy(u, &sel);
+            if let Some(r) = s::frame(u, &sel) {
+                if what == Do::Turn {
+                    s::turn(u, &sel, &from, r.center(), -90.0);
+                } else {
+                    s::scale(u, &sel, &from, r.center(), (-1.0, 1.0));
+                }
+            }
         }
         Do::ToCurve => {
             for h in &sel {
@@ -1183,6 +1208,12 @@ pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
         let picked = SymTool::ALL.iter().filter(|(t, _, _)| !(family && *t == SymTool::Pin)).find_map(|(t, _, _)| t.key().filter(|(k, _)| ui.input(|i| i.key_pressed(*k))).map(|_| *t));
         if let Some(t) = picked {
             se.set_tool(t);
+            return;
+        }
+        // O: the zero point, in 2D as in 3D (concept v2 4.12).
+        if ui.input(|i| i.key_pressed(Key::O)) {
+            se.set_tool(SymTool::Select);
+            se.zero_pick = !se.zero_pick;
             return;
         }
     }
@@ -1349,6 +1380,12 @@ pub struct Ghosts<'a> {
 
 #[allow(clippy::too_many_lines)]
 pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim], mut ghosts: Option<Ghosts>) {
+    if let Some(what) = se.do_request.take() {
+        run(se, u, what);
+    }
+    if std::mem::take(&mut se.fit_request) {
+        se.fit(u);
+    }
     let pal = Palette::new(ui.visuals().dark_mode);
     // Room below for the hint of two lines (review R41.16: wrapped, it ran out of the window
     // and took the bottom of the panes beside it along).
