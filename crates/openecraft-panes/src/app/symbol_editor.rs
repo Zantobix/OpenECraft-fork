@@ -1029,6 +1029,12 @@ pub fn delete_hit(se: &mut SymbolEditor, u: &mut UserSymbol) {
     // moved; they are not deleted with the other elements.
     let family = matches!(se.doc, family::Doc::Family(_));
     let sel: Vec<Hit> = se.selection().into_iter().filter(|h| !(family && matches!(h, Hit::Pin(_)))).collect();
+    // Review R47.14 (concept v3 F13): a grey element of the base form picked while a layer
+    // is edited is hidden in that layer, not deleted.
+    if sel.is_empty() && se.ghost_pick.is_some() {
+        se.ghost_ask = Some(false);
+        return;
+    }
     let mut gone: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).filter(|i| *i < u.prims.len()).collect();
     gone.sort_unstable_by(|a, b| b.cmp(a));
     gone.dedup();

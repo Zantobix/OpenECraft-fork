@@ -505,6 +505,11 @@ impl App {
             }
         }
         let (vs, os) = members(prj, &se.doc);
+        // Expert has no layers (concept v3 F14): a value is not edited as a layer, only its
+        // settings are opened.
+        if family::layer_of_value_in_expert(se.level, &se.row, se.props, &os) {
+            se.row = Row::Base;
+        }
         if !se.look.is_empty() && !vs.iter().any(|v| v.key == se.look) {
             se.look.clear();
         }
@@ -1419,22 +1424,8 @@ impl App {
                                 }
                             }
                         });
-                        // Mock 43: a property of the family, with its pictures for 1, 2, 3
-                        // pieces; a click shows that many.
+                        // A property of the family (Mock 43), without pictures (concept v3 F21).
                         ui.label(RichText::new(tr("property of the family")).weak().small());
-                        if max > 1 {
-                            ui.horizontal(|ui| {
-                                for n in min.max(1)..=max.min(min.max(1) + 2) {
-                                    ui.vertical(|ui| {
-                                        let mesh = family_mesh(prj, &se.doc, (&n.to_string(), &[]), Some(&Row::Base));
-                                        if model_cell(ui, prj, "", mesh.as_ref(), lay::count(&se.look) == Some(n)).on_hover_text(tr_fmt!("Shows {} pieces", n)).clicked() {
-                                            se.look = n.to_string();
-                                        }
-                                        ui.weak(n.to_string());
-                                    });
-                                }
-                            });
-                        }
                     });
                     if (lo, hi) != (min, max) {
                         edits.push(Edit::Pieces(lo, hi.max(lo)));
@@ -1483,8 +1474,8 @@ impl App {
                     // The pictures of the cards show the base configuration with the value of
                     // the card (R37.12); a click on a card edits that value.
                     let (base_look, base) = configuration(prj, &se.doc, &Row::Base, (&vs, &os), &se.look);
-                    // The base form (concept v2 3.1): what every value is drawn over; in
-                    // Advanced the first card, as the layer under all others (Mock 44).
+                    // The base form (concept v2 3.1): what every value is drawn over, the
+                    // last card in every level (concept v3 F15).
                     let base_count = family::layer_counts(prj, &se.doc, edited.as_ref(), "");
                     let base_card = |ui: &mut egui::Ui, se: &mut SymbolEditor| {
                         let width = (ui.available_width() - 14.0).max(160.0);
@@ -1515,10 +1506,6 @@ impl App {
                             se.hit = None;
                         }
                     };
-                    if layers_view {
-                        base_card(ui, se);
-                        ui.add_space(4.0);
-                    }
                     // The options as layers, the top one first: a folder per choice (its
                     // values dragged only inside it, R31.4), a yes/no on its own.
                     let mut order: Vec<usize> = Vec::new();
@@ -1741,7 +1728,7 @@ impl App {
                             card_resp.container_context_menu(|ui| {
                                 ui.label(RichText::new(&o.name).strong());
                                 ui.separator();
-                                if ui.button(tr("Draw for this value")).on_hover_text(tr("Edits the layer of the value: what is drawn then applies only with it")).clicked() {
+                                if layers_view && ui.button(tr("Draw for this value")).on_hover_text(tr("Edits the layer of the value: what is drawn then applies only with it")).clicked() {
                                     se.row = row.clone();
                                     se.hit = None;
                                     ui.close();
@@ -1780,6 +1767,8 @@ impl App {
                             if card_resp.clicked() && se.row != row {
                                 se.row = row.clone();
                                 se.hit = None;
+                                // Expert (F14): the card opens the settings of the value, no layer.
+                                se.props |= !layers_view;
                             }
                         });
                         // Only inside its folder: a value of another parameter stays where it is.
@@ -1861,11 +1850,11 @@ impl App {
                             }
                         }
                     }
-                    if !layers_view {
-                        ui.add_space(8.0);
-                        ui.separator();
-                        base_card(ui, se);
-                    }
+                    // Under all values, which are drawn over it from below to the top
+                    // (concept v3 F15).
+                    ui.add_space(8.0);
+                    ui.separator();
+                    base_card(ui, se);
                 });
                 }
                 };
@@ -2229,11 +2218,20 @@ fn blank(u: &UserSymbol) -> bool {
 /// The bar over the drawing area that says which layer is edited (concept v2 0.1, 0.10:
 /// violet, not to be overlooked): "Layer: IP55 · new elements and changes apply only with
 /// IP55" with "Switch ⏷" and "To the base form"; over the base form a paler bar "Layer: Base
-/// form · applies always" with "Choose layer ⏷" (Mock 10). Expert names the condition of
-/// what is chosen ("with IP55 and not flush") or "without layer" (Mock 41). Basic shows
-/// none. Gives whether a layer is edited (the drawing area gets a violet frame then).
+/// form · applies always" with "Choose layer ⏷" (Mock 10). Expert has no layers (concept
+/// v3 F14): only a line with the condition of what is chosen. Basic shows none. Gives whether a layer is edited (the drawing area gets a violet frame then).
 fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>, base: bool, condition: Option<String>) -> bool {
     if se.level == Level::Basic {
+        return false;
+    }
+    // Expert has no layers (concept v3 F14): at most a line with the condition of what is
+    // chosen.
+    if se.level == Level::Expert {
+        if let Some(c) = &condition {
+            let [r, g, b] = marks::MODE;
+            ui.label(RichText::new(tr_fmt!("Condition: {}", c)).color(egui::Color32::from_rgb(r, g, b))).on_hover_text(tr("The condition of what is chosen: all its terms hold"));
+        }
+        se.row_name = None;
         return false;
     }
     let what = named.or_else(|| row_title(&se.row, (vs, os))).filter(|_| !base);
@@ -2278,13 +2276,6 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
                     ui.weak(tr("applies always"));
                     ui.menu_button(tr("Choose layer ⏷"), |ui| layers(ui, se)).response.on_hover_text(tr("What is drawn then applies only with the value of the layer"));
                 }
-            }
-            if se.level == Level::Expert {
-                ui.separator();
-                match &condition {
-                    Some(c) => ui.label(RichText::new(tr_fmt!("Condition: {}", c)).color(violet)),
-                    None => ui.weak(tr("without layer")),
-                }.on_hover_text(tr("The condition of what is chosen: all its terms hold"));
             }
         });
     });

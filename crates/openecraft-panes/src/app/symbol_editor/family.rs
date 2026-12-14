@@ -2199,17 +2199,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         Some(i) => ConditionTarget::Layer(i),
                     };
                     let asked = se.condition_ask.take();
-                    let mut to = if std::mem::take(&mut se.group_request) { ConditionTarget::NewGroup } else { asked.unwrap_or(now) };
-                    // At the top as a violet chip "Applies in Base form ⏷" (Mock 42, 46).
-                    let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
-                    layer_chip(ui, &current, |ui| {
-                        for (name, t) in &choices {
-                            if ui.selectable_label(to == *t, name).clicked() {
-                                to = *t;
-                                ui.close();
-                            }
-                        }
-                    }).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
+                    let to = if std::mem::take(&mut se.group_request) { ConditionTarget::NewGroup } else { asked.unwrap_or(now) };
                     if to != now {
                         if let Some(name) = choices.iter().find(|(_, t)| *t == to).map(|(n, _)| n.clone()) {
                             toast(ui.ctx(), tr_fmt!("The element now applies in {}", name).to_string(), true);
@@ -3045,14 +3035,10 @@ pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
     [0, 1, 2].map(|i| shown[i] + zero[i])
 }
 
-/// The violet chip at the top of the properties (Mock 42, 46): "Applies in IP55 ⏷", its
-/// menu the layers the element or body can go to.
-pub fn layer_chip(ui: &mut egui::Ui, now: &str, menu: impl FnOnce(&mut egui::Ui)) -> egui::Response {
-    let [fill, frame, ink] = bodies::Tag::Layer.colours(ui.visuals().dark_mode);
-    egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, frame)).corner_radius(8.0).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
-        ui.visuals_mut().override_text_color = Some(ink);
-        ui.menu_button(tr_fmt!("Applies in {} ⏷", now), menu).response
-    }).inner
+/// Whether `row` is a value edited as a layer while the level is Expert, which has no
+/// layers (concept v3 F14): only while its settings are open it stays.
+pub fn layer_of_value_in_expert(level: crate::app::symbol_editor::Level, row: &Row, props: bool, os: &[Member]) -> bool {
+    level == crate::app::symbol_editor::Level::Expert && !props && matches!(row, Row::Option(k) if lay::count_above(k).is_none() && os.iter().any(|o| &o.key == k))
 }
 
 /// The blue chain of what is taken over from base family `from` (concept v2 0.6, review

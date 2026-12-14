@@ -1084,24 +1084,6 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     // Review R39.9: a body the value edited does not have itself is changed by it: what is
     // set here is the change of the value (R39.5), the body itself stays.
     let prefill = condition_of_row(row);
-    // The layer it applies in, a violet chip at the top (Mock 42, 46): Base form or a value;
-    // the menu puts it on another.
-    let mut moved_to: Option<Vec<String>> = None;
-    if level != crate::app::symbol_editor::Level::Basic {
-        let now = if b.when.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &b.when) };
-        super::layer_chip(ui, &now, |ui| {
-            if ui.selectable_label(b.when.is_empty(), tr("Base form")).clicked() {
-                moved_to = Some(Vec::new());
-                ui.close();
-            }
-            for (_, o) in families::options(prj, key).into_iter().filter(|(_, o)| !o.key.starts_with(lay::COUNT_ABOVE)) {
-                if ui.selectable_label(b.when == [o.key.clone()], families::translated(&o.name)).clicked() {
-                    moved_to = Some(vec![o.key.clone()]);
-                    ui.close();
-                }
-            }
-        }).on_hover_text(tr("When the body is there: always (the base form) or with a value; the menu puts it on another layer"));
-    }
     // The group it lies in at the top (Mock 7, review R44.18): "in group …", else "+ Group".
     if level != crate::app::symbol_editor::Level::Basic {
         ui.horizontal(|ui| {
@@ -1116,15 +1098,6 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
                 }
             }
         });
-    }
-    if let Some(w) = moved_to.take() {
-        let name = if w.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &w) };
-        super::toast(ui.ctx(), tr_fmt!("The element now applies in {}", name).to_string(), true);
-        b.when = w;
-        let mut own = families::editable(f);
-        families::put_bodies(prj, &mut own, bodies);
-        edits.push(Edit::Family(Box::new(own)));
-        return;
     }
     let changed = match value {
         Some(v) if !own_body(b, row) => {

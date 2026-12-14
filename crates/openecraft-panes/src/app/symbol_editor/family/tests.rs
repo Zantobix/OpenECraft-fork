@@ -1238,3 +1238,31 @@ fn the_preview_names_no_internal_key_and_translates_built_in_variants() {
     });
     assert!(Preview::default().filled, "the preview fills in {{count}}");
 }
+
+#[test]
+fn expert_edits_no_value_as_a_layer_only_its_settings() {
+    // Review R47.16 (concept v3 F14): Expert has no layers; a value stays chosen only while
+    // its settings are open, a number of pieces and the base form stay as they are.
+    use crate::app::symbol_editor::Level;
+    let os = vec![Member { key: "ip55".into(), name: "IP55".into(), ..Default::default() }];
+    let ip55 = Row::Option("ip55".into());
+    assert!(layer_of_value_in_expert(Level::Expert, &ip55, false, &os));
+    assert!(!layer_of_value_in_expert(Level::Expert, &ip55, true, &os), "its settings are open");
+    assert!(!layer_of_value_in_expert(Level::Advanced, &ip55, false, &os), "Advanced edits layers");
+    assert!(!layer_of_value_in_expert(Level::Expert, &Row::Base, false, &os));
+    assert!(!layer_of_value_in_expert(Level::Expert, &Row::Option("count>1".into()), false, &os));
+}
+
+#[test]
+fn delete_on_a_grey_element_of_the_base_form_hides_it_in_the_layer() {
+    // Review R47.14 (concept v3 F13): in a layer, Delete on a grey element of the base form
+    // hides it there; the drawing itself keeps it.
+    let mut se = SymbolEditor::default();
+    se.doc = Doc::Family("socket.schuko".into());
+    se.row = Row::Option("ip44".into());
+    se.ghost_pick = Some(lay::Element { layer: String::new(), id: String::new(), index: 0 });
+    let mut u = UserSymbol { prims: vec![Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None }], ..Default::default() };
+    crate::app::symbol_editor::delete_hit(&mut se, &mut u);
+    assert_eq!(se.ghost_ask, Some(false));
+    assert_eq!(u.prims.len(), 1);
+}

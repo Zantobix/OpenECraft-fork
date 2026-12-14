@@ -425,10 +425,14 @@ fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
     let prj = Project::default();
     let k = "socket.schuko";
     let n = families::bodies_of(&prj, k).len();
+    // Inherited from the base family, body by body (concept v2 3.6): hidden, not a list of
+    // its own.
+    let seen = |own: &DeviceFamily| families::with_body_overrides(&families::bodies_of(&prj, &own.parent), &own.body_overrides);
     let own = deleted(&prj, k, &Row::Base, 0).unwrap();
-    assert_eq!(own.bodies.as_ref().map(Vec::len), Some(n - 1));
+    assert!(own.bodies.is_none() && own.body_overrides.iter().any(|b| b.hidden), "{:?}", own.body_overrides);
+    assert_eq!(seen(&own).len(), n - 1);
     let own = deleted(&prj, k, &Row::Option("usb".into()), 0).unwrap();
-    let list = own.bodies.unwrap();
+    let list = seen(&own);
     assert_eq!(list.len(), n);
     assert!(list[0].when.contains(&"!usb".to_string()), "{:?}", list[0].when);
     assert!(deleted(&prj, k, &Row::Base, n).is_none());
@@ -535,25 +539,28 @@ fn a_body_goes_into_a_group_and_out_of_it_by_its_menu() {
 }
 
 #[test]
-fn the_properties_of_a_body_begin_with_the_layer_it_applies_in() {
-    // Mock 42, 46: the violet chip "Applies in Base form"; a body of a value in Advanced
-    // shows its condition with a lock and Edit in Expert.
+fn the_properties_of_a_body_name_no_layer_it_applies_in() {
+    // Review R47.15 (concept v3 F13): no chip "Applies in …" in any level; a body of a
+    // value in Advanced shows its condition with a lock and Edit in Expert.
     let prj = Project::default();
     let k = "socket.schuko";
     let list = families::bodies_of(&prj, k);
     let conditioned = list.iter().position(|b| !b.when.is_empty()).expect("a body with a condition");
     let plain = list.iter().position(|b| b.when.is_empty()).expect("a body of the base form");
-    let texts = |i: usize| {
+    let texts = |i: usize, level: crate::app::symbol_editor::Level| {
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            body_settings(ui, &prj, (k, &Row::Base), i, ("1", &[]), crate::app::symbol_editor::Level::Advanced, &mut Vec::new());
+            body_settings(ui, &prj, (k, &Row::Base), i, ("1", &[]), level, &mut Vec::new());
         });
         out.textures_delta.clear();
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
     };
-    assert!(texts(plain).iter().any(|t| t == "Applies in Base form ⏷"), "{:?}", texts(plain));
-    let with = texts(conditioned);
-    assert!(with.iter().any(|t| t.starts_with("Applies in ") && t != "Applies in Base form ⏷"), "{with:?}");
+    for level in crate::app::symbol_editor::Level::ALL {
+        for i in [plain, conditioned] {
+            assert!(!texts(i, level).iter().any(|t| t.starts_with("Applies in")), "{level:?}: {:?}", texts(i, level));
+        }
+    }
+    let with = texts(conditioned, crate::app::symbol_editor::Level::Advanced);
     assert!(with.iter().any(|t| t == "Edit in Expert"), "{with:?}");
 }
 

@@ -47,7 +47,9 @@ fn a_family_is_made_from_nothing_step_by_step_as_in_the_editor() {
 }
 
 #[test]
-fn a_family_built_on_another_takes_its_bodies_until_it_has_its_own() {
+fn a_family_built_on_another_takes_its_bodies_and_hides_one_body_by_body() {
+    // Concept v2 3.6: a body of the base removed is hidden in the family, the others stay
+    // inherited (no list of its own).
     let mut s = with_project(Project::default());
     let f = run(&mut s, "new_device_family", json!({ "name": "Mine", "from": "socket.schuko", "build_on": true })).unwrap();
     let key = f["key"].as_str().unwrap().to_string();
@@ -55,7 +57,9 @@ fn a_family_built_on_another_takes_its_bodies_until_it_has_its_own() {
     assert!(f.get("bodies").is_none() && !f["bodies_seen"].as_array().unwrap().is_empty(), "inherited: {f}");
     let n = f["bodies_seen"].as_array().unwrap().len();
     let f = run(&mut s, "set_family_body", json!({ "family": key, "body": "0", "remove": true })).unwrap();
-    assert_eq!(f["bodies"].as_array().map(Vec::len), Some(n - 1));
+    assert_eq!(f["bodies_seen"].as_array().map(Vec::len), Some(n - 1), "{f}");
+    assert!(f.get("bodies").is_none(), "{f}");
+    assert!(f["body_overrides"].as_array().is_some_and(|o| o.len() == 1 && o[0]["hidden"] == true), "{f}");
 }
 
 #[test]
