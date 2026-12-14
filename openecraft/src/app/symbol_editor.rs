@@ -888,6 +888,9 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
+                        if matches!(se.doc, Doc::Family(_)) {
+                            family::legend_line(ui);
+                        }
                         ui.weak(tr("Mouse: wheel zoom · middle or right button dragged: move the view · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a grey element: change it in this value · Keys: in the tooltips of the ribbon"));
                     }
                     _ if se.view == View::Model => {

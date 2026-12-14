@@ -1476,6 +1476,32 @@ pub fn legend(ui: &mut egui::Ui, used: &[Mark]) {
     }
 }
 
+/// The legend under the drawing area (Mock e01, e18; O13), one line, all marks: violet the
+/// layer edited, green changed by the value, grey dashed the further pieces, red a
+/// connection point, blue taken over from the base family.
+pub fn legend_line(ui: &mut egui::Ui) {
+    let dark = ui.visuals().dark_mode;
+    let rgb = |c: [u8; 3]| egui::Color32::from_rgb(c[0], c[1], c[2]);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let small = |ui: &mut egui::Ui, t: &str| ui.label(RichText::new(t).small().weak());
+        let (r, _) = ui.allocate_exact_size(vec2(14.0, 10.0), Sense::hover());
+        ui.painter().rect_stroke(r, 1.0, Stroke::new(1.5, rgb(marks::MODE)), egui::StrokeKind::Inside);
+        small(ui, &tr("layer edited"));
+        for mark in [Mark::Changed, Mark::Repeated] {
+            let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
+            marks::swatch(ui.painter(), r, mark);
+            small(ui, &tr(mark.title()));
+        }
+        let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+        ui.painter().circle_stroke(r.center(), 3.5, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(dark)));
+        small(ui, &tr("connection point"));
+        let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
+        ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(2.0, rgb(marks::TAKEN)));
+        small(ui, &tr("taken over"));
+    });
+}
+
 /// The marks the 2D pictures of the preview `pv` show of `parts` (see [`result_prims`]).
 pub fn used_in_result(parts: &[Vec<Prim>; 5], pv: Preview) -> Vec<Mark> {
     let [around, _, changed, copies, around_repeated] = parts;

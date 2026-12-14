@@ -1120,3 +1120,15 @@ fn the_menus_of_a_parameter_set_its_kind_and_its_default() {
     let at_most = with_kind(&free, &os, "G", AtMost, "");
     assert!(at_most.together.is_empty() && at_most.defaults.is_empty());
 }
+
+#[test]
+fn the_legend_under_the_drawing_area_names_every_mark() {
+    // O13 (Mock e01, e18).
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), legend_line);
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+    for t in ["layer edited", "changed by the value", "further pieces", "connection point", "taken over"] {
+        assert!(texts.iter().any(|s| s == t), "{t}: {texts:?}");
+    }
+}
