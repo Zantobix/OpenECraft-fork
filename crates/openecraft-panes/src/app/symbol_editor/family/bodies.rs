@@ -397,18 +397,35 @@ pub enum Tag {
     Repeat,
     /// A value changes it (green).
     Changed,
+    /// Taken over from the base family or set here instead (blue).
+    Taken,
+    /// The layer it applies in (violet).
+    Layer,
+}
+
+impl Tag {
+    /// Fill, frame and text of the chip (the colours of the mocks: concept v2 0.10, F2),
+    /// darker fills on a dark background.
+    pub fn colours(self, dark: bool) -> [egui::Color32; 3] {
+        use egui::Color32 as C;
+        let rgb = |c: [u8; 3]| C::from_rgb(c[0], c[1], c[2]);
+        match (self, dark) {
+            (Tag::Repeat, true) => [C::from_rgb(44, 46, 52), rgb(marks::GREY), C::from_rgb(190, 193, 200)],
+            (Tag::Repeat, false) => [C::from_rgb(236, 237, 240), rgb(marks::GREY), C::from_rgb(70, 72, 78)],
+            (Tag::Changed, true) => [C::from_rgb(0x17, 0x3a, 0x2b), C::from_rgb(0x2f, 0x9c, 0x6a), C::from_rgb(0x9b, 0xe3, 0xbf)],
+            (Tag::Changed, false) => [C::from_rgb(222, 244, 230), rgb(marks::CHANGED), C::from_rgb(24, 100, 52)],
+            (Tag::Taken, true) => [C::from_rgb(0x1f, 0x35, 0x50), C::from_rgb(0x3d, 0x6f, 0xa8), C::from_rgb(0xa9, 0xcd, 0xf5)],
+            (Tag::Taken, false) => [C::from_rgb(224, 236, 250), rgb(marks::TAKEN), C::from_rgb(28, 74, 140)],
+            (Tag::Layer, true) => [C::from_rgb(0x3b, 0x2a, 0x55), C::from_rgb(0x7a, 0x52, 0xb8), C::from_rgb(0xe6, 0xd6, 0xff)],
+            (Tag::Layer, false) => [C::from_rgb(238, 228, 252), rgb(marks::MODE), C::from_rgb(84, 40, 150)],
+        }
+    }
 }
 
 /// The marks at the row of body `b` of family `key` (Mock 17, review R44.6): how it
 /// repeats and is joined, and with which values it changes ("with IP55").
 pub fn row_marks(prj: &Project, key: &str, b: &Body) -> Vec<(String, Tag)> {
-    let mut out = Vec::new();
-    match repeat_of(b) {
-        Repeat::PerCount => out.push((tr("per piece").to_string(), Tag::Repeat)),
-        Repeat::Grows => out.push((tr("grows").to_string(), Tag::Repeat)),
-        Repeat::After => out.push((tr("after the pieces").to_string(), Tag::Repeat)),
-        Repeat::Once => {}
-    }
+    let mut out = repeat_marks(repeat_of(b));
     match b.join {
         Join::Difference => out.push((tr("cut away").to_string(), Tag::Repeat)),
         Join::Intersection => out.push((tr("common part").to_string(), Tag::Repeat)),
@@ -422,18 +439,23 @@ pub fn row_marks(prj: &Project, key: &str, b: &Body) -> Vec<(String, Tag)> {
     out
 }
 
-/// A mark of a row as a small chip: grey or green.
-pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) {
-    let colour = match tag {
-        Tag::Repeat => ui.visuals().weak_text_color(),
-        Tag::Changed => {
-            let [r, g, b] = marks::CHANGED;
-            egui::Color32::from_rgb(r, g, b)
-        }
-    };
-    egui::Frame::new().stroke(Stroke::new(1.0, colour)).corner_radius(6.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
-        ui.label(RichText::new(text).small().color(colour));
-    });
+/// The grey mark of how a body or an element repeats (none drawn once): the same in the
+/// structure of 2D and 3D.
+pub fn repeat_marks(r: Repeat) -> Vec<(String, Tag)> {
+    match r {
+        Repeat::PerCount => vec![(tr("per piece").to_string(), Tag::Repeat)],
+        Repeat::Grows => vec![(tr("grows").to_string(), Tag::Repeat)],
+        Repeat::After => vec![(tr("after the pieces").to_string(), Tag::Repeat)],
+        Repeat::Once => Vec::new(),
+    }
+}
+
+/// A mark of a row as a small filled chip (Mock 17).
+pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) -> egui::Response {
+    let [fill, frame, ink] = tag.colours(ui.visuals().dark_mode);
+    egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, frame)).corner_radius(6.0).inner_margin(egui::Margin::symmetric(5, 0)).show(ui, |ui| {
+        ui.label(RichText::new(text).small().color(ink));
+    }).response
 }
 
 /// The menu of body `i` in the structure and on the model (review R44.8): what the ribbon
@@ -794,7 +816,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
         let points = families::connections_of(prj, key);
         if !points.is_empty() {
             ui.add_space(2.0);
-            ui.add(egui::Label::new(RichText::new(tr("Connection points")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the model, moved by its arrows, not deleted"));
+            ui.add(egui::Label::new(RichText::new(tr("Connections of the device")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the model, moved by its arrows, not deleted"));
             ui.separator();
             for (i, c) in points.iter().enumerate() {
                 let on = *chosen_point == Some(i);
@@ -802,8 +824,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
                     let resp = ui.add(egui::Button::selectable(on, tr_fmt!("Connection point {}", c.name)).truncate());
-                    let state = if c.at.is_some() { tr("moved") } else { tr("placed by itself") };
-                    ui.add(egui::Label::new(RichText::new(state).weak().small()).truncate());
+                    let state = if c.at.is_some() { tr("set") } else { tr("by itself") };
+                    tag_chip(ui, &state, Tag::Repeat);
                     resp
                 });
                 if r.inner.clicked() {
@@ -815,7 +837,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
         // The reference (review R44.1): the zero point as a row of its own, chosen it is
         // set on the model (as Points › Zero point).
         ui.add_space(2.0);
-        ui.add(egui::Label::new(RichText::new(tr("Reference")).weak())).on_hover_text(tr("What the bodies are placed from"));
+        ui.add(egui::Label::new(RichText::new(tr("Placed from")).weak())).on_hover_text(tr("What the bodies are placed from"));
         ui.separator();
         let z = families::zero_of(prj, key);
         let r = ui.horizontal(|ui| {

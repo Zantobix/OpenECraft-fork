@@ -665,7 +665,8 @@ impl App {
                         // 0.4): no layer of their own is shown, no mode changes.
                         let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
-                        let moded = mode_bar(ui, se, (&vs, &os), named, base_like);
+                        let condition = named.clone().filter(|_| se.level == Level::Expert);
+                        let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
                         // elements hides or changes them in the option.
@@ -872,7 +873,8 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        let moded = mode_bar(ui, se, (&vs, &os), None, false);
+                        let condition = family_key.as_deref().zip(se.body).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
+                        let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
@@ -2082,31 +2084,68 @@ fn blank(u: &UserSymbol) -> bool {
 }
 
 /// The bar over the drawing area that says which layer is edited (concept v2 0.1, 0.10:
-/// violet, not to be overlooked): "Layer: IP55 · new things and changes apply only with
-/// IP55" with a button back to the base form; over the base form a quiet line. Basic shows
+/// violet, not to be overlooked): "Layer: IP55 · new elements and changes apply only with
+/// IP55" with "Switch ⏷" and "To the base form"; over the base form a paler bar "Layer: Base
+/// form · applies always" with "Choose layer ⏷" (Mock 10). Expert names the condition of
+/// what is chosen ("with IP55 and not flush") or "without layer" (Mock 41). Basic shows
 /// none. Gives whether a layer is edited (the drawing area gets a violet frame then).
-fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>, base: bool) -> bool {
+fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>, base: bool, condition: Option<String>) -> bool {
     if se.level == Level::Basic {
         return false;
     }
-    let Some(what) = named.or_else(|| row_title(&se.row, (vs, os))).filter(|_| !base) else {
-        ui.weak(tr("Base form · applies to all values"));
-        return false;
-    };
+    let what = named.or_else(|| row_title(&se.row, (vs, os))).filter(|_| !base);
+    se.row_name = what.clone();
     let [r, g, b] = marks::MODE;
     let violet = egui::Color32::from_rgb(r, g, b);
-    egui::Frame::NONE.fill(violet.gamma_multiply(0.22)).stroke(egui::Stroke::new(1.0, violet)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(8, 3)).show(ui, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tr_fmt!("Layer: {}", what)).strong().color(violet));
-            ui.label(tr_fmt!("New elements and changes apply only with {}", what));
-            if ui.small_button(tr("Back to the base form")).on_hover_text(tr("Edits the base form again: what is drawn then applies to all values")).clicked() {
-                se.row = Row::Base;
+    let edited = what.is_some();
+    let layers = |ui: &mut egui::Ui, se: &mut SymbolEditor| {
+        if ui.button(tr("Base form")).clicked() {
+            se.row = Row::Base;
+            se.set_selection(Vec::new());
+            se.body = None;
+            ui.close();
+        }
+        for m in os.iter().filter(|m| lay::count_above(&m.key).is_none()) {
+            let name = if m.name.is_empty() { m.key.clone() } else { m.name.clone() };
+            if ui.selectable_label(se.row == Row::Option(m.key.clone()), name).clicked() {
+                se.row = Row::Option(m.key.clone());
                 se.set_selection(Vec::new());
                 se.body = None;
+                ui.close();
+            }
+        }
+    };
+    let fill = if edited { violet.gamma_multiply(0.22) } else { violet.gamma_multiply(0.08) };
+    let stroke = egui::Stroke::new(1.0, if edited { violet } else { violet.gamma_multiply(0.5) });
+    egui::Frame::NONE.fill(fill).stroke(stroke).corner_radius(3.0).inner_margin(egui::Margin::symmetric(8, 3)).show(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            match &what {
+                Some(what) => {
+                    ui.label(RichText::new(tr_fmt!("Layer: {}", what)).strong().color(violet));
+                    ui.label(tr_fmt!("New elements and changes apply only with {}", what));
+                    ui.menu_button(tr("Switch ⏷"), |ui| layers(ui, se)).response.on_hover_text(tr("Edits another layer"));
+                    if ui.small_button(tr("To the base form")).on_hover_text(tr("Edits the base form again: what is drawn then applies to all values")).clicked() {
+                        se.row = Row::Base;
+                        se.set_selection(Vec::new());
+                        se.body = None;
+                    }
+                }
+                None => {
+                    ui.label(RichText::new(tr_fmt!("Layer: {}", tr("Base form"))).strong().color(violet));
+                    ui.weak(tr("applies always"));
+                    ui.menu_button(tr("Choose layer ⏷"), |ui| layers(ui, se)).response.on_hover_text(tr("What is drawn then applies only with the value of the layer"));
+                }
+            }
+            if se.level == Level::Expert {
+                ui.separator();
+                match &condition {
+                    Some(c) => ui.label(RichText::new(tr_fmt!("Condition: {}", c)).color(violet)),
+                    None => ui.weak(tr("without layer")),
+                }.on_hover_text(tr("The condition of what is chosen: all its terms hold"));
             }
         });
     });
-    true
+    edited
 }
 
 /// The key of a tool as a small mark at its button (review R43.15), drawn with the ribbon:

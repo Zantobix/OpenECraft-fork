@@ -1615,12 +1615,13 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
         // The common graphics with the elements repeated without a condition (they are
         // the base form, concept v2 0.4), then the layers with something on them or edited now.
+        let mut all_pins: Vec<(Option<usize>, usize, String, Option<String>)> = Vec::new();
         let mut sections: Vec<Vec<Option<usize>>> = vec![std::iter::once(None).chain((0..u.layers.len()).filter(|i| lay::base_like(&u.layers[*i])).map(Some)).collect()];
         sections.extend((0..u.layers.len()).filter(|i| !lay::base_like(&u.layers[*i]) && (!u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited)).map(|i| vec![Some(i)]));
         for section in sections {
             let title = match section[0].and_then(|i| u.layers.get(i)) {
                 Some(l) => layer_title(prj, &se.doc, l),
-                None => tr("Always (common graphics)").to_string(),
+                None => tr("Base form").to_string(),
             };
             let here = section.contains(&edited);
             ui.add_space(2.0);
@@ -1636,13 +1637,13 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
             };
             let here = g == edited;
-            // An element repeated per piece says so after its name.
-            let repeated = g.and_then(|i| u.layers.get(i)).filter(|l| lay::base_like(l)).map(|l| match lay::repeat_of(l).0 {
-                lay::Repeat::PerPiece => tr("per piece").to_string(),
-                lay::Repeat::Grows => tr("grows").to_string(),
-                lay::Repeat::After => tr("after the pieces").to_string(),
-                lay::Repeat::Once => String::new(),
-            }).filter(|x| !x.is_empty());
+            // How an element repeats, as the 3D structure says it (Mock 17).
+            let repeated: Vec<(String, bodies::Tag)> = g.and_then(|i| u.layers.get(i)).filter(|l| lay::base_like(l)).map(|l| bodies::repeat_marks(match lay::repeat_of(l).0 {
+                lay::Repeat::PerPiece => bodies::Repeat::PerCount,
+                lay::Repeat::Grows => bodies::Repeat::Grows,
+                lay::Repeat::After => bodies::Repeat::After,
+                lay::Repeat::Once => bodies::Repeat::Once,
+            })).unwrap_or_default();
             // An element of the layer of a value: "with IP55".
             let changed_with = g.and_then(|i| u.layers.get(i)).filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| tr_fmt!("with {}", layer_title(prj, &se.doc, l)));
             for (i, q) in prims.iter().enumerate() {
@@ -1659,8 +1660,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     let r = ui.add(egui::Button::selectable(on, name).truncate());
                     // Marks at the row (review R44.6): how it repeats, grey; the value of the
                     // layer it is drawn with, green.
-                    if let Some(rep) = &repeated {
-                        bodies::tag_chip(ui, rep, bodies::Tag::Repeat);
+                    for (rep, tag) in &repeated {
+                        bodies::tag_chip(ui, rep, *tag);
                     }
                     if let Some(with) = &changed_with {
                         bodies::tag_chip(ui, with, bodies::Tag::Changed);
@@ -1680,26 +1681,40 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 });
             }
             for (i, label) in pins.iter().enumerate() {
-                let on = here && sel.contains(&Hit::Pin(i));
-                ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    // Concept v2 5: the red ring of a connection point, as in the 3D list.
-                    ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
-                    let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
-                    let r = ui.add(egui::Button::selectable(on, name).truncate());
-                    if on && reveal {
-                        r.scroll_to_me(Some(egui::Align::Center));
-                    }
-                    if r.clicked() {
-                        pick = Some((g, Hit::Pin(i)));
-                    }
-                });
+                all_pins.push((g, i, label.clone(), changed_with.clone()));
             }
             }
         }
+        // The connections in a group of their own as in 3D (Mock 3, 39): set on the
+        // drawing, or with the value of the layer they are drawn with.
+        if !all_pins.is_empty() {
+            ui.add_space(2.0);
+            ui.add(egui::Label::new(RichText::new(tr("Connections of the device")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the drawing"));
+            ui.separator();
+        }
+        for (g, i, label, with) in all_pins {
+            let on = g == edited && sel.contains(&Hit::Pin(i));
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                // Concept v2 5: the red ring of a connection point, as in the 3D list.
+                ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
+                let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
+                let r = ui.add(egui::Button::selectable(on, name).truncate());
+                bodies::tag_chip(ui, &tr("set"), bodies::Tag::Repeat);
+                if let Some(with) = &with {
+                    bodies::tag_chip(ui, with, bodies::Tag::Changed);
+                }
+                if on && reveal {
+                    r.scroll_to_me(Some(egui::Align::Center));
+                }
+                if r.clicked() {
+                    pick = Some((g, Hit::Pin(i)));
+                }
+            });
+        }
         // The reference (review R44.1): the zero point of the drawing as a row of its own.
         ui.add_space(2.0);
-        ui.add(egui::Label::new(RichText::new(tr("Reference")).weak())).on_hover_text(tr("What the elements are placed from"));
+        ui.add(egui::Label::new(RichText::new(tr("Placed from")).weak())).on_hover_text(tr("What the elements are placed from"));
         ui.separator();
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
@@ -1732,7 +1747,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
 /// common graphics), from two pieces on (a family with a number), each value; with the
 /// layer each means (`None`: the common graphics; a layer `count>1` is made when chosen).
 pub fn element_conditions(prj: &Project, doc: &Doc, u: &UserSymbol) -> Vec<(String, ConditionTarget)> {
-    let mut out = vec![(tr("Always (common graphics)").to_string(), ConditionTarget::Common)];
+    let mut out = vec![(tr("Base form").to_string(), ConditionTarget::Common)];
     let counted = match doc {
         Doc::Family(k) => families::count_range(prj, k).is_some(),
         _ => false,
@@ -1977,14 +1992,15 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
     // A grey element of a variant picked while an option is edited: what the option
     // can do with it.
     if let (Some(e), Row::Option(_)) = (se.ghost_pick.clone(), &se.row) {
-        let from = if e.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| v.name.clone())) };
+        let from = if e.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| v.name.clone())) };
+        let value = row_title(&se.row, (vs, os)).unwrap_or_default();
         ui.label(RichText::new(tr("Element of a variant")).strong());
         ui.weak(from);
         ui.horizontal(|ui| {
-            if ui.button(tr("Hide in this option")).on_hover_text(tr("The element of the variant (or of the common graphics) is not drawn while the option is chosen")).clicked() {
+            if ui.button(tr_fmt!("Hide with {}", value)).on_hover_text(tr("The element of the base form is not drawn while the value is chosen")).clicked() {
                 se.ghost_ask = Some(false);
             }
-            if ui.button(tr("Change in this option")).on_hover_text(tr("A copy on the layer of the option takes its place while the option is chosen: move or change it there")).clicked() {
+            if ui.button(tr_fmt!("Change with {}...", value)).on_hover_text(tr("A copy on the layer of the value takes its place while the value is chosen: move or change it there")).clicked() {
                 se.ghost_ask = Some(true);
             }
         });
@@ -2380,9 +2396,9 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
 /// (change `j`): each property on its own – place, turn, size, line width, line type,
 /// fill – set here and taken back with a click; or the change as a whole.
 pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: &str, original: Option<&Prim>) {
-    ui.label(RichText::new(tr("Changed in this option")).strong()).on_hover_text(tr("An element of a variant (or of the common graphics) the option draws changed: moved, turned or with another line. Changes of the element itself carry over."));
+    ui.label(RichText::new(tr("Changed with this value")).strong()).on_hover_text(tr("An element of the base form the value draws changed: moved, turned or with another line. Changes of the element itself carry over."));
     let ch = &mut l.changes[j];
-    let from = if ch.element.layer.is_empty() { tr("Common graphics").to_string() } else { tr_fmt!("Variant {}", variant) };
+    let from = if ch.element.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", variant) };
     ui.weak(from);
     let base_style = original.and_then(super::line_style);
     let base_fill = match original {
