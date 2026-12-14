@@ -548,6 +548,9 @@ pub enum Edit {
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
     NewFamily,
+    /// A new family named as the dialog New in the library asks, built on the family
+    /// given (empty: on none).
+    NewNamedFamily(String, String),
     /// A new base family: no variants of its own, for other families to build on.
     NewBaseFamily,
     /// A new family from the one shown: a copy (`false`) or one built on it.
@@ -3828,7 +3831,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
     ui.label(RichText::new(tr("Library")).strong());
     ui.horizontal(|ui| {
         if icons::text_button(ui, Icon::Plus, tr("Device family")).clicked() {
-            edits.push(Edit::NewFamily);
+            se.new_entry = Some((String::new(), String::new()));
         }
         if ui.button(tr("Base family")).clicked() {
             edits.push(Edit::NewBaseFamily);
@@ -3993,6 +3996,19 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             se.doc = Doc::Family(key);
             se.row = Row::Variant("1".into());
             se.props = true;
+        }
+        (_, Edit::NewNamedFamily(name, base)) => {
+            if base.is_empty() {
+                apply(prj, se, Edit::NewFamily)?;
+            } else {
+                let key = families::new_from(prj, &base, true)?;
+                se.doc = Doc::Family(key);
+                se.row = Row::Base;
+                se.props = true;
+            }
+            if let (Doc::Family(k), false) = (&se.doc, name.trim().is_empty()) {
+                drawings::own(prj, k)?.name = name.trim().to_string();
+            }
         }
         (_, Edit::NewBaseFamily) => {
             let key = (1..).map(|n| format!("user.base{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default();
@@ -4327,6 +4343,57 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
 /// the command `add_family_parameter`); gives the key of its first value.
 pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<Option<String>, String> {
     drawings::add_parameter(prj, k, kind.kind())
+}
+
+/// The dialog New in the library (concept v2, Mock 25): the name of the family and what
+/// it builds on, nothing or a family of the library (its parameters, elements and drawings
+/// inherited); the level rises by itself as far as the family needs.
+pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEditor, edits: &mut Vec<Edit>) {
+    let Some((mut name, mut base)) = se.new_entry.take() else { return };
+    let mut open = true;
+    let mut done = false;
+    egui::Window::new(tr("New in the library")).open(&mut open).collapsible(false).resizable(false).default_width(380.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(tr("Name"));
+            ui.text_edit_singleline(&mut name);
+        });
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr("Build on")).strong());
+        if ui.radio(base.is_empty(), tr("Nothing: a family of its own")).clicked() {
+            base.clear();
+        }
+        let all = families::all(prj);
+        let picked = all.iter().find(|f| f.key == base).map(|f| families::title(f));
+        ui.horizontal(|ui| {
+            if ui.radio(!base.is_empty(), tr("A family")).clicked() && base.is_empty() {
+                base = all.first().map(|f| f.key.clone()).unwrap_or_default();
+            }
+            egui::ComboBox::from_id_salt("symed_new_base").selected_text(picked.unwrap_or_default()).show_ui(ui, |ui| {
+                for f in families::tree_order(&all) {
+                    let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
+                    ui.selectable_value(&mut base, f.key.clone(), format!("{}{}", "  ".repeat(depth), families::title(f)));
+                }
+            });
+        });
+        if !base.is_empty() {
+            ui.weak(tr("Its parameters, elements and drawings are inherited and can be changed."));
+        }
+        ui.add_space(6.0);
+        ui.weak(tr("The editor starts at level Basic and rises by itself as far as the family needs."));
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui.button(tr("Cancel")).clicked() {
+                done = true;
+            }
+            if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Create"))).clicked() {
+                edits.push(Edit::NewNamedFamily(name.clone(), base.clone()));
+                done = true;
+            }
+        });
+    });
+    if open && !done {
+        se.new_entry = Some((name, base));
+    }
 }
 
 /// What the dialog New parameter starts with for `kind`: no name and the values

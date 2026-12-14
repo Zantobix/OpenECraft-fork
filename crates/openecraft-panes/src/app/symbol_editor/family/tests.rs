@@ -1179,3 +1179,18 @@ fn the_dialog_new_parameter_makes_a_named_choice_with_its_values_and_default() {
     apply(&mut prj, &mut se, Edit::AddNamedParameter(p)).unwrap();
     assert!(families::options(&prj, &k).iter().any(|(_, o)| o.name == "USB charger" && o.group.is_empty()));
 }
+
+#[test]
+fn the_dialog_new_in_the_library_makes_a_named_family_on_its_own_or_built_on_another() {
+    // Mock 25: a name, built on nothing or on a family.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    apply(&mut prj, &mut se, Edit::NewNamedFamily("Floor box".into(), String::new())).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    assert_eq!(families::get(&prj, &k).unwrap().name, "Floor box");
+    assert!(families::get(&prj, &k).unwrap().parent.is_empty());
+    apply(&mut prj, &mut se, Edit::NewNamedFamily("My socket".into(), "socket.schuko".into())).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    let f = families::get(&prj, &k).unwrap();
+    assert_eq!((f.name.as_str(), f.parent.as_str()), ("My socket", "socket.schuko"));
+}
