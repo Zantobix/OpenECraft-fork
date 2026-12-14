@@ -1226,3 +1226,15 @@ fn a_hint_card_shows_the_first_sentence_of_its_help_topic() {
         assert!(s.ends_with('.') && s.len() < t.text().len(), "{s}");
     }
 }
+
+#[test]
+fn the_preview_names_no_internal_key_and_translates_built_in_variants() {
+    // Findings of the test version 76f4dfbb: "base configuration + ?1", "Variant Ceiling",
+    // "{count}" in the preview.
+    let vs = vec![Member { key: "ceiling".into(), name: "Ceiling".into(), ..Default::default() }];
+    assert_eq!(row_title(&Row::Option("?1".into()), (&vs, &[])), None);
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        assert_eq!(row_title(&Row::Variant("ceiling".into()), (&vs, &[])).as_deref(), Some("Decke"));
+    });
+    assert!(Preview::default().filled, "the preview fills in {{count}}");
+}

@@ -1186,7 +1186,7 @@ pub struct Preview {
 
 impl Default for Preview {
     fn default() -> Self {
-        Preview { derived: true, repeated: false, filled: false, mounting: true, pieces: None }
+        Preview { derived: true, repeated: false, filled: true, mounting: true, pieces: None }
     }
 }
 
@@ -1456,9 +1456,11 @@ pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> 
         // A variant with a name of its own is called by it alone ("Variant 1", not "Variant
         // Variant 1"); one without by its key.
         Row::Variant(k) => Some(match vs.iter().find(|v| &v.key == k) {
-            Some(v) if !v.name.is_empty() => v.name.clone(),
+            Some(v) if !v.name.is_empty() => families::translated(&v.name),
             _ => tr_fmt!("Variant {}", k),
         }),
+        // Elements repeated per piece or with a condition of their own (`?n`): no value.
+        Row::Option(o) if o.starts_with(lay::WHEN_LAYER) => None,
         Row::Option(o) => Some(match lay::count_above(o) {
             Some(n) if o.ends_with(lay::COUNT_MARK) => tr_fmt!("Number > {} (mark)", n),
             Some(n) => tr_fmt!("Number > {}", n),
@@ -1718,7 +1720,7 @@ pub fn layer_title(prj: &Project, doc: &Doc, l: &SymbolLayer) -> String {
             if o.group.is_empty() { name } else { format!("{} › {name}", families::translated(&o.group)) }
         }),
         (_, LayerRole::Option) => if l.name.is_empty() { l.key.clone() } else { l.name.clone() },
-        (_, LayerRole::Variant) => tr_fmt!("Variant {}", if l.name.is_empty() { &l.key } else { &l.name }),
+        (_, LayerRole::Variant) => tr_fmt!("Variant {}", families::translated(if l.name.is_empty() { &l.key } else { &l.name })),
     };
     let mut out = what;
     if l.repeat.is_some() {
@@ -2139,7 +2141,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
     // A grey element of a variant picked while an option is edited: what the option
     // can do with it.
     if let (Some(e), Row::Option(_)) = (se.ghost_pick.clone(), &se.row) {
-        let from = if e.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| v.name.clone())) };
+        let from = if e.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| families::translated(&v.name))) };
         let value = row_title(&se.row, (vs, os)).unwrap_or_default();
         ui.label(RichText::new(tr("Element of a variant")).strong());
         ui.weak(from);
@@ -2259,9 +2261,12 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
         }
         None => {}
     }
-    // A layer drawn once per outlet or growing with the number (R31.5).
+    // A layer drawn once per outlet or growing with the number (R31.5); in a family each
+    // element repeats on its own (concept v2 0.4), so only a layer of an older file that
+    // still repeats as a whole shows these fields.
     if let Some(u) = edited.as_mut() {
-        if let Some(i) = layer_of(u, &se.row, look).filter(|_| matches!(se.row, Row::Variant(_) | Row::Option(_))) {
+        let family = matches!(se.doc, Doc::Family(_));
+        if let Some(i) = layer_of(u, &se.row, look).filter(|i| matches!(se.row, Row::Variant(_) | Row::Option(_)) && (!family || u.layers[*i].repeat.is_some() || u.layers[*i].grow.is_some())) {
             per_number(ui, &mut u.layers[i]);
             ui.add_space(8.0);
         }
@@ -2287,7 +2292,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
             match &row {
                 Row::Variant(v) => {
                     if let Some(i) = f.variants.iter().position(|x| &x.key == v) {
-                        ui.label(RichText::new(tr_fmt!("Variant {}", f.variants[i].name)).strong());
+                        ui.label(RichText::new(tr_fmt!("Variant {}", families::translated(&f.variants[i].name))).strong());
                         egui::Grid::new("symed_variant").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             ui.label(tr("Key"));
                             key_field(ui, se, &row, v, edits);

@@ -1501,7 +1501,7 @@ impl App {
                             pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
                         });
                         // The settings in the menu of the card (R38.15).
-                        card_resp.context_menu(|ui| {
+                        card_resp.container_context_menu(|ui| {
                             if ui.button(tr("Settings")).on_hover_text(tr("Settings of the family and of the symbol")).clicked() {
                                 se.row = Row::Base;
                                 se.props = true;
@@ -1640,7 +1640,7 @@ impl App {
                                 // Review R41.13: the parameter with all its values deleted by a
                                 // right click on its head too.
                                 // The menu of the head (O40): rename, its kind, a value more.
-                                head.context_menu(|ui| {
+                                head.container_context_menu(|ui| {
                                     ui.label(RichText::new(families::translated(&folder)).strong());
                                     ui.separator();
                                     if ui.add_enabled(own, egui::Button::new(tr("Rename"))).clicked() {
@@ -1737,7 +1737,7 @@ impl App {
                             // A value alone is deleted by its menu (R34.4).
                             // The menu of the value (O39): draw for it, rename, the default,
                             // when it is offered, its place, delete.
-                            card_resp.context_menu(|ui| {
+                            card_resp.container_context_menu(|ui| {
                                 ui.label(RichText::new(&o.name).strong());
                                 ui.separator();
                                 if ui.button(tr("Draw for this value")).on_hover_text(tr("Edits the layer of the value: what is drawn then applies only with it")).clicked() {
@@ -1840,7 +1840,7 @@ impl App {
                                     pictures(ui, se, row.clone(), &v.part, &v.key, &fitting, &edited);
                                 });
                                 // The settings in the menu of the card (R38.15).
-                                card_resp.context_menu(|ui| {
+                                card_resp.container_context_menu(|ui| {
                                     if ui.button(tr("Settings")).on_hover_text(tr("Settings of the variant: name, part, what it inherits from")).clicked() {
                                         se.row = row.clone();
                                         se.look = v.key.clone();
