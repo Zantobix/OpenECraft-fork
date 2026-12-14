@@ -1076,7 +1076,10 @@ fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
         assert!(on.iter().any(|s| s == t), "{t}: {on:?}");
     }
     assert!(on.iter().any(|s| s.ends_with('C') && s.len() <= 8 && s != "Copy"), "a key at the right: {on:?}");
-    assert!(on.iter().any(|s| s.ends_with(']')) && !on.iter().any(|s| s.contains("Bracket")), "brackets as signs: {on:?}");
+    assert!(!on.iter().any(|s| s.contains("Bracket")), "brackets as signs: {on:?}");
+    // Reviews R47.10, R47.11: first what is done with it, as in the structure and in 3D.
+    let at = |t: &str| on.iter().position(|s| s == t).unwrap_or(usize::MAX);
+    assert!(at("Duplicate") < at("Delete") && at("Delete") < at("Rotate") && at("Send to back") < at("Copy"), "{on:?}");
     se.level = crate::app::symbol_editor::Level::Basic;
     assert!(!texts(&mut se).iter().any(|s| s == "Visible when"));
     se.set_selection(Vec::new());

@@ -1338,16 +1338,18 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
         ui.label(RichText::new(name).strong());
         ui.separator();
     }
+    // What is done with it first, as in the structure and in 3D (R47.10, R47.11).
+    if any {
+        if let Some(what) = element_actions(ui) {
+            run(se, u, what);
+            ui.close();
+        }
+        ui.separator();
+    }
     let items = [
         (Do::Copy, tr("Copy"), any),
         (Do::Cut, tr("Cut"), any),
         (Do::Paste, tr("Paste"), !se.clip.is_empty()),
-        (Do::Duplicate, tr("Duplicate"), any),
-        (Do::Delete, tr("Delete"), any),
-        (Do::Turn, tr("Rotate"), any),
-        (Do::Mirror, tr("Mirror"), any),
-        (Do::Front, tr("Bring to front"), any),
-        (Do::Back, tr("Send to back"), any),
         (Do::ToCurve, tr("Convert to curve"), se.selection().iter().any(|h| matches!(h, Hit::Prim(i) if u.prims.get(*i).is_some_and(|prim| !matches!(prim, Prim::Curve { .. }) && symlib::selection::to_curve(prim, false).is_some())))),
         (Do::SelectAll, tr("Select all"), true),
     ];
@@ -1420,14 +1422,14 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
 
 /// The menu of an element in the pane Structure (review R44.8): what the menu of the
 /// drawing area does with it, asked of the drawing area for the next frame.
-pub fn element_menu(ui: &mut egui::Ui, se: &mut SymbolEditor) -> bool {
+pub fn element_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, name: &str) -> bool {
     let mut asked = false;
-    for (what, label) in [(Do::Duplicate, tr("Duplicate")), (Do::Delete, tr("Delete")), (Do::Turn, tr("Rotate")), (Do::Mirror, tr("Mirror")), (Do::Front, tr("Bring to front")), (Do::Back, tr("Send to back"))] {
-        if ui.button(label).clicked() {
-            se.do_request = Some(what);
-            asked = true;
-            ui.close();
-        }
+    ui.label(RichText::new(name).strong());
+    ui.separator();
+    if let Some(what) = element_actions(ui) {
+        se.do_request = Some(what);
+        asked = true;
+        ui.close();
     }
     ui.separator();
     if ui.button(tr("Group")).clicked() {
@@ -1442,6 +1444,26 @@ pub fn element_menu(ui: &mut egui::Ui, se: &mut SymbolEditor) -> bool {
         ui.close();
     }
     asked
+}
+
+/// What is done with an element, the same in the menus of the drawing area and of the
+/// structure in 2D, in the order and with the icons of the menu of a body in 3D (reviews
+/// R47.10, R47.11).
+pub fn element_actions(ui: &mut egui::Ui) -> Option<Do> {
+    let mut out = None;
+    for (icon, what, label) in [
+        (Icon::Copy, Do::Duplicate, tr("Duplicate")),
+        (Icon::Delete, Do::Delete, tr("Delete")),
+        (Icon::Rotate, Do::Turn, tr("Rotate")),
+        (Icon::Mirror, Do::Mirror, tr("Mirror")),
+        (Icon::ChevronUp, Do::Front, tr("Bring to front")),
+        (Icon::ChevronDown, Do::Back, tr("Send to back")),
+    ] {
+        if icons::text_button(ui, icon, label).clicked() {
+            out = Some(what);
+        }
+    }
+    out
 }
 
 pub fn symbol_preview(u: &UserSymbol) -> SymbolInst {

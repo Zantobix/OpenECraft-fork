@@ -1804,6 +1804,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     (Some(id), _) => format!("{kind} {id}"),
                     (None, _) => format!("{kind} {}", i + 1),
                 };
+                let menu_name = name.clone();
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
@@ -1833,7 +1834,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                         menu_pick = Some((g, Hit::Prim(i)));
                     }
                     r.context_menu(|ui| {
-                        crate::app::symbol_editor::element_menu(ui, se);
+                        crate::app::symbol_editor::element_menu(ui, se, &menu_name);
                     });
                 });
             }
