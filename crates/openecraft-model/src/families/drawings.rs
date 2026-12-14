@@ -595,6 +595,92 @@ pub fn add_parameter(prj: &mut Project, key: &str, kind: ParameterKind) -> Resul
     Ok(keys.into_iter().next())
 }
 
+/// A parameter as the dialog New parameter and the command `add_family_parameter` make
+/// it: its kind and name, the names of its values (none: those `add_parameter` makes) with
+/// the keys wanted for them, the value chosen by default (an index into `values`) and, for
+/// a number, its smallest, largest and default number.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NamedParameter {
+    pub kind: Option<ParameterKind>,
+    pub name: String,
+    pub values: Vec<String>,
+    pub keys: Vec<String>,
+    pub default_value: usize,
+    pub min: Option<u32>,
+    pub max: Option<u32>,
+    pub default: Option<u32>,
+}
+
+/// Adds parameter `p` to family `key` (`add_parameter`, then named and given its values);
+/// gives the keys of its values.
+pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> Result<Vec<String>, String> {
+    let kind = p.kind.ok_or_else(|| tr("Choose the kind of the parameter").to_string())?;
+    let name = p.name.trim().to_string();
+    let names: Vec<String> = p.values.iter().map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect();
+    let wanted: Vec<String> = p.keys.iter().map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect();
+    let first = add_parameter(prj, key, kind)?;
+    let mut keys: Vec<String> = Vec::new();
+    match (kind, first) {
+        (ParameterKind::Count, _) => {
+            let f = own(prj, key)?;
+            if let Some(c) = f.count.as_mut() {
+                c.name.clone_from(&name);
+                if let Some(n) = p.min {
+                    c.min = n;
+                }
+                if let Some(n) = p.max {
+                    c.max = n;
+                }
+                if let Some(n) = p.default {
+                    c.default = n;
+                }
+            }
+        }
+        (ParameterKind::YesNo, Some(o)) => {
+            if !name.is_empty() {
+                own(prj, key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name));
+            }
+            keys.push(match wanted.first() {
+                Some(k) => rename_option(prj, key, &o, k).map(|()| k.clone())?,
+                None => o,
+            });
+        }
+        (_, Some(o)) => {
+            let group = options(prj, key).into_iter().find(|(_, x)| x.key == o).map(|(_, x)| x.group.clone()).unwrap_or_default();
+            let name = if name.is_empty() { group.clone() } else { name };
+            rename_group(prj, key, &group, &name)?;
+            let made: Vec<String> = options(prj, key).into_iter().filter(|(_, x)| x.group == name).map(|(_, x)| x.key.clone()).collect();
+            for (i, n) in names.iter().enumerate() {
+                let k = match made.get(i) {
+                    Some(k) => {
+                        own(prj, key)?.options.iter_mut().filter(|x| &x.key == k).for_each(|x| x.name.clone_from(n));
+                        k.clone()
+                    }
+                    None => add_value(prj, key, &name, n)?,
+                };
+                keys.push(match wanted.get(i) {
+                    Some(w) if *w != k => rename_option(prj, key, &k, w).map(|()| w.clone())?,
+                    _ => k,
+                });
+            }
+            // Values asked for fewer than made: the others go.
+            for k in made.iter().skip(names.len().max(1)) {
+                remove_option(prj, key, k)?;
+            }
+            if names.is_empty() {
+                keys = made.into_iter().take(1).collect();
+            }
+            let f = own(prj, key)?;
+            if let (Some(d), Some(k)) = (f.defaults.get_mut(&name), keys.get(p.default_value).or(keys.first())) {
+                d.clone_from(k);
+            }
+        }
+        (_, None) => {}
+    }
+    sync(prj, key)?;
+    Ok(keys)
+}
+
 /// Adds a value named `name` to the choice `group` of family `key` (the button + of a
 /// folder of the pane Parameters); gives its key.
 pub fn add_value(prj: &mut Project, key: &str, group: &str, name: &str) -> Result<String, String> {

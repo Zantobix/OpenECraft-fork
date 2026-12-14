@@ -564,6 +564,8 @@ pub enum Edit {
     Open(Doc),
     /// A new parameter of the family (R33.11).
     AddParameter(NewParameter),
+    /// A new parameter as the dialog New parameter asks it (Mock 26).
+    AddNamedParameter(drawings::NamedParameter),
     /// A value more of a choice (its group).
     AddValue(String),
     /// A choice with all its values.
@@ -605,6 +607,16 @@ pub enum NewParameter {
 }
 
 impl NewParameter {
+    /// The kind of parameter of the model.
+    pub fn kind(self) -> drawings::ParameterKind {
+        match self {
+            NewParameter::Count => drawings::ParameterKind::Count,
+            NewParameter::Exactly => drawings::ParameterKind::Exactly,
+            NewParameter::AtMost => drawings::ParameterKind::AtMost,
+            NewParameter::YesNo => drawings::ParameterKind::YesNo,
+        }
+    }
+
     pub const ALL: [NewParameter; 4] = [NewParameter::Count, NewParameter::Exactly, NewParameter::AtMost, NewParameter::YesNo];
 
     pub fn title(self) -> &'static str {
@@ -4206,6 +4218,10 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             let first = add_parameter(prj, k, kind)?;
             se.row = first.map_or(Row::Base, Row::Option);
         }
+        Edit::AddNamedParameter(p) => {
+            let keys = drawings::add_named_parameter(prj, k, &p)?;
+            se.row = keys.into_iter().next().map_or(Row::Base, Row::Option);
+        }
         Edit::AddValue(group) => {
             let n = families::options(prj, k).iter().filter(|(_, o)| o.group == group).count() + 1;
             let o = drawings::add_value(prj, k, &group, &tr_fmt!("Value {}", n))?;
@@ -4310,13 +4326,96 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
 /// Adds a parameter of kind `kind` to family `k` (R33.11, `drawings::add_parameter`, as
 /// the command `add_family_parameter`); gives the key of its first value.
 pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<Option<String>, String> {
-    let kind = match kind {
-        NewParameter::Count => drawings::ParameterKind::Count,
-        NewParameter::Exactly => drawings::ParameterKind::Exactly,
-        NewParameter::AtMost => drawings::ParameterKind::AtMost,
-        NewParameter::YesNo => drawings::ParameterKind::YesNo,
+    drawings::add_parameter(prj, k, kind.kind())
+}
+
+/// What the dialog New parameter starts with for `kind`: no name and the values
+/// `add_parameter` would make (two for a choice of exactly one, one for at most one).
+pub fn parameter_draft(kind: NewParameter) -> drawings::NamedParameter {
+    let values = match kind {
+        NewParameter::Exactly => vec![tr_fmt!("Value {}", 1), tr_fmt!("Value {}", 2)],
+        NewParameter::AtMost => vec![tr_fmt!("Value {}", 1)],
+        NewParameter::Count | NewParameter::YesNo => Vec::new(),
     };
-    drawings::add_parameter(prj, k, kind)
+    drawings::NamedParameter { kind: Some(kind.kind()), values, ..Default::default() }
+}
+
+/// Whether the dialog New parameter can make `p`: a name, and for a choice a value with a
+/// name and no name twice.
+pub fn draft_complete(p: &drawings::NamedParameter) -> bool {
+    let named: Vec<&str> = p.values.iter().map(|v| v.trim()).filter(|v| !v.is_empty()).collect();
+    let unique = named.iter().enumerate().all(|(i, v)| !named[..i].contains(v));
+    let choice = matches!(p.kind, Some(drawings::ParameterKind::Exactly | drawings::ParameterKind::AtMost));
+    !p.name.trim().is_empty() && (!choice || (!named.is_empty() && unique))
+}
+
+/// The dialog New parameter (concept v2, Mock 26): the kind with what it is for, the name,
+/// the values with + Value and the default; Create adds the parameter, Cancel closes.
+pub fn new_parameter_dialog(ctx: &egui::Context, se: &mut SymbolEditor, edits: &mut Vec<Edit>) {
+    let Some(mut p) = se.new_parameter.take() else { return };
+    let mut open = true;
+    let mut done = false;
+    egui::Window::new(tr("New parameter")).open(&mut open).collapsible(false).resizable(false).default_width(380.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
+        ui.label(egui::RichText::new(tr("Kind")).strong());
+        for kind in NewParameter::ALL.into_iter().filter(|k| *k != NewParameter::Count) {
+            let on = p.kind == Some(kind.kind());
+            if ui.radio(on, tr(kind.title())).clicked() && !on {
+                let name = std::mem::take(&mut p.name);
+                p = parameter_draft(kind);
+                p.name = name;
+            }
+            if on {
+                ui.indent(("hint", kind.kind().key()), |ui| ui.weak(tr(kind.hint())));
+            }
+        }
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.label(tr("Name"));
+            ui.text_edit_singleline(&mut p.name).on_hover_text(tr("The name of the parameter as the properties of a device show it"));
+        });
+        if matches!(p.kind, Some(drawings::ParameterKind::Exactly | drawings::ParameterKind::AtMost)) {
+            ui.add_space(6.0);
+            ui.label(egui::RichText::new(tr("Values")).strong());
+            let exactly = p.kind == Some(drawings::ParameterKind::Exactly);
+            let mut gone = None;
+            for i in 0..p.values.len() {
+                ui.horizontal(|ui| {
+                    if exactly {
+                        ui.radio_value(&mut p.default_value, i, String::new()).on_hover_text(tr("Chosen when a device chose no value"));
+                    }
+                    ui.text_edit_singleline(&mut p.values[i]);
+                    if p.values.len() > 1 && icons::button(ui, Icon::Close, tr("Delete")).clicked() {
+                        gone = Some(i);
+                    }
+                });
+            }
+            if let Some(i) = gone {
+                p.values.remove(i);
+                if p.default_value >= p.values.len() || p.default_value > i {
+                    p.default_value = p.default_value.saturating_sub(1);
+                }
+            }
+            if icons::text_button(ui, Icon::Plus, tr("Value")).clicked() {
+                p.values.push(tr_fmt!("Value {}", p.values.len() + 1));
+            }
+            if exactly {
+                ui.weak(tr("The value marked is the default."));
+            }
+        }
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui.button(tr("Cancel")).clicked() {
+                done = true;
+            }
+            if ui.add_enabled(draft_complete(&p), egui::Button::new(tr("Create"))).clicked() {
+                edits.push(Edit::AddNamedParameter(p.clone()));
+                done = true;
+            }
+        });
+    });
+    if open && !done {
+        se.new_parameter = Some(p);
+    }
 }
 
 pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {

@@ -1151,3 +1151,31 @@ fn a_layer_of_elements_repeated_per_piece_belongs_to_its_own_drawing() {
     assert_eq!(when_layer(&prj, &doc, View::Schematic, "?1"), Some(true));
     assert_eq!(when_layer(&prj, &doc, View::Plan, "?1"), None);
 }
+
+#[test]
+fn the_dialog_new_parameter_makes_a_named_choice_with_its_values_and_default() {
+    // Mock 26: kind, name, values and the default asked at once.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    apply(&mut prj, &mut se, Edit::NewFamily).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    let mut p = parameter_draft(NewParameter::Exactly);
+    assert_eq!(p.values.len(), 2);
+    assert!(!draft_complete(&p), "a name is missing");
+    p.name = "Mounting".into();
+    p.values = vec!["Flush".into(), "Surface".into(), "Flush".into()];
+    assert!(!draft_complete(&p), "a value named twice");
+    p.values[2] = "Cavity wall".into();
+    p.default_value = 2;
+    assert!(draft_complete(&p));
+    apply(&mut prj, &mut se, Edit::AddNamedParameter(p)).unwrap();
+    let values: Vec<(String, String)> = families::options(&prj, &k).into_iter().filter(|(_, o)| o.group == "Mounting").map(|(_, o)| (o.key.clone(), o.name.clone())).collect();
+    assert_eq!(values.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>(), ["Flush", "Surface", "Cavity wall"]);
+    assert_eq!(families::default_of(&prj, &k, "Mounting"), values[2].0);
+    assert_eq!(se.row, Row::Option(values[0].0.clone()));
+    // A yes/no takes the name as the name of its value.
+    let mut p = parameter_draft(NewParameter::YesNo);
+    p.name = "USB charger".into();
+    apply(&mut prj, &mut se, Edit::AddNamedParameter(p)).unwrap();
+    assert!(families::options(&prj, &k).iter().any(|(_, o)| o.name == "USB charger" && o.group.is_empty()));
+}

@@ -1440,7 +1440,7 @@ impl App {
                         ui.menu_button(tr("New parameter"), |ui| {
                             for kind in NewParameter::ALL.into_iter().filter(|k| *k != NewParameter::Count) {
                                 if ui.button(tr(kind.title())).on_hover_text(tr(kind.hint())).clicked() {
-                                    edits.push(Edit::AddParameter(kind));
+                                    se.new_parameter = Some(family::parameter_draft(kind));
                                     ui.close();
                                 }
                             }
@@ -1933,6 +1933,7 @@ impl App {
                 preview_request(se, &r);
             }
         }
+        family::new_parameter_dialog(ctx, se, &mut edits);
         if se.help {
             let mut open = true;
             help_window(ctx, &mut open, &mut se.help_topic);

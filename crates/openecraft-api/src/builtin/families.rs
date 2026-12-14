@@ -342,67 +342,11 @@ fn set_family_preset(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn add_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let kind = ParameterKind::from_key(a.req("kind")).ok_or_else(|| tr_fmt!("Unknown kind of parameter {}", a.req("kind")))?;
-    let name = a.req("name").trim().to_string();
-    let names: Vec<String> = a.str("values").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
-    let wanted: Vec<String> = a.str("keys").unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
-    let first = drawings::add_parameter(prj, &key, kind)?;
-    let mut keys: Vec<String> = Vec::new();
-    match (kind, first) {
-        (ParameterKind::Count, _) => {
-            let f = drawings::own(prj, &key)?;
-            if let Some(c) = f.count.as_mut() {
-                c.name.clone_from(&name);
-                if let Some(n) = a.int("min") {
-                    c.min = n.max(0) as u32;
-                }
-                if let Some(n) = a.int("max") {
-                    c.max = n.max(0) as u32;
-                }
-                if let Some(n) = a.int("default") {
-                    c.default = n.max(0) as u32;
-                }
-            }
-        }
-        (ParameterKind::YesNo, Some(o)) => {
-            drawings::own(prj, &key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name));
-            keys.push(match wanted.first() {
-                Some(k) => drawings::rename_option(prj, &key, &o, k).map(|()| k.clone())?,
-                None => o,
-            });
-        }
-        (_, Some(o)) => {
-            let group = families::options(prj, &key).into_iter().find(|(_, x)| x.key == o).map(|(_, x)| x.group.clone()).unwrap_or_default();
-            drawings::rename_group(prj, &key, &group, &name)?;
-            let made: Vec<String> = families::options(prj, &key).into_iter().filter(|(_, x)| x.group == name).map(|(_, x)| x.key.clone()).collect();
-            for (i, n) in names.iter().enumerate() {
-                let k = match made.get(i) {
-                    Some(k) => {
-                        drawings::own(prj, &key)?.options.iter_mut().filter(|x| &x.key == k).for_each(|x| x.name.clone_from(n));
-                        k.clone()
-                    }
-                    None => drawings::add_value(prj, &key, &name, n)?,
-                };
-                keys.push(match wanted.get(i) {
-                    Some(w) if *w != k => drawings::rename_option(prj, &key, &k, w).map(|()| w.clone())?,
-                    _ => k,
-                });
-            }
-            // Values asked for fewer than made: the others go.
-            for k in made.iter().skip(names.len().max(1)) {
-                drawings::remove_option(prj, &key, k)?;
-            }
-            if names.is_empty() {
-                keys = made.into_iter().take(1).collect();
-            }
-            let f = drawings::own(prj, &key)?;
-            if let (Some(d), Some(k)) = (f.defaults.get_mut(&name), keys.first()) {
-                d.clone_from(k);
-            }
-        }
-        (_, None) => {}
-    }
-    drawings::sync(prj, &key)?;
-    Ok(json!({ "family": key, "parameter": name, "values": keys }))
+    let list = |name: &str| -> Vec<String> { a.str(name).unwrap_or_default().split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect() };
+    let number = |name: &str| a.int(name).map(|n| n.max(0) as u32);
+    let p = drawings::NamedParameter { kind: Some(kind), name: a.req("name").trim().to_string(), values: list("values"), keys: list("keys"), default_value: 0, min: number("min"), max: number("max"), default: number("default") };
+    let keys = drawings::add_named_parameter(prj, &key, &p)?;
+    Ok(json!({ "family": key, "parameter": p.name, "values": keys }))
 }
 
 fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
