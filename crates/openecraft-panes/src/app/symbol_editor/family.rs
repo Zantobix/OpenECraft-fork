@@ -153,6 +153,8 @@ pub struct SideTabs<'a> {
     /// The panes float in a window of their own (the preview, R37.8): their menu offers
     /// docking, not floating.
     pub floating: bool,
+    /// The pane Parameters is the layers (level Advanced, concept v2 0.1).
+    pub layers: bool,
 }
 
 impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
@@ -162,7 +164,10 @@ impl egui_tiles::Behavior<SidePane> for SideTabs<'_> {
     }
 
     fn tab_title_for_pane(&mut self, pane: &SidePane) -> egui::WidgetText {
-        tr(pane.title()).into()
+        match pane {
+            SidePane::Parameters if self.layers => tr("Layers").into(),
+            _ => tr(pane.title()).into(),
+        }
     }
 
     /// A tab holding several panes is named after them.
@@ -849,16 +854,77 @@ pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&m
         let v = ui.visuals();
         let fill = if on { v.selection.bg_fill.gamma_multiply(0.3) } else { v.faint_bg_color };
         let stroke = if on { v.selection.stroke } else { v.widgets.noninteractive.bg_stroke };
-        egui::Frame::group(ui.style())
+        let r = egui::Frame::group(ui.style())
             .fill(fill)
             .stroke(stroke)
             .show(ui, |ui| {
                 ui.set_width(width);
                 add(ui)
-            })
-            .inner
+            });
+        // The layer edited: a dashed violet frame around its card (Mock 43, review R44.19).
+        if on {
+            let [red, g, b] = marks::MODE;
+            let stroke = Stroke::new(1.5, egui::Color32::from_rgb(red, g, b));
+            let rect = r.response.rect.expand(2.0);
+            let corners = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom(), rect.left_top()];
+            ui.painter().extend(egui::Shape::dashed_line(&corners, stroke, 5.0, 3.0));
+        }
+        r.inner
     });
     (r.response, r.inner)
+}
+
+/// The eye of a layer card (Mock 43, review R44.19): the layer `key` (empty: the base
+/// form) shown on the drawing area or not.
+pub fn eye(ui: &mut egui::Ui, se: &mut SymbolEditor, key: &str) {
+    let hidden = se.hidden.iter().any(|k| k == key);
+    let (icon, tip) = if hidden { (Icon::EyeOff, tr("Hidden on the drawing area: a click shows it")) } else { (Icon::Eye, tr("Shown on the drawing area: a click hides it")) };
+    if icons::button(ui, icon, tip).clicked() {
+        if hidden {
+            se.hidden.retain(|k| k != key);
+        } else {
+            se.hidden.push(key.to_string());
+        }
+    }
+}
+
+/// What layer `key` of what is edited holds (Mock 44): its elements (bodies of the 3D model
+/// with the value in their condition, elements of the drawing on its layers) and its
+/// changes (of bodies and elements); `key` empty: the base form.
+pub fn layer_counts(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str) -> (usize, usize) {
+    let mut elements = 0;
+    let mut changes = 0;
+    if let Doc::Family(k) = doc {
+        let has = |when: &[String]| when.iter().any(|t| t.split('|').any(|x| x == key));
+        for b in families::bodies_of(prj, k) {
+            if key.is_empty() {
+                elements += usize::from(b.when.is_empty());
+            } else {
+                elements += usize::from(has(&b.when));
+                changes += b.changes.iter().filter(|c| has(&c.when)).count();
+            }
+        }
+    }
+    if let Some(u) = u {
+        if key.is_empty() {
+            elements += u.prims.len();
+        } else {
+            for l in u.layers.iter().filter(|l| l.key == key) {
+                elements += l.prims.len();
+                changes += l.changes.len();
+            }
+        }
+    }
+    (elements, changes)
+}
+
+/// [`layer_counts`] in words.
+pub fn counts_text((elements, changes): (usize, usize)) -> String {
+    if changes == 0 {
+        tr_fmt!("Elements: {}", elements)
+    } else {
+        tr_fmt!("Elements: {} · changes: {}", elements, changes)
+    }
 }
 
 /// The head of a parameter (R35.1): a card in the grey the values stand on (the
@@ -1693,9 +1759,10 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
     let mut to = None;
     egui::Grid::new("symed_element_repeat").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Repeat")).on_hover_text(tr("How the element follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        ui.vertical(|ui| {
+        ui.horizontal_wrapped(|ui| {
             for (r, name) in [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))] {
-                if ui.radio(now == r, name).clicked() && now != r {
+                // A row of buttons as in 3D (Mock 46, review R44.18).
+                if ui.selectable_label(now == r, name).clicked() && now != r {
                     to = Some((when.clone(), r, step));
                 }
             }

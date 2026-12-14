@@ -457,6 +457,47 @@ pub fn body_menu(ui: &mut egui::Ui, i: usize) -> Option<BodyOp> {
     out
 }
 
+/// A field of a body a value can change (concept v2 3.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Field {
+    Colour,
+    Place,
+    Size,
+}
+
+/// The conditions of the changes of body `b` that set `field`, in their order (the first
+/// that holds wins).
+pub fn field_changes(b: &Body, field: Field) -> Vec<Vec<String>> {
+    b.changes
+        .iter()
+        .filter(|c| match field {
+            Field::Colour => c.color.is_some(),
+            Field::Place => c.at.is_some(),
+            Field::Size => c.size.is_some(),
+        })
+        .map(|c| c.when.clone())
+        .collect()
+}
+
+/// The green marks "with IP55" at a field of body `b` (Mock 12, review R44.10).
+fn field_marks(ui: &mut egui::Ui, prj: &Project, key: &str, b: &Body, field: Field) {
+    for when in field_changes(b, field) {
+        tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &when)), Tag::Changed);
+    }
+}
+
+/// The hint of a field two values change (Mock 13, concept v2 3.5): which one wins.
+pub fn conflict_text(prj: &Project, key: &str, b: &Body, field: Field) -> Option<String> {
+    let list = field_changes(b, field);
+    let (first, second) = (list.first()?, list.get(1)?);
+    let (a, c) = (condition_text(prj, key, first), condition_text(prj, key, second));
+    Some(match field {
+        Field::Colour => tr_fmt!("The colour with {} overrides the colour with {}: the first change that holds wins", a, c),
+        Field::Place => tr_fmt!("The place with {} overrides the place with {}: the first change that holds wins", a, c),
+        Field::Size => tr_fmt!("The size with {} overrides the size with {}: the first change that holds wins", a, c),
+    })
+}
+
 /// Where the row of the zero point leaves its click for the editor.
 pub const ZERO_ROW: &str = "symed_zero_row";
 
@@ -850,6 +891,21 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     // Review R39.9: a body the value edited does not have itself is changed by it: what is
     // set here is the change of the value (R39.5), the body itself stays.
     let prefill = condition_of_row(row);
+    // The group it lies in at the top (Mock 7, review R44.18): "in group …", else "+ Group".
+    if level != crate::app::symbol_editor::Level::Basic {
+        ui.horizontal(|ui| {
+            match families::body_groups(prj, key).into_iter().find(|(_, g)| g.key == b.group) {
+                Some((_, g)) => {
+                    ui.weak(tr_fmt!("in group {}", families::translated(&g.name)));
+                }
+                None => {
+                    if ui.small_button(tr("+ Group")).on_hover_text(tr("A new group in the structure with this body in it")).clicked() {
+                        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), BodyOp::Group(i)));
+                    }
+                }
+            }
+        });
+    }
     let changed = match value {
         Some(v) if !own_body(b, row) => {
             let mut edited = b.changed_by_value(v);
@@ -1175,7 +1231,10 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         ui.end_row();
         if b.join == Join::Union {
             ui.label(tr("Colour"));
-            changed |= ui.color_edit_button_srgb(&mut b.color).changed();
+            ui.horizontal(|ui| {
+                changed |= ui.color_edit_button_srgb(&mut b.color).changed();
+                field_marks(ui, prj, key, b, Field::Colour);
+            });
             ui.end_row();
         }
         match &mut b.shape {
@@ -1213,8 +1272,24 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 b.at = std::array::from_fn(|k| at[k] + zero[k]);
                 changed = true;
             }
+            field_marks(ui, prj, key, b, Field::Place);
         });
         ui.end_row();
+        // Size marks of every form in a row of their own, then the conflicts (Mock 13).
+        if !field_changes(b, Field::Size).is_empty() {
+            ui.label("");
+            ui.horizontal(|ui| field_marks(ui, prj, key, b, Field::Size));
+            ui.end_row();
+        }
+        for field in [Field::Colour, Field::Place, Field::Size] {
+            if let Some(t) = conflict_text(prj, key, b, field) {
+                ui.label("");
+                egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().warn_fg_color)).corner_radius(4.0).inner_margin(4).show(ui, |ui| {
+                    ui.add(egui::Label::new(RichText::new(t).small().color(ui.visuals().warn_fg_color)).wrap());
+                });
+                ui.end_row();
+            }
+        }
         ui.label(tr("Moved out by")).on_hover_text(tr("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"));
         changed |= number_field(ui, prj, key, &mut b.raise, &known);
         // Where it lies with the values shown: the place and what moves it out.
@@ -1228,14 +1303,15 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         let how = repeat_of(b);
         if !basic {
         ui.label(tr("Repeat")).on_hover_text(tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        ui.vertical(|ui| {
+        ui.horizontal_wrapped(|ui| {
             for (r, name, tip) in [
                 (Repeat::Once, tr("Once"), tr("The body is there once")),
                 (Repeat::PerCount, tr("Per piece"), tr("Once per piece, each moved by the step")),
                 (Repeat::Grows, tr("Grows with"), tr("Once, longer by a step for each further piece: a frame around all pieces")),
                 (Repeat::After, tr("After the pieces"), tr("Once, moved on by a step for each piece: beside the pieces")),
             ] {
-                if ui.radio(how == r, name).on_hover_text(tip).clicked() && how != r {
+                // A row of buttons (Mock 45, review R44.18).
+                if ui.selectable_label(how == r, name).on_hover_text(tip).clicked() && how != r {
                     let mut list = vec![b.clone()];
                     apply(&mut list, &BodyOp::Repeat(0, r), Some(0));
                     *b = list.remove(0);
@@ -1282,7 +1358,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).wrap()).on_hover_text(tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
             ui.end_row();
         }
-        if expert {
+        // With values (Mock 12, review R44.10): every value of a field with its condition;
+        // in Advanced too, as the layers make them.
+        if !basic && (expert || !b.changes.is_empty()) {
             changed |= changes_list(ui, prj, (key, prefill), b);
         }
     });
@@ -1317,13 +1395,20 @@ fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     let names = known_names(prj, key);
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     let zero = families::zero_of(prj, key);
-    ui.label(tr("Changed by values")).on_hover_text(tr("What values change of the body (the first that holds): its colour, place or size under a condition; also made by choosing the value in the pane Parameters and then changing the body"));
+    ui.label(tr("With values")).on_hover_text(tr("What values change of the body (the first that holds): its colour, place or size under a condition; also made by choosing the value in the pane Parameters and then changing the body"));
     ui.vertical(|ui| {
         let mut gone = None;
         let (colour, at, size) = (b.color, b.at, b.size());
         for (i, c) in b.changes.iter_mut().enumerate() {
-            let title = tr_fmt!("If {}: {}", condition_text(prj, key, &c.when), change_text(c));
-            egui::CollapsingHeader::new(title).id_salt(("symed_body_change_row", i)).show(ui, |ui| {
+            // A row per change (Mock 12): its value as a green mark, what it changes, ×.
+            ui.horizontal(|ui| {
+                tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &c.when)), Tag::Changed);
+                ui.label(change_text(c));
+                if icons::button(ui, Icon::Close, tr("Take back this change")).clicked() {
+                    gone = Some(i);
+                }
+            });
+            egui::CollapsingHeader::new(tr("Change")).id_salt(("symed_body_change_row", i)).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(tr("Condition"));
                     let mut when = c.when.join(" ");

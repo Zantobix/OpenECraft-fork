@@ -406,7 +406,7 @@ fn dragging_the_line_of_the_panel_at_the_right_leaves_that_at_the_left() {
                     ui.vertical(|ui| {
                         ui.set_width(300.0);
                         let mut draw = |_: &mut egui::Ui, _: SidePane| {};
-                        let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
+                        let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false, layers: false };
                         ui.allocate_ui(egui::vec2(300.0, 500.0), |ui| tree_ui(ui, tree, &mut behavior));
                     });
                 }

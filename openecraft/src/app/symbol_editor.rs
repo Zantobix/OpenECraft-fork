@@ -587,7 +587,7 @@ impl App {
                             }
                             _ => structure_list(ui, prj, se, &look, &mut edited, &mut edits),
                         };
-                        let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
+                        let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false, layers: false };
                         let height = ui.available_height().max(200.0);
                         ui.allocate_ui(vec2(lw, height), |ui| tree_ui(ui, &mut ltree, &mut behavior));
                         out = behavior.request;
@@ -620,7 +620,7 @@ impl App {
                     let mut tree = lone_tree(SidePane::Preview, "symed_lone_left");
                     let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                     let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
-                    let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false };
+                    let mut behavior = SideTabs { draw: &mut draw, request: None, floating: false, layers: false };
                     let height = ui.available_height().max(200.0);
                     ui.allocate_ui(vec2(lw, height), |ui| tree_ui(ui, &mut tree, &mut behavior));
                     request = behavior.request;
@@ -733,6 +733,8 @@ impl App {
                                 lay::around_of(base, &rest, layer, &variants, &active_now)
                             }
                         };
+                        // A layer whose eye is off is not drawn around (Mock 43, review R44.19).
+                        let around: Vec<_> = around.into_iter().filter(|(e, _)| e.as_ref().is_none_or(|e| !se.hidden.contains(&e.layer))).collect();
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         // The connection points around the edited layer; with the elements
@@ -1201,6 +1203,7 @@ impl App {
             ui.vertical(|ui| {
                 ui.set_width(side);
                 let ctx = ui.ctx().clone();
+                let se_level_advanced = se.level == Level::Advanced;
                 let mut tree = std::mem::replace(&mut se.side_tree, egui_tiles::Tree::empty(egui::Id::unique("symed_side_swap")));
                 let mut floating = std::mem::take(&mut se.side_float);
                 let pictures = |ui: &mut egui::Ui, se: &mut SymbolEditor, row: Row, part: &str, variant: &str, options: &[String], edited: &Option<UserSymbol>| {
@@ -1302,6 +1305,8 @@ impl App {
                     preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
                 }
                 SidePane::Parameters => {
+                // Concept v2 0.1: the pane is the layers in Advanced only (review R45.3).
+                let layers_view = se.level == Level::Advanced;
                 // A base family (review R38.21): what it hands on to the families built on it.
                 if let Some(note) = base_note(prj, &se.doc) {
                     ui.add(egui::Label::new(RichText::new(note).weak()).wrap());
@@ -1394,6 +1399,42 @@ impl App {
                     // The pictures of the cards show the base configuration with the value of
                     // the card (R37.12); a click on a card edits that value.
                     let (base_look, base) = configuration(prj, &se.doc, &Row::Base, (&vs, &os), &se.look);
+                    // The base form (concept v2 3.1): what every value is drawn over; in
+                    // Advanced the first card, as the layer under all others (Mock 44).
+                    let base_count = family::layer_counts(prj, &se.doc, edited.as_ref(), "");
+                    let base_card = |ui: &mut egui::Ui, se: &mut SymbolEditor| {
+                        let width = (ui.available_width() - 14.0).max(160.0);
+                        // The elements repeated per piece without a condition are the base form too.
+                        let base_on = se.row == Row::Base || matches!(&se.row, Row::Option(k) if edited.as_ref().is_some_and(|u| u.layers.iter().any(|l| &l.key == k && lay::base_like(l))));
+                        let (card_resp, ()) = card_with(ui, base_on, width, |ui| {
+                            ui.horizontal(|ui| {
+                                let text = if base_on { RichText::new(tr("Base form")).strong() } else { RichText::new(tr("Base form")) };
+                                ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
+                                if layers_view {
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| family::eye(ui, se, ""));
+                                }
+                            });
+                            ui.label(RichText::new(tr_fmt!("applies always · {}", family::counts_text(base_count))).weak().small());
+                            pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
+                        });
+                        // The settings in the menu of the card (R38.15).
+                        card_resp.context_menu(|ui| {
+                            if ui.button(tr("Settings")).on_hover_text(tr("Settings of the family and of the symbol")).clicked() {
+                                se.row = Row::Base;
+                                se.props = true;
+                                se.hit = None;
+                                ui.close();
+                            }
+                        });
+                        if card_resp.clicked() && se.row != Row::Base {
+                            se.row = Row::Base;
+                            se.hit = None;
+                        }
+                    };
+                    if layers_view {
+                        base_card(ui, se);
+                        ui.add_space(4.0);
+                    }
                     // The options as layers, the top one first: a folder per choice (its
                     // values dragged only inside it, R31.4), a yes/no on its own.
                     let mut order: Vec<usize> = Vec::new();
@@ -1566,6 +1607,10 @@ impl App {
                                     }
                                     // The settings in the menu of the card (R38.15).
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        // Shown or hidden on the drawing area (Mock 43, review R44.19).
+                                        if layers_view {
+                                            family::eye(ui, se, &o.key);
+                                        }
                                         if !o.inherited {
                                             // A yes/no is a parameter of its own: it is moved among the parameters (R36.1).
                                             let alone = o.group.is_empty() && family_key.is_some();
@@ -1588,6 +1633,8 @@ impl App {
                                         }
                                     });
                                 });
+                                // What the layer holds (Mock 44): its elements and changes.
+                                ui.label(RichText::new(family::counts_text(family::layer_counts(prj, &se.doc, edited.as_ref(), &o.key))).weak().small());
                                 // Its pictures: the base configuration with this value (R37.12).
                                 let (over, with) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
                                 let part = option_part(prj, &se.doc, o, &over);
@@ -1690,31 +1737,10 @@ impl App {
                             }
                         }
                     }
-                    ui.add_space(8.0);
-                    // The common graphics: what every value is drawn over, a base of its own
-                    // below all parameters (R34.5), not in the folder of the number.
-                    ui.add(egui::Label::new(RichText::new(tr("Base of all parameters")).small().weak())).on_hover_text(tr("The common graphics are drawn for every value and every number; what is drawn once per piece is marked in the list at the left (per piece)"));
-                    ui.separator();
-                    let width = (ui.available_width() - 14.0).max(160.0);
-                    // The elements repeated per piece without a condition are the base form too.
-                    let base_on = se.row == Row::Base || matches!(&se.row, Row::Option(k) if edited.as_ref().is_some_and(|u| u.layers.iter().any(|l| &l.key == k && lay::base_like(l))));
-                    let (card_resp, ()) = card_with(ui, base_on, width, |ui| {
-                        let text = if base_on { RichText::new(tr("Common graphics")).strong() } else { RichText::new(tr("Common graphics")) };
-                        ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
-                        pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
-                    });
-                    // The settings in the menu of the card (R38.15).
-                    card_resp.context_menu(|ui| {
-                        if ui.button(tr("Settings")).on_hover_text(tr("Settings of the family and of the symbol")).clicked() {
-                            se.row = Row::Base;
-                            se.props = true;
-                            se.hit = None;
-                            ui.close();
-                        }
-                    });
-                    if card_resp.clicked() && se.row != Row::Base {
-                        se.row = Row::Base;
-                        se.hit = None;
+                    if !layers_view {
+                        ui.add_space(8.0);
+                        ui.separator();
+                        base_card(ui, se);
                     }
                 });
                 }
@@ -1723,7 +1749,7 @@ impl App {
                 // split or floated (the pane menu of a tab bar).
                 let mut request = {
                     let mut pane_draw = |ui: &mut egui::Ui, pane: SidePane| draw(ui, pane, &mut *se);
-                    let mut behavior = SideTabs { draw: &mut pane_draw, request: None, floating: false };
+                    let mut behavior = SideTabs { draw: &mut pane_draw, request: None, floating: false, layers: se_level_advanced };
                     let height = ui.available_height().max(200.0);
                     ui.allocate_ui(vec2(side, height), |ui| tree_ui(ui, &mut tree, &mut behavior));
                     behavior.request
@@ -1781,7 +1807,7 @@ impl App {
                 let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
                 let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                 let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
-                let mut behavior = SideTabs { draw: &mut draw, request: None, floating: true };
+                let mut behavior = SideTabs { draw: &mut draw, request: None, floating: true, layers: false };
                 let size = ui.available_size().max(vec2(200.0, 240.0));
                 ui.allocate_ui(size, |ui| tree_ui(ui, &mut tree, &mut behavior));
                 request = behavior.request;
