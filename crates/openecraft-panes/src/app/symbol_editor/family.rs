@@ -2206,6 +2206,9 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         }
                     }).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
                     if to != now {
+                        if let Some(name) = choices.iter().find(|(_, t)| *t == to).map(|(n, _)| n.clone()) {
+                            toast(ui.ctx(), tr_fmt!("The element now applies in {}", name).to_string(), true);
+                        }
                         if let Some((row, at)) = set_condition(u, layer, k, to) {
                             if let Row::Option(key) = &row {
                                 if let Some(n) = lay::count_above(key) {
@@ -4343,6 +4346,75 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
 /// the command `add_family_parameter`); gives the key of its first value.
 pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<Option<String>, String> {
     drawings::add_parameter(prj, k, kind.kind())
+}
+
+/// A short message at the bottom right after an edit (concept v2, Mock e08, e31, e51):
+/// its text, whether Undo takes the edit back and when it was shown.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Toast {
+    pub text: String,
+    pub undo: bool,
+    pub since: f64,
+}
+
+/// How long a message stays, in seconds.
+pub const TOAST_SECONDS: f64 = 6.0;
+
+fn toast_id() -> egui::Id {
+    egui::Id::unique("symed_toast")
+}
+
+/// Shows message `text` at the bottom right; with `undo` it offers Undo.
+pub fn toast(ctx: &egui::Context, text: String, undo: bool) {
+    let since = ctx.input(|i| i.time);
+    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo, since }));
+}
+
+/// The message of edit `e` of family or symbol `doc`, before it is applied: deleting a value,
+/// a variant, a parameter or a family and moving a value.
+pub fn toast_of(prj: &Project, doc: &Doc, e: &Edit) -> Option<String> {
+    let option = |o: &str| match doc {
+        Doc::Family(k) => families::options(prj, k).into_iter().find(|(_, x)| x.key == o).map(|(f, x)| families::name_of(f, &x.name)),
+        _ => None,
+    };
+    match e {
+        Edit::Remove(Row::Option(o)) => Some(tr_fmt!("Value {} deleted", option(o).unwrap_or_else(|| o.clone()))),
+        Edit::Remove(Row::Variant(v)) => Some(tr_fmt!("Variant {} deleted", v)),
+        Edit::RemoveGroup(g) => Some(tr_fmt!("Parameter {} deleted with its values", families::translated(g))),
+        Edit::MoveOption(o, _) | Edit::MoveOptionTo(o, _) => Some(tr_fmt!("Value {} moved", option(o).unwrap_or_else(|| o.clone()))),
+        Edit::Delete => Some(tr("Deleted from the library").to_string()),
+        _ => None,
+    }
+}
+
+/// Draws the message shown, if any, at the bottom right; gives whether its Undo was clicked.
+pub fn toast_ui(ctx: &egui::Context) -> bool {
+    let Some(t) = ctx.data(|d| d.get_temp::<Toast>(toast_id())) else { return false };
+    let left = TOAST_SECONDS - (ctx.input(|i| i.time) - t.since);
+    if left <= 0.0 {
+        ctx.data_mut(|d| d.remove::<Toast>(toast_id()));
+        return false;
+    }
+    ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.min(1.0)));
+    let mut undo = false;
+    let mut close = false;
+    egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip).anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0)).show(ctx, |ui| {
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(&t.text);
+                if t.undo && ui.button(tr("Undo")).clicked() {
+                    undo = true;
+                }
+                if icons::button(ui, Icon::Close, tr("Close")).clicked() {
+                    close = true;
+                }
+            });
+        });
+    });
+    if undo || close {
+        ctx.data_mut(|d| d.remove::<Toast>(toast_id()));
+    }
+    undo
 }
 
 /// The dialog New in the library (concept v2, Mock 25): the name of the family and what

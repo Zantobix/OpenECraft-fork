@@ -1968,9 +1968,18 @@ impl App {
         }
         let mut message = None;
         for e in edits {
-            if let Err(m) = apply(prj, se, e) {
-                message = Some(m);
+            let note = family::toast_of(prj, &se.doc, &e);
+            match apply(prj, se, e) {
+                Err(m) => message = Some(m),
+                Ok(()) => {
+                    if let Some(t) = note {
+                        family::toast(ctx, t, true);
+                    }
+                }
             }
+        }
+        if family::toast_ui(ctx) && action.is_none() {
+            action = Some(Action::Undo);
         }
         if let Some(m) = message {
             self.notify(ctx, m);
@@ -2064,7 +2073,10 @@ impl App {
                 self.symed.doc = doc;
                 self.symed.row = Row::Base;
             }
-            Some(Action::Save) => self.library.save(&self.session.prj),
+            Some(Action::Save) => {
+                self.library.save(&self.session.prj);
+                family::toast(ctx, tr("Library saved").to_string(), false);
+            }
             Some(Action::Undo) => {
                 self.library.undo();
                 self.symed.set_selection(Vec::new());

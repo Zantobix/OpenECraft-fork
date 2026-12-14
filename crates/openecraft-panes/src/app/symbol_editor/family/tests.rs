@@ -1194,3 +1194,24 @@ fn the_dialog_new_in_the_library_makes_a_named_family_on_its_own_or_built_on_ano
     let f = families::get(&prj, &k).unwrap();
     assert_eq!((f.name.as_str(), f.parent.as_str()), ("My socket", "socket.schuko"));
 }
+
+#[test]
+fn deleting_or_moving_a_value_and_deleting_a_family_give_a_message() {
+    // Mock e31, e51: "… deleted – Undo".
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    apply(&mut prj, &mut se, Edit::NewFamily).unwrap();
+    let doc = se.doc.clone();
+    let Doc::Family(k) = doc.clone() else { panic!("no family opened") };
+    let mut p = parameter_draft(NewParameter::Exactly);
+    p.name = "Mounting".into();
+    p.values = vec!["Flush".into(), "Surface".into()];
+    apply(&mut prj, &mut se, Edit::AddNamedParameter(p)).unwrap();
+    let flush = families::options(&prj, &k).into_iter().find(|(_, o)| o.name == "Flush").map(|(_, o)| o.key.clone()).unwrap();
+    let message = |e: &Edit| toast_of(&prj, &doc, e).unwrap_or_default();
+    assert!(message(&Edit::Remove(Row::Option(flush.clone()))).contains("Flush"));
+    assert!(message(&Edit::MoveOption(flush, true)).contains("Flush"));
+    assert!(message(&Edit::RemoveGroup("Mounting".into())).contains("Mounting"));
+    assert!(!message(&Edit::Delete).is_empty());
+    assert_eq!(toast_of(&prj, &doc, &Edit::AddVariant), None);
+}

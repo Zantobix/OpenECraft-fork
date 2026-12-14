@@ -1118,6 +1118,8 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
         });
     }
     if let Some(w) = moved_to.take() {
+        let name = if w.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &w) };
+        super::toast(ui.ctx(), tr_fmt!("The element now applies in {}", name).to_string(), true);
         b.when = w;
         let mut own = families::editable(f);
         own.bodies = Some(bodies);
