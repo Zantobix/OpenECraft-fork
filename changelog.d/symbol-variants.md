@@ -275,3 +275,14 @@
   conditions that name no value or never hold, values without effect and choices
   without default, listed in the symbol editor too; the wall behind a family for wall
   and ceiling follows the variant shown; the preview fills in `{count}`.
+- **Symbol editor, Advanced and Expert**: Expert has no layers at the right, a condition
+  is set in *Visible when* and with *with …* beside colour, place and size; the base
+  form is the lowest card everywhere, *Applies in* and the eye are gone; a click on a
+  grey element while a value is edited changes it in that value (*Remove the change*,
+  *Hide with …*), *Del* and the menu hide an element of the base form with the value
+  (message with *Undo*); *Structure* marks what a value changes or hides; the 3D view
+  has the menu of a body; the menus of the drawing area name the element and share
+  their buttons; a body that cuts away is drawn transparent with dashed edges; the
+  overview of the conditions says what a value changes; hints for a condition never
+  true (*Either*) and for a value without effect; the size of a piece comes from the
+  base form only.
