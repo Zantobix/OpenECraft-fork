@@ -792,6 +792,10 @@ impl App {
                         let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         se.changed_from = own;
                         se.zero_layer = layer.filter(|_| !base_like);
+                        se.on_wall = openecraft_panes::app::symbol_editor::on_wall(&match &se.doc {
+                            Doc::Family(k) => families::mountings_of(prj, k),
+                            _ => Vec::new(),
+                        });
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         se.zero_layer = None;
                         if moded {

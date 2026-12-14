@@ -93,3 +93,14 @@ fn the_parameters_of_a_base_family_say_who_takes_them_over() {
     assert!(note.contains(&schuko), "{note}");
     assert_eq!(base_note(&prj, &Doc::Family("socket.schuko".into())), None);
 }
+
+#[test]
+fn only_a_device_on_a_wall_gets_the_wall_in_its_plan_symbol() {
+    // Review R46.8: no mounting aid for a device on the ceiling.
+    use openecraft_core::families::Mounting;
+    assert!(on_wall(&[Mounting::Wall]));
+    assert!(on_wall(&[Mounting::Ceiling, Mounting::Wall]));
+    assert!(on_wall(&[]));
+    assert!(!on_wall(&[Mounting::Ceiling]));
+    assert!(!on_wall(&[Mounting::Floor]));
+}

@@ -259,6 +259,9 @@ pub struct SymbolEditor {
     /// The layer edited in words, as the bar over the drawing area says it (none: the base
     /// form); the menus of the drawing area name it ("Hide with IP55").
     pub row_name: Option<String>,
+    /// The plan symbol is mounted on a wall (or the drawing is no family's): the wall is drawn
+    /// as the mounting aid (review R46.8: none for a device on the ceiling or the floor).
+    pub on_wall: bool,
     pub zero_pick: bool,
     /// The layer of a value edited in a drawing: the tool Zero point sets its zero point,
     /// not that of the drawing (review R43.7).
@@ -326,7 +329,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, hidden: Vec::new(), row_name: None, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, hidden: Vec::new(), row_name: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1353,6 +1356,12 @@ pub fn navigate(ui: &egui::Ui, se: &mut SymbolEditor, resp: &egui::Response) -> 
     navigating
 }
 
+/// Whether the plan symbol of a device mounted on `mountings` gets the wall as its mounting
+/// aid (review R46.8): mounted on a wall, or not known (a drawing of no family).
+pub fn on_wall(mountings: &[openecraft_core::families::Mounting]) -> bool {
+    mountings.is_empty() || mountings.contains(&openecraft_core::families::Mounting::Wall)
+}
+
 /// The one selected element that keeps a frame of its own (a rectangle, a picture: it
 /// stretches and turns in its own frame), with the select tool.
 pub fn framed(se: &SymbolEditor, u: &UserSymbol) -> Option<usize> {
@@ -1457,7 +1466,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     // The wall of a plan symbol (review R40.1): at its zero point, of an older drawing
     // 4 mm above it; the wall is on the side of the top.
-    if se.view == View::Plan && se.canvas.mounting {
+    if se.view == View::Plan && se.canvas.mounting && se.on_wall {
         let y = wall_line(u);
         let sy = origin.y + y * se.zoom;
         if sy > rect.top() && sy < rect.bottom() {

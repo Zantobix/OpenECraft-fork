@@ -505,3 +505,16 @@ fn two_values_changing_one_field_are_shown_with_the_one_that_wins() {
     assert!(hint.find("ip55") < hint.find("surface"), "{hint}");
     assert!(conflict_text(&prj, "none", &b, Field::Place).is_none());
 }
+
+#[test]
+fn a_new_body_is_placed_at_the_zero_point() {
+    // Review R46.1: with the zero point moved, a new body starts there.
+    let mut list = Vec::new();
+    let i = apply_at(&mut list, &BodyOp::Add(NewBody::Box), None, [12.0, -4.0, 30.0]).unwrap();
+    assert_eq!(list[i].at, [12.0, -4.0, 30.0]);
+    let j = apply_at(&mut list, &BodyOp::AddWhen(NewBody::Cylinder, vec!["ip55".into()]), Some(i), [1.0, 2.0, 3.0]).unwrap();
+    assert_eq!(list[j].at, [1.0, 2.0, 3.0]);
+    // Other edits leave the place as it was.
+    let k = apply_at(&mut list, &BodyOp::Duplicate(i), Some(i), [99.0; 3]).unwrap();
+    assert_eq!(list[k].at, [12.0, -4.0, 30.0]);
+}
