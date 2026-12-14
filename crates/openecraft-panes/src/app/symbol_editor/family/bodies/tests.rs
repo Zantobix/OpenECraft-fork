@@ -528,3 +528,26 @@ fn a_body_goes_into_a_group_and_out_of_it_by_its_menu() {
     apply(&mut list, &BodyOp::IntoGroup(0, String::new()), Some(0));
     assert!(list[0].group.is_empty());
 }
+
+#[test]
+fn the_properties_of_a_body_begin_with_the_layer_it_applies_in() {
+    // Mock 42, 46: the violet chip "Applies in Base form"; a body of a value in Advanced
+    // shows its condition with a lock and Edit in Expert.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let list = families::bodies_of(&prj, k);
+    let conditioned = list.iter().position(|b| !b.when.is_empty()).expect("a body with a condition");
+    let plain = list.iter().position(|b| b.when.is_empty()).expect("a body of the base form");
+    let texts = |i: usize| {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            body_settings(ui, &prj, (k, &Row::Base), i, ("1", &[]), crate::app::symbol_editor::Level::Advanced, &mut Vec::new());
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
+    };
+    assert!(texts(plain).iter().any(|t| t == "Applies in Base form ⏷"), "{:?}", texts(plain));
+    let with = texts(conditioned);
+    assert!(with.iter().any(|t| t.starts_with("Applies in ") && t != "Applies in Base form ⏷"), "{with:?}");
+    assert!(with.iter().any(|t| t == "Edit in Expert"), "{with:?}");
+}

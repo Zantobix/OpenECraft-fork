@@ -1876,6 +1876,9 @@ impl App {
             }
         }
         // A preset saved in the menu Values of the preview (Mock 27, review R44.15).
+        if let Some(l) = ctx.data_mut(|d| { let id = egui::Id::unique(family::LEVEL_REQUEST); let l = d.get_temp::<Level>(id); d.remove::<Level>(id); l }) {
+            se.level = l;
+        }
         if let Some(f) = ctx.data_mut(|d| { let id = egui::Id::unique(family::PRESET_SAVED); let f = d.get_temp::<openecraft_core::model::families::DeviceFamily>(id); d.remove::<openecraft_core::model::families::DeviceFamily>(id); f }) {
             edits.push(Edit::Family(Box::new(f)));
         }

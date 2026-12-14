@@ -1265,6 +1265,22 @@ pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Memb
 /// Where the menu Values leaves a family with a new preset for the editor.
 pub const PRESET_SAVED: &str = "symed_preset_saved";
 
+/// A link asked for another level (review O7: "Edit in Expert"), taken by the editor.
+pub const LEVEL_REQUEST: &str = "symed_level_request";
+
+/// A link "Edit in Expert" after a lock (Mock 42): a field set by the layer in Advanced,
+/// with a condition of its own in Expert.
+pub fn expert_link(ui: &mut egui::Ui, what: &str) {
+    ui.horizontal(|ui| {
+        let (rect, r) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+        icons::paint(ui.painter(), rect, Icon::Lock, ui.visuals().weak_text_color());
+        r.on_hover_text(what.to_string());
+        if ui.link(tr("Edit in Expert")).on_hover_text(what.to_string()).clicked() {
+            ui.data_mut(|d| d.insert_temp(egui::Id::unique(LEVEL_REQUEST), crate::app::symbol_editor::Level::Expert));
+        }
+    });
+}
+
 /// Family `k` with a preset `name` of the values `options` over variant `look` (a preset of
 /// the same name is replaced).
 pub fn with_preset(prj: &Project, k: &str, name: &str, look: &str, options: &[String]) -> Option<DeviceFamily> {
@@ -2068,27 +2084,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 ui.label(RichText::new(tr("Selected element")).strong());
                 // In the order of what depends on what (concept v2 0.3): the element itself,
                 // then how it repeats, then when it is drawn.
-                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
-                // A connection point of a family (review R44.5, Mock 47): the electrical
-                // properties of its connection, as in 3D.
-                if let (Hit::Pin(k), Doc::Family(key)) = (hit, &se.doc) {
-                    let label = match layer.and_then(|i| u.layers.get(i)) {
-                        Some(l) => l.pins.get(k).map(|x| x.label.clone()),
-                        None => u.pins.get(k).map(|x| x.label.clone()),
-                    };
-                    if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
-                        bodies::electrical_settings(ui, prj, key, i, edits);
-                    }
-                }
-                // Basic (concept v2 0.1): the base form only, no repetition and no layers.
                 let basic = se.level == crate::app::symbol_editor::Level::Basic;
-                if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
-                    if let Some((row, at)) = element_repeat(ui, (prj, &se.doc), u, layer, k, se.level == crate::app::symbol_editor::Level::Expert) {
-                        se.row = row;
-                        se.set_selection(vec![Hit::Prim(at)]);
-                        return;
-                    }
-                }
                 // When it is drawn (R34.8): always, from two pieces on, with a value – the
                 // condition of an element, as of a body in 3D.
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
@@ -2101,15 +2097,16 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         Some(i) => ConditionTarget::Layer(i),
                     };
                     let mut to = if std::mem::take(&mut se.group_request) { ConditionTarget::NewGroup } else { now };
-                    ui.horizontal(|ui| {
-                        ui.label(tr("Layer")).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
-                        let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
-                        egui::ComboBox::from_id_salt("symed_element_condition").width(170.0).truncate().selected_text(current).show_ui(ui, |ui| {
-                            for (name, t) in &choices {
-                                ui.selectable_value(&mut to, *t, name);
+                    // At the top as a violet chip "Applies in Base form ⏷" (Mock 42, 46).
+                    let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
+                    layer_chip(ui, &current, |ui| {
+                        for (name, t) in &choices {
+                            if ui.selectable_label(to == *t, name).clicked() {
+                                to = *t;
+                                ui.close();
                             }
-                        });
-                    });
+                        }
+                    }).on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
                     if to != now {
                         if let Some((row, at)) = set_condition(u, layer, k, to) {
                             if let Row::Option(key) = &row {
@@ -2123,6 +2120,26 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             se.set_selection(vec![Hit::Prim(at)]);
                             return;
                         }
+                    }
+                }
+                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+                // A connection point of a family (review R44.5, Mock 47): the electrical
+                // properties of its connection, as in 3D.
+                if let (Hit::Pin(k), Doc::Family(key)) = (hit, &se.doc) {
+                    let label = match layer.and_then(|i| u.layers.get(i)) {
+                        Some(l) => l.pins.get(k).map(|x| x.label.clone()),
+                        None => u.pins.get(k).map(|x| x.label.clone()),
+                    };
+                    if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
+                        bodies::electrical_settings(ui, prj, key, i, edits);
+                    }
+                }
+                // Basic (concept v2 0.1): the base form only, no repetition and no layers.
+                if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
+                    if let Some((row, at)) = element_repeat(ui, (prj, &se.doc), u, layer, k, se.level == crate::app::symbol_editor::Level::Expert) {
+                        se.row = row;
+                        se.set_selection(vec![Hit::Prim(at)]);
+                        return;
                     }
                 }
             }
@@ -2917,6 +2934,16 @@ pub fn from_zero(at: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
 /// Point `shown` from the zero point `zero` back as a point of the bodies.
 pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
     [0, 1, 2].map(|i| shown[i] + zero[i])
+}
+
+/// The violet chip at the top of the properties (Mock 42, 46): "Applies in IP55 ⏷", its
+/// menu the layers the element or body can go to.
+pub fn layer_chip(ui: &mut egui::Ui, now: &str, menu: impl FnOnce(&mut egui::Ui)) -> egui::Response {
+    let [fill, frame, ink] = bodies::Tag::Layer.colours(ui.visuals().dark_mode);
+    egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, frame)).corner_radius(8.0).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
+        ui.visuals_mut().override_text_color = Some(ink);
+        ui.menu_button(tr_fmt!("Applies in {} ⏷", now), menu).response
+    }).inner
 }
 
 /// The blue chain of what is taken over from base family `from` (concept v2 0.6, review
