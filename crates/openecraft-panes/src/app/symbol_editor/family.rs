@@ -4376,7 +4376,7 @@ pub fn hint_card(ui: &mut egui::Ui, se: &mut SymbolEditor, t: HelpTopic) {
     let warn = ui.visuals().warn_fg_color;
     egui::Frame::group(ui.style()).fill(warn.gamma_multiply(0.12)).stroke(egui::Stroke::new(1.0, warn)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.add(egui::Label::new(first_sentence(&tr(t.text())).to_string()).wrap());
+        ui.add(egui::Label::new(first_sentence(tr(t.text())).to_string()).wrap());
         ui.horizontal(|ui| {
             if ui.button(tr("Understood")).clicked() {
                 ui.data_mut(|d| d.get_persisted_mut_or_default::<Vec<String>>(hints_id()).push(key.clone()));
