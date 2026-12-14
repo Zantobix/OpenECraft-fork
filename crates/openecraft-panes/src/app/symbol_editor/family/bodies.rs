@@ -614,6 +614,32 @@ fn field_marks(ui: &mut egui::Ui, prj: &Project, key: &str, b: &Body, field: Fie
     }
 }
 
+/// Body `b` with a change of `field` under the condition `when` added (review R47.18, concept
+/// 3.3: "with …" at every field in Expert), starting from what the field is now.
+pub fn field_with(b: &mut Body, field: Field, when: &str) {
+    let mut c = openecraft_parts::bodies::BodyChange { when: vec![when.to_string()], ..Default::default() };
+    match field {
+        Field::Colour => c.color = Some(b.color),
+        Field::Place => c.at = Some(b.at),
+        Field::Size => c.size = Some(b.size()),
+    }
+    b.changes.push(c);
+}
+
+/// The menu "with …" at a field in Expert (review R47.18): the values; one chosen makes a
+/// change of the field with it, edited in With values.
+fn with_menu(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, field: Field) -> bool {
+    let menu = ui.push_id(("symed_field_with", field as u8), |ui| ui.menu_button(tr("with …"), |ui| condition_menu(ui, prj, key))).inner;
+    menu.response.on_hover_text(tr("Sets this field otherwise with a value: a change under its condition, edited below in With values"));
+    match menu.inner.flatten() {
+        Some(t) => {
+            field_with(b, field, &t);
+            true
+        }
+        None => false,
+    }
+}
+
 /// The first two changes of body `b` that set `field` swapped (Mock 13: "Change the
 /// order"); gives whether there were two.
 pub fn swap_first_changes(b: &mut Body, field: Field) -> bool {
@@ -1476,6 +1502,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             ui.horizontal(|ui| {
                 changed |= ui.color_edit_button_srgb(&mut b.color).changed();
                 field_marks(ui, prj, key, b, Field::Colour);
+                if expert {
+                    changed |= with_menu(ui, prj, key, b, Field::Colour);
+                }
             });
             ui.end_row();
         }
@@ -1515,12 +1544,20 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 changed = true;
             }
             field_marks(ui, prj, key, b, Field::Place);
+            if expert {
+                changed |= with_menu(ui, prj, key, b, Field::Place);
+            }
         });
         ui.end_row();
         // Size marks of every form in a row of their own, then the conflicts (Mock 13).
-        if !field_changes(b, Field::Size).is_empty() {
+        if expert || !field_changes(b, Field::Size).is_empty() {
             ui.label("");
-            ui.horizontal(|ui| field_marks(ui, prj, key, b, Field::Size));
+            ui.horizontal(|ui| {
+                field_marks(ui, prj, key, b, Field::Size);
+                if expert {
+                    changed |= with_menu(ui, prj, key, b, Field::Size);
+                }
+            });
             ui.end_row();
         }
         for field in [Field::Colour, Field::Place, Field::Size] {

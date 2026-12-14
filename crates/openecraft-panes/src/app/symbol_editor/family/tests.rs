@@ -1250,3 +1250,45 @@ fn delete_on_a_grey_element_of_the_base_form_hides_it_in_the_layer() {
     assert_eq!(se.ghost_ask, Some(false));
     assert_eq!(u.prims.len(), 1);
 }
+
+#[test]
+fn a_grey_element_clicked_in_a_value_is_changed_there_and_an_unchanged_one_goes_again() {
+    // Review R47.21 ("this overriding is broken"): a grey element of the base form is
+    // changed in the value by moving its copy, the base form stays; a copy left
+    // unchanged and no longer chosen is no change; one deleted there hides the element.
+    use openecraft_core::geom::p;
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let bowl = Prim::Line { a: p(0.0, 2.0), b: p(4.0, 2.0), dashed: false };
+    let mut u = UserSymbol { prims: vec![line.clone(), bowl.clone()], ids: vec!["e1".into(), "e2".into()], ..Default::default() };
+    let own = Prim::Line { a: p(0.0, 5.0), b: p(1.0, 5.0), dashed: false };
+    u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, prims: vec![own], ..Default::default() });
+    let e = |index: usize| lay::Element { layer: String::new(), id: String::new(), index };
+    let mut se = SymbolEditor::default();
+    // Both clicked: changes with their copies behind the own element; the second chosen and moved.
+    u.layers[0].changes = vec![lay::Change { element: e(0), ..Default::default() }, lay::Change { element: e(1), ..Default::default() }];
+    let moved = Prim::Line { a: p(0.0, 3.0), b: p(4.0, 3.0), dashed: false };
+    u.layers[0].prims.extend([line.clone(), moved]);
+    se.set_selection(vec![Hit::Prim(2)]);
+    take_changes(&mut u, 0, 1, &[], &mut se);
+    assert_eq!(u.layers[0].changes.len(), 1, "the copy left unchanged and not chosen goes");
+    assert!(u.layers[0].changes[0].element.same(&e(1)));
+    assert_eq!(u.layers[0].changes[0].shift, openecraft_core::geom::P { x: 0.0, y: 1.0 });
+    assert_eq!(u.layers[0].prims.len(), 1);
+    assert_eq!(u.prims, vec![line.clone(), bowl.clone()], "the base form stays");
+    assert_eq!(se.selection(), vec![Hit::Prim(1)], "the copy moved stays chosen");
+    // A copy just clicked (chosen, unchanged) stays to be edited.
+    u.layers[0].changes.push(lay::Change { element: e(0), ..Default::default() });
+    let copies: Vec<Prim> = u.layers[0].changes.iter().filter_map(|c| lay::element(&u.prims, &u.layers, &c.element).map(|q| lay::apply(q, c))).collect();
+    u.layers[0].prims.extend(copies);
+    se.set_selection(vec![Hit::Prim(2)]);
+    take_changes(&mut u, 0, 1, &[], &mut se);
+    assert_eq!(u.layers[0].changes.len(), 2);
+    // Deleted in the value (review R47.14): hidden there, not changed any more.
+    let copies: Vec<Prim> = u.layers[0].changes.iter().filter_map(|c| lay::element(&u.prims, &u.layers, &c.element).map(|q| lay::apply(q, c))).collect();
+    u.layers[0].prims.extend(copies);
+    u.layers[0].prims.remove(2);
+    se.set_selection(Vec::new());
+    take_changes(&mut u, 0, 1, &[2], &mut se);
+    assert!(u.layers[0].hides.iter().any(|h| h.same(&e(0))), "{:?}", u.layers[0].hides);
+    assert!(u.layers[0].changes.iter().all(|c| !c.element.same(&e(0))));
+}

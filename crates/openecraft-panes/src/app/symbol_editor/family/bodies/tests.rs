@@ -614,3 +614,18 @@ fn a_luminaire_for_the_ceiling_or_the_wall_is_on_the_wall_only_in_its_variant_wa
     assert_eq!(families::mounting_with(&prj, "light", "recessed"), Some(Mounting::Ceiling), "the first: drawn on the ceiling");
     assert_eq!(families::mounting_with(&prj, "switch", "on_off"), Some(Mounting::Wall));
 }
+
+#[test]
+fn with_at_a_field_in_expert_adds_a_change_of_that_field_with_the_value() {
+    // Review R47.18: "with …" at every field of a body in Expert; the change starts from
+    // what the field is and sets only that field.
+    let mut b = Body { color: [1, 2, 3], at: [4.0, 5.0, 6.0], ..Body::new(Shape::Box { size: [7.0, 8.0, 9.0] }) };
+    field_with(&mut b, Field::Colour, "ip55");
+    field_with(&mut b, Field::Place, "spd");
+    field_with(&mut b, Field::Size, "ip44");
+    assert_eq!(b.changes.len(), 3);
+    assert_eq!((b.changes[0].when.clone(), b.changes[0].color, b.changes[0].at), (vec!["ip55".to_string()], Some([1, 2, 3]), None));
+    assert_eq!((b.changes[1].when.clone(), b.changes[1].at, b.changes[1].size), (vec!["spd".to_string()], Some([4.0, 5.0, 6.0]), None));
+    assert_eq!(b.changes[2].size, Some(b.size()));
+    assert_eq!(field_changes(&b, Field::Size), vec![vec!["ip44".to_string()]]);
+}

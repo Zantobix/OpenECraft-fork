@@ -1697,11 +1697,18 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             }
             if clicked || resp.secondary_clicked() {
                 se.ghost_pick = None;
-                if let (Some(g), Some(q)) = (&ghosts, ptr) {
+                if let (Some(g), Some(q)) = (ghosts.as_mut(), ptr) {
                     if symlib::hit(u, q, 6.0 / se.zoom).is_none() {
                         let grey = UserSymbol { prims: under[..g.sources.len().min(under.len())].to_vec(), ..Default::default() };
                         if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
-                            se.ghost_pick = g.sources.get(i).cloned().flatten();
+                            let picked = g.sources.get(i).cloned().flatten();
+                            // Review R47.21: a left click makes it a change of the value at
+                            // once, chosen to be moved or edited in its fields (what is left
+                            // unchanged goes again); a right click keeps it for the menu.
+                            match picked {
+                                Some(e) if clicked && !resp.secondary_clicked() => *g.asked = Some((e, true)),
+                                other => se.ghost_pick = other,
+                            }
                         }
                     }
                 }

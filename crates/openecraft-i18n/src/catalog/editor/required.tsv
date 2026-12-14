@@ -3307,6 +3307,7 @@ Set value	Wert setzen	Définir la valeur	Establecer valor
 Sets the aspects of the pages and adds the template's identifiers	Setzt die Aspekte der Seiten und fügt die Kennzeichen der Vorlage hinzu	Définit les aspects des pages et ajoute les identificateurs du modèle	Establece los aspectos de las páginas y añade los identificadores de la plantilla
 Sets the column of all filtered rows to the replacement	Setzt die Spalte aller gefilterten Zeilen auf den Ersatz	Met la colonne de toutes les lignes filtrées au remplacement	Fija la columna de todas las filas filtradas al reemplazo
 Sets the text, format, box, value and unit settings of this property in every scheme of the project that places it and places the schemes again	Setzt die Einstellungen für Text, Format, Textfeld, Wert und Einheit dieser Eigenschaft in jedem Schema des Projekts, das sie platziert, und platziert die Schemas neu	Définit les réglages de texte, de format, de cadre, de valeur et d'unité de cette propriété dans chaque schéma du projet qui la place, puis replace les schémas	Fija los ajustes de texto, formato, cuadro, valor y unidad de esta propiedad en cada esquema del proyecto que la coloca y vuelve a colocar los esquemas
+Sets this field otherwise with a value: a change under its condition, edited below in With values	Setzt dieses Feld bei einem Wert anders: eine Änderung unter seiner Bedingung, unten in „Bei Werten“ bearbeitet	Définit ce champ autrement avec une valeur : une modification sous sa condition, modifiée plus bas dans Avec valeurs	Define este campo de otro modo con un valor: un cambio bajo su condición, editado abajo en Con valores
 Settings in a window of their own	Einstellungen in eigenem Fenster	Réglages dans une fenêtre à part	Ajustes en una ventana propia
 Settings of an option	Einstellungen einer Option	Réglages d’une option	Ajustes de una opción
 Settings of the family and of the symbol	Einstellungen der Familie und des Symbols	Réglages de la famille et du symbole	Ajustes de la familia y del símbolo
@@ -4459,6 +4460,7 @@ unsaved	nicht gespeichert	non enregistré	sin guardar
 value set…	Wertesatz …	jeu de valeurs…	conjunto de valores…
 vertical	senkrecht	verticale	vertical
 with bus cables	mit Buskabeln	avec câbles de bus	con cables de bus
+with …	bei …	avec …	con …
 x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it	x nach rechts, y nach oben, z aus der Wand heraus; er liegt an der Wandoberfläche und legt fest, wo das Gerät in ihr sitzt	x vers la droite, y vers le haut, z hors du mur ; il se trouve à la surface du mur et fixe où l'appareil s'y place	x a la derecha, y hacia arriba, z fuera de la pared; está en la superficie de la pared y fija dónde se sitúa el aparato en ella
 x y	x y	x y	x y
 x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm

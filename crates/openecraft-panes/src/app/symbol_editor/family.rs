@@ -2152,7 +2152,8 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     u.layers[range].iter().filter(|l| l.role == LayerRole::Option && l.changes.iter().any(|c| c.element.same(&e))).map(|l| os.iter().find(|o| o.key == l.key).map_or(l.key.clone(), |o| o.name.clone())).collect()
                 };
                 let (below, above) = (others(0..i), others(i + 1..u.layers.len()));
-                change_properties(ui, &mut u.layers[i], j, &from, original.as_ref());
+                let value = row_title(&se.row, (vs, os)).unwrap_or_default();
+                change_properties(ui, &mut u.layers[i], j, (&from, &value), original.as_ref());
                 if !below.is_empty() {
                     ui.weak(tr_fmt!("Overrides {} where they change the same", below.join(", ")));
                 }
@@ -2531,7 +2532,7 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
 /// What option layer `l` overrides of the element `original` of a variant it changes
 /// (change `j`): each property on its own – place, turn, size, line width, line type,
 /// fill – set here and taken back with a click; or the change as a whole.
-pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, variant: &str, original: Option<&Prim>) {
+pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (variant, value): (&str, &str), original: Option<&Prim>) {
     ui.label(RichText::new(tr("Changed with this value")).strong()).on_hover_text(tr("An element of the base form the value draws changed: moved, turned or with another line. Changes of the element itself carry over."));
     let ch = &mut l.changes[j];
     let from = if ch.element.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", variant) };
@@ -2612,10 +2613,22 @@ pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, varia
             ch.fill = (f != base).then_some(f);
         }
     });
-    if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as in the variant while the option is chosen")).clicked() {
-        drop = true;
-    }
-    if drop {
+    let mut hide = false;
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as in the variant while the option is chosen")).clicked() {
+            drop = true;
+        }
+        // Review R47.14: hidden in the value instead, as the key Delete does.
+        if ui.button(tr_fmt!("Hide with {}", value)).on_hover_text(tr("The element of the base form is not drawn while the value is chosen")).clicked() {
+            hide = true;
+        }
+    });
+    if hide {
+        let e = l.changes.remove(j).element;
+        if !l.hides.iter().any(|h| h.same(&e)) {
+            l.hides.push(e);
+        }
+    } else if drop {
         l.changes.remove(j);
     }
 }
@@ -2627,13 +2640,17 @@ pub fn take_changes(u: &mut UserSymbol, i: usize, n: usize, deleted: &[usize], s
     let own_gone = deleted.iter().filter(|d| **d < n).count();
     let mut gone: Vec<usize> = deleted.iter().filter(|d| **d >= n).map(|d| d - n).collect();
     gone.sort_unstable_by(|a, b| b.cmp(a));
+    // Review R47.14: an element changed by the value and deleted there is hidden by it.
     for j in gone {
         if j < u.layers[i].changes.len() {
-            u.layers[i].changes.remove(j);
+            let e = u.layers[i].changes.remove(j).element;
+            if !u.layers[i].hides.iter().any(|h| h.same(&e)) {
+                u.layers[i].hides.push(e);
+            }
         }
     }
     let base = n - own_gone;
-    let count = u.layers[i].changes.len();
+    let mut count = u.layers[i].changes.len();
     let (prims, layers) = (u.prims.clone(), u.layers.clone());
     for j in 0..count {
         let (Some(edited), Some(original)) = (layers[i].prims.get(base + j), lay::element(&prims, &layers, &layers[i].changes[j].element)) else { continue };
@@ -2641,6 +2658,28 @@ pub fn take_changes(u: &mut UserSymbol, i: usize, n: usize, deleted: &[usize], s
             ch.element = layers[i].changes[j].element.clone();
             u.layers[i].changes[j] = ch;
         }
+    }
+    // Review R47.21: a grey element clicked in a value becomes a change of it at once, to be
+    // moved or edited in its fields; left unchanged and no longer chosen, it goes again.
+    let chosen = se.selection();
+    let unused: Vec<usize> = (0..count).filter(|j| u.layers[i].changes[*j].is_empty() && !chosen.contains(&Hit::Prim(base + j))).collect();
+    if !unused.is_empty() {
+        for j in unused.iter().rev() {
+            u.layers[i].changes.remove(*j);
+            if base + j < u.layers[i].prims.len() {
+                u.layers[i].prims.remove(base + j);
+            }
+        }
+        let sel: Vec<Hit> = chosen
+            .into_iter()
+            .map(|h| match h {
+                Hit::Prim(k) if k >= base + count => Hit::Prim(k - unused.len()),
+                Hit::Prim(k) if k >= base => Hit::Prim(k - unused.iter().filter(|j| base + **j < k).count()),
+                other => other,
+            })
+            .collect();
+        se.set_selection(sel);
+        count -= unused.len();
     }
     let l = &mut u.layers[i].prims;
     let new = l.split_off((base + count).min(l.len()));
