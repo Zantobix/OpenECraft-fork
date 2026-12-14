@@ -313,6 +313,31 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
 /// The colour of the body chosen in the 3D view (R33.8).
 pub const CHOSEN: [u8; 3] = [255, 150, 40];
 
+/// The colour a body that cuts away is drawn in, seen through, on the drawing area (review
+/// R47.12).
+pub const CUT: [u8; 3] = [214, 92, 92];
+
+/// The boxes of the bodies of family `key` that cut away and are there with the values
+/// shown, in the coordinates of the view (review R47.12: their edges dashed); on the
+/// drawing area those `row` draws.
+pub fn cut_boxes(prj: &Project, key: &str, (look, shown): (&str, &[String]), row: &Row, context: bool) -> Vec<([f32; 3], [f32; 3])> {
+    let zero = families::zero_of(prj, key);
+    let mut values = values_for(prj, key, look, shown);
+    values.insert("count".into(), 1.0);
+    families::bodies_of(prj, key)
+        .iter()
+        .filter(|b| b.join == Join::Difference && (context || own_body(b, row) || changed_body(b, row)))
+        .filter_map(|b| {
+            let one = Body { repeat: String::new(), join: Join::Union, ..b.clone() };
+            let mesh = openecraft_parts::bodies::mesh(std::slice::from_ref(&one), &values);
+            (!mesh.vertices.is_empty()).then(|| {
+                let (lo, hi) = mesh.bounds();
+                (std::array::from_fn(|k| lo[k] - zero[k]), std::array::from_fn(|k| hi[k] - zero[k]))
+            })
+        })
+        .collect()
+}
+
 /// The condition `when` of a body in words, with the names of the values of family
 /// `key` (`usb` → USB charger, `!ip44` → not IP44 with hinged lid, `a|b` → a or b).
 pub fn condition_text(prj: &Project, key: &str, when: &[String]) -> String {
@@ -1915,6 +1940,9 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
             for b in &mut list {
                 b.repeat.clear();
             }
+            // Review R47.12: what a body cuts away is seen through, after the rest.
+            let cuts: Vec<Body> = list.iter().filter(|b| b.join == Join::Difference).map(|b| Body { join: Join::Union, color: CUT, changes: Vec::new(), ..b.clone() }).collect();
+            list.extend(cuts);
             list
         }
         Shown::Preview(p) => {

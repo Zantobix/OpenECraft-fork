@@ -974,8 +974,9 @@ impl App {
                                         },
                                         turn: Some(egui::Id::unique(TURN)),
                                         compact: false,
-                                        // The wall and the rail always seen through (R37.15, R37.16).
-                                        see_through: SEEN_THROUGH.to_vec(),
+                                        // The wall and the rail always seen through (R37.15, R37.16), and
+                                        // what a body cuts away (R47.12).
+                                        see_through: SEEN_THROUGH.iter().copied().chain([bodies::CUT]).collect(),
                                         // Fitted to the device, not to the wall (R38.7).
                                         // and kept while the values change (concept v2 5: view
                                         // and zoom stay), grown only when the model outgrows it.
@@ -986,6 +987,8 @@ impl App {
                                         orthographic: se.orthographic,
                                         // Dragging the body chosen moves it (concept v2 F8).
                                         chosen_box: se.body.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
+                                        // What a body cuts away: seen through, its edges dashed (R47.12).
+                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), &se.row, se.canvas.context),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };

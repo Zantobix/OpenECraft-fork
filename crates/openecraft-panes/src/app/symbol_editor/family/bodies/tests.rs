@@ -629,3 +629,25 @@ fn with_at_a_field_in_expert_adds_a_change_of_that_field_with_the_value() {
     assert_eq!(b.changes[2].size, Some(b.size()));
     assert_eq!(field_changes(&b, Field::Size), vec![vec!["ip44".to_string()]]);
 }
+
+#[test]
+fn a_body_that_cuts_away_is_seen_through_with_dashed_edges_on_the_drawing_area() {
+    // Review R47.12: "Cut away" strongly transparent, its edges dashed; the preview keeps
+    // the cut as it is.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    let plate = Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) };
+    let hole = Body { name: "Hole".into(), at: [30.0, 30.0, 0.0], join: Join::Difference, ..Body::new(Shape::Box { size: [20.0, 20.0, 10.0] }) };
+    f.bodies = Some(vec![plate, hole]);
+    f.zero = [0.0, 0.0, 0.0];
+    families::define(&mut prj, f).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Canvas { context: true }).unwrap();
+    assert!(m.colors.contains(&CUT), "the cut drawn in its colour");
+    let boxes = cut_boxes(&prj, k, ("1", &[]), &Row::Base, true);
+    assert_eq!(boxes, vec![([30.0, 30.0, 0.0], [50.0, 50.0, 10.0])]);
+    assert_eq!(openecraft_canvas::panel_ui::mesh_view::box_edges(boxes[0]).len(), 12);
+    let preview = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Preview(Preview::default())).unwrap();
+    assert!(!preview.colors.contains(&CUT));
+    assert_ne!(crate::app::symbol_editor::marks::free_colour(CUT), CUT, "a colour of the user is never taken for it");
+}

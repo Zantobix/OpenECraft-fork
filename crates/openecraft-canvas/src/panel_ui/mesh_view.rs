@@ -213,6 +213,23 @@ pub struct Overlay {
     /// The box around the body chosen: a drag that begins on it moves the body, one beside
     /// it turns the view (concept v2 F8).
     pub chosen_box: Option<([f32; 3], [f32; 3])>,
+    /// Boxes drawn with dashed edges over the model (review R47.12: the bodies that cut
+    /// away, seen through), in the coordinates of the mesh.
+    pub dashed: Vec<([f32; 3], [f32; 3])>,
+}
+
+/// The twelve edges of the box `(lo, hi)`.
+pub fn box_edges((lo, hi): ([f32; 3], [f32; 3])) -> Vec<([f32; 3], [f32; 3])> {
+    let corner = |k: usize| -> [f32; 3] { std::array::from_fn(|a| if k >> a & 1 == 1 { hi[a] } else { lo[a] }) };
+    let mut out = Vec::new();
+    for k in 0..8usize {
+        for a in 0..3 {
+            if k >> a & 1 == 0 {
+                out.push((corner(k), corner(k | 1 << a)));
+            }
+        }
+    }
+    out
 }
 
 /// Where the model is drawn in the view `rect` and where the view cube `cube` sits: the
@@ -577,6 +594,12 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     painter.add(gpu.shape(ui.ctx(), view, scene, frame));
     // Over the model: the names of the axes where they are seen, the arrows, the snapped point.
     let c = view.center();
+    let ink = ui.visuals().text_color().gamma_multiply(0.8);
+    for (a, b) in overlay.dashed.iter().flat_map(|b| box_edges(*b)) {
+        if let (Some((p, _)), Some((q, _))) = (cam.project(c, a), cam.project(c, b)) {
+            painter.extend(egui::Shape::dashed_line(&[p, q], egui::Stroke::new(1.2, ink), 5.0, 4.0));
+        }
+    }
     for (i, (q, name)) in overlay.points.iter().enumerate() {
         if let Some((s, _)) = cam.project(c, *q) {
             // Concept v2 5 (review R42.4): a red ring with its name in the colour of texts,

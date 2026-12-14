@@ -83,7 +83,7 @@ impl Mark {
 /// Colour `c` of a body, moved off the colours of the marks so that it is never taken
 /// for one.
 pub fn free_colour(c: [u8; 3]) -> [u8; 3] {
-    if Mark::ALL.iter().any(|m| m.key() == c) {
+    if Mark::ALL.iter().any(|m| m.key() == c) || c == super::family::bodies::CUT {
         [c[0].saturating_add(1).max(2), c[1], c[2]]
     } else {
         c
