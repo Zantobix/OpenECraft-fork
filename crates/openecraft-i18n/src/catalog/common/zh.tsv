@@ -88,6 +88,7 @@ Clearance top	顶部间距
 Clearances	间距
 Client	客户
 Close	关闭
+Closed	已关闭
 Code	代码
 Coding: {}	编码：{}
 Coil voltage	线圈电压
@@ -506,6 +507,7 @@ Pin	插针
 Pin layout: {}	引脚布局：{}
 Pin side	插针侧
 Place	位置
+Placement	放置
 Placement scheme	放置方案
 Plate on stand-offs	支座上的板
 Plate standoff	板支座

@@ -91,6 +91,7 @@ Clearance top	Szabad tér felül
 Clearances	Szabad terek
 Client	Megrendelő
 Close	Bezárás
+Closed	Bezárva
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	A Cloudflare Access bejelentkezést kér: kattintson a Bejelentkezés: Cloudflare Access gombra
 Code	Kód
 Coding: {}	Kódolás: {}
@@ -512,6 +513,7 @@ Pin	Érintkezőtű
 Pin layout: {}	Lábelrendezés: {}
 Pin side	Tűoldal
 Place	Hely
+Placement	Elhelyezés
 Placement scheme	Elhelyezési séma
 Plate on stand-offs	Lap távtartókon
 Plate standoff	Laptávtartó

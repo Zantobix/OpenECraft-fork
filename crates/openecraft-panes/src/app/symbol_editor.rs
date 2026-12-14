@@ -655,7 +655,11 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 Prim::PropertyBlock(_) => tr("Attribute block"),
             };
             ui.label(RichText::new(kind).strong());
+            // In sections as the bodies of the 3D model (mock e46, O31): Shape, Position,
+            // Appearance; the rotation is called so.
             egui::Grid::new("primprops").num_columns(2).show(ui, |ui| {
+                let shaped = !matches!(prim, Prim::PropertyBlock(_) | Prim::PartPicture { .. } | Prim::Image { .. });
+                if shaped { grid_section(ui, tr("Shape")); }
                 size_rows(ui, prim);
                 match prim {
                 Prim::PropertyBlock(block) => se.edit_format = block_properties(ui, prj, block).or(se.edit_format.take()),
@@ -666,59 +670,62 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 }
                 Prim::PartPicture { source, name, data, .. } => choose = part_picture_properties(ui, source, name, data),
                 Prim::Line { a, b, .. } => {
+                    grid_section(ui, tr("Placement"));
                     point_edit(ui, tr("Start"), a, 0.1);
                     point_edit(ui, tr("End"), b, 0.1);
                 }
-                Prim::Poly { pts, closed, fill } | Prim::Path { pts, closed, fill, .. } | Prim::Curve { pts, closed, fill, .. } => {
+                Prim::Poly { pts, closed, .. } | Prim::Path { pts, closed, .. } | Prim::Curve { pts, closed, .. } => {
                     ui.label(tr("Points"));
                     ui.label(pts.len().to_string());
                     ui.end_row();
-                    ui.label(tr("Closed / filled"));
-                    ui.horizontal(|ui| {
-                        ui.checkbox(closed, "");
-                        ui.checkbox(fill, "");
-                    });
+                    ui.label(tr("Closed"));
+                    ui.checkbox(closed, "");
                     ui.end_row();
                 }
-                Prim::Circle { c, r, fill, .. } => {
-                    point_edit(ui, tr("Centre"), c, 0.1);
+                Prim::Circle { c, r, .. } => {
                     ui.label(tr("Radius"));
                     ui.add(egui::DragValue::new(r).speed(0.1).range(0.1..=100.0).clamp_existing_to_range(false));
                     ui.end_row();
-                    ui.label(tr("Filled"));
-                    ui.checkbox(fill, "");
-                    ui.end_row();
+                    grid_section(ui, tr("Placement"));
+                    point_edit(ui, tr("Centre"), c, 0.1);
                 }
-                Prim::Text { pos, text, size, anchor, valign, .. } => {
+                Prim::Text { pos, text, size, anchor, valign, angle, .. } => {
                     ui.label(tr("Text"));
                     let vars = text_variables(prj, &se.doc);
                     text_with_variables(ui, text, &vars, std::mem::take(&mut se.focus_text));
                     ui.end_row();
-                    point_edit(ui, tr("Position"), pos, 0.1);
                     points_size(ui, size);
+                    grid_section(ui, tr("Placement"));
+                    point_edit(ui, tr("Position"), pos, 0.1);
                     anchor_edit(ui, anchor);
                     valign_edit(ui, valign);
+                    rotation_row(ui, angle);
                 }
                 Prim::Field { kind, pos, size, anchor, angle } => {
                     field_kind_edit(ui, kind);
-                    point_edit(ui, tr("Position"), pos, 0.1);
                     points_size(ui, size);
+                    grid_section(ui, tr("Placement"));
+                    point_edit(ui, tr("Position"), pos, 0.1);
                     anchor_edit(ui, anchor);
-                    ui.label(tr("Angle"));
-                    let mut degrees = angle.unwrap_or_default();
-                    if ui.add(egui::DragValue::new(&mut degrees).range(-360.0..=360.).clamp_existing_to_range(false)).changed() {
-                        *angle = Some(degrees);
-                    }
-                    ui.end_row();
+                    rotation_row(ui, angle);
                 }
                 }
             });
-            if let Some(mut style) = line_style(prim) {
+            let style = line_style(prim);
+            let has_look = style.is_some() || matches!(prim, Prim::Path { .. } | Prim::Text { .. } | Prim::Circle { .. } | Prim::Poly { .. } | Prim::Curve { .. });
+            if has_look {
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("Appearance")).strong().small());
+            }
+            if let Some(mut style) = style {
                 if line_rows(ui, &mut style) {
                     symlib::selection::set_style(u, &[Hit::Prim(i)], |s| *s = style);
                 }
             }
             let prim = &mut u.prims[i];
+            if let Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } = prim {
+                fill_row(ui, fill);
+            }
             match prim {
                 Prim::Path { width, color, dashed, .. } => {
                     super::drawing_ui::color_field(ui,color);
@@ -728,17 +735,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                         ui.checkbox(dashed,tr("Dashed"));
                     });
                 }
-                Prim::Text { angle,color,.. } => {
-                    super::drawing_ui::color_field(ui,color);
-                    let mut degrees=angle.unwrap_or_default();
-                    ui.horizontal(|ui| {
-                        ui.label(tr("Angle"));
-                        if ui.add(egui::DragValue::new(&mut degrees).range(-360.0..=360.).clamp_existing_to_range(false)).changed() {
-                            *angle=Some(degrees);
-                        }
-                    });
-                }
-                Prim::Circle { color,.. } => super::drawing_ui::color_field(ui,color),
+                Prim::Text { color,.. } | Prim::Circle { color,.. } => super::drawing_ui::color_field(ui,color),
                 Prim::PropertyBlock(block) => super::drawing_ui::color_field(ui, &mut block.color),
                 _ => (),
             }
@@ -753,6 +750,34 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
     }
     se.pick_picture |= choose;
     choose
+}
+
+/// The heading of a section in a grid of properties (O31).
+pub fn grid_section(ui: &mut egui::Ui, title: &str) {
+    ui.label(RichText::new(title).strong().small());
+    ui.end_row();
+}
+
+/// The rotation of a text or a field in degrees, empty for none.
+pub fn rotation_row(ui: &mut egui::Ui, angle: &mut Option<f32>) {
+    ui.label(tr("Rotation"));
+    let mut degrees = angle.unwrap_or_default();
+    if ui.add(egui::DragValue::new(&mut degrees).range(-360.0..=360.).clamp_existing_to_range(false).suffix(" °")).changed() {
+        *angle = Some(degrees);
+    }
+    ui.end_row();
+}
+
+/// The fill colour of a shape: none or the colour of its line (the drawing has one colour
+/// per element).
+pub fn fill_row(ui: &mut egui::Ui, fill: &mut bool) {
+    ui.horizontal(|ui| {
+        ui.label(tr("Fill colour"));
+        egui::ComboBox::from_id_salt("symed_fill").selected_text(if *fill { tr("Like the line") } else { tr("None") }).show_ui(ui, |ui| {
+            ui.selectable_value(fill, false, tr("None"));
+            ui.selectable_value(fill, true, tr("Like the line"));
+        });
+    });
 }
 
 /// Which part's picture a part picture shows and the image drawn when the part has

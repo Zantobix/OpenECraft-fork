@@ -91,6 +91,7 @@ Clearance top	Відстань згори
 Clearances	Відстані
 Client	Замовник
 Close	Закрити
+Closed	Закрито
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access вимагає входу: використайте Увійти через Cloudflare Access
 Code	Код
 Coding: {}	Кодування: {}
@@ -512,6 +513,7 @@ Pin	Штир
 Pin layout: {}	Розташування контактів: {}
 Pin side	Сторона штирів
 Place	Місце
+Placement	Розміщення
 Placement scheme	Схема розміщення
 Plate on stand-offs	Панель на стійках
 Plate standoff	Стійка панелі

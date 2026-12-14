@@ -748,7 +748,6 @@ Close project	Projekt schließen	Fermer le projet	Cerrar el proyecto
 Close shared project	Gemeinsames Projekt schließen	Fermer le projet partagé	Cerrar el proyecto compartido
 Close the start page	Startseite schließen	Fermer la page d'accueil	Cerrar la página de inicio
 Close the symbol editor	Symboleditor schließen	Fermer l'éditeur de symboles	Cerrar el editor de símbolos
-Closed / filled	Geschlossen / gefüllt	Fermé / rempli	Cerrado / relleno
 Closed {} on the project server	{} auf dem Projektserver geschlossen	{} fermé sur le serveur de projets	{} cerrado en el servidor de proyectos
 Closes OpenECraft, installs the downloaded update and starts it again	Schließt OpenECraft, installiert das heruntergeladene Update und startet es neu	Ferme OpenECraft, installe la mise à jour téléchargée et le redémarre	Cierra OpenECraft, instala la actualización descargada y lo vuelve a iniciar
 Closes the project, asking to save unsaved changes, and shows the start page	Schließt das Projekt, fragt bei ungespeicherten Änderungen nach dem Speichern und zeigt die Startseite	Ferme le projet, propose d'enregistrer les modifications non enregistrées et affiche la page d'accueil	Cierra el proyecto, pregunta si guardar los cambios sin guardar y muestra la página de inicio
@@ -1390,6 +1389,7 @@ File › Start on every start: recent projects, the demo and example projects an
 File › Start: new, recent, demo and example projects and the tutorial	Datei › Start: neue, zuletzt verwendete, Demo- und Beispielprojekte und das Tutorial	Fichier › Départ : projets nouveaux, récents, de démonstration et d'exemple et le tutoriel	Archivo › Inicio: proyectos nuevos, recientes, de demostración y de ejemplo y el tutorial
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Dateien anderer Systeme (CSV, JSON, KiCad, FreeCAD)	Fichiers d'autres systèmes (CSV, JSON, KiCad, FreeCAD)	Archivos de otros sistemas (CSV, JSON, KiCad, FreeCAD)
 Fill	Füllen	Remplir	Rellenar
+Fill colour	Füllfarbe	Couleur de remplissage	Color de relleno
 Fill in variables	Variablen ersetzen	Remplacer les variables	Sustituir variables
 Filled	Gefüllt	Rempli	Relleno
 Filter connections…	Verbindungen filtern…	Filtrer les liaisons…	Filtrar conexiones…
@@ -1901,6 +1901,7 @@ Lies now at {} / {} / {} mm from the zero point	Liegt jetzt bei {} / {} / {} mm 
 Lightning protection	Blitzschutz	Protection contre la foudre	Protección contra el rayo
 Lightning protection of building {}	Blitzschutz von Gebäude {}	Protection contre la foudre du bâtiment {}	Protección contra el rayo del edificio {}
 Lights	Leuchten	Luminaires	Luminarias
+Like the line	Wie die Linie	Comme la ligne	Como la línea
 Like two fingers	Wie zwei Finger	Comme deux doigts	Como dos dedos
 Limits in effect	Geltende Grenzwerte	Limites en vigueur	Límites vigentes
 Line spacing	Zeilenabstand	Interligne	Interlineado

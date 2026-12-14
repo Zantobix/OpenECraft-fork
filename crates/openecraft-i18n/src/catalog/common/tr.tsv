@@ -91,6 +91,7 @@ Clearance top	Üst mesafe
 Clearances	Mesafeler
 Client	Müşteri
 Close	Kapat
+Closed	Kapatıldı
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access oturum açmayı istiyor: Cloudflare Access ile oturum aç düğmesini kullanın
 Code	Kod
 Coding: {}	Kodlama: {}
@@ -512,6 +513,7 @@ Pin	Pin
 Pin layout: {}	Pin düzeni: {}
 Pin side	Pin tarafı
 Place	Yer
+Placement	Yerleştirme
 Placement scheme	Yerleştirme şeması
 Plate on stand-offs	Mesafe parçalı plaka
 Plate standoff	Plaka mesafe parçası

@@ -91,6 +91,7 @@ Clearance top	Etäisyys ylhäällä
 Clearances	Etäisyydet
 Client	Tilaaja
 Close	Sulje
+Closed	Suljettu
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access vaatii kirjautumisen: käytä Kirjaudu Cloudflare Access-palvelulla
 Code	Koodi
 Coding: {}	Koodaus: {}
@@ -512,6 +513,7 @@ Pin	Nasta
 Pin layout: {}	Nastajärjestys: {}
 Pin side	Nastapuoli
 Place	Paikka
+Placement	Sijoittelu
 Placement scheme	Sijoitteluskeema
 Plate on stand-offs	Levy välitapeilla
 Plate standoff	Levyn välitappi
