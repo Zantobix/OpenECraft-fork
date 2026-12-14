@@ -51,6 +51,7 @@
 1 device gets a new tag	1 Betriebsmittel erhält ein neues BMK	1 appareil reçoit un nouveau repère	1 dispositivo recibe una nueva identificación
 1 device renamed	1 Betriebsmittel umbenannt	1 appareil renommé	1 dispositivo renombrado
 1 door	1 Tür	1 porte	1 puerta
+1 element	1 Element	1 élément	1 elemento
 1 error	1 Fehler	1 erreur	1 error
 1 error, 1 warning	1 Fehler, 1 Warnung	1 erreur, 1 avertissement	1 error, 1 advertencia
 1 error, {} warnings	1 Fehler, {} Warnungen	1 erreur, {} avertissements	1 error, {} advertencias
@@ -1275,8 +1276,6 @@ Element of a variant	Element einer Variante	Élément d’une variante	Elemento 
 Elements	Elemente	Éléments	Elementos
 Elements of the drawing	Elemente der Zeichnung	Éléments du dessin	Elementos del dibujo
 Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)	Elemente der Varianten werden für den Wert bei gezeigtem Kontext ausgeblendet oder geändert (Menüband Start › Zeichenfläche)	Les éléments des variantes sont masqués ou modifiés pour la valeur avec le contexte affiché (ruban Départ › Zone de dessin)	Los elementos de las variantes se ocultan o cambian para el valor con el contexto mostrado (cinta Inicio › Área de dibujo)
-Elements: {}	Elemente: {}	Éléments : {}	Elementos: {}
-Elements: {} · changes: {}	Elemente: {} · Änderungen: {}	Éléments : {} · modifications : {}	Elementos: {} · cambios: {}
 Ellipse	Ellipse	Ellipse	Elipse
 Embed as document page	Als Dokumentseite einbetten	Incorporer comme page de document	Incrustar como página de documento
 Embeds a file (PDF, Word, Excel, image …) as a page	Bettet eine Datei (PDF, Word, Excel, Bild …) als Seite ein	Intègre un fichier (PDF, Word, Excel, image …) comme page	Incrusta un archivo (PDF, Word, Excel, imagen …) como página
@@ -3394,6 +3393,7 @@ Shows the wall or the mounting rail the device is mounted on, seen through	Zeigt
 Shows the window in use full screen; F11 again ends it	Zeigt das Programmfenster, in dem gearbeitet wird, im Vollbild; F11 beendet es wieder	Affiche en plein écran la fenêtre utilisée ; F11 à nouveau le quitte	Muestra a pantalla completa la ventana en uso; F11 de nuevo lo termina
 Shows this drawing of the value in the drawing area	Zeigt diese Zeichnung des Werts in der Zeichenfläche	Montre ce dessin de la valeur dans la zone de dessin	Muestra este dibujo del valor en el área de dibujo
 Shows what the part is mounted on and the origin of its model (red x, green y, blue z): the point by which it is placed	Zeigt, worauf das Teil montiert wird, und den Ursprung seines Modells (rot x, grün y, blau z): den Punkt, an dem es platziert wird	Montre sur quoi la pièce est montée et l'origine de son modèle (rouge x, vert y, bleu z) : le point par lequel elle est placée	Muestra sobre qué se monta la pieza y el origen de su modelo (rojo x, verde y, azul z): el punto por el que se coloca
+Shows {} pieces	Zeigt {} Stück	Montre {} pièces	Muestra {} piezas
 Shows, grey, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is green and can be chosen	Zeigt grau, was die Grundkonfiguration außer dem Bearbeiteten zeichnet; es ist nicht wählbar. Was der bearbeitete Wert ändert, ist grün und wählbar	Montre, en gris, ce que la configuration de base dessine en plus de ce qui est modifié ; cela ne peut pas être choisi. Ce que la valeur modifiée change est en vert et peut être choisi	Muestra, en gris, lo que la configuración básica dibuja además de lo editado; no se puede elegir. Lo que cambia el valor editado está en verde y se puede elegir
 Shrink to fit	Verkleinern, bis es passt	Réduire pour ajuster	Reducir para ajustar
 Side by side	Nebeneinander	Côte à côte	Uno al lado del otro
@@ -4391,6 +4391,7 @@ pin and socket	Stift und Buchse	broche et douille	macho y hembra
 place	Ort	position	posición
 placed / provided by the parts	platziert / von den Artikeln bereitgestellt	placé / fourni par les articles	colocado / proporcionado por los artículos
 placed by itself	von selbst platziert	placé automatiquement	colocado automáticamente
+property of the family	Eigenschaft der Familie	propriété de la famille	propiedad de la familia
 reached: PL {}	erreicht: PL {}	atteint : PL {}	alcanzado: PL {}
 review round {}	Prüfrunde {}	tour de vérification {}	ronda de revisión {}
 ridge {} m	First {} m	faîtage {} m	cumbrera {} m
@@ -4530,6 +4531,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} does not exist	{} existiert nicht	{} n'existe pas	{} no existe
 {} doors	{} Türen	{} portes	{} puertas
 {} down conductors with test joints, {} m of conductors	{} Ableitungen mit Trennstellen, {} m Leitungen	{} conducteurs de descente avec bornes de contrôle, {} m de conducteurs	{} bajantes con puntos de seccionamiento, {} m de conductores
+{} elements	{} Elemente	{} éléments	{} elementos
 {} elements selected	{} Elemente ausgewählt	{} éléments sélectionnés	{} elementos seleccionados
 {} entries in {}	{} Einträge in {}	{} entrées dans {}	{} entradas en {}
 {} errors	{} Fehler	{} erreurs	{} errores
@@ -4675,8 +4677,10 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} {} of building {}	{} {} von Gebäude {}	{} {} du bâtiment {}	{} {} del edificio {}
 {} °C (max. {} °C)	{} °C (max. {} °C)	{} °C (max. {} °C)	{} °C (máx. {} °C)
 {} °C (max.)	{} °C (max.)	{} °C (max.)	{} °C (máx.)
+{} · 1 change	{} · 1 Änderung	{} · 1 modification	{} · 1 cambio
 {} · grows	{} · wächst	{} · croît	{} · crece
 {} · per piece	{} · je Stück	{} · par pièce	{} · por pieza
+{} · {} changes	{} · {} Änderungen	{} · {} modifications	{} · {} cambios
 {} × {} = {}, {}	{} × {} = {}, {}	{} × {} = {}, {}	{} × {} = {}, {}
 {} × {} mm	{} × {} mm	{} × {} mm	{} × {} mm
 {} × {} mm, {} walls	{} × {} mm, {} Wände	{} × {} mm, {} murs	{} × {} mm, {} paredes

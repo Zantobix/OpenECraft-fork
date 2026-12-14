@@ -1042,3 +1042,11 @@ fn a_constant_says_which_bodies_use_it() {
     assert_eq!(used_in(&[a.clone(), b.clone(), c.clone()], "pin_gap"), vec!["Frame".to_string()]);
     assert_eq!(used_in(&[a, b, c], "pin"), vec!["Lid".to_string()]);
 }
+
+#[test]
+fn a_card_counts_its_elements_and_changes_in_words() {
+    // Mock 28, 44: "6 elements · 1 change".
+    assert_eq!(counts_text((6, 0)), "6 elements");
+    assert_eq!(counts_text((1, 1)), "1 element · 1 change");
+    assert_eq!(counts_text((3, 2)), "3 elements · 2 changes");
+}

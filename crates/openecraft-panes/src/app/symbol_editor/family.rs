@@ -948,10 +948,12 @@ pub fn layer_counts(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str)
 
 /// [`layer_counts`] in words.
 pub fn counts_text((elements, changes): (usize, usize)) -> String {
-    if changes == 0 {
-        tr_fmt!("Elements: {}", elements)
-    } else {
-        tr_fmt!("Elements: {} · changes: {}", elements, changes)
+    // Mock 28, 44: "6 elements · 1 change", one and more each a sentence of its own.
+    let e = if elements == 1 { tr("1 element").to_string() } else { tr_fmt!("{} elements", elements) };
+    match changes {
+        0 => e,
+        1 => tr_fmt!("{} · 1 change", e),
+        n => tr_fmt!("{} · {} changes", e, n),
     }
 }
 

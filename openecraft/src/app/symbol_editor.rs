@@ -1363,6 +1363,22 @@ impl App {
                                 }
                             }
                         });
+                        // Mock 43: a property of the family, with its pictures for 1, 2, 3
+                        // pieces; a click shows that many.
+                        ui.label(RichText::new(tr("property of the family")).weak().small());
+                        if max > 1 {
+                            ui.horizontal(|ui| {
+                                for n in min.max(1)..=max.min(min.max(1) + 2) {
+                                    ui.vertical(|ui| {
+                                        let mesh = family_mesh(prj, &se.doc, (&n.to_string(), &[]), Some(&Row::Base));
+                                        if model_cell(ui, prj, "", mesh.as_ref(), lay::count(&se.look) == Some(n)).on_hover_text(tr_fmt!("Shows {} pieces", n)).clicked() {
+                                            se.look = n.to_string();
+                                        }
+                                        ui.weak(n.to_string());
+                                    });
+                                }
+                            });
+                        }
                     });
                     if (lo, hi) != (min, max) {
                         edits.push(Edit::Pieces(lo, hi.max(lo)));
