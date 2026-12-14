@@ -1496,10 +1496,13 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         ui.end_row();
         ui.label(tr("Join")).on_hover_text(tr("How the body is joined to the bodies before it in the list"));
         // A row of buttons as Repeat (Mock e43, O30).
-        ui.horizontal_wrapped(|ui| {
-            for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
-                changed |= ui.selectable_value(&mut b.join, j, name).changed();
-            }
+        ui.vertical(|ui| {
+            ui.horizontal(|ui| {
+                for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away"))] {
+                    changed |= ui.selectable_value(&mut b.join, j, name).changed();
+                }
+            });
+            changed |= ui.selectable_value(&mut b.join, Join::Intersection, tr("Keep the common part")).changed();
         });
         ui.end_row();
         if b.join == Join::Union {
@@ -1580,20 +1583,26 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         let how = repeat_of(b);
         if !basic {
         ui.label(tr("Repeat")).on_hover_text(tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        ui.horizontal_wrapped(|ui| {
-            for (r, name, tip) in [
+        // Rows of two buttons (Mock 45, review R44.18): a wrapped row overlaps the next
+        // line of the grid.
+        ui.vertical(|ui| {
+            let items = [
                 (Repeat::Once, tr("Once"), tr("The body is there once")),
                 (Repeat::PerCount, tr("Per piece"), tr("Once per piece, each moved by the step")),
                 (Repeat::Grows, tr("Grows with"), tr("Once, longer by a step for each further piece: a frame around all pieces")),
                 (Repeat::After, tr("After the pieces"), tr("Once, moved on by a step for each piece: beside the pieces")),
-            ] {
-                // A row of buttons (Mock 45, review R44.18).
-                if ui.selectable_label(how == r, name).on_hover_text(tip).clicked() && how != r {
-                    let mut list = vec![b.clone()];
-                    apply(&mut list, &BodyOp::Repeat(0, r), Some(0));
-                    *b = list.remove(0);
-                    changed = true;
-                }
+            ];
+            for pair in items.chunks(2) {
+                ui.horizontal(|ui| {
+                    for (r, name, tip) in pair {
+                        if ui.selectable_label(how == *r, *name).on_hover_text(*tip).clicked() && how != *r {
+                            let mut list = vec![b.clone()];
+                            apply(&mut list, &BodyOp::Repeat(0, *r), Some(0));
+                            *b = list.remove(0);
+                            changed = true;
+                        }
+                    }
+                });
             }
             if max <= 1 {
                 ui.add(egui::Label::new(RichText::new(tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies.")).weak().small()).wrap());

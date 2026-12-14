@@ -723,7 +723,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             let has_look = style.is_some() || matches!(prim, Prim::Path { .. } | Prim::Text { .. } | Prim::Circle { .. } | Prim::Poly { .. } | Prim::Curve { .. });
             if has_look {
                 ui.add_space(4.0);
-                ui.label(RichText::new(tr("Appearance")).strong().small());
+                ui.label(RichText::new(tr("Appearance")).strong());
             }
             if let Some(mut style) = style {
                 if line_rows(ui, &mut style) {
@@ -762,7 +762,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
 
 /// The heading of a section in a grid of properties (O31).
 pub fn grid_section(ui: &mut egui::Ui, title: &str) {
-    ui.label(RichText::new(title).strong().small());
+    ui.label(RichText::new(title).strong());
     ui.end_row();
 }
 
@@ -1348,7 +1348,7 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
         if !any && !matches!(what, Do::Paste | Do::SelectAll) {
             continue;
         }
-        let key = menu_key(what).map(|k| ui.ctx().format_shortcut(&k)).unwrap_or_default();
+        let key = menu_key(what).map(|k| ui.ctx().format_shortcut(&k).replace("CloseBracket", "]").replace("OpenBracket", "[")).unwrap_or_default();
         if ui.add_enabled(on, egui::Button::new(label).shortcut_text(key)).clicked() {
             run(se, u, what);
             if matches!(what, Do::Copy | Do::Cut) {
@@ -1676,6 +1676,17 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             }
             // A click (left or right) beside the own elements on a grey one of a variant
             // picks it, as a click picks an own element; it stays marked for the menu.
+            // A right click chooses what is under the pointer, on an empty place nothing:
+            // the menu is then that of the element or of the empty place.
+            if resp.secondary_clicked() {
+                if let Some(q) = ptr {
+                    match symlib::hit(u, q, 6.0 / se.zoom) {
+                        Some(h) if !se.selection().contains(&h) => se.set_selection(vec![h]),
+                        None => se.set_selection(Vec::new()),
+                        _ => {}
+                    }
+                }
+            }
             if clicked || resp.secondary_clicked() {
                 se.ghost_pick = None;
                 if let (Some(g), Some(q)) = (&ghosts, ptr) {
