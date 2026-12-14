@@ -955,7 +955,7 @@ fn the_eye_of_a_card_hides_its_layer_and_shows_it_again() {
 #[test]
 fn side_by_side_puts_the_pieces_of_the_drawings_next_to_each_other_too() {
     // Review R46.11: the switch acted on the 3D model only; an element of the plan symbol
-    // repeated per piece 5 mm apart (the pieces lay on each other) moves by the width of
+    // repeated per piece 1 mm apart (the pieces lay on each other) moves by the width of
     // one piece.
     let mut prj = Project::default();
     let mut se = SymbolEditor::default();
@@ -966,10 +966,10 @@ fn side_by_side_puts_the_pieces_of_the_drawings_next_to_each_other_too() {
     let u = prj.symbols.iter_mut().find(|u| u.key == key).unwrap();
     let mut l = SymbolLayer { key: "?9".into(), role: LayerRole::Option, when: vec![lay::ALWAYS.into()], ..Default::default() };
     l.prims.push(Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None });
-    lay::set_repeat(&mut l, lay::Repeat::PerPiece, openecraft_core::geom::P { x: 5.0, y: 0.0 });
+    lay::set_repeat(&mut l, lay::Repeat::PerPiece, openecraft_core::geom::P { x: 1.0, y: 0.0 });
     u.layers.push(l);
     let w = piece_width_2d(u);
-    assert!(w > 5.0, "{w}");
+    assert!(w > 1.0, "{w}");
     apply(&mut prj, &mut se, Edit::SideBySide(true)).unwrap();
     let u = prj.symbols.iter().find(|u| u.key == key).unwrap();
     let l = u.layers.iter().find(|l| l.key == "?9").unwrap();
