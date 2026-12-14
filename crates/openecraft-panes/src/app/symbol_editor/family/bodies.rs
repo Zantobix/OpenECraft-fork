@@ -76,16 +76,6 @@ pub fn repeat_of(b: &Body) -> Repeat {
     }
 }
 
-/// [`apply`] in a family with its zero point at `zero`: a new body is placed at the zero
-/// point, not at the origin of the model (review R46.1).
-pub fn apply_at(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>, zero: [f32; 3]) -> Option<usize> {
-    let at = apply(bodies, op, chosen);
-    if let (BodyOp::Add(_) | BodyOp::AddWhen(..), Some(i)) = (op, at) {
-        bodies[i].at = zero;
-    }
-    at
-}
-
 /// `bodies` with `op` done; gives the index of the body chosen after it.
 pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Option<usize> {
     match *op {
@@ -833,7 +823,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
             chosen = Some(*i);
             ui.data_mut(|d| d.insert_temp(egui::Id::unique(ROW_REQUEST), Row::Option(v.clone())));
         } else {
-            chosen = apply_at(&mut bodies, &op, chosen, families::zero_of(prj, key));
+            chosen = apply(&mut bodies, &op, chosen);
             changed = true;
         }
     }

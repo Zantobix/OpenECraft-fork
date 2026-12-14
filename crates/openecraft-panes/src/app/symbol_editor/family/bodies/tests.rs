@@ -518,16 +518,14 @@ fn two_values_changing_one_field_are_shown_with_the_one_that_wins() {
 }
 
 #[test]
-fn a_new_body_is_placed_at_the_zero_point() {
-    // Review R46.1: with the zero point moved, a new body starts there.
+fn a_new_body_is_placed_as_before_the_redesign() {
+    // Review R47.17 (concept v3 F18, replaces R46.1): a new body starts at the origin of
+    // the model, as before the redesign, not at the zero point of the family.
     let mut list = Vec::new();
-    let i = apply_at(&mut list, &BodyOp::Add(NewBody::Box), None, [12.0, -4.0, 30.0]).unwrap();
-    assert_eq!(list[i].at, [12.0, -4.0, 30.0]);
-    let j = apply_at(&mut list, &BodyOp::AddWhen(NewBody::Cylinder, vec!["ip55".into()]), Some(i), [1.0, 2.0, 3.0]).unwrap();
-    assert_eq!(list[j].at, [1.0, 2.0, 3.0]);
-    // Other edits leave the place as it was.
-    let k = apply_at(&mut list, &BodyOp::Duplicate(i), Some(i), [99.0; 3]).unwrap();
-    assert_eq!(list[k].at, [12.0, -4.0, 30.0]);
+    let i = apply(&mut list, &BodyOp::Add(NewBody::Box), None).unwrap();
+    assert_eq!(list[i].at, [0.0; 3]);
+    let j = apply(&mut list, &BodyOp::AddWhen(NewBody::Cylinder, vec!["ip55".into()]), Some(i)).unwrap();
+    assert_eq!(list[j].at, [0.0; 3]);
 }
 
 #[test]
