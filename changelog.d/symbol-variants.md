@@ -267,3 +267,11 @@
   (*Keys* for the text); *Pieces side by side* is beside the number of pieces again; a
   group is one for the 3D model and both drawings (made, renamed, given a condition in
   one, so in the others).
+- **Symbol editor dialogs, messages and checks**: *New* asks the name of a family and
+  what it builds on (*New in the library*), *New parameter* asks kind, name, values and
+  default at once; a short message with *Undo* follows putting an element on another
+  layer and deleting or moving a value, variant, parameter or family; a card explains
+  layers, pieces and conditions the first time; the check `device_families` reports
+  conditions that name no value or never hold, values without effect and choices
+  without default, listed in the symbol editor too; the wall behind a family for wall
+  and ceiling follows the variant shown; the preview fills in `{count}`.
