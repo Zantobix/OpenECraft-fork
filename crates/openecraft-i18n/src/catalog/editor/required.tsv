@@ -1607,7 +1607,6 @@ Help	Hilfe	Aide	Ayuda
 Help of the symbol editor	Hilfe zum Symboleditor	Aide de l'éditeur de symboles	Ayuda del editor de símbolos
 Help: {}	Hilfe: {}	Aide : {}	Ayuda: {}
 Hidden by the option: {}	Von der Option ausgeblendet: {}	Masqués par l'option : {}	Ocultos por la opción: {}
-Hidden on the drawing area: a click shows it	Auf der Zeichenfläche ausgeblendet: ein Klick zeigt es	Masqué sur la zone de dessin : un clic l'affiche	Oculto en el área de dibujo: un clic lo muestra
 Hidden with {}	Ausgeblendet bei {}	Masqué avec {}	Oculto con {}
 Hide	Ausblenden	Masquer	Ocultar
 Hide PV modules	PV-Module ausblenden	Masquer les modules photovoltaïques	Ocultar los módulos fotovoltaicos
@@ -3393,7 +3392,6 @@ Shown in title blocks with {prop:Name}	Wird in Schriftfeldern mit {prop:Name} an
 Shown instead of the measured value	Wird statt des gemessenen Werts angezeigt	Affiché à la place de la valeur mesurée	Se muestra en lugar del valor medido
 Shown now: {}	Jetzt angezeigt: {}	Affiché actuellement : {}	Mostrado ahora: {}
 Shown on the cover page and by the image elements of title blocks that show the project logo	Wird auf dem Deckblatt und von den Bildelementen der Schriftfelder gezeigt, die das Projektlogo zeigen	Affiché sur la page de garde et par les éléments image des cartouches qui affichent le logo du projet	Se muestra en la portada y en los elementos de imagen de los cajetines que muestran el logotipo del proyecto
-Shown on the drawing area: a click hides it	Auf der Zeichenfläche gezeigt: ein Klick blendet es aus	Affiché sur la zone de dessin : un clic le masque	Visible en el área de dibujo: un clic lo oculta
 Shown only when all hold: an option key (usb), !key (not chosen), count>1, a|b (either)	Nur sichtbar, wenn alles zutrifft: ein Optionsschlüssel (usb), !Schlüssel (nicht gewählt), count>1, a|b (eins von beiden)	Affiché seulement si tout est vrai : une clé d'option (usb), !clé (non choisie), count>1, a|b (l'un ou l'autre)	Solo se muestra si todo se cumple: una clave de opción (usb), !clave (no elegida), count>1, a|b (uno u otro)
 Shown only with this value	Nur mit diesem Wert gezeigt	Affiché seulement avec cette valeur	Mostrado solo con este valor
 Shows	Zeigt	Affiche	Muestra

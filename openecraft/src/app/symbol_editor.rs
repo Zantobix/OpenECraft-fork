@@ -755,8 +755,6 @@ impl App {
                                 lay::around_of(base, &rest, layer, &variants, &active_now)
                             }
                         };
-                        // A layer whose eye is off is not drawn around (Mock 43, review R44.19).
-                        let around: Vec<_> = around.into_iter().filter(|(e, _)| e.as_ref().is_none_or(|e| !se.hidden.contains(&e.layer))).collect();
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         // The connection points around the edited layer; with the elements
@@ -1485,9 +1483,6 @@ impl App {
                             ui.horizontal(|ui| {
                                 let text = if base_on { RichText::new(tr("Base form")).strong() } else { RichText::new(tr("Base form")) };
                                 ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
-                                if layers_view {
-                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| family::eye(ui, se, ""));
-                                }
                             });
                             ui.label(RichText::new(tr_fmt!("applies always · {}", family::counts_text(base_count))).weak().small());
                             pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
@@ -1689,10 +1684,6 @@ impl App {
                                     }
                                     // The settings in the menu of the card (R38.15).
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        // Shown or hidden on the drawing area (Mock 43, review R44.19).
-                                        if layers_view {
-                                            family::eye(ui, se, &o.key);
-                                        }
                                         if !o.inherited {
                                             // A yes/no is a parameter of its own: it is moved among the parameters (R36.1).
                                             let alone = o.group.is_empty() && family_key.is_some();

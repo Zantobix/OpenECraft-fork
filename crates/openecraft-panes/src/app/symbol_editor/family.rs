@@ -935,20 +935,6 @@ pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&m
     (r.response, r.inner)
 }
 
-/// The eye of a layer card (Mock 43, review R44.19): the layer `key` (empty: the base
-/// form) shown on the drawing area or not.
-pub fn eye(ui: &mut egui::Ui, se: &mut SymbolEditor, key: &str) {
-    let hidden = se.hidden.iter().any(|k| k == key);
-    let (icon, tip) = if hidden { (Icon::EyeOff, tr("Hidden on the drawing area: a click shows it")) } else { (Icon::Eye, tr("Shown on the drawing area: a click hides it")) };
-    if icons::button(ui, icon, tip).clicked() {
-        if hidden {
-            se.hidden.retain(|k| k != key);
-        } else {
-            se.hidden.push(key.to_string());
-        }
-    }
-}
-
 /// What layer `key` of what is edited holds (Mock 44): its elements (bodies of the 3D model
 /// with the value in their condition, elements of the drawing on its layers) and its
 /// changes (of bodies and elements); `key` empty: the base form.

@@ -937,22 +937,6 @@ fn a_layer_card_counts_its_elements_and_changes() {
 }
 
 #[test]
-fn the_eye_of_a_card_hides_its_layer_and_shows_it_again() {
-    let mut se = SymbolEditor::default();
-    let ctx = egui::Context::default();
-    let click = |se: &mut SymbolEditor| {
-        for events in [vec![], vec![egui::Event::PointerMoved(egui::pos2(8.0, 8.0))], vec![egui::Event::PointerButton { pos: egui::pos2(8.0, 8.0), button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }], vec![egui::Event::PointerButton { pos: egui::pos2(8.0, 8.0), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]] {
-            let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| eye(ui, se, "ip55"));
-            out.textures_delta.clear();
-        }
-    };
-    click(&mut se);
-    assert_eq!(se.hidden, vec!["ip55".to_string()]);
-    click(&mut se);
-    assert!(se.hidden.is_empty());
-}
-
-#[test]
 fn side_by_side_puts_the_pieces_of_the_drawings_next_to_each_other_too() {
     // Review R46.11: the switch acted on the 3D model only; an element of the plan symbol
     // repeated per piece 1 mm apart (the pieces lay on each other) moves by the width of
