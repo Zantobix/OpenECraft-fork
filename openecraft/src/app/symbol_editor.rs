@@ -1946,6 +1946,10 @@ impl App {
             }
         }
         // A preset saved in the menu Values of the preview (Mock 27, review R44.15).
+        // A body changed with a value from its menu (Mock e29): that value edited.
+        if let Some(r) = ctx.data_mut(|d| { let id = egui::Id::unique(bodies::ROW_REQUEST); let r = d.get_temp::<Row>(id); d.remove::<Row>(id); r }) {
+            se.row = r;
+        }
         if let Some(l) = ctx.data_mut(|d| { let id = egui::Id::unique(family::LEVEL_REQUEST); let l = d.get_temp::<Level>(id); d.remove::<Level>(id); l }) {
             se.level = l;
         }

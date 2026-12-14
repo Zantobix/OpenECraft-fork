@@ -50,7 +50,18 @@ pub enum BodyOp {
     Group(usize),
     /// Into the group of this key (review R46.10; empty: out of its group).
     IntoGroup(usize, String),
+    /// Seen while this condition holds (empty: always), from its menu (Mock e29).
+    When(usize, Vec<String>),
+    /// Not seen while this value is chosen.
+    HideWith(usize, String),
+    /// Changed with this value: the body stays, the value is edited (`ROW_REQUEST`).
+    ChangeWith(usize, String),
+    /// Every body of the group of this key repeated so (its menu, O43).
+    RepeatGroup(String, Repeat),
 }
+
+/// The row a menu asked to edit next (Change with a value), for the editor.
+pub const ROW_REQUEST: &str = "symed_row_request";
 
 /// How often `b` is there.
 pub fn repeat_of(b: &Body) -> Repeat {
@@ -171,6 +182,25 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         BodyOp::IntoGroup(i, ref g) if i < bodies.len() => {
             bodies[i].group.clone_from(g);
             Some(i)
+        }
+        BodyOp::When(i, ref when) if i < bodies.len() => {
+            bodies[i].when.clone_from(when);
+            Some(i)
+        }
+        BodyOp::HideWith(i, ref v) if i < bodies.len() => {
+            let not = format!("!{v}");
+            if !bodies[i].when.contains(&not) {
+                bodies[i].when.push(not);
+            }
+            Some(i)
+        }
+        BodyOp::ChangeWith(i, _) if i < bodies.len() => Some(i),
+        BodyOp::RepeatGroup(ref g, how) => {
+            let members: Vec<usize> = bodies.iter().enumerate().filter(|(_, b)| !g.is_empty() && b.group == *g).map(|(i, _)| i).collect();
+            for i in members {
+                apply(bodies, &BodyOp::Repeat(i, how), None);
+            }
+            chosen
         }
         _ => chosen,
     }
@@ -477,8 +507,13 @@ pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) -> egui::Response {
 /// The menu of body `i` in the structure and on the model (review R44.8): what the ribbon
 /// does with it, and Into group › with the groups of the family `groups` (key, name) and a
 /// new one (review R46.10); gives what was chosen.
-pub fn body_menu(ui: &mut egui::Ui, i: usize, groups: &[(String, String)], group: &str) -> Option<BodyOp> {
+pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, String)], values: &[(String, String)], expert: bool) -> Option<BodyOp> {
+    let group = b.group.as_str();
     let mut out = None;
+    // In the order of Mock e29: its name, what is done with it, when it is seen, the values
+    // it is changed or hidden with, how it repeats and joins, its group.
+    ui.label(RichText::new(families::translated(&b.name)).strong());
+    ui.separator();
     for (icon, text, op) in [
         (Icon::Copy, tr("Duplicate"), BodyOp::Duplicate(i)),
         (Icon::Delete, tr("Delete"), BodyOp::Remove(i)),
@@ -492,6 +527,54 @@ pub fn body_menu(ui: &mut egui::Ui, i: usize, groups: &[(String, String)], group
             ui.close();
         }
     }
+    if !values.is_empty() {
+        ui.separator();
+        if expert {
+            ui.menu_button(tr("Visible when"), |ui| {
+                if ui.selectable_label(b.when.is_empty(), tr("Base form")).clicked() {
+                    out = Some(BodyOp::When(i, Vec::new()));
+                    ui.close();
+                }
+                for (k, name) in values {
+                    if ui.selectable_label(b.when == [k.clone()], name).clicked() {
+                        out = Some(BodyOp::When(i, vec![k.clone()]));
+                        ui.close();
+                    }
+                }
+            }).response.on_hover_text(tr("When the body is there: always (the base form) or with a value; the menu puts it on another layer"));
+        }
+        if b.when.is_empty() {
+            for (change, title) in [(true, tr("Change with")), (false, tr("Hide with"))] {
+                ui.menu_button(title, |ui| {
+                    for (k, name) in values {
+                        let text = if change { tr_fmt!("Change with {}...", name) } else { tr_fmt!("Hide with {}", name) };
+                        if ui.button(text).clicked() {
+                            out = Some(if change { BodyOp::ChangeWith(i, k.clone()) } else { BodyOp::HideWith(i, k.clone()) });
+                            ui.close();
+                        }
+                    }
+                });
+            }
+        }
+    }
+    ui.separator();
+    let how = repeat_of(b);
+    ui.menu_button(tr("Repeat"), |ui| {
+        for (r, name) in [(Repeat::Once, tr("Once")), (Repeat::PerCount, tr("Per piece")), (Repeat::Grows, tr("Grows with")), (Repeat::After, tr("After the pieces"))] {
+            if ui.selectable_label(how == r, name).clicked() {
+                out = Some(BodyOp::Repeat(i, r));
+                ui.close();
+            }
+        }
+    });
+    ui.menu_button(tr("Join"), |ui| {
+        for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
+            if ui.selectable_label(b.join == j, name).clicked() {
+                out = Some(BodyOp::Join(i, j));
+                ui.close();
+            }
+        }
+    });
     ui.separator();
     ui.menu_button(tr("Into group"), |ui| {
         for (k, name) in groups {
@@ -723,7 +806,7 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
 /// list grouped by condition with separators, each row with an icon, its name and what
 /// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
 /// of the one chosen are below it ([`body_settings`], R34.8).
-pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
+pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &Row, bool), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let inherited = f.bodies.is_none();
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
@@ -744,6 +827,10 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
             let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", taken.len() + 1), &condition_of_row(row));
             chosen = Some(i);
             grouped_by_ribbon = Some((own.groups, g));
+        } else if let BodyOp::ChangeWith(i, v) = &op {
+            // Changed with a value (Mock e29): that value edited, the body still chosen.
+            chosen = Some(*i);
+            ui.data_mut(|d| d.insert_temp(egui::Id::unique(ROW_REQUEST), Row::Option(v.clone())));
         } else {
             chosen = apply_at(&mut bodies, &op, chosen, families::zero_of(prj, key));
             changed = true;
@@ -815,7 +902,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
             let head = ui.add(egui::Label::new(RichText::new(title).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() });
             if let Some(gk) = &group {
                 head.context_menu(|ui| {
-                    if let Some(g) = group_menu(ui, prj, key, gk) {
+                    if let Some(g) = group_menu(ui, prj, key, gk, chosen) {
                         new_groups = Some(g);
                     }
                 });
@@ -853,7 +940,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                 let r = egui::InnerResponse { inner: r.inner.on_hover_text(kind_text(b)), response: r.response };
                 r.inner.context_menu(|ui| {
                     let named: Vec<(String, String)> = family_groups.iter().map(|(_, g)| (g.key.clone(), families::translated(&g.name))).collect();
-                    if let Some(op) = body_menu(ui, i, &named, &b.group) {
+                    let values: Vec<(String, String)> = families::options(prj, key).into_iter().filter(|(_, o)| !o.key.starts_with(lay::COUNT_ABOVE)).map(|(_, o)| (o.key.clone(), families::translated(&o.name))).collect();
+                    if let Some(op) = body_menu(ui, (i, b), &named, &values, expert) {
                         ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
                     }
                 });
@@ -927,7 +1015,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
 
 /// The menu of group `gk` of family `key` (review R43.13): its name, when it is seen,
 /// delete; gives the groups of the family when one was changed.
-fn group_menu(ui: &mut egui::Ui, prj: &Project, key: &str, gk: &str) -> Option<Vec<openecraft_core::model::families::BodyGroup>> {
+fn group_menu(ui: &mut egui::Ui, prj: &Project, key: &str, gk: &str, chosen: Option<usize>) -> Option<Vec<openecraft_core::model::families::BodyGroup>> {
     let mut groups: Vec<openecraft_core::model::families::BodyGroup> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
     let i = groups.iter().position(|g| g.key == gk)?;
     let before = groups.clone();
@@ -950,6 +1038,29 @@ fn group_menu(ui: &mut egui::Ui, prj: &Project, key: &str, gk: &str) -> Option<V
             groups[i].when.clear();
         }
     });
+    // What is done with the body chosen and with all of the group (O43).
+    let mut op = None;
+    ui.separator();
+    if ui.add_enabled(chosen.is_some(), egui::Button::new(tr("Move the body chosen into it"))).clicked() {
+        op = chosen.map(|c| BodyOp::IntoGroup(c, gk.to_string()));
+        ui.close();
+    }
+    if ui.add_enabled(chosen.is_some(), egui::Button::new(tr("New group from the body chosen"))).clicked() {
+        op = chosen.map(BodyOp::Group);
+        ui.close();
+    }
+    ui.menu_button(tr("Repeat for the group"), |ui| {
+        for (r, name) in [(Repeat::Once, tr("Once")), (Repeat::PerCount, tr("Per piece")), (Repeat::Grows, tr("Grows with")), (Repeat::After, tr("After the pieces"))] {
+            if ui.button(name).clicked() {
+                op = Some(BodyOp::RepeatGroup(gk.to_string(), r));
+                ui.close();
+            }
+        }
+    });
+    if let Some(op) = op {
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
+    }
+    ui.separator();
     if ui.button(tr("Delete group")).on_hover_text(tr("Its bodies stay, without a group")).clicked() {
         groups.remove(i);
         ui.close();
@@ -1384,9 +1495,10 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         ui.label(kind_text(&Body { repeat: String::new(), grow: String::new(), shift: String::new(), join: Join::Union, ..b.clone() }));
         ui.end_row();
         ui.label(tr("Join")).on_hover_text(tr("How the body is joined to the bodies before it in the list"));
-        ui.vertical(|ui| {
+        // A row of buttons as Repeat (Mock e43, O30).
+        ui.horizontal_wrapped(|ui| {
             for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
-                changed |= ui.radio_value(&mut b.join, j, name).changed();
+                changed |= ui.selectable_value(&mut b.join, j, name).changed();
             }
         });
         ui.end_row();

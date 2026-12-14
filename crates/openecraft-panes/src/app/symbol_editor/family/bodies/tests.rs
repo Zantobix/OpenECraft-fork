@@ -336,7 +336,7 @@ fn what_a_value_changes_of_a_body_taken_over_is_shown_and_listed() {
         egui::Grid::new("g").show(ui, |ui| changed |= changes_list(ui, &prj, ("socket.schuko", &[]), &mut b));
     });
     out.textures_delta.clear();
-    assert!(texts(&out).iter().any(|t| t == "Changed by values"), "the change is listed: {:?}", texts(&out));
+    assert!(texts(&out).iter().any(|t| t == "With values"), "the change is listed: {:?}", texts(&out));
 }
 
 #[test]
@@ -555,4 +555,44 @@ fn the_properties_of_a_body_begin_with_the_layer_it_applies_in() {
     let with = texts(conditioned);
     assert!(with.iter().any(|t| t.starts_with("Applies in ") && t != "Applies in Base form ⏷"), "{with:?}");
     assert!(with.iter().any(|t| t == "Edit in Expert"), "{with:?}");
+}
+
+#[test]
+fn the_menu_of_a_body_names_it_and_sets_when_it_is_seen() {
+    // Mock e29 (O37): its name at the top, Visible when (Expert), Change with, Hide with,
+    // Repeat and Join.
+    let b = Body { name: "Frame".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let texts = |expert: bool| {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            body_menu(ui, (0, &b), &[], &[("ip55".into(), "IP55".into())], expert);
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
+    };
+    let all = texts(true);
+    for t in ["Frame", "Visible when", "Change with", "Hide with", "Repeat", "Join", "Into group"] {
+        assert!(all.iter().any(|s| s == t), "{t}: {all:?}");
+    }
+    assert!(!texts(false).iter().any(|s| s == "Visible when"));
+    let mut list = vec![b.clone()];
+    apply(&mut list, &BodyOp::HideWith(0, "ip55".into()), Some(0));
+    apply(&mut list, &BodyOp::HideWith(0, "ip55".into()), Some(0));
+    assert_eq!(list[0].when, ["!ip55"]);
+    assert!(hidden_by(&list[0], "ip55"));
+    apply(&mut list, &BodyOp::When(0, vec!["ip55".into()]), Some(0));
+    assert_eq!(list[0].when, ["ip55"]);
+    assert_eq!(apply(&mut list, &BodyOp::ChangeWith(0, "ip55".into()), None), Some(0));
+    assert_eq!(list[0].when, ["ip55"], "a change with a value leaves the body as it is");
+}
+
+#[test]
+fn the_menu_of_a_group_repeats_all_its_bodies() {
+    // O43: Repeat for the group.
+    let one = |g: &str| Body { group: g.into(), ..Body::new(Shape::Box { size: [2.0; 3] }) };
+    let mut list = vec![one("g1"), one(""), one("g1")];
+    apply(&mut list, &BodyOp::RepeatGroup("g1".into(), Repeat::PerCount), None);
+    assert_eq!([repeat_of(&list[0]), repeat_of(&list[1]), repeat_of(&list[2])], [Repeat::PerCount, Repeat::Once, Repeat::PerCount]);
+    apply(&mut list, &BodyOp::RepeatGroup(String::new(), Repeat::Grows), None);
+    assert_eq!(repeat_of(&list[1]), Repeat::Once, "no group: nothing");
 }

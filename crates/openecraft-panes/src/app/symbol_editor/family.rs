@@ -1048,7 +1048,7 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
         (Doc::Family(k), View::Model) => {
             let k = k.clone();
             let op = se.body_op.take();
-            bodies::structure(ui, prj, (&k, &se.row.clone()), (&mut se.body, &mut se.connection, op), edits);
+            bodies::structure(ui, prj, (&k, &se.row.clone(), se.level == crate::app::symbol_editor::Level::Expert), (&mut se.body, &mut se.connection, op), edits);
             if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(bodies::ZERO_ROW))).unwrap_or(false) {
                 zero_row_chosen(se);
             }

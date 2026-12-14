@@ -2085,6 +2085,7 @@ Move selection down by one grid step	Auswahl um einen Rasterschritt nach unten v
 Move selection left by one grid step	Auswahl um einen Rasterschritt links verschieben	Déplacer la sélection d'un pas de grille vers la gauche	Mover la selección un paso de cuadrícula a la izquierda
 Move selection right by one grid step	Auswahl um einen Rasterschritt rechts verschieben	Déplacer la sélection d'un pas de grille vers la droite	Mover la selección un paso de cuadrícula a la derecha
 Move selection up by one grid step	Auswahl um einen Rasterschritt nach oben verschieben	Déplacer la sélection d'un pas de grille vers le haut	Mover la selección un paso de cuadrícula hacia arriba
+Move the body chosen into it	Gewählten Körper hineinschieben	Y déplacer le corps choisi	Mover a él el cuerpo elegido
 Move the devices of this page into the new structure	Die Betriebsmittel dieser Seite in die neue Struktur verschieben	Déplacer les appareils de cette page dans la nouvelle structure	Mover los dispositivos de esta página a la nueva estructura
 Move the parameter down with all its values	Parameter mit allen seinen Werten nach unten	Descendre le paramètre avec toutes ses valeurs	Bajar el parámetro con todos sus valores
 Move the parameter up with all its values: it wins over those below where they change the same	Parameter mit allen seinen Werten nach oben: Er gewinnt über die darunter, wo sie dasselbe ändern	Monter le paramètre avec toutes ses valeurs : il l'emporte sur ceux en dessous là où ils changent la même chose	Subir el parámetro con todos sus valores: prevalece sobre los de abajo donde cambian lo mismo
@@ -2162,6 +2163,7 @@ New enclosure like this one	Neues Gehäuse wie dieses	Nouvelle enveloppe comme c
 New enclosure…	Neues Gehäuse…	Nouvelle enveloppe…	Nueva envolvente…
 New extrusion	Neue Extrusion	Nouvelle extrusion	Nueva extrusión
 New graphics page	Neue Grafikseite	Nouvelle page graphique	Nueva página gráfica
+New group from the body chosen	Neue Gruppe aus dem gewählten Körper	Nouveau groupe à partir du corps choisi	Nuevo grupo con el cuerpo elegido
 New harness	Neuer Kabelbaum	Nouveau faisceau	Nuevo mazo
 New installation plan page	Neue Installationsplan-Seite	Nouvelle page de plan d'installation	Nueva página de plano de instalación
 New items go onto these layers	Neue Elemente kommen auf diese Ebenen	Les nouveaux éléments vont sur ces calques	Los elementos nuevos van a estas capas
@@ -2980,6 +2982,7 @@ Reopen last project	Letztes Projekt wieder öffnen	Rouvrir le dernier projet	Vol
 Repair {} findings	{} Befunde reparieren	Réparer {} constats	Reparar {} hallazgos
 Repeat	Wiederholen	Répéter	Repetir
 Repeat for each	Je Stück wiederholen	Répéter pour chacun	Repetir para cada uno
+Repeat for the group	Wiederholen für die Gruppe	Répéter pour le groupe	Repetir para el grupo
 Repeat per piece	Je Stück wiederholen	Répéter par pièce	Repetir por pieza
 Repeated per piece: {}	Je Stück wiederholt: {}	Répété par pièce : {}	Repetido por pieza: {}
 Replace	Ersetzen	Remplacer	Reemplazar
