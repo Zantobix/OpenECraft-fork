@@ -596,3 +596,14 @@ fn the_menu_of_a_group_repeats_all_its_bodies() {
     apply(&mut list, &BodyOp::RepeatGroup(String::new(), Repeat::Grows), None);
     assert_eq!(repeat_of(&list[1]), Repeat::Once, "no group: nothing");
 }
+
+#[test]
+fn a_luminaire_for_the_ceiling_or_the_wall_is_on_the_wall_only_in_its_variant_wall() {
+    // Review R46.8: no wall behind a luminaire on the ceiling.
+    use openecraft_core::families::Mounting;
+    let prj = Project::default();
+    assert_eq!(families::mounting_with(&prj, "light", "wall"), Some(Mounting::Wall));
+    assert_eq!(families::mounting_with(&prj, "light", "ceiling"), Some(Mounting::Ceiling));
+    assert_eq!(families::mounting_with(&prj, "light", "recessed"), Some(Mounting::Ceiling), "the first: drawn on the ceiling");
+    assert_eq!(families::mounting_with(&prj, "switch", "on_off"), Some(Mounting::Wall));
+}

@@ -808,8 +808,9 @@ impl App {
                         let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
                         se.changed_from = own;
                         se.zero_layer = layer.filter(|_| !base_like);
+                        // Of a family on the wall or the ceiling, the mounting of the variant shown (R46.8).
                         se.on_wall = openecraft_panes::app::symbol_editor::on_wall(&match &se.doc {
-                            Doc::Family(k) => families::mountings_of(prj, k),
+                            Doc::Family(k) => families::mounting_with(prj, k, &se.look).into_iter().collect(),
                             _ => Vec::new(),
                         });
                         // What the menu of the drawing area offers (Mock e29): the layers
@@ -914,7 +915,7 @@ impl App {
                         // What the device is mounted on (R33.16, R37.16): the rail or the wall,
                         // seen through (R37.15), with the zero point; set in the ribbon Start ›
                         // Drawing area.
-                        let reference = mounting_drawn(family_key.as_deref().and_then(|k| families::mounting_of(prj, k)), found);
+                        let reference = mounting_drawn(family_key.as_deref().and_then(|k| families::mounting_with(prj, k, &se.look)), found);
                         let shown = se.canvas.mounting;
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(se.view.title()).strong());
@@ -2385,7 +2386,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             let lower = if family { lower } else { upper + lower };
             if let Doc::Family(k) = &se.doc {
                 let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
-                let reference = mounting_drawn(families::mounting_of(prj, k), found);
+                let reference = mounting_drawn(families::mounting_with(prj, k, &plook), found);
                 let size = vec2(width, upper.max(40.0));
                 match made {
                     Some(mesh) => {

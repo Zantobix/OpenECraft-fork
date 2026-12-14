@@ -1098,6 +1098,15 @@ pub fn mountings_of(prj: &Project, key: &str) -> Vec<Mounting> {
     lineage(prj, key).into_iter().map(|f| mountings(&f.mounting)).find(|m| !m.is_empty()).unwrap_or_default()
 }
 
+/// What a device of family `key` in variant `variant` is mounted on (review R46.8): of
+/// several mountings the one the variant names (a luminaire's variant Wall) or its own
+/// setting `mounting`, else the first, on which the family is drawn.
+pub fn mounting_with(prj: &Project, key: &str, variant: &str) -> Option<Mounting> {
+    let all = mountings_of(prj, key);
+    let own = variants(prj, key).into_iter().find(|(_, v)| v.key == variant).and_then(|(_, v)| v.values.get("mounting").and_then(|m| mountings(m).into_iter().next()));
+    own.or_else(|| Mounting::from_key(variant).filter(|m| all.contains(m))).or_else(|| all.first().copied())
+}
+
 /// The mountings of a setting `text` (keys separated by commas), each once.
 pub fn mountings(text: &str) -> Vec<Mounting> {
     let mut out: Vec<Mounting> = Vec::new();
