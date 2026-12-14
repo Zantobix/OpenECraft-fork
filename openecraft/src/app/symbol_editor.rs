@@ -840,7 +840,7 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        ui.weak(tr("Wheel: zoom · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a grey element: change it in this value · the legend below names the marks · the preview shows the result"));
+                        ui.weak(tr("Mouse: wheel zoom · middle or right button dragged: move the view · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a grey element: change it in this value · Keys: in the tooltips of the ribbon"));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -1153,7 +1153,7 @@ impl App {
                             }
                         }
                         if made.is_some() {
-                            ui.weak(tr("Click: choose a body (orange, also in the list at the left) · drag the body chosen: move it · drag beside it: turn · wheel: zoom · a red ring is a connection, a click chooses it · tool Connection (C): a click sets a new one · cube: look from a side"));
+                            ui.weak(tr("Mouse: drag beside the body: turn · middle or right button or Shift dragged: move the view · wheel: zoom · click: choose a body, drag it: move it · a red ring is a connection, a click chooses it · cube: look from a side · Keys: in the tooltips of the ribbon"));
                         } else if own_list {
                             ui.weak(tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one."));
                         } else {

@@ -889,3 +889,40 @@ fn every_topic_of_the_help_has_a_title_a_text_and_a_picture() {
     out.textures_delta.clear();
     assert_eq!(titles.len(), HelpTopic::ALL.len());
 }
+
+/// Frames of the drawing area of the symbol editor (800 × 600) with `events`.
+fn canvas_frames(se: &mut SymbolEditor, u: &mut UserSymbol, frames: Vec<Vec<egui::Event>>) {
+    let ctx = egui::Context::default();
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+    for events in std::iter::once(Vec::new()).chain(frames) {
+        let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| crate::app::symbol_editor::canvas(ui, se, u, &[], None));
+        out.textures_delta.clear();
+    }
+}
+
+/// A drag with `button` from `from` by `by` in six steps.
+fn button_drag(button: egui::PointerButton, from: egui::Pos2, by: egui::Vec2) -> Vec<Vec<egui::Event>> {
+    let press = |at: egui::Pos2, down: bool| egui::Event::PointerButton { pos: at, button, pressed: down, modifiers: Default::default() };
+    let mut out = vec![vec![egui::Event::PointerMoved(from)], vec![press(from, true)]];
+    for k in 1..=6 {
+        out.push(vec![egui::Event::PointerMoved(from + by * (k as f32 / 6.0))]);
+    }
+    out.push(vec![press(from + by, false)]);
+    out
+}
+
+#[test]
+fn the_middle_and_the_right_button_move_the_view_of_the_drawing_area() {
+    // Review R44.17: the view is moved with the middle button (and the right one), also
+    // with a drawing tool and over an element, which stays where it is.
+    for (tool, button) in [(SymTool::Select, egui::PointerButton::Middle), (SymTool::Line, egui::PointerButton::Middle), (SymTool::Select, egui::PointerButton::Secondary)] {
+        let mut se = SymbolEditor::default();
+        se.tool = tool;
+        let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -10.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: false }], ..Default::default() };
+        let before = u.prims.clone();
+        canvas_frames(&mut se, &mut u, button_drag(button, egui::pos2(400.0, 280.0), egui::vec2(90.0, 60.0)));
+        assert!((se.pan - egui::vec2(90.0, 60.0)).length() < 20.0, "{tool:?} {button:?}: moved by {:?}", se.pan);
+        assert_eq!(u.prims, before, "{tool:?} {button:?}: the element stays");
+    }
+}
