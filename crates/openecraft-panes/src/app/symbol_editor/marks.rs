@@ -30,6 +30,10 @@ pub const GREY: [u8; 3] = [110, 113, 120];
 /// The green of what a value changes (concept v2 0.10, F2).
 pub const CHANGED: [u8; 3] = [52, 178, 92];
 
+/// The blue of what a family takes over from its base family: the chain at a field, a
+/// row or a value (concept v2 0.6, Mock 19).
+pub const TAKEN: [u8; 3] = [64, 132, 222];
+
 /// The violet of the layer edited: its bar, the frame of the drawing area, its card
 /// (concept v2 0.10, F2).
 pub const MODE: [u8; 3] = [150, 92, 220];

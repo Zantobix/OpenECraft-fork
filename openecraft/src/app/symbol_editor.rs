@@ -642,7 +642,10 @@ impl App {
                     // The main page of the family instead of a drawing.
                     _ if se.row == Row::Family => {
                         if let Doc::Family(k) = &se.doc {
-                            family_page(ui, prj, project, k, (&vs, &os), &mut edits);
+                            if family_page(ui, prj, project, k, (&vs, &os), se.level == Level::Expert, &mut edits) {
+                                se.help = true;
+                                se.help_topic = family::HelpTopic::Overview;
+                            }
                         }
                     }
                     (Some(u), View::Plan | View::Schematic) => {

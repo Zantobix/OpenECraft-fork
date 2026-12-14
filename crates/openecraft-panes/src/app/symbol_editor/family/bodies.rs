@@ -390,6 +390,79 @@ pub fn kind_text(b: &Body) -> String {
     parts.join(" · ")
 }
 
+/// The kind of a mark at a row of the structure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tag {
+    /// How it repeats or is joined (grey).
+    Repeat,
+    /// A value changes it (green).
+    Changed,
+}
+
+/// The marks at the row of body `b` of family `key` (Mock 17, review R44.6): how it
+/// repeats and is joined, and with which values it changes ("with IP55").
+pub fn row_marks(prj: &Project, key: &str, b: &Body) -> Vec<(String, Tag)> {
+    let mut out = Vec::new();
+    match repeat_of(b) {
+        Repeat::PerCount => out.push((tr("per piece").to_string(), Tag::Repeat)),
+        Repeat::Grows => out.push((tr("grows").to_string(), Tag::Repeat)),
+        Repeat::After => out.push((tr("after the pieces").to_string(), Tag::Repeat)),
+        Repeat::Once => {}
+    }
+    match b.join {
+        Join::Difference => out.push((tr("cut away").to_string(), Tag::Repeat)),
+        Join::Intersection => out.push((tr("common part").to_string(), Tag::Repeat)),
+        Join::Union => {}
+    }
+    for c in &b.changes {
+        if !c.when.is_empty() {
+            out.push((tr_fmt!("with {}", condition_text(prj, key, &c.when)), Tag::Changed));
+        }
+    }
+    out
+}
+
+/// A mark of a row as a small chip: grey or green.
+pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) {
+    let colour = match tag {
+        Tag::Repeat => ui.visuals().weak_text_color(),
+        Tag::Changed => {
+            let [r, g, b] = marks::CHANGED;
+            egui::Color32::from_rgb(r, g, b)
+        }
+    };
+    egui::Frame::new().stroke(Stroke::new(1.0, colour)).corner_radius(6.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
+        ui.label(RichText::new(text).small().color(colour));
+    });
+}
+
+/// The menu of body `i` in the structure and on the model (review R44.8): what the ribbon
+/// does with it; gives what was chosen.
+pub fn body_menu(ui: &mut egui::Ui, i: usize) -> Option<BodyOp> {
+    let mut out = None;
+    for (icon, text, op) in [
+        (Icon::Copy, tr("Duplicate"), BodyOp::Duplicate(i)),
+        (Icon::Delete, tr("Delete"), BodyOp::Remove(i)),
+        (Icon::Rotate, tr("Rotate"), BodyOp::Turn(i)),
+        (Icon::Mirror, tr("Mirror"), BodyOp::Mirror(i)),
+        (Icon::ChevronUp, tr("Move up"), BodyOp::Move(i, true)),
+        (Icon::ChevronDown, tr("Move down"), BodyOp::Move(i, false)),
+        (Icon::StructureBox, tr("Group"), BodyOp::Group(i)),
+    ] {
+        if icons::text_button(ui, icon, &text).clicked() {
+            out = Some(op);
+            ui.close();
+        }
+    }
+    out
+}
+
+/// Where the row of the zero point leaves its click for the editor.
+pub const ZERO_ROW: &str = "symed_zero_row";
+
+/// Where a menu of a body leaves what was chosen for the next frame.
+pub const MENU_OP: &str = "symed_body_menu_op";
+
 /// What the list of the structure shows (concept v2, Mock 17): all, what is seen with the
 /// value edited, what has a condition, what is taken over from the base, what is the
 /// family's own.
@@ -543,6 +616,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
     let mut chosen = chosen_body.filter(|i| *i < bodies.len());
     let mut changed = false;
     let mut grouped_by_ribbon: Option<MadeGroup> = None;
+    // A menu of a body (review R44.8) asked in the frame before.
+    let op = op.or_else(|| ui.data_mut(|d| { let id = egui::Id::unique(MENU_OP); let o = d.get_temp::<BodyOp>(id); d.remove::<BodyOp>(id); o }));
     if let Some(op) = &op {
         let op = match op {
             BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
@@ -647,8 +722,21 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                     // Built-in names in the language shown (R32.2), names of the user as entered.
                     let name = families::translated(&b.name);
                     let resp = ui.add(egui::Button::selectable(on, name).truncate());
-                    ui.add(egui::Label::new(RichText::new(kind_text(b)).weak().small()).truncate());
+                    // Taken over from the base family: a blue chain (review R44.11).
+                    if inherited || taken_over(prj, key, b) {
+                        let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
+                        super::chain_mark(ui, &from);
+                    }
+                    for (text, tag) in row_marks(prj, key, b) {
+                        tag_chip(ui, &text, tag);
+                    }
                     resp
+                });
+                let r = egui::InnerResponse { inner: r.inner.on_hover_text(kind_text(b)), response: r.response };
+                r.inner.context_menu(|ui| {
+                    if let Some(op) = body_menu(ui, i) {
+                        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
+                    }
                 });
                 if on && reveal {
                     r.inner.scroll_to_me(Some(egui::Align::Center));
@@ -682,6 +770,26 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                     chosen = None;
                 }
             }
+        }
+        // The reference (review R44.1): the zero point as a row of its own, chosen it is
+        // set on the model (as Points › Zero point).
+        ui.add_space(2.0);
+        ui.add(egui::Label::new(RichText::new(tr("Reference")).weak())).on_hover_text(tr("What the bodies are placed from"));
+        ui.separator();
+        let z = families::zero_of(prj, key);
+        let r = ui.horizontal(|ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+            let [red, g, b] = marks::MODE;
+            let c = egui::Color32::from_rgb(red, g, b);
+            ui.painter().circle_stroke(rect.center(), 5.0, Stroke::new(1.5, c));
+            ui.painter().line_segment([rect.center() - vec2(7.0, 0.0), rect.center() + vec2(7.0, 0.0)], Stroke::new(1.0, c));
+            ui.painter().line_segment([rect.center() - vec2(0.0, 7.0), rect.center() + vec2(0.0, 7.0)], Stroke::new(1.0, c));
+            let resp = ui.add(egui::Button::selectable(false, tr("Zero point")).truncate());
+            ui.add(egui::Label::new(RichText::new(format!("{:.0} · {:.0} · {:.0} mm", z[0], z[1], z[2])).weak().small()).truncate());
+            resp
+        });
+        if r.inner.on_hover_text(tr("A click sets the zero point on the model: it snaps to corners and middles")).clicked() {
+            ui.data_mut(|d| d.insert_temp(egui::Id::unique(ZERO_ROW), true));
         }
     });
     *chosen_body = chosen;

@@ -915,18 +915,28 @@ pub fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> Strin
     }
 }
 
+/// The row of the zero point chosen in the structure (review R44.1): it is set on the
+/// drawing area as with Points › Zero point.
+pub fn zero_row_chosen(se: &mut SymbolEditor) {
+    se.tool = SymTool::Select;
+    se.zero_pick = true;
+    se.zero_chosen = true;
+    se.body = None;
+    se.connection = None;
+    se.connection_tool = false;
+}
+
 /// The pane Structure at the left (R33.7, R34.8): the list of what is edited – in the 3D
 /// view the bodies of the family, in a drawing its elements. The same in 2D and 3D.
 pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     match (&se.doc, se.view) {
         (Doc::Family(k), View::Model) => {
             let k = k.clone();
-            ui.horizontal(|ui| {
-                help_button(ui, se, HelpTopic::Groups);
-                help_button(ui, se, HelpTopic::Pieces);
-            });
             let op = se.body_op.take();
             bodies::structure(ui, prj, (&k, &se.row.clone()), (&mut se.body, &mut se.connection, op), edits);
+            if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(bodies::ZERO_ROW))).unwrap_or(false) {
+                zero_row_chosen(se);
+            }
         }
         (_, View::Model) => {
             ui.weak(tr("A symbol has no 3D model."));
@@ -1499,13 +1509,10 @@ pub fn row_of_layer(l: &SymbolLayer) -> Row {
 /// another layer goes over to edit that layer.
 pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &UserSymbol, look: &str) {
     let edited = layer_of(u, &se.row, look);
-    ui.horizontal(|ui| {
-        help_button(ui, se, HelpTopic::Pieces);
-        help_button(ui, se, HelpTopic::Groups);
-    });
     ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("Grouped by when they are drawn: always, with a value, from a number on; a click chooses one in the drawing (one of another group switches to it)"));
     let sel = se.selection();
     let mut pick: Option<(Option<usize>, Hit)> = None;
+    let mut menu_pick: Option<(Option<usize>, Hit)> = None;
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
         // The common graphics with the elements repeated without a condition (they are
@@ -1538,6 +1545,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 lay::Repeat::After => tr("after the pieces").to_string(),
                 lay::Repeat::Once => String::new(),
             }).filter(|x| !x.is_empty());
+            // An element of the layer of a value: "with IP55".
+            let changed_with = g.and_then(|i| u.layers.get(i)).filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| tr_fmt!("with {}", layer_title(prj, &se.doc, l)));
             for (i, q) in prims.iter().enumerate() {
                 let (icon, kind) = element_kind(q);
                 let on = here && sel.contains(&Hit::Prim(i));
@@ -1546,20 +1555,30 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     (Some(id), _) => format!("{kind} {id}"),
                     (None, _) => format!("{kind} {}", i + 1),
                 };
-                let name = match &repeated {
-                    Some(r) => format!("{name} · {r}"),
-                    None => name,
-                };
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
                     let r = ui.add(egui::Button::selectable(on, name).truncate());
+                    // Marks at the row (review R44.6): how it repeats, grey; the value of the
+                    // layer it is drawn with, green.
+                    if let Some(rep) = &repeated {
+                        bodies::tag_chip(ui, rep, bodies::Tag::Repeat);
+                    }
+                    if let Some(with) = &changed_with {
+                        bodies::tag_chip(ui, with, bodies::Tag::Changed);
+                    }
                     if on && reveal {
                         r.scroll_to_me(Some(egui::Align::Center));
                     }
                     if r.clicked() {
                         pick = Some((g, Hit::Prim(i)));
                     }
+                    if r.secondary_clicked() {
+                        menu_pick = Some((g, Hit::Prim(i)));
+                    }
+                    r.context_menu(|ui| {
+                        crate::app::symbol_editor::element_menu(ui, se);
+                    });
                 });
             }
             for (i, label) in pins.iter().enumerate() {
@@ -1580,8 +1599,23 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             }
             }
         }
+        // The reference (review R44.1): the zero point of the drawing as a row of its own.
+        ui.add_space(2.0);
+        ui.add(egui::Label::new(RichText::new(tr("Reference")).weak())).on_hover_text(tr("What the elements are placed from"));
+        ui.separator();
+        ui.horizontal(|ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+            let [red, g, b] = marks::MODE;
+            let c = egui::Color32::from_rgb(red, g, b);
+            ui.painter().circle_stroke(rect.center(), 5.0, Stroke::new(1.5, c));
+            ui.painter().line_segment([rect.center() - vec2(7.0, 0.0), rect.center() + vec2(7.0, 0.0)], Stroke::new(1.0, c));
+            ui.painter().line_segment([rect.center() - vec2(0.0, 7.0), rect.center() + vec2(0.0, 7.0)], Stroke::new(1.0, c));
+            if ui.add(egui::Button::selectable(se.zero_pick, tr("Zero point")).truncate()).on_hover_text(tr("A click sets the zero point on the drawing: it snaps to corners and middles")).clicked() {
+                zero_row_chosen(se);
+            }
+        });
     });
-    if let Some((g, h)) = pick {
+    if let Some((g, h)) = pick.or(menu_pick) {
         if g != edited {
             se.row = g.and_then(|i| u.layers.get(i)).map_or(Row::Base, row_of_layer);
             // A layer of the number is seen with that many pieces.
@@ -2728,38 +2762,194 @@ pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
     [0, 1, 2].map(|i| shown[i] + zero[i])
 }
 
-fn connections_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
-    ui.label(tr("Device connections")).on_hover_text(tr("The connections of the devices: how many and their names, with the values each is there with. Their points are placed by themselves in the schematic symbol and on the 3D model and are moved there (the list Structure at the left), not deleted"));
-    ui.vertical(|ui| {
-        let mut list = if f.connections.is_empty() { families::connections_of(prj, k) } else { f.connections.clone() };
-        let mut changed = false;
-        let mut gone = None;
+/// The blue chain of what is taken over from base family `from` (concept v2 0.6, review
+/// R44.11), with `from` in its tip.
+pub fn chain_mark(ui: &mut egui::Ui, from: &str) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+    let [red, g, b] = marks::TAKEN;
+    icons::paint(ui.painter(), rect, Icon::Chain, egui::Color32::from_rgb(red, g, b));
+    r.on_hover_text(tr_fmt!("Taken over from {}", from))
+}
+
+/// The device connections of family `k` as a table (Mock 47, review R44.10): name,
+/// potential, direction, voltage and cross section, a blue chain where a value is taken
+/// over from the base family; when a connection is there (empty: always) only at the level
+/// Expert (review R44.2: "Visible when").
+fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, expert: bool) {
+    section(ui);
+    ui.label(RichText::new(tr("Device connections")).strong()).on_hover_text(tr("The connections of the devices: how many and their names, with the values each is there with. Their points are placed by themselves in the schematic symbol and on the 3D model and are moved there (the list Structure at the left), not deleted"));
+    let mut list = if f.connections.is_empty() { families::own_connection_list(prj, k) } else { f.connections.clone() };
+    let shown = families::connections_of(prj, k);
+    let with_when = expert || list.iter().any(|c| !c.when.is_empty());
+    let mut changed = false;
+    let mut gone = None;
+    egui::Grid::new("symed_connections_table").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
+        for h in [tr("Name"), tr("Potential"), tr("Direction"), tr("Voltage (V)"), tr("Cross section (mm²)")] {
+            ui.strong(h);
+        }
+        if with_when {
+            ui.strong(tr("Visible when"));
+        }
+        ui.end_row();
         for (i, c) in list.iter_mut().enumerate() {
+            let s = shown.iter().find(|x| x.name == c.name).cloned().unwrap_or_else(|| c.clone());
+            let origin = families::connection_origin(prj, k, &c.name);
+            let from = |field: &str| origin.get(field).filter(|x| x.as_str() != k).map(|x| families::get(prj, x).map_or_else(|| x.clone(), |f| families::translated(&f.name)));
             ui.horizontal(|ui| {
                 changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(48.0)).changed();
-                let mut when = c.when.join(",");
-                if ui.add(egui::TextEdit::singleline(&mut when).desired_width(80.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
-                    c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
-                    changed = true;
-                }
-                if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
-                    gone = Some(i);
+            });
+            ui.horizontal(|ui| {
+                let label = bodies::POTENTIALS.iter().find(|(p, _)| *p == s.potential).map_or(s.potential.clone(), |(_, t)| tr(t).to_string());
+                egui::ComboBox::from_id_salt(("symed_conn_potential", i)).selected_text(label).width(110.0).show_ui(ui, |ui| {
+                    for (p, t) in bodies::POTENTIALS {
+                        if ui.selectable_label(s.potential == p, tr(t)).clicked() {
+                            c.potential = p.into();
+                            changed = true;
+                        }
+                    }
+                });
+                if let Some(from) = from("potential").filter(|_| c.potential.is_empty()) {
+                    chain_mark(ui, &from);
                 }
             });
+            ui.horizontal(|ui| {
+                let dirs = [("", tr("free")), ("in", tr("Input")), ("out", tr("Output")), ("through", tr("Through"))];
+                let label = dirs.iter().find(|(d, _)| *d == s.direction).map_or(s.direction.clone(), |(_, t)| t.to_string());
+                egui::ComboBox::from_id_salt(("symed_conn_direction", i)).selected_text(label).width(90.0).show_ui(ui, |ui| {
+                    for (d, t) in dirs {
+                        if ui.selectable_label(s.direction == d, t).clicked() {
+                            c.direction = d.into();
+                            changed = true;
+                        }
+                    }
+                });
+                if let Some(from) = from("direction").filter(|_| c.direction.is_empty()) {
+                    chain_mark(ui, &from);
+                }
+            });
+            ui.horizontal(|ui| {
+                if matches!(s.potential.as_str(), "L" | "L1" | "L2" | "L3" | "N" | "control") {
+                    let mut v = s.voltage.unwrap_or(0.0);
+                    if ui.add(egui::DragValue::new(&mut v).range(0.0..=1000.0).speed(1.0).clamp_existing_to_range(false)).changed() {
+                        c.voltage = Some(v);
+                        changed = true;
+                    }
+                    if let Some(from) = from("voltage").filter(|_| c.voltage.is_none()) {
+                        chain_mark(ui, &from);
+                    }
+                } else {
+                    ui.weak("–");
+                }
+            });
+            ui.horizontal(|ui| {
+                if s.potential != "data" {
+                    let mut v = s.section.unwrap_or(0.0);
+                    if ui.add(egui::DragValue::new(&mut v).range(0.0..=300.0).speed(0.1).clamp_existing_to_range(false)).changed() {
+                        c.section = Some(v);
+                        changed = true;
+                    }
+                    if let Some(from) = from("section").filter(|_| c.section.is_none()) {
+                        chain_mark(ui, &from);
+                    }
+                } else {
+                    ui.weak("–");
+                }
+            });
+            if with_when {
+                ui.horizontal(|ui| {
+                    let mut when = c.when.join(",");
+                    if expert {
+                        if ui.add(egui::TextEdit::singleline(&mut when).desired_width(90.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
+                            c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
+                            changed = true;
+                        }
+                    } else {
+                        ui.weak(if when.is_empty() { tr("always").to_string() } else { when }).on_hover_text(tr("Changed at the level Expert"));
+                    }
+                });
+            }
+            if icons::button(ui, Icon::Close, tr("Remove the connection")).clicked() {
+                gone = Some(i);
+            }
+            ui.end_row();
         }
-        if let Some(i) = gone {
-            list.remove(i);
-            changed = true;
+    });
+    if let Some(i) = gone {
+        list.remove(i);
+        changed = true;
+    }
+    if ui.button(tr("Add connection")).clicked() {
+        let n = (1..).map(|n| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default();
+        list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
+        changed = true;
+    }
+    ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak().small()).wrap());
+    if changed {
+        f.connections = list;
+    }
+}
+
+/// The constants of family `k` as a table (Mock 48, review R44.10): name and value, those
+/// of the base families with a blue chain (changed here they become its own).
+fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+    section(ui);
+    ui.label(RichText::new(tr("Constants")).strong()).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
+    let mut taken: Vec<(String, f32, String)> = Vec::new();
+    for b in families::lineage(prj, k).into_iter().skip(1) {
+        for (name, v) in &b.constants {
+            if !f.constants.contains_key(name) && !taken.iter().any(|(n, _, _)| n == name) {
+                taken.push((name.clone(), *v, families::translated(&b.name)));
+            }
         }
-        if ui.button(tr("Add connection")).clicked() {
-            let n = (1..).map(|n| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default();
-            list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
-            changed = true;
+    }
+    let mut gone = None;
+    let mut renamed = None;
+    let id = ui.make_persistent_id(("symed_constant_new", k));
+    egui::Grid::new("symed_constants_table").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
+        ui.strong(tr("Name"));
+        ui.strong(tr("Value"));
+        ui.end_row();
+        for (name, v) in f.constants.iter_mut() {
+            let mut n = name.clone();
+            let r = ui.add(egui::TextEdit::singleline(&mut n).desired_width(120.0));
+            if r.lost_focus() && n.trim() != name && !n.trim().is_empty() {
+                renamed = Some((name.clone(), n.trim().to_string()));
+            }
+            ui.add(egui::DragValue::new(v).speed(0.1));
+            if icons::button(ui, Icon::Close, tr("Remove the constant")).clicked() {
+                gone = Some(name.clone());
+            }
+            ui.end_row();
         }
-        ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak().small()).wrap());
-        if changed {
-            f.connections = list;
+        for (name, v, from) in &taken {
+            ui.horizontal(|ui| {
+                chain_mark(ui, from);
+                ui.label(name);
+            });
+            let mut x = *v;
+            if ui.add(egui::DragValue::new(&mut x).speed(0.1)).changed() {
+                f.constants.insert(name.clone(), x);
+            }
+            ui.end_row();
         }
+    });
+    if let Some(name) = gone {
+        f.constants.remove(&name);
+    }
+    if let Some((from, to)) = renamed {
+        if let Some(v) = f.constants.remove(&from) {
+            f.constants.insert(to, v);
+        }
+    }
+    ui.horizontal(|ui| {
+        let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
+        ui.add(egui::TextEdit::singleline(&mut name).desired_width(120.0).hint_text(tr("Name")));
+        let add = ui.add_enabled(!name.trim().is_empty() && !f.constants.contains_key(name.trim()), egui::Button::new(tr("Add constant"))).clicked();
+        if add {
+            f.constants.insert(name.trim().to_string(), 0.0);
+            name.clear();
+        }
+        ui.data_mut(|d| d.insert_temp(id, name));
     });
 }
 
@@ -2950,12 +3140,17 @@ fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
 /// and products (order numbers, product series, overview); `project` is the open project
 /// (for where the family comes from).
 #[allow(clippy::too_many_arguments)]
-pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str, (vs, os): (&[Member], &[Member]), edits: &mut Vec<Edit>) {
-    let Some(f) = families::get(prj, k) else { return };
+pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str, (vs, os): (&[Member], &[Member]), expert: bool, edits: &mut Vec<Edit>) -> bool {
+    let mut help = false;
+    let Some(f) = families::get(prj, k) else { return false };
     let before = families::editable(f);
     let mut f = before.clone();
     egui::ScrollArea::vertical().id_salt("symed_family_page").auto_shrink([false, false]).show(ui, |ui| {
-        ui.heading(families::title(families::get(prj, k).unwrap_or(&f)));
+        ui.horizontal(|ui| {
+            ui.heading(families::title(families::get(prj, k).unwrap_or(&f)));
+            // Concept v2 0.9: a "?" on every pane, the overview too.
+            help = icons::button(ui, Icon::Help, &tr_fmt!("Help: {}", tr(HelpTopic::Overview.title()))).clicked();
+        });
         ui.weak(families::library::origin(prj, project, k).describe());
         section(ui);
         ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("What holds for every variant and option of the family: its name, base family and suggested texts"));
@@ -3019,31 +3214,14 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
                 f.mounting = families::mounting_text(&own);
             }
             ui.end_row();
-            // Values the conditions of the bodies see beside the parameters (review R39.11,
-            // R39.18: the earth pin of type E was in a field no one could see).
-            ui.label(tr("Constants")).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
-            // Typed in a buffer of its own, taken when the field is left.
-            let id = ui.make_persistent_id(("symed_constants", k));
-            let shown: String = f.constants.iter().map(|(k, v)| format!("{k} = {v}")).collect::<Vec<_>>().join("\n");
-            let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| shown.clone());
-            let r = ui.add(egui::TextEdit::multiline(&mut text).desired_width(320.0).desired_rows(2));
-            if r.has_focus() {
-                ui.data_mut(|d| d.insert_temp(id, text));
-            } else if r.lost_focus() {
-                f.constants = text.lines().filter_map(|l| l.split_once('=')).filter_map(|(k, v)| Some((k.trim().to_string(), v.trim().parse::<f32>().ok()?))).filter(|(k, _)| !k.is_empty()).collect();
-                ui.data_mut(|d| d.remove::<String>(id));
-            } else {
-                ui.data_mut(|d| d.remove::<String>(id));
-            }
-            ui.end_row();
-            // The connections (reviews R39.1, R39.20): one list for the schematic symbol and
-            // the 3D model, taken over from the base family until changed here.
-            connections_row(ui, prj, k, &mut f);
-            ui.end_row();
         });
         if f.count.is_some() {
             ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
         }
+        // The tables of the overview (reviews R39.11, R39.1, R44.10): constants, device
+        // connections, then what differs from the base and the conditions.
+        constants_section(ui, prj, k, &mut f);
+        connections_section(ui, prj, k, &mut f, expert);
         differences_section(ui, prj, k, &mut f);
         conditions_section(ui, prj, k);
         // The families built on this one (R33.9): opened from here as from the library.
@@ -3113,6 +3291,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
     if f != before {
         edits.push(Edit::Family(Box::new(f)));
     }
+    help
 }
 
 /// The presets of family `f` (key `key`): named combinations of a variant and options,
