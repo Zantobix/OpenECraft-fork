@@ -1373,6 +1373,12 @@ impl App {
                 // without a family a variant or an option as before.
                 // The number of pieces from–to: a property of the family of its own, above
                 // its parameters (concept v2 0.2).
+                if family {
+                    family::hint_card(ui, se, family::HelpTopic::Layers);
+                    if matches!(&se.doc, Doc::Family(k) if families::pieces(prj, k).1 > 1) {
+                        family::hint_card(ui, se, family::HelpTopic::Pieces);
+                    }
+                }
                 if let (true, Doc::Family(k)) = (family, &se.doc) {
                     let (min, max) = families::pieces(prj, k);
                     let (mut lo, mut hi) = (min, max);

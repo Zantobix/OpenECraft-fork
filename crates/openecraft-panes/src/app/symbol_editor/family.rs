@@ -1115,6 +1115,9 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
 pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     let top = (ui.available_height() * 0.45).max(80.0);
     let width = ui.available_width();
+    if se.level == crate::app::symbol_editor::Level::Expert && matches!(se.doc, Doc::Family(_)) {
+        hint_card(ui, se, HelpTopic::Conditions);
+    }
     ui.allocate_ui(vec2(width, top), |ui| {
         ui.set_min_height(top);
         structure_list(ui, prj, se, look, edited, edits);
@@ -4346,6 +4349,39 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
 /// the command `add_family_parameter`); gives the key of its first value.
 pub fn add_parameter(prj: &mut Project, k: &str, kind: NewParameter) -> Result<Option<String>, String> {
     drawings::add_parameter(prj, k, kind.kind())
+}
+
+/// The topics already understood, kept with the settings of the editor (concept v2 0.9).
+fn hints_id() -> egui::Id {
+    egui::Id::unique("symed_hints_understood")
+}
+
+/// The first sentence of `text` (up to its first full stop followed by a space).
+pub fn first_sentence(text: &str) -> &str {
+    text.find(". ").map_or(text, |i| &text[..=i])
+}
+
+/// A card shown the first time a part of the editor is met (concept v2 0.9, Mock e03, e10):
+/// the first sentence of help topic `t`, Understood hides it for good, More opens the help.
+pub fn hint_card(ui: &mut egui::Ui, se: &mut SymbolEditor, t: HelpTopic) {
+    let key = t.title().to_string();
+    if ui.data_mut(|d| d.get_persisted_mut_or_default::<Vec<String>>(hints_id()).contains(&key)) {
+        return;
+    }
+    let warn = ui.visuals().warn_fg_color;
+    egui::Frame::group(ui.style()).fill(warn.gamma_multiply(0.12)).stroke(egui::Stroke::new(1.0, warn)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.add(egui::Label::new(first_sentence(&tr(t.text())).to_string()).wrap());
+        ui.horizontal(|ui| {
+            if ui.button(tr("Understood")).clicked() {
+                ui.data_mut(|d| d.get_persisted_mut_or_default::<Vec<String>>(hints_id()).push(key.clone()));
+            }
+            if ui.link(tr("More in the help")).clicked() {
+                se.help = true;
+                se.help_topic = t;
+            }
+        });
+    });
 }
 
 /// A short message at the bottom right after an edit (concept v2, Mock e08, e31, e51):

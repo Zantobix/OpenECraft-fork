@@ -1215,3 +1215,14 @@ fn deleting_or_moving_a_value_and_deleting_a_family_give_a_message() {
     assert!(!message(&Edit::Delete).is_empty());
     assert_eq!(toast_of(&prj, &doc, &Edit::AddVariant), None);
 }
+
+#[test]
+fn a_hint_card_shows_the_first_sentence_of_its_help_topic() {
+    // Concept v2 0.9: the text of the card is the first sentence of the help topic.
+    assert_eq!(first_sentence("The base form applies to all values. A click on a value edits it."), "The base form applies to all values.");
+    assert_eq!(first_sentence("One sentence"), "One sentence");
+    for t in [HelpTopic::Layers, HelpTopic::Pieces, HelpTopic::Conditions] {
+        let s = first_sentence(t.text());
+        assert!(s.ends_with('.') && s.len() < t.text().len(), "{s}");
+    }
+}
