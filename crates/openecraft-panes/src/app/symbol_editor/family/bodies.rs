@@ -479,7 +479,7 @@ pub fn row_marks(prj: &Project, key: &str, b: &Body) -> Vec<(String, Tag)> {
     }
     for c in &b.changes {
         if !c.when.is_empty() {
-            out.push((tr_fmt!("with {}", condition_text(prj, key, &c.when)), Tag::Changed));
+            out.push((condition_text(prj, key, &c.when), Tag::Changed));
         }
     }
     out
@@ -620,7 +620,7 @@ pub fn field_changes(b: &Body, field: Field) -> Vec<Vec<String>> {
 /// The green marks "with IP55" at a field of body `b` (Mock 12, review R44.10).
 fn field_marks(ui: &mut egui::Ui, prj: &Project, key: &str, b: &Body, field: Field) {
     for when in field_changes(b, field) {
-        tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &when)), Tag::Changed);
+        tag_chip(ui, &condition_text(prj, key, &when), Tag::Changed);
     }
 }
 
@@ -972,7 +972,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     let state = if c.at.is_some() { tr("set") } else { tr("by itself") };
                     tag_chip(ui, state, Tag::Repeat);
                     for m in &c.moved {
-                        tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &m.when)), Tag::Changed);
+                        tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed);
                     }
                     resp
                 });
@@ -1158,13 +1158,13 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
                 }
             }
             if own_with {
-                tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, when)), Tag::Changed);
+                tag_chip(ui, &condition_text(prj, key, when), Tag::Changed);
             }
         });
         ui.end_row();
         for m in c.moved.iter().filter(|m| m.when != when) {
             ui.label("");
-            tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &m.when)), Tag::Changed).on_hover_text(tr("Another place while this value is chosen: edit the value to move it"));
+            tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed).on_hover_text(tr("Another place while this value is chosen: edit the value to move it"));
             ui.end_row();
         }
         if !c.when.is_empty() {
@@ -1667,7 +1667,7 @@ fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         for (i, c) in b.changes.iter_mut().enumerate() {
             // A row per change (Mock 12): its value as a green mark, what it changes, ×.
             ui.horizontal(|ui| {
-                tag_chip(ui, &tr_fmt!("with {}", condition_text(prj, key, &c.when)), Tag::Changed);
+                tag_chip(ui, &condition_text(prj, key, &c.when), Tag::Changed);
                 ui.label(change_text(c));
                 if icons::button(ui, Icon::Close, tr("Take back this change")).clicked() {
                     gone = Some(i);

@@ -930,14 +930,6 @@ pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&m
                 ui.set_width(width);
                 add(ui)
             });
-        // The layer edited: a dashed violet frame around its card (Mock 43, review R44.19).
-        if on {
-            let [red, g, b] = marks::MODE;
-            let stroke = Stroke::new(1.5, egui::Color32::from_rgb(red, g, b));
-            let rect = r.response.rect.expand(2.0);
-            let corners = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom(), rect.left_top()];
-            ui.painter().extend(egui::Shape::dashed_line(&corners, stroke, 5.0, 3.0));
-        }
         r.inner
     });
     (r.response, r.inner)
@@ -1787,8 +1779,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 lay::Repeat::After => bodies::Repeat::After,
                 lay::Repeat::Once => bodies::Repeat::Once,
             })).unwrap_or_default();
-            // An element of the layer of a value: "with IP55".
-            let changed_with = g.and_then(|i| u.layers.get(i)).filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| tr_fmt!("with {}", layer_title(prj, &se.doc, l)));
+            // An element of the layer of a value: "IP55" (concept v3 F16: no "with").
+            let changed_with = g.and_then(|i| u.layers.get(i)).filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| layer_title(prj, &se.doc, l));
             for (i, q) in prims.iter().enumerate() {
                 let (icon, kind) = element_kind(q);
                 let on = here && sel.contains(&Hit::Prim(i));
