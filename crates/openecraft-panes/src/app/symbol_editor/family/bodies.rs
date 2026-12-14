@@ -676,6 +676,16 @@ pub const ZERO_ROW: &str = "symed_zero_row";
 /// Where a menu of a body leaves what was chosen for the next frame.
 pub const MENU_OP: &str = "symed_body_menu_op";
 
+/// The menu of body `i` of family `key`, the same in the structure and on the model in 3D
+/// (reviews R47.9–R47.11); what is chosen is done by the structure.
+pub fn shared_body_menu(ui: &mut egui::Ui, prj: &Project, key: &str, (i, b): (usize, &Body), expert: bool) {
+    let named: Vec<(String, String)> = families::body_groups(prj, key).iter().map(|(_, g)| (g.key.clone(), families::translated(&g.name))).collect();
+    let values: Vec<(String, String)> = families::options(prj, key).into_iter().filter(|(_, o)| !o.key.starts_with(lay::COUNT_ABOVE)).map(|(_, o)| (o.key.clone(), families::translated(&o.name))).collect();
+    if let Some(op) = body_menu(ui, (i, b), &named, &values, expert) {
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
+    }
+}
+
 /// What the list of the structure shows (concept v2, Mock 17): all, what is seen with the
 /// value edited, what has a condition, what is taken over from the base, what is the
 /// family's own.
@@ -955,13 +965,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     resp
                 });
                 let r = egui::InnerResponse { inner: r.inner.on_hover_text(kind_text(b)), response: r.response };
-                r.inner.context_menu(|ui| {
-                    let named: Vec<(String, String)> = family_groups.iter().map(|(_, g)| (g.key.clone(), families::translated(&g.name))).collect();
-                    let values: Vec<(String, String)> = families::options(prj, key).into_iter().filter(|(_, o)| !o.key.starts_with(lay::COUNT_ABOVE)).map(|(_, o)| (o.key.clone(), families::translated(&o.name))).collect();
-                    if let Some(op) = body_menu(ui, (i, b), &named, &values, expert) {
-                        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
-                    }
-                });
+                r.inner.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), expert));
                 if on && reveal {
                     r.inner.scroll_to_me(Some(egui::Align::Center));
                 }

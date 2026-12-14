@@ -1292,3 +1292,17 @@ fn a_grey_element_clicked_in_a_value_is_changed_there_and_an_unchanged_one_goes_
     assert!(u.layers[0].hides.iter().any(|h| h.same(&e(0))), "{:?}", u.layers[0].hides);
     assert!(u.layers[0].changes.iter().all(|c| !c.element.same(&e(0))));
 }
+
+#[test]
+fn the_structure_marks_an_element_of_the_base_form_a_value_changes_or_hides() {
+    // Review R47.6: a change in 2D was not marked in the structure at the left.
+    use openecraft_core::geom::p;
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let mut u = UserSymbol { prims: vec![line.clone(), line], ..Default::default() };
+    let e = |index: usize| lay::Element { layer: String::new(), id: String::new(), index };
+    u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, changes: vec![lay::Change { element: e(0), ..Default::default() }], ..Default::default() });
+    u.layers.push(SymbolLayer { key: "spd".into(), role: LayerRole::Option, hides: vec![e(0), e(1)], ..Default::default() });
+    assert_eq!(element_by_values(&u, "", 0), vec![(0, true), (1, false)]);
+    assert_eq!(element_by_values(&u, "", 1), vec![(1, false)]);
+    assert!(element_by_values(&u, "v2", 0).is_empty(), "an element of a variant is another one");
+}

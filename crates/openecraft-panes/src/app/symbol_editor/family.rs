@@ -1721,6 +1721,22 @@ pub fn row_of_layer(l: &SymbolLayer) -> Row {
     }
 }
 
+/// The value layers of drawing `u` that change (`true`) or hide element `i` of the base form
+/// (`layer` empty) or of the variant layer `layer` (review R47.6: marked in the structure).
+pub fn element_by_values(u: &UserSymbol, layer: &str, i: usize) -> Vec<(usize, bool)> {
+    let e = lay::Element { layer: layer.to_string(), id: String::new(), index: i };
+    let mut out = Vec::new();
+    for (j, l) in u.layers.iter().enumerate().filter(|(_, l)| l.role == LayerRole::Option && lay::count_above(&l.key).is_none()) {
+        if l.changes.iter().any(|c| c.element.same(&e)) {
+            out.push((j, true));
+        }
+        if l.hides.iter().any(|h| h.same(&e)) {
+            out.push((j, false));
+        }
+    }
+    out
+}
+
 /// The elements of drawing `u` as the pane Structure at the left lists them (R33.8,
 /// R34.8), grouped by the condition they are drawn under as the bodies of the 3D model
 /// are: "Always" (the common graphics), then each layer – a value, the number
@@ -1767,9 +1783,22 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             })).unwrap_or_default();
             // An element of the layer of a value: "IP55" (concept v3 F16: no "with").
             let changed_with = g.and_then(|i| u.layers.get(i)).filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| layer_title(prj, &se.doc, l));
+            // Review R47.6: an element of the base form or of a variant changed or hidden
+            // by a value, marked with the value.
+            let element_layer = match g.and_then(|i| u.layers.get(i)) {
+                None => Some(String::new()),
+                Some(l) if l.role == LayerRole::Variant => Some(l.key.clone()),
+                Some(_) => None,
+            };
+            let doc = se.doc.clone();
+            let by_values = |i: usize| -> Vec<(String, bool)> {
+                let Some(key) = &element_layer else { return Vec::new() };
+                element_by_values(u, key, i).into_iter().map(|(j, changed)| (layer_title(prj, &doc, &u.layers[j]), changed)).collect()
+            };
             for (i, q) in prims.iter().enumerate() {
                 let (icon, kind) = element_kind(q);
                 let on = here && sel.contains(&Hit::Prim(i));
+                let values = by_values(i);
                 let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
                     (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
                     (Some(id), _) => format!("{kind} {id}"),
@@ -1786,6 +1815,13 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     }
                     if let Some(with) = &changed_with {
                         bodies::tag_chip(ui, with, bodies::Tag::Changed);
+                    }
+                    for (value, changed) in &values {
+                        if *changed {
+                            bodies::tag_chip(ui, value, bodies::Tag::Changed).on_hover_text(tr("Changed with this value"));
+                        } else {
+                            bodies::tag_chip(ui, &tr_fmt!("hidden: {}", value), bodies::Tag::Repeat).on_hover_text(tr("The element of the base form is not drawn while the value is chosen"));
+                        }
                     }
                     if on && reveal {
                         r.scroll_to_me(Some(egui::Align::Center));

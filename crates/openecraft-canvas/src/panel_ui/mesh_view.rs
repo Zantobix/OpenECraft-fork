@@ -133,7 +133,7 @@ pub type PointDrag = (([f32; 3], [f32; 3]), Option<[f32; 3]>, bool);
 type BodyGrab = (egui::Pos2, ([f32; 3], [f32; 3]));
 
 /// What [`mesh_view_picking`] did.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct MeshView {
     /// The graphics card drew it (else the caller paints it).
     pub drawn: bool,
@@ -156,6 +156,10 @@ pub struct MeshView {
     /// The body of [`Overlay::chosen_box`] dragged itself (concept v2 F8): how far (mm, in the
     /// plane of the screen) since the drag began, the drag still going on.
     pub body_dragged: Option<([f32; 3], bool)>,
+    /// The ray through the point right clicked (review R47.9: the menu of the body there)
+    /// and the response of the view, to open the menu at.
+    pub secondary: Option<([f32; 3], [f32; 3])>,
+    pub response: Option<egui::Response>,
 }
 
 /// Where the ray from `eye` along `dir` enters the box `(lo, hi)`, as a distance along it.
@@ -536,6 +540,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         None
     };
     let snapped = near.filter(|_| clicked.is_some()).map(|(q, _)| q);
+    let secondary = if resp.secondary_clicked() { resp.interact_pointer_pos().filter(|p| !on_cube(*p)).map(|p| (cam.eye, cam.ray(p - view.center()))) } else { None };
     let point_dragged = if point_grab {
         let at = ui.input(|i| i.pointer.interact_pos()).or(resp.hover_pos());
         at.map(|p| ((cam.eye, cam.ray(p - view.center())), near.map(|(q, _)| q), point_going))
@@ -641,7 +646,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, secondary, response: Some(resp) }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).

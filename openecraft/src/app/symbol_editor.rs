@@ -1154,6 +1154,20 @@ impl App {
                                 } else if se.body_drag.is_some() && view.moved.is_none() && view.body_dragged.is_none() {
                                     se.body_drag = None;
                                 }
+                                // Review R47.9: a right click on the model chooses the body there and
+                                // opens its menu, the same as in the structure (R47.10).
+                                if let (Some(ray), Some(k)) = (view.secondary, family_key.as_deref()) {
+                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only) {
+                                        se.body = Some(i);
+                                        se.connection = None;
+                                    }
+                                }
+                                if let (Some(r), Some(k), Some(i)) = (view.response.as_ref(), family_key.as_deref(), se.body) {
+                                    let expert = se.level == openecraft_panes::app::symbol_editor::Level::Expert;
+                                    if let Some(b) = families::bodies_of(prj, k).get(i) {
+                                        r.context_menu(|ui| bodies::shared_body_menu(ui, prj, k, (i, b), expert));
+                                    }
+                                }
                                 // A click on the model chooses the body there, or sets the zero point.
                                 if let Some(i) = view.point.and_then(|n| points.get(n)).map(|(i, _, _)| *i) {
                                     // A connection point clicked (review R41.2): chosen, to be moved.
