@@ -2935,11 +2935,20 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
     ui.label(RichText::new(tr("Device connections")).strong()).on_hover_text(tr("The connections of the devices: how many and their names, with the values each is there with. Their points are placed by themselves in the schematic symbol and on the 3D model and are moved there (the list Structure at the left), not deleted"));
     let mut list = if f.connections.is_empty() { families::own_connection_list(prj, k) } else { f.connections.clone() };
     let shown = families::connections_of(prj, k);
-    let with_when = expert || list.iter().any(|c| !c.when.is_empty());
+    // "Visible when" in Expert only (concept v2 0.6, review R44.2).
+    let with_when = expert;
     let mut changed = false;
     let mut gone = None;
+    // Whether a connection has its point in a drawing (Mock 22: a column for each).
+    let pins_of = |which: Drawing| -> Vec<String> {
+        drawings::stored(prj, &drawings::drawing_of(prj, k, which)).map(|u| u.pins.iter().map(|x| x.label.clone()).chain(u.layers.iter().flat_map(|l| l.pins.iter().map(|x| x.label.clone()))).collect()).unwrap_or_default()
+    };
+    let (in_schematic, in_plan) = (pins_of(Drawing::Schematic), pins_of(Drawing::Plan));
+    let tick = |ui: &mut egui::Ui, on: bool, tip: String| {
+        if on { ui.label("✔") } else { ui.weak("–") }.on_hover_text(tip);
+    };
     egui::Grid::new("symed_connections_table").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
-        for h in [tr("Name"), tr("Potential"), tr("Direction"), tr("Voltage (V)"), tr("Cross section (mm²)")] {
+        for h in [tr("Name"), tr("Potential"), tr("Direction"), tr("Voltage (V)"), tr("Cross section (mm²)"), tr("Schematic"), tr("Plan"), tr("3D")] {
             ui.strong(h);
         }
         if with_when {
@@ -2951,7 +2960,16 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
             let origin = families::connection_origin(prj, k, &c.name);
             let from = |field: &str| origin.get(field).filter(|x| x.as_str() != k).map(|x| families::get(prj, x).map_or_else(|| x.clone(), |f| families::translated(&f.name)));
             ui.horizontal(|ui| {
+                // The red ring of a connection, as on the drawings and the model.
+                let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode)));
                 changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(48.0)).changed();
+                // A condition is set in Expert (review R44.2): here a lock that says it.
+                if !expert && !c.when.is_empty() {
+                    let (rect, r) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                    icons::paint(ui.painter(), rect, Icon::Lock, ui.visuals().weak_text_color());
+                    r.on_hover_text(tr_fmt!("Visible when {}: changed at the level Expert", c.when.join(", ")));
+                }
             });
             ui.horizontal(|ui| {
                 let label = bodies::POTENTIALS.iter().find(|(p, _)| *p == s.potential).map_or(s.potential.clone(), |(_, t)| tr(t).to_string());
@@ -3010,16 +3028,20 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                     ui.weak("–");
                 }
             });
+            let name = s.name.clone();
+            tick(ui, in_schematic.contains(&name), tr("A point in the schematic symbol").to_string());
+            tick(ui, in_plan.contains(&name), tr("A point in the plan symbol").to_string());
+            if s.at.is_some() || !s.moved.is_empty() {
+                tick(ui, true, tr("Its point on the 3D model is set").to_string());
+            } else {
+                ui.weak(tr("by itself")).on_hover_text(tr("Its point on the 3D model lies at the top left of the front until it is moved"));
+            }
             if with_when {
                 ui.horizontal(|ui| {
                     let mut when = c.when.join(",");
-                    if expert {
-                        if ui.add(egui::TextEdit::singleline(&mut when).desired_width(90.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
-                            c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
-                            changed = true;
-                        }
-                    } else {
-                        ui.weak(if when.is_empty() { tr("always").to_string() } else { when }).on_hover_text(tr("Changed at the level Expert"));
+                    if ui.add(egui::TextEdit::singleline(&mut when).desired_width(90.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
+                        c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
+                        changed = true;
                     }
                 });
             }
@@ -3046,6 +3068,17 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
 
 /// The constants of family `k` as a table (Mock 48, review R44.10): name and value, those
 /// of the base families with a blue chain (changed here they become its own).
+/// The bodies of `bodies` that use constant `name` in a condition or a number (Mock 21:
+/// "Used in"), by their names.
+pub fn used_in(bodies: &[openecraft_parts::bodies::Body], name: &str) -> Vec<String> {
+    let word = |t: &str| t.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == name);
+    bodies
+        .iter()
+        .filter(|b| bodies::mentions(&b.when, name) || [&b.repeat, &b.grow, &b.shift, &b.raise].into_iter().chain(b.steps.iter()).any(|t| word(t)) || b.changes.iter().any(|c| bodies::mentions(&c.when, name)))
+        .map(|b| families::translated(&b.name))
+        .collect()
+}
+
 fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
     section(ui);
     ui.label(RichText::new(tr("Constants")).strong()).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
@@ -3063,7 +3096,13 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
     egui::Grid::new("symed_constants_table").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
         ui.strong(tr("Name"));
         ui.strong(tr("Value"));
+        ui.strong(tr("Used in"));
         ui.end_row();
+        let used = |ui: &mut egui::Ui, name: &str| {
+            let list = used_in(families::bodies_of(prj, k), name);
+            let r = if list.is_empty() { ui.weak("–") } else { ui.label(list.len().to_string()) };
+            r.on_hover_text(if list.is_empty() { tr("No body uses it yet").to_string() } else { list.join(", ") });
+        };
         for (name, v) in f.constants.iter_mut() {
             let mut n = name.clone();
             let r = ui.add(egui::TextEdit::singleline(&mut n).desired_width(120.0));
@@ -3071,6 +3110,7 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
                 renamed = Some((name.clone(), n.trim().to_string()));
             }
             ui.add(egui::DragValue::new(v).speed(0.1));
+            used(ui, name);
             if icons::button(ui, Icon::Close, tr("Remove the constant")).clicked() {
                 gone = Some(name.clone());
             }
@@ -3085,6 +3125,7 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
             if ui.add(egui::DragValue::new(&mut x).speed(0.1)).changed() {
                 f.constants.insert(name.clone(), x);
             }
+            used(ui, name);
             ui.end_row();
         }
     });

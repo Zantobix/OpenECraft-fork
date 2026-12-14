@@ -168,6 +168,8 @@ A page for every level that has none yet	Eine Seite für jede Ebene, die noch ke
 A page with the installation plan of this level for printing and the PDF export	Eine Seite mit dem Installationsplan dieser Ebene für den Druck und den PDF-Export	Une page avec le plan d'installation de ce niveau pour l'impression et l'export PDF	Una página con el plano de instalación de este nivel para imprimir y exportar a PDF
 A part with this number exists	Es gibt einen Artikel mit dieser Nummer	Un article avec cette référence existe	Existe un artículo con esta referencia
 A picture kept in the form, e.g. the company logo	Ein im Formular gespeichertes Bild, z. B. das Firmenlogo	Une image conservée dans le formulaire, p. ex. le logo de l'entreprise	Una imagen guardada en el formulario, p. ej. el logotipo de la empresa
+A point in the plan symbol	Ein Punkt im Installationssymbol	Un point dans le symbole de plan	Un punto en el símbolo de plano
+A point in the schematic symbol	Ein Punkt im Schaltplansymbol	Un point dans le symbole de schéma	Un punto en el símbolo de esquema
 A profile maps the neutral fields to the column names of a particular system (e.g. MATNR for the ERP number in SAP). Without a mapping, common names in English and German are recognized.	Ein Profil ordnet die neutralen Felder den Spaltennamen eines bestimmten Systems zu (z. B. MATNR für die ERP-Nummer in SAP). Ohne Zuordnung werden übliche englische und deutsche Namen erkannt.	Un profil affecte les champs neutres aux noms de colonnes d'un système donné (p. ex. MATNR pour le numéro ERP dans SAP). Sans affectation, les noms courants en anglais et en allemand sont reconnus.	Un perfil asigna los campos neutros a los nombres de columna de un sistema concreto (p. ej. MATNR para el número ERP en SAP). Sin asignación se reconocen los nombres habituales en inglés y alemán.
 A project definition based on this one, with its own defaults and scheme	Eine Projektdefinition auf Basis dieser, mit eigenen Vorgabewerten und Schema	Une définition de projet basée sur celle-ci, avec ses propres valeurs par défaut et son schéma	Una definición de proyecto basada en esta, con sus propios valores predeterminados y esquema
 A project file opened from the file manager opens instead. Unsaved changes of the last session are never dropped without asking.	Eine aus dem Dateimanager geöffnete Projektdatei öffnet stattdessen. Ungespeicherte Änderungen der letzten Sitzung werden nie ohne Rückfrage verworfen.	Un fichier de projet ouvert depuis le gestionnaire de fichiers s'ouvre à la place. Les modifications non enregistrées de la dernière session ne sont jamais abandonnées sans demander.	En su lugar se abre un archivo de proyecto abierto desde el explorador de archivos. Los cambios sin guardar de la última sesión nunca se descartan sin preguntar.
@@ -563,7 +565,6 @@ Change requests (CSV, JSON)	Änderungsanträge (CSV, JSON)	Demandes de modificat
 Change user…	Benutzer wechseln…	Changer d'utilisateur…	Cambiar de usuario…
 Change with {}...	Bei {} ändern...	Modifier avec {}...	Cambiar con {}...
 Changed against the frozen routes:	Geändert gegenüber den eingefrorenen Verlegungen:	Modifié par rapport aux tracés figés :	Cambiado respecto a los recorridos congelados:
-Changed at the level Expert	In der Stufe Experte geändert	Modifié au niveau Expert	Se cambia en el nivel Experto
 Changed by another user before you got the lock	Von einem anderen Benutzer geändert, bevor Sie die Sperre erhielten	Modifié par un autre utilisateur avant que vous obteniez le verrou	Modificado por otro usuario antes de que obtuviera el bloqueo
 Changed by another user in the meantime: {}. Your version is kept in the Project server pane.	Inzwischen von einem anderen Benutzer geändert: {}. Ihre Fassung bleibt im Bereich Projektserver erhalten.	Modifié entre-temps par un autre utilisateur : {}. Votre version est conservée dans le volet Serveur de projets.	Modificado mientras tanto por otro usuario: {}. Su versión se conserva en el panel Servidor de proyectos.
 Changed by values	Durch Werte geändert	Modifié par des valeurs	Cambiado por valores
@@ -1776,6 +1777,8 @@ Items, devices, placements, connections, wires and documents in one JSON file fo
 Its bodies stay, without a group	Ihre Körper bleiben, ohne Gruppe	Ses corps restent, sans groupe	Sus cuerpos quedan, sin grupo
 Its pages and subsections go to the section above	Seine Seiten und Unterabschnitte kommen in den übergeordneten Abschnitt	Ses pages et sous-sections passent dans la section parente	Sus páginas y subsecciones pasan a la sección superior
 Its pages replace the pages taken out	Seine Seiten ersetzen die ausgelagerten Seiten	Ses pages remplacent les pages extraites	Sus páginas sustituyen a las páginas extraídas
+Its point on the 3D model is set	Sein Punkt am 3D-Modell ist gesetzt	Son point sur le modèle 3D est placé	Su punto en el modelo 3D está colocado
+Its point on the 3D model lies at the top left of the front until it is moved	Sein Punkt am 3D-Modell liegt oben links auf der Vorderseite, bis er verschoben wird	Son point sur le modèle 3D est en haut à gauche de la face avant jusqu’à ce qu’il soit déplacé	Su punto en el modelo 3D está arriba a la izquierda del frente hasta que se mueva
 Join	Verknüpfung	Combinaison	Combinación
 Join collinear wires	Fluchtende Verbindungen zusammenfassen	Fusionner les fils alignés	Unir cables alineados
 Joins	Verbindet	Relie	Une
@@ -2214,6 +2217,7 @@ No bodies yet: New box, New cylinder or New extrusion in the ribbon's tab 3D.	No
 No bodies yet: the 3D model is that of the part of each variant.	Noch keine Körper: das 3D-Modell ist das des Artikels jeder Variante.	Pas encore de corps : le modèle 3D est celui de l’article de chaque variante.	Aún no hay cuerpos: el modelo 3D es el del artículo de cada variante.
 No bodies: the model is empty.	Keine Körper: das Modell ist leer.	Aucun corps : le modèle est vide.	Sin cuerpos: el modelo está vacío.
 No body is repeated per piece yet (ribbon 3D › Once per number)	Noch kein Körper wird je Stück wiederholt (Menüband 3D › Einmal je Anzahl)	Aucun corps n'est encore répété par pièce (ruban 3D › Une fois par nombre)	Aún no se repite ningún cuerpo por pieza (cinta 3D › Una vez por número)
+No body uses it yet	Noch kein Körper benutzt sie	Aucun corps ne l’utilise encore	Ningún cuerpo la usa todavía
 No building yet: create one with New building, then put rooms on its levels.	Noch kein Gebäude: mit Neues Gebäude anlegen, dann Räume auf seine Ebenen stellen.	Aucun bâtiment : créez-en un avec Nouveau bâtiment, puis placez des pièces sur ses niveaux.	Aún no hay edificios: cree uno con Nuevo edificio y coloque salas en sus niveles.
 No bus systems.	Keine Bussysteme.	Aucun système de bus.	No hay sistemas de bus.
 No busbar	Keine Schiene	Aucune barrette	Sin barra
@@ -2678,6 +2682,7 @@ Places	Plätze	Emplacements	Posiciones
 Places the devices not placed yet one after the other: a click in the site plan below for each	Platziert die noch nicht platzierten Betriebsmittel nacheinander: ein Klick in den Lageplan unten für jedes	Place les appareils pas encore placés l'un après l'autre : un clic dans le plan de masse ci-dessous pour chacun	Coloca uno tras otro los dispositivos aún no colocados: un clic en el plano de situación de abajo para cada uno
 Placing symbols	Symbole platzieren	Placer des symboles	Colocar símbolos
 Placing {}	Platzieren: {}	Placement de {}	Colocando {}
+Plan	Plan	Plan	Plano
 Plan devices in the single-line diagram, generate the schematic and keep both in sync	Geräte im Übersichtsschaltplan planen, den Stromlaufplan erzeugen und beide synchron halten	Planifier les appareils dans le schéma unifilaire, générer le schéma développé et garder les deux synchronisés	Planificar los equipos en el esquema unifilar, generar el esquema desarrollado y mantener ambos sincronizados
 Plan symbol of the variant with its options	Plansymbol der Variante mit ihren Optionen	Symbole de plan de la variante avec ses options	Símbolo de plano de la variante con sus opciones
 Plant layout	Anlagenlayout	Plan d'installation	Plano de la instalación
@@ -4021,6 +4026,7 @@ Use saved sign-in	Gespeicherte Anmeldung verwenden	Utiliser la connexion enregis
 Use the title bar of the system	Titelleiste des Systems verwenden	Utiliser la barre de titre du système	Usar la barra de título del sistema
 Used	Verwendet	Utilisé	Usado
 Used by {} pages	Von {} Seiten verwendet	Utilisé par {} pages	Usado por {} páginas
+Used in	Benutzt in	Utilisé dans	Usado en
 Used on {} of {} pages	Auf {} von {} Seiten verwendet	Utilisé sur {} pages sur {}	Usado en {} de {} páginas
 User / group	Benutzer / Gruppe	Utilisateur / groupe	Usuario / grupo
 User defined property	Benutzerdefinierte Eigenschaft	Propriété utilisateur	Propiedad de usuario
@@ -4084,6 +4090,7 @@ View {}	Ansicht {}	Vue {}	Vista {}
 Visibility	Sichtbarkeit	Visibilité	Visibilidad
 Visible	Sichtbar	Visible	Visible
 Visible when	Sichtbar wenn	Visible si	Visible si
+Visible when {}: changed at the level Expert	Sichtbar wenn {}: in der Stufe Experte geändert	Visible si {} : modifié au niveau Expert	Visible si {}: se cambia en el nivel Experto
 Visible when: + adds a value, a click on a value takes it out.	Sichtbar wenn: + fügt einen Wert hinzu, ein Klick auf einen Wert nimmt ihn heraus.	Visible si : + ajoute une valeur, un clic sur une valeur la retire.	Visible si: + añade un valor, un clic en un valor lo quita.
 Voltage (line to line)	Spannung (Außenleiter)	Tension (entre phases)	Tensión (entre fases)
 Voltage at maximum power	Spannung bei maximaler Leistung	Tension à puissance maximale	Tensión a potencia máxima

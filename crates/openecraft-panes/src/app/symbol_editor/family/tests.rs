@@ -999,3 +999,46 @@ fn a_connection_point_moves_with_a_value_alone() {
     families::define(&mut prj, back).unwrap();
     assert_eq!(families::connection_point_with(&prj, k, 0, &ip55), Some(base));
 }
+
+#[test]
+fn the_table_of_connections_says_where_each_has_a_point_and_hides_conditions_below_expert() {
+    // Mock 22, review R44.2: columns Schematic, Plan, 3D; Visible when only in Expert.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let (vs, os) = members(&prj, &Doc::Family(k.into()));
+    let texts = |expert: bool| {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            family_page(ui, &prj, &prj, k, (&vs, &os), expert, &mut Vec::new());
+        });
+        out.textures_delta.clear();
+        let mut t = Vec::new();
+        for s in &out.shapes {
+            if let egui::Shape::Text(x) = &s.shape {
+                t.push(x.galley.text().to_string());
+            }
+        }
+        t
+    };
+    let advanced = texts(false);
+    for h in ["Schematic", "Plan", "3D"] {
+        assert!(advanced.iter().any(|t| t == h), "{h}: {advanced:?}");
+    }
+    assert!(!advanced.iter().any(|t| t == "Visible when"));
+    assert!(texts(true).iter().any(|t| t == "Visible when"));
+}
+
+#[test]
+fn a_constant_says_which_bodies_use_it() {
+    // Mock 21: the column Used in.
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut a = Body::new(Shape::Box { size: [1.0; 3] });
+    a.name = "Frame".into();
+    a.grow = "pin_gap*count".into();
+    let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    b.name = "Lid".into();
+    b.when = vec!["pin>1".into()];
+    let c = Body::new(Shape::Box { size: [1.0; 3] });
+    assert_eq!(used_in(&[a.clone(), b.clone(), c.clone()], "pin_gap"), vec!["Frame".to_string()]);
+    assert_eq!(used_in(&[a, b, c], "pin"), vec!["Lid".to_string()]);
+}
