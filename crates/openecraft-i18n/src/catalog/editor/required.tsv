@@ -371,6 +371,7 @@ Array	Feld	Champ	Campo
 Arrows move what is chosen, Shift ten steps.	Pfeiltasten verschieben das Gewählte, mit Umschalt zehn Schritte.	Les flèches déplacent la sélection, Maj de dix pas.	Las flechas mueven lo elegido, Mayús diez pasos.
 As a click on the page: a switch changes over, a push button is pressed for a moment	Wie ein Klick auf der Seite: Ein Schalter schaltet um, ein Taster wird kurz gedrückt	Comme un clic sur la page : un interrupteur bascule, un bouton-poussoir est enfoncé un instant	Como un clic en la página: un interruptor conmuta, un pulsador se pulsa un momento
 As a tree: every device below the one it is fed from	Als Baum: jedes Betriebsmittel unter dem, von dem es gespeist wird	En arbre : chaque appareil sous celui qui l'alimente	Como árbol: cada dispositivo bajo el que lo alimenta
+As default	Als Vorgabe	Par défaut	Como predeterminado
 As defined by the check	Wie von der Prüfung festgelegt	Comme défini par la vérification	Como lo define la comprobación
 As in the project (generic)	Wie im Projekt (generisch)	Comme dans le projet (générique)	Como en el proyecto (genérico)
 As in the project ({})	Wie im Projekt ({})	Comme dans le projet ({})	Como en el proyecto ({})
@@ -434,6 +435,7 @@ Automatic placement	Automatische Platzierung	Placement automatique	Colocación a
 Automatic: as the part says – its tech data \"Distribution board overview: Show\" or \"Hide\", else its functions (protective, residual current, surge protective and arc fault detection devices, switches on the mains of a board)	Automatisch: wie das Bauteil sagt – seine technischen Daten „Distribution board overview: Show“ oder „Hide“, sonst seine Funktionen (Schutz-, Fehlerstrom-, Überspannungsschutz- und Brandschutzschalter, Schalter an der Einspeisung eines Verteilers)	Automatique : comme l'indique l'article – ses données techniques « Distribution board overview: Show » ou « Hide », sinon ses fonctions (appareils de protection, différentiels, parafoudres et détecteurs d'arc, interrupteurs sur l'arrivée d'un tableau)	Automático: según el artículo – sus datos técnicos «Distribution board overview: Show» o «Hide», si no sus funciones (aparatos de protección, diferenciales, protectores contra sobretensiones y detectores de arco, interruptores en la acometida de un cuadro)
 Automatic: {}	Automatisch: {}	Automatique : {}	Automático: {}
 Available for	Erhältlich für	Disponible pour	Disponible para
+Available when…	Verfügbar wenn…	Disponible si…	Disponible si…
 Avoid:	Meiden:	Éviter :	Evitar:
 Axis	Achse	Axe	Eje
 Back	Zurück	Retour	Atrás
@@ -1181,6 +1183,7 @@ Draw another line for this cable	Weitere Linie für dieses Kabel zeichnen	Tracer
 Draw cable definition	Kabeldefinition zeichnen	Tracer une définition de câble	Trazar definición de manguera
 Draw connections	Verbindungen zeichnen	Tracer des liaisons	Dibujar conexiones
 Draw connections between facing connection points when symbols are placed or moved	Verbindungen zwischen gegenüberliegenden Anschlüssen zeichnen, wenn Symbole platziert oder verschoben werden	Tracer les liaisons entre les connexions en vis-à-vis lorsque des symboles sont placés ou déplacés	Dibujar conexiones entre puntos de conexión enfrentados al colocar o mover símbolos
+Draw for this value	Für diesen Wert zeichnen	Dessiner pour cette valeur	Dibujar para este valor
 Draw inner walls	Innenwände zeichnen	Dessiner les murs intérieurs	Dibujar paredes interiores
 Draw the boundary of the plot in the site plan: click its corners, click the first one or press Enter to close; all buildings have to stay inside it	Grenze des Grundstücks im Lageplan zeichnen: Ecken anklicken, zum Schließen die erste anklicken oder Enter drücken; alle Gebäude müssen innerhalb bleiben	Dessiner la limite du terrain sur le plan de masse : cliquer ses sommets, cliquer le premier ou appuyer sur Entrée pour fermer ; tous les bâtiments doivent rester à l'intérieur	Dibujar el límite de la parcela en el plano de situación: haga clic en sus esquinas, en la primera o pulse Intro para cerrar; todos los edificios deben quedar dentro
 Draw the boundary of the plot in the site plan; all buildings have to stay inside it	Grenze des Grundstücks im Lageplan zeichnen; alle Gebäude müssen innerhalb bleiben	Dessiner la limite du terrain sur le plan de masse ; tous les bâtiments doivent rester à l'intérieur	Dibujar el límite de la parcela en el plano de situación; todos los edificios deben quedar dentro
@@ -1268,6 +1271,7 @@ Editing level	Stufe	Niveau d’édition	Nivel de edición
 Edits another layer	Bearbeitet eine andere Ebene	Édite un autre calque	Edita otra capa
 Edits the base form again: what is drawn then applies to all values	Bearbeitet wieder die Grundform: was dann gezeichnet wird, gilt für alle Werte	Édite de nouveau la forme de base : ce qui est dessiné ensuite s’applique à toutes les valeurs	Edita de nuevo la forma básica: lo que se dibuje entonces se aplica a todos los valores
 Edits the format of a block property as text or as a list of elements	Bearbeitet das Format einer Blockeigenschaft als Text oder als Liste von Elementen	Modifie le format d'une propriété de bloc sous forme de texte ou de liste d'éléments	Edita el formato de una propiedad de bloque como texto o como lista de elementos
+Edits the layer of the value: what is drawn then applies only with it	Bearbeitet die Ebene des Werts: was dann gezeichnet wird, gilt nur mit ihm	Modifie le calque de la valeur : ce qui est dessiné alors ne vaut qu’avec elle	Edita la capa del valor: lo que se dibuje entonces vale solo con él
 Effective cooling surface	Wirksame Kühlfläche	Surface de refroidissement effective	Superficie de refrigeración efectiva
 Effective surface	Wirksame Oberfläche	Surface effective	Superficie efectiva
 Electrical	Elektrisch	Électrique	Eléctrico
@@ -3891,6 +3895,7 @@ The tutorial in 13 chapters, from the first project to the automation	Das Tutori
 The update failed	Das Update ist fehlgeschlagen	La mise à jour a échoué	La actualización ha fallado
 The usual width of symbol lines	Die übliche Breite der Symbollinien	La largeur habituelle des lignes de symbole	El grosor habitual de las líneas de símbolo
 The value gets the zero point of the drawing again	Der Wert bekommt wieder den Nullpunkt der Zeichnung	La valeur reprend le point zéro du dessin	El valor vuelve a tener el punto cero del dibujo
+The value taken when none of the parameter is chosen	Der Wert, der gilt, wenn keiner des Parameters gewählt ist	La valeur retenue quand aucune du paramètre n’est choisie	El valor que se toma cuando no se elige ninguno del parámetro
 The value takes the zero point of the base form again	Der Wert übernimmt wieder den Nullpunkt der Grundform	La valeur reprend le point zéro de la forme de base	El valor vuelve a tomar el punto cero de la forma base
 The values build on each other from the bottom up: the bottom value is the base, so it is the default (at most one: or none). Another default: drag that value to the bottom.	Die Werte bauen von unten nach oben aufeinander auf: der unterste Wert ist die Basis und damit die Vorgabe (höchstens einer: oder keiner). Andere Vorgabe: diesen Wert nach unten ziehen.	Les valeurs se construisent les unes sur les autres de bas en haut : la valeur du bas est la base, donc la valeur par défaut (au plus une : ou aucune). Autre valeur par défaut : glissez cette valeur en bas.	Los valores se construyen unos sobre otros de abajo arriba: el valor de abajo es la base, por tanto el predeterminado (como máximo uno: o ninguno). Otro predeterminado: arrastre ese valor abajo.
 The values do not exclude each other: the folder only groups them	Die Werte schließen sich nicht aus: der Ordner gruppiert sie nur	Les valeurs ne s'excluent pas : le dossier ne fait que les regrouper	Los valores no se excluyen: la carpeta solo los agrupa

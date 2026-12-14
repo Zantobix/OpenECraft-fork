@@ -1616,19 +1616,7 @@ impl App {
                                                     edits.push(Edit::RemoveGroup(folder.clone()));
                                                 }
                                                 if now != kind || d != default {
-                                                    let mut f = families::editable(f);
-                                                    f.required.retain(|g| families::translated(g) != families::translated(&folder));
-                                                    f.together.retain(|g| families::translated(g) != families::translated(&folder));
-                                                    match now {
-                                                        families::ChoiceKind::Exactly => f.required.push(folder.clone()),
-                                                        families::ChoiceKind::Together => f.together.push(folder.clone()),
-                                                        families::ChoiceKind::AtMost => {}
-                                                    }
-                                                    let d = if now == families::ChoiceKind::Exactly && d.is_empty() { os.iter().find(|x| x.group == folder).map(|x| x.key.clone()).unwrap_or_default() } else { d };
-                                                    f.defaults.remove(&folder);
-                                                    if !d.is_empty() && now != families::ChoiceKind::Together {
-                                                        f.defaults.insert(folder.clone(), d);
-                                                    }
+                                                    let f = family::with_kind(f, &os, &folder, now, &d);
                                                     edits.push(Edit::Family(Box::new(f)));
                                                 }
                                             });
@@ -1637,13 +1625,36 @@ impl App {
                                 });
                                 // Review R41.13: the parameter with all its values deleted by a
                                 // right click on its head too.
+                                // The menu of the head (O40): rename, its kind, a value more.
                                 head.context_menu(|ui| {
-                                    if ui.add_enabled(own, egui::Button::new(tr("Delete parameter"))).on_hover_text(tr("Delete the parameter with all its values")).clicked() {
-                                        edits.push(Edit::RemoveGroup(folder.clone()));
+                                    ui.label(RichText::new(families::translated(&folder)).strong());
+                                    ui.separator();
+                                    if ui.add_enabled(own, egui::Button::new(tr("Rename"))).clicked() {
+                                        se.renaming = Some((Row::Option(format!("group:{folder}")), families::translated(&folder), true));
                                         ui.close();
+                                    }
+                                    if let Some(f) = family_key.as_deref().and_then(|k| families::get(prj, k)).filter(|_| own) {
+                                        ui.menu_button(tr("Kind"), |ui| {
+                                            for k in kinds_offered(kind) {
+                                                let name = match k {
+                                                    families::ChoiceKind::Exactly => tr("Exactly one"),
+                                                    families::ChoiceKind::AtMost => tr("At most one"),
+                                                    families::ChoiceKind::Together => tr("Each yes or no"),
+                                                };
+                                                if ui.selectable_label(k == kind, name).clicked() && k != kind {
+                                                    edits.push(Edit::Family(Box::new(family::with_kind(f, &os, &folder, k, &default))));
+                                                    ui.close();
+                                                }
+                                            }
+                                        });
                                     }
                                     if ui.add_enabled(own, egui::Button::new(tr("A value more"))).clicked() {
                                         edits.push(Edit::AddValue(folder.clone()));
+                                        ui.close();
+                                    }
+                                    ui.separator();
+                                    if ui.add_enabled(own, egui::Button::new(tr("Delete parameter"))).on_hover_text(tr("Delete the parameter with all its values")).clicked() {
+                                        edits.push(Edit::RemoveGroup(folder.clone()));
                                         ui.close();
                                     }
                                 });
@@ -1710,15 +1721,44 @@ impl App {
                                 pictures(ui, se, row.clone(), &part, &over, &with, &edited);
                             });
                             // A value alone is deleted by its menu (R34.4).
+                            // The menu of the value (O39): draw for it, rename, the default,
+                            // when it is offered, its place, delete.
                             card_resp.context_menu(|ui| {
-                                if ui.add_enabled(!o.inherited, egui::Button::new(tr("Delete value"))).on_hover_text(tr("Deletes this value with its layers; the other values of the parameter stay")).clicked() {
-                                    edits.push(Edit::Remove(row.clone()));
+                                ui.label(RichText::new(&o.name).strong());
+                                ui.separator();
+                                if ui.button(tr("Draw for this value")).on_hover_text(tr("Edits the layer of the value: what is drawn then applies only with it")).clicked() {
+                                    se.row = row.clone();
+                                    se.hit = None;
                                     ui.close();
                                 }
-                                if ui.button(tr("Settings")).on_hover_text(tr("Settings of the value: name, kind, mark, accessory, the variants it fits")).clicked() {
+                                if ui.add_enabled(!o.inherited, egui::Button::new(tr("Rename"))).clicked() {
+                                    se.renaming = Some((row.clone(), o.name.clone(), true));
+                                    ui.close();
+                                }
+                                if let Some(f) = family_key.as_deref().filter(|_| kind != families::ChoiceKind::Together && !o.group.is_empty()).and_then(|k| families::get(prj, k).map(|f| (k, f))) {
+                                    let is_default = families::default_of(prj, f.0, &o.group) == o.key;
+                                    if ui.add_enabled(!is_default, egui::Button::new(tr("As default"))).on_hover_text(tr("The value taken when none of the parameter is chosen")).clicked() {
+                                        edits.push(Edit::Family(Box::new(family::with_kind(f.1, &os, &o.group, kind, &o.key))));
+                                        ui.close();
+                                    }
+                                }
+                                if ui.button(tr("Available when…")).on_hover_text(tr("Settings of the value: name, kind, mark, accessory, the variants it fits")).clicked() {
                                     se.row = row.clone();
                                     se.props = true;
                                     se.hit = None;
+                                    ui.close();
+                                }
+                                if ui.add_enabled(can_move(&os, n, true), egui::Button::new(tr("Move up"))).clicked() {
+                                    edits.push(Edit::MoveOption(o.key.clone(), true));
+                                    ui.close();
+                                }
+                                if ui.add_enabled(can_move(&os, n, false), egui::Button::new(tr("Move down"))).clicked() {
+                                    edits.push(Edit::MoveOption(o.key.clone(), false));
+                                    ui.close();
+                                }
+                                ui.separator();
+                                if ui.add_enabled(!o.inherited, egui::Button::new(tr("Delete value"))).on_hover_text(tr("Deletes this value with its layers; the other values of the parameter stay")).clicked() {
+                                    edits.push(Edit::Remove(row.clone()));
                                     ui.close();
                                 }
                             });

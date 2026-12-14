@@ -1100,3 +1100,23 @@ fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
     assert!(empty.iter().any(|s| s == "Show context") && empty.iter().any(|s| s.starts_with("Grid ")), "{empty:?}");
     assert!(!empty.iter().any(|s| s == "Copy" || s == "Circle"), "{empty:?}");
 }
+
+#[test]
+fn the_menus_of_a_parameter_set_its_kind_and_its_default() {
+    // O39 "As default", O40 "Kind ›": the same rules as the head of the parameter.
+    use families::ChoiceKind::{AtMost, Exactly, Together};
+    let f = DeviceFamily { key: "x".into(), ..Default::default() };
+    let os = vec![
+        Member { key: "a".into(), group: "G".into(), ..Default::default() },
+        Member { key: "b".into(), group: "G".into(), ..Default::default() },
+    ];
+    let one = with_kind(&f, &os, "G", Exactly, "");
+    assert!(one.required.contains(&"G".to_string()));
+    assert_eq!(one.defaults.get("G").map(String::as_str), Some("a"), "exactly one takes its first value");
+    let b = with_kind(&one, &os, "G", Exactly, "b");
+    assert_eq!(b.defaults.get("G").map(String::as_str), Some("b"));
+    let free = with_kind(&b, &os, "G", Together, "b");
+    assert!(free.together.contains(&"G".to_string()) && free.required.is_empty() && free.defaults.is_empty());
+    let at_most = with_kind(&free, &os, "G", AtMost, "");
+    assert!(at_most.together.is_empty() && at_most.defaults.is_empty());
+}

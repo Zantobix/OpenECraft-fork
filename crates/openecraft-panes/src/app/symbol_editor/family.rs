@@ -424,6 +424,25 @@ pub fn set_side_by_side_2d(u: &mut UserSymbol) {
     }
 }
 
+/// Family `f` with parameter `folder` of kind `now` and default `d` (empty: none; exactly
+/// one takes its first value then); the head of the parameter and its menu (O40) set them.
+pub fn with_kind(f: &DeviceFamily, os: &[Member], folder: &str, now: families::ChoiceKind, d: &str) -> DeviceFamily {
+    let mut f = families::editable(f);
+    f.required.retain(|g| families::translated(g) != families::translated(folder));
+    f.together.retain(|g| families::translated(g) != families::translated(folder));
+    match now {
+        families::ChoiceKind::Exactly => f.required.push(folder.to_string()),
+        families::ChoiceKind::Together => f.together.push(folder.to_string()),
+        families::ChoiceKind::AtMost => {}
+    }
+    let d = if now == families::ChoiceKind::Exactly && d.is_empty() { os.iter().find(|x| x.group == folder).map(|x| x.key.clone()).unwrap_or_default() } else { d.to_string() };
+    f.defaults.remove(folder);
+    if !d.is_empty() && now != families::ChoiceKind::Together {
+        f.defaults.insert(folder.to_string(), d);
+    }
+    f
+}
+
 /// The kinds the menu of a parameter offers when it is of kind `kind` (review R35.3): a
 /// choice of exactly or at most one value is not turned into values each yes or no (that
 /// changes what the values mean and how they build on each other); a folder of such values
