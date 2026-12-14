@@ -513,7 +513,9 @@ impl App {
             Row::Family => family,
             Row::Base => true,
             Row::Variant(k) => vs.iter().any(|v| &v.key == k),
-            Row::Option(k) => os.iter().any(|o| &o.key == k) || k.starts_with(lay::COUNT_ABOVE) || (k.starts_with(lay::WHEN_LAYER) && se.view != View::Model),
+            // A layer `?n` is one of the drawing shown: another drawing has its own `?n`
+            // (or none), so a change of the view goes back to the base form.
+            Row::Option(k) => os.iter().any(|o| &o.key == k) || k.starts_with(lay::COUNT_ABOVE) || (k.starts_with(lay::WHEN_LAYER) && se.view != View::Model && family::when_layer(prj, &se.doc, se.view, k).is_some()),
         };
         if !valid_row {
             se.row = Row::Base;
@@ -521,7 +523,10 @@ impl App {
         // The base configuration with the value edited (review R37.12): what the drawing
         // area shows grey around it and the preview shows as the device.
         let (look, active_now) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
-        if matches!(se.row, Row::Option(_) | Row::Variant(_)) && vs.iter().any(|v| v.key == look) {
+        // Elements repeated per piece without a condition are the base form: the number
+        // looked at stays the one chosen.
+        let base_like_row = matches!(&se.row, Row::Option(k) if k.starts_with(lay::WHEN_LAYER) && family::when_layer(prj, &se.doc, se.view, k) == Some(true));
+        if matches!(se.row, Row::Option(_) | Row::Variant(_)) && !base_like_row && vs.iter().any(|v| v.key == look) {
             se.look.clone_from(&look);
         }
         let current = drawing(prj, &se.doc, se.view);

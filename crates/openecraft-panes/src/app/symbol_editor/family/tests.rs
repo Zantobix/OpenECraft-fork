@@ -1133,3 +1133,22 @@ fn the_legend_under_the_drawing_area_names_every_mark() {
         assert!(texts.iter().any(|s| s == t), "{t}: {texts:?}");
     }
 }
+
+#[test]
+fn a_layer_of_elements_repeated_per_piece_belongs_to_its_own_drawing() {
+    // The walk with the mouse (B6): a line of the schematic chosen "Per piece" kept the
+    // layer `?1` edited; in the plan symbol, which has no such layer, the bar read "Layer: ?1"
+    // and a click on 3 pieces was taken back.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let doc = Doc::Family(k.into());
+    drawings::ensure(&mut prj, k, Drawing::Schematic, &installation::current_drawing_of(Drawing::Schematic)).unwrap();
+    let key = drawings::drawing_of(&prj, k, Drawing::Schematic);
+    let u = prj.symbols.iter_mut().find(|u| u.key == key).unwrap();
+    let mut l = SymbolLayer { key: "?1".into(), role: LayerRole::Option, when: vec![lay::ALWAYS.into()], ..Default::default() };
+    l.prims.push(Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None });
+    lay::set_repeat(&mut l, lay::Repeat::PerPiece, openecraft_core::geom::P { x: 5.0, y: 0.0 });
+    u.layers.push(l);
+    assert_eq!(when_layer(&prj, &doc, View::Schematic, "?1"), Some(true));
+    assert_eq!(when_layer(&prj, &doc, View::Plan, "?1"), None);
+}

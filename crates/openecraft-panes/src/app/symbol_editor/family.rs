@@ -674,6 +674,13 @@ pub fn drawing(prj: &Project, doc: &Doc, view: View) -> Option<(UserSymbol, bool
     Some((u, have))
 }
 
+/// Layer `key` of the drawing of `view`: `None` when the drawing has none, else whether it
+/// only holds elements repeated without a condition (the base form, `lay::base_like`).
+pub fn when_layer(prj: &Project, doc: &Doc, view: View, key: &str) -> Option<bool> {
+    let (u, _) = drawing(prj, doc, view)?;
+    u.layers.iter().find(|l| l.key == key).map(lay::base_like)
+}
+
 /// The layer of the edited row in `u` (none: the common graphics); an option is edited in
 /// its layer for the variant looked at, if it has one.
 pub fn layer_of(u: &UserSymbol, row: &Row, look: &str) -> Option<usize> {
@@ -1898,12 +1905,18 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
     let mut to = None;
     egui::Grid::new("symed_element_repeat").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Repeat")).on_hover_text(tr("How the element follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        ui.horizontal_wrapped(|ui| {
-            for (r, name) in [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))] {
-                // A row of buttons as in 3D (Mock 46, review R44.18).
-                if ui.selectable_label(now == r, name).clicked() && now != r {
-                    to = Some((when.clone(), r, step));
-                }
+        // Rows of two buttons as in 3D (Mock 46, review R44.18): a wrapped row overlaps the
+        // next line of the grid.
+        ui.vertical(|ui| {
+            let items = [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))];
+            for pair in items.chunks(2) {
+                ui.horizontal(|ui| {
+                    for (r, name) in pair {
+                        if ui.selectable_label(now == *r, *name).clicked() && now != *r {
+                            to = Some((when.clone(), *r, step));
+                        }
+                    }
+                });
             }
         });
         ui.end_row();
