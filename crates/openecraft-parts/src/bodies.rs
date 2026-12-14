@@ -173,11 +173,14 @@ impl Body {
 pub const PIECE: &str = "piece";
 
 /// The size of one piece of the device made of `bodies` for `values` along x, y and z:
-/// the box round its bodies with the number 1.
+/// the box round the bodies of its base form with the number 1 (review R47.13: what a
+/// value adds, a surge protection module beside it, does not widen the step).
 pub fn piece_size(bodies: &[Body], values: &Values) -> [f32; 3] {
     let mut one = values.clone();
     one.insert("count".into(), 1.0);
-    let made = pieces_at(bodies, &one, [0.0; 3]);
+    let none = Values::from([("count".to_string(), 1.0)]);
+    let base: Vec<Body> = bodies.iter().filter(|b| holds(&b.when, &none)).map(|b| Body { when: Vec::new(), ..b.clone() }).collect();
+    let made = pieces_at(if base.is_empty() { bodies } else { &base }, &one, [0.0; 3]);
     if made.is_empty() {
         return [0.0; 3];
     }

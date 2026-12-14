@@ -299,6 +299,12 @@ fn pieces_side_by_side_are_one_piece_wide_apart() {
     }
     let one = piece_size(&list, &values(&[]));
     assert_eq!(one[0], 80.0, "the frame, not the flush box");
+    // Review R47.13: a module a value adds beside the frame does not widen the step.
+    let mut spd = body(Shape::Box { size: [20.0, 80.0, 2.0] });
+    spd.at = [80.0, 0.0, 0.0];
+    spd.when = vec!["spd".into()];
+    let with_spd: Vec<Body> = list.iter().cloned().chain([spd]).collect();
+    assert_eq!(piece_size(&with_spd, &values(&[("spd", 1.0)]))[0], 80.0);
     let m = mesh(&list, &values(&[("count", 3.0)]));
     let (lo, hi) = m.bounds();
     assert_eq!(hi[0] - lo[0], 240.0, "three frames side by side");
