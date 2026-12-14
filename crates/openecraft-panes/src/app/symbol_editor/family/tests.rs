@@ -1309,3 +1309,15 @@ fn the_structure_marks_an_element_of_the_base_form_a_value_changes_or_hides() {
     assert_eq!(element_by_values(&u, "", 1), vec![(1, false)]);
     assert!(element_by_values(&u, "v2", 0).is_empty(), "an element of a variant is another one");
 }
+
+#[test]
+fn the_overview_of_the_conditions_says_what_a_value_changes() {
+    // Review R47.24 (Mock 19): the green cell names what the value changes of the body.
+    use openecraft_core::parts::bodies::{Body, BodyChange, Shape};
+    let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    b.changes = vec![BodyChange { when: vec!["ip55".into()], color: Some([1, 2, 3]), ..Default::default() }, BodyChange { when: vec!["ip55".into()], at: Some([0.0; 3]), size: Some([2.0; 3]), ..Default::default() }];
+    b.raise = "2*spd".into();
+    assert_eq!(bodies::changed_fields(&b, "ip55"), "colour, place, size");
+    assert_eq!(bodies::changed_fields(&b, "spd"), "place");
+    assert_eq!(bodies::changed_fields(&b, "usb"), "");
+}

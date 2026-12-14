@@ -781,12 +781,33 @@ pub fn add_group(f: &mut DeviceFamily, taken: &[openecraft_core::model::families
 }
 
 /// What a cell of the overview of the conditions says (Mock 17): the body is there with
-/// the value, is changed by it, or is not there.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// the value, is changed by it (review R47.24: what it changes, "colour, place"), or is
+/// not there.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Cell {
     Seen,
-    Changed,
+    Changed(String),
     Hidden,
+}
+
+/// What value `k` changes of body `b` in words (review R47.24, Mock 19): the fields of its
+/// changes, and the place where a number of the body names the value.
+pub fn changed_fields(b: &Body, k: &str) -> String {
+    let mut what: Vec<String> = b.changes.iter().filter(|c| mentions(&c.when, k)).map(change_text).filter(|t| !t.is_empty()).collect();
+    let names = |e: &str| e.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|t| t == k);
+    if [&b.raise, &b.shift].into_iter().any(|e| names(e)) {
+        what.push(tr("place").to_string());
+    }
+    if names(&b.grow) || b.steps.iter().any(|e| names(e)) {
+        what.push(tr("size").to_string());
+    }
+    let mut out: Vec<String> = Vec::new();
+    for w in what.iter().flat_map(|w| w.split(", ")) {
+        if !out.iter().any(|x| x == w) {
+            out.push(w.to_string());
+        }
+    }
+    out.join(", ")
 }
 
 /// The overview of the conditions of family `key` (concept v2, Mock 17, Expert): its
@@ -805,8 +826,8 @@ pub fn conditions_table(prj: &Project, key: &str, look: &str) -> (Vec<String>, V
                 let values = values_for(prj, key, look, shown);
                 if !openecraft_parts::bodies::holds(&b.when, &values) || !openecraft_parts::bodies::holds(&group_when, &values) {
                     Cell::Hidden
-                } else if value.is_some_and(|v| changed_by(b, v)) {
-                    Cell::Changed
+                } else if let Some(v) = value.filter(|v| changed_by(b, v)) {
+                    Cell::Changed(changed_fields(b, v))
                 } else {
                     Cell::Seen
                 }

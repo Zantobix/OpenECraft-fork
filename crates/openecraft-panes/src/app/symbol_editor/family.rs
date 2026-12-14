@@ -3488,7 +3488,7 @@ pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
     if !rows.is_empty() && columns.len() > 1 {
         section(ui);
         egui::CollapsingHeader::new(RichText::new(tr("Overview of the conditions")).strong()).id_salt("symed_conditions_table").show(ui, |ui| {
-            ui.add(egui::Label::new(RichText::new(tr("Rows: the bodies of the 3D model; columns: the base form and each value alone. ✔ there, – not there, green: changed by the value.")).weak().small()).wrap());
+            ui.add(egui::Label::new(RichText::new(tr("Rows: the bodies of the 3D model; columns: the base form and each value alone. ✔ there, – not there, green: changed by the value, with what it changes.")).weak().small()).wrap());
             egui::ScrollArea::horizontal().id_salt("symed_conditions_scroll").show(ui, |ui| {
                 egui::Grid::new("symed_conditions_grid").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
                     ui.strong(tr("Body"));
@@ -3501,7 +3501,7 @@ pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
                         for c in cells {
                             match c {
                                 bodies::Cell::Seen => ui.label("✔"),
-                                bodies::Cell::Changed => ui.colored_label({ let [r, g, b] = marks::CHANGED; egui::Color32::from_rgb(r, g, b) }, "✔"),
+                                bodies::Cell::Changed(what) => ui.colored_label({ let [r, g, b] = marks::CHANGED; egui::Color32::from_rgb(r, g, b) }, if what.is_empty() { "✔".to_string() } else { format!("✔ {what}") }),
                                 bodies::Cell::Hidden => ui.weak("–"),
                             };
                         }
