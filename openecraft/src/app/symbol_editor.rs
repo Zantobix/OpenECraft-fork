@@ -807,7 +807,37 @@ impl App {
                             Doc::Family(k) => families::mountings_of(prj, k),
                             _ => Vec::new(),
                         });
+                        // What the menu of the drawing area offers (Mock e29): the layers
+                        // the element can go to, and on the base form the values to change
+                        // or hide it with.
+                        se.conditions_offered = openecraft_panes::app::symbol_editor::family::element_conditions(prj, &se.doc, u);
+                        let plain_layer = layer.filter(|j| u.layers[*j].role == LayerRole::Variant);
+                        se.values_offered = if layer.is_none() || plain_layer.is_some() {
+                            u.layers.iter().filter(|l| l.role == LayerRole::Option && !drawings::is_count_layer(l)).map(|l| (l.key.clone(), os.iter().find(|o| o.key == l.key).map_or_else(|| l.name.clone(), |o| o.name.clone()))).collect()
+                        } else {
+                            Vec::new()
+                        };
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
+                        // Changed or hidden with a value from that menu: on the layer of the
+                        // value, the change chosen there at once.
+                        if let (Some((key, change)), Some(Hit::Prim(index))) = (se.value_ask.take(), se.hit) {
+                            let e = match plain_layer {
+                                Some(j) => lay::Element { layer: u.layers[j].key.clone(), id: u.layers[j].ids.get(index).cloned().unwrap_or_default(), index },
+                                None => lay::Element { layer: String::new(), id: String::new(), index },
+                            };
+                            if let Some(i) = u.layers.iter().position(|l| l.role == LayerRole::Option && l.key == key) {
+                                if change {
+                                    if !u.layers[i].changes.iter().any(|c| c.element.same(&e)) {
+                                        u.layers[i].changes.push(lay::Change { element: e.clone(), ..Default::default() });
+                                    }
+                                    let k = u.layers[i].prims.len() + u.layers[i].changes.iter().position(|c| c.element.same(&e)).unwrap_or(0);
+                                    se.row = Row::Option(key);
+                                    se.set_selection(vec![Hit::Prim(k)]);
+                                } else if !u.layers[i].hides.iter().any(|h| h.same(&e)) {
+                                    u.layers[i].hides.push(e);
+                                }
+                            }
+                        }
                         se.zero_layer = None;
                         if moded {
                             mode_frame(ui, area);

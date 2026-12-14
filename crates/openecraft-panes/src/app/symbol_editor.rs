@@ -259,6 +259,14 @@ pub struct SymbolEditor {
     /// The layer edited in words, as the bar over the drawing area says it (none: the base
     /// form); the menus of the drawing area name it ("Hide with IP55").
     pub row_name: Option<String>,
+    /// The layers the element chosen can go to, for the menu of the drawing area
+    /// ("Visible when", Mock e29), and the one picked there (done by the properties).
+    pub conditions_offered: Vec<(String, family::ConditionTarget)>,
+    pub condition_ask: Option<family::ConditionTarget>,
+    /// The values an element of the base form can be changed or hidden with from the menu
+    /// of the drawing area (key of the layer, name), and the one picked (change: true).
+    pub values_offered: Vec<(String, String)>,
+    pub value_ask: Option<(String, bool)>,
     /// The plan symbol is mounted on a wall (or the drawing is no family's): the wall is drawn
     /// as the mounting aid (review R46.8: none for a device on the ceiling or the floor).
     pub on_wall: bool,
@@ -329,7 +337,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, hidden: Vec::new(), row_name: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, hidden: Vec::new(), row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1278,9 +1286,50 @@ pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     }
 }
 
-/// The context menu of the canvas: what can be done with the selection.
+/// The name of what is chosen, the head of the menu of the drawing area (Mock e29).
+pub fn hit_name(u: &UserSymbol, hit: Option<Hit>) -> Option<String> {
+    match hit? {
+        Hit::Pin(i) => u.pins.get(i).map(|p| if p.label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", p.label.clone()) }),
+        Hit::Prim(i) => u.prims.get(i).map(|prim| match prim {
+            Prim::Image { .. } => tr("Image"),
+            Prim::PartPicture { .. } => tr("Part picture"),
+            Prim::Line { .. } => tr("Line"),
+            Prim::Poly { .. } | Prim::Path { .. } => tr("Polyline / rectangle"),
+            Prim::Curve { .. } => tr("Free curve"),
+            Prim::Circle { .. } => tr("Circle"),
+            Prim::Text { text, .. } => return tr_fmt!("Text \"{}\"", text.lines().next().unwrap_or_default()),
+            Prim::Field { .. } => tr("Field"),
+            Prim::PropertyBlock(_) => tr("Attribute block"),
+        }.to_string()),
+    }
+}
+
+/// The keys of the entries of the menu of the drawing area, shown at their right.
+fn menu_key(what: Do) -> Option<egui::KeyboardShortcut> {
+    use egui::{KeyboardShortcut as K, Modifiers as M};
+    Some(match what {
+        Do::Copy => K::new(M::COMMAND, Key::C),
+        Do::Cut => K::new(M::COMMAND, Key::X),
+        Do::Paste => K::new(M::COMMAND, Key::V),
+        Do::Duplicate => K::new(M::COMMAND, Key::D),
+        Do::Delete => K::new(M::NONE, Key::Delete),
+        Do::Front => K::new(M::COMMAND, Key::CloseBracket),
+        Do::Back => K::new(M::COMMAND, Key::OpenBracket),
+        Do::SelectAll => K::new(M::COMMAND, Key::A),
+        _ => return None,
+    })
+}
+
+/// The context menu of the canvas: what can be done with the selection (Mock e29: its name
+/// at the top, the keys at the right; in a family when it is drawn and the values it is
+/// changed or hidden with); on an empty place the grid and what is shown (O42).
+#[allow(clippy::too_many_lines)]
 pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let any = se.hit.is_some();
+    if let Some(name) = hit_name(u, se.hit).filter(|_| se.more.is_empty()) {
+        ui.label(RichText::new(name).strong());
+        ui.separator();
+    }
     let items = [
         (Do::Copy, tr("Copy"), any),
         (Do::Cut, tr("Cut"), any),
@@ -1295,7 +1344,12 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
         (Do::SelectAll, tr("Select all"), true),
     ];
     for (what, label, on) in items {
-        if ui.add_enabled(on, egui::Button::new(label)).clicked() {
+        // An empty place offers what needs nothing chosen only.
+        if !any && !matches!(what, Do::Paste | Do::SelectAll) {
+            continue;
+        }
+        let key = menu_key(what).map(|k| ui.ctx().format_shortcut(&k)).unwrap_or_default();
+        if ui.add_enabled(on, egui::Button::new(label).shortcut_text(key)).clicked() {
             run(se, u, what);
             if matches!(what, Do::Copy | Do::Cut) {
                 ui.ctx().copy_text(se.clip.to_text());
@@ -1304,6 +1358,46 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
         }
     }
     ui.separator();
+    if !any {
+        grid_menu(ui, se);
+        ui.checkbox(&mut se.canvas.context, tr("Show context"));
+        if matches!(se.doc, family::Doc::Family(_)) {
+            ui.checkbox(&mut se.canvas.mounting, tr("Show mounting"));
+        }
+        if se.row != family::Row::Base && ui.button(tr("To the base form")).clicked() {
+            se.row = family::Row::Base;
+            se.set_selection(Vec::new());
+            ui.close();
+        }
+        return;
+    }
+    let element = se.more.is_empty() && matches!(se.hit, Some(Hit::Prim(_)));
+    if element && se.level != Level::Basic && se.conditions_offered.len() > 1 {
+        let offered = se.conditions_offered.clone();
+        ui.menu_button(tr("Visible when"), |ui| {
+            for (name, t) in offered {
+                if ui.button(name).clicked() {
+                    se.condition_ask = Some(t);
+                    se.props = true;
+                    ui.close();
+                }
+            }
+        }).response.on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
+    }
+    if element && se.row == family::Row::Base && !se.values_offered.is_empty() {
+        let offered = se.values_offered.clone();
+        for (change, title) in [(true, tr("Change with")), (false, tr("Hide with"))] {
+            ui.menu_button(title, |ui| {
+                for (key, name) in &offered {
+                    let text = if change { tr_fmt!("Change with {}...", name) } else { tr_fmt!("Hide with {}", name) };
+                    if ui.button(text).clicked() {
+                        se.value_ask = Some((key.clone(), change));
+                        ui.close();
+                    }
+                }
+            });
+        }
+    }
     // Arrange › Group (review R44.8): a new group with what is chosen, in the properties.
     if ui.add_enabled(any, egui::Button::new(tr("Group"))).clicked() {
         se.group_request = true;

@@ -2096,7 +2096,8 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         Some(i) if drawings::is_count_layer(&u.layers[i]) => ConditionTarget::Count(lay::count_above(&u.layers[i].key).unwrap_or(1)),
                         Some(i) => ConditionTarget::Layer(i),
                     };
-                    let mut to = if std::mem::take(&mut se.group_request) { ConditionTarget::NewGroup } else { now };
+                    let asked = se.condition_ask.take();
+                    let mut to = if std::mem::take(&mut se.group_request) { ConditionTarget::NewGroup } else { asked.unwrap_or(now) };
                     // At the top as a violet chip "Applies in Base form ⏷" (Mock 42, 46).
                     let current = choices.iter().find(|(_, t)| *t == now).map_or_else(String::new, |(n, _)| n.clone());
                     layer_chip(ui, &current, |ui| {

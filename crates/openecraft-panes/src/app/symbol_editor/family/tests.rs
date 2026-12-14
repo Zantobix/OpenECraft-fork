@@ -1074,3 +1074,29 @@ fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_col
     assert!(text.iter().any(|s| s == "Rotation"), "{text:?}");
     assert!(!text.iter().any(|s| s == "Angle" || s == "Fill colour"), "{text:?}");
 }
+
+#[test]
+fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
+    // Mock e29 (O37) and the empty place (O42).
+    let texts = |se: &mut SymbolEditor| {
+        let mut u = UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None }], ..Default::default() };
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::app::symbol_editor::context_menu(ui, se, &mut u));
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
+    };
+    let mut se = SymbolEditor { hit: Some(Hit::Prim(0)), doc: Doc::Family("socket.schuko".into()), ..Default::default() };
+    se.conditions_offered = vec![("Base form".into(), ConditionTarget::Common), ("IP55".into(), ConditionTarget::Layer(0))];
+    se.values_offered = vec![("ip55".into(), "IP55".into())];
+    let on = texts(&mut se);
+    for t in ["Circle", "Copy", "Visible when", "Change with", "Hide with"] {
+        assert!(on.iter().any(|s| s == t), "{t}: {on:?}");
+    }
+    assert!(on.iter().any(|s| s.ends_with('C') && s.len() <= 8 && s != "Copy"), "a key at the right: {on:?}");
+    se.level = crate::app::symbol_editor::Level::Basic;
+    assert!(!texts(&mut se).iter().any(|s| s == "Visible when"));
+    se.set_selection(Vec::new());
+    let empty = texts(&mut se);
+    assert!(empty.iter().any(|s| s == "Show context") && empty.iter().any(|s| s.starts_with("Grid ")), "{empty:?}");
+    assert!(!empty.iter().any(|s| s == "Copy" || s == "Circle"), "{empty:?}");
+}
