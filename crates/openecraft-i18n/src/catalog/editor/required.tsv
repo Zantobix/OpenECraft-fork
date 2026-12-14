@@ -1623,6 +1623,7 @@ Highest voltage (open circuit at the lowest temperature), mean and lowest voltag
 Highest: the lowest voltage	Höchste: die niedrigste Spannung	La plus haute : la tension la plus basse	Más alta: la tensión más baja
 Highlight device	Betriebsmittel hervorheben	Mettre l'appareil en évidence	Resaltar dispositivo
 Hinge	Scharnier	Charnière	Bisagra
+Hints ({})	Hinweise ({})	Indications ({})	Indicaciones ({})
 Holder distance	Halterabstand	Distance des supports	Distancia de soportes
 Holders on the roof	Halter auf dem Dach	Supports sur le toit	Soportes en el tejado
 Holders on the walls	Halter an den Wänden	Supports sur les murs	Soportes en los muros
@@ -2772,6 +2773,7 @@ Printed	Gedruckt	Imprimé	Impreso
 Printing and export	Drucken und Ausgabe	Impression et export	Impresión y exportación
 Printing failed: {}	Drucken fehlgeschlagen: {}	Échec de l'impression : {}	Error al imprimir: {}
 Priority	Priorität	Priorité	Prioridad
+Problems ({})	Probleme ({})	Problèmes ({})	Problemas ({})
 Product designation levels	Produktkennzeichnungsebenen	Niveaux de désignation de produit	Niveles de designación de producto
 Product overview	Produktübersicht	Aperçu des produits	Resumen de productos
 Production	Fertigung	Production	Producción

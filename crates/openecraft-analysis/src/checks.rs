@@ -33,6 +33,7 @@ pub fn builtin() -> Vec<Check> {
         reading("devices", tr_const!("Devices and connection points"), &[Area::Pages, Area::Rest, Area::Forms, Area::Template, Area::Index, Area::Netlist], |prj, rd| check(prj, rd.index(), rd.netlist())),
         entry("accessories", tr_const!("Part accessories"), |prj, an| check_accessories(prj, &an.index)),
         entry("mounting_pages", tr_const!("Mounting layout pages"), |prj, _| check_layout(prj)),
+        reading("device_families", tr_const!("Device families"), &[Area::Rest], |prj, _| openecraft_core::family_checks::problems(prj)),
         entry("busbars", tr_const!("Busbar systems"), |prj, an| openecraft_core::panel::busbars::problems(prj, &an.netlist)),
         entry("wires", tr_const!("Cables and wire numbers"), |prj, an| check_wires(prj, &an.netlist, &an.open)),
         entry("potentials", tr_const!("Potential definitions"), |prj, an| check_potentials(prj, &an.netlist, &an.open)),

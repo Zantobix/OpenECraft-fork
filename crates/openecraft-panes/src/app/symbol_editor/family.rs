@@ -1104,8 +1104,32 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
         ui.set_min_height(top);
         structure_list(ui, prj, se, look, edited, edits);
     });
+    problems_list(ui, prj, &se.doc);
     ui.separator();
     settings_pane(ui, prj, se, look, (vs, os), shown, edited, edits);
+}
+
+/// The problems of the family edited (concept v2, Mock 32): a condition naming no value,
+/// values never chosen together, a value without effect, a choice without default; the
+/// check `device_families` reports the same for the whole project.
+pub fn problems_list(ui: &mut egui::Ui, prj: &Project, doc: &Doc) {
+    let Doc::Family(key) = doc else { return };
+    let problems = openecraft_core::family_checks::problems_of(prj, key);
+    if problems.is_empty() {
+        return;
+    }
+    let errors = problems.iter().filter(|i| i.severity != openecraft_core::issue::Severity::Info).count();
+    let title = if errors > 0 { tr_fmt!("Problems ({})", problems.len()) } else { tr_fmt!("Hints ({})", problems.len()) };
+    egui::CollapsingHeader::new(title).id_salt("family_problems").default_open(errors > 0).show(ui, |ui| {
+        for i in &problems {
+            let color = match i.severity {
+                openecraft_core::issue::Severity::Error => ui.visuals().error_fg_color,
+                openecraft_core::issue::Severity::Warning => ui.visuals().warn_fg_color,
+                openecraft_core::issue::Severity::Info => ui.visuals().weak_text_color(),
+            };
+            ui.label(egui::RichText::new(i.message()).color(color));
+        }
+    });
 }
 
 /// What the drawing area shows besides what is edited (review R37.12: the drawing area

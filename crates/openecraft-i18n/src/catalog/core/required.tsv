@@ -732,6 +732,10 @@ External target	Externes Ziel	Cible externe	Destino externo
 External wired	Extern verdrahtet	Câblé externe	Cableado externo
 Extractor hood	Dunstabzugshaube	Hotte aspirante	Campana extractora
 Fail-safe	Fehlersicher	Sécurité positive	A prueba de fallos
+Family {}: the choice {} of exactly one value has no default	Familie {}: die Auswahl {} von genau einem Wert hat keine Vorgabe	Famille {} : le choix {} d'exactement une valeur n'a pas de valeur par défaut	Familia {}: la elección {} de exactamente un valor no tiene valor predeterminado
+Family {}: the value {} has no element and no change yet	Familie {}: der Wert {} hat noch kein Element und keine Änderung	Famille {} : la valeur {} n'a encore aucun élément ni modification	Familia {}: el valor {} aún no tiene ningún elemento ni cambio
+Family {}: {} is visible when {}, which is no value of the family	Familie {}: {} ist sichtbar bei {}, das ist kein Wert der Familie	Famille {} : {} est visible avec {}, qui n'est pas une valeur de la famille	Familia {}: {} es visible con {}, que no es un valor de la familia
+Family {}: {} is visible with {} and {} together, which are never chosen together	Familie {}: {} ist sichtbar bei {} und {} zusammen, die nie zusammen gewählt werden	Famille {} : {} est visible avec {} et {} ensemble, qui ne sont jamais choisis ensemble	Familia {}: {} es visible con {} y {} juntos, que nunca se eligen juntos
 Fan 1-phase	Lüfter 1-phasig	Ventilateur monophasé	Ventilador monofásico
 Fan 3-phase	Lüfter 3-phasig	Ventilateur triphasé	Ventilador trifásico
 Fan 3-phase, 6 terminals	Lüfter 3-phasig, 6 Anschlüsse	Ventilateur triphasé, 6 bornes	Ventilador trifásico, 6 bornes

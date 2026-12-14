@@ -292,12 +292,14 @@ fn on_the_whole_project(name: &str, prj: &Project, an: &Analysis) -> Vec<Issue> 
             v.extend(openecraft_core::structure_boxes::problems(prj));
             v
         }
+        "device_families" => openecraft_core::family_checks::problems(prj),
         _ => unreachable!("{name}"),
     }
 }
 
 /// The examples, the demo and the demo with what no example has: twin ferrules chosen at a terminal with two
-/// wires, wires and cables too thin and too long, an identifier of the structure management that is not defined.
+/// wires, wires and cables too thin and too long, an identifier of the structure management that is not defined,
+/// a device family whose element is visible with a value it does not have.
 fn projects() -> Vec<(String, Project)> {
     let mut all: Vec<(String, Project)> = openecraft_core::sample::EXAMPLES.iter().map(|e| (e.key.to_string(), (e.build)())).collect();
     all.push(("demo".into(), demo_project()));
@@ -311,6 +313,9 @@ fn projects() -> Vec<(String, Project)> {
     odd.cables.iter_mut().for_each(|c| (c.cross_section, c.length) = ("0.5 mm²".into(), 5000.0));
     odd.structures.define(openecraft_core::model::structure::Aspect::Function, "ZZ", "Defined");
     odd.devices.insert("=UNDEFINED-K99".into(), Default::default());
+    let family = openecraft_core::model::families::DeviceFamily { key: "odd.socket".into(), name: "Odd socket".into(), parent: "socket.schuko".into(), ..Default::default() };
+    openecraft_core::families::define(&mut odd, family).unwrap();
+    openecraft_core::families::own_bodies(&mut odd, "odd.socket").unwrap()[0].when = vec!["lid".into()];
     all.push(("demo with what no example has".into(), odd));
     all
 }
