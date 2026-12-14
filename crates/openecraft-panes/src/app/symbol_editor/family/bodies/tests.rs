@@ -518,3 +518,13 @@ fn a_new_body_is_placed_at_the_zero_point() {
     let k = apply_at(&mut list, &BodyOp::Duplicate(i), Some(i), [99.0; 3]).unwrap();
     assert_eq!(list[k].at, [12.0, -4.0, 30.0]);
 }
+
+#[test]
+fn a_body_goes_into_a_group_and_out_of_it_by_its_menu() {
+    // Review R46.10: right click › Into group.
+    let mut list = vec![Body::new(Shape::Box { size: [1.0; 3] })];
+    assert_eq!(apply(&mut list, &BodyOp::IntoGroup(0, "g1".into()), None), Some(0));
+    assert_eq!(list[0].group, "g1");
+    apply(&mut list, &BodyOp::IntoGroup(0, String::new()), Some(0));
+    assert!(list[0].group.is_empty());
+}

@@ -48,6 +48,8 @@ pub enum BodyOp {
     Mirror(usize),
     /// A new group of the user (review R43.13) with the body in it.
     Group(usize),
+    /// Into the group of this key (review R46.10; empty: out of its group).
+    IntoGroup(usize, String),
 }
 
 /// How often `b` is there.
@@ -164,6 +166,10 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
                     b.at[0] = -b.at[0];
                 }
             }
+            Some(i)
+        }
+        BodyOp::IntoGroup(i, ref g) if i < bodies.len() => {
+            bodies[i].group.clone_from(g);
             Some(i)
         }
         _ => chosen,
@@ -469,8 +475,9 @@ pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) -> egui::Response {
 }
 
 /// The menu of body `i` in the structure and on the model (review R44.8): what the ribbon
-/// does with it; gives what was chosen.
-pub fn body_menu(ui: &mut egui::Ui, i: usize) -> Option<BodyOp> {
+/// does with it, and Into group › with the groups of the family `groups` (key, name) and a
+/// new one (review R46.10); gives what was chosen.
+pub fn body_menu(ui: &mut egui::Ui, i: usize, groups: &[(String, String)], group: &str) -> Option<BodyOp> {
     let mut out = None;
     for (icon, text, op) in [
         (Icon::Copy, tr("Duplicate"), BodyOp::Duplicate(i)),
@@ -479,13 +486,29 @@ pub fn body_menu(ui: &mut egui::Ui, i: usize) -> Option<BodyOp> {
         (Icon::Mirror, tr("Mirror"), BodyOp::Mirror(i)),
         (Icon::ChevronUp, tr("Move up"), BodyOp::Move(i, true)),
         (Icon::ChevronDown, tr("Move down"), BodyOp::Move(i, false)),
-        (Icon::StructureBox, tr("Group"), BodyOp::Group(i)),
     ] {
         if icons::text_button(ui, icon, &text).clicked() {
             out = Some(op);
             ui.close();
         }
     }
+    ui.separator();
+    ui.menu_button(tr("Into group"), |ui| {
+        for (k, name) in groups {
+            if ui.selectable_label(group == k, name).clicked() {
+                out = Some(BodyOp::IntoGroup(i, k.clone()));
+                ui.close();
+            }
+        }
+        if !group.is_empty() && ui.button(tr("Out of the group")).clicked() {
+            out = Some(BodyOp::IntoGroup(i, String::new()));
+            ui.close();
+        }
+        if icons::text_button(ui, Icon::Plus, &tr("New group")).on_hover_text(tr("A new group with this body in it, seen while the value edited is chosen")).clicked() {
+            out = Some(BodyOp::Group(i));
+            ui.close();
+        }
+    }).response.on_hover_text(tr("A group keeps bodies together: they are seen under its condition and listed under its name"));
     out
 }
 
@@ -661,7 +684,7 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
                 filter = x;
             }
         }
-        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A group of bodies seen while the value edited is chosen (always over the base form); the body chosen goes into it")).clicked() {
+        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A new group of bodies seen while the value edited is chosen (always over the base form): the body chosen goes into it, further ones by their right click › Into group")).clicked() {
             if let Some(f) = families::get(prj, key) {
                 let mut own = families::editable(f);
                 let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
@@ -780,6 +803,10 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                 });
             }
             ui.separator();
+            // An empty group says how bodies come into it (review R46.10).
+            if group.is_some() && list.is_empty() {
+                ui.add(egui::Label::new(RichText::new(tr("Empty: right click a body › Into group, or choose a body and Arrange › Group")).weak().italics()).wrap());
+            }
             for i in list {
                 let b = &bodies[i];
                 let icon = match b.shape {
@@ -807,7 +834,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), (ch
                 });
                 let r = egui::InnerResponse { inner: r.inner.on_hover_text(kind_text(b)), response: r.response };
                 r.inner.context_menu(|ui| {
-                    if let Some(op) = body_menu(ui, i) {
+                    let named: Vec<(String, String)> = family_groups.iter().map(|(_, g)| (g.key.clone(), families::translated(&g.name))).collect();
+                    if let Some(op) = body_menu(ui, i, &named, &b.group) {
                         ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
                     }
                 });
