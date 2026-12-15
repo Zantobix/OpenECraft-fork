@@ -109,6 +109,24 @@ pub fn is_arc(pts: &[P]) -> bool {
         })
 }
 
+/// Whether the points `pts` of a curve lie on one circle (an arc drawn with the tool Arc,
+/// review R48 M17: named so, not a free curve): three or more, all as far from the centre
+/// of the circle through the first, middle and last one.
+pub fn on_one_circle(pts: &[P]) -> bool {
+    if pts.len() < 3 {
+        return false;
+    }
+    let (a, b, c) = (pts[0], pts[pts.len() / 2], pts[pts.len() - 1]);
+    let d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if d.abs() < 1e-6 {
+        return false;
+    }
+    let sq = |q: P| q.x * q.x + q.y * q.y;
+    let m = P { x: (sq(a) * (b.y - c.y) + sq(b) * (c.y - a.y) + sq(c) * (a.y - b.y)) / d, y: (sq(a) * (c.x - b.x) + sq(b) * (a.x - c.x) + sq(c) * (b.x - a.x)) / d };
+    let r = (a - m).len();
+    pts.iter().all(|q| ((*q - m).len() - r).abs() <= 0.02 * r.max(0.1))
+}
+
 /// A polyline of `prim` that is an arc (see [`is_arc`]) as a curve with round points;
 /// none for anything else.
 pub fn rounded(prim: &Prim) -> Option<Prim> {

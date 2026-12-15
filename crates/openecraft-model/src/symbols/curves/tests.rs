@@ -24,3 +24,12 @@ fn a_point_turns_round_and_back_to_a_corner() {
     toggle_round(&mut c, 1);
     assert!(matches!(&c, Prim::Curve { handles, .. } if handles[1] == [p(3.0, 3.0); 2]));
 }
+
+#[test]
+fn an_arc_drawn_as_a_curve_is_known_as_an_arc() {
+    // Review R48 M17: the tool Arc made a "free curve".
+    let arc = crate::symlib::selection::arc_through(P { x: 0.0, y: 0.0 }, P { x: 10.0, y: 0.0 }, P { x: 5.0, y: 4.0 }, 5.0).unwrap();
+    let Some(Prim::Curve { pts, .. }) = rounded(&Prim::Poly { pts: arc, closed: false, fill: false }) else { panic!("no curve") };
+    assert!(on_one_circle(&pts));
+    assert!(!on_one_circle(&[P { x: 0.0, y: 0.0 }, P { x: 5.0, y: 5.0 }, P { x: 6.0, y: 5.0 }, P { x: 10.0, y: 0.0 }]));
+}

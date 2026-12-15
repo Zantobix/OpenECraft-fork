@@ -1180,6 +1180,10 @@ impl App {
                                     if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only) {
                                         se.body = Some(i);
                                         se.connection = None;
+                                        // Review R48 M22: the menu opens with the first right click.
+                                        if let Some(r) = view.response.as_ref().filter(|r| !r.secondary_clicked()) {
+                                            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(r));
+                                        }
                                     }
                                 }
                                 if let (Some(r), Some(k), Some(i)) = (view.response.as_ref(), family_key.as_deref(), se.body) {
