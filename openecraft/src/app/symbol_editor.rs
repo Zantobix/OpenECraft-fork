@@ -1021,8 +1021,32 @@ impl App {
                                         }
                                     }
                                 }
+                                // Ctrl + C, X, V copy, cut and paste the body chosen (review R48.19).
+                                if let (false, Some(k)) = (ui.ctx().text_edit_focused(), family_key.as_deref()) {
+                                    let clip = egui::Id::unique(bodies::BODY_CLIP);
+                                    let (copy, cut, paste) = ui.input(|i| {
+                                        let ev = |e: fn(&egui::Event) -> bool| i.events.iter().any(e);
+                                        (
+                                            ev(|e| matches!(e, egui::Event::Copy)) || openecraft_panes::app::symbol_editor::command_key(i, egui::Key::C, false),
+                                            ev(|e| matches!(e, egui::Event::Cut)) || openecraft_panes::app::symbol_editor::command_key(i, egui::Key::X, false),
+                                            ev(|e| matches!(e, egui::Event::Paste(_))) || openecraft_panes::app::symbol_editor::command_key(i, egui::Key::V, false),
+                                        )
+                                    });
+                                    if let Some(b) = se.body.and_then(|i| families::bodies_of(prj, k).get(i).cloned()).filter(|_| copy || cut) {
+                                        ui.ctx().data_mut(|d| d.insert_temp(clip, b));
+                                        // Cut as Del: of its own list, or left out with the value edited.
+                                        if let Some(own) = se.body.filter(|_| cut).and_then(|i| bodies::deleted(prj, k, &se.row, i)) {
+                                            edits.push(Edit::Family(Box::new(own)));
+                                            se.body = None;
+                                        }
+                                    } else if paste {
+                                        if let Some(b) = ui.ctx().data(|d| d.get_temp::<openecraft_core::parts::bodies::Body>(clip)) {
+                                            se.body_op = Some(bodies::BodyOp::Paste(Box::new(b)));
+                                        }
+                                    }
+                                }
                                 // The tools of the 3D view by their keys (R36.9).
-                                if !ui.ctx().text_edit_focused() {
+                                if !ui.ctx().text_edit_focused() && !ui.input(|i| i.modifiers.command) {
                                     let (v, m) = ui.input(|i| (i.key_pressed(egui::Key::V) || i.key_pressed(egui::Key::Escape), i.key_pressed(egui::Key::M)));
                                     se.moving = tool_after_key(se.moving, v, m);
                                     if v || m {

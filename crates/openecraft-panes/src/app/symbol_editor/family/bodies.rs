@@ -63,6 +63,19 @@ pub enum BodyOp {
     ChangeWith(usize, String),
     /// Every body of the group of this key repeated so (its menu, O43).
     RepeatGroup(String, Repeat),
+    /// A body copied with Ctrl + C or X (review R48.19) inserted after the chosen one.
+    Paste(Box<Body>),
+}
+
+/// Where the body copied in the 3D view is kept (review R48.19).
+pub const BODY_CLIP: &str = "symed_body_clip";
+
+/// The body `b` as pasted while `when` is edited: a value's alone, once (as a copy, R48.15).
+pub fn pasted(b: &Body, when: &[String]) -> Body {
+    if when.is_empty() {
+        return Body { id: String::new(), ..b.clone() };
+    }
+    Body { when: when.to_vec(), repeat: String::new(), grow: String::new(), shift: String::new(), steps: Default::default(), step: [0.0; 3], changes: Vec::new(), id: String::new(), ..b.clone() }
 }
 
 /// The row a menu asked to edit next (Change with a value), for the editor.
@@ -124,6 +137,11 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             let b = Body { when: when.clone(), repeat: String::new(), grow: String::new(), shift: String::new(), steps: Default::default(), step: [0.0; 3], changes: Vec::new(), id: String::new(), ..bodies[i].clone() };
             bodies.insert(i + 1, b);
             Some(i + 1)
+        }
+        BodyOp::Paste(ref b) => {
+            let at = chosen.map_or(bodies.len(), |i| (i + 1).min(bodies.len()));
+            bodies.insert(at, (**b).clone());
+            Some(at)
         }
         BodyOp::Join(i, join) if i < bodies.len() => {
             bodies[i].join = join;
@@ -924,6 +942,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
             BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
             // Review R48.15: a copy made in a value is that value's (not repeated per piece).
             BodyOp::Duplicate(i) if matches!(row, Row::Option(_)) => BodyOp::DuplicateWhen(*i, condition_of_row(row)),
+            BodyOp::Paste(b) if matches!(row, Row::Option(_)) => BodyOp::Paste(Box::new(pasted(b, &condition_of_row(row)))),
+            BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &[]))),
             other => other.clone(),
         };
         if let BodyOp::Group(i) = op {

@@ -738,3 +738,18 @@ fn a_body_repeated_per_piece_joins_the_bodies_side_by_side() {
     apply(&mut alone, &BodyOp::Repeat(0, Repeat::PerCount), Some(0));
     assert_eq!(alone[0].step[0], 50.0);
 }
+
+#[test]
+fn a_body_copied_is_pasted_after_the_chosen_one_and_in_a_value_is_that_values() {
+    // Review R48.19: Ctrl + C, X, V in the 3D view.
+    let a = Body { name: "A".into(), repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0, 1.0, 1.0] }) };
+    let mut list = vec![a.clone(), Body { name: "B".into(), ..a.clone() }];
+    assert_eq!(apply(&mut list, &BodyOp::Paste(Box::new(pasted(&a, &[]))), Some(0)), Some(1));
+    assert_eq!(list.len(), 3);
+    assert_eq!(list[1].name, "A");
+    assert_eq!(list[1].repeat, "count");
+    let p = pasted(&a, &["lid".to_string()]);
+    assert_eq!(p.when, vec!["lid".to_string()]);
+    assert!(p.repeat.is_empty(), "a value's alone, not repeated per piece");
+    assert_eq!(apply(&mut list, &BodyOp::Paste(Box::new(p)), None), Some(3));
+}
