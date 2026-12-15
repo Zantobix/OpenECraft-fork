@@ -39,6 +39,9 @@ pub enum BodyOp {
     /// One place up (`true`, drawn later) or down.
     Move(usize, bool),
     Duplicate(usize),
+    /// A copy made while a value is edited (review R48.15): that value's alone, once, without
+    /// the changes of other values, so that it is not repeated per piece with the original.
+    DuplicateWhen(usize, Vec<String>),
     /// How the body is joined to the ones before it.
     Join(usize, Join),
     Repeat(usize, Repeat),
@@ -110,6 +113,12 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         }
         BodyOp::Duplicate(i) if i < bodies.len() => {
             let b = bodies[i].clone();
+            bodies.insert(i + 1, b);
+            Some(i + 1)
+        }
+        BodyOp::DuplicateWhen(i, ref when) if i < bodies.len() && when.is_empty() => apply(bodies, &BodyOp::Duplicate(i), chosen),
+        BodyOp::DuplicateWhen(i, ref when) if i < bodies.len() => {
+            let b = Body { when: when.clone(), repeat: String::new(), grow: String::new(), shift: String::new(), steps: Default::default(), step: [0.0; 3], changes: Vec::new(), id: String::new(), ..bodies[i].clone() };
             bodies.insert(i + 1, b);
             Some(i + 1)
         }
@@ -897,6 +906,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
     if let Some(op) = &op {
         let op = match op {
             BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
+            // Review R48.15: a copy made in a value is that value's (not repeated per piece).
+            BodyOp::Duplicate(i) if matches!(row, Row::Option(_)) => BodyOp::DuplicateWhen(*i, condition_of_row(row)),
             other => other.clone(),
         };
         if let BodyOp::Group(i) = op {

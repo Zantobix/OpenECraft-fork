@@ -686,3 +686,21 @@ fn a_condition_of_two_values_of_one_parameter_is_never_true_and_offered_as_eithe
     assert_eq!(never_true(&prj, k, &when), None);
     assert_eq!(never_true(&prj, k, &["ip44".into(), "spd".into()]), None);
 }
+
+#[test]
+fn a_copy_made_in_a_value_is_that_values_alone_and_not_repeated_per_piece() {
+    // Review R48.15 (R47.13 again): a surge protection module made by duplicating the frame
+    // repeated per piece while SPD is edited was repeated with it and widened each piece.
+    let mut list = vec![Body { name: "Frame".into(), repeat: "count".into(), steps: ["piece".into(), String::new(), String::new()], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }];
+    let j = apply(&mut list, &BodyOp::DuplicateWhen(0, vec!["spd".into()]), Some(0)).unwrap();
+    list[j].at[0] = 90.0;
+    assert_eq!((list[j].when.clone(), list[j].repeat.as_str(), repeat_of(&list[j])), (vec!["spd".to_string()], "", Repeat::Once));
+    let values = openecraft_parts::bodies::Values::from([("count".to_string(), 3.0), ("spd".to_string(), 1.0)]);
+    assert_eq!(openecraft_parts::bodies::piece_size(&list, &values)[0], 80.0);
+    let mesh = openecraft_parts::bodies::mesh(&list, &values);
+    let (lo, hi) = mesh.bounds();
+    assert_eq!((lo[0], hi[0]), (0.0, 240.0), "three frames side by side, the module over the second one");
+    // Without a value edited a copy stays a copy.
+    assert_eq!(apply(&mut list, &BodyOp::DuplicateWhen(0, Vec::new()), Some(0)), Some(1));
+    assert_eq!(list[1].repeat, "count");
+}
