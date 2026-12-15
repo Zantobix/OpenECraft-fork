@@ -47,6 +47,7 @@ Barrier	Abdeckung	Barrière	Barrera
 Below	Unterhalb	En dessous	Abajo
 Bill of materials	Stückliste	Nomenclature	Lista de materiales
 Block of the drawing that holds the title block (default: the drawing itself)	Block der Zeichnung, der das Schriftfeld enthält (Vorgabe: die Zeichnung selbst)	Bloc du dessin qui contient le cartouche (par défaut : le dessin lui-même)	Bloque del dibujo que contiene el cajetín (por defecto: el propio dibujo)
+Body {}	Körper {}	Corps {}	Cuerpo {}
 Bold	Fett	Gras	Negrita
 Bottom	Boden	Fond	Fondo
 Bottom with removable gland plate	Boden mit abnehmbarer Flanschplatte	Fond avec plaque passe-câbles amovible	Fondo con placa pasacables desmontable
@@ -178,6 +179,7 @@ Device connection box three-phase	Geräteanschlussdose dreiphasig	Boîte de racc
 Device connection point	Geräteanschlusspunkt	Point de connexion d'appareil	Punto de conexión del dispositivo
 Device description	Gerätebeschreibung	Description d'appareil	Descripción de dispositivo
 Device families	Gerätefamilien	Familles d'appareils	Familias de dispositivos
+Device family {} has no body {}	Die Gerätefamilie {} hat keinen Körper {}	La famille d'appareils {} n'a pas de corps {}	La familia de dispositivos {} no tiene el cuerpo {}
 Device family {} has no parameter {}	Die Gerätefamilie {} hat keinen Parameter {}	La famille d'appareils {} n'a pas de paramètre {}	La familia de dispositivos {} no tiene el parámetro {}
 Device family {} has no variant {}	Gerätefamilie {} hat keine Variante {}	La famille d'appareils {} n'a pas de variante {}	La familia de dispositivos {} no tiene la variante {}
 Device tag	Betriebsmittelkennzeichen	Repère d'appareil	Designación de dispositivo
@@ -447,6 +449,7 @@ No circuits found	Keine Stromkreise gefunden	Aucun circuit trouvé	No se encontr
 No connection point {}	Kein Anschlusspunkt {}	Pas de point de connexion {}	No hay punto de conexión {}
 No device {}	Kein Betriebsmittel {}	Aucun appareil {}	No existe el equipo {}
 No enclosure {}	Kein Gehäuse {}	Aucune armoire {}	No hay armario {}
+No group {}	Keine Gruppe {}	Aucun groupe {}	Ningún grupo {}
 No harness {}	Kein Kabelbaum {}	Aucun faisceau {}	Ningún mazo {}
 No item with id {}	Kein Element mit der ID {}	Aucun élément avec l'ID {}	Ningún elemento con el ID {}
 No items to save in {}	Keine Elemente zum Speichern in {}	Aucun élément à enregistrer dans {}	Ningún elemento que guardar en {}

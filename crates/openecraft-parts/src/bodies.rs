@@ -110,12 +110,17 @@ pub struct Body {
     /// body too: the values hold `group:<key>` as 0 while it does not. Empty: none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub group: String,
+    /// Rules on its settings (review R48, level Expert): visible, colour, place, size,
+    /// raise, repeat; the most exact one that holds wins over the value above and the
+    /// changes of the values (`crate::rules`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<crate::rules::Rule>,
 }
 
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new() }
+        Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new(), rules: Vec::new() }
     }
 
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
@@ -237,7 +242,38 @@ impl Body {
     /// holds and sets it (review R39.5), the changes themselves left out.
     pub fn applied(&self, values: &Values) -> Body {
         let held: Vec<&BodyChange> = self.changes.iter().filter(|c| holds(&c.when, values)).collect();
-        self.with(&held)
+        let mut out = self.with(&held);
+        if self.rules.is_empty() {
+            return out;
+        }
+        // A rule wins over a change of a value where it is at least as exact (F-R48.1).
+        use crate::rules::{self as r, Rule};
+        let exact = |c: Option<&&BodyChange>| c.map_or(0, |c| change_exactness(&c.when, values));
+        let wins = |rule: Option<&Rule>, change: Option<&&BodyChange>| rule.is_some_and(|x| change.is_none() || r::exactness(&x.when, values) >= exact(change));
+        if let Some(x) = r::applying(&self.rules, r::COLOR, None, values) {
+            if wins(Some(x), held.iter().find(|c| c.color.is_some())) {
+                out.color = r::color(&x.value).unwrap_or(out.color);
+            }
+        }
+        let at_change = held.iter().find(|c| c.at.is_some());
+        for k in 0..3 {
+            if wins(r::applying(&self.rules, r::AT, Some(k), values), at_change) {
+                out.at[k] = r::number(&self.rules, r::AT, Some(k), values, out.at[k]);
+            }
+        }
+        let size_change = held.iter().find(|c| c.size.is_some());
+        if (0..3).any(|k| wins(r::applying(&self.rules, r::SIZE, Some(k), values), size_change)) {
+            let now = out.size();
+            out.set_size(std::array::from_fn(|k| if wins(r::applying(&self.rules, r::SIZE, Some(k), values), size_change) { r::number(&self.rules, r::SIZE, Some(k), values, now[k]) } else { now[k] }));
+        }
+        if let Some(x) = r::applying(&self.rules, r::RAISE, None, values) {
+            out.raise = x.value.clone();
+        }
+        if let Some(x) = r::applying(&self.rules, r::REPEAT, None, values) {
+            out.repeat = x.value.clone();
+        }
+        out.rules = self.rules.clone();
+        out
     }
 
     /// The body with the change of value `key` alone applied (what it looks like while
@@ -327,7 +363,17 @@ pub fn group_value(key: &str) -> String {
 /// Whether body `b` is there for `values`: its condition holds and that of its group (a
 /// group the values say nothing of holds).
 pub fn present(b: &Body, values: &Values) -> bool {
-    holds(&b.when, values) && (b.group.is_empty() || values.get(&group_value(&b.group)).is_none_or(|v| *v != 0.0))
+    let base = holds(&b.when, values) && (b.group.is_empty() || values.get(&group_value(&b.group)).is_none_or(|v| *v != 0.0));
+    if b.rules.is_empty() {
+        return base;
+    }
+    crate::rules::flag(&b.rules, crate::rules::VISIBLE, values, base)
+}
+
+/// How exact the condition of a change of a value is (as a rule, F-R48.1): the terms it
+/// has, `a|b` one.
+fn change_exactness(when: &[String], _values: &Values) -> usize {
+    when.iter().filter(|t| !t.trim().is_empty()).count()
 }
 
 /// Whether condition `when` holds for `values` (a term `ip44|ip55`: one of them).
@@ -354,6 +400,12 @@ fn term(t: &str, values: &Values) -> bool {
 /// The value of a sum such as `count-1`, `count+spd` or `28*surface` (unknown names are
 /// 0); empty: 0.
 pub fn number(expr: &str, values: &Values) -> f32 {
+    if let Some(n) = crate::expr::number(expr, values) {
+        return n as f32;
+    }
+    if expr.trim().is_empty() {
+        return 0.0;
+    }
     let mut total = 0.0;
     let mut sign = 1.0;
     let mut term = String::new();

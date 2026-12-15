@@ -612,6 +612,8 @@ pub struct SymbolDef {
     pub bounds: R,
     /// Graphics of the variants and options of a device family over `prims` ([`layers`]).
     pub layers: Vec<SymbolLayer>,
+    /// Rules on its elements (review R48, level Expert).
+    pub rules: layers::ElementRules,
     /// On an installation plan the origin is the point on the wall (review R40.1); without
     /// it (the symbols of the library, older drawings) the symbol stands
     /// [`WALL_SETBACK`] mm from the wall, its top towards it.
@@ -679,7 +681,7 @@ impl Prim {
 impl SymbolDef {
     /// The graphics drawn for a variant and options of a device family.
     pub fn visible_prims(&self, variant: &str, options: &[String]) -> std::borrow::Cow<'_, [Prim]> {
-        layers::prims(&self.prims, &self.layers, variant, options)
+        layers::prims_ruled(&self.prims, &self.layers, variant, options, &self.rules)
     }
 
     /// The connection points of a terminal on its external (top, `false`) or internal
@@ -964,6 +966,7 @@ impl Def {
             show_pin_labels: self.show_pin_labels,
             bounds,
             layers: Vec::new(),
+            rules: Default::default(),
             wall_origin: false,
         }
     }

@@ -872,7 +872,7 @@ fn the_condition_of_a_group_of_bodies_holds_for_all_its_bodies() {
     let n = bodies.len();
     bodies.iter_mut().take(2).for_each(|b| b.group = "cover".into());
     f.bodies = Some(bodies);
-    f.groups.push(BodyGroup { key: "cover".into(), name: "Cover".into(), when: opts(&["ip55"]), parent: String::new() });
+    f.groups.push(BodyGroup { key: "cover".into(), name: "Cover".into(), when: opts(&["ip55"]), parent: String::new(), rules: Vec::new() });
     define(&mut prj, f).unwrap();
     let plain = FamilyChoice { family: key.clone(), variant: "1".into(), ..Default::default() };
     let ip55 = FamilyChoice { options: opts(&["ip55"]), ..plain.clone() };

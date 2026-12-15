@@ -94,6 +94,9 @@ pub struct UserSymbol {
     /// Graphics of the variants and options of a device family over `prims`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<SymbolLayer>,
+    /// Rules on its elements (review R48, level Expert).
+    #[serde(skip_serializing_if = "crate::symbols::layers::ElementRules::is_empty")]
+    pub rules: crate::symbols::layers::ElementRules,
     /// An installation plan symbol whose origin (zero point) is the point on the wall
     /// (review R40.1); its connection points are where the lines of the plan end. Older
     /// drawings without it stand `symbols::WALL_SETBACK` mm from the wall.

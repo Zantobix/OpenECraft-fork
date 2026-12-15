@@ -698,10 +698,97 @@ pub fn per_count(l: &SymbolLayer, n: u32) -> SymbolLayer {
     out
 }
 
+/// Rules on the elements of a drawing (review R48, level Expert): visible, moved, its text,
+/// with the names of the values the conditions read.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ElementRules {
+    /// What the keys of the variants and options are called in the conditions: `Name=Value`
+    /// of a choice (`Schutzart=IP44`), the name of a yes / no parameter (`USB`).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub names: std::collections::BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub list: Vec<ElementRule>,
+}
+
+impl ElementRules {
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
+    /// The values the conditions see for a variant and options: those of the layers
+    /// ([`values_of`]) and the names of [`ElementRules::names`].
+    pub fn values(&self, layers: &[SymbolLayer], variant: &str, options: &[String]) -> openecraft_parts::bodies::Values {
+        let mut v = values_of(layers, variant, options);
+        for (key, name) in &self.names {
+            let on = if key == variant || options.contains(key) { 1.0 } else { 0.0 };
+            let e = v.entry(name.clone()).or_insert(0.0);
+            *e = e.max(on);
+        }
+        v
+    }
+
+    /// The rules of element `e`.
+    pub fn of<'a>(&'a self, e: &Element) -> Vec<&'a openecraft_parts::rules::Rule> {
+        self.list.iter().filter(|r| r.element.same(e)).map(|r| &r.rule).collect()
+    }
+}
+
+/// A rule on an element of a drawing.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ElementRule {
+    pub element: Element,
+    #[serde(flatten)]
+    pub rule: openecraft_parts::rules::Rule,
+}
+
+/// Element `q` as rules `rules` make it for `values`: `None` where a rule on `visible` hides
+/// it; moved by `shift` (`x; y`); a text by `text` (with `{…}` filled in).
+pub fn ruled(q: &Prim, rules: &[openecraft_parts::rules::Rule], values: &openecraft_parts::bodies::Values) -> Option<Prim> {
+    use openecraft_parts::rules as r;
+    if !r::flag(rules, r::VISIBLE, values, true) {
+        return None;
+    }
+    let mut out = q.clone();
+    let d = P { x: r::number(rules, r::SHIFT, Some(0), values, 0.0), y: r::number(rules, r::SHIFT, Some(1), values, 0.0) };
+    if d.x != 0.0 || d.y != 0.0 {
+        out = map_points(&out, &|p| p + d);
+    }
+    if let Prim::Text { text, .. } = &mut out {
+        if r::applying(rules, r::TEXT, None, values).is_some() {
+            *text = r::text(rules, r::TEXT, values, text);
+        }
+    }
+    Some(out)
+}
+
 /// The graphics drawn for a variant and options: the common ones and the visible layers,
 /// without what the chosen options hide.
 pub fn prims<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, options: &[String]) -> Cow<'a, [Prim]> {
+    prims_ruled(base, layers, variant, options, &ElementRules::default())
+}
+
+/// [`prims`] with the rules on the elements applied (review R48).
+pub fn prims_ruled<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, options: &[String], rules: &ElementRules) -> Cow<'a, [Prim]> {
     let shown = visible(layers, variant, options);
+    if !rules.is_empty() {
+        let values = rules.values(layers, variant, options);
+        let all = if shown.is_empty() { base.iter().enumerate().map(|(index, q)| (Some(Element { layer: String::new(), id: String::new(), index }), Cow::Borrowed(q))).collect() } else { gather(base, layers, &shown, None) };
+        let n = count(variant).map(|n| n.to_string());
+        return Cow::Owned(
+            all.into_iter()
+                .filter_map(|(e, q)| {
+                    let mine = e.as_ref().map(|e| rules.of(e)).unwrap_or_default();
+                    let mut q = if mine.is_empty() { q.into_owned() } else { ruled(&q, &mine.into_iter().cloned().collect::<Vec<_>>(), &values)? };
+                    if let (Prim::Text { text, .. }, Some(n)) = (&mut q, &n) {
+                        *text = text.replace(COUNT_TEXT, n);
+                    }
+                    Some(q)
+                })
+                .collect(),
+        );
+    }
     if shown.is_empty() {
         return Cow::Borrowed(base);
     }

@@ -1,0 +1,328 @@
+//! The rules of a device family (review R48, level Expert): every setting of a body, a
+//! connection, a group of bodies and an element of a drawing can have rules "when
+//! condition → value" (`openecraft_parts::rules`). Here: where they are, how they are set
+//! and listed, the values their conditions read, the hints on them, and how the layers of
+//! Advanced are read as rules.
+
+use super::drawings::{self, Drawing};
+use super::{body_values, bodies_of, body_groups, connections_of, parameters, ParamKind, COUNT_PARAMETER, PRODUCT_PARAMETER, VARIANT_PARAMETER};
+use crate::model::families::FamilyChoice;
+use crate::model::Project;
+use crate::symbols::layers::{Element, ElementRule};
+use openecraft_i18n::tr_fmt;
+use openecraft_parts::bodies::Values;
+use openecraft_parts::rules::{self, Rule};
+
+/// What a rule is on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Target {
+    /// Body `i` of the 3D model.
+    Body(usize),
+    /// Connection `i`.
+    Connection(usize),
+    /// The group of bodies of this key.
+    Group(String),
+    /// An element of a drawing.
+    Element(Drawing, Element),
+}
+
+/// The settings a rule can be put on for each kind of target.
+pub fn fields(t: &Target) -> &'static [&'static str] {
+    match t {
+        Target::Body(_) => &[rules::VISIBLE, rules::COLOR, rules::AT, rules::SIZE, rules::RAISE, rules::REPEAT],
+        Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT],
+        Target::Group(_) => &[rules::VISIBLE],
+        Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::TEXT],
+    }
+}
+
+/// The values of the parameters a device of family `key` starts with, with every name
+/// the conditions can read (the domain of the hints).
+pub fn domain(prj: &Project, key: &str) -> Values {
+    body_values(prj, &super::initial(prj, key))
+}
+
+/// The values the rules of family `key` see for `choice`.
+pub fn values(prj: &Project, choice: &FamilyChoice) -> Values {
+    body_values(prj, choice)
+}
+
+/// What the keys of the variants and options of family `key` are called in the conditions
+/// (`ElementRules::names` of its drawings): `Name=Value` of a choice, the name of a yes / no
+/// parameter.
+pub fn names(prj: &Project, key: &str) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    for p in parameters(prj, key) {
+        match &p.kind {
+            ParamKind::Choice { values } if p.key != PRODUCT_PARAMETER => {
+                for (k, n) in values.iter().filter(|(k, _)| !k.is_empty()) {
+                    out.insert(k.clone(), format!("{}={}", p.name, n));
+                }
+            }
+            ParamKind::Bool => {
+                out.insert(p.key.clone(), p.name.clone());
+            }
+            _ => {}
+        }
+    }
+    let _ = (COUNT_PARAMETER, VARIANT_PARAMETER);
+    out
+}
+
+/// The rules on target `t` of family `key`.
+pub fn of(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
+    match t {
+        Target::Body(i) => bodies_of(prj, key).get(*i).map(|b| b.rules.clone()).unwrap_or_default(),
+        Target::Connection(i) => connections_of(prj, key).get(*i).map(|c| c.rules.clone()).unwrap_or_default(),
+        Target::Group(g) => body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).map(|(_, x)| x.rules.clone()).unwrap_or_default(),
+        Target::Element(d, e) => drawings::stored(prj, &drawings::drawing_of(prj, key, *d)).map(|u| u.rules.of(e).into_iter().cloned().collect()).unwrap_or_default(),
+    }
+}
+
+/// Puts rule `rule` on target `t` of family `key`: in place of rule `index` of its rules
+/// (counted among all its rules) or, without one, after the last; `None` takes rule `index`
+/// away. A rule whose condition cannot be read is refused with the message.
+pub fn set(prj: &mut Project, key: &str, t: &Target, index: Option<usize>, rule: Option<Rule>) -> Result<(), String> {
+    if let Some(r) = &rule {
+        if !fields(t).contains(&r.field.as_str()) {
+            return Err(tr_fmt!("No rule can be put on {}", r.field));
+        }
+        if !r.when.trim().is_empty() {
+            if let Err(e) = openecraft_parts::expr::parse(&r.when) {
+                return Err(message(&e));
+            }
+        }
+    }
+    let edit = |list: &mut Vec<Rule>| -> Result<(), String> {
+        match (index, rule.clone()) {
+            (Some(i), Some(r)) if i < list.len() => list[i] = r,
+            (Some(i), None) if i < list.len() => {
+                list.remove(i);
+            }
+            (None, Some(r)) => list.push(r),
+            (Some(i), _) => return Err(tr_fmt!("There is no rule {}", i)),
+            (None, None) => {}
+        }
+        Ok(())
+    };
+    match t {
+        Target::Body(i) => {
+            let mut list = bodies_of(prj, key);
+            let b = list.get_mut(*i).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, i))?;
+            edit(&mut b.rules)?;
+            super::set_bodies(prj, key, list)
+        }
+        Target::Connection(i) => {
+            let list = super::own_connections(prj, key)?;
+            let c = list.get_mut(*i).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, i))?;
+            edit(&mut c.rules)
+        }
+        Target::Group(g) => {
+            let groups: Vec<_> = body_groups(prj, key).into_iter().map(|(_, x)| x.clone()).collect();
+            let f = drawings::own(prj, key)?;
+            if f.groups.is_empty() {
+                f.groups = groups;
+            }
+            let x = f.groups.iter_mut().find(|x| &x.key == g || &x.name == g).ok_or_else(|| tr_fmt!("No group {}", g))?;
+            edit(&mut x.rules)
+        }
+        Target::Element(d, e) => {
+            let sym = drawings::ensure(prj, key, *d, &|_, _| None)?;
+            let names = names(prj, key);
+            let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+            u.rules.names = names;
+            let mut mine: Vec<Rule> = u.rules.of(e).into_iter().cloned().collect();
+            edit(&mut mine)?;
+            u.rules.list.retain(|r| !r.element.same(e));
+            u.rules.list.extend(mine.into_iter().map(|rule| ElementRule { element: e.clone(), rule }));
+            Ok(())
+        }
+    }
+}
+
+/// The message of an expression that cannot be read, translated.
+pub fn message(e: &openecraft_parts::expr::Error) -> String {
+    let (template, arg) = e.template();
+    let what = if arg.is_empty() { openecraft_i18n::tr(template).to_string() } else { openecraft_i18n::tr(template).replacen("{}", &arg, 1) };
+    tr_fmt!("{} (at character {})", what, e.at + 1)
+}
+
+/// A rule of a family listed (the overview of the rules, review R48, Mock x05).
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct Listed {
+    /// What it is on: `body`, `connection`, `group`, `schematic`, `plan`.
+    pub kind: &'static str,
+    /// The body's or connection's index, the group's key, the element's `layer:index`.
+    pub of: String,
+    /// The name of what it is on.
+    pub name: String,
+    /// Its place among the rules of that target.
+    pub index: usize,
+    pub field: String,
+    pub when: String,
+    pub value: String,
+    /// Its condition holds for the values asked for, and it wins there.
+    pub holds: bool,
+    pub wins: bool,
+    /// The hints on it, translated.
+    pub hints: Vec<String>,
+}
+
+/// Every target of family `key` with rules, with its name.
+pub fn targets(prj: &Project, key: &str) -> Vec<(Target, String)> {
+    let mut out: Vec<(Target, String)> = Vec::new();
+    for (i, b) in bodies_of(prj, key).iter().enumerate() {
+        out.push((Target::Body(i), if b.name.is_empty() { tr_fmt!("Body {}", i + 1) } else { b.name.clone() }));
+    }
+    for (i, c) in connections_of(prj, key).iter().enumerate() {
+        out.push((Target::Connection(i), c.name.clone()));
+    }
+    for (_, g) in body_groups(prj, key) {
+        out.push((Target::Group(g.key.clone()), g.name.clone()));
+    }
+    for d in Drawing::ALL {
+        if let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) {
+            let mut seen: Vec<Element> = Vec::new();
+            for r in &u.rules.list {
+                if !seen.iter().any(|e| e.same(&r.element)) {
+                    seen.push(r.element.clone());
+                    let id = if r.element.id.is_empty() { format!("{}", r.element.index + 1) } else { r.element.id.clone() };
+                    out.push((Target::Element(d, r.element.clone()), id));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Every rule of family `key` with whether it holds and wins for `values`, and the hints on
+/// the rules of each setting (for all values the family can have).
+pub fn list(prj: &Project, key: &str, values: &Values) -> Vec<Listed> {
+    let dom = domain(prj, key);
+    let mut out = Vec::new();
+    for (t, name) in targets(prj, key) {
+        let all = of(prj, key, &t);
+        if all.is_empty() {
+            continue;
+        }
+        let (kind, of) = match &t {
+            Target::Body(i) => ("body", i.to_string()),
+            Target::Connection(i) => ("connection", i.to_string()),
+            Target::Group(g) => ("group", g.clone()),
+            Target::Element(d, e) => (d.suffix(), format!("{}:{}", e.layer, e.index)),
+        };
+        for field in fields(&t) {
+            let mine: Vec<(usize, &Rule)> = all.iter().enumerate().filter(|(_, r)| r.field == *field).collect();
+            if mine.is_empty() {
+                continue;
+            }
+            let list: Vec<&Rule> = mine.iter().map(|(_, r)| *r).collect();
+            let hints = rules::hints(&list, &dom);
+            let whens: Vec<&str> = list.iter().map(|r| r.when.as_str()).collect();
+            let won = rules::winner(&whens, values, values);
+            for (k, (i, r)) in mine.iter().enumerate() {
+                out.push(Listed {
+                    kind,
+                    of: of.clone(),
+                    name: name.clone(),
+                    index: *i,
+                    field: r.field.clone(),
+                    when: r.when.clone(),
+                    value: r.value.clone(),
+                    holds: r.when.trim().is_empty() || openecraft_parts::expr::holds(&r.when, values),
+                    wins: won.is_some_and(|w| w.index == k),
+                    hints: hints.iter().filter_map(|h| hint_text(h, k, &list)).collect(),
+                });
+            }
+        }
+    }
+    out
+}
+
+/// The text of hint `h` for rule `k` of `list`, if it is about it.
+pub fn hint_text(h: &rules::Hint, k: usize, list: &[&Rule]) -> Option<String> {
+    match h {
+        rules::Hint::Invalid(i, e) if *i == k => Some(message(e)),
+        rules::Hint::NeverTrue(i) if *i == k => Some(openecraft_i18n::tr("Never true: no values make the condition hold").to_string()),
+        rules::Hint::NeverWins(i) if *i == k => Some(openecraft_i18n::tr("Never in effect: a more exact rule always holds with it").to_string()),
+        rules::Hint::Tie(i, j) if *i == k || *j == k => Some(tr_fmt!("As exact as the rule \"{}\" and holding with it: the upper one wins", list[if *i == k { *j } else { *i }].when)),
+        _ => None,
+    }
+}
+
+/// The layers of Advanced read as rules (review R48, Mock x08: switched to Expert nothing
+/// is lost): the condition of a body as a rule on `visible`, a change of a body by a value
+/// as rules on its fields; as `Listed` with kind `layer`, not stored.
+pub fn from_layers(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
+    let mut out = Vec::new();
+    let names = names(prj, key);
+    let words = logic_words();
+    let when = |terms: &[String]| -> String {
+        terms
+            .iter()
+            .map(|t| {
+                let one = |x: &str| {
+                    let x = x.trim();
+                    let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
+                    let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{p} = {v}"), None => n.clone() }).unwrap_or_else(|| k.to_string());
+                    if not { format!("{} ({n})", words.2) } else { n }
+                };
+                let alts: Vec<String> = t.split('|').map(one).collect();
+                if alts.len() > 1 { format!("({})", alts.join(&format!(" {} ", words.1))) } else { alts.join("") }
+            })
+            .collect::<Vec<_>>()
+            .join(&format!(" {} ", words.0))
+    };
+    for (i, b) in bodies_of(prj, key).iter().enumerate() {
+        if !b.when.is_empty() {
+            out.push((Target::Body(i), Rule::new(rules::VISIBLE, &when(&b.when), "ja")));
+        }
+        for c in &b.changes {
+            let w = when(&c.when);
+            if let Some(col) = c.color {
+                out.push((Target::Body(i), Rule::new(rules::COLOR, &w, &rules::color_text(col))));
+            }
+            if let Some(at) = c.at {
+                out.push((Target::Body(i), Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2]))));
+            }
+            if let Some(s) = c.size {
+                out.push((Target::Body(i), Rule::new(rules::SIZE, &w, &format!("{}; {}; {}", s[0], s[1], s[2]))));
+            }
+        }
+    }
+    for (i, c) in connections_of(prj, key).iter().enumerate() {
+        if !c.when.is_empty() {
+            out.push((Target::Connection(i), Rule::new(rules::VISIBLE, &when(&c.when), "ja")));
+        }
+        for m in &c.moved {
+            out.push((Target::Connection(i), Rule::new(rules::AT, &when(&m.when), &format!("{}; {}; {}", m.at[0], m.at[1], m.at[2]))));
+        }
+    }
+    out
+}
+
+/// The words of and, or, not in the language of the editor (the expressions read those of
+/// English, German and French, `openecraft_parts::expr`; English for the others).
+pub fn logic_words() -> (&'static str, &'static str, &'static str) {
+    match openecraft_i18n::lang().code() {
+        "de" => ("und", "oder", "nicht"),
+        "fr" => ("et", "ou", "non"),
+        _ => ("and", "or", "not"),
+    }
+}
+
+/// Whether rule `r` can be shown as a layer of Advanced (review R48, F-R48.4): its condition
+/// is one value of one parameter (`Schutzart = IP55`, `IP55`, `USB`); others are shown read
+/// only there.
+pub fn has_layer(r: &Rule, values: &Values) -> bool {
+    let Ok(e) = openecraft_parts::expr::parse(&r.when) else { return false };
+    use openecraft_parts::expr::{Cmp, Expr};
+    match &e {
+        Expr::Name(_) => e.parameters(values).len() == 1,
+        Expr::Cmp(a, Cmp::Eq, b) => matches!((&**a, &**b), (Expr::Name(_), Expr::Name(_) | Expr::Text(_))) && e.parameters(values).len() == 1,
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests;

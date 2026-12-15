@@ -331,11 +331,16 @@ pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
         vs.clear();
     }
     let list = super::connections_of(prj, key);
+    let names = super::rules::names(prj, key);
     let keys: Vec<(Drawing, String)> = Drawing::ALL.iter().map(|w| (*w, own_drawing(prj, key, *w))).filter(|(_, k)| !k.is_empty()).collect();
     for (which, sym) in keys {
         if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
             if counted {
                 flatten_numbers(u);
+            }
+            // The names the conditions of the rules read follow the parameters (review R48).
+            if !u.rules.list.is_empty() {
+                u.rules.names.clone_from(&names);
             }
             sync_layers(&mut u.layers, &vs, &os);
             place_pins(u, which, &list);

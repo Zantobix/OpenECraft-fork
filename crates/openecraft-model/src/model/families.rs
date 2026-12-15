@@ -117,6 +117,10 @@ pub struct DeviceFamily {
     /// the group holds for every body of it (`Body::group`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<BodyGroup>,
+    /// The level the symbol editor shows it at (review R48.5, M23): `basic`, `advanced`,
+    /// `expert`; empty: as far as it needs.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub level: String,
     #[serde(skip)]
     pub builtin: bool,
 }
@@ -156,6 +160,14 @@ pub struct Connection {
     /// any field); the first that holds wins, else `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub moved: Vec<PointAt>,
+    /// Once for each piece of the device (review R48.9), each the width of a piece further
+    /// to the right; its name with `{n}` for the number of the piece (`L{n}`: L1, L2 …),
+    /// else the number put after it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub per_piece: bool,
+    /// Rules on its settings (review R48, level Expert): `visible`, `label`, `at`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<openecraft_parts::rules::Rule>,
 }
 
 /// A point of a connection for some values (review R46.6).
@@ -188,6 +200,9 @@ pub struct BodyGroup {
     /// The group it lies in; empty: none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub parent: String,
+    /// Rules on its settings (review R48, F-R48.10): `visible` for all its bodies.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<openecraft_parts::rules::Rule>,
 }
 
 fn is_zero3(v: &[f32; 3]) -> bool {

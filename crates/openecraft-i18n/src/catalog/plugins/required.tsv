@@ -371,7 +371,6 @@ Device description id of the head (list_device_descriptions)	ID der Gerätebesch
 Device families made and changed step by step as in the symbol editor: settings, parameters, drawings, 3D bodies and connections	Gerätefamilien Schritt für Schritt anlegen und ändern wie im Symboleditor: Einstellungen, Parameter, Zeichnungen, 3D-Körper und Anschlüsse	Familles d'appareils créées et modifiées pas à pas comme dans l'éditeur de symboles : réglages, paramètres, dessins, corps 3D et raccordements	Familias de dispositivos creadas y cambiadas paso a paso como en el editor de símbolos: ajustes, parámetros, dibujos, cuerpos 3D y conexiones
 Device family instead of the part: the part of its variant and options	Gerätefamilie statt des Artikels: der Artikel ihrer Variante und Optionen	Famille d'appareils au lieu de l'article : l'article de sa variante et de ses options	Familia de dispositivos en lugar del artículo: el artículo de su variante y opciones
 Device family key, e.g. socket.schuko	Schlüssel der Gerätefamilie, z. B. socket.schuko	Clé de la famille d'appareils, p. ex. socket.schuko	Clave de la familia de dispositivos, p. ej. socket.schuko
-Device family {} has no body {}	Die Gerätefamilie {} hat keinen Körper {}	La famille d'appareils {} n'a pas de corps {}	La familia de dispositivos {} no tiene el cuerpo {}
 Device family {} has no layer {}	Die Gerätefamilie {} hat keine Ebene {}	La famille d'appareils {} n'a pas de calque {}	La familia de dispositivos {} no tiene la capa {}
 Device family {} has no value {}	Die Gerätefamilie {} hat keinen Wert {}	La famille d'appareils {} n'a pas de valeur {}	La familia de dispositivos {} no tiene el valor {}
 Device family {} is there already	Die Gerätefamilie {} gibt es schon	La famille d'appareils {} existe déjà	La familia de dispositivos {} ya existe
@@ -1093,7 +1092,6 @@ No entry for {} and {}	Kein Eintrag für {} und {}	Aucune entrée pour {} et {}	
 No fixing {}	Keine Befestigung {}	Aucune fixation {}	Ninguna fijación {}
 No freestanding PV array {}	Keine Freiflächenanlage {}	Pas de champ au sol {}	No hay campo sobre suelo {}
 No grid operator profile {}	Kein Netzbetreiberprofil {}	Aucun profil de gestionnaire de réseau {}	Ningún perfil de distribuidora {}
-No group {}	Keine Gruppe {}	Aucun groupe {}	Ningún grupo {}
 No hose {}	Kein Schlauch {}	Aucun flexible {}	No hay manguera {}
 No identifier {} in the project	Kein Kennzeichen {} im Projekt	Aucun identificateur {} dans le projet	No hay ningún identificador {} en el proyecto
 No installation zone {}	Keine Installationszone {}	Pas de zone d'installation {}	No hay zona de instalación {}

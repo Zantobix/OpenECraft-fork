@@ -144,6 +144,7 @@ impl Default for UserSymbol {
             directed_junction: false,
             bridges: Vec::new(),
             layers: Vec::new(),
+            rules: Default::default(),
             wall_origin: false,
         }
     }
@@ -213,6 +214,7 @@ pub fn to_def(u: &UserSymbol) -> SymbolDef {
         show_pin_labels: u.show_pin_labels,
         bounds: bounds_with_layers(&u.prims, &u.layers, u.pins.iter().map(|x| x.pos)),
         layers: u.layers.clone(),
+        rules: u.rules.clone(),
         wall_origin: u.wall_origin,
     }
 }
@@ -539,6 +541,7 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         directed_junction: def.directed_junction,
         bridges: def.bridges.clone(),
         layers: def.layers.clone(),
+        rules: def.rules.clone(),
         wall_origin: def.wall_origin,
     }
 }

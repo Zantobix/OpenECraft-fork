@@ -33,6 +33,7 @@
 7 · Revisions, review and change requests	7 · Revisionen, Prüfung und Änderungsanträge	7 · Révisions, revue et demandes de modification	7 · Revisiones, revisión y solicitudes de cambio
 8 · Control cabinets in a line-up	8 · Schaltschränke in einer Anreihung	8 · Armoires électriques juxtaposées	8 · Armarios eléctricos en batería
 9 · Electrical room	9 · Elektroraum	9 · Local électrique	9 · Sala eléctrica
+A bracket is not closed	Eine Klammer ist nicht geschlossen	Une parenthèse n'est pas fermée	Un paréntesis no está cerrado
 A building keeps at least one level	Ein Gebäude behält mindestens eine Ebene	Un bâtiment garde au moins un niveau	Un edificio conserva al menos un nivel
 A building needs a name	Ein Gebäude braucht einen Namen	Un bâtiment a besoin d'un nom	Un edificio necesita un nombre
 A compressed stream of the PDF file is damaged	Ein komprimierter Datenstrom der PDF-Datei ist beschädigt	Un flux compressé du fichier PDF est endommagé	Un flujo comprimido del archivo PDF está dañado
@@ -68,6 +69,7 @@ A stair leads up: its upper level must be above the one it starts on	Eine Treppe
 A stair needs a level above the one it starts on	Eine Treppe braucht eine Ebene über der, auf der sie beginnt	Un escalier a besoin d'un niveau au-dessus de celui où il commence	Una escalera necesita un nivel por encima de aquel en el que empieza
 A structure identifier of a report block or of pre-planning names row {}, which the file lacks: set it again	Ein Strukturkennzeichen eines Berichtsblocks oder der Vorplanung nennt die Zeile {}, die in der Datei fehlt: Bitte erneut setzen	Un identifiant de structure d'un bloc de rapport ou de la pré-planification désigne la ligne {}, absente du fichier : à redéfinir	Un identificador de estructura de un bloque de informe o de la planificación previa nombra la fila {}, que falta en el archivo: vuelva a definirlo
 A symbol shows a tag other than the name of its device	Ein Symbol zeigt ein anderes Kennzeichen als der Name seines Betriebsmittels	Un symbole affiche un repère autre que le nom de son appareil	Un símbolo muestra una designación distinta del nombre de su aparato
+A text in quotes is not closed	Ein Text in Anführungszeichen ist nicht geschlossen	Un texte entre guillemets n'est pas fermé	Un texto entre comillas no está cerrado
 A three-phase motor in both directions with interlocked contactors: power and control circuit sized from the motor power, optional report pages	Ein Drehstrommotor in beiden Drehrichtungen mit verriegelten Schützen: Leistungs- und Steuerstromkreis aus der Motorleistung bemessen, wahlweise Auswertungsseiten	Un moteur triphasé dans les deux sens avec contacteurs verrouillés : circuits de puissance et de commande dimensionnés d'après la puissance du moteur, pages de rapport au choix	Un motor trifásico en ambos sentidos con contactores enclavados: circuito de potencia y de mando dimensionados a partir de la potencia del motor, páginas de informe opcionales
 A three-phase motor started in star and run in delta: power and control circuit sized from the motor power, optional report pages	Ein Drehstrommotor, der in Stern anläuft und in Dreieck läuft: Leistungs- und Steuerstromkreis aus der Motorleistung bemessen, wahlweise Auswertungsseiten	Un moteur triphasé démarré en étoile et fonctionnant en triangle : circuits de puissance et de commande dimensionnés d'après la puissance du moteur, pages de rapport au choix	Un motor trifásico que arranca en estrella y funciona en triángulo: circuito de potencia y de mando dimensionados a partir de la potencia del motor, páginas de informe opcionales
 A three-phase motor switched on directly: power and control circuit sized from the motor power, optional terminal diagram, connection list, device list and bill of materials	Ein direkt eingeschalteter Drehstrommotor: Leistungs- und Steuerstromkreis aus der Motorleistung bemessen, wahlweise Klemmenplan, Verbindungsliste, Betriebsmittelliste und Stückliste	Un moteur triphasé démarré en direct : circuits de puissance et de commande dimensionnés d'après la puissance du moteur, au choix plan de bornes, liste des connexions, liste des appareils et nomenclature	Un motor trifásico arrancado en directo: circuito de potencia y de mando dimensionados a partir de la potencia del motor, opcionalmente esquema de bornes, lista de conexiones, lista de equipos y lista de materiales
@@ -141,6 +143,7 @@ Approvals	Zulassungen	Homologations	Homologaciones
 Approved by	Freigegeben von	Approuvé par	Aprobado por
 Arc fault detection device	Brandschutzschalter (AFDD)	Détecteur d'arc électrique (DDA)	Detector de arco eléctrico (AFDD)
 Arms {} and {}	Arme {} und {}	Bras {} et {}	Brazos {} y {}
+As exact as the rule \"{}\" and holding with it: the upper one wins	Gleich genau wie die Regel „{}“ und gilt mit ihr: die obere gewinnt	Aussi précise que la règle « {} » et valable avec elle : celle du haut l'emporte	Tan precisa como la regla «{}» y válida con ella: gana la de arriba
 As in the project	Wie im Projekt	Comme dans le projet	Como en el proyecto
 Assembly	Schaltgerätekombination	Ensemble	Conjunto
 Asset number	Anlagennummer	Numéro d'inventaire	Número de activo
@@ -551,6 +554,7 @@ Device family of your library, used by the open project	Gerätefamilie der eigen
 Device family of your library; the open project has another version	Gerätefamilie der eigenen Bibliothek; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils de votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos de su biblioteca; el proyecto abierto tiene otra versión
 Device family {}	Gerätefamilie {}	Famille d'appareils {}	Familia de aparatos {}
 Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
+Device family {} has no connection {}	Die Gerätefamilie {} hat keinen Anschluss {}	La famille d'appareils {} n'a pas de raccordement {}	La familia de dispositivos {} no tiene la conexión {}
 Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
 Device family {} has no option {}	Gerätefamilie {} hat keine Option {}	La famille d'appareils {} n'a pas d'option {}	La familia de dispositivos {} no tiene la opción {}
 Device family {} has no product series {}	Gerätefamilie {} hat keine Produktserie {}	La famille d’appareils {} n’a pas de série de produits {}	La familia de aparatos {} no tiene la serie de productos {}
@@ -1377,6 +1381,8 @@ Network (m)	Netz (m)	Réseau (m)	Red (m)
 Neutral (N)	Neutralleiter (N)	Neutre (N)	Neutro (N)
 Neutral and protective conductors identified	Neutral- und Schutzleiter gekennzeichnet	Conducteurs neutre et de protection repérés	Conductores neutro y de protección identificados
 Neutral conductors must be light blue (IEC 60204-1, 13.2.3)	Neutralleiter müssen hellblau sein (IEC 60204-1, 13.2.3)	Les conducteurs neutres doivent être bleu clair (IEC 60204-1, 13.2.3)	Los conductores neutros deben ser azul claro (IEC 60204-1, 13.2.3)
+Never in effect: a more exact rule always holds with it	Nie wirksam: eine genauere Regel gilt immer mit ihr	Jamais en vigueur : une règle plus précise s'applique toujours avec elle	Nunca en vigor: siempre se cumple con ella una regla más precisa
+Never true: no values make the condition hold	Nie wahr: keine Werte erfüllen die Bedingung	Jamais vraie : aucune valeur ne remplit la condition	Nunca verdadera: ningún valor cumple la condición
 New own item of the visual inspection	Neuer eigener Punkt der Besichtigung	Nouveau point propre de l'examen visuel	Nuevo punto propio de la inspección visual
 Next page number in section	Nächste Seitennummer im Abschnitt	Numéro de page suivant dans la section	Número de página siguiente en la sección
 Nibbling	Nibbeln	Grignotage	Roedura
@@ -1409,6 +1415,7 @@ No replacement table {}	Keine Ersetzungstabelle {}	Aucune table de remplacement 
 No rooms found in the floor plan	Keine Räume im Grundriss erkannt	Aucune pièce détectée dans le plan	No se detectaron salas en el plano
 No rooms on this level	Keine Räume auf dieser Ebene	Aucune salle à ce niveau	No hay salas en este nivel
 No routed wire, cable or tube {}	Keine verlegte Leitung, kein verlegtes Kabel und kein verlegter Schlauch {}	Aucun fil, câble ou tube posé {}	Ningún hilo, cable o tubo tendido {}
+No rule can be put on {}	An {} kann keine Regel stehen	Aucune règle ne peut porter sur {}	No se puede poner una regla en {}
 No segment template named {}	Keine Segmentvorlage namens {}	Aucun modèle de segment nommé {}	No hay ninguna plantilla de segmento llamada {}
 No subproject {}	Kein Teilprojekt {}	Aucun sous-projet {}	No hay ningún subproyecto {}
 No such building	Kein solches Gebäude	Bâtiment introuvable	No existe ese edificio
@@ -1469,6 +1476,7 @@ Not bounds as min..max: {}	Keine Grenzen als min..max: {}	Pas des bornes de la f
 Not connected	Nicht aufgelegt	Non raccordé	No conectado
 Not in the single-line diagram	Nicht im Übersichtsschaltplan	Absent du schéma unifilaire	No está en el esquema unifilar
 Nothing to show in this model view	Diese Modellansicht zeigt nichts	Rien à afficher dans cette vue du modèle	Esta vista del modelo no muestra nada
+Nothing written	Nichts geschrieben	Rien d'écrit	Nada escrito
 Number of NC contacts	Anzahl Öffner	Nombre de contacts à ouverture	Número de contactos NC
 Number of NO contacts	Anzahl Schließer	Nombre de contacts à fermeture	Número de contactos NA
 Number of changeover contacts	Anzahl Wechsler	Nombre de contacts inverseurs	Número de contactos conmutados
@@ -2310,6 +2318,7 @@ The cable tag {} cannot be built from its structure and name; it is kept as writ
 The calculation has no finite result	Die Berechnung hat kein endliches Ergebnis	Le calcul ne donne pas de résultat fini	El cálculo no tiene un resultado finito
 The change gives objects ids that repeat	Die Änderung gibt Objekten Kennungen, die sich wiederholen	La modification donne aux objets des identifiants qui se répètent	El cambio da a los objetos identificadores que se repiten
 The change would change what {} stands for in another element	Die Änderung würde ändern, wofür {} in einem anderen Element steht	La modification changerait ce que {} représente dans un autre élément	El cambio alteraría lo que {} representa en otro elemento
+The character {} cannot be read	Das Zeichen {} kann nicht gelesen werden	Le caractère {} ne peut pas être lu	El carácter {} no se puede leer
 The client table is full	Die Clienttabelle ist voll	La table des clients est pleine	La tabla de clientes está llena
 The codes set class by class for this project; a project template passes them on	Die für dieses Projekt Klasse für Klasse festgelegten Kennbuchstaben; eine Projektvorlage gibt sie weiter	Les codes définis classe par classe pour ce projet ; un modèle de projet les transmet	Los códigos definidos clase por clase para este proyecto; una plantilla de proyecto los transmite
 The comment does not end	Der Kommentar endet nicht	Le commentaire ne se termine pas	El comentario no termina
@@ -2335,6 +2344,7 @@ The edit would change the released pages {}: start the next revision to change t
 The embedded copy of the reference drawing is damaged	Die eingebettete Kopie der Referenzzeichnung ist beschädigt	La copie incorporée du dessin de référence est endommagée	La copia incrustada del dibujo de referencia está dañada
 The embedded document {} is damaged	Das eingebettete Dokument {} ist beschädigt	Le document intégré {} est endommagé	El documento incrustado {} está dañado
 The export holds no schematic pages	Der Export enthält keine Stromlaufplanseiten	L'export ne contient aucune page de schéma	La exportación no contiene páginas de esquema
+The expression ends too early	Der Ausdruck endet zu früh	L'expression se termine trop tôt	La expresión termina demasiado pronto
 The family has a number already	Die Familie hat schon eine Anzahl	La famille a déjà un nombre	La familia ya tiene un número
 The family has no number	Die Familie hat keine Stückzahl	La famille n’a pas de nombre	La familia no tiene número
 The file is damaged or not a project of Elektroplanung	Die Datei ist beschädigt oder kein Projekt von Elektroplanung	Le fichier est endommagé ou n'est pas un projet d'Elektroplanung	El archivo está dañado o no es un proyecto de Elektroplanung
@@ -2440,6 +2450,7 @@ The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de
 There is no device box at this point: give the device tag	An diesem Punkt ist keine Gerätebox: Betriebsmittelkennzeichen angeben	Il n'y a pas de boîte d'appareil à ce point : indiquez le repère d'appareil	En este punto no hay ninguna caja de dispositivo: indique el identificador del equipo
 There is no element at place {}	An Stelle {} gibt es kein Element	Il n'y a pas d'élément à la position {}	No hay ningún elemento en la posición {}
 There is no free place for another connection point on the outline of this box	Auf dem Umriss dieser Box ist kein Platz für einen weiteren Anschlusspunkt	Il n'y a plus de place libre pour un autre point de connexion sur le contour de cette boîte	No queda sitio libre para otro punto de conexión en el contorno de esta caja
+There is no rule {}	Es gibt keine Regel {}	Il n'y a pas de règle {}	No hay ninguna regla {}
 Thermal overload relay	Thermisches Überlastrelais	Relais thermique	Relé térmico de sobrecarga
 Thermal overload relay 1-pole	Thermisches Überlastrelais 1-polig	Relais thermique 1 pôle	Relé térmico de sobrecarga 1 polo
 Thermal overload relay 2-pole	Thermisches Überlastrelais 2-polig	Relais thermique 2 pôles	Relé térmico de sobrecarga 2 polos
@@ -2852,6 +2863,7 @@ yellow	gelb	jaune	amarillo
 {} device, cable and harness names saved as rows	{} Namen von Geräten, Kabeln und Kabelbäumen als Zeilen gespeichert	{} noms d'appareils, de câbles et de faisceaux enregistrés en lignes	{} nombres de aparatos, cables y mazos guardados como filas
 {} devices have the tag of a device in another structure and were left without a tag	{} Geräte haben das Kennzeichen eines Geräts in einer anderen Struktur und blieben ohne Kennzeichen	{} appareils ont le repère d'un appareil d'une autre structure et sont restés sans repère	{} aparatos tienen el identificador de un aparato de otra estructura y quedaron sin identificador
 {} differences taken over	{} Unterschiede übernommen	{} différences reprises	{} diferencias adoptadas
+{} does not fit here	{} passt hier nicht	{} ne convient pas ici	{} no encaja aquí
 {} does not fit {}: choose a part of its kind	{} passt nicht zu {}: einen Artikel seiner Art wählen	{} ne convient pas à {} : choisir un article de son type	{} no corresponde a {}: elija un artículo de su tipo
 {} does not lead to a set of objects	{} führt nicht zu einer Menge von Objekten	{} ne mène pas à un ensemble d'objets	{} no lleva a un conjunto de objetos
 {} does not take these values	{} nimmt diese Werte nicht an	{} n'accepte pas ces valeurs	{} no admite estos valores

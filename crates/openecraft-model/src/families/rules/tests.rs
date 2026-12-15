@@ -1,0 +1,111 @@
+use super::*;
+use crate::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
+use crate::model::families::{Connection, DeviceFamily};
+use openecraft_parts::bodies::{Body, Shape};
+
+/// A family with Schutzart (none, IP44, IP55), USB and 1 to 3 pieces, one box.
+fn family() -> (Project, Vec<String>) {
+    let mut prj = Project::default();
+    super::super::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "Schutzart".into(), values: vec!["IP44".into(), "IP55".into()], ..Default::default() }).unwrap();
+    add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::YesNo), name: "USB".into(), ..Default::default() }).unwrap();
+    drawings::set_pieces(&mut prj, "t", 1, 3).unwrap();
+    let mut b = Body::new(Shape::Box { size: [80.0, 80.0, 10.0] });
+    b.name = "frame".into();
+    super::super::set_bodies(&mut prj, "t", vec![b]).unwrap();
+    (prj, keys)
+}
+
+fn choice(prj: &Project, n: &str, options: &[&str]) -> FamilyChoice {
+    let _ = prj;
+    FamilyChoice { family: "t".into(), variant: n.into(), options: options.iter().map(|s| s.to_string()).collect(), ..Default::default() }
+}
+
+#[test]
+fn conditions_read_the_parameters_by_their_names() {
+    let (prj, keys) = family();
+    let v = values(&prj, &choice(&prj, "2", &[&keys[1]]));
+    assert!(openecraft_parts::expr::holds("Schutzart = IP55 und Anzahl = 2 und nicht USB", &v), "{v:?}");
+    assert!(!openecraft_parts::expr::holds("Schutzart = IP44", &v));
+    assert!(openecraft_parts::expr::holds("IP55", &v));
+}
+
+#[test]
+fn a_rule_set_on_a_body_changes_its_colour_and_is_listed() {
+    let (mut prj, keys) = family();
+    set(&mut prj, "t", &Target::Body(0), None, Some(Rule::new(rules::COLOR, "Schutzart = IP55", "#ff0000"))).unwrap();
+    set(&mut prj, "t", &Target::Body(0), None, Some(Rule::new(rules::VISIBLE, "Anzahl > 2", "nein"))).unwrap();
+    let ip55 = values(&prj, &choice(&prj, "1", &[&keys[1]]));
+    let b = bodies_of(&prj, "t").remove(0);
+    assert_eq!(b.applied(&ip55).color, [255, 0, 0]);
+    assert!(openecraft_parts::bodies::present(&b, &ip55));
+    assert!(!openecraft_parts::bodies::present(&b, &values(&prj, &choice(&prj, "3", &[]))));
+    let l = list(&prj, "t", &ip55);
+    assert_eq!(l.len(), 2);
+    assert!(l[0].wins && l[0].field == "visible" || l[1].wins && l[1].field == "color", "{l:?}");
+    // Removing rule 0 leaves the other.
+    set(&mut prj, "t", &Target::Body(0), Some(0), None).unwrap();
+    assert_eq!(of(&prj, "t", &Target::Body(0)).len(), 1);
+}
+
+#[test]
+fn a_rule_that_cannot_be_read_or_has_no_field_is_refused() {
+    let (mut prj, _) = family();
+    let e = set(&mut prj, "t", &Target::Body(0), None, Some(Rule::new(rules::COLOR, "Schutzart = (", "#ff0000"))).unwrap_err();
+    assert!(e.contains('('), "{e}");
+    assert!(set(&mut prj, "t", &Target::Group("x".into()), None, Some(Rule::new(rules::COLOR, "", "#ff0000"))).is_err());
+}
+
+#[test]
+fn connections_per_piece_with_a_label_by_rule() {
+    let (mut prj, keys) = family();
+    let list = super::super::own_connections(&mut prj, "t").unwrap();
+    list.push(Connection { name: "L{n}".into(), per_piece: true, ..Default::default() });
+    list.push(Connection { name: "PE".into(), rules: vec![Rule::new(rules::LABEL, "Schutzart = IP55", "PE {Schutzart}"), Rule::new(rules::VISIBLE, "USB", "nein")], ..Default::default() });
+    let names = |c: &FamilyChoice| super::super::connection_points(&prj, c).into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+    assert_eq!(names(&choice(&prj, "3", &[&keys[1]])), ["L1", "L2", "L3", "PE IP55"]);
+    let usb: String = super::super::options(&prj, "t").into_iter().find(|(_, o)| o.name == "USB").map(|(_, o)| o.key.clone()).unwrap();
+    assert_eq!(names(&choice(&prj, "1", &[&usb])), ["L1"]);
+    let pts = super::super::connection_points(&prj, &choice(&prj, "2", &[]));
+    assert!((pts[1].1[0] - pts[0].1[0] - 80.0).abs() < 1e-3, "{pts:?}");
+}
+
+#[test]
+fn elements_of_a_drawing_hidden_moved_and_texts_filled_by_rules() {
+    use crate::geom::p;
+    use crate::symbols::Prim;
+    let (mut prj, keys) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }, Prim::Text { pos: p(0.0, 0.0), text: "-".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() }];
+    let line = Element { layer: String::new(), id: String::new(), index: 0 };
+    let text = Element { index: 1, ..line.clone() };
+    set(&mut prj, "t", &Target::Element(Drawing::Plan, line.clone()), None, Some(Rule::new(rules::VISIBLE, "Schutzart = IP44", "nein"))).unwrap();
+    set(&mut prj, "t", &Target::Element(Drawing::Plan, line), None, Some(Rule::new(rules::SHIFT, "Anzahl > 1", "5; 0"))).unwrap();
+    set(&mut prj, "t", &Target::Element(Drawing::Plan, text), None, Some(Rule::new(rules::TEXT, "Schutzart in (IP44, IP55)", "{Schutzart}"))).unwrap();
+    let def = crate::symlib::to_def(prj.symbols.iter().find(|u| u.key == sym).unwrap());
+    let shown = |variant: &str, o: &[String]| def.visible_prims(variant, o).into_owned();
+    let ip44 = shown("1", &[keys[0].clone()]);
+    assert_eq!(ip44.len(), 1);
+    assert!(matches!(&ip44[0], Prim::Text { text, .. } if text == "IP44"), "{ip44:?}");
+    let two = shown("2", &[]);
+    assert!(matches!(&two[0], Prim::Line { a, .. } if a.x == 5.0), "{two:?}");
+    assert!(matches!(&two[1], Prim::Text { text, .. } if text == "-"));
+}
+
+#[test]
+fn the_layers_of_advanced_read_as_rules() {
+    let (mut prj, keys) = family();
+    let mut b = bodies_of(&prj, "t").remove(0);
+    b.when = vec![format!("{}|{}", keys[0], keys[1])];
+    let mut edited = b.clone();
+    edited.color = [1, 2, 3];
+    b.set_change_by(&keys[1], &edited);
+    super::super::set_bodies(&mut prj, "t", vec![b]).unwrap();
+    let got = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || from_layers(&prj, "t"));
+    assert_eq!(got[0].1, Rule::new(rules::VISIBLE, "(Schutzart = IP44 oder Schutzart = IP55)", "ja"));
+    assert_eq!(got[1].1, Rule::new(rules::COLOR, "Schutzart = IP55", "#010203"));
+    let v = domain(&prj, "t");
+    assert!(has_layer(&got[1].1, &v));
+    assert!(!has_layer(&got[0].1, &v));
+}

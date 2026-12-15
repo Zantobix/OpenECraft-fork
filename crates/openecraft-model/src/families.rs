@@ -18,6 +18,7 @@ use std::sync::OnceLock;
 
 pub mod drawings;
 pub mod library;
+pub mod rules;
 
 fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
     Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new(), values: Default::default() }
@@ -1432,6 +1433,10 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
     if c.when.is_empty() {
         c.when.clone_from(&base.when);
     }
+    if c.rules.is_empty() {
+        c.rules.clone_from(&base.rules);
+    }
+    c.per_piece |= base.per_piece;
 }
 
 /// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
@@ -1506,16 +1511,42 @@ pub fn connection_points(prj: &Project, choice: &FamilyChoice) -> Vec<(String, [
 pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(usize, String, [f32; 3])> {
     let values = body_values(prj, choice);
     let zero = zero_in(prj, &choice.family, &values);
-    connections_of(prj, &choice.family)
-        .into_iter()
-        .enumerate()
-        .filter(|(_, c)| openecraft_parts::bodies::holds(&c.when, &values))
-        .map(|(i, c)| {
-            let moved = c.moved.iter().find(|m| openecraft_parts::bodies::holds(&m.when, &values)).map(|m| m.at);
-            let at = moved.or(c.at).unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
-            (i, c.name, std::array::from_fn(|k| at[k] - zero[k]))
-        })
-        .collect()
+    let list = connections_of(prj, &choice.family);
+    let piece = if list.iter().any(|c| c.per_piece) { openecraft_parts::bodies::piece_size(&bodies_of(prj, &choice.family), &values) } else { [0.0; 3] };
+    let mut out = Vec::new();
+    for (i, c) in list.into_iter().enumerate() {
+        if !connection_shown(&c, &values) {
+            continue;
+        }
+        let moved = c.moved.iter().find(|m| openecraft_parts::bodies::holds(&m.when, &values)).map(|m| m.at);
+        let base = moved.or(c.at).unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
+        let at = openecraft_parts::rules::vector(&c.rules, openecraft_parts::rules::AT, &values, base);
+        let label = connection_label(&c, &values);
+        let n = if c.per_piece { values.get(COUNT_PARAMETER).copied().unwrap_or(1.0).max(1.0) as usize } else { 1 };
+        for k in 0..n {
+            let name = if c.per_piece { piece_name(&label, k + 1) } else { label.clone() };
+            out.push((i, name, std::array::from_fn(|j| at[j] + if j == 0 { piece[0] * k as f32 } else { 0.0 } - zero[j])));
+        }
+    }
+    out
+}
+
+/// Whether connection `c` is there for `values`: its condition, over it a rule on
+/// `visible` (review R48.9).
+pub fn connection_shown(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values) -> bool {
+    openecraft_parts::rules::flag(&c.rules, openecraft_parts::rules::VISIBLE, values, openecraft_parts::bodies::holds(&c.when, values))
+}
+
+/// The label of connection `c` for `values`: its name, or a rule on `label` (review R48.9,
+/// `{…}` filled in).
+pub fn connection_label(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values) -> String {
+    openecraft_parts::rules::text(&c.rules, openecraft_parts::rules::LABEL, values, &c.name)
+}
+
+/// The name of piece `n` of a connection named `name` repeated per piece (review R48.9):
+/// `{n}` replaced by the number, else the number put after the name.
+pub fn piece_name(name: &str, n: usize) -> String {
+    if name.contains("{n}") { name.replace("{n}", &n.to_string()) } else { format!("{name}{n}") }
 }
 
 /// Family `key` with connection `i` moved to `at` (coordinates of the bodies, to a tenth of
@@ -1609,8 +1640,36 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     for o in shown_options(prj, &choice.family, &choice.options) {
         out.insert(o, 1.0);
     }
+    named_values(prj, choice, &mut out);
     group_values(prj, &choice.family, &mut out);
     out
+}
+
+/// Puts into `values` the parameters of `choice` by their names, for the expressions of the
+/// rules (review R48.11): of a choice `Name=Value` (1 for the value chosen, 0 for the
+/// others), a yes / no parameter by its name as 1 or 0, the number by its
+/// name.
+pub fn named_values(prj: &Project, choice: &FamilyChoice, values: &mut openecraft_parts::bodies::Values) {
+    let now = values_of(prj, choice);
+    for p in parameters(prj, &choice.family) {
+        let v = now.get(&p.key).cloned().unwrap_or_default();
+        match &p.kind {
+            ParamKind::Choice { values: vs } if p.key != PRODUCT_PARAMETER => {
+                for (k, name) in vs.iter().filter(|(k, _)| !k.is_empty()) {
+                    let on = if *k == v { 1.0 } else { 0.0 };
+                    values.insert(format!("{}={}", p.name, name), on);
+                }
+            }
+            ParamKind::Bool => {
+                values.entry(p.name.clone()).or_insert(if v == "true" { 1.0 } else { 0.0 });
+            }
+            ParamKind::Count { .. } => {
+                let n = values.get(COUNT_PARAMETER).copied().unwrap_or(1.0);
+                values.entry(p.name.clone()).or_insert(n);
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Puts into `values` whether the condition of each group of bodies of family `key` holds
@@ -1624,7 +1683,7 @@ pub fn group_values(prj: &Project, key: &str, values: &mut openecraft_parts::bod
         let mut at = Some(g);
         let mut seen = 0;
         while let Some(x) = at {
-            if !openecraft_parts::bodies::holds(&x.when, values) || seen > groups.len() {
+            if !openecraft_parts::rules::flag(&x.rules, openecraft_parts::rules::VISIBLE, values, openecraft_parts::bodies::holds(&x.when, values)) || seen > groups.len() {
                 return false;
             }
             seen += 1;
