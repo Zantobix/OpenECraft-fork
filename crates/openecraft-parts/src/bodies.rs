@@ -32,6 +32,9 @@ pub enum Shape {
     },
     /// The outline `outline` (x, y, a convex polygon) from `at` over `depth` along z.
     Extrusion { outline: Vec<[f32; 2]>, depth: f32 },
+    /// A pyramid (review R48.17): its base the rectangle from `at` over `size` x and y on
+    /// the wall side, its tip above the middle of the base, `size` z out of the wall.
+    Pyramid { size: [f32; 3] },
 }
 
 fn out_of_the_wall() -> usize {
@@ -126,7 +129,7 @@ impl Body {
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
     pub fn size(&self) -> [f32; 3] {
         match &self.shape {
-            Shape::Box { size } => size.map(f32::abs),
+            Shape::Box { size } | Shape::Pyramid { size } => size.map(f32::abs),
             Shape::Cylinder { r, len, axis } => std::array::from_fn(|i| if i == (*axis).min(2) { len.abs() } else { 2.0 * r.abs() }),
             Shape::Extrusion { outline, depth } => {
                 let span = |k: usize| outline.iter().map(|p| p[k]).fold(f32::MIN, f32::max) - outline.iter().map(|p| p[k]).fold(f32::MAX, f32::min);
@@ -301,7 +304,7 @@ impl Body {
     pub fn set_size(&mut self, size: [f32; 3]) {
         let now = self.size();
         match &mut self.shape {
-            Shape::Box { size: s } => *s = std::array::from_fn(|k| size[k].abs().copysign(if s[k] == 0.0 { 1.0 } else { s[k] })),
+            Shape::Box { size: s } | Shape::Pyramid { size: s } => *s = std::array::from_fn(|k| size[k].abs().copysign(if s[k] == 0.0 { 1.0 } else { s[k] })),
             Shape::Cylinder { r, len, axis } => {
                 let a = (*axis).min(2);
                 *len = size[a].abs();
@@ -494,6 +497,13 @@ fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
                     Piece::Other(m, Solid::cylinder(at, axis, r, len + wider[axis]))
                 }
                 Shape::Extrusion { outline, depth } => Piece::Other(extrusion(outline, at, depth.abs() + wider[2], color), Solid::extrusion(outline, at, depth.abs() + wider[2])),
+                Shape::Pyramid { size } => {
+                    let s: [f32; 3] = std::array::from_fn(|i| size[i].abs() + wider[i]);
+                    let solid = Solid::pyramid(at, s);
+                    let mut m = Mesh3d::default();
+                    solid.add_to(&mut m, color);
+                    Piece::Other(m, solid)
+                }
             };
             match b.join {
                 Join::Union => out.push((piece, Some((b.shape.clone(), at)))),
@@ -588,6 +598,23 @@ impl Solid {
         let mut along = [0.0; 3];
         along[axis] = len;
         Solid::prism(ring, along)
+    }
+
+    /// The pyramid of [`Shape::Pyramid`] from `at` over `size`.
+    fn pyramid(at: [f32; 3], size: [f32; 3]) -> Solid {
+        if size.iter().any(|v| *v < EPS) {
+            return Solid(Vec::new());
+        }
+        let [x0, y0, z0] = at;
+        let (x1, y1) = (x0 + size[0], y0 + size[1]);
+        let tip = [x0 + size[0] / 2.0, y0 + size[1] / 2.0, z0 + size[2]];
+        let base = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]];
+        // Counter clockwise seen from outside: the base seen from behind the wall.
+        let mut faces: Vec<Vec<[f32; 3]>> = vec![base.iter().rev().copied().collect()];
+        for k in 0..4 {
+            faces.push(vec![base[k], base[(k + 1) % 4], tip]);
+        }
+        Solid(faces)
     }
 
     fn extrusion(outline: &[[f32; 2]], at: [f32; 3], depth: f32) -> Solid {
@@ -851,6 +878,14 @@ pub fn front(bodies: &[Body], values: &Values, width: f32, height: f32) -> Model
         match (p, src) {
             (Piece::Box { min, max, .. }, _) => prims.push(Prim2d::Rect { min: [min[0], height - max[1]], max: [max[0], height - min[1]], fill: false }),
             (Piece::Other(..), Some((Shape::Cylinder { r, axis: 2, .. }, at))) => prims.push(Prim2d::Circle { c: [at[0], height - at[1]], r, fill: false }),
+            (Piece::Other(..), Some((Shape::Pyramid { size }, at))) => {
+                let (x1, y1) = (at[0] + size[0].abs(), at[1] + size[1].abs());
+                let tip = [at[0] + size[0].abs() / 2.0, height - (at[1] + size[1].abs() / 2.0)];
+                prims.push(Prim2d::Rect { min: [at[0], height - y1], max: [x1, height - at[1]], fill: false });
+                for c in [[at[0], height - at[1]], [x1, height - at[1]], [x1, height - y1], [at[0], height - y1]] {
+                    prims.push(Prim2d::Polyline { pts: vec![c, tip], closed: false, fill: false });
+                }
+            }
             (Piece::Other(..), Some((Shape::Extrusion { outline, .. }, at))) => {
                 prims.push(Prim2d::Polyline { pts: outline.iter().map(|p| [at[0] + p[0], height - (at[1] + p[1])]).collect(), closed: true, fill: false });
             }

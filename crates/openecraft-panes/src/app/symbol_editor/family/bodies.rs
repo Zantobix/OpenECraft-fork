@@ -12,6 +12,8 @@ pub enum NewBody {
     Box,
     Cylinder,
     Extrusion,
+    /// Review R48.17.
+    Pyramid,
 }
 
 /// How often a body is there (the ribbon's choice, R32.2).
@@ -87,6 +89,7 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
                 NewBody::Box => Shape::Box { size: [10.0, 10.0, 10.0] },
                 NewBody::Cylinder => Shape::Cylinder { r: 5.0, len: 10.0, axis: 2 },
                 NewBody::Extrusion => Shape::Extrusion { outline: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], depth: 10.0 },
+                NewBody::Pyramid => Shape::Pyramid { size: [10.0, 10.0, 10.0] },
             };
             let at = chosen.map_or(bodies.len(), |i| (i + 1).min(bodies.len()));
             let name = tr_fmt!("Body {}", bodies.len() + 1);
@@ -143,7 +146,7 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
                 b.steps = [openecraft_parts::bodies::PIECE.into(), String::new(), String::new()];
             } else if how != Repeat::Once && b.step == [0.0; 3] && b.steps.iter().all(String::is_empty) {
                 b.step[0] = match &b.shape {
-                    Shape::Box { size } => size[0],
+                    Shape::Box { size } | Shape::Pyramid { size } => size[0],
                     Shape::Cylinder { r, .. } => 2.0 * r,
                     Shape::Extrusion { outline, .. } => outline.iter().map(|p| p[0]).fold(f32::MIN, f32::max) - outline.iter().map(|p| p[0]).fold(f32::MAX, f32::min),
                 };
@@ -153,7 +156,7 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         BodyOp::Turn(i) if i < bodies.len() => {
             let b = &mut bodies[i];
             match &mut b.shape {
-                Shape::Box { size } => {
+                Shape::Box { size } | Shape::Pyramid { size } => {
                     let c = [b.at[0] + size[0] / 2.0, b.at[1] + size[1] / 2.0];
                     size.swap(0, 1);
                     b.at[0] = c[0] - size[0] / 2.0;
@@ -173,7 +176,7 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         BodyOp::Mirror(i) if i < bodies.len() => {
             let b = &mut bodies[i];
             match &mut b.shape {
-                Shape::Box { size } => b.at[0] = -(b.at[0] + size[0]),
+                Shape::Box { size } | Shape::Pyramid { size } => b.at[0] = -(b.at[0] + size[0]),
                 Shape::Cylinder { len, axis: 0, .. } => b.at[0] = -(b.at[0] + *len),
                 Shape::Cylinder { .. } => b.at[0] = -b.at[0],
                 Shape::Extrusion { outline, .. } => {
@@ -457,6 +460,7 @@ pub fn kind_text(b: &Body) -> String {
         Shape::Box { .. } => tr("Box"),
         Shape::Cylinder { .. } => tr("Cylinder"),
         Shape::Extrusion { .. } => tr("Extrusion"),
+        Shape::Pyramid { .. } => tr("Pyramid"),
     }];
     match repeat_of(b) {
         Repeat::PerCount => parts.push(tr("per piece")),
@@ -1030,14 +1034,15 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                 let b = &bodies[i];
                 let icon = match b.shape {
                     Shape::Box { .. } => Icon::Cube,
-                    Shape::Cylinder { .. } => Icon::Circle,
+                    Shape::Cylinder { .. } => Icon::Cylinder,
                     Shape::Extrusion { .. } => Icon::Polygon,
+                    Shape::Pyramid { .. } => Icon::Pyramid,
                 };
                 let on = chosen == Some(i);
                 let r = ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    let colour = egui::Color32::from_rgb(b.color[0], b.color[1], b.color[2]);
-                    icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { colour });
+                    // Review R48.16: the shape in the colour of the text, not of the body.
+                    icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
                     // Built-in names in the language shown (R32.2), names of the user as entered.
                     let name = families::translated(&b.name);
                     let resp = ui.add(egui::Button::selectable(on, name).truncate());
@@ -1624,7 +1629,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             ui.end_row();
         }
         match &mut b.shape {
-            Shape::Box { size } => {
+            Shape::Box { size } | Shape::Pyramid { size } => {
                 ui.label(tr("Size (mm)")).on_hover_text(tr("Width, height, depth; none below zero"));
                 ui.horizontal(|ui| changed |= triple(ui, size, true));
             }

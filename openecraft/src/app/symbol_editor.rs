@@ -317,7 +317,7 @@ impl App {
                 });
                 if tab == 2 {
                     ribbon_group(ui, tr("Bodies"), |ui| {
-                        for (icon, title, kind) in [(Icon::Cube, tr("Box"), bodies::NewBody::Box), (Icon::Circle, tr("Cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("Extrusion"), bodies::NewBody::Extrusion)] {
+                        for (icon, title, kind) in [(Icon::Cube, tr("Box"), bodies::NewBody::Box), (Icon::Cylinder, tr("Cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("Extrusion"), bodies::NewBody::Extrusion), (Icon::Pyramid, tr("Pyramid"), bodies::NewBody::Pyramid)] {
                             if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).on_hover_text(tr("A new body after the one chosen, of the layer edited")).clicked() {
                                 se.body_op = Some(bodies::BodyOp::Add(kind));
                             }

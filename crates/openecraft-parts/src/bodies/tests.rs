@@ -365,3 +365,24 @@ fn the_surge_protection_module_of_the_socket_outlet_has_a_flush_box_too() {
     let one = Values::from([("count".to_string(), 2.0)]);
     assert_eq!(number(&flush.repeat, &one), 2.0);
 }
+
+#[test]
+fn a_pyramid_has_its_tip_above_the_middle_of_its_base() {
+    // Review R48.17: a pyramid as a shape of its own, in 3D, in the front view and in JSON.
+    let mut b = Body::new(Shape::Pyramid { size: [20.0, 10.0, 6.0] });
+    b.at = [1.0, 2.0, 0.0];
+    let m = mesh(std::slice::from_ref(&b), &Values::new());
+    let (lo, hi) = m.bounds();
+    assert_eq!((lo, hi), ([1.0, 2.0, 0.0], [21.0, 12.0, 6.0]));
+    assert!(m.vertices.iter().any(|v| *v == [11.0, 7.0, 6.0]), "the tip");
+    assert_eq!(b.size(), [20.0, 10.0, 6.0]);
+    let f = front(std::slice::from_ref(&b), &Values::new(), 30.0, 20.0);
+    assert_eq!(f.prims.len(), 5, "the base and four edges to the tip");
+    let json = serde_json::to_string(&b.shape).unwrap();
+    assert!(json.contains("\"pyramid\""), "{json}");
+    // Cut out of a box it leaves a hollow.
+    let mut cut = b.clone();
+    cut.join = Join::Difference;
+    let block = Body::new(Shape::Box { size: [30.0, 20.0, 4.0] });
+    assert!(!mesh(&[block, cut], &Values::new()).vertices.is_empty());
+}

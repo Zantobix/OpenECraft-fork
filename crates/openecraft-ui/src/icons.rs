@@ -137,6 +137,8 @@ pub enum Icon {
     RoutingPath,
     Reservation,
     Cube,
+    Cylinder,
+    Pyramid,
     Front,
     Door,
     Wall,
@@ -206,7 +208,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 186] = [
+    pub const ALL: [Icon; 188] = [
         Icon::File, Icon::FileNew, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -220,7 +222,7 @@ impl Icon {
         Icon::Field, Icon::Marking, Icon::CrossRef, Icon::Check, Icon::Warning, Icon::Error, Icon::Clock, Icon::Compare,
         Icon::ChangeRequest, Icon::Languages, Icon::Configurator, Icon::Management, Icon::Calculator, Icon::Fluid, Icon::Integration,
         Icon::Plugin, Icon::SymbolEditor, Icon::Forms, Icon::Enclosure, Icon::Rail, Icon::Duct, Icon::Busbar, Icon::Cutout,
-        Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
+        Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Cylinder, Icon::Pyramid, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
         Icon::Mounting, Icon::Tablet, Icon::Star, Icon::StarFilled, Icon::Pin, Icon::Close, Icon::Filter, Icon::Tree, Icon::List,
         Icon::Lock, Icon::Unlock, Icon::Freeze, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::Float,
         Icon::Dot, Icon::Dots, Icon::Grip, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
@@ -393,6 +395,8 @@ impl Icon {
             Icon::RoutingPath => "M 2 14 2 9 8 9 8 4 14 4 ; D 2 14 1.1 ; D 14 4 1.1",
             Icon::Reservation => "R 2 2 12 12 ; M 2 7 7 2 ; M 2 12 12 2 ; M 7 14 14 7 ; M 12 14 14 12",
             Icon::Cube => "P 8 1.5 14 4.5 14 11.5 8 14.5 2 11.5 2 4.5 ; M 2 4.5 8 7.5 14 4.5 ; M 8 7.5 8 14.5",
+            Icon::Cylinder => "E 8 4 5.5 2 ; M 2.5 4 2.5 12 ; M 13.5 4 13.5 12 ; A 8 12 5.5 0 180",
+            Icon::Pyramid => "P 8 1.5 14 12 8 14.5 2 12 ; M 8 1.5 8 14.5",
             Icon::Front => "R 2 2 12 12 ; R 4.5 4.5 3 3 ; R 9 4.5 3 3 ; M 4 11 12 11",
             Icon::Door => "R 3 1.5 10 13 ; M 13 1.5 8 3 8 15 13 14.5 ; D 9.5 8.5 0.8",
             Icon::Wall => "P 2 4 10 2 10 12 2 14 ; P 10 2 14 4 14 14 10 12",
