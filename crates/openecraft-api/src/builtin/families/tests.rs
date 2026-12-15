@@ -252,3 +252,32 @@ fn a_connection_point_is_moved_with_a_value_alone() {
     assert!(c.moved.is_empty());
     assert_eq!(c.terminals, Some(2), "Mock 47: terminals");
 }
+
+#[test]
+fn rules_with_expressions_are_set_listed_and_checked_by_commands() {
+    // Review R48: level Expert as commands.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Rules", "key": "user.rules" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.rules", "kind": "at_most", "name": "Schutzart", "values": "IP44, IP55", "keys": "ip44,ip55" })).unwrap();
+    run(&mut s, "set_family_pieces", json!({ "family": "user.rules", "min": 1, "max": 3 })).unwrap();
+    run(&mut s, "add_family_body", json!({ "family": "user.rules", "body": { "name": "Frame", "shape": "box", "size": [80.0, 80.0, 10.0] } })).unwrap();
+    let r = run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "body", "which": "Frame", "field": "color", "when": "Schutzart = IP55", "value": "#ff0000" })).unwrap();
+    assert_eq!(r["rules"][0]["when"], "Schutzart = IP55", "{r}");
+    run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "body", "which": "0", "field": "color", "when": "Schutzart = IP55 und Anzahl > 1", "value": "#00ff00" })).unwrap();
+    let e = run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "body", "which": "0", "field": "color", "when": "Anzahl >", "value": "#00ff00" })).unwrap_err();
+    assert!(e.contains("too early") || e.contains("früh"), "{e}");
+    let l = run(&mut s, "family_rules", json!({ "family": "user.rules", "values": { "Schutzart": "ip55", "count": "2" } })).unwrap();
+    let wins: Vec<bool> = l["rules"].as_array().unwrap().iter().map(|r| r["wins"].as_bool().unwrap()).collect();
+    assert_eq!(wins, [false, true], "{l}");
+    let c = run(&mut s, "check_family_expression", json!({ "family": "user.rules", "expression": "(Anzahl + 1) * 2" })).unwrap();
+    assert_eq!(c["value"], "4", "{c}");
+    let c = run(&mut s, "check_family_expression", json!({ "family": "user.rules", "expression": "Schutzart in (IP44" })).unwrap();
+    assert_eq!(c["ok"], false);
+    let r = run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "body", "which": "0", "index": 0, "remove": true })).unwrap();
+    assert_eq!(r["rules"].as_array().map(Vec::len), Some(1));
+    let f = run(&mut s, "set_family_level", json!({ "family": "user.rules", "level": "expert" })).unwrap();
+    assert_eq!(f["level"], "expert");
+    assert!(run(&mut s, "set_family_level", json!({ "family": "user.rules", "level": "guru" })).is_err());
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.rules", "name": "L{n}", "per_piece": true })).unwrap();
+    assert_eq!(f["connections"][0]["per_piece"], true, "{f}");
+}

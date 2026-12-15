@@ -554,7 +554,6 @@ Device family of your library, used by the open project	Gerätefamilie der eigen
 Device family of your library; the open project has another version	Gerätefamilie der eigenen Bibliothek; das geöffnete Projekt hat eine andere Fassung	Famille d'appareils de votre bibliothèque ; le projet ouvert en a une autre version	Familia de equipos de su biblioteca; el proyecto abierto tiene otra versión
 Device family {}	Gerätefamilie {}	Famille d'appareils {}	Familia de aparatos {}
 Device family {} cannot be its own base	Gerätefamilie {} kann nicht ihre eigene Basis sein	La famille d'appareils {} ne peut pas être sa propre base	La familia de dispositivos {} no puede ser su propia base
-Device family {} has no connection {}	Die Gerätefamilie {} hat keinen Anschluss {}	La famille d'appareils {} n'a pas de raccordement {}	La familia de dispositivos {} no tiene la conexión {}
 Device family {} has no drawing	Gerätefamilie {} hat keine Zeichnung	La famille d'appareils {} n'a pas de dessin	La familia de aparatos {} no tiene dibujo
 Device family {} has no option {}	Gerätefamilie {} hat keine Option {}	La famille d'appareils {} n'a pas d'option {}	La familia de dispositivos {} no tiene la opción {}
 Device family {} has no product series {}	Gerätefamilie {} hat keine Produktserie {}	La famille d’appareils {} n’a pas de série de produits {}	La familia de aparatos {} no tiene la serie de productos {}

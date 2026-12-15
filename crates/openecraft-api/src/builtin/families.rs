@@ -196,6 +196,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("section", Kind::Str, tr_const!("Largest cross-section in mm²; empty: as the base family")),
             optional("terminals", Kind::Str, tr_const!("How many conductors its terminal takes; empty: as the base family")),
             optional("position", Kind::Int, tr_const!("Place of the connection in the list, 0 the first")),
+            optional("per_piece", Kind::Bool, tr_const!("Once for each piece, each the width of a piece further; the name with {n} for the number of the piece (L{n}: L1, L2), else the number put after it")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
     },
@@ -231,7 +232,115 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         ],
         run: |c, a| c.edit(|p| set_family_group(p, a)),
     },
+    CtxSpec {
+        name: "set_family_rule",
+        help: tr_const!("Puts a rule on a setting of an element of a device family, as level Expert does (review R48): while the condition holds the setting has the value; of the rules that hold the most exact one wins. Conditions and values are expressions: and, or, not, brackets, =, !=, <, <=, >, >=, in (a, b), + - * /, the parameters by their names (Schutzart = IP55 and Anzahl > 1), a text with {Parameter}"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, plan or schematic (an element of that drawing)")),
+            param("which", Kind::Str, tr_const!("Index or name of the body, connection or group; of an element its layer and index, layer:index (empty layer: the common graphics)")),
+            optional("field", Kind::Str, tr_const!("The setting: visible, color, at, size, raise, repeat (a body); visible, label, at (a connection); visible (a group); visible, shift, text (an element)")),
+            optional("when", Kind::Str, tr_const!("The condition, an expression; empty: always")),
+            optional("value", Kind::Str, tr_const!("The value: yes or no, a colour #rrggbb, a number or expression, of at, size and shift x; y; z (a part left empty keeps the value), a text with {Parameter}")),
+            optional("index", Kind::Int, tr_const!("Which rule of the element to replace or remove, 0 the first of all its rules; none: a new rule after the others")),
+            optional("remove", Kind::Bool, tr_const!("Remove rule index")),
+        ],
+        run: |c, a| c.edit(|p| set_family_rule(p, a)),
+    },
+    CtxSpec {
+        name: "family_rules",
+        help: tr_const!("Lists the rules of a device family as the overview of the rules does: each with what it is on, its setting, condition and value, whether it holds and wins for the values given, and the hints (never true, never in effect, as exact as another)"),
+        params: &[param("family", Kind::Str, FAMILY), optional("values", Kind::Object, tr_const!("Values of the parameters by key, as set_device_family takes them; none: those a new device has"))],
+        run: |c, a| family_rules(c.project(), a),
+    },
+    CtxSpec {
+        name: "check_family_expression",
+        help: tr_const!("Reads an expression of a rule of a device family and tells what is wrong with it, or its value for the values a new device has"),
+        params: &[param("family", Kind::Str, FAMILY), param("expression", Kind::Str, tr_const!("The expression, e.g. Schutzart in (IP44, IP55) and Anzahl > 1"))],
+        run: |c, a| check_family_expression(c.project(), a),
+    },
+    CtxSpec {
+        name: "set_family_level",
+        help: tr_const!("Sets the level the symbol editor shows a device family at: basic, advanced or expert (empty: as far as it needs)"),
+        params: &[param("family", Kind::Str, FAMILY), param("level", Kind::Str, tr_const!("basic, advanced, expert or empty"))],
+        run: |c, a| c.edit(|p| set_family_level(p, a)),
+    },
 ];
+
+fn rule_target(prj: &Project, key: &str, a: &Args) -> Result<families::rules::Target, String> {
+    use families::rules::Target;
+    let which = a.req("which").trim().to_string();
+    let index = |names: Vec<String>| which.parse::<usize>().ok().filter(|i| *i < names.len()).or_else(|| names.iter().position(|n| *n == which));
+    match a.req("on").trim() {
+        "body" => index(families::bodies_of(prj, key).into_iter().map(|b| b.name).collect()).map(Target::Body).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which)),
+        "connection" => index(families::connections_of(prj, key).into_iter().map(|c| c.name).collect()).map(Target::Connection).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, which)),
+        "group" => families::body_groups(prj, key).into_iter().find(|(_, g)| g.key == which || g.name == which).map(|(_, g)| Target::Group(g.key.clone())).ok_or_else(|| tr_fmt!("No group {}", which)),
+        d @ ("plan" | "schematic") => {
+            let drawing = if d == "plan" { Drawing::Plan } else { Drawing::Schematic };
+            let (layer, i) = which.rsplit_once(':').unwrap_or(("", which.as_str()));
+            let index = i.trim().parse::<usize>().map_err(|_| tr_fmt!("Not an element: {}", which))?;
+            Ok(Target::Element(drawing, openecraft_core::symbols::layers::Element { layer: layer.trim().to_string(), id: String::new(), index }))
+        }
+        other => Err(tr_fmt!("Unknown kind {}", other)),
+    }
+}
+
+fn set_family_rule(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let t = rule_target(prj, &key, a)?;
+    let index = a.int("index").map(|i| usize::try_from(i).unwrap_or(usize::MAX));
+    let rule = if a.flag("remove") {
+        if index.is_none() {
+            return Err(tr("Say which rule to remove (index)").into());
+        }
+        None
+    } else {
+        let field = a.str("field").map(str::trim).unwrap_or_default();
+        Some(openecraft_core::parts::rules::Rule::new(field, a.str("when").unwrap_or_default().trim(), a.str("value").unwrap_or_default().trim()))
+    };
+    families::rules::set(prj, &key, &t, index, rule)?;
+    Ok(json!({ "rules": serde_json::to_value(families::rules::of(prj, &key, &t)).unwrap_or_default() }))
+}
+
+fn rule_values(prj: &Project, key: &str, a: &Args) -> Result<openecraft_core::parts::bodies::Values, String> {
+    let start = families::initial(prj, key);
+    let choice = match a.value("values") {
+        Some(Value::Object(m)) => {
+            let given: std::collections::BTreeMap<String, String> = m.iter().map(|(k, v)| (k.clone(), v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect();
+            families::with_values(prj, &start, &given)?
+        }
+        _ => start,
+    };
+    Ok(families::rules::values(prj, &choice))
+}
+
+fn family_rules(prj: &Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let values = rule_values(prj, &key, a)?;
+    Ok(json!({ "rules": serde_json::to_value(families::rules::list(prj, &key, &values)).unwrap_or_default() }))
+}
+
+fn check_family_expression(prj: &Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let values = rule_values(prj, &key, a)?;
+    match openecraft_core::parts::expr::parse(a.req("expression")) {
+        Ok(e) => {
+            let v = e.eval(&values);
+            Ok(json!({ "ok": true, "value": v.text(), "holds": v.truthy(), "parameters": e.parameters(&values) }))
+        }
+        Err(e) => Ok(json!({ "ok": false, "error": families::rules::message(&e), "at": e.at })),
+    }
+}
+
+fn set_family_level(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let level = a.req("level").trim().to_lowercase();
+    if !["", "basic", "advanced", "expert"].contains(&level.as_str()) {
+        return Err(tr_fmt!("Unknown level {}", level));
+    }
+    drawings::own(prj, &key)?.level = level;
+    family_value(prj, &key)
+}
 
 /// The family `key` as JSON with every field (nothing hidden, review R39.5).
 fn family_value(prj: &Project, key: &str) -> Result<Value, String> {
@@ -808,10 +917,13 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 if let Some(r) = rename {
                     c.name = r;
                 }
+                if let Some(on) = a.value("per_piece").and_then(Value::as_bool) {
+                    c.per_piece = on;
+                }
                 electrical(c, a)?;
             }
             None => {
-                let mut c = Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default(), ..Default::default() };
+                let mut c = Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default(), per_piece: a.flag("per_piece"), ..Default::default() };
                 electrical(&mut c, a)?;
                 list.push(c);
             }
