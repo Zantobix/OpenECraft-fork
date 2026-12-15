@@ -109,3 +109,21 @@ fn the_layers_of_advanced_read_as_rules() {
     assert!(has_layer(&got[1].1, &v));
     assert!(!has_layer(&got[0].1, &v));
 }
+
+#[test]
+fn a_change_with_a_value_works_on_a_body_drawn_with_another_value() {
+    // Review R48 M5: the lid drawn with IP55, orange and larger when surface-mounted.
+    let (mut prj, keys) = family();
+    let mount = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::Exactly), name: "Montageart".into(), values: vec!["Unterputz".into(), "Aufputz".into()], ..Default::default() }).unwrap();
+    let mut lid = Body::new(Shape::Box { size: [50.0, 50.0, 5.0] });
+    lid.when = vec![keys[1].clone()];
+    lid.changes.push(openecraft_parts::bodies::BodyChange { when: vec![mount[1].clone()], color: Some([255, 128, 0]), size: Some([66.0, 66.0, 5.0]), at: None });
+    let mut all = bodies_of(&prj, "t");
+    all.push(lid);
+    super::super::set_bodies(&mut prj, "t", all).unwrap();
+    let v = values(&prj, &choice(&prj, "1", &[&keys[1], &mount[1]]));
+    let b = bodies_of(&prj, "t").remove(1);
+    assert!(openecraft_parts::bodies::present(&b, &v));
+    let a = b.applied(&v);
+    assert_eq!((a.color, a.size()[0]), ([255, 128, 0], 66.0));
+}

@@ -2370,7 +2370,9 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             }
         }
     });
-    let p = se.preview;
+    // Values chosen in the preview show the device as it is, in its own colours, with what
+    // the values change of colour and size (review R48 M5, M18): no marks of the layers.
+    let p = Preview { derived: se.preview.derived && !free, ..se.preview };
     let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| family || *v == View::Schematic).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
     let configuration = match row_title(&se.row, (vs, os)) {
         _ if free => {
