@@ -3982,8 +3982,9 @@ impl PanelUi {
     /// Insert center) in the room shown, as [`Self::place_installation_part`] its part.
     pub fn place_installation_family(&mut self, prj: &mut Project, db: &PartsDb, choice: openecraft_core::model::families::FamilyChoice) {
         let Ok(r) = openecraft_core::families::resolve_choice(prj, &choice) else { return };
+        // A family of the user without products gets a generic part (review R48 M4).
         if installation_part(prj, db, &r.part).is_none() {
-            openecraft_core::installation::take_part(prj, &r.part);
+            openecraft_core::installation::family_part(prj, &choice.family, &r);
         }
         self.place_installation_part(prj, db, &r.part);
         if self.installation.focus == r.part {

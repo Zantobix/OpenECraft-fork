@@ -4537,6 +4537,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} cables written	{} Kabel geschrieben	{} câbles écrits	{} cables escritos
 {} cables, {} %	{} Kabel, {} %	{} câbles, {} %	{} cables, {} %
 {} cancelled	{} abgebrochen	{} annulé	{} cancelado
+{} cannot be placed: its variant has no part and no schematic symbol	{} lässt sich nicht setzen: Die Variante hat keinen Artikel und kein Schaltplansymbol	{} ne peut pas être placé : sa variante n'a ni article ni symbole de schéma	{} no se puede colocar: su variante no tiene artículo ni símbolo de esquema
 {} catalog parts added	{} Katalogartikel hinzugefügt	{} articles du catalogue ajoutés	{} artículos del catálogo añadidos
 {} cells changed	{} Zellen geändert	{} cellules modifiées	{} celdas cambiadas
 {} cells changed, {} problems: {}	{} Zellen geändert, {} Probleme: {}	{} cellules modifiées, {} problèmes : {}	{} celdas cambiadas, {} problemas: {}

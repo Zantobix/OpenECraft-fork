@@ -157,9 +157,9 @@ fn wrong_definitions_are_refused() {
     define(&mut prj, DeviceFamily { key: "user.b".into(), parent: "user.a".into(), ..ok.clone() }).unwrap();
     assert!(define(&mut prj, DeviceFamily { parent: "user.b".into(), ..ok.clone() }).is_err());
     assert_eq!(prj.property_db.families.len(), 2);
-    // A variant without a part yet is a drawing of the family; it cannot be placed.
+    // A variant without a part yet is placed with a generic part of the family (review R48 M4).
     define(&mut prj, DeviceFamily { key: "user.c".into(), variants: vec![variant("1", "1", "", "")], ..ok.clone() }).unwrap();
-    assert_eq!(resolve(&prj, "user.c", "1", &[]).unwrap().part, "");
+    assert_eq!(resolve(&prj, "user.c", "1", &[]).unwrap().part, "user.c.1");
 }
 
 #[test]
@@ -975,4 +975,21 @@ fn bodies_put_in_another_order_or_a_list_of_its_own_from_before_stay_a_list_of_i
     define(&mut prj, old).unwrap();
     set_bodies(&mut prj, "my.old", vec![body_named("x", 0.0)]).unwrap();
     assert_eq!(get(&prj, "my.old").unwrap().bodies.as_ref().map(Vec::len), Some(1));
+}
+
+#[test]
+fn a_family_of_the_user_without_products_is_placed_with_a_generic_part() {
+    // Review R48 M4: nothing was placed and nothing said.
+    let mut prj = Project::default();
+    define(&mut prj, DeviceFamily { key: "user.family1".into(), name: "Mine".into(), variants: vec![variant("1", "One", "", "")], ..Default::default() }).unwrap();
+    let r = resolve(&prj, "user.family1", "", &[]).unwrap();
+    assert_eq!(r.part, generic_part("user.family1", "1"));
+    assert_eq!(of_part(&prj, &r.part).map(|c| c.family), Some("user.family1".to_string()));
+    assert!(installation::family_part(&mut prj, "user.family1", &r));
+    let p = prj.parts.iter().find(|p| p.number == r.part).unwrap();
+    assert_eq!(p.description, "Mine");
+    // A family counted by pieces alike.
+    openecraft_core::families::drawings::set_pieces(&mut prj, "user.family1", 1, 3).unwrap();
+    let r = resolve(&prj, "user.family1", "2", &[]).unwrap();
+    assert_eq!(r.part, generic_part("user.family1", "2"));
 }

@@ -278,7 +278,12 @@ impl App {
         });
         match pick {
             Some(Pick::Insert(e)) if room => self.insert_in_room(e),
-            Some(Pick::Insert(e)) => self.insert_entry(e),
+            Some(Pick::Insert(e)) => {
+                self.insert_entry(e);
+                if let Some(m) = self.insert_center.problem.take() {
+                    self.notify_warning(ui.ctx(), m);
+                }
+            }
             Some(Pick::Favorite(e)) => self.insert_center.toggle_favorite(&e),
             Some(Pick::MoveFavorite(key, before)) => {
                 self.insert_center.move_favorite(&key, before.as_deref());
@@ -527,13 +532,20 @@ impl App {
     /// options chosen (the device placed belongs to the family by it); the Insert center
     /// shows its model and the choice above its lists.
     fn arm_family(&mut self, choice: openecraft_core::model::families::FamilyChoice) {
-        let Ok(r) = openecraft_core::families::resolve_choice(&self.session.prj, &choice) else { return };
+        let r = match openecraft_core::families::resolve_choice(&self.session.prj, &choice) {
+            Ok(r) => r,
+            Err(e) => return self.insert_center.problem = Some(e),
+        };
         // A part of the catalog the project has not used yet goes into it (the surface-
-        // mounted socket outlet chosen by its option).
+        // mounted socket outlet chosen by its option); a family of the user without
+        // products gets a generic one (review R48 M4).
         if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
-            openecraft_core::installation::part_into_project(self.session.prj.legacy_mut(), &r.part);
+            openecraft_core::installation::family_part(self.session.prj.legacy_mut(), &choice.family, &r);
         }
         self.arm_part(&r.part, None);
+        if self.editor.place_part.as_deref() != Some(r.part.as_str()) && self.editor.insert.is_none() {
+            self.insert_center.problem = Some(tr_fmt!("{} cannot be placed: its variant has no part and no schematic symbol", openecraft_core::families::get(&self.session.prj, &choice.family).map(openecraft_core::families::title).unwrap_or_default()));
+        }
         self.insert_center.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, ..choice });
     }
 

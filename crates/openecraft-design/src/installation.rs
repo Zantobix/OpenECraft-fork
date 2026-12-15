@@ -371,6 +371,22 @@ pub fn part_into_project(prj: &mut Project, number: &str) -> bool {
     true
 }
 
+/// The part of family `key` chosen as `r` in the project (review R48 M4): a family of the
+/// user without products gets a generic part named by the family, drawn with its symbols.
+/// False when there is still none.
+pub fn family_part(prj: &mut Project, key: &str, r: &crate::families::Resolved) -> bool {
+    if r.part.is_empty() {
+        return false;
+    }
+    if part_into_project(prj, &r.part) || take_part(prj, &r.part).is_some() {
+        return true;
+    }
+    let Some(f) = crate::families::get(prj, key) else { return false };
+    let name = crate::families::title(f);
+    prj.parts.push(Part { number: r.part.clone(), description: name, symbol: r.schematic_symbol.clone(), plan_symbol: r.plan_symbol.clone(), ..Default::default() });
+    true
+}
+
 /// Puts a socket outlet, switch or light (part `part`) into room `ri` at point `at` of
 /// the plant (x, z, mm): a light made for the ceiling on the ceiling there, anything
 /// else on the wall nearest to the point (within [`WALL_REACH`]) at its mounting

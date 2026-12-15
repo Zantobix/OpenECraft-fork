@@ -154,6 +154,9 @@ pub struct InsertCenter {
     /// The device family being placed in the schematic with its variant and options.
     #[serde(skip)]
     pub family: Option<openecraft_core::model::families::FamilyChoice>,
+    /// Why the entry chosen last could not be placed (review R48 M4), said once.
+    #[serde(skip)]
+    pub problem: Option<String>,
 }
 
 impl InsertCenter {

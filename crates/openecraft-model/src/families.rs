@@ -450,7 +450,7 @@ fn made_variants(family: &str, c: &crate::model::families::Count, pattern: &str,
     let list: Vec<Variant> = (min..=max)
         .map(|n| {
             let key = n.to_string();
-            let part = if !c.part.is_empty() { c.part.replace(crate::symbols::layers::COUNT_TEXT, &key) } else if !pattern.is_empty() { product_number(pattern, &key, &[]) } else { String::new() };
+            let part = if !c.part.is_empty() { c.part.replace(crate::symbols::layers::COUNT_TEXT, &key) } else if !pattern.is_empty() { product_number(pattern, &key, &[]) } else { generic_part(family, &key) };
             Variant { key: key.clone(), name: key, part, plan_symbol: c.plan_symbol.clone(), schematic_symbol: c.schematic_symbol.clone(), values: Default::default() }
         })
         .collect();
@@ -722,6 +722,7 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
         (Some(c), _) => (c.part.clone(), Vec::new()),
         // The number names the options of the pattern; the others bring their accessory.
         (None, Some(n)) => (n.clone(), on.iter().filter(|o| !o.accessory.is_empty() && !pattern.contains(&format!("{{{}?=", o.key))).map(|o| o.accessory.clone()).collect()),
+        (None, None) if v.part.is_empty() => (generic_part(key, &v.key), on.iter().filter(|o| !o.accessory.is_empty()).map(|o| o.accessory.clone()).collect()),
         (None, None) => (v.part.clone(), on.iter().filter(|o| !o.accessory.is_empty()).map(|o| o.accessory.clone()).collect()),
     };
     Ok(Resolved {
@@ -735,6 +736,13 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
         marks: on.iter().filter(|o| !o.mark.is_empty()).map(|o| o.mark.clone()).collect(),
         number,
     })
+}
+
+/// The number of the generic part of variant `variant` of family `key` without a part of
+/// its own (review R48 M4: a family of the user is placed before it has products):
+/// `<family>.<variant>`, made in the project when it is placed (`installation::family_part`).
+pub fn generic_part(key: &str, variant: &str) -> String {
+    format!("{key}.{variant}")
 }
 
 /// Whether `symbol`, the symbol a variant names, was chosen over `drawing`, the drawing of a
@@ -1808,7 +1816,7 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
         if let Some(c) = f.combinations.iter().find(|c| c.part == part) {
             return Some(FamilyChoice { family: f.key.clone(), variant: c.variant.clone(), options: c.options.clone(), text: String::new(), series: String::new() });
         }
-        if let Some((_, v)) = variants(prj, &f.key).into_iter().find(|(of, v)| of.key == f.key && v.part == part) {
+        if let Some((_, v)) = variants(prj, &f.key).into_iter().find(|(of, v)| of.key == f.key && (v.part == part || (v.part.is_empty() && generic_part(&f.key, &v.key) == part))) {
             return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: Vec::new(), text: String::new(), series: String::new() });
         }
     }
