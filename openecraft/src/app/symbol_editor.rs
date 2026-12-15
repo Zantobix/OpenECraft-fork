@@ -2002,8 +2002,11 @@ impl App {
                 }
             }
         }
-        if family::toast_ui(ctx) && action.is_none() {
-            action = Some(Action::Undo);
+        // Review R48 M2: Undo of the message undoes at once, whatever else this frame asked.
+        if family::toast_ui(ctx) && self.library.can_undo() {
+            self.library.undo();
+            self.symed.set_selection(Vec::new());
+            self.symed.ghost_pick = None;
         }
         if let Some(m) = message {
             self.notify(ctx, m);

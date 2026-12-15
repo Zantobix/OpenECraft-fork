@@ -594,6 +594,8 @@ pub enum Edit {
     /// The number of pieces of the family from–to (concept v2 0.2: a property of the
     /// family, not a parameter).
     Pieces(u32, u32),
+    /// A connection renamed at its point (review R48 M3): old and new name.
+    RenameConnection(String, String),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -2249,14 +2251,23 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         }
                     }
                 }
+                let pin_label = |u: &UserSymbol| match (hit, layer.and_then(|i| u.layers.get(i))) {
+                    (Hit::Pin(k), Some(l)) => l.pins.get(k).map(|x| x.label.clone()),
+                    (Hit::Pin(k), None) => u.pins.get(k).map(|x| x.label.clone()),
+                    _ => None,
+                };
+                let label_before = pin_label(u);
                 on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+                // A name typed at a point renames its connection in all drawings (review R48 M3).
+                if let (Some(old), Some(new), Doc::Family(_)) = (&label_before, pin_label(u), &se.doc) {
+                    if *old != new {
+                        edits.push(Edit::RenameConnection(old.clone(), new));
+                    }
+                }
                 // A connection point of a family (review R44.5, Mock 47): the electrical
                 // properties of its connection, as in 3D.
-                if let (Hit::Pin(k), Doc::Family(key)) = (hit, &se.doc) {
-                    let label = match layer.and_then(|i| u.layers.get(i)) {
-                        Some(l) => l.pins.get(k).map(|x| x.label.clone()),
-                        None => u.pins.get(k).map(|x| x.label.clone()),
-                    };
+                if let (Hit::Pin(_), Doc::Family(key)) = (hit, &se.doc) {
+                    let label = label_before;
                     if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
                         bodies::electrical_settings(ui, prj, key, i, edits);
                     }
@@ -4321,6 +4332,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::RenameGroup(old, new) => drawings::rename_group(prj, k, &old, &new)?,
         Edit::CountStep2d(which, step) => count_step_2d(prj, k, which, step),
         Edit::Pieces(min, max) => drawings::set_pieces(prj, k, min, max)?,
+        Edit::RenameConnection(old, new) => drawings::rename_connection(prj, k, &old, &new)?,
         Edit::AddConnection(name, at) => {
             let old = families::connections_of(prj, k);
             let list = families::own_connections(prj, k)?;
@@ -4500,7 +4512,8 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
         ctx.data_mut(|d| d.remove::<Toast>(toast_id()));
         return false;
     }
-    ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.min(1.0)));
+    // Drawn every frame while shown, so that a quick click on Undo is seen (review R48 M2).
+    ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.min(0.05)));
     let mut undo = false;
     let mut close = false;
     egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip).anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0)).show(ctx, |ui| {

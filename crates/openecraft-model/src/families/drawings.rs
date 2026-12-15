@@ -394,8 +394,9 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
 /// list), one removed takes its point along, a new one is placed ([`place_pins`]).
 pub fn follow_connections(prj: &mut Project, key: &str, old: &[Connection]) -> Result<(), String> {
     let new = super::connections_of(prj, key);
-    let sym = own_drawing(prj, key, Drawing::Schematic);
-    if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
+    // Every drawing of the family, the plan too (review R48 M6).
+    let syms: Vec<String> = Drawing::ALL.iter().map(|w| own_drawing(prj, key, *w)).filter(|k| !k.is_empty()).collect();
+    for u in prj.symbols.iter_mut().filter(|u| syms.contains(&u.key)) {
         let renamed: Vec<(String, String)> = if old.len() == new.len() { old.iter().zip(&new).filter(|(a, b)| a.name != b.name).map(|(a, b)| (a.name.clone(), b.name.clone())).collect() } else { Vec::new() };
         let gone: Vec<&str> = old.iter().filter(|c| !new.iter().any(|n| n.name == c.name) && !renamed.iter().any(|(a, _)| *a == c.name)).map(|c| c.name.as_str()).collect();
         let rename = |label: &mut String| {
@@ -409,6 +410,25 @@ pub fn follow_connections(prj: &mut Project, key: &str, old: &[Connection]) -> R
         u.layers.iter_mut().for_each(|l| l.pins.retain(|x| !gone.contains(&x.label.as_str())));
     }
     sync(prj, key)
+}
+
+/// Connection `old` of family `key` renamed to `new` where it is drawn (review R48 M3): in
+/// the list of the family and on the points of all its drawings, so that a name typed at a
+/// point of the schematic or the plan renames the connection everywhere.
+pub fn rename_connection(prj: &mut Project, key: &str, old: &str, new: &str) -> Result<(), String> {
+    if old == new {
+        return Ok(());
+    }
+    let before = super::connections_of(prj, key);
+    if !before.iter().any(|c| c.name == old) || before.iter().any(|c| c.name == new) {
+        return sync(prj, key);
+    }
+    let list = super::own_connections(prj, key)?;
+    match list.iter_mut().find(|c| c.name == old) {
+        Some(c) => c.name = new.to_string(),
+        None => list.push(Connection { name: new.to_string(), ..Default::default() }),
+    }
+    follow_connections(prj, key, &before)
 }
 
 /// Layers that follow variants `vs` and options `os`: a layer for each (a new variant over
@@ -993,3 +1013,5 @@ pub fn own_option_layer(prj: &mut Project, key: &str, which: Drawing, o: &str, v
     Ok(general + 1)
 }
 
+#[cfg(test)]
+mod tests;
