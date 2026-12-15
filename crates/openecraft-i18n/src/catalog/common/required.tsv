@@ -282,6 +282,7 @@ Graphics	Grafik	Graphiques	Gráficos
 Grid operator	Netzbetreiber	Gestionnaire de réseau	Distribuidora
 Group	Gruppe	Groupe	Grupo
 Group the pages by structure	Seiten nach Struktur gruppieren	Grouper les pages par structure	Agrupar las páginas por estructura
+Group {}	Gruppe {}	Groupe {}	Grupo {}
 Groups	Gruppen	Groupes	Grupos
 Harness	Kabelbaum	Faisceau	Mazo
 Harness data	Kabelbaumdaten	Données de faisceau	Datos de mazos
@@ -920,9 +921,11 @@ Zoom in	Vergrößern	Zoom avant	Acercar
 Zoom out	Verkleinern	Zoom arrière	Alejar
 Zs max (Ω)	Zs max (Ω)	Zs max (Ω)	Zs máx (Ω)
 access denied	Zugriff verweigert	accès refusé	acceso denegado
+always	immer	toujours	siempre
 approved	genehmigt	approuvé	aprobado
 bonded	angeschlossen	relié	conectado
 built-in	eingebaut	intégrée	integrada
+colour	Farbe	couleur	color
 file or folder not found	Datei oder Ordner nicht gefunden	fichier ou dossier introuvable	archivo o carpeta no encontrado
 free	frei	libre	libre
 k / c / d / x	k / c / d / x	k / c / d / x	k / c / d / x
@@ -937,10 +940,12 @@ not connected	nicht angeschlossen	non raccordé	no conectado
 open	offen	ouvert	abierto
 page {}	Seite {}	page {}	página {}
 pcs	Stk.	pce	uds.
+place	Lage	position	posición
 portrait	hoch	portrait	vertical
 rejected	abgelehnt	refusé	rechazado
 right	nach rechts	vers la droite	hacia la derecha
 saved	gespeichert	enregistré	guardado
+size	Größe	taille	tamaño
 spare	Reserve	réserve	reserva
 strip {} mm, {}	abisolieren {} mm, {}	dénuder {} mm, {}	pelar {} mm, {}
 the disk is full	der Datenträger ist voll	le disque est plein	el disco está lleno

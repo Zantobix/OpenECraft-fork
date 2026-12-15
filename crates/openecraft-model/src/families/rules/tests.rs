@@ -127,3 +127,25 @@ fn a_change_with_a_value_works_on_a_body_drawn_with_another_value() {
     let a = b.applied(&v);
     assert_eq!((a.color, a.size()[0]), ([255, 128, 0], 66.0));
 }
+
+#[test]
+fn the_overview_lists_bodies_changes_drawings_and_the_number() {
+    // Review R48 M11: only the bodies were listed, without their changes and the drawings.
+    let (mut prj, keys) = family();
+    let mut all = bodies_of(&prj, "t");
+    all[0].when = vec![keys[1].clone()];
+    all[0].changes.push(openecraft_parts::bodies::BodyChange { when: vec![keys[0].clone()], color: Some([255, 0, 0]), ..Default::default() });
+    super::super::set_bodies(&mut prj, "t", all).unwrap();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let n = crate::symbols::layers::count_layer(&mut u.layers, 1);
+    u.layers[n].prims.push(crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x: 1.0, y: 0.0 }, dashed: false });
+    u.name_elements();
+    set(&mut prj, "t", &Target::Body(0), None, Some(Rule::new(rules::COLOR, "Anzahl > 2", "#00ff00"))).unwrap();
+    let lines = program(&prj, "t");
+    let text: Vec<String> = lines.iter().map(|l| format!("{} | {}", l.heading, l.text)).collect();
+    assert!(text.iter().any(|t| t.contains("frame") && t.contains("IP55")), "{text:?}");
+    assert!(text.iter().any(|t| t.contains("frame") && t.contains("#ff0000") && t.contains("IP44")), "{text:?}");
+    assert!(text.iter().any(|t| t.contains("element") && t.contains("> 1")), "{text:?}");
+    assert!(lines.iter().any(|l| l.rule && l.text.contains("#00ff00")), "{text:?}");
+}

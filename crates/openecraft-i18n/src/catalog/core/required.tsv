@@ -412,6 +412,7 @@ Connection scope	Verbindungsbereich	Portée de connexion	Ámbito de conexión
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	Verbindungssymbol auf Seite {} verdrahtet seine Verbindung in einer Schleife: die Symbole der Verbindung geben ihr mehr Drähte, als ihre Geräte brauchen	Le symbole de liaison en page {} câble sa liaison en boucle : les symboles de la liaison lui donnent plus de fils que ses appareils n'en ont besoin	El símbolo de conexión en la página {} cablea su conexión en bucle: los símbolos de la conexión le dan más hilos de los que necesitan sus dispositivos
 Connection symbols	Verbindungssymbole	Symboles de liaison	Símbolos de conexión
 Connection type	Anschlussart	Type de raccordement	Tipo de conexión
+Connection {}	Anschluss {}	Raccordement {}	Conexión {}
 Connection {} has contradicting connection definition points	Verbindung {} hat widersprüchliche Verbindungsdefinitionspunkte	La liaison {} a des points de définition contradictoires	La conexión {} tiene puntos de definición contradictorios
 Connections of the conductors	Verbindungen der Leiter	Connexions des conducteurs	Conexiones de los conductores
 Connector pin-outs and flat cables	Steckerbelegungen und Flachbandkabel	Brochages des connecteurs et câbles plats	Asignación de pines de conectores y cables planos
@@ -1697,6 +1698,7 @@ Pipe connection (in / out)	Rohranschluss (Zu- / Ablauf)	Raccordement de tuyauter
 Pipe runs go on the walls, the ceiling or the floor inside the room	Rohrtrassen liegen an Wänden, Decke oder Boden im Raum	Les chemins de tuyauterie se posent sur les murs, le plafond ou le sol à l'intérieur de la pièce	Los recorridos de tubería van en las paredes, el techo o el suelo dentro de la sala
 Piston diameter	Kolbendurchmesser	Diamètre du piston	Diámetro del pistón
 Piston rod diameter	Kolbenstangendurchmesser	Diamètre de la tige de piston	Diámetro del vástago
+Plan symbol, element {}	Plansymbol, Element {}	Symbole de plan, élément {}	Símbolo de plano, elemento {}
 Planned	Geplant	Planifiée	Planificado
 Plant	Anlage	Installation	Instalación
 Plant number	Anlagennummer	Numéro d'installation	Número de instalación
@@ -1999,6 +2001,7 @@ Scenario	Szenario	Scénario	Escenario
 Scenario step	Schritt des Szenarios	Étape du scénario	Paso del escenario
 Schematic (multi-line)	Schaltplan (mehrpolig)	Schéma (multifilaire)	Esquema (multifilar)
 Schematic A4 portrait	Schaltplan A4 hoch	Schéma A4 portrait	Esquema A4 vertical
+Schematic symbol, element {}	Schaltplansymbol, Element {}	Symbole de schéma, élément {}	Símbolo de esquema, elemento {}
 Second	Sekunde	Seconde	Segundo
 Second end only	Nur zweites Ende	Seconde extrémité seulement	Solo el segundo extremo
 Secondary voltage	Sekundärspannung	Tension secondaire	Tensión secundaria
@@ -2732,6 +2735,7 @@ brown	braun	marron	marrón
 built-in, changed	eingebaut, geändert	intégrée, modifiée	integrada, modificada
 by table 101	nach Tabelle 101	selon le tableau 101	según la tabla 101
 changed	geändert	modifié	cambiado
+changed when {}	geändert wenn {}	modifié si {}	cambiado si {}
 closed	geschlossen	clôturée	cerrada
 coding key	Kodiernase	détrompeur	clave de codificación
 contains	enthält	contient	contiene
@@ -2758,6 +2762,7 @@ heat exchanger {} W/K	Wärmetauscher {} W/K	échangeur thermique {} W/K	intercam
 hidden ids added to {} devices	Versteckte IDs wurden {} Geräten hinzugefügt	identifiants cachés ajoutés à {} appareils	identificadores ocultos añadidos a {} aparatos
 hidden ids added to {} structure identifiers	Versteckte IDs wurden {} Strukturkennzeichen hinzugefügt	identifiants cachés ajoutés à {} identifiants de structure	identificadores ocultos añadidos a {} identificadores de estructura
 hidden ids added to {} user properties	Versteckte IDs wurden {} benutzerdefinierten Eigenschaften hinzugefügt	identifiants cachés ajoutés à {} propriétés personnalisées	identificadores ocultos añadidos a {} propiedades definidas por el usuario
+hidden when {}	ausgeblendet wenn {}	masqué si {}	oculto si {}
 high	hoch	haute	alta
 implemented	umgesetzt	réalisée	implementada
 in progress	in Arbeit	en cours	en curso
@@ -2779,6 +2784,7 @@ is not	ist nicht	n'est pas	no es
 is not empty	ist nicht leer	n'est pas vide	no está vacío
 is one of	ist eines von	est l'un de	es uno de
 ivory	elfenbein	ivoire	marfil
+label	Bezeichnung	repère	designación
 leakage	Leck	fuite	fuga
 library	Bibliothek	bibliothèque	biblioteca
 library + project	Bibliothek + Projekt	bibliothèque + projet	biblioteca + proyecto
@@ -2786,6 +2792,7 @@ light blue	hellblau	bleu clair	azul claro
 low	niedrig	basse	baja
 measuring	Mess	mesure	medición
 mounting rail	Tragschiene	rail de montage	carril de montaje
+moved by	verschoben um	décalé de	desplazado
 new	neu	nouvelle	nueva
 no free cable gland	keine freie Kabelverschraubung	aucun presse-étoupe libre	ningún prensaestopas libre
 no header	keine Kopfzeile	pas d'en-tête	sin encabezado
@@ -2811,9 +2818,11 @@ pilot	Steuer	pilotage	pilotaje
 pink	rosa	rose	rosa
 pressure	Druck	pression	presión
 project only	nur Projekt	projet seul	solo proyecto
+raised by	herausgerückt um	avancé de	adelantado
 red	rot	rouge	rojo
 released	freigegeben	diffusée	liberada
 removed	entfernt	supprimé	eliminado
+repeated	wiederholt	répété	repetido
 rerouted (frozen route no longer possible)	neu verlegt (eingefrorene Verlegung nicht mehr möglich)	re-routé (tracé figé plus possible)	retendido (el recorrido congelado ya no es posible)
 resolved	erledigt	résolu	resuelto
 return	Rücklauf	retour	retorno
@@ -2825,11 +2834,14 @@ starts with	beginnt mit	commence par	empieza por
 suction	Saug	aspiration	aspiración
 supply	Versorgung	alimentation	alimentación
 terminals {} – {}	Klemmen {} – {}	bornes {} – {}	bornas {} – {}
+text	Text	texte	texto
 through cable passages into the neighbouring enclosure	durch Kabeldurchführungen in den Nachbarschrank	par des passages de câbles vers l'armoire voisine	a través de pasos de cables al armario vecino
 turquoise	türkis	turquoise	turquesa
 used: colour of the wire or core	belegt: Farbe der Ader oder Kabelader	utilisée : couleur du fil ou du conducteur	usado: color del cable o conductor
 via cable ducts	über Kabelkanäle	par les goulottes	por las canaletas
 violet	violett	violet	violeta
+visible	sichtbar	visible	visible
+visible when {}	sichtbar wenn {}	visible si {}	visible si {}
 white	weiß	blanc	blanco
 working	Arbeit	travail	trabajo
 yellow	gelb	jaune	amarillo
@@ -2844,6 +2856,7 @@ yellow	gelb	jaune	amarillo
 {} ({}) is not connected to the equipotential bonding	{} ({}) ist nicht an den Potentialausgleich angeschlossen	{} ({}) n'est pas relié à la liaison équipotentielle	{} ({}) no está conectado a la conexión equipotencial
 {} ({}): Cu {} x {} mm, {} pieces, developed length {} mm	{} ({}): Cu {} x {} mm, {} Stück, gestreckte Länge {} mm	{} ({}) : Cu {} x {} mm, {} pièces, longueur développée {} mm	{} ({}): Cu {} x {} mm, {} piezas, longitud desarrollada {} mm
 {} 1–{}	{} 1–{}	{} 1–{}	{} 1–{}
+{} = {} when {}	{} = {} wenn {}	{} = {} si {}	{} = {} si {}
 {} A of the commercial unit are above the {} A of direct metering: transformer-rated metering	{} A der Gewerbeeinheit liegen über den {} A der direkten Messung: Wandlermessung	Les {} A du local commercial dépassent les {} A du comptage direct : comptage sur transformateurs	Los {} A del local comercial superan los {} A de la medida directa: medida indirecta
 {} A, 30 mA, type {}	{} A, 30 mA, Typ {}	{} A, 30 mA, type {}	{} A, 30 mA, tipo {}
 {} already has a value that wins over its format	{} hat schon einen Wert, der Vorrang vor seinem Format hat	{} a déjà une valeur qui l'emporte sur son format	{} ya tiene un valor que prevalece sobre su formato

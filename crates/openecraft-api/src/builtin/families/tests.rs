@@ -269,6 +269,8 @@ fn rules_with_expressions_are_set_listed_and_checked_by_commands() {
     let l = run(&mut s, "family_rules", json!({ "family": "user.rules", "values": { "Schutzart": "ip55", "count": "2" } })).unwrap();
     let wins: Vec<bool> = l["rules"].as_array().unwrap().iter().map(|r| r["wins"].as_bool().unwrap()).collect();
     assert_eq!(wins, [false, true], "{l}");
+    // Review R48 M11: the overview as program text.
+    assert!(l["overview"].as_array().unwrap().iter().any(|x| x["text"].as_str().unwrap().contains("#00ff00")), "{l}");
     let c = run(&mut s, "check_family_expression", json!({ "family": "user.rules", "expression": "(Anzahl + 1) * 2" })).unwrap();
     assert_eq!(c["value"], "4", "{c}");
     let c = run(&mut s, "check_family_expression", json!({ "family": "user.rules", "expression": "Schutzart in (IP44" })).unwrap();

@@ -805,6 +805,7 @@ Condition	Bedingung	Condition	Condición
 Condition (OPTION=value & …)	Bedingung (OPTION=Wert & …)	Condition (OPTION=valeur & …)	Condición (OPCIÓN=valor & …)
 Condition: {}	Bedingung: {}	Condition : {}	Condición: {}
 Conditions	Bedingungen	Conditions	Condiciones
+Conditions and rules as text	Bedingungen und Regeln als Text	Conditions et règles en texte	Condiciones y reglas como texto
 Conductive frame	Leitfähiges Gestell	Bâti conducteur	Bastidor conductor
 Conductors in the colours of IEC 60445	Leiter in den Farben nach IEC 60445	Conducteurs aux couleurs de la CEI 60445	Conductores en los colores de IEC 60445
 Configuration: base configuration	Konfiguration: Grundkonfiguration	Configuration : configuration de base	Configuración: configuración básica
@@ -1328,6 +1329,7 @@ Every variant is a layer over the common graphics, as in a drawing program; the 
 Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Jede Leitung zwischen zwei Anschlüssen erhält eine eigene Nummer, z. B. für vorkonfektionierte Leitungen: Eine Verbindung von A über B nach C erhält zwei.	Chaque fil entre deux points de raccordement reçoit son propre numéro, p. ex. pour des fils précoupés : une liaison bouclée de A par B vers C en reçoit deux.	Cada hilo entre dos puntos de conexión recibe su propio número, p. ej. para hilos precortados: una conexión puenteada de A por B a C recibe dos.
 Every yes/no on, of every choice its top value	Jedes Ja/Nein an, bei jeder Auswahl der oberste Wert	Chaque oui/non activé, pour chaque choix la valeur du haut	Cada sí/no activado, de cada elección el valor superior
 Everything	Alles	Tout	Todo
+Everything that is not always there or always alike: from the layers and values of Advanced (grey) and the rules of Expert (with their hints)	Alles, was nicht immer da oder immer gleich ist: aus den Ebenen und Werten von Fortgeschritten (grau) und den Regeln von Experte (mit ihren Hinweisen)	Tout ce qui n'est pas toujours présent ou toujours pareil : des calques et valeurs d'Avancé (en gris) et des règles d'Expert (avec leurs remarques)	Todo lo que no está siempre o no es siempre igual: de las capas y valores de Avanzado (gris) y de las reglas de Experto (con sus avisos)
 Exactly one	Genau eine	Exactement une	Exactamente uno
 Example projects	Beispielprojekte	Projets d'exemple	Proyectos de ejemplo
 Example: {}	Beispiel: {}	Exemple : {}	Ejemplo: {}
@@ -1573,7 +1575,6 @@ Group as assembly	Als Baugruppe gruppieren	Grouper en ensemble	Agrupar como conj
 Group column	Gruppierungsspalte	Colonne de regroupement	Columna de agrupación
 Group in the symbol list, e.g. your company	Gruppe in der Symbolliste, z. B. Ihre Firma	Groupe dans la liste des symboles, p. ex. votre société	Grupo en la lista de símbolos, p. ej. tu empresa
 Group the devices by their type (%, the type number of their part)	Betriebsmittel nach ihrem Typ gruppieren (%, die Typnummer ihres Artikels)	Grouper les appareils par type (%, la référence de type de leur article)	Agrupar los dispositivos por su tipo (%, el número de tipo de su pieza)
-Group {}	Gruppe {}	Groupe {}	Grupo {}
 Group {} added	Gruppe {} hinzugefügt	Groupe {} ajouté	Grupo {} añadido
 Group {} · {}	Gruppe {} · {}	Groupe {} · {}	Grupo {} · {}
 Grouped by when they are drawn: always, with a value, from a number on; a click chooses one in the drawing (one of another group switches to it)	Gruppiert danach, wann sie gezeichnet werden: immer, mit einem Wert, ab einer Anzahl; ein Klick wählt eins in der Zeichnung (eins einer anderen Gruppe wechselt dorthin)	Groupés selon le moment où ils sont dessinés : toujours, avec une valeur, à partir d'un nombre ; un clic en choisit un dans le dessin (un d'un autre groupe y bascule)	Agrupados según cuándo se dibujan: siempre, con un valor, a partir de un número; un clic elige uno en el dibujo (uno de otro grupo cambia a él)
@@ -4316,7 +4317,6 @@ all lines	alle Zeilen	toutes les lignes	todas las líneas
 all, or e.g. -X*, -W1	alle, oder z. B. -X*, -W1	tous, ou p. ex. -X*, -W1	todos, o p. ej. -X*, -W1
 all, or e.g. K, Q	alle, oder z. B. K, Q	toutes, ou p. ex. K, Q	todas, o p. ej. K, Q
 along z	entlang z	le long de z	a lo largo de z
-always	immer	toujours	siempre
 any	beliebig	quelconque	cualquiera
 applies always	gilt immer	s’applique toujours	se aplica siempre
 applies always · {}	gilt immer · {}	s'applique toujours · {}	vale siempre · {}
@@ -4328,7 +4328,6 @@ by itself	von selbst	automatique	automático
 by the potential	nach dem Potential	selon le potentiel	según el potencial
 changed by the value	durch Wert geändert	modifié par la valeur	cambiado por el valor
 changed in the library	in der Bibliothek geändert	modifiée dans la bibliothèque	modificada en la biblioteca
-colour	Farbe	couleur	color
 common part	gemeinsamer Teil	partie commune	parte común
 compared with the documents	mit den Dokumenten abgeglichen	comparées aux documents	comparadas con los documentos
 computed	berechnet	calculé	calculado
@@ -4403,6 +4402,7 @@ min..max	min..max	min..max	mín..máx
 model	Modell	modèle	modelo
 moved	verschoben	déplacé	movido
 name	Name	nom	nombre
+name, value or setting	Name, Wert oder Einstellung	nom, valeur ou réglage	nombre, valor o ajuste
 no	nein	non	no
 no answer	keine Antwort	pas de réponse	sin respuesta
 no electrical data of the module	keine elektrischen Daten des Moduls	pas de données électriques du module	sin datos eléctricos del módulo
@@ -4436,7 +4436,6 @@ per designation (&EFS/1 and &EMA/1)	je Kennzeichnung (&EFS/1 und &EMA/1)	par dé
 per piece	je Stück	par pièce	por pieza
 per section	je Abschnitt	par section	por sección
 pin and socket	Stift und Buchse	broche et douille	macho y hembra
-place	Ort	position	posición
 placed / provided by the parts	platziert / von den Artikeln bereitgestellt	placé / fourni par les articles	colocado / proporcionado por los artículos
 placed by itself	von selbst platziert	placé automatiquement	colocado automáticamente
 property of the family	Eigenschaft der Familie	propriété de la famille	propiedad de la familia
@@ -4447,7 +4446,6 @@ saving …	wird gespeichert …	enregistrement …	guardando …
 set	gesetzt	placé	colocado
 set in the program	im Programm eingestellt	défini dans le programme	definido en el programa
 set on the device	am Betriebsmittel gesetzt	défini sur l'appareil	definido en el dispositivo
-size	Größe	taille	tamaño
 sloped ceiling from {} m	Dachschräge ab {} m	plafond rampant dès {} m	techo inclinado desde {} m
 some	einige	certaines	algunas
 sqrt, abs, round(x, digits), ceil, floor, min, max, if(condition, then, else), step(x, limit, value, …, otherwise); & joins texts	sqrt, abs, round(x, Stellen), ceil, floor, min, max, if(Bedingung, dann, sonst), step(x, Grenze, Wert, …, sonst); & verbindet Texte	sqrt, abs, round(x, chiffres), ceil, floor, min, max, if(condition, alors, sinon), step(x, limite, valeur, …, sinon) ; & joint des textes	sqrt, abs, round(x, cifras), ceil, floor, min, max, if(condición, entonces, si no), step(x, límite, valor, …, si no); & une textos

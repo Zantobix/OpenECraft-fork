@@ -3514,6 +3514,7 @@ fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
 
 /// The overview of the conditions of family `k` on its page (Mock 17).
 pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
+    program_section(ui, prj, k);
     // The overview of the conditions (Mock 17): each body with each value at a glance.
     let look = families::variants(prj, k).first().map(|(_, v)| v.key.clone()).unwrap_or_default();
     let (columns, rows) = bodies::conditions_table(prj, k, &look);
@@ -3543,6 +3544,41 @@ pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
             });
         });
     }
+}
+
+/// The conditions and rules of family `k` as program text (reviews R48 M11 and B, Mock
+/// x05): everything with a condition in the 3D model, both drawings and the connections,
+/// under the name of what it is on; a filter by any text; the hints of a rule beneath it.
+pub fn program_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
+    let lines = families::rules::program(prj, k);
+    if lines.is_empty() {
+        return;
+    }
+    section(ui);
+    egui::CollapsingHeader::new(RichText::new(tr("Conditions and rules as text")).strong()).id_salt("symed_program").default_open(true).show(ui, |ui| {
+        ui.add(egui::Label::new(RichText::new(tr("Everything that is not always there or always alike: from the layers and values of Advanced (grey) and the rules of Expert (with their hints)")).weak().small()).wrap());
+        let id = egui::Id::unique("symed_program_filter");
+        let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+        ui.horizontal(|ui| {
+            ui.label(tr("Filter"));
+            ui.add(egui::TextEdit::singleline(&mut filter).desired_width(220.0).hint_text(tr("name, value or setting")));
+        });
+        ui.data_mut(|d| d.insert_temp(id, filter.clone()));
+        let f = filter.trim().to_lowercase();
+        let mut last = String::new();
+        for l in lines.iter().filter(|l| f.is_empty() || l.heading.to_lowercase().contains(&f) || l.text.to_lowercase().contains(&f)) {
+            if l.heading != last {
+                ui.add_space(2.0);
+                ui.label(RichText::new(&l.heading).monospace().strong());
+                last.clone_from(&l.heading);
+            }
+            let text = RichText::new(format!("    {}", l.text)).monospace();
+            ui.label(if l.rule { text } else { text.weak() });
+            for h in &l.hints {
+                ui.label(RichText::new(format!("      {h}")).small().color(ui.visuals().warn_fg_color));
+            }
+        }
+    });
 }
 
 /// The products of family `f`: the order number pattern, what each variant is in the

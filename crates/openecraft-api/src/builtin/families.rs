@@ -249,7 +249,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "family_rules",
-        help: tr_const!("Lists the rules of a device family as the overview of the rules does: each with what it is on, its setting, condition and value, whether it holds and wins for the values given, and the hints (never true, never in effect, as exact as another)"),
+        help: tr_const!("Lists the rules of a device family as the overview of the rules does: each with what it is on, its setting, condition and value, whether it holds and wins for the values given, and the hints (never true, never in effect, as exact as another); overview: every condition and rule as program text"),
         params: &[param("family", Kind::Str, FAMILY), optional("values", Kind::Object, tr_const!("Values of the parameters by key, as set_device_family takes them; none: those a new device has"))],
         run: |c, a| family_rules(c.project(), a),
     },
@@ -317,7 +317,7 @@ fn rule_values(prj: &Project, key: &str, a: &Args) -> Result<openecraft_core::pa
 fn family_rules(prj: &Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let values = rule_values(prj, &key, a)?;
-    Ok(json!({ "rules": serde_json::to_value(families::rules::list(prj, &key, &values)).unwrap_or_default() }))
+    Ok(json!({ "rules": serde_json::to_value(families::rules::list(prj, &key, &values)).unwrap_or_default(), "overview": serde_json::to_value(families::rules::program(prj, &key)).unwrap_or_default() }))
 }
 
 fn check_family_expression(prj: &Project, a: &Args) -> Result<Value, String> {

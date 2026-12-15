@@ -301,6 +301,160 @@ pub fn from_layers(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
     out
 }
 
+/// A line of the overview of the conditions and rules of a family as program text (reviews
+/// R48 M11 and B: everything with a condition, the 3D model, both drawings, the
+/// connections, the number of pieces): under the heading of what it is on, the setting
+/// and when; `rule` for a rule of Expert (else made by a layer or a value of Advanced), with
+/// its hints.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct ProgramLine {
+    pub heading: String,
+    pub text: String,
+    pub rule: bool,
+    pub hints: Vec<String>,
+}
+
+/// The setting `field` of a rule as a user reads it.
+pub fn field_title(field: &str) -> String {
+    let t = match field {
+        rules::VISIBLE => openecraft_i18n::tr_const!("visible"),
+        rules::COLOR => openecraft_i18n::tr_const!("colour"),
+        rules::AT => openecraft_i18n::tr_const!("place"),
+        rules::SIZE => openecraft_i18n::tr_const!("size"),
+        rules::RAISE => openecraft_i18n::tr_const!("raised by"),
+        rules::REPEAT => openecraft_i18n::tr_const!("repeated"),
+        rules::TEXT => openecraft_i18n::tr_const!("text"),
+        rules::LABEL => openecraft_i18n::tr_const!("label"),
+        rules::SHIFT => openecraft_i18n::tr_const!("moved by"),
+        _ => return field.to_string(),
+    };
+    openecraft_i18n::tr(t).to_string()
+}
+
+/// A condition of Advanced (`when` terms by key) as an expression with the names of the
+/// values, in the words of the editor's language.
+pub fn condition_words(prj: &Project, key: &str, terms: &[String]) -> String {
+    let names = names(prj, key);
+    let words = logic_words();
+    let count = super::count_of(prj, key).map_or_else(|| openecraft_i18n::tr("Number").to_string(), |(n, _)| n);
+    terms
+        .iter()
+        .map(|t| {
+            let one = |x: &str| {
+                let x = x.trim();
+                let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
+                let n = match k.strip_prefix("count") {
+                    Some(rest) => {
+                        let r = rest.trim();
+                        let i = r.find(|c: char| c.is_ascii_digit()).unwrap_or(r.len());
+                        format!("{count} {} {}", r[..i].trim(), &r[i..]).trim().to_string()
+                    }
+                    None => names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{p} = {v}"), None => n.clone() }).unwrap_or_else(|| k.to_string()),
+                };
+                if not { format!("{} ({n})", words.2) } else { n }
+            };
+            let alts: Vec<String> = t.split('|').map(one).collect();
+            if alts.len() > 1 { format!("({})", alts.join(&format!(" {} ", words.1))) } else { alts.join("") }
+        })
+        .collect::<Vec<_>>()
+        .join(&format!(" {} ", words.0))
+}
+
+/// The overview of family `key` as program text ([`ProgramLine`]): the layers and values of
+/// Advanced read as rules ([`from_layers`]), the elements of the drawings on layers of a
+/// value, of the number or of a condition of their own, what values hide or change of them,
+/// and the rules of Expert with their hints.
+pub fn program(prj: &Project, key: &str) -> Vec<ProgramLine> {
+    let dom = domain(prj, key);
+    let names: Vec<(Target, String)> = targets(prj, key);
+    let heading = |t: &Target| -> String {
+        let name = names.iter().find(|(x, _)| x == t).map(|(_, n)| n.clone()).unwrap_or_default();
+        match t {
+            Target::Body(_) => tr_fmt!("Body {}", name),
+            Target::Connection(_) => tr_fmt!("Connection {}", name),
+            Target::Group(_) => tr_fmt!("Group {}", name),
+            Target::Element(d, _) => element_heading(*d, &name),
+        }
+    };
+    let line = |field: &str, value: &str, when: &str| -> String {
+        let when = if when.trim().is_empty() { openecraft_i18n::tr("always").to_string() } else { when.to_string() };
+        if field == rules::VISIBLE && openecraft_parts::expr::holds(value, &Values::new()) {
+            tr_fmt!("visible when {}", when)
+        } else {
+            tr_fmt!("{} = {} when {}", field_title(field), value, when)
+        }
+    };
+    let mut out: Vec<ProgramLine> = Vec::new();
+    for (t, r) in from_layers(prj, key) {
+        out.push(ProgramLine { heading: heading(&t), text: line(&r.field, &r.value, &r.when), rule: false, hints: Vec::new() });
+    }
+    // The drawings: what is on a layer with a condition, what values hide or change.
+    for d in Drawing::ALL {
+        let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) else { continue };
+        let id_of = |layer: &str, i: usize| -> String {
+            let ids = if layer.is_empty() { &u.ids } else { u.layers.iter().find(|l| l.key == layer).map_or(&u.ids, |l| &l.ids) };
+            ids.get(i).cloned().unwrap_or_else(|| format!("{}", i + 1))
+        };
+        for l in &u.layers {
+            let cond = if drawings::is_count_layer(l) {
+                crate::symbols::layers::count_above(&l.key).map(|n| condition_words(prj, key, &[format!("count>{n}")]))
+            } else if crate::symbols::layers::base_like(l) {
+                None
+            } else if l.key.starts_with(crate::symbols::layers::WHEN_LAYER) {
+                Some(condition_words(prj, key, &crate::symbols::layers::shown_condition(&l.when)))
+            } else if l.role == crate::symbols::LayerRole::Option {
+                Some(condition_words(prj, key, std::slice::from_ref(&l.key)))
+            } else {
+                Some(condition_words(prj, key, &[format!("variant={}", l.key)]))
+            };
+            let Some(cond) = cond else { continue };
+            for i in 0..l.prims.len() {
+                out.push(ProgramLine { heading: element_heading(d, &id_of(&l.key, i)), text: tr_fmt!("visible when {}", cond), rule: false, hints: Vec::new() });
+            }
+            for h in &l.hides {
+                out.push(ProgramLine { heading: element_heading(d, &id_of(&h.layer, h.index)), text: tr_fmt!("hidden when {}", cond), rule: false, hints: Vec::new() });
+            }
+            for c in &l.changes {
+                out.push(ProgramLine { heading: element_heading(d, &id_of(&c.element.layer, c.element.index)), text: tr_fmt!("changed when {}", cond), rule: false, hints: Vec::new() });
+            }
+        }
+    }
+    // The rules of Expert, setting by setting, with their hints.
+    for (t, _) in &names {
+        let all = of(prj, key, t);
+        for field in fields(t) {
+            let list: Vec<&Rule> = all.iter().filter(|r| r.field == *field).collect();
+            if list.is_empty() {
+                continue;
+            }
+            let hints = rules::hints(&list, &dom);
+            for (k, r) in list.iter().enumerate() {
+                out.push(ProgramLine { heading: heading(t), text: line(&r.field, &r.value, &r.when), rule: true, hints: hints.iter().filter_map(|h| hint_text(h, k, &list)).collect() });
+            }
+        }
+    }
+    // Under each heading together, in the order the headings first come.
+    let mut order: Vec<String> = Vec::new();
+    for l in &out {
+        if !order.contains(&l.heading) {
+            order.push(l.heading.clone());
+        }
+    }
+    let mut sorted = Vec::with_capacity(out.len());
+    for h in order {
+        sorted.extend(out.iter().filter(|l| l.heading == h).cloned());
+    }
+    sorted
+}
+
+/// The heading of element `id` of drawing `d` in the overview.
+fn element_heading(d: Drawing, id: &str) -> String {
+    match d {
+        Drawing::Schematic => tr_fmt!("Schematic symbol, element {}", id),
+        Drawing::Plan => tr_fmt!("Plan symbol, element {}", id),
+    }
+}
+
 /// The words of and, or, not in the language of the editor (the expressions read those of
 /// English, German and French, `openecraft_parts::expr`; English for the others).
 pub fn logic_words() -> (&'static str, &'static str, &'static str) {
