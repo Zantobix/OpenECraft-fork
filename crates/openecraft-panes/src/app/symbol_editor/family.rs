@@ -1341,9 +1341,10 @@ pub fn preview_values_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Membe
 /// How parameter `p` is written in the conditions of rules (review R48 B: the parameters as
 /// variables): a value of a choice `Name = Value`, a yes / no and the number by its name.
 pub fn written(p: &families::Parameter) -> Vec<(String, String)> {
+    use openecraft_core::families::rules as fr;
     match &p.kind {
-        families::ParamKind::Choice { values } => values.iter().filter(|(k, _)| !k.is_empty()).map(|(k, n)| (k.clone(), format!("{} = {}", p.name, n))).collect(),
-        _ => vec![(p.key.clone(), p.name.clone())],
+        families::ParamKind::Choice { values } => values.iter().filter(|(k, _)| !k.is_empty()).map(|(k, n)| (k.clone(), format!("{} = {}", fr::written_name(&p.name), fr::written_text(n)))).collect(),
+        _ => vec![(p.key.clone(), fr::written_name(&p.name))],
     }
 }
 

@@ -250,6 +250,22 @@ pub fn hint_text(h: &rules::Hint, k: usize, list: &[&Rule]) -> Option<String> {
     }
 }
 
+/// Whether `s` can be written in a condition as it is: a word of letters, digits, `_` and `.`.
+fn plain_word(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.') && !s.chars().next().is_some_and(|c| c.is_ascii_digit())
+}
+
+/// Name `n` of a parameter as a condition writes it: in braces when it has spaces or signs
+/// (`{Number of outlets}`).
+pub fn written_name(n: &str) -> String {
+    if plain_word(n) { n.to_string() } else { format!("{{{n}}}") }
+}
+
+/// Value `v` of a choice as a condition writes it: in quotes when it has spaces or signs.
+pub fn written_text(v: &str) -> String {
+    if plain_word(v) { v.to_string() } else { format!("\"{v}\"") }
+}
+
 /// The condition of a layer (its terms, each `a|b`, `!a`) written as the condition of a
 /// rule, with the names of the parameters (`Schutzart = IP55 and not USB`).
 pub fn layer_condition(prj: &Project, key: &str, terms: &[String]) -> String {
@@ -261,7 +277,7 @@ pub fn layer_condition(prj: &Project, key: &str, terms: &[String]) -> String {
             let one = |x: &str| {
                 let x = x.trim();
                 let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
-                let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{p} = {v}"), None => n.clone() }).unwrap_or_else(|| k.to_string());
+                let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{} = {}", written_name(p), written_text(v)), None => written_name(n) }).unwrap_or_else(|| k.to_string());
                 if not { format!("{} ({n})", words.2) } else { n }
             };
             let alts: Vec<String> = t.split('|').map(one).collect();

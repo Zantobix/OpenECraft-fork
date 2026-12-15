@@ -63,13 +63,16 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
         }).response.on_hover_text(tr("A rule more on a setting: when, then which value"));
     });
     let effect: Vec<Option<usize>> = fr::fields(t).iter().map(|f| in_effect(&list, f, values)).collect();
-    if !list.is_empty() {
-        egui::Grid::new(("symed_rules", salt.clone())).num_columns(5).spacing([4.0, 3.0]).show(ui, |ui| {
-            for (i, r) in list.iter().enumerate() {
-                let field_at = fr::fields(t).iter().position(|f| *f == r.field);
-                let on = field_at.and_then(|k| effect[k]) == Some(i);
+    // A block per rule (the pane is narrow): the setting with its mark and buttons, below it
+    // "when" and "value" over the whole width.
+    for (i, r) in list.iter().enumerate() {
+        let field_at = fr::fields(t).iter().position(|f| *f == r.field);
+        let on = field_at.and_then(|k| effect[k]) == Some(i);
+        let when_id = ui.make_persistent_id(("symed_rule_when", salt.clone(), i));
+        egui::Frame::group(ui.style()).inner_margin(4.0).show(ui, |ui| {
+            ui.horizontal(|ui| {
                 let mut field = r.field.clone();
-                egui::ComboBox::from_id_salt(("symed_rule_field", salt.clone(), i)).width(90.0).selected_text(fr::field_title(&field)).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt(("symed_rule_field", salt.clone(), i)).width(110.0).selected_text(fr::field_title(&field)).show_ui(ui, |ui| {
                     for f in fr::fields(t) {
                         ui.selectable_value(&mut field, f.to_string(), fr::field_title(f));
                     }
@@ -77,8 +80,21 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
                 if field != r.field {
                     edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { field, ..r.clone() })));
                 }
-                let when_id = ui.make_persistent_id(("symed_rule_when", salt.clone(), i));
-                if let Some(w) = field_edit(ui, when_id, &r.when, 150.0, &tr("always")) {
+                if on {
+                    ui.label(RichText::new(tr("in effect")).color(ui.visuals().selection.stroke.color).small()).on_hover_text(tr("This rule sets the value for the values of the preview"));
+                }
+                if i > 0 && icons::button(ui, Icon::ChevronUp, &tr("Up: wins a tie")).clicked() {
+                    edits.push(Edit::Rule(t.clone(), Some(i - 1), Some(r.clone())));
+                    edits.push(Edit::Rule(t.clone(), Some(i), Some(list[i - 1].clone())));
+                }
+                if icons::button(ui, Icon::Delete, &tr("Delete rule")).clicked() {
+                    edits.push(Edit::Rule(t.clone(), Some(i), None));
+                }
+            });
+            let width = (ui.available_width() - 60.0).max(80.0);
+            egui::Grid::new(("symed_rule", salt.clone(), i)).num_columns(2).spacing([6.0, 3.0]).show(ui, |ui| {
+                ui.label(tr("when"));
+                if let Some(w) = field_edit(ui, when_id, &r.when, width, &tr("always")) {
                     match openecraft_parts::expr::parse(&w) {
                         Err(e) if !w.trim().is_empty() => {
                             ui.data_mut(|d| d.insert_temp(when_id, w));
@@ -90,37 +106,23 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
                         }
                     }
                 }
-                if let Some(v) = field_edit(ui, ui.make_persistent_id(("symed_rule_value", salt.clone(), i)), &r.value, 90.0, &tr("value")) {
+                ui.end_row();
+                ui.label(tr("value"));
+                if let Some(v) = field_edit(ui, ui.make_persistent_id(("symed_rule_value", salt.clone(), i)), &r.value, width, &tr("value")) {
                     edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { value: v, ..r.clone() })));
                 }
-                if on {
-                    ui.label(RichText::new(tr("in effect")).color(ui.visuals().selection.stroke.color).small()).on_hover_text(tr("This rule sets the value for the values of the preview"));
-                } else {
-                    ui.label("");
-                }
-                ui.horizontal(|ui| {
-                    if i > 0 && icons::button(ui, Icon::ChevronUp, &tr("Up: wins a tie")).clicked() {
-                        edits.push(Edit::Rule(t.clone(), Some(i - 1), Some(r.clone())));
-                        edits.push(Edit::Rule(t.clone(), Some(i), Some(list[i - 1].clone())));
-                    }
-                    if icons::button(ui, Icon::Delete, &tr("Delete rule")).clicked() {
-                        edits.push(Edit::Rule(t.clone(), Some(i), None));
-                    }
-                });
                 ui.end_row();
-                // What is wrong with it: a condition that cannot be read, never true, never
-                // in effect, as exact as another.
-                let mut notes: Vec<String> = ui.data(|d| d.get_temp::<String>(when_id.with("error"))).into_iter().collect();
-                if let Some(k) = field_at {
-                    let same: Vec<&Rule> = list.iter().filter(|x| x.field == fr::fields(t)[k]).collect();
-                    let at = list[..i].iter().filter(|x| x.field == r.field).count();
-                    notes.extend(pr::hints(&same, &domain).iter().filter_map(|h| fr::hint_text(h, at, &same)));
-                }
-                for n in notes {
-                    ui.label("");
-                    ui.label(RichText::new(n).color(ui.visuals().warn_fg_color).small());
-                    ui.end_row();
-                }
+            });
+            // What is wrong with it: a condition that cannot be read, never true, never in
+            // effect, as exact as another.
+            let mut notes: Vec<String> = ui.data(|d| d.get_temp::<String>(when_id.with("error"))).into_iter().collect();
+            if let Some(k) = field_at {
+                let same: Vec<&Rule> = list.iter().filter(|x| x.field == fr::fields(t)[k]).collect();
+                let at = list[..i].iter().filter(|x| x.field == r.field).count();
+                notes.extend(pr::hints(&same, &domain).iter().filter_map(|h| fr::hint_text(h, at, &same)));
+            }
+            for n in notes {
+                ui.add(egui::Label::new(RichText::new(n).color(ui.visuals().warn_fg_color).small()).wrap());
             }
         });
     }

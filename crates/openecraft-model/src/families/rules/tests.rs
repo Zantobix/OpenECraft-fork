@@ -179,3 +179,19 @@ fn layers_made_rules_show_the_same_device() {
     assert_eq!(look(&prj), before);
     assert!(before[1].2 && !before[0].2, "{before:?}");
 }
+
+#[test]
+fn names_and_values_with_spaces_are_written_so_that_conditions_read_them() {
+    let mut prj = Project::default();
+    super::super::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "Schutzart".into(), values: vec!["IP44 mit Deckel".into(), "IP55".into()], ..Default::default() }).unwrap();
+    add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::YesNo), name: "USB-Ladegerät".into(), ..Default::default() }).unwrap();
+    let usb = names(&prj, "t").into_iter().find(|(_, n)| n == "USB-Ladegerät").map(|(k, _)| k).unwrap();
+    let w = layer_condition(&prj, "t", &[keys[0].clone(), usb.clone()]);
+    assert_eq!(written_name("Schutzart"), "Schutzart");
+    assert!(openecraft_parts::expr::parse(&w).is_ok(), "{w}");
+    let v = values(&prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: vec![keys[0].clone(), usb], ..Default::default() });
+    assert!(openecraft_parts::expr::holds(&w, &v), "{w} {v:?}");
+    let v = values(&prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: vec![keys[1].clone()], ..Default::default() });
+    assert!(!openecraft_parts::expr::holds(&w, &v));
+}
