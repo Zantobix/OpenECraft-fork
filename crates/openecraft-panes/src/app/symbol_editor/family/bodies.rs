@@ -348,8 +348,37 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
 
 /// The short message with Undo after body `name` of family `key` was hidden with value `v`
 /// (review R47.25, Mock e08).
-pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, name: &str, v: &str) {
-    super::toast(ctx, tr_fmt!("{} hidden with {}", families::translated(name), condition_text(prj, key, &[v.to_string()])).to_string(), true);
+pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, (name, i): (&str, usize), v: &str) {
+    let text = tr_fmt!("{} hidden with {}", families::translated(name), condition_text(prj, key, &[v.to_string()])).to_string();
+    // Review R48 B: with Delete entirely and Remember the decision, unless remembered.
+    if super::del_choice(ctx).is_some() {
+        super::toast(ctx, text, true);
+    } else {
+        super::toast_whole(ctx, text, key, i);
+    }
+}
+
+/// The rule on the place of body `b` in effect for `values` (review R48 B: in Expert a body
+/// dragged changes it, not the place of the body itself).
+pub fn place_rule(b: &Body, values: &openecraft_parts::bodies::Values) -> Option<usize> {
+    super::rules_ui::in_effect(&b.rules, openecraft_parts::rules::AT, values)
+}
+
+/// Rule `i` of body `b` set to place `at`.
+pub fn set_place_rule(b: &mut Body, i: usize, at: [f32; 3]) {
+    if let Some(r) = b.rules.get_mut(i) {
+        r.value = format!("{}; {}; {}", at[0], at[1], at[2]);
+    }
+}
+
+/// Family `key` without body `i` for every value (review R48 B: Delete entirely).
+pub fn deleted_whole(prj: &Project, key: &str, i: usize) -> Option<DeviceFamily> {
+    let f = families::get(prj, key)?;
+    let mut list = families::bodies_of(prj, key).to_vec();
+    (i < list.len()).then(|| list.remove(i))?;
+    let mut own = families::editable(f);
+    families::put_bodies(prj, &mut own, list);
+    Some(own)
 }
 
 /// The colour of the body chosen in the 3D view (R33.8).
@@ -961,9 +990,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
             // Review R47.14: deleted while a value is edited, a body taken over is hidden
             // with the value, as the key Delete does.
             match bodies.get_mut(*i) {
-                Some(b) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => {
+                Some(b) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) && super::del_choice(ui.ctx()) != Some(true) => {
                     b.when.push(format!("!{v}"));
-                    hidden_message(ui.ctx(), prj, key, &b.name, v);
+                    hidden_message(ui.ctx(), prj, key, (&b.name, *i), v);
                     chosen = None;
                 }
                 _ => chosen = apply(&mut bodies, &op, chosen),
@@ -1308,6 +1337,13 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     if !when.is_empty() {
         let text = if own_with { tr_fmt!("Moved here, the point has this place with {} only", condition_text(prj, key, when)) } else { tr_fmt!("Moved here, the point gets a place of its own with {}", condition_text(prj, key, when)) };
         ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
+    }
+    // Review R48.9: a connection of each piece (its name numbered per piece).
+    let mut per_piece = c.per_piece;
+    if families::pieces(prj, key).1 > 1 && ui.checkbox(&mut per_piece, tr("Once per piece")).on_hover_text(tr("The connection is there on every piece, its name numbered per piece")).changed() {
+        if let Some(own) = connection_changed(prj, key, i, |c| c.per_piece = per_piece) {
+            edits.push(Edit::Family(Box::new(own)));
+        }
     }
     electrical_settings(ui, prj, key, i, edits);
     if own_with {

@@ -24,6 +24,7 @@
 (whole project)	(ganzes Projekt)	(projet entier)	(proyecto completo)
 * (all)	* (alle)	* (tous)	* (todos)
 + Group	+ Gruppe	+ Groupe	+ Grupo
++ Rule	+ Regel	+ Règle	+ Regla
 +CAB1 / -M1	+CAB1 / -M1	+CAB1 / -M1	+CAB1 / -M1
 0 = 1 s	0 = 1 s	0 = 1 s	0 = 1 s
 0 = a single value; otherwise values [1] … [n]	0 = ein einzelner Wert; sonst Werte [1] … [n]	0 = une seule valeur ; sinon valeurs [1] … [n]	0 = un solo valor; si no, valores [1] … [n]
@@ -183,6 +184,7 @@ A reference point at the origin of the plant	Ein Bezugspunkt im Ursprung der Anl
 A report block generates the pages of a report, e.g. one terminal diagram per strip, and updates them.	Ein Auswertungsblock erzeugt die Seiten einer Auswertung, z. B. einen Klemmenplan je Leiste, und aktualisiert sie.	Un bloc de rapports génère les pages d'un rapport, p. ex. un plan de bornes par bornier, et les met à jour.	Un bloque de informes genera las páginas de un informe, p. ej. un esquema de bornes por regleta, y las actualiza.
 A room in which cabinets stand; rails, cable ducts and wall-mounted devices go on its walls and ceiling	Ein Raum, in dem Schaltschränke stehen; Tragschienen, Kabelkanäle und Wandgeräte kommen an seine Wände und Decke	Une salle dans laquelle se trouvent des armoires ; rails, goulottes et appareils muraux se placent sur ses murs et son plafond	Una sala en la que se encuentran armarios; carriles, canaletas y equipos murales van en sus paredes y techo
 A room on a level stands at its place in the building's floor plan (Layout space › room properties); without one next to the other rooms of the level.	Ein Raum auf einer Ebene steht an seinem Platz im Gebäudegrundriss (Layoutraum › Raumeigenschaften); ohne Platz neben den anderen Räumen der Ebene.	Une pièce sur un niveau se trouve à sa position dans le plan du bâtiment (Espace de montage › propriétés de la pièce) ; sans position, à côté des autres pièces du niveau.	Una sala en un nivel está en su posición en la planta del edificio (Espacio de montaje › propiedades de la sala); sin posición, junto a las demás salas del nivel.
+A rule more on a setting: when, then which value	Eine weitere Regel für eine Einstellung: wann, dann welcher Wert	Une règle de plus sur un réglage : quand, puis quelle valeur	Una regla más para un ajuste: cuándo y qué valor
 A scan or drawing (PDF, PNG, JPEG) under the level: the rooms are drawn on it or found in it.	Ein Scan oder eine Zeichnung (PDF, PNG, JPEG) unter der Ebene: Die Räume werden darauf gezeichnet oder darin erkannt.	Un scan ou un dessin (PDF, PNG, JPEG) sous le niveau : les pièces y sont dessinées ou détectées.	Un escaneo o dibujo (PDF, PNG, JPEG) bajo el nivel: las salas se dibujan sobre él o se detectan en él.
 A scan or drawing under a level, its scale and the rooms found in it	Ein Scan oder eine Zeichnung unter einer Ebene, ihr Maßstab und die darin erkannten Räume	Un scan ou un dessin sous un niveau, son échelle et les pièces qui y sont détectées	Un escaneo o un dibujo bajo un nivel, su escala y las salas detectadas en él
 A scenario operates devices, lets time pass and says what is expected; the project check plays every scenario.	Ein Szenario betätigt Betriebsmittel, lässt Zeit vergehen und sagt, was erwartet wird; die Projektprüfung spielt jedes Szenario ab.	Un scénario actionne des appareils, laisse passer du temps et dit ce qui est attendu ; la vérification du projet joue chaque scénario.	Un escenario acciona dispositivos, deja pasar tiempo y dice qué se espera; la comprobación del proyecto reproduce cada escenario.
@@ -964,6 +966,7 @@ Define	Definieren	Définir	Definir
 Define all used	Alle verwendeten definieren	Définir tous les utilisés	Definir todos los usados
 Defined potentials	Definierte Potenziale	Potentiels définis	Potenciales definidos
 Del	Entf	Suppr	Supr
+Del does the same next time without asking: delete entirely, or hide with the value (closing the message)	Entf macht beim nächsten Mal dasselbe ohne Nachfrage: ganz löschen oder mit dem Wert ausblenden (Meldung schließen)	Suppr fera la même chose la prochaine fois sans demander : supprimer entièrement, ou masquer avec la valeur (en fermant le message)	Supr hará lo mismo la próxima vez sin preguntar: eliminar por completo u ocultar con el valor (cerrando el mensaje)
 Delete PV array	PV-Anlage löschen	Supprimer le champ photovoltaïque	Eliminar campo fotovoltaico
 Delete air-termination rod	Fangstange löschen	Supprimer la tige captrice	Eliminar la punta captadora
 Delete building; its rooms stay where they stand	Gebäude löschen; seine Räume bleiben, wo sie stehen	Supprimer le bâtiment ; ses pièces restent où elles sont	Eliminar el edificio; sus salas quedan donde están
@@ -977,6 +980,7 @@ Delete element	Element löschen	Supprimer l'élément	Eliminar elemento
 Delete elements	Elemente löschen	Supprimer les éléments	Eliminar elementos
 Delete enclosure	Gehäuse löschen	Supprimer l'enveloppe	Eliminar envolvente
 Delete enclosure {} with everything placed in it?	Gehäuse {} mit allem, was darin platziert ist, löschen?	Supprimer l'enveloppe {} avec tout ce qui y est placé ?	¿Eliminar la envolvente {} con todo lo colocado en ella?
+Delete entirely	Ganz löschen	Supprimer entièrement	Eliminar por completo
 Delete group	Gruppe löschen	Supprimer le groupe	Eliminar grupo
 Delete harness (its wires are removed from it)	Kabelbaum löschen (seine Leitungen werden entfernt)	Supprimer le faisceau (ses fils en sont retirés)	Eliminar mazo (sus hilos se quitan de él)
 Delete level; its rooms stay where they stand	Ebene löschen; ihre Räume bleiben, wo sie stehen	Supprimer le niveau ; ses pièces restent où elles sont	Eliminar el nivel; sus salas quedan donde están
@@ -993,6 +997,7 @@ Delete roof	Dach löschen	Supprimer le toit	Eliminar cubierta
 Delete roof window	Dachfenster löschen	Supprimer la fenêtre de toit	Eliminar ventana de tejado
 Delete room	Raum löschen	Supprimer la salle	Eliminar sala
 Delete room {} with everything on its walls? The cabinets standing in it stay, without a room.	Raum {} mit allem an seinen Wänden löschen? Die Schaltschränke darin bleiben, ohne Raum.	Supprimer la salle {} avec tout ce qui est sur ses murs ? Les armoires qui s'y trouvent restent, sans salle.	¿Eliminar la sala {} con todo lo que hay en sus paredes? Los armarios que contiene se quedan, sin sala.
+Delete rule	Regel löschen	Supprimer la règle	Eliminar regla
 Delete section	Abschnitt löschen	Supprimer la section	Eliminar sección
 Delete shaft	Schacht löschen	Supprimer la gaine	Eliminar patinillo
 Delete stair	Treppe löschen	Supprimer l'escalier	Eliminar escalera
@@ -1723,6 +1728,7 @@ Imported {}. Not imported: {}	{} importiert. Nicht importiert: {}	{} importé. N
 Importing {} from the parts server…	{} wird vom Artikelserver übernommen…	Importation de {} depuis le serveur d'articles…	Importando {} desde el servidor de artículos…
 Import…	Importieren…	Importer…	Importar…
 In Expert each body, element and connection has a field Visible when: all terms hold (space: and), a|b either, !a not, count>1 from two pieces on; + lists the values by their names. The field shows the values by their names (a click takes one out); Keys writes the condition with their keys.	In Experte hat jeder Körper, jedes Element und jeder Anschluss ein Feld Sichtbar wenn: alle Begriffe gelten (Leerzeichen: und), a|b eins von beiden, !a nicht, count>1 ab zwei Stücken; + listet die Werte mit ihren Namen. Das Feld zeigt die Werte mit ihren Namen (ein Klick nimmt einen heraus); Schlüssel schreibt die Bedingung mit ihren Schlüsseln.	En Expert chaque corps, élément et raccordement a un champ Visible quand : tous les termes sont vrais (espace : et), a|b l'un ou l'autre, !a non, count>1 à partir de deux pièces ; + liste les valeurs par leur nom. Le champ montre les valeurs par leur nom (un clic en retire une) ; Clés écrit la condition avec leurs clés.	En Experto cada cuerpo, elemento y conexión tiene un campo Visible cuando: se cumplen todos los términos (espacio: y), a|b uno u otro, !a no, count>1 a partir de dos piezas; + lista los valores por su nombre. El campo muestra los valores por su nombre (un clic quita uno); Claves escribe la condición con sus claves.
+In conditions	In Bedingungen	Dans les conditions	En condiciones
 In development: not released yet	In Entwicklung: noch nicht veröffentlicht	En développement : pas encore publiée	En desarrollo: aún no publicada
 In every section counting starts again after the section number (2.3.1).	In jedem Abschnitt beginnt die Zählung nach der Abschnittsnummer neu (2.3.1).	Dans chaque section, le comptage recommence après le numéro de la section (2.3.1).	En cada sección, la numeración vuelve a empezar tras el número de la sección (2.3.1).
 In review	In Prüfung	En revue	En revisión
@@ -1984,6 +1990,7 @@ Main page	Hauptseite	Page principale	Página principal
 Main part of the device	Hauptartikel des Betriebsmittels	Article principal du matériel	Artículo principal del equipo
 Main working window	Hauptarbeitsfenster	Fenêtre de travail principale	Ventana de trabajo principal
 Make rooms	Räume anlegen	Créer les pièces	Crear salas
+Make rules of the layers	Ebenen in Regeln umwandeln	Convertir les calques en règles	Convertir las capas en reglas
 Make the selected elements of this project equal to the compared ones	Die ausgewählten Elemente dieses Projekts den verglichenen angleichen	Rendre les éléments sélectionnés de ce projet identiques à ceux comparés	Igualar los elementos seleccionados de este proyecto a los comparados
 Maker	Hersteller	Fabricant	Fabricante
 Makes rooms on the level of the rooms found, with their doors and windows	Legt die erkannten Räume mit ihren Türen und Fenstern auf der Ebene an	Crée sur le niveau les pièces détectées, avec leurs portes et fenêtres	Crea en el nivel las salas detectadas, con sus puertas y ventanas
@@ -2406,6 +2413,7 @@ On startup	Beim Start	Au démarrage	Al iniciar
 On the roof, joined to the air-termination conductors; move it to its place	Auf dem Dach, mit den Fangleitungen verbunden; an ihren Platz verschieben	Sur le toit, reliée aux conducteurs de capture ; la déplacer à sa place	En el tejado, unida a los conductores captadores; muévala a su lugar
 Once	Einmal	Une fois	Una vez
 Once per number	Einmal je Anzahl	Une fois par nombre	Una vez por número
+Once per piece	Einmal je Stück	Une fois par pièce	Una vez por pieza
 Once per piece, each moved by the step	Einmal je Stück, jedes um den Schritt verschoben	Une fois par pièce, chacune décalée du pas	Una vez por pieza, cada una desplazada por el paso
 Once, longer by a step for each further piece: a frame around all pieces	Einmal, für jedes weitere Stück um einen Schritt länger: ein Rahmen um alle Stücke	Une fois, plus long d’un pas pour chaque pièce supplémentaire : un cadre autour de toutes les pièces	Una vez, más largo un paso por cada pieza adicional: un marco alrededor de todas las piezas
 Once, moved on by a step for each piece: beside the pieces	Einmal, für jedes Stück um einen Schritt weiter verschoben: neben den Stücken	Une fois, décalé d’un pas pour chaque pièce : à côté des pièces	Una vez, desplazado un paso por cada pieza: junto a las piezas
@@ -2776,6 +2784,7 @@ Press a key…	Taste drücken…	Appuyez sur une touche…	Pulse una tecla…
 Pressure: {} bar	Druck: {} bar	Pression : {} bar	Presión: {} bar
 Preview	Vorschau	Aperçu	Vista previa
 Preview only. Applying replaces the manual positions of these core labels.	Nur Vorschau. Anwenden ersetzt die manuellen Positionen dieser Adertexte.	Aperçu uniquement. Appliquer remplace les positions manuelles de ces textes de conducteurs.	Solo vista previa. Aplicar sustituye las posiciones manuales de estos textos de conductores.
+Preview with:	Vorschau mit:	Aperçu avec :	Vista previa con:
 Previous item	Vorheriges Teil	Élément précédent	Elemento anterior
 Previous open pane	Vorheriges offenes Fenster	Panneau ouvert précédent	Panel abierto anterior
 Previous page tab	Vorherige Seitenregisterkarte	Onglet de page précédent	Pestaña de página anterior
@@ -2937,6 +2946,7 @@ Releasing…	Freigeben…	Libération…	Liberando…
 Reload	Neu laden	Recharger	Recargar
 Reload from…	Neu laden aus…	Recharger depuis…	Recargar desde…
 Reload reference drawings	Referenzzeichnungen neu laden	Recharger les dessins de référence	Recargar los dibujos de referencia
+Remember the decision	Entscheidung merken	Retenir la décision	Recordar la decisión
 Remembering this sign-in is not available on this device.	Das Speichern dieser Anmeldung ist auf diesem Gerät nicht verfügbar.	L'enregistrement de cette connexion n'est pas disponible sur cet appareil.	No se puede guardar esta sesión en este dispositivo.
 Remove all control points	Alle Stützpunkte entfernen	Supprimer tous les points de passage	Eliminar todos los puntos de paso
 Remove control point	Stützpunkt entfernen	Supprimer le point de passage	Eliminar punto de paso
@@ -3136,6 +3146,7 @@ Rule sets and verification	Regelwerke und Prüfung	Jeux de règles et vérificat
 Rules	Regeln	Règles	Reglas
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Regeln fügen Seitenmakros ein, wenn ihre Bedingung erfüllt ist. Erzeugen ersetzt die zuvor erzeugten Seiten; Optionswerte füllen {OPTION}-Platzhalter.	Les règles insèrent des macros de page si leur condition est remplie. La génération remplace les pages générées auparavant ; les valeurs des options remplissent les variables {OPTION}.	Las reglas insertan macros de página si se cumple su condición. Generar reemplaza las páginas generadas antes; los valores de las opciones rellenan los marcadores {OPTION}.
 Rules that apply here	Hier geltende Regeln	Règles applicables ici	Reglas aplicables aquí
+Rules with conditions of Expert are edited there	Regeln mit Bedingungen aus Experte werden dort bearbeitet	Les règles avec des conditions du niveau Expert se modifient là-bas	Las reglas con condiciones del nivel Experto se editan allí
 Run	Ausführen	Exécuter	Ejecutar
 Run every change of the assistant without asking	Jede Änderung des Assistenten ohne Rückfrage ausführen	Exécuter chaque modification de l'assistant sans demander	Ejecutar cada cambio del asistente sin preguntar
 Run the simulation first	Zuerst die Simulation starten	Lancez d'abord la simulation	Inicie primero la simulación
@@ -3308,6 +3319,7 @@ Service space in front	Serviceraum davor	Espace de service devant	Espacio de ser
 Set a value of its own here	Hier einen eigenen Wert setzen	Fixer ici une valeur propre	Fijar aquí un valor propio
 Set by hand	Von Hand setzen	Régler à la main	Fijar a mano
 Set by the layer the body was made in; a condition of its own is set in Expert	Durch die Ebene gesetzt, in der der Körper angelegt wurde; eine eigene Bedingung wird in Experte gesetzt	Défini par le calque où le corps a été créé ; une condition propre se définit en Expert	Definido por la capa en la que se creó el cuerpo; una condición propia se define en Experto
+Set by the layers of Advanced	Von den Ebenen in Fortgeschritten gesetzt	Défini par les calques du niveau Avancé	Definido por las capas del nivel Avanzado
 Set for the project	Für das Projekt gesetzt	Défini pour le projet	Fijado para el proyecto
 Set scale	Maßstab setzen	Définir l'échelle	Fijar escala
 Set the cable lengths to the planned cut lengths	Kabellängen auf die geplanten Schnittlängen setzen	Régler les longueurs de câble sur les longueurs de coupe prévues	Fijar las longitudes de cable en las longitudes de corte planificadas
@@ -3681,6 +3693,7 @@ The assistant uses the AI service you connect, with your own key. Keys are kept 
 The assistant wants to change the project: {}	Der Assistent möchte das Projekt ändern: {}	L'assistant veut modifier le projet : {}	El asistente quiere cambiar el proyecto: {}
 The base form applies to all values. A click on a value in Parameters edits it: the violet bar over the drawing area and the violet frame say so, new elements and changes apply only with that value. What the base form or other values draw is grey and pale, what the value changes green. Back to the base form: the button in the violet bar.	Die Grundform gilt für alle Werte. Ein Klick auf einen Wert in Parameter bearbeitet ihn: der violette Balken über der Zeichenfläche und der violette Rahmen zeigen es, Neues und Änderungen gelten nur bei diesem Wert. Was die Grundform oder andere Werte zeichnen, ist grau und blass, was der Wert ändert, grün. Zurück zur Grundform: der Knopf im violetten Balken.	La forme de base vaut pour toutes les valeurs. Un clic sur une valeur dans Paramètres l'édite : la barre violette au-dessus de la zone de dessin et le cadre violet l'indiquent, les nouveautés et modifications ne valent qu'avec cette valeur. Ce que dessinent la forme de base ou d'autres valeurs est gris et pâle, ce que la valeur modifie vert. Retour à la forme de base : le bouton dans la barre violette.	La forma base vale para todos los valores. Un clic en un valor en Parámetros lo edita: la barra violeta sobre el área de dibujo y el marco violeta lo indican, lo nuevo y los cambios solo valen con ese valor. Lo que dibujan la forma base u otros valores es gris y pálido, lo que cambia el valor verde. Volver a la forma base: el botón en la barra violeta.
 The bodies of the family are listed beside the model: new box or cylinder, duplicate, delete, order and their settings.	Die Körper der Familie stehen neben dem Modell: neuer Quader oder Zylinder, duplizieren, löschen, Reihenfolge und ihre Einstellungen.	Les corps de la famille sont listés à côté du modèle : nouveau pavé ou cylindre, dupliquer, supprimer, ordre et leurs réglages.	Los cuerpos de la familia se listan junto al modelo: nuevo prisma o cilindro, duplicar, eliminar, orden y sus ajustes.
+The body is deleted for every value, not only hidden with this one	Der Körper wird für alle Werte gelöscht, nicht nur mit diesem ausgeblendet	Le corps est supprimé pour toutes les valeurs, pas seulement masqué avec celle-ci	El cuerpo se elimina para todos los valores, no solo se oculta con este
 The body is there once	Der Körper ist einmal da	Le corps est présent une fois	El cuerpo está una vez
 The body is with this value as it is without it	Der Körper ist mit diesem Wert so wie ohne ihn	Le corps est avec cette valeur tel qu'il est sans elle	El cuerpo es con este valor igual que sin él
 The body keeps its colour with this value	Der Körper behält mit diesem Wert seine Farbe	Le corps garde sa couleur avec cette valeur	El cuerpo conserva su color con este valor
@@ -3699,6 +3712,8 @@ The commands of all plugins by plugin, with a search; the star pins a command to
 The common graphics are drawn for every value and every number; what is drawn once per piece is marked in the list at the left (per piece)	Die gemeinsame Grafik wird für jeden Wert und jede Anzahl gezeichnet; was je Stück einmal gezeichnet wird, ist in der Liste links markiert (je Stück)	Le graphique commun est dessiné pour chaque valeur et chaque nombre ; ce qui est dessiné une fois par pièce est marqué dans la liste à gauche (par pièce)	El gráfico común se dibuja para cada valor y cada número; lo que se dibuja una vez por pieza está marcado en la lista de la izquierda (por pieza)
 The common graphics are what every variant draws (often only the connection points); a variant that is the base of the others stays a layer of its own. Own drawing for variant gives an option a drawing for the variant shown only; Remove the own drawing takes it back.	Die gemeinsame Grafik ist, was jede Variante zeichnet (oft nur die Anschlusspunkte); eine Variante, auf der die anderen aufbauen, bleibt eine eigene Ebene. „Eigene Zeichnung für Variante“ gibt einer Option eine Zeichnung nur für die gezeigte Variante; „Eigene Zeichnung … entfernen“ nimmt sie zurück.	Le graphique commun est ce que dessine chaque variante (souvent seulement les points de connexion) ; une variante sur laquelle les autres s’appuient reste un calque à part. Dessin propre pour la variante donne à une option un dessin pour la seule variante affichée ; Supprimer le dessin propre l’annule.	El gráfico común es lo que dibuja cada variante (a menudo solo los puntos de conexión); una variante sobre la que se basan las demás sigue siendo una capa propia. Dibujo propio para la variante da a una opción un dibujo solo para la variante mostrada; Quitar el dibujo propio lo deshace.
 The condition of what is chosen: all its terms hold	Die Bedingung des Gewählten: alle ihre Teile gelten	La condition de la sélection : tous ses termes sont vrais	La condición de lo elegido: se cumplen todos sus términos
+The conditions and changes of the values of this family become rules: the device stays as it is	Die Bedingungen und Änderungen der Werte dieser Familie werden zu Regeln: das Gerät bleibt, wie es ist	Les conditions et modifications des valeurs de cette famille deviennent des règles : l'appareil reste tel quel	Las condiciones y cambios de los valores de esta familia se convierten en reglas: el dispositivo queda igual
+The connection is there on every piece, its name numbered per piece	Der Anschluss ist an jedem Stück vorhanden, sein Name je Stück nummeriert	La connexion est présente sur chaque pièce, son nom numéroté par pièce	La conexión está en cada pieza, con su nombre numerado por pieza
 The connections are set on the page of the family; each has a point in the schematic symbol and on the 3D model, a red ring with its name, set by itself and moved with the tool Connection (C) or by dragging. Potential, direction, voltage and cross section are taken over from the base family until set.	Die Anschlüsse werden auf der Seite der Familie festgelegt; jeder hat einen Punkt im Schaltplansymbol und am 3D-Modell, einen roten Ring mit seinem Namen, von selbst gesetzt und mit dem Werkzeug Anschluss (C) oder durch Ziehen verschoben. Potential, Richtung, Spannung und Querschnitt werden von der Basisfamilie übernommen, bis sie gesetzt werden.	Les raccordements se définissent sur la page de la famille ; chacun a un point dans le symbole de schéma et sur le modèle 3D, un anneau rouge avec son nom, placé tout seul et déplacé avec l'outil Raccordement (C) ou en le faisant glisser. Potentiel, sens, tension et section sont repris de la famille de base tant qu'ils ne sont pas définis.	Las conexiones se fijan en la página de la familia; cada una tiene un punto en el símbolo del esquema y en el modelo 3D, un anillo rojo con su nombre, colocado solo y movido con la herramienta Conexión (C) o arrastrando. Potencial, sentido, tensión y sección se toman de la familia base hasta que se fijan.
 The connections of the devices: how many and their names, with the values each is there with. Their points are placed by themselves in the schematic symbol and on the 3D model and are moved there (the list Structure at the left), not deleted	Die Anschlüsse der Geräte: wie viele und ihre Namen, mit den Werten, bei denen jeder da ist. Ihre Punkte werden im Schaltplansymbol und am 3D-Modell von selbst platziert und dort verschoben (Liste Struktur links), nicht gelöscht	Les raccordements des appareils : combien et leurs noms, avec les valeurs auxquelles chacun existe. Leurs points sont placés automatiquement dans le symbole de schéma et sur le modèle 3D et y sont déplacés (liste Structure à gauche), pas supprimés	Las conexiones de los aparatos: cuántas y sus nombres, con los valores con los que existe cada una. Sus puntos se colocan solos en el símbolo de esquema y en el modelo 3D y se mueven allí (lista Estructura a la izquierda), no se borran
 The connections of the family (set on its page): each has its point on the drawing	Die Anschlüsse der Familie (auf ihrer Seite festgelegt): jeder hat seinen Punkt in der Zeichnung	Les raccordements de la famille (définis sur sa page) : chacun a son point dans le dessin	Las conexiones de la familia (definidas en su página): cada una tiene su punto en el dibujo
@@ -3818,6 +3833,7 @@ The pages {} are released: renaming asks to start the next revision.	Die Seiten 
 The pages, page templates, plot frames and page types that chose it get the default	Die Seiten, Seitenvorlagen, Plotrahmen und Seitentypen, die es gewählt haben, erhalten den Standard	Les pages, modèles de page, cadres et types de page qui l'ont choisi reçoivent celui par défaut	Las páginas, plantillas de página, marcos y tipos de página que lo eligieron reciben el predeterminado
 The pane at the left: the bodies of the 3D model or the elements of a drawing, and below them the properties of what is chosen	Der Bereich links: die Körper des 3D-Modells oder die Elemente einer Zeichnung, darunter die Eigenschaften des Gewählten	Le panneau de gauche : les corps du modèle 3D ou les éléments d'un dessin, et en dessous les propriétés de ce qui est choisi	El panel de la izquierda: los cuerpos del modelo 3D o los elementos de un dibujo, y debajo las propiedades de lo elegido
 The pane at the left: the bodies of the 3D model, the elements of a drawing	Der Bereich links: die Körper des 3D-Modells, die Elemente einer Zeichnung	Le volet de gauche : les corps du modèle 3D, les éléments d'un dessin	El panel de la izquierda: los cuerpos del modelo 3D, los elementos de un dibujo
+The parameters of the family as the conditions of the rules read them	Die Parameter der Familie, wie die Bedingungen der Regeln sie lesen	Les paramètres de la famille tels que les conditions des règles les lisent	Los parámetros de la familia tal como los leen las condiciones de las reglas
 The part's own	Das eigene des Artikels	Celui de l'article	El propio del artículo
 The parts database is shared by all projects. Parts are copied into a project when they are assigned to a device.	Die Artikeldatenbank wird von allen Projekten gemeinsam genutzt. Artikel werden in ein Projekt kopiert, wenn sie einem Betriebsmittel zugewiesen werden.	La base d'articles est partagée par tous les projets. Les articles sont copiés dans un projet lorsqu'ils sont affectés à un appareil.	La base de datos de artículos es común a todos los proyectos. Los artículos se copian en un proyecto cuando se asignan a un dispositivo.
 The place with {} overrides the place with {}: the first change that holds wins	Die Lage bei {} überschreibt die Lage bei {}: die erste zutreffende Änderung gilt	La position avec {} remplace la position avec {} : la première modification qui s'applique l'emporte	La posición con {} prevalece sobre la posición con {}: gana el primer cambio que se cumple
@@ -3925,6 +3941,7 @@ The value taken when none of the parameter is chosen	Der Wert, der gilt, wenn ke
 The value takes the zero point of the base form again	Der Wert übernimmt wieder den Nullpunkt der Grundform	La valeur reprend le point zéro de la forme de base	El valor vuelve a tomar el punto cero de la forma base
 The values build on each other from the bottom up: the bottom value is the base, so it is the default (at most one: or none). Another default: drag that value to the bottom.	Die Werte bauen von unten nach oben aufeinander auf: der unterste Wert ist die Basis und damit die Vorgabe (höchstens einer: oder keiner). Andere Vorgabe: diesen Wert nach unten ziehen.	Les valeurs se construisent les unes sur les autres de bas en haut : la valeur du bas est la base, donc la valeur par défaut (au plus une : ou aucune). Autre valeur par défaut : glissez cette valeur en bas.	Los valores se construyen unos sobre otros de abajo arriba: el valor de abajo es la base, por tanto el predeterminado (como máximo uno: o ninguno). Otro predeterminado: arrastre ese valor abajo.
 The values do not exclude each other: the folder only groups them	Die Werte schließen sich nicht aus: der Ordner gruppiert sie nur	Les valeurs ne s'excluent pas : le dossier ne fait que les regrouper	Los valores no se excluyen: la carpeta solo los agrupa
+The values the preview shows; the rules in effect for them are marked in the properties	Die Werte, die die Vorschau zeigt; die für sie wirksamen Regeln sind in den Eigenschaften markiert	Les valeurs affichées par l'aperçu ; les règles en vigueur pour elles sont marquées dans les propriétés	Los valores que muestra la vista previa; las reglas vigentes para ellos se marcan en las propiedades
 The variant chosen stays; only the options are set	Die gewählte Variante bleibt; nur die Optionen werden gesetzt	La variante choisie reste ; seules les options sont définies	La variante elegida se mantiene; solo se fijan las opciones
 The variants are the numbers 1, 2, … (the outlets of a socket outlet); the plan symbol shows the number from two on	Die Varianten sind die Zahlen 1, 2, … (die Steckplätze einer Steckdose); das Planzeichen zeigt die Zahl ab zwei	Les variantes sont les nombres 1, 2, … (les prises d'une prise multiple) ; le symbole du plan montre le nombre à partir de deux	Las variantes son los números 1, 2, … (las tomas de una toma múltiple); el símbolo del plano muestra el número desde dos
 The variants of a device, each a part with its schematic symbol, plan symbol and 3D model, and the options it can be fitted with	Die Varianten eines Geräts, jede ein Artikel mit Schaltplansymbol, Plansymbol und 3D-Modell, und die Optionen, mit denen es ausgestattet werden kann	Les variantes d'un appareil, chacune un article avec symbole de schéma, symbole de plan et modèle 3D, et les options dont il peut être équipé	Las variantes de un dispositivo, cada una un artículo con símbolo de esquema, símbolo de plano y modelo 3D, y las opciones con las que puede equiparse
@@ -3959,6 +3976,7 @@ This page contains schematic content which is not evaluated on non-schematic pag
 This page in the simulated state (SVG)	Diese Seite im simulierten Zustand (SVG)	Cette page dans l'état simulé (SVG)	Esta página en el estado simulado (SVG)
 This project folder looks like a copy of {}. Give it a new project ID?	Dieser Projektordner scheint eine Kopie von {} zu sein. Eine neue Projekt-ID vergeben?	Ce dossier de projet semble être une copie de {}. Lui donner un nouvel ID de projet ?	Esta carpeta de proyecto parece una copia de {}. ¿Darle un nuevo ID de proyecto?
 This project is subproject {} of {} (taken out {}). Save it and insert it into the main project when the work is done.	Dieses Projekt ist Teilprojekt {} von {} (ausgelagert {}). Speichern Sie es und fügen Sie es nach getaner Arbeit in das Hauptprojekt ein.	Ce projet est le sous-projet {} de {} (extrait le {}). Enregistrez-le et insérez-le dans le projet principal une fois le travail terminé.	Este proyecto es el subproyecto {} de {} (extraído el {}). Guárdelo e insértelo en el proyecto principal cuando termine el trabajo.
+This rule sets the value for the values of the preview	Diese Regel bestimmt den Wert für die Werte der Vorschau	Cette règle fixe la valeur pour les valeurs de l'aperçu	Esta regla fija el valor para los valores de la vista previa
 This server cannot validate a saved sign-in. Sign in with your password.	Dieser Server kann eine gespeicherte Anmeldung nicht prüfen. Melden Sie sich mit Ihrem Passwort an.	Ce serveur ne peut pas vérifier une connexion enregistrée. Connectez-vous avec votre mot de passe.	Este servidor no puede validar una sesión guardada. Inicie sesión con su contraseña.
 This value has a zero point of its own (marked)	Dieser Wert hat einen eigenen Nullpunkt (markiert)	Cette valeur a son propre point zéro (marqué)	Este valor tiene su propio punto cero (marcado)
 This value is no longer followed	Dieser Wert wird nicht mehr verfolgt	Cette valeur n'est plus suivie	Este valor ya no se sigue
@@ -4042,6 +4060,7 @@ Unreadable property values	Nicht lesbare Eigenschaftswerte	Valeurs de propriét�
 Unresolved placements ({})	Nicht aufgelöste Platzierungen ({})	Placements non résolus ({})	Colocaciones sin resolver ({})
 Unused schemes: {}	Nicht verwendete Schemas: {}	Schémas inutilisés : {}	Esquemas sin usar: {}
 Up	Oben	Haut	Arriba
+Up: wins a tie	Nach oben: gewinnt bei Gleichstand	Vers le haut : l'emporte en cas d'égalité	Hacia arriba: gana en caso de empate
 Update all	Alle aktualisieren	Tout mettre à jour	Actualizar todo
 Update part links from Vault items	Artikelverknüpfungen aus Vault-Elementen aktualisieren	Mettre à jour les liens d'articles depuis les éléments Vault	Actualizar los vínculos de artículos desde elementos de Vault
 Update report blocks	Berichtsblöcke aktualisieren	Mettre à jour les blocs de rapport	Actualizar bloques de informe
@@ -4186,6 +4205,7 @@ Wheel and touch	Mausrad und Touch	Molette et tactile	Rueda y táctil
 Wheel source	Quelle de la molette	Source de défilement	Origen del desplazamiento
 Wheel: zoom · drag: move · click on a room: its floor plan	Mausrad: Zoom · Ziehen: verschieben · Klick auf einen Raum: sein Grundriss	Molette : zoom · glisser : déplacer · clic sur une pièce : son plan	Rueda: zoom · arrastrar: mover · clic en un recinto: su planta
 Wheel: zoom · drag: move · click on a room: its floor plan · drag a corner of the plot boundary	Rad: Zoom · Ziehen: verschieben · Klick auf einen Raum: sein Grundriss · Ecke der Grundstücksgrenze ziehen	Molette : zoom · glisser : déplacer · clic sur une pièce : son plan · glisser un sommet de la limite du terrain	Rueda: zoom · arrastrar: mover · clic en una sala: su plano · arrastrar una esquina del límite de la parcela
+When a condition holds, the setting has the value of the rule; of several that hold the most exact one is in effect, of two as exact the upper one	Wenn eine Bedingung zutrifft, hat die Einstellung den Wert der Regel; von mehreren zutreffenden wirkt die genaueste, von zwei gleich genauen die obere	Quand une condition est vraie, le réglage prend la valeur de la règle ; parmi plusieurs règles vraies, la plus précise s'applique, entre deux aussi précises, celle du haut	Cuando una condición se cumple, el ajuste toma el valor de la regla; de varias que se cumplen rige la más exacta, de dos igual de exactas la de arriba
 When it differs from the page	Wenn sie von der Seite abweicht	Si elle diffère de la page	Si difiere de la página
 When the bodies of the group are there: all terms hold	Wann die Körper der Gruppe da sind: alle Bedingungen gelten	Quand les corps du groupe sont là : toutes les conditions sont remplies	Cuándo están los cuerpos del grupo: se cumplen todas las condiciones
 When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter.	Wann der Körper da ist: alle Terme gelten (Leerzeichen: und); a|b: eins davon; !a: nicht; count>1, count=2, count<4: die Anzahl. + listet die Werte mit ihrem Parameter.	Quand le corps est présent : tous les termes sont vrais (espace : et) ; a|b : l'un ou l'autre ; !a : non ; count>1, count=2, count<4 : le nombre. + liste les valeurs avec leur paramètre.	Cuándo está el cuerpo: se cumplen todos los términos (espacio: y); a|b: uno u otro; !a: no; count>1, count=2, count<4: el número. + enumera los valores con su parámetro.
@@ -4329,6 +4349,7 @@ by itself	von selbst	automatique	automático
 by the potential	nach dem Potential	selon le potentiel	según el potencial
 changed by the value	durch Wert geändert	modifié par la valeur	cambiado por el valor
 changed in the library	in der Bibliothek geändert	modifiée dans la bibliothèque	modificada en la biblioteca
+choice	Auswahl	choix	selección
 common part	gemeinsamer Teil	partie commune	parte común
 compared with the documents	mit den Dokumenten abgeglichen	comparées aux documents	comparadas con los documentos
 computed	berechnet	calculé	calculado
@@ -4383,6 +4404,7 @@ grows	wächst	croît	crece
 hidden: {}	ausgeblendet: {}	masqué : {}	oculto: {}
 horizontal	waagerecht	horizontale	horizontal
 if	wenn	si	si
+in effect	wirksam	en vigueur	vigente
 in group {}	in Gruppe {}	dans le groupe {}	en el grupo {}
 inherited	geerbt	hérité	heredado
 inherited from structure box {}	vom Strukturkasten {} geerbt	hérité du cadre de structure {}	heredado del recuadro de estructura {}
@@ -4421,6 +4443,7 @@ not of this layer	nicht von dieser Ebene	pas de ce calque	no de esta capa
 not saved	nicht gespeichert	non enregistré	sin guardar
 not translated into {}	nicht übersetzt in {}	non traduit en {}	sin traducir al {}
 not {}	nicht {}	pas {}	no {}
+number from {} to {}	Zahl von {} bis {}	nombre de {} à {}	número de {} a {}
 number {}–{} · default: {}	Anzahl {}–{} · Standard: {}	nombre {}–{} · par défaut : {}	número {}–{} · predeterminado: {}
 of {}	von {}	sur {}	de {}
 one less than the number	eins weniger als die Anzahl	un de moins que le nombre	uno menos que el número
@@ -4465,6 +4488,7 @@ to	bis	à	a
 transformer-rated	Wandlermessung	sur transformateurs	indirecta
 unknown	unbekannt	inconnue	desconocida
 unsaved	nicht gespeichert	non enregistré	sin guardar
+value	Wert	valeur	valor
 value set…	Wertesatz …	jeu de valeurs…	conjunto de valores…
 vertical	senkrecht	verticale	vertical
 with bus cables	mit Buskabeln	avec câbles de bus	con cables de bus
@@ -4472,6 +4496,7 @@ with …	bei …	avec …	con …
 x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it	x nach rechts, y nach oben, z aus der Wand heraus; er liegt an der Wandoberfläche und legt fest, wo das Gerät in ihr sitzt	x vers la droite, y vers le haut, z hors du mur ; il se trouve à la surface du mur et fixe où l'appareil s'y place	x a la derecha, y hacia arriba, z fuera de la pared; está en la superficie de la pared y fija dónde se sitúa el aparato en ella
 x y	x y	x y	x y
 x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
+yes/no	ja/nein	oui/non	sí/no
 {}   {} m east, {} m north of the reference point	{}   {} m östlich, {} m nördlich des Bezugspunkts	{}   {} m à l'est, {} m au nord du point de référence	{}   {} m al este, {} m al norte del punto de referencia
 {}  (door)	{}  (Tür)	{}  (porte)	{}  (puerta)
 {}  (free)	{}  (frei)	{}  (libre)	{}  (libre)

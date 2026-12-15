@@ -1,0 +1,158 @@
+//! The rules of a setting at the level Expert (review R48 B): under the properties of a
+//! body, a connection, a group and an element of a drawing a list "setting, when, value";
+//! of the rules whose condition holds the most exact one is in effect (a tie: the upper
+//! one), marked for the values of the preview, with the hints on each. In Advanced the rules
+//! that are no layer are shown read only, with a lock.
+
+use super::*;
+use openecraft_core::families::rules::{self as fr, Target};
+use openecraft_parts::bodies::Values;
+use openecraft_parts::rules::{self as pr, Rule};
+
+/// A text field of a rule kept while it is typed: what it was changed to once it loses
+/// the focus (or Enter), when that differs from `now`.
+fn field_edit(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, hint: &str) -> Option<String> {
+    let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
+    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(width).hint_text(hint.to_string()));
+    if r.changed() {
+        ui.data_mut(|d| d.insert_temp(id, text.clone()));
+    }
+    if r.lost_focus() {
+        ui.data_mut(|d| d.remove::<String>(id));
+        if text != now {
+            return Some(text);
+        }
+    }
+    None
+}
+
+/// The value a new rule on `field` starts with.
+pub fn new_value(field: &str) -> &'static str {
+    match field {
+        pr::VISIBLE => "ja",
+        pr::AT | pr::SIZE | pr::SHIFT => ";;",
+        _ => "",
+    }
+}
+
+/// The rules of `rules` on setting `field` with their place among all, and of these the
+/// place of the one in effect for `values`.
+pub fn in_effect(rules: &[Rule], field: &str, values: &Values) -> Option<usize> {
+    let mine: Vec<(usize, &Rule)> = rules.iter().enumerate().filter(|(_, r)| r.field == field).collect();
+    let whens: Vec<&str> = mine.iter().map(|(_, r)| r.when.as_str()).collect();
+    pr::winner(&whens, values, values).map(|w| mine[w.index].0)
+}
+
+/// The rules of target `t` of family `key` to edit (level Expert): each with its setting,
+/// condition and value, the one in effect for `values` marked, its hints below it; what the
+/// layers of Advanced still set shown read only with a button that makes them rules.
+pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &Values, edits: &mut Vec<Edit>) {
+    let list = fr::of(prj, key, t);
+    let domain = fr::domain(prj, key);
+    let salt = (key, format!("{t:?}"));
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(tr("Rules")).strong()).on_hover_text(tr("When a condition holds, the setting has the value of the rule; of several that hold the most exact one is in effect, of two as exact the upper one"));
+        ui.menu_button(tr("+ Rule"), |ui| {
+            for field in fr::fields(t) {
+                if ui.button(fr::field_title(field)).clicked() {
+                    edits.push(Edit::Rule(t.clone(), None, Some(Rule::new(field, "", new_value(field)))));
+                    ui.close();
+                }
+            }
+        }).response.on_hover_text(tr("A rule more on a setting: when, then which value"));
+    });
+    let effect: Vec<Option<usize>> = fr::fields(t).iter().map(|f| in_effect(&list, f, values)).collect();
+    if !list.is_empty() {
+        egui::Grid::new(("symed_rules", salt.clone())).num_columns(5).spacing([4.0, 3.0]).show(ui, |ui| {
+            for (i, r) in list.iter().enumerate() {
+                let field_at = fr::fields(t).iter().position(|f| *f == r.field);
+                let on = field_at.and_then(|k| effect[k]) == Some(i);
+                let mut field = r.field.clone();
+                egui::ComboBox::from_id_salt(("symed_rule_field", salt.clone(), i)).width(90.0).selected_text(fr::field_title(&field)).show_ui(ui, |ui| {
+                    for f in fr::fields(t) {
+                        ui.selectable_value(&mut field, f.to_string(), fr::field_title(f));
+                    }
+                });
+                if field != r.field {
+                    edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { field, ..r.clone() })));
+                }
+                let when_id = ui.make_persistent_id(("symed_rule_when", salt.clone(), i));
+                if let Some(w) = field_edit(ui, when_id, &r.when, 150.0, &tr("always")) {
+                    match openecraft_parts::expr::parse(&w) {
+                        Err(e) if !w.trim().is_empty() => {
+                            ui.data_mut(|d| d.insert_temp(when_id, w));
+                            ui.data_mut(|d| d.insert_temp(when_id.with("error"), fr::message(&e)));
+                        }
+                        _ => {
+                            ui.data_mut(|d| d.remove::<String>(when_id.with("error")));
+                            edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { when: w, ..r.clone() })));
+                        }
+                    }
+                }
+                if let Some(v) = field_edit(ui, ui.make_persistent_id(("symed_rule_value", salt.clone(), i)), &r.value, 90.0, &tr("value")) {
+                    edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { value: v, ..r.clone() })));
+                }
+                if on {
+                    ui.label(RichText::new(tr("in effect")).color(ui.visuals().selection.stroke.color).small()).on_hover_text(tr("This rule sets the value for the values of the preview"));
+                } else {
+                    ui.label("");
+                }
+                ui.horizontal(|ui| {
+                    if i > 0 && icons::button(ui, Icon::ChevronUp, &tr("Up: wins a tie")).clicked() {
+                        edits.push(Edit::Rule(t.clone(), Some(i - 1), Some(r.clone())));
+                        edits.push(Edit::Rule(t.clone(), Some(i), Some(list[i - 1].clone())));
+                    }
+                    if icons::button(ui, Icon::Delete, &tr("Delete rule")).clicked() {
+                        edits.push(Edit::Rule(t.clone(), Some(i), None));
+                    }
+                });
+                ui.end_row();
+                // What is wrong with it: a condition that cannot be read, never true, never
+                // in effect, as exact as another.
+                let mut notes: Vec<String> = ui.data(|d| d.get_temp::<String>(when_id.with("error"))).into_iter().collect();
+                if let Some(k) = field_at {
+                    let same: Vec<&Rule> = list.iter().filter(|x| x.field == fr::fields(t)[k]).collect();
+                    let at = list[..i].iter().filter(|x| x.field == r.field).count();
+                    notes.extend(pr::hints(&same, &domain).iter().filter_map(|h| fr::hint_text(h, at, &same)));
+                }
+                for n in notes {
+                    ui.label("");
+                    ui.label(RichText::new(n).color(ui.visuals().warn_fg_color).small());
+                    ui.end_row();
+                }
+            }
+        });
+    }
+    // Review R48 B: what the layers of Advanced set, until made rules.
+    let layered: Vec<Rule> = fr::from_layers(prj, key).into_iter().filter(|(x, _)| x == t).map(|(_, r)| r).collect();
+    if !layered.is_empty() {
+        ui.add_space(4.0);
+        ui.label(RichText::new(tr("Set by the layers of Advanced")).weak().small());
+        for r in &layered {
+            ui.label(RichText::new(format!("{}: {} = {}", fr::field_title(&r.field), r.when, r.value)).weak().italics().small());
+        }
+        if ui.small_button(tr("Make rules of the layers")).on_hover_text(tr("The conditions and changes of the values of this family become rules: the device stays as it is")).clicked() {
+            edits.push(Edit::LayersToRules);
+        }
+    }
+}
+
+/// The rules of target `t` that have no layer in Advanced (review R48 B: back from Expert
+/// nothing is lost), read only, with a lock and the link to Expert.
+pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
+    let domain = fr::domain(prj, key);
+    let list: Vec<Rule> = fr::of(prj, key, t).into_iter().filter(|r| !fr::has_layer(r, &domain)).collect();
+    if list.is_empty() {
+        return;
+    }
+    ui.add_space(4.0);
+    for r in &list {
+        let when = if r.when.trim().is_empty() { tr("always").to_string() } else { r.when.clone() };
+        ui.label(RichText::new(tr_fmt!("{} = {} when {}", fr::field_title(&r.field), r.value, when)).weak().small());
+    }
+    expert_link(ui, &tr("Rules with conditions of Expert are edited there"));
+}
+
+#[cfg(test)]
+mod tests;

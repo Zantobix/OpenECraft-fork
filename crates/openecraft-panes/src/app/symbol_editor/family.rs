@@ -602,6 +602,11 @@ pub enum Edit {
     /// The layer of what is drawn from `n + 1` pieces on in the drawing shown, made when it
     /// is not there and edited (review R48 M7).
     CountLayer(u32),
+    /// A rule of a target put in place of rule `index` (none: added; review R48 B), or rule
+    /// `index` taken away.
+    Rule(openecraft_core::families::rules::Target, Option<usize>, Option<openecraft_parts::rules::Rule>),
+    /// The conditions and changes of the layers made rules (Advanced to Expert, review R48 B).
+    LayersToRules,
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -1110,16 +1115,38 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
                 bodies::connection_settings(ui, prj, k, se.connection.unwrap_or_default(), &bodies::condition_of_row(&se.row), edits);
+                let (i, values) = (se.connection.unwrap_or_default(), rule_values(prj, k, se, look, shown));
+                rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
             }
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
                 ui.label(RichText::new(tr("Properties of the body")).strong());
                 bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
+                rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Body(i), &rule_values(prj, k, se, look, shown), edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
             }
         }
     });
+}
+
+/// The rules of target `t` as level `level` shows them (review R48 B): edited in Expert,
+/// those without a layer read only in Advanced, none in Basic.
+pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::app::symbol_editor::Level, t: &openecraft_core::families::rules::Target, values: &openecraft_parts::bodies::Values, edits: &mut Vec<Edit>) {
+    match level {
+        crate::app::symbol_editor::Level::Expert => rules_ui::rules_section(ui, prj, k, t, values, edits),
+        crate::app::symbol_editor::Level::Advanced => rules_ui::locked_rules(ui, prj, k, t),
+        crate::app::symbol_editor::Level::Basic => {}
+    }
+}
+
+/// The values the rules are marked for (review R48 B): those of the bar "Preview with:",
+/// else of the drawing area (`look`, `shown`).
+pub fn rule_values(prj: &Project, k: &str, se: &SymbolEditor, look: &str, shown: &[String]) -> openecraft_parts::bodies::Values {
+    match &se.preview_values {
+        Some((f, v)) if f == k => bodies::values_for(prj, k, look, v),
+        _ => bodies::values_for(prj, k, look, shown),
+    }
 }
 
 /// Both panes at the left one below the other, in the window they float in.
@@ -1271,6 +1298,86 @@ pub fn preview_values(prj: &Project, k: &str, os: &[Member], look: &str, active:
         }
         _ => active.to_vec(),
     }
+}
+
+/// The values of the preview at level Expert as a bar (review R48 B, "Preview with:"): per
+/// parameter a choice or ticks side by side, without a menu. Changes `chosen` only.
+pub fn preview_values_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: &mut Option<(String, Vec<String>)>) {
+    let now = preview_values(prj, k, os, look, active, chosen.as_ref());
+    let mut set: Option<Vec<String>> = None;
+    ui.label(tr("Preview with:")).on_hover_text(tr("The values the preview shows; the rules in effect for them are marked in the properties"));
+    for p in preview_parameters(prj, k, os, look) {
+        let on = |key: &str| now.iter().any(|x| x == key);
+        match p.kind {
+            families::ChoiceKind::Together => {
+                for v in &p.values {
+                    let mut tick = on(&v.key);
+                    if ui.checkbox(&mut tick, &v.name).changed() {
+                        set = Some(families::switch_option(prj, k, &now, &v.key, tick));
+                    }
+                }
+            }
+            kind => {
+                let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| tr("none").to_string(), |v| v.name.clone());
+                let name = families::translated(&p.name);
+                egui::ComboBox::from_id_salt(("symed_preview_with", k, &p.name)).selected_text(format!("{name}: {shown}")).show_ui(ui, |ui| {
+                    if kind == families::ChoiceKind::AtMost && ui.selectable_label(p.values.iter().all(|v| !on(&v.key)), tr("none")).clicked() {
+                        set = Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect());
+                    }
+                    for v in &p.values {
+                        if ui.selectable_label(on(&v.key), &v.name).clicked() {
+                            set = Some(families::switch_option(prj, k, &now, &v.key, true));
+                        }
+                    }
+                });
+            }
+        }
+    }
+    if let Some(v) = set {
+        *chosen = Some((k.to_string(), v));
+    }
+}
+
+/// How parameter `p` is written in the conditions of rules (review R48 B: the parameters as
+/// variables): a value of a choice `Name = Value`, a yes / no and the number by its name.
+pub fn written(p: &families::Parameter) -> Vec<(String, String)> {
+    match &p.kind {
+        families::ParamKind::Choice { values } => values.iter().filter(|(k, _)| !k.is_empty()).map(|(k, n)| (k.clone(), format!("{} = {}", p.name, n))).collect(),
+        _ => vec![(p.key.clone(), p.name.clone())],
+    }
+}
+
+/// The parameters of family `k` as variables (level Expert, review R48 B): a line each with
+/// its type and how its values are written in conditions, no cards and no pictures; a click
+/// on a value chooses it (to delete or rename its parameter).
+pub fn variables_list(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut SymbolEditor) {
+    ui.label(RichText::new(tr("Variables")).strong()).on_hover_text(tr("The parameters of the family as the conditions of the rules read them"));
+    egui::Grid::new(("symed_variables", k)).num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+        ui.label(RichText::new(tr("Parameter")).weak());
+        ui.label(RichText::new(tr("Type")).weak());
+        ui.label(RichText::new(tr("In conditions")).weak());
+        ui.end_row();
+        for p in families::parameters(prj, k).iter().filter(|p| p.key != families::PRODUCT_PARAMETER) {
+            ui.label(families::translated(&p.name));
+            let kind = match &p.kind {
+                families::ParamKind::Choice { .. } => tr("choice").to_string(),
+                families::ParamKind::Bool => tr("yes/no").to_string(),
+                families::ParamKind::Count { min, max } => tr_fmt!("number from {} to {}", min, max),
+            };
+            ui.label(kind);
+            ui.vertical(|ui| {
+                for (key, text) in written(p) {
+                    let row = Row::Option(key.clone());
+                    let pick = matches!(p.kind, families::ParamKind::Count { .. });
+                    if ui.selectable_label(se.row == row, RichText::new(text).monospace()).clicked() && !pick {
+                        se.row = row;
+                    }
+                }
+            });
+            ui.end_row();
+        }
+    });
+    ui.add_space(6.0);
 }
 
 /// The menu of values of the preview (review R40.2): back to the base configuration, all
@@ -2289,6 +2396,13 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
                         bodies::electrical_settings(ui, prj, key, i, edits);
                     }
+                }
+                // The rules of the element (review R48 B): edited in Expert, read only in Advanced.
+                if let (Hit::Prim(k), Doc::Family(key), Some(d), true) = (hit, &se.doc.clone(), se.view.drawing(), se.more.is_empty()) {
+                    let e = lay::Element { layer: layer.and_then(|i| u.layers.get(i)).map(|l| l.key.clone()).unwrap_or_default(), id: String::new(), index: k };
+                    let t = openecraft_core::families::rules::Target::Element(d, e);
+                    let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
+                    rules_of_level(ui, prj, key, se.level, &t, &values, edits);
                 }
                 // Basic (concept v2 0.1): the base form only, no repetition and no layers.
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
@@ -4159,6 +4273,10 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (Doc::Family(k), Edit::Level(l)) => {
             if families::get(prj, k).is_some_and(|f| !f.builtin) {
                 drawings::own(prj, k)?.level = l.key().into();
+                // Review R48 B: from Advanced to Expert the layers become rules.
+                if se.level == crate::app::symbol_editor::Level::Advanced && l == crate::app::symbol_editor::Level::Expert {
+                    openecraft_core::families::rules::convert_layers(prj, k)?;
+                }
             }
             se.level = l;
         }
@@ -4398,6 +4516,10 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::CountStep2d(which, step) => count_step_2d(prj, k, which, step),
         Edit::Pieces(min, max) => drawings::set_pieces(prj, k, min, max)?,
         Edit::RenameConnection(old, new) => drawings::rename_connection(prj, k, &old, &new)?,
+        Edit::Rule(t, index, rule) => openecraft_core::families::rules::set(prj, k, &t, index, rule)?,
+        Edit::LayersToRules => {
+            openecraft_core::families::rules::convert_layers(prj, k)?;
+        }
         Edit::CountLayer(n) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
             let sym = drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
@@ -4545,6 +4667,29 @@ pub struct Toast {
     pub text: String,
     pub undo: bool,
     pub since: f64,
+    /// A body hidden with a value by Del (review R48 B): the family and the body, offered to
+    /// be deleted entirely.
+    pub whole: Option<(String, usize)>,
+}
+
+/// Where the message leaves a body to delete entirely (family, body) for the editor.
+pub const DELETE_WHOLE: &str = "symed_delete_whole";
+
+/// What Del does with a body taken over while a value is edited, once remembered (review
+/// R48 B): `Some(true)` deletes it entirely, `Some(false)` hides it with the value.
+pub fn del_choice(ctx: &egui::Context) -> Option<bool> {
+    ctx.data_mut(|d| d.get_persisted::<bool>(egui::Id::unique("symed_del_choice")))
+}
+
+fn remember_del_choice(ctx: &egui::Context, whole: bool) {
+    ctx.data_mut(|d| d.insert_persisted(egui::Id::unique("symed_del_choice"), whole));
+}
+
+/// Shows that body `i` of family `key` was hidden with a value (`text`), with Undo, Delete
+/// entirely and Remember the decision.
+pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, i: usize) {
+    let since = ctx.input(|i| i.time);
+    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo: true, since, whole: Some((key.to_string(), i)) }));
 }
 
 /// How long a message stays, in seconds.
@@ -4557,7 +4702,7 @@ fn toast_id() -> egui::Id {
 /// Shows message `text` at the bottom right; with `undo` it offers Undo.
 pub fn toast(ctx: &egui::Context, text: String, undo: bool) {
     let since = ctx.input(|i| i.time);
-    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo, since }));
+    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo, since, whole: None }));
 }
 
 /// The message of edit `e` of family or symbol `doc`, before it is applied: deleting a value,
@@ -4600,6 +4745,28 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
                     close = true;
                 }
             });
+            if let Some(whole) = &t.whole {
+                let id = egui::Id::unique("symed_toast_remember");
+                let mut remember = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+                ui.horizontal(|ui| {
+                    if ui.button(tr("Delete entirely")).on_hover_text(tr("The body is deleted for every value, not only hidden with this one")).clicked() {
+                        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DELETE_WHOLE), whole.clone()));
+                        if remember {
+                            remember_del_choice(ctx, true);
+                        }
+                        close = true;
+                    }
+                    if ui.checkbox(&mut remember, tr("Remember the decision")).on_hover_text(tr("Del does the same next time without asking: delete entirely, or hide with the value (closing the message)")).changed() {
+                        ui.data_mut(|d| d.insert_temp(id, remember));
+                    }
+                });
+                if close && remember && ctx.data(|d| d.get_temp::<(String, usize)>(egui::Id::unique(DELETE_WHOLE))).is_none() {
+                    remember_del_choice(ctx, false);
+                }
+                if close || undo {
+                    ui.data_mut(|d| d.remove::<bool>(id));
+                }
+            }
         });
     });
     if undo || close {
@@ -4858,6 +5025,7 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
 }
 
 pub mod bodies;
+pub mod rules_ui;
 
 #[cfg(test)]
 mod tests;

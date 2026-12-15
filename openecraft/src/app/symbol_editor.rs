@@ -1009,16 +1009,25 @@ impl App {
                                 if let (false, Some(k), Some(i)) = (ui.ctx().text_edit_focused(), family_key.as_deref(), se.body) {
                                     // Only Del, not Backspace (review R41.5).
                                     if ui.input(openecraft_panes::app::symbol_editor::deletes) {
-                                        if let Some(own) = bodies::deleted(prj, k, &se.row, i) {
+                                        // Remembered (review R48 B): deleted entirely, not hidden.
+                                        let whole = family::del_choice(ui.ctx()) == Some(true);
+                                        if let Some(own) = if whole { bodies::deleted_whole(prj, k, i) } else { bodies::deleted(prj, k, &se.row, i) } {
                                             // Hidden with the value edited: said, with Undo (R47.25).
-                                            if let (Row::Option(v), Some(b)) = (&se.row, families::bodies_of(prj, k).get(i)) {
+                                            if let (Row::Option(v), Some(b), false) = (&se.row, families::bodies_of(prj, k).get(i), whole) {
                                                 if !bodies::own_body(b, &se.row) && !v.starts_with(lay::COUNT_ABOVE) {
-                                                    bodies::hidden_message(ui.ctx(), prj, k, &b.name, v);
+                                                    bodies::hidden_message(ui.ctx(), prj, k, (&b.name, i), v);
                                                 }
                                             }
                                             edits.push(Edit::Family(Box::new(own)));
                                             se.body = None;
                                         }
+                                    }
+                                }
+                                // Delete entirely from the message after Del (review R48 B).
+                                if let Some((fk, i)) = ui.ctx().data_mut(|d| d.remove_temp::<(String, usize)>(egui::Id::unique(family::DELETE_WHOLE))) {
+                                    if let Some(own) = bodies::deleted_whole(prj, &fk, i) {
+                                        edits.push(Edit::Family(Box::new(own)));
+                                        se.body = None;
                                     }
                                 }
                                 // Ctrl + C, X, V copy, cut and paste the body chosen (review R48.19).
@@ -1127,7 +1136,11 @@ impl App {
                                     let list = families::bodies_of(prj, k);
                                     if let Some(b) = list.get(i) {
                                         let changed = matches!(&se.row, Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !bodies::own_body(b, &se.row));
+                                        // Expert (review R48 B): dragged, the rule on its place in effect changes.
+                                        let vals = bodies::values_for(prj, k, &look, &active);
+                                        let rule = if se.level == Level::Expert { bodies::place_rule(b, &vals) } else { None };
                                         let now = match &se.row {
+                                            _ if rule.is_some() => b.applied(&vals).at,
                                             Row::Option(v) if changed => b.changed_by_value(v).at,
                                             _ => b.at,
                                         };
@@ -1143,6 +1156,7 @@ impl App {
                                                 let mut own = families::editable(f);
                                                 let mut list = list.to_vec();
                                                 match &se.row {
+                                                    _ if rule.is_some() => bodies::set_place_rule(&mut list[i], rule.unwrap_or_default(), at),
                                                     Row::Option(v) if changed => {
                                                         let mut edited = list[i].changed_by_value(v);
                                                         edited.at = at;
@@ -1163,7 +1177,10 @@ impl App {
                                     let list = families::bodies_of(prj, k);
                                     if let Some(b) = list.get(i) {
                                         // Where it is while the value edited is on (its change, R39.9).
+                                        let vals = bodies::values_for(prj, k, &look, &active);
+                                        let rule = if se.level == Level::Expert { bodies::place_rule(b, &vals) } else { None };
                                         let now = match &se.row {
+                                            _ if rule.is_some() => b.applied(&vals).at,
                                             Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !bodies::own_body(b, &se.row) => b.changed_by_value(v).at,
                                             _ => b.at,
                                         };
@@ -1179,6 +1196,7 @@ impl App {
                                                 // Review R39.9: a body the value edited does not have
                                                 // itself is moved by it (its change), not for all.
                                                 match &se.row {
+                                                    _ if rule.is_some() => bodies::set_place_rule(&mut list[i], rule.unwrap_or_default(), at),
                                                     Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !bodies::own_body(&list[i], &se.row) => {
                                                         let mut edited = list[i].changed_by_value(v);
                                                         edited.at = at;
@@ -1537,6 +1555,12 @@ impl App {
                 });
                 ui.separator();
                 egui::ScrollArea::vertical().id_salt("symed_parameters").auto_shrink([false, false]).show(ui, |ui| {
+                    // Expert (review R48 B): the parameters as variables, no cards, no pictures.
+                    if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
+                        family::variables_list(ui, prj, &k, se);
+                        family::conditions_section(ui, prj, &k);
+                        return;
+                    }
                     // The pictures of all cards start at the same place (R36.1).
                     let left = ui.max_rect().left() + INDENT as f32 + 8.0;
                     ui.data_mut(|d| d.insert_temp(egui::Id::unique(PICTURES_LEFT), left));
@@ -2413,7 +2437,11 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             if !os.is_empty() {
                 ui.separator();
                 let k = k.clone();
-                preview_values_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
+                if se.level == Level::Expert {
+                    preview_values_bar(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
+                } else {
+                    preview_values_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
+                }
             }
         }
     });

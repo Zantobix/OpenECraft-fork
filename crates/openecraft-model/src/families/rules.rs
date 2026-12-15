@@ -250,29 +250,33 @@ pub fn hint_text(h: &rules::Hint, k: usize, list: &[&Rule]) -> Option<String> {
     }
 }
 
+/// The condition of a layer (its terms, each `a|b`, `!a`) written as the condition of a
+/// rule, with the names of the parameters (`Schutzart = IP55 and not USB`).
+pub fn layer_condition(prj: &Project, key: &str, terms: &[String]) -> String {
+    let names = names(prj, key);
+    let words = logic_words();
+    terms
+        .iter()
+        .map(|t| {
+            let one = |x: &str| {
+                let x = x.trim();
+                let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
+                let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{p} = {v}"), None => n.clone() }).unwrap_or_else(|| k.to_string());
+                if not { format!("{} ({n})", words.2) } else { n }
+            };
+            let alts: Vec<String> = t.split('|').map(one).collect();
+            if alts.len() > 1 { format!("({})", alts.join(&format!(" {} ", words.1))) } else { alts.join("") }
+        })
+        .collect::<Vec<_>>()
+        .join(&format!(" {} ", words.0))
+}
+
 /// The layers of Advanced read as rules (review R48, Mock x08: switched to Expert nothing
 /// is lost): the condition of a body as a rule on `visible`, a change of a body by a value
 /// as rules on its fields; as `Listed` with kind `layer`, not stored.
 pub fn from_layers(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
     let mut out = Vec::new();
-    let names = names(prj, key);
-    let words = logic_words();
-    let when = |terms: &[String]| -> String {
-        terms
-            .iter()
-            .map(|t| {
-                let one = |x: &str| {
-                    let x = x.trim();
-                    let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
-                    let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{p} = {v}"), None => n.clone() }).unwrap_or_else(|| k.to_string());
-                    if not { format!("{} ({n})", words.2) } else { n }
-                };
-                let alts: Vec<String> = t.split('|').map(one).collect();
-                if alts.len() > 1 { format!("({})", alts.join(&format!(" {} ", words.1))) } else { alts.join("") }
-            })
-            .collect::<Vec<_>>()
-            .join(&format!(" {} ", words.0))
-    };
+    let when = |terms: &[String]| layer_condition(prj, key, terms);
     for (i, b) in bodies_of(prj, key).iter().enumerate() {
         if !b.when.is_empty() {
             out.push((Target::Body(i), Rule::new(rules::VISIBLE, &when(&b.when), "ja")));
@@ -299,6 +303,59 @@ pub fn from_layers(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
         }
     }
     out
+}
+
+/// The conditions and changes of the bodies and connections of family `key` made rules
+/// (review R48 B: switched from Advanced to Expert the layers become rules): the condition of
+/// a body or connection as rules on `visible` (hidden by default, shown when it holds), each
+/// change of a body by a value as rules on its colour, place and size; a body in a group keeps
+/// its condition (the group's holds with it). Gives how many rules were made.
+pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
+    let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
+    let mut list = bodies_of(prj, key);
+    let mut made = 0;
+    for b in list.iter_mut() {
+        let w = layer_condition(prj, key, &b.when);
+        if !b.when.is_empty() && b.group.is_empty() && readable(&w) {
+            b.rules.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
+            b.rules.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
+            b.when.clear();
+            made += 2;
+        }
+        let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut b.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)));
+        b.changes = kept;
+        for c in moved {
+            let w = layer_condition(prj, key, &c.when);
+            if let Some(col) = c.color {
+                b.rules.push(Rule::new(rules::COLOR, &w, &rules::color_text(col)));
+                made += 1;
+            }
+            if let Some(at) = c.at {
+                b.rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2])));
+                made += 1;
+            }
+            if let Some(s) = c.size {
+                b.rules.push(Rule::new(rules::SIZE, &w, &format!("{}; {}; {}", s[0], s[1], s[2])));
+                made += 1;
+            }
+        }
+    }
+    if made > 0 {
+        super::set_bodies(prj, key, list)?;
+    }
+    let conditions: Vec<(usize, String)> = connections_of(prj, key).iter().enumerate().filter(|(_, c)| !c.when.is_empty()).map(|(i, c)| (i, layer_condition(prj, key, &c.when))).filter(|(_, w)| readable(w)).collect();
+    if !conditions.is_empty() {
+        let own = super::own_connections(prj, key)?;
+        for (i, w) in conditions {
+            if let Some(c) = own.get_mut(i) {
+                c.rules.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
+                c.rules.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
+                c.when.clear();
+                made += 2;
+            }
+        }
+    }
+    Ok(made)
 }
 
 /// A line of the overview of the conditions and rules of a family as program text (reviews

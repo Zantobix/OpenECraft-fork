@@ -954,6 +954,7 @@ this is a folder	dies ist ein Ordner	c'est un dossier	es una carpeta
 yes	ja	oui	sí
 {} (copy)	{} (Kopie)	{} (copie)	{} (copia)
 {} ({})	{} ({})	{} ({})	{} ({})
+{} = {} when {}	{} = {} wenn {}	{} = {} si {}	{} = {} si {}
 {} already has a mounting plane {}	{} hat bereits eine Montageebene {}	{} a déjà un plan de montage {}	{} ya tiene un plano de montaje {}
 {} cannot be changed for a function definition	{} kann nicht für eine Funktionsdefinition geändert werden	{} ne peut pas être modifié pour une définition de fonction	{} no se puede cambiar para una definición de función
 {} cannot be operated by hand	{} lässt sich nicht von Hand betätigen	{} ne peut pas être actionné à la main	{} no se puede accionar a mano

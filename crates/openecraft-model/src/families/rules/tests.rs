@@ -149,3 +149,33 @@ fn the_overview_lists_bodies_changes_drawings_and_the_number() {
     assert!(text.iter().any(|t| t.contains("element") && t.contains("> 1")), "{text:?}");
     assert!(lines.iter().any(|l| l.rule && l.text.contains("#00ff00")), "{text:?}");
 }
+
+#[test]
+fn layers_made_rules_show_the_same_device() {
+    // Review R48 B: Advanced -> Expert turns the conditions and changes into rules.
+    let (mut prj, keys) = family();
+    let usb = names(&prj, "t").into_iter().find(|(_, n)| n == "USB").map(|(k, _)| k).unwrap();
+    let mut list = bodies_of(&prj, "t");
+    let mut lid = Body::new(Shape::Box { size: [10.0, 10.0, 2.0] });
+    lid.when = vec![usb.clone()];
+    list.push(lid);
+    list[0].changes.push(openecraft_parts::bodies::BodyChange { when: vec![keys[1].clone()], color: Some([255, 0, 0]), ..Default::default() });
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
+    let cases = [vec![], vec![usb.clone()], vec![keys[1].clone()], vec![usb.clone(), keys[1].clone()]];
+    let look = |prj: &Project| -> Vec<(bool, [u8; 3], bool)> {
+        cases
+            .iter()
+            .map(|o| {
+                let v = values(prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: o.clone(), ..Default::default() });
+                let b = bodies_of(prj, "t");
+                (openecraft_parts::bodies::present(&b[0], &v), b[0].applied(&v).color, openecraft_parts::bodies::present(&b[1], &v))
+            })
+            .collect()
+    };
+    let before = look(&prj);
+    assert_eq!(convert_layers(&mut prj, "t").unwrap(), 3);
+    let b = bodies_of(&prj, "t");
+    assert!(b[1].when.is_empty() && b[0].changes.is_empty());
+    assert_eq!(look(&prj), before);
+    assert!(before[1].2 && !before[0].2, "{before:?}");
+}

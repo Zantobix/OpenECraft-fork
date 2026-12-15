@@ -753,3 +753,36 @@ fn a_body_copied_is_pasted_after_the_chosen_one_and_in_a_value_is_that_values() 
     assert!(p.repeat.is_empty(), "a value's alone, not repeated per piece");
     assert_eq!(apply(&mut list, &BodyOp::Paste(Box::new(p)), None), Some(3));
 }
+
+#[test]
+fn a_body_hidden_with_a_value_can_be_deleted_entirely() {
+    // Review R48 B: Del hides a body taken over while a value is edited; the message offers
+    // Delete entirely, for every value.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let n = families::bodies_of(&prj, &k).len();
+    assert!(n > 0);
+    let f = deleted_whole(&prj, &k, 0).unwrap();
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(families::bodies_of(&prj, &k).len(), n - 1);
+    assert!(deleted_whole(&prj, &k, n - 1).is_none());
+    let ctx = egui::Context::default();
+    assert_eq!(super::super::del_choice(&ctx), None);
+    super::super::remember_del_choice(&ctx, true);
+    assert_eq!(super::super::del_choice(&ctx), Some(true));
+}
+
+#[test]
+fn a_body_dragged_in_expert_changes_the_rule_on_its_place_in_effect() {
+    // Review R48 B.
+    let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    b.rules = vec![openecraft_parts::rules::Rule::new(openecraft_parts::rules::AT, "USB", "1; 2; 3")];
+    let mut v = openecraft_parts::bodies::Values::new();
+    v.insert("USB".into(), 0.0);
+    assert_eq!(place_rule(&b, &v), None);
+    v.insert("USB".into(), 1.0);
+    assert_eq!(place_rule(&b, &v), Some(0));
+    set_place_rule(&mut b, 0, [4.0, 5.0, 6.0]);
+    assert_eq!(b.applied(&v).at, [4.0, 5.0, 6.0]);
+    assert_eq!(b.at, [0.0; 3]);
+}
