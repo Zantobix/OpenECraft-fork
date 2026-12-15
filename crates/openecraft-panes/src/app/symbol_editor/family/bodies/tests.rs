@@ -721,3 +721,20 @@ fn values_of_a_choice_of_one_do_not_override_each_other() {
     b.changes.push(openecraft_parts::bodies::BodyChange { when: vec!["surface".into()], color: Some([3, 2, 1]), ..Default::default() });
     assert!(conflict_text(&prj, "t", &b, Field::Colour).is_some());
 }
+
+#[test]
+fn a_body_repeated_per_piece_joins_the_bodies_side_by_side() {
+    // Review R48 M13: Pieces side by side went off after Per piece in 3D.
+    let mut frame = Body::new(Shape::Box { size: [80.0, 80.0, 10.0] });
+    frame.repeat = "count".into();
+    frame.steps = [openecraft_parts::bodies::PIECE.into(), String::new(), String::new()];
+    let lid = Body::new(Shape::Box { size: [50.0, 50.0, 5.0] });
+    let mut list = vec![lid, frame];
+    apply(&mut list, &BodyOp::Repeat(0, Repeat::PerCount), Some(0));
+    assert_eq!(list[0].steps[0], openecraft_parts::bodies::PIECE);
+    assert!(crate::app::symbol_editor::family::side_by_side(&list));
+    // Alone it moves by its own width.
+    let mut alone = vec![Body::new(Shape::Box { size: [50.0, 50.0, 5.0] })];
+    apply(&mut alone, &BodyOp::Repeat(0, Repeat::PerCount), Some(0));
+    assert_eq!(alone[0].step[0], 50.0);
+}

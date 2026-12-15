@@ -134,8 +134,14 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
                 Repeat::Grows => (String::new(), "count-1".into(), String::new()),
                 Repeat::After => (String::new(), String::new(), "count".into()),
             };
-            // Without a step the copies would lie on each other: one width to the right.
-            if how != Repeat::Once && b.step == [0.0; 3] {
+            // Without a step the copies would lie on each other: side by side, one piece
+            // to the right, as the family's switch puts them (review R48 M13: the switch
+            // stays on); a body alone one width of its own.
+            let others_side = bodies.iter().enumerate().any(|(j, x)| j != i && x.stepped()) && super::side_by_side(&bodies.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, x)| x.clone()).collect::<Vec<_>>());
+            let b = &mut bodies[i];
+            if how != Repeat::Once && b.step == [0.0; 3] && b.steps.iter().all(String::is_empty) && others_side {
+                b.steps = [openecraft_parts::bodies::PIECE.into(), String::new(), String::new()];
+            } else if how != Repeat::Once && b.step == [0.0; 3] && b.steps.iter().all(String::is_empty) {
                 b.step[0] = match &b.shape {
                     Shape::Box { size } => size[0],
                     Shape::Cylinder { r, .. } => 2.0 * r,
@@ -1708,7 +1714,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 ui.horizontal(|ui| {
                     for (r, name, tip) in pair {
                         if ui.selectable_label(how == *r, *name).on_hover_text(*tip).clicked() && how != *r {
+                            // With the other bodies, so that it is put side by side as they are.
                             let mut list = vec![b.clone()];
+                            list.extend(families::bodies_of(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
                             apply(&mut list, &BodyOp::Repeat(0, *r), Some(0));
                             *b = list.remove(0);
                             changed = true;

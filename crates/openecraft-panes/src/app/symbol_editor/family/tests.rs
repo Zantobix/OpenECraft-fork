@@ -1363,3 +1363,21 @@ fn the_layer_from_two_pieces_on_is_made_in_advanced() {
     let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
     assert!(u.layers.iter().any(|l| l.key == format!("{}1", lay::COUNT_ABOVE)));
 }
+
+#[test]
+fn a_value_drawn_in_one_view_has_an_effect_in_every_view() {
+    // Review R48 M12: "No effect yet" hung on the view open.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    apply(&mut prj, &mut se, Edit::NewFamily).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    let keys = drawings::add_named_parameter(&mut prj, &k, &drawings::NamedParameter { kind: Some(drawings::ParameterKind::Exactly), name: "Mount".into(), values: vec!["Flush".into(), "Surface".into()], ..Default::default() }).unwrap();
+    let doc = se.doc.clone();
+    assert!(without_effect(&prj, &doc, None, &keys[1]));
+    assert!(!without_effect(&prj, &doc, None, &keys[0]), "the default is the base form");
+    let sym = drawings::ensure(&mut prj, &k, Drawing::Schematic, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let l = u.layers.iter_mut().find(|l| l.key == keys[1]).unwrap();
+    l.prims.push(Prim::Line { a: Default::default(), b: P { x: 1.0, y: 0.0 }, dashed: false });
+    assert!(!without_effect(&prj, &doc, None, &keys[1]));
+}

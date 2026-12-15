@@ -986,7 +986,18 @@ pub fn without_effect(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &st
         _ => false,
     };
     let hides = u.is_some_and(|u| u.layers.iter().any(|l| l.key == key && !l.hides.is_empty()));
-    !bodies && !hides
+    // Review R48 M12: over all views of the family, not the one open; the default of a
+    // choice is the base form and needs no effect.
+    let elsewhere = match doc {
+        Doc::Family(k) => {
+            let default = families::options(prj, k).into_iter().find(|(_, o)| o.key == key).is_some_and(|(_, o)| !o.group.is_empty() && families::default_of(prj, k, &o.group) == key);
+            let drawn = drawings::Drawing::ALL.iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, *w))).any(|d| d.layers.iter().any(|l| l.key == key && (!l.prims.is_empty() || !l.pins.is_empty() || !l.hides.is_empty() || !l.changes.is_empty())) || d.layers.iter().any(|l| names(&l.when)));
+            let joined = families::connections_of(prj, k).iter().any(|c| names(&c.when));
+            default || drawn || joined
+        }
+        _ => false,
+    };
+    !bodies && !hides && !elsewhere
 }
 
 pub fn counts_text((elements, changes): (usize, usize)) -> String {
