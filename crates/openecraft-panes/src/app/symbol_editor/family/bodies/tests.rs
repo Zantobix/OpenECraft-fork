@@ -704,3 +704,20 @@ fn a_copy_made_in_a_value_is_that_values_alone_and_not_repeated_per_piece() {
     assert_eq!(apply(&mut list, &BodyOp::DuplicateWhen(0, Vec::new()), Some(0)), Some(1));
     assert_eq!(list[1].repeat, "count");
 }
+
+#[test]
+fn values_of_a_choice_of_one_do_not_override_each_other() {
+    // Review R48 M9: "the colour with IP55 overrides the colour with IP44" although only
+    // one of them can be chosen.
+    let mut prj = Project::default();
+    families::define(&mut prj, openecraft_core::model::families::DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = drawings::add_named_parameter(&mut prj, "t", &drawings::NamedParameter { kind: Some(drawings::ParameterKind::AtMost), name: "Schutzart".into(), values: vec!["IP44".into(), "IP55".into()], ..Default::default() }).unwrap();
+    let mut b = Body::new(Shape::Box { size: [1.0; 3] });
+    for v in &keys {
+        b.changes.push(openecraft_parts::bodies::BodyChange { when: vec![v.clone()], color: Some([1, 2, 3]), ..Default::default() });
+    }
+    assert!(conflict_text(&prj, "t", &b, Field::Colour).is_none());
+    // With a value of another parameter they can hold together.
+    b.changes.push(openecraft_parts::bodies::BodyChange { when: vec!["surface".into()], color: Some([3, 2, 1]), ..Default::default() });
+    assert!(conflict_text(&prj, "t", &b, Field::Colour).is_some());
+}

@@ -701,7 +701,13 @@ pub fn swap_first_changes(b: &mut Body, field: Field) -> bool {
 /// The hint of a field two values change (Mock 13, concept v2 3.5): which one wins.
 pub fn conflict_text(prj: &Project, key: &str, b: &Body, field: Field) -> Option<String> {
     let list = field_changes(b, field);
-    let (first, second) = (list.first()?, list.get(1)?);
+    // Review R48 M9: only changes that can hold together; values of a choice of one never do.
+    let (first, second) = list.iter().enumerate().find_map(|(i, x)| {
+        list[i + 1..].iter().find(|y| {
+            let both: Vec<String> = x.iter().chain(y.iter()).cloned().collect();
+            never_true(prj, key, &both).is_none()
+        }).map(|y| (x, y))
+    })?;
     let (a, c) = (condition_text(prj, key, first), condition_text(prj, key, second));
     Some(match field {
         Field::Colour => tr_fmt!("The colour with {} overrides the colour with {}: the first change that holds wins", a, c),
@@ -1493,7 +1499,7 @@ pub fn condition_menu(ui: &mut egui::Ui, prj: &Project, key: &str) -> Option<Str
         ui.menu_button(title, |ui| {
             for (f, o) in os.iter().filter(|(_, o)| o.group == g) {
                 let name = families::name_of(f, &o.name);
-                if ui.button(format!("{name}  ({})", o.key)).on_hover_text(tr("Only with this value")).clicked() {
+                if ui.button(name.clone()).on_hover_text(tr("Only with this value")).clicked() {
                     out = Some(o.key.clone());
                     ui.close();
                 }
@@ -1819,16 +1825,8 @@ fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             egui::CollapsingHeader::new(tr("Change")).id_salt(("symed_body_change_row", i)).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(tr("Condition"));
-                    let mut when = c.when.join(" ");
-                    if ui.add(egui::TextEdit::singleline(&mut when).desired_width(110.0)).changed() {
-                        c.when = when.split_whitespace().map(String::from).collect();
-                        changed = true;
-                    }
-                    if let Some(t) = ui.menu_button("+", |ui| condition_menu(ui, prj, key)).inner.flatten() {
-                        c.when.retain(|w| *w != t);
-                        c.when.push(t);
-                        changed = true;
-                    }
+                    // Review R48 M10: the values by their names, the keys only behind Keys.
+                    changed |= condition_field(ui, prj, key, ui.make_persistent_id(("symed_change_when", i)), &mut c.when);
                 });
                 for m in problems_text(&openecraft_parts::bodies::check_condition(&c.when, &known)) {
                     ui.colored_label(ui.visuals().error_fg_color, m);
