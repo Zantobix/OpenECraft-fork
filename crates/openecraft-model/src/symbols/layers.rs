@@ -376,7 +376,9 @@ pub fn name_elements(ids: &mut Vec<String>, count: usize, layers: &mut [SymbolLa
     // The names of the elements where options can point: the common graphics, the variants.
     let mut places: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
     places.insert(String::new(), ids.clone());
-    for l in layers.iter().filter(|l| l.role == LayerRole::Variant) {
+    // Review R48 M1: also the layers of the base form with a condition of their own (what
+    // is repeated per piece), so that a value hides or changes their elements too.
+    for l in layers.iter().filter(|l| l.role == LayerRole::Variant || base_like(l)) {
         places.entry(l.key.clone()).or_insert_with(|| l.ids.clone());
     }
     let fix = |e: &mut Element| -> bool {
@@ -848,7 +850,11 @@ fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also
     for &i in shown {
         let l = &layers[i];
         for (index, q) in l.prims.iter().enumerate() {
-            let at = (l.role == LayerRole::Variant).then(|| Element { layer: l.key.clone(), id: l.ids.get(index).cloned().unwrap_or_default(), index });
+            // A copy of an element repeated per piece is that element (review R48 M1).
+            let at = (l.role == LayerRole::Variant || base_like(l)).then(|| {
+                let index = if l.ids.is_empty() { index } else { index % l.ids.len() };
+                Element { layer: l.key.clone(), id: l.ids.get(index).cloned().unwrap_or_default(), index }
+            });
             if at.as_ref().is_none_or(keep) {
                 let d = draw(&at, q);
                 out.push((at, d));
@@ -1083,7 +1089,7 @@ pub fn element<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], e: &Element) -> 
     if e.layer.is_empty() {
         return base.get(e.index);
     }
-    layers.iter().find(|l| l.role == LayerRole::Variant && l.key == e.layer)?.prims.get(e.index)
+    layers.iter().find(|l| (l.role == LayerRole::Variant || base_like(l)) && l.key == e.layer)?.prims.get(e.index)
 }
 
 /// A key for a new layer: the next free number for a variant, `option<n>` for an option.

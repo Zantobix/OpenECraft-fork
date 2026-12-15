@@ -504,3 +504,25 @@ fn a_group_keeps_its_name_and_condition_also_empty() {
     drop_empty(&mut layers);
     assert!(layers.iter().any(|l| l.name == "Cover"));
 }
+
+#[test]
+fn a_value_hides_an_element_of_the_base_form_repeated_per_piece() {
+    // Review R48 M1: the copies of a repeated element are that element, so a value can
+    // pick, hide and change them.
+    let mut layers = socket();
+    let mut base = vec![line(1.5)];
+    let mut ids = vec!["e1".to_string()];
+    let (to, _) = set_element_condition(&mut base, &mut ids, &mut layers, (None, 0), &[], (Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
+    let to = to.unwrap();
+    let key = layers[to].key.clone();
+    let lid = layers.iter().position(|l| l.key == "lid").unwrap();
+    let around = around_of(&base, &layers, Some(lid), &["3"], &[]);
+    let picked: Vec<&Element> = around.iter().filter_map(|(e, _)| e.as_ref()).filter(|e| e.layer == key).collect();
+    assert!(!picked.is_empty() && picked.iter().all(|e| e.id == "e1" && e.index == 0));
+    assert!(element(&base, &layers, picked[0]).is_some());
+    layers[lid].hides.push(Element { layer: key.clone(), id: String::new(), index: 0 });
+    name_elements(&mut ids, base.len(), &mut layers);
+    assert_eq!(layers[lid].hides.len(), 1, "the hide is kept");
+    assert!(xs(&base, &layers, "3", &[]).contains(&1.5));
+    assert!(!xs(&base, &layers, "3", &["lid"]).iter().any(|x| [1.5, 6.5, 11.5].contains(x)));
+}
