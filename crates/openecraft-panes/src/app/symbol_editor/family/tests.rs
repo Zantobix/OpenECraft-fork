@@ -1334,3 +1334,32 @@ fn a_value_that_draws_changes_and_hides_nothing_is_without_effect() {
     assert!(!without_effect(&prj, &none, Some(&u), "usb"), "hiding is an effect");
     assert!(!without_effect(&prj, &none, Some(&u), ""), "the base form is never without effect");
 }
+
+#[test]
+fn a_new_family_opens_on_its_base_form_and_keeps_the_level_chosen() {
+    // Review R48 M8, M23: no layer "Variant 1", the level of the dialog kept with the family.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor { level: crate::app::symbol_editor::Level::Expert, ..SymbolEditor::default() };
+    apply(&mut prj, &mut se, Edit::NewNamedFamily("Floor box".into(), String::new())).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    assert_eq!(se.row, Row::Base);
+    assert_eq!(families::get(&prj, &k).unwrap().level, "expert");
+    apply(&mut prj, &mut se, Edit::Level(crate::app::symbol_editor::Level::Basic)).unwrap();
+    assert_eq!((families::get(&prj, &k).unwrap().level.as_str(), se.level), ("basic", crate::app::symbol_editor::Level::Basic));
+}
+
+#[test]
+fn the_layer_from_two_pieces_on_is_made_in_advanced() {
+    // Review R48 M7: the count mark had a layer only through Expert.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    apply(&mut prj, &mut se, Edit::NewFamily).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    apply(&mut prj, &mut se, Edit::Pieces(1, 3)).unwrap();
+    se.view = View::Schematic;
+    apply(&mut prj, &mut se, Edit::CountLayer(1)).unwrap();
+    assert_eq!(se.row, Row::Option(format!("{}1", lay::COUNT_ABOVE)));
+    let sym = drawings::drawing_of(&prj, &k, Drawing::Schematic);
+    let u = prj.symbols.iter().find(|u| u.key == sym).unwrap();
+    assert!(u.layers.iter().any(|l| l.key == format!("{}1", lay::COUNT_ABOVE)));
+}

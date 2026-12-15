@@ -551,6 +551,9 @@ pub enum Edit {
     /// A new family named as the dialog New in the library asks, built on the family
     /// given (empty: on none).
     NewNamedFamily(String, String),
+    /// The level of the family shown, kept with it (review R48: chosen in the dialog New in
+    /// the library and by the buttons in the top right corner).
+    Level(crate::app::symbol_editor::Level),
     /// A new base family: no variants of its own, for other families to build on.
     NewBaseFamily,
     /// A new family from the one shown: a copy (`false`) or one built on it.
@@ -596,6 +599,9 @@ pub enum Edit {
     Pieces(u32, u32),
     /// A connection renamed at its point (review R48 M3): old and new name.
     RenameConnection(String, String),
+    /// The layer of what is drawn from `n + 1` pieces on in the drawing shown, made when it
+    /// is not there and edited (review R48 M7).
+    CountLayer(u32),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -3913,7 +3919,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
     ui.label(RichText::new(tr("Library")).strong());
     ui.horizontal(|ui| {
         if icons::text_button(ui, Icon::Plus, tr("Device family")).clicked() {
-            se.new_entry = Some((String::new(), String::new()));
+            se.new_entry = Some((String::new(), String::new(), se.level));
         }
         if ui.button(tr("Base family")).clicked() {
             edits.push(Edit::NewBaseFamily);
@@ -4074,9 +4080,10 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (_, Edit::NewFamily) => {
             let key = (1..).map(|n| format!("user.family{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default();
             let name = tr("New device family").to_string();
-            families::define(prj, DeviceFamily { key: key.clone(), name, variants: vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }], ..Default::default() })?;
+            families::define(prj, DeviceFamily { key: key.clone(), name, variants: vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }], level: se.level.key().into(), ..Default::default() })?;
             se.doc = Doc::Family(key);
-            se.row = Row::Variant("1".into());
+            // Review R48 M8: it opens on its base form; its one variant is no parameter.
+            se.row = Row::Base;
             se.props = true;
         }
         (_, Edit::NewNamedFamily(name, base)) => {
@@ -4091,6 +4098,9 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             if let (Doc::Family(k), false) = (&se.doc, name.trim().is_empty()) {
                 drawings::own(prj, k)?.name = name.trim().to_string();
             }
+            if let Doc::Family(k) = &se.doc {
+                drawings::own(prj, k)?.level = se.level.key().into();
+            }
         }
         (_, Edit::NewBaseFamily) => {
             let key = (1..).map(|n| format!("user.base{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default();
@@ -4098,6 +4108,13 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             se.doc = Doc::Family(key);
             se.row = Row::Family;
         }
+        (Doc::Family(k), Edit::Level(l)) => {
+            if families::get(prj, k).is_some_and(|f| !f.builtin) {
+                drawings::own(prj, k)?.level = l.key().into();
+            }
+            se.level = l;
+        }
+        (_, Edit::Level(l)) => se.level = l,
         (Doc::Family(k), Edit::NewFamilyFrom(child)) => {
             let key = families::new_from(prj, k, child)?;
             se.doc = Doc::Family(key);
@@ -4333,6 +4350,14 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::CountStep2d(which, step) => count_step_2d(prj, k, which, step),
         Edit::Pieces(min, max) => drawings::set_pieces(prj, k, min, max)?,
         Edit::RenameConnection(old, new) => drawings::rename_connection(prj, k, &old, &new)?,
+        Edit::CountLayer(n) => {
+            let which = se.view.drawing().unwrap_or(Drawing::Schematic);
+            let sym = drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
+            if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+                lay::count_layer(&mut u.layers, n);
+            }
+            se.row = Row::Option(format!("{}{n}", lay::COUNT_ABOVE));
+        }
         Edit::AddConnection(name, at) => {
             let old = families::connections_of(prj, k);
             let list = families::own_connections(prj, k)?;
@@ -4539,7 +4564,7 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
 /// it builds on, nothing or a family of the library (its parameters, elements and drawings
 /// inherited); the level rises by itself as far as the family needs.
 pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEditor, edits: &mut Vec<Edit>) {
-    let Some((mut name, mut base)) = se.new_entry.take() else { return };
+    let Some((mut name, mut base, mut level)) = se.new_entry.take() else { return };
     let mut open = true;
     let mut done = false;
     egui::Window::new(tr("New in the library")).open(&mut open).collapsible(false).resizable(false).default_width(380.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
@@ -4569,20 +4594,26 @@ pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEdito
             ui.weak(tr("Its parameters, elements and drawings are inherited and can be changed."));
         }
         ui.add_space(6.0);
-        ui.weak(tr("The editor starts at level Basic and rises by itself as far as the family needs."));
+        // Review R48 M8: the level is chosen here and kept with the family.
+        ui.label(egui::RichText::new(tr("Editing level")).strong());
+        for l in crate::app::symbol_editor::Level::ALL {
+            ui.radio_value(&mut level, l, tr(l.title())).on_hover_text(tr(l.tip()));
+        }
+        ui.weak(tr("Kept with the family; it rises by itself as far as the family needs and can be switched in the top right corner."));
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if ui.button(tr("Cancel")).clicked() {
                 done = true;
             }
             if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Create"))).clicked() {
+                se.level = level;
                 edits.push(Edit::NewNamedFamily(name.clone(), base.clone()));
                 done = true;
             }
         });
     });
     if open && !done {
-        se.new_entry = Some((name, base));
+        se.new_entry = Some((name, base, level));
     }
 }
 

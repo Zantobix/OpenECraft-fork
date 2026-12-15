@@ -79,7 +79,12 @@ impl App {
         // by itself.
         let doc_key = format!("{:?}", se.doc);
         if se.level_for != doc_key {
-            se.level = se.level.max(needed_level(prj, &se.doc));
+            // The level kept with the family (review R48, M23), else the one before.
+            let kept = match &se.doc {
+                Doc::Family(k) => families::get(prj, k).and_then(|f| Level::from_key(&f.level)),
+                _ => None,
+            };
+            se.level = kept.unwrap_or(se.level).max(needed_level(prj, &se.doc));
             se.level_for = doc_key;
         }
         // Basic edits the base form only.
@@ -109,8 +114,8 @@ impl App {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     family::help_button(ui, se, family::HelpTopic::Levels);
                     for l in Level::ALL.iter().rev() {
-                        if ui.add(egui::Button::selectable(se.level == *l, tr(l.title()))).on_hover_text(tr(l.tip())).clicked() {
-                            se.level = *l;
+                        if ui.add(egui::Button::selectable(se.level == *l, tr(l.title()))).on_hover_text(tr(l.tip())).clicked() && se.level != *l {
+                            edits.push(Edit::Level(*l));
                         }
                     }
                     ui.weak(tr("Editing level"));
@@ -145,7 +150,7 @@ impl App {
             ribbon_group(ui, tr("Library"), |ui| {
                 // Mock 3, 10: New first (a family of its own in the library).
                 if super::ribbon_ui::large_widget(ui, Icon::Plus, tr("New"), false, true, false).on_hover_text(tr("A new device family in the library of the user")).clicked() {
-                    se.new_entry = Some((String::new(), String::new()));
+                    se.new_entry = Some((String::new(), String::new(), se.level));
                 }
                 if super::ribbon_ui::large_widget(ui, Icon::Save, tr("Save library"), false, true, false).on_hover_text(tr("Saves the families and symbols in the library of the user (independent of the project)")).clicked() {
                     action = Some(Action::Save);
@@ -1451,6 +1456,19 @@ impl App {
                                 }
                             }
                         });
+                        // Review R48 M7: what is drawn from two pieces on (the count mark) on a
+                        // layer of its own, also in Advanced.
+                        if max > 1 && se.view.drawing().is_some() {
+                            let key = format!("{}1", lay::COUNT_ABOVE);
+                            let on = se.row == Row::Option(key.clone());
+                            if ui.selectable_label(on, tr("From 2 pieces")).on_hover_text(tr("Draws what is shown from two pieces on, such as the count mark, on a layer of its own")).clicked() {
+                                if on {
+                                    se.row = Row::Base;
+                                } else {
+                                    edits.push(Edit::CountLayer(1));
+                                }
+                            }
+                        }
                         // A property of the family (Mock 43), without pictures (concept v3 F21).
                         ui.label(RichText::new(tr("property of the family")).weak().small());
                     });
@@ -1806,8 +1824,9 @@ impl App {
                     ui.add_space(4.0);
                     // The number is set above the list (review R43.5: no folder of its own,
                     // the offsets are in the properties of each element and body).
+                    // Review R48 M8: the one variant of a family is no parameter of it.
                     if counted.is_some() {
-                    } else if !vs.is_empty() {
+                    } else if vs.len() > 1 || (!family && !vs.is_empty()) {
                         // The variants of a family without a number: a choice of exactly one,
                         // the first one the default; the one shown is chosen by its button.
                         let width = (ui.available_width() - 14.0).max(160.0);

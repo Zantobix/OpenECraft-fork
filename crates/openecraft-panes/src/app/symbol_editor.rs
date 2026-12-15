@@ -129,6 +129,20 @@ impl Level {
         }
     }
 
+    /// Its key as a family stores it (`DeviceFamily::level`, review R48: the level is chosen
+    /// when the family is made and kept with it).
+    pub fn key(self) -> &'static str {
+        match self {
+            Level::Basic => "basic",
+            Level::Advanced => "advanced",
+            Level::Expert => "expert",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Level> {
+        Level::ALL.into_iter().find(|l| l.key() == key.trim())
+    }
+
     pub fn tip(self) -> &'static str {
         match self {
             Level::Basic => tr_const!("A simple symbol: the base form only, without parameters, layers and conditions"),
@@ -226,7 +240,7 @@ pub struct SymbolEditor {
     pub new_parameter: Option<openecraft_core::families::drawings::NamedParameter>,
     /// The dialog New in the library is open (Mock 25): the name so far and the family it
     /// builds on (empty: none).
-    pub new_entry: Option<(String, String)>,
+    pub new_entry: Option<(String, String, Level)>,
     /// The topic the help shows (review R43.8).
     pub help_topic: family::HelpTopic,
     /// The grey element of a variant right clicked while an option is edited.
