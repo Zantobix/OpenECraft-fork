@@ -30,13 +30,6 @@ pub struct ExpertState {
     pub overview_filter: (String, String, bool),
     /// The group of bodies chosen in the structure: its rules are edited.
     pub group: Option<String>,
-    /// The level is to be switched from the first to the second (Mock R48-8), with what
-    /// becomes of the rules that have no layer.
-    pub switching: Option<(Level, Level)>,
-    pub drop_rules: bool,
-    /// The connection double clicked at its point in a drawing (Mock R48-6): its small
-    /// window, by its name.
-    pub point: Option<String>,
 }
 
 /// The colours of the mocks (R48, "Farben in den Mocks"), for a dark and a light theme.
@@ -97,7 +90,7 @@ pub fn colours(dark: bool) -> Colours {
     }
 }
 
-fn cs(ui: &egui::Ui) -> Colours {
+pub fn cs(ui: &egui::Ui) -> Colours {
     colours(ui.visuals().dark_mode)
 }
 
@@ -518,7 +511,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
         }
         Target::Connection(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::LABEL, tr_const!("Label"), Kind::Text), s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"]))],
         Target::Group(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag)],
-        Target::Element(..) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::TEXT, tr_const!("Text"), Kind::Text), s(pr::SHIFT, tr_const!("Moved by (mm)"), Kind::Pair)],
+        Target::Element(..) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::TEXT, tr_const!("Text"), Kind::Text), s(pr::SHIFT, tr_const!("Moved by (mm)"), Kind::Pair), s(pr::SIZE, tr_const!("Size (factor)"), Kind::Pair), s(pr::COLOR, tr_const!("Colour"), Kind::Colour)],
     }
 }
 
@@ -609,6 +602,8 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
         Target::Element(..) => match (field, prim) {
             (pr::TEXT, Some(Prim::Text { text, .. })) => text.clone(),
             (pr::SHIFT, _) => "0; 0".into(),
+            (pr::SIZE, _) => "1; 1".into(),
+            (pr::COLOR, Some(Prim::Path { color, .. } | Prim::Circle { color, .. } | Prim::Text { color, .. })) => pr::color_text(color.unwrap_or([20, 20, 20])),
             _ => String::new(),
         },
         Target::Group(_) => String::new(),
@@ -732,6 +727,12 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {
             continue;
         }
+        // An element without a colour of its own (a line) has no line Colour.
+        if let (Target::Element(..), pr::COLOR) = (t, s.field) {
+            if base_value(prj, key, t, pr::COLOR, prim).is_empty() {
+                continue;
+            }
+        }
         let base = match (s.field, &text_now) {
             (pr::TEXT, Some(x)) => x.clone(),
             _ => base_value(prj, key, t, s.field, prim),
@@ -757,8 +758,10 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                     // The base value with its editor (the text of an element is edited above,
                     // with the element).
                     let now = won.map(|i| rules[i].value.clone()).filter(|v| *v != base);
-                    if s.field == pr::TEXT {
-                        ui.add(egui::Label::new(RichText::new(value_text(s.kind, &base)).strong()).truncate());
+                    // The element itself is changed above, with the element (the base values
+                    // of a drawing are its own).
+                    if s.field == pr::TEXT || matches!(t, Target::Element(..)) {
+                        value_chip(ui, s.kind, &base);
                     } else if let Some(v) = base_editor(ui, (t, s.field, s.kind), &base, ("base", 0)) {
                         set_base(prj, key, t, s.field, &v, edits);
                     }
@@ -1855,19 +1858,6 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
     }));
 }
 
-/// A family opened in Expert whose layers of Advanced are no rules yet: how many and the
-/// button that makes them rules (review R49: otherwise Expert showed no rules at all).
-pub fn layers_note(ui: &mut egui::Ui, prj: &Project, k: &str, edits: &mut Vec<Edit>) {
-    let n = becomes_rules(prj, k).len();
-    if n == 0 {
-        return;
-    }
-    note_text(ui, Note::Warn, &tr_fmt!("{} conditions are still layers of Advanced and not shown as rules.", n));
-    if ui.button(tr("Make rules of the layers")).on_hover_text(tr("The conditions and changes of the values of this family become rules: the device stays as it is")).clicked() {
-        edits.push(Edit::LayersToRules);
-    }
-    ui.add_space(4.0);
-}
 
 /// The base form at the bottom of the parameters (Mock R48-1): what it is.
 pub fn base_form_note(ui: &mut egui::Ui) {
@@ -2264,192 +2254,9 @@ pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
     });
 }
 
-/// What becomes of the layers of family `key` in Expert (Mock R48-8, left): each layer of
-/// Advanced and the rule it becomes.
-pub fn becomes_rules(prj: &Project, key: &str) -> Vec<(String, Target, Rule)> {
-    let targets = fr::targets(prj, key);
-    fr::from_layers(prj, key)
-        .into_iter()
-        .map(|(t, r)| {
-            let name = targets.iter().find(|(x, _)| *x == t).map(|(_, n)| families::translated(n)).unwrap_or_default();
-            let what = match r.field.as_str() {
-                pr::VISIBLE => tr_fmt!("Layer {}: own element {}", condition_words(&variables(prj, key), &r.when), name),
-                _ => tr_fmt!("Layer {}: {} {} {}", condition_words(&variables(prj, key), &r.when), name, fr::field_title(&r.field), r.value),
-            };
-            (what, t, r)
-        })
-        .collect()
-}
 
-/// The rules of family `key` that have no layer in Advanced (Mock R48-8, right), with why.
-pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, String)> {
-    let dom = fr::domain(prj, key);
-    let vars = variables(prj, key);
-    let mut out = Vec::new();
-    for (t, name) in fr::targets(prj, key) {
-        for r in fr::of(prj, key, &t) {
-            if r.when.trim().is_empty() || fr::has_layer(&r, &dom) {
-                continue;
-            }
-            let why = match expr::parse(&r.when) {
-                Ok(e) => {
-                    let n = e.parameters(&dom).len();
-                    match e {
-                        Expr::And(..) if n > 1 => tr("two parameters with „and“").to_string(),
-                        Expr::Or(..) if n > 1 => tr("„or“ over two parameters").to_string(),
-                        Expr::Cmp(..) | Expr::Op(..) => tr("a comparison or an expression").to_string(),
-                        _ => tr("more than one value of one parameter").to_string(),
-                    }
-                }
-                Err(_) => tr("cannot be read").to_string(),
-            };
-            out.push((format!("{} › {}: {}", families::translated(&name), fr::field_title(&r.field), condition_words(&vars, &r.when)), t.clone(), r, why));
-        }
-    }
-    out
-}
 
-/// The dialog of a change of level (Mock R48-8): to Expert what each layer becomes; to
-/// Advanced the rules without a layer and what is to become of them.
-pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut ExpertState, edits: &mut Vec<Edit>) {
-    let Some((from, to)) = st.switching else { return };
-    let mut open = true;
-    let mut done = false;
-    let vars = variables(prj, key);
-    let title = match to {
-        Level::Expert => tr("Switch to Expert"),
-        Level::Advanced => tr("Switch to Advanced"),
-        Level::Basic => tr("Switch to Basic"),
-    };
-    egui::Window::new(RichText::new(title).strong()).id(egui::Id::unique("symed_level_dialog")).open(&mut open).collapsible(false).resizable(true).default_width(760.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
-        if to == Level::Expert {
-            ui.label(tr("The layers are shown as rules. Nothing is lost, the device stays the same."));
-            let list = becomes_rules(prj, key);
-            egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                egui::Grid::new("symed_level_to_expert").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
-                    ui.label(RichText::new(tr("In Advanced (layer)")).strong());
-                    ui.label(RichText::new(tr("In Expert (rule)")).strong());
-                    ui.end_row();
-                    for (what, t, r) in &list {
-                        ui.add(egui::Label::new(what).wrap());
-                        ui.horizontal_wrapped(|ui| {
-                            let name = fr::targets(prj, key).into_iter().find(|(x, _)| x == t).map(|(_, n)| families::translated(&n)).unwrap_or_default();
-                            ui.label(format!("{name} › {}:", fr::field_title(&r.field)));
-                            rule_word(ui, tr("when"));
-                            condition(ui, &vars, &r.when);
-                            ui.label(format!("→ {}", value_text(settings_of(t, true).into_iter().find(|s| s.field == r.field).map_or(Kind::Text, |s| s.kind), &r.value)));
-                            if r.field == pr::VISIBLE {
-                                ui.label(";");
-                                rule_word(ui, tr("otherwise"));
-                                ui.label(format!("→ {}", tr("No")));
-                            }
-                        });
-                        ui.end_row();
-                    }
-                    if list.is_empty() {
-                        ui.weak(tr("The family has no layers with elements or changes of their own."));
-                        ui.end_row();
-                    }
-                });
-            });
-            ui.add_space(6.0);
-            note_text(ui, Note::Info, tr("The cards of the layers at the right go; the parameters stay as a list of variables. The preview starts with the values of the layer chosen last."));
-        } else {
-            let list = without_layer(prj, key);
-            if list.is_empty() {
-                ui.label(tr("Every rule can be shown as a layer: nothing changes."));
-            } else {
-                note_text(ui, Note::Warn, &tr_fmt!("{} rules cannot be shown as a layer:", list.len()));
-                egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-                    egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
-                        ui.label(RichText::new(tr("Rule")).strong());
-                        ui.label(RichText::new(tr("why not")).strong());
-                        ui.end_row();
-                        for (text, _, _, why) in &list {
-                            ui.vertical(|ui| {
-                                ui.set_width(440.0);
-                                ui.add(egui::Label::new(text).wrap());
-                            });
-                            ui.label(why);
-                            ui.end_row();
-                        }
-                    });
-                });
-                ui.add_space(6.0);
-                ui.label(RichText::new(tr("What is to become of them?")).strong());
-                if ui.radio(!st.drop_rules, RichText::new(tr("Keep them, read only in Advanced")).strong()).clicked() {
-                    st.drop_rules = false;
-                }
-                ui.indent("keep", |ui| ui.label(RichText::new(tr("The elements show a lock and „Edit in Expert“; the rules keep acting.")).weak()));
-                if ui.radio(st.drop_rules, RichText::new(tr("Discard them")).strong()).clicked() {
-                    st.drop_rules = true;
-                }
-                ui.indent("drop", |ui| ui.label(RichText::new(tr_fmt!("the {} rules are deleted (Undo takes it back).", list.len())).weak()));
-            }
-            ui.add_space(6.0);
-            note_text(ui, Note::Info, tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
-        }
-        ui.add_space(8.0);
-        ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(RichText::new(tr("Switch over")).strong()).clicked() {
-                if to == Level::Advanced && st.drop_rules {
-                    for (_, t, r, _) in without_layer(prj, key) {
-                        if let Some(i) = fr::of(prj, key, &t).iter().position(|x| *x == r) {
-                            edits.push(Edit::Rule(t, Some(i), None));
-                        }
-                    }
-                }
-                edits.push(Edit::Level(to));
-                done = true;
-            }
-            if ui.button(tr("Cancel")).clicked() {
-                done = true;
-            }
-        });
-        let _ = from;
-    });
-    if !open || done {
-        st.switching = None;
-        st.drop_rules = false;
-    }
-}
 
-/// The small window of the connection double clicked at its point in a drawing (Mock
-/// R48-6): its settings with their rules (visible, label, place) and its potential.
-pub fn point_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
-    let Some(name) = st.point.clone() else { return };
-    let conns = families::connections_of(prj, key);
-    let Some(i) = conns.iter().position(|c| c.name == name) else {
-        // A point of the drawing that is no connection of the family (the one point of a
-        // plan symbol): its settings are in the properties, the rules on the connections.
-        let mut open = true;
-        egui::Window::new(RichText::new(tr_fmt!("Connection point {}", name)).strong()).id(egui::Id::unique("symed_point_window")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).order(egui::Order::Foreground).show(ctx, |ui| {
-            ui.label(RichText::new(tr("(double click on the point)")).weak());
-            note_text(ui, Note::Info, tr("This point of the drawing is no connection of the family: its label and place are in the properties. Rules are put on the connections of the family:"));
-            ui.horizontal_wrapped(|ui| {
-                for c in &conns {
-                    if ui.button(&c.name).clicked() {
-                        st.point = Some(c.name.clone());
-                    }
-                }
-            });
-        });
-        if !open {
-            st.point = None;
-        }
-        return;
-    };
-    let mut open = true;
-    egui::Window::new(RichText::new(tr_fmt!("Connection {}", name)).strong()).id(egui::Id::unique("symed_point_window")).open(&mut open).collapsible(false).resizable(false).default_width(460.0).order(egui::Order::Foreground).show(ctx, |ui| {
-        ui.label(RichText::new(tr("(double click on the point)")).weak());
-        let t = Target::Connection(i);
-        properties(ui, prj, key, &t, (&name, tr("Connection")), values, None, st, edits);
-        bodies::electrical_settings(ui, prj, key, i, edits);
-    });
-    if !open {
-        st.point = None;
-    }
-}
 
 #[cfg(test)]
 mod tests;

@@ -174,24 +174,23 @@ fn a_body_hidden_by_its_rules_is_grey_and_rules_without_a_layer_are_named() {
     v.insert("USB charger".into(), 1.0);
     v.insert("Surge protection".into(), 1.0);
     assert!(!seen_with(&prj, &k, &t, &v));
-    // Mock R48-8: this rule has no layer in Advanced.
-    let list = without_layer(&prj, &k);
-    assert!(list.iter().any(|(_, x, _, why)| *x == t && why == tr("two parameters with „and“")), "{list:?}");
 }
 
 #[test]
-fn the_level_is_switched_after_its_dialog() {
-    // Mock R48-8: Switch with "discard" deletes the rules without a layer, then the level.
+fn the_levels_are_supersets_up_without_a_question_down_read_only() {
+    // Review R50.2: switched up the layers are rules at once, switched down they stay rules
+    // (seen read only), nothing is asked.
     let (mut prj, k) = socket();
-    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Expert, ..Default::default() };
-    let t = Target::Body(2);
-    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::VISIBLE, "{USB charger} or {Surge protection}", "nein")])).unwrap();
-    let ctx = egui::Context::default();
-    se.expert.switching = Some((Level::Expert, Level::Advanced));
-    se.expert.drop_rules = true;
-    let mut edits = Vec::new();
-    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| level_dialog(ui.ctx(), &prj, &k, &mut se.expert, &mut edits));
-    out.textures_delta.clear();
-    assert!(se.expert.switching.is_some(), "open until Switch or Cancel");
-    assert!(edits.is_empty());
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Advanced, ..Default::default() };
+    let layered = fr::from_layers(&prj, &k).len();
+    assert!(layered > 0);
+    apply(&mut prj, &mut se, Edit::Level(Level::Expert)).unwrap();
+    assert_eq!(se.level, Level::Expert);
+    assert!(fr::from_layers(&prj, &k).is_empty(), "no layers left in Expert");
+    let rules: usize = fr::targets(&prj, &k).iter().map(|(t, _)| rule_count(&prj, &k, t)).sum();
+    assert!(rules >= layered, "{rules} rules for {layered} layers");
+    apply(&mut prj, &mut se, Edit::Level(Level::Advanced)).unwrap();
+    assert_eq!(se.level, Level::Advanced);
+    let after: usize = fr::targets(&prj, &k).iter().map(|(t, _)| rule_count(&prj, &k, t)).sum();
+    assert_eq!(after, rules, "down nothing is lost");
 }

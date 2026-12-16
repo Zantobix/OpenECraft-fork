@@ -762,6 +762,25 @@ pub fn ruled(q: &Prim, rules: &[openecraft_parts::rules::Rule], values: &openecr
             *text = r::text(rules, r::TEXT, values, text);
         }
     }
+    // Review R50.11: its size (a factor along x and y, round the middle of its points) and
+    // its colour by rules too.
+    let f = P { x: r::number(rules, r::SIZE, Some(0), values, 1.0), y: r::number(rules, r::SIZE, Some(1), values, 1.0) };
+    if f.x != 1.0 || f.y != 1.0 {
+        let sum = std::cell::Cell::new((P { x: 0.0, y: 0.0 }, 0usize));
+        map_points(&out, &|p| {
+            let (s, n) = sum.get();
+            sum.set((s + p, n + 1));
+            p
+        });
+        let (s, n) = sum.get();
+        let m = if n == 0 { P { x: 0.0, y: 0.0 } } else { P { x: s.x / n as f32, y: s.y / n as f32 } };
+        out = map_points(&out, &|p| P { x: m.x + (p.x - m.x) * f.x, y: m.y + (p.y - m.y) * f.y });
+    }
+    if let Some(c) = r::applying(rules, r::COLOR, None, values).and_then(|x| r::color(&x.value)) {
+        if let Prim::Path { color, .. } | Prim::Circle { color, .. } | Prim::Text { color, .. } = &mut out {
+            *color = Some(c);
+        }
+    }
     Some(out)
 }
 

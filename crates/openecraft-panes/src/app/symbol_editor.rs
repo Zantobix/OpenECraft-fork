@@ -2166,10 +2166,6 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
         if let Some(h) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
             se.set_selection(vec![h]);
             se.props = true;
-            // Expert (review R49, Mock R48-6): a connection point opens its small window.
-            if let (Hit::Pin(k), Level::Expert, Doc::Family(_)) = (h, se.level, &se.doc) {
-                se.expert.point = u.pins.get(k).map(|x| x.label.clone());
-            }
             if let Hit::Prim(i) = h {
                 se.focus_text = matches!(u.prims.get(i), Some(Prim::Text { .. }));
             }

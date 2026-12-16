@@ -84,7 +84,14 @@ impl App {
                 Doc::Family(k) => families::get(prj, k).and_then(|f| Level::from_key(&f.level)),
                 _ => None,
             };
-            se.level = kept.unwrap_or(se.level).max(needed_level(prj, &se.doc));
+            let level = kept.unwrap_or(se.level).max(needed_level(prj, &se.doc));
+            // Review R50.2: opened in Expert, its layers are rules there (as switched up).
+            if level == Level::Expert && family {
+                se.level = Level::Advanced;
+                edits.push(Edit::Level(Level::Expert));
+            } else {
+                se.level = level;
+            }
             se.level_for = doc_key;
         }
         // Basic edits the base form only.
@@ -115,13 +122,10 @@ impl App {
                     family::help_button(ui, se, family::HelpTopic::Levels);
                     for l in Level::ALL.iter().rev() {
                         if ui.add(egui::Button::selectable(se.level == *l, tr(l.title()))).on_hover_text(tr(l.tip())).clicked() && se.level != *l {
-                            // Between Advanced and Expert of a family (Mock R48-8): first what
-                            // becomes of the layers or the rules.
-                            if family && matches!((se.level, *l), (Level::Advanced, Level::Expert) | (Level::Expert, Level::Advanced)) {
-                                se.expert.switching = Some((se.level, *l));
-                            } else {
-                                edits.push(Edit::Level(*l));
-                            }
+                            // Review R50.2: the levels are supersets – up always, without a
+                            // question (the layers become rules), down to view what the level
+                            // below cannot edit.
+                            edits.push(Edit::Level(*l));
                         }
                     }
                     ui.weak(tr("Editing level"));
@@ -1345,8 +1349,10 @@ impl App {
                             tr("A simple symbol has none. With parameters (number of pieces, mounting, degree of protection …) a value shows, hides or changes elements: that is the level Advanced.")
                         };
                         ui.add(egui::Label::new(text).wrap());
-                        if ui.button(tr("Switch to Advanced")).clicked() {
-                            se.level = Level::Advanced;
+                        // Review R50.12: the button on a coloured ground.
+                        let c = family::expert::cs(ui);
+                        if ui.add(egui::Button::new(RichText::new(tr("Switch to Advanced")).color(c.on_fg).strong()).fill(c.on_bg).stroke(egui::Stroke::new(1.0, c.on_fg))).clicked() {
+                            edits.push(Edit::Level(Level::Advanced));
                         }
                     });
                 });
@@ -1612,7 +1618,6 @@ impl App {
                     // overview of the rules, at the bottom the base form with its three
                     // pictures (a click shows that view).
                     if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
-                        family::expert::layers_note(ui, prj, &k, &mut edits);
                         if ui.button(tr("Overview of the rules")).on_hover_text(tr("All rules of the family in one place, as program text or as a table, with their hints")).clicked() {
                             se.expert.overview = true;
                         }
@@ -2081,7 +2086,7 @@ impl App {
             se.row = r;
         }
         if let Some(l) = ctx.data_mut(|d| { let id = egui::Id::unique(family::LEVEL_REQUEST); let l = d.get_temp::<Level>(id); d.remove::<Level>(id); l }) {
-            se.level = l;
+            edits.push(Edit::Level(l));
         }
         if let Some(f) = ctx.data_mut(|d| { let id = egui::Id::unique(family::PRESET_SAVED); let f = d.get_temp::<openecraft_core::model::families::DeviceFamily>(id); d.remove::<openecraft_core::model::families::DeviceFamily>(id); f }) {
             edits.push(Edit::Family(Box::new(f)));

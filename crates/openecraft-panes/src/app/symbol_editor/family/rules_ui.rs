@@ -140,20 +140,21 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
     }
 }
 
-/// The rules of target `t` that have no layer in Advanced (review R48 B: back from Expert
-/// nothing is lost), read only, with a lock and the link to Expert.
+/// The rules of target `t` in Advanced (reviews R48 B, R50.2: the levels are supersets,
+/// below Expert its rules are seen read only), with a lock and the way to Expert.
 pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
-    let domain = fr::domain(prj, key);
-    let list: Vec<Rule> = fr::of(prj, key, t).into_iter().filter(|r| !fr::has_layer(r, &domain)).collect();
+    let list: Vec<Rule> = fr::of(prj, key, t).into_iter().filter(|r| !(r.field == pr::VISIBLE && r.when.trim().is_empty())).collect();
     if list.is_empty() {
         return;
     }
     ui.add_space(4.0);
+    ui.label(RichText::new(tr("Rules (read only here)")).strong());
+    let vars = super::expert::variables(prj, key);
     for r in &list {
-        let when = if r.when.trim().is_empty() { tr("always").to_string() } else { r.when.clone() };
-        ui.label(RichText::new(tr_fmt!("{} = {} when {}", fr::field_title(&r.field), r.value, when)).weak().small());
+        let when = if r.when.trim().is_empty() { tr("always").to_string() } else { super::expert::condition_words(&vars, &r.when) };
+        ui.add(egui::Label::new(RichText::new(tr_fmt!("{} = {} when {}", fr::field_title(&r.field), r.value, when)).weak().small()).wrap());
     }
-    expert_link(ui, tr("Rules with conditions of Expert are edited there"));
+    expert_link(ui, tr("Rules are edited in Expert; here they are seen only"));
 }
 
 #[cfg(test)]

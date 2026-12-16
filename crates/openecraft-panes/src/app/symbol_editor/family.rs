@@ -2445,6 +2445,16 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 if let (Hit::Pin(_), Doc::Family(key)) = (hit, &se.doc) {
                     let label = label_before;
                     if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
+                        // Review R50.11: in Expert as in 3D, its settings with "when n" here at
+                        // the left, its rules in the rule window (no window of its own).
+                        if se.level == crate::app::symbol_editor::Level::Expert {
+                            let key = key.clone();
+                            let t = openecraft_core::families::rules::Target::Connection(i);
+                            let name = families::connections_of(prj, &key)[i].name.clone();
+                            let values = rule_values(prj, &key, se, &se.look.clone(), &se.shown.clone());
+                            ui.separator();
+                            expert::properties(ui, prj, &key, &t, (&name, tr("Connection")), &values, None, &mut se.expert, edits);
+                        }
                         bodies::electrical_settings(ui, prj, key, i, edits);
                     }
                 }
@@ -4333,8 +4343,9 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (Doc::Family(k), Edit::Level(l)) => {
             if families::get(prj, k).is_some_and(|f| !f.builtin) {
                 drawings::own(prj, k)?.level = l.key().into();
-                // Review R48 B: from Advanced to Expert the layers become rules.
-                if se.level == crate::app::symbol_editor::Level::Advanced && l == crate::app::symbol_editor::Level::Expert {
+                // Reviews R48 B, R50.2: up to Expert the layers become rules, without a
+                // question; down they stay rules, seen read only.
+                if se.level < crate::app::symbol_editor::Level::Expert && l == crate::app::symbol_editor::Level::Expert {
                     openecraft_core::families::rules::convert_layers(prj, k)?;
                 }
             }

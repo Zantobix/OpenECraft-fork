@@ -185,6 +185,32 @@ fn layers_made_rules_show_the_same_device() {
 }
 
 #[test]
+fn the_layers_of_a_drawing_become_rules_on_its_elements() {
+    // Review R50.2 (A-R49.10): in Expert also the layers of the drawings are rules.
+    let (mut prj, keys) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: false };
+    u.prims.push(line(1.0));
+    let l = u.layers.iter_mut().find(|l| l.key == keys[0]).unwrap();
+    l.prims.push(line(2.0));
+    l.hides.push(Element { layer: String::new(), id: String::new(), index: 0 });
+    u.name_elements();
+    let drawn = |prj: &Project, on: bool| -> usize {
+        let u = drawings::stored(prj, &sym).unwrap();
+        let options: Vec<String> = if on { vec![keys[0].clone()] } else { Vec::new() };
+        crate::symbols::layers::prims_ruled(&u.prims, &u.layers, "", &options, &u.rules).len()
+    };
+    let before = (drawn(&prj, false), drawn(&prj, true));
+    assert_eq!(before, (1, 1), "the line of the base hidden, that of the layer drawn");
+    assert_eq!(convert_layers(&mut prj, "t").unwrap(), 3);
+    let u = drawings::stored(&prj, &sym).unwrap();
+    assert!(u.layers.iter().all(|l| l.key != keys[0] || (l.prims.is_empty() && l.hides.is_empty())), "nothing left on the layer of the value");
+    assert_eq!(u.prims.len(), 2);
+    assert_eq!((drawn(&prj, false), drawn(&prj, true)), before);
+}
+
+#[test]
 fn names_and_values_with_spaces_are_written_so_that_conditions_read_them() {
     let mut prj = Project::default();
     super::super::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();

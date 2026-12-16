@@ -32,7 +32,7 @@ pub fn fields(t: &Target) -> &'static [&'static str] {
         Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
         Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT],
         Target::Group(_) => &[rules::VISIBLE],
-        Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::TEXT],
+        Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
     }
 }
 
@@ -395,7 +395,108 @@ pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
             }
         }
     }
+    for d in Drawing::ALL {
+        made += convert_drawing(prj, key, d)?;
+    }
     Ok(made)
+}
+
+/// The condition of layer `l` of a drawing of family `key` as a rule's (`None`: a layer that
+/// stays – of a variant, of the number, drawn instead of another or repeated otherwise
+/// than the place it would go to).
+fn drawing_condition(prj: &Project, key: &str, l: &crate::symbols::SymbolLayer) -> Option<String> {
+    use crate::symbols::layers as lay;
+    if drawings::is_count_layer(l) || lay::base_like(l) || l.group || l.replaces || l.role != crate::symbols::LayerRole::Option || !l.variant.is_empty() {
+        return None;
+    }
+    let terms = if l.key.starts_with(lay::WHEN_LAYER) { lay::shown_condition(&l.when) } else { vec![l.key.clone()] };
+    let w = layer_condition(prj, key, &terms);
+    (!terms.is_empty() && openecraft_parts::expr::parse(&w).is_ok()).then_some(w)
+}
+
+/// The layers of a value of drawing `d` of family `key` made rules (review R50.2, A-R49.10):
+/// the elements of a layer move to the common graphics (or to the layer of the base form
+/// repeated as it is) with rules on `visible` (hidden by default, shown when it holds), what
+/// a layer hides gets a rule hiding it when it holds; a layer left empty goes. What a layer
+/// changes otherwise stays a layer. Gives how many rules were made.
+fn convert_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
+    use crate::symbols::layers as lay;
+    let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) else { return Ok(0) };
+    let plan: Vec<(usize, String)> = u.layers.iter().enumerate().filter(|(_, l)| !l.prims.is_empty() || !l.hides.is_empty()).filter_map(|(i, l)| drawing_condition(prj, key, l).map(|w| (i, w))).collect();
+    if plan.is_empty() {
+        return Ok(0);
+    }
+    let sym = drawings::ensure(prj, key, d, &|_, _| None)?;
+    // Planned again on the family's own drawing (made in sync with its values).
+    let Some(u) = drawings::stored(prj, &sym) else { return Ok(0) };
+    let plan: Vec<(usize, String)> = u.layers.iter().enumerate().filter(|(_, l)| !l.prims.is_empty() || !l.hides.is_empty()).filter_map(|(i, l)| drawing_condition(prj, key, l).map(|w| (i, w))).collect();
+    let names = names(prj, key);
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    u.rules.names = names;
+    let mut made = 0;
+    let mut renamed: Vec<(Element, Element)> = Vec::new();
+    let mut added: Vec<ElementRule> = Vec::new();
+    for (i, w) in &plan {
+        let repeat = lay::repeat_of(&u.layers[*i]);
+        // Where its elements go: the common graphics, or the layer of the base form that is
+        // repeated as it is.
+        let to = if repeat.0 == lay::Repeat::Once { Some(None) } else { u.layers.iter().position(|x| lay::base_like(x) && lay::repeat_of(x) == repeat).map(Some) };
+        if let Some(to) = to {
+            let l = &mut u.layers[*i];
+            let from_key = l.key.clone();
+            let prims = std::mem::take(&mut l.prims);
+            let ids = std::mem::take(&mut l.ids);
+            for (j, q) in prims.into_iter().enumerate() {
+                let id = ids.get(j).cloned().unwrap_or_default();
+                let (layer, index) = match to {
+                    None => {
+                        u.prims.push(q);
+                        u.ids.push(id.clone());
+                        (String::new(), u.prims.len() - 1)
+                    }
+                    Some(t) => {
+                        let target = &mut u.layers[t];
+                        target.prims.push(q);
+                        target.ids.push(id.clone());
+                        (target.key.clone(), target.prims.len() - 1)
+                    }
+                };
+                let e = Element { layer, id: id.clone(), index };
+                renamed.push((Element { layer: from_key.clone(), id, index: j }, e.clone()));
+                added.push(ElementRule { element: e.clone(), rule: Rule::new(rules::VISIBLE, "", "nein") });
+                added.push(ElementRule { element: e, rule: Rule::new(rules::VISIBLE, w, "ja") });
+                made += 2;
+            }
+        }
+        let l = &mut u.layers[*i];
+        for h in std::mem::take(&mut l.hides) {
+            added.push(ElementRule { element: h, rule: Rule::new(rules::VISIBLE, w, "nein") });
+            made += 1;
+        }
+    }
+    // Rules and what other layers point at follow the elements moved.
+    for r in u.rules.list.iter_mut() {
+        if let Some((_, to)) = renamed.iter().find(|(from, _)| from.same(&r.element)) {
+            r.element = to.clone();
+        }
+    }
+    for l in u.layers.iter_mut() {
+        for h in l.hides.iter_mut().chain(l.changes.iter_mut().map(|c| &mut c.element)) {
+            if let Some((_, to)) = renamed.iter().find(|(from, _)| from.same(h)) {
+                *h = to.clone();
+            }
+        }
+    }
+    u.rules.list.extend(added);
+    u.layers.retain(|l| !(l.prims.is_empty() && l.hides.is_empty() && l.changes.is_empty() && l.pins.is_empty() && drawing_condition_free(l)));
+    Ok(made)
+}
+
+/// Whether layer `l` is one [`convert_drawing`] empties and takes away (not a layer of a
+/// variant, of the number or of the base form).
+fn drawing_condition_free(l: &crate::symbols::SymbolLayer) -> bool {
+    use crate::symbols::layers as lay;
+    !drawings::is_count_layer(l) && !lay::base_like(l) && l.role == crate::symbols::LayerRole::Option && !l.group
 }
 
 /// A line of the overview of the conditions and rules of a family as program text (reviews
