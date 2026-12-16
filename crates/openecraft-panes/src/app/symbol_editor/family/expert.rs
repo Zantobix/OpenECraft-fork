@@ -2177,7 +2177,7 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
             ui.label(tr("The layers are shown as rules. Nothing is lost, the device stays the same."));
             let list = becomes_rules(prj, key);
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                egui::Grid::new("symed_level_to_expert").striped(true).num_columns(2).spacing([12.0, 5.0]).show(ui, |ui| {
+                egui::Grid::new("symed_level_to_expert").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
                     ui.label(RichText::new(tr("In Advanced (layer)")).strong());
                     ui.label(RichText::new(tr("In Expert (rule)")).strong());
                     ui.end_row();
@@ -2211,15 +2211,17 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
                 ui.label(tr("Every rule can be shown as a layer: nothing changes."));
             } else {
                 note_text(ui, Note::Warn, &tr_fmt!("{} rules cannot be shown as a layer:", list.len()));
-                egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).spacing([12.0, 5.0]).show(ui, |ui| {
-                    ui.label(RichText::new(tr("Rule")).strong());
-                    ui.label(RichText::new(tr("why not")).strong());
-                    ui.end_row();
-                    for (text, _, _, why) in &list {
-                        ui.add(egui::Label::new(text).wrap());
-                        ui.label(why);
+                egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                    egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
+                        ui.label(RichText::new(tr("Rule")).strong());
+                        ui.label(RichText::new(tr("why not")).strong());
                         ui.end_row();
-                    }
+                        for (text, _, _, why) in &list {
+                            ui.add_sized([440.0, 0.0], egui::Label::new(text).wrap());
+                            ui.label(why);
+                            ui.end_row();
+                        }
+                    });
                 });
                 ui.add_space(6.0);
                 ui.label(RichText::new(tr("What is to become of them?")).strong());

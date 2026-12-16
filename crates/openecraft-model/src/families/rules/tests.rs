@@ -108,6 +108,10 @@ fn the_layers_of_advanced_read_as_rules() {
     let v = domain(&prj, "t");
     assert!(has_layer(&got[1].1, &v));
     assert!(!has_layer(&got[0].1, &v));
+    // Review R49: „not value“ and the „none“ of a choice of at most one go back to layers.
+    assert!(has_layer(&Rule::new(rules::VISIBLE, "nicht (Schutzart = IP44)", "ja"), &v));
+    assert!(has_layer(&Rule::new(rules::VISIBLE, "nicht (Schutzart = IP44) und nicht (Schutzart = IP55)", "ja"), &v));
+    assert!(!has_layer(&Rule::new(rules::VISIBLE, "nicht (Schutzart = IP44) oder nicht (Schutzart = IP55)", "ja"), &v));
 }
 
 #[test]

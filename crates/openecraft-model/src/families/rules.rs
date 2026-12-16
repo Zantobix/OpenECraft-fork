@@ -568,11 +568,22 @@ pub fn logic_words() -> (&'static str, &'static str, &'static str) {
 pub fn has_layer(r: &Rule, values: &Values) -> bool {
     let Ok(e) = openecraft_parts::expr::parse(&r.when) else { return false };
     use openecraft_parts::expr::{Cmp, Expr};
-    match &e {
-        Expr::Name(_) => e.parameters(values).len() == 1,
-        Expr::Cmp(a, Cmp::Eq, b) => matches!((&**a, &**b), (Expr::Name(_), Expr::Name(_) | Expr::Text(_))) && e.parameters(values).len() == 1,
-        _ => false,
+    fn one(e: &Expr) -> bool {
+        match e {
+            Expr::Name(_) => true,
+            Expr::Cmp(a, Cmp::Eq, b) => matches!((&**a, &**b), (Expr::Name(_), Expr::Name(_) | Expr::Text(_))),
+            _ => false,
+        }
     }
+    // „not value“ and the „none“ of a choice of at most one (not a and not b) are layers too.
+    fn nots(e: &Expr) -> bool {
+        match e {
+            Expr::Not(x) => one(x),
+            Expr::And(a, b) => nots(a) && nots(b),
+            _ => false,
+        }
+    }
+    (one(&e) || nots(&e)) && e.parameters(values).len() == 1
 }
 
 #[cfg(test)]
