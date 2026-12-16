@@ -212,7 +212,6 @@ Create a terminal diagram from a schematic with OpenECraft, the free electrical 
 Create the bill of materials of a control cabinet with OpenECraft: assign parts to the devices and the list sums them, with terminals, cables and panel material.	Stückliste eines Schaltschranks mit OpenECraft erstellen: Artikel den Betriebsmitteln zuweisen, die Liste summiert sie, mit Klemmen, Kabeln und Aufbaumaterial.	Créez la nomenclature d'une armoire avec OpenECraft : affectez des articles aux appareils et la liste les additionne, avec bornes, câbles et matériel d'armoire.	Cree la lista de materiales de un armario con OpenECraft: asigne artículos a los dispositivos y la lista los suma, con bornes, cables y material del armario.
 Cross section inside	Innenquerschnitt	Section intérieure	Sección interior
 Cross section of the wires and cables	Querschnitt der Leitungen und Kabel	Section des fils et des câbles	Sección de los hilos y cables
-Cross-section (mm²)	Querschnitt (mm²)	Section (mm²)	Sección (mm²)
 Current the protective device has to trip at	Strom, bei dem das Schutzorgan auslösen muss	Courant auquel l'appareil de protection doit déclencher	Corriente con la que debe disparar el dispositivo de protección
 Current-carrying capacity	Strombelastbarkeit	Courant admissible	Intensidad admisible
 Curve	Charakteristik	Courbe	Curva

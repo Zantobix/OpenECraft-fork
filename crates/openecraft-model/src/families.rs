@@ -1587,18 +1587,7 @@ pub fn connection_in(c: &crate::model::families::Connection, values: &openecraft
     out
 }
 
-/// The name of piece `n` of a connection named `name` repeated per piece (review R48.9):
-/// `{n}` replaced by the number, else the number put after the name.
-pub fn piece_name(name: &str, n: usize) -> String {
-    // Review R50.15: the number of the piece also as {piece} in the four languages.
-    match PIECE_NAMES.iter().find(|p| name.contains(*p)) {
-        Some(p) => name.replace(p, &n.to_string()),
-        None => format!("{name}{n}"),
-    }
-}
-
-/// How the number of the piece is written in a label of a connection per piece.
-pub const PIECE_NAMES: [&str; 6] = ["{n}", "{piece}", "{Stück}", "{pièce}", "{pieza}", "{Stueck}"];
+pub use crate::symbols::layers::{piece_name, PIECE_NAMES};
 
 /// Family `key` with connection `i` moved to `at` (coordinates of the bodies, to a tenth of
 /// a millimetre; `None`: back where it lies by itself), as its own family to be defined.

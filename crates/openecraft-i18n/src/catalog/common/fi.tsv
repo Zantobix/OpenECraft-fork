@@ -39,6 +39,7 @@ Automatic	Automaattinen
 Automation	Automaatio
 Aux	Apu
 Barrier	Suojus
+Belongs to	Kuuluu kohteeseen
 Below	Alapuolella
 Bill of materials	Osaluettelo
 Bold	Lihavointi
@@ -134,6 +135,7 @@ Created by	Luonut
 Cross reference text	Ristiviittauksen teksti
 Cross references	Ristiviittaukset
 Cross-section	Poikkipinta-ala
+Cross-section (mm²)	Poikkipinta-ala (mm²)
 Crossing	Risteys
 Currency	Valuutta
 Current	Virta

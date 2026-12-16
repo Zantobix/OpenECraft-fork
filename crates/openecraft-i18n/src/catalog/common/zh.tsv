@@ -38,6 +38,7 @@ At rest	初始状态
 Automatic	自动
 Automation	自动化
 Aux	辅助
+Belongs to	属于
 Below	下方
 Bill of materials	物料清单
 Bold	粗体
@@ -130,6 +131,7 @@ Created by	创建者
 Cross reference text	交叉引用文本
 Cross references	交叉引用
 Cross-section	截面积
+Cross-section (mm²)	截面积 (mm²)
 Crossing	交叉
 Currency	货币
 Current	电流

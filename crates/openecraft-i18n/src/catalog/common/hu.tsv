@@ -39,6 +39,7 @@ Automatic	Automatikus
 Automation	Automatizálás
 Aux	Segéd
 Barrier	Védőburkolat
+Belongs to	Hozzátartozik
 Below	Alul
 Bill of materials	Anyagjegyzék
 Bold	Félkövér
@@ -134,6 +135,7 @@ Created by	Létrehozta
 Cross reference text	Kereszthivatkozás szövege
 Cross references	Kereszthivatkozások
 Cross-section	Keresztmetszet
+Cross-section (mm²)	Keresztmetszet (mm²)
 Crossing	Kereszteződés
 Currency	Pénznem
 Current	Áram

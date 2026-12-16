@@ -1421,8 +1421,8 @@ fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> boo
 }
 
 /// The lines `lines` joined by "all" / "one" in the rule window, a group as a frame with its
-/// brackets (review R50.8), as deep as wanted; `depth` 0 at the top.
-fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<Line>), id: egui::Id, depth: usize) {
+/// brackets (review R50.8), as deep as wanted.
+fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<Line>), id: egui::Id) {
     let c = cs(ui);
     let joined = *all;
     let mut drop: Option<usize> = None;
@@ -1455,7 +1455,7 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
                                         }
                                     });
                                 });
-                                lines_ui(ui, vars, (inner_all, inner), id, depth + 1);
+                                lines_ui(ui, vars, (inner_all, inner), id);
                                 ui.label(RichText::new(")").size(20.0).color(c.when));
                             });
                         });
@@ -1488,6 +1488,7 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
 /// these conditions hold", a line per condition, groups in brackets as deep as wanted,
 /// always beside them the condition as text (`&&`, `||`, `!`), "then" the value; the rule as
 /// a sentence; at the right the help.
+#[allow(clippy::too_many_lines)]
 pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
     let Some(mut d) = st.draft.take() else { return };
     let vars = variables(prj, key);
@@ -1578,7 +1579,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 });
                 egui::ScrollArea::vertical().id_salt("symed_rule_lines").max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
                     let Draft { all, lines, .. } = &mut d;
-                    lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"), 0);
+                    lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"));
                 });
                 if d.lines != before.lines || d.all != before.all {
                     d.when = d.written(&vars);

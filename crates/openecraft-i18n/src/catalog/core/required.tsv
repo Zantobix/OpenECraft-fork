@@ -183,7 +183,6 @@ Baud rate	Baudrate	Débit en bauds	Velocidad en baudios
 Baying kit	Anreihverbinder	Kit de juxtaposition	Kit de ensamblaje
 Beacon, rotating	Rundumleuchte	Gyrophare	Baliza giratoria
 Bell	Klingel	Sonnerie	Timbre
-Belongs to	Gehört zu	Appartient à	Pertenece a
 Bending order: {}	Biegereihenfolge: {}	Ordre de pliage : {}	Orden de plegado: {}
 Bends	Biegungen	Coudes	Curvas
 Bimetal switch NC	Bimetallschalter Öffner	Interrupteur bilame NF	Interruptor bimetálico NC
@@ -412,6 +411,7 @@ Connection scope	Verbindungsbereich	Portée de connexion	Ámbito de conexión
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	Verbindungssymbol auf Seite {} verdrahtet seine Verbindung in einer Schleife: die Symbole der Verbindung geben ihr mehr Drähte, als ihre Geräte brauchen	Le symbole de liaison en page {} câble sa liaison en boucle : les symboles de la liaison lui donnent plus de fils que ses appareils n'en ont besoin	El símbolo de conexión en la página {} cablea su conexión en bucle: los símbolos de la conexión le dan más hilos de los que necesitan sus dispositivos
 Connection symbols	Verbindungssymbole	Symboles de liaison	Símbolos de conexión
 Connection type	Anschlussart	Type de raccordement	Tipo de conexión
+Connection {}	Anschluss {}	Raccordement {}	Conexión {}
 Connection {} has contradicting connection definition points	Verbindung {} hat widersprüchliche Verbindungsdefinitionspunkte	La liaison {} a des points de définition contradictoires	La conexión {} tiene puntos de definición contradictorios
 Connections of the conductors	Verbindungen der Leiter	Connexions des conducteurs	Conexiones de los conductores
 Connector pin-outs and flat cables	Steckerbelegungen und Flachbandkabel	Brochages des connecteurs et câbles plats	Asignación de pines de conectores y cables planos
@@ -2722,6 +2722,7 @@ accepted	angenommen	acceptée	aceptada
 added	hinzugefügt	ajouté	añadido
 auto: {} (potential {})	auto: {} (Potenzial {})	auto : {} (potentiel {})	auto: {} (potencial {})
 auto: {} (project default)	auto: {} (Projektvorgabe)	auto : {} (valeur par défaut du projet)	auto: {} (valor predeterminado del proyecto)
+axis	Achse	axe	eje
 back-up {}	Back-up {}	protection d'accompagnement {}	respaldo {}
 bayed (open)	angereiht (offen)	juxtaposé (ouvert)	ensamblado (abierto)
 beige	beige	beige	beige
@@ -2733,10 +2734,13 @@ changed	geändert	modifié	cambiado
 changed when {}	geändert wenn {}	modifié si {}	cambiado si {}
 closed	geschlossen	clôturée	cerrada
 coding key	Kodiernase	détrompeur	clave de codificación
+conductors per terminal	Leiter je Klemme	conducteurs par borne	conductores por borne
 contains	enthält	contient	contiene
 cooling unit {} W	Kühlgerät {} W	climatiseur {} W	refrigerador {} W
+cross-section	Querschnitt	section	sección
 cut from {} to {} poles	von {} auf {} Pole gekürzt	coupé de {} à {} pôles	cortado de {} a {} polos
 direct (no ducts)	direkt (keine Kanäle)	direct (sans goulottes)	directo (sin canaletas)
+direction	Richtung	sens	dirección
 does not contain	enthält nicht	ne contient pas	no contiene
 does not equal	ist nicht gleich	n'est pas égal à	no es igual a
 draft	Entwurf	brouillon	borrador
@@ -2775,6 +2779,7 @@ is empty	ist leer	est vide	está vacío
 is not	ist nicht	n'est pas	no es
 is not empty	ist nicht leer	n'est pas vide	no está vacío
 ivory	elfenbein	ivoire	marfil
+join	Verknüpfung	combinaison	combinación
 label	Bezeichnung	repère	designación
 leakage	Leck	fuite	fuga
 library	Bibliothek	bibliothèque	biblioteca
@@ -2800,17 +2805,20 @@ olive	oliv	olive	oliva
 on the door	auf der Tür	sur la porte	en la puerta
 on the left	links	à gauche	a la izquierda
 on the right	rechts	à droite	a la derecha
+once per piece	je Stück	une fois par pièce	una vez por pieza
 over the door hinge, direct	über das Türscharnier, direkt	par la charnière de porte, direct	por la bisagra de la puerta, directo
 over the door hinge, via cable ducts	über das Türscharnier, durch Kabelkanäle	par la charnière de porte, via les goulottes	por la bisagra de la puerta, por canaletas
 page properties	Seiteneigenschaften	propriétés de la page	propiedades de la página
 pigtail {} mm	Pigtail {} mm	queue de cochon {} mm	coleta {} mm
 pilot	Steuer	pilotage	pilotaje
 pink	rosa	rose	rosa
+potential	Potenzial	potentiel	potencial
 pressure	Druck	pression	presión
 project only	nur Projekt	projet seul	solo proyecto
 raised by	herausgerückt um	avancé de	adelantado
 released	freigegeben	diffusée	liberada
 removed	entfernt	supprimé	eliminado
+repeat	Wiederholen	répétition	repetición
 repeated	wiederholt	répété	repetido
 rerouted (frozen route no longer possible)	neu verlegt (eingefrorene Verlegung nicht mehr möglich)	re-routé (tracé figé plus possible)	retendido (el recorrido congelado ya no es posible)
 resolved	erledigt	résolu	resuelto
@@ -2831,6 +2839,7 @@ via cable ducts	über Kabelkanäle	par les goulottes	por las canaletas
 violet	violett	violet	violeta
 visible	sichtbar	visible	visible
 visible when {}	sichtbar wenn {}	visible si {}	visible si {}
+voltage	Spannung	tension	tensión
 working	Arbeit	travail	trabajo
 {} % of the module spaces of the distribution are free, {} % are to be kept free	{} % der Teilungseinheiten der Verteilung sind frei, {} % sollen frei bleiben	{} % des modules de la distribution sont libres, {} % doivent rester libres	El {} % de los módulos de la distribución están libres, el {} % debe quedar libre
 {} (at character {})	{} (bei Zeichen {})	{} (au caractère {})	{} (en el carácter {})

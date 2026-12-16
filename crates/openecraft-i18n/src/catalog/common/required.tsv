@@ -44,6 +44,7 @@ Automatic	Automatisch	Automatique	Automático
 Automation	Automatisierung	Automatisation	Automatización
 Aux	Hilfs	Aux	Aux
 Barrier	Abdeckung	Barrière	Barrera
+Belongs to	Gehört zu	Appartient à	Pertenece a
 Below	Unterhalb	En dessous	Abajo
 Bill of materials	Stückliste	Nomenclature	Lista de materiales
 Block of the drawing that holds the title block (default: the drawing itself)	Block der Zeichnung, der das Schriftfeld enthält (Vorgabe: die Zeichnung selbst)	Bloc du dessin qui contient le cartouche (par défaut : le dessin lui-même)	Bloque del dibujo que contiene el cajetín (por defecto: el propio dibujo)
@@ -123,7 +124,6 @@ Connected to	Verbunden mit	Relié à	Conectado a
 Connecting…	Verbinde …	Connexion…	Conectando…
 Connection point	Anschluss	Point de raccordement	Punto de conexión
 Connection points	Anschlusspunkte	Points de connexion	Puntos de conexión
-Connection {}	Anschluss {}	Raccordement {}	Conexión {}
 Connections	Verbindungen	Liaisons	Conexiones
 Connector	Steckverbinder	Connecteur	Conector
 Contact voltage UB (V)	Berührungsspannung UB (V)	Tension de contact UB (V)	Tensión de contacto UB (V)
@@ -148,6 +148,7 @@ Created by	Erstellt von	Créé par	Creado por
 Cross reference text	Querverweistext	Texte du renvoi	Texto de la referencia cruzada
 Cross references	Querverweise	Renvois	Referencias cruzadas
 Cross-section	Querschnitt	Section	Sección
+Cross-section (mm²)	Querschnitt (mm²)	Section (mm²)	Sección (mm²)
 Crossing	Kreuzung	Croisement	Cruce
 Currency	Währung	Devise	Moneda
 Current	Strom	Courant	Corriente
@@ -920,6 +921,7 @@ X position in mm (window macros)	X-Position in mm (Fenstermakros)	Position X en 
 Y position in mm, downwards (window macros)	Y-Position in mm, nach unten (Fenstermakros)	Position Y en mm, vers le bas (macros de fenêtre)	Posición Y en mm, hacia abajo (macros de ventana)
 Yes	Ja	Oui	Sí
 Yes / no	Ja / nein	Oui / non	Sí / no
+Zero point	Nullpunkt	Point zéro	Punto cero
 Zoom in	Vergrößern	Zoom avant	Acercar
 Zoom out	Verkleinern	Zoom arrière	Alejar
 Zs max (Ω)	Zs max (Ω)	Zs max (Ω)	Zs máx (Ω)
@@ -959,6 +961,7 @@ right	nach rechts	vers la droite	hacia la derecha
 saved	gespeichert	enregistré	guardado
 size	Größe	taille	tamaño
 spare	Reserve	réserve	reserva
+step	Schritt	pas	paso
 strip {} mm, {}	abisolieren {} mm, {}	dénuder {} mm, {}	pelar {} mm, {}
 the disk is full	der Datenträger ist voll	le disque est plein	el disco está lleno
 the file exists already	die Datei existiert bereits	le fichier existe déjà	el archivo ya existe

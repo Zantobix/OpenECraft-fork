@@ -1947,6 +1947,7 @@ pub fn element_by_values(u: &UserSymbol, layer: &str, i: usize) -> Vec<(usize, b
 /// are: "Always" (the common graphics), then each layer – a value, the number
 /// (`count>1`), repeated per piece or not. A click chooses one in the drawing; one of
 /// another layer goes over to edit that layer.
+#[allow(clippy::too_many_lines)]
 pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &UserSymbol, look: &str) {
     let edited = layer_of(u, &se.row, look);
     ui.label(RichText::new(tr("Elements of the drawing")).strong()).on_hover_text(tr("Grouped by when they are drawn: always, with a value, from a number on; a click chooses one in the drawing (one of another group switches to it)"));
@@ -4518,6 +4519,7 @@ pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
     share_groups(prj, k, &groups)
 }
 
+#[allow(clippy::too_many_lines)]
 fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {
     match e {
         Edit::AddVariant => {

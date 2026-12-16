@@ -38,6 +38,7 @@ At rest	初期状態
 Automatic	自動
 Automation	自動化
 Aux	補助
+Belongs to	所属先
 Below	下
 Bill of materials	部品表
 Bold	太字
@@ -130,6 +131,7 @@ Created by	作成者
 Cross reference text	相互参照テキスト
 Cross references	相互参照
 Cross-section	断面積
+Cross-section (mm²)	断面積 (mm²)
 Crossing	交差
 Currency	通貨
 Current	電流

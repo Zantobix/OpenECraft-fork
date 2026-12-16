@@ -38,6 +38,7 @@ At rest	초기 상태
 Automatic	자동
 Automation	자동화
 Aux	보조
+Belongs to	소속
 Below	아래
 Bill of materials	자재 명세서
 Bold	굵게
@@ -130,6 +131,7 @@ Created by	작성자
 Cross reference text	상호 참조 텍스트
 Cross references	상호 참조
 Cross-section	단면적
+Cross-section (mm²)	단면적(mm²)
 Crossing	교차
 Currency	통화
 Current	전류

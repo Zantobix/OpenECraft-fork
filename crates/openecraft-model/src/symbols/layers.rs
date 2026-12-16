@@ -9,7 +9,7 @@
 //! `replaces` is a change: it is drawn instead of the layer of the variant.
 
 use super::Prim;
-use crate::geom::P;
+pub use crate::geom::P;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
@@ -947,7 +947,7 @@ pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) ->
         match repeat_of(l) {
             (Repeat::PerPiece, step) => {
                 for k in 0..n {
-                    out.extend(l.pins.iter().map(|x| Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: crate::families::piece_name(&x.label, k + 1), ..x.clone() })));
+                    out.extend(l.pins.iter().map(|x| Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: piece_name(&x.label, k + 1), ..x.clone() })));
                 }
             }
             _ => out.extend(l.pins.iter().map(Cow::Borrowed)),
@@ -1182,6 +1182,19 @@ pub fn remove(layers: &mut Vec<SymbolLayer>, i: usize) {
         }
     }
 }
+
+/// The name of piece `n` of a connection named `name` repeated per piece (review R48.9):
+/// `{n}` replaced by the number, else the number put after the name.
+pub fn piece_name(name: &str, n: usize) -> String {
+    // Review R50.15: the number of the piece also as {piece} in the four languages.
+    match PIECE_NAMES.iter().find(|p| name.contains(*p)) {
+        Some(p) => name.replace(p, &n.to_string()),
+        None => format!("{name}{n}"),
+    }
+}
+
+/// How the number of the piece is written in a label of a connection per piece.
+pub const PIECE_NAMES: [&str; 6] = ["{n}", "{piece}", "{Stück}", "{pièce}", "{pieza}", "{Stueck}"];
 
 #[cfg(test)]
 mod tests;

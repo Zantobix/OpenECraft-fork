@@ -411,13 +411,13 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     if !u.pins.iter().any(|x| per_piece(&x.label)) {
         return;
     }
-    let at = match u.layers.iter().position(|l| repeated(l)) {
+    let at = match u.layers.iter().position(repeated) {
         Some(i) => i,
         None => {
             let all: Vec<Prim> = u.prims.iter().chain(u.layers.iter().flat_map(|l| l.prims.iter())).cloned().collect();
             let b = crate::symbols::bounds_of(&all, u.pins.iter().map(|x| x.pos));
             let width = if b.min.x.is_finite() && b.max.x > b.min.x { ((b.max.x - b.min.x) / 4.0).ceil() * 4.0 } else { 8.0 };
-            match lay::layer_for(&mut u.layers, &[], lay::Repeat::PerPiece, crate::geom::P { x: width, y: 0.0 }) {
+            match lay::layer_for(&mut u.layers, &[], lay::Repeat::PerPiece, lay::P { x: width, y: 0.0 }) {
                 Some(i) => i,
                 None => return,
             }
