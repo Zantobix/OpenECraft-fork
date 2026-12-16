@@ -32,7 +32,7 @@ pub enum Target {
 pub fn fields(t: &Target) -> &'static [&'static str] {
     match t {
         Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
-        Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT, rules::PER_PIECE, rules::POTENTIAL, rules::DIRECTION, rules::VOLTAGE, rules::SECTION, rules::TERMINALS],
+        Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT, rules::PER_PIECE, rules::STEP, rules::POTENTIAL, rules::DIRECTION, rules::VOLTAGE, rules::SECTION, rules::TERMINALS],
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
         Target::Zero => &[rules::AT],

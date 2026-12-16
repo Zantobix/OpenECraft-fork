@@ -524,6 +524,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             s(pr::LABEL, tr_const!("Label"), Kind::Text),
             s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::PER_PIECE, tr_const!("Once per piece"), Kind::Flag),
+            s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(&bodies::POTENTIALS)),
             s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
             s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
@@ -602,6 +603,10 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
         Target::Connection(i) => match field {
             pr::LABEL => families::connections_of(prj, key).get(*i).map(|c| c.name.clone()).unwrap_or_default(),
             pr::PER_PIECE => families::connections_of(prj, key).get(*i).map_or("nein", |c| if c.per_piece { "ja" } else { "nein" }).to_string(),
+            pr::STEP => {
+                let piece = openecraft_parts::bodies::piece_size(&families::bodies_of(prj, key), &Values::from([("count".to_string(), 1.0)]));
+                triple(families::connections_of(prj, key).get(*i).and_then(|c| c.step).unwrap_or([piece[0], 0.0, 0.0]))
+            }
             pr::POTENTIAL => families::connections_of(prj, key).get(*i).map(|c| c.potential.clone()).unwrap_or_default(),
             pr::DIRECTION => families::connections_of(prj, key).get(*i).map(|c| c.direction.clone()).unwrap_or_default(),
             pr::VOLTAGE => families::connections_of(prj, key).get(*i).and_then(|c| c.voltage).map(fmt).unwrap_or_default(),
@@ -1004,6 +1009,14 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
             pr::LABEL => {
                 if let Some(c) = families::connections_of(prj, key).get(*i) {
                     edits.push(Edit::RenameConnection(c.name.clone(), value.to_string()));
+                }
+            }
+            pr::STEP => {
+                let now = base_value(prj, key, t, pr::STEP, None);
+                let (r0, r1) = (Rule::new("", "", &now), Rule::new("", "", value));
+                let step: [f32; 3] = std::array::from_fn(|k| r1.part(k).or(r0.part(k)).and_then(|x| x.trim().replace(',', ".").parse().ok()).unwrap_or(0.0));
+                if let Some(own) = bodies::connection_changed(prj, key, *i, |c| c.step = Some(step)) {
+                    edits.push(Edit::Family(Box::new(own)));
                 }
             }
             pr::AT => {
@@ -1925,7 +1938,7 @@ pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String
         out.push(("height".into(), tr("the height of the body").to_string()));
         out.push(("depth".into(), tr("the depth of the body").to_string()));
     }
-    if matches!(t, Target::Body(_)) && field == pr::STEP {
+    if matches!(t, Target::Body(_) | Target::Connection(_)) && field == pr::STEP {
         out.push((openecraft_parts::bodies::PIECE.into(), tr("the size of one piece of the device").to_string()));
     }
     out
@@ -2004,9 +2017,14 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Preview with:")).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
+            // Review R51.13: the name in the colour of the parameters, the value white.
+            let white = if ui.visuals().dark_mode { Color32::WHITE } else { ui.visuals().strong_text_color() };
             let chip = |ui: &mut egui::Ui, name: &str, value: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
-                let text = RichText::new(format!("{name} {value} ⏷")).color(c.param);
-                ui.menu_button(text, |ui| add(ui)).response.on_hover_text(tr("A value of the preview: only a view, nothing changes"));
+                let font = egui::TextStyle::Button.resolve(ui.style());
+                let mut job = egui::text::LayoutJob::default();
+                job.append(&format!("{name} "), 0.0, egui::TextFormat::simple(font.clone(), c.param));
+                job.append(&format!("{value} ⏷"), 0.0, egui::TextFormat::simple(font, white));
+                ui.menu_button(job, |ui| add(ui)).response.on_hover_text(tr("A value of the preview: only a view, nothing changes"));
             };
             for p in preview_parameters(prj, k, os, look) {
                 let on = |key: &str| now.iter().any(|x| x == key);
@@ -2048,10 +2066,7 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                     // Review R50.18: a name for every family ("Shown number"), the
                     // parameter's own in its tooltip; R50.17: with buttons up and down.
                     ui.label(RichText::new(tr("Shown number")).color(c.param)).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
-                    if ui.add_enabled(n > lo, egui::Button::new("▼").small()).on_hover_text(tr("One less")).clicked() {
-                        n -= 1;
-                        count = Some(n);
-                    }
+                    // Review R51.13: the number, its arrows at the right of it.
                     if ui.add(egui::DragValue::new(&mut n).range(lo..=hi.max(lo)).clamp_existing_to_range(true)).changed() {
                         count = Some(n);
                     }
@@ -2059,15 +2074,19 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                         n += 1;
                         count = Some(n);
                     }
+                    if ui.add_enabled(n > lo, egui::Button::new("▼").small()).on_hover_text(tr("One less")).clicked() {
+                        n -= 1;
+                        count = Some(n);
+                    }
                 });
             }
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tr("only a view: shows the base form with these values, changes nothing")).weak().small());
+            ui.label(RichText::new(tr("only a view: shows the base form with these values, changes nothing")).weak());
             ui.label(RichText::new("·").weak());
-            ui.checkbox(faded, RichText::new(tr("Show the unseen pale")).small()).on_hover_text(tr("What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen"));
+            ui.checkbox(faded, tr("Show the unseen pale")).on_hover_text(tr("What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen"));
             ui.label(RichText::new("·").weak());
-            if ui.link(RichText::new(tr("Back to the defaults")).small()).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
+            if ui.link(tr("Back to the defaults")).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
                 *chosen = None;
                 back = true;
             }

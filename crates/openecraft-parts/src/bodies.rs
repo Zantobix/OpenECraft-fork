@@ -909,13 +909,15 @@ pub fn ray_hit(mesh: &Mesh3d, from: [f32; 3], dir: [f32; 3]) -> Option<f32> {
 }
 
 /// The body of `bodies` for `values` a ray from `from` along `dir` meets first (review
-/// R33.8: a click in the 3D view picks it), with the point it meets; bodies cut away are
-/// not picked.
+/// R33.8: a click in the 3D view picks it), with the point it meets. A body that cuts away
+/// is met by its own faces (review R51.22: chosen and dragged like the others), before a
+/// body it is flush with: a click into a hole chooses the hole.
 pub fn pick(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3]) -> Option<(usize, [f32; 3])> {
     let mut best: Option<(usize, f32)> = None;
-    for (i, b) in bodies.iter().enumerate().filter(|(_, b)| b.join != Join::Difference) {
+    for (i, b) in bodies.iter().enumerate() {
         let alone = Body { join: Join::Union, ..b.clone() };
         if let Some(d) = ray_hit(&mesh(std::slice::from_ref(&alone), values), from, dir) {
+            let d = if b.join == Join::Difference { d - 0.01 } else { d };
             if best.is_none_or(|(_, x)| d < x) {
                 best = Some((i, d));
             }

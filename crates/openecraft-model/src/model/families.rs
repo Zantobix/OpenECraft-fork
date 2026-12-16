@@ -169,6 +169,10 @@ pub struct Connection {
     /// else the number put after it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub per_piece: bool,
+    /// How far each further piece of it lies along x, y, z (review R51.12, as the step of
+    /// a body); `None`: the width of one piece of the device to the right.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step: Option<[f32; 3]>,
     /// Rules on its settings (review R48, level Expert): `visible`, `label`, `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<openecraft_parts::rules::Rule>,

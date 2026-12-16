@@ -1062,6 +1062,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
     if ex.is_some() {
         ui.label(RichText::new(tr("Number = rules on the element · grey = not seen in the preview")).weak().small());
     }
+    // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
+    ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
     egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
         // The groups of the family first (concept v2 3.4, Mock 17), each with its condition,
         // then the other bodies by their condition.
@@ -1439,6 +1441,28 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
         if let Some(own) = connection_changed(prj, key, i, |c| c.per_piece = per_piece) {
             edits.push(Edit::Family(Box::new(own)));
         }
+    }
+    // Review R51.12: where each further piece of it lies, as the step of a body.
+    if c.per_piece {
+        ui.horizontal(|ui| {
+            ui.label(tr("Step (mm)")).on_hover_text(tr("How far each further piece of the connection lies; without a step one piece of the device to the right"));
+            let piece = openecraft_parts::bodies::piece_size(&families::bodies_of(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
+            let mut step = c.step.unwrap_or([piece[0], 0.0, 0.0]);
+            let mut changed = false;
+            for (k, axis) in ["x", "y", "z"].into_iter().enumerate() {
+                changed |= ui.add(egui::DragValue::new(&mut step[k]).speed(0.5).prefix(format!("{axis} "))).changed();
+            }
+            if changed {
+                if let Some(own) = connection_changed(prj, key, i, |c| c.step = Some(step)) {
+                    edits.push(Edit::Family(Box::new(own)));
+                }
+            }
+            if c.step.is_some() && ui.small_button(tr("One piece")).on_hover_text(tr("Each further piece one piece of the device to the right")).clicked() {
+                if let Some(own) = connection_changed(prj, key, i, |c| c.step = None) {
+                    edits.push(Edit::Family(Box::new(own)));
+                }
+            }
+        });
     }
     electrical_settings(ui, prj, key, i, edits);
     if own_with {

@@ -176,15 +176,22 @@ fn a_cut_apart_from_a_body_leaves_it_as_it_is() {
 }
 
 #[test]
-fn a_ray_picks_the_nearest_body_that_is_not_cut_away() {
-    // R33.8: a click in the 3D view chooses the body under the pointer.
+fn a_ray_picks_the_nearest_body_also_one_that_cuts_away() {
+    // R33.8: a click in the 3D view chooses the body under the pointer; review R51.22: a
+    // body that cuts away is chosen too (a click into the hole), to be dragged.
     let back = Body { at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) };
     let front = Body { at: [0.0, 0.0, 10.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 5.0] }) };
-    let hole = Body { at: [0.0, 0.0, 12.0], join: Join::Difference, ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) };
+    let hole = Body { at: [6.0, 6.0, 12.0], join: Join::Difference, ..Body::new(Shape::Box { size: [3.0, 3.0, 3.0] }) };
     let bodies = [back.clone(), front, hole];
     let (i, at) = pick(&bodies, &Values::new(), [5.0, 5.0, 100.0], [0.0, 0.0, -1.0]).unwrap();
-    assert_eq!(i, 1, "the nearest one, not the body cut away");
+    assert_eq!(i, 1, "the nearest one");
     assert!((at[2] - 15.0).abs() < 1e-3);
+    let (i, _) = pick(&bodies, &Values::new(), [7.5, 7.5, 100.0], [0.0, 0.0, -1.0]).unwrap();
+    assert_eq!(i, 2, "a click into the hole chooses the body cut away");
+    // Flush with the front: the hole still wins.
+    let flush = Body { at: [6.0, 6.0, 12.0], ..bodies[2].clone() };
+    let flush = Body { shape: Shape::Box { size: [3.0, 3.0, 3.0] }, ..flush };
+    assert_eq!(pick(&[bodies[0].clone(), bodies[1].clone(), flush], &Values::new(), [7.5, 7.5, 100.0], [0.0, 0.0, -1.0]).map(|(i, _)| i), Some(2));
     assert_eq!(pick(&bodies, &Values::new(), [50.0, 50.0, 100.0], [0.0, 0.0, -1.0]), None);
     // The one chosen is drawn in another colour.
     let h = highlighted(&bodies, 0, [255, 0, 0]);

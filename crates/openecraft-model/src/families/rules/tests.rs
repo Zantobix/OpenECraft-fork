@@ -71,6 +71,23 @@ fn connections_per_piece_with_a_label_by_rule() {
 }
 
 #[test]
+fn connections_per_piece_lie_a_step_of_their_own_further() {
+    // Review R51.12: per piece with a step as a body has, also by a rule (`piece` the size
+    // of one piece).
+    let (mut prj, _) = family();
+    let list = super::super::own_connections(&mut prj, "t").unwrap();
+    list.push(Connection { name: "L{n}".into(), per_piece: true, step: Some([0.0, -20.0, 0.0]), ..Default::default() });
+    list.push(Connection { name: "N{n}".into(), per_piece: true, rules: vec![Rule::new(rules::STEP, "Anzahl > 2", "piece / 2; ;")], ..Default::default() });
+    let pts = super::super::connection_points(&prj, &choice(&prj, "3", &[]));
+    let at = |n: &str| pts.iter().find(|(x, _)| x == n).map(|(_, q)| *q).unwrap();
+    assert!((at("L2")[1] - at("L1")[1] + 20.0).abs() < 1e-3 && (at("L2")[0] - at("L1")[0]).abs() < 1e-3, "{pts:?}");
+    assert!((at("N3")[0] - at("N2")[0] - 40.0).abs() < 1e-3, "{pts:?}");
+    let two = super::super::connection_points(&prj, &choice(&prj, "2", &[]));
+    let n = |k: &str| two.iter().find(|(x, _)| x == k).map(|(_, q)| *q).unwrap();
+    assert!((n("N2")[0] - n("N1")[0] - 80.0).abs() < 1e-3, "without the rule one piece further");
+}
+
+#[test]
 fn connections_per_piece_are_points_per_piece_in_the_schematic_too() {
     // Review R50.3, R50.15: in 2D as in 3D, the label with the number of the piece.
     let (mut prj, _) = family();

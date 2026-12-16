@@ -1966,6 +1966,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     let mut pick: Option<(Option<usize>, Hit)> = None;
     let mut menu_pick: Option<(Option<usize>, Hit)> = None;
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
+    // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
+    ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
         // The common graphics with the elements repeated without a condition (they are
         // the base form, concept v2 0.4), then the layers with something on them or edited now.
@@ -2130,6 +2132,10 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             if let Some(n) = g.and_then(|i| u.layers.get(i)).and_then(|l| lay::count_above(&l.key)) {
                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                     se.look = (n + 1).to_string();
+                }
+                // Expert (review R51.14): the bar "Preview with:" shows that number.
+                if se.level == crate::app::symbol_editor::Level::Expert && lay::count(look).is_none_or(|c| c <= n) {
+                    se.preview.pieces = Some(n + 1);
                 }
             }
         }

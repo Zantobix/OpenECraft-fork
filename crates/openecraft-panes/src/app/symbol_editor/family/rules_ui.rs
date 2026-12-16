@@ -150,9 +150,22 @@ pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
     ui.add_space(4.0);
     ui.label(RichText::new(tr("Rules (read only here)")).strong());
     let vars = super::expert::variables(prj, key);
+    // Review R51.19: each rule on a coloured card in the size of the properties, the
+    // condition with its labels, the value as in Expert (a colour as its swatch).
+    let settings = super::expert::settings_of(t, true);
     for r in &list {
-        let when = if r.when.trim().is_empty() { tr("always").to_string() } else { super::expert::condition_words(&vars, &r.when) };
-        ui.add(egui::Label::new(RichText::new(tr_fmt!("{} = {} when {}", fr::field_title(&r.field), r.value, when)).weak().small()).wrap());
+        let (title, kind) = settings.iter().find(|s| s.field == r.field).map_or_else(|| (fr::field_title(&r.field), super::expert::Kind::Text), |s| (s.title.clone(), s.kind));
+        super::expert::note(ui, super::expert::Note::Warn, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                icons::paint(ui.painter(), rect, Icon::Lock, ui.visuals().text_color());
+                ui.label(RichText::new(title).strong());
+                super::expert::rule_word(ui, tr("when"));
+                super::expert::condition(ui, &vars, &r.when);
+                ui.label("→");
+                super::expert::value_chip(ui, kind, &r.value);
+            });
+        });
     }
     expert_link(ui, tr("Rules are edited in Expert; here they are seen only"));
 }

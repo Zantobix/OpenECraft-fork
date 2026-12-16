@@ -526,3 +526,26 @@ fn a_value_hides_an_element_of_the_base_form_repeated_per_piece() {
     assert!(xs(&base, &layers, "3", &[]).contains(&1.5));
     assert!(!xs(&base, &layers, "3", &["lid"]).iter().any(|x| [1.5, 6.5, 11.5].contains(x)));
 }
+
+#[test]
+fn around_an_edited_layer_the_rules_of_the_common_graphics_hold() {
+    // Review R51.14: at the level Expert an element a rule hides is not drawn around a layer
+    // of the number being edited.
+    use openecraft_parts::rules::{self as r, Rule};
+    let base = [line(0.0), line(5.0)];
+    let l = socket();
+    let rules = ElementRules {
+        names: [("usb".to_string(), "USB".to_string())].into(),
+        list: vec![
+            ElementRule { element: Element { layer: String::new(), id: String::new(), index: 1 }, rule: Rule::new(r::VISIBLE, "", "nein") },
+            ElementRule { element: Element { layer: String::new(), id: String::new(), index: 1 }, rule: Rule::new(r::VISIBLE, "USB", "ja") },
+        ],
+    };
+    let x = |a: &[(Option<Element>, Prim)]| a.iter().map(|(_, prim)| if let Prim::Line { a, .. } = prim { a.x } else { -1.0 }).collect::<Vec<_>>();
+    let around = around_of(&base, &l, Some(5), &["1"], &[]);
+    assert!(x(&around).contains(&5.0), "around_of alone does not know the rules");
+    let off = rules.applied_around(around.clone(), &rules.values(&l, "1", &[]));
+    assert!(!x(&off).contains(&5.0), "{:?}", x(&off));
+    let on = rules.applied_around(around, &rules.values(&l, "1", &["usb".into()]));
+    assert!(x(&on).contains(&5.0));
+}

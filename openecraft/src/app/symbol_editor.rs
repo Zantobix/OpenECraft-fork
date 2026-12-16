@@ -552,7 +552,9 @@ impl App {
         // Expert (review R49, Mock R48-1): the drawing area shows the base form with the
         // values of the bar "Preview with:" over it.
         let look = match (&se.doc, se.level, se.preview.pieces) {
-            (Doc::Family(k), Level::Expert, Some(n)) if families::count_range(prj, k).is_some() && se.row == Row::Base => n.to_string(),
+            // Review R51.14: also while an element of a layer of the number is edited, the
+            // number of the bar is the one seen (it stayed fixed before).
+            (Doc::Family(k), Level::Expert, Some(n)) if families::count_range(prj, k).is_some() && (se.row == Row::Base || matches!(&se.row, Row::Option(o) if lay::count_above(o).is_some())) => n.to_string(),
             _ => look,
         };
         let active_now = match (&se.doc, se.level) {
@@ -787,6 +789,9 @@ impl App {
                                 lay::around_of(base, &rest, layer, &variants, &active_now)
                             }
                         };
+                        // Review R51.14: at the level Expert what the rules hide with the
+                        // values of the preview is not drawn around a layer either.
+                        let around = if se.level == Level::Expert { u.rules.applied_around(around, &u.rules.values(&u.layers, &look, &active_now)) } else { around };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         // The connection points around the edited layer; with the elements
@@ -911,6 +916,10 @@ impl App {
                             if let Some(n) = lay::count_above(&key) {
                                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                                     se.look = (n + 1).to_string();
+                                }
+                                // Expert: the bar "Preview with:" shows the number it is seen with.
+                                if se.level == Level::Expert && lay::count(&look).is_none_or(|c| c <= n) {
+                                    se.preview.pieces = Some(n + 1);
                                 }
                             }
                             se.row = if key.is_empty() { Row::Base } else { Row::Option(key) };

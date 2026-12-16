@@ -734,6 +734,25 @@ impl ElementRules {
     pub fn of<'a>(&'a self, e: &Element) -> Vec<&'a openecraft_parts::rules::Rule> {
         self.list.iter().filter(|r| r.element.same(e)).map(|r| &r.rule).collect()
     }
+
+    /// The graphics around an edited layer ([`around_of`]) as the rules make them for
+    /// `values` (review R51.14): what a rule hides is left out, the rest moved or written
+    /// as its rules say.
+    pub fn applied_around(&self, around: Vec<(Option<Element>, Prim)>, values: &openecraft_parts::bodies::Values) -> Vec<(Option<Element>, Prim)> {
+        if self.list.is_empty() {
+            return around;
+        }
+        around
+            .into_iter()
+            .filter_map(|(e, q)| {
+                let rules: Vec<openecraft_parts::rules::Rule> = e.as_ref().map(|e| self.of(e).into_iter().cloned().collect()).unwrap_or_default();
+                if rules.is_empty() {
+                    return Some((e, q));
+                }
+                ruled(&q, &rules, values).map(|q| (e, q))
+            })
+            .collect()
+    }
 }
 
 /// A rule on an element of a drawing.

@@ -1460,6 +1460,9 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
         c.rules.clone_from(&base.rules);
     }
     c.per_piece |= base.per_piece;
+    if c.step.is_none() {
+        c.step = base.step;
+    }
 }
 
 /// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
@@ -1552,12 +1555,26 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
         let label = connection_label(&c, &values);
         let per_piece = openecraft_parts::rules::flag(&c.rules, openecraft_parts::rules::PER_PIECE, &values, c.per_piece);
         let n = if per_piece { values.get(COUNT_PARAMETER).copied().unwrap_or(1.0).max(1.0) as usize } else { 1 };
+        let step = connection_step(&c, &values, piece);
         for k in 0..n {
             let name = if per_piece { piece_name(&label, k + 1) } else { label.clone() };
-            out.push((i, name, std::array::from_fn(|j| at[j] + if j == 0 { piece[0] * k as f32 } else { 0.0 } - zero[j])));
+            out.push((i, name, std::array::from_fn(|j| at[j] + step[j] * k as f32 - zero[j])));
         }
     }
     out
+}
+
+/// How far each further piece of connection `c` lies for `values` (review R51.12): a rule
+/// on `step` (a number, `piece` the size of one piece of the device along that axis), else
+/// its step, else one piece `piece` to the right.
+pub fn connection_step(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values, piece: [f32; 3]) -> [f32; 3] {
+    use openecraft_parts::rules as r;
+    let base = c.step.unwrap_or([piece[0], 0.0, 0.0]);
+    std::array::from_fn(|k| {
+        let mut own = values.clone();
+        own.insert(openecraft_parts::bodies::PIECE.into(), piece[k]);
+        r::applying(&c.rules, r::STEP, Some(k), values).and_then(|x| openecraft_parts::expr::number(x.part(k).unwrap_or(""), &own)).map_or(base[k], |v| v as f32)
+    })
 }
 
 /// Whether connection `c` is there for `values`: its condition, over it a rule on
