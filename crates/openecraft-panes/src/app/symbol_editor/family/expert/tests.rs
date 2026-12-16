@@ -117,8 +117,7 @@ fn values_are_shown_by_the_kind_of_their_setting() {
 fn rules_are_put_in_a_new_order_and_shown_in_the_overview() {
     // Review R49: dragging puts all rules of a target at once; the overview lists them.
     let (mut prj, k) = socket();
-    let mut se = SymbolEditor::default();
-    se.doc = Doc::Family(k.clone());
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), ..Default::default() };
     let t = Target::Body(2);
     let a = Rule::new(pr::COLOR, "{USB charger}", "#787878");
     let b = Rule::new(pr::COLOR, "{Surge protection}", "#a5a5a5");
@@ -145,8 +144,7 @@ fn rules_are_put_in_a_new_order_and_shown_in_the_overview() {
 #[test]
 fn a_body_hidden_by_its_rules_is_grey_and_rules_without_a_layer_are_named() {
     let (mut prj, k) = socket();
-    let mut se = SymbolEditor::default();
-    se.doc = Doc::Family(k.clone());
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), ..Default::default() };
     let t = Target::Body(2);
     apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::VISIBLE, "{USB charger} and {Surge protection}", "nein")])).unwrap();
     let mut v = fr::domain(&prj, &k);
@@ -163,9 +161,7 @@ fn a_body_hidden_by_its_rules_is_grey_and_rules_without_a_layer_are_named() {
 fn the_level_is_switched_after_its_dialog() {
     // Mock R48-8: Switch with "discard" deletes the rules without a layer, then the level.
     let (mut prj, k) = socket();
-    let mut se = SymbolEditor::default();
-    se.doc = Doc::Family(k.clone());
-    se.level = Level::Expert;
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Expert, ..Default::default() };
     let t = Target::Body(2);
     apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::VISIBLE, "{USB charger} or {Surge protection}", "nein")])).unwrap();
     let ctx = egui::Context::default();

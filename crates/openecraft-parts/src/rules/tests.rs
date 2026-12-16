@@ -50,7 +50,7 @@ fn hints_name_rules_never_true_never_winning_and_unreadable() {
     let h = hints(&list, &socket("IP55", "Aufputz", 2.0));
     assert!(h.contains(&Hint::NeverTrue(0)), "{h:?}");
     assert!(h.contains(&Hint::NeverWins(2)), "{h:?}");
-    assert!(matches!(h.iter().find(|x| matches!(x, Hint::Invalid(3, _))), Some(_)), "{h:?}");
+    assert!(h.iter().find(|x| matches!(x, Hint::Invalid(3, _))).is_some(), "{h:?}");
     // The same value: no contradiction.
     assert!(!h.iter().any(|x| matches!(x, Hint::Tie(..))), "{h:?}");
 }

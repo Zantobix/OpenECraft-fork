@@ -83,18 +83,18 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
                 if on {
                     ui.label(RichText::new(tr("in effect")).color(ui.visuals().selection.stroke.color).small()).on_hover_text(tr("This rule sets the value for the values of the preview"));
                 }
-                if i > 0 && icons::button(ui, Icon::ChevronUp, &tr("Up: wins a tie")).clicked() {
+                if i > 0 && icons::button(ui, Icon::ChevronUp, tr("Up: wins a tie")).clicked() {
                     edits.push(Edit::Rule(t.clone(), Some(i - 1), Some(r.clone())));
                     edits.push(Edit::Rule(t.clone(), Some(i), Some(list[i - 1].clone())));
                 }
-                if icons::button(ui, Icon::Delete, &tr("Delete rule")).clicked() {
+                if icons::button(ui, Icon::Delete, tr("Delete rule")).clicked() {
                     edits.push(Edit::Rule(t.clone(), Some(i), None));
                 }
             });
             let width = (ui.available_width() - 60.0).max(80.0);
             egui::Grid::new(("symed_rule", salt.clone(), i)).num_columns(2).spacing([6.0, 3.0]).show(ui, |ui| {
                 ui.label(tr("when"));
-                if let Some(w) = field_edit(ui, when_id, &r.when, width, &tr("always")) {
+                if let Some(w) = field_edit(ui, when_id, &r.when, width, tr("always")) {
                     match openecraft_parts::expr::parse(&w) {
                         Err(e) if !w.trim().is_empty() => {
                             ui.data_mut(|d| d.insert_temp(when_id, w));
@@ -108,7 +108,7 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
                 }
                 ui.end_row();
                 ui.label(tr("value"));
-                if let Some(v) = field_edit(ui, ui.make_persistent_id(("symed_rule_value", salt.clone(), i)), &r.value, width, &tr("value")) {
+                if let Some(v) = field_edit(ui, ui.make_persistent_id(("symed_rule_value", salt.clone(), i)), &r.value, width, tr("value")) {
                     edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { value: v, ..r.clone() })));
                 }
                 ui.end_row();
@@ -153,7 +153,7 @@ pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
         let when = if r.when.trim().is_empty() { tr("always").to_string() } else { r.when.clone() };
         ui.label(RichText::new(tr_fmt!("{} = {} when {}", fr::field_title(&r.field), r.value, when)).weak().small());
     }
-    expert_link(ui, &tr("Rules with conditions of Expert are edited there"));
+    expert_link(ui, tr("Rules with conditions of Expert are edited there"));
 }
 
 #[cfg(test)]

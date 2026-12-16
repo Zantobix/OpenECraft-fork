@@ -292,9 +292,7 @@ fn the_axes_of_the_zero_point_are_short_on_the_screen() {
 #[test]
 fn the_edges_of_a_model_are_marked_but_not_those_inside_a_face() {
     // Review R48.8: a square of two triangles has four edges, not its diagonal.
-    let mut mesh = Mesh3d::default();
-    mesh.vertices = vec![[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0], [0.0, 10.0, 0.0]];
-    mesh.triangles = vec![[0, 1, 2], [0, 2, 3]];
+    let mut mesh = Mesh3d { vertices: vec![[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0], [0.0, 10.0, 0.0]], triangles: vec![[0, 1, 2], [0, 2, 3]], ..Default::default() };
     assert_eq!(feature_edges(&mesh).len(), 4);
     // Folded up along the diagonal, the diagonal is an edge too.
     mesh.vertices[3] = [0.0, 10.0, 10.0];

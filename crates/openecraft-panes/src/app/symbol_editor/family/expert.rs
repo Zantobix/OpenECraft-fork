@@ -324,7 +324,7 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
                 match v.kind {
                     VarKind::Flag => {
                         ui.label("=");
-                        bold(ui, &tr("Yes"));
+                        bold(ui, tr("Yes"));
                     }
                     VarKind::Choice { .. } => {
                         ui.label(tr("is set"));
@@ -347,7 +347,7 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
                 param_chip(ui, &v.shown);
                 if v.kind == VarKind::Flag {
                     ui.label("=");
-                    bold(ui, &tr("No"));
+                    bold(ui, tr("No"));
                 } else {
                     ui.label(tr("is not set"));
                 }
@@ -768,7 +768,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             // Folded: one line of the first rule (Mock R48-2, "Größe").
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(110.0);
-                rule_word(ui, &tr("when"));
+                rule_word(ui, tr("when"));
                 condition(ui, &vars, &first.when);
                 ui.label("→");
                 ui.label(value_text(s.kind, &first.value));
@@ -784,7 +784,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
 
 /// The explanation at the bottom of the properties (Mock R48-2, 5).
 pub fn explanation(ui: &mut egui::Ui) {
-    note_text(ui, Note::Info, &tr("At the bottom the base value (otherwise). Of the rules whose condition holds the most exact one applies – the one that restricts more parameters –, of two as exact the upper one; the grip changes the order. The parameters (blue-green) read like variables."));
+    note_text(ui, Note::Info, tr("At the bottom the base value (otherwise). Of the rules whose condition holds the most exact one applies – the one that restricts more parameters –, of two as exact the upper one; the grip changes the order. The parameters (blue-green) read like variables."));
 }
 
 /// The editor of a value of kind `kind` of setting `field` of `t` (a base value or the
@@ -922,7 +922,7 @@ fn rule_list(ui: &mut egui::Ui, prj: &Project, key: &str, (t, s): (&Target, &Set
                 ui.set_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(format!("{}", n + 1)).weak());
-                    rule_word(ui, &tr("when"));
+                    rule_word(ui, tr("when"));
                     let cond = ui.scope(|ui| condition(ui, vars, &r.when)).response.interact(Sense::click());
                     if cond.on_hover_text(tr("A click edits the rule: its conditions as building blocks")).clicked() {
                         st.draft = Some(Draft::of(prj, key, t, Some(*i), r));
@@ -935,7 +935,7 @@ fn rule_list(ui: &mut egui::Ui, prj: &Project, key: &str, (t, s): (&Target, &Set
                         ui.label(RichText::new(tr("applies now")).small().color(c.on_fg)).on_hover_text(tr("This rule sets the value for the values of the preview"));
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if icons::button(ui, Icon::Close, &tr("Delete rule")).clicked() {
+                        if icons::button(ui, Icon::Close, tr("Delete rule")).clicked() {
                             edits.push(Edit::Rule(t.clone(), Some(*i), None));
                         }
                         let grip = ui.dnd_drag_source(ui.make_persistent_id(("symed_rule_grip", format!("{t:?}"), *i)), RuleDrag(n), |ui| {
@@ -973,7 +973,7 @@ fn rule_list(ui: &mut egui::Ui, prj: &Project, key: &str, (t, s): (&Target, &Set
         ui.add(egui::Separator::default().spacing(4.0));
         ui.horizontal_wrapped(|ui| {
             ui.add_space(14.0);
-            rule_word(ui, &tr("otherwise"));
+            rule_word(ui, tr("otherwise"));
             ui.label(RichText::new(tr("(base value)")).weak());
             ui.label("→");
             if s.field == pr::TEXT {
@@ -1336,7 +1336,7 @@ fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> boo
         }
     }
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        if icons::button(ui, Icon::Close, &tr("Take the condition away")).clicked() {
+        if icons::button(ui, Icon::Close, tr("Take the condition away")).clicked() {
             gone = true;
         }
     });
@@ -1360,7 +1360,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Exper
                 // "when all / one of these conditions hold".
                 let before = d.clone();
                 ui.horizontal(|ui| {
-                    rule_word(ui, &tr("when"));
+                    rule_word(ui, tr("when"));
                     ui.selectable_value(&mut d.all, true, tr("all"));
                     ui.selectable_value(&mut d.all, false, tr("one"));
                     ui.label(RichText::new(tr("of these conditions hold:")).weak());
@@ -1450,7 +1450,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Exper
                 // "then": the value by the kind of the setting.
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    rule_word(ui, &tr("then"));
+                    rule_word(ui, tr("then"));
                     ui.label(RichText::new(tr_fmt!("applies for {}:", d.title.rsplit(" › ").next().unwrap_or_default())).weak());
                 });
                 ui.horizontal_wrapped(|ui| {
@@ -1597,7 +1597,7 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                     families::ChoiceKind::Together => {
                         for v in &p.values {
                             let state = if on(&v.key) { tr("Yes") } else { tr("No") };
-                            chip(ui, &v.name, &state, &mut |ui: &mut egui::Ui| {
+                            chip(ui, &v.name, state, &mut |ui: &mut egui::Ui| {
                                 for (x, title) in [(true, tr("Yes")), (false, tr("No"))] {
                                     if ui.selectable_label(on(&v.key) == x, title).clicked() {
                                         set = Some(families::switch_option(prj, k, &now, &v.key, x));
@@ -1885,11 +1885,11 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                             last_setting.clone_from(&l.setting);
                             match &l.when {
                                 Some(w) => {
-                                    rule_word(ui, &tr("when"));
+                                    rule_word(ui, tr("when"));
                                     condition(ui, &vars, w);
                                 }
                                 None => {
-                                    rule_word(ui, &tr("otherwise"));
+                                    rule_word(ui, tr("otherwise"));
                                 }
                             }
                             ui.label("→");
@@ -2186,12 +2186,12 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
                         ui.horizontal_wrapped(|ui| {
                             let name = fr::targets(prj, key).into_iter().find(|(x, _)| x == t).map(|(_, n)| families::translated(&n)).unwrap_or_default();
                             ui.label(format!("{name} › {}:", fr::field_title(&r.field)));
-                            rule_word(ui, &tr("when"));
+                            rule_word(ui, tr("when"));
                             condition(ui, &vars, &r.when);
                             ui.label(format!("→ {}", value_text(settings_of(t, true).into_iter().find(|s| s.field == r.field).map_or(Kind::Text, |s| s.kind), &r.value)));
                             if r.field == pr::VISIBLE {
                                 ui.label(";");
-                                rule_word(ui, &tr("otherwise"));
+                                rule_word(ui, tr("otherwise"));
                                 ui.label(format!("→ {}", tr("No")));
                             }
                         });
@@ -2204,7 +2204,7 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
                 });
             });
             ui.add_space(6.0);
-            note_text(ui, Note::Info, &tr("The cards of the layers at the right go; the parameters stay as a list of variables. The preview starts with the values of the layer chosen last."));
+            note_text(ui, Note::Info, tr("The cards of the layers at the right go; the parameters stay as a list of variables. The preview starts with the values of the layer chosen last."));
         } else {
             let list = without_layer(prj, key);
             if list.is_empty() {
@@ -2238,7 +2238,7 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
                 ui.indent("drop", |ui| ui.label(RichText::new(tr_fmt!("the {} rules are deleted (Undo takes it back).", list.len())).weak()));
             }
             ui.add_space(6.0);
-            note_text(ui, Note::Info, &tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
+            note_text(ui, Note::Info, tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
         }
         ui.add_space(8.0);
         ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -2276,7 +2276,7 @@ pub fn point_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Valu
         let mut open = true;
         egui::Window::new(RichText::new(tr_fmt!("Connection point {}", name)).strong()).id(egui::Id::unique("symed_point_window")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).order(egui::Order::Foreground).show(ctx, |ui| {
             ui.label(RichText::new(tr("(double click on the point)")).weak());
-            note_text(ui, Note::Info, &tr("This point of the drawing is no connection of the family: its label and place are in the properties. Rules are put on the connections of the family:"));
+            note_text(ui, Note::Info, tr("This point of the drawing is no connection of the family: its label and place are in the properties. Rules are put on the connections of the family:"));
             ui.horizontal_wrapped(|ui| {
                 for c in &conns {
                     if ui.button(&c.name).clicked() {
@@ -2294,7 +2294,7 @@ pub fn point_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Valu
     egui::Window::new(RichText::new(tr_fmt!("Connection {}", name)).strong()).id(egui::Id::unique("symed_point_window")).open(&mut open).collapsible(false).resizable(false).default_width(460.0).order(egui::Order::Foreground).show(ctx, |ui| {
         ui.label(RichText::new(tr("(double click on the point)")).weak());
         let t = Target::Connection(i);
-        properties(ui, prj, key, &t, (&name, &tr("Connection")), values, None, st, edits);
+        properties(ui, prj, key, &t, (&name, tr("Connection")), values, None, st, edits);
         bodies::electrical_settings(ui, prj, key, i, edits);
     });
     if !open {

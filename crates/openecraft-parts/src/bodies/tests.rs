@@ -374,7 +374,7 @@ fn a_pyramid_has_its_tip_above_the_middle_of_its_base() {
     let m = mesh(std::slice::from_ref(&b), &Values::new());
     let (lo, hi) = m.bounds();
     assert_eq!((lo, hi), ([1.0, 2.0, 0.0], [21.0, 12.0, 6.0]));
-    assert!(m.vertices.iter().any(|v| *v == [11.0, 7.0, 6.0]), "the tip");
+    assert!(m.vertices.contains(&[11.0, 7.0, 6.0]), "the tip");
     assert_eq!(b.size(), [20.0, 10.0, 6.0]);
     let f = front(std::slice::from_ref(&b), &Values::new(), 30.0, 20.0);
     assert_eq!(f.prims.len(), 5, "the base and four edges to the tip");

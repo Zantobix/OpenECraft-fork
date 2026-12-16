@@ -1141,7 +1141,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     // Review R49 (Mock R48-2, 6): the settings with their rules under them.
                     let t = openecraft_core::families::rules::Target::Connection(i);
                     let name = families::connections_of(prj, k).get(i).map(|c| c.name.clone()).unwrap_or_default();
-                    expert::properties(ui, prj, k, &t, (&name, &tr("Connection")), &values, None, &mut se.expert, edits);
+                    expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &mut se.expert, edits);
                     bodies::electrical_settings(ui, prj, k, i, edits);
                 } else {
                     bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
@@ -1175,7 +1175,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 let t = openecraft_core::families::rules::Target::Group(g.clone());
                 let name = openecraft_core::families::rules::targets(prj, k).into_iter().find(|(x, _)| *x == t).map_or(g, |(_, n)| families::translated(&n));
                 let values = rule_values(prj, k, se, look, shown);
-                expert::properties(ui, prj, k, &t, (&name, &tr("Group")), &values, None, &mut se.expert, edits);
+                expert::properties(ui, prj, k, &t, (&name, tr("Group")), &values, None, &mut se.expert, edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
@@ -2460,7 +2460,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     if se.level == crate::app::symbol_editor::Level::Expert {
                         let prim = layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned();
                         ui.separator();
-                        expert::properties(ui, prj, key, &t, (&tr("Element"), &tr("its settings with rules")), &values, prim.as_ref(), &mut se.expert, edits);
+                        expert::properties(ui, prj, key, &t, (tr("Element"), tr("its settings with rules")), &values, prim.as_ref(), &mut se.expert, edits);
                     } else {
                         rules_of_level(ui, prj, key, se.level, &t, &values, edits);
                     }
@@ -4519,9 +4519,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             se.row = Row::Option(new);
             se.key_buf = None;
         }
-        Edit::Name(Row::Option(g), name) if g.starts_with("group:") => {
-            return apply_family(prj, se, k, Edit::RenameGroup(g["group:".len()..].to_string(), name));
-        }
+        Edit::Name(Row::Option(g), name) if g.starts_with("group:") => return apply_family(prj, se, k, Edit::RenameGroup(g["group:".len()..].to_string(), name)),
         Edit::Name(row, name) => {
             let f = drawings::own(prj, k)?;
             match row {
@@ -4559,10 +4557,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             se.row = Row::Base;
         }
         Edit::KeepOwn => families::keep_own(prj, k),
-        Edit::AddParameter(kind) => {
-            let first = add_parameter(prj, k, kind)?;
-            se.row = first.map_or(Row::Base, Row::Option);
-        }
+        Edit::AddParameter(kind) => se.row = add_parameter(prj, k, kind)?.map_or(Row::Base, Row::Option),
         Edit::AddNamedParameter(p) => {
             let keys = drawings::add_named_parameter(prj, k, &p)?;
             se.row = keys.into_iter().next().map_or(Row::Base, Row::Option);
@@ -4582,9 +4577,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::RenameConnection(old, new) => drawings::rename_connection(prj, k, &old, &new)?,
         Edit::Rule(t, index, rule) => openecraft_core::families::rules::set(prj, k, &t, index, rule)?,
         Edit::Rules(t, rules) => openecraft_core::families::rules::put(prj, k, &t, rules)?,
-        Edit::LayersToRules => {
-            openecraft_core::families::rules::convert_layers(prj, k)?;
-        }
+        Edit::LayersToRules => drop(openecraft_core::families::rules::convert_layers(prj, k)?),
         Edit::CountLayer(n) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
             let sym = drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
@@ -4883,7 +4876,7 @@ pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEdito
         ui.add_space(4.0);
         expert::level_cards(ui, &mut level);
         ui.add_space(8.0);
-        expert::note_text(ui, expert::Note::Info, &tr("The level can be switched at any time in the top right corner. Default: the level chosen last. It is asked when a symbol or a family is made, not for every element drawn."));
+        expert::note_text(ui, expert::Note::Info, tr("The level can be switched at any time in the top right corner. Default: the level chosen last. It is asked when a symbol or a family is made, not for every element drawn."));
         ui.add_space(10.0);
         ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Create"))).clicked() {

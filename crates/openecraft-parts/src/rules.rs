@@ -167,7 +167,7 @@ fn made_cases(domain: &Values) -> Vec<Values> {
             _ => flags.push(k.clone()),
         }
     }
-    let top = domain.get("count").copied().unwrap_or(1.0).max(4.0).min(12.0) as u32;
+    let top = domain.get("count").copied().unwrap_or(1.0).clamp(4.0, 12.0) as u32;
     let mut out = vec![Values::from([("count".to_string(), 1.0)])];
     let grow = |out: &mut Vec<Values>, f: &dyn Fn(&Values) -> Vec<Values>| {
         let next: Vec<Values> = out.iter().flat_map(f).take(MAX_CASES).collect();

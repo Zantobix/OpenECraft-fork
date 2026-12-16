@@ -81,7 +81,9 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
         return Vec::new();
     }
     let key = |p: [f32; 3]| p.map(|c| (c * 100.0).round() as i64);
-    let mut faces: std::collections::HashMap<([i64; 3], [i64; 3]), (([f32; 3], [f32; 3]), Vec<[f32; 3]>)> = std::collections::HashMap::new();
+    type Edge = ([f32; 3], [f32; 3]);
+    type Faces = std::collections::HashMap<([i64; 3], [i64; 3]), (Edge, Vec<[f32; 3]>)>;
+    let mut faces = Faces::new();
     for t in &mesh.triangles {
         let v = t.map(|i| mesh.vertices[i as usize]);
         let normal = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
