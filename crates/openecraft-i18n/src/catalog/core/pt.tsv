@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Bobina de contator eletromagnético MC (JIS)
 Electronic (LSI)	Eletrônico (LSI)
 Elektroplanung project (.epr)	Projeto do Elektroplanung (.epr)
-Element	Elemento
 Embedded document: attached to this page in the PDF export	Documento incorporado: anexado a esta página na exportação PDF
 Emergency stop NC	Parada de emergência NF
 Emergency stop NC, key reset	Parada de emergência NF, desbloqueio com chave
@@ -2170,10 +2169,7 @@ auto: {} (project default)	auto: {} (padrão do projeto)
 back-up {}	back-up {}
 bayed (open)	acoplado (aberto)
 below	em baixo
-black	preto
-blue	azul
 break off at {}	destacar em {}
-brown	marrom
 changed	alterado
 closed	fechado
 coding key	chave de codificação
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	ventilador com filtro {} m³/h
 free on the rear	livre atrás
 frozen	congelado
 gold	dourado
-green	verde
 green-yellow	verde-amarelo
-grey	cinza
 heat exchanger {} W/K	trocador de calor {} W/K
 high	alta
 implemented	implementado
@@ -2212,10 +2206,8 @@ is	é
 is at least	é no mínimo
 is at most	é no máximo
 is empty	está vazio
-is none of	não é nenhum de
 is not	não é
 is not empty	não está vazio
-is one of	é um de
 leakage	dreno
 low	baixa
 measuring	medição
@@ -2233,7 +2225,6 @@ not routed: {}	não roteado: {}
 on the door	na porta
 on the left	à esquerda
 on the right	à direita
-orange	laranja
 over the door hinge, direct	pela dobradiça da porta, direto
 over the door hinge, via cable ducts	pela dobradiça da porta, pelas canaletas
 page properties	propriedades da página
@@ -2241,7 +2232,6 @@ pigtail {} mm	rabicho {} mm
 pilot	pilotagem
 pink	rosa
 pressure	pressão
-red	vermelho
 released	liberado
 removed	removido
 rerouted (frozen route no longer possible)	roteado novamente (a rota congelada não é mais possível)
@@ -2259,9 +2249,7 @@ turquoise	turquesa
 used: colour of the wire or core	usado: cor do fio ou condutor
 via cable ducts	pelas canaletas
 violet	violeta
-white	branco
 working	trabalho
-yellow	amarelo
 {} (multi-line)	{} (multifilar)
 {} (rear)	{} (atrás)
 {} (routed)	{} (roteado)

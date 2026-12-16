@@ -194,6 +194,7 @@ Edit	Redigera
 Editor	Redigerare
 Electrical separation	Elektrisk separation
 Electro-fluid cross reference	Elektro-fluid-korsreferens
+Element	Element
 Email	E-post
 Emergency stop	Nödstopp
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tom: standardvärdet. Ange andra värden där utgåvan av standarden som installationen kontrolleras mot avviker.
@@ -834,9 +835,16 @@ Zs max (Ω)	Zs max (Ω)
 access denied	åtkomst nekad
 always	alltid
 approved	godkänd
+black	svart
+blue	blå
 bonded	ansluten
+brown	brun
 built-in	inbyggd
 file or folder not found	filen eller mappen hittades inte
+green	grön
+grey	grå
+is none of	är ingen av
+is one of	är en av
 landscape	liggande
 left	vänster
 missing	saknas
@@ -846,9 +854,11 @@ normal	normal
 not bonded	inte ansluten
 not connected	inte ansluten
 open	öppen
+orange	orange
 page {}	sida {}
 pcs	st.
 portrait	stående
+red	röd
 rejected	avvisad
 right	höger
 saved	sparad
@@ -857,6 +867,8 @@ strip {} mm, {}	skala {} mm, {}
 the disk is full	disken är full
 the file exists already	filen finns redan
 this is a folder	detta är en mapp
+white	vit
+yellow	gul
 yes	ja
 {} (copy)	{} (kopia)
 {} ({})	{} ({})

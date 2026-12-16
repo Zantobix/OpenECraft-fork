@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Котушка електромагнітного контактора MC (JIS)
 Electronic (LSI)	Електронний (LSI)
 Elektroplanung project (.epr)	Проєкт Elektroplanung (.epr)
-Element	Елемент
 Embedded document: attached to this page in the PDF export	Вбудований документ: під час експорту PDF долучається до цієї сторінки
 Emergency stop NC	Аварійна зупинка, розмикальний контакт
 Emergency stop NC, key reset	Аварійна зупинка, розмикальний контакт, розблокування ключем
@@ -2170,10 +2169,7 @@ auto: {} (project default)	авто: {} (стандарт проєкту)
 back-up {}	резервний захист {}
 bayed (open)	приєднано в ряд (відкрито)
 below	знизу
-black	чорний
-blue	синій
 break off at {}	відламати на {}
-brown	коричневий
 changed	змінено
 closed	закрито
 coding key	кодувальний ключ
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	вентилятор із фільтром {} м³/год
 free on the rear	вільно ззаду
 frozen	зафіксовано
 gold	золотий
-green	зелений
 green-yellow	зелено-жовтий
-grey	сірий
 heat exchanger {} W/K	теплообмінник {} W/K
 high	високий
 implemented	реалізовано
@@ -2212,10 +2206,8 @@ is	дорівнює
 is at least	не менше
 is at most	не більше
 is empty	порожнє
-is none of	не є жодним із
 is not	не дорівнює
 is not empty	не порожнє
-is one of	є одним із
 leakage	витік
 low	низький
 measuring	вимірювання
@@ -2233,7 +2225,6 @@ not routed: {}	не прокладено: {}
 on the door	на дверях
 on the left	ліворуч
 on the right	праворуч
-orange	помаранчевий
 over the door hinge, direct	через петлю дверей, напряму
 over the door hinge, via cable ducts	через петлю дверей, кабельними каналами
 page properties	властивості сторінки
@@ -2241,7 +2232,6 @@ pigtail {} mm	косичка {} мм
 pilot	керування
 pink	рожевий
 pressure	тиск
-red	червоний
 released	затверджено
 removed	вилучено
 rerouted (frozen route no longer possible)	прокладено заново (зафіксована траса більше неможлива)
@@ -2259,9 +2249,7 @@ turquoise	бірюзовий
 used: colour of the wire or core	зайнятий: колір проводу або жили
 via cable ducts	через кабельні канали
 violet	фіолетовий
-white	білий
 working	робоча
-yellow	жовтий
 {} (multi-line)	{} (багатолінійна)
 {} (rear)	{} (ззаду)
 {} (routed)	{} (прокладено)

@@ -533,7 +533,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Cewka stycznika elektromagnetycznego MC (JIS)
 Electronic (LSI)	Elektroniczny (LSI)
 Elektroplanung project (.epr)	Projekt Elektroplanung (.epr)
-Element	Element
 Embedded document: attached to this page in the PDF export	Osadzony dokument: dołączany do tej strony w eksporcie PDF
 Emergency stop NC	Wyłącznik awaryjny NC
 Emergency stop NC, key reset	Zatrzymanie awaryjne, rozwierny, odblokowanie kluczykiem
@@ -2188,10 +2187,7 @@ auto: {} (project default)	auto: {} (domyślne projektu)
 back-up {}	ochrona wsteczna {}
 bayed (open)	szeregowana (otwarta)
 below	u dołu
-black	czarny
-blue	niebieski
 break off at {}	odłamać przy {}
-brown	brązowy
 changed	zmieniono
 closed	zamknięty
 coding key	klucz kodujący
@@ -2210,9 +2206,7 @@ filter fan {} m³/h	wentylator z filtrem {} m³/h
 free on the rear	wolne z tyłu
 frozen	zamrożony
 gold	złoty
-green	zielony
 green-yellow	zielono-żółty
-grey	szary
 heat exchanger {} W/K	wymiennik ciepła {} W/K
 high	wysoki
 implemented	wdrożony
@@ -2230,10 +2224,8 @@ is	jest
 is at least	wynosi co najmniej
 is at most	wynosi co najwyżej
 is empty	jest puste
-is none of	nie jest żadnym z
 is not	nie jest
 is not empty	nie jest puste
-is one of	jest jednym z
 leakage	przeciek
 low	niski
 measuring	pomiar
@@ -2251,7 +2243,6 @@ not routed: {}	nie poprowadzono: {}
 on the door	na drzwiach
 on the left	po lewej
 on the right	po prawej
-orange	pomarańczowy
 over the door hinge, direct	przez zawias drzwi, bezpośrednio
 over the door hinge, via cable ducts	przez zawias drzwi, kanałami kablowymi
 page properties	właściwości strony
@@ -2259,7 +2250,6 @@ pigtail {} mm	pigtail {} mm
 pilot	sterowanie
 pink	różowy
 pressure	ciśnienie
-red	czerwony
 released	wydana
 removed	usunięto
 rerouted (frozen route no longer possible)	poprowadzony ponownie (zamrożona trasa nie jest już możliwa)
@@ -2277,9 +2267,7 @@ turquoise	turkusowy
 used: colour of the wire or core	zajęty: kolor przewodu lub żyły
 via cable ducts	przez kanały kablowe
 violet	fioletowy
-white	biały
 working	robocze
-yellow	żółty
 {} (multi-line)	{} (wielokreskowy)
 {} (rear)	{} (tył)
 {} (routed)	{} (poprowadzony)

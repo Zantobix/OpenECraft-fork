@@ -1606,7 +1606,7 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                         }
                     }
                     kind => {
-                        let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| tr("–").to_string(), |v| v.name.clone());
+                        let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| "–".to_string(), |v| v.name.clone());
                         chip(ui, &name, &shown, &mut |ui: &mut egui::Ui| {
                             if kind == families::ChoiceKind::AtMost && ui.selectable_label(p.values.iter().all(|v| !on(&v.key)), tr("none")).clicked() {
                                 set = Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect());

@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Elektromanyetik kontaktör bobini MC (JIS)
 Electronic (LSI)	Elektronik (LSI)
 Elektroplanung project (.epr)	Elektroplanung projesi (.epr)
-Element	Öğe
 Embedded document: attached to this page in the PDF export	Gömülü belge: PDF dışa aktarımında bu sayfaya eklenir
 Emergency stop NC	Acil durdurma NK
 Emergency stop NC, key reset	Acil durdurma NK, anahtarla açma
@@ -2169,10 +2168,7 @@ auto: {} (project default)	otomatik: {} (proje varsayılanı)
 back-up {}	yedek koruma {}
 bayed (open)	yan yana bağlı (açık)
 below	altta
-black	siyah
-blue	mavi
 break off at {}	{} noktasında kır
-brown	kahverengi
 changed	değiştirildi
 closed	kapatıldı
 coding key	kodlama anahtarı
@@ -2191,9 +2187,7 @@ filter fan {} m³/h	filtreli fan {} m³/h
 free on the rear	arkada boş
 frozen	donduruldu
 gold	altın
-green	yeşil
 green-yellow	yeşil-sarı
-grey	gri
 heat exchanger {} W/K	ısı eşanjörü {} W/K
 high	yüksek
 implemented	uygulandı
@@ -2211,10 +2205,8 @@ is	eşittir
 is at least	en az
 is at most	en fazla
 is empty	boştur
-is none of	şunların hiçbiri değildir
 is not	eşit değildir
 is not empty	boş değildir
-is one of	şunlardan biridir
 leakage	kaçak
 low	düşük
 measuring	ölçüm
@@ -2232,7 +2224,6 @@ not routed: {}	yönlendirilmedi: {}
 on the door	kapıda
 on the left	solda
 on the right	sağda
-orange	turuncu
 over the door hinge, direct	kapı menteşesi üzerinden, doğrudan
 over the door hinge, via cable ducts	kapı menteşesi üzerinden, kablo kanalları aracılığıyla
 page properties	sayfa özellikleri
@@ -2240,7 +2231,6 @@ pigtail {} mm	pigtail {} mm
 pilot	pilot
 pink	pembe
 pressure	basınç
-red	kırmızı
 released	yayımlandı
 removed	kaldırıldı
 rerouted (frozen route no longer possible)	yeniden yönlendirildi (dondurulmuş güzergâh artık mümkün değil)
@@ -2258,9 +2248,7 @@ turquoise	turkuaz
 used: colour of the wire or core	kullanılan: telin veya damarın rengi
 via cable ducts	kablo kanalları üzerinden
 violet	mor
-white	beyaz
 working	çalışma
-yellow	sarı
 {} (multi-line)	{} (çok hatlı)
 {} (rear)	{} (arka)
 {} (routed)	{} (yönlendirilmiş)

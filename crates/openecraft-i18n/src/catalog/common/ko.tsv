@@ -189,6 +189,7 @@ Edit	편집
 Editor	편집자
 Electrical separation	전기적 분리
 Electro-fluid cross reference	전기-유체 상호 참조
+Element	요소
 Email	이메일
 Emergency stop	비상 정지
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	비어 있음: 기본값. 설비를 검증하는 규격의 판이 다르면 다른 값을 설정하세요.
@@ -827,9 +828,16 @@ Zs max (Ω)	Zs 최대 (Ω)
 access denied	액세스가 거부되었습니다
 always	항상
 approved	승인됨
+black	검정
+blue	파랑
 bonded	본딩됨
+brown	갈색
 built-in	기본 제공
 file or folder not found	파일 또는 폴더를 찾을 수 없습니다
+green	초록
+grey	회색
+is none of	다음 중 어느 것도 아님
+is one of	다음 중 하나임
 landscape	가로
 left	왼쪽
 missing	누락됨
@@ -838,9 +846,11 @@ normal	보통
 not bonded	본딩 안 됨
 not connected	연결되지 않음
 open	열림
+orange	주황
 page {}	페이지 {}
 pcs	개
 portrait	세로
+red	빨강
 rejected	거부됨
 right	오른쪽
 saved	저장됨
@@ -849,6 +859,8 @@ strip {} mm, {}	피복 제거 {} mm, {}
 the disk is full	디스크가 가득 찼습니다
 the file exists already	파일이 이미 있습니다
 this is a folder	폴더입니다
+white	흰색
+yellow	노랑
 yes	예
 {} (copy)	{}(복사본)
 {} ({})	{}({})

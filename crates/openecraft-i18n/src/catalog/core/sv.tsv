@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Elektromagnetisk kontaktorspole MC (JIS)
 Electronic (LSI)	Elektronisk (LSI)
 Elektroplanung project (.epr)	Elektroplanung-projekt (.epr)
-Element	Element
 Embedded document: attached to this page in the PDF export	Inbäddat dokument: bifogas till den här sidan i PDF-exporten
 Emergency stop NC	Nödstopp brytande
 Emergency stop NC, key reset	Nödstopp, brytande, återställning med nyckel
@@ -2170,10 +2169,7 @@ auto: {} (project default)	auto: {} (projektstandard)
 back-up {}	back-up {}
 bayed (open)	sammanbyggd (öppen)
 below	nedan
-black	svart
-blue	blå
 break off at {}	bryt av vid {}
-brown	brun
 changed	ändrad
 closed	stängd
 coding key	kodningsnyckel
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	filterfläkt {} m³/h
 free on the rear	ledigt baktill
 frozen	fryst
 gold	guld
-green	grön
 green-yellow	grön-gul
-grey	grå
 heat exchanger {} W/K	värmeväxlare {} W/K
 high	hög
 implemented	genomförd
@@ -2212,10 +2206,8 @@ is	är
 is at least	är minst
 is at most	är högst
 is empty	är tom
-is none of	är ingen av
 is not	är inte
 is not empty	är inte tom
-is one of	är en av
 leakage	läckage
 low	låg
 measuring	mät
@@ -2233,7 +2225,6 @@ not routed: {}	inte dragen: {}
 on the door	på dörren
 on the left	till vänster
 on the right	till höger
-orange	orange
 over the door hinge, direct	över dörrgångjärnet, direkt
 over the door hinge, via cable ducts	över dörrgångjärnet, via kabelkanaler
 page properties	sidegenskaper
@@ -2241,7 +2232,6 @@ pigtail {} mm	pigtail {} mm
 pilot	styr
 pink	rosa
 pressure	tryck
-red	röd
 released	frisläppt
 removed	borttagen
 rerouted (frozen route no longer possible)	omdragen (fryst dragning inte längre möjlig)
@@ -2259,9 +2249,7 @@ turquoise	turkos
 used: colour of the wire or core	använd: ledarens eller kabelledarens färg
 via cable ducts	via kabelkanaler
 violet	violett
-white	vit
 working	arbete
-yellow	gul
 {} (multi-line)	{} (flerlinje)
 {} (rear)	{} (bak)
 {} (routed)	{} (dragen)

@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Катушка электромагнитного контактора MC (JIS)
 Electronic (LSI)	Электронный (LSI)
 Elektroplanung project (.epr)	Проект Elektroplanung (.epr)
-Element	Элемент
 Embedded document: attached to this page in the PDF export	Встроенный документ: прикрепляется к этому листу при экспорте в PDF
 Emergency stop NC	Аварийный останов, размыкающий
 Emergency stop NC, key reset	Аварийный останов, размыкающий контакт, деблокировка ключом
@@ -2170,10 +2169,7 @@ auto: {} (project default)	авто: {} (по умолчанию для прое
 back-up {}	резервная защита {}
 bayed (open)	в ряду (открыто)
 below	снизу
-black	чёрный
-blue	синий
 break off at {}	отломить на {}
-brown	коричневый
 changed	изменено
 closed	закрыт
 coding key	кодирующий ключ
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	фильтрующий вентилятор {} m³/h
 free on the rear	свободно сзади
 frozen	зафиксировано
 gold	золотой
-green	зелёный
 green-yellow	зелёно-жёлтый
-grey	серый
 heat exchanger {} W/K	теплообменник {} W/K
 high	высокий
 implemented	реализован
@@ -2212,10 +2206,8 @@ is	равно
 is at least	не менее
 is at most	не более
 is empty	пусто
-is none of	ни одно из
 is not	не равно
 is not empty	не пусто
-is one of	одно из
 leakage	утечка
 low	низкий
 measuring	измерение
@@ -2233,7 +2225,6 @@ not routed: {}	не проложено: {}
 on the door	на двери
 on the left	слева
 on the right	справа
-orange	оранжевый
 over the door hinge, direct	через петлю двери, напрямую
 over the door hinge, via cable ducts	через петлю двери, по кабельным каналам
 page properties	свойства листа
@@ -2241,7 +2232,6 @@ pigtail {} mm	косичка {} мм
 pilot	управление
 pink	розовый
 pressure	давление
-red	красный
 released	выпущена
 removed	удалено
 rerouted (frozen route no longer possible)	проложено заново (зафиксированная трасса больше невозможна)
@@ -2259,9 +2249,7 @@ turquoise	бирюзовый
 used: colour of the wire or core	занят: цвет провода или жилы
 via cable ducts	через кабельные каналы
 violet	фиолетовый
-white	белый
 working	рабочий
-yellow	жёлтый
 {} (multi-line)	{} (многолинейная)
 {} (rear)	{} (сзади)
 {} (routed)	{} (проложено)

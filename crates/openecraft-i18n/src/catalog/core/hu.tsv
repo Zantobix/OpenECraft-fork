@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Elektromágneses mágneskapcsoló tekercse MC (JIS)
 Electronic (LSI)	Elektronikus (LSI)
 Elektroplanung project (.epr)	Elektroplanung-projekt (.epr)
-Element	Elem
 Embedded document: attached to this page in the PDF export	Beágyazott dokumentum: a PDF-exportban ehhez az oldalhoz csatolva
 Emergency stop NC	Vészleállító, nyitóérintkező
 Emergency stop NC, key reset	Vészleállító, nyitóérintkező, kulccsal oldható
@@ -2170,10 +2169,7 @@ auto: {} (project default)	auto: {} (projekt alapértelmezése)
 back-up {}	tartalékvédelem: {}
 bayed (open)	sorolt (nyitott)
 below	lent
-black	fekete
-blue	kék
 break off at {}	letörés itt: {}
-brown	barna
 changed	módosítva
 closed	lezárva
 coding key	kódoló kulcs
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	szűrős ventilátor {} m³/h
 free on the rear	szabad hátul
 frozen	rögzítve
 gold	arany
-green	zöld
 green-yellow	zöld-sárga
-grey	szürke
 heat exchanger {} W/K	hőcserélő {} W/K
 high	magas
 implemented	megvalósítva
@@ -2212,10 +2206,8 @@ is	egyenlő
 is at least	legalább
 is at most	legfeljebb
 is empty	üres
-is none of	egyike sem ezeknek
 is not	nem egyenlő
 is not empty	nem üres
-is one of	ezek egyike
 leakage	szivárgó
 low	alacsony
 measuring	mérő
@@ -2233,7 +2225,6 @@ not routed: {}	nincs fektetve: {}
 on the door	az ajtón
 on the left	balra
 on the right	jobbra
-orange	narancs
 over the door hinge, direct	az ajtózsanéron át, közvetlenül
 over the door hinge, via cable ducts	az ajtózsanéron át, kábelcsatornákon keresztül
 page properties	oldaltulajdonságok
@@ -2241,7 +2232,6 @@ pigtail {} mm	pigtail {} mm
 pilot	vezérlő
 pink	rózsaszín
 pressure	nyomás
-red	piros
 released	kiadva
 removed	eltávolítva
 rerouted (frozen route no longer possible)	újrafektetve (a rögzített nyomvonal már nem lehetséges)
@@ -2259,9 +2249,7 @@ turquoise	türkiz
 used: colour of the wire or core	foglalt: a vezeték vagy ér színe
 via cable ducts	kábelcsatornákon át
 violet	ibolya
-white	fehér
 working	munka
-yellow	sárga
 {} (multi-line)	{} (többvonalas)
 {} (rear)	{} (hátul)
 {} (routed)	{} (fektetve)

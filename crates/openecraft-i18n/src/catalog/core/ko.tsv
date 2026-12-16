@@ -510,7 +510,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	전자 접촉기 코일 MC(JIS)
 Electronic (LSI)	전자식(LSI)
 Elektroplanung project (.epr)	Elektroplanung 프로젝트 (.epr)
-Element	요소
 Embedded document: attached to this page in the PDF export	포함된 문서: PDF 내보내기 시 이 페이지에 첨부됨
 Emergency stop NC	비상 정지 b접점
 Emergency stop NC, key reset	비상 정지 b접점, 키 해제
@@ -2099,10 +2098,7 @@ auto: {} (project default)	자동: {}(프로젝트 기본값)
 back-up {}	백업 {}
 bayed (open)	결합됨(개방)
 below	아래쪽
-black	검정
-blue	파랑
 break off at {}	{}에서 분리
-brown	갈색
 changed	변경됨
 closed	종료됨
 coding key	코딩 키
@@ -2121,9 +2117,7 @@ filter fan {} m³/h	필터 팬 {} m³/h
 free on the rear	후면 여유
 frozen	고정됨
 gold	금색
-green	초록
 green-yellow	녹황색
-grey	회색
 heat exchanger {} W/K	열교환기 {} W/K
 high	높음
 implemented	구현됨
@@ -2141,10 +2135,8 @@ is	같음
 is at least	이상
 is at most	이하
 is empty	비어 있음
-is none of	다음 중 어느 것도 아님
 is not	같지 않음
 is not empty	비어 있지 않음
-is one of	다음 중 하나임
 leakage	누유
 low	낮음
 measuring	측정
@@ -2161,7 +2153,6 @@ not routed: {}	배선 경로 지정 안 됨: {}
 on the door	도어 위
 on the left	왼쪽
 on the right	오른쪽
-orange	주황
 over the door hinge, direct	도어 힌지 경유, 직접
 over the door hinge, via cable ducts	도어 힌지 경유, 케이블 덕트 경유
 page properties	페이지 속성
@@ -2169,7 +2160,6 @@ pigtail {} mm	피그테일 {} mm
 pilot	파일럿
 pink	분홍
 pressure	압력
-red	빨강
 released	릴리스됨
 removed	제거됨
 rerouted (frozen route no longer possible)	경로 재지정됨(고정된 경로가 더 이상 불가능)
@@ -2187,9 +2177,7 @@ turquoise	청록
 used: colour of the wire or core	사용: 전선 또는 심선 색상
 via cable ducts	케이블 덕트 경유
 violet	보라
-white	흰색
 working	작동
-yellow	노랑
 {} (multi-line)	{}(복선)
 {} (rear)	{}(후면)
 {} (routed)	{}(배선 경로)

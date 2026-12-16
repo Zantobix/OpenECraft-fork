@@ -194,6 +194,7 @@ Edit	Rediger
 Editor	Redaktør
 Electrical separation	Elektrisk adskillelse
 Electro-fluid cross reference	Elektro-fluid-krydsreference
+Element	Element
 Email	E-mail
 Emergency stop	Nødstop
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tom: standardværdien. Angiv andre værdier, hvor udgaven af standarden, som installationen kontrolleres efter, afviger.
@@ -833,9 +834,16 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
 always	altid
 approved	godkendt
+black	sort
+blue	blå
 bonded	tilsluttet
+brown	brun
 built-in	indbygget
 file or folder not found	filen eller mappen blev ikke fundet
+green	grøn
+grey	grå
+is none of	er ingen af
+is one of	er en af
 landscape	liggende
 left	venstre
 missing	mangler
@@ -845,9 +853,11 @@ normal	normal
 not bonded	ikke tilsluttet
 not connected	ikke tilsluttet
 open	åben
+orange	orange
 page {}	side {}
 pcs	stk.
 portrait	stående
+red	rød
 rejected	afvist
 right	højre
 saved	gemt
@@ -856,6 +866,8 @@ strip {} mm, {}	afisoler {} mm, {}
 the disk is full	disken er fuld
 the file exists already	filen findes allerede
 this is a folder	dette er en mappe
+white	hvid
+yellow	gul
 yes	ja
 {} (copy)	{} (kopi)
 {} ({})	{} ({})

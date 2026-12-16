@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Bobina contattore elettromagnetico MC (JIS)
 Electronic (LSI)	Elettronico (LSI)
 Elektroplanung project (.epr)	Progetto Elektroplanung (.epr)
-Element	Elemento
 Embedded document: attached to this page in the PDF export	Documento incorporato: allegato a questa pagina nell'esportazione PDF
 Emergency stop NC	Arresto di emergenza NC
 Emergency stop NC, key reset	Arresto di emergenza NC, sblocco a chiave
@@ -2170,10 +2169,7 @@ auto: {} (project default)	auto: {} (predefinito del progetto)
 back-up {}	back-up {}
 bayed (open)	affiancato (aperto)
 below	sotto
-black	nero
-blue	blu
 break off at {}	da spezzare a {}
-brown	marrone
 changed	modificato
 closed	chiuso
 coding key	chiave di codifica
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	ventilatore con filtro {} m³/h
 free on the rear	libero sul retro
 frozen	congelato
 gold	oro
-green	verde
 green-yellow	giallo-verde
-grey	grigio
 heat exchanger {} W/K	scambiatore di calore {} W/K
 high	alta
 implemented	implementato
@@ -2212,10 +2206,8 @@ is	è
 is at least	è almeno
 is at most	è al massimo
 is empty	è vuoto
-is none of	non è nessuno di
 is not	non è
 is not empty	non è vuoto
-is one of	è uno di
 leakage	drenaggio
 low	bassa
 measuring	misura
@@ -2233,7 +2225,6 @@ not routed: {}	non instradato: {}
 on the door	sulla porta
 on the left	a sinistra
 on the right	a destra
-orange	arancione
 over the door hinge, direct	attraverso la cerniera della porta, diretto
 over the door hinge, via cable ducts	attraverso la cerniera della porta, tramite canaline
 page properties	proprietà pagina
@@ -2241,7 +2232,6 @@ pigtail {} mm	pigtail {} mm
 pilot	pilotaggio
 pink	rosa
 pressure	pressione
-red	rosso
 released	rilasciato
 removed	rimosso
 rerouted (frozen route no longer possible)	reinstradato (percorso congelato non più possibile)
@@ -2259,9 +2249,7 @@ turquoise	turchese
 used: colour of the wire or core	usato: colore del filo o conduttore
 via cable ducts	tramite canaline
 violet	viola
-white	bianco
 working	lavoro
-yellow	giallo
 {} (multi-line)	{} (multifilare)
 {} (rear)	{} (retro)
 {} (routed)	{} (instradato)

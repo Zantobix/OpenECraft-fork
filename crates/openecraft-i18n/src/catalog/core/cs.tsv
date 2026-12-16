@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Cívka elektromagnetického stykače MC (JIS)
 Electronic (LSI)	Elektronická (LSI)
 Elektroplanung project (.epr)	Projekt Elektroplanung (.epr)
-Element	Prvek
 Embedded document: attached to this page in the PDF export	Vložený dokument: při exportu do PDF se připojí k této stránce
 Emergency stop NC	Nouzové zastavení rozpínací
 Emergency stop NC, key reset	Nouzové zastavení, rozpínací, odblokování klíčem
@@ -2170,10 +2169,7 @@ auto: {} (project default)	auto: {} (výchozí nastavení projektu)
 back-up {}	záložní {}
 bayed (open)	spojeno do řady (otevřeno)
 below	dole
-black	černá
-blue	modrá
 break off at {}	odlomit u {}
-brown	hnědá
 changed	změněno
 closed	uzavřeno
 coding key	kódovací klíč
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	filtrační ventilátor {} m³/h
 free on the rear	volné vzadu
 frozen	zmrazeno
 gold	zlatá
-green	zelená
 green-yellow	zelenožlutá
-grey	šedá
 heat exchanger {} W/K	výměník tepla {} W/K
 high	vysoká
 implemented	implementováno
@@ -2212,10 +2206,8 @@ is	je
 is at least	je alespoň
 is at most	je nejvýše
 is empty	je prázdné
-is none of	není žádným z
 is not	není
 is not empty	není prázdné
-is one of	je jedním z
 leakage	únik
 low	nízká
 measuring	měřicí
@@ -2233,7 +2225,6 @@ not routed: {}	nevedeno: {}
 on the door	na dveřích
 on the left	vlevo
 on the right	vpravo
-orange	oranžová
 over the door hinge, direct	přes závěs dveří, přímo
 over the door hinge, via cable ducts	přes závěs dveří, kabelovými kanály
 page properties	vlastnosti stránky
@@ -2241,7 +2232,6 @@ pigtail {} mm	pigtail {} mm
 pilot	řídicí
 pink	růžová
 pressure	tlak
-red	červená
 released	uvolněno
 removed	odebráno
 rerouted (frozen route no longer possible)	nově vedeno (zmrazená trasa již není možná)
@@ -2259,9 +2249,7 @@ turquoise	tyrkysová
 used: colour of the wire or core	obsazeno: barva vodiče nebo žíly
 via cable ducts	přes kabelové kanály
 violet	fialová
-white	bílá
 working	pracovní
-yellow	žlutá
 {} (multi-line)	{} (vícepólové)
 {} (rear)	{} (vzadu)
 {} (routed)	{} (vedeno)

@@ -194,6 +194,7 @@ Edit	Düzen
 Editor	Düzenleyici
 Electrical separation	Elektriksel ayırma
 Electro-fluid cross reference	Elektro-akışkan çapraz referansı
+Element	Öğe
 Email	E-posta
 Emergency stop	Acil durdurma
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Boş: varsayılan değer. Tesisatın doğrulandığı standart baskısı farklıysa başka değerler girin.
@@ -834,9 +835,16 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	erişim reddedildi
 always	her zaman
 approved	onaylandı
+black	siyah
+blue	mavi
 bonded	kuşaklandı
+brown	kahverengi
 built-in	yerleşik
 file or folder not found	dosya veya klasör bulunamadı
+green	yeşil
+grey	gri
+is none of	şunların hiçbiri değildir
+is one of	şunlardan biridir
 landscape	yatay
 left	sola
 missing	eksik
@@ -846,9 +854,11 @@ normal	normal
 not bonded	kuşaklanmadı
 not connected	bağlı değil
 open	açık
+orange	turuncu
 page {}	sayfa {}
 pcs	adet
 portrait	dikey
+red	kırmızı
 rejected	reddedildi
 right	sağa
 saved	kaydedildi
@@ -857,6 +867,8 @@ strip {} mm, {}	soyma {} mm, {}
 the disk is full	disk dolu
 the file exists already	dosya zaten var
 this is a folder	bu bir klasör
+white	beyaz
+yellow	sarı
 yes	evet
 {} (copy)	{} (kopya)
 {} ({})	{} ({})

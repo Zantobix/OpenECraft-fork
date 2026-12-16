@@ -194,6 +194,7 @@ Edit	Editare
 Editor	Editor
 Electrical separation	Separare electrică
 Electro-fluid cross reference	Referințe încrucișate electro-fluid
+Element	Element
 Email	E-mail
 Emergency stop	Oprire de urgență
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Gol: valoarea implicită. Setați alte valori unde ediția standardului după care se verifică instalația diferă.
@@ -834,9 +835,16 @@ Zs max (Ω)	Zs max (Ω)
 access denied	acces refuzat
 always	întotdeauna
 approved	avizat
+black	negru
+blue	albastru
 bonded	legat
+brown	maro
 built-in	integrat
 file or folder not found	fișierul sau folderul nu a fost găsit
+green	verde
+grey	gri
+is none of	nu este niciunul dintre
+is one of	este unul dintre
 landscape	vedere
 left	spre stânga
 missing	lipsește
@@ -846,9 +854,11 @@ normal	normală
 not bonded	nelegat
 not connected	neconectat
 open	deschis
+orange	portocaliu
 page {}	pagina {}
 pcs	buc.
 portrait	portret
+red	roșu
 rejected	respins
 right	spre dreapta
 saved	salvat
@@ -857,6 +867,8 @@ strip {} mm, {}	dezizolare {} mm, {}
 the disk is full	discul este plin
 the file exists already	fișierul există deja
 this is a folder	acesta este un folder
+white	alb
+yellow	galben
 yes	da
 {} (copy)	{} (copie)
 {} ({})	{} ({})

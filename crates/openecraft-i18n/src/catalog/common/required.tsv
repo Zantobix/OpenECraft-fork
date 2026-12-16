@@ -123,6 +123,7 @@ Connected to	Verbunden mit	Relié à	Conectado a
 Connecting…	Verbinde …	Connexion…	Conectando…
 Connection point	Anschluss	Point de raccordement	Punto de conexión
 Connection points	Anschlusspunkte	Points de connexion	Puntos de conexión
+Connection {}	Anschluss {}	Raccordement {}	Conexión {}
 Connections	Verbindungen	Liaisons	Conexiones
 Connector	Steckverbinder	Connecteur	Conector
 Contact voltage UB (V)	Berührungsspannung UB (V)	Tension de contact UB (V)	Tensión de contacto UB (V)
@@ -218,6 +219,7 @@ Edit	Bearbeiten	Édition	Edición
 Editor	Bearbeiter	Éditeur	Editor
 Electrical separation	Schutztrennung	Séparation électrique	Separación eléctrica
 Electro-fluid cross reference	Elektro-Fluid-Querverweise	Renvois électro-fluidiques	Referencias cruzadas electro-fluidos
+Element	Element	Élément	Elemento
 Email	E-Mail	E-mail	Correo electrónico
 Emergency stop	Not-Halt	Arrêt d'urgence	Parada de emergencia
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Leer: die Vorgabe. Andere Werte setzen, wo die Ausgabe der Norm, nach der die Anlage geprüft wird, abweicht.	Vide : la valeur par défaut. Indiquez d'autres valeurs là où l'édition de la norme selon laquelle l'installation est vérifiée diffère.	Vacío: el valor por defecto. Indique otros valores donde difiera la edición de la norma con la que se verifica la instalación.
@@ -580,6 +582,7 @@ Place	Platz	Emplacement	Posición
 Placed wire labels	Platzierte Aderbeschriftungen	Étiquettes de fils placées	Etiquetas de cables colocadas
 Placement	Platzierung	Placement	Ubicación
 Placement scheme	Platzierungsschema	Schéma de placement	Esquema de colocación
+Plan symbol	Plansymbol	Symbole de plan	Símbolo de plano
 Plate on stand-offs	Platte auf Abstandsbolzen	Plaque sur entretoises	Placa sobre separadores
 Plate standoff	Plattenabstandsbolzen	Entretoise de plaque	Separador de placa
 Plinth	Sockel	Socle	Zócalo
@@ -790,6 +793,7 @@ Supply system	Netz	Réseau d'alimentation	Red de alimentación
 Surge arrester	Überspannungsableiter	Parafoudre	Descargador de sobretensiones
 Surge protection	Überspannungsschutz	Protection contre les surtensions	Protección contra sobretensiones
 Swing frame	Schwenkrahmen	Cadre pivotant	Bastidor pivotante
+Switch	Schalter	Interrupteur	Interruptor
 Symbol	Symbol	Symbole	Símbolo
 Symbol key	Symbolschlüssel	Clé du symbole	Clave del símbolo
 Symbolic address	Symbolische Adresse	Adresse symbolique	Dirección simbólica
@@ -923,11 +927,18 @@ Zs max (Ω)	Zs max (Ω)	Zs max (Ω)	Zs máx (Ω)
 access denied	Zugriff verweigert	accès refusé	acceso denegado
 always	immer	toujours	siempre
 approved	genehmigt	approuvé	aprobado
+black	schwarz	noir	negro
+blue	blau	bleu	azul
 bonded	angeschlossen	relié	conectado
+brown	braun	marron	marrón
 built-in	eingebaut	intégrée	integrada
 colour	Farbe	couleur	color
 file or folder not found	Datei oder Ordner nicht gefunden	fichier ou dossier introuvable	archivo o carpeta no encontrado
 free	frei	libre	libre
+green	grün	vert	verde
+grey	grau	gris	gris
+is none of	ist keines von	n'est aucun de	no es ninguno de
+is one of	ist eines von	est l'un de	es uno de
 k / c / d / x	k / c / d / x	k / c / d / x	k / c / d / x
 landscape	quer	paysage	horizontal
 left	nach links	vers la gauche	hacia la izquierda
@@ -938,10 +949,12 @@ normal	normal	normale	normal
 not bonded	nicht angeschlossen	non relié	no conectado
 not connected	nicht angeschlossen	non raccordé	no conectado
 open	offen	ouvert	abierto
+orange	orange	orange	naranja
 page {}	Seite {}	page {}	página {}
 pcs	Stk.	pce	uds.
 place	Lage	position	posición
 portrait	hoch	portrait	vertical
+red	rot	rouge	rojo
 rejected	abgelehnt	refusé	rechazado
 right	nach rechts	vers la droite	hacia la derecha
 saved	gespeichert	enregistré	guardado
@@ -951,6 +964,8 @@ strip {} mm, {}	abisolieren {} mm, {}	dénuder {} mm, {}	pelar {} mm, {}
 the disk is full	der Datenträger ist voll	le disque est plein	el disco está lleno
 the file exists already	die Datei existiert bereits	le fichier existe déjà	el archivo ya existe
 this is a folder	dies ist ein Ordner	c'est un dossier	es una carpeta
+white	weiß	blanc	blanco
+yellow	gelb	jaune	amarillo
 yes	ja	oui	sí
 {} (copy)	{} (Kopie)	{} (copie)	{} (copia)
 {} ({})	{} ({})	{} ({})	{} ({})

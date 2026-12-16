@@ -189,6 +189,7 @@ Edit	編集
 Editor	編集者
 Electrical separation	電気的分離
 Electro-fluid cross reference	電気-流体相互参照
+Element	要素
 Email	メール
 Emergency stop	非常停止
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	空：既定値。設備の検証に用いる規格の版が異なる場合は、別の値を設定してください。
@@ -826,9 +827,16 @@ Zs max (Ω)	Zs 最大 (Ω)
 access denied	アクセスが拒否されました
 always	常に
 approved	承認済み
+black	黒
+blue	青
 bonded	ボンディング済み
+brown	茶
 built-in	組み込み
 file or folder not found	ファイルまたはフォルダーが見つかりません
+green	緑
+grey	灰
+is none of	のいずれでもない
+is one of	のいずれか
 landscape	横
 left	左
 missing	なし
@@ -837,9 +845,11 @@ normal	標準
 not bonded	未ボンディング
 not connected	未接続
 open	開
+orange	橙
 page {}	ページ {}
 pcs	個
 portrait	縦
+red	赤
 rejected	却下
 right	右
 saved	保存済み
@@ -848,6 +858,8 @@ strip {} mm, {}	被覆除去 {} mm、{}
 the disk is full	ディスクがいっぱいです
 the file exists already	ファイルは既に存在します
 this is a folder	これはフォルダーです
+white	白
+yellow	黄
 yes	はい
 {} (copy)	{} (コピー)
 {} ({})	{} ({})

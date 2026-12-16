@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Sähkömagneettisen kontaktorin kela MC (JIS)
 Electronic (LSI)	Elektroninen (LSI)
 Elektroplanung project (.epr)	Elektroplanung-projekti (.epr)
-Element	Elementti
 Embedded document: attached to this page in the PDF export	Upotettu dokumentti: liitetään tähän sivuun PDF-viennissä
 Emergency stop NC	Hätäpysäytys avautuva
 Emergency stop NC, key reset	Hätäpysäytys, avautuva, palautus avaimella
@@ -2172,10 +2171,7 @@ auto: {} (project default)	auto: {} (projektin oletus)
 back-up {}	varasuoja {}
 bayed (open)	rivitetty (avoin)
 below	alhaalla
-black	musta
-blue	sininen
 break off at {}	katkaise kohdasta {}
-brown	ruskea
 changed	muutettu
 closed	suljettu
 coding key	koodausavain
@@ -2194,9 +2190,7 @@ filter fan {} m³/h	suodatintuuletin {} m³/h
 free on the rear	vapaana takana
 frozen	lukittu
 gold	kulta
-green	vihreä
 green-yellow	vihreä-keltainen
-grey	harmaa
 heat exchanger {} W/K	lämmönsiirrin {} W/K
 high	korkea
 implemented	toteutettu
@@ -2214,10 +2208,8 @@ is	on
 is at least	on vähintään
 is at most	on enintään
 is empty	on tyhjä
-is none of	ei ole mikään seuraavista
 is not	ei ole
 is not empty	ei ole tyhjä
-is one of	on jokin seuraavista
 leakage	vuoto
 low	matala
 measuring	mittaus
@@ -2235,7 +2227,6 @@ not routed: {}	ei reititetty: {}
 on the door	ovessa
 on the left	vasemmalla
 on the right	oikealla
-orange	oranssi
 over the door hinge, direct	oven saranan yli, suoraan
 over the door hinge, via cable ducts	oven saranan yli, johtokourujen kautta
 page properties	sivun ominaisuudet
@@ -2243,7 +2234,6 @@ pigtail {} mm	punos {} mm
 pilot	ohjaus
 pink	vaaleanpunainen
 pressure	paine
-red	punainen
 released	vapautettu
 removed	poistettu
 rerouted (frozen route no longer possible)	reititetty uudelleen (lukittu reitti ei ole enää mahdollinen)
@@ -2261,9 +2251,7 @@ turquoise	turkoosi
 used: colour of the wire or core	käytössä: johtimen tai kaapelijohtimen väri
 via cable ducts	johtokourujen kautta
 violet	violetti
-white	valkoinen
 working	työ
-yellow	keltainen
 {} (multi-line)	{} (moninapainen)
 {} (rear)	{} (takana)
 {} (routed)	{} (reititetty)

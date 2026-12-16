@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Elektromagnetisk kontaktorspole MC (JIS)
 Electronic (LSI)	Elektronisk (LSI)
 Elektroplanung project (.epr)	Elektroplanung-projekt (.epr)
-Element	Element
 Embedded document: attached to this page in the PDF export	Integreret dokument: vedhæftet denne side i PDF-eksporten
 Emergency stop NC	Nødstop brydekontakt
 Emergency stop NC, key reset	Nødstop, bryde, frigivelse med nøgle
@@ -2169,10 +2168,7 @@ auto: {} (project default)	auto: {} (projektstandard)
 back-up {}	backup {}
 bayed (open)	sammenbygget (åben)
 below	neden
-black	sort
-blue	blå
 break off at {}	afbræk ved {}
-brown	brun
 changed	ændret
 closed	lukket
 coding key	kodenøgle
@@ -2191,9 +2187,7 @@ filter fan {} m³/h	filterventilator {} m³/h
 free on the rear	ledigt bagtil
 frozen	fastlåst
 gold	guld
-green	grøn
 green-yellow	grøn-gul
-grey	grå
 heat exchanger {} W/K	varmeveksler {} W/K
 high	høj
 implemented	implementeret
@@ -2211,10 +2205,8 @@ is	er
 is at least	er mindst
 is at most	er højst
 is empty	er tom
-is none of	er ingen af
 is not	er ikke
 is not empty	er ikke tom
-is one of	er en af
 leakage	læk
 low	lav
 measuring	måle
@@ -2232,7 +2224,6 @@ not routed: {}	ikke ført: {}
 on the door	på døren
 on the left	til venstre
 on the right	til højre
-orange	orange
 over the door hinge, direct	over dørhængslet, direkte
 over the door hinge, via cable ducts	over dørhængslet, via kabelkanaler
 page properties	sideegenskaber
@@ -2240,7 +2231,6 @@ pigtail {} mm	pigtail {} mm
 pilot	styre
 pink	lyserød
 pressure	tryk
-red	rød
 released	frigivet
 removed	fjernet
 rerouted (frozen route no longer possible)	ført igen (fastlåst føring ikke længere mulig)
@@ -2258,9 +2248,7 @@ turquoise	turkis
 used: colour of the wire or core	brugt: lederens eller kabellederens farve
 via cable ducts	via kabelkanaler
 violet	violet
-white	hvid
 working	arbejds
-yellow	gul
 {} (multi-line)	{} (flerstreget)
 {} (rear)	{} (bag)
 {} (routed)	{} (ført)

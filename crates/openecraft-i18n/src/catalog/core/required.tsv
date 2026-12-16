@@ -412,7 +412,6 @@ Connection scope	Verbindungsbereich	Portée de connexion	Ámbito de conexión
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	Verbindungssymbol auf Seite {} verdrahtet seine Verbindung in einer Schleife: die Symbole der Verbindung geben ihr mehr Drähte, als ihre Geräte brauchen	Le symbole de liaison en page {} câble sa liaison en boucle : les symboles de la liaison lui donnent plus de fils que ses appareils n'en ont besoin	El símbolo de conexión en la página {} cablea su conexión en bucle: los símbolos de la conexión le dan más hilos de los que necesitan sus dispositivos
 Connection symbols	Verbindungssymbole	Symboles de liaison	Símbolos de conexión
 Connection type	Anschlussart	Type de raccordement	Tipo de conexión
-Connection {}	Anschluss {}	Raccordement {}	Conexión {}
 Connection {} has contradicting connection definition points	Verbindung {} hat widersprüchliche Verbindungsdefinitionspunkte	La liaison {} a des points de définition contradictoires	La conexión {} tiene puntos de definición contradictorios
 Connections of the conductors	Verbindungen der Leiter	Connexions des conducteurs	Conexiones de los conductores
 Connector pin-outs and flat cables	Steckerbelegungen und Flachbandkabel	Brochages des connecteurs et câbles plats	Asignación de pines de conectores y cables planos
@@ -670,7 +669,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Spule elektromagnetisches Schütz MC (JIS)	Bobine de contacteur électromagnétique MC (JIS)	Bobina de contactor electromagnético MC (JIS)
 Electronic (LSI)	Elektronisch (LSI)	Électronique (LSI)	Electrónico (LSI)
 Elektroplanung project (.epr)	Elektroplanung-Projekt (.epr)	Projet Elektroplanung (.epr)	Proyecto de Elektroplanung (.epr)
-Element	Element	Élément	Elemento
 Embedded document: attached to this page in the PDF export	Eingebettetes Dokument: im PDF-Export an diese Seite angehängt	Document intégré : joint à cette page dans l'export PDF	Documento incrustado: adjunto a esta página en la exportación PDF
 Emergency light	Notleuchte	Bloc de secours	Luminaria de emergencia
 Emergency stop NC	Not-Halt Öffner	Arrêt d'urgence NF	Parada de emergencia NC
@@ -2228,7 +2226,6 @@ Surge protection where required	Überspannungsschutz, wo gefordert	Protection co
 Surge protective device	Überspannungsschutz	Parafoudre	Protector contra sobretensiones
 Surge suppressor	Überspannungsbegrenzer	Limiteur de surtension	Supresor de sobretensiones
 Swing frame {}	Schwenkrahmen {}	Cadre pivotant {}	Bastidor pivotante {}
-Switch	Schalter	Interrupteur	Interruptor
 Switch, 1-pole (installation)	Ausschalter, einpolig (Installation)	Interrupteur unipolaire (installation)	Interruptor unipolar (instalación)
 Switch-disconnector (single-line)	Lasttrennschalter (einpolig)	Interrupteur-sectionneur (unifilaire)	Interruptor-seccionador (unifilar)
 Switch-disconnector 1-pole	Lasttrennschalter 1-polig	Interrupteur-sectionneur 1 pôle	Interruptor-seccionador 1 polo
@@ -2728,10 +2725,7 @@ back-up {}	Back-up {}	protection d'accompagnement {}	respaldo {}
 bayed (open)	angereiht (offen)	juxtaposé (ouvert)	ensamblado (abierto)
 beige	beige	beige	beige
 below	unten	en bas	abajo
-black	schwarz	noir	negro
-blue	blau	bleu	azul
 break off at {}	ausbrechen bei {}	à casser en {}	romper en {}
-brown	braun	marron	marrón
 built-in, changed	eingebaut, geändert	intégrée, modifiée	integrada, modificada
 by table 101	nach Tabelle 101	selon le tableau 101	según la tabla 101
 changed	geändert	modifié	cambiado
@@ -2755,9 +2749,7 @@ filter fan {} m³/h	Filterlüfter {} m³/h	ventilateur à filtre {} m³/h	ventil
 free on the rear	hinten frei	libre à l'arrière	libre detrás
 frozen	eingefroren	figé	congelado
 gold	gold	or	oro
-green	grün	vert	verde
 green-yellow	grün-gelb	vert-jaune	verde-amarillo
-grey	grau	gris	gris
 heat exchanger {} W/K	Wärmetauscher {} W/K	échangeur thermique {} W/K	intercambiador de calor {} W/K
 hidden ids added to {} devices	Versteckte IDs wurden {} Geräten hinzugefügt	identifiants cachés ajoutés à {} appareils	identificadores ocultos añadidos a {} aparatos
 hidden ids added to {} structure identifiers	Versteckte IDs wurden {} Strukturkennzeichen hinzugefügt	identifiants cachés ajoutés à {} identifiants de structure	identificadores ocultos añadidos a {} identificadores de estructura
@@ -2779,10 +2771,8 @@ is	ist	est	es
 is at least	ist mindestens	est au moins	es al menos
 is at most	ist höchstens	est au plus	es como máximo
 is empty	ist leer	est vide	está vacío
-is none of	ist keines von	n'est aucun de	no es ninguno de
 is not	ist nicht	n'est pas	no es
 is not empty	ist nicht leer	n'est pas vide	no está vacío
-is one of	ist eines von	est l'un de	es uno de
 ivory	elfenbein	ivoire	marfil
 label	Bezeichnung	repère	designación
 leakage	Leck	fuite	fuga
@@ -2809,7 +2799,6 @@ olive	oliv	olive	oliva
 on the door	auf der Tür	sur la porte	en la puerta
 on the left	links	à gauche	a la izquierda
 on the right	rechts	à droite	a la derecha
-orange	orange	orange	naranja
 over the door hinge, direct	über das Türscharnier, direkt	par la charnière de porte, direct	por la bisagra de la puerta, directo
 over the door hinge, via cable ducts	über das Türscharnier, durch Kabelkanäle	par la charnière de porte, via les goulottes	por la bisagra de la puerta, por canaletas
 page properties	Seiteneigenschaften	propriétés de la page	propiedades de la página
@@ -2819,7 +2808,6 @@ pink	rosa	rose	rosa
 pressure	Druck	pression	presión
 project only	nur Projekt	projet seul	solo proyecto
 raised by	herausgerückt um	avancé de	adelantado
-red	rot	rouge	rojo
 released	freigegeben	diffusée	liberada
 removed	entfernt	supprimé	eliminado
 repeated	wiederholt	répété	repetido
@@ -2842,9 +2830,7 @@ via cable ducts	über Kabelkanäle	par les goulottes	por las canaletas
 violet	violett	violet	violeta
 visible	sichtbar	visible	visible
 visible when {}	sichtbar wenn {}	visible si {}	visible si {}
-white	weiß	blanc	blanco
 working	Arbeit	travail	trabajo
-yellow	gelb	jaune	amarillo
 {} % of the module spaces of the distribution are free, {} % are to be kept free	{} % der Teilungseinheiten der Verteilung sind frei, {} % sollen frei bleiben	{} % des modules de la distribution sont libres, {} % doivent rester libres	El {} % de los módulos de la distribución están libres, el {} % debe quedar libre
 {} (at character {})	{} (bei Zeichen {})	{} (au caractère {})	{} (en el carácter {})
 {} (multi-line)	{} (allpolig)	{} (multifilaire)	{} (multifilar)

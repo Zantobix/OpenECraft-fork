@@ -1,1 +1,179 @@
 use super::*;
+
+fn socket() -> (Project, String) {
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    (prj, k)
+}
+
+#[test]
+fn the_parameters_are_variables_of_their_kind() {
+    // Review R49 (Mock R48-1): name, kind and values, default.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let protection = vars.iter().find(|v| v.name == "Degree of protection").unwrap();
+    assert_eq!(protection.kind, VarKind::Choice { at_most: true });
+    assert_eq!(protection.values.len(), 2);
+    let usb = vars.iter().find(|v| v.name == "USB charger").unwrap();
+    assert_eq!(usb.kind, VarKind::Flag);
+    assert!(matches!(vars.iter().find(|v| v.key == "count").unwrap().kind, VarKind::Number { min: 1, max: 4 }));
+    assert!(var_of(&vars, "anzahl").is_some(), "a word of the number names the number");
+    assert_eq!(compares(&usb.kind), vec![Compare::Is]);
+    assert!(compares(&protection.kind).contains(&Compare::Set));
+    assert!(!compares(&VarKind::Choice { at_most: false }).contains(&Compare::Set));
+}
+
+#[test]
+fn a_condition_is_made_of_blocks_and_written_again() {
+    // Review R49 (Mock R48-3): the conditions as building blocks, "or" inside "and" a group.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let when = "{Mounting style} = \"Surface-mounted\" and ({USB charger} or {Number of outlets} >= 2)";
+    let (all, lines) = blocks_of(&vars, when).unwrap();
+    assert!(all);
+    assert_eq!(lines.len(), 2);
+    assert!(matches!(&lines[1], Line::Group(false, bs) if bs.len() == 2));
+    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines, when: String::new(), value: String::new(), title: String::new() };
+    let written = d.written(&vars);
+    assert_eq!(blocks_of(&vars, &written).map(|(a, l)| (a, l.len())), Some((true, 2)));
+    let mut values = fr::domain(&prj, &k);
+    values.insert("Mounting style=Surface-mounted".into(), 1.0);
+    values.insert("Mounting style=Flush-mounted".into(), 0.0);
+    values.insert("USB charger".into(), 1.0);
+    assert!(expr::holds(&written, &values), "{written}");
+    // One of the values, none of them, set, not set.
+    let b = Block { var: "Degree of protection".into(), cmp: Compare::OneOf, values: vec!["IP44 with hinged lid".into(), "IP55 with hinged lid".into()], number: String::new() };
+    let text = block_text(&vars, &b).unwrap();
+    assert_eq!(blocks_of(&vars, &text).unwrap().1, vec![Line::One(b.clone())]);
+    let none = Block { cmp: Compare::NoneOf, ..b.clone() };
+    assert_eq!(blocks_of(&vars, &block_text(&vars, &none).unwrap()).unwrap().1, vec![Line::One(none)]);
+    let set = Block { cmp: Compare::Set, values: Vec::new(), ..b };
+    assert_eq!(blocks_of(&vars, &block_text(&vars, &set).unwrap()).unwrap().1, vec![Line::One(set)]);
+    // What the blocks cannot say is edited as an expression only.
+    assert!(blocks_of(&vars, "{Number of outlets} * 2 > 3").is_none());
+}
+
+#[test]
+fn a_condition_reads_as_a_sentence() {
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    assert_eq!(condition_words(&vars, ""), tr("always"));
+    let s = condition_words(&vars, "not {USB charger}");
+    assert!(s.contains("USB charger") && s.contains(tr("No")), "{s}");
+    let s = condition_words(&vars, "{Degree of protection}");
+    assert!(s.contains(tr("is set")), "{s}");
+}
+
+#[test]
+fn the_most_exact_rule_applies_and_visible_has_a_base_value() {
+    // F-R48.1: the most exact rule that holds wins, of two as exact the upper one.
+    let (prj, k) = socket();
+    let domain = fr::domain(&prj, &k);
+    let rules = vec![Rule::new(pr::COLOR, "{USB charger}", "#111111"), Rule::new(pr::COLOR, "{USB charger} and {Surge protection}", "#222222"), Rule::new(pr::VISIBLE, "", "nein"), Rule::new(pr::VISIBLE, "{USB charger}", "ja")];
+    let mut v = domain.clone();
+    v.insert("USB charger".into(), 1.0);
+    assert_eq!(effect(&rules, pr::COLOR, &v, &domain), Some(0));
+    v.insert("Surge protection".into(), 1.0);
+    assert_eq!(effect(&rules, pr::COLOR, &v, &domain), Some(1));
+    // The rule without a condition on visible is its base value, not a rule of the list.
+    assert_eq!(effect(&rules, pr::VISIBLE, &v, &domain), Some(3));
+    let shown = with_visible_base(&rules, "ja");
+    assert!(!shown.iter().any(|r| r.field == pr::VISIBLE && r.when.is_empty()));
+    assert_eq!(with_visible_base(&shown, "nein")[0], Rule::new(pr::VISIBLE, "", "nein"));
+}
+
+#[test]
+fn the_one_rule_on_visible_is_turned_round() {
+    // Mock R48-4: "base value No, when USB → Yes" is "base value Yes, when not USB → No".
+    let rules = vec![Rule::new(pr::VISIBLE, "", "nein"), Rule::new(pr::VISIBLE, "{USB charger}", "ja")];
+    let turned = turned(&rules).unwrap();
+    assert!(!turned.iter().any(|r| r.field == pr::VISIBLE && r.when.trim().is_empty()), "base value yes: no rule for it");
+    let r = turned.iter().find(|r| r.field == pr::VISIBLE).unwrap();
+    assert_eq!(r.value, "nein");
+    let mut v = Values::new();
+    for usb in [0.0, 1.0] {
+        v.insert("USB charger".into(), usb);
+        let before = expr::holds(&rules[1].when, &v);
+        assert_eq!(expr::holds(&r.when, &v), !before);
+    }
+    assert_eq!(super::turned(&turned).map(|t| t.len()), Some(2), "and back");
+    assert!(super::turned(&[]).is_none());
+}
+
+#[test]
+fn values_are_shown_by_the_kind_of_their_setting() {
+    assert_eq!(colour_name([118, 120, 121]), tr("dark grey"));
+    assert_eq!(value_text(Kind::Colour, "#f5f5f5"), tr("white"));
+    assert_eq!(value_text(Kind::Triple(["W", "H", "D"]), ";;8"), "D 8");
+    assert_eq!(value_text(Kind::Pair, "; -11"), "y −11");
+    assert_eq!(value_text(Kind::Flag, "nein"), tr("No"));
+    assert_eq!(first_value(Kind::Flag, "ja"), "nein");
+    assert!(settings_of(&Target::Body(0), true).iter().any(|s| s.field == pr::REPEAT));
+    assert!(!settings_of(&Target::Body(0), false).iter().any(|s| s.field == pr::REPEAT));
+    assert_eq!(settings_of(&Target::Group("g".into()), false).len(), 1);
+}
+
+#[test]
+fn rules_are_put_in_a_new_order_and_shown_in_the_overview() {
+    // Review R49: dragging puts all rules of a target at once; the overview lists them.
+    let (mut prj, k) = socket();
+    let mut se = SymbolEditor::default();
+    se.doc = Doc::Family(k.clone());
+    let t = Target::Body(2);
+    let a = Rule::new(pr::COLOR, "{USB charger}", "#787878");
+    let b = Rule::new(pr::COLOR, "{Surge protection}", "#a5a5a5");
+    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![a.clone(), b.clone()])).unwrap();
+    assert_eq!(fr::of(&prj, &k, &t), vec![a.clone(), b.clone()]);
+    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![b.clone(), a.clone()])).unwrap();
+    assert_eq!(fr::of(&prj, &k, &t), vec![b, a]);
+    assert!(apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::COLOR, "(", "#000000")])).is_err());
+    assert_eq!(rule_count(&prj, &k, &t), 2);
+    let lines = overview_lines(&prj, &k);
+    let frame: Vec<&OverviewLine> = lines.iter().filter(|l| l.target == t).collect();
+    assert_eq!(frame.len(), 3, "two rules and otherwise");
+    assert!(frame[2].when.is_none());
+    // The base value of the colour is set where the body is.
+    let mut edits = Vec::new();
+    set_base(&prj, &k, &t, pr::COLOR, "#ff0000", &mut edits);
+    for e in edits {
+        apply(&mut prj, &mut se, e).unwrap();
+    }
+    assert_eq!(families::bodies_of(&prj, &k)[2].color, [255, 0, 0]);
+    assert_eq!(base_value(&prj, &k, &t, pr::COLOR, None), "#ff0000");
+}
+
+#[test]
+fn a_body_hidden_by_its_rules_is_grey_and_rules_without_a_layer_are_named() {
+    let (mut prj, k) = socket();
+    let mut se = SymbolEditor::default();
+    se.doc = Doc::Family(k.clone());
+    let t = Target::Body(2);
+    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::VISIBLE, "{USB charger} and {Surge protection}", "nein")])).unwrap();
+    let mut v = fr::domain(&prj, &k);
+    assert!(seen_with(&prj, &k, &t, &v));
+    v.insert("USB charger".into(), 1.0);
+    v.insert("Surge protection".into(), 1.0);
+    assert!(!seen_with(&prj, &k, &t, &v));
+    // Mock R48-8: this rule has no layer in Advanced.
+    let list = without_layer(&prj, &k);
+    assert!(list.iter().any(|(_, x, _, why)| *x == t && why == tr("two parameters with „and“")), "{list:?}");
+}
+
+#[test]
+fn the_level_is_switched_after_its_dialog() {
+    // Mock R48-8: Switch with "discard" deletes the rules without a layer, then the level.
+    let (mut prj, k) = socket();
+    let mut se = SymbolEditor::default();
+    se.doc = Doc::Family(k.clone());
+    se.level = Level::Expert;
+    let t = Target::Body(2);
+    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::VISIBLE, "{USB charger} or {Surge protection}", "nein")])).unwrap();
+    let ctx = egui::Context::default();
+    se.expert.switching = Some((Level::Expert, Level::Advanced));
+    se.expert.drop_rules = true;
+    let mut edits = Vec::new();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| level_dialog(ui.ctx(), &prj, &k, &mut se.expert, &mut edits));
+    out.textures_delta.clear();
+    assert!(se.expert.switching.is_some(), "open until Switch or Cancel");
+    assert!(edits.is_empty());
+}

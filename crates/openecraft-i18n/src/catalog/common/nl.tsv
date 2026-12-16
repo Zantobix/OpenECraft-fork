@@ -194,6 +194,7 @@ Edit	Bewerken
 Editor	Bewerker
 Electrical separation	Elektrische scheiding
 Electro-fluid cross reference	Elektro-fluïdum-kruisverwijzingen
+Element	Element
 Email	E-mail
 Emergency stop	Noodstop
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Leeg: de standaard. Stel andere waarden in waar de editie van de norm waartegen de installatie wordt geverifieerd afwijkt.
@@ -833,9 +834,16 @@ Zs max (Ω)	Zs max (Ω)
 access denied	toegang geweigerd
 always	altijd
 approved	goedgekeurd
+black	zwart
+blue	blauw
 bonded	aangesloten
+brown	bruin
 built-in	ingebouwd
 file or folder not found	bestand of map niet gevonden
+green	groen
+grey	grijs
+is none of	is geen van
+is one of	is een van
 landscape	liggend
 left	naar links
 missing	ontbreekt
@@ -845,9 +853,11 @@ normal	normaal
 not bonded	niet aangesloten
 not connected	niet aangesloten
 open	open
+orange	oranje
 page {}	pagina {}
 pcs	st.
 portrait	staand
+red	rood
 rejected	afgewezen
 right	naar rechts
 saved	opgeslagen
@@ -856,6 +866,8 @@ strip {} mm, {}	strippen {} mm, {}
 the disk is full	de schijf is vol
 the file exists already	het bestand bestaat al
 this is a folder	dit is een map
+white	wit
+yellow	geel
 yes	ja
 {} (copy)	{} (kopie)
 {} ({})	{} ({})

@@ -509,7 +509,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	电磁接触器线圈 MC (JIS)
 Electronic (LSI)	电子式 (LSI)
 Elektroplanung project (.epr)	Elektroplanung 项目 (.epr)
-Element	元素
 Embedded document: attached to this page in the PDF export	嵌入的文档：在 PDF 导出中附加到此页
 Emergency stop NC	急停 常闭触点
 Emergency stop NC, key reset	急停，常闭，钥匙复位
@@ -2090,10 +2089,7 @@ auto: {} (project default)	自动：{}（项目默认值）
 back-up {}	后备 {}
 bayed (open)	并柜（开放）
 below	下方
-black	黑色
-blue	蓝色
 break off at {}	在 {} 处折断
-brown	棕色
 changed	已更改
 closed	已关闭
 coding key	编码键
@@ -2112,9 +2108,7 @@ filter fan {} m³/h	过滤风扇 {} m³/h
 free on the rear	后侧空闲
 frozen	已冻结
 gold	金色
-green	绿色
 green-yellow	绿黄色
-grey	灰色
 heat exchanger {} W/K	换热器 {} W/K
 high	高
 implemented	已实施
@@ -2132,10 +2126,8 @@ is	等于
 is at least	至少为
 is at most	至多为
 is empty	为空
-is none of	不属于
 is not	不等于
 is not empty	不为空
-is one of	属于
 leakage	泄漏
 low	低
 measuring	测量
@@ -2152,7 +2144,6 @@ not routed: {}	未布线：{}
 on the door	在柜门上
 on the left	左侧
 on the right	右侧
-orange	橙色
 over the door hinge, direct	经过门铰链，直接
 over the door hinge, via cable ducts	经过门铰链，经由线槽
 page properties	页属性
@@ -2160,7 +2151,6 @@ pigtail {} mm	屏蔽辫线 {} mm
 pilot	先导
 pink	粉红色
 pressure	压力
-red	红色
 released	已发布
 removed	已移除
 rerouted (frozen route no longer possible)	已重新布线（冻结布线已不可行）
@@ -2178,9 +2168,7 @@ turquoise	青绿色
 used: colour of the wire or core	已用：导线或芯线颜色
 via cable ducts	经由线槽
 violet	紫色
-white	白色
 working	工作
-yellow	黄色
 {} (multi-line)	{}（多线）
 {} (rear)	{}（后侧）
 {} (routed)	{}（已布线）

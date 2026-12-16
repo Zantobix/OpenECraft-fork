@@ -526,7 +526,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Bobină de contactor electromagnetic MC (JIS)
 Electronic (LSI)	Electronic (LSI)
 Elektroplanung project (.epr)	Proiect Elektroplanung (.epr)
-Element	Element
 Embedded document: attached to this page in the PDF export	Document încorporat: atașat acestei pagini în exportul PDF
 Emergency stop NC	Oprire de urgență NÎ
 Emergency stop NC, key reset	Oprire de urgență NÎ, deblocare cu cheie
@@ -2170,10 +2169,7 @@ auto: {} (project default)	auto: {} (implicit proiect)
 back-up {}	protecție de rezervă {}
 bayed (open)	alăturat (deschis)
 below	jos
-black	negru
-blue	albastru
 break off at {}	se rupe la {}
-brown	maro
 changed	modificat
 closed	închis
 coding key	cheie de codificare
@@ -2192,9 +2188,7 @@ filter fan {} m³/h	ventilator cu filtru {} m³/h
 free on the rear	liber în spate
 frozen	fixat
 gold	auriu
-green	verde
 green-yellow	verde-galben
-grey	gri
 heat exchanger {} W/K	schimbător de căldură {} W/K
 high	ridicată
 implemented	implementat
@@ -2212,10 +2206,8 @@ is	este
 is at least	este cel puțin
 is at most	este cel mult
 is empty	este gol
-is none of	nu este niciunul dintre
 is not	nu este
 is not empty	nu este gol
-is one of	este unul dintre
 leakage	scurgere
 low	scăzută
 measuring	măsurare
@@ -2233,7 +2225,6 @@ not routed: {}	nepozat: {}
 on the door	pe ușă
 on the left	la stânga
 on the right	la dreapta
-orange	portocaliu
 over the door hinge, direct	peste balamaua ușii, direct
 over the door hinge, via cable ducts	peste balamaua ușii, prin canale de cablu
 page properties	proprietăți pagină
@@ -2241,7 +2232,6 @@ pigtail {} mm	pigtail {} mm
 pilot	pilotare
 pink	roz
 pressure	presiune
-red	roșu
 released	aprobat
 removed	eliminat
 rerouted (frozen route no longer possible)	repozat (traseul fixat nu mai este posibil)
@@ -2259,9 +2249,7 @@ turquoise	turcoaz
 used: colour of the wire or core	folosit: culoarea firului sau conductorului
 via cable ducts	prin canale de cablu
 violet	violet
-white	alb
 working	lucru
-yellow	galben
 {} (multi-line)	{} (multifilar)
 {} (rear)	{} (spate)
 {} (routed)	{} (pozat)

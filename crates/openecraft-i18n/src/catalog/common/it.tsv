@@ -194,6 +194,7 @@ Edit	Modifica
 Editor	Editor
 Electrical separation	Separazione elettrica
 Electro-fluid cross reference	Riferimenti incrociati elettro-fluidici
+Element	Elemento
 Email	E-mail
 Emergency stop	Arresto di emergenza
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Vuoto: il valore predefinito. Imposta altri valori dove l'edizione della norma secondo cui si verifica l'impianto è diversa.
@@ -834,9 +835,16 @@ Zs max (Ω)	Zs max (Ω)
 access denied	accesso negato
 always	sempre
 approved	approvato
+black	nero
+blue	blu
 bonded	collegato
+brown	marrone
 built-in	integrato
 file or folder not found	file o cartella non trovati
+green	verde
+grey	grigio
+is none of	non è nessuno di
+is one of	è uno di
 landscape	orizzontale
 left	verso sinistra
 missing	mancante
@@ -846,9 +854,11 @@ normal	normale
 not bonded	non collegato
 not connected	non collegato
 open	aperto
+orange	arancione
 page {}	pagina {}
 pcs	pz.
 portrait	verticale
+red	rosso
 rejected	rifiutato
 right	verso destra
 saved	salvato
@@ -857,6 +867,8 @@ strip {} mm, {}	spelare {} mm, {}
 the disk is full	il disco è pieno
 the file exists already	il file esiste già
 this is a folder	è una cartella
+white	bianco
+yellow	giallo
 yes	sì
 {} (copy)	{} (copia)
 {} ({})	{} ({})

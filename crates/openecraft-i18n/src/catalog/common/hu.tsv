@@ -194,6 +194,7 @@ Edit	Szerkesztés
 Editor	Szerkesztő
 Electrical separation	Villamos elválasztás
 Electro-fluid cross reference	Elektro-fluid kereszthivatkozások
+Element	Elem
 Email	E-mail
 Emergency stop	Vészleállítás
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Üres: az alapértelmezés. Adjon meg más értékeket, ahol a szabványnak az a kiadása, amely szerint a létesítményt ellenőrzik, eltér.
@@ -834,9 +835,16 @@ Zs max (Ω)	Zs max. (Ω)
 access denied	hozzáférés megtagadva
 always	mindig
 approved	jóváhagyva
+black	fekete
+blue	kék
 bonded	bekötve
+brown	barna
 built-in	beépített
 file or folder not found	a fájl vagy mappa nem található
+green	zöld
+grey	szürke
+is none of	egyike sem ezeknek
+is one of	ezek egyike
 landscape	fekvő
 left	balra
 missing	hiányzik
@@ -846,9 +854,11 @@ normal	normál
 not bonded	nincs bekötve
 not connected	nincs csatlakoztatva
 open	nyitott
+orange	narancs
 page {}	{}. oldal
 pcs	db
 portrait	álló
+red	piros
 rejected	elutasítva
 right	jobbra
 saved	mentve
@@ -857,6 +867,8 @@ strip {} mm, {}	csupaszítás {} mm, {}
 the disk is full	a lemez megtelt
 the file exists already	a fájl már létezik
 this is a folder	ez egy mappa
+white	fehér
+yellow	sárga
 yes	igen
 {} (copy)	{} (másolat)
 {} ({})	{} ({})
