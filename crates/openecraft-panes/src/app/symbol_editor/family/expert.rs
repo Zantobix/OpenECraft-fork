@@ -736,7 +736,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 ui.label(RichText::new(tr_fmt!("now {}", value_text(s.kind, v))).color(c.on_fg));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let label = if mine.is_empty() { tr("when").to_string() } else { format!("{} {} {}", tr("when"), mine.len(), if open { "▾" } else { "▸" }) };
+                let label = if mine.is_empty() { tr("when").to_string() } else { format!("{} {} {}", tr("when"), mine.len(), if open { "⏷" } else { "▶" }) };
                 let text = RichText::new(label).color(if mine.is_empty() { ui.visuals().weak_text_color() } else { c.when });
                 let button = egui::Button::new(text).stroke(Stroke::new(1.0, if mine.is_empty() { ui.visuals().weak_text_color() } else { c.when })).fill(Color32::TRANSPARENT);
                 let tip = if mine.is_empty() { tr("No rules yet: a click opens the rules of this setting") } else { tr("The rules of this setting: when a condition holds, the setting has the value of the rule") };
@@ -1573,19 +1573,21 @@ fn rule_help(ui: &mut egui::Ui) {
 
 /// The bar "Preview with:" over the drawing area at the level Expert (Mock R48-1, 2, 6): a
 /// choice per parameter, the number with arrows, and below "only a view …", "Show the
-/// unseen pale" and "Back to the defaults". Changes the values of the preview only.
+/// unseen pale" and "Back to the defaults". Changes the values of the preview only; gives
+/// the number of pieces chosen (none: back to the default).
 #[allow(clippy::too_many_arguments)]
-pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: &mut bool) -> Option<u32> {
+pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: &mut bool) -> Option<Option<u32>> {
     let c = cs(ui);
     let now = preview_values(prj, k, os, look, active, chosen.as_ref());
     let mut set: Option<Vec<String>> = None;
     let mut count = None;
+    let mut back = false;
     egui::Frame::new().fill(ui.visuals().faint_bg_color).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Preview with:")).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
             let chip = |ui: &mut egui::Ui, name: &str, value: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
-                let text = RichText::new(format!("{name} {value} ▾")).color(c.param);
+                let text = RichText::new(format!("{name} {value} ⏷")).color(c.param);
                 ui.menu_button(text, |ui| add(ui)).response.on_hover_text(tr("A value of the preview: only a view, nothing changes"));
             };
             for p in preview_parameters(prj, k, os, look) {
@@ -1639,13 +1641,17 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
             ui.label(RichText::new("·").weak());
             if ui.link(RichText::new(tr("Back to the defaults")).small()).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
                 *chosen = None;
+                back = true;
             }
         });
     });
     if let Some(v) = set {
         *chosen = Some((k.to_string(), v));
     }
-    count
+    if back {
+        return Some(None);
+    }
+    count.map(Some)
 }
 
 // ---------------------------------------------------------------- the parameters as variables

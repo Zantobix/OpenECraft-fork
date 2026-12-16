@@ -1081,7 +1081,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     let on = chosen_group.as_deref() == Some(gk.as_str());
                     let r = ui.horizontal(|ui| {
                         let seen = super::expert::seen_with(prj, key, &t, values);
-                        let text = RichText::new(format!("▾ {name}"));
+                        let text = RichText::new(format!("⏷ {name}"));
                         let r = ui.add(egui::Button::selectable(on, if seen { text } else { text.weak() }).truncate());
                         ui.label(RichText::new(tr("Group")).weak());
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, super::expert::rule_count(prj, key, &t)));
@@ -2116,10 +2116,10 @@ pub enum Shown {
     /// marked so (R38.10); the others, the context, marked as taken over when `context`,
     /// else left out (review R37.11, R38.9).
     Canvas { context: bool },
-    /// The drawing area of the level Expert with "Show the unseen pale" (review R49, Mock
-    /// R48-4): every body, those the rules hide with the values pale, so that they can be
-    /// chosen.
-    Faded,
+    /// The drawing area of the level Expert (review R49, Mock R48-2, 4): the base form with
+    /// the values of the preview, the copies per piece too; with `faded` ("Show the unseen
+    /// pale") the bodies the rules hide pale, so that they can be chosen.
+    Expert { faded: bool },
     /// The preview: the device as it is, the copies per piece and the marks of the
     /// preview `p` (what is taken over or changed, the copies, R38.17).
     Preview(Preview),
@@ -2148,11 +2148,10 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
             list.extend(cuts);
             list
         }
-        Shown::Faded => {
+        Shown::Expert { faded } => {
             let back = [128u8, 128, 128];
             let mut list = tinted(bodies, row, chosen, true);
-            for b in &mut list {
-                b.repeat.clear();
+            for b in list.iter_mut().filter(|_| faded) {
                 if !openecraft_parts::bodies::present(b, &values) {
                     b.when.clear();
                     b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);

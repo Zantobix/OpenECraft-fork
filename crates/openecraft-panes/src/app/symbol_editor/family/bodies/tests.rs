@@ -786,3 +786,23 @@ fn a_body_dragged_in_expert_changes_the_rule_on_its_place_in_effect() {
     assert_eq!(b.applied(&v).at, [4.0, 5.0, 6.0]);
     assert_eq!(b.at, [0.0; 3]);
 }
+
+#[test]
+fn the_drawing_area_of_expert_shows_the_pieces_side_by_side_and_the_unseen_pale() {
+    // Review R49.8: "Pieces side by side" seemed to do nothing, the drawing area showed one
+    // piece; at the level Expert it shows the number of the preview with its copies.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    let k = "socket.schuko";
+    se.doc = Doc::Family(k.into());
+    super::super::apply(&mut prj, &mut se, Edit::SideBySide(true)).unwrap();
+    let width = |m: &openecraft_parts::Mesh3d| { let (lo, hi) = m.bounds(); hi[0] - lo[0] };
+    let two = model(&prj, k, ("2", &[]), (&Row::Base, None), Shown::Expert { faded: false }).unwrap();
+    assert!((width(&two) - 160.0).abs() < 0.01, "two frames of 80 mm: {}", width(&two));
+    let one = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Expert { faded: false }).unwrap();
+    assert!((width(&one) - 80.0).abs() < 0.01);
+    // The bodies hidden with these values (the hinged lid without a degree of protection)
+    // are drawn pale with "Show the unseen pale".
+    let pale = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Expert { faded: true }).unwrap();
+    assert!(pale.triangles.len() > one.triangles.len());
+}

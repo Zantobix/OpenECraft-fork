@@ -541,6 +541,10 @@ impl App {
         let (look, active_now) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
         // Expert (review R49, Mock R48-1): the drawing area shows the base form with the
         // values of the bar "Preview with:" over it.
+        let look = match (&se.doc, se.level, se.preview.pieces) {
+            (Doc::Family(k), Level::Expert, Some(n)) if families::count_range(prj, k).is_some() && se.row == Row::Base => n.to_string(),
+            _ => look,
+        };
         let active_now = match (&se.doc, se.level) {
             (Doc::Family(k), Level::Expert) => family::preview_values(prj, k, &os, &look, &active_now, se.preview_values.as_ref()),
             _ => active_now,
@@ -959,7 +963,7 @@ impl App {
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
-                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), if se.level == Level::Expert && se.expert.faded { bodies::Shown::Faded } else { bodies::Shown::Canvas { context: se.canvas.context } }));
+                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), if se.level == Level::Expert { bodies::Shown::Expert { faded: se.expert.faded } } else { bodies::Shown::Canvas { context: se.canvas.context } }));
                         // Only the bodies drawn are picked and snapped to (R36.4).
                         // With the context shown every body drawn is chosen there too (R39.9).
                         let drawn_only = (!se.canvas.context).then_some((&se.row, se.body));
@@ -1471,7 +1475,7 @@ impl App {
                 // without a family a variant or an option as before.
                 // The number of pieces from–to: a property of the family of its own, above
                 // its parameters (concept v2 0.2).
-                if family {
+                if family && se.level != Level::Expert {
                     family::hint_card(ui, se, family::HelpTopic::Layers);
                     if matches!(&se.doc, Doc::Family(k) if families::pieces(prj, k).1 > 1) {
                         family::hint_card(ui, se, family::HelpTopic::Pieces);
@@ -1504,13 +1508,7 @@ impl App {
                             // The pieces of the 3D model side by side (review R35.11), for all
                             // bodies repeated per piece at once; each body's step is in its
                             // properties.
-                            let list = families::bodies_of(prj, k);
-                            let drawn: Vec<&UserSymbol> = [drawings::Drawing::Schematic, drawings::Drawing::Plan].into_iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, w))).collect();
-                            let repeated_2d = |u: &UserSymbol| u.layers.iter().filter(|l| lay::repeat_of(l).0 != lay::Repeat::Once).map(|l| lay::repeat_of(l).1).collect::<Vec<_>>();
-                            let in_2d = drawn.iter().any(|u| !repeated_2d(u).is_empty());
-                            if max > 1 && (list.iter().any(|b| b.stepped()) || in_2d) {
-                                let side_2d = drawn.iter().all(|u| repeated_2d(u).iter().all(|by| (by.x - family::piece_width_2d(u)).abs() < 1e-3 && by.y.abs() < 1e-3));
-                                let mut on = if list.iter().any(|b| b.stepped()) { side_by_side(&list) && side_2d } else { side_2d };
+                            if let Some(mut on) = family::pieces_side_by_side(prj, k) {
                                 if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Each further piece is drawn one piece wide further right, in the schematic symbol, the plan symbol and the 3D model; what grows with the number grows by as much. Switched off, the steps stay as they are and can be set in the properties")).changed() {
                                     edits.push(Edit::SideBySide(on));
                                 }
@@ -1608,6 +1606,21 @@ impl App {
                             se.hit = None;
                         }
                     };
+                    // Expert (review R49, Mock R48-1): the parameters as variables, the one
+                    // overview of the rules, at the bottom the base form with its three
+                    // pictures (a click shows that view).
+                    if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
+                        if ui.button(tr("Overview of the rules")).on_hover_text(tr("All rules of the family in one place, as program text or as a table, with their hints")).clicked() {
+                            se.expert.overview = true;
+                        }
+                        ui.add_space(4.0);
+                        family::expert::parameter_table(ui, prj, &k, se);
+                        ui.add_space(8.0);
+                        ui.separator();
+                        family::expert::base_form_note(ui);
+                        base_card(ui, se);
+                        return;
+                    }
                     // The options as layers, the top one first: a folder per choice (its
                     // values dragged only inside it, R31.4), a yes/no on its own.
                     let mut order: Vec<usize> = Vec::new();
@@ -1951,21 +1964,6 @@ impl App {
                                 edits.push(Edit::MoveTo(k.to_string(), i));
                             }
                         }
-                    }
-                    // Expert (review R49, Mock R48-1): the parameters as variables, the one
-                    // overview of the rules, at the bottom the base form with its three
-                    // pictures (a click shows that view).
-                    if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
-                        family::expert::parameter_table(ui, prj, &k, se);
-                        ui.add_space(6.0);
-                        if icons::text_button(ui, Icon::Help, tr("Overview of the rules")).on_hover_text(tr("All rules of the family in one place, as program text or as a table, with their hints")).clicked() {
-                            se.expert.overview = true;
-                        }
-                        ui.add_space(8.0);
-                        ui.separator();
-                        family::expert::base_form_note(ui);
-                        base_card(ui, se);
-                        return;
                     }
                     // Under all values, which are drawn over it from below to the top
                     // (concept v3 F15).
@@ -2358,8 +2356,7 @@ fn expert_bar(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut
     let SymbolEditor { preview_values, expert, .. } = se;
     // The number of pieces is that of the drawing area too (the variant of the number).
     if let Some(n) = family::expert::preview_bar(ui, prj, &k, os, (look, active), range, preview_values, &mut expert.faded) {
-        se.look = n.to_string();
-        se.preview.pieces = Some(n);
+        se.preview.pieces = n;
     }
 }
 

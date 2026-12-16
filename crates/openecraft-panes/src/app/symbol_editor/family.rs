@@ -381,6 +381,22 @@ pub fn side_by_side(bodies: &[openecraft_parts::bodies::Body]) -> bool {
     stepped.peek().is_some() && stepped.all(openecraft_parts::bodies::Body::side_by_side)
 }
 
+/// The state of the switch "Pieces side by side" of family `k` (review R49.8): none where
+/// nothing is repeated per piece, else whether every body repeated per piece and every
+/// element of a drawing repeated by the number lies one piece further right.
+pub fn pieces_side_by_side(prj: &Project, k: &str) -> Option<bool> {
+    let list = families::bodies_of(prj, k);
+    let drawn: Vec<&UserSymbol> = [Drawing::Schematic, Drawing::Plan].into_iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, w))).collect();
+    let repeated_2d = |u: &UserSymbol| u.layers.iter().filter(|l| lay::repeat_of(l).0 != lay::Repeat::Once).map(|l| lay::repeat_of(l).1).collect::<Vec<_>>();
+    let in_2d = drawn.iter().any(|u| !repeated_2d(u).is_empty());
+    let in_3d = list.iter().any(|b| b.stepped());
+    if families::pieces(prj, k).1 <= 1 || !(in_3d || in_2d) {
+        return None;
+    }
+    let side_2d = drawn.iter().all(|u| repeated_2d(u).iter().all(|by| (by.x - piece_width_2d(u)).abs() < 1e-3 && by.y.abs() < 1e-3));
+    Some(if in_3d { side_by_side(&list) && side_2d } else { side_2d })
+}
+
 /// `bodies` put side by side (`on`) or given back a step of their own: the width of one
 /// piece, so that nothing moves when it is switched off.
 pub fn set_side_by_side(bodies: &mut [openecraft_parts::bodies::Body], on: bool) {
