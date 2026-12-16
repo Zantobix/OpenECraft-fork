@@ -559,7 +559,9 @@ pub fn rules_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
     if changed {
         super::set_bodies(prj, key, list)?;
     }
-    let plan: Vec<(usize, Option<(Vec<String>, [usize; 2])>, Vec<(usize, Vec<String>, [f32; 3])>)> = connections_of(prj, key)
+    type Moves = Vec<(usize, Vec<String>, [f32; 3])>;
+    type Shown = Option<(Vec<String>, [usize; 2])>;
+    let plan: Vec<(usize, Shown, Moves)> = connections_of(prj, key)
         .iter()
         .enumerate()
         .map(|(i, c)| {
