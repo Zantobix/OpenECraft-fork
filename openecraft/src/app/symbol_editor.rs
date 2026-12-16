@@ -1610,6 +1610,7 @@ impl App {
                     // overview of the rules, at the bottom the base form with its three
                     // pictures (a click shows that view).
                     if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
+                        family::expert::layers_note(ui, prj, &k, &mut edits);
                         if ui.button(tr("Overview of the rules")).on_hover_text(tr("All rules of the family in one place, as program text or as a table, with their hints")).clicked() {
                             se.expert.overview = true;
                         }

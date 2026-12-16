@@ -1662,7 +1662,7 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
 pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut SymbolEditor) {
     let vars = variables(prj, k);
     let c = cs(ui);
-    egui::Grid::new(("symed_expert_vars", k)).num_columns(4).spacing([10.0, 5.0]).striped(false).show(ui, |ui| {
+    egui::ScrollArea::horizontal().id_salt(("symed_expert_vars_scroll", k)).show(ui, |ui| egui::Grid::new(("symed_expert_vars", k)).num_columns(4).spacing([6.0, 5.0]).striped(false).show(ui, |ui| {
         for h in [tr("Name"), tr("Kind · values"), tr("Default"), tr("in")] {
             ui.label(RichText::new(h).weak());
         }
@@ -1692,15 +1692,32 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
                 VarKind::Number { min, max } => format!("{min} … {max}"),
             };
             ui.vertical(|ui| {
-                ui.set_min_width(150.0);
+                ui.set_max_width(96.0);
                 ui.label(RichText::new(kind).weak());
                 ui.add(egui::Label::new(values).wrap());
             });
-            ui.label(if v.default.is_empty() { "–".to_string() } else { v.default.clone() });
+            ui.vertical(|ui| {
+                ui.set_max_width(60.0);
+                ui.add(egui::Label::new(if v.default.is_empty() { "–".to_string() } else { v.default.clone() }).wrap());
+            });
             ui.label(RichText::new(format!("{}", used_in(prj, k, v))).color(c.when));
             ui.end_row();
         }
-    });
+    }));
+}
+
+/// A family opened in Expert whose layers of Advanced are no rules yet: how many and the
+/// button that makes them rules (review R49: otherwise Expert showed no rules at all).
+pub fn layers_note(ui: &mut egui::Ui, prj: &Project, k: &str, edits: &mut Vec<Edit>) {
+    let n = becomes_rules(prj, k).len();
+    if n == 0 {
+        return;
+    }
+    note_text(ui, Note::Warn, &tr_fmt!("{} conditions are still layers of Advanced and not shown as rules.", n));
+    if ui.button(tr("Make rules of the layers")).on_hover_text(tr("The conditions and changes of the values of this family become rules: the device stays as it is")).clicked() {
+        edits.push(Edit::LayersToRules);
+    }
+    ui.add_space(4.0);
 }
 
 /// The base form at the bottom of the parameters (Mock R48-1): what it is.
@@ -2247,8 +2264,25 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
 /// R48-6): its settings with their rules (visible, label, place) and its potential.
 pub fn point_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
     let Some(name) = st.point.clone() else { return };
-    let Some(i) = families::connections_of(prj, key).iter().position(|c| c.name == name) else {
-        st.point = None;
+    let conns = families::connections_of(prj, key);
+    let Some(i) = conns.iter().position(|c| c.name == name) else {
+        // A point of the drawing that is no connection of the family (the one point of a
+        // plan symbol): its settings are in the properties, the rules on the connections.
+        let mut open = true;
+        egui::Window::new(RichText::new(tr_fmt!("Connection point {}", name)).strong()).id(egui::Id::unique("symed_point_window")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).order(egui::Order::Foreground).show(ctx, |ui| {
+            ui.label(RichText::new(tr("(double click on the point)")).weak());
+            note_text(ui, Note::Info, &tr("This point of the drawing is no connection of the family: its label and place are in the properties. Rules are put on the connections of the family:"));
+            ui.horizontal_wrapped(|ui| {
+                for c in &conns {
+                    if ui.button(&c.name).clicked() {
+                        st.point = Some(c.name.clone());
+                    }
+                }
+            });
+        });
+        if !open {
+            st.point = None;
+        }
         return;
     };
     let mut open = true;
