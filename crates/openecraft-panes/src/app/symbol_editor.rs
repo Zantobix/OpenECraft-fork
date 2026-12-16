@@ -1579,6 +1579,12 @@ pub fn wall_line(u: &UserSymbol) -> f32 {
     if u.wall_origin { 0.0 } else { -symbols::WALL_SETBACK }
 }
 
+/// Where the wall of plan symbol `u` is drawn while layer `edited` is edited: at the zero
+/// point of that value when it has one of its own (review R48.10), else at `wall_line`.
+pub fn wall_at(u: &UserSymbol, edited: Option<usize>) -> f32 {
+    wall_line(u) + edited.and_then(|i| u.layers.get(i)).and_then(|l| l.origin).map_or(0.0, |o| o.y)
+}
+
 /// What a double click (`double`) on the grey element `picked` asks for (review R39.9): to
 /// change it in the value edited, as the menu's *Change in this option* does.
 pub fn changed_by_double_click(double: bool, picked: Option<&openecraft_core::symbols::layers::Element>) -> Option<(openecraft_core::symbols::layers::Element, bool)> {
@@ -1631,8 +1637,9 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     // The wall of a plan symbol (review R40.1): at its zero point, of an older drawing
     // 4 mm above it; the wall is on the side of the top.
+    // A value with a zero point of its own takes the wall along (review R48.10).
     if se.view == View::Plan && se.canvas.mounting && se.on_wall {
-        let y = wall_line(u);
+        let y = wall_at(u, se.zero_layer);
         let sy = origin.y + y * se.zoom;
         if sy > rect.top() && sy < rect.bottom() {
             let wall = pal.frame.gamma_multiply(0.6);

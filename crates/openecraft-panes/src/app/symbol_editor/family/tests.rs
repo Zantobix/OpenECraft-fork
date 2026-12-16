@@ -1381,3 +1381,15 @@ fn a_value_drawn_in_one_view_has_an_effect_in_every_view() {
     l.prims.push(Prim::Line { a: Default::default(), b: P { x: 1.0, y: 0.0 }, dashed: false });
     assert!(!without_effect(&prj, &doc, None, &keys[1]));
 }
+
+#[test]
+fn the_wall_follows_the_zero_point_of_the_value_edited() {
+    // Review R48.10: a value with a zero point of its own takes the wall along.
+    let mut u = UserSymbol { wall_origin: true, ..Default::default() };
+    u.layers.push(Default::default());
+    u.layers.push(Default::default());
+    u.layers[1].origin = Some(P { x: 2.0, y: -6.0 });
+    assert_eq!(crate::app::symbol_editor::wall_at(&u, None), 0.0);
+    assert_eq!(crate::app::symbol_editor::wall_at(&u, Some(0)), 0.0);
+    assert_eq!(crate::app::symbol_editor::wall_at(&u, Some(1)), -6.0);
+}

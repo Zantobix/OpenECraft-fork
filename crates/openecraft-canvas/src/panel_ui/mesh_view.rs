@@ -6,7 +6,7 @@
 
 use super::gpu3d::{Camera, Frame, Gpu};
 use crate::gestures::MouseAction;
-use super::scene3d::{Scene3d, SceneFace, SceneSide, EQUIPMENT};
+use super::scene3d::{Scene3d, SceneFace, SceneLine, SceneSide, SceneWire, EQUIPMENT};
 use egui::{Color32, Sense};
 use openecraft_core::parts::vec3::{self, cross, dot, norm, sub, Orbit};
 use openecraft_ui::view_cube::{Action, ViewCube};
@@ -60,7 +60,50 @@ fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: &[[u8; 3]]) -> Scene3d {
             });
         }
     }
+    // The edges lightly marked (review R48.8): faces of the same colour at another height
+    // are told apart.
+    for (a, b) in feature_edges(mesh) {
+        s.wires.push(SceneWire { line: SceneLine { a, b, color: EDGE, stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None });
+    }
     s
+}
+
+/// The colour of the edges of a model: a light grey line.
+const EDGE: Color32 = Color32::from_rgb(105, 110, 120);
+
+/// Models with more triangles show no edges (imported ones, drawn smooth).
+const MOST_EDGED: usize = 20_000;
+
+/// The edges of `mesh` where its faces meet at an angle (over about 25 degrees) or that
+/// border on one face only; the edges inside a flat or gently curved surface are left out.
+pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
+    if mesh.triangles.len() > MOST_EDGED {
+        return Vec::new();
+    }
+    let key = |p: [f32; 3]| p.map(|c| (c * 100.0).round() as i64);
+    let mut faces: std::collections::HashMap<([i64; 3], [i64; 3]), (([f32; 3], [f32; 3]), Vec<[f32; 3]>)> = std::collections::HashMap::new();
+    for t in &mesh.triangles {
+        let v = t.map(|i| mesh.vertices[i as usize]);
+        let normal = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
+        if normal.iter().any(|c| c.is_nan()) {
+            continue;
+        }
+        for (a, b) in [(v[0], v[1]), (v[1], v[2]), (v[2], v[0])] {
+            let (ka, kb) = (key(a), key(b));
+            if ka == kb {
+                continue;
+            }
+            let k = if ka < kb { (ka, kb) } else { (kb, ka) };
+            faces.entry(k).or_insert(((a, b), Vec::new())).1.push(normal);
+        }
+    }
+    let mut out: Vec<_> = faces
+        .into_values()
+        .filter(|(_, ns)| ns.len() == 1 || ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9)))
+        .map(|(e, _)| e)
+        .collect();
+    out.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
+    out
 }
 
 /// A camera turned by `yaw` and `pitch` round the middle of `mesh`, at a distance that

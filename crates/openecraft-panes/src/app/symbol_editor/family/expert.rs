@@ -2217,7 +2217,10 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
                         ui.label(RichText::new(tr("why not")).strong());
                         ui.end_row();
                         for (text, _, _, why) in &list {
-                            ui.add_sized([440.0, 0.0], egui::Label::new(text).wrap());
+                            ui.vertical(|ui| {
+                                ui.set_width(440.0);
+                                ui.add(egui::Label::new(text).wrap());
+                            });
                             ui.label(why);
                             ui.end_row();
                         }
