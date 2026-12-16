@@ -394,7 +394,7 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
 
 /// The points of the connections once per piece on the layer of the base form repeated per
 /// piece, the others not (reviews R48.9, R50.3: in 2D as in 3D, each piece a point, named
-/// per piece). A layer per piece is made with the width of what is drawn as its step when
+/// per piece). A layer per piece is made with the width of what is drawn and a gap as its step when
 /// there is none.
 pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     use crate::symbols::layers as lay;
@@ -416,7 +416,7 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
         None => {
             let all: Vec<Prim> = u.prims.iter().chain(u.layers.iter().flat_map(|l| l.prims.iter())).cloned().collect();
             let b = crate::symbols::bounds_of(&all, u.pins.iter().map(|x| x.pos));
-            let width = if b.min.x.is_finite() && b.max.x > b.min.x { ((b.max.x - b.min.x) / 4.0).ceil() * 4.0 } else { 8.0 };
+            let width = if b.min.x.is_finite() && b.max.x > b.min.x { ((b.max.x - b.min.x) / 4.0).ceil() * 4.0 + 4.0 } else { 8.0 };
             match lay::layer_for(&mut u.layers, &[], lay::Repeat::PerPiece, lay::P { x: width, y: 0.0 }) {
                 Some(i) => i,
                 None => return,

@@ -789,6 +789,9 @@ impl App {
                         if !base_like {
                             under.extend(pins_grey.iter().cloned());
                         }
+                        if se.row == Row::Base && se.canvas.context {
+                            under.extend(openecraft_panes::app::symbol_editor::family::pins_per_piece_around(u, layer));
+                        }
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
                         se.count_under.clear();

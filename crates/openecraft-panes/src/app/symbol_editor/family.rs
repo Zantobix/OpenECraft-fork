@@ -775,6 +775,17 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
         .collect()
 }
 
+/// The connection points on the layers of the base form repeated per piece (not `edited`),
+/// drawn once as the context of the base form (review R50.3: a connection once per piece is
+/// seen in 2D too; its copies are in the preview).
+pub fn pins_per_piece_around(u: &UserSymbol, edited: Option<usize>) -> Vec<Prim> {
+    let mut v = UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() };
+    for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != edited && lay::base_like(l) && lay::repeat_of(l).0 == lay::Repeat::PerPiece) {
+        v.pins.extend(l.pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }));
+    }
+    pins_around(&v, Some(0), "", &[])
+}
+
 /// The layers of the number of drawing `u` the base configuration (`variant`, `options`)
 /// does not show, as written, `{count}` not filled in (review R39.17): the context of the
 /// drawing area shows them too, so that what a device of more pieces adds is seen; not the
@@ -4581,6 +4592,8 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             if per_piece(&old) != per_piece(&families::connections_of(prj, k)) {
                 drawings::ensure(prj, k, Drawing::Schematic, &installation::current_drawing_of(Drawing::Schematic))?;
                 drawings::sync(prj, k)?;
+                // The point chosen moved to another list: nothing else is chosen in its place.
+                se.set_selection(Vec::new());
             }
         }
         Edit::OwnLayer(o, v) => {
