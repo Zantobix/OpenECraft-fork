@@ -1363,10 +1363,11 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
             }
             // Review R41.9: all settings of the body taken over (size, place, repeat, its
             // condition …), for every value; folded, so that what the value changes comes first.
+            // Review R51.20: listed below, not folded, as in Expert (without „when“).
             ui.add_space(4.0);
-            egui::CollapsingHeader::new(tr("All settings of the body (for every value)")).id_salt("symed_body_all").show(ui, |ui| {
-                done |= settings(ui, prj, (key, &prefill), b, &values, level);
-            });
+            ui.separator();
+            ui.label(RichText::new(tr("For every value")).strong());
+            done |= settings(ui, prj, (key, &prefill), b, &values, level);
             done
         }
         _ => settings(ui, prj, (key, &prefill), b, &values, level),

@@ -786,7 +786,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                     st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
                 }
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.add_sized([96.0, 18.0], egui::Label::new(&s.title).truncate());
+                    title(ui, &s.title);
                     // The base value with its editor (the text of an element is edited above,
                     // with the element).
                     let now = won.map(|i| rules[i].value.clone()).filter(|v| *v != base);
@@ -804,25 +804,6 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 });
             });
         });
-        if let Some((_, first)) = mine.first() {
-            ui.horizontal(|ui| {
-                ui.add_space(100.0);
-                let more = if mine.len() > 1 { format!("  (+{})", mine.len() - 1) } else { String::new() };
-                let text = format!("{} {} →", tr("when"), condition_words(&vars, &first.when));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if !more.is_empty() {
-                        ui.label(RichText::new(more).weak());
-                    }
-                    value_chip(ui, s.kind, &first.value);
-                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        let r = ui.add(egui::Label::new(RichText::new(text).color(c.when).small()).truncate().sense(Sense::click()));
-                        if r.on_hover_text(tr("A click opens the window of the rules of this setting")).clicked() {
-                            st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
-                        }
-                    });
-                });
-            });
-        }
         if s.field == pr::VISIBLE && editing {
             if let Some(turned) = turned(&rules) {
                 ui.horizontal_wrapped(|ui| {
@@ -838,8 +819,6 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             }
         }
     }
-    ui.add_space(8.0);
-    explanation(ui);
 }
 
 /// The lines of body `i` without rules (review R50.7, A-R50.1): its name, its form and its
@@ -851,17 +830,17 @@ fn body_head(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut 
     let mut changed: Option<openecraft_parts::bodies::Body> = None;
     let id = ui.make_persistent_id(("symed_expert_body_name", i));
     ui.horizontal(|ui| {
-        ui.add_sized([96.0, 18.0], egui::Label::new(tr("Name")).truncate());
+        title(ui, tr("Name"));
         if let Some(name) = text_field(ui, id, &families::translated(&b.name), 150.0) {
             changed = Some(openecraft_parts::bodies::Body { name, ..b.clone() });
         }
     });
     ui.horizontal(|ui| {
-        ui.add_sized([96.0, 18.0], egui::Label::new(tr("Form")).truncate());
+        title(ui, tr("Form"));
         ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak());
     });
     ui.horizontal(|ui| {
-        ui.add_sized([96.0, 18.0], egui::Label::new(tr("Group")).truncate()).on_hover_text(tr("The group it belongs to: the rules of the group hold for it too"));
+        title(ui, tr("Group")).on_hover_text(tr("The group it belongs to: the rules of the group hold for it too"));
         let groups = families::body_groups(prj, key);
         let now = groups.iter().find(|(_, g)| g.key == b.group).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
         let mut pick = b.group.clone();
@@ -884,9 +863,14 @@ fn body_head(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut 
     }
 }
 
-/// The explanation at the bottom of the properties (Mock R48-2, 5).
-pub fn explanation(ui: &mut egui::Ui) {
-    note_text(ui, Note::Info, tr("At the bottom the base value (otherwise). Of the rules whose condition holds the most exact one applies – the one that restricts more parameters –, of two as exact the upper one; the grip changes the order. The parameters (blue-green) read like variables."));
+/// The title of a setting at the left of its line, left aligned (review R51.4), cut where
+/// it is longer.
+fn title(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
+    ui.allocate_ui_with_layout(vec2(96.0, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_min_width(96.0);
+        ui.add(egui::Label::new(text).truncate())
+    })
+    .inner
 }
 
 /// The editor of a value of kind `kind` of setting `field` of `t` (a base value or the
