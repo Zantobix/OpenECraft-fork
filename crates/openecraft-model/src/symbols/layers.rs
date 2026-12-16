@@ -30,6 +30,10 @@ pub struct LayerPin {
     pub label: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub internal: bool,
+    /// On a layer repeated per piece: how far each further piece of it lies (review
+    /// R52.4, the 2D step of its connection); `None`: the step of the layer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step: Option<P>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -966,7 +970,10 @@ pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) ->
         match repeat_of(l) {
             (Repeat::PerPiece, step) => {
                 for k in 0..n {
-                    out.extend(l.pins.iter().map(|x| Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: piece_name(&x.label, k + 1), ..x.clone() })));
+                    out.extend(l.pins.iter().map(|x| {
+                        let step = x.step.unwrap_or(step);
+                        Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: piece_name(&x.label, k + 1), ..x.clone() })
+                    }));
                 }
             }
             _ => out.extend(l.pins.iter().map(Cow::Borrowed)),

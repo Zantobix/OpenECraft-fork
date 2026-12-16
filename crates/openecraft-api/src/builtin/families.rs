@@ -197,6 +197,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("terminals", Kind::Str, tr_const!("How many conductors its terminal takes; empty: as the base family")),
             optional("position", Kind::Int, tr_const!("Place of the connection in the list, 0 the first")),
             optional("per_piece", Kind::Bool, tr_const!("Once for each piece, each the width of a piece further; the name with {n} for the number of the piece (L{n}: L1, L2), else the number put after it")),
+            optional("step_2d", Kind::Str, tr_const!("With per_piece: how far each further piece lies in the drawings, x,y in mm; empty: as far as the drawing repeats per piece")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
     },
@@ -942,6 +943,15 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
 /// The electrical properties of connection `c` given in `a` (concept v2 0.6): what is
 /// given empty is inherited again.
 fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
+    // Review R52.4: the step of a connection per piece in the drawings.
+    if let Some(t) = a.str("step_2d").map(str::trim) {
+        let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        c.step_2d = match n[..] {
+            [] if t.is_empty() => None,
+            [x, y] => Some([x, y]),
+            _ => return Err(tr_fmt!("Not a point x,y: {}", t)),
+        };
+    }
     if let Some(p) = a.str("potential") {
         let p = p.trim();
         if !p.is_empty() && !POTENTIALS.contains(&p) {

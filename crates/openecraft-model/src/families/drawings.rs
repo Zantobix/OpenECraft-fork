@@ -157,7 +157,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
     let own: Vec<Option<Vec<Prim>>> = full.iter().map(|f| f.as_ref().map(|f| without(f, &u.prims))).collect();
     let pins_of: Vec<Vec<crate::symbols::layers::LayerPin>> = defs
         .iter()
-        .map(|d| d.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal }).collect())
+        .map(|d| d.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal, step: None }).collect())
         .collect();
     for (n, v) in vs.iter().enumerate() {
         let (base, prims, pins) = match &own[n] {
@@ -384,7 +384,7 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
                     _ => None,
                 };
                 match layer {
-                    Some(i) => u.layers[i].pins.push(LayerPin { pos, label: c.name.clone(), internal: false }),
+                    Some(i) => u.layers[i].pins.push(LayerPin { pos, label: c.name.clone(), internal: false, step: None }),
                     None => u.pins.push(UserPin { pos, label: c.name.clone(), internal: false }),
                 }
             }
@@ -425,7 +425,13 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     };
     let (go, stay): (Vec<UserPin>, Vec<UserPin>) = std::mem::take(&mut u.pins).into_iter().partition(|x| per_piece(&x.label));
     u.pins = stay;
-    u.layers[at].pins.extend(go.into_iter().map(|x| LayerPin { pos: x.pos, label: x.label, internal: x.internal }));
+    u.layers[at].pins.extend(go.into_iter().map(|x| LayerPin { pos: x.pos, label: x.label, internal: x.internal, step: None }));
+    // Review R52.4: each connection per piece with its own 2D step.
+    for l in u.layers.iter_mut().filter(|l| repeated(l)) {
+        for x in &mut l.pins {
+            x.step = list.iter().find(|c| c.per_piece && c.name == x.label).and_then(|c| c.step_2d).map(|[x, y]| lay::P { x, y });
+        }
+    }
 }
 
 /// The connection points of the drawings of family `key` after its connections changed

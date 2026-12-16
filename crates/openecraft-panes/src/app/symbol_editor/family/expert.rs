@@ -177,6 +177,9 @@ pub struct Var {
     pub name: String,
     /// The name shown (translated where built in).
     pub shown: String,
+    /// A name it had before, still read (decision A-R52: the number was written with the
+    /// name of the parameter, `{Anzahl der Steckdosen}`; now always `count`).
+    pub before: Vec<String>,
     pub kind: VarKind,
     /// The names of its values (of a choice).
     pub values: Vec<String>,
@@ -206,7 +209,11 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
                 families::ParamKind::Bool => if p.default.is_empty() || p.default == "false" { tr("No").to_string() } else { tr("Yes").to_string() },
                 _ => p.default.clone(),
             };
-            Var { key: p.key.clone(), shown: families::translated(&p.name), name: p.name, kind, values, keys, default }
+            // Decision A-R52: the number is `count` in every expression and language.
+            if p.key == families::COUNT_PARAMETER {
+                return Var { key: p.key.clone(), shown: "count".into(), name: "count".into(), before: vec![p.name.clone(), families::translated(&p.name)], kind, values, keys, default };
+            }
+            Var { key: p.key.clone(), shown: families::translated(&p.name), name: p.name, before: Vec::new(), kind, values, keys, default }
         })
         .collect()
 }
@@ -215,7 +222,7 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
 /// words of the number), if any.
 pub fn var_of<'a>(vars: &'a [Var], n: &str) -> Option<&'a Var> {
     let low = n.trim().to_lowercase();
-    vars.iter().find(|v| v.name.to_lowercase() == low || v.shown.to_lowercase() == low).or_else(|| {
+    vars.iter().find(|v| v.name.to_lowercase() == low || v.shown.to_lowercase() == low || v.before.iter().any(|b| b.to_lowercase() == low)).or_else(|| {
         expr::COUNT_WORDS.contains(&low.as_str()).then(|| vars.iter().find(|v| matches!(v.kind, VarKind::Number { .. }))).flatten()
     })
 }
@@ -531,7 +538,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             s(pr::LABEL, tr_const!("Label"), Kind::Text),
             s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::PER_PIECE, tr_const!("Once per piece"), Kind::Flag),
-            s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
+            s(pr::STEP, tr_const!("Step 3D (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(&bodies::POTENTIALS)),
             s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
             s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
@@ -603,7 +610,7 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
                 pr::JOIN => JOINS[match b.join { Join::Union => 0, Join::Difference => 1, Join::Intersection => 2 }].0.to_string(),
                 pr::AXIS => match b.shape { openecraft_parts::bodies::Shape::Cylinder { axis, .. } => format!("{}", axis.min(2)), _ => String::new() },
                 pr::MODE => b.mode().to_string(),
-                pr::STEP => triple(b.step),
+                pr::STEP => (0..3).map(|k| if b.steps[k].trim().is_empty() { fmt(b.step[k]) } else { b.steps[k].trim().to_string() }).collect::<Vec<_>>().join("; "),
                 pr::CUTS => b.cuts.unwrap_or_default().key().to_string(),
                 pr::UNCUT => if b.uncut { "ja" } else { "nein" }.to_string(),
                 _ => String::new(),
@@ -723,10 +730,14 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         Target::Body(i) => families::bodies_of(prj, key).get(*i).cloned(),
         _ => None,
     };
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(heading).strong());
-        ui.label(RichText::new(what).weak());
-    });
+    // Review R52.5: an element of a drawing goes on in the list of its settings, without a
+    // heading of its own.
+    if !heading.is_empty() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(heading).strong());
+            ui.label(RichText::new(what).weak());
+        });
+    }
     // Mock R48-4: which rule hides it in the preview.
     let visible_base = base_value(prj, key, t, pr::VISIBLE, None);
     let hiding = effect(&rules, pr::VISIBLE, values, &domain);
@@ -826,6 +837,15 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 }
             }
         }
+        // Review R52.4: the 2D step of a connection per piece under its 3D step (no rules).
+        if let (pr::STEP, Target::Connection(i)) = (s.field, t) {
+            if families::connections_of(prj, key).get(*i).is_some_and(|c| c.per_piece) {
+                ui.horizontal(|ui| {
+                    ui.add_space(4.0);
+                    bodies::step_2d_row(ui, prj, key, *i, edits);
+                });
+            }
+        }
         if s.field == pr::VISIBLE && editing {
             if let Some(turned) = turned(&rules) {
                 ui.horizontal_wrapped(|ui| {
@@ -919,7 +939,9 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
                     continue;
                 }
                 ui.label(RichText::new(names[k]).weak());
-                if let Some(v) = number_field(ui, id.with(k), &parts[k], 34.0) {
+                // Review R52.3: the step also with names (width, piece …), as in Advanced.
+                let edited = if field == pr::STEP { text_field(ui, id.with(k), &parts[k], 52.0) } else { number_field(ui, id.with(k), &parts[k], 34.0) };
+                if let Some(v) = edited {
                     parts[k] = v;
                     changed = true;
                 }
@@ -1014,8 +1036,18 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
                 }
                 pr::MODE => b.set_mode(value),
                 pr::STEP => {
-                    let p = parts(3);
-                    b.step = std::array::from_fn(|k| p[k].unwrap_or(b.step[k]));
+                    let r = Rule::new("", "", value);
+                    for k in 0..3 {
+                        let t = r.part(k).unwrap_or("").trim().to_string();
+                        match t.replace(',', ".").parse::<f32>() {
+                            Ok(v) => {
+                                b.step[k] = v;
+                                b.steps[k].clear();
+                            }
+                            Err(_) if !t.is_empty() => b.steps[k] = t,
+                            Err(_) => {}
+                        }
+                    }
                 }
                 _ => return,
             }
@@ -2198,7 +2230,12 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
         for v in &vars {
             let row = v.keys.first().map(|x| Row::Option(x.clone()));
             let on = row.as_ref().is_some_and(|r| *r == se.row) || matches!(&se.row, Row::Option(x) if v.keys.contains(x));
+            // Decision A-R52: the name in English, what it stands for translated.
             let r = param_chip(ui, &v.shown);
+            let r = match v.before.last() {
+                Some(what) => r.on_hover_text(what),
+                None => r,
+            };
             let r = r.interact(Sense::click());
             if on {
                 ui.painter().rect_stroke(r.rect.expand(2.0), 2.0, Stroke::new(1.5, ui.visuals().selection.stroke.color), egui::StrokeKind::Outside);

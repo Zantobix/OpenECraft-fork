@@ -173,6 +173,11 @@ pub struct Connection {
     /// a body); `None`: the width of one piece of the device to the right.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub step: Option<[f32; 3]>,
+    /// How far each further piece of it lies in the schematic and the other drawings, x
+    /// and y in mm (review R52.4); `None`: the step of the layer it is drawn on (the width
+    /// of the drawing).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step_2d: Option<[f32; 2]>,
     /// Rules on its settings (review R48, level Expert): `visible`, `label`, `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<openecraft_parts::rules::Rule>,

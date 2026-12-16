@@ -441,9 +441,9 @@ pub fn condition_text(prj: &Project, key: &str, when: &[String]) -> String {
     let os = families::options(prj, key);
     let known = known_names(prj, key);
     let name = |k: &str| -> String {
+        // Decision A-R52: the number is `count` in every language.
         if let Some(n) = k.strip_prefix("count") {
-            let count = families::count_of(prj, key).map_or_else(|| tr("Number").to_string(), |(n, _)| n);
-            return format!("{count} {}", n.trim());
+            return format!("count {}", n.trim());
         }
         // A name that is no value is marked as the check below the field says (R35.7).
         match os.iter().find(|(_, o)| o.key == k) {
@@ -1491,7 +1491,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     // Review R51.12: where each further piece of it lies, as the step of a body.
     if c.per_piece {
         ui.horizontal(|ui| {
-            ui.label(tr("Step (mm)")).on_hover_text(tr("How far each further piece of the connection lies; without a step one piece of the device to the right"));
+            ui.label(tr("Step 3D (mm)")).on_hover_text(tr("How far each further piece of the connection lies; without a step one piece of the device to the right"));
             let piece = openecraft_parts::bodies::piece_size(&families::bodies_of(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
             let mut step = c.step.unwrap_or([piece[0], 0.0, 0.0]);
             let mut changed = false;
@@ -1509,6 +1509,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
                 }
             }
         });
+        step_2d_row(ui, prj, key, i, edits);
     }
     electrical_settings(ui, prj, key, i, edits);
     if own_with {
@@ -1530,6 +1531,41 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
 pub const POTENTIALS: [(&str, &str); 9] = [("", tr_const!("free")), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", tr_const!("Control circuit")), ("data", tr_const!("Data"))];
 
 /// Family `key` with connection `i` of its own list changed by `change`.
+/// The 2D step of connection `i` of family `key` repeated per piece (review R52.4), shown
+/// in Advanced and in Expert (without rules).
+pub fn step_2d_row(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
+    let Some(c) = families::connections_of(prj, key).get(i).cloned() else { return };
+    // Review R52.4: the schematic repeats it per piece with a distance of its own.
+    ui.horizontal(|ui| {
+        ui.label(tr("Step 2D (mm)")).on_hover_text(tr("How far each further piece of the connection lies in the schematic and the other drawings; without a step that of the drawing"));
+        let mut step = c.step_2d.unwrap_or_else(|| drawing_step(prj, key));
+        let mut changed = false;
+        for (k, axis) in ["x", "y"].into_iter().enumerate() {
+            changed |= ui.add(egui::DragValue::new(&mut step[k]).speed(0.5).prefix(format!("{axis} "))).changed();
+        }
+        if changed {
+            if let Some(own) = connection_changed(prj, key, i, |c| c.step_2d = Some(step)) {
+                edits.push(Edit::Family(Box::new(own)));
+            }
+        }
+        if c.step_2d.is_some() && ui.small_button(tr("As the drawing")).on_hover_text(tr("Each further piece as far as the drawing repeats per piece")).clicked() {
+            if let Some(own) = connection_changed(prj, key, i, |c| c.step_2d = None) {
+                edits.push(Edit::Family(Box::new(own)));
+            }
+        }
+    });
+}
+
+/// The step of the schematic of family `key` per piece (its layer repeated per piece),
+/// else 8 mm to the right.
+pub fn drawing_step(prj: &Project, key: &str) -> [f32; 2] {
+    use openecraft_core::families::drawings;
+    use openecraft_core::symbols::layers as lay;
+    drawings::stored(prj, &drawings::drawing_of(prj, key, openecraft_core::families::drawings::Drawing::Schematic))
+        .and_then(|u| u.layers.iter().map(lay::repeat_of).find(|(r, _)| *r == lay::Repeat::PerPiece))
+        .map_or([8.0, 0.0], |(_, p)| [p.x, p.y])
+}
+
 pub fn connection_changed(prj: &Project, key: &str, i: usize, change: impl FnOnce(&mut openecraft_core::model::families::Connection)) -> Option<DeviceFamily> {
     let mut own = families::editable(families::get(prj, key)?);
     let mut list = families::own_connection_list(prj, key);
@@ -1871,19 +1907,18 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         ui.label(kind_text(&Body { repeat: String::new(), grow: String::new(), shift: String::new(), join: Join::Union, ..b.clone() }));
         ui.end_row();
         ui.label(tr("Join")).on_hover_text(tr("How the body is joined to the bodies before it in the list"));
-        // A row of buttons as Repeat (Mock e43, O30).
-        ui.vertical(|ui| {
-            ui.horizontal(|ui| {
-                for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away"))] {
-                    if ui.selectable_value(&mut b.join, j, name).changed() {
-                        changed = true;
-                        if j == Join::Difference && b.cuts.is_none() {
-                            b.cuts = Some(Cuts::All);
-                        }
+        // Review R52.3: a list to choose from, as in Expert.
+        let joins = [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))];
+        let now = joins.iter().find(|(j, _)| *j == b.join).map_or("", |(_, n)| *n);
+        egui::ComboBox::from_id_salt(("symed_join", key)).width(150.0).selected_text(now).show_ui(ui, |ui| {
+            for (j, name) in joins {
+                if ui.selectable_value(&mut b.join, j, name).changed() {
+                    changed = true;
+                    if j == Join::Difference && b.cuts.is_none() {
+                        b.cuts = Some(Cuts::All);
                     }
                 }
-            });
-            changed |= ui.selectable_value(&mut b.join, Join::Intersection, tr("Keep the common part")).changed();
+            }
         });
         ui.end_row();
         // Review R52.6: what a cut cuts, in any order; a body that is never cut.
@@ -1922,9 +1957,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 // the narrow pane Structure.
                 ui.end_row();
                 ui.label(tr("Axis"));
-                ui.horizontal(|ui| {
+                egui::ComboBox::from_id_salt(("symed_axis", key)).width(60.0).selected_text(["x", "y", "z"][(*axis).min(2)]).show_ui(ui, |ui| {
                     for (k, name) in ["x", "y", "z"].into_iter().enumerate() {
-                        changed |= ui.radio_value(axis, k, name).changed();
+                        changed |= ui.selectable_value(axis, k, name).changed();
                     }
                 });
             }
@@ -1994,20 +2029,20 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 (Repeat::Grows, tr("Grows with"), tr("Once, longer by a step for each further piece: a frame around all pieces")),
                 (Repeat::After, tr("After the pieces"), tr("Once, moved on by a step for each piece: beside the pieces")),
             ];
-            for pair in items.chunks(2) {
-                ui.horizontal(|ui| {
-                    for (r, name, tip) in pair {
-                        if ui.selectable_label(how == *r, *name).on_hover_text(*tip).clicked() && how != *r {
-                            // With the other bodies, so that it is put side by side as they are.
-                            let mut list = vec![b.clone()];
-                            list.extend(families::bodies_of(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
-                            apply(&mut list, &BodyOp::Repeat(0, *r), Some(0));
-                            *b = list.remove(0);
-                            changed = true;
-                        }
+            // Review R52.3: a list to choose from, as in Expert.
+            let now = items.iter().find(|(r, ..)| *r == how).map_or("", |(_, n, _)| *n);
+            egui::ComboBox::from_id_salt(("symed_repeat", key)).width(150.0).selected_text(now).show_ui(ui, |ui| {
+                for (r, name, tip) in &items {
+                    if ui.selectable_label(how == *r, *name).on_hover_text(*tip).clicked() && how != *r {
+                        // With the other bodies, so that it is put side by side as they are.
+                        let mut list = vec![b.clone()];
+                        list.extend(families::bodies_of(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
+                        apply(&mut list, &BodyOp::Repeat(0, *r), Some(0));
+                        *b = list.remove(0);
+                        changed = true;
                     }
-                });
-            }
+                }
+            });
             if max <= 1 {
                 ui.add(egui::Label::new(RichText::new(tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies.")).weak().small()).wrap());
             }

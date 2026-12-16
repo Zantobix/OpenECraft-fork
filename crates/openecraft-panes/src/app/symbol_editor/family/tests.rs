@@ -1393,3 +1393,13 @@ fn the_wall_follows_the_zero_point_of_the_value_edited() {
     assert_eq!(crate::app::symbol_editor::wall_at(&u, Some(0)), 0.0);
     assert_eq!(crate::app::symbol_editor::wall_at(&u, Some(1)), -6.0);
 }
+
+#[test]
+fn the_help_says_what_differs_at_the_level_shown() {
+    // Review R52.11: the help said what only another level shows.
+    use crate::app::symbol_editor::Level;
+    assert!(HelpTopic::Conditions.at_level(Level::Advanced).is_some_and(|t| t.contains("Expert")));
+    assert!(HelpTopic::Conditions.at_level(Level::Expert).is_none());
+    assert!(HelpTopic::Layers.at_level(Level::Basic).is_some() && HelpTopic::Layers.at_level(Level::Expert).is_some());
+    assert!(HelpTopic::Keys.at_level(Level::Basic).is_none());
+}

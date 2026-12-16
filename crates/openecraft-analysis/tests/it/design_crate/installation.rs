@@ -1065,7 +1065,7 @@ fn a_variant_with_more_connection_points_is_a_symbol_of_its_own() {
     use openecraft_core::symlib::{UserPin, UserSymbol};
     let mut prj = Project::default();
     let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 8.0), dashed: false };
-    let pin = |x: f32, l: &str| LayerPin { pos: openecraft_core::geom::p(x, 0.0), label: l.into(), internal: false };
+    let pin = |x: f32, l: &str| LayerPin { pos: openecraft_core::geom::p(x, 0.0), label: l.into(), internal: false, step: None };
     // A circuit breaker: one pole, three poles over it.
     prj.symbols.push(UserSymbol {
         key: "user:mcb".into(),

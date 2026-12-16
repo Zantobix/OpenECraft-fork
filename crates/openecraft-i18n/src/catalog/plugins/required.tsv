@@ -1150,6 +1150,7 @@ Not a colour (#RRGGBB): {}	Keine Farbe (#RRGGBB): {}	Pas une couleur (#RRGGBB) :
 Not a corner: {}	Keine Ecke: {}	Pas un coin : {}	No es una esquina: {}
 Not a cross-section: {} (e.g. 1.5 mm²)	Kein Querschnitt: {} (z. B. 1.5 mm²)	Pas une section : {} (p. ex. 1.5 mm²)	No es una sección: {} (p. ej. 1.5 mm²)
 Not a direction: {}	Keine Richtung: {}	Pas une direction : {}	No es una dirección: {}
+Not a point x,y: {}	Kein Punkt x,y: {}	Pas un point x,y : {}	No es un punto x,y: {}
 Not a point: {}	Kein Punkt: {}	Pas un point : {}	No es un punto: {}
 Not a symbol: {}	Kein Symbol: {}	Ce n'est pas un symbole : {}	No es un símbolo: {}
 Not a valid body: {}	Kein gültiger Körper: {}	Corps non valide : {}	Cuerpo no válido: {}
@@ -2084,6 +2085,7 @@ Wires too thin for their protective device and the voltage drop of the cables (I
 With bases: which drawing, schematic or plan	Mit bases: welche Zeichnung, schematic oder plan	Avec bases : quel dessin, schematic ou plan	Con bases: qué dibujo, schematic o plan
 With change_in: how far it is moved then, x,y in mm	Mit change_in: wie weit es dann verschoben wird, x,y in mm	Avec change_in : de combien il est alors déplacé, x,y en mm	Con change_in: cuánto se desplaza entonces, x,y en mm
 With from: build on it (inherit) instead of copying it	Mit from: darauf aufbauen (erben) statt sie zu kopieren	Avec from : s'appuyer dessus (hériter) au lieu de la copier	Con from: basarse en ella (heredar) en lugar de copiarla
+With per_piece: how far each further piece lies in the drawings, x,y in mm; empty: as far as the drawing repeats per piece	Mit per_piece: wie weit jedes weitere Stück in den Zeichnungen liegt, x,y in mm; leer: so weit, wie die Zeichnung je Stück wiederholt	Avec per_piece : distance de chaque pièce suivante dans les dessins, x,y en mm ; vide : autant que le dessin se répète par pièce	Con per_piece: a qué distancia está cada pieza siguiente en los dibujos, x,y en mm; vacío: tanto como el dibujo se repite por pieza
 With pin: where the connection point goes, x,y in mm	Mit pin: wohin der Anschlusspunkt kommt, x,y in mm	Avec pin : où va le point de connexion, x,y en mm	Con pin: adónde va el punto de conexión, x,y en mm
 With property: operator and value in a unit of the property instead of the text, e.g. \"> 2 kW\"	Mit property: Operator und Wert in einer Einheit der Eigenschaft statt des Textes, z. B. \"> 2 kW\"	Avec property : opérateur et valeur dans une unité de la propriété à la place du texte, p. ex. \"> 2 kW\"	Con property: operador y valor en una unidad de la propiedad en lugar del texto, p. ej. \"> 2 kW\"
 With repeat: the offset per piece, x,y in mm	Mit repeat: der Versatz je Stück, x,y in mm	Avec repeat : le décalage par pièce, x,y en mm	Con repeat: el desplazamiento por pieza, x,y en mm

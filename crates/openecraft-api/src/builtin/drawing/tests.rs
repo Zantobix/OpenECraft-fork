@@ -1234,8 +1234,8 @@ fn a_variant_with_connection_points_of_its_own_is_placed_with_them() {
         pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false }],
         layers: vec![
             SymbolLayer { key: "1p".into(), prims: vec![line(0.)], ..Default::default() },
-            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.), line(8.)], pins: vec![LayerPin { pos: p(4., 0.), label: "3".into(), internal: false }, LayerPin { pos: p(8., 0.), label: "5".into(), internal: false }], ..Default::default() },
-            SymbolLayer { key: "aux".into(), role: LayerRole::Option, pins: vec![LayerPin { pos: p(12., 0.), label: "13".into(), internal: false }], ..Default::default() },
+            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.), line(8.)], pins: vec![LayerPin { pos: p(4., 0.), label: "3".into(), internal: false, step: None }, LayerPin { pos: p(8., 0.), label: "5".into(), internal: false, step: None }], ..Default::default() },
+            SymbolLayer { key: "aux".into(), role: LayerRole::Option, pins: vec![LayerPin { pos: p(12., 0.), label: "13".into(), internal: false, step: None }], ..Default::default() },
         ],
         ..Default::default()
     };

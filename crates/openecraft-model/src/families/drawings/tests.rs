@@ -28,3 +28,18 @@ fn a_connection_renamed_at_a_point_is_renamed_in_every_drawing() {
     rename_connection(&mut prj, "t", "L", "2").unwrap();
     assert!(labels(&prj, "t", Drawing::Plan).contains(&"L".to_string()));
 }
+
+#[test]
+fn a_connection_per_piece_repeats_with_its_own_2d_step() {
+    // Review R52.4: the schematic repeats a connection per piece with a distance of its own.
+    use crate::model::families::Connection;
+    use crate::symbols::layers as lay;
+    let mut u = UserSymbol { pins: vec![UserPin { pos: lay::P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }, UserPin { pos: lay::P { x: 2.0, y: 0.0 }, label: "N".into(), internal: false }], ..Default::default() };
+    let list = vec![Connection { name: "L".into(), per_piece: true, step_2d: Some([0.0, -6.0]), ..Default::default() }, Connection { name: "N".into(), per_piece: true, ..Default::default() }];
+    pins_per_piece(&mut u, &list);
+    let pins = lay::pins(&u.layers, "3", &[]);
+    let at = |name: &str| pins.iter().find(|x| x.label == name).map(|x| (x.pos.x, x.pos.y));
+    assert_eq!(at("L3"), Some((0.0, -12.0)), "its own step");
+    let (step, _) = at("N2").zip(at("N1")).map(|(a, b)| (a.0 - b.0, a.1 - b.1)).unwrap();
+    assert!(step > 0.0, "the step of the layer: {step}");
+}

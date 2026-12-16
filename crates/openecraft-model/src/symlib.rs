@@ -64,7 +64,7 @@ pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
     let layers: Vec<SymbolLayer> = def
         .layers
         .iter()
-        .map(|l| SymbolLayer { prims: scale_prims(&l.prims, factor), pins: l.pins.iter().map(|x| symbols::layers::LayerPin { pos: x.pos * factor, ..x.clone() }).collect(), ..l.clone() })
+        .map(|l| SymbolLayer { prims: scale_prims(&l.prims, factor), pins: l.pins.iter().map(|x| symbols::layers::LayerPin { pos: x.pos * factor, step: x.step.map(|s| s * factor), ..x.clone() }).collect(), ..l.clone() })
         .collect();
     let pins: Vec<PinDef> = def.pins.iter().map(|x| PinDef { pos: x.pos * factor, ..x.clone() }).collect();
     SymbolDef { key: intern(key), bounds: bounds_with_layers(&prims, &layers, pins.iter().map(|x| x.pos)), prims, pins, layers, ..def.clone() }

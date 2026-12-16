@@ -2098,7 +2098,7 @@ impl App {
         }
         if se.help {
             let mut open = true;
-            help_window(ctx, &mut open, &mut se.help_topic);
+            help_window(ctx, &mut open, &mut se.help_topic, se.level);
             se.help = open;
         }
         // ------------------------------------------------ apply

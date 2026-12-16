@@ -753,7 +753,7 @@ pub fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut
     let own: Vec<UserPin> = u.layers[i].pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }).collect();
     let common = std::mem::replace(&mut u.pins, own);
     let out = f(u);
-    u.layers[i].pins = std::mem::replace(&mut u.pins, common).into_iter().map(|x| lay::LayerPin { pos: x.pos, label: x.label, internal: x.internal }).collect();
+    u.layers[i].pins = std::mem::replace(&mut u.pins, common).into_iter().map(|x| lay::LayerPin { pos: x.pos, label: x.label, internal: x.internal, step: None }).collect();
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
     std::mem::swap(&mut u.ids, &mut u.layers[i].ids);
     out
@@ -2207,18 +2207,14 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
     let mut to = None;
     egui::Grid::new("symed_element_repeat").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Repeat")).on_hover_text(tr("How the element follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        // Rows of two buttons as in 3D (Mock 46, review R44.18): a wrapped row overlaps the
-        // next line of the grid.
-        ui.vertical(|ui| {
-            let items = [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))];
-            for pair in items.chunks(2) {
-                ui.horizontal(|ui| {
-                    for (r, name) in pair {
-                        if ui.selectable_label(now == *r, *name).clicked() && now != *r {
-                            to = Some((when.clone(), *r, step));
-                        }
-                    }
-                });
+        // Review R52.3: a list to choose from, as in 3D and in Expert.
+        let items = [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))];
+        let shown = items.iter().find(|(r, _)| *r == now).map_or("", |(_, n)| *n);
+        egui::ComboBox::from_id_salt(("symed_element_repeat", layer, k)).width(150.0).selected_text(shown).show_ui(ui, |ui| {
+            for (r, name) in items {
+                if ui.selectable_label(now == r, name).clicked() && now != r {
+                    to = Some((when.clone(), r, step));
+                }
             }
         });
         ui.end_row();
@@ -2516,8 +2512,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
                     if se.level == crate::app::symbol_editor::Level::Expert {
                         let prim = layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned();
-                        ui.separator();
-                        expert::properties(ui, prj, key, &t, (tr("Element"), tr("its settings with rules")), &values, prim.as_ref(), &mut se.expert, edits);
+                        expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &mut se.expert, edits);
                     } else {
                         rules_of_level(ui, prj, key, se.level, &t, &values, edits);
                     }
@@ -3075,6 +3070,22 @@ impl HelpTopic {
         }
     }
 
+    /// What is different at level `level` from the text of the page (review R52.11: the
+    /// help said what only another level shows).
+    pub fn at_level(self, level: crate::app::symbol_editor::Level) -> Option<&'static str> {
+        use crate::app::symbol_editor::Level;
+        match (level, self) {
+            (Level::Basic, HelpTopic::Layers | HelpTopic::Pieces | HelpTopic::Conditions | HelpTopic::Groups) => Some(tr_const!("Basic shows the base form only, without values, repeating, groups and rules; Advanced or Expert at the top right of the ribbon show them.")),
+            (Level::Basic, HelpTopic::Properties) => Some(tr_const!("Basic shows the form, colour, size and place only.")),
+            (Level::Advanced, HelpTopic::Conditions) => Some(tr_const!("In Advanced an element is seen with the value it was drawn with (its layer); a condition of its own and rules with „when“ are set in Expert.")),
+            (Level::Advanced, HelpTopic::Properties) => Some(tr_const!("In Advanced the last line says with which value the element is seen (locked; set in Expert); there is no „when“.")),
+            (Level::Advanced, HelpTopic::Groups) => Some(tr_const!("In Advanced a group is seen with the value it was made with; when it is seen otherwise is set in Expert.")),
+            (Level::Expert, HelpTopic::Layers) => Some(tr_const!("In Expert the values make no layers: every setting has its rules („when“ at its right).")),
+            (Level::Expert, HelpTopic::Properties) => Some(tr_const!("In Expert every setting has „when“ at its right: a click opens the window of its rules.")),
+            _ => None,
+        }
+    }
+
     /// What the numbered marks of the picture show, in the order of their numbers.
     pub fn steps(self) -> [&'static str; 3] {
         match self {
@@ -3289,7 +3300,7 @@ pub fn help_picture(painter: &egui::Painter, rect: egui::Rect, t: HelpTopic, dar
 
 /// The help of the editor (review R43.8): its topics at the left, the one chosen with its
 /// picture at the right; opened at `topic` by the "?" of a pane.
-pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic) {
+pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, level: crate::app::symbol_editor::Level) {
     egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(660.0).order(egui::Order::Foreground).show(ctx, |ui| {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
@@ -3312,6 +3323,10 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic) 
                 ui.label(RichText::new(format!("{} › {} › {}", tr("Help"), tr("Symbol editor"), page)).color(ui.visuals().hyperlink_color));
                 ui.label(RichText::new(tr(topic.title())).strong().size(16.0));
                 ui.add(egui::Label::new(tr(topic.text())).wrap());
+                // Review R52.11: what differs at the level shown.
+                if let Some(t) = topic.at_level(level) {
+                    ui.add(egui::Label::new(RichText::new(format!("{} {}", tr("At this level:"), tr(t))).color(ui.visuals().warn_fg_color)).wrap());
+                }
                 ui.add_space(4.0);
                 let (rect, _) = ui.allocate_exact_size(vec2(440.0, 130.0), Sense::hover());
                 help_picture(ui.painter(), rect, *topic, ui.visuals().dark_mode);
