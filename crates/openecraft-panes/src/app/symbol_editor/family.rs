@@ -4579,6 +4579,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             // Once per piece moves the point to the layer per piece of the schematic (R50.3).
             let per_piece = |l: &[openecraft_core::model::families::Connection]| l.iter().filter(|c| c.per_piece).map(|c| c.name.clone()).collect::<Vec<_>>();
             if per_piece(&old) != per_piece(&families::connections_of(prj, k)) {
+                drawings::ensure(prj, k, Drawing::Schematic, &installation::current_drawing_of(Drawing::Schematic))?;
                 drawings::sync(prj, k)?;
             }
         }

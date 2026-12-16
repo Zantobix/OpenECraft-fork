@@ -200,7 +200,7 @@ fn once_per_piece_set_in_expert_repeats_the_point_in_the_schematic() {
     // Review R50.3: the base value of Once per piece moves the point to the layer per piece.
     use openecraft_core::families::drawings::{self, Drawing};
     let (mut prj, k) = socket();
-    let sym = drawings::ensure(&mut prj, &k, Drawing::Schematic, &openecraft_core::installation::current_drawing_of(Drawing::Schematic)).unwrap();
+    // The copy draws with the schematic of its base until it is set (as in the editor).
     let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Expert, ..Default::default() };
     let mut edits = Vec::new();
     set_base(&prj, &k, &Target::Connection(0), openecraft_parts::rules::PER_PIECE, "ja", &mut edits);
@@ -208,6 +208,7 @@ fn once_per_piece_set_in_expert_repeats_the_point_in_the_schematic() {
     for e in edits {
         apply(&mut prj, &mut se, e).unwrap();
     }
+    let sym = drawings::drawing_of(&prj, &k, Drawing::Schematic);
     let u = drawings::stored(&prj, &sym).unwrap();
     let name = families::connections_of(&prj, &k)[0].name.clone();
     let points = |n: &str| u.pins.iter().map(|x| x.label.clone()).chain(openecraft_core::symbols::layers::pins(&u.layers, n, &[]).iter().map(|x| x.label.clone())).filter(|l| l.starts_with(&name)).count();
