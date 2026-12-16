@@ -884,3 +884,22 @@ fn a_group_is_deleted_and_its_bodies_stay() {
     assert_eq!(list.len(), 2);
     assert!(list.iter().all(|b| b.group.is_empty()));
 }
+
+#[test]
+fn the_zero_point_of_a_value_places_the_model_at_the_wall() {
+    // Review R51.28 (R48.10): with a zero point of its own for a value the model is drawn
+    // from it, so that it moves against the wall.
+    use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
+    let mut prj = Project::default();
+    families::define(&mut prj, openecraft_core::model::families::DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::Exactly), name: "Mounting".into(), values: vec!["surface".into(), "flush".into()], ..Default::default() }).unwrap();
+    families::set_bodies(&mut prj, "t", vec![Body::new(Shape::Box { size: [40.0, 40.0, 20.0] })]).unwrap();
+    let mut f = families::editable(families::get(&prj, "t").unwrap());
+    f.zero_at.push(openecraft_core::model::families::ZeroAt { when: vec![keys[1].clone()], zero: [0.0, 0.0, 15.0] });
+    families::define(&mut prj, f).unwrap();
+    let surface = families::shown_options(&prj, "t", std::slice::from_ref(&keys[0]));
+    let flush = families::shown_options(&prj, "t", std::slice::from_ref(&keys[1]));
+    assert_eq!(shown_zero(&prj, "t", ("", &flush)), [0.0, 0.0, 15.0]);
+    let z = |shown: &[String]| model(&prj, "t", ("", shown), (&Row::Base, None), Shown::Canvas { context: true }).unwrap().bounds().0[2];
+    assert!((z(&surface) - z(&flush) - 15.0).abs() < 1e-3, "{} {}", z(&surface), z(&flush));
+}
