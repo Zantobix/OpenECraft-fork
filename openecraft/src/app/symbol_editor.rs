@@ -855,6 +855,18 @@ impl App {
                         } else {
                             Vec::new()
                         };
+                        // 2D as 3D (review R50.11): what the rules hide with the values of the preview.
+                        se.hidden_2d = if se.level == Level::Expert && layer.is_none() && !u.rules.is_empty() {
+                            let values = u.rules.values(&u.layers, &look, &active_now);
+                            (0..u.prims.len())
+                                .filter(|&i| {
+                                    let r: Vec<_> = u.rules.of(&lay::Element { layer: String::new(), id: String::new(), index: i }).into_iter().cloned().collect();
+                                    !r.is_empty() && lay::ruled(&u.prims[i], &r, &values).is_none()
+                                })
+                                .collect()
+                        } else {
+                            Vec::new()
+                        };
                         let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         // Changed or hidden with a value from that menu: on the layer of the
@@ -1417,7 +1429,7 @@ impl App {
                                 }
                                 (Some(u), _) => match layer_of(u, &row, variant) {
                                     Some(i) => (lay::around(&u.prims, &u.layers, Some(i), variant, options), own_and_changed(u, i)),
-                                    None => (Vec::new(), (lay::prims(&u.prims, &u.layers, variant, options).into_owned(), Vec::new())),
+                                    None => (Vec::new(), (lay::prims_ruled(&u.prims, &u.layers, variant, options, &u.rules).into_owned(), Vec::new())),
                                 },
                                 (None, _) => (Vec::new(), (Vec::new(), Vec::new())),
                             };
@@ -1464,7 +1476,7 @@ impl App {
                                 _ => schematic.as_ref().map(|(u, _)| u),
                             };
                             let Some(u) = u.filter(|u| !(unplaced && blank(u))) else { continue };
-                            let mut all = lay::prims(&u.prims, &u.layers, variant, options).into_owned();
+                            let mut all = lay::prims_ruled(&u.prims, &u.layers, variant, options, &u.rules).into_owned();
                             lay::fill_count(&mut all, variant);
                             let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
                             pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));

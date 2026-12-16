@@ -308,6 +308,9 @@ pub struct SymbolEditor {
     /// The values the preview shows, chosen in its menu (review R40.2): the family they are
     /// of and its values; none: those of the base configuration with the value edited.
     pub preview_values: Option<(String, Vec<String>)>,
+    /// The elements of the base form the rules hide with the values of the preview (review
+    /// R50.11: 2D as 3D, drawn pale with "Show the unseen pale", else not).
+    pub hidden_2d: Vec<usize>,
     /// The elements of the layers of the number in the context of the drawing area (review
     /// R41.4): their place among the elements drawn under, the key of their layer and their
     /// index there.
@@ -355,7 +358,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -1873,7 +1876,17 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // What the value changes of other layers is on its layer, to be chosen, marked as
     // changed (review R38.10).
     let mine = se.changed_from.unwrap_or(u.prims.len()).min(u.prims.len());
-    render::draw_prims(&mut d, &u.prims[..mine], &inst, Ink::Line);
+    if se.hidden_2d.is_empty() {
+        render::draw_prims(&mut d, &u.prims[..mine], &inst, Ink::Line);
+    } else {
+        for (i, q) in u.prims[..mine].iter().enumerate() {
+            match (se.hidden_2d.contains(&i), se.expert.faded) {
+                (false, _) => render::draw_prims(&mut d, std::slice::from_ref(q), &inst, Ink::Line),
+                (true, true) => render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Inherited }, std::slice::from_ref(q), &inst, Ink::Line),
+                (true, false) => {}
+            }
+        }
+    }
     render::draw_prims(&mut marks::PatternDraw { inner: &mut d, mark: marks::Mark::Changed }, &u.prims[mine..], &inst, Ink::Line);
     // What the marks drawn mean, only those used (review R39.3).
     let mut used = Vec::new();

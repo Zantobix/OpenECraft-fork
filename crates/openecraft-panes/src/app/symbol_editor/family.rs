@@ -819,7 +819,7 @@ pub fn thumb(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], &[Prim
 /// Insert center while the device is placed.
 pub fn family_picture(ui: &mut egui::Ui, prj: &Project, family: &str, view: View, variant: &str, options: &[String], size: egui::Vec2) -> Option<egui::Response> {
     let (u, _) = drawing(prj, &Doc::Family(family.to_string()), view)?;
-    let prims = lay::prims(&u.prims, &u.layers, variant, options).into_owned();
+    let prims = lay::prims_ruled(&u.prims, &u.layers, variant, options, &u.rules).into_owned();
     let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
     pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
     Some(thumb_sized(ui, (&[], &prims, &[]), &pins, false, size))
