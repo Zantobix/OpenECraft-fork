@@ -88,15 +88,15 @@ impl Plugin for Simulation {
         }
         add_ctx_commands(reg, CTX_COMMANDS)?;
         let m = self.models.clone();
-        reg.command(
+        reg.command_ctx(
             "simulate",
             tr_const!("Simulates the circuits of the project: plays a scenario or steps on the circuit at rest and returns what the expectations found and the state after the last step (devices with voltage, current and power, potentials, events)"),
             SIMULATE.to_vec(),
-            move |prj, a| simulate(prj, a, &current(&m)),
+            move |c, a| simulate(c.project(), a, &current(&m)),
         );
         let m = self.models.clone();
-        reg.command("list_simulation_devices", tr_const!("Lists the devices of the simulated circuit: what moves them, whether they can be operated by hand, and the values assumed without data"), vec![], move |prj, _| {
-            Ok(devices(&circuit(prj, &current(&m))))
+        reg.command_ctx("list_simulation_devices", tr_const!("Lists the devices of the simulated circuit: what moves them, whether they can be operated by hand, and the values assumed without data"), vec![], move |c, _| {
+            Ok(devices(&circuit(c.project(), &current(&m))))
         });
         let m = self.models.clone();
         reg.check("simulation_scenarios", tr_const!("Simulation scenarios"), move |prj, an| Ok(reports::scenario_issues(prj, &an.netlist, &current(&m))));
@@ -122,7 +122,7 @@ impl Simulation {
         let m = self.models.clone();
         reg.exporter_with("simulation_svg", tr_const!("Simulation: page in the simulated state (SVG)"), "svg", false, with(PAGE), move |prj, an, a| {
             let name = a.req("page");
-            let page = openecraft_core::page_select::find_page(prj, name)?.ok_or_else(|| tr_fmt!("No page named {}", name))?;
+            let page = openecraft_core::page_select::find_page(prj, name)?.ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No page named {}", name)))?;
             let (run, _) = recorded(prj, an, a, &current(&m))?;
             Ok(Export::Text(snapshot::page_svg(&run, prj, an, page)))
         });
@@ -153,7 +153,7 @@ fn changed(rec: Recorder) -> Recorder {
 /// The steps the parameters ask for: a scenario of the project or steps as text.
 fn steps_of(prj: &Project, a: &Args) -> Result<Vec<Step>, String> {
     Ok(match (a.str("scenario"), a.str("steps")) {
-        (Some(name), _) => prj.simulation.scenario(name).ok_or_else(|| tr_fmt!("No scenario named {}", name))?.steps.clone(),
+        (Some(name), _) => prj.simulation.scenario(name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No scenario named {}", name)))?.steps.clone(),
         (None, Some(text)) => scenario::parse(text)?,
         (None, None) => Vec::new(),
     })
@@ -259,7 +259,7 @@ fn set_motion(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let list = &mut prj.simulation.motions;
     let new = a.str("new_name").map(str::trim).filter(|n| !n.is_empty() && *n != name);
     if let Some(new) = new.filter(|new| list.iter().any(|m| m.name == *new)) {
-        return Err(tr_fmt!("A motion named {} already exists", new));
+        return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("A motion named {} already exists", new)));
     }
     let i = list.iter().position(|m| m.name == name).unwrap_or_else(|| {
         list.push(Motion { name: name.into(), ..Default::default() });
@@ -289,7 +289,7 @@ fn set_motion(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn delete_motion(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let name = a.req("name");
     let list = &mut prj.simulation.motions;
-    let i = list.iter().position(|m| m.name == name).ok_or_else(|| tr_fmt!("No motion named {}", name))?;
+    let i = list.iter().position(|m| m.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No motion named {}", name)))?;
     list.remove(i);
     Ok(json!({ "deleted": name }))
 }
@@ -355,7 +355,7 @@ fn set_scenario(prj: &mut Project, a: &Args) -> Result<Value, String> {
     }
     if let Some(new) = a.str("new_name").map(str::trim).filter(|n| !n.is_empty() && *n != name) {
         if list.iter().any(|s| s.name == new) {
-            return Err(tr_fmt!("A scenario named {} already exists", new));
+            return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("A scenario named {} already exists", new)));
         }
         list[i].name = new.into();
     }
@@ -365,7 +365,7 @@ fn set_scenario(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn delete_scenario(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let name = a.req("name");
     let list = &mut prj.simulation.scenarios;
-    let i = list.iter().position(|s| s.name == name).ok_or_else(|| tr_fmt!("No scenario named {}", name))?;
+    let i = list.iter().position(|s| s.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No scenario named {}", name)))?;
     list.remove(i);
     Ok(json!({ "deleted": name }))
 }
@@ -375,7 +375,7 @@ pub fn circuit(prj: &Project, models: &[Model]) -> Circuit {
     Circuit::build_with(prj, &Netlist::build(prj, true), models)
 }
 
-fn simulate(prj: &mut Project, a: &Args, models: &[Model]) -> Result<Value, String> {
+fn simulate(prj: &Project, a: &Args, models: &[Model]) -> Result<Value, String> {
     let steps = steps_of(prj, a)?;
     let outcome = scenario::play(circuit(prj, models), &steps);
     Ok(json!({ "passed": outcome.passed(), "steps": steps_json(&steps, &outcome.steps), "state": state_json(&outcome.run) }))
@@ -490,6 +490,16 @@ pub fn state_json(run: &Run) -> Value {
     }
     if !run.trips().is_empty() {
         state["trips"] = run.trips().iter().map(|t| json!({ "time": round(t.time), "device": c.devices[t.device].tag, "current": round(t.current) })).collect();
+    }
+    if !run.shorts().is_empty() {
+        let short = |s: &openecraft_core::simulation::Short| {
+            let mut v = json!({ "time": round(s.time), "between": [c.nodes[s.nodes.0].name, c.nodes[s.nodes.1].name], "through": s.through(c), "present": run.shorted().iter().any(|o| o.key() == s.key()) });
+            if let Some(e) = s.source {
+                v["source"] = c.elements[e].tag.clone().into();
+            }
+            v
+        };
+        state["shorts"] = run.shorts().iter().map(short).collect();
     }
     state
 }

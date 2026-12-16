@@ -37,7 +37,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "set_setting",
-        help: tr_const!("Sets a setting for the project; the project level wins over user, workstation and company"),
+        help: tr_const!("Sets a setting for the project; the project level wins over user, workstation and company (settings of this computer such as project.reopen_last_project excepted)"),
         params: &[
             param("key", Kind::Str, tr_const!("Key of the setting, e.g. project.warn_moved or warn_moved")),
             param("value", Kind::Str, tr_const!("The value; empty removes the project's value")),
@@ -72,7 +72,7 @@ fn list(prj: &Project, a: &Args) -> Result<Value, String> {
 }
 
 fn get(prj: &Project, key: &str) -> Result<Value, String> {
-    let d = settings::def(key).ok_or_else(|| openecraft_i18n::tr_fmt!("Unknown setting: {}", key))?;
+    let d = settings::def(key).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, openecraft_i18n::tr_fmt!("Unknown setting: {}", key)))?;
     let mut v = shown(prj, &d.key);
     v["levels"] = settings::at_levels(prj, &d.key).into_iter().map(|(l, v)| (l.key().to_string(), json!(v))).collect::<serde_json::Map<_, _>>().into();
     Ok(v)

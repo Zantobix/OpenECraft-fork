@@ -145,7 +145,7 @@ fn view(prj: &Project, k: u64, of_enclosure: &[u64], keys: &BTreeSet<&str>) -> P
         .iter()
         .map(|p| {
             let symbols = p.symbols.iter().map(|s| crate::model::SymbolInst { pos: Default::default(), rot: 0, mirror: false, size: None, label_place: None, xref_place: None, ..s.clone() }).collect();
-            crate::model::Page { kind: p.kind, symbols, ..Default::default() }
+            crate::model::Page { kind: p.kind, type_key: p.type_key.clone(), symbols, ..Default::default() }
         })
         .collect();
     v.next_id = 0; // nothing the router reads, and every new object raises it
@@ -190,6 +190,9 @@ impl RouteQueries {
             at.entry(UNPLACED).or_default();
         }
         let lang = openecraft_i18n::lang().code().to_string();
+        // A component that is gone takes its input and the results read from it along.
+        let gone: Vec<u64> = self.wires.keys().filter(|k| !at.contains_key(*k)).copied().collect();
+        self.db.remove_inputs("component", &gone);
         self.owner.clear();
         self.wires.clear();
         for (&k, list) in &at {
@@ -277,3 +280,6 @@ impl RouteQueries {
         *self.db.get(&LENGTH, (k, key.to_string())).ok()?
     }
 }
+
+#[cfg(test)]
+mod tests;

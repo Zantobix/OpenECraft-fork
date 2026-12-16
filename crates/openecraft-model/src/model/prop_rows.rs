@@ -76,6 +76,14 @@ impl PropRows {
         })
     }
 
+    /// The rows of a property with a value this version understands: object, index and value.
+    pub fn of_prop(&self, prop: PropId) -> impl Iterator<Item = (ObjectId, u16, &PropValue)> {
+        self.rows.iter().filter(move |(k, _)| k.1 == prop).filter_map(|(k, c)| match c {
+            Cell::Value(v) => Some((k.0, k.2, v)),
+            Cell::Raw(_) => None,
+        })
+    }
+
     pub fn has_object(&self, object: ObjectId) -> bool {
         self.rows.range(object_range(object)).next().is_some()
     }
@@ -104,6 +112,14 @@ impl PropRows {
     /// property), that this version cannot decode, or that have no key at all.
     pub fn unknown(&self, known: impl Fn(PropId) -> bool) -> usize {
         self.stray.len() + self.rows.iter().filter(|(k, c)| matches!(c, Cell::Raw(_)) || !known(k.1)).count()
+    }
+
+    /// Removes the rows [`PropRows::unknown`] counts. Returns how many.
+    pub fn remove_unknown(&mut self, known: impl Fn(PropId) -> bool) -> usize {
+        let before = self.len();
+        self.stray.clear();
+        self.rows.retain(|k, c| !matches!(c, Cell::Raw(_)) && known(k.1));
+        before - self.len()
     }
 
     /// Removes the rows of objects `live` does not hold, except those of properties

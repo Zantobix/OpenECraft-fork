@@ -1,4 +1,9 @@
 use super::*;
+use crate::session::Session;
+use openecraft_core::macros::{self, Macro};
+use openecraft_core::parts::Part;
+use openecraft_core::properties::{AcceptProperties, PropDef};
+use openecraft_core::symlib::ema;
 // uses of the module
 
 fn list_frame(ctx: &egui::Context, offset: f32, count: usize) -> (Vec<(usize, egui::Id, f32)>, f32) {
@@ -64,18 +69,18 @@ fn app() -> App {
 fn every_variant_and_preset_of_a_family_is_placed_and_stays_shown() {
     // R30.5: the fourth variant chosen, the family vanished from the Insert center.
     let mut app = app();
-    app.insert_entry(Entry::Family("socket.schuko".into()));
+    app.insert_entry(&egui::Context::default(), Entry::Family("socket.schuko".into()));
     for v in ["1", "2", "3", "4", "1"] {
         let c = app.family_being_placed().cloned().unwrap_or_else(|| panic!("before variant {v}"));
-        app.arm_family(openecraft_core::model::families::FamilyChoice { variant: v.into(), ..c });
+        app.arm_family(&egui::Context::default(), openecraft_core::model::families::FamilyChoice { variant: v.into(), ..c });
         let now = app.family_being_placed().unwrap_or_else(|| panic!("variant {v} not shown"));
         assert_eq!(now.variant, v);
     }
     // With options, and from a preset.
     let c = app.family_being_placed().cloned().unwrap();
-    app.arm_family(openecraft_core::model::families::FamilyChoice { variant: "4".into(), options: vec!["ip55".into(), "usb".into(), "surface".into()], ..c });
+    app.arm_family(&egui::Context::default(), openecraft_core::model::families::FamilyChoice { variant: "4".into(), options: vec!["ip55".into(), "usb".into(), "surface".into()], ..c });
     assert_eq!(app.editor.place_part.as_deref(), Some("GEN.SOCKET-F-IP55-LID-USB-4X-AP"));
-    app.insert_entry(Entry::Preset("socket.schuko".into(), "outdoor".into()));
+    app.insert_entry(&egui::Context::default(), Entry::Preset("socket.schuko".into(), "outdoor".into()));
     let c = app.family_being_placed().unwrap();
     assert_eq!(c.options, ["ip55", "surface"]);
 }
@@ -87,4 +92,191 @@ fn a_family_in_the_list_shows_its_parameters_under_its_name() {
     assert_eq!(about, openecraft_core::families::summary(&app.session.prj, "socket.schuko"));
     // The parameters, not the names of the old variants.
     assert!(about.contains(" · ") && about.contains("1–4") && !about.contains("Double"), "{about}");
+}
+
+fn project(session: &Session) -> Project {
+    Project::clone(&session.prj)
+}
+
+/// Runs `f`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
+fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
+    let before = project(session);
+    let rev = session.history.rev;
+    let r = f(session);
+    let after = project(session);
+    assert_ne!(after, before, "the step changed the project");
+    assert_eq!(session.history.rev, rev + 1, "one undo step");
+    session.undo();
+    assert_eq!(project(session), before);
+    session.redo();
+    assert_eq!(project(session), after);
+    r
+}
+
+/// Runs `f` and checks that it changed nothing and wrote no undo step.
+fn no_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
+    let (before, rev) = (project(session), session.history.rev);
+    let r = f(session);
+    assert_eq!(project(session), before);
+    assert_eq!(session.history.rev, rev);
+    r
+}
+
+fn session() -> Session {
+    Session::new(openecraft_core::sample::demo_project(), None)
+}
+
+fn session_with(setting: AcceptProperties) -> Session {
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.accept_properties_from_macros = setting;
+    Session::new(prj, None)
+}
+
+fn page_macro(session: &Session) -> Macro {
+    let mut m = macros::from_page(&session.prj.pages[2], "Control circuit");
+    m.category = "Tests".into();
+    m
+}
+
+fn window_macro(session: &Session) -> Macro {
+    let page = &session.prj.pages[1];
+    let sel = page.symbols.iter().filter(|s| s.tag == "-K1").map(|s| s.id).collect();
+    macros::from_selection(page, &sel, "Contactor")
+}
+
+/// A macro that brings a property definition the demo project does not have.
+fn with_definition(mut m: Macro) -> Macro {
+    m.properties.push(PropDef { key: "user.colour_code".into(), name: "Colour code".into(), ..Default::default() });
+    m
+}
+
+fn definitions(session: &Session) -> usize {
+    session.prj.property_db.properties.iter().filter(|d| d.key == "user.colour_code").count()
+}
+
+/// A part with one representation whose symbol the project does not have.
+fn card() -> (Part, Vec<ema::Variant>) {
+    let source = r#"<EplanPxfRoot Name="Card" Type="WindowMacro"><MacroVariant MacroFuncType="1" VariantId="0" ReferencePoint="0/0/0">
+        <ESymLib ID="0" Name="SPECIAL"/><O4><O26>
+        <O17 A1261="0" A1262="13" A1263="0" A1381="300" A1382="3" A1383="7" A185="GND"><S61x183 A1061="1"/><S40x1201 A762="8/0"/></O17>
+        <O17 A1261="0" A1262="13" A1263="0" A1381="300" A1382="1" A1383="2" A185="1"><S61x183 A1061="1"/><P11 P20405="BOOL" P20407="Channel 1"/></O17>
+        </O26></O4></MacroVariant></EplanPxfRoot>"#;
+    let variants = ema::decode(source).unwrap();
+    let part = Part { number: "Card".into(), eplan_variants: variants.iter().map(|v| serde_json::json!(v).into()).collect(), ..Default::default() };
+    (part, ema::decode(source).unwrap())
+}
+
+#[test]
+fn drawing_the_pane_writes_nothing() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let s = session();
+    let (m, w) = (page_macro(&s), with_definition(window_macro(&s)));
+    app.macro_lib.macros.extend([m, w]);
+    let mut prj = project(&s);
+    prj.parts.push(card().0);
+    app.replace_project(prj, None);
+    app.insert_center.variant_part = Some("Card".into());
+    let (before, rev) = (project(&app.session), app.session.history.rev);
+    for _ in 0..2 {
+        ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600., 900.))), ..Default::default() }, |ui| app.insert_center_pane(ui)).drop_without_applying_deltas();
+        app.session.commit(true);
+    }
+    assert_eq!(app.session.history.rev, rev);
+    assert_eq!(project(&app.session), before);
+}
+
+#[test]
+fn a_page_macro_is_one_step_and_a_new_page() {
+    let mut s = session();
+    let (m, pages) = (page_macro(&s), s.prj.pages.len());
+    let done = one_step(&mut s, |s| insert_center_step(s, Step::Macro(1, m, BTreeMap::new()))).unwrap();
+    assert!(matches!(done, Done::Page(2)));
+    assert_eq!(s.prj.pages.len(), pages + 1);
+}
+
+#[test]
+fn a_macro_takes_its_definitions_over_as_the_project_says() {
+    let m = with_definition(window_macro(&session()));
+    let run = |s: &mut Session| insert_center_step(s, Step::Macro(1, m.clone(), BTreeMap::new()));
+    let mut s = session_with(AcceptProperties::Never);
+    assert!(matches!(no_step(&mut s, run), Ok(Done::Window)));
+    assert_eq!(definitions(&s), 0);
+    let mut s = session_with(AcceptProperties::Ask);
+    let Ok(Done::Missing(missing)) = no_step(&mut s, run) else { panic!("asks first") };
+    assert_eq!(missing.len(), 1);
+    assert_eq!(definitions(&s), 0);
+    let mut s = session_with(AcceptProperties::Always);
+    assert!(matches!(one_step(&mut s, run), Ok(Done::Window)));
+    assert_eq!(definitions(&s), 1);
+    // A page macro with definitions: the definitions and the page are one step.
+    let mut s = session_with(AcceptProperties::Always);
+    let m = with_definition(page_macro(&s));
+    let done = one_step(&mut s, |s| insert_center_step(s, Step::Macro(0, m, BTreeMap::new()))).unwrap();
+    assert!(matches!(done, Done::Page(1)));
+    assert_eq!(definitions(&s), 1);
+}
+
+#[test]
+fn a_page_macro_after_the_question_is_one_step_and_a_window_macro_is_refused() {
+    let mut s = session();
+    let m = page_macro(&s);
+    let values = BTreeMap::from([("NAME".to_string(), "pump".to_string())]);
+    let done = one_step(&mut s, |s| insert_center_step(s, Step::InsertPage(0, m, values, false))).unwrap();
+    assert!(matches!(done, Done::Page(1)));
+    let window = window_macro(&s);
+    let error = no_step(&mut s, |s| insert_center_step(s, Step::InsertPage(0, window.clone(), BTreeMap::new(), true)));
+    assert_eq!(error.err(), Some(tr_fmt!("The macro {} is not a page macro", "Contactor")));
+}
+
+#[test]
+fn the_symbols_of_a_part_come_in_as_one_step_and_only_once() {
+    let mut s = session();
+    let (part, variants) = card();
+    let key = variants[0].symbol.key.clone();
+    assert!(s.prj.symbol(&key).is_none());
+    one_step(&mut s, |s| insert_center_step(s, Step::Install(variants))).unwrap();
+    assert!(s.prj.symbol(&key).is_some());
+    let (_, again) = card();
+    no_step(&mut s, |s| insert_center_step(s, Step::Install(again))).unwrap();
+
+    let mut s = session();
+    let Ok(Done::Symbol(Some((symbol, pins)))) = one_step(&mut s, |s| insert_center_step(s, Step::PartSymbol(Box::new(part.clone()), None))) else { panic!("the symbol of the part") };
+    assert_eq!(symbol, key);
+    assert_eq!(pins, ["GND", "1"]);
+    let Ok(Done::Symbol(Some((again, _)))) = no_step(&mut s, |s| insert_center_step(s, Step::PartSymbol(Box::new(part), None))) else { panic!("the symbol is there") };
+    assert_eq!(again, key);
+    let none = no_step(&mut s, |s| insert_center_step(s, Step::PartSymbol(Box::default(), None)));
+    assert!(matches!(none, Ok(Done::Symbol(None))));
+}
+
+#[test]
+fn taking_the_definitions_over_after_the_question_is_one_step_with_the_page() {
+    // The default setting asks, the click changes nothing; the answer yes is one step with the page.
+    let mut s = session_with(AcceptProperties::Ask);
+    let m = with_definition(page_macro(&s));
+    assert!(matches!(no_step(&mut s, |s| insert_center_step(s, Step::Macro(0, m.clone(), BTreeMap::new()))), Ok(Done::Missing(_))));
+    let done = one_step(&mut s, |s| insert_center_step(s, Step::InsertPage(0, m.clone(), BTreeMap::new(), true))).unwrap();
+    assert!(matches!(done, Done::Page(1)));
+    assert_eq!(definitions(&s), 1);
+    // The answer no leaves them out.
+    let mut s = session_with(AcceptProperties::Ask);
+    one_step(&mut s, |s| insert_center_step(s, Step::InsertPage(0, m, BTreeMap::new(), false))).unwrap();
+    assert_eq!(definitions(&s), 0);
+    // A window macro: the definitions alone are one step.
+    let mut s = session_with(AcceptProperties::Ask);
+    let w = with_definition(window_macro(&s));
+    one_step(&mut s, |s| insert_center_step(s, Step::TakeProperties(w))).unwrap();
+    assert_eq!(definitions(&s), 1);
+}
+
+#[test]
+fn a_part_whose_symbol_the_project_has_needs_no_step() {
+    let (part, variants) = card();
+    let mut s = session();
+    assert_eq!(ema::part_symbol_ready(&s.prj, &part, None), ema::Ready::NeedsInstall);
+    assert_eq!(ema::part_symbol_ready(&s.prj, &Part::default(), None), ema::Ready::Symbol(None));
+    let Ok(Done::Symbol(Some(found))) = one_step(&mut s, |s| insert_center_step(s, Step::PartSymbol(Box::new(part.clone()), None))) else { panic!("installed") };
+    assert_eq!(ema::part_symbol_ready(&s.prj, &part, None), ema::Ready::Symbol(Some(found)));
+    drop(variants);
 }

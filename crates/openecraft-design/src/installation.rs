@@ -879,7 +879,7 @@ fn behind(prj: &Project, nl: &Netlist, c: &electrical::Circuit) -> (Vec<String>,
         }
         nets.insert(n);
         for pr in &net.pins {
-            let Some(pg) = prj.pages.get(pr.page).filter(|pg| pg.kind == PageKind::Schematic) else { continue };
+            let Some(pg) = prj.pages.get(pr.page).filter(|pg| prj.analysed(pg)) else { continue };
             let Some(s) = pg.symbols.get(pr.sym) else { continue };
             if s.tag.is_empty() || s.tag == c.device {
                 continue;
@@ -889,12 +889,8 @@ fn behind(prj: &Project, nl: &Netlist, c: &electrical::Circuit) -> (Vec<String>,
             if crate::sizing::is_protective(&s.sym) {
                 continue;
             }
-            let through: Vec<usize> = if crate::sizing::passes_current(prj, s) {
-                crate::sizing::designation_number(s, pr.pin)
-                    .map(|d| if d % 2 == 1 { d + 1 } else { d - 1 })
-                    .and_then(|partner| (0..s.pins.len()).find(|&j| crate::sizing::designation_number(s, j) == Some(partner)))
-                    .into_iter()
-                    .collect()
+            let through: Vec<usize> = if crate::sizing::conductor_partner(prj, s, pr.pin).is_some() || crate::sizing::passes_current(prj, s) {
+                crate::sizing::through_partner(prj, s, pr.pin).into_iter().collect()
             } else if switches_through(s) {
                 (0..s.pins.len()).filter(|&j| j != pr.pin).collect()
             } else {
@@ -922,7 +918,7 @@ fn device_kind(prj: &Project, tag: &str) -> Option<(Kind, Option<String>)> {
     let kinds: Vec<Kind> = prj
         .pages
         .iter()
-        .filter(|pg| pg.kind == PageKind::Schematic)
+        .filter(|pg| prj.analysed(pg))
         .flat_map(|pg| pg.symbols.iter())
         .filter(|s| s.tag == tag)
         .filter_map(|s| match (s.sym.as_str(), crate::parts::kind_of_symbol(&s.sym)) {

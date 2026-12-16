@@ -214,6 +214,16 @@ fn merge_adds_and_replaces() {
 }
 
 #[test]
+fn merge_keeps_the_manual_order_of_a_library_and_takes_that_of_a_new_one() {
+    let sym = |key: &str, library: &str, sort_key: &str| UserSymbol { library: library.into(), sort_key: sort_key.into(), ..box_symbol(key) };
+    let mut list = vec![sym("user:a", "Mine", "k"), sym("user:b", "Mine", "V")];
+    let read = vec![sym("user:a", "Mine", ""), sym("user:b", "Mine", "z"), sym("user:c", "Mine", "1"), sym("user:d", "New", "5")];
+    assert_eq!(merge(&mut list, SymbolLibrary { symbols: read }), (2, 2));
+    let keys: Vec<&str> = list.iter().map(|u| u.sort_key.as_str()).collect();
+    assert_eq!(keys, ["k", "V", "", "5"]);
+}
+
+#[test]
 fn placed_user_symbols_work_like_built_in_ones() {
     let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic)], next_id: 10, ..Default::default() };
     prj.symbols.push(box_symbol("user:test_placed"));
@@ -388,4 +398,26 @@ fn arcs_of_short_pieces_become_curves() {
     let mut syms = vec![UserSymbol { prims: vec![Prim::Poly { pts, closed: false, fill: false }, Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ..Default::default() }];
     assert_eq!(round_arcs(&mut syms), 1);
     assert!(matches!(syms[0].prims[0], Prim::Curve { .. }) && matches!(syms[0].prims[1], Prim::Line { .. }));
+}
+
+#[test]
+fn preferred_designation_sides_are_saved_copied_and_follow_removed_pins() {
+    use openecraft_core::symbols::LabelSide;
+    let mut u = box_symbol("user:sides");
+    u.pins.push(UserPin { pos: p(8.0, 8.0), label: "3".into(), internal: false });
+    assert!(!serde_json::to_string(&u).unwrap().contains("pin_label_sides"), "older readers see nothing new");
+    let before = fingerprint(std::slice::from_ref(&u));
+    u.pin_label_sides = [(1, LabelSide::Right), (2, LabelSide::Above)].into();
+    assert_ne!(fingerprint(std::slice::from_ref(&u)), before, "the symbol table is built again");
+    let json = serde_json::to_string(&u).unwrap();
+    assert!(json.contains(r#""pin_label_sides":{"1":"right","2":"above"}"#), "{json}");
+    let lib = SymbolLibrary::from_json(&serde_json::to_string(&SymbolLibrary { symbols: vec![u.clone()] }).unwrap()).unwrap();
+    assert_eq!(lib.symbols[0].pin_label_sides, u.pin_label_sides);
+    let def = to_def(&u);
+    assert_eq!(def.pin_label_sides, u.pin_label_sides);
+    assert_eq!(from_def(&def, &[]).pin_label_sides, u.pin_label_sides, "a copy of the symbol keeps them");
+    remove_pin(&mut u, 0);
+    assert_eq!(u.pin_label_sides, [(0, LabelSide::Right), (1, LabelSide::Above)].into());
+    remove_pin(&mut u, 1);
+    assert_eq!(u.pin_label_sides, [(0, LabelSide::Right)].into());
 }

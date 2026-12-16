@@ -10,7 +10,7 @@ use crate::zip::{read_zip, ZipWriter};
 use crate::zip::{crc32, dos_date};
 use openecraft_i18n::{tr, tr_fmt};
 use crate::analysis::Analysis;
-use crate::model::{Project, FORMAT};
+use crate::model::{Project, FORMAT, NEWEST_FORMAT};
 use crate::storage;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,15 +20,18 @@ pub const ARCHIVE_EXT: &str = "oecz";
 /// they are on disk. The newest version this one reads. 3 was the first; 4 has the
 /// library files of the twelve kinds (roadmap 3.4), which the versions before miss; 5 those
 /// of the forms of the report kinds, the rule sets, the plot style table and the dictionary
-/// (folder layout 10), which version 4 would read without them.
-pub const ARCHIVE_VERSION: u32 = 5;
+/// (folder layout 10), which version 4 would read without them; 6 those of the labeling schemes
+/// (folder layout 11), which version 5 would read without them; 7 those of the page types (folder
+/// layout 12), which version 6 would read without them.
+pub const ARCHIVE_VERSION: u32 = 7;
 /// The first version of the archives of a project folder.
 pub const FOLDER_ARCHIVE: u32 = 3;
 /// Version of the archives of a project without a folder: the files of a split project.
 const SPLIT_VERSION: u32 = 2;
 /// The project of an archive of version 1.
 const PROJECT_FILE: &str = "project.oec";
-const PDF_FILE: &str = "project.pdf";
+/// The PDF of all pages an archive may hold.
+pub const PDF_FILE: &str = "project.pdf";
 const MANIFEST_FILE: &str = "manifest.json";
 
 /// Writes the PDF of a project, drawn with the host's analysis (its reports).
@@ -138,10 +141,10 @@ fn backup_path_in(fs: &dyn crate::fsys::FileSystem, path: &std::path::Path, from
 
 /// D-R5: a project of a newer format is never opened.
 pub fn refuse_newer(format: u32) -> Result<(), String> {
-    if format <= FORMAT {
+    if format <= NEWEST_FORMAT {
         return Ok(());
     }
-    Err(tr_fmt!("The project is in file format {}, written by a newer version of OpenECraft; this version ({}) opens file formats up to {}. Update OpenECraft to open it.", format, env!("CARGO_PKG_VERSION"), FORMAT))
+    Err(crate::error_kind::coded(crate::error_kind::ErrorKind::NeedsUpgrade, tr_fmt!("The project is in file format {}, written by a newer version of OpenECraft; this version ({}) opens file formats up to {}. Update OpenECraft to open it.", format, env!("CARGO_PKG_VERSION"), NEWEST_FORMAT)))
 }
 
 /// D-R5 for a project file that is written over: one another program rewrote in a
@@ -258,7 +261,10 @@ pub fn read_project(bytes: &[u8]) -> Result<(Project, Conversion), String> {
 }
 
 /// The reports the PDF of an archive is drawn with (built-in and of plugins).
-pub type Reports = Vec<crate::ext::Report>;
+pub type Reports = Vec<Report>;
+
+/// A report the PDF of an archive is drawn with.
+pub type Report = crate::ext::Report;
 
 /// The PDF of an archive, drawn by the host's writer with the reports of its registry.
 pub(crate) fn pdf_with(pdf: PdfWriter, prj: &Project, reports: Reports) -> String {
@@ -303,7 +309,7 @@ pub fn archive_with(prj: &Project, opts: &ArchiveOptions, reports: Vec<crate::ex
     let manifest = Manifest {
         generator: format!("OpenECraft {}", env!("CARGO_PKG_VERSION")),
         version,
-        format: prj.format,
+        format: prj.file_format(),
         name: prj.info.name.clone(),
         description: prj.info.description.clone(),
         revision: prj.info.revision.clone(),
@@ -323,7 +329,7 @@ pub fn restore(bytes: &[u8]) -> Result<(Project, Manifest, Conversion), String> 
     let get = |name: &str| entries.iter().find(|(n, _)| n == name).map(|(_, b)| b);
     let manifest: Manifest = get(MANIFEST_FILE).and_then(|m| serde_json::from_slice(m).ok()).unwrap_or_default();
     if manifest.version > ARCHIVE_VERSION {
-        return Err(tr_fmt!("The archive was written by a newer version (archive version {})", manifest.version));
+        return Err(crate::error_kind::coded(crate::error_kind::ErrorKind::NeedsUpgrade, tr_fmt!("The archive was written by a newer version (archive version {})", manifest.version)));
     }
     let folder = folder_files(&entries)?;
     let (prj, conv) = match get(PROJECT_FILE) {

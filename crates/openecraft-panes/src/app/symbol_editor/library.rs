@@ -129,7 +129,7 @@ impl Library {
     }
 
     /// Notes a change of the library for undo (not while a drag runs: `busy`).
-    pub fn track(&mut self, busy: bool) {
+    pub fn note_change(&mut self, busy: bool) {
         if busy || FamilyLibrary::of_project(&self.prj) == FamilyLibrary::of_project(&self.last) {
             return;
         }

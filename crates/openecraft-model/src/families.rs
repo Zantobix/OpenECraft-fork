@@ -221,7 +221,7 @@ fn builtin_family_list() -> Vec<DeviceFamily> {
         variant("on_off", tr_const!("On / off"), "GEN.SW-ONOFF-UP", ""),
         variant("two_way", tr_const!("Two-way"), "GEN.SW-2WAY-UP", ""),
         variant("intermediate", tr_const!("Intermediate"), "GEN.SW-INTER-UP", ""),
-        variant("series", tr_const!("Series"), "GEN.SW-SERIES-UP", ""),
+        variant("series", tr_const!("Series switch"), "GEN.SW-SERIES-UP", ""),
         variant("push", tr_const!("Push button"), "GEN.PB-NO-UP", ""),
         variant("blind", tr_const!("Blind"), "GEN.SW-BLIND-UP", ""),
         variant("dimmer", tr_const!("Dimmer"), "GEN.DIM-LED-UP", ""),

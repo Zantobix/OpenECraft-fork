@@ -96,3 +96,16 @@ fn a_part_without_model_is_a_box_of_its_size() {
     p.depth = 0.0;
     assert!(p.size_box().is_none());
 }
+
+#[test]
+fn the_text_fields_are_those_their_names_give_in_order() {
+    // Changing the fields of the search changes their names, which rebuilds every index of them.
+    let mut p = Part::default();
+    let json = serde_json::to_value(&p).unwrap();
+    let mut v = json.as_object().unwrap().clone();
+    for name in TEXT_FIELDS {
+        v.insert(name.to_string(), serde_json::Value::String(format!("<{name}>")));
+    }
+    p = serde_json::from_value(serde_json::Value::Object(v)).unwrap();
+    assert_eq!(p.text_fields().map(String::from), TEXT_FIELDS.map(|n| format!("<{n}>")));
+}

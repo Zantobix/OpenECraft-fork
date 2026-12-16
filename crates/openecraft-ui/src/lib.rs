@@ -11,6 +11,8 @@
 //! - [`pictures`] – bitmaps as textures, shrunk to what the graphics card takes
 //! - [`stepper`] – a whole number with up and down arrows
 //! - [`theme`] – light or dark theme of the desktop where the window system does not report it
+//! - [`tabs`] – Ctrl+Tab and Ctrl+Shift+Tab switch the tabs of the dialog in front
+//! - [`tree`] – keys of the trees: the numeric keypad and the arrow keys open and close nodes
 
 pub mod bug_report;
 pub mod client;
@@ -26,5 +28,7 @@ pub mod part_editor;
 pub mod pictures;
 pub mod portal;
 pub mod stepper;
+pub mod tabs;
 pub mod theme;
+pub mod tree;
 pub mod view_cube;

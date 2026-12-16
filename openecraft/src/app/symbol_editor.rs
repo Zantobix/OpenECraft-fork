@@ -2258,14 +2258,17 @@ impl App {
                 self.library.answer(replace);
                 // The devices of the open project are drawn with the new version.
                 if replace {
-                    let n: usize = keys.iter().map(|k| installation::replace_family(self.session.prj.legacy_mut(), &self.library.prj, k)).sum();
-                    self.notify(ctx, tr_fmt!("Saved; {} devices of the project drawn anew", n));
+                    let lib = &self.library.prj;
+                    match super::edit_step(&mut self.session, "replace_family", |prj| Ok(keys.iter().map(|k| installation::replace_family(prj, lib, k)).sum::<usize>())) {
+                        Ok(n) => self.notify(ctx, tr_fmt!("Saved; {} devices of the project drawn anew", n)),
+                        Err(e) => self.notify_warning(ctx, e),
+                    }
                 }
             }
             None => {}
         }
         let busy = self.symed.busy();
-        self.library.track(busy);
+        self.library.note_change(busy);
     }
 }
 
@@ -2654,7 +2657,7 @@ impl App {
                 self.symed.row = Row::Base;
                 self.symed.fit(&u);
                 self.library.prj.symbols.push(u);
-                self.library.track(false);
+                self.library.note_change(false);
             }
             Err(e) => self.notify_error(ctx, e),
         }

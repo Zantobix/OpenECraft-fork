@@ -228,3 +228,12 @@ fn german_texts_of_the_programs_address_nobody() {
     }
     assert!(found.is_empty(), "German texts that say \"du\" (impersonal instead):\n{}", found.join("\n"));
 }
+
+#[test]
+fn a_text_that_came_as_data_is_found_in_the_catalog() {
+    let en = catalog_entries()[0][0];
+    let copy = en.to_string();
+    assert_eq!(catalog_key(&copy), Some(en));
+    assert_eq!(catalog_key("Not a text of the catalog {}"), None);
+    assert_eq!(fill("Gone {} from {}", &[&"-K1", &2]), "Gone -K1 from 2");
+}

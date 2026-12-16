@@ -1,7 +1,17 @@
 use super::*;
-use crate::insert_center::Entry;
-use openecraft_core::macros::MacroKind;
+use crate::insert_center::{CatalogNode, Entry};
+use openecraft_core::item_number::ItemNumber;
+use std::collections::BTreeMap;
 pub(crate) use openecraft_panes::app::insert_center_ui::*;
+
+/// Which entries of a list move up and down in their context menu.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Moves {
+    None,
+    Favorites,
+    /// The symbols of a project library, in the order of the project.
+    Symbols,
+}
 
 impl App {
     /// Title, further texts to search and icon of an entry.
@@ -77,8 +87,12 @@ impl App {
         let room = self.active_doc == Pane::LayoutView && self.panel_ui.in_room;
         if room {
             ui.label(RichText::new(tr("Into the room")).strong()).on_hover_text(tr("The building view is active: a device family or a part clicked goes on a wall of the room shown"));
-            if let Some(k) = self.panel_ui.insert_center_room(ui, self.session.prj.legacy_mut(), &self.parts_db, &self.library.prj) {
+            let (edit, next) = self.panel_ui.insert_center_room(ui, &self.session.prj, &self.parts_db, &self.library.prj);
+            if let Some(k) = edit {
                 self.symed.edit_family(&k);
+            }
+            if let Some(c) = next {
+                self.place_in_room(Some(c), None);
             }
             ui.separator();
         } else if self.family_being_placed().is_some() {
@@ -88,7 +102,7 @@ impl App {
         let searching = !self.insert_center.query.trim().is_empty();
         egui::ScrollArea::vertical().id_salt("insert_center").auto_shrink([false, false]).show(ui, |ui| {
             if !searching {
-                for (title, mut list, favorites) in [(tr("Favorites"), self.insert_center.shown_favorites(|e| self.entry_texts(e).is_some()), true), (tr("Recently used"), self.insert_center.recent(), false)] {
+                for (title, mut list, moves) in [(tr("Favorites"), self.insert_center.shown_favorites(|e| self.entry_texts(e).is_some()), Moves::Favorites), (tr("Recently used"), self.insert_center.recent(), Moves::None)] {
                     if room {
                         list.retain(|e| matches!(e, Entry::Family(_) | Entry::Preset(..) | Entry::Part(_)));
                     }
@@ -96,7 +110,7 @@ impl App {
                         continue;
                     }
                     ui.label(RichText::new(title).strong());
-                    self.entry_tiles(ui, &list, favorites, &mut pick);
+                    self.entry_tiles(ui, list.len(), |i| &list[i], moves, &mut pick);
                     ui.separator();
                 }
             }
@@ -164,27 +178,22 @@ impl App {
                 ui.weak(tr("Symbols, macros and devices go into the schematic: they are shown when a page is active."));
                 return;
             }
-            // Symbols: the user's libraries, then the built-in categories.
+            // Symbols: the user's libraries, then the built-in symbols by their item numbers.
             let groups = self.insert_catalog.get(&self.session.prj, &self.parts_db, &self.insert_center);
             egui::CollapsingHeader::new(RichText::new(tr("Symbols")).strong()).id_salt("ic_symbols").default_open(true).open(searching.then_some(true)).show(ui, |ui| {
-                for group in groups.iter() {
-                    // The extra libraries and the long ones start collapsed.
-                    egui::CollapsingHeader::new(&group.title).id_salt(("ic_cat", &group.title)).default_open(group.initially_open).open(searching.then_some(true)).show(ui, |ui| {
-                        self.entry_rows(ui, &group.entries, &mut pick);
-                    });
+                for node in groups.iter() {
+                    self.catalog_node(ui, node, &[], searching, &mut pick);
                 }
             });
-            // Macros of the macro library.
-            let macros: Vec<Entry> = self
-                .macro_lib
-                .macros
-                .iter()
-                .filter(|m| !searching || self.insert_center.matches(&[&m.name, &m.category, &m.description]))
-                .map(|m| Entry::Macro(m.name.clone()))
-                .collect();
-            egui::CollapsingHeader::new(RichText::new(tr_fmt!("Macros ({})", macros.len())).strong()).id_salt("ic_macros").open(searching.then_some(!macros.is_empty())).show(ui, |ui| {
-                self.entry_rows(ui, &macros, &mut pick);
-                if macros.is_empty() {
+            // Macros of the macro library by their category paths.
+            let macros = self.insert_catalog.macros(&self.macro_lib, &self.insert_center);
+            let count = macros.count;
+            egui::CollapsingHeader::new(RichText::new(tr_fmt!("Macros ({})", count)).strong()).id_salt("ic_macros").open(searching.then_some(count > 0)).show(ui, |ui| {
+                for node in &macros.children {
+                    self.catalog_node(ui, node, &[], searching, &mut pick);
+                }
+                self.numbered_rows(ui, &macros.items, &[], &mut pick);
+                if count == 0 {
                     ui.weak(tr("(no entries)"));
                 }
             });
@@ -277,9 +286,9 @@ impl App {
                 });
         });
         match pick {
-            Some(Pick::Insert(e)) if room => self.insert_in_room(e),
+            Some(Pick::Insert(e)) if room => self.insert_in_room(ui.ctx(), e),
             Some(Pick::Insert(e)) => {
-                self.insert_entry(e);
+                self.insert_entry(ui.ctx(), e);
                 if let Some(m) = self.insert_center.problem.take() {
                     self.notify_warning(ui.ctx(), m);
                 }
@@ -288,7 +297,10 @@ impl App {
             Some(Pick::MoveFavorite(key, before)) => {
                 self.insert_center.move_favorite(&key, before.as_deref());
             }
-            Some(Pick::Variant(number,key)) => self.arm_part(&number,Some(&key)),
+            Some(Pick::MoveSymbol(key, before)) => {
+                self.named_step(&ui.ctx().clone(), "move_symbol", super::plugins_ui::move_args(serde_json::json!({ "symbol": key }), before));
+            }
+            Some(Pick::Variant(number,key)) => self.arm_part(ui.ctx(), &number, Some(&key)),
             Some(Pick::Unplaced(u)) => {
                 self.set_tool(Tool::Place(u.symbol));
                 self.editor.place_tag = Some(u.tag.clone());
@@ -298,18 +310,51 @@ impl App {
         }
     }
 
+    /// A node of the symbol or macro tree (its id is its prefix): the nodes below it, then its
+    /// entries with their item numbers; `path` holds the titles of the nodes above it.
+    fn catalog_node<'a>(&self, ui: &mut egui::Ui, node: &'a CatalogNode, path: &[&'a str], searching: bool, pick: &mut Option<Pick>) {
+        let mut path = path.to_vec();
+        path.push(&node.title);
+        egui::CollapsingHeader::new(format!("{} ({})", node.title, node.count))
+            .id_salt(("ic_node", &node.prefix))
+            .default_open(node.initially_open)
+            .open(searching.then_some(true))
+            .show(ui, |ui| {
+                for child in &node.children {
+                    self.catalog_node(ui, child, &path, searching, pick);
+                }
+                self.numbered_rows(ui, &node.items, &path, pick);
+            });
+    }
+
+    /// Entries of the tree with their item numbers, dim at the right; the tooltip of a number
+    /// is the path of nodes it lies in. Only the rows shown format their numbers.
+    fn numbered_rows(&self, ui: &mut egui::Ui, items: &[(Option<ItemNumber>, Entry)], path: &[&str], pick: &mut Option<Pick>) {
+        if self.insert_center.tiles {
+            self.entry_tiles(ui, items.len(), |i| &items[i].1, Moves::Symbols, pick);
+            return;
+        }
+        self.rows(ui, items.len(), |i| (&items[i].1, items[i].0.as_ref()), path, pick);
+    }
+
     /// Entries as rows with a small preview; right click or the star adds a favorite.
     fn entry_rows(&self, ui: &mut egui::Ui, list: &[Entry], pick: &mut Option<Pick>) {
         if self.insert_center.tiles {
-            self.entry_tiles(ui, list, false, pick);
+            self.entry_tiles(ui, list.len(), |i| &list[i], Moves::None, pick);
             return;
         }
+        self.rows(ui, list.len(), |i| (&list[i], None), &[], pick);
+    }
+
+    /// The rows of [`Self::entry_rows`]: `entry` gives the entry of a row and its item number,
+    /// shown with the path of nodes it lies in as its tooltip.
+    fn rows<'a>(&self, ui: &mut egui::Ui, len: usize, entry: impl Fn(usize) -> (&'a Entry, Option<&'a ItemNumber>), path: &[&str], pick: &mut Option<Pick>) {
         let active = match &self.editor.tool {
             Tool::Place(k) => Some(Entry::Symbol(k.to_string())),
             _ => None,
         };
-        visible_rows(ui, 26.0_f32.max(ui.spacing().interact_size.y), list.len(), |ui, index| {
-            let e = &list[index];
+        visible_rows(ui, 26.0_f32.max(ui.spacing().interact_size.y), len, |ui, index| {
+            let (e, number) = entry(index);
             let Some((title, _, icon)) = self.entry_texts(e) else { return };
             ui.horizontal(|ui| {
                 let preview = match e {
@@ -341,6 +386,11 @@ impl App {
                         let star = icons::toggle_button(ui, if fav { Icon::StarFilled } else { Icon::Star }, tr("Favorite"), fav);
                         if !letter.is_empty() {
                             ui.label(RichText::new(&letter).small().monospace().weak()).on_hover_text(tr_fmt!("Identifying letter: {}", letter));
+                        }
+                        if let Some(number) = number {
+                            let number = number.to_string();
+                            let tip = path.iter().copied().chain([number.as_str()]).collect::<Vec<_>>().join(" › ");
+                            ui.label(RichText::new(number.as_str()).small().weak()).on_hover_text(tip);
                         }
                         let lbl = ui
                             .with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -374,20 +424,46 @@ impl App {
                         *pick = Some(Pick::Favorite(e.clone()));
                         ui.close();
                     }
+                    self.symbol_move_buttons(ui, e, len, |i| entry(i).0, pick);
                 });
             });
         });
     }
 
-    /// Entries as tiles (favorites, recently used, tile view); the favorites move up and down
-    /// in their context menu.
-    fn entry_tiles(&self, ui: &mut egui::Ui, list: &[Entry], favorites: bool, pick: &mut Option<Pick>) {
-        let keys: Vec<String> = list.iter().map(Entry::key).collect();
+    /// Move up and Move down in the context menu of `e`, a symbol of the project library: among the
+    /// `len` entries shown with it, all of its library.
+    fn symbol_move_buttons<'a>(&self, ui: &mut egui::Ui, e: &Entry, len: usize, entry: impl Fn(usize) -> &'a Entry, pick: &mut Option<Pick>) {
+        let Entry::Symbol(key) = e else { return };
+        if !key.starts_with(openecraft_core::symlib::PREFIX) {
+            return;
+        }
+        let shown: Vec<&str> = (0..len)
+            .filter_map(|i| match entry(i) {
+                Entry::Symbol(k) => Some(k.as_str()),
+                _ => None,
+            })
+            .collect();
+        let Some(at) = shown.iter().position(|k| *k == key.as_str()) else { return };
+        for (up, title) in [(true, tr("Move up")), (false, tr("Move down"))] {
+            let there = if up { at > 0 } else { at + 1 < shown.len() };
+            if ui.add_enabled(there, egui::Button::new(title)).clicked() {
+                *pick = self.session.prj.symbols.move_step(key, &shown, up).map(|(key, before)| Pick::MoveSymbol(key, before));
+                ui.close();
+            }
+        }
+    }
+
+    /// Entries as tiles (favorites, recently used, tile view); the favorites and the symbols of a
+    /// project library move up and down in their context menu.
+    fn entry_tiles<'a>(&self, ui: &mut egui::Ui, len: usize, entry: impl Fn(usize) -> &'a Entry, moves: Moves, pick: &mut Option<Pick>) {
+        // Only the keys of the favorites are needed in every frame.
+        let keys: Vec<String> = if moves == Moves::Favorites { (0..len).map(|i| entry(i).key()).collect() } else { Vec::new() };
         let columns = ((ui.available_width() + ui.spacing().item_spacing.x) / (64.0 + ui.spacing().item_spacing.x)).floor().max(1.0) as usize;
         let height = 40.0 + ui.spacing().item_spacing.y + 2.0 * egui::TextStyle::Small.resolve(ui.style()).size * 1.5;
-        visible_rows(ui, height, list.len().div_ceil(columns), |ui, row| {
+        visible_rows(ui, height, len.div_ceil(columns), |ui, row| {
             ui.horizontal(|ui| {
-            for (index, e) in list.iter().enumerate().skip(row * columns).take(columns) {
+            for index in (row * columns..len).take(columns) {
+                let e = entry(index);
                 let Some((title, _, icon)) = self.entry_texts(e) else { continue };
                 ui.vertical(|ui| {
                     ui.set_width(64.0);
@@ -416,7 +492,10 @@ impl App {
                             *pick = Some(Pick::Favorite(e.clone()));
                             ui.close();
                         }
-                        if favorites {
+                        if moves == Moves::Symbols {
+                            self.symbol_move_buttons(ui, e, len, &entry, pick);
+                        }
+                        if moves == Moves::Favorites {
                             for (up, title) in [(true, tr("Move up")), (false, tr("Move down"))] {
                                 let step = openecraft_core::model::list_step(&keys, index, up);
                                 if ui.add_enabled(step.is_some(), egui::Button::new(title)).clicked() {
@@ -433,7 +512,7 @@ impl App {
     }
 
     /// Starts placing an entry.
-    fn insert_entry(&mut self, e: Entry) {
+    fn insert_entry(&mut self, ctx: &egui::Context, e: Entry) {
         match &e {
             Entry::Symbol(k) => {
                 let Some(key) = self.session.prj.next_picker_symbol(k) else { return };
@@ -445,17 +524,20 @@ impl App {
             Entry::Macro(n) => {
                 let Some(m) = self.macro_lib.get(n).cloned() else { return };
                 let values = Default::default();
-                let missing = self.session.edit(openecraft_core::engine::Origin::Editor, "insert_macro", |prj| openecraft_core::macros::import_properties(prj, &m, true));
-                if !missing.is_empty() {
+                let page = self.session.page;
+                match insert_center_step(&mut self.session, Step::Macro(page, m.clone(), BTreeMap::clone(&values))) {
+                    Err(e) => {
+                        self.notify_warning(ctx, e);
+                        return;
+                    }
                     // The dialog asks, then inserts the macro like the macro list does.
-                    self.ask_macro_properties(m, missing);
-                } else if m.kind == MacroKind::Page {
-                    let at = openecraft_core::macros::insert_page(self.session.prj.legacy_mut(), self.session.page, &m, &values);
-                    self.goto_page(at, 0);
-                } else {
-                    self.set_tool(Tool::Insert);
-                    self.editor.insert = Some(m.resolve(&values));
-                    self.editor.insert_macro = Some((m, values));
+                    Ok(Done::Missing(missing)) => self.ask_macro_properties(m, missing),
+                    Ok(Done::Page(at)) => self.goto_page(at, 0),
+                    Ok(_) => {
+                        self.set_tool(Tool::Insert);
+                        self.editor.insert = Some(m.resolve(&values));
+                        self.editor.insert_macro = Some((m, values));
+                    }
                 }
             }
             Entry::Part(n) => {
@@ -463,16 +545,20 @@ impl App {
                 if p.has_eplan_representations() {
                     self.insert_center.variant_part = Some(n.clone());
                     // The representation previews use the selected article's definitions.
-                    for data in &p.eplan_variants {
-                        if data["symbol"]["key"].as_str().is_some_and(|key| self.session.prj.symbol(key).is_some()) {
-                            continue;
-                        }
-                        if let Ok(v) = serde::Deserialize::deserialize(data.as_ref()) {
-                            openecraft_core::symlib::ema::install(&mut self.session.prj.legacy_mut().symbols, &[v]);
+                    let variants: Vec<_> = p
+                        .eplan_variants
+                        .iter()
+                        .filter(|data| !data["symbol"]["key"].as_str().is_some_and(|key| self.session.prj.symbol(key).is_some()))
+                        .filter_map(|data| serde::Deserialize::deserialize(data.as_ref()).ok())
+                        .collect();
+                    if !variants.is_empty() {
+                        if let Err(e) = insert_center_step(&mut self.session, Step::Install(variants)) {
+                            self.notify_warning(ctx, e);
+                            return;
                         }
                     }
                 }
-                self.arm_part(n, None);
+                self.arm_part(ctx, n, None);
             }
             Entry::Family(k) => {
                 // A family of the user's library goes into the project first (with its
@@ -480,13 +566,13 @@ impl App {
                 self.family_into_project(k);
                 // The defaults of its parameters (R33.11): the device placed belongs to the family.
                 let choice = openecraft_core::families::initial(&self.session.prj, k);
-                self.arm_family(choice);
+                self.arm_family(ctx, choice);
             }
             Entry::Preset(k, p) => {
                 self.family_into_project(k);
                 let from = openecraft_core::families::initial(&self.session.prj, k);
                 let Some(choice) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
-                self.arm_family(choice);
+                self.arm_family(ctx, choice);
             }
         }
         self.insert_center.used(&e);
@@ -531,7 +617,7 @@ impl App {
     /// Starts placing a device of a family in the schematic: the part of the variant and
     /// options chosen (the device placed belongs to the family by it); the Insert center
     /// shows its model and the choice above its lists.
-    fn arm_family(&mut self, choice: openecraft_core::model::families::FamilyChoice) {
+    fn arm_family(&mut self, ctx: &egui::Context, choice: openecraft_core::model::families::FamilyChoice) {
         let r = match openecraft_core::families::resolve_choice(&self.session.prj, &choice) {
             Ok(r) => r,
             Err(e) => return self.insert_center.problem = Some(e),
@@ -540,9 +626,14 @@ impl App {
         // mounted socket outlet chosen by its option); a family of the user without
         // products gets a generic one (review R48 M4).
         if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
-            openecraft_core::installation::family_part(self.session.prj.legacy_mut(), &choice.family, &r);
+            if let Err(e) = edit_copy(&mut self.session, "add_family_part", |prj| {
+                openecraft_core::installation::family_part(prj, &choice.family, &r);
+                Ok(())
+            }) {
+                return self.insert_center.problem = Some(e);
+            }
         }
-        self.arm_part(&r.part, None);
+        self.arm_part(ctx, &r.part, None);
         if self.editor.place_part.as_deref() != Some(r.part.as_str()) && self.editor.insert.is_none() {
             self.insert_center.problem = Some(tr_fmt!("{} cannot be placed: its variant has no part and no schematic symbol", openecraft_core::families::get(&self.session.prj, &choice.family).map(openecraft_core::families::title).unwrap_or_default()));
         }
@@ -588,17 +679,17 @@ impl App {
             });
         }
         if let Some(next) = openecraft_canvas::panel_ui::family_ui::choice_buttons(ui, prj, &c) {
-            self.arm_family(next);
+            self.arm_family(ui.ctx(), next);
         }
     }
 
     /// Starts placing an entry in the room shown: a device family as the part of its
     /// first variant, a part as it is; others as in the schematic.
-    fn insert_in_room(&mut self, e: Entry) {
+    fn insert_in_room(&mut self, ctx: &egui::Context, e: Entry) {
         match &e {
             Entry::Family(k) | Entry::Preset(k, _) => self.family_into_project(k),
             Entry::Part(_) => {}
-            _ => return self.insert_entry(e),
+            _ => return self.insert_entry(ctx, e),
         }
         // A family as the part of its choice (a preset's), a part as it is.
         let choice = match &e {
@@ -610,27 +701,60 @@ impl App {
             }
             _ => None,
         };
-        let prj = self.session.prj.legacy_mut();
-        match (choice, &e) {
-            (Some(c), _) => self.panel_ui.place_installation_family(prj, &self.parts_db, c),
-            (None, Entry::Part(n)) => self.panel_ui.place_installation_part(prj, &self.parts_db, n),
-            _ => {}
-        }
+        let part = match &e {
+            Entry::Part(n) => Some(n.as_str()),
+            _ => None,
+        };
+        self.place_in_room(choice, part);
         self.insert_center.used(&e);
     }
 
-    pub(super) fn arm_part(&mut self, number: &str, key: Option<&str>) {
+    /// Starts placing a device of family choice `choice`, else part `part`, in the room
+    /// shown; what it brings into the project (its part, accessories) is one undo step.
+    fn place_in_room(&mut self, choice: Option<openecraft_core::model::families::FamilyChoice>, part: Option<&str>) {
+        let (panel, db) = (&mut self.panel_ui, &self.parts_db);
+        let done = edit_copy(&mut self.session, "place_installation_part", |prj| {
+            match (choice, part) {
+                (Some(c), _) => panel.place_installation_family(prj, db, c),
+                (None, Some(n)) => panel.place_installation_part(prj, db, n),
+                _ => {}
+            }
+            Ok(())
+        });
+        if let Err(e) = done {
+            self.insert_center.problem = Some(e);
+        }
+    }
+
+    pub(super) fn arm_part(&mut self, ctx: &egui::Context, number: &str, key: Option<&str>) {
         let Some(p) = parts::lookup(&self.session.prj, Some(&self.parts_db), number).cloned() else { return };
         let window = p.eplan_variants.iter().find(|v| key.is_some() && v["symbol"]["key"].as_str() == key).and_then(|v| openecraft_core::macros::eplan_window_of(v.as_ref()));
         if let Some((variant, m)) = window {
-            openecraft_core::symlib::ema::install(&mut self.session.prj.legacy_mut().symbols, &[variant]);
+            // The device symbols too, and an older unedited definition is refreshed, as `install` does.
+            if openecraft_core::symlib::ema::install_changes(&self.session.prj.symbols, std::slice::from_ref(&variant)) {
+                if let Err(e) = insert_center_step(&mut self.session, Step::Install(vec![variant])) {
+                    self.notify_warning(ctx, e);
+                    return;
+                }
+            }
             let values = Default::default();
             self.set_tool(Tool::Insert);
             self.editor.insert = Some(m.resolve(&values));
             self.editor.insert_macro = Some((m, values));
             return;
         }
-        let choice = openecraft_core::symlib::ema::part_symbol(self.session.prj.legacy_mut(), &p, key);
+        // Only a definition to put in is a step; the project is not copied for a symbol it has.
+        let choice = match openecraft_core::symlib::ema::part_symbol_ready(&self.session.prj, &p, key) {
+            openecraft_core::symlib::ema::Ready::Symbol(choice) => choice,
+            openecraft_core::symlib::ema::Ready::NeedsInstall => match insert_center_step(&mut self.session, Step::PartSymbol(Box::new(p.clone()), key.map(str::to_owned))) {
+                Ok(Done::Symbol(choice)) => choice,
+                Ok(_) => None,
+                Err(e) => {
+                    self.notify_warning(ctx, e);
+                    return;
+                }
+            },
+        };
         let Some((sym, pins)) = choice.or_else(|| if key.is_none() { openecraft_core::unplaced::part_symbol(&p) } else { None }) else { return };
         self.set_tool(Tool::Place(sym));
         self.editor.place_tag = None;

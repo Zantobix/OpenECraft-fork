@@ -234,3 +234,17 @@ fn stripes_cut_the_triangles_of_their_colour_into_bands_of_two_colours() {
         assert!((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]) >= -1e-6);
     }
 }
+
+#[test]
+fn painted_builder_keeps_colors_aligned_after_degenerate_and_unpainted_triangles() {
+    let mut b = MeshBuilder::new();
+    let (a, c, d) = ([0., 0., 0.], [1., 0., 0.], [0., 1., 0.]);
+    b.triangle(a, c, d).unwrap();
+    b.painted_triangle(a, c, d, [255, 0, 0]).unwrap();
+    b.painted_triangle(a, a, d, [0, 255, 0]).unwrap();
+    b.triangle(a, c, d).unwrap();
+    b.painted_triangle(a, c, d, [0, 0, 255]).unwrap();
+    let mesh = b.finish().unwrap();
+    assert_eq!(mesh.triangles.len(), 4);
+    assert_eq!(mesh.colors, [UNPAINTED, [255, 0, 0], UNPAINTED, [0, 0, 255]]);
+}

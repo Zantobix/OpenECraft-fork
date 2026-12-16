@@ -531,3 +531,32 @@ fn families_of_the_library_go_into_the_project_with_their_drawings_as_one_step()
     assert!(prj.symbols.iter().any(|u| u.key == "user.mine.plan"), "its drawing too");
     assert!(run(&mut s, "use_device_families", json!({ "library": { "families": [{ "key": " " }] } })).is_err());
 }
+
+/// The calculations pass the direct energy meters =MD+MD-P1 and -P2 of the building services
+/// example behind the fuse switch disconnectors -Q1 and -Q2: the automation cabinet behind -P1
+/// and the fuses of the battery storage behind -P2 are fed through them (#644).
+#[test]
+fn the_calculations_pass_the_direct_energy_meters() {
+    let mut s = with_project(openecraft_core::sample::example("building_services").unwrap());
+    let list = |v: &Value, key: &str| -> Vec<String> { v.as_array().unwrap().iter().map(|d| d[key].as_str().unwrap().to_string()).collect() };
+    let sc = run(&mut s, "short_circuit", json!({})).unwrap();
+    let faults = list(&sc["devices"], "device");
+    for (up, cable, downs) in [("=MD+MD-Q1", "=MD-W11", &["=CTL+CC1-F1", "=CTL+CC1-F2"][..]), ("=MD+MD-Q2", "=MD-W12", &["=ESS+ACD-Q1"])] {
+        for down in downs {
+            let f = &sc["devices"][faults.iter().position(|d| d == down).unwrap_or_else(|| panic!("{down} in {faults:?}"))];
+            assert!(f["feeders"].as_array().unwrap().iter().any(|c| c == cable), "{f}");
+            assert!(sc["selectivity"].as_array().unwrap().iter().any(|x| x["upstream"] == up && x["downstream"] == *down), "{down} behind {up}");
+        }
+    }
+    let breakers = list(&run(&mut s, "list_breakers", json!({})).unwrap(), "breaker");
+    assert!(["=CTL+CC1-F1", "=CTL+CC1-F2"].iter().all(|b| breakers.iter().any(|x| x == b)), "{breakers:?}");
+    // A socket outlet behind a breaker of the automation cabinet is a circuit of the list.
+    let prj = s.project().unwrap();
+    let ri = prj.layout.enclosures.iter().position(|e| e.is_room()).unwrap();
+    let (lo, hi) = panel::bounds(&panel::outline(&prj.layout.enclosures[ri]));
+    let q = panel::site_poses(prj)[ri].apply([lo[0] + (hi[0] - lo[0]) * 0.02, 0.0, (lo[1] + hi[1]) / 2.0]);
+    let room = prj.layout.enclosures[ri].name.clone();
+    let socket = run(&mut s, "place_installation", json!({ "breaker": "=CTL+CC1-F2", "room": room, "part": "GEN.SOCKET-F-UP", "x": q[0], "z": q[2] })).unwrap();
+    let c = run(&mut s, "list_circuits", json!({ "breaker": "=CTL+CC1-F2", "estimate": true })).unwrap();
+    assert!(c[0]["devices"].as_array().unwrap().iter().any(|d| d["device"] == socket["device"]), "{c}");
+}
