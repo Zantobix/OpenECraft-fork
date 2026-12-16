@@ -191,8 +191,9 @@ fn the_levels_are_supersets_up_without_a_question_down_read_only() {
     assert!(rules >= layered, "{rules} rules for {layered} layers");
     apply(&mut prj, &mut se, Edit::Level(Level::Advanced)).unwrap();
     assert_eq!(se.level, Level::Advanced);
-    let after: usize = fr::targets(&prj, &k).iter().map(|(t, _)| rule_count(&prj, &k, t)).sum();
-    assert_eq!(after, rules, "down nothing is lost");
+    // Review R51.17–R51.19: down the rules of one value are layers again.
+    assert_eq!(fr::from_layers(&prj, &k).len(), layered, "the layers are back");
+    assert!(without_layer(&prj, &k).is_empty(), "the socket has no rule without a layer");
 }
 
 #[test]

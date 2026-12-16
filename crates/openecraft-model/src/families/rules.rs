@@ -428,6 +428,249 @@ pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
     Ok(made)
 }
 
+/// The terms of the layer condition rule condition `w` is (review R51.18): each term one
+/// value, `!value` or values joined by „or“, the terms joined by „and“, as
+/// [`layer_condition`] writes them (or written otherwise to the same); `None` for any other
+/// condition.
+pub fn layer_terms(prj: &Project, key: &str, w: &str) -> Option<Vec<String>> {
+    use openecraft_parts::expr::{parse, Expr};
+    let e = parse(w.trim()).ok()?;
+    let keys: Vec<String> = names(prj, key).into_keys().collect();
+    let seen = |x: &str| parse(x).ok().map(|e| format!("{e:?}"));
+    let atom = |e: &Expr| -> Option<String> {
+        let want = format!("{e:?}");
+        keys.iter().find(|k| seen(&layer_condition(prj, key, std::slice::from_ref(*k))).as_deref() == Some(want.as_str())).cloned().or_else(|| match e {
+            Expr::Name(n) if !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.' || c == '-') => Some(n.clone()),
+            _ => None,
+        })
+    };
+    fn ors(e: &Expr, out: &mut Vec<Expr>) {
+        match e {
+            Expr::Or(a, b) => {
+                ors(a, out);
+                ors(b, out);
+            }
+            _ => out.push(e.clone()),
+        }
+    }
+    fn ands(e: &Expr, out: &mut Vec<Expr>) {
+        match e {
+            Expr::And(a, b) => {
+                ands(a, out);
+                ands(b, out);
+            }
+            _ => out.push(e.clone()),
+        }
+    }
+    let mut parts = Vec::new();
+    ands(&e, &mut parts);
+    let mut terms = Vec::new();
+    for p in parts {
+        let term = match &p {
+            Expr::Not(x) => format!("!{}", atom(x)?),
+            _ => {
+                let mut alts = Vec::new();
+                ors(&p, &mut alts);
+                alts.iter().map(atom).collect::<Option<Vec<_>>>()?.join("|")
+            }
+        };
+        terms.push(term);
+    }
+    // Written back it must be the same condition.
+    (seen(&layer_condition(prj, key, &terms)) == Some(format!("{e:?}"))).then_some(terms)
+}
+
+/// The key of the one layer of a value whose condition rule condition `w` is.
+pub fn layer_of_condition(prj: &Project, key: &str, w: &str) -> Option<String> {
+    match layer_terms(prj, key, w)?.as_slice() {
+        [k] if !k.starts_with('!') && !k.contains('|') => Some(k.clone()),
+        _ => None,
+    }
+}
+
+fn three(v: &str) -> Option<[f32; 3]> {
+    let p: Vec<f32> = v.split(';').filter_map(|x| x.trim().replace(',', ".").parse().ok()).collect();
+    (p.len() == 3).then(|| [p[0], p[1], p[2]])
+}
+
+/// The visible rules of a target as one layer (`Some(key)`): hidden by default, shown with
+/// one value; the indexes of the two rules.
+fn visible_layer(prj: &Project, key: &str, list: &[Rule]) -> Option<(Vec<String>, [usize; 2])> {
+    let vis: Vec<usize> = (0..list.len()).filter(|&i| list[i].field == rules::VISIBLE).collect();
+    let [a, b] = vis[..] else { return None };
+    let (base, cond) = if list[a].when.trim().is_empty() { (a, b) } else { (b, a) };
+    let yes = |r: &Rule| openecraft_parts::expr::holds(&r.value, &Values::new());
+    (list[base].when.trim().is_empty() && !yes(&list[base]) && yes(&list[cond]))
+        .then(|| layer_terms(prj, key, &list[cond].when).map(|k| (k, [base, cond])))
+        .flatten()
+}
+
+/// The rules of family `key` with one condition on one value made layers again (review
+/// R51.17–R51.19, the other way of [`convert_layers`]: switched down to Advanced): rules on
+/// `visible` of bodies, connections and elements of the common graphics of the drawings
+/// become their layer, rules on the colour, place and size of a body and the place of a
+/// connection or the zero point changes by the value. Other rules stay (read only in
+/// Advanced). Gives how many rules became layers.
+pub fn rules_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
+    let mut made = 0;
+    let mut list = bodies_of(prj, key);
+    let mut changed = false;
+    for b in list.iter_mut() {
+        if b.group.is_empty() && b.when.is_empty() {
+            if let Some((k, idx)) = visible_layer(prj, key, &b.rules) {
+                b.when = k;
+                b.rules = b.rules.iter().enumerate().filter(|(i, _)| !idx.contains(i)).map(|(_, r)| r.clone()).collect();
+                made += 2;
+                changed = true;
+            }
+        }
+        let mut keep = Vec::new();
+        for r in std::mem::take(&mut b.rules) {
+            let k = (!r.when.trim().is_empty()).then(|| layer_terms(prj, key, &r.when)).flatten();
+            let field = r.field.as_str();
+            let ok = match (&k, field) {
+                (Some(_), rules::COLOR) => rules::color(&r.value).is_some(),
+                (Some(_), rules::AT | rules::SIZE) => three(&r.value).is_some(),
+                _ => false,
+            };
+            if !ok {
+                keep.push(r);
+                continue;
+            }
+            let k = k.unwrap_or_default();
+            let i = match b.changes.iter().position(|c| c.when == k) {
+                Some(i) => i,
+                None => {
+                    b.changes.push(openecraft_parts::bodies::BodyChange { when: k.clone(), ..Default::default() });
+                    b.changes.len() - 1
+                }
+            };
+            let c = &mut b.changes[i];
+            match field {
+                rules::COLOR => c.color = rules::color(&r.value),
+                rules::AT => c.at = three(&r.value),
+                _ => c.size = three(&r.value),
+            }
+            made += 1;
+            changed = true;
+        }
+        b.rules = keep;
+    }
+    if changed {
+        super::set_bodies(prj, key, list)?;
+    }
+    let plan: Vec<(usize, Option<(Vec<String>, [usize; 2])>, Vec<(usize, Vec<String>, [f32; 3])>)> = connections_of(prj, key)
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let vis = if c.when.is_empty() { visible_layer(prj, key, &c.rules) } else { None };
+            let moved = c.rules.iter().enumerate().filter(|(_, r)| r.field == rules::AT && !r.when.trim().is_empty()).filter_map(|(j, r)| Some((j, layer_terms(prj, key, &r.when)?, three(&r.value)?))).collect();
+            (i, vis, moved)
+        })
+        .filter(|(_, v, m): &(usize, Option<_>, Vec<_>)| v.is_some() || !m.is_empty())
+        .collect();
+    if !plan.is_empty() {
+        let own = super::own_connections(prj, key)?;
+        for (i, vis, moved) in plan {
+            let Some(c) = own.get_mut(i) else { continue };
+            let mut gone: Vec<usize> = Vec::new();
+            if let Some((k, idx)) = vis {
+                c.when = k;
+                gone.extend(idx);
+            }
+            for (j, k, at) in moved {
+                c.moved.push(crate::model::families::PointAt { when: k, at });
+                gone.push(j);
+            }
+            made += gone.len();
+            c.rules = c.rules.iter().enumerate().filter(|(j, _)| !gone.contains(j)).map(|(_, r)| r.clone()).collect();
+        }
+    }
+    let zeros: Vec<(usize, Vec<String>, [f32; 3])> = of(prj, key, &Target::Zero).iter().enumerate().filter(|(_, r)| r.field == rules::AT && !r.when.trim().is_empty()).filter_map(|(j, r)| Some((j, layer_terms(prj, key, &r.when)?, three(&r.value)?))).collect();
+    if !zeros.is_empty() {
+        let rest: Vec<Rule> = of(prj, key, &Target::Zero).into_iter().enumerate().filter(|(j, _)| !zeros.iter().any(|z| z.0 == *j)).map(|(_, r)| r).collect();
+        let f = drawings::own(prj, key)?;
+        for (_, k, z) in &zeros {
+            f.zero_at.push(crate::model::families::ZeroAt { when: k.clone(), zero: *z });
+        }
+        f.zero_rules = if rest.iter().all(|r| r.when.trim().is_empty()) { Vec::new() } else { rest };
+        made += zeros.len();
+    }
+    for d in Drawing::ALL {
+        made += layers_of_drawing(prj, key, d)?;
+    }
+    Ok(made)
+}
+
+/// The elements of the common graphics of drawing `d` of family `key` shown with one value
+/// by their rules moved to the layer of that value, what a rule hides with one value hidden
+/// by its layer (see [`rules_to_layers`]).
+fn layers_of_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
+    let sym = drawings::own_drawing(prj, key, d);
+    let Some(u) = (!sym.is_empty()).then(|| drawings::stored(prj, &sym)).flatten() else { return Ok(0) };
+    // Elements of the common graphics with their rules.
+    let mut moves: Vec<(usize, String)> = Vec::new();
+    let mut hides: Vec<(Element, String, usize)> = Vec::new();
+    let mut elements: Vec<Element> = u.rules.list.iter().map(|r| r.element.clone()).collect();
+    elements.dedup_by(|a, b| a.same(b));
+    let mut seen: Vec<Element> = Vec::new();
+    for e in elements {
+        if seen.iter().any(|x| x.same(&e)) {
+            continue;
+        }
+        seen.push(e.clone());
+        let mine: Vec<(usize, Rule)> = u.rules.list.iter().enumerate().filter(|(_, r)| r.element.same(&e)).map(|(i, r)| (i, r.rule.clone())).collect();
+        let only: Vec<Rule> = mine.iter().map(|(_, r)| r.clone()).collect();
+        if e.layer.is_empty() && only.len() == 2 {
+            if let Some((k, _)) = visible_layer(prj, key, &only) {
+                if let [k] = k.as_slice() {
+                    if !k.starts_with('!') && !k.contains('|') {
+                        moves.push((e.index, k.clone()));
+                        continue;
+                    }
+                }
+            }
+        }
+        for (i, r) in &mine {
+            if r.field == rules::VISIBLE && !r.when.trim().is_empty() && !openecraft_parts::expr::holds(&r.value, &Values::new()) && only.iter().filter(|x| x.field == rules::VISIBLE).count() == 1 {
+                if let Some(k) = layer_of_condition(prj, key, &r.when) {
+                    hides.push((e.clone(), k, *i));
+                }
+            }
+        }
+    }
+    if moves.is_empty() && hides.is_empty() {
+        return Ok(0);
+    }
+    // The layers of the values are there again.
+    drawings::sync(prj, key)?;
+    let mut made = 0;
+    // Hides first (by the index of their rule, from the last on).
+    hides.sort_by_key(|h| std::cmp::Reverse(h.2));
+    for (e, k, i) in hides {
+        let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) else { break };
+        let Some(l) = u.layers.iter_mut().find(|l| l.role == crate::symbols::LayerRole::Option && l.key == k && l.variant.is_empty()) else { continue };
+        l.hides.push(e);
+        u.rules.list.remove(i);
+        made += 1;
+    }
+    // Moved from the last element on, so that the indexes of the others stay.
+    moves.sort_by_key(|m| std::cmp::Reverse(m.0));
+    for (index, k) in moves {
+        let has = prj.symbols.iter().find(|u| u.key == sym).is_some_and(|u| u.layers.iter().any(|l| l.key == k && l.role == crate::symbols::LayerRole::Option));
+        if !has {
+            continue;
+        }
+        let now = drawings::move_element(prj, key, d, &Element { layer: String::new(), id: String::new(), index }, &k)?;
+        if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+            let before = u.rules.list.len();
+            u.rules.list.retain(|r| !(r.element.same(&now) && r.rule.field == rules::VISIBLE));
+            made += before - u.rules.list.len();
+        }
+    }
+    Ok(made)
+}
+
 /// The condition of layer `l` of a drawing of family `key` as a rule's (`None`: a layer that
 /// stays – of a variant, of the number, drawn instead of another or repeated otherwise
 /// than the place it would go to).

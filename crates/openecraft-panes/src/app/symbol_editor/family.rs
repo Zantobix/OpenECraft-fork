@@ -4393,6 +4393,10 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
                 if se.level < crate::app::symbol_editor::Level::Expert && l == crate::app::symbol_editor::Level::Expert {
                     openecraft_core::families::rules::convert_layers(prj, k)?;
                 }
+                // Review R51.17–R51.19: down the rules of one value are layers again.
+                if se.level == crate::app::symbol_editor::Level::Expert && l < crate::app::symbol_editor::Level::Expert {
+                    openecraft_core::families::rules::rules_to_layers(prj, k)?;
+                }
             }
             se.level = l;
         }

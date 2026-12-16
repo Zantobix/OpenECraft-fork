@@ -125,7 +125,13 @@ impl App {
                             // Review R50.2: the levels are supersets – up always, without a
                             // question (the layers become rules), down to view what the level
                             // below cannot edit.
-                            edits.push(Edit::Level(*l));
+                            if let (Level::Expert, Doc::Family(k)) = (se.level, &se.doc) {
+                                // Review R51.16: down from Expert the dialog of Mock R48-8.
+                                se.expert.switch_list = family::expert::without_layer(prj, k);
+                                se.expert.switching = Some(*l);
+                            } else {
+                                edits.push(Edit::Level(*l));
+                            }
                         }
                     }
                     ui.weak(tr("Editing level"));
@@ -2079,6 +2085,7 @@ impl App {
             let values = family::rule_values(prj, &k, se, &look, &active_now);
             family::expert::rule_window(ctx, prj, &k, &values, &mut se.expert, &mut edits);
             family::expert::overview_window(ctx, prj, &k, se);
+            family::expert::level_dialog(ctx, prj, &k, &mut se.expert, &mut edits);
         }
         if se.help {
             let mut open = true;

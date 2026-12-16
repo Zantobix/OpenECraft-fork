@@ -28,6 +28,12 @@ pub struct ExpertState {
     pub overview: bool,
     /// What the overview shows: the parameter and the element filtered, table or text.
     pub overview_filter: (String, String, bool),
+    /// The level is to be switched down from Expert to this one (Mock R48-8, review R51.16),
+    /// with what becomes of the rules that have no layer.
+    pub switching: Option<Level>,
+    pub drop_rules: bool,
+    /// The rules without a layer while the dialog is open (worked out once).
+    pub switch_list: Vec<(String, Target, Rule, String)>,
     /// The group of bodies chosen in the structure: its rules are edited.
     pub group: Option<String>,
 }
@@ -1480,6 +1486,111 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
             lines.push(Line::Group(!joined, vec![Line::One(new_block(vars)), Line::One(new_block(vars))]));
         }
     });
+}
+
+/// The rules of family `key` that have no layer in Advanced (Mock R48-8, right), with why.
+/// (Review R51.18: exactly those that stay rules when the rules become layers again.)
+pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, String)> {
+    let dom = fr::domain(prj, key);
+    let vars = variables(prj, key);
+    let mut down = prj.clone();
+    if fr::rules_to_layers(&mut down, key).is_err() {
+        down = prj.clone();
+    }
+    let prj = &down;
+    let mut out = Vec::new();
+    for (t, name) in fr::targets(prj, key) {
+        for r in fr::of(prj, key, &t) {
+            if r.when.trim().is_empty() {
+                continue;
+            }
+            let why = match expr::parse(&r.when) {
+                Ok(e) => {
+                    let n = e.parameters(&dom).len();
+                    match e {
+                        Expr::And(..) if n > 1 => tr("two parameters with „and“").to_string(),
+                        Expr::Or(..) if n > 1 => tr("„or“ over two parameters").to_string(),
+                        Expr::Cmp(..) | Expr::Op(..) => tr("a comparison or an expression").to_string(),
+                        _ => tr("more than one value of one parameter").to_string(),
+                    }
+                }
+                Err(_) => tr("cannot be read").to_string(),
+            };
+            out.push((format!("{} › {}: {}", families::translated(&name), fr::field_title(&r.field), condition_words(&vars, &r.when)), t.clone(), r, why));
+        }
+    }
+    out
+}
+
+/// The dialog of a change of level down from Expert (Mock R48-8 right, review R51.16): the
+/// rules of one value become layers again, those without a layer are listed with why, and
+/// what is to become of them.
+pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut ExpertState, edits: &mut Vec<Edit>) {
+    let Some(to) = st.switching else { return };
+    let mut open = true;
+    let mut done = false;
+    let title = match to {
+        Level::Basic => tr("Switch to Basic"),
+        _ => tr("Switch to Advanced"),
+    };
+    egui::Window::new(RichText::new(title).strong()).id(egui::Id::unique("symed_level_dialog")).open(&mut open).collapsible(false).resizable(true).default_width(760.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
+        let list = st.switch_list.clone();
+        if list.is_empty() {
+            note_text(ui, Note::Info, tr("Every rule can be shown as a layer: nothing changes."));
+        } else {
+            note_text(ui, Note::Warn, &tr_fmt!("{} rules cannot be shown as a layer:", list.len()));
+            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
+                    ui.label(RichText::new(tr("Rule")).strong());
+                    ui.label(RichText::new(tr("why not")).strong());
+                    ui.end_row();
+                    for (text, _, _, why) in &list {
+                        ui.vertical(|ui| {
+                            ui.set_width(440.0);
+                            ui.add(egui::Label::new(text).wrap());
+                        });
+                        ui.label(why);
+                        ui.end_row();
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            ui.label(RichText::new(tr("What is to become of them?")).strong());
+            if ui.radio(!st.drop_rules, RichText::new(tr("Keep them, read only in Advanced")).strong()).clicked() {
+                st.drop_rules = false;
+            }
+            ui.indent("keep", |ui| ui.label(tr("The elements show a lock and „Edit in Expert“; the rules keep acting.")));
+            if ui.radio(st.drop_rules, RichText::new(tr("Discard them")).strong()).clicked() {
+                st.drop_rules = true;
+            }
+            ui.indent("drop", |ui| ui.label(tr_fmt!("the {} rules are deleted (Undo takes it back).", list.len())));
+        }
+        ui.add_space(6.0);
+        note_text(ui, Note::Info, tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
+        ui.add_space(8.0);
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let c = cs(ui);
+            if ui.add(egui::Button::new(RichText::new(tr("Switch over")).strong().color(c.on_fg)).fill(c.on_bg)).clicked() {
+                if st.drop_rules {
+                    // From the last of a target on, so that the indexes of the others stay.
+                    let mut gone: Vec<(Target, usize)> = st.switch_list.clone().into_iter().filter_map(|(_, t, r, _)| fr::of(prj, key, &t).iter().position(|x| *x == r).map(|i| (t, i))).collect();
+                    gone.sort_by_key(|(_, i)| std::cmp::Reverse(*i));
+                    for (t, i) in gone {
+                        edits.push(Edit::Rule(t, Some(i), None));
+                    }
+                }
+                edits.push(Edit::Level(to));
+                done = true;
+            }
+            if ui.button(tr("Cancel")).clicked() {
+                done = true;
+            }
+        });
+    });
+    if !open || done {
+        st.switching = None;
+        st.drop_rules = false;
+    }
 }
 
 /// The window of the rules of a setting (Mock R48-3, review R50.8): opened by "when n" at

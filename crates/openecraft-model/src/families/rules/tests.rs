@@ -202,6 +202,19 @@ fn layers_made_rules_show_the_same_device() {
     assert!(b[1].when.is_empty() && b[0].changes.is_empty());
     assert_eq!(look(&prj), before);
     assert!(before[1].2 && !before[0].2, "{before:?}");
+    // Review R51.17–R51.19: switched down the rules of one value are layers again.
+    assert_eq!(rules_to_layers(&mut prj, "t").unwrap(), 3);
+    let b = bodies_of(&prj, "t");
+    assert_eq!(b[1].when, vec![usb.clone()]);
+    assert!(b[1].rules.is_empty() && b[0].rules.is_empty());
+    assert_eq!(b[0].changes[0].when, vec![keys[1].clone()]);
+    assert_eq!(look(&prj), before);
+    // A rule with a comparison stays a rule.
+    let mut list = bodies_of(&prj, "t");
+    list[0].rules.push(Rule::new(rules::COLOR, "Anzahl > 1", "#00ff00"));
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
+    assert_eq!(rules_to_layers(&mut prj, "t").unwrap(), 0);
+    assert_eq!(bodies_of(&prj, "t")[0].rules.len(), 1);
 }
 
 #[test]
@@ -227,6 +240,13 @@ fn the_layers_of_a_drawing_become_rules_on_its_elements() {
     let u = drawings::stored(&prj, &sym).unwrap();
     assert!(u.layers.iter().all(|l| l.key != keys[0] || (l.prims.is_empty() && l.hides.is_empty())), "nothing left on the layer of the value");
     assert_eq!(u.prims.len(), 2);
+    assert_eq!((drawn(&prj, false), drawn(&prj, true)), before);
+    // And back (review R51.17): the element on the layer of the value, the hide there too.
+    assert_eq!(rules_to_layers(&mut prj, "t").unwrap(), 3);
+    let u = drawings::stored(&prj, &sym).unwrap();
+    let l = u.layers.iter().find(|l| l.key == keys[0] && l.variant.is_empty()).unwrap();
+    assert_eq!((l.prims.len(), l.hides.len(), u.prims.len()), (1, 1, 1));
+    assert!(u.rules.is_empty());
     assert_eq!((drawn(&prj, false), drawn(&prj, true)), before);
 }
 
