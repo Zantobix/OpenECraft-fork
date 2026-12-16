@@ -1323,17 +1323,26 @@ pub fn body_overrides(base: &[openecraft_parts::bodies::Body], list: &[openecraf
     if places.windows(2).any(|w| w[0] > w[1]) || matched[first_added..].iter().any(Option::is_some) {
         return None;
     }
-    let mut out = Vec::new();
+    // Per body of the base: changed, hidden or kept. Written in the order of the base, and
+    // a kept body too where a later one of the same name is written: an override takes the
+    // first body of its name not taken yet (review R50.1, the lower of two earthing clips
+    // went when the upper was deleted).
+    let mut slot: Vec<Option<openecraft_parts::bodies::Body>> = base.iter().map(|b| Some(openecraft_parts::bodies::Body { hidden: true, ..b.clone() })).collect();
+    let mut kept = vec![false; base.len()];
+    let mut added = Vec::new();
     for (b, m) in list.iter().zip(&matched) {
         match m {
-            Some(i) if b == &base[*i] => {}
+            Some(i) if b == &base[*i] => {
+                kept[*i] = true;
+                slot[*i] = None;
+            }
             Some(i) => {
                 let mut o = b.clone();
                 if body_id(&o) != body_id(&base[*i]) {
                     o.id = body_id(&base[*i]).to_string();
                 }
                 o.hidden = false;
-                out.push(o);
+                slot[*i] = Some(o);
             }
             None => {
                 let mut o = b.clone();
@@ -1345,13 +1354,19 @@ pub fn body_overrides(base: &[openecraft_parts::bodies::Body], list: &[openecraf
                     }
                     o.id = format!("{} {n}", body_id(b));
                 }
-                out.push(o);
+                added.push(o);
             }
         }
     }
-    for b in base.iter().zip(&used).filter(|(_, u)| !**u).map(|(b, _)| b) {
-        out.push(openecraft_parts::bodies::Body { hidden: true, ..b.clone() });
+    let mut out = Vec::new();
+    for i in 0..base.len() {
+        match &slot[i] {
+            Some(o) => out.push(o.clone()),
+            None if kept[i] && (i + 1..base.len()).any(|j| slot[j].is_some() && body_id(&base[j]) == body_id(&base[i])) => out.push(base[i].clone()),
+            None => {}
+        }
     }
+    out.extend(added);
     Some(out)
 }
 

@@ -439,6 +439,23 @@ fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
 }
 
 #[test]
+fn of_two_bodies_of_the_same_name_the_one_deleted_goes() {
+    // Review R50.1: deleting the upper earthing clip took the lower one away.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let list = families::bodies_of(&prj, k);
+    let clips: Vec<usize> = list.iter().enumerate().filter(|(_, b)| b.name == "Earthing clip").map(|(i, _)| i).collect();
+    assert_eq!(clips.len(), 2);
+    for (gone, stays) in [(clips[1], clips[0]), (clips[0], clips[1])] {
+        let own = deleted(&prj, k, &Row::Base, gone).unwrap();
+        let seen = families::with_body_overrides(&families::bodies_of(&prj, &own.parent), &own.body_overrides);
+        let left: Vec<&Body> = seen.iter().filter(|b| b.name == "Earthing clip").collect();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].at, list[stays].at, "the other clip stays");
+    }
+}
+
+#[test]
 fn a_body_made_while_a_value_is_edited_belongs_to_that_value_alone() {
     // Review R41.21: a body set in an option was one of the common graphics as well (the
     // option showed it as taken over, the base had it too).
