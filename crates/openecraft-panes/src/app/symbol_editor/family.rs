@@ -607,6 +607,9 @@ pub enum Edit {
     Rule(openecraft_core::families::rules::Target, Option<usize>, Option<openecraft_parts::rules::Rule>),
     /// The conditions and changes of the layers made rules (Advanced to Expert, review R48 B).
     LayersToRules,
+    /// All rules of a target put in place of its rules (an order changed by dragging, a
+    /// rule turned round, the base value of visible; review R49).
+    Rules(openecraft_core::families::rules::Target, Vec<openecraft_parts::rules::Rule>),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -1087,7 +1090,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
         (Doc::Family(k), View::Model) => {
             let k = k.clone();
             let op = se.body_op.take();
-            bodies::structure(ui, prj, (&k, &se.row.clone(), se.level == crate::app::symbol_editor::Level::Expert), (&mut se.body, &mut se.connection, op), edits);
+            let expert = se.level == crate::app::symbol_editor::Level::Expert;
+            let values = rule_values(prj, &k, se, look, &se.shown.clone());
+            let ex = expert.then_some((&values, &mut se.expert.group));
+            bodies::structure(ui, prj, (&k, &se.row.clone(), expert), (&mut se.body, &mut se.connection, op), ex, edits);
             if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(bodies::ZERO_ROW))).unwrap_or(false) {
                 zero_row_chosen(se);
             }
@@ -1114,14 +1120,46 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
-                bodies::connection_settings(ui, prj, k, se.connection.unwrap_or_default(), &bodies::condition_of_row(&se.row), edits);
                 let (i, values) = (se.connection.unwrap_or_default(), rule_values(prj, k, se, look, shown));
-                rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
+                if se.level == crate::app::symbol_editor::Level::Expert {
+                    // Review R49 (Mock R48-2, 6): the settings with their rules under them.
+                    let t = openecraft_core::families::rules::Target::Connection(i);
+                    let name = families::connections_of(prj, k).get(i).map(|c| c.name.clone()).unwrap_or_default();
+                    expert::properties(ui, prj, k, &t, (&name, &tr("Connection")), &values, None, &mut se.expert, edits);
+                    bodies::electrical_settings(ui, prj, k, i, edits);
+                } else {
+                    bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
+                    rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
+                }
             }
             (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
-                ui.label(RichText::new(tr("Properties of the body")).strong());
-                bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
-                rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Body(i), &rule_values(prj, k, se, look, shown), edits);
+                if se.level == crate::app::symbol_editor::Level::Expert {
+                    // Review R49 (Mock R48-2): the settings with their rules under them.
+                    let t = openecraft_core::families::rules::Target::Body(i);
+                    let b = families::bodies_of(prj, k)[i].clone();
+                    let values = rule_values(prj, k, se, look, shown);
+                    let group = families::body_groups(prj, k).into_iter().find(|(_, g)| g.key == b.group).map(|(_, g)| families::translated(&g.name));
+                    let what = match group {
+                        Some(g) => tr_fmt!("{} · Group {}", bodies::kind_text(&b), g),
+                        None => bodies::kind_text(&b),
+                    };
+                    expert::properties(ui, prj, k, &t, (&families::translated(&b.name), &what), &values, None, &mut se.expert, edits);
+                    // What has no rules (name, kind, how it repeats, its group) folded below.
+                    egui::CollapsingHeader::new(tr("All settings of the body")).id_salt("symed_expert_body_all").show(ui, |ui| {
+                        bodies::body_settings(ui, prj, (k, &Row::Base), i, (look, shown), crate::app::symbol_editor::Level::Advanced, edits);
+                    });
+                } else {
+                    ui.label(RichText::new(tr("Properties of the body")).strong());
+                    bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
+                    rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Body(i), &rule_values(prj, k, se, look, shown), edits);
+                }
+            }
+            (Doc::Family(k), _, _) if se.level == crate::app::symbol_editor::Level::Expert && se.expert.group.is_some() && se.hit.is_none() => {
+                let g = se.expert.group.clone().unwrap_or_default();
+                let t = openecraft_core::families::rules::Target::Group(g.clone());
+                let name = openecraft_core::families::rules::targets(prj, k).into_iter().find(|(x, _)| *x == t).map_or(g, |(_, n)| families::translated(&n));
+                let values = rule_values(prj, k, se, look, shown);
+                expert::properties(ui, prj, k, &t, (&name, &tr("Group")), &values, None, &mut se.expert, edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
@@ -2403,7 +2441,13 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     let e = lay::Element { layer: layer.and_then(|i| u.layers.get(i)).map(|l| l.key.clone()).unwrap_or_default(), id: String::new(), index: k };
                     let t = openecraft_core::families::rules::Target::Element(d, e);
                     let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
-                    rules_of_level(ui, prj, key, se.level, &t, &values, edits);
+                    if se.level == crate::app::symbol_editor::Level::Expert {
+                        let prim = layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned();
+                        ui.separator();
+                        expert::properties(ui, prj, key, &t, (&tr("Element"), &tr("its settings with rules")), &values, prim.as_ref(), &mut se.expert, edits);
+                    } else {
+                        rules_of_level(ui, prj, key, se.level, &t, &values, edits);
+                    }
                 }
                 // Basic (concept v2 0.1): the base form only, no repetition and no layers.
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
@@ -3797,7 +3841,10 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         constants_section(ui, prj, k, &mut f);
         connections_section(ui, prj, k, &mut f, expert);
         differences_section(ui, prj, k, &mut f);
-        conditions_section(ui, prj, k);
+        // Expert has one overview of the rules, a window of its own (review R49, Mock R48-5).
+        if !expert {
+            conditions_section(ui, prj, k);
+        }
         // The families built on this one (R33.9): opened from here as from the library.
         let below: Vec<&DeviceFamily> = families::tree_order(&families::all(prj)).into_iter().filter(|x| x.key != k && families::lineage(prj, &x.key).iter().any(|y| y.key == k)).collect();
         if !below.is_empty() {
@@ -4518,6 +4565,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::Pieces(min, max) => drawings::set_pieces(prj, k, min, max)?,
         Edit::RenameConnection(old, new) => drawings::rename_connection(prj, k, &old, &new)?,
         Edit::Rule(t, index, rule) => openecraft_core::families::rules::set(prj, k, &t, index, rule)?,
+        Edit::Rules(t, rules) => openecraft_core::families::rules::put(prj, k, &t, rules)?,
         Edit::LayersToRules => {
             openecraft_core::families::rules::convert_layers(prj, k)?;
         }
@@ -4783,47 +4831,51 @@ pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEdito
     let Some((mut name, mut base, mut level)) = se.new_entry.take() else { return };
     let mut open = true;
     let mut done = false;
-    egui::Window::new(tr("New in the library")).open(&mut open).collapsible(false).resizable(false).default_width(380.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
-        ui.horizontal(|ui| {
-            ui.label(tr("Name"));
-            ui.text_edit_singleline(&mut name);
-        });
-        ui.add_space(6.0);
-        ui.label(egui::RichText::new(tr("Build on")).strong());
-        if ui.radio(base.is_empty(), tr("Nothing: a family of its own")).clicked() {
-            base.clear();
-        }
+    // Mock R48-7 (review R49): name, what it is built on, then the level as three cards
+    // with a sketch and a sentence each.
+    egui::Window::new(RichText::new(tr("New in the library")).strong()).id(egui::Id::unique("symed_new_entry")).open(&mut open).collapsible(false).resizable(false).default_width(1000.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
         let all = families::all(prj);
-        let picked = all.iter().find(|f| f.key == base).map(|f| families::title(f));
-        ui.horizontal(|ui| {
-            if ui.radio(!base.is_empty(), tr("A family")).clicked() && base.is_empty() {
-                base = all.first().map(|f| f.key.clone()).unwrap_or_default();
-            }
-            egui::ComboBox::from_id_salt("symed_new_base").selected_text(picked.unwrap_or_default()).show_ui(ui, |ui| {
-                for f in families::tree_order(&all) {
-                    let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
-                    ui.selectable_value(&mut base, f.key.clone(), format!("{}{}", "  ".repeat(depth), families::title(f)));
+        egui::Grid::new("symed_new_entry_grid").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+            ui.label(RichText::new(tr("Name")).weak());
+            ui.add(egui::TextEdit::singleline(&mut name).desired_width(420.0));
+            ui.end_row();
+            ui.label(RichText::new(tr("Build on")).weak());
+            ui.horizontal(|ui| {
+                if ui.add(egui::Button::selectable(base.is_empty(), tr("nothing (new family)"))).clicked() {
+                    base.clear();
                 }
+                if ui.add(egui::Button::selectable(!base.is_empty(), tr("a family"))).clicked() && base.is_empty() {
+                    base = all.first().map(|f| f.key.clone()).unwrap_or_default();
+                }
+                let picked = all.iter().find(|f| f.key == base).map(|f| families::title(f));
+                ui.add_enabled_ui(!base.is_empty(), |ui| {
+                    egui::ComboBox::from_id_salt("symed_new_base").selected_text(picked.unwrap_or_default()).show_ui(ui, |ui| {
+                        for f in families::tree_order(&all) {
+                            let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
+                            ui.selectable_value(&mut base, f.key.clone(), format!("{}{}", "  ".repeat(depth), families::title(f)));
+                        }
+                    });
+                });
             });
+            ui.end_row();
         });
         if !base.is_empty() {
             ui.weak(tr("Its parameters, elements and drawings are inherited and can be changed."));
         }
-        ui.add_space(6.0);
-        // Review R48 M8: the level is chosen here and kept with the family.
-        ui.label(egui::RichText::new(tr("Editing level")).strong());
-        for l in crate::app::symbol_editor::Level::ALL {
-            ui.radio_value(&mut level, l, tr(l.title())).on_hover_text(tr(l.tip()));
-        }
-        ui.weak(tr("Kept with the family; it rises by itself as far as the family needs and can be switched in the top right corner."));
+        ui.add_space(10.0);
+        ui.label(RichText::new(tr("How is the symbol to be built? (Level)")).strong());
+        ui.add_space(4.0);
+        expert::level_cards(ui, &mut level);
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            if ui.button(tr("Cancel")).clicked() {
-                done = true;
-            }
+        expert::note_text(ui, expert::Note::Info, &tr("The level can be switched at any time in the top right corner. Default: the level chosen last. It is asked when a symbol or a family is made, not for every element drawn."));
+        ui.add_space(10.0);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Create"))).clicked() {
                 se.level = level;
                 edits.push(Edit::NewNamedFamily(name.clone(), base.clone()));
+                done = true;
+            }
+            if ui.button(tr("Cancel")).clicked() {
                 done = true;
             }
         });
@@ -5026,6 +5078,7 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
 }
 
 pub mod bodies;
+pub mod expert;
 pub mod rules_ui;
 
 #[cfg(test)]

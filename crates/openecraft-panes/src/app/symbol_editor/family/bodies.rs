@@ -957,7 +957,11 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
 /// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
 /// of the one chosen are below it ([`body_settings`], R34.8).
 #[allow(clippy::too_many_lines)]
-pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &Row, bool), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), edits: &mut Vec<Edit>) {
+/// At the level Expert (review R49, Mock R48-1, 2) `ex` holds the values of the preview
+/// and the group chosen: each row shows the number of its rules and is grey when the rules
+/// hide it, a group is chosen by its head.
+#[allow(clippy::too_many_arguments)]
+pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &Row, bool), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), mut ex: Option<(&openecraft_parts::bodies::Values, &mut Option<String>)>, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let inherited = f.bodies.is_none();
     let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
@@ -1027,6 +1031,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
     }
     // Chosen on the model: its row is scrolled into view (R38.4).
     let reveal = to_reveal(ui, "symed_bodies", &format!("{chosen:?}"));
+    if ex.is_some() {
+        ui.label(RichText::new(tr("Number = rules on the element · grey = not seen in the preview")).weak().small());
+    }
     egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
         // The groups of the family first (concept v2 3.4, Mock 17), each with its condition,
         // then the other bodies by their condition.
@@ -1066,7 +1073,29 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         // when it is seen or deletes it.
         for (title, tip, list, group) in sections.into_iter().filter(|(_, _, l, g)| !l.is_empty() || (g.is_some() && filter == Filter::All && search.is_empty())) {
             ui.add_space(2.0);
-            let head = ui.add(egui::Label::new(RichText::new(title).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() });
+            let head = match (&group, ex.as_mut()) {
+                // Expert: the group is chosen by its head, its rules edited in the properties.
+                (Some(gk), Some((values, chosen_group))) => {
+                    let t = openecraft_core::families::rules::Target::Group(gk.clone());
+                    let name = family_groups.iter().find(|(_, g)| &g.key == gk).map(|(_, g)| families::translated(&g.name)).unwrap_or_default();
+                    let on = chosen_group.as_deref() == Some(gk.as_str());
+                    let r = ui.horizontal(|ui| {
+                        let seen = super::expert::seen_with(prj, key, &t, values);
+                        let text = RichText::new(format!("▾ {name}"));
+                        let r = ui.add(egui::Button::selectable(on, if seen { text } else { text.weak() }).truncate());
+                        ui.label(RichText::new(tr("Group")).weak());
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, super::expert::rule_count(prj, key, &t)));
+                        r
+                    });
+                    if r.inner.clicked() {
+                        **chosen_group = Some(gk.clone());
+                        chosen = None;
+                        *chosen_point = None;
+                    }
+                    r.inner.on_hover_text(tr("A click chooses the group: its rules in the properties. Right click: rename the group, delete it"))
+                }
+                _ => ui.add(egui::Label::new(RichText::new(title).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() }),
+            };
             if let Some(gk) = &group {
                 head.context_menu(|ui| {
                     if let Some(g) = group_menu(ui, prj, key, gk, chosen) {
@@ -1094,7 +1123,13 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
                     // Built-in names in the language shown (R32.2), names of the user as entered.
                     let name = families::translated(&b.name);
-                    let resp = ui.add(egui::Button::selectable(on, name).truncate());
+                    let seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &openecraft_core::families::rules::Target::Body(i), values));
+                    let resp = ui.add(egui::Button::selectable(on, if seen { RichText::new(name) } else { RichText::new(name).weak() }).truncate());
+                    if ex.is_some() {
+                        ui.label(RichText::new(kind_text(b)).weak().small());
+                        let n = super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Body(i));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, n));
+                    }
                     // Taken over from the base family: a blue chain (review R44.11).
                     if inherited || taken_over(prj, key, b) {
                         let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
@@ -1113,6 +1148,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                 if r.inner.clicked() {
                     chosen = Some(i);
                     *chosen_point = None;
+                    if let Some((_, g)) = ex.as_mut() {
+                        **g = None;
+                    }
                     seen(ui, "symed_bodies", &format!("{chosen:?}"));
                 }
             }
@@ -1135,11 +1173,18 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     for m in &c.moved {
                         tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed);
                     }
+                    if ex.is_some() {
+                        let n = super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Connection(i));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, n));
+                    }
                     resp
                 });
                 if r.inner.clicked() {
                     *chosen_point = Some(i);
                     chosen = None;
+                    if let Some((_, g)) = ex.as_mut() {
+                        **g = None;
+                    }
                 }
             }
         }
@@ -2071,6 +2116,10 @@ pub enum Shown {
     /// marked so (R38.10); the others, the context, marked as taken over when `context`,
     /// else left out (review R37.11, R38.9).
     Canvas { context: bool },
+    /// The drawing area of the level Expert with "Show the unseen pale" (review R49, Mock
+    /// R48-4): every body, those the rules hide with the values pale, so that they can be
+    /// chosen.
+    Faded,
     /// The preview: the device as it is, the copies per piece and the marks of the
     /// preview `p` (what is taken over or changed, the copies, R38.17).
     Preview(Preview),
@@ -2097,6 +2146,19 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
             // Review R47.12: what a body cuts away is seen through, after the rest.
             let cuts: Vec<Body> = list.iter().filter(|b| b.join == Join::Difference).map(|b| Body { join: Join::Union, color: CUT, changes: Vec::new(), ..b.clone() }).collect();
             list.extend(cuts);
+            list
+        }
+        Shown::Faded => {
+            let back = [128u8, 128, 128];
+            let mut list = tinted(bodies, row, chosen, true);
+            for b in &mut list {
+                b.repeat.clear();
+                if !openecraft_parts::bodies::present(b, &values) {
+                    b.when.clear();
+                    b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);
+                    b.color = std::array::from_fn(|k| ((b.color[k] as u16 + 3 * back[k] as u16) / 4) as u8);
+                }
+            }
             list
         }
         Shown::Preview(p) => {

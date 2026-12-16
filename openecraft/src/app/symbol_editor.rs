@@ -115,7 +115,13 @@ impl App {
                     family::help_button(ui, se, family::HelpTopic::Levels);
                     for l in Level::ALL.iter().rev() {
                         if ui.add(egui::Button::selectable(se.level == *l, tr(l.title()))).on_hover_text(tr(l.tip())).clicked() && se.level != *l {
-                            edits.push(Edit::Level(*l));
+                            // Between Advanced and Expert of a family (Mock R48-8): first what
+                            // becomes of the layers or the rules.
+                            if family && matches!((se.level, *l), (Level::Advanced, Level::Expert) | (Level::Expert, Level::Advanced)) {
+                                se.expert.switching = Some((se.level, *l));
+                            } else {
+                                edits.push(Edit::Level(*l));
+                            }
                         }
                     }
                     ui.weak(tr("Editing level"));
@@ -533,6 +539,12 @@ impl App {
         // The base configuration with the value edited (review R37.12): what the drawing
         // area shows grey around it and the preview shows as the device.
         let (look, active_now) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
+        // Expert (review R49, Mock R48-1): the drawing area shows the base form with the
+        // values of the bar "Preview with:" over it.
+        let active_now = match (&se.doc, se.level) {
+            (Doc::Family(k), Level::Expert) => family::preview_values(prj, k, &os, &look, &active_now, se.preview_values.as_ref()),
+            _ => active_now,
+        };
         // Elements repeated per piece without a condition are the base form: the number
         // looked at stays the one chosen.
         let base_like_row = matches!(&se.row, Row::Option(k) if k.starts_with(lay::WHEN_LAYER) && family::when_layer(prj, &se.doc, se.view, k) == Some(true));
@@ -692,6 +704,7 @@ impl App {
                         let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
                         let condition = named.clone().filter(|_| se.level == Level::Expert);
+                        expert_bar(ui, prj, se, (&look, &active_now), &os, counted_range);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
@@ -941,11 +954,12 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
+                        expert_bar(ui, prj, se, (&look, &active_now), &os, counted_range);
                         let condition = family_key.as_deref().zip(se.body).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
-                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), bodies::Shown::Canvas { context: se.canvas.context }));
+                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), if se.level == Level::Expert && se.expert.faded { bodies::Shown::Faded } else { bodies::Shown::Canvas { context: se.canvas.context } }));
                         // Only the bodies drawn are picked and snapped to (R36.4).
                         // With the context shown every body drawn is chosen there too (R39.9).
                         let drawn_only = (!se.canvas.context).then_some((&se.row, se.body));
@@ -1555,12 +1569,6 @@ impl App {
                 });
                 ui.separator();
                 egui::ScrollArea::vertical().id_salt("symed_parameters").auto_shrink([false, false]).show(ui, |ui| {
-                    // Expert (review R48 B): the parameters as variables, no cards, no pictures.
-                    if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
-                        family::variables_list(ui, prj, &k, se);
-                        family::conditions_section(ui, prj, &k);
-                        return;
-                    }
                     // The pictures of all cards start at the same place (R36.1).
                     let left = ui.max_rect().left() + INDENT as f32 + 8.0;
                     ui.data_mut(|d| d.insert_temp(egui::Id::unique(PICTURES_LEFT), left));
@@ -1944,16 +1952,26 @@ impl App {
                             }
                         }
                     }
+                    // Expert (review R49, Mock R48-1): the parameters as variables, the one
+                    // overview of the rules, at the bottom the base form with its three
+                    // pictures (a click shows that view).
+                    if let (Level::Expert, Doc::Family(k)) = (se.level, se.doc.clone()) {
+                        family::expert::parameter_table(ui, prj, &k, se);
+                        ui.add_space(6.0);
+                        if icons::text_button(ui, Icon::Help, tr("Overview of the rules")).on_hover_text(tr("All rules of the family in one place, as program text or as a table, with their hints")).clicked() {
+                            se.expert.overview = true;
+                        }
+                        ui.add_space(8.0);
+                        ui.separator();
+                        family::expert::base_form_note(ui);
+                        base_card(ui, se);
+                        return;
+                    }
                     // Under all values, which are drawn over it from below to the top
                     // (concept v3 F15).
                     ui.add_space(8.0);
                     ui.separator();
                     base_card(ui, se);
-                    // Expert (concept v3 F14): the overview of the conditions under the
-                    // parameters, instead of layers.
-                    if let (false, Some(k)) = (layers_view, family_key.as_deref()) {
-                        family::conditions_section(ui, prj, k);
-                    }
                 });
                 }
                 };
@@ -2030,6 +2048,14 @@ impl App {
         }
         family::new_parameter_dialog(ctx, se, &mut edits);
         family::new_entry_dialog(ctx, prj, se, &mut edits);
+        // The windows of the level Expert (review R49: Mock R48-3, 5, 8).
+        if let Doc::Family(k) = se.doc.clone() {
+            family::expert::rule_window(ctx, prj, &k, &mut se.expert, &mut edits);
+            family::expert::overview_window(ctx, prj, &k, se);
+            family::expert::level_dialog(ctx, prj, &k, &mut se.expert, &mut edits);
+            let values = family::rule_values(prj, &k, se, &look, &active_now);
+            family::expert::point_window(ctx, prj, &k, &values, &mut se.expert, &mut edits);
+        }
         if se.help {
             let mut open = true;
             help_window(ctx, &mut open, &mut se.help_topic);
@@ -2322,6 +2348,21 @@ fn blank(u: &UserSymbol) -> bool {
 /// IP55" with "Switch ⏷" and "To the base form"; over the base form a paler bar "Layer: Base
 /// form · applies always" with "Choose layer ⏷" (Mock 10). Expert has no layers (concept
 /// v3 F14): only a line with the condition of what is chosen. Basic shows none. Gives whether a layer is edited (the drawing area gets a violet frame then).
+/// The bar "Preview with:" over the drawing area at the level Expert (review R49, Mock
+/// R48-1, 2, 6).
+fn expert_bar(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, active): (&str, &[String]), os: &[Member], range: Option<(u32, u32)>) {
+    let Doc::Family(k) = se.doc.clone() else { return };
+    if se.level != Level::Expert {
+        return;
+    }
+    let SymbolEditor { preview_values, expert, .. } = se;
+    // The number of pieces is that of the drawing area too (the variant of the number).
+    if let Some(n) = family::expert::preview_bar(ui, prj, &k, os, (look, active), range, preview_values, &mut expert.faded) {
+        se.look = n.to_string();
+        se.preview.pieces = Some(n);
+    }
+}
+
 fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>, base: bool, condition: Option<String>) -> bool {
     if se.level == Level::Basic {
         return false;
@@ -2437,11 +2478,8 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             if !os.is_empty() {
                 ui.separator();
                 let k = k.clone();
-                if se.level == Level::Expert {
-                    preview_values_bar(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
-                } else {
-                    preview_values_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
-                }
+                // Expert has its bar over the drawing area (review R49), the preview the menu.
+                preview_values_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
             }
         }
     });

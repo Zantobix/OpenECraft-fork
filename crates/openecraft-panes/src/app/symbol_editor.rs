@@ -241,6 +241,8 @@ pub struct SymbolEditor {
     /// The dialog New in the library is open (Mock 25): the name so far and the family it
     /// builds on (empty: none).
     pub new_entry: Option<(String, String, Level)>,
+    /// What the parts of the level Expert keep between frames (review R49).
+    pub expert: family::expert::ExpertState,
     /// The topic the help shows (review R43.8).
     pub help_topic: family::HelpTopic,
     /// The grey element of a variant right clicked while an option is edited.
@@ -353,7 +355,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: false, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -2157,6 +2159,10 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
         if let Some(h) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
             se.set_selection(vec![h]);
             se.props = true;
+            // Expert (review R49, Mock R48-6): a connection point opens its small window.
+            if let (Hit::Pin(k), Level::Expert, Doc::Family(_)) = (h, se.level, &se.doc) {
+                se.expert.point = u.pins.get(k).map(|x| x.label.clone());
+            }
             if let Hit::Prim(i) = h {
                 se.focus_text = matches!(u.prims.get(i), Some(Prim::Text { .. }));
             }

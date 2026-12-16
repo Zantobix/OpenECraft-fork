@@ -664,7 +664,7 @@ fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() 
     let ctx = egui::Context::default();
     let mut edits = Vec::new();
     let (mut body, mut point) = (Some(0), None);
-    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| structure(ui, &prj, (k, &Row::Option("ip55".into()), false), (&mut body, &mut point, Some(BodyOp::Remove(0))), &mut edits));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| structure(ui, &prj, (k, &Row::Option("ip55".into()), false), (&mut body, &mut point, Some(BodyOp::Remove(0))), None, &mut edits));
     out.textures_delta.clear();
     let Some(Edit::Family(own)) = edits.first() else { panic!("no edit: {}", edits.len()) };
     let list = own.bodies.clone().unwrap_or_default();

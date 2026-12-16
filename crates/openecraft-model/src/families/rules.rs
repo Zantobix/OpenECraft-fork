@@ -93,8 +93,8 @@ pub fn set(prj: &mut Project, key: &str, t: &Target, index: Option<usize>, rule:
             }
         }
     }
-    let edit = |list: &mut Vec<Rule>| -> Result<(), String> {
-        match (index, rule.clone()) {
+    change(prj, key, t, |list: &mut Vec<Rule>| -> Result<(), String> {
+        match (index, rule) {
             (Some(i), Some(r)) if i < list.len() => list[i] = r,
             (Some(i), None) if i < list.len() => {
                 list.remove(i);
@@ -104,7 +104,31 @@ pub fn set(prj: &mut Project, key: &str, t: &Target, index: Option<usize>, rule:
             (None, None) => {}
         }
         Ok(())
-    };
+    })
+}
+
+/// Puts `rules` in place of all rules of target `t` of family `key` (an order changed, a
+/// rule turned round). A rule that cannot be put on `t` or whose condition cannot be read
+/// is refused with the message.
+pub fn put(prj: &mut Project, key: &str, t: &Target, rules: Vec<Rule>) -> Result<(), String> {
+    for r in &rules {
+        if !fields(t).contains(&r.field.as_str()) {
+            return Err(tr_fmt!("No rule can be put on {}", r.field));
+        }
+        if !r.when.trim().is_empty() {
+            if let Err(e) = openecraft_parts::expr::parse(&r.when) {
+                return Err(message(&e));
+            }
+        }
+    }
+    change(prj, key, t, |list: &mut Vec<Rule>| {
+        *list = rules;
+        Ok(())
+    })
+}
+
+/// The rules of target `t` of family `key` changed by `edit`, in its own copy of the family.
+fn change(prj: &mut Project, key: &str, t: &Target, edit: impl FnOnce(&mut Vec<Rule>) -> Result<(), String>) -> Result<(), String> {
     match t {
         Target::Body(i) => {
             let mut list = bodies_of(prj, key);
