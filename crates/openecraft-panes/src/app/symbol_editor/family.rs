@@ -4576,6 +4576,11 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             let old = families::connections_of(prj, k);
             *drawings::own(prj, k)? = DeviceFamily { builtin: false, ..*f };
             drawings::follow_connections(prj, k, &old)?;
+            // Once per piece moves the point to the layer per piece of the schematic (R50.3).
+            let per_piece = |l: &[openecraft_core::model::families::Connection]| l.iter().filter(|c| c.per_piece).map(|c| c.name.clone()).collect::<Vec<_>>();
+            if per_piece(&old) != per_piece(&families::connections_of(prj, k)) {
+                drawings::sync(prj, k)?;
+            }
         }
         Edit::OwnLayer(o, v) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
