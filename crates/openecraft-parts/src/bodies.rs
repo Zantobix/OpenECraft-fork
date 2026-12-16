@@ -909,21 +909,30 @@ pub fn ray_hit(mesh: &Mesh3d, from: [f32; 3], dir: [f32; 3]) -> Option<f32> {
 }
 
 /// The body of `bodies` for `values` a ray from `from` along `dir` meets first (review
-/// R33.8: a click in the 3D view picks it), with the point it meets. A body that cuts away
-/// is met by its own faces (review R51.22: chosen and dragged like the others), before a
-/// body it is flush with: a click into a hole chooses the hole.
+/// R33.8: a click in the 3D view picks it), with the point it meets: [`pick_with`] with
+/// no body chosen.
 pub fn pick(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3]) -> Option<(usize, [f32; 3])> {
-    let mut best: Option<(usize, f32)> = None;
-    for (i, b) in bodies.iter().enumerate() {
-        let alone = Body { join: Join::Union, ..b.clone() };
-        if let Some(d) = ray_hit(&mesh(std::slice::from_ref(&alone), values), from, dir) {
-            let d = if b.join == Join::Difference { d - 0.01 } else { d };
-            if best.is_none_or(|(_, x)| d < x) {
-                best = Some((i, d));
-            }
+    pick_with(bodies, values, from, dir, None)
+}
+
+/// [`pick`] on the bodies as they are joined: a click through what a body cuts away meets
+/// the body behind it (review R51.24); the face a cut leaves belongs to the body it is cut
+/// from. A body that cuts away is met only while it is chosen (`chosen`, review R51.22:
+/// then it is dragged like the others).
+pub fn pick_with(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3], chosen: Option<usize>) -> Option<(usize, [f32; 3])> {
+    let alone = |b: &Body| ray_hit(&mesh(std::slice::from_ref(&Body { join: Join::Union, ..b.clone() }), values), from, dir);
+    let at = |d: f32| [from[0] + dir[0] * d, from[1] + dir[1] * d, from[2] + dir[2] * d];
+    if let Some(c) = chosen.filter(|c| bodies.get(*c).is_some_and(|b| b.join == Join::Difference)) {
+        if let Some(d) = alone(&bodies[c]) {
+            return Some((c, at(d)));
         }
     }
-    best.map(|(i, d)| (i, [from[0] + dir[0] * d, from[1] + dir[1] * d, from[2] + dir[2] * d]))
+    let full = ray_hit(&mesh(bodies, values), from, dir)?;
+    let hits: Vec<(usize, f32)> = bodies.iter().enumerate().filter(|(_, b)| b.join != Join::Difference).filter_map(|(i, b)| alone(b).map(|d| (i, d))).collect();
+    let tol = 1e-3 * full.abs().max(1.0);
+    let on = hits.iter().filter(|(_, d)| (d - full).abs() <= tol).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
+    let inside = || hits.iter().filter(|(_, d)| *d <= full + tol).max_by(|a, b| a.1.total_cmp(&b.1)).copied();
+    on.or_else(inside).map(|(i, _)| (i, at(full)))
 }
 
 /// `bodies` with body `i` drawn in colour `color` (the one chosen in the editor, R33.8).

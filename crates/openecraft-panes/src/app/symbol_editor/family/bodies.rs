@@ -264,6 +264,15 @@ pub const SIZE_MAX: f32 = 10_000.0;
 
 /// `v` snapped while a body is dragged along an axis (R34.13): to a coordinate of
 /// `targets` (corners, middles of the other bodies) within `reach`, else to `grid`.
+/// The step of a drag in 3D and how near a point it snaps to, by how many mm a pixel of the
+/// screen is (review R51.29: the closer the view, the finer; unknown: 1 mm and 1.5 mm): the
+/// smallest of 0.1, 0.2, 0.5, 1, 2, 5, 10 mm that is at least 4 pixels.
+pub fn drag_grid(mm_per_pixel: Option<f32>) -> (f32, f32) {
+    let Some(px) = mm_per_pixel.filter(|p| p.is_finite() && *p > 0.0) else { return (1.0, 1.5) };
+    let grid = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0].into_iter().find(|g| *g >= 4.0 * px).unwrap_or(10.0);
+    (grid, (6.0 * px).clamp(0.2, 15.0))
+}
+
 pub fn snap_value(v: f32, targets: &[f32], grid: f32, reach: f32) -> f32 {
     match targets.iter().copied().filter(|t| (t - v).abs() <= reach).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())) {
         Some(t) => t,
@@ -401,16 +410,19 @@ pub const CHOSEN: [u8; 3] = [255, 150, 40];
 /// R47.12).
 pub const CUT: [u8; 3] = [214, 92, 92];
 
-/// The boxes of the bodies of family `key` that cut away and are there with the values
-/// shown, in the coordinates of the view (review R47.12: their edges dashed); on the
+/// The box of the body chosen of family `key` when it cuts away and is there with the
+/// values shown, in the coordinates of the view (review R47.12: their edges dashed); on the
 /// drawing area those `row` draws.
-pub fn cut_boxes(prj: &Project, key: &str, (look, shown): (&str, &[String]), row: &Row, context: bool) -> Vec<([f32; 3], [f32; 3])> {
-    let zero = families::zero_of(prj, key);
+pub fn cut_boxes(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), context: bool) -> Vec<([f32; 3], [f32; 3])> {
+    let zero = shown_zero(prj, key, (look, shown));
     let mut values = values_for(prj, key, look, shown);
     values.insert("count".into(), 1.0);
     families::bodies_of(prj, key)
         .iter()
-        .filter(|b| b.join == Join::Difference && (context || own_body(b, row) || changed_body(b, row)))
+        .enumerate()
+        // Review R51.23: only the body chosen.
+        .filter(|(i, b)| b.join == Join::Difference && Some(*i) == chosen && (context || own_body(b, row) || changed_body(b, row)))
+        .map(|(_, b)| b)
         .filter_map(|b| {
             let one = Body { repeat: String::new(), join: Join::Union, ..b.clone() };
             let mesh = openecraft_parts::bodies::mesh(std::slice::from_ref(&one), &values);
@@ -858,6 +870,42 @@ pub fn taken_over(prj: &Project, key: &str, b: &Body) -> bool {
 /// Whether body `b` is hidden while `value` is chosen (its condition says `!value`).
 pub fn hidden_by(b: &Body, value: &str) -> bool {
     b.when.iter().any(|t| t.split('|').all(|x| x == format!("!{value}")))
+}
+
+/// Family `key` without group `gk` (review R51.25): its bodies stay, without a group.
+pub fn without_group(prj: &Project, key: &str, gk: &str) -> Option<DeviceFamily> {
+    let mut own = families::editable(families::get(prj, key)?);
+    let mut groups: Vec<openecraft_core::model::families::BodyGroup> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
+    groups.retain(|g| g.key != gk);
+    let bodies: Vec<Body> = families::bodies_of(prj, key).into_iter().map(|b| if b.group == gk { Body { group: String::new(), ..b } } else { b }).collect();
+    families::put_bodies(prj, &mut own, bodies);
+    own.groups = groups;
+    Some(own)
+}
+
+/// The line "Group" of a body (reviews R43.13, R51.25): a group of the family chosen,
+/// a new one made with the body in it, the group deleted; gives the group chosen.
+pub fn group_line(ui: &mut egui::Ui, prj: &Project, key: &str, (i, now): (usize, &str), edits: &mut Vec<Edit>) -> Option<String> {
+    let groups = families::body_groups(prj, key);
+    let name_of = |k: &str| groups.iter().find(|(_, g)| g.key == k).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
+    let mut pick = now.to_string();
+    egui::ComboBox::from_id_salt(("symed_body_group_line", i)).width(150.0).selected_text(name_of(now)).show_ui(ui, |ui| {
+        ui.selectable_value(&mut pick, String::new(), tr("none"));
+        for (_, g) in &groups {
+            ui.selectable_value(&mut pick, g.key.clone(), families::translated(&g.name));
+        }
+        ui.separator();
+        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A new group with this body in it, seen while the value edited is chosen")).clicked() {
+            ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), BodyOp::Group(i)));
+        }
+    });
+    if !now.is_empty() && icons::button(ui, Icon::Delete, tr("Delete group: its bodies stay, without a group")).clicked() {
+        if let Some(own) = without_group(prj, key, now) {
+            edits.push(Edit::Family(Box::new(own)));
+        }
+        return None;
+    }
+    (pick != now).then_some(pick)
 }
 
 /// Family `f` with a new group of bodies named `name`, seen while `when` holds (empty:
@@ -1376,17 +1424,14 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     };
     // The group of the body (review R43.13), once the family has one.
     let mut changed = changed;
-    let gs = families::body_groups(prj, key);
-    if level != crate::app::symbol_editor::Level::Basic && !gs.is_empty() {
+    // Review R51.25: always (a new group made here too), an existing one chosen or deleted.
+    if level != crate::app::symbol_editor::Level::Basic {
         ui.horizontal(|ui| {
             ui.label(tr("Group")).on_hover_text(tr("The group the body lies in: it is seen while the condition of the group holds"));
-            let name_of = |k: &str| gs.iter().find(|(_, g)| g.key == k).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
-            egui::ComboBox::from_id_salt("symed_body_group").selected_text(name_of(&b.group)).show_ui(ui, |ui| {
-                changed |= ui.selectable_value(&mut b.group, String::new(), tr("none")).changed();
-                for (_, g) in &gs {
-                    changed |= ui.selectable_value(&mut b.group, g.key.clone(), families::translated(&g.name)).changed();
-                }
-            });
+            if let Some(g) = group_line(ui, prj, key, (i, &b.group.clone()), edits) {
+                b.group = g;
+                changed = true;
+            }
         });
     }
     if changed {
@@ -2218,7 +2263,9 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
                 b.repeat.clear();
             }
             // Review R47.12: what a body cuts away is seen through, after the rest.
-            let cuts: Vec<Body> = list.iter().filter(|b| b.join == Join::Difference).map(|b| Body { join: Join::Union, color: CUT, changes: Vec::new(), ..b.clone() }).collect();
+            // Review R51.23: only that of the body chosen.
+            let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
+            let cuts: Vec<Body> = list.iter().enumerate().filter(|(j, b)| b.join == Join::Difference && Some(*j) == at).map(|(_, b)| b).map(|b| Body { join: Join::Union, color: CUT, changes: Vec::new(), ..b.clone() }).collect();
             list.extend(cuts);
             list
         }
@@ -2244,7 +2291,7 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
     };
     let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
     marks::striped(&mut mesh);
-    families::shift_to_zero(&mut mesh, families::zero_of(prj, key));
+    families::shift_to_zero(&mut mesh, shown_zero(prj, key, (look, shown)));
     Some(mesh)
 }
 
@@ -2292,13 +2339,21 @@ pub fn values_for(prj: &Project, key: &str, look: &str, shown: &[String]) -> ope
     values
 }
 
+/// The zero point of family `key` while the values `(look, shown)` are seen (review
+/// R51.28): of a layer or by a rule, else that of the family; the model, the wall and what
+/// is picked on them are placed from it.
+pub fn shown_zero(prj: &Project, key: &str, (look, shown): (&str, &[String])) -> [f32; 3] {
+    families::zero_in(prj, key, &values_for(prj, key, look, shown))
+}
+
 /// The body of family `key` a click in the 3D view meets (the ray `ray` in the
 /// coordinates of the model drawn from the zero point), with the point it meets in the
 /// coordinates of the bodies.
 /// Only the bodies drawn are met (`drawn`: the row and the body chosen of the raw view,
 /// review R36.4).
-pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), drawn: Option<(&Row, Option<usize>)>) -> Option<(usize, [f32; 3])> {
-    let zero = families::zero_of(prj, key);
+/// `chosen`: the body chosen, met also where it cuts away (review R51.22).
+pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), drawn: Option<(&Row, Option<usize>)>, chosen: Option<usize>) -> Option<(usize, [f32; 3])> {
+    let zero = shown_zero(prj, key, (look, shown));
     let from = [from[0] + zero[0], from[1] + zero[1], from[2] + zero[2]];
     let all = &families::bodies_of(prj, key);
     let (list, _) = match drawn {
@@ -2306,14 +2361,15 @@ pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from,
         None => drawn_bodies(all, (&Row::Base, None), false),
     };
     let only: Vec<Body> = list.iter().map(|(_, b)| b.clone()).collect();
-    openecraft_parts::bodies::pick(&only, &values_for(prj, key, look, shown), from, dir).map(|(i, at)| (list[i].0, at))
+    let mine = chosen.and_then(|c| list.iter().position(|(i, _)| *i == c));
+    openecraft_parts::bodies::pick_with(&only, &values_for(prj, key, look, shown), from, dir, mine).map(|(i, at)| (list[i].0, at))
 }
 
 /// The points of the bodies of family `key` the zero point and a dragged body snap to
 /// (R34.1), in the coordinates of the model drawn from the zero point; those of the
 /// bodies drawn only (`drawn`, as [`picked`]).
 pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), drawn: Option<(&Row, Option<usize>)>) -> Vec<([f32; 3], usize)> {
-    let zero = families::zero_of(prj, key);
+    let zero = shown_zero(prj, key, (look, shown));
     let bodies = &families::bodies_of(prj, key);
     let kept: Vec<usize> = match drawn {
         Some(d) => drawn_bodies(bodies, d, true).0.into_iter().map(|(i, _)| i).collect(),
@@ -2344,7 +2400,7 @@ pub fn chosen_box(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
         Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v),
         _ => b.clone(),
     };
-    let zero = families::zero_of(prj, key);
+    let zero = shown_zero(prj, key, (look, shown));
     let mut values = values_for(prj, key, look, shown);
     values.insert("count".into(), 1.0);
     let one = Body { repeat: String::new(), join: Join::Union, when: Vec::new(), ..b.clone() };

@@ -1023,7 +1023,7 @@ impl App {
                                         // Only while the zero point is picked (R38.1).
                                         axes: se.zero_pick.then(|| {
                                             // Where the zero point of the value edited lies (review R43.7).
-                                            let (own, base) = (zero_shown(prj, k, zero_value(prj, k, &se.row).as_deref()), families::zero_of(prj, k));
+                                            let (own, base) = (zero_shown(prj, k, zero_value(prj, k, &se.row).as_deref()), bodies::shown_zero(prj, k, (&look, &active)));
                                             std::array::from_fn(|i| own[i] - base[i])
                                         }),
                                         // Also while a connection point is chosen: dragged itself it
@@ -1051,7 +1051,7 @@ impl App {
                                         // Dragging the body chosen moves it (concept v2 F8).
                                         chosen_box: se.body.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
                                         // What a body cuts away: seen through, its edges dashed (R47.12).
-                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), &se.row, se.canvas.context),
+                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), (&se.row, se.body), se.canvas.context),
                                     },
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
@@ -1165,8 +1165,8 @@ impl App {
                                     // The connection point dragged itself (review R42.1: set freely
                                     // as in 2D): onto the point it snaps to, else onto the face
                                     // under the pointer; off the model it stays where it is.
-                                    let zero = families::zero_of(prj, k);
-                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only).map(|(_, at)| at));
+                                    let zero = bodies::shown_zero(prj, k, (&look, &active));
+                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.body).map(|(_, at)| at));
                                     if let Some(own) = to.and_then(|at| dragged_connection(prj, k, c, at, &bodies::condition_of_row(&se.row))) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
@@ -1176,10 +1176,10 @@ impl App {
                                     let when = bodies::condition_of_row(&se.row);
                                     if let Some(now) = families::connection_point_with(prj, k, c, &when) {
                                         let start = *se.body_drag.get_or_insert(now);
-                                        let zero = families::zero_of(prj, k);
+                                        let zero = bodies::shown_zero(prj, k, (&look, &active));
                                         let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q[axis] + zero[axis]).collect();
                                         let mut at = start;
-                                        at[axis] = bodies::snap_value(start[axis] + mm, &targets, 0.5, 1.5);
+                                        at[axis] = bodies::snap_value(start[axis] + mm, &targets, bodies::drag_grid(view.mm_per_pixel).0, bodies::drag_grid(view.mm_per_pixel).1);
                                         if at != now {
                                             if let Some(own) = families::connection_moved_with(prj, k, c, Some(at), &when) {
                                                 edits.push(Edit::Family(Box::new(own)));
@@ -1204,11 +1204,11 @@ impl App {
                                             _ => b.at,
                                         };
                                         let start = *se.body_drag.get_or_insert(now);
-                                        let zero = families::zero_of(prj, k);
+                                        let zero = bodies::shown_zero(prj, k, (&look, &active));
                                         let snaps = bodies::snaps(prj, k, (&look, &active), drawn_only);
                                         let at: [f32; 3] = std::array::from_fn(|axis| {
                                             let targets: Vec<f32> = snaps.iter().filter(|(_, j)| *j != i).map(|(q, _)| q[axis] + zero[axis]).collect();
-                                            if by[axis].abs() < 0.25 { start[axis] } else { bodies::snap_value(start[axis] + by[axis], &targets, 1.0, 1.5) }
+                                            if by[axis].abs() < bodies::drag_grid(view.mm_per_pixel).0 / 4.0 { start[axis] } else { bodies::snap_value(start[axis] + by[axis], &targets, bodies::drag_grid(view.mm_per_pixel).0, bodies::drag_grid(view.mm_per_pixel).1) }
                                         });
                                         if at != now {
                                             if let Some(f) = families::get(prj, k) {
@@ -1244,10 +1244,10 @@ impl App {
                                             _ => b.at,
                                         };
                                         let start = *se.body_drag.get_or_insert(now);
-                                        let zero = families::zero_of(prj, k);
+                                        let zero = bodies::shown_zero(prj, k, (&look, &active));
                                         let targets: Vec<f32> = bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().filter(|(_, j)| *j != i).map(|(q, _)| q[axis] + zero[axis]).collect();
                                         let mut at = start;
-                                        at[axis] = bodies::snap_value(start[axis] + mm, &targets, 1.0, 1.5);
+                                        at[axis] = bodies::snap_value(start[axis] + mm, &targets, bodies::drag_grid(view.mm_per_pixel).0, bodies::drag_grid(view.mm_per_pixel).1);
                                         if at != now {
                                             if let Some(f) = families::get(prj, k) {
                                                 let mut own = families::editable(f);
@@ -1278,7 +1278,7 @@ impl App {
                                 // Review R47.9: a right click on the model chooses the body there and
                                 // opens its menu, the same as in the structure (R47.10).
                                 if let (Some(ray), Some(k)) = (view.secondary, family_key.as_deref()) {
-                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only) {
+                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.body) {
                                         se.body = Some(i);
                                         se.connection = None;
                                         // Review R48 M22: the menu opens with the first right click.
@@ -1300,10 +1300,10 @@ impl App {
                                     se.body = None;
                                     se.left_closed = false;
                                 } else if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
-                                    let hit = bodies::picked(prj, k, (&look, &active), ray, drawn_only);
+                                    let hit = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.body);
                                     if se.connection_tool {
                                         // The tool Connection (C): a new connection where the model is clicked.
-                                        let zero = families::zero_of(prj, k);
+                                        let zero = bodies::shown_zero(prj, k, (&look, &active));
                                         if let Some(at) = view.snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or(hit.map(|(_, at)| at)) {
                                             edits.push(Edit::AddConnection(next_connection_name(prj, k), Some(at)));
                                         }
@@ -1313,7 +1313,7 @@ impl App {
                                         // Of the value edited, if one is (review R43.7).
                                         (Some(q), _) if se.zero_pick => {
                                             if let Some(f) = families::get(prj, k) {
-                                                let zero = families::zero_of(prj, k);
+                                                let zero = bodies::shown_zero(prj, k, (&look, &active));
                                                 let mut own = families::editable(f);
                                                 let value = zero_value(prj, k, &se.row);
                                                 set_zero(&mut own, value.as_deref(), Some(std::array::from_fn(|i| ((q[i] + zero[i]) * 10.0).round() / 10.0)));

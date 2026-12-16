@@ -99,11 +99,42 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
             faces.entry(k).or_insert(((a, b), Vec::new())).1.push(normal);
         }
     }
-    let mut out: Vec<_> = faces
-        .into_values()
-        .filter(|(_, ns)| ns.len() == 1 || ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9)))
-        .map(|(e, _)| e)
-        .collect();
+    let (single, shared): (Vec<_>, Vec<_>) = faces.into_values().partition(|(_, ns)| ns.len() == 1);
+    let mut out: Vec<_> = shared.into_iter().filter(|(_, ns)| ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9))).map(|(e, _)| e).collect();
+    // Review R51.27: an edge of one face only is the border of the model, unless a face
+    // beside it meets it along the same line (a cut leaves faces split at other points):
+    // then it is an edge only where those faces meet at an angle.
+    let dir_key = |(a, b): ([f32; 3], [f32; 3])| {
+        let d = norm(sub(b, a));
+        let flip = d.iter().find(|c| c.abs() > 1e-4).is_some_and(|c| *c < 0.0);
+        d.map(|c| ((if flip { -c } else { c }) * 50.0).round() as i64)
+    };
+    let mut lines: std::collections::HashMap<[i64; 3], Vec<usize>> = std::collections::HashMap::new();
+    for (k, (e, _)) in single.iter().enumerate() {
+        lines.entry(dir_key(*e)).or_default().push(k);
+    }
+    let overlap = |(a, b): ([f32; 3], [f32; 3]), (c, d): ([f32; 3], [f32; 3])| {
+        let ab = sub(b, a);
+        let len = dot(ab, ab).sqrt();
+        if len < 1e-6 {
+            return false;
+        }
+        let u = ab.map(|x| x / len);
+        let off = |p: [f32; 3]| {
+            let ap = sub(p, a);
+            let t = dot(ap, u);
+            let q = sub(ap, u.map(|x| x * t));
+            (t, dot(q, q).sqrt())
+        };
+        let ((t0, d0), (t1, d1)) = (off(c), off(d));
+        d0 < 0.01 && d1 < 0.01 && t0.max(t1).min(len) - t0.min(t1).max(0.0) > 0.01
+    };
+    for (k, (e, ns)) in single.iter().enumerate() {
+        let near: Vec<&[f32; 3]> = lines.get(&dir_key(*e)).into_iter().flatten().filter(|j| **j != k && overlap(*e, single[**j].0)).map(|j| &single[*j].1[0]).collect();
+        if near.is_empty() || near.iter().any(|m| dot(ns[0], **m).abs() < 0.9) {
+            out.push(*e);
+        }
+    }
     out.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
     out
 }
@@ -201,6 +232,9 @@ pub struct MeshView {
     /// The body of [`Overlay::chosen_box`] dragged itself (concept v2 F8): how far (mm, in the
     /// plane of the screen) since the drag began, the drag still going on.
     pub body_dragged: Option<([f32; 3], bool)>,
+    /// While an arrow or a body is dragged: how many mm one pixel of the screen is there
+    /// (review R51.29: the closer the view, the finer the step).
+    pub mm_per_pixel: Option<f32>,
     /// The ray through the point right clicked (review R47.9: the menu of the body there)
     /// and the response of the view, to open the menu at.
     pub secondary: Option<([f32; 3], [f32; 3])>,
@@ -510,6 +544,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let cam0 = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
     let mut moved = None;
     let mut body_dragged = None;
+    let mut mm_per_pixel = None;
     let point_going = point_grab && (resp.dragged() || ui.input(|i| i.pointer.primary_down()));
     if point_grab {
         // The view stays put while the point is dragged.
@@ -519,6 +554,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         let c: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
         let depth = (0..3).map(|k| (c[k] - cam0.eye[k]) * cam0.fwd[k]).sum::<f32>().max(1.0);
         let per = depth / cam0.f;
+        mm_per_pixel = Some(per);
         let d = now - from;
         let mut by: [f32; 3] = std::array::from_fn(|k| cam0.right[k] * d.x * per - cam0.up[k] * d.y * per);
         // Along the two axes that face the screen most, not into it (from the front: x and y).
@@ -532,6 +568,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     } else if let Some((k, from, _)) = grab {
         let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(from);
         let mm = arrows.iter().find(|a| a.0 == k).map_or(0.0, |(_, a, b, len)| along(now - from, *b - *a, *len));
+        mm_per_pixel = arrows.iter().find(|a| a.0 == k).map(|(_, a, b, len)| *len / (*b - *a).length().max(1.0));
         let going = resp.dragged() || ui.input(|i| i.pointer.primary_down());
         moved = Some((k, mm, going));
         if !going {
@@ -714,7 +751,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, secondary, response: Some(resp) }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, mm_per_pixel, secondary, response: Some(resp) }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).

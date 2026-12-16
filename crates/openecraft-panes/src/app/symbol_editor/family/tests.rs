@@ -711,7 +711,7 @@ fn a_connection_point_dragged_onto_a_face_of_the_model_lies_there() {
     // first outlet (coordinates from the zero point, as the view gives them).
     let zero = families::zero_of(&prj, k);
     let ray = ([40.0 - zero[0], 40.0 - zero[1], 200.0], [0.0, 0.0, -1.0]);
-    let (_, at) = bodies::picked(&prj, k, ("1", &[]), ray, None).expect("the front of the socket outlet");
+    let (_, at) = bodies::picked(&prj, k, ("1", &[]), ray, None, None).expect("the front of the socket outlet");
     let own = dragged_connection(&prj, k, 0, at, &[]).expect("moved");
     let mut moved = prj.clone();
     families::define(&mut moved, own).unwrap();

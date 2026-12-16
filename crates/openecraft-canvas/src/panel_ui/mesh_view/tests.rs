@@ -298,4 +298,14 @@ fn the_edges_of_a_model_are_marked_but_not_those_inside_a_face() {
     mesh.vertices[3] = [0.0, 10.0, 10.0];
     assert_eq!(feature_edges(&mesh).len(), 5);
     assert_eq!(scene_of(&mesh, 1).wires.len(), 5);
+    // Review R51.27: a flat face split at another point beside the edge (a T-junction, as a
+    // cut leaves them) shows no line inside it.
+    let split = Mesh3d { vertices: vec![[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0], [0.0, 10.0, 0.0], [5.0, 5.0, 0.0]], triangles: vec![[0, 1, 4], [1, 2, 4], [0, 4, 3], [4, 2, 3]], ..Default::default() };
+    assert_eq!(feature_edges(&split).len(), 4, "only the border");
+    let t = Mesh3d { vertices: vec![[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0], [0.0, 10.0, 0.0], [5.0, 5.0, 0.0]], triangles: vec![[0, 1, 2], [0, 4, 3], [4, 2, 3]], ..Default::default() };
+    assert_eq!(feature_edges(&t).len(), 4, "the diagonal met at the point 4 is no edge: {:?}", feature_edges(&t));
+    // Folded along that line, it is.
+    let mut folded = t.clone();
+    folded.vertices[3] = [0.0, 10.0, 10.0];
+    assert!(feature_edges(&folded).len() > 4);
 }

@@ -829,16 +829,7 @@ fn body_head(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut 
     });
     ui.horizontal(|ui| {
         title(ui, tr("Group")).on_hover_text(tr("The group it belongs to: the rules of the group hold for it too"));
-        let groups = families::body_groups(prj, key);
-        let now = groups.iter().find(|(_, g)| g.key == b.group).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
-        let mut pick = b.group.clone();
-        egui::ComboBox::from_id_salt(("symed_expert_body_group", i)).width(150.0).selected_text(now).show_ui(ui, |ui| {
-            ui.selectable_value(&mut pick, String::new(), tr("none"));
-            for (_, g) in &groups {
-                ui.selectable_value(&mut pick, g.key.clone(), families::translated(&g.name));
-            }
-        });
-        if pick != b.group {
+        if let Some(pick) = bodies::group_line(ui, prj, key, (i, &b.group), edits) {
             changed = Some(openecraft_parts::bodies::Body { group: pick, ..b.clone() });
         }
     });

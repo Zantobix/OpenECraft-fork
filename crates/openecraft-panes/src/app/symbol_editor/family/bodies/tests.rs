@@ -61,7 +61,7 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     f.bodies = Some(vec![Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), None).unwrap();
+    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), None, None).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
     let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::Canvas { context: true }).unwrap();
@@ -249,9 +249,9 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     let ray = ([5.0, 5.0, 100.0], [0.0, 0.0, -1.0]);
     let zero = families::zero_of(&prj, k);
     let ray = ([ray.0[0] - zero[0], ray.0[1] - zero[1], ray.0[2] - zero[2]], ray.1);
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, None).map(|(i, _)| i), Some(0));
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, None))), None);
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, Some(0)))).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, None, None).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, None)), None), None);
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, Some(0))), None).map(|(i, _)| i), Some(0));
     assert!(snaps(&prj, k, ("3", &shown), Some((&row, None))).iter().all(|(_, i)| *i == 1));
 }
 
@@ -659,9 +659,12 @@ fn a_body_that_cuts_away_is_seen_through_with_dashed_edges_on_the_drawing_area()
     f.bodies = Some(vec![plate, hole]);
     f.zero = [0.0, 0.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    let m = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Canvas { context: true }).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(1)), Shown::Canvas { context: true }).unwrap();
     assert!(m.colors.contains(&CUT), "the cut drawn in its colour");
-    let boxes = cut_boxes(&prj, k, ("1", &[]), &Row::Base, true);
+    // Review R51.23: only while it is chosen.
+    assert!(!model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::Canvas { context: true }).unwrap().colors.contains(&CUT));
+    assert!(cut_boxes(&prj, k, ("1", &[]), (&Row::Base, None), true).is_empty());
+    let boxes = cut_boxes(&prj, k, ("1", &[]), (&Row::Base, Some(1)), true);
     assert_eq!(boxes, vec![([30.0, 30.0, 0.0], [50.0, 50.0, 10.0])]);
     assert_eq!(openecraft_canvas::panel_ui::mesh_view::box_edges(boxes[0]).len(), 12);
     let preview = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Preview(Preview::default())).unwrap();
@@ -833,4 +836,51 @@ fn a_body_cut_comes_back_from_the_text_on_the_clipboard() {
     let text = clip_text(&b);
     assert_eq!(from_clip(&text), Some(b));
     assert_eq!(from_clip("Frame"), None);
+}
+
+#[test]
+fn a_body_that_cuts_away_on_a_layer_cuts_only_with_its_value() {
+    // Review R51.26: in Advanced a body cut away with "surface-mounted" does not cut the
+    // bodies seen with "flush-mounted".
+    use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
+    let mut prj = Project::default();
+    families::define(&mut prj, openecraft_core::model::families::DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::Exactly), name: "Mounting".into(), values: vec!["surface".into(), "flush".into()], ..Default::default() }).unwrap();
+    let block = Body { name: "Block".into(), when: vec![keys[1].clone()], ..Body::new(Shape::Box { size: [40.0, 40.0, 20.0] }) };
+    let cut = Body { name: "Cut".into(), at: [10.0, 10.0, 10.0], join: Join::Difference, when: vec![keys[0].clone()], ..Body::new(Shape::Box { size: [10.0, 10.0, 20.0] }) };
+    families::set_bodies(&mut prj, "t", vec![block.clone(), cut]).unwrap();
+    let row = Row::Option(keys[1].clone());
+    let (look, shown) = (String::new(), families::shown_options(&prj, "t", std::slice::from_ref(&keys[1])));
+    assert!(!shown.contains(&keys[0]), "{shown:?}");
+    let with = model(&prj, "t", (&look, &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
+    families::set_bodies(&mut prj, "t", vec![block]).unwrap();
+    let without = model(&prj, "t", (&look, &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
+    assert_eq!(with.vertices.len(), without.vertices.len(), "the cut of the other value cuts nothing");
+}
+
+#[test]
+fn a_drag_gets_finer_the_closer_the_view() {
+    // Review R51.29.
+    assert_eq!(drag_grid(None), (1.0, 1.5));
+    assert_eq!(drag_grid(Some(0.02)).0, 0.1);
+    assert_eq!(drag_grid(Some(0.2)).0, 1.0);
+    assert_eq!(drag_grid(Some(1.0)).0, 5.0);
+    assert!(drag_grid(Some(0.02)).1 < drag_grid(Some(0.5)).1);
+}
+
+#[test]
+fn a_group_is_deleted_and_its_bodies_stay() {
+    // Review R51.25.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    let key = add_group(&mut f, &[], "G", &[]);
+    f.bodies = Some(vec![Body { group: key.clone(), ..Body::new(Shape::Box { size: [1.0; 3] }) }, Body::new(Shape::Box { size: [2.0; 3] })]);
+    families::define(&mut prj, f).unwrap();
+    let own = without_group(&prj, k, &key).unwrap();
+    families::define(&mut prj, own).unwrap();
+    assert!(families::body_groups(&prj, k).is_empty());
+    let list = families::bodies_of(&prj, k);
+    assert_eq!(list.len(), 2);
+    assert!(list.iter().all(|b| b.group.is_empty()));
 }
