@@ -552,12 +552,21 @@ fn element_heading(d: Drawing, id: &str) -> String {
     }
 }
 
-/// The words of and, or, not in the language of the editor (the expressions read those of
-/// English, German and French, `openecraft_parts::expr`; English for the others).
+/// And, or and not as conditions are written (the expressions also read the words of
+/// English, German and French, `openecraft_parts::expr`).
 pub fn logic_words() -> (&'static str, &'static str, &'static str) {
+    // Review R50.5: conditions are written as in C (`&&`, `||`, `!`); the words of the
+    // languages are still read.
+    ("&&", "||", "!")
+}
+
+/// The words of the logic in the editor's language, for conditions shown as a sentence or
+/// as blocks.
+pub fn logic_names() -> (&'static str, &'static str, &'static str) {
     match openecraft_i18n::lang().code() {
         "de" => ("und", "oder", "nicht"),
         "fr" => ("et", "ou", "non"),
+        "es" => ("y", "o", "no"),
         _ => ("and", "or", "not"),
     }
 }

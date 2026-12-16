@@ -243,7 +243,7 @@ pub fn used_in(prj: &Project, key: &str, v: &Var) -> usize {
 
 /// A word of the logic in the editor's language.
 fn word(k: usize) -> &'static str {
-    let w = fr::logic_words();
+    let w = fr::logic_names();
     [w.0, w.1, w.2][k]
 }
 

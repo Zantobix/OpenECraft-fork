@@ -103,7 +103,7 @@ fn the_layers_of_advanced_read_as_rules() {
     b.set_change_by(&keys[1], &edited);
     super::super::set_bodies(&mut prj, "t", vec![b]).unwrap();
     let got = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || from_layers(&prj, "t"));
-    assert_eq!(got[0].1, Rule::new(rules::VISIBLE, "(Schutzart = IP44 oder Schutzart = IP55)", "ja"));
+    assert_eq!(got[0].1, Rule::new(rules::VISIBLE, "(Schutzart = IP44 || Schutzart = IP55)", "ja"));
     assert_eq!(got[1].1, Rule::new(rules::COLOR, "Schutzart = IP55", "#010203"));
     let v = domain(&prj, "t");
     assert!(has_layer(&got[1].1, &v));
