@@ -1628,7 +1628,7 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                 let mut n = look.parse().unwrap_or(lo).clamp(lo, hi.max(lo));
                 egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
                     ui.label(RichText::new(families::translated(&name)).color(c.param));
-                    if ui.add(egui::DragValue::new(&mut n).range(lo..=hi.max(lo))).changed() {
+                    if ui.add(egui::DragValue::new(&mut n).range(lo..=hi.max(lo)).clamp_existing_to_range(true)).changed() {
                         count = Some(n);
                     }
                 });
