@@ -626,14 +626,35 @@ fn same_text(a: &str, b: &str) -> bool {
     a.trim().to_lowercase() == b.trim().to_lowercase()
 }
 
+thread_local! {
+    // Review R49.7: the same conditions are read for every body in every frame.
+    static READ: std::cell::RefCell<std::collections::HashMap<String, Option<std::rc::Rc<Expr>>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// Expression `src` read once and kept (`None`: it cannot be read).
+fn read(src: &str) -> Option<std::rc::Rc<Expr>> {
+    if let Some(e) = READ.with(|m| m.borrow().get(src).cloned()) {
+        return e;
+    }
+    let e = parse(src).ok().map(std::rc::Rc::new);
+    READ.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.len() >= 2048 {
+            m.clear();
+        }
+        m.insert(src.to_string(), e.clone());
+    });
+    e
+}
+
 /// Whether condition `src` holds for `scope`; an expression that cannot be read holds not.
 pub fn holds(src: &str, scope: &dyn Scope) -> bool {
-    parse(src).is_ok_and(|e| e.eval(scope).truthy())
+    read(src).is_some_and(|e| e.eval(scope).truthy())
 }
 
 /// The number of `src` for `scope`; `None` where it cannot be read.
 pub fn number(src: &str, scope: &dyn Scope) -> Option<f64> {
-    parse(src).ok().map(|e| e.eval(scope).num())
+    read(src).map(|e| e.eval(scope).num())
 }
 
 /// Text `src` with each `{expression}` in it replaced by its value (`{Schutzart}`: the

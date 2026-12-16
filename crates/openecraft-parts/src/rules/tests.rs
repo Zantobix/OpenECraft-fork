@@ -79,3 +79,20 @@ fn colours_read_and_written() {
     assert_eq!(color("rot"), None);
     assert_eq!(color_text([255, 136, 0]), "#ff8800");
 }
+
+#[test]
+fn the_hints_asked_again_in_the_next_frame_are_not_worked_out_again() {
+    // Review R49.7: the hints tried every case of the values in every frame; the mouse lagged.
+    let domain = Values::from([("Schutzart=IP44".to_string(), 0.0), ("Schutzart=IP55".to_string(), 1.0), ("USB".to_string(), 0.0), ("count".to_string(), 2.0)]);
+    let (a, b) = (Rule::new(COLOR, "Schutzart = IP55", "#444444"), Rule::new(COLOR, "Schutzart = IP44 und Schutzart = IP55", "#888888"));
+    let before = MADE_HINTS.with(|n| n.get());
+    let first = hints(&[&a, &b], &domain);
+    let again = hints(&[&a, &b], &domain);
+    assert_eq!(first, again);
+    assert!(first.contains(&Hint::NeverTrue(1)), "{first:?}");
+    assert_eq!(MADE_HINTS.with(|n| n.get()) - before, 1);
+    // Another rule is worked out anew.
+    let c = Rule::new(COLOR, "USB", "#000000");
+    let _ = hints(&[&a, &c], &domain);
+    assert_eq!(MADE_HINTS.with(|n| n.get()) - before, 2);
+}

@@ -8,6 +8,47 @@
 use crate::bodies::Values;
 use crate::expr::{self, Expr, Scope};
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+// Review R49.7: the hints and the order of two conditions try every case of the values
+// (`cases`); asked again for every frame they made the editor slow. They depend only on
+// the texts and the domain, so each answer is kept (a few hundred at most).
+thread_local! {
+    static CASES: RefCell<HashMap<String, Rc<Vec<Values>>>> = RefCell::new(HashMap::new());
+    static ORDERS: RefCell<HashMap<String, std::cmp::Ordering>> = RefCell::new(HashMap::new());
+    static HINTS: RefCell<HashMap<String, Vec<Hint>>> = RefCell::new(HashMap::new());
+}
+
+/// The most answers each memo keeps before it starts again.
+const KEPT: usize = 512;
+
+fn remembered<V: Clone>(memo: &'static std::thread::LocalKey<RefCell<HashMap<String, V>>>, key: String, make: impl FnOnce() -> V) -> V {
+    if let Some(v) = memo.with(|m| m.borrow().get(&key).cloned()) {
+        return v;
+    }
+    let v = make();
+    memo.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.len() >= KEPT {
+            m.clear();
+        }
+        m.insert(key, v.clone());
+    });
+    v
+}
+
+/// What `cases` of a domain depends on: its names and the number.
+fn domain_key(domain: &Values) -> String {
+    let mut out = String::new();
+    for k in domain.keys() {
+        out.push_str(k);
+        out.push('\u{1}');
+    }
+    out.push_str(&format!("{}", domain.get("count").copied().unwrap_or(1.0)));
+    out
+}
 
 /// A rule: while `when` holds, setting `field` of the element is `value` (an expression,
 /// a text with `{…}`, a colour `#rrggbb`; of a place or size `x; y; z`, a part left empty
@@ -86,6 +127,11 @@ pub fn winner(whens: &[&str], values: &Values, domain: &Values) -> Option<Won> {
 
 /// Whether condition `a` is more exact than `b` (Greater), less (Less) or as exact.
 pub fn more_exact(a: &str, b: &str, domain: &Values) -> std::cmp::Ordering {
+    let key = format!("{a}\u{1}{b}\u{1}{}", domain_key(domain));
+    remembered(&ORDERS, key, || ordered(a, b, domain))
+}
+
+fn ordered(a: &str, b: &str, domain: &Values) -> std::cmp::Ordering {
     let (x, y) = (exactness(a, domain), exactness(b, domain));
     if x != y {
         return x.cmp(&y);
@@ -101,6 +147,14 @@ pub fn more_exact(a: &str, b: &str, domain: &Values) -> std::cmp::Ordering {
 /// values or none where none is chosen there, every other name yes or no, the number
 /// (`count`) from 1 to its value in `domain` and at least 4; at most [`MAX_CASES`] of them.
 pub fn cases(domain: &Values) -> Vec<Values> {
+    shared_cases(domain).as_ref().clone()
+}
+
+fn shared_cases(domain: &Values) -> Rc<Vec<Values>> {
+    remembered(&CASES, domain_key(domain), || Rc::new(made_cases(domain)))
+}
+
+fn made_cases(domain: &Values) -> Vec<Values> {
     let mut choices: Vec<(String, Vec<String>)> = Vec::new();
     let mut flags: Vec<String> = Vec::new();
     for k in domain.keys() {
@@ -147,8 +201,8 @@ pub const MAX_CASES: usize = 4096;
 pub fn implies(a: &str, b: &str, domain: &Values) -> bool {
     let (Ok(x), Ok(y)) = (cond(a), cond(b)) else { return false };
     let mut more = false;
-    for c in cases(domain) {
-        let (p, q) = (x.as_ref().is_none_or(|e| e.eval(&c).truthy()), y.as_ref().is_none_or(|e| e.eval(&c).truthy()));
+    for c in shared_cases(domain).iter() {
+        let (p, q) = (x.as_ref().is_none_or(|e| e.eval(c).truthy()), y.as_ref().is_none_or(|e| e.eval(c).truthy()));
         if p && !q {
             return false;
         }
@@ -176,6 +230,21 @@ pub enum Hint {
 
 /// The hints on the rules `rules` of one setting for the values `domain` can take.
 pub fn hints(rules: &[&Rule], domain: &Values) -> Vec<Hint> {
+    let mut key = domain_key(domain);
+    for r in rules {
+        key.push_str(&format!("\u{2}{}\u{1}{}\u{1}{}", r.field, r.when, r.value));
+    }
+    remembered(&HINTS, key, || made_hints(rules, domain))
+}
+
+#[cfg(test)]
+thread_local! {
+    static MADE_HINTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn made_hints(rules: &[&Rule], domain: &Values) -> Vec<Hint> {
+    #[cfg(test)]
+    MADE_HINTS.with(|n| n.set(n.get() + 1));
     let mut out = Vec::new();
     let mut ok = Vec::new();
     for (i, r) in rules.iter().enumerate() {
@@ -184,12 +253,12 @@ pub fn hints(rules: &[&Rule], domain: &Values) -> Vec<Hint> {
             Ok(_) => ok.push(i),
         }
     }
-    let all = cases(domain);
+    let all = shared_cases(domain);
     let whens: Vec<&str> = ok.iter().map(|i| rules[*i].when.as_str()).collect();
     let mut held = vec![false; ok.len()];
     let mut won = vec![false; ok.len()];
     let mut ties: Vec<(usize, usize)> = Vec::new();
-    for c in &all {
+    for c in all.iter() {
         for (k, w) in whens.iter().enumerate() {
             if w.trim().is_empty() || expr::holds(w, c) {
                 held[k] = true;
