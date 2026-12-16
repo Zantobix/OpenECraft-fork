@@ -24,15 +24,18 @@ pub enum Target {
     Group(String),
     /// An element of a drawing.
     Element(Drawing, Element),
+    /// The zero point of the 3D model (review R50.13).
+    Zero,
 }
 
 /// The settings a rule can be put on for each kind of target.
 pub fn fields(t: &Target) -> &'static [&'static str] {
     match t {
         Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
-        Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT],
+        Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT, rules::PER_PIECE, rules::POTENTIAL, rules::DIRECTION, rules::VOLTAGE, rules::SECTION, rules::TERMINALS],
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
+        Target::Zero => &[rules::AT],
     }
 }
 
@@ -76,6 +79,7 @@ pub fn of(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
         Target::Connection(i) => connections_of(prj, key).get(*i).map(|c| c.rules.clone()).unwrap_or_default(),
         Target::Group(g) => body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).map(|(_, x)| x.rules.clone()).unwrap_or_default(),
         Target::Element(d, e) => drawings::stored(prj, &drawings::drawing_of(prj, key, *d)).map(|u| u.rules.of(e).into_iter().cloned().collect()).unwrap_or_default(),
+        Target::Zero => super::lineage(prj, key).into_iter().find(|f| !f.zero_rules.is_empty()).map(|f| f.zero_rules.clone()).unwrap_or_default(),
     }
 }
 
@@ -161,6 +165,14 @@ fn change(prj: &mut Project, key: &str, t: &Target, edit: impl FnOnce(&mut Vec<R
             u.rules.list.extend(mine.into_iter().map(|rule| ElementRule { element: e.clone(), rule }));
             Ok(())
         }
+        Target::Zero => {
+            let inherited = of(prj, key, t);
+            let f = drawings::own(prj, key)?;
+            if f.zero_rules.is_empty() {
+                f.zero_rules = inherited;
+            }
+            edit(&mut f.zero_rules)
+        }
     }
 }
 
@@ -204,6 +216,7 @@ pub fn targets(prj: &Project, key: &str) -> Vec<(Target, String)> {
     for (_, g) in body_groups(prj, key) {
         out.push((Target::Group(g.key.clone()), g.name.clone()));
     }
+    out.push((Target::Zero, openecraft_i18n::tr("Zero point").to_string()));
     for d in Drawing::ALL {
         if let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) {
             let mut seen: Vec<Element> = Vec::new();
@@ -234,6 +247,7 @@ pub fn list(prj: &Project, key: &str, values: &Values) -> Vec<Listed> {
             Target::Connection(i) => ("connection", i.to_string()),
             Target::Group(g) => ("group", g.clone()),
             Target::Element(d, e) => (d.suffix(), format!("{}:{}", e.layer, e.index)),
+            Target::Zero => ("zero", String::new()),
         };
         for field in fields(&t) {
             let mine: Vec<(usize, &Rule)> = all.iter().enumerate().filter(|(_, r)| r.field == *field).collect();
@@ -395,6 +409,19 @@ pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
             }
         }
     }
+    // The zero points of values (review R50.13): rules on the zero point.
+    let zeros: Vec<(String, [f32; 3])> = super::lineage(prj, key).iter().flat_map(|f| f.zero_at.iter()).map(|z| (layer_condition(prj, key, &z.when), z.zero)).collect();
+    if !zeros.is_empty() && zeros.iter().all(|(w, _)| readable(w)) {
+        let base = of(prj, key, &Target::Zero);
+        let f = drawings::own(prj, key)?;
+        f.zero_rules = base;
+        for (w, z) in zeros {
+            f.zero_rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", z[0], z[1], z[2])));
+            made += 1;
+        }
+        // Inherited ones are overridden by the rules, the own ones go.
+        f.zero_at.clear();
+    }
     for d in Drawing::ALL {
         made += convert_drawing(prj, key, d)?;
     }
@@ -528,6 +555,12 @@ pub fn field_title(field: &str) -> String {
         rules::AXIS => openecraft_i18n::tr_const!("axis"),
         rules::MODE => openecraft_i18n::tr_const!("repeat"),
         rules::STEP => openecraft_i18n::tr_const!("step"),
+        rules::PER_PIECE => openecraft_i18n::tr_const!("once per piece"),
+        rules::POTENTIAL => openecraft_i18n::tr_const!("potential"),
+        rules::DIRECTION => openecraft_i18n::tr_const!("direction"),
+        rules::VOLTAGE => openecraft_i18n::tr_const!("voltage"),
+        rules::SECTION => openecraft_i18n::tr_const!("cross-section"),
+        rules::TERMINALS => openecraft_i18n::tr_const!("conductors per terminal"),
         _ => return field.to_string(),
     };
     openecraft_i18n::tr(t).to_string()
@@ -576,6 +609,7 @@ pub fn program(prj: &Project, key: &str) -> Vec<ProgramLine> {
             Target::Connection(_) => tr_fmt!("Connection {}", name),
             Target::Group(_) => tr_fmt!("Group {}", name),
             Target::Element(d, _) => element_heading(*d, &name),
+            Target::Zero => name,
         }
     };
     let line = |field: &str, value: &str, when: &str| -> String {

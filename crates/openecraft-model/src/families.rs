@@ -1488,7 +1488,12 @@ pub fn zero_for(prj: &Project, choice: &FamilyChoice) -> [f32; 3] {
 
 /// [`zero_for`] with the values given.
 pub fn zero_in(prj: &Project, key: &str, values: &openecraft_parts::bodies::Values) -> [f32; 3] {
-    lineage(prj, key).into_iter().flat_map(|f| f.zero_at.iter()).find(|z| openecraft_parts::bodies::holds(&z.when, values)).map(|z| z.zero).unwrap_or_else(|| zero_of(prj, key))
+    let base = lineage(prj, key).into_iter().flat_map(|f| f.zero_at.iter()).find(|z| openecraft_parts::bodies::holds(&z.when, values)).map(|z| z.zero).unwrap_or_else(|| zero_of(prj, key));
+    // Review R50.13: rules on the zero point (the nearest family with some).
+    match lineage(prj, key).into_iter().find(|f| !f.zero_rules.is_empty()) {
+        Some(f) => openecraft_parts::rules::vector(&f.zero_rules, openecraft_parts::rules::AT, values, base),
+        None => base,
+    }
 }
 
 /// The groups of bodies of family `key` (its own and its bases', concept v2 0.8).
@@ -1535,7 +1540,7 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
     let values = body_values(prj, choice);
     let zero = zero_in(prj, &choice.family, &values);
     let list = connections_of(prj, &choice.family);
-    let piece = if list.iter().any(|c| c.per_piece) { openecraft_parts::bodies::piece_size(&bodies_of(prj, &choice.family), &values) } else { [0.0; 3] };
+    let piece = if list.iter().any(|c| c.per_piece || c.rules.iter().any(|r| r.field == openecraft_parts::rules::PER_PIECE)) { openecraft_parts::bodies::piece_size(&bodies_of(prj, &choice.family), &values) } else { [0.0; 3] };
     let mut out = Vec::new();
     for (i, c) in list.into_iter().enumerate() {
         if !connection_shown(&c, &values) {
@@ -1545,9 +1550,10 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
         let base = moved.or(c.at).unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
         let at = openecraft_parts::rules::vector(&c.rules, openecraft_parts::rules::AT, &values, base);
         let label = connection_label(&c, &values);
-        let n = if c.per_piece { values.get(COUNT_PARAMETER).copied().unwrap_or(1.0).max(1.0) as usize } else { 1 };
+        let per_piece = openecraft_parts::rules::flag(&c.rules, openecraft_parts::rules::PER_PIECE, &values, c.per_piece);
+        let n = if per_piece { values.get(COUNT_PARAMETER).copied().unwrap_or(1.0).max(1.0) as usize } else { 1 };
         for k in 0..n {
-            let name = if c.per_piece { piece_name(&label, k + 1) } else { label.clone() };
+            let name = if per_piece { piece_name(&label, k + 1) } else { label.clone() };
             out.push((i, name, std::array::from_fn(|j| at[j] + if j == 0 { piece[0] * k as f32 } else { 0.0 } - zero[j])));
         }
     }
@@ -1566,11 +1572,33 @@ pub fn connection_label(c: &crate::model::families::Connection, values: &openecr
     openecraft_parts::rules::text(&c.rules, openecraft_parts::rules::LABEL, values, &c.name)
 }
 
+/// Connection `c` as it is for `values`: its electrical settings by its rules (review
+/// R50.14), the others kept.
+pub fn connection_in(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values) -> crate::model::families::Connection {
+    use openecraft_parts::rules as r;
+    let mut out = c.clone();
+    out.potential = r::applying(&c.rules, r::POTENTIAL, None, values).map_or(out.potential, |x| x.value.trim().to_string());
+    out.direction = r::applying(&c.rules, r::DIRECTION, None, values).map_or(out.direction, |x| x.value.trim().to_string());
+    let num = |field: &str| r::applying(&c.rules, field, None, values).and_then(|x| openecraft_parts::expr::number(&x.value, values));
+    out.voltage = num(r::VOLTAGE).map(|v| v as f32).or(out.voltage);
+    out.section = num(r::SECTION).map(|v| v as f32).or(out.section);
+    out.terminals = num(r::TERMINALS).map(|v| v.max(0.0).round() as u32).or(out.terminals);
+    out.per_piece = r::flag(&c.rules, r::PER_PIECE, values, c.per_piece);
+    out
+}
+
 /// The name of piece `n` of a connection named `name` repeated per piece (review R48.9):
 /// `{n}` replaced by the number, else the number put after the name.
 pub fn piece_name(name: &str, n: usize) -> String {
-    if name.contains("{n}") { name.replace("{n}", &n.to_string()) } else { format!("{name}{n}") }
+    // Review R50.15: the number of the piece also as {piece} in the four languages.
+    match PIECE_NAMES.iter().find(|p| name.contains(*p)) {
+        Some(p) => name.replace(p, &n.to_string()),
+        None => format!("{name}{n}"),
+    }
 }
+
+/// How the number of the piece is written in a label of a connection per piece.
+pub const PIECE_NAMES: [&str; 6] = ["{n}", "{piece}", "{Stück}", "{pièce}", "{pieza}", "{Stueck}"];
 
 /// Family `key` with connection `i` moved to `at` (coordinates of the bodies, to a tenth of
 /// a millimetre; `None`: back where it lies by itself), as its own family to be defined.

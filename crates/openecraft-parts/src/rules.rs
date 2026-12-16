@@ -91,6 +91,14 @@ pub const AXIS: &str = "axis";
 pub const MODE: &str = "mode";
 /// The step of the copies along x, y, z.
 pub const STEP: &str = "step";
+/// The electrical settings of a connection (review R50.14) and whether it is there once
+/// per piece (review R50.15).
+pub const POTENTIAL: &str = "potential";
+pub const DIRECTION: &str = "direction";
+pub const VOLTAGE: &str = "voltage";
+pub const SECTION: &str = "section";
+pub const TERMINALS: &str = "terminals";
+pub const PER_PIECE: &str = "per_piece";
 
 /// How exact a condition is: the parameters it restricts (an empty condition: none).
 pub fn exactness(when: &str, scope: &dyn Scope) -> usize {

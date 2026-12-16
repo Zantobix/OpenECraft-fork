@@ -344,6 +344,9 @@ pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
             }
             sync_layers(&mut u.layers, &vs, &os);
             place_pins(u, which, &list);
+            if counted && which == Drawing::Schematic {
+                pins_per_piece(u, &list);
+            }
         }
     }
     Ok(())
@@ -387,6 +390,42 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
             }
         }
     }
+}
+
+/// The points of the connections once per piece on the layer of the base form repeated per
+/// piece, the others not (reviews R48.9, R50.3: in 2D as in 3D, each piece a point, named
+/// per piece). A layer per piece is made with the width of what is drawn as its step when
+/// there is none.
+pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
+    use crate::symbols::layers as lay;
+    let per_piece = |label: &str| list.iter().any(|c| c.per_piece && c.name == label);
+    let repeated = |l: &SymbolLayer| lay::base_like(l) && lay::repeat_of(l).0 == lay::Repeat::PerPiece;
+    // Back to the common graphics: a point on a layer per piece whose connection is not.
+    let mut back = Vec::new();
+    for l in u.layers.iter_mut().filter(|l| repeated(l)) {
+        let (stay, go): (Vec<LayerPin>, Vec<LayerPin>) = std::mem::take(&mut l.pins).into_iter().partition(|x| per_piece(&x.label) || !list.iter().any(|c| c.name == x.label));
+        l.pins = stay;
+        back.extend(go);
+    }
+    u.pins.extend(back.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal }));
+    if !u.pins.iter().any(|x| per_piece(&x.label)) {
+        return;
+    }
+    let at = match u.layers.iter().position(|l| repeated(l)) {
+        Some(i) => i,
+        None => {
+            let all: Vec<Prim> = u.prims.iter().chain(u.layers.iter().flat_map(|l| l.prims.iter())).cloned().collect();
+            let b = crate::symbols::bounds_of(&all, u.pins.iter().map(|x| x.pos));
+            let width = if b.min.x.is_finite() && b.max.x > b.min.x { ((b.max.x - b.min.x) / 4.0).ceil() * 4.0 } else { 8.0 };
+            match lay::layer_for(&mut u.layers, &[], lay::Repeat::PerPiece, crate::geom::P { x: width, y: 0.0 }) {
+                Some(i) => i,
+                None => return,
+            }
+        }
+    };
+    let (go, stay): (Vec<UserPin>, Vec<UserPin>) = std::mem::take(&mut u.pins).into_iter().partition(|x| per_piece(&x.label));
+    u.pins = stay;
+    u.layers[at].pins.extend(go.into_iter().map(|x| LayerPin { pos: x.pos, label: x.label, internal: x.internal }));
 }
 
 /// The connection points of the drawings of family `key` after its connections changed

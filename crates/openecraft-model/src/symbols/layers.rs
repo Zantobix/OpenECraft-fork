@@ -936,9 +936,24 @@ pub fn parse_variant_key(key: &str) -> Option<(&str, &str, Vec<String>)> {
     Some((base, variant, parts.filter(|o| !o.is_empty()).map(String::from).collect()))
 }
 
-/// The connection points the layers shown for a variant and options add, in their order.
-pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) -> Vec<&'a LayerPin> {
-    visible(layers, variant, options).into_iter().flat_map(|i| layers[i].pins.iter()).collect()
+/// The connection points the layers shown for a variant and options add, in their order;
+/// those of a layer repeated per piece once for each piece, each a step further and named
+/// per piece (reviews R48.9, R50.3: `L` or `L{n}` gives L1, L2 …).
+pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) -> Vec<Cow<'a, LayerPin>> {
+    let n = count(variant).unwrap_or(1).max(1) as usize;
+    let mut out = Vec::new();
+    for i in visible(layers, variant, options) {
+        let l = &layers[i];
+        match repeat_of(l) {
+            (Repeat::PerPiece, step) => {
+                for k in 0..n {
+                    out.extend(l.pins.iter().map(|x| Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: crate::families::piece_name(&x.label, k + 1), ..x.clone() })));
+                }
+            }
+            _ => out.extend(l.pins.iter().map(Cow::Borrowed)),
+        }
+    }
+    out
 }
 
 /// The connection point designations of a symbol changed from `old` to `new` (another

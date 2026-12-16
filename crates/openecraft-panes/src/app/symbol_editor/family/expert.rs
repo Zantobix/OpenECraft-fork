@@ -478,6 +478,8 @@ pub enum Kind {
 pub const JOINS: [(&str, &str); 3] = [("union", tr_const!("Add")), ("difference", tr_const!("Cut away")), ("intersection", tr_const!("Keep common part"))];
 /// The axes of a cylinder.
 pub const AXES: [(&str, &str); 3] = [("0", "x"), ("1", "y"), ("2", "z")];
+/// The directions of a connection.
+pub const DIRECTIONS: [(&str, &str); 4] = [("", tr_const!("free")), ("in", tr_const!("Input")), ("out", tr_const!("Output")), ("through", tr_const!("Through"))];
 /// The ways a body follows the number.
 pub const MODES: [(&str, &str); 4] = [("once", tr_const!("Once")), ("piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
 
@@ -509,8 +511,22 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
                 s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
             ]
         }
-        Target::Connection(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::LABEL, tr_const!("Label"), Kind::Text), s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"]))],
+        // Reviews R50.14, R50.15: every setting of a connection with "when", per piece and
+        // its label with {n} too.
+        Target::Connection(_) => vec![
+            s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
+            s(pr::LABEL, tr_const!("Label"), Kind::Text),
+            s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
+            s(pr::PER_PIECE, tr_const!("Once per piece"), Kind::Flag),
+            s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(&bodies::POTENTIALS)),
+            s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
+            s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
+            s(pr::SECTION, tr_const!("Cross-section (mm²)"), Kind::Formula),
+            s(pr::TERMINALS, tr_const!("Conductors per terminal"), Kind::Formula),
+        ],
         Target::Group(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag)],
+        // Review R50.13: the zero point by rules.
+        Target::Zero => vec![s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"]))],
         Target::Element(..) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::TEXT, tr_const!("Text"), Kind::Text), s(pr::SHIFT, tr_const!("Moved by (mm)"), Kind::Pair), s(pr::SIZE, tr_const!("Size (factor)"), Kind::Pair), s(pr::COLOR, tr_const!("Colour"), Kind::Colour)],
     }
 }
@@ -596,6 +612,12 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
         }
         Target::Connection(i) => match field {
             pr::LABEL => families::connections_of(prj, key).get(*i).map(|c| c.name.clone()).unwrap_or_default(),
+            pr::PER_PIECE => families::connections_of(prj, key).get(*i).map_or("nein", |c| if c.per_piece { "ja" } else { "nein" }).to_string(),
+            pr::POTENTIAL => families::connections_of(prj, key).get(*i).map(|c| c.potential.clone()).unwrap_or_default(),
+            pr::DIRECTION => families::connections_of(prj, key).get(*i).map(|c| c.direction.clone()).unwrap_or_default(),
+            pr::VOLTAGE => families::connections_of(prj, key).get(*i).and_then(|c| c.voltage).map(fmt).unwrap_or_default(),
+            pr::SECTION => families::connections_of(prj, key).get(*i).and_then(|c| c.section).map(fmt).unwrap_or_default(),
+            pr::TERMINALS => families::connections_of(prj, key).get(*i).and_then(|c| c.terminals).map(|n| n.to_string()).unwrap_or_default(),
             pr::AT => families::connection_point_with(prj, key, *i, &[]).map(|q| triple(std::array::from_fn(|k| q[k] - zero[k]))).unwrap_or_default(),
             _ => String::new(),
         },
@@ -607,6 +629,10 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
             _ => String::new(),
         },
         Target::Group(_) => String::new(),
+        Target::Zero => match field {
+            pr::AT => triple(zero),
+            _ => String::new(),
+        },
     }
 }
 
@@ -988,6 +1014,20 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
             edits.push(Edit::Family(Box::new(own)));
         }
         Target::Connection(i) => match field {
+            pr::PER_PIECE | pr::POTENTIAL | pr::DIRECTION | pr::VOLTAGE | pr::SECTION | pr::TERMINALS => {
+                let num = |v: &str| v.trim().replace(',', ".").parse::<f32>().ok();
+                let changed = bodies::connection_changed(prj, key, *i, |c| match field {
+                    pr::PER_PIECE => c.per_piece = expr::holds(value, &Values::new()),
+                    pr::POTENTIAL => c.potential = value.to_string(),
+                    pr::DIRECTION => c.direction = value.to_string(),
+                    pr::VOLTAGE => c.voltage = num(value),
+                    pr::SECTION => c.section = num(value),
+                    _ => c.terminals = num(value).map(|n| n.max(0.0).round() as u32),
+                });
+                if let Some(own) = changed {
+                    edits.push(Edit::Family(Box::new(own)));
+                }
+            }
             pr::LABEL => {
                 if let Some(c) = families::connections_of(prj, key).get(*i) {
                     edits.push(Edit::RenameConnection(c.name.clone(), value.to_string()));
@@ -1002,6 +1042,14 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
             }
             _ => {}
         },
+        Target::Zero => {
+            if let (pr::AT, Some(f)) = (field, families::get(prj, key)) {
+                let p = parts(3);
+                let mut own = families::editable(f);
+                own.zero = std::array::from_fn(|k| p[k].unwrap_or(zero[k]));
+                edits.push(Edit::Family(Box::new(own)));
+            }
+        }
         // The text of an element is changed where its element is (the caller).
         Target::Element(..) | Target::Group(_) => {}
     }
@@ -1928,6 +1976,7 @@ pub fn overview_lines(prj: &Project, key: &str) -> Vec<OverviewLine> {
                 Drawing::Schematic => tr("Schematic symbol").to_string(),
                 Drawing::Plan => tr("Plan symbol").to_string(),
             },
+            Target::Zero => tr("Zero point").to_string(),
         };
         let repeated = matches!(&t, Target::Body(i) if bodies.get(*i).is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount));
         for s in settings_of(&t, repeated) {
@@ -1949,7 +1998,7 @@ pub fn overview_lines(prj: &Project, key: &str) -> Vec<OverviewLine> {
                 out.push(OverviewLine { target: t.clone(), element: families::translated(&name), kind: kind.clone(), setting: s.title.clone(), field: s.field.to_string(), when: Some(r.when.clone()), value: value_text(s.kind, &r.value), hint });
             }
             let base = match &t {
-                Target::Body(_) | Target::Connection(_) | Target::Group(_) => base_value(prj, key, &t, s.field, None),
+                Target::Body(_) | Target::Connection(_) | Target::Group(_) | Target::Zero => base_value(prj, key, &t, s.field, None),
                 Target::Element(..) => base_value(prj, key, &t, s.field, None),
             };
             out.push(OverviewLine { target: t.clone(), element: families::translated(&name), kind: kind.clone(), setting: s.title.clone(), field: s.field.to_string(), when: None, value: value_text(s.kind, &base), hint: None });
@@ -2089,6 +2138,12 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                     se.view = View::Model;
                 }
                 Target::Group(g) => se.expert.group = Some(g.clone()),
+                Target::Zero => {
+                    se.zero_chosen = true;
+                    se.body = None;
+                    se.connection = None;
+                    se.view = View::Model;
+                }
                 Target::Element(..) => {}
             }
             se.expert.open.insert(open_key(&t, &field));

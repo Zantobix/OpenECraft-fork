@@ -113,6 +113,10 @@ pub struct DeviceFamily {
     /// another than flush), the first whose condition holds; else `zero`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zero_at: Vec<ZeroAt>,
+    /// Rules on the zero point (review R50.13, level Expert): `at`, the most exact that
+    /// holds wins over `zero_at` and `zero`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zero_rules: Vec<openecraft_parts::rules::Rule>,
     /// Groups of bodies of the 3D model (concept v2 0.8, review R43.13): a condition put on
     /// the group holds for every body of it (`Body::group`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

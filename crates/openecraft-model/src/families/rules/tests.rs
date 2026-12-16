@@ -71,6 +71,26 @@ fn connections_per_piece_with_a_label_by_rule() {
 }
 
 #[test]
+fn connections_per_piece_are_points_per_piece_in_the_schematic_too() {
+    // Review R50.3, R50.15: in 2D as in 3D, the label with the number of the piece.
+    let (mut prj, _) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
+    let list = super::super::own_connections(&mut prj, "t").unwrap();
+    list.push(Connection { name: "L{Stück}".into(), per_piece: true, ..Default::default() });
+    list.push(Connection { name: "PE".into(), ..Default::default() });
+    drawings::sync(&mut prj, "t").unwrap();
+    let u = drawings::stored(&prj, &sym).unwrap();
+    let labels = |n: &str| -> Vec<String> { u.pins.iter().map(|x| x.label.clone()).chain(crate::symbols::layers::pins(&u.layers, n, &[]).iter().map(|x| x.label.clone())).collect() };
+    assert_eq!(labels("3"), ["PE", "L1", "L2", "L3"]);
+    assert_eq!(labels("1"), ["PE", "L1"]);
+    // Not per piece any more: one point again.
+    super::super::own_connections(&mut prj, "t").unwrap()[0].per_piece = false;
+    drawings::sync(&mut prj, "t").unwrap();
+    let u = drawings::stored(&prj, &sym).unwrap();
+    assert_eq!(u.pins.len() + crate::symbols::layers::pins(&u.layers, "3", &[]).len(), 2);
+}
+
+#[test]
 fn elements_of_a_drawing_hidden_moved_and_texts_filled_by_rules() {
     use crate::geom::p;
     use crate::symbols::Prim;
@@ -224,4 +244,22 @@ fn names_and_values_with_spaces_are_written_so_that_conditions_read_them() {
     assert!(openecraft_parts::expr::holds(&w, &v), "{w} {v:?}");
     let v = values(&prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: vec![keys[1].clone()], ..Default::default() });
     assert!(!openecraft_parts::expr::holds(&w, &v));
+}
+
+#[test]
+fn the_zero_point_and_the_electrical_settings_of_a_connection_by_rules() {
+    // Reviews R50.13, R50.14.
+    let (mut prj, keys) = family();
+    set(&mut prj, "t", &Target::Zero, None, Some(Rule::new(rules::AT, "Schutzart = IP55", "; ; 12"))).unwrap();
+    let ip55 = values(&prj, &choice(&prj, "1", &[&keys[1]]));
+    let plain = values(&prj, &choice(&prj, "1", &[]));
+    assert_eq!(super::super::zero_in(&prj, "t", &ip55)[2], 12.0);
+    assert_eq!(super::super::zero_in(&prj, "t", &plain)[2], 0.0);
+    assert!(targets(&prj, "t").iter().any(|(t, _)| *t == Target::Zero));
+    let list = super::super::own_connections(&mut prj, "t").unwrap();
+    list.push(Connection { name: "L".into(), potential: "L".into(), rules: vec![Rule::new(rules::POTENTIAL, "Schutzart = IP55", "L1"), Rule::new(rules::SECTION, "USB", "2.5")], ..Default::default() });
+    let c = super::super::connections_of(&prj, "t")[0].clone();
+    assert_eq!(super::super::connection_in(&c, &ip55).potential, "L1");
+    assert_eq!(super::super::connection_in(&c, &plain).potential, "L");
+    assert_eq!(super::super::connection_in(&c, &plain).section, None);
 }

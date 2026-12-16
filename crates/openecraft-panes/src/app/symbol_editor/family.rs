@@ -1141,8 +1141,8 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     // Review R49 (Mock R48-2, 6): the settings with their rules under them.
                     let t = openecraft_core::families::rules::Target::Connection(i);
                     let name = families::connections_of(prj, k).get(i).map(|c| c.name.clone()).unwrap_or_default();
+                    // Review R50.14: the electrical settings are lines with "when" there.
                     expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &mut se.expert, edits);
-                    bodies::electrical_settings(ui, prj, k, i, edits);
                 } else {
                     bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
                     rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
@@ -1165,6 +1165,12 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
                     rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Body(i), &rule_values(prj, k, se, look, shown), edits);
                 }
+            }
+            // Review R50.13: the zero point chosen in Expert, its place with "when".
+            (Doc::Family(k), View::Model, None) if se.level == crate::app::symbol_editor::Level::Expert && se.zero_chosen && se.expert.group.is_none() => {
+                let values = rule_values(prj, k, se, look, shown);
+                let t = openecraft_core::families::rules::Target::Zero;
+                expert::properties(ui, prj, k, &t, (tr("Zero point"), tr("what the bodies are placed from")), &values, None, &mut se.expert, edits);
             }
             (Doc::Family(k), _, _) if se.level == crate::app::symbol_editor::Level::Expert && se.expert.group.is_some() && se.hit.is_none() => {
                 let g = se.expert.group.clone().unwrap_or_default();
@@ -2454,8 +2460,9 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             let values = rule_values(prj, &key, se, &se.look.clone(), &se.shown.clone());
                             ui.separator();
                             expert::properties(ui, prj, &key, &t, (&name, tr("Connection")), &values, None, &mut se.expert, edits);
+                        } else {
+                            bodies::electrical_settings(ui, prj, key, i, edits);
                         }
-                        bodies::electrical_settings(ui, prj, key, i, edits);
                     }
                 }
                 // The rules of the element (review R48 B): edited in Expert, read only in Advanced.

@@ -1226,9 +1226,18 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
             ui.painter().circle_stroke(rect.center(), 5.0, Stroke::new(1.5, c));
             ui.painter().line_segment([rect.center() - vec2(7.0, 0.0), rect.center() + vec2(7.0, 0.0)], Stroke::new(1.0, c));
             ui.painter().line_segment([rect.center() - vec2(0.0, 7.0), rect.center() + vec2(0.0, 7.0)], Stroke::new(1.0, c));
-            let resp = ui.add(egui::Button::selectable(false, tr("Zero point")).truncate());
-            ui.add(egui::Label::new(RichText::new(format!("{:.0} · {:.0} · {:.0} mm", z[0], z[1], z[2])).weak().small()).truncate());
-            resp
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ex.is_some() {
+                    super::expert::count_box(ui, super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Zero));
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let resp = ui.add(egui::Button::selectable(false, tr("Zero point")));
+                    ui.add(egui::Label::new(RichText::new(format!("{:.0} · {:.0} · {:.0} mm", z[0], z[1], z[2])).weak().small()).truncate());
+                    resp
+                })
+                .inner
+            })
+            .inner
         });
         if r.inner.on_hover_text(tr("A click sets the zero point on the model: it snaps to corners and middles")).clicked() {
             ui.data_mut(|d| d.insert_temp(egui::Id::unique(ZERO_ROW), true));
