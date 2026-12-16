@@ -618,6 +618,9 @@ pub enum Edit {
     /// The layer of what is drawn from `n + 1` pieces on in the drawing shown, made when it
     /// is not there and edited (review R48 M7).
     CountLayer(u32),
+    /// An element of the drawing shown moved to another layer (review R48.14): the element,
+    /// the key of the layer (empty: the common graphics).
+    MoveElement(lay::Element, String),
     /// A rule of a target put in place of rule `index` (none: added; review R48 B), or rule
     /// `index` taken away.
     Rule(openecraft_core::families::rules::Target, Option<usize>, Option<openecraft_parts::rules::Rule>),
@@ -1121,6 +1124,9 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
             Some(u) => {
                 let u = u.clone();
                 elements(ui, prj, se, &u, look);
+                if let Some((e, to)) = ui.data_mut(|d| d.remove_temp::<(lay::Element, String)>(egui::Id::unique(MOVE_ELEMENT))) {
+                    edits.push(Edit::MoveElement(e, to));
+                }
             }
             None => {
                 ui.weak(tr("Nothing drawn yet."));
@@ -2034,6 +2040,26 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     }
                     r.context_menu(|ui| {
                         crate::app::symbol_editor::element_menu(ui, se, &menu_name);
+                        // Review R48.14: where it belongs, changed by its menu (Advanced).
+                        if se.level == crate::app::symbol_editor::Level::Advanced && matches!(se.doc, Doc::Family(_)) {
+                            let here = g.and_then(|j| u.layers.get(j)).map(|l| l.key.clone()).unwrap_or_default();
+                            ui.menu_button(tr("Belongs to"), |ui| {
+                                let mut to: Option<String> = None;
+                                if ui.add_enabled(!here.is_empty(), egui::Button::new(tr("Always (the base form)"))).clicked() {
+                                    to = Some(String::new());
+                                }
+                                for l in u.layers.iter().filter(|l| l.role == LayerRole::Option && !l.group && l.key != here) {
+                                    if ui.button(layer_title(prj, &se.doc, l)).clicked() {
+                                        to = Some(l.key.clone());
+                                    }
+                                }
+                                if let Some(to) = to {
+                                    let e = lay::Element { layer: here.clone(), id: String::new(), index: i };
+                                    ui.data_mut(|d| d.insert_temp(egui::Id::unique(MOVE_ELEMENT), (e, to)));
+                                    ui.close();
+                                }
+                            });
+                        }
                     });
                 });
             }
@@ -4592,6 +4618,13 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::Rule(t, index, rule) => openecraft_core::families::rules::set(prj, k, &t, index, rule)?,
         Edit::Rules(t, rules) => openecraft_core::families::rules::put(prj, k, &t, rules)?,
         Edit::LayersToRules => drop(openecraft_core::families::rules::convert_layers(prj, k)?),
+        Edit::MoveElement(e, to) => {
+            let which = se.view.drawing().unwrap_or(Drawing::Schematic);
+            let now = drawings::move_element(prj, k, which, &e, &to)?;
+            se.hit = None;
+            se.set_selection(Vec::new());
+            let _ = now;
+        }
         Edit::CountLayer(n) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
             let sym = drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
@@ -4764,6 +4797,12 @@ pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, i: usize) {
     ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo: true, since, whole: Some((key.to_string(), i)) }));
 }
 
+/// An element to move to another layer, asked by its menu (review R48.14).
+pub const MOVE_ELEMENT: &str = "symed_move_element";
+
+/// Where the drawing area of the 3D view was drawn (the place of the question after Del).
+pub const CANVAS_RECT: &str = "symed_canvas_rect";
+
 /// How long a message stays, in seconds.
 pub const TOAST_SECONDS: f64 = 6.0;
 
@@ -4806,7 +4845,14 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
     ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.min(0.05)));
     let mut undo = false;
     let mut close = false;
-    egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip).anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0)).show(ctx, |ui| {
+    // Review R50.20: the question after Del (delete entirely, remember) at the bottom in
+    // the middle of the drawing area, in Advanced and in Expert; other messages at the right.
+    let area = egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip);
+    let area = match (&t.whole, ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT)))) {
+        (Some(_), Some(r)) => area.pivot(egui::Align2::CENTER_BOTTOM).fixed_pos(r.center_bottom() - vec2(0.0, 16.0)),
+        _ => area.anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0)),
+    };
+    area.show(ctx, |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(&t.text);

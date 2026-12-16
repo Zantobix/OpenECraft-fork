@@ -1054,3 +1054,50 @@ pub fn own_option_layer(prj: &mut Project, key: &str, which: Drawing, o: &str, v
 
 #[cfg(test)]
 mod tests;
+
+/// Element `from` of drawing `which` of family `key` moved to the layer `to` (empty: the
+/// common graphics), at its end (review R48.14: an element drawn with the base form used
+/// with a value, or back). What points at elements follows: the rules, what layers hide or
+/// change. Gives the element where it is now.
+pub fn move_element(prj: &mut Project, key: &str, which: Drawing, from: &crate::symbols::layers::Element, to: &str) -> Result<crate::symbols::layers::Element, String> {
+    use crate::symbols::layers::Element;
+    if from.layer == to {
+        return Ok(from.clone());
+    }
+    let sym = ensure(prj, key, which, &|_, _| None)?;
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| format!("no drawing {sym}"))?;
+    if !to.is_empty() && !u.layers.iter().any(|l| l.key == to) {
+        return Err(format!("no layer {to}"));
+    }
+    let (q, id) = match u.layers.iter_mut().find(|l| l.key == from.layer) {
+        Some(l) if from.index < l.prims.len() => (l.prims.remove(from.index), if from.index < l.ids.len() { l.ids.remove(from.index) } else { String::new() }),
+        None if from.layer.is_empty() && from.index < u.prims.len() => (u.prims.remove(from.index), if from.index < u.ids.len() { u.ids.remove(from.index) } else { String::new() }),
+        _ => return Err(format!("no element {} on layer {}", from.index, from.layer)),
+    };
+    let index = match u.layers.iter_mut().find(|l| l.key == to) {
+        Some(l) => {
+            l.prims.push(q);
+            l.ids.push(id.clone());
+            l.prims.len() - 1
+        }
+        None => {
+            u.prims.push(q);
+            u.ids.push(id.clone());
+            u.prims.len() - 1
+        }
+    };
+    let now = Element { layer: to.to_string(), id, index };
+    let follow = |e: &mut Element| {
+        if e.same(from) {
+            *e = now.clone();
+        } else if e.layer == from.layer && e.index > from.index {
+            e.index -= 1;
+        }
+    };
+    u.rules.list.iter_mut().for_each(|r| follow(&mut r.element));
+    for l in u.layers.iter_mut() {
+        l.hides.iter_mut().for_each(follow);
+        l.changes.iter_mut().for_each(|c| follow(&mut c.element));
+    }
+    Ok(now)
+}

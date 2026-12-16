@@ -1033,7 +1033,10 @@ impl App {
                                     if ui.input(openecraft_panes::app::symbol_editor::deletes) {
                                         // Remembered (review R48 B): deleted entirely, not hidden.
                                         let whole = family::del_choice(ui.ctx()) == Some(true);
-                                        if let Some(own) = if whole { bodies::deleted_whole(prj, k, i) } else { bodies::deleted(prj, k, &se.row, i) } {
+                                        // Expert (review R50.20): hidden first and asked, by the structure.
+                                        if se.level == Level::Expert && !whole {
+                                            se.body_op = Some(bodies::BodyOp::Remove(i));
+                                        } else if let Some(own) = if whole { bodies::deleted_whole(prj, k, i) } else { bodies::deleted(prj, k, &se.row, i) } {
                                             // Hidden with the value edited: said, with Undo (R47.25).
                                             if let (Row::Option(v), Some(b), false) = (&se.row, families::bodies_of(prj, k).get(i), whole) {
                                                 if !bodies::own_body(b, &se.row) && !v.starts_with(lay::COUNT_ABOVE) {
@@ -1103,6 +1106,8 @@ impl App {
                                     ctx.data_mut(|d| d.insert_temp(turn.with("pan"), [0.0f32; 3]));
                                 }
                                 let corner = ui.cursor().min;
+                                // Review R50.20: the message after Del at the bottom of the drawing area.
+                                ui.data_mut(|d| d.insert_temp(egui::Id::unique(family::CANVAS_RECT), egui::Rect::from_min_size(corner, size)));
                                 let view = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
                                 if moded {
                                     mode_frame(ui, egui::Rect::from_min_size(corner, size));

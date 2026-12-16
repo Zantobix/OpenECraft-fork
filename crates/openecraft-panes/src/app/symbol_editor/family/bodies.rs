@@ -1003,6 +1003,21 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
             // Changed with a value (Mock e29): that value edited, the body still chosen.
             chosen = Some(*i);
             ui.data_mut(|d| d.insert_temp(egui::Id::unique(ROW_REQUEST), Row::Option(v.clone())));
+        } else if let (BodyOp::Remove(i), true, false) = (&op, expert, super::del_choice(ui.ctx()) == Some(true)) {
+            // Review R50.20 (A-R49.12): in Expert too Del first hides the body (its base value
+            // of Visible No) and asks at the bottom of the drawing area whether to delete it
+            // entirely.
+            if let Some(b) = bodies.get_mut(*i) {
+                b.rules = super::expert::with_visible_base(&b.rules, "nein");
+                let text = tr_fmt!("{} hidden (Visible: No)", families::translated(&b.name)).to_string();
+                if super::del_choice(ui.ctx()).is_some() {
+                    super::toast(ui.ctx(), text, true);
+                } else {
+                    super::toast_whole(ui.ctx(), text, key, *i);
+                }
+                chosen = None;
+            }
+            changed = true;
         } else if let (BodyOp::Remove(i), Row::Option(v)) = (&op, row) {
             // Review R47.14: deleted while a value is edited, a body taken over is hidden
             // with the value, as the key Delete does.

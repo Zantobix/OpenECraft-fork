@@ -263,3 +263,23 @@ fn the_zero_point_and_the_electrical_settings_of_a_connection_by_rules() {
     assert_eq!(super::super::connection_in(&c, &plain).potential, "L");
     assert_eq!(super::super::connection_in(&c, &plain).section, None);
 }
+
+#[test]
+fn an_element_moves_to_the_layer_of_a_value_and_back_with_its_rules() {
+    // Review R48.14: an element of the base form used with a value.
+    let (mut prj, keys) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: false };
+    u.prims.extend([line(1.0), line(2.0)]);
+    u.name_elements();
+    let second = Element { layer: String::new(), id: String::new(), index: 1 };
+    set(&mut prj, "t", &Target::Element(Drawing::Schematic, second.clone()), None, Some(Rule::new(rules::SHIFT, "USB", "2; 0"))).unwrap();
+    let first = Element { layer: String::new(), id: String::new(), index: 0 };
+    let moved = drawings::move_element(&mut prj, "t", Drawing::Schematic, &first, &keys[0]).unwrap();
+    let u = drawings::stored(&prj, &sym).unwrap();
+    assert_eq!((u.prims.len(), moved.layer.as_str(), moved.index), (1, keys[0].as_str(), 0));
+    assert_eq!(u.rules.list[0].element.index, 0, "the rule follows the element that moved up");
+    let back = drawings::move_element(&mut prj, "t", Drawing::Schematic, &moved, "").unwrap();
+    assert_eq!((back.layer.as_str(), back.index), ("", 1));
+}

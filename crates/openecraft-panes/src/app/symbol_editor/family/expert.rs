@@ -1827,8 +1827,18 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
             if let (Some((lo, hi)), Some((name, _))) = (range, families::count_of(prj, k)) {
                 let mut n = look.parse().unwrap_or(lo).clamp(lo, hi.max(lo));
                 egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
-                    ui.label(RichText::new(families::translated(&name)).color(c.param));
+                    // Review R50.18: a name for every family ("Shown number"), the
+                    // parameter's own in its tooltip; R50.17: with buttons up and down.
+                    ui.label(RichText::new(tr("Shown number")).color(c.param)).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
+                    if ui.add_enabled(n > lo, egui::Button::new("▼").small()).on_hover_text(tr("One less")).clicked() {
+                        n -= 1;
+                        count = Some(n);
+                    }
                     if ui.add(egui::DragValue::new(&mut n).range(lo..=hi.max(lo)).clamp_existing_to_range(true)).changed() {
+                        count = Some(n);
+                    }
+                    if ui.add_enabled(n < hi.max(lo), egui::Button::new("▲").small()).on_hover_text(tr("One more")).clicked() {
+                        n += 1;
                         count = Some(n);
                     }
                 });
