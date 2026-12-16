@@ -1464,7 +1464,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Exper
                 let sentence = tr_fmt!("Reads as: When {}, then {}.", condition_words(&vars, &d.when), value_text(kind, &d.value));
                 note_text(ui, Note::Info, &sentence);
                 ui.add_space(8.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.add_enabled(readable, egui::Button::new(tr("Apply"))).clicked() {
                         edits.push(Edit::Rule(d.target.clone(), d.index, Some(Rule::new(&d.field, d.when.trim(), &d.value))));
                         done = true;
@@ -1684,7 +1684,7 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
                 VarKind::Choice { at_most: false } => tr("exactly one").to_string(),
                 VarKind::Choice { at_most: true } => tr("at most one").to_string(),
                 VarKind::Flag => tr("Yes/No").to_string(),
-                VarKind::Number { .. } => tr("Number").to_string(),
+                VarKind::Number { .. } => tr("A number").to_string(),
             };
             let values = match &v.kind {
                 VarKind::Choice { .. } => v.values.join(", "),
@@ -1692,6 +1692,7 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
                 VarKind::Number { min, max } => format!("{min} … {max}"),
             };
             ui.vertical(|ui| {
+                ui.set_min_width(150.0);
                 ui.label(RichText::new(kind).weak());
                 ui.add(egui::Label::new(values).wrap());
             });
@@ -2218,8 +2219,8 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
             note_text(ui, Note::Info, &tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
         }
         ui.add_space(8.0);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(RichText::new(tr("Switch")).strong()).clicked() {
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.button(RichText::new(tr("Switch over")).strong()).clicked() {
                 if to == Level::Advanced && st.drop_rules {
                     for (_, t, r, _) in without_layer(prj, key) {
                         if let Some(i) = fr::of(prj, key, &t).iter().position(|x| *x == r) {

@@ -4885,7 +4885,7 @@ pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEdito
         ui.add_space(8.0);
         expert::note_text(ui, expert::Note::Info, &tr("The level can be switched at any time in the top right corner. Default: the level chosen last. It is asked when a symbol or a family is made, not for every element drawn."));
         ui.add_space(10.0);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Create"))).clicked() {
                 se.level = level;
                 edits.push(Edit::NewNamedFamily(name.clone(), base.clone()));

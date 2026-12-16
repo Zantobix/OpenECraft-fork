@@ -56,6 +56,11 @@ pub fn definitions(lang: Lang, system: &[(String, Arc<FontData>)]) -> FontDefini
     for family in [FontFamily::Proportional, FontFamily::Monospace] {
         defs.families.entry(family).or_default().extend(names.iter().cloned());
     }
+    // Arrows such as → are missing in the proportional default font; the monospace one has them.
+    let proportional = defs.families.entry(FontFamily::Proportional).or_default();
+    if !proportional.iter().any(|n| n == "Hack") {
+        proportional.push("Hack".into());
+    }
     defs
 }
 
