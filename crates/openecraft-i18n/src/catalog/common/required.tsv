@@ -928,16 +928,11 @@ Zs max (Ω)	Zs max (Ω)	Zs max (Ω)	Zs máx (Ω)
 access denied	Zugriff verweigert	accès refusé	acceso denegado
 always	immer	toujours	siempre
 approved	genehmigt	approuvé	aprobado
-black	schwarz	noir	negro
-blue	blau	bleu	azul
 bonded	angeschlossen	relié	conectado
-brown	braun	marron	marrón
 built-in	eingebaut	intégrée	integrada
 colour	Farbe	couleur	color
 file or folder not found	Datei oder Ordner nicht gefunden	fichier ou dossier introuvable	archivo o carpeta no encontrado
 free	frei	libre	libre
-green	grün	vert	verde
-grey	grau	gris	gris
 is none of	ist keines von	n'est aucun de	no es ninguno de
 is one of	ist eines von	est l'un de	es uno de
 k / c / d / x	k / c / d / x	k / c / d / x	k / c / d / x
@@ -950,12 +945,10 @@ normal	normal	normale	normal
 not bonded	nicht angeschlossen	non relié	no conectado
 not connected	nicht angeschlossen	non raccordé	no conectado
 open	offen	ouvert	abierto
-orange	orange	orange	naranja
 page {}	Seite {}	page {}	página {}
 pcs	Stk.	pce	uds.
 place	Lage	position	posición
 portrait	hoch	portrait	vertical
-red	rot	rouge	rojo
 rejected	abgelehnt	refusé	rechazado
 right	nach rechts	vers la droite	hacia la derecha
 saved	gespeichert	enregistré	guardado
@@ -967,7 +960,6 @@ the disk is full	der Datenträger ist voll	le disque est plein	el disco está ll
 the file exists already	die Datei existiert bereits	le fichier existe déjà	el archivo ya existe
 this is a folder	dies ist ein Ordner	c'est un dossier	es una carpeta
 white	weiß	blanc	blanco
-yellow	gelb	jaune	amarillo
 yes	ja	oui	sí
 {} (copy)	{} (Kopie)	{} (copie)	{} (copia)
 {} ({})	{} ({})	{} ({})	{} ({})

@@ -272,11 +272,11 @@ pub fn condition(ui: &mut egui::Ui, vars: &[Var], when: &str) {
 fn op_text(op: Cmp) -> &'static str {
     match op {
         Cmp::Eq => "=",
-        Cmp::Ne => "≠",
+        Cmp::Ne => "!=",
         Cmp::Lt => "<",
-        Cmp::Le => "≤",
+        Cmp::Le => "<=",
         Cmp::Gt => ">",
-        Cmp::Ge => "≥",
+        Cmp::Ge => ">=",
     }
 }
 
@@ -306,7 +306,7 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
                 ui.label("(");
             }
             show_expr(ui, vars, a, 1);
-            rule_word(ui, said(0));
+            rule_word(ui, word(0));
             show_expr(ui, vars, b, 1);
             if wrap {
                 ui.label(")");
@@ -318,7 +318,7 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
                 ui.label("(");
             }
             show_expr(ui, vars, a, 2);
-            rule_word(ui, said(1));
+            rule_word(ui, word(1));
             show_expr(ui, vars, b, 2);
             if wrap {
                 ui.label(")");
@@ -361,7 +361,7 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
             Expr::Name(n) if value_of(vars, n).is_some() => {
                 let (v, x) = value_of(vars, n).unwrap_or_else(|| (&vars[0], String::new()));
                 param_chip(ui, &v.shown);
-                ui.label("≠");
+                ui.label("!=");
                 bold(ui, &x);
             }
             Expr::In(a, list) => in_list(ui, vars, a, list, true),
@@ -381,9 +381,9 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
         Expr::Op(a, op, b) => {
             show_expr(ui, vars, a, 1);
             ui.label(match op {
-                '*' => "×",
-                '/' => "÷",
-                '-' => "−",
+                '*' => "*",
+                '/' => "/",
+                '-' => "-",
                 _ => "+",
             });
             show_expr(ui, vars, b, 1);
@@ -537,29 +537,12 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
     }
 }
 
-/// The colours a colour of a rule is called by (the mocks say "dark grey", not `#8e8f90`).
-const COLOUR_NAMES: [(&str, [u8; 3]); 12] = [
-    (tr_const!("white"), [245, 245, 245]),
-    (tr_const!("light grey"), [205, 205, 205]),
-    (tr_const!("grey"), [165, 165, 165]),
-    (tr_const!("dark grey"), [120, 120, 120]),
-    (tr_const!("anthracite"), [65, 65, 68]),
-    (tr_const!("black"), [20, 20, 20]),
-    (tr_const!("red"), [200, 40, 40]),
-    (tr_const!("orange"), [230, 130, 30]),
-    (tr_const!("yellow"), [230, 210, 40]),
-    (tr_const!("green"), [50, 150, 60]),
-    (tr_const!("blue"), [40, 90, 200]),
-    (tr_const!("brown"), [130, 80, 40]),
-];
-
-/// The name of the colour nearest to `c`.
+/// Colour `c` as it is written and shown (review R51.1, R51.10: `#rrggbb`, no names).
 pub fn colour_name(c: [u8; 3]) -> String {
-    let d = |x: [u8; 3]| (0..3).map(|k| (c[k] as i32 - x[k] as i32).pow(2)).sum::<i32>();
-    COLOUR_NAMES.iter().min_by_key(|(_, x)| d(*x)).map(|(n, _)| tr(n).to_string()).unwrap_or_default()
+    pr::color_text(c)
 }
 
-/// Value `value` of a rule on a setting of kind `kind` as a short text ("dark grey",
+/// Value `value` of a rule on a setting of kind `kind` as a short text ("#787879",
 /// "T 8", "y −11", "Yes").
 pub fn value_text(kind: Kind, value: &str) -> String {
     match kind {
@@ -1066,11 +1049,11 @@ impl Compare {
     pub fn title(self) -> String {
         match self {
             Compare::Is => format!("= {}", tr("equal")),
-            Compare::IsNot => format!("≠ {}", tr("not equal")),
+            Compare::IsNot => format!("!= {}", tr("not equal")),
             Compare::Less => format!("< {}", tr("less")),
-            Compare::AtMost => format!("≤ {}", tr("at most")),
+            Compare::AtMost => format!("<= {}", tr("at most")),
             Compare::More => format!("> {}", tr("more")),
-            Compare::AtLeast => format!("≥ {}", tr("at least")),
+            Compare::AtLeast => format!(">= {}", tr("at least")),
             Compare::OneOf => tr("is one of").to_string(),
             Compare::NoneOf => tr("is none of").to_string(),
             Compare::Set => tr("is set").to_string(),
@@ -1081,11 +1064,11 @@ impl Compare {
     fn short(self) -> String {
         match self {
             Compare::Is => "=".into(),
-            Compare::IsNot => "≠".into(),
+            Compare::IsNot => "!=".into(),
             Compare::Less => "<".into(),
-            Compare::AtMost => "≤".into(),
+            Compare::AtMost => "<=".into(),
             Compare::More => ">".into(),
-            Compare::AtLeast => "≥".into(),
+            Compare::AtLeast => ">=".into(),
             other => other.title(),
         }
     }
@@ -1154,6 +1137,8 @@ pub struct Draft {
     pub value: String,
     /// What the window is called ("Rules for Frame › Size").
     pub title: String,
+    /// The condition is written as text, not clicked (review R51.5: one of the two shown).
+    pub text: bool,
 }
 
 impl Draft {
@@ -1163,7 +1148,7 @@ impl Draft {
         let (all, lines) = blocks_of(&vars, &r.when).unwrap_or((true, Vec::new()));
         let name = fr::targets(prj, key).into_iter().find(|(x, _)| x == t).map(|(_, n)| families::translated(&n)).unwrap_or_default();
         let field = settings_of(t, true).into_iter().find(|s| s.field == r.field).map_or_else(|| fr::field_title(&r.field), |s| s.title);
-        Draft { target: t.clone(), index, field: r.field.clone(), all, lines, when: r.when.clone(), value: r.value.clone(), title: tr_fmt!("Rules for {} › {}", name, field) }
+        Draft { target: t.clone(), index, field: r.field.clone(), all, lines, when: r.when.clone(), value: r.value.clone(), title: tr_fmt!("Rules for {} › {}", name, field), text: blocks_of(&vars, &r.when).is_none() }
     }
 
     /// The window of the rules of setting `field` of `t` (review R50.8): the first rule
@@ -1186,7 +1171,8 @@ impl Draft {
 /// Block `b` as a condition (`None`: it says nothing yet).
 pub fn block_text(vars: &[Var], b: &Block) -> Option<String> {
     let v = vars.iter().find(|v| v.name == b.var)?;
-    let name = fr::written_name(&v.name);
+    // Review R51.8: the number of the device is `count` whatever the family calls it.
+    let name = if matches!(v.kind, VarKind::Number { .. }) { "count".to_string() } else { fr::written_name(&v.name) };
     let vals = |list: &[String]| list.iter().map(|x| fr::written_text(x)).collect::<Vec<_>>().join(", ");
     Some(match (&v.kind, b.cmp) {
         (VarKind::Flag, _) => if b.values.first().is_some_and(|x| x == "nein") { format!("{} {name}", word(2)) } else { name },
@@ -1194,7 +1180,7 @@ pub fn block_text(vars: &[Var], b: &Block) -> Option<String> {
         (VarKind::Choice { .. }, Compare::NotSet) => format!("{} {name}", word(2)),
         (VarKind::Choice { .. }, Compare::OneOf) if !b.values.is_empty() => format!("{name} in ({})", vals(&b.values)),
         (VarKind::Choice { .. }, Compare::NoneOf) if !b.values.is_empty() => format!("{} ({name} in ({}))", word(2), vals(&b.values)),
-        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "=" } else { "≠" }, fr::written_text(b.values.first()?)),
+        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "=" } else { "!=" }, fr::written_text(b.values.first()?)),
         (VarKind::Number { .. }, cmp) => {
             let n = b.number.trim();
             if n.is_empty() {
@@ -1410,18 +1396,62 @@ fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> boo
     gone
 }
 
-/// The lines `lines` joined by "all" / "one" in the rule window, a group as a frame with its
-/// brackets (review R50.8), as deep as wanted.
+/// The join between line `k - 1` and line `k` of lines joined by `all` switched (review
+/// R51.7): of two lines the whole join, else the two lines become a group in brackets joined
+/// the other way (`a && b && c` → `a && (b || c)`).
+pub fn switch_join(all: &mut bool, lines: &mut Vec<Line>, k: usize) {
+    if k == 0 || k >= lines.len() {
+        return;
+    }
+    if lines.len() == 2 {
+        *all = !*all;
+        return;
+    }
+    let b = lines.remove(k);
+    let a = lines.remove(k - 1);
+    lines.insert(k - 1, Line::Group(!*all, vec![a, b]));
+}
+
+/// Group `k` of lines joined by `all` without its brackets: its lines taken into the lines
+/// around it (review R51.7).
+pub fn unwrap_group(lines: &mut Vec<Line>, k: usize) {
+    if let Some(Line::Group(_, inner)) = lines.get(k).cloned() {
+        lines.splice(k..=k, inner);
+    }
+}
+
+/// The word joining a line to the one above as a button: a click switches it between
+/// `&&` and `||` (review R51.7).
+fn join_button(ui: &mut egui::Ui, all: bool, k: usize) -> bool {
+    if k == 0 {
+        ui.add_sized([44.0, 18.0], egui::Label::new(""));
+        return false;
+    }
+    let c = cs(ui).when;
+    let text = RichText::new(format!("{} {}", word(if all { 0 } else { 1 }), said(if all { 0 } else { 1 }))).color(c).strong();
+    ui.add_sized([44.0, 18.0], egui::Button::new(text).small()).on_hover_text(tr("Switch between „and“ (&&) and „or“ (||); with more lines these two get brackets")).clicked()
+}
+
+/// The lines `lines` joined by `all` in the rule window, a group as a frame with its
+/// brackets (reviews R50.8, R51.7), as deep as wanted; each join switches on its own.
 fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<Line>), id: egui::Id) {
     let c = cs(ui);
     let joined = *all;
     let mut drop: Option<usize> = None;
+    let mut switch: Option<usize> = None;
+    let mut unwrap: Option<usize> = None;
+    let mut wrap: Option<usize> = None;
     for (k, line) in lines.iter_mut().enumerate() {
         let id = id.with(k);
         match line {
             Line::One(b) => {
                 ui.horizontal(|ui| {
-                    ui.add_sized([44.0, 18.0], egui::Label::new(RichText::new(if k == 0 { String::new() } else { said(if joined { 0 } else { 1 }).to_string() }).color(c.when)));
+                    if join_button(ui, joined, k) {
+                        switch = Some(k);
+                    }
+                    if ui.small_button("( )").on_hover_text(tr("Put this condition in brackets with one more, joined the other way")).clicked() {
+                        wrap = Some(k);
+                    }
                     if block_ui(ui, vars, b, id) {
                         drop = Some(k);
                     }
@@ -1429,24 +1459,24 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
             }
             Line::Group(inner_all, inner) => {
                 ui.horizontal_top(|ui| {
-                    ui.add_sized([44.0, 18.0], egui::Label::new(RichText::new(if k == 0 { String::new() } else { said(if joined { 0 } else { 1 }).to_string() }).color(c.when)));
-                    // The bracket: a frame with a bar of the colour of the words of rules.
+                    if join_button(ui, joined, k) {
+                        switch = Some(k);
+                    }
+                    // The bracket: a frame with brackets of the colour of the words of rules.
                     egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().weak_text_color())).corner_radius(4.0).inner_margin(egui::Margin { left: 4, right: 6, top: 4, bottom: 4 }).show(ui, |ui| {
                         ui.horizontal_top(|ui| {
                             ui.label(RichText::new("(").size(20.0).color(c.when));
                             ui.vertical(|ui| {
-                                ui.horizontal(|ui| {
-                                    ui.selectable_value(inner_all, true, tr("all"));
-                                    ui.selectable_value(inner_all, false, tr("one"));
-                                    ui.label(RichText::new(tr("of these:")).weak());
-                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        if icons::button(ui, Icon::Close, tr("Take the group away")).clicked() {
-                                            drop = Some(k);
-                                        }
-                                    });
-                                });
                                 lines_ui(ui, vars, (inner_all, inner), id);
-                                ui.label(RichText::new(")").size(20.0).color(c.when));
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(")").size(20.0).color(c.when));
+                                    if ui.small_button(tr("Remove brackets")).on_hover_text(tr("The lines of the brackets join the lines around them")).clicked() {
+                                        unwrap = Some(k);
+                                    }
+                                    if icons::button(ui, Icon::Close, tr("Take the group away")).clicked() {
+                                        drop = Some(k);
+                                    }
+                                });
                             });
                         });
                     });
@@ -1459,6 +1489,13 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
     }
     if let Some(k) = drop {
         lines.remove(k);
+    } else if let Some(k) = switch {
+        switch_join(all, lines, k);
+    } else if let Some(k) = unwrap {
+        unwrap_group(lines, k);
+    } else if let Some(k) = wrap {
+        let one = lines.remove(k);
+        lines.insert(k, Line::Group(!joined, vec![one, Line::One(new_block(vars))]));
     }
     ui.horizontal(|ui| {
         ui.add_space(48.0);
@@ -1666,39 +1703,58 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             ui.vertical(|ui| {
                 ui.set_width(560.0);
                 let before = d.clone();
+                // Review R51.5: the condition is clicked or written, one of the two shown.
+                let clickable = blocks_of(&vars, &d.when).is_some();
                 ui.horizontal(|ui| {
                     rule_word(ui, tr("when"));
-                    ui.selectable_value(&mut d.all, true, tr("all"));
-                    ui.selectable_value(&mut d.all, false, tr("one"));
-                    ui.label(RichText::new(tr("of these conditions hold:")).weak());
+                    ui.add_space(8.0);
+                    let click = ui.add_enabled(clickable || !d.text, egui::Button::selectable(!d.text, tr("Click"))).on_hover_text(tr("The condition as building blocks: parameter, comparison, value")).on_disabled_hover_text(tr("This condition says more than the building blocks can (or it has a mistake): it is edited as text"));
+                    if click.clicked() && d.text {
+                        if let Some((all, lines)) = blocks_of(&vars, &d.when) {
+                            d.all = all;
+                            d.lines = lines;
+                            d.text = false;
+                        }
+                    }
+                    if ui.add(egui::Button::selectable(d.text, tr("Text"))).on_hover_text(tr("The condition written as in C: && and, || or, ! not")).clicked() {
+                        d.text = true;
+                    }
                 });
-                egui::ScrollArea::vertical().id_salt("symed_rule_lines").max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
-                    let Draft { all, lines, .. } = &mut d;
-                    lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"));
-                });
-                if d.lines != before.lines || d.all != before.all {
-                    d.when = d.written(&vars);
-                }
-                // Always beside the blocks: the condition as text (F-R48.7, review R50.5:
-                // written as in C, `&&`, `||`, `!`).
                 ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tr("as text")).weak());
-                    let r = ui.add(egui::TextEdit::singleline(&mut d.when).code_editor().desired_width(470.0).hint_text(tr("always")));
+                if d.text {
+                    let r = ui.add(egui::TextEdit::multiline(&mut d.when).code_editor().desired_rows(2).desired_width(f32::INFINITY).hint_text(tr("always")));
                     if r.changed() {
                         if let Some((all, lines)) = blocks_of(&vars, &d.when) {
                             d.all = all;
                             d.lines = lines;
                         }
                     }
-                });
-                ui.label(RichText::new(tr("&& and · || or · ! not · brackets ( ) · comparisons = ≠ < ≤ > ≥")).weak().small());
-                if !readable {
-                    if let Err(e) = expr::parse(&d.when) {
-                        ui.label(RichText::new(fr::message(&e)).color(cs(ui).error_line));
+                    ui.label(RichText::new(tr("&& and · || or · ! not · brackets ( ) · comparisons = != < <= > >=")).weak());
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(tr("Names:")).weak());
+                        for v in &vars {
+                            let name = if matches!(v.kind, VarKind::Number { .. }) { "count".to_string() } else { fr::written_name(&v.name) };
+                            if ui.small_button(&name).on_hover_text(tr("Write it into the condition")).clicked() {
+                                let sep = if d.when.trim().is_empty() || d.when.ends_with(' ') || d.when.ends_with('(') || d.when.ends_with('!') { "" } else { " " };
+                                d.when = format!("{}{sep}{name}", d.when);
+                            }
+                        }
+                    });
+                    if let Err(e) = expr::parse(&d.when).map(|_| ()).or_else(|e| if d.when.trim().is_empty() { Ok(()) } else { Err(e) }) {
+                        note_text(ui, Note::Error, &tr_fmt!("Mistake in the condition: {}", fr::message(&e)));
                     }
-                } else if blocks_of(&vars, &d.when).is_none() {
-                    ui.label(RichText::new(tr("This condition is edited as text only: it says more than the building blocks can")).weak().small());
+                } else {
+                    egui::ScrollArea::vertical().id_salt("symed_rule_lines").max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
+                        let Draft { all, lines, .. } = &mut d;
+                        lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"));
+                    });
+                    if d.lines != before.lines || d.all != before.all {
+                        d.when = d.written(&vars);
+                    }
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(tr("as text:")).weak());
+                        ui.label(RichText::new(if d.when.trim().is_empty() { tr("always").to_string() } else { d.when.clone() }).monospace().weak());
+                    });
                 }
                 // "then": the value by the kind of the setting.
                 ui.add_space(8.0);
@@ -1708,14 +1764,22 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 });
                 ui.horizontal_wrapped(|ui| {
                     ui.add_space(30.0);
-                    if let Some(v) = draft_value(ui, kind, &d.value) {
+                    if let Some(v) = draft_value(ui, kind, &d.value, &value_names(&vars, &d.target, &d.field)) {
                         d.value = v;
                     }
                 });
                 // The rule as a sentence (Mock R48-3, 5).
                 ui.add_space(8.0);
                 let sentence = tr_fmt!("Reads as: When {}, then {}.", condition_words(&vars, &d.when), value_text(kind, &d.value));
-                note_text(ui, Note::Info, &sentence);
+                // Review R51.10: a colour with its swatch.
+                note(ui, Note::Info, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.add(egui::Label::new(sentence).wrap());
+                        if kind == Kind::Colour {
+                            value_chip(ui, kind, &d.value);
+                        }
+                    });
+                });
                 ui.add_space(8.0);
                 ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.add_enabled(readable && changed(&d), egui::Button::new(tr("Apply"))).clicked() {
@@ -1761,9 +1825,7 @@ fn said_when() -> String {
 pub fn value_chip(ui: &mut egui::Ui, kind: Kind, value: &str) {
     match (kind, pr::color(value)) {
         (Kind::Colour, Some([r, g, b])) => {
-            let (rect, resp) = ui.allocate_exact_size(vec2(18.0, 12.0), Sense::hover());
-            ui.painter().rect(rect, 2.0, Color32::from_rgb(r, g, b), Stroke::new(1.0, ui.visuals().weak_text_color()), egui::StrokeKind::Inside);
-            resp.on_hover_text(colour_name([r, g, b]));
+            swatch(ui, Color32::from_rgb(r, g, b)).on_hover_text(colour_name([r, g, b]));
         }
         _ => {
             ui.add(egui::Label::new(RichText::new(value_text(kind, value)).strong()).truncate());
@@ -1771,9 +1833,16 @@ pub fn value_chip(ui: &mut egui::Ui, kind: Kind, value: &str) {
     }
 }
 
+/// A small field of colour `c`.
+pub fn swatch(ui: &mut egui::Ui, c: Color32) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(18.0, 12.0), Sense::hover());
+    ui.painter().rect(rect, 2.0, c, Stroke::new(1.0, ui.visuals().weak_text_color()), egui::StrokeKind::Inside);
+    resp
+}
+
 /// The value of a rule in the rule window: the colour picker, yes / no, a field per axis
 /// with a tick (only ticked parts are set), a text or a formula.
-fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str) -> Option<String> {
+fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, String)]) -> Option<String> {
     match kind {
         Kind::Flag => {
             let yes = expr::holds(value, &Values::new());
@@ -1810,9 +1879,13 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str) -> Option<String> {
                         parts[k] = v;
                         changed = true;
                     }
+                    if let Some(n) = name_choice(ui, egui::Id::unique(("symed_draft_name", k)), known) {
+                        parts[k] = n;
+                        changed = true;
+                    }
                 }
             }
-            ui.label(RichText::new(tr("only the ticked parts are set; a number or an expression, e.g. 5 * Anzahl")).weak());
+            ui.label(RichText::new(tr("only the ticked parts are set; a number or an expression, e.g. 5 * count")).weak());
             changed.then(|| parts.join("; "))
         }
         Kind::Choice(list) => {
@@ -1826,10 +1899,49 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str) -> Option<String> {
         }
         Kind::Formula | Kind::Text => {
             let mut v = value.to_string();
-            let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * Anzahl") };
-            ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)).changed().then_some(v)
+            let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * count") };
+            let mut changed = ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)).changed();
+            if let Some(n) = name_choice(ui, egui::Id::unique("symed_draft_name_formula"), known) {
+                v = if kind == Kind::Text { format!("{v}{{{n}}}") } else if v.trim().is_empty() { n } else { format!("{v} * {n}") };
+                changed = true;
+            }
+            changed.then_some(v)
         }
     }
+}
+
+/// The names a value of setting `field` of `t` may use instead of a number (review R51.9):
+/// the number of the device, the parameters with a number, the size of the body and of one
+/// piece where the setting knows them; each with what it stands for.
+pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String)> {
+    let mut out = vec![("count".to_string(), tr("the number of the device").to_string())];
+    for v in vars {
+        if v.kind == VarKind::Flag {
+            out.push((fr::written_name(&v.name), tr_fmt!("{}: 1 with Yes, 0 with No", v.shown)));
+        }
+    }
+    if matches!(t, Target::Body(_)) && [pr::AT, pr::SIZE, pr::STEP].contains(&field) {
+        out.push(("width".into(), tr("the width of the body").to_string()));
+        out.push(("height".into(), tr("the height of the body").to_string()));
+        out.push(("depth".into(), tr("the depth of the body").to_string()));
+    }
+    if matches!(t, Target::Body(_)) && field == pr::STEP {
+        out.push((openecraft_parts::bodies::PIECE.into(), tr("the size of one piece of the device").to_string()));
+    }
+    out
+}
+
+/// A small choice of the names `names` (review R51.9); the name chosen.
+fn name_choice(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)]) -> Option<String> {
+    let mut out = None;
+    egui::ComboBox::from_id_salt(id).width(24.0).selected_text("").show_ui(ui, |ui| {
+        for (n, what) in names {
+            if ui.selectable_label(false, RichText::new(n).monospace()).on_hover_text(what).clicked() {
+                out = Some(n.clone());
+            }
+        }
+    }).response.on_hover_text(tr("A variable instead of a number"));
+    out
 }
 
 /// The help at the right of the rule window (Mock R48-3, 6): the value field of each kind
@@ -1860,6 +1972,16 @@ fn rule_help(ui: &mut egui::Ui) {
             let mut list = list;
             list.dedup();
             ui.add(egui::Label::new(list.join(", ")).wrap());
+            ui.end_row();
+        }
+    });
+    // Review R51.9: the variables a value may use instead of a number.
+    ui.add_space(6.0);
+    ui.label(RichText::new(tr("Variables")).strong());
+    egui::Grid::new("symed_rule_help_vars").striped(true).num_columns(2).spacing([8.0, 3.0]).show(ui, |ui| {
+        for (n, what) in value_names(&[], &Target::Body(0), pr::STEP) {
+            ui.label(RichText::new(n).monospace());
+            ui.add(egui::Label::new(what).wrap());
             ui.end_row();
         }
     });
@@ -2187,6 +2309,10 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                                 }
                             }
                             ui.label("→");
+                            // Review R51.1: a colour as its swatch with #rrggbb.
+                            if let Some([r, g, b]) = pr::color(&l.value).filter(|_| l.field == pr::COLOR) {
+                                swatch(ui, Color32::from_rgb(r, g, b));
+                            }
                             ui.label(RichText::new(&l.value).monospace());
                             if let Some((kind, text)) = &l.hint {
                                 let c = cs(ui);
@@ -2254,6 +2380,9 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
             }
             se.expert.open.insert(open_key(&t, &field));
             se.left_closed = false;
+            // Review R51.2: "To the rule" opens the window of its rules, the overview stays.
+            let base = base_value(prj, key, &t, &field, None);
+            se.expert.draft = Some(Draft::of_field(prj, key, &t, &field, &base));
         }
     });
     se.expert.overview = open;
@@ -2317,7 +2446,12 @@ fn overview_table(ui: &mut egui::Ui, prj: &Project, key: &str, vars: &[Var], par
                 }).collect();
                 ui.label(format!("{} {}", families::translated(&name), s.title.trim_end_matches(" (mm)")));
                 for c in cells {
-                    ui.label(c);
+                    ui.horizontal(|ui| {
+                        if let Some([r, g, b]) = pr::color(&c).filter(|_| s.kind == Kind::Colour) {
+                            swatch(ui, Color32::from_rgb(r, g, b));
+                        }
+                        ui.label(c);
+                    });
                 }
                 ui.end_row();
             }

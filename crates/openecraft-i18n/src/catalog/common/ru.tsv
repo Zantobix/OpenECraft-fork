@@ -837,14 +837,9 @@ Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ запрещён
 always	всегда
 approved	утверждено
-black	чёрный
-blue	синий
 bonded	подключён
-brown	коричневый
 built-in	встроенное
 file or folder not found	файл или папка не найдены
-green	зелёный
-grey	серый
 is none of	ни одно из
 is one of	одно из
 landscape	альбомная
@@ -856,11 +851,9 @@ normal	обычный
 not bonded	не подключён
 not connected	не подключено
 open	открыто
-orange	оранжевый
 page {}	лист {}
 pcs	шт.
 portrait	книжная
-red	красный
 rejected	отклонено
 right	вправо
 saved	сохранено
@@ -870,7 +863,6 @@ the disk is full	диск заполнен
 the file exists already	файл уже существует
 this is a folder	это папка
 white	белый
-yellow	жёлтый
 yes	да
 {} (copy)	{} (копия)
 {} ({})	{} ({})

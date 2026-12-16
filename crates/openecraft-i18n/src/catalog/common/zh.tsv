@@ -830,14 +830,9 @@ Zs max (Ω)	Zs 最大值 (Ω)
 access denied	拒绝访问
 always	始终
 approved	已批准
-black	黑色
-blue	蓝色
 bonded	已联结
-brown	棕色
 built-in	内置
 file or folder not found	未找到文件或文件夹
-green	绿色
-grey	灰色
 is none of	不属于
 is one of	属于
 landscape	横向
@@ -848,11 +843,9 @@ normal	普通
 not bonded	未联结
 not connected	未连接
 open	开放
-orange	橙色
 page {}	页 {}
 pcs	件
 portrait	纵向
-red	红色
 rejected	已拒绝
 right	向右
 saved	已保存
@@ -862,7 +855,6 @@ the disk is full	磁盘已满
 the file exists already	文件已存在
 this is a folder	这是一个文件夹
 white	白色
-yellow	黄色
 yes	是
 {} (copy)	{}（副本）
 {} ({})	{} ({})

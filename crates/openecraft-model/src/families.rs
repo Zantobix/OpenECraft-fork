@@ -101,7 +101,7 @@ fn socket_options() -> Vec<FamilyOption> {
 /// makes the variants, each the part its order number pattern gives); one plan symbol for
 /// all, with a stroke and the number from two on.
 fn outlets() -> crate::model::families::Count {
-    crate::model::families::Count { name: tr_const!("Number of outlets").into(), max: 4, plan_symbol: "inst_socket".into(), ..Default::default() }
+    crate::model::families::Count { name: tr_const!("Count").into(), max: 4, plan_symbol: "inst_socket".into(), ..Default::default() }
 }
 
 /// The preset of an outdoor socket outlet: surface-mounted, IP55 with hinged lid.

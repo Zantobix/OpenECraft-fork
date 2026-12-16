@@ -2168,7 +2168,10 @@ auto: {} (project default)	auto: {} (implicit proiect)
 back-up {}	protecție de rezervă {}
 bayed (open)	alăturat (deschis)
 below	jos
+black	negru
+blue	albastru
 break off at {}	se rupe la {}
+brown	maro
 changed	modificat
 closed	închis
 coding key	cheie de codificare
@@ -2187,7 +2190,9 @@ filter fan {} m³/h	ventilator cu filtru {} m³/h
 free on the rear	liber în spate
 frozen	fixat
 gold	auriu
+green	verde
 green-yellow	verde-galben
+grey	gri
 heat exchanger {} W/K	schimbător de căldură {} W/K
 high	ridicată
 implemented	implementat
@@ -2224,6 +2229,7 @@ not routed: {}	nepozat: {}
 on the door	pe ușă
 on the left	la stânga
 on the right	la dreapta
+orange	portocaliu
 over the door hinge, direct	peste balamaua ușii, direct
 over the door hinge, via cable ducts	peste balamaua ușii, prin canale de cablu
 page properties	proprietăți pagină
@@ -2231,6 +2237,7 @@ pigtail {} mm	pigtail {} mm
 pilot	pilotare
 pink	roz
 pressure	presiune
+red	roșu
 released	aprobat
 removed	eliminat
 rerouted (frozen route no longer possible)	repozat (traseul fixat nu mai este posibil)
@@ -2249,6 +2256,7 @@ used: colour of the wire or core	folosit: culoarea firului sau conductorului
 via cable ducts	prin canale de cablu
 violet	violet
 working	lucru
+yellow	galben
 {} (multi-line)	{} (multifilar)
 {} (rear)	{} (spate)
 {} (routed)	{} (pozat)

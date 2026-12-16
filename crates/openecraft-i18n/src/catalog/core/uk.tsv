@@ -2168,7 +2168,10 @@ auto: {} (project default)	авто: {} (стандарт проєкту)
 back-up {}	резервний захист {}
 bayed (open)	приєднано в ряд (відкрито)
 below	знизу
+black	чорний
+blue	синій
 break off at {}	відламати на {}
+brown	коричневий
 changed	змінено
 closed	закрито
 coding key	кодувальний ключ
@@ -2187,7 +2190,9 @@ filter fan {} m³/h	вентилятор із фільтром {} м³/год
 free on the rear	вільно ззаду
 frozen	зафіксовано
 gold	золотий
+green	зелений
 green-yellow	зелено-жовтий
+grey	сірий
 heat exchanger {} W/K	теплообмінник {} W/K
 high	високий
 implemented	реалізовано
@@ -2224,6 +2229,7 @@ not routed: {}	не прокладено: {}
 on the door	на дверях
 on the left	ліворуч
 on the right	праворуч
+orange	помаранчевий
 over the door hinge, direct	через петлю дверей, напряму
 over the door hinge, via cable ducts	через петлю дверей, кабельними каналами
 page properties	властивості сторінки
@@ -2231,6 +2237,7 @@ pigtail {} mm	косичка {} мм
 pilot	керування
 pink	рожевий
 pressure	тиск
+red	червоний
 released	затверджено
 removed	вилучено
 rerouted (frozen route no longer possible)	прокладено заново (зафіксована траса більше неможлива)
@@ -2249,6 +2256,7 @@ used: colour of the wire or core	зайнятий: колір проводу а�
 via cable ducts	через кабельні канали
 violet	фіолетовий
 working	робоча
+yellow	жовтий
 {} (multi-line)	{} (багатолінійна)
 {} (rear)	{} (ззаду)
 {} (routed)	{} (прокладено)

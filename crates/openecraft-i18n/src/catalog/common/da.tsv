@@ -836,14 +836,9 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
 always	altid
 approved	godkendt
-black	sort
-blue	blå
 bonded	tilsluttet
-brown	brun
 built-in	indbygget
 file or folder not found	filen eller mappen blev ikke fundet
-green	grøn
-grey	grå
 is none of	er ingen af
 is one of	er en af
 landscape	liggende
@@ -855,11 +850,9 @@ normal	normal
 not bonded	ikke tilsluttet
 not connected	ikke tilsluttet
 open	åben
-orange	orange
 page {}	side {}
 pcs	stk.
 portrait	stående
-red	rød
 rejected	afvist
 right	højre
 saved	gemt
@@ -869,7 +862,6 @@ the disk is full	disken er fuld
 the file exists already	filen findes allerede
 this is a folder	dette er en mappe
 white	hvid
-yellow	gul
 yes	ja
 {} (copy)	{} (kopi)
 {} ({})	{} ({})

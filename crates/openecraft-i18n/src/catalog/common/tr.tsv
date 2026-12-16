@@ -837,14 +837,9 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	erişim reddedildi
 always	her zaman
 approved	onaylandı
-black	siyah
-blue	mavi
 bonded	kuşaklandı
-brown	kahverengi
 built-in	yerleşik
 file or folder not found	dosya veya klasör bulunamadı
-green	yeşil
-grey	gri
 is none of	şunların hiçbiri değildir
 is one of	şunlardan biridir
 landscape	yatay
@@ -856,11 +851,9 @@ normal	normal
 not bonded	kuşaklanmadı
 not connected	bağlı değil
 open	açık
-orange	turuncu
 page {}	sayfa {}
 pcs	adet
 portrait	dikey
-red	kırmızı
 rejected	reddedildi
 right	sağa
 saved	kaydedildi
@@ -870,7 +863,6 @@ the disk is full	disk dolu
 the file exists already	dosya zaten var
 this is a folder	bu bir klasör
 white	beyaz
-yellow	sarı
 yes	evet
 {} (copy)	{} (kopya)
 {} ({})	{} ({})

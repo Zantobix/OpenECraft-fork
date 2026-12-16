@@ -838,14 +838,9 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	pääsy estetty
 always	aina
 approved	hyväksytty
-black	musta
-blue	sininen
 bonded	liitetty
-brown	ruskea
 built-in	sisäinen
 file or folder not found	tiedostoa tai kansiota ei löytynyt
-green	vihreä
-grey	harmaa
 is none of	ei ole mikään seuraavista
 is one of	on jokin seuraavista
 landscape	vaaka
@@ -857,11 +852,9 @@ normal	normaali
 not bonded	ei liitetty
 not connected	ei liitetty
 open	avoin
-orange	oranssi
 page {}	sivu {}
 pcs	kpl
 portrait	pysty
-red	punainen
 rejected	hylätty
 right	oikealle
 saved	tallennettu
@@ -871,7 +864,6 @@ the disk is full	levy on täynnä
 the file exists already	tiedosto on jo olemassa
 this is a folder	tämä on kansio
 white	valkoinen
-yellow	keltainen
 yes	kyllä
 {} (copy)	{} (kopio)
 {} ({})	{} ({})

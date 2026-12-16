@@ -2167,7 +2167,10 @@ auto: {} (project default)	otomatik: {} (proje varsayılanı)
 back-up {}	yedek koruma {}
 bayed (open)	yan yana bağlı (açık)
 below	altta
+black	siyah
+blue	mavi
 break off at {}	{} noktasında kır
+brown	kahverengi
 changed	değiştirildi
 closed	kapatıldı
 coding key	kodlama anahtarı
@@ -2186,7 +2189,9 @@ filter fan {} m³/h	filtreli fan {} m³/h
 free on the rear	arkada boş
 frozen	donduruldu
 gold	altın
+green	yeşil
 green-yellow	yeşil-sarı
+grey	gri
 heat exchanger {} W/K	ısı eşanjörü {} W/K
 high	yüksek
 implemented	uygulandı
@@ -2223,6 +2228,7 @@ not routed: {}	yönlendirilmedi: {}
 on the door	kapıda
 on the left	solda
 on the right	sağda
+orange	turuncu
 over the door hinge, direct	kapı menteşesi üzerinden, doğrudan
 over the door hinge, via cable ducts	kapı menteşesi üzerinden, kablo kanalları aracılığıyla
 page properties	sayfa özellikleri
@@ -2230,6 +2236,7 @@ pigtail {} mm	pigtail {} mm
 pilot	pilot
 pink	pembe
 pressure	basınç
+red	kırmızı
 released	yayımlandı
 removed	kaldırıldı
 rerouted (frozen route no longer possible)	yeniden yönlendirildi (dondurulmuş güzergâh artık mümkün değil)
@@ -2248,6 +2255,7 @@ used: colour of the wire or core	kullanılan: telin veya damarın rengi
 via cable ducts	kablo kanalları üzerinden
 violet	mor
 working	çalışma
+yellow	sarı
 {} (multi-line)	{} (çok hatlı)
 {} (rear)	{} (arka)
 {} (routed)	{} (yönlendirilmiş)

@@ -837,14 +837,9 @@ Zs max (Ω)	Zs max. (Ω)
 access denied	hozzáférés megtagadva
 always	mindig
 approved	jóváhagyva
-black	fekete
-blue	kék
 bonded	bekötve
-brown	barna
 built-in	beépített
 file or folder not found	a fájl vagy mappa nem található
-green	zöld
-grey	szürke
 is none of	egyike sem ezeknek
 is one of	ezek egyike
 landscape	fekvő
@@ -856,11 +851,9 @@ normal	normál
 not bonded	nincs bekötve
 not connected	nincs csatlakoztatva
 open	nyitott
-orange	narancs
 page {}	{}. oldal
 pcs	db
 portrait	álló
-red	piros
 rejected	elutasítva
 right	jobbra
 saved	mentve
@@ -870,7 +863,6 @@ the disk is full	a lemez megtelt
 the file exists already	a fájl már létezik
 this is a folder	ez egy mappa
 white	fehér
-yellow	sárga
 yes	igen
 {} (copy)	{} (másolat)
 {} ({})	{} ({})

@@ -2186,7 +2186,10 @@ auto: {} (project default)	auto: {} (domyślne projektu)
 back-up {}	ochrona wsteczna {}
 bayed (open)	szeregowana (otwarta)
 below	u dołu
+black	czarny
+blue	niebieski
 break off at {}	odłamać przy {}
+brown	brązowy
 changed	zmieniono
 closed	zamknięty
 coding key	klucz kodujący
@@ -2205,7 +2208,9 @@ filter fan {} m³/h	wentylator z filtrem {} m³/h
 free on the rear	wolne z tyłu
 frozen	zamrożony
 gold	złoty
+green	zielony
 green-yellow	zielono-żółty
+grey	szary
 heat exchanger {} W/K	wymiennik ciepła {} W/K
 high	wysoki
 implemented	wdrożony
@@ -2242,6 +2247,7 @@ not routed: {}	nie poprowadzono: {}
 on the door	na drzwiach
 on the left	po lewej
 on the right	po prawej
+orange	pomarańczowy
 over the door hinge, direct	przez zawias drzwi, bezpośrednio
 over the door hinge, via cable ducts	przez zawias drzwi, kanałami kablowymi
 page properties	właściwości strony
@@ -2249,6 +2255,7 @@ pigtail {} mm	pigtail {} mm
 pilot	sterowanie
 pink	różowy
 pressure	ciśnienie
+red	czerwony
 released	wydana
 removed	usunięto
 rerouted (frozen route no longer possible)	poprowadzony ponownie (zamrożona trasa nie jest już możliwa)
@@ -2267,6 +2274,7 @@ used: colour of the wire or core	zajęty: kolor przewodu lub żyły
 via cable ducts	przez kanały kablowe
 violet	fioletowy
 working	robocze
+yellow	żółty
 {} (multi-line)	{} (wielokreskowy)
 {} (rear)	{} (tył)
 {} (routed)	{} (poprowadzony)

@@ -837,14 +837,9 @@ Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ заборонено
 always	завжди
 approved	погоджено
-black	чорний
-blue	синій
 bonded	підключено
-brown	коричневий
 built-in	вбудований
 file or folder not found	файл або папку не знайдено
-green	зелений
-grey	сірий
 is none of	не є жодним із
 is one of	є одним із
 landscape	альбомна
@@ -856,11 +851,9 @@ normal	звичайний
 not bonded	не підключено
 not connected	не підключено
 open	відкрито
-orange	помаранчевий
 page {}	сторінка {}
 pcs	шт.
 portrait	книжкова
-red	червоний
 rejected	відхилено
 right	праворуч
 saved	збережено
@@ -870,7 +863,6 @@ the disk is full	диск заповнено
 the file exists already	файл уже існує
 this is a folder	це папка
 white	білий
-yellow	жовтий
 yes	так
 {} (copy)	{} (копія)
 {} ({})	{} ({})

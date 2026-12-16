@@ -258,16 +258,24 @@ impl Body {
                 out.color = r::color(&x.value).unwrap_or(out.color);
             }
         }
+        // Review R51.9: a place, size or step may use the size of the body (`width`,
+        // `height`, `depth`, as it is before its rules) instead of a number.
+        let mut own = values.clone();
+        let sized = out.size();
+        for (k, name) in ["width", "height", "depth"].into_iter().enumerate() {
+            own.entry(name.to_string()).or_insert(sized[k]);
+        }
+        let part = |field: &str, k: usize, base: f32| r::applying(&self.rules, field, Some(k), values).and_then(|x| crate::expr::number(x.part(k).unwrap_or(""), &own)).map_or(base, |n| n as f32);
         let at_change = held.iter().find(|c| c.at.is_some());
         for k in 0..3 {
             if wins(r::applying(&self.rules, r::AT, Some(k), values), at_change) {
-                out.at[k] = r::number(&self.rules, r::AT, Some(k), values, out.at[k]);
+                out.at[k] = part(r::AT, k, out.at[k]);
             }
         }
         let size_change = held.iter().find(|c| c.size.is_some());
         if (0..3).any(|k| wins(r::applying(&self.rules, r::SIZE, Some(k), values), size_change)) {
             let now = out.size();
-            out.set_size(std::array::from_fn(|k| if wins(r::applying(&self.rules, r::SIZE, Some(k), values), size_change) { r::number(&self.rules, r::SIZE, Some(k), values, now[k]) } else { now[k] }));
+            out.set_size(std::array::from_fn(|k| if wins(r::applying(&self.rules, r::SIZE, Some(k), values), size_change) { part(r::SIZE, k, now[k]) } else { now[k] }));
         }
         if let Some(x) = r::applying(&self.rules, r::RAISE, None, values) {
             out.raise = x.value.clone();
@@ -283,9 +291,15 @@ impl Body {
             *axis = crate::expr::number(&x.value, values).map_or(*axis, |n| (n.round().clamp(0.0, 2.0)) as usize);
         }
         for k in 0..3 {
-            if r::applying(&self.rules, r::STEP, Some(k), values).is_some() {
-                out.step[k] = r::number(&self.rules, r::STEP, Some(k), values, out.step[k]);
-                out.steps[k].clear();
+            if let Some(x) = r::applying(&self.rules, r::STEP, Some(k), values) {
+                // The size of one piece is known where the copies are made (`step_in`).
+                let text = x.part(k).unwrap_or("").trim().to_string();
+                if crate::expr::parse(&text).is_ok_and(|e| e.names().iter().any(|n| n == PIECE)) {
+                    out.steps[k] = text;
+                } else {
+                    out.step[k] = part(r::STEP, k, out.step[k]);
+                    out.steps[k].clear();
+                }
             }
         }
         // How it follows the number (review R50.7): its formula moves to the way chosen.

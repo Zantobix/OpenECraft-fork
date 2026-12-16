@@ -837,14 +837,9 @@ Zs max (Ω)	Zs máx (Ω)
 access denied	acesso negado
 always	sempre
 approved	aprovado
-black	preto
-blue	azul
 bonded	equipotencializado
-brown	marrom
 built-in	integrado
 file or folder not found	arquivo ou pasta não encontrado
-green	verde
-grey	cinza
 is none of	não é nenhum de
 is one of	é um de
 landscape	paisagem
@@ -856,11 +851,9 @@ normal	normal
 not bonded	não equipotencializado
 not connected	não conectado
 open	aberto
-orange	laranja
 page {}	página {}
 pcs	un.
 portrait	retrato
-red	vermelho
 rejected	rejeitado
 right	para a direita
 saved	salvo
@@ -870,7 +863,6 @@ the disk is full	o disco está cheio
 the file exists already	o arquivo já existe
 this is a folder	isto é uma pasta
 white	branco
-yellow	amarelo
 yes	sim
 {} (copy)	{} (cópia)
 {} ({})	{} ({})

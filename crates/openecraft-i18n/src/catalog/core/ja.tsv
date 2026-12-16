@@ -2117,7 +2117,10 @@ auto: {} (project default)	自動: {} (プロジェクトの既定値)
 back-up {}	バックアップ {}
 bayed (open)	連結 (開放)
 below	下
+black	黒
+blue	青
 break off at {}	{} で切り離し
+brown	茶
 changed	変更
 closed	クローズ
 coding key	コーディングキー
@@ -2136,7 +2139,9 @@ filter fan {} m³/h	フィルターファン {} m³/h
 free on the rear	後ろ側の空き
 frozen	固定済み
 gold	金
+green	緑
 green-yellow	緑/黄
+grey	灰
 heat exchanger {} W/K	熱交換器 {} W/K
 high	高
 implemented	実装済み
@@ -2172,6 +2177,7 @@ not routed: {}	未配線: {}
 on the door	扉上
 on the left	左
 on the right	右
+orange	橙
 over the door hinge, direct	扉ヒンジ経由、直接
 over the door hinge, via cable ducts	扉ヒンジ経由、配線ダクト経由
 page properties	ページプロパティ
@@ -2179,6 +2185,7 @@ pigtail {} mm	ピグテール {} mm
 pilot	パイロット
 pink	ピンク
 pressure	圧力
+red	赤
 released	リリース済み
 removed	削除
 rerouted (frozen route no longer possible)	再配線 (固定されたルートが使用できなくなりました)
@@ -2197,6 +2204,7 @@ used: colour of the wire or core	使用中: 電線または心線の色
 via cable ducts	配線ダクト経由
 violet	紫
 working	作動
+yellow	黄
 {} (multi-line)	{} (複線)
 {} (rear)	{} (後ろ)
 {} (routed)	{} (配線ルート)

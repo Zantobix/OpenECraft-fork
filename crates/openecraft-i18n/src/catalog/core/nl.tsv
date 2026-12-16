@@ -2169,7 +2169,10 @@ auto: {} (project default)	auto: {} (projectstandaard)
 back-up {}	back-up {}
 bayed (open)	gekoppeld (open)
 below	onder
+black	zwart
+blue	blauw
 break off at {}	afbreken bij {}
+brown	bruin
 changed	gewijzigd
 closed	gesloten
 coding key	codeernok
@@ -2188,7 +2191,9 @@ filter fan {} m³/h	filterventilator {} m³/h
 free on the rear	vrij aan de achterzijde
 frozen	bevroren
 gold	goud
+green	groen
 green-yellow	groen-geel
+grey	grijs
 heat exchanger {} W/K	warmtewisselaar {} W/K
 high	hoog
 implemented	geïmplementeerd
@@ -2225,6 +2230,7 @@ not routed: {}	niet gerouteerd: {}
 on the door	op de deur
 on the left	links
 on the right	rechts
+orange	oranje
 over the door hinge, direct	over het deurscharnier, direct
 over the door hinge, via cable ducts	over het deurscharnier, via kabelgoten
 page properties	pagina-eigenschappen
@@ -2232,6 +2238,7 @@ pigtail {} mm	pigtail {} mm
 pilot	stuur
 pink	roze
 pressure	druk
+red	rood
 released	vrijgegeven
 removed	verwijderd
 rerouted (frozen route no longer possible)	opnieuw gerouteerd (bevroren route niet meer mogelijk)
@@ -2250,6 +2257,7 @@ used: colour of the wire or core	bezet: kleur van de draad of ader
 via cable ducts	via kabelgoten
 violet	violet
 working	werk
+yellow	geel
 {} (multi-line)	{} (meerlijnig)
 {} (rear)	{} (achter)
 {} (routed)	{} (gerouteerd)

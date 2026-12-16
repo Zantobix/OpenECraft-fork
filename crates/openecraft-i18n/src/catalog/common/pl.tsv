@@ -841,14 +841,9 @@ Zs max (Ω)	Zs maks. (Ω)
 access denied	odmowa dostępu
 always	zawsze
 approved	zatwierdzona
-black	czarny
-blue	niebieski
 bonded	przyłączone
-brown	brązowy
 built-in	wbudowany
 file or folder not found	nie znaleziono pliku ani folderu
-green	zielony
-grey	szary
 is none of	nie jest żadnym z
 is one of	jest jednym z
 landscape	poziomo
@@ -860,11 +855,9 @@ normal	normalny
 not bonded	nieprzyłączone
 not connected	niepodłączony
 open	otwarty
-orange	pomarańczowy
 page {}	strona {}
 pcs	szt.
 portrait	pionowo
-red	czerwony
 rejected	odrzucona
 right	w prawo
 saved	zapisano
@@ -874,7 +867,6 @@ the disk is full	dysk jest pełny
 the file exists already	plik już istnieje
 this is a folder	to jest folder
 white	biały
-yellow	żółty
 yes	tak
 {} (copy)	{} (kopia)
 {} ({})	{} ({})

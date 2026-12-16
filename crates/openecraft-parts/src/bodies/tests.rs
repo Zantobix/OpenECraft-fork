@@ -414,3 +414,18 @@ fn rules_set_the_join_the_axis_the_way_it_repeats_and_its_step() {
     once.set_mode("after");
     assert_eq!(once.shift, "count");
 }
+
+#[test]
+fn a_rule_may_use_the_size_of_the_body_and_of_one_piece_instead_of_a_number() {
+    // Review R51.9: `width`, `height`, `depth` and `piece` as values of a rule.
+    use crate::rules::{self as r, Rule};
+    let mut b = body(Shape::Box { size: [20.0, 10.0, 4.0] });
+    b.repeat = "count".into();
+    b.rules = vec![Rule::new(r::AT, "", "-width / 2; ;"), Rule::new(r::SIZE, "usb", ";; depth * 2"), Rule::new(r::STEP, "", "piece; ;")];
+    let v = Values::from([("usb".to_string(), 1.0), ("count".to_string(), 2.0)]);
+    let on = b.applied(&v);
+    assert_eq!(on.at[0], -10.0);
+    assert_eq!(on.size()[2], 8.0);
+    assert_eq!(on.steps[0], "piece");
+    assert_eq!(on.step_in(&v, [25.0, 0.0, 0.0])[0], 25.0, "the size of one piece where the copies are made");
+}

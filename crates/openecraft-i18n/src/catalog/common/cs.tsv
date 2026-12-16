@@ -837,14 +837,9 @@ Zs max (Ω)	Zs max (Ω)
 access denied	přístup odepřen
 always	vždy
 approved	schváleno
-black	černá
-blue	modrá
 bonded	pospojeno
-brown	hnědá
 built-in	vestavěné
 file or folder not found	soubor nebo složka nenalezeny
-green	zelená
-grey	šedá
 is none of	není žádným z
 is one of	je jedním z
 landscape	na šířku
@@ -856,11 +851,9 @@ normal	normální
 not bonded	nepospojeno
 not connected	nepřipojeno
 open	otevřený
-orange	oranžová
 page {}	stránka {}
 pcs	ks
 portrait	na výšku
-red	červená
 rejected	zamítnuto
 right	doprava
 saved	uloženo
@@ -870,7 +863,6 @@ the disk is full	disk je plný
 the file exists already	soubor již existuje
 this is a folder	toto je složka
 white	bílá
-yellow	žlutá
 yes	ano
 {} (copy)	{} (kopie)
 {} ({})	{} ({})

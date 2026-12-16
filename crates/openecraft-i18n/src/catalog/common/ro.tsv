@@ -837,14 +837,9 @@ Zs max (Ω)	Zs max (Ω)
 access denied	acces refuzat
 always	întotdeauna
 approved	avizat
-black	negru
-blue	albastru
 bonded	legat
-brown	maro
 built-in	integrat
 file or folder not found	fișierul sau folderul nu a fost găsit
-green	verde
-grey	gri
 is none of	nu este niciunul dintre
 is one of	este unul dintre
 landscape	vedere
@@ -856,11 +851,9 @@ normal	normală
 not bonded	nelegat
 not connected	neconectat
 open	deschis
-orange	portocaliu
 page {}	pagina {}
 pcs	buc.
 portrait	portret
-red	roșu
 rejected	respins
 right	spre dreapta
 saved	salvat
@@ -870,7 +863,6 @@ the disk is full	discul este plin
 the file exists already	fișierul există deja
 this is a folder	acesta este un folder
 white	alb
-yellow	galben
 yes	da
 {} (copy)	{} (copie)
 {} ({})	{} ({})

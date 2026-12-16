@@ -2168,7 +2168,10 @@ auto: {} (project default)	auto: {} (padrão do projeto)
 back-up {}	back-up {}
 bayed (open)	acoplado (aberto)
 below	em baixo
+black	preto
+blue	azul
 break off at {}	destacar em {}
+brown	marrom
 changed	alterado
 closed	fechado
 coding key	chave de codificação
@@ -2187,7 +2190,9 @@ filter fan {} m³/h	ventilador com filtro {} m³/h
 free on the rear	livre atrás
 frozen	congelado
 gold	dourado
+green	verde
 green-yellow	verde-amarelo
+grey	cinza
 heat exchanger {} W/K	trocador de calor {} W/K
 high	alta
 implemented	implementado
@@ -2224,6 +2229,7 @@ not routed: {}	não roteado: {}
 on the door	na porta
 on the left	à esquerda
 on the right	à direita
+orange	laranja
 over the door hinge, direct	pela dobradiça da porta, direto
 over the door hinge, via cable ducts	pela dobradiça da porta, pelas canaletas
 page properties	propriedades da página
@@ -2231,6 +2237,7 @@ pigtail {} mm	rabicho {} mm
 pilot	pilotagem
 pink	rosa
 pressure	pressão
+red	vermelho
 released	liberado
 removed	removido
 rerouted (frozen route no longer possible)	roteado novamente (a rota congelada não é mais possível)
@@ -2249,6 +2256,7 @@ used: colour of the wire or core	usado: cor do fio ou condutor
 via cable ducts	pelas canaletas
 violet	violeta
 working	trabalho
+yellow	amarelo
 {} (multi-line)	{} (multifilar)
 {} (rear)	{} (atrás)
 {} (routed)	{} (roteado)

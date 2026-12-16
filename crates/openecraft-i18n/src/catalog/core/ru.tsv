@@ -2168,7 +2168,10 @@ auto: {} (project default)	авто: {} (по умолчанию для прое
 back-up {}	резервная защита {}
 bayed (open)	в ряду (открыто)
 below	снизу
+black	чёрный
+blue	синий
 break off at {}	отломить на {}
+brown	коричневый
 changed	изменено
 closed	закрыт
 coding key	кодирующий ключ
@@ -2187,7 +2190,9 @@ filter fan {} m³/h	фильтрующий вентилятор {} m³/h
 free on the rear	свободно сзади
 frozen	зафиксировано
 gold	золотой
+green	зелёный
 green-yellow	зелёно-жёлтый
+grey	серый
 heat exchanger {} W/K	теплообменник {} W/K
 high	высокий
 implemented	реализован
@@ -2224,6 +2229,7 @@ not routed: {}	не проложено: {}
 on the door	на двери
 on the left	слева
 on the right	справа
+orange	оранжевый
 over the door hinge, direct	через петлю двери, напрямую
 over the door hinge, via cable ducts	через петлю двери, по кабельным каналам
 page properties	свойства листа
@@ -2231,6 +2237,7 @@ pigtail {} mm	косичка {} мм
 pilot	управление
 pink	розовый
 pressure	давление
+red	красный
 released	выпущена
 removed	удалено
 rerouted (frozen route no longer possible)	проложено заново (зафиксированная трасса больше невозможна)
@@ -2249,6 +2256,7 @@ used: colour of the wire or core	занят: цвет провода или жи
 via cable ducts	через кабельные каналы
 violet	фиолетовый
 working	рабочий
+yellow	жёлтый
 {} (multi-line)	{} (многолинейная)
 {} (rear)	{} (сзади)
 {} (routed)	{} (проложено)

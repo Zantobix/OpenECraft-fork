@@ -2167,7 +2167,10 @@ auto: {} (project default)	auto: {} (projektstandard)
 back-up {}	backup {}
 bayed (open)	sammenbygget (åben)
 below	neden
+black	sort
+blue	blå
 break off at {}	afbræk ved {}
+brown	brun
 changed	ændret
 closed	lukket
 coding key	kodenøgle
@@ -2186,7 +2189,9 @@ filter fan {} m³/h	filterventilator {} m³/h
 free on the rear	ledigt bagtil
 frozen	fastlåst
 gold	guld
+green	grøn
 green-yellow	grøn-gul
+grey	grå
 heat exchanger {} W/K	varmeveksler {} W/K
 high	høj
 implemented	implementeret
@@ -2223,6 +2228,7 @@ not routed: {}	ikke ført: {}
 on the door	på døren
 on the left	til venstre
 on the right	til højre
+orange	orange
 over the door hinge, direct	over dørhængslet, direkte
 over the door hinge, via cable ducts	over dørhængslet, via kabelkanaler
 page properties	sideegenskaber
@@ -2230,6 +2236,7 @@ pigtail {} mm	pigtail {} mm
 pilot	styre
 pink	lyserød
 pressure	tryk
+red	rød
 released	frigivet
 removed	fjernet
 rerouted (frozen route no longer possible)	ført igen (fastlåst føring ikke længere mulig)
@@ -2248,6 +2255,7 @@ used: colour of the wire or core	brugt: lederens eller kabellederens farve
 via cable ducts	via kabelkanaler
 violet	violet
 working	arbejds
+yellow	gul
 {} (multi-line)	{} (flerstreget)
 {} (rear)	{} (bag)
 {} (routed)	{} (ført)

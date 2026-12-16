@@ -28,12 +28,12 @@ fn a_condition_is_made_of_blocks_and_written_again() {
     // Review R49 (Mock R48-3): the conditions as building blocks, "or" inside "and" a group.
     let (prj, k) = socket();
     let vars = variables(&prj, &k);
-    let when = "{Mounting style} = \"Surface-mounted\" and ({USB charger} or {Number of outlets} >= 2)";
+    let when = "{Mounting style} = \"Surface-mounted\" and ({USB charger} or count >= 2)";
     let (all, lines) = blocks_of(&vars, when).unwrap();
     assert!(all);
     assert_eq!(lines.len(), 2);
     assert!(matches!(&lines[1], Line::Group(false, bs) if bs.len() == 2));
-    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines, when: String::new(), value: String::new(), title: String::new() };
+    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines, when: String::new(), value: String::new(), title: String::new(), text: false };
     let written = d.written(&vars);
     assert_eq!(blocks_of(&vars, &written).map(|(a, l)| (a, l.len())), Some((true, 2)));
     let mut values = fr::domain(&prj, &k);
@@ -50,7 +50,7 @@ fn a_condition_is_made_of_blocks_and_written_again() {
     let set = Block { cmp: Compare::Set, values: Vec::new(), ..b };
     assert_eq!(blocks_of(&vars, &block_text(&vars, &set).unwrap()).unwrap().1, vec![Line::One(set)]);
     // What the blocks cannot say is edited as an expression only.
-    assert!(blocks_of(&vars, "{Number of outlets} * 2 > 3").is_none());
+    assert!(blocks_of(&vars, "count * 2 > 3").is_none());
 }
 
 #[test]
@@ -58,12 +58,12 @@ fn groups_nest_as_deep_as_the_brackets_and_are_written_as_in_c() {
     // Review R50.5, R50.8: and / or nested freely, written with &&, || and !.
     let (prj, k) = socket();
     let vars = variables(&prj, &k);
-    let when = "{Mounting style} = \"Surface-mounted\" && ({USB charger} || ({Number of outlets} >= 2 && !{Surge protection}))";
+    let when = "{Mounting style} = \"Surface-mounted\" && ({USB charger} || (count >= 2 && !{Surge protection}))";
     let (all, lines) = blocks_of(&vars, when).unwrap();
     assert!(all);
     let Line::Group(false, inner) = &lines[1] else { panic!("{lines:?}") };
     assert!(matches!(&inner[1], Line::Group(true, deep) if deep.len() == 2), "{inner:?}");
-    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines: lines.clone(), when: String::new(), value: String::new(), title: String::new() };
+    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines: lines.clone(), when: String::new(), value: String::new(), title: String::new(), text: false };
     let written = d.written(&vars);
     assert!(written.contains("&&") && written.contains("||") && written.contains('!'), "{written}");
     assert!(!written.contains(" and ") && !written.contains(" or "), "{written}");
@@ -121,8 +121,9 @@ fn the_one_rule_on_visible_is_turned_round() {
 
 #[test]
 fn values_are_shown_by_the_kind_of_their_setting() {
-    assert_eq!(colour_name([118, 120, 121]), tr("dark grey"));
-    assert_eq!(value_text(Kind::Colour, "#f5f5f5"), tr("white"));
+    // Review R51.1, R51.10: a colour is shown as its swatch and written as #rrggbb.
+    assert_eq!(colour_name([118, 120, 121]), "#767879");
+    assert_eq!(value_text(Kind::Colour, "#f5f5f5"), "#f5f5f5");
     assert_eq!(value_text(Kind::Triple(["W", "H", "D"]), ";;8"), "D 8");
     assert_eq!(value_text(Kind::Pair, "; -11"), "y −11");
     assert_eq!(value_text(Kind::Flag, "nein"), tr("No"));
@@ -215,4 +216,36 @@ fn once_per_piece_set_in_expert_repeats_the_point_in_the_schematic() {
     let points = |n: &str| u.pins.iter().map(|x| x.label.clone()).chain(openecraft_core::symbols::layers::pins(&u.layers, n, &[]).iter().map(|x| x.label.clone())).filter(|l| l.starts_with(&name)).count();
     assert_eq!(points("3"), 3, "a point per piece");
     assert_eq!(points("1"), 1);
+}
+
+#[test]
+fn each_join_switches_on_its_own_and_brackets_come_and_go() {
+    // Review R51.7: and / or per join in the click form, brackets put and taken away.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let (mut all, mut lines) = blocks_of(&vars, "{USB charger} && {Surge protection} && count >= 2").unwrap();
+    switch_join(&mut all, &mut lines, 2);
+    let written = lines_text(&vars, all, &lines, false).unwrap();
+    assert_eq!(written, "{USB charger} && ({Surge protection} || count >= 2)");
+    unwrap_group(&mut lines, 1);
+    assert_eq!(lines.len(), 3);
+    let (mut all, mut lines) = blocks_of(&vars, "{USB charger} && count >= 2").unwrap();
+    switch_join(&mut all, &mut lines, 1);
+    assert_eq!(lines_text(&vars, all, &lines, false).unwrap(), "{USB charger} || count >= 2");
+}
+
+#[test]
+fn conditions_are_shown_and_written_in_ascii_with_count() {
+    // Reviews R51.6, R51.8: <=, >=, != as one writes them; the number is `count`.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let b = Block { var: vars.iter().find(|v| v.key == "count").unwrap().name.clone(), cmp: Compare::AtMost, values: Vec::new(), number: "2".into() };
+    assert_eq!(block_text(&vars, &b).unwrap(), "count <= 2");
+    assert_eq!(Compare::IsNot.short(), "!=");
+    assert!(condition_words(&vars, "count >= 2").contains(">="));
+    assert!(!condition_words(&vars, "count != 2").contains('≠'));
+    // The names a value may use instead of a number (review R51.9).
+    let names: Vec<String> = value_names(&vars, &Target::Body(0), pr::STEP).into_iter().map(|(n, _)| n).collect();
+    assert!(["count", "width", "piece"].iter().all(|n| names.iter().any(|x| x == n)), "{names:?}");
+    assert!(!value_names(&vars, &Target::Connection(0), pr::AT).iter().any(|(n, _)| n == "width"));
 }

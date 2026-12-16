@@ -181,7 +181,7 @@ fn project_families_go_into_property_libraries() {
 fn a_derived_or_changed_built_in_family_takes_the_names_in_the_language_shown() {
     let mut prj = Project::default();
     let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || derive(&prj, builtin_family("socket.schuko").unwrap()));
-    assert_eq!(f.count.as_ref().unwrap().name, "Anzahl der Steckdosen");
+    assert_eq!(f.count.as_ref().unwrap().name, "Anzahl");
     assert!(!f.builtin);
     // Its names are its own now: shown as they are in any language.
     let usb = f.options.iter().find(|o| o.key == "usb").unwrap();
